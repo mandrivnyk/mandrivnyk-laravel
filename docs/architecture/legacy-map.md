@@ -31,6 +31,7 @@
 | `wa_contact`, `shop_customer` | `Customers` |
 | фіди `rozetkaxml`, `exportmarket`, `yandexmarket` | експорт фідів |
 | тема `supreme` магазину | `resources/views/sites/store` |
+| єдиний локаль `ru_RU`, перекладів немає | `Store`: українська версія пишеться з нуля (ADR 0009) |
 
 ## Спільне
 
