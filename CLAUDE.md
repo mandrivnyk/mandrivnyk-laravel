@@ -6,11 +6,13 @@
 
 ## Розташування
 
+```
 ~/mandrivnyk/
-├── app/ цей репозиторій
-├── legacy/prokat Webasyst прокату — ТІЛЬКИ ЧИТАННЯ
-├── legacy/store Webasyst магазину — ТІЛЬКИ ЧИТАННЯ
-└── legacy-data/ дампи продакшн-баз — ТІЛЬКИ ЧИТАННЯ
+├── app/           цей репозиторій
+├── legacy/prokat  Webasyst прокату — ТІЛЬКИ ЧИТАННЯ
+├── legacy/store   Webasyst магазину — ТІЛЬКИ ЧИТАННЯ
+└── legacy-data/   дампи продакшн-баз — ТІЛЬКИ ЧИТАННЯ
+```
 
 ## Середовище: усе через Docker
 
@@ -20,39 +22,50 @@ PHP, Composer і Node на хості не встановлені. Не запу
 docker compose exec app php artisan <команда>
 docker compose exec app composer <команда>
 docker compose exec app php artisan test
-docker compose run --rm node npm install          # фронтенд збирається в контейнері
+docker compose run --rm node npm install
 docker compose --profile legacy up -d --wait legacy-db
-docker compose --profile legacy stop legacy-db    # після роботи зупиняй
-Compose-проєкт mandrivnyk; сервіси: app, queue, scheduler, mariadb, redis, node (профіль build), legacy-db (профіль legacy).
-Застосунок: http://192.168.178.30:8080, вітрини за доменами prokat.mandrivnyk.test і mandrivnyk.test.
-У скриптах, що подають команди через stdin (ssh ... bash -s), додавай </dev/null до docker compose exec, інакше він з'їсть решту скрипту.
-Laravel Boost не встановлено, його інструкції про встановлення PHP на хост до цього проєкту не застосовуються.
-Легасі-БД
+docker compose --profile legacy stop legacy-db
+```
 
-Дві бази в сервісі legacy-db: prokat і mandrivnyk. Доступ лише на читання, користувач legacy_ro:
+- Compose-проєкт `mandrivnyk`; сервіси: app, queue, scheduler, mariadb, redis, node (профіль build), legacy-db (профіль legacy).
+- Застосунок: http://192.168.178.30:8080; вітрини за доменами `prokat.mandrivnyk.test` і `mandrivnyk.test`.
+- У скриптах, що подають команди через stdin (`ssh ... bash -s`), додавай `</dev/null` до `docker compose exec`, інакше він з'їсть решту скрипту.
+- Laravel Boost не встановлено; його інструкції про встановлення PHP на хост до цього проєкту не застосовуються.
+
+## Легасі-БД
+
+Дві бази в сервісі `legacy-db`: `prokat` і `mandrivnyk`. Доступ лише на читання, користувач `legacy_ro`:
+
+```bash
 docker compose --profile legacy exec -T legacy-db sh -c 'mariadb -ulegacy_ro -p"$LEGACY_DB_RO_PASSWORD" prokat -e "..."' </dev/null
-Права на запис у легасі не видані нікому. У базах є персональні дані клієнтів: у звітах лише агрегати.
+```
 
-Заборонено
-Змінювати будь-що в ../legacy і ../legacy-data.
-Читати або друкувати секрети з .env. Значення конфігу дивись через php artisan tinker.
-Чіпати інші Docker-проєкти на сервері (зупинений стек docker з ~/Projects/de-lang).
-docker system prune, docker container prune, docker volume prune, docker image prune -a.
-Видаляти том mandrivnyk_legacy-db-data без рішення людини.
-Структура коду
+Права на запис не видані нікому. У базах є персональні дані клієнтів: у звітах лише агрегати.
 
-app/Modules/: Sites, Rental, Store, Customers, Orders, Suppliers, Delivery, Content, Seo, Legacy.
-Це звичайні простори імен Laravel. Вітрини — Blade і Alpine.js, шаблони в resources/views/sites/{prokat,store},
-маршрути в routes/prokat.php і routes/store.php. Livewire використовує лише адмінка Filament.
+## Заборонено
 
-Правила міграції
-Бізнес-логіку прокату портуй 1:1. Не «покращуй» правила; знайдений баг фіксуй у звіті, а не виправляй.
-Спершу тести, потім порт. Кейси — з ../legacy/prokat/wa-apps/shop/plugins/prokat/tests/run.php.
-ETL: artisan-команди, ідемпотентні, з legacy_id у кожній моделі. Кожна має звірку: COUNT з обох боків,
-суми грошових полів і перевірку кирилиці бінарним порівнянням (LIKE BINARY), бо колація легасі
-utf8mb3_uca1400_ai_ci вважає Ñ рівним N.
-URL вітрин зберігаються 1:1, зі слешем у кінці; решта — через 301.
-Конвенції
+- Змінювати будь-що в `../legacy` і `../legacy-data`.
+- Читати або друкувати секрети з `.env`; значення конфігу дивись через `php artisan tinker`.
+- Чіпати інші Docker-проєкти на сервері (зупинений стек `docker` з `~/Projects/de-lang`).
+- `docker system prune`, `docker container prune`, `docker volume prune`, `docker image prune -a`.
+- Видаляти том `mandrivnyk_legacy-db-data` без рішення людини.
+
+## Структура коду
+
+`app/Modules/`: Sites, Rental, Store, Customers, Orders, Suppliers, Delivery, Content, Seo, Legacy —
+звичайні простори імен Laravel. Вітрини на Blade і Alpine.js: шаблони в `resources/views/sites/{prokat,store}`,
+маршрути в `routes/prokat.php` і `routes/store.php`. Livewire використовує лише адмінка Filament.
+
+## Правила міграції
+
+- Бізнес-логіку прокату портуй 1:1. Не «покращуй» правила; знайдений баг фіксуй у звіті, а не виправляй.
+- Спершу тести, потім порт. Кейси — з `../legacy/prokat/wa-apps/shop/plugins/prokat/tests/run.php`.
+- ETL: artisan-команди, ідемпотентні, з `legacy_id` у кожній моделі. Кожна має звірку: COUNT з обох боків,
+  суми грошових полів і перевірку кирилиці бінарним порівнянням (`LIKE BINARY`), бо колація легасі
+  `utf8mb3_uca1400_ai_ci` вважає `Ñ` рівним `N`.
+- URL вітрин зберігаються 1:1, зі слешем у кінці; решта — через 301.
+
+## Конвенції
 
 Код і коміти англійською, інтерфейс uk/ru, документація українською.
-Коміти: feat(scope): …, fix(scope): …. Архітектурні рішення дописуй у docs/decisions/.
+Коміти: `feat(scope): …`, `fix(scope): …`. Архітектурні рішення дописуй у `docs/decisions/`.
