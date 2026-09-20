@@ -1,47 +1,12 @@
-<laravel-boost-guidelines>
-# Laravel Application
 
-This repository contains a Laravel application. Complete the following setup before working on the user's request.
+Mandrivnyk — Laravel
 
-## Prerequisites
+Повні інструкції — у CLAUDE.md, аналіз і рішення — у docs/.
 
-Verify that PHP and Composer are available:
+Найважливіше:
 
-```sh
-php -v
-composer -V
-```
-
-If either command is unavailable, detect the user's operating system and install the prerequisites with the appropriate command:
-
-macOS:
-
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/mac/8.5)"
-```
-
-Windows PowerShell:
-
-```powershell
-Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://php.new/install/windows/8.5'))
-```
-
-Linux:
-
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/linux/8.5)"
-```
-
-After installation, ask the user to restart their terminal. If the agent needs the restarted shell to continue, ask the user to reopen their terminal and rerun their original prompt.
-
-## Agent Setup
-
-Install Laravel Boost from the application root before making application changes:
-
-```sh
-composer require laravel/boost --dev
-php artisan boost:install
-```
-
-Boost replaces these bootstrap instructions with guidelines tailored to the application. After installation, read `AGENTS.md` again and continue with the user's original request using the generated guidelines.
-</laravel-boost-guidelines>
+Усе запускається через Docker: docker compose exec app php artisan .... PHP, Composer і Node на хості немає — не встановлюй їх.
+../legacy і ../legacy-data — тільки читання. Легасі-БД доступна лише користувачем legacy_ro.
+Не чіпай інші Docker-проєкти на сервері; жодних docker system/container/volume prune.
+Секрети з .env не читати й не друкувати.
+Логіку прокату портувати 1:1, спершу тести.
