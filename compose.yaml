@@ -1,0 +1,96 @@
+name: mandrivnyk
+
+x-php: &php
+  build:
+    context: ./docker/php
+    args:
+      USER_ID: ${UID:-1000}
+      GROUP_ID: ${GID:-1000}
+  image: mandrivnyk/php:8.4
+  volumes:
+    - .:/var/www/html
+  depends_on:
+    mariadb:
+      condition: service_healthy
+    redis:
+      condition: service_started
+  restart: unless-stopped
+
+services:
+  app:
+    <<: *php
+    ports:
+      - "8080:8080"
+    environment:
+      HEALTHCHECK_PATH: /up
+
+  queue:
+    <<: *php
+    command: ["php", "/var/www/html/artisan", "queue:work", "--tries=3"]
+    stop_signal: SIGTERM
+    healthcheck:
+      test: ["CMD", "healthcheck-queue"]
+      start_period: 10s
+
+  scheduler:
+    <<: *php
+    command: ["php", "/var/www/html/artisan", "schedule:work"]
+    stop_signal: SIGTERM
+    healthcheck:
+      test: ["CMD", "healthcheck-schedule"]
+      start_period: 10s
+
+  mariadb:
+    image: mariadb:11.8
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_DATABASE}
+      MARIADB_USER: ${DB_USERNAME}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - mariadb-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 20s
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - redis-data:/data
+
+  # Збірка фронтенду на вимогу: docker compose run --rm node npm install
+  node:
+    image: node:24-alpine
+    profiles: ["build"]
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /app
+    volumes:
+      - .:/app
+
+  # Легасі-БД піднімається лише на час ETL: docker compose --profile legacy up -d legacy-db
+  legacy-db:
+    image: mariadb:11.8
+    profiles: ["legacy"]
+    environment:
+      MARIADB_ROOT_PASSWORD: ${LEGACY_DB_ROOT_PASSWORD}
+      LEGACY_DB_RO_PASSWORD: ${LEGACY_DB_RO_PASSWORD}
+    volumes:
+      - legacy-db-data:/var/lib/mysql
+      - ../legacy-data/init:/docker-entrypoint-initdb.d:ro
+      - ../legacy-data/dumps:/dumps:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 30s
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  mariadb-data:
+  redis-data:
+  legacy-db-data:
