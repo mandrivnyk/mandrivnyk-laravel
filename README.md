@@ -1,58 +1,80 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Mandrivnyk — Laravel
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Спільний бекенд і дві вітрини замість двох сайтів на Webasyst:
 
-## About Laravel
+- **prokat.mandrivnyk.kiev.ua** — прокат туристичного спорядження: тарифна сітка за днями оренди,
+  застава, парк фізичних одиниць, бронювання з усіх каналів.
+- **mandrivnyk.kiev.ua** — магазин: каталог, продаж нового й б/у, фіди маркетплейсів.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Один застосунок, одна адмінка на Filament, дві вітрини на Blade і Alpine.js. Обидві двомовні:
+українська в корені, російська під префіксом `/ru/`.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Стан
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Проєктування й розгортання. Доменного коду ще немає: у репозиторії скелет Laravel 13,
+Docker-оточення, інструкції для агентів і документація рішень. Наступний крок —
+перша дослідницька задача з `docs/tasks/`.
 
-## Learning Laravel
+## З чого почати читати
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+| Куди | Навіщо |
+|---|---|
+| [`docs/architecture/overview.md`](docs/architecture/overview.md) | як влаштована система: модулі, принципи, схема |
+| [`docs/decisions/`](docs/decisions/) | ADR: що вирішено, з якого контексту й з якими наслідками |
+| [`docs/migration/`](docs/migration/) | що саме є в легасі: обидва сайти, перекриття каталогів, SEO, операційна таблиця прокату |
+| [`docs/tasks/`](docs/tasks/) | картки задач для агентів і порядок роботи |
+| [`CLAUDE.md`](CLAUDE.md) | робочі правила: Docker, легасі, заборони, конвенції |
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Якщо часу мало, то три рішення, від яких залежить усе інше:
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+- [0003](docs/decisions/0003-separate-product-records.md) — у кожного сайту свої товарні записи.
+- [0010](docs/decisions/0010-no-blocking-availability-private.md) — замовлення не блокуються,
+  доступність не виходить за межі бекенда.
+- [0011](docs/decisions/0011-unit-availability-is-a-state.md) — доступність одиниці це стан,
+  а не проміжок дат.
 
-## Agentic Development
+## Оточення
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Потрібен лише Docker. PHP, Composer і Node на хості не потрібні й не використовуються.
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+cp .env.example .env                  # заповнити паролі: openssl rand -hex 16
+docker compose up -d --wait
+docker compose exec app php artisan key:generate
+docker compose exec app php artisan migrate
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/up    # очікується 200
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Паролі БД треба вписати **до** першого запуску: `mariadb` створює базу під час ініціалізації тому.
 
-## Contributing
+Сервіси: `app` (порт 8080), `queue`, `scheduler`, `mariadb` 11.8, `redis`.
+Окремо за профілями: `node` (`build`) для Vite і `legacy-db` (`legacy`) з двома легасі-базами
+лише на читання — його тримають зупиненим.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+docker compose exec app php artisan test
+docker compose run --rm node npm install
+docker compose --profile legacy up -d --wait legacy-db
+docker compose --profile legacy stop legacy-db
+```
 
-## Code of Conduct
+## Легасі
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Копії обох сайтів на Webasyst і продакшн-дампи лежать **поза репозиторієм**, поруч із ним:
 
-## Security Vulnerabilities
+```
+~/mandrivnyk/
+├── app/           цей репозиторій
+├── legacy/prokat  Webasyst прокату, 3.1 ГБ — тільки читання
+├── legacy/store   Webasyst магазину, 1.1 ГБ — тільки читання
+└── legacy-data/   продакшн-дампи обох баз — тільки читання
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+У git вони не потрапляють: завеликі, а в дампах є персональні дані клієнтів. Щоб працювати
+над міграцією, ці копії треба мати локально; самого репозиторію для цього недостатньо.
 
-## License
+## Конвенції
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- Архітектурні рішення — окремим ADR у `docs/decisions/` за шаблоном `TEMPLATE.md`.
+- Задачі для агентів — картки в `docs/tasks/`, де критерії приймання визначені **до** старту.
+- Код і коміти англійською, документація українською, інтерфейс uk та ru.
