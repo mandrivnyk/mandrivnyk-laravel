@@ -1,0 +1,240 @@
+<?php
+
+namespace Tests\Feature\Rental;
+
+use App\Modules\Rental\Enums\BookingStatus;
+use App\Modules\Rental\Enums\FleetUnitStatus;
+use App\Modules\Rental\Enums\LocationRole;
+use App\Modules\Rental\Enums\OccupancyCause;
+use App\Modules\Rental\Enums\ProductCondition;
+use App\Modules\Rental\Models\FleetUnit;
+use App\Modules\Rental\Models\Location;
+use App\Modules\Rental\Models\Occupancy;
+use App\Modules\Rental\Models\RentalBooking;
+use App\Modules\Rental\Models\RentalCategory;
+use App\Modules\Rental\Models\RentalProduct;
+use App\Modules\Rental\Models\RentalProductTranslation;
+use App\Modules\Rental\Models\RentalTariff;
+use App\Modules\Rental\Models\RentalTariffTier;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+/**
+ * Structural coverage for docs/architecture/rental-schema.md (P-02). No
+ * business logic is exercised here — only shape: nullability, unique keys,
+ * the availability index, legacy_id, and that the full object graph the
+ * card describes ("локація -> товар -> тариф зі сходинками -> одиниця ->
+ * бронювання -> зайнятість") can be persisted.
+ */
+class SchemaTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function columns(string $table): array
+    {
+        $columns = [];
+
+        foreach (Schema::getColumns($table) as $column) {
+            $columns[$column['name']] = $column;
+        }
+
+        return $columns;
+    }
+
+    public function test_nullable_columns_match_the_document(): void
+    {
+        $cases = [
+            ['rental_products', 'deposit_amount'],
+            ['rental_products', 'min_rental_days'],
+            ['rental_products', 'store_product_id'],
+            ['rental_tariffs', 'weekend_mode'],
+            ['occupancies', 'fleet_unit_id'],
+            ['occupancies', 'booking_id'],
+            ['occupancies', 'actual_from'],
+            ['occupancies', 'actual_to'],
+        ];
+
+        foreach ($cases as [$table, $column]) {
+            $columns = $this->columns($table);
+
+            $this->assertTrue(
+                $columns[$column]['nullable'],
+                "{$table}.{$column} must be nullable per docs/architecture/rental-schema.md"
+            );
+        }
+    }
+
+    public function test_columns_the_document_does_not_mark_nullable_are_required(): void
+    {
+        $cases = [
+            ['rental_bookings', 'deposit_amount'],
+            ['rental_bookings', 'unit_price'],
+            ['rental_bookings', 'order_id'],
+            ['rental_tariffs', 'price_next'],
+            ['rental_tariffs', 'tier_count'],
+            ['occupancies', 'planned_from'],
+            ['occupancies', 'planned_to'],
+            ['occupancies', 'rental_product_id'],
+            ['occupancies', 'location_id'],
+            ['locations', 'address'],
+        ];
+
+        foreach ($cases as [$table, $column]) {
+            $columns = $this->columns($table);
+
+            $this->assertFalse(
+                $columns[$column]['nullable'],
+                "{$table}.{$column} must not be nullable per docs/architecture/rental-schema.md"
+            );
+        }
+    }
+
+    public function test_unique_keys_match_the_document(): void
+    {
+        $this->assertUniqueIndexOn('rental_product_translations', ['rental_product_id', 'locale']);
+        $this->assertUniqueIndexOn('rental_tariff_tiers', ['tariff_id', 'day']);
+        $this->assertUniqueIndexOn('fleet_units', ['inventory_no']);
+        $this->assertUniqueIndexOn('rental_products', ['slug']);
+        $this->assertUniqueIndexOn('rental_category_translations', ['rental_category_id', 'locale']);
+    }
+
+    private function assertUniqueIndexOn(string $table, array $columns): void
+    {
+        $found = collect(Schema::getIndexes($table))
+            ->first(fn (array $index) => $index['unique'] && $index['columns'] === $columns);
+
+        $this->assertNotNull(
+            $found,
+            'Expected a unique index on '.$table.' ('.implode(', ', $columns).')'
+        );
+    }
+
+    public function test_occupancy_availability_index_exists(): void
+    {
+        $found = collect(Schema::getIndexes('occupancies'))->first(
+            fn (array $index) => $index['columns'] === [
+                'rental_product_id', 'location_id', 'planned_from', 'planned_to',
+            ]
+        );
+
+        $this->assertNotNull($found, 'Expected an index on occupancies matching the availability query');
+    }
+
+    public function test_legacy_id_is_nullable_and_indexed_on_legacy_backed_tables(): void
+    {
+        // Tables the document lists `legacy_id` on. Deliberately excludes
+        // fleet_unit_events, rental_booking_events, rental_tariff_tiers,
+        // occupancies, and rental_settings — the document does not put
+        // legacy_id on any of them (see the port report).
+        $tables = [
+            'locations',
+            'rental_categories',
+            'rental_products',
+            'rental_tariffs',
+            'fleet_units',
+            'rental_bookings',
+        ];
+
+        foreach ($tables as $table) {
+            $columns = $this->columns($table);
+
+            $this->assertArrayHasKey('legacy_id', $columns, "{$table} must have legacy_id");
+            $this->assertTrue($columns['legacy_id']['nullable'], "{$table}.legacy_id must be nullable");
+
+            $indexed = collect(Schema::getIndexes($table))
+                ->contains(fn (array $index) => in_array('legacy_id', $index['columns'], true));
+
+            $this->assertTrue($indexed, "{$table}.legacy_id must be indexed");
+        }
+    }
+
+    public function test_object_graph_saves_without_errors(): void
+    {
+        $location = Location::create([
+            'code' => 'kyiv-hq',
+            'name' => 'Kyiv HQ',
+            'role' => LocationRole::Customer,
+            'address' => 'Kyiv, Velyka Vasylkivska 1',
+            'is_active' => true,
+        ]);
+
+        $category = RentalCategory::create([
+            'sort' => 1,
+            'is_active' => true,
+        ]);
+
+        $product = RentalProduct::create([
+            'rental_category_id' => $category->id,
+            'slug' => 'tent-4',
+            'article' => 'TENT-4',
+            'status' => 'published',
+            'condition' => ProductCondition::New,
+            'max_quantity' => 5,
+            'servicing_days' => 1,
+        ]);
+
+        RentalProductTranslation::create([
+            'rental_product_id' => $product->id,
+            'locale' => 'uk',
+            'name' => 'Намет на 4 особи',
+        ]);
+
+        $tariff = RentalTariff::create([
+            'rental_product_id' => $product->id,
+            'currency' => 'UAH',
+            'price_next' => 60,
+            'tier_count' => 14,
+        ]);
+
+        RentalTariffTier::create([
+            'tariff_id' => $tariff->id,
+            'day' => 1,
+            'price' => 100,
+        ]);
+
+        $fleetUnit = FleetUnit::create([
+            'rental_product_id' => $product->id,
+            'inventory_no' => 'INV-001',
+            'size' => 'M',
+            'current_location_id' => $location->id,
+            'status' => FleetUnitStatus::Ready,
+            'acquired_at' => now()->toDateString(),
+        ]);
+
+        $booking = RentalBooking::create([
+            'order_id' => 1,
+            'rental_product_id' => $product->id,
+            'quantity' => 1,
+            'date_from' => now()->toDateString(),
+            'date_to' => now()->addDays(3)->toDateString(),
+            'billed_days' => 3,
+            'is_weekend' => false,
+            'unit_price' => 300,
+            'total_price' => 300,
+            'deposit_amount' => 500,
+            'status' => BookingStatus::Request,
+            'channel' => 'site',
+            'pickup_location_id' => $location->id,
+            'return_location_id' => $location->id,
+        ]);
+
+        $occupancy = Occupancy::create([
+            'rental_product_id' => $product->id,
+            'fleet_unit_id' => $fleetUnit->id,
+            'location_id' => $location->id,
+            'cause' => OccupancyCause::Booking,
+            'booking_id' => $booking->id,
+            'planned_from' => now()->toDateString(),
+            'planned_to' => now()->addDays(3)->toDateString(),
+        ]);
+
+        $this->assertDatabaseCount('occupancies', 1);
+        $this->assertSame($fleetUnit->id, $occupancy->fleet_unit_id);
+        $this->assertSame($booking->id, $occupancy->booking_id);
+        $this->assertSame(OccupancyCause::Booking, $occupancy->cause);
+    }
+}

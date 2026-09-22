@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Modules\Rental\Models;
+
+use App\Modules\Rental\Enums\FleetUnitStatus;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * docs/architecture/rental-schema.md, "Парк" (ADR 0011).
+ */
+#[Fillable(['rental_product_id', 'inventory_no', 'size', 'condition_note', 'current_location_id', 'status', 'acquired_at', 'legacy_id'])]
+class FleetUnit extends Model
+{
+    protected function casts(): array
+    {
+        return [
+            'status' => FleetUnitStatus::class,
+            'acquired_at' => 'date',
+        ];
+    }
+
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(RentalProduct::class, 'rental_product_id');
+    }
+
+    public function currentLocation(): BelongsTo
+    {
+        return $this->belongsTo(Location::class, 'current_location_id');
+    }
+
+    public function events(): HasMany
+    {
+        return $this->hasMany(FleetUnitEvent::class);
+    }
+
+    public function occupancies(): HasMany
+    {
+        return $this->hasMany(Occupancy::class);
+    }
+}

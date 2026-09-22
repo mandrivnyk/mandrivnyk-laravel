@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Modules\Rental\Models;
+
+use App\Modules\Rental\Enums\BookingStatus;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * docs/architecture/rental-schema.md, "Бронювання" (ADR 0010).
+ *
+ * `order_id` has no FK constraint: the Orders module's table does not
+ * exist yet in this codebase.
+ */
+#[Fillable([
+    'order_id', 'rental_product_id', 'quantity', 'date_from', 'date_to',
+    'billed_days', 'is_weekend', 'unit_price', 'total_price', 'deposit_amount',
+    'status', 'channel', 'pickup_location_id', 'return_location_id', 'legacy_id',
+])]
+class RentalBooking extends Model
+{
+    protected function casts(): array
+    {
+        return [
+            'date_from' => 'date',
+            'date_to' => 'date',
+            'is_weekend' => 'boolean',
+            'unit_price' => 'decimal:2',
+            'total_price' => 'decimal:2',
+            'deposit_amount' => 'decimal:2',
+            'status' => BookingStatus::class,
+        ];
+    }
+
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(RentalProduct::class, 'rental_product_id');
+    }
+
+    public function pickupLocation(): BelongsTo
+    {
+        return $this->belongsTo(Location::class, 'pickup_location_id');
+    }
+
+    public function returnLocation(): BelongsTo
+    {
+        return $this->belongsTo(Location::class, 'return_location_id');
+    }
+
+    public function events(): HasMany
+    {
+        return $this->hasMany(RentalBookingEvent::class, 'booking_id');
+    }
+
+    public function occupancies(): HasMany
+    {
+        return $this->hasMany(Occupancy::class, 'booking_id');
+    }
+}
