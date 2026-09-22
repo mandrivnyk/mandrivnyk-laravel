@@ -8,7 +8,7 @@
 | R-02 | [Модель ціноутворення](R-02-pricing-model.md) | legacy-scout | done |
 | P-01 | [Розрахунок ціни як чистий сервіс](P-01-pricing-service.md) | porter | done |
 | P-02 | [Міграції та моделі Rental](P-02-rental-migrations.md) | schema-builder | done |
-| P-03 | [Знімок SEO-стану продакшну](P-03-seo-baseline.md) | porter | todo |
+| P-03 | [Знімок SEO-стану продакшну](P-03-seo-baseline.md) | porter | done |
 
 ## Порядок роботи
 

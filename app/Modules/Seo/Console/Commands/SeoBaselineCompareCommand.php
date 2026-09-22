@@ -8,8 +8,9 @@ use Illuminate\Console\Command;
 
 /**
  * Compares two `seo:baseline` snapshot files and prints the difference,
- * grouped by category. Exits non-zero if any of the first six (blocking)
- * categories from docs/tasks/P-03-seo-baseline.md is not empty.
+ * grouped by category. Exits non-zero if any blocking category from
+ * docs/tasks/P-03-seo-baseline.md is not empty — see
+ * SnapshotDiff::hasBlockingChanges() for the explicit per-category weight.
  */
 class SeoBaselineCompareCommand extends Command
 {

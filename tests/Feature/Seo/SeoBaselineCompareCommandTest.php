@@ -79,34 +79,71 @@ class SeoBaselineCompareCommandTest extends TestCase
         ));
 
         $this->artisan('seo:baseline:compare', ['before' => $before, 'after' => $after])
-            ->expectsOutputToContain('Status code changed (1):')
+            ->expectsOutputToContain('Status code changed [blocking] (1):')
             ->assertExitCode(1);
     }
 
-    public function test_reports_but_does_not_block_on_text_drop_and_url_churn(): void
+    public function test_reports_and_blocks_on_a_text_drop_over_20_percent(): void
     {
         $before = $this->writeSnapshot(new Snapshot(
             'https://prokat.mandrivnyk.kiev.ua',
             'a',
             'hash',
-            [
-                $this->page('/product/x/', ['textLength' => 1000]),
-                $this->page('/product/removed/'),
-            ]
+            [$this->page('/product/x/', ['textLength' => 1000])]
+        ));
+        $after = $this->writeSnapshot(new Snapshot(
+            'https://prokat.mandrivnyk.kiev.ua',
+            'b',
+            'hash',
+            [$this->page('/product/x/', ['textLength' => 500])]
+        ));
+
+        $this->artisan('seo:baseline:compare', ['before' => $before, 'after' => $after])
+            ->expectsOutputToContain('Text volume dropped more than 20% [blocking]')
+            ->assertExitCode(1);
+    }
+
+    public function test_reports_a_removed_url_and_blocks(): void
+    {
+        $before = $this->writeSnapshot(new Snapshot(
+            'https://prokat.mandrivnyk.kiev.ua',
+            'a',
+            'hash',
+            [$this->page('/product/kept/'), $this->page('/product/removed/')]
+        ));
+        $after = $this->writeSnapshot(new Snapshot(
+            'https://prokat.mandrivnyk.kiev.ua',
+            'b',
+            'hash',
+            [$this->page('/product/kept/')]
+        ));
+
+        $this->artisan('seo:baseline:compare', ['before' => $before, 'after' => $after])
+            ->expectsOutputToContain('URL removed [blocking] (1):')
+            ->assertExitCode(1);
+    }
+
+    public function test_reports_an_added_url_or_json_ld_type_but_does_not_block(): void
+    {
+        $before = $this->writeSnapshot(new Snapshot(
+            'https://prokat.mandrivnyk.kiev.ua',
+            'a',
+            'hash',
+            [$this->page('/product/kept/', ['jsonLdTypes' => ['Product']])]
         ));
         $after = $this->writeSnapshot(new Snapshot(
             'https://prokat.mandrivnyk.kiev.ua',
             'b',
             'hash',
             [
-                $this->page('/product/x/', ['textLength' => 500]),
+                $this->page('/product/kept/', ['jsonLdTypes' => ['Product', 'AggregateOffer']]),
                 $this->page('/product/added/'),
             ]
         ));
 
         $this->artisan('seo:baseline:compare', ['before' => $before, 'after' => $after])
-            ->expectsOutputToContain('Text volume dropped more than 20%')
-            ->expectsOutputToContain('URL added or removed')
+            ->expectsOutputToContain('URL added [informational]')
+            ->expectsOutputToContain('JSON-LD type added [informational]')
             ->assertExitCode(0);
     }
 
