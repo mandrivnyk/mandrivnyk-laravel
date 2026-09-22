@@ -11,12 +11,20 @@ namespace App\Modules\Rental\Pricing;
  * ../legacy/prokat/wa-apps/shop/plugins/prokat/lib/classes/shopProkatPricing.class.php.
  *
  * Legacy hard-codes the step boundary at 14 columns and the weekend rate at
- * `price_2`. Here the boundary is simply "the highest configured step", and
- * the weekend rate is read from a configurable step day (`weekendTierDay`,
- * default 2) instead of a hard-coded one — see ADR 0014, deviation 1.
- * Callers must still supply the full legacy day range (1..14, or whatever a
- * given tariff defines) so that a step missing from the middle of the range
- * reads as zero rather than shifting the "largest step" boundary.
+ * `price_2`. The weekend rate is read from a configurable step day
+ * (`weekendTierDay`, default 2) instead of a hard-coded one — see ADR 0014,
+ * deviation 1.
+ *
+ * The step boundary (`tierCount`) is an explicit constructor argument, not
+ * inferred from `max(array_keys($steps))`. `rental_tariff_tiers` stores
+ * steps sparsely — an unconfigured or zero-price day is simply never written
+ * as a row (docs/architecture/rental-schema.md) — so the highest *present*
+ * key can be lower than the tariff's real configured range whenever the
+ * last step(s) happen to be zero. Inferring the boundary from present keys
+ * would then shift it inward and turn an in-range "missing step" (rule 4:
+ * silently zero) into a price_next extrapolation from the wrong day. Legacy
+ * never has this ambiguity because `price_1..price_14` are always present as
+ * columns; callers here must supply the equivalent boundary explicitly.
  */
 final class Tariff
 {
@@ -25,9 +33,14 @@ final class Tariff
 
     /**
      * @param array<int, float|int> $steps day number => price for that day
+     * @param int $tierCount highest day number the tariff is configured for
+     *   (the point at which `price_next` takes over), independent of which
+     *   days in $steps actually have a stored price. Zero means the tariff
+     *   has no configured range at all.
      */
     public function __construct(
         array $steps,
+        private readonly int $tierCount,
         private readonly float $priceNext = 0.0,
         private readonly bool $weekendEnabled = true,
         private readonly int $weekendTierDay = 2,
@@ -47,16 +60,14 @@ final class Tariff
     }
 
     /**
-     * Highest day number with a configured step, i.e. the point at which
-     * `price_next` takes over. Zero when the tariff has no steps at all.
+     * Highest day number the tariff is configured for, i.e. the point at
+     * which `price_next` takes over. Zero when the tariff has no range at
+     * all. This is the explicit `tierCount` given to the constructor, not a
+     * count of `$steps` — see the class docblock.
      */
     public function maxDay(): int
     {
-        if ($this->steps === []) {
-            return 0;
-        }
-
-        return max(array_keys($this->steps));
+        return $this->tierCount;
     }
 
     public function priceNext(): float

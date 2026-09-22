@@ -36,7 +36,7 @@ class PriceCalculatorTest extends TestCase
             $steps[$day] = $day * 100;
         }
 
-        return new Tariff($steps, priceNext: 60, weekendTierDay: $weekendTierDay);
+        return new Tariff($steps, tierCount: 14, priceNext: 60, weekendTierDay: $weekendTierDay);
     }
 
     // -- Rule 1: days = max(1, (int) $days) ---------------------------------
@@ -89,7 +89,7 @@ class PriceCalculatorTest extends TestCase
         // largest step (14) is still present, so it stays the tariff's
         // boundary — matches rule 4 of docs/tasks/P-01-pricing-service.md.
         $steps = [1 => 100, 14 => 1400];
-        $tariff = new Tariff($steps, priceNext: 60);
+        $tariff = new Tariff($steps, tierCount: 14, priceNext: 60);
 
         $this->assertSame(0.0, $this->calculator->unitPrice($tariff, 5));
     }
@@ -98,7 +98,7 @@ class PriceCalculatorTest extends TestCase
     {
         // Invented: day 5 is present but explicitly zero.
         $steps = [1 => 100, 5 => 0, 14 => 1400];
-        $tariff = new Tariff($steps, priceNext: 60);
+        $tariff = new Tariff($steps, tierCount: 14, priceNext: 60);
 
         $this->assertSame(0.0, $this->calculator->unitPrice($tariff, 5));
     }
@@ -108,10 +108,30 @@ class PriceCalculatorTest extends TestCase
         // Invented: mirrors the real "unfilled tariff" case documented in
         // migration/06-pricing-model.md ("схоже на баг" #2, product 485) —
         // not a bug here, since the calculator never throws either way.
-        $tariff = new Tariff([]);
+        $tariff = new Tariff([], tierCount: 0);
 
         $this->assertSame(0.0, $this->calculator->unitPrice($tariff, 5));
         $this->assertSame(0.0, $this->calculator->unitPrice($tariff, 20));
+    }
+
+    public function test_sparse_steps_do_not_shift_the_tier_boundary(): void
+    {
+        // Invented: mirrors the sparse rental_tariff_tiers table
+        // (docs/architecture/rental-schema.md) — an unconfigured or
+        // zero-price day is never written as a row. The tariff is really
+        // configured through day 14 (tierCount), but only days 1 and 5 have
+        // a non-zero price stored, so the highest *present* key (5) must not
+        // become the boundary.
+        $tariff = new Tariff([1 => 100, 5 => 500], tierCount: 14, priceNext: 60);
+
+        // Day 10 is inside the real range (<=14) with no stored price ->
+        // silently zero (rule 4), not a price_next extrapolation off day 5
+        // (which would wrongly give 500 + 5*60 = 800).
+        $this->assertSame(0.0, $this->calculator->unitPrice($tariff, 10));
+
+        // Day 20 is genuinely past the boundary -> extrapolates from day 14
+        // (price 0, since it was never configured either), not from day 5.
+        $this->assertSame(360.0, $this->calculator->unitPrice($tariff, 20));
     }
 
     // -- Weekend rate: uses the configured tier day, not a hard-coded one ---
@@ -160,7 +180,7 @@ class PriceCalculatorTest extends TestCase
         // unitPrice(0.14285714) to 4 decimals first gives 0.1429; multiplying
         // by 7 and rounding the sum again gives 1.0003 — not the 1.0 a single
         // final rounding of the raw product would give.
-        $tariff = new Tariff([1 => 0.14285714]);
+        $tariff = new Tariff([1 => 0.14285714], tierCount: 1);
 
         $unit = $this->calculator->unitPrice($tariff, 1);
         $this->assertSame(0.1429, $unit);
