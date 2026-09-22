@@ -17,6 +17,7 @@ use App\Modules\Rental\Models\RentalProductTranslation;
 use App\Modules\Rental\Models\RentalTariff;
 use App\Modules\Rental\Models\RentalTariffTier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -118,36 +119,47 @@ class SchemaTest extends TestCase
         // docs/architecture/rental-schema.md, "Точність грошових колонок":
         // must match PriceCalculator's and DepositResolver's rounding, or
         // the column silently truncates what the calculator computed.
-        //
-        // Asserted against the migration source, not a live schema read:
-        // SQLite (the test suite's driver, phpunit.xml) collapses every
-        // decimal to a bare "numeric" type affinity and drops precision/
-        // scale entirely, so Schema::getColumns() can't distinguish
-        // decimal(15,4) from decimal(15,2) here. MariaDB (the real driver)
-        // preserves it, but the suite deliberately does not depend on a
-        // live database service.
         $cases = [
-            ['create_rental_bookings_table', "decimal('unit_price', 15, 4)"],
-            ['create_rental_bookings_table', "decimal('total_price', 15, 4)"],
-            ['create_rental_bookings_table', "decimal('deposit_amount', 15, 2)"],
-            ['create_rental_products_table', "decimal('deposit_amount', 15, 2)"],
-            ['create_rental_tariff_tiers_table', "decimal('price', 12, 2)"],
-            ['create_rental_tariffs_table', "decimal('price_next', 12, 2)"],
+            ['rental_bookings', 'unit_price', 15, 4],
+            ['rental_bookings', 'total_price', 15, 4],
+            ['rental_bookings', 'deposit_amount', 15, 2],
+            ['rental_products', 'deposit_amount', 15, 2],
+            ['rental_tariff_tiers', 'price', 12, 2],
+            ['rental_tariffs', 'price_next', 12, 2],
         ];
 
-        foreach ($cases as [$migrationName, $expectedCall]) {
-            $matches = glob(database_path("migrations/*_{$migrationName}.php"));
+        foreach ($cases as [$table, $column, $precision, $scale]) {
+            $row = DB::selectOne(
+                'select NUMERIC_PRECISION, NUMERIC_SCALE from information_schema.COLUMNS '.
+                'where TABLE_SCHEMA = DATABASE() and TABLE_NAME = ? and COLUMN_NAME = ?',
+                [$table, $column]
+            );
 
-            $this->assertNotEmpty($matches, "Expected a migration file for {$migrationName}");
-
-            $source = file_get_contents($matches[0]);
-
-            $this->assertStringContainsString(
-                $expectedCall,
-                $source,
-                "{$migrationName} must declare {$expectedCall} per docs/architecture/rental-schema.md"
+            $this->assertNotNull($row, "Expected {$table}.{$column} to exist");
+            $this->assertSame(
+                $precision,
+                (int) $row->NUMERIC_PRECISION,
+                "{$table}.{$column} must be decimal({$precision},{$scale}) per docs/architecture/rental-schema.md"
+            );
+            $this->assertSame(
+                $scale,
+                (int) $row->NUMERIC_SCALE,
+                "{$table}.{$column} must be decimal({$precision},{$scale}) per docs/architecture/rental-schema.md"
             );
         }
+    }
+
+    public function test_database_collation_is_uca1400(): void
+    {
+        // CLAUDE.md: тести йдуть на MariaDB з колацією utf8mb4_uca1400_ai_ci
+        // скрізь — те саме, що й на продакшн-сервері 11.8. Інша колація на
+        // тестовій базі ховає розбіжності кирилиці, які ловить лише
+        // `LIKE BINARY`.
+        $row = DB::selectOne(
+            'select DEFAULT_COLLATION_NAME from information_schema.SCHEMATA where SCHEMA_NAME = DATABASE()'
+        );
+
+        $this->assertSame('utf8mb4_uca1400_ai_ci', $row->DEFAULT_COLLATION_NAME);
     }
 
     public function test_unique_keys_match_the_document(): void

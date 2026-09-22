@@ -29,6 +29,9 @@ docker compose --profile legacy stop legacy-db
 ```
 
 - Compose-проєкт `mandrivnyk`; сервіси: app, queue, scheduler, mariadb, redis, node (профіль build), legacy-db (профіль legacy).
+- Тести йдуть на MariaDB, не на SQLite: база `mandrivnyk_app_test`, налаштована в `phpunit.xml`.
+  Колація скрізь `utf8mb4_uca1400_ai_ci` — як типова для MariaDB 11.8; вона нечутлива до
+  діакритики, тож звірки ETL порівнюють кирилицю через `LIKE BINARY`.
 - Застосунок: http://192.168.178.30:8080; вітрини за доменами `prokat.mandrivnyk.test` і `mandrivnyk.test`.
 - У скриптах, що подають команди через stdin (`ssh ... bash -s`), додавай `</dev/null` до `docker compose exec`, інакше він з'їсть решту скрипту.
 - Laravel Boost не встановлено; його інструкції про встановлення PHP на хост до цього проєкту не застосовуються.
