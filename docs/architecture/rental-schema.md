@@ -1,0 +1,137 @@
+# Схема модуля Rental
+
+Зібрана з двох досліджень: `migration/05-occupancy-period.md` (зайнятість) і
+`migration/06-pricing-model.md` (тариф). Втілює ADR 0009–0013.
+
+## Головна ідея: зайнятість — окрема сутність
+
+Недоступність має три незалежні причини, і одна з них не має бронювання взагалі (ADR 0011).
+Тому доступність не можна рахувати пошуком по бронюваннях.
+
+`occupancies` — не кеш, а нормалізація. Бронювання тримає **комерційні** факти: клієнт, ціна,
+статус. Зайнятість тримає **фізичні**: що, де, коли. Одне бронювання породжує кілька рядків
+зайнятості; обслуговування породжує рядок без бронювання.
+
+```
+ rental_bookings ──1:N──> occupancies <──N:1── fleet_units  (nullable до видачі)
+   date_from                 cause: booking | transit_out | transit_back
+   date_to                          | servicing | transfer
+   billed_days               planned_from / planned_to   ← брони наперед
+   is_weekend                actual_from  / actual_to    ← заповнюють події
+   status                    rental_product_id, location_id
+```
+
+Доступність моделі M у пункті L на період = **кількість одиниць M у L мінус максимальне
+перекриття зайнятостей**. Один запит, незалежно від причини. За ADR 0010 результат ніколи
+не виходить за межі бекенда.
+
+`planned_*` проти `actual_*` — та сама зайнятість у двох оцінках. Планову використовують,
+щоб брати брони наперед, і вона навмисно песимістична. Фактичну рухають події. Повернення
+Новою Поштою звільняє планову при відправці клієнтом, фактичну — після огляду.
+
+## Локації
+
+**`locations`** — `id`, `code`, `name`, `role`, `address`, `is_active`, `legacy_id`.
+`role` = `customer` (видача, повернення, продаж) або `storage` (лише зберігання). Від ролі
+залежить правило доступності: прокат і б/у рахуються тільки по клієнтських локаціях,
+продаж нового — сумою по всіх (ADR 0012).
+
+## Каталог
+
+**`rental_categories`** — `id`, `parent_id`, `sort`, `is_active`, `legacy_id`.
+
+**`rental_products`** — `id`, `rental_category_id`, `slug`, `article`, `status`, `condition`
+(`new` або `used`), `min_rental_days` (nullable, перекриває глобальне), `max_quantity`,
+`servicing_days` (планова оцінка обслуговування, спадкоємець `buffer_days`),
+`deposit_amount` (**nullable**), `store_product_id` (nullable, звʼязок «та сама модель»),
+`legacy_id`.
+
+`slug` лежить на товарі, а не в перекладі: за ADR 0009 адреса спільна для обох мов,
+відрізняється лише префікс.
+
+**`rental_product_translations`** — `rental_product_id`, `locale`, `name`, `summary`,
+`description`, `seo_title`, `seo_description`. Унікальний ключ `(rental_product_id, locale)`.
+Категорії мають таку саму таблицю перекладів.
+
+## Тариф
+
+**`rental_settings`** — одиничний рядок із значеннями за замовчуванням: `weekend_enabled`,
+`weekend_pickup_weekday`, `weekend_return_weekday`, `weekend_billed_days`, `weekend_tier_day`,
+`min_rental_days`, `min_lead_days`, `max_advance_days`, `blocked_dates`.
+
+**`rental_tariffs`** — `id`, `rental_product_id`, `currency`, `price_next`,
+`weekend_mode` (nullable: успадкувати, увімкнути, вимкнути), `legacy_id`.
+
+**`rental_tariff_tiers`** — `tariff_id`, `day`, `price`. Унікальний ключ `(tariff_id, day)`.
+Сходинок стільки, скільки заповнено: порожні не зберігаються, розширення понад 14 днів
+не потребує міграції.
+
+## Парк
+
+**`fleet_units`** — `id`, `rental_product_id`, `inventory_no` (унікальний), `size`,
+`condition_note`, `current_location_id`, `status`, `acquired_at`, `legacy_id`.
+`status` = `ready`, `cleaning`, `recompleting`, `repair`, `written_off` (ADR 0011).
+
+**`fleet_unit_events`** — `id`, `fleet_unit_id`, `actor_id` (nullable), `location_id`, `type`,
+`occurred_at`, `from_status`, `to_status`, `note`. Дія без людини пишеться без актора (ADR 0013).
+
+## Бронювання
+
+**`rental_bookings`** — `id`, `order_id`, `rental_product_id`, `quantity`, `date_from`,
+`date_to`, `billed_days`, `is_weekend`, `unit_price`, `total_price`, `deposit_amount`,
+`status`, `channel`, `pickup_location_id`, `return_location_id`, `legacy_id`.
+
+`status` — драбинка сили з ADR 0010: `request` → `verbal` → `paid` → `issued` → `returned`,
+плюс `cancelled`. Сильніший статус витісняє слабший **лише рішенням менеджера**; система
+показує конфлікт і не витісняє сама.
+
+`date_from`/`date_to` — оплачуваний період, `billed_days` — оплачувані дні. Вони не збігаються
+з календарною різницею при акції вихідних, і легасі вже зберігає обидві величини.
+
+**`rental_booking_events`** — `id`, `booking_id`, `actor_id` (nullable), `location_id`,
+`from_status`, `to_status`, `occurred_at`, `note`.
+
+## Зайнятість
+
+**`occupancies`** — `id`, `rental_product_id`, `fleet_unit_id` (nullable до видачі),
+`location_id`, `cause`, `booking_id` (nullable), `planned_from`, `planned_to`,
+`actual_from` (nullable), `actual_to` (nullable), `note`.
+
+Індекс за `(rental_product_id, location_id, planned_from, planned_to)` — саме за ним іде
+розрахунок доступності.
+
+## Три свідомі відступи від легасі
+
+`CLAUDE.md` вимагає портувати бізнес-логіку 1:1. Ці три відступи ухвалені власником
+2026-09-22 і зафіксовані в ADR 0014 — без нього наступний виконавець «виправив» би їх назад.
+
+| Відступ | Було в легасі | Стало | Чому |
+|---|---|---|---|
+| Ставка вихідних | `price_2` захардкоджено, хоч налаштування обіцяє обрану сходинку | ставка береться зі сходинки `weekend_tier_day` | код суперечив власному опису налаштування; поведінка не змінюється, бо значення й далі 2 |
+| Застава за замовчуванням | `0` означає «успадкувати», явний нуль неможливий | `NULL` означає «успадкувати», `0` — це нуль | сентинел назавжди забороняв товар без застави |
+| Сходинки тарифу | 14 колонок `price_1..price_14` | таблиця `rental_tariff_tiers` | розширення понад 14 днів не потребує міграції |
+
+До ставки вихідних додається валідація, якої в легасі немає: тривалість акції
+(`weekend_return_weekday − weekend_pickup_weekday`) і `weekend_billed_days` перевіряються разом.
+Зараз це 3 і 2; при зміні днів акція мовчки переставала б відповідати обіцянці клієнтові.
+
+## Що має відтворити ETL
+
+- `date_from`/`date_to` → однойменні поля, `total_days` → `billed_days`, `weekend` → `is_weekend`.
+  Обидві величини вже є в легасі, реконструювати нічого не треба.
+- Зайнятість породжується з бронювань: `planned_from`/`planned_to` дорівнюють періоду оренди.
+  **Транзит і обслуговування в легасі не зафіксовані**, тож історичну зайнятість за ними
+  відтворити неможливо — вона починається з дня запуску.
+- **`fleet_units` з легасі не переносяться, бо їх там немає.** Джерело — колонки календарів
+  в операційній таблиці менеджера (`migration/04-rental-operations.md`), і це ручна робота
+  при переході.
+- Перевірити під час звірки: 8 рядків із `weekend = 1`, де оплачені дні дорівнюють календарним;
+  7 увімкнених товарів із повністю нульовим тарифом, один із них опублікований
+  (`migration/06-pricing-model.md`).
+
+## Чого свідомо немає
+
+- Поля «менеджер» у бронюванні — лише події з актором (ADR 0013).
+- Кешу доступності — `occupancies` і є представленням, а не похідною.
+- Конвертації валют у прокаті: ціни зберігаються в гривні, як у легасі.
+- Будь-якого поля, що виходить на вітрину з інформацією про зайнятість (ADR 0010).
