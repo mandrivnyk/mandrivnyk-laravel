@@ -5,6 +5,7 @@
 | ID | Назва | Виконавець | Статус |
 |---|---|---|---|
 | R-01 | [Період зайнятості одиниці](R-01-occupancy-period.md) | legacy-scout | done |
+| R-02 | [Модель ціноутворення](R-02-pricing-model.md) | legacy-scout | todo |
 
 ## Порядок роботи
 
