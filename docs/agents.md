@@ -11,6 +11,7 @@
 | `porter` | переносить один клас або метод у `app/Modules/` за специфікацією і тестами | `Read, Write, Edit, Grep, Glob, Bash` | sonnet |
 | `etl-builder` | пише artisan-команди перенесення даних із легасі-баз разом зі звірками | `Read, Write, Edit, Grep, Glob, Bash` | sonnet |
 | `plan-keeper` | звіряє зведений документ `docs/plan/` з документацією і усуває розбіжності | `Read, Grep, Glob, Edit` | sonnet |
+| `schema-builder` | створює міграції та моделі за документом схеми з `docs/architecture/` | `Read, Write, Edit, Grep, Glob, Bash` | sonnet |
 
 Скрізь sonnet: це читання, перенесення за готовою специфікацією і звірки — робота, де дорожча
 модель не дає виграшу. Архітектурні рішення ухвалюються в основній сесії, не агентом.

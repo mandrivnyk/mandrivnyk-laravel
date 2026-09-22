@@ -6,7 +6,8 @@
 |---|---|---|---|
 | R-01 | [Період зайнятості одиниці](R-01-occupancy-period.md) | legacy-scout | done |
 | R-02 | [Модель ціноутворення](R-02-pricing-model.md) | legacy-scout | done |
-| P-01 | [Розрахунок ціни як чистий сервіс](P-01-pricing-service.md) | porter | todo |
+| P-01 | [Розрахунок ціни як чистий сервіс](P-01-pricing-service.md) | porter | done |
+| P-02 | [Міграції та моделі Rental](P-02-rental-migrations.md) | schema-builder | todo |
 
 ## Порядок роботи
 
