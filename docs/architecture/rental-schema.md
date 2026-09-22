@@ -38,7 +38,8 @@
 
 ## Каталог
 
-**`rental_categories`** — `id`, `parent_id`, `sort`, `is_active`, `legacy_id`.
+**`rental_categories`** — `id`, `parent_id` (**nullable**: корінь дерева не має батька),
+`sort`, `is_active`, `legacy_id`.
 
 **`rental_products`** — `id`, `rental_category_id`, `slug`, `article`, `status`, `condition`
 (`new` або `used`), `min_rental_days` (nullable, перекриває глобальне), `max_quantity`,
@@ -100,7 +101,11 @@
 з календарною різницею при акції вихідних, і легасі вже зберігає обидві величини.
 
 **`rental_booking_events`** — `id`, `booking_id`, `actor_id` (nullable), `location_id`,
-`from_status`, `to_status`, `occurred_at`, `note`.
+`from_status` (**nullable**), `to_status`, `occurred_at`, `note`.
+
+`from_status` порожній у першої події сутності: до створення попереднього стану не існує.
+Синтетичний стан «створено» не заводимо — його довелося б окремо обробляти в кожному запиті
+й звіті. Те саме правило діє для `fleet_unit_events`.
 
 ## Зайнятість
 
@@ -110,6 +115,27 @@
 
 Індекс за `(rental_product_id, location_id, planned_from, planned_to)` — саме за ним іде
 розрахунок доступності.
+
+## Точність грошових колонок
+
+Задається схемою, а не на розсуд виконавця, бо має збігатися з округленням у коді:
+
+| Колонка | Тип | Чому |
+|---|---|---|
+| `rental_bookings.unit_price`, `.total_price` | `decimal(15,4)` | `PriceCalculator::money()` округлює до **4** знаків; у легасі це `DECIMAL(15,4)` |
+| `rental_bookings.deposit_amount`, `rental_products.deposit_amount` | `decimal(15,2)` | `DepositResolver` округлює до 2; у легасі `shop_prokat.deposit_price` — `DECIMAL(15,2)` |
+| `rental_tariff_tiers.price`, `rental_tariffs.price_next` | `decimal(12,2)` | у легасі сходинки — цілі `int(10)`, дробових не буває |
+
+Два знаки на ціні бронювання мовчки обрізали б те, що порахував калькулятор.
+
+## Звʼязки з модулями, яких ще немає
+
+`rental_products.store_product_id` і `rental_bookings.order_id` вказують на таблиці, що
+зʼявляться з модулями `Store` і `Orders`. До того часу це прості `unsignedBigInteger` з індексом
+і **без зовнішнього ключа**; перетворити на повноцінні FK — окрема картка після тих модулів.
+
+Таблиці перекладів `legacy_id` не мають і не потребують: унікальний ключ
+`(entity_id, locale)` вже слугує ключем ідемпотентності для upsert під час ETL.
 
 ## Три свідомі відступи від легасі
 

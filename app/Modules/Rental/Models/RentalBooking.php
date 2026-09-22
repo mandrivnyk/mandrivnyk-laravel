@@ -27,8 +27,8 @@ class RentalBooking extends Model
             'date_from' => 'date',
             'date_to' => 'date',
             'is_weekend' => 'boolean',
-            'unit_price' => 'decimal:2',
-            'total_price' => 'decimal:2',
+            'unit_price' => 'decimal:4',
+            'total_price' => 'decimal:4',
             'deposit_amount' => 'decimal:2',
             'status' => BookingStatus::class,
         ];

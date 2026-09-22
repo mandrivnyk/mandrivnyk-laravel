@@ -12,9 +12,11 @@ return new class extends Migration
      * `slug` lives here, not on the translation, because the address is
      * shared between locales (ADR 0009). `min_rental_days` and
      * `deposit_amount` are nullable per the document (override / "inherit
-     * default" sentinel, ADR 0014 deviation 2). `store_product_id` is
-     * nullable and has no FK constraint: the Store module's products table
-     * does not exist yet in this codebase.
+     * default" sentinel, ADR 0014 deviation 2). `deposit_amount` is
+     * decimal(15,2) — docs/architecture/rental-schema.md, "Точність
+     * грошових колонок" — matching `DepositResolver`'s rounding.
+     * `store_product_id` is nullable and has no FK constraint: the Store
+     * module's products table does not exist yet in this codebase.
      *
      * `status` is a plain string, not a PHP-enum cast: the document names
      * the column but does not enumerate its values, and the task's enum
@@ -33,7 +35,7 @@ return new class extends Migration
             $table->unsignedInteger('min_rental_days')->nullable();
             $table->unsignedInteger('max_quantity');
             $table->unsignedInteger('servicing_days');
-            $table->decimal('deposit_amount', 12, 2)->nullable();
+            $table->decimal('deposit_amount', 15, 2)->nullable();
             $table->unsignedBigInteger('store_product_id')->nullable();
             $table->unsignedBigInteger('legacy_id')->nullable();
             $table->timestamps();

@@ -11,6 +11,10 @@ return new class extends Migration
      * людини пишеться без актора" — `actor_id` is nullable, referencing
      * `users`. No `legacy_id`: the document does not list one, and legacy
      * has no per-unit event log at all (docs/migration/05-occupancy-period.md, Q7).
+     *
+     * `from_status` is nullable: a unit's first event has no prior state.
+     * No synthetic "created" state — docs/architecture/rental-schema.md,
+     * "Бронювання".
      */
     public function up(): void
     {
@@ -21,7 +25,7 @@ return new class extends Migration
             $table->foreignId('location_id')->constrained('locations');
             $table->string('type');
             $table->timestamp('occurred_at');
-            $table->string('from_status');
+            $table->string('from_status')->nullable();
             $table->string('to_status');
             $table->string('note')->nullable();
             $table->timestamps();

@@ -14,6 +14,12 @@ return new class extends Migration
      * enum cast (App\Modules\Rental\Enums\BookingStatus) for the strength
      * ladder from ADR 0010: request -> verbal -> paid -> issued -> returned,
      * plus cancelled.
+     *
+     * `unit_price`/`total_price` are decimal(15,4) and `deposit_amount` is
+     * decimal(15,2) — docs/architecture/rental-schema.md, "Точність
+     * грошових колонок": PriceCalculator::money() rounds to 4 places and
+     * DepositResolver to 2; decimal(12,2) would silently truncate what the
+     * calculator already computed.
      */
     public function up(): void
     {
@@ -26,9 +32,9 @@ return new class extends Migration
             $table->date('date_to');
             $table->unsignedInteger('billed_days');
             $table->boolean('is_weekend');
-            $table->decimal('unit_price', 12, 2);
-            $table->decimal('total_price', 12, 2);
-            $table->decimal('deposit_amount', 12, 2);
+            $table->decimal('unit_price', 15, 4);
+            $table->decimal('total_price', 15, 4);
+            $table->decimal('deposit_amount', 15, 2);
             $table->string('status');
             $table->string('channel');
             $table->foreignId('pickup_location_id')->constrained('locations');

@@ -93,6 +93,63 @@ class SchemaTest extends TestCase
         }
     }
 
+    public function test_from_status_is_nullable_on_event_tables(): void
+    {
+        // A unit's or booking's first event has no prior state — no
+        // synthetic "created" state, per docs/architecture/rental-schema.md,
+        // "Бронювання".
+        $cases = [
+            ['fleet_unit_events', 'from_status'],
+            ['rental_booking_events', 'from_status'],
+        ];
+
+        foreach ($cases as [$table, $column]) {
+            $columns = $this->columns($table);
+
+            $this->assertTrue(
+                $columns[$column]['nullable'],
+                "{$table}.{$column} must be nullable per docs/architecture/rental-schema.md"
+            );
+        }
+    }
+
+    public function test_money_columns_match_the_defined_precision(): void
+    {
+        // docs/architecture/rental-schema.md, "Точність грошових колонок":
+        // must match PriceCalculator's and DepositResolver's rounding, or
+        // the column silently truncates what the calculator computed.
+        //
+        // Asserted against the migration source, not a live schema read:
+        // SQLite (the test suite's driver, phpunit.xml) collapses every
+        // decimal to a bare "numeric" type affinity and drops precision/
+        // scale entirely, so Schema::getColumns() can't distinguish
+        // decimal(15,4) from decimal(15,2) here. MariaDB (the real driver)
+        // preserves it, but the suite deliberately does not depend on a
+        // live database service.
+        $cases = [
+            ['create_rental_bookings_table', "decimal('unit_price', 15, 4)"],
+            ['create_rental_bookings_table', "decimal('total_price', 15, 4)"],
+            ['create_rental_bookings_table', "decimal('deposit_amount', 15, 2)"],
+            ['create_rental_products_table', "decimal('deposit_amount', 15, 2)"],
+            ['create_rental_tariff_tiers_table', "decimal('price', 12, 2)"],
+            ['create_rental_tariffs_table', "decimal('price_next', 12, 2)"],
+        ];
+
+        foreach ($cases as [$migrationName, $expectedCall]) {
+            $matches = glob(database_path("migrations/*_{$migrationName}.php"));
+
+            $this->assertNotEmpty($matches, "Expected a migration file for {$migrationName}");
+
+            $source = file_get_contents($matches[0]);
+
+            $this->assertStringContainsString(
+                $expectedCall,
+                $source,
+                "{$migrationName} must declare {$expectedCall} per docs/architecture/rental-schema.md"
+            );
+        }
+    }
+
     public function test_unique_keys_match_the_document(): void
     {
         $this->assertUniqueIndexOn('rental_product_translations', ['rental_product_id', 'locale']);
