@@ -53,7 +53,7 @@ docker compose --profile legacy exec -T legacy-db sh -c 'mariadb -ulegacy_ro -p"
 
 ## Структура коду
 
-`app/Modules/`: Sites, Rental, Store, Customers, Orders, Suppliers, Delivery, Content, Seo, Legacy —
+`app/Modules/`: Sites, Rental, Store, Customers, Orders, Suppliers, Delivery, Locations, Content, Seo, Legacy —
 звичайні простори імен Laravel. Вітрини на Blade і Alpine.js: шаблони в `resources/views/sites/{prokat,store}`,
 маршрути в `routes/prokat.php` і `routes/store.php`. Livewire використовує лише адмінка Filament.
 
@@ -69,4 +69,6 @@ docker compose --profile legacy exec -T legacy-db sh -c 'mariadb -ulegacy_ro -p"
 ## Конвенції
 
 Код і коміти англійською, інтерфейс uk/ru, документація українською.
+Кожне виміряне число в документації йде з датою виміру: «479 URL (виміряно 2026-09-14)».
+Число без дати вважай застарілим, поки не переміряв — легасі й продакшн змінюються.
 Коміти: `feat(scope): …`, `fix(scope): …`. Архітектурні рішення дописуй у `docs/decisions/`.

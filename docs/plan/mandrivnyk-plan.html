@@ -35,7 +35,7 @@
 
 <header>
   <h1>Mandrivnyk — структура проєкту та стан розгортання</h1>
-  <div class="meta">Переписування сайтів прокату (prokat.mandrivnyk.kiev.ua) і магазину (mandrivnyk.kiev.ua) з Webasyst на Laravel · оновлено 22.09.2026 · сервер <code>easier@192.168.178.30</code> · останній коміт <code>a9ad267</code></div>
+  <div class="meta">Переписування сайтів прокату (prokat.mandrivnyk.kiev.ua) і магазину (mandrivnyk.kiev.ua) з Webasyst на Laravel · оновлено 22.09.2026 · сервер <code>easier@192.168.178.30</code> · останній коміт <code>b462ee7</code></div>
 </header>
 
 <h2>1. Структура на сервері</h2>
@@ -229,8 +229,8 @@
   <tr><td>2. Теки й легасі-джерела</td><td class="done">Готово</td><td><code>legacy/prokat</code> 3.1 ГБ (HEAD <code>c8b32a23</code> зі step 17), <code>legacy/store</code> 1.1 ГБ, дампи 44 МБ (149 і 139 таблиць). Обидві копії переведено в режим лише для читання.</td></tr>
   <tr><td>3. Скелет Laravel</td><td class="done">Готово</td><td>Laravel 13.32 створено контейнером Composer від вашого користувача; git ініціалізовано.</td></tr>
   <tr><td>4. Docker-платформа</td><td class="done">Готово</td><td>Образ <code>mandrivnyk/php:8.4</code>; app, queue, scheduler, mariadb 11.8 і redis — healthy; <code>/up</code> віддає 200; міграції пройшли; легасі-БД імпортовано (дві бази плюс користувач <code>legacy_ro</code> лише на читання) і зупинено.</td></tr>
-  <tr><td>5. Інструкції для агентів</td><td class="done">Готово</td><td><code>CLAUDE.md</code>, <code>AGENTS.md</code>, <code>.claude/settings.json</code> і три агенти: <code>legacy-scout</code>, <code>porter</code>, <code>etl-builder</code>.</td></tr>
-  <tr><td>6. Документація</td><td class="done">Готово</td><td>28 файлів у <code>docs/</code>: огляд архітектури й карта «легасі → Laravel», одинадцять ADR, шаблон картки задачі з дошкою, аналіз обох сайтів, перекриття каталогів, SEO й операційна таблиця прокату. Коміт <code>e3300ae</code>, плюс правки під двомовність і ADR 0009.</td></tr>
+  <tr><td>5. Інструкції для агентів</td><td class="done">Готово</td><td><code>CLAUDE.md</code>, <code>AGENTS.md</code>, <code>.claude/settings.json</code> і чотири агенти: <code>legacy-scout</code>, <code>porter</code>, <code>etl-builder</code>, <code>plan-keeper</code>.</td></tr>
+  <tr><td>6. Документація</td><td class="done">Готово</td><td>28 файлів у <code>docs/</code>: огляд архітектури й карта «легасі → Laravel», тринадцять ADR, шаблон картки задачі з дошкою, аналіз обох сайтів, перекриття каталогів, SEO й операційна таблиця прокату. Коміт <code>e3300ae</code>, плюс правки під двомовність і рішення про бронювання ADR 0009–0013.</td></tr>
   <tr><td>7. Перевірка циклу</td><td class="next">У роботі</td><td>Картку <code>R-01</code> написано й закомічено: період зайнятості одиниці в легасі. Лишилось запустити агента, зробити ревʼю звіту й ретро.</td></tr>
 </table>
 <p>Кроки 3 і 4 виконувались у зворотному порядку: <code>composer create-project</code> вимагає порожній каталог, а <code>compose.yaml</code> має лежати всередині <code>app/</code>.</p>
