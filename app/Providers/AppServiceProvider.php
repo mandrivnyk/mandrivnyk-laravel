@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Modules\Seo\Console\Commands\SeoBaselineCommand;
+use App\Modules\Seo\Console\Commands\SeoBaselineCompareCommand;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +21,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                SeoBaselineCommand::class,
+                SeoBaselineCompareCommand::class,
+            ]);
+        }
     }
 }

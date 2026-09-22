@@ -79,6 +79,9 @@ docker compose --profile legacy exec -T legacy-db sh -c 'mariadb -ulegacy_ro -p"
 `app/Modules/`: Sites, Rental, Store, Customers, Orders, Suppliers, Delivery, Locations, Content, Seo, Legacy —
 звичайні простори імен Laravel. Вітрини на Blade і Alpine.js: шаблони в `resources/views/sites/{prokat,store}`,
 маршрути в `routes/prokat.php` і `routes/store.php`. Livewire використовує лише адмінка Filament.
+Artisan-команди модулів лежать у `app/Modules/<Модуль>/Console/Commands/` і реєструються
+списком в `AppServiceProvider`: автовиявлення Laravel бачить лише `app/Console/Commands`.
+Додаєш команду — дописуй у той самий список, не заводь власного механізму.
 
 ## Правила міграції
 
