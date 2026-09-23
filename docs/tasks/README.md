@@ -9,7 +9,7 @@
 | P-01 | [Розрахунок ціни як чистий сервіс](P-01-pricing-service.md) | porter | done |
 | P-02 | [Міграції та моделі Rental](P-02-rental-migrations.md) | schema-builder | done |
 | P-03 | [Знімок SEO-стану продакшну](P-03-seo-baseline.md) | porter | done |
-| E-01 | [ETL каталогу прокату](E-01-rental-catalogue-etl.md) | etl-builder | todo |
+| E-01 | [ETL каталогу прокату](E-01-rental-catalogue-etl.md) | etl-builder | done |
 | R-03 | [Модель замовлення в легасі](R-03-legacy-order-model.md) | legacy-scout | done |
 | R-04 | [Латки в ядрі Shop-Script](R-04-core-patches.md) | legacy-scout | done |
 
