@@ -11,6 +11,7 @@
 | P-03 | [Знімок SEO-стану продакшну](P-03-seo-baseline.md) | porter | done |
 | E-01 | [ETL каталогу прокату](E-01-rental-catalogue-etl.md) | etl-builder | todo |
 | R-03 | [Модель замовлення в легасі](R-03-legacy-order-model.md) | legacy-scout | done |
+| R-04 | [Латки в ядрі Shop-Script](R-04-core-patches.md) | legacy-scout | todo |
 
 ## Порядок роботи
 
