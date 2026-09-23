@@ -306,4 +306,16 @@ class SchemaTest extends TestCase
         $this->assertSame($booking->id, $occupancy->booking_id);
         $this->assertSame(OccupancyCause::Booking, $occupancy->cause);
     }
+
+    public function test_product_translations_carry_the_rental_blurb(): void
+    {
+        // docs/architecture/rental-schema.md: `extra_info` holds the rental-specific
+        // blurb (kit contents, specifications, handover terms) that the legacy keeps
+        // in shop_prokat.prokat_extra_info. Added after the tables were first built,
+        // so it is asserted explicitly to keep the two from drifting again.
+        $this->assertTrue(
+            Schema::hasColumn('rental_product_translations', 'extra_info'),
+            'rental_product_translations.extra_info is required by the schema document'
+        );
+    }
 }
