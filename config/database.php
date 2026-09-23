@@ -84,6 +84,26 @@ return [
             ]) : [],
         ],
 
+        // Read-only legacy database (E-01: docs/tasks/E-01-rental-catalogue-etl.md).
+        // Brought up on demand via `docker compose --profile legacy up -d --wait legacy-db`
+        // and stopped after; user `legacy_ro` has no write grants at all, so this connection
+        // is "read-only" by database privilege, not just by convention.
+        'legacy_prokat' => [
+            'driver' => 'mariadb',
+            'host' => env('LEGACY_DB_HOST', '127.0.0.1'),
+            'port' => env('LEGACY_DB_PORT', '3306'),
+            'database' => 'prokat',
+            'username' => env('LEGACY_DB_USERNAME', 'legacy_ro'),
+            'password' => env('LEGACY_DB_RO_PASSWORD', ''),
+            'unix_socket' => '',
+            'charset' => 'utf8mb3',
+            'collation' => 'utf8mb3_uca1400_ai_ci',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => false,
+            'engine' => null,
+        ],
+
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DB_URL'),

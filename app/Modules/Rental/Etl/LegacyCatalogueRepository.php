@@ -1,0 +1,145 @@
+<?php
+
+namespace App\Modules\Rental\Etl;
+
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Read-only access to the legacy `prokat` database (E-01:
+ * docs/tasks/E-01-rental-catalogue-etl.md). Every method here queries the
+ * `legacy_prokat` connection (config/database.php), which is bound to the
+ * `legacy_ro` user — read grants only, enforced by the database itself, not
+ * just by convention.
+ *
+ * Table shapes: docs/architecture/rental-schema.md and the ETL report
+ * (measured directly against legacy-db, see the E-01 report).
+ */
+class LegacyCatalogueRepository implements LegacyCatalogueSource
+{
+    private function connection()
+    {
+        return DB::connection('legacy_prokat');
+    }
+
+    /**
+     * All 118 rows of `shop_category`, full tree (docs/tasks/E-01, "Що саме
+     * брати"). `parent_id = 0` is the legacy sentinel for "root" here (not
+     * for "inherit", unlike the product-level settings below).
+     */
+    public function categories(): Collection
+    {
+        return $this->connection()->table('shop_category')
+            ->select(['id', 'parent_id', 'name', 'status'])
+            ->orderBy('id')
+            ->get();
+    }
+
+    /**
+     * uk_UA category names, `mylang` (type=category, subtype=name), keyed by
+     * `shop_category.id`. Absent key = no Ukrainian translation (ADR 0009).
+     *
+     * @return array<int, string>
+     */
+    public function categoryUkNames(): array
+    {
+        return $this->connection()->table('mylang')
+            ->where('locale', 'uk_UA')
+            ->where('type', 'category')
+            ->where('subtype', 'name')
+            ->whereNotNull('text')
+            ->where('text', '<>', '')
+            ->pluck('text', 'type_id')
+            ->mapWithKeys(fn (string $text, string $typeId) => [(int) $typeId => $text])
+            ->all();
+    }
+
+    /**
+     * The 201 `shop_prokat` rows joined to their `shop_product` row — the
+     * rental catalogue's full scope, per docs/tasks/E-01, "Що саме брати".
+     * `category_id` can be legacy-null (3 rows, measured 2026-09-23) — the
+     * importer decides what to do with those, this method just reports them.
+     */
+    public function products(): Collection
+    {
+        return $this->connection()->table('shop_prokat as sk')
+            ->join('shop_product as sp', 'sp.id', '=', 'sk.product_id')
+            ->select([
+                'sk.id as prokat_id',
+                'sk.product_id',
+                'sk.enabled',
+                'sk.prokat_name',
+                'sk.prokat_description',
+                'sk.prokat_extra_info',
+                'sk.deposit_price',
+                'sk.minimum_rental_days_override',
+                'sk.weekend_mode',
+                'sk.maximum_quantity',
+                'sk.buffer_days',
+                'sk.price_1', 'sk.price_2', 'sk.price_3', 'sk.price_4', 'sk.price_5',
+                'sk.price_6', 'sk.price_7', 'sk.price_8', 'sk.price_9', 'sk.price_10',
+                'sk.price_11', 'sk.price_12', 'sk.price_13', 'sk.price_14',
+                'sk.price_next',
+                'sp.category_id',
+                'sp.url',
+                'sp.name as product_name',
+                'sp.description as product_description',
+                'sp.summary as product_summary',
+                'sp.status as product_status',
+            ])
+            ->orderBy('sk.product_id')
+            ->get();
+    }
+
+    /**
+     * uk_UA product-level text, `mylang` (type=product), keyed by subtype
+     * then `shop_product.id`. Only the six subtypes docs/tasks/E-01 lists
+     * in "Що саме брати" are fetched — `mylang` carries plenty of unrelated
+     * rows (SKU names, features, tags) that are out of this ETL's scope.
+     *
+     * @return array<string, array<int, string>>
+     */
+    public function productUkTexts(): array
+    {
+        $subtypes = ['name', 'prokat_name', 'description', 'prokat_description', 'summary', 'prokat_extra_info'];
+
+        $rows = $this->connection()->table('mylang')
+            ->where('locale', 'uk_UA')
+            ->where('type', 'product')
+            ->whereIn('subtype', $subtypes)
+            ->whereNotNull('text')
+            ->where('text', '<>', '')
+            ->select(['subtype', 'type_id', 'text'])
+            ->get();
+
+        $byType = array_fill_keys($subtypes, []);
+        foreach ($rows as $row) {
+            $byType[$row->subtype][(int) $row->type_id] = $row->text;
+        }
+
+        return $byType;
+    }
+
+    /**
+     * Total row count of `shop_product` (489, measured 2026-09-23) — the
+     * store's full catalogue, used only to size up the 2018-clone overlap
+     * (docs/migration/02-catalog-overlap.md), never imported by this ETL.
+     */
+    public function storeProductTotal(): int
+    {
+        return (int) $this->connection()->table('shop_product')->count();
+    }
+
+    /**
+     * `shop_product` rows with no matching `shop_prokat` configuration —
+     * the 2018-clone remnants docs/tasks/E-01 asks to count, not import.
+     */
+    public function storeOnlyProducts(): Collection
+    {
+        return $this->connection()->table('shop_product as sp')
+            ->leftJoin('shop_prokat as sk', 'sk.product_id', '=', 'sp.id')
+            ->whereNull('sk.id')
+            ->select(['sp.id', 'sp.status'])
+            ->get();
+    }
+}
