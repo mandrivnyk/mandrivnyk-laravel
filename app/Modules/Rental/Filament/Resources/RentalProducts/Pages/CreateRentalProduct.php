@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Modules\Rental\Filament\Resources\RentalProducts\Pages;
+
+use App\Modules\Rental\Filament\Resources\RentalProducts\RentalProductResource;
+use App\Modules\Rental\Filament\Support\SyncsBilingualTranslations;
+use App\Modules\Rental\Filament\Support\SyncsTariffAndTiers;
+use Filament\Resources\Pages\CreateRecord;
+
+class CreateRentalProduct extends CreateRecord
+{
+    use SyncsBilingualTranslations;
+    use SyncsTariffAndTiers;
+
+    protected static string $resource = RentalProductResource::class;
+
+    /**
+     * @var array<string, array<string, mixed>>
+     */
+    private array $pendingTranslations = [];
+
+    /**
+     * @var array<string, mixed>
+     */
+    private array $pendingTariff = [];
+
+    /**
+     * @var array<int|string, mixed>
+     */
+    private array $pendingTariffTiers = [];
+
+    /**
+     * `translations`, `tariff` and `tariff_tiers` are not columns on
+     * `rental_products` — stripped here so `RentalProduct::create()` only
+     * ever sees its own fillable attributes, then applied in `afterCreate()`
+     * once the product has an id.
+     */
+    protected function mutateFormDataBeforeCreate(array $data): array
+    {
+        $this->pendingTranslations = $this->extractTranslationsData($data);
+        $this->pendingTariff = $this->extractTariffData($data);
+        $this->pendingTariffTiers = $this->extractTariffTiersData($data);
+
+        return $data;
+    }
+
+    protected function afterCreate(): void
+    {
+        $this->syncTranslations($this->record, $this->pendingTranslations);
+        $this->syncTariff($this->record, $this->pendingTariff, $this->pendingTariffTiers);
+    }
+
+    /**
+     * Products carry `extra_info` on top of the fields categories have —
+     * docs/architecture/rental-schema.md, "Каталог".
+     */
+    protected function translationFields(): array
+    {
+        return ['name', 'summary', 'description', 'extra_info', 'seo_title', 'seo_description'];
+    }
+}
