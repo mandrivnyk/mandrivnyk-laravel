@@ -41,11 +41,22 @@
 **`rental_categories`** — `id`, `parent_id` (**nullable**: корінь дерева не має батька),
 `sort`, `is_active`, `legacy_id`.
 
-**`rental_products`** — `id`, `rental_category_id`, `slug`, `article`, `status`, `condition`
+**`rental_products`** — `id`, `rental_category_id` (**nullable**), `slug`, `article`
+(**nullable**), `status`, `condition`
 (`new` або `used`), `min_rental_days` (nullable, перекриває глобальне), `max_quantity`,
 `servicing_days` (планова оцінка обслуговування, спадкоємець `buffer_days`),
 `deposit_amount` (**nullable**), `store_product_id` (nullable, звʼязок «та сама модель»),
 `legacy_id`.
+
+Три уточнення, що виросли з першого ETL (`E-01`):
+
+- **`rental_category_id` nullable.** У легасі товар без категорії дозволений: таких три
+  з 201. Обовʼязкова колонка мовчки викидала б їх із перенесення.
+- **`article` nullable і заповнюється лише однозначно.** У Shop-Script артикул живе на SKU,
+  а не на товарі, і в 179 товарів із 201 їх кілька. Беремо значення, лише коли SKU рівно один;
+  інакше `NULL`. Вигадувати «перший-ліпший» не можна.
+- **`summary` має тип `text`, а не `string`.** У легасі 53 анонси довші за 255 знаків,
+  найдовший — 640. Обмеження в 255 не з даних, а з типового значення Laravel.
 
 `slug` лежить на товарі, а не в перекладі: за ADR 0009 адреса спільна для обох мов,
 відрізняється лише префікс.
