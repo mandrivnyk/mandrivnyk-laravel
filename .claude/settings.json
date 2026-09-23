@@ -1,17 +1,20 @@
 {
-"permissions": {
-"additionalDirectories": [
-"/home/easier/mandrivnyk/legacy",
-"/home/easier/mandrivnyk/legacy-data"
-],
-"deny": [
-"Edit(//home/easier/mandrivnyk/legacy/)",
-"Edit(//home/easier/mandrivnyk/legacy-data/)",
-"Read(./.env)",
-"Bash(docker system prune)",
-"Bash(docker container prune)",
-"Bash(docker volume prune)",
-"Bash(docker image prune)"
-]
-}
+  "permissions": {
+    "additionalDirectories": [
+      "/home/easier/mandrivnyk/legacy",
+      "/home/easier/mandrivnyk/legacy-data"
+    ],
+    "deny": [
+      "Edit(//home/easier/mandrivnyk/legacy/**)",
+      "Edit(//home/easier/mandrivnyk/legacy-data/**)",
+      "Read(./.env)",
+      "Bash(docker system prune*)",
+      "Bash(docker container prune*)",
+      "Bash(docker volume prune*)",
+      "Bash(docker image prune*)"
+    ],
+    "allow": [
+      "Edit(./docs/plan/**)"
+    ]
+  }
 }

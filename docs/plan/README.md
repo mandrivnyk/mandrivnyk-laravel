@@ -22,7 +22,7 @@
 | 3. Прийняті рішення | `../decisions/` — **номер рядка дорівнює номеру ADR**, по рядку на кожен зі статусом «прийнято» |
 | 4. Вітрина: варіанти | ADR 0005 |
 | 5. Двомовність | ADR 0009, `../migration/01-store.md`, `../migration/03-seo.md` |
-| 6. Логіка бронювання | ADR 0010, ADR 0011, ADR 0012, ADR 0013, `../migration/04-rental-operations.md` |
+| 6. Логіка бронювання | ADR 0010–0014, `../migration/04-rental-operations.md`, `../architecture/rental-schema.md` |
 | 7. Стан розгортання | фактичний стан сервера й git |
 | 8. Практичні нотатки | `../../CLAUDE.md`, набиті ґулі |
 | 9. Що далі | `../tasks/README.md`, відкриті пункти з ADR |
