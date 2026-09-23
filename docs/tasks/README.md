@@ -10,7 +10,7 @@
 | P-02 | [Міграції та моделі Rental](P-02-rental-migrations.md) | schema-builder | done |
 | P-03 | [Знімок SEO-стану продакшну](P-03-seo-baseline.md) | porter | done |
 | E-01 | [ETL каталогу прокату](E-01-rental-catalogue-etl.md) | etl-builder | todo |
-| R-03 | [Модель замовлення в легасі](R-03-legacy-order-model.md) | legacy-scout | todo |
+| R-03 | [Модель замовлення в легасі](R-03-legacy-order-model.md) | legacy-scout | done |
 
 ## Порядок роботи
 
