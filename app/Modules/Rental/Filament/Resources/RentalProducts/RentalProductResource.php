@@ -117,9 +117,19 @@ class RentalProductResource extends Resource
                             ->required()
                             ->numeric()
                             ->minValue(0),
+                        TextInput::make('price')
+                            ->label('Ціна нового, грн')
+                            ->helperText('Скільки коштує новий товар. Запасна основа для застави, коли ціни б/в немає')
+                            ->numeric()
+                            ->minValue(0),
+                        TextInput::make('used_price')
+                            ->label('Ціна б/в, грн')
+                            ->helperText('Основа для застави за замовчуванням. У легасі — найдешевший варіант із позначкою «б/в»')
+                            ->numeric()
+                            ->minValue(0),
                         TextInput::make('deposit_amount')
                             ->label('Застава, грн')
-                            ->helperText('Порожньо = успадкувати від налаштувань; 0 = застави немає (ADR 0014) — це не те саме')
+                            ->helperText('Порожньо = порахувати з ціни б/в, а без неї — з ціни нового; 0 = застави немає (ADR 0014). Це різні речі')
                             ->numeric()
                             ->minValue(0),
                         TextInput::make('legacy_id')
@@ -246,6 +256,11 @@ class RentalProductResource extends Resource
                     ->label('UK')
                     ->state(fn (RentalProduct $record) => (bool) $record->translations->firstWhere('locale', 'uk'))
                     ->boolean(),
+                TextColumn::make('used_price')
+                    ->label('Ціна б/в')
+                    ->money('UAH')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('article')
                     ->label('Артикул')
                     ->searchable(),

@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 #[Fillable([
     'rental_category_id', 'slug', 'article', 'status', 'condition',
     'min_rental_days', 'max_quantity', 'servicing_days', 'deposit_amount',
-    'store_product_id', 'legacy_id',
+    'price', 'used_price', 'store_product_id', 'legacy_id',
 ])]
 class RentalProduct extends Model
 {
@@ -28,6 +28,8 @@ class RentalProduct extends Model
         return [
             'condition' => ProductCondition::class,
             'deposit_amount' => 'decimal:2',
+            'price' => 'decimal:2',
+            'used_price' => 'decimal:2',
         ];
     }
 

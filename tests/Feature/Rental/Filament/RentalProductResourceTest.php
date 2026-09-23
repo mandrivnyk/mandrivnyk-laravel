@@ -298,4 +298,21 @@ class RentalProductResourceTest extends TestCase
             ->assertCanSeeTableRecords([$withoutUk])
             ->assertCanNotSeeTableRecords([$withUk]);
     }
+
+    public function test_prices_are_mass_assignable_and_nullable(): void
+    {
+        // Laravel 13 declares fillable via the #[Fillable] attribute; a column
+        // missing from that list is dropped by update() without an error, which
+        // is how price and used_price first failed to save (ADR 0014: the
+        // default deposit is derived from used_price).
+        $product = $this->makeProduct();
+
+        $product->update(['price' => 1234.56, 'used_price' => 789.00]);
+        $this->assertSame('1234.56', $product->fresh()->price);
+        $this->assertSame('789.00', $product->fresh()->used_price);
+
+        $product->update(['price' => null, 'used_price' => null]);
+        $this->assertNull($product->fresh()->price);
+        $this->assertNull($product->fresh()->used_price);
+    }
 }
