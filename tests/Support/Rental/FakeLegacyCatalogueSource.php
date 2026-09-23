@@ -27,6 +27,9 @@ class FakeLegacyCatalogueSource implements LegacyCatalogueSource
         'prokat_description' => [], 'summary' => [], 'prokat_extra_info' => [],
     ];
 
+    /** @var array<int, list<string>> */
+    private array $productSkuCodes = [];
+
     private int $storeProductTotal = 0;
 
     /** @var array<int, object> */
@@ -102,6 +105,13 @@ class FakeLegacyCatalogueSource implements LegacyCatalogueSource
         return $this;
     }
 
+    public function addSku(int $productId, string $code): static
+    {
+        $this->productSkuCodes[$productId][] = $code;
+
+        return $this;
+    }
+
     public function setStoreProductTotal(int $total): static
     {
         $this->storeProductTotal = $total;
@@ -134,6 +144,11 @@ class FakeLegacyCatalogueSource implements LegacyCatalogueSource
     public function productUkTexts(): array
     {
         return $this->productUkTexts;
+    }
+
+    public function productSkuCodes(): array
+    {
+        return $this->productSkuCodes;
     }
 
     public function storeProductTotal(): int

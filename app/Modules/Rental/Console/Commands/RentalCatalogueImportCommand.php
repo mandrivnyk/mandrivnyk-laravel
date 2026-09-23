@@ -39,17 +39,6 @@ class RentalCatalogueImportCommand extends Command
             .', uk translations: '.$summary->productTranslationsUk.')');
         $this->components->info('Tariffs: '.$summary->tariffsImported.', tiers: '.$summary->tariffTiersImported);
 
-        if ($summary->productsSkipped !== []) {
-            $this->components->warn('Skipped '.count($summary->productsSkipped).' legacy product(s):');
-            foreach ($summary->productsSkipped as $legacyId => $reason) {
-                $this->line("  legacy_id={$legacyId}: {$reason}");
-            }
-        }
-
-        if ($summary->summaryTooLong !== []) {
-            $this->components->warn('summary too long for varchar(255), stored as null for: '.implode(', ', $summary->summaryTooLong));
-        }
-
         if (! $this->option('verify')) {
             return self::SUCCESS;
         }

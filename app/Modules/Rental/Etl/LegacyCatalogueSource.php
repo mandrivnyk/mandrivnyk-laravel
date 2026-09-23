@@ -43,6 +43,15 @@ interface LegacyCatalogueSource
      */
     public function productUkTexts(): array;
 
+    /**
+     * SKU codes (`shop_product_skus.sku`) of the rental products, keyed by
+     * legacy shop_product.id, in SKU id order. A product with no SKU rows
+     * has no key.
+     *
+     * @return array<int, list<string>>
+     */
+    public function productSkuCodes(): array;
+
     public function storeProductTotal(): int;
 
     /**

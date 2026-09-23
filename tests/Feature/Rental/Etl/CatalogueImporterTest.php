@@ -61,7 +61,7 @@ class CatalogueImporterTest extends TestCase
             prices: [1 => 100, 2 => 90, 3 => 80], priceNext: 0,
         );
 
-        // C: no legacy category — must be skipped, not invented.
+        // C: no legacy category — imported with a null category, not invented.
         $source->addProduct(
             productId: 102, prokatId: 902, categoryId: null, url: 'tent-c',
             enabled: true,
@@ -86,8 +86,7 @@ class CatalogueImporterTest extends TestCase
             prices: [], priceNext: 0,
         );
 
-        // E: summary longer than the varchar(255) column — must not crash
-        // the import, must be dropped (null) rather than truncated.
+        // E: summary longer than 255 characters — must arrive in full.
         $source->addProduct(
             productId: 104, prokatId: 904, categoryId: 2, url: 'tent-e',
             enabled: true,
@@ -98,6 +97,12 @@ class CatalogueImporterTest extends TestCase
             maximumQuantity: 1, bufferDays: 0,
             prices: [1 => 10], priceNext: 5,
         );
+
+        // Articles live on SKUs: A has one SKU, B several, C one with a
+        // blank code, D and E none.
+        $source->addSku(100, 'ART-A')
+            ->addSku(101, 'ART-B1')->addSku(101, 'ART-B2')
+            ->addSku(102, '  ');
 
         $source->setStoreProductTotal(6)->addStoreOnlyProduct(500, 0);
 
@@ -186,24 +191,36 @@ class CatalogueImporterTest extends TestCase
         $this->assertSame(0, RentalTariffTier::where('tariff_id', $tariffD->id)->count(), 'fully zero tariff still gets a tariff row, just no tiers');
     }
 
-    public function test_products_without_a_legacy_category_are_skipped_not_guessed(): void
+    public function test_products_without_a_legacy_category_are_imported_with_a_null_category(): void
     {
         $summary = (new CatalogueImporter($this->fixture()))->import();
 
-        $this->assertNull(RentalProduct::where('legacy_id', 102)->first());
-        $this->assertArrayHasKey(102, $summary->productsSkipped);
-        $this->assertSame(4, $summary->productsImported, 'only 4 of the 5 fixture products have a category');
+        $productC = RentalProduct::where('legacy_id', 102)->firstOrFail();
+        $this->assertNull($productC->rental_category_id);
+        $this->assertSame(5, $summary->productsImported);
     }
 
-    public function test_summary_too_long_for_the_column_is_dropped_not_truncated(): void
+    public function test_long_summary_is_imported_in_full(): void
     {
-        $summary = (new CatalogueImporter($this->fixture()))->import();
+        (new CatalogueImporter($this->fixture()))->import();
 
         $productE = RentalProduct::where('legacy_id', 104)->firstOrFail();
         $translation = RentalProductTranslation::where('rental_product_id', $productE->id)->where('locale', 'ru')->firstOrFail();
 
-        $this->assertNull($translation->summary);
-        $this->assertContains('104:ru', $summary->summaryTooLong);
+        $this->assertSame(str_repeat('a', 300), $translation->summary);
+    }
+
+    public function test_article_is_taken_only_from_a_single_sku(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+
+        $articles = RentalProduct::orderBy('legacy_id')->pluck('article', 'legacy_id')->all();
+
+        $this->assertSame(
+            [100 => 'ART-A', 101 => null, 102 => null, 103 => null, 104 => null],
+            $articles,
+            'one SKU with a code -> its code; several SKUs, a blank code or no SKU -> null',
+        );
     }
 
     public function test_every_imported_model_carries_a_legacy_id(): void

@@ -4,8 +4,11 @@ namespace Tests\Feature\Rental\Etl;
 
 use App\Modules\Rental\Etl\CatalogueImporter;
 use App\Modules\Rental\Etl\CatalogueReconciler;
+use App\Modules\Rental\Etl\LegacyCatalogueSource;
+use App\Modules\Rental\Etl\ReconciliationReport;
 use App\Modules\Rental\Models\RentalProduct;
 use App\Modules\Rental\Models\RentalProductTranslation;
+use App\Modules\Rental\Models\RentalTariffTier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\Rental\FakeLegacyCatalogueSource;
 use Tests\TestCase;
@@ -13,6 +16,8 @@ use Tests\TestCase;
 /**
  * docs/tasks/E-01-rental-catalogue-etl.md, "Звірка — обовʼязкова частина
  * задачі". Fixture-based, like CatalogueImporterTest — no legacy database.
+ * Each failure test damages the app side in one way and proves the
+ * reconciliation, compared against legacy, notices.
  */
 class CatalogueReconcilerTest extends TestCase
 {
@@ -27,28 +32,72 @@ class CatalogueReconcilerTest extends TestCase
                 enabled: true,
                 prokatName: 'Прокатное название A', productName: 'Базовое название A',
                 prokatDescription: 'Опис Ñ diacritics test', productDescription: null,
-                productSummary: null, prokatExtraInfo: null,
+                productSummary: str_repeat('Анонс ', 60), prokatExtraInfo: 'Комплектация A',
                 depositPrice: 0.0, minimumRentalDaysOverride: 0, weekendMode: -1,
                 maximumQuantity: 5, bufferDays: 1,
                 prices: [1 => 100, 2 => 100], priceNext: 60,
-            );
+            )
+            ->addProduct(
+                productId: 101, prokatId: 901, categoryId: null, url: 'tent-b',
+                enabled: false,
+                prokatName: null, productName: 'Базовое название B',
+                prokatDescription: null, productDescription: null,
+                productSummary: null, prokatExtraInfo: null,
+                depositPrice: 500.0, minimumRentalDaysOverride: 3, weekendMode: 1,
+                maximumQuantity: 1, bufferDays: 0,
+                prices: [1 => 50], priceNext: 10,
+            )
+            ->addProductUkText('prokat_name', 100, 'Прокатна назва A')
+            ->addProductUkText('summary', 100, str_repeat('Анонс ', 50))
+            ->addSku(100, 'ART-A');
+    }
+
+    private function importAndReconcile(?callable $damage = null): ReconciliationReport
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+        if ($damage !== null) {
+            $damage(RentalProduct::where('legacy_id', 100)->firstOrFail());
+        }
+
+        return (new CatalogueReconciler($this->fixture()))->run();
     }
 
     public function test_reconciliation_passes_after_a_clean_import(): void
     {
-        (new CatalogueImporter($this->fixture()))->import();
-
-        $report = (new CatalogueReconciler($this->fixture()))->run();
+        $report = $this->importAndReconcile();
 
         $this->assertTrue($report->ok, implode("\n", $report->lines));
     }
 
-    public function test_reconciliation_fails_on_a_missing_product(): void
+    public function test_verify_command_exits_non_zero_when_a_value_is_truncated(): void
     {
-        // Import, then delete a row behind the reconciler's back — like
-        // data that silently failed to import.
+        $this->app->instance(LegacyCatalogueSource::class, $this->fixture());
         (new CatalogueImporter($this->fixture()))->import();
+        $this->artisan('rental:catalogue:verify')->assertExitCode(0);
+
+        // A summary cut to 255 characters — the exact loss the first
+        // import produced on real data.
         $product = RentalProduct::where('legacy_id', 100)->firstOrFail();
+        $translation = RentalProductTranslation::where('rental_product_id', $product->id)->where('locale', 'ru')->firstOrFail();
+        $translation->update(['summary' => mb_substr($translation->summary, 0, 255)]);
+
+        $this->artisan('rental:catalogue:verify')->assertExitCode(1);
+    }
+
+    public function test_reconciliation_fails_on_a_summary_lost_to_null(): void
+    {
+        $report = $this->importAndReconcile(function (RentalProduct $product) {
+            RentalProductTranslation::where('rental_product_id', $product->id)->where('locale', 'uk')->update(['summary' => null]);
+        });
+
+        $this->assertFalse($report->ok);
+        $this->assertStringContainsString('[MISMATCH] summary, uk', implode("\n", $report->lines));
+    }
+
+    public function test_reconciliation_does_not_excuse_a_product_without_a_category(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+        $product = RentalProduct::where('legacy_id', 101)->firstOrFail();
         $product->tariff()->delete();
         $product->translations()->delete();
         $product->delete();
@@ -56,7 +105,7 @@ class CatalogueReconcilerTest extends TestCase
         $report = (new CatalogueReconciler($this->fixture()))->run();
 
         $this->assertFalse($report->ok);
-        $this->assertStringContainsString('MISMATCH', implode("\n", $report->lines));
+        $this->assertStringContainsString('[MISMATCH] rental_products (COUNT): legacy=2 app=1', implode("\n", $report->lines));
     }
 
     public function test_reconciliation_fails_on_a_diacritic_only_difference(): void
@@ -64,15 +113,22 @@ class CatalogueReconcilerTest extends TestCase
         // The whole reason for LIKE BINARY: the app's own default collation
         // (utf8mb4_uca1400_ai_ci) treats "Ñ" and "N" as equal, so an
         // ordinary `=` comparison would not catch this at all.
-        (new CatalogueImporter($this->fixture()))->import();
-
-        $product = RentalProduct::where('legacy_id', 100)->firstOrFail();
-        RentalProductTranslation::where('rental_product_id', $product->id)
-            ->where('locale', 'ru')
-            ->update(['description' => 'Опис N diacritics test']);
-
-        $report = (new CatalogueReconciler($this->fixture()))->run();
+        $report = $this->importAndReconcile(function (RentalProduct $product) {
+            RentalProductTranslation::where('rental_product_id', $product->id)
+                ->where('locale', 'ru')
+                ->update(['description' => 'Опис N diacritics test']);
+        });
 
         $this->assertFalse($report->ok);
+    }
+
+    public function test_reconciliation_fails_on_a_changed_tier_price(): void
+    {
+        $report = $this->importAndReconcile(function (RentalProduct $product) {
+            RentalTariffTier::where('tariff_id', $product->tariff->id)->where('day', 2)->update(['price' => 99]);
+        });
+
+        $this->assertFalse($report->ok);
+        $this->assertStringContainsString('[MISMATCH] сума price_1..price_14', implode("\n", $report->lines));
     }
 }

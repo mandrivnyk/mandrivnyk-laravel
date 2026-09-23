@@ -57,8 +57,7 @@ class LegacyCatalogueRepository implements LegacyCatalogueSource
     /**
      * The 201 `shop_prokat` rows joined to their `shop_product` row — the
      * rental catalogue's full scope, per docs/tasks/E-01, "Що саме брати".
-     * `category_id` can be legacy-null (3 rows, measured 2026-09-23) — the
-     * importer decides what to do with those, this method just reports them.
+     * `category_id` can be legacy-null (3 rows, measured 2026-09-23).
      */
     public function products(): Collection
     {
@@ -118,6 +117,29 @@ class LegacyCatalogueRepository implements LegacyCatalogueSource
         }
 
         return $byType;
+    }
+
+    /**
+     * SKU codes of the rental products. Shop-Script keeps the article on the
+     * SKU, not the product: of 201 rental products 21 have exactly one SKU,
+     * 175 several and 5 none (measured 2026-09-23).
+     *
+     * @return array<int, list<string>>
+     */
+    public function productSkuCodes(): array
+    {
+        $rows = $this->connection()->table('shop_product_skus as s')
+            ->join('shop_prokat as sk', 'sk.product_id', '=', 's.product_id')
+            ->select(['s.product_id', 's.sku'])
+            ->orderBy('s.id')
+            ->get();
+
+        $codes = [];
+        foreach ($rows as $row) {
+            $codes[(int) $row->product_id][] = (string) $row->sku;
+        }
+
+        return $codes;
     }
 
     /**

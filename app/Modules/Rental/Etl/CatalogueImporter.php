@@ -103,22 +103,14 @@ class CatalogueImporter
     {
         $products = $this->legacy->products();
         $ukTexts = $this->legacy->productUkTexts();
+        $skuCodes = $this->legacy->productSkuCodes();
 
         foreach ($products as $row) {
+            // Three rental products have no legacy category (measured
+            // 2026-09-23); rental_category_id is nullable for exactly this
+            // (docs/architecture/rental-schema.md).
             $legacyCategoryId = $row->category_id !== null ? (int) $row->category_id : null;
             $rentalCategoryId = $legacyCategoryId !== null ? ($categoryIdMap[$legacyCategoryId] ?? null) : null;
-
-            if ($rentalCategoryId === null) {
-                // No documented legacy category on this product (3 rows,
-                // measured 2026-09-23) — rental_products.rental_category_id
-                // has no nullable escape hatch (docs/architecture/rental-schema.md
-                // does not mark it nullable), and inventing a category is
-                // exactly the kind of decision CLAUDE.md reserves for the
-                // owner. Skip and report, don't guess.
-                $summary->productsSkipped[(int) $row->product_id] = 'missing shop_product.category_id';
-
-                continue;
-            }
 
             $ruName = $this->filled($row->prokat_name) ? $row->prokat_name : $row->product_name;
             $ruDescription = $this->filled($row->prokat_description) ? $row->prokat_description : $row->product_description;
@@ -128,18 +120,15 @@ class CatalogueImporter
                 [
                     'rental_category_id' => $rentalCategoryId,
                     'slug' => $row->url,
-                    // No legacy field maps to a per-product article/SKU code
-                    // 1:1 (179 of 201 rental products have multiple
-                    // shop_product_skus rows, measured 2026-09-23) — left
-                    // empty rather than invented. See the E-01 report,
-                    // "Відкриті питання".
-                    'article' => '',
+                    'article' => $this->article($skuCodes[(int) $row->product_id] ?? []),
                     // rental_products.status has no enum and the schema
                     // document does not enumerate its values (see that
                     // migration's docblock); mapped 1:1 from the one legacy
                     // boolean that exists for it, shop_prokat.enabled.
                     'status' => $row->enabled ? 'enabled' : 'disabled',
                     'condition' => 'new',
+                    // Legacy shopProkatProductPolicy applies the override
+                    // only when it is > 0, so 0 means "no override".
                     'min_rental_days' => $row->minimum_rental_days_override > 0
                         ? (int) $row->minimum_rental_days_override
                         : null,
@@ -151,13 +140,11 @@ class CatalogueImporter
             );
             $summary->productsImported++;
 
-            $ruSummary = $this->fitSummary($row->product_summary, (int) $row->product_id, 'ru', $summary);
-
             RentalProductTranslation::updateOrCreate(
                 ['rental_product_id' => $product->id, 'locale' => 'ru'],
                 [
                     'name' => $ruName,
-                    'summary' => $ruSummary,
+                    'summary' => $row->product_summary,
                     'description' => $ruDescription,
                 ],
             )->forceFill(['extra_info' => $row->prokat_extra_info])->save();
@@ -171,18 +158,12 @@ class CatalogueImporter
                 $ukDescription = $ukTexts['prokat_description'][(int) $row->product_id]
                     ?? $ukTexts['description'][(int) $row->product_id]
                     ?? null;
-                $ukSummary = $this->fitSummary(
-                    $ukTexts['summary'][(int) $row->product_id] ?? null,
-                    (int) $row->product_id,
-                    'uk',
-                    $summary,
-                );
 
                 $translation = RentalProductTranslation::updateOrCreate(
                     ['rental_product_id' => $product->id, 'locale' => 'uk'],
                     [
                         'name' => $ukName,
-                        'summary' => $ukSummary,
+                        'summary' => $ukTexts['summary'][(int) $row->product_id] ?? null,
                         'description' => $ukDescription,
                     ],
                 );
@@ -239,19 +220,15 @@ class CatalogueImporter
     }
 
     /**
-     * `rental_product_translations.summary` is varchar(255); legacy
-     * `summary` text can run longer (docs — see ImportSummary::$summaryTooLong).
-     * Rather than truncate silently, values that don't fit are dropped
-     * (left null) and recorded for the report.
+     * Shop-Script keeps the article on the SKU. It is taken only when the
+     * product has exactly one SKU with a non-blank code; otherwise there is
+     * no single value, and picking one would be invention
+     * (docs/architecture/rental-schema.md).
+     *
+     * @param  list<string>  $codes
      */
-    private function fitSummary(?string $value, int $legacyProductId, string $locale, ImportSummary $summary): ?string
+    private function article(array $codes): ?string
     {
-        if ($value === null || mb_strlen($value) <= 255) {
-            return $value;
-        }
-
-        $summary->summaryTooLong[] = "{$legacyProductId}:{$locale}";
-
-        return null;
+        return count($codes) === 1 && $this->filled($codes[0]) ? $codes[0] : null;
     }
 }

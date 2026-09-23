@@ -2,240 +2,319 @@
 
 namespace App\Modules\Rental\Etl;
 
-use App\Modules\Rental\Models\RentalCategory;
-use App\Modules\Rental\Models\RentalCategoryTranslation;
-use App\Modules\Rental\Models\RentalProduct;
-use App\Modules\Rental\Models\RentalProductTranslation;
-use App\Modules\Rental\Models\RentalTariff;
-use App\Modules\Rental\Models\RentalTariffTier;
+use Closure;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
  * `rental:catalogue:verify` — docs/tasks/E-01-rental-catalogue-etl.md,
- * "Звірка — обовʼязкова частина задачі". Independent of
- * `CatalogueImporter`: re-derives what *should* be true from the legacy
- * database on every run rather than trusting the importer's own bookkeeping,
- * so a bug shared between import and verify can't hide itself.
+ * "Звірка — обовʼязкова частина задачі".
+ *
+ * Every expectation is derived from the legacy database by the card's
+ * transformation rules, never from what the importer did or decided: no
+ * legacy row is excused from the comparison. Anything the import failed to
+ * carry over in full — a missing row, a truncated or altered text, a lost
+ * sum — is a mismatch and fails the command.
  */
 class CatalogueReconciler
 {
+    private const PRODUCT_TEXT_FIELDS = ['name', 'summary', 'description', 'extra_info'];
+
     public function __construct(private readonly LegacyCatalogueSource $legacy) {}
 
     public function run(): ReconciliationReport
     {
         $report = new ReconciliationReport;
 
-        $legacyCategories = $this->legacy->categories();
+        $categories = $this->legacy->categories();
         $ukCategoryNames = $this->legacy->categoryUkNames();
-        $legacyProducts = $this->legacy->products();
-        $ukProductTexts = $this->legacy->productUkTexts();
+        $products = $this->legacy->products();
+        $ukTexts = $this->legacy->productUkTexts();
+        $skuCodes = $this->legacy->productSkuCodes();
 
-        $skipped = [];
-        $importedLegacyProductIds = [];
-        foreach ($legacyProducts as $row) {
-            if ($row->category_id === null) {
-                $skipped[(int) $row->product_id] = 'missing shop_product.category_id';
-
-                continue;
-            }
-            $importedLegacyProductIds[] = (int) $row->product_id;
-        }
-
-        $this->checkCategories($report, $legacyCategories, $ukCategoryNames);
-        $this->checkProducts($report, $legacyProducts, $skipped, $importedLegacyProductIds, $ukProductTexts);
-        $this->checkTariffsAndMoney($report, $legacyProducts, $skipped);
-        $this->checkCyrillic($report, $legacyCategories, $ukCategoryNames, $legacyProducts, $skipped, $ukProductTexts);
-        $this->reportSideNotes($report, $legacyProducts, $skipped, $importedLegacyProductIds, $ukProductTexts);
+        $this->checkCategories($report, $categories, $ukCategoryNames);
+        $this->checkProducts($report, $products, $skuCodes);
+        $this->checkProductTranslations($report, $products, $ukTexts);
+        $this->checkTariffs($report, $products);
+        $this->reportSideNotes($report, $products, $ukTexts);
 
         return $report;
     }
 
-    private function checkCategories(ReconciliationReport $report, $legacyCategories, array $ukNames): void
+    private function checkCategories(ReconciliationReport $report, Collection $categories, array $ukNames): void
     {
         $report->info('-- Категорії --');
-        $report->check('rental_categories (COUNT)', $legacyCategories->count(), RentalCategory::whereNotNull('legacy_id')->count());
-        $report->check(
-            'rental_category_translations, locale=ru (COUNT)',
-            $legacyCategories->count(),
-            RentalCategoryTranslation::where('locale', 'ru')->count(),
-        );
-        $report->check(
-            'rental_category_translations, locale=uk (COUNT)',
-            count($ukNames),
-            RentalCategoryTranslation::where('locale', 'uk')->count(),
-        );
-    }
+        $report->check('rental_categories (COUNT)', $categories->count(), DB::table('rental_categories')->count());
 
-    private function checkProducts(
-        ReconciliationReport $report,
-        $legacyProducts,
-        array $skipped,
-        array $importedLegacyProductIds,
-        array $ukProductTexts,
-    ): void {
-        $expectedImported = count($importedLegacyProductIds);
+        $expectedParents = [];
+        foreach ($categories as $row) {
+            $expectedParents[(int) $row->id] = (int) $row->parent_id !== 0 ? (int) $row->parent_id : null;
+        }
+        $appParents = DB::table('rental_categories as c')
+            ->leftJoin('rental_categories as p', 'p.id', '=', 'c.parent_id')
+            ->get(['c.legacy_id as legacy_id', 'p.legacy_id as related_legacy_id'])
+            ->pluck('related_legacy_id', 'legacy_id')
+            ->all();
+        $this->checkPairs($report, 'дерево: батьківська категорія', $expectedParents, $appParents);
 
-        $report->info('-- Товари --');
-        $report->info(sprintf(
-            'legacy shop_prokat total=%d, пропущено без категорії=%d (%s), очікується перенесених=%d',
-            $legacyProducts->count(),
-            count($skipped),
-            implode(', ', array_keys($skipped)),
-            $expectedImported,
-        ));
-        $report->check('rental_products (COUNT)', $expectedImported, RentalProduct::whereNotNull('legacy_id')->count());
+        $expectedActive = $categories->filter(fn ($row) => (bool) $row->status)->count();
+        $report->check('активних категорій', $expectedActive, DB::table('rental_categories')->where('is_active', true)->count());
 
-        $expectedUk = 0;
-        foreach ($importedLegacyProductIds as $productId) {
-            if ($this->ukName($ukProductTexts, $productId) !== null) {
-                $expectedUk++;
-            }
+        $ru = [];
+        foreach ($categories as $row) {
+            $ru[(int) $row->id] = $row->name;
         }
 
-        $report->check(
-            'rental_product_translations, locale=ru (COUNT)',
-            $expectedImported,
-            RentalProductTranslation::where('locale', 'ru')->count(),
-        );
-        $report->check(
-            'rental_product_translations, locale=uk (COUNT)',
-            $expectedUk,
-            RentalProductTranslation::where('locale', 'uk')->count(),
-        );
-    }
-
-    private function checkTariffsAndMoney(ReconciliationReport $report, $legacyProducts, array $skipped): void
-    {
-        $report->info('-- Тариф --');
-
-        $expectedTariffs = 0;
-        $expectedTiers = 0;
-        $legacySum = '0.00';
-
-        foreach ($legacyProducts as $row) {
-            if (array_key_exists((int) $row->product_id, $skipped)) {
-                continue;
-            }
-            $expectedTariffs++;
-
-            $rowSum = (int) $row->price_next;
-            for ($day = 1; $day <= 14; $day++) {
-                $price = (int) $row->{"price_{$day}"};
-                if ($price > 0) {
-                    $expectedTiers++;
-                }
-                $rowSum += $price;
-            }
-            $legacySum = bcadd($legacySum, (string) $rowSum, 2);
-        }
-
-        $report->check('rental_tariffs (COUNT)', $expectedTariffs, RentalTariff::whereNotNull('legacy_id')->count());
-        $report->check('rental_tariff_tiers (COUNT)', $expectedTiers, RentalTariffTier::count());
-
-        $appSum = bcadd(
-            (string) RentalTariffTier::sum('price'),
-            (string) RentalTariff::sum('price_next'),
-            2,
-        );
-        $report->check('сума price_1..price_14 + price_next, грн (до копійки)', $legacySum, $appSum);
-    }
-
-    private function checkCyrillic(
-        ReconciliationReport $report,
-        $legacyCategories,
-        array $ukCategoryNames,
-        $legacyProducts,
-        array $skipped,
-        array $ukProductTexts,
-    ): void {
-        $report->info('-- Кирилиця (LIKE BINARY) --');
-
-        $checked = 0;
-        $mismatches = [];
-
-        foreach ($legacyCategories as $row) {
-            $categoryId = RentalCategory::where('legacy_id', $row->id)->value('id');
-            if ($categoryId === null) {
-                continue;
-            }
-
-            $checked++;
-            if (! $this->binaryMatches('rental_category_translations', 'rental_category_id', $categoryId, 'ru', 'name', $row->name)) {
-                $mismatches[] = "category legacy_id={$row->id} locale=ru name";
-            }
-
-            $ukName = $ukCategoryNames[(int) $row->id] ?? null;
-            if ($ukName !== null) {
-                $checked++;
-                if (! $this->binaryMatches('rental_category_translations', 'rental_category_id', $categoryId, 'uk', 'name', $ukName)) {
-                    $mismatches[] = "category legacy_id={$row->id} locale=uk name";
-                }
-            }
-        }
-
-        foreach ($legacyProducts as $row) {
-            $productId = (int) $row->product_id;
-            if (array_key_exists($productId, $skipped)) {
-                continue;
-            }
-
-            $appProductId = RentalProduct::where('legacy_id', $productId)->value('id');
-            if ($appProductId === null) {
-                continue;
-            }
-
-            $ruName = $this->filled($row->prokat_name) ? $row->prokat_name : $row->product_name;
-            $ruDescription = $this->filled($row->prokat_description) ? $row->prokat_description : $row->product_description;
-
-            $checked++;
-            if (! $this->binaryMatches('rental_product_translations', 'rental_product_id', $appProductId, 'ru', 'name', $ruName)) {
-                $mismatches[] = "product legacy_id={$productId} locale=ru name";
-            }
-            if ($ruDescription !== null) {
-                $checked++;
-                if (! $this->binaryMatches('rental_product_translations', 'rental_product_id', $appProductId, 'ru', 'description', $ruDescription)) {
-                    $mismatches[] = "product legacy_id={$productId} locale=ru description";
-                }
-            }
-
-            $ukName = $this->ukName($ukProductTexts, $productId);
-            if ($ukName !== null) {
-                $checked++;
-                if (! $this->binaryMatches('rental_product_translations', 'rental_product_id', $appProductId, 'uk', 'name', $ukName)) {
-                    $mismatches[] = "product legacy_id={$productId} locale=uk name";
-                }
-
-                $ukDescription = $ukProductTexts['prokat_description'][$productId] ?? $ukProductTexts['description'][$productId] ?? null;
-                if ($ukDescription !== null) {
-                    $checked++;
-                    if (! $this->binaryMatches('rental_product_translations', 'rental_product_id', $appProductId, 'uk', 'description', $ukDescription)) {
-                        $mismatches[] = "product legacy_id={$productId} locale=uk description";
-                    }
-                }
-            }
-        }
-
-        $report->check('кирилиця, зіставлень без розбіжностей', $checked, $checked - count($mismatches));
-        if ($mismatches !== []) {
-            foreach ($mismatches as $mismatch) {
-                $report->info("  розбіжність: {$mismatch}");
-            }
+        foreach (['ru' => $ru, 'uk' => $ukNames] as $locale => $names) {
+            $report->check(
+                "rental_category_translations, locale={$locale} (COUNT)",
+                count($names),
+                DB::table('rental_category_translations')->where('locale', $locale)->count(),
+            );
+            $this->checkText(
+                $report,
+                "назва категорії, {$locale}",
+                $names,
+                fn (int $legacyId) => DB::table('rental_category_translations as t')
+                    ->join('rental_categories as c', 'c.id', '=', 't.rental_category_id')
+                    ->where('c.legacy_id', $legacyId)
+                    ->where('t.locale', $locale),
+                't.name',
+                DB::table('rental_category_translations as t')->where('t.locale', $locale),
+            );
         }
     }
 
     /**
-     * `LIKE BINARY` on purpose (not `=`): the app database's default
-     * collation is `utf8mb4_uca1400_ai_ci`, diacritic-insensitive
-     * (CLAUDE.md) — an ordinary `=` comparison would call `Ñ` and `N` equal
-     * and hide exactly the corruption this check exists to catch.
+     * @param  array<int, list<string>>  $skuCodes
      */
-    private function binaryMatches(string $table, string $foreignKey, int $entityId, string $locale, string $column, string $expected): bool
+    private function checkProducts(ReconciliationReport $report, Collection $products, array $skuCodes): void
     {
-        return DB::table($table)
-            ->where($foreignKey, $entityId)
-            ->where('locale', $locale)
-            ->whereRaw("`{$column}` LIKE BINARY ?", [$this->escapeLike($expected)])
-            ->exists();
+        $report->info('-- Товари --');
+        $report->check('rental_products (COUNT)', $products->count(), DB::table('rental_products')->count());
+
+        $expectedCategories = [];
+        $slugs = [];
+        $articles = [];
+        foreach ($products as $row) {
+            $id = (int) $row->product_id;
+            $expectedCategories[$id] = $row->category_id !== null ? (int) $row->category_id : null;
+            $slugs[$id] = $row->url;
+            $codes = $skuCodes[$id] ?? [];
+            $articles[$id] = count($codes) === 1 && $this->filled($codes[0]) ? $codes[0] : null;
+        }
+
+        $appCategories = DB::table('rental_products as p')
+            ->leftJoin('rental_categories as c', 'c.id', '=', 'p.rental_category_id')
+            ->get(['p.legacy_id as legacy_id', 'c.legacy_id as related_legacy_id'])
+            ->pluck('related_legacy_id', 'legacy_id')
+            ->all();
+        $this->checkPairs($report, 'категорія товару', $expectedCategories, $appCategories);
+
+        $productRow = fn (int $legacyId) => DB::table('rental_products as p')->where('p.legacy_id', $legacyId);
+        $this->checkText($report, 'slug', $slugs, $productRow, 'p.slug', DB::table('rental_products as p'));
+        $this->checkText($report, 'article', $articles, $productRow, 'p.article', DB::table('rental_products as p'));
+
+        $this->checkDistribution(
+            $report,
+            'status',
+            $products->map(fn ($row) => $row->enabled ? 'enabled' : 'disabled'),
+            DB::table('rental_products')->pluck('status'),
+        );
+
+        $deposit = '0';
+        $minDays = 0;
+        $maxQuantity = 0;
+        $servicingDays = 0;
+        foreach ($products as $row) {
+            if ($row->deposit_price > 0) {
+                $deposit = bcadd($deposit, (string) $row->deposit_price, 2);
+            }
+            if ($row->minimum_rental_days_override > 0) {
+                $minDays += (int) $row->minimum_rental_days_override;
+            }
+            $maxQuantity += (int) $row->maximum_quantity;
+            $servicingDays += (int) $row->buffer_days;
+        }
+
+        $report->check('сума застав, грн', bcadd($deposit, '0', 2), bcadd((string) DB::table('rental_products')->sum('deposit_amount'), '0', 2));
+        $report->check('сума min_rental_days', $minDays, (int) DB::table('rental_products')->sum('min_rental_days'));
+        $report->check('сума max_quantity', $maxQuantity, (int) DB::table('rental_products')->sum('max_quantity'));
+        $report->check('сума servicing_days', $servicingDays, (int) DB::table('rental_products')->sum('servicing_days'));
+    }
+
+    /**
+     * @param  array<string, array<int, string>>  $ukTexts
+     */
+    private function checkProductTranslations(ReconciliationReport $report, Collection $products, array $ukTexts): void
+    {
+        $report->info('-- Переклади товарів --');
+
+        $expected = ['ru' => [], 'uk' => []];
+        foreach ($products as $row) {
+            $id = (int) $row->product_id;
+
+            $expected['ru'][$id] = [
+                'name' => $this->filled($row->prokat_name) ? $row->prokat_name : $row->product_name,
+                'summary' => $row->product_summary,
+                'description' => $this->filled($row->prokat_description) ? $row->prokat_description : $row->product_description,
+                'extra_info' => $row->prokat_extra_info,
+            ];
+
+            $ukName = $this->ukName($ukTexts, $id);
+            if ($ukName !== null) {
+                $expected['uk'][$id] = [
+                    'name' => $ukName,
+                    'summary' => $ukTexts['summary'][$id] ?? null,
+                    'description' => $ukTexts['prokat_description'][$id] ?? $ukTexts['description'][$id] ?? null,
+                    'extra_info' => $ukTexts['prokat_extra_info'][$id] ?? null,
+                ];
+            }
+        }
+
+        foreach ($expected as $locale => $rows) {
+            $report->check(
+                "rental_product_translations, locale={$locale} (COUNT)",
+                count($rows),
+                DB::table('rental_product_translations')->where('locale', $locale)->count(),
+            );
+
+            foreach (self::PRODUCT_TEXT_FIELDS as $field) {
+                $this->checkText(
+                    $report,
+                    "{$field}, {$locale}",
+                    array_map(fn (array $row) => $row[$field], $rows),
+                    fn (int $legacyId) => DB::table('rental_product_translations as t')
+                        ->join('rental_products as p', 'p.id', '=', 't.rental_product_id')
+                        ->where('p.legacy_id', $legacyId)
+                        ->where('t.locale', $locale),
+                    "t.{$field}",
+                    DB::table('rental_product_translations as t')->where('t.locale', $locale),
+                );
+            }
+        }
+    }
+
+    private function checkTariffs(ReconciliationReport $report, Collection $products): void
+    {
+        $report->info('-- Тариф --');
+
+        $tiers = 0;
+        $tierSum = 0;
+        $priceNextSum = 0;
+        foreach ($products as $row) {
+            for ($day = 1; $day <= 14; $day++) {
+                $price = (int) $row->{"price_{$day}"};
+                if ($price > 0) {
+                    $tiers++;
+                    $tierSum += $price;
+                }
+            }
+            $priceNextSum += (int) $row->price_next;
+        }
+
+        $report->check('rental_tariffs (COUNT)', $products->count(), DB::table('rental_tariffs')->count());
+        $report->check('rental_tariff_tiers (COUNT)', $tiers, DB::table('rental_tariff_tiers')->count());
+        $report->check(
+            'сума price_1..price_14, грн',
+            bcadd((string) $tierSum, '0', 2),
+            bcadd((string) DB::table('rental_tariff_tiers')->sum('price'), '0', 2),
+        );
+        $report->check(
+            'сума price_next, грн',
+            bcadd((string) $priceNextSum, '0', 2),
+            bcadd((string) DB::table('rental_tariffs')->sum('price_next'), '0', 2),
+        );
+
+        $this->checkDistribution(
+            $report,
+            'weekend_mode',
+            $products->map(fn ($row) => match ((int) $row->weekend_mode) {
+                1 => 'enabled',
+                0 => 'disabled',
+                default => 'null',
+            }),
+            DB::table('rental_tariffs')->pluck('weekend_mode')->map(fn ($value) => $value ?? 'null'),
+        );
+    }
+
+    /**
+     * One text column checked against legacy: the sum of character lengths
+     * over the whole scope, then every expected value one by one with
+     * `LIKE BINARY`. `LIKE BINARY` rather than `=`: the app collation
+     * `utf8mb4_uca1400_ai_ci` is diacritic-insensitive (CLAUDE.md), so `=`
+     * would call `Ñ` and `N` equal.
+     *
+     * @param  array<int, ?string>  $expected  legacy id => value; null means the column must be NULL
+     * @param  Closure(int): Builder  $row  the app row for a legacy id
+     */
+    private function checkText(
+        ReconciliationReport $report,
+        string $label,
+        array $expected,
+        Closure $row,
+        string $column,
+        Builder $scope,
+    ): void {
+        $legacyLength = 0;
+        $mismatches = [];
+
+        foreach ($expected as $legacyId => $value) {
+            $legacyLength += $value === null ? 0 : mb_strlen($value);
+
+            $query = $row($legacyId);
+            $matches = $value === null
+                ? $query->whereNull($column)->exists()
+                : $query->whereRaw("{$column} LIKE BINARY ?", [$this->escapeLike($value)])->exists();
+
+            if (! $matches) {
+                $mismatches[] = $legacyId;
+            }
+        }
+
+        $appLength = (int) $scope->sum(DB::raw("CHAR_LENGTH({$column})"));
+
+        $report->check("{$label}: сума довжин", $legacyLength, $appLength);
+        $report->check("{$label}: значень збігається", count($expected), count($expected) - count($mismatches));
+        if ($mismatches !== []) {
+            $report->info('  розбіжність, legacy_id: '.implode(', ', $mismatches));
+        }
+    }
+
+    /**
+     * @param  array<int, ?int>  $expected  legacy id => related legacy id
+     * @param  array<int|string, int|string|null>  $actual
+     */
+    private function checkPairs(ReconciliationReport $report, string $label, array $expected, array $actual): void
+    {
+        $mismatches = [];
+        foreach ($expected as $legacyId => $relatedId) {
+            if (! array_key_exists($legacyId, $actual)) {
+                $mismatches[] = $legacyId;
+
+                continue;
+            }
+            $appRelatedId = $actual[$legacyId] !== null ? (int) $actual[$legacyId] : null;
+            if ($appRelatedId !== $relatedId) {
+                $mismatches[] = $legacyId;
+            }
+        }
+
+        $report->check("{$label}: збігається", count($expected), count($expected) - count($mismatches));
+        if ($mismatches !== []) {
+            $report->info('  розбіжність, legacy_id: '.implode(', ', $mismatches));
+        }
+    }
+
+    private function checkDistribution(ReconciliationReport $report, string $label, Collection $expected, Collection $actual): void
+    {
+        $expectedCounts = $expected->countBy()->sortKeys()->all();
+        $actualCounts = $actual->countBy()->sortKeys()->all();
+
+        foreach (array_unique([...array_keys($expectedCounts), ...array_keys($actualCounts)]) as $value) {
+            $report->check("{$label}={$value} (COUNT)", $expectedCounts[$value] ?? 0, $actualCounts[$value] ?? 0);
+        }
     }
 
     private function escapeLike(string $value): string
@@ -243,17 +322,16 @@ class CatalogueReconciler
         return str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $value);
     }
 
-    private function reportSideNotes(
-        ReconciliationReport $report,
-        $legacyProducts,
-        array $skipped,
-        array $importedLegacyProductIds,
-        array $ukProductTexts,
-    ): void {
+    /**
+     * @param  array<string, array<int, string>>  $ukTexts
+     */
+    private function reportSideNotes(ReconciliationReport $report, Collection $products, array $ukTexts): void
+    {
         $report->info('-- Окремо (не помилка) --');
 
         $zeroTariffEnabled = [];
-        foreach ($legacyProducts as $row) {
+        $publishedZeroTariff = 0;
+        foreach ($products as $row) {
             if (! $row->enabled) {
                 continue;
             }
@@ -263,12 +341,9 @@ class CatalogueReconciler
             }
             if ($sum === 0) {
                 $zeroTariffEnabled[] = (int) $row->product_id;
-            }
-        }
-        $publishedZeroTariff = 0;
-        foreach ($legacyProducts as $row) {
-            if (in_array((int) $row->product_id, $zeroTariffEnabled, true) && (int) $row->product_status === 1) {
-                $publishedZeroTariff++;
+                if ((int) $row->product_status === 1) {
+                    $publishedZeroTariff++;
+                }
             }
         }
         $report->info(sprintf(
@@ -278,26 +353,19 @@ class CatalogueReconciler
             $publishedZeroTariff,
         ));
 
-        $withoutUk = 0;
-        foreach ($importedLegacyProductIds as $productId) {
-            if ($this->ukName($ukProductTexts, $productId) === null) {
-                $withoutUk++;
-            }
-        }
-        $report->info(sprintf('перенесені товари без українського перекладу: %d з %d', $withoutUk, count($importedLegacyProductIds)));
+        $withoutUk = $products->filter(fn ($row) => $this->ukName($ukTexts, (int) $row->product_id) === null)->count();
+        $report->info(sprintf('товари без українського перекладу: %d з %d', $withoutUk, $products->count()));
+
+        $withoutCategory = $products->filter(fn ($row) => $row->category_id === null)->pluck('product_id')->all();
+        $report->info(sprintf('товари без категорії в легасі: %d (id: %s)', count($withoutCategory), implode(', ', $withoutCategory)));
 
         $storeOnly = $this->legacy->storeOnlyProducts();
-        $storeOnlyPublished = $storeOnly->filter(fn ($row) => (int) $row->status === 1)->count();
         $report->info(sprintf(
             'shop_product total=%d, без конфігурації прокату (залишки клону 2018)=%d, з них опубліковано=%d',
             $this->legacy->storeProductTotal(),
             $storeOnly->count(),
-            $storeOnlyPublished,
+            $storeOnly->filter(fn ($row) => (int) $row->status === 1)->count(),
         ));
-
-        if ($skipped !== []) {
-            $report->info(sprintf('пропущені товари (без категорії, не перенесені): %s', implode(', ', array_keys($skipped))));
-        }
     }
 
     /**
