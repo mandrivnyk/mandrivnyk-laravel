@@ -51,8 +51,17 @@
 відрізняється лише префікс.
 
 **`rental_product_translations`** — `rental_product_id`, `locale`, `name`, `summary`,
-`description`, `seo_title`, `seo_description`. Унікальний ключ `(rental_product_id, locale)`.
-Категорії мають таку саму таблицю перекладів.
+`description`, `extra_info` (nullable), `seo_title`, `seo_description`. Унікальний ключ
+`(rental_product_id, locale)`. Категорії мають таку саму таблицю перекладів.
+
+`extra_info` — прокатна довідка під описом: комплектація, характеристики, умови видачі.
+У легасі це `shop_prokat.prokat_extra_info`, заповнене в 153 із 201 конфігурації.
+
+**Звідки береться назва.** У легасі прокат накладав власні поля поверх магазинних:
+`shop_prokat.prokat_name` (184 із 201) і `prokat_description` (171) перекривали назву й опис
+товару. У новій системі накладання не потрібне — за ADR 0003 у прокату свої товарні записи,
+тож прокатна назва і є назвою. При ETL: беремо `prokat_name`, якщо він заповнений, інакше
+`shop_product.name`; так само для опису.
 
 ## Тариф
 
