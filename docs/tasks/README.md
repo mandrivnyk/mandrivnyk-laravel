@@ -10,6 +10,7 @@
 | P-02 | [Міграції та моделі Rental](P-02-rental-migrations.md) | schema-builder | done |
 | P-03 | [Знімок SEO-стану продакшну](P-03-seo-baseline.md) | porter | done |
 | E-01 | [ETL каталогу прокату](E-01-rental-catalogue-etl.md) | etl-builder | done |
+| E-02 | [Ціни каталогу прокату](E-02-rental-prices-etl.md) | etl-builder | todo |
 | P-04 | [Адмінка каталогу прокату](P-04-rental-catalogue-admin.md) | porter | todo |
 | R-03 | [Модель замовлення в легасі](R-03-legacy-order-model.md) | legacy-scout | done |
 | R-04 | [Латки в ядрі Shop-Script](R-04-core-patches.md) | legacy-scout | done |
