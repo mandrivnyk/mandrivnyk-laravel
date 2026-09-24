@@ -10,10 +10,14 @@
 | P-02 | [Міграції та моделі Rental](P-02-rental-migrations.md) | schema-builder | done |
 | P-03 | [Знімок SEO-стану продакшну](P-03-seo-baseline.md) | porter | done |
 | E-01 | [ETL каталогу прокату](E-01-rental-catalogue-etl.md) | etl-builder | done |
-| E-02 | [Ціни каталогу прокату](E-02-rental-prices-etl.md) | etl-builder | todo |
-| P-04 | [Адмінка каталогу прокату](P-04-rental-catalogue-admin.md) | porter | todo |
+| E-02 | [Ціни каталогу прокату](E-02-rental-prices-etl.md) | etl-builder | done |
+| P-04 | [Адмінка каталогу прокату](P-04-rental-catalogue-admin.md) | porter | done |
 | R-03 | [Модель замовлення в легасі](R-03-legacy-order-model.md) | legacy-scout | done |
 | R-04 | [Латки в ядрі Shop-Script](R-04-core-patches.md) | legacy-scout | done |
+| P-05 | [Pivot «товар — категорія»](P-05-category-pivot.md) | schema-builder | done |
+| E-03 | [Звуження каталогу прокату](E-03-rental-catalogue-scope.md) | etl-builder | done |
+| P-06 | [Екран каталогу з деревом](P-06-rental-catalogue-page.md) | porter | done |
+| P-07 | [Доступ до адмінки](P-07-admin-access.md) | porter | done |
 
 ## Порядок роботи
 
