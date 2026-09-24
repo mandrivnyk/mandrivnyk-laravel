@@ -3,9 +3,9 @@
 namespace Tests\Feature\Rental\Catalogue;
 
 use App\Modules\Rental\Catalogue\CategoryTree;
-use App\Modules\Rental\Models\RentalCategory;
-use App\Modules\Rental\Models\RentalCategoryTranslation;
-use App\Modules\Rental\Models\RentalProduct;
+use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Rental\Models\CatalogueCategoryTranslation;
+use App\Modules\Rental\Models\CatalogueProduct;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -21,17 +21,17 @@ class CategoryTreeTest extends TestCase
 
     private static int $sequence = 0;
 
-    private function makeCategory(array $overrides = []): RentalCategory
+    private function makeCategory(array $overrides = []): CatalogueCategory
     {
         self::$sequence++;
 
-        $category = RentalCategory::create(array_merge([
+        $category = CatalogueCategory::create(array_merge([
             'sort' => self::$sequence,
             'is_active' => true,
         ], $overrides));
 
-        RentalCategoryTranslation::create([
-            'rental_category_id' => $category->id,
+        CatalogueCategoryTranslation::create([
+            'catalogue_category_id' => $category->id,
             'locale' => 'ru',
             'name' => "Категория {$category->id}",
         ]);
@@ -39,11 +39,11 @@ class CategoryTreeTest extends TestCase
         return $category;
     }
 
-    private function makeProduct(): RentalProduct
+    private function makeProduct(): CatalogueProduct
     {
         self::$sequence++;
 
-        return RentalProduct::create([
+        return CatalogueProduct::create([
             'slug' => 'product-'.self::$sequence,
             'status' => 'enabled',
             'max_quantity' => 1,

@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Shared load/save logic for the `(entity_id, locale)` translation tables
- * (ADR 0009): `rental_product_translations` and `rental_category_translations`.
+ * (ADR 0009): `catalogue_product_translations` and `catalogue_category_translations`.
  *
  * A locale with no filled field is a normal state, not an omission — the
  * schema document is explicit that a missing translation must not be

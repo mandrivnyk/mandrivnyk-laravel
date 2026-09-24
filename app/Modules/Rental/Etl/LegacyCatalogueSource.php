@@ -46,7 +46,7 @@ interface LegacyCatalogueSource
      * weekend_mode, maximum_quantity, buffer_days, price_1..price_14,
      * price_next, category_id, url, product_name, product_description,
      * product_summary, product_status, product_price (shop_product.price,
-     * E-02: rental_products.price).
+     * E-02: catalogue_products.price).
      */
     public function products(): Collection;
 

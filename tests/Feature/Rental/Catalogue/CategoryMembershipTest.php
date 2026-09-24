@@ -3,9 +3,9 @@
 namespace Tests\Feature\Rental\Catalogue;
 
 use App\Modules\Rental\Catalogue\CategoryMembership;
-use App\Modules\Rental\Models\RentalCategory;
-use App\Modules\Rental\Models\RentalCategoryTranslation;
-use App\Modules\Rental\Models\RentalProduct;
+use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Rental\Models\CatalogueCategoryTranslation;
+use App\Modules\Rental\Models\CatalogueProduct;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -21,17 +21,17 @@ class CategoryMembershipTest extends TestCase
 
     private static int $sequence = 0;
 
-    private function makeCategory(array $overrides = []): RentalCategory
+    private function makeCategory(array $overrides = []): CatalogueCategory
     {
         self::$sequence++;
 
-        $category = RentalCategory::create(array_merge([
+        $category = CatalogueCategory::create(array_merge([
             'sort' => self::$sequence,
             'is_active' => true,
         ], $overrides));
 
-        RentalCategoryTranslation::create([
-            'rental_category_id' => $category->id,
+        CatalogueCategoryTranslation::create([
+            'catalogue_category_id' => $category->id,
             'locale' => 'ru',
             'name' => "Категория {$category->id}",
         ]);
@@ -39,11 +39,11 @@ class CategoryMembershipTest extends TestCase
         return $category;
     }
 
-    private function makeProduct(array $overrides = []): RentalProduct
+    private function makeProduct(array $overrides = []): CatalogueProduct
     {
         self::$sequence++;
 
-        return RentalProduct::create(array_merge([
+        return CatalogueProduct::create(array_merge([
             'slug' => "product-{$this->currentSequence()}",
             'status' => 'enabled',
             'max_quantity' => 1,
@@ -80,9 +80,9 @@ class CategoryMembershipTest extends TestCase
         $this->assertSame(1, $result->alreadyPresent);
         $this->assertSame(
             1,
-            DB::table('rental_category_product')
-                ->where('rental_category_id', $category->id)
-                ->where('rental_product_id', $product->id)
+            DB::table('catalogue_category_product')
+                ->where('catalogue_category_id', $category->id)
+                ->where('catalogue_product_id', $product->id)
                 ->count(),
             'attaching an already-present product must not create a second row'
         );
@@ -97,9 +97,9 @@ class CategoryMembershipTest extends TestCase
         $new = $this->makeProduct();
         CategoryMembership::add($category, [$new->id]);
 
-        $sort = DB::table('rental_category_product')
-            ->where('rental_category_id', $category->id)
-            ->where('rental_product_id', $new->id)
+        $sort = DB::table('catalogue_category_product')
+            ->where('catalogue_category_id', $category->id)
+            ->where('catalogue_product_id', $new->id)
             ->value('sort');
 
         $this->assertSame(99, $sort);
@@ -112,9 +112,9 @@ class CategoryMembershipTest extends TestCase
 
         CategoryMembership::add($category, [$product->id]);
 
-        $sort = DB::table('rental_category_product')
-            ->where('rental_category_id', $category->id)
-            ->where('rental_product_id', $product->id)
+        $sort = DB::table('catalogue_category_product')
+            ->where('catalogue_category_id', $category->id)
+            ->where('catalogue_product_id', $product->id)
             ->value('sort');
 
         $this->assertSame(0, $sort);
@@ -124,19 +124,19 @@ class CategoryMembershipTest extends TestCase
     {
         $canonical = $this->makeCategory();
         $target = $this->makeCategory();
-        $product = $this->makeProduct(['rental_category_id' => $canonical->id]);
+        $product = $this->makeProduct(['catalogue_category_id' => $canonical->id]);
         $canonical->products()->attach($product->id, ['sort' => 0]);
 
         CategoryMembership::add($target, [$product->id]);
 
-        $this->assertSame($canonical->id, $product->fresh()->rental_category_id);
+        $this->assertSame($canonical->id, $product->fresh()->catalogue_category_id);
     }
 
     public function test_remove_detaches_a_product_whose_canonical_category_is_elsewhere(): void
     {
         $canonical = $this->makeCategory();
         $category = $this->makeCategory();
-        $product = $this->makeProduct(['rental_category_id' => $canonical->id]);
+        $product = $this->makeProduct(['catalogue_category_id' => $canonical->id]);
         $canonical->products()->attach($product->id, ['sort' => 0]);
         $category->products()->attach($product->id, ['sort' => 0]);
 
@@ -150,7 +150,7 @@ class CategoryMembershipTest extends TestCase
     public function test_remove_skips_a_product_for_which_this_category_is_canonical(): void
     {
         $category = $this->makeCategory();
-        $product = $this->makeProduct(['rental_category_id' => $category->id]);
+        $product = $this->makeProduct(['catalogue_category_id' => $category->id]);
         $category->products()->attach($product->id, ['sort' => 0]);
 
         $result = CategoryMembership::remove($category, [$product]);
@@ -173,7 +173,7 @@ class CategoryMembershipTest extends TestCase
     {
         $category = $this->makeCategory();
         $elsewhere = $this->makeCategory();
-        $product = $this->makeProduct(['rental_category_id' => $elsewhere->id]);
+        $product = $this->makeProduct(['catalogue_category_id' => $elsewhere->id]);
         $elsewhere->products()->attach($product->id, ['sort' => 0]);
         // Deliberately not attached to $category.
 
@@ -192,15 +192,15 @@ class CategoryMembershipTest extends TestCase
         $category = $this->makeCategory();
         $canonicalElsewhere = $this->makeCategory();
 
-        $ordinaryA = $this->makeProduct(['rental_category_id' => $canonicalElsewhere->id]);
+        $ordinaryA = $this->makeProduct(['catalogue_category_id' => $canonicalElsewhere->id]);
         $canonicalElsewhere->products()->attach($ordinaryA->id, ['sort' => 0]);
         $category->products()->attach($ordinaryA->id, ['sort' => 0]);
 
-        $ordinaryB = $this->makeProduct(['rental_category_id' => $canonicalElsewhere->id]);
+        $ordinaryB = $this->makeProduct(['catalogue_category_id' => $canonicalElsewhere->id]);
         $canonicalElsewhere->products()->attach($ordinaryB->id, ['sort' => 1]);
         $category->products()->attach($ordinaryB->id, ['sort' => 1]);
 
-        $canonicalHere = $this->makeProduct(['rental_category_id' => $category->id]);
+        $canonicalHere = $this->makeProduct(['catalogue_category_id' => $category->id]);
         $category->products()->attach($canonicalHere->id, ['sort' => 2]);
 
         $result = CategoryMembership::remove($category, [$ordinaryA, $ordinaryB, $canonicalHere]);
@@ -213,7 +213,7 @@ class CategoryMembershipTest extends TestCase
     /**
      * docs/tasks/P-09-catalogue-bulk-actions.md: "після будь-якої з дій
      * інваріант ADR 0016 виконується для всієї таблиці — перевір запитом, а
-     * не для змінених рядків". `detach()` never fires `RentalProduct`'s own
+     * не для змінених рядків". `detach()` never fires `CatalogueProduct`'s own
      * `saving` guard (it is a pivot-only operation) — this is the query the
      * card asks for, run across every row, not just the ones this test
      * happened to touch.
@@ -223,10 +223,10 @@ class CategoryMembershipTest extends TestCase
         $categoryA = $this->makeCategory();
         $categoryB = $this->makeCategory();
 
-        $canonicalA = $this->makeProduct(['rental_category_id' => $categoryA->id]);
+        $canonicalA = $this->makeProduct(['catalogue_category_id' => $categoryA->id]);
         $categoryA->products()->attach($canonicalA->id, ['sort' => 0]);
 
-        $movable = $this->makeProduct(['rental_category_id' => $categoryB->id]);
+        $movable = $this->makeProduct(['catalogue_category_id' => $categoryB->id]);
         $categoryB->products()->attach($movable->id, ['sort' => 0]);
         $categoryA->products()->attach($movable->id, ['sort' => 1]);
 
@@ -239,13 +239,13 @@ class CategoryMembershipTest extends TestCase
         // the rows remove() touched.
         CategoryMembership::add($categoryB, [$canonicalA->id]);
 
-        $violations = DB::table('rental_products')
-            ->whereNotNull('rental_category_id')
+        $violations = DB::table('catalogue_products')
+            ->whereNotNull('catalogue_category_id')
             ->whereNotExists(function ($query) {
                 $query->select(DB::raw(1))
-                    ->from('rental_category_product')
-                    ->whereColumn('rental_category_product.rental_product_id', 'rental_products.id')
-                    ->whereColumn('rental_category_product.rental_category_id', 'rental_products.rental_category_id');
+                    ->from('catalogue_category_product')
+                    ->whereColumn('catalogue_category_product.catalogue_product_id', 'catalogue_products.id')
+                    ->whereColumn('catalogue_category_product.catalogue_category_id', 'catalogue_products.catalogue_category_id');
             })
             ->count();
 

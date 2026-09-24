@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * issue, `booking_id` is nullable for servicing rows that have no booking.
  */
 #[Fillable([
-    'rental_product_id', 'fleet_unit_id', 'location_id', 'cause', 'booking_id',
+    'catalogue_product_id', 'fleet_unit_id', 'location_id', 'cause', 'booking_id',
     'planned_from', 'planned_to', 'actual_from', 'actual_to', 'note',
 ])]
 class Occupancy extends Model
@@ -31,7 +31,7 @@ class Occupancy extends Model
 
     public function product(): BelongsTo
     {
-        return $this->belongsTo(RentalProduct::class, 'rental_product_id');
+        return $this->belongsTo(CatalogueProduct::class, 'catalogue_product_id');
     }
 
     public function fleetUnit(): BelongsTo

@@ -8,13 +8,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * docs/architecture/rental-schema.md, "Каталог": category translations,
- * same shape as rental_product_translations.
+ * same shape as catalogue_product_translations.
  */
-#[Fillable(['rental_category_id', 'locale', 'name', 'summary', 'description', 'seo_title', 'seo_description'])]
-class RentalCategoryTranslation extends Model
+#[Fillable(['catalogue_category_id', 'locale', 'name', 'summary', 'description', 'seo_title', 'seo_description'])]
+class CatalogueCategoryTranslation extends Model
 {
     public function category(): BelongsTo
     {
-        return $this->belongsTo(RentalCategory::class, 'rental_category_id');
+        return $this->belongsTo(CatalogueCategory::class, 'catalogue_category_id');
     }
 }

@@ -2,7 +2,7 @@
 
 namespace App\Modules\Rental\Catalogue;
 
-use App\Modules\Rental\Models\RentalCategory;
+use App\Modules\Rental\Models\CatalogueCategory;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  * categories or pivot rows exist:
  *
  * 1. every category with its translations (`with('translations')`);
- * 2. every `rental_category_product` pair, unaggregated.
+ * 2. every `catalogue_category_product` pair, unaggregated.
  *
  * Both counters per node are folded out of these two datasets in PHP:
  * "own" is the number of pivot rows for that exact category (a plain count
@@ -34,31 +34,31 @@ final class CategoryTree
      */
     public static function build(): array
     {
-        $categories = RentalCategory::query()
+        $categories = CatalogueCategory::query()
             ->with('translations')
             ->orderBy('sort')
             ->orderBy('id')
             ->get();
 
-        $pairs = DB::table('rental_category_product')
-            ->select('rental_category_id', 'rental_product_id')
+        $pairs = DB::table('catalogue_category_product')
+            ->select('catalogue_category_id', 'catalogue_product_id')
             ->get();
 
         /** @var array<int, array<int, true>> $productIdsByCategory */
         $productIdsByCategory = [];
 
         foreach ($pairs as $pair) {
-            $productIdsByCategory[$pair->rental_category_id][$pair->rental_product_id] = true;
+            $productIdsByCategory[$pair->catalogue_category_id][$pair->catalogue_product_id] = true;
         }
 
-        /** @var array<int, list<RentalCategory>> $childrenByParent */
+        /** @var array<int, list<CatalogueCategory>> $childrenByParent */
         $childrenByParent = [];
 
         foreach ($categories as $category) {
             $childrenByParent[$category->parent_id ?? 0][] = $category;
         }
 
-        $buildNode = function (RentalCategory $category) use (&$buildNode, &$childrenByParent, $productIdsByCategory): array {
+        $buildNode = function (CatalogueCategory $category) use (&$buildNode, &$childrenByParent, $productIdsByCategory): array {
             $subtreeProductIds = $productIdsByCategory[$category->id] ?? [];
             $children = [];
 

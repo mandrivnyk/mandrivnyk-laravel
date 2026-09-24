@@ -2,7 +2,7 @@
 
 namespace App\Modules\Rental\Catalogue;
 
-use App\Modules\Rental\Models\RentalProduct;
+use App\Modules\Rental\Models\CatalogueProduct;
 
 /**
  * Outcome of `CategoryMembership::remove()` (P-09, "Прибрати з цієї
@@ -23,11 +23,11 @@ use App\Modules\Rental\Models\RentalProduct;
 final class RemoveFromCategoryResult
 {
     /**
-     * @param  list<RentalProduct>  $skipped  products whose canonical
+     * @param  list<CatalogueProduct>  $skipped  products whose canonical
      *                                        category is the one being
      *                                        removed from (ADR 0016) —
      *                                        left untouched on purpose.
-     * @param  list<RentalProduct>  $notBelonging  products with no pivot
+     * @param  list<CatalogueProduct>  $notBelonging  products with no pivot
      *                                             row for this exact
      *                                             category — `detach()`
      *                                             affected zero rows.

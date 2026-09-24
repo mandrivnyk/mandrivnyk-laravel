@@ -59,18 +59,18 @@ class CatalogueReconciler
         // into a failing check, and the row was deleted to make the number
         // fit. The ETL neither writes nor deletes such rows — it reports them.
         $report->check(
-            'rental_categories (COUNT)',
+            'catalogue_categories (COUNT)',
             $categories->count(),
-            DB::table('rental_categories')->whereNotNull('legacy_id')->count(),
+            DB::table('catalogue_categories')->whereNotNull('legacy_id')->count(),
         );
-        $this->reportUnowned($report, 'rental_categories');
+        $this->reportUnowned($report, 'catalogue_categories');
 
         // E-03, docs/tasks/E-03-rental-catalogue-scope.md: the 43 store
         // branches must not just be *absent by count* (75 could hide a
         // swapped-in row by accident) — this proves none of them, by
         // legacy_id, is still present.
         $keepLegacyIds = $categories->pluck('id')->map(fn ($id) => (int) $id)->all();
-        $leftoverStoreCategories = DB::table('rental_categories')
+        $leftoverStoreCategories = DB::table('catalogue_categories')
             ->whereNotNull('legacy_id')
             ->whereNotIn('legacy_id', $keepLegacyIds)
             ->count();
@@ -80,15 +80,15 @@ class CatalogueReconciler
         foreach ($categories as $row) {
             $expectedParents[(int) $row->id] = (int) $row->parent_id !== 0 ? (int) $row->parent_id : null;
         }
-        $appParents = DB::table('rental_categories as c')
-            ->leftJoin('rental_categories as p', 'p.id', '=', 'c.parent_id')
+        $appParents = DB::table('catalogue_categories as c')
+            ->leftJoin('catalogue_categories as p', 'p.id', '=', 'c.parent_id')
             ->get(['c.legacy_id as legacy_id', 'p.legacy_id as related_legacy_id'])
             ->pluck('related_legacy_id', 'legacy_id')
             ->all();
         $this->checkPairs($report, 'дерево: батьківська категорія', $expectedParents, $appParents);
 
         $expectedActive = $categories->filter(fn ($row) => (bool) $row->status)->count();
-        $report->check('активних категорій', $expectedActive, DB::table('rental_categories')->whereNotNull('legacy_id')->where('is_active', true)->count());
+        $report->check('активних категорій', $expectedActive, DB::table('catalogue_categories')->whereNotNull('legacy_id')->where('is_active', true)->count());
 
         $ru = [];
         foreach ($categories as $row) {
@@ -104,20 +104,20 @@ class CatalogueReconciler
 
         foreach (['ru' => $ru, 'uk' => $ukNamesInScope] as $locale => $names) {
             $report->check(
-                "rental_category_translations, locale={$locale} (COUNT)",
+                "catalogue_category_translations, locale={$locale} (COUNT)",
                 count($names),
-                DB::table('rental_category_translations')->where('locale', $locale)->count(),
+                DB::table('catalogue_category_translations')->where('locale', $locale)->count(),
             );
             $this->checkText(
                 $report,
                 "назва категорії, {$locale}",
                 $names,
-                fn (int $legacyId) => DB::table('rental_category_translations as t')
-                    ->join('rental_categories as c', 'c.id', '=', 't.rental_category_id')
+                fn (int $legacyId) => DB::table('catalogue_category_translations as t')
+                    ->join('catalogue_categories as c', 'c.id', '=', 't.catalogue_category_id')
                     ->where('c.legacy_id', $legacyId)
                     ->where('t.locale', $locale),
                 't.name',
-                DB::table('rental_category_translations as t')->where('t.locale', $locale),
+                DB::table('catalogue_category_translations as t')->where('t.locale', $locale),
             );
         }
     }
@@ -131,11 +131,11 @@ class CatalogueReconciler
     {
         $report->info('-- Товари --');
         $report->check(
-            'rental_products (COUNT)',
+            'catalogue_products (COUNT)',
             $products->count(),
-            DB::table('rental_products')->whereNotNull('legacy_id')->count(),
+            DB::table('catalogue_products')->whereNotNull('legacy_id')->count(),
         );
-        $this->reportUnowned($report, 'rental_products');
+        $this->reportUnowned($report, 'catalogue_products');
 
         $validCategoryLegacyIds = $categories->pluck('id')->map(fn ($id) => (int) $id)->flip();
 
@@ -166,16 +166,16 @@ class CatalogueReconciler
             }
         }
 
-        $appCategories = DB::table('rental_products as p')
-            ->leftJoin('rental_categories as c', 'c.id', '=', 'p.rental_category_id')
+        $appCategories = DB::table('catalogue_products as p')
+            ->leftJoin('catalogue_categories as c', 'c.id', '=', 'p.catalogue_category_id')
             ->get(['p.legacy_id as legacy_id', 'c.legacy_id as related_legacy_id'])
             ->pluck('related_legacy_id', 'legacy_id')
             ->all();
         $this->checkPairs($report, 'категорія товару', $expectedCategories, $appCategories);
 
         $expectedFilled = count(array_filter($expectedCategories, fn ($v) => $v !== null));
-        $report->check('rental_category_id заповнено', $expectedFilled, DB::table('rental_products')->whereNotNull('legacy_id')->whereNotNull('rental_category_id')->count());
-        $report->check('rental_category_id порожнє', count($expectedCategories) - $expectedFilled, DB::table('rental_products')->whereNotNull('legacy_id')->whereNull('rental_category_id')->count());
+        $report->check('catalogue_category_id заповнено', $expectedFilled, DB::table('catalogue_products')->whereNotNull('legacy_id')->whereNotNull('catalogue_category_id')->count());
+        $report->check('catalogue_category_id порожнє', count($expectedCategories) - $expectedFilled, DB::table('catalogue_products')->whereNotNull('legacy_id')->whereNull('catalogue_category_id')->count());
         $emptyLegacyIds = array_keys(array_filter($expectedCategories, fn ($v) => $v === null));
         sort($emptyLegacyIds);
         $report->info('  товари без канонічної категорії, legacy_id: '.implode(', ', $emptyLegacyIds));
@@ -183,20 +183,20 @@ class CatalogueReconciler
         // Invariant from docs/architecture/rental-schema.md, "Інваріант
         // канонічної категорії" — checked over the *whole* table, not a
         // sample, exactly as CLAUDE.md and the card require.
-        $invariantViolations = DB::table('rental_products as p')
-            ->whereNotNull('p.rental_category_id')
+        $invariantViolations = DB::table('catalogue_products as p')
+            ->whereNotNull('p.catalogue_category_id')
             ->whereNotExists(function ($query) {
                 $query->select(DB::raw(1))
-                    ->from('rental_category_product as cp')
-                    ->whereColumn('cp.rental_product_id', 'p.id')
-                    ->whereColumn('cp.rental_category_id', 'p.rental_category_id');
+                    ->from('catalogue_category_product as cp')
+                    ->whereColumn('cp.catalogue_product_id', 'p.id')
+                    ->whereColumn('cp.catalogue_category_id', 'p.catalogue_category_id');
             })
             ->count();
         $report->check('інваріант ADR 0016 (канонічна ∈ звʼязки), порушень', 0, $invariantViolations);
 
-        $productRow = fn (int $legacyId) => DB::table('rental_products as p')->where('p.legacy_id', $legacyId);
-        $this->checkText($report, 'slug', $slugs, $productRow, 'p.slug', DB::table('rental_products as p'));
-        $this->checkText($report, 'article', $articles, $productRow, 'p.article', DB::table('rental_products as p'));
+        $productRow = fn (int $legacyId) => DB::table('catalogue_products as p')->where('p.legacy_id', $legacyId);
+        $this->checkText($report, 'slug', $slugs, $productRow, 'p.slug', DB::table('catalogue_products as p'));
+        $this->checkText($report, 'article', $articles, $productRow, 'p.article', DB::table('catalogue_products as p'));
 
         // E-04, "Готово, коли": the exact count of products with a filled
         // article, not just that every individual value matches (checkText
@@ -205,7 +205,7 @@ class CatalogueReconciler
         $report->check(
             'article заповнено (COUNT)',
             $expectedArticlesFilled,
-            DB::table('rental_products')->whereNotNull('legacy_id')->whereNotNull('article')->count(),
+            DB::table('catalogue_products')->whereNotNull('legacy_id')->whereNotNull('article')->count(),
         );
 
         sort($articleConflicts);
@@ -219,7 +219,7 @@ class CatalogueReconciler
             $report,
             'status',
             $products->map(fn ($row) => $row->enabled ? 'enabled' : 'disabled'),
-            DB::table('rental_products')->pluck('status'),
+            DB::table('catalogue_products')->pluck('status'),
         );
 
         $deposit = '0';
@@ -237,14 +237,14 @@ class CatalogueReconciler
             $servicingDays += (int) $row->buffer_days;
         }
 
-        $report->check('сума застав, грн', bcadd($deposit, '0', 2), bcadd((string) DB::table('rental_products')->sum('deposit_amount'), '0', 2));
-        $report->check('сума min_rental_days', $minDays, (int) DB::table('rental_products')->sum('min_rental_days'));
-        $report->check('сума max_quantity', $maxQuantity, (int) DB::table('rental_products')->sum('max_quantity'));
-        $report->check('сума servicing_days', $servicingDays, (int) DB::table('rental_products')->sum('servicing_days'));
+        $report->check('сума застав, грн', bcadd($deposit, '0', 2), bcadd((string) DB::table('catalogue_products')->sum('deposit_amount'), '0', 2));
+        $report->check('сума min_rental_days', $minDays, (int) DB::table('catalogue_products')->sum('min_rental_days'));
+        $report->check('сума max_quantity', $maxQuantity, (int) DB::table('catalogue_products')->sum('max_quantity'));
+        $report->check('сума servicing_days', $servicingDays, (int) DB::table('catalogue_products')->sum('servicing_days'));
     }
 
     /**
-     * `rental_category_product` — E-03, docs/tasks/E-03-rental-catalogue-scope.md,
+     * `catalogue_category_product` — E-03, docs/tasks/E-03-rental-catalogue-scope.md,
      * "Звʼязки" and "Канонічна категорія". Expectation is built independently
      * from the importer: legacy links filtered to the 75 rental branches,
      * plus a forced link for a valid canonical the legacy pivot itself does
@@ -287,15 +287,15 @@ class CatalogueReconciler
         $expectedPairCount = array_sum(array_map('count', $expected));
         // Same scoping as the two table counts above: a link touching a row
         // the ETL does not own is reported, not counted as a mismatch.
-        $unownedPairs = DB::table('rental_category_product as cp')
-            ->join('rental_products as p', 'p.id', '=', 'cp.rental_product_id')
-            ->join('rental_categories as c', 'c.id', '=', 'cp.rental_category_id')
+        $unownedPairs = DB::table('catalogue_category_product as cp')
+            ->join('catalogue_products as p', 'p.id', '=', 'cp.catalogue_product_id')
+            ->join('catalogue_categories as c', 'c.id', '=', 'cp.catalogue_category_id')
             ->where(fn (Builder $q) => $q->whereNull('p.legacy_id')->orWhereNull('c.legacy_id'))
             ->count();
         $report->check(
-            'rental_category_product (COUNT)',
+            'catalogue_category_product (COUNT)',
             $expectedPairCount,
-            DB::table('rental_category_product')->count() - $unownedPairs,
+            DB::table('catalogue_category_product')->count() - $unownedPairs,
         );
         if ($unownedPairs > 0) {
             $report->info(sprintf('  звʼязків поза ETL, не звіряються: %d', $unownedPairs));
@@ -324,9 +324,9 @@ class CatalogueReconciler
 
         $appFlat = [];
         foreach (
-            DB::table('rental_category_product as cp')
-                ->join('rental_products as p', 'p.id', '=', 'cp.rental_product_id')
-                ->join('rental_categories as c', 'c.id', '=', 'cp.rental_category_id')
+            DB::table('catalogue_category_product as cp')
+                ->join('catalogue_products as p', 'p.id', '=', 'cp.catalogue_product_id')
+                ->join('catalogue_categories as c', 'c.id', '=', 'cp.catalogue_category_id')
                 ->get(['p.legacy_id as product_legacy_id', 'c.legacy_id as category_legacy_id', 'cp.sort'])
             as $pair
         ) {
@@ -352,14 +352,14 @@ class CatalogueReconciler
         }
 
         $expectedProductsWithCategory = count(array_filter($expected, fn (array $cats) => $cats !== []));
-        $appProductsWithCategory = DB::table('rental_category_product')->distinct()->count('rental_product_id');
+        $appProductsWithCategory = DB::table('catalogue_category_product')->distinct()->count('catalogue_product_id');
         $report->check('товарів із категорією (COUNT)', $expectedProductsWithCategory, $appProductsWithCategory);
 
         $expectedCategoriesWithProducts = collect($expected)
             ->flatMap(fn (array $cats) => array_keys($cats))
             ->unique()
             ->count();
-        $appCategoriesWithProducts = DB::table('rental_category_product')->distinct()->count('rental_category_id');
+        $appCategoriesWithProducts = DB::table('catalogue_category_product')->distinct()->count('catalogue_category_id');
         $report->check('категорій із товарами (COUNT)', $expectedCategoriesWithProducts, $appCategoriesWithProducts);
 
         // Distribution of "categories per product" — every one of the 201
@@ -369,11 +369,11 @@ class CatalogueReconciler
 
             return [$id => count($expected[$id] ?? [])];
         });
-        $appCountsByProductId = DB::table('rental_category_product')
-            ->select('rental_product_id', DB::raw('COUNT(*) as c'))
-            ->groupBy('rental_product_id')
-            ->pluck('c', 'rental_product_id');
-        $appProductLegacyIds = DB::table('rental_products')->pluck('id', 'legacy_id');
+        $appCountsByProductId = DB::table('catalogue_category_product')
+            ->select('catalogue_product_id', DB::raw('COUNT(*) as c'))
+            ->groupBy('catalogue_product_id')
+            ->pluck('c', 'catalogue_product_id');
+        $appProductLegacyIds = DB::table('catalogue_products')->pluck('id', 'legacy_id');
         $appCountsByLegacyId = $appProductLegacyIds->map(
             fn ($appId) => (int) ($appCountsByProductId[$appId] ?? 0)
         );
@@ -425,10 +425,10 @@ class CatalogueReconciler
             }
         }
 
-        $report->check('товарів із заповненою price', $priceFilled, DB::table('rental_products')->whereNotNull('price')->count());
-        $report->check('сума price, грн', bcadd($priceSum, '0', 2), bcadd((string) DB::table('rental_products')->sum('price'), '0', 2));
-        $report->check('товарів із заповненою used_price', $usedPriceFilled, DB::table('rental_products')->whereNotNull('used_price')->count());
-        $report->check('сума used_price, грн', bcadd($usedPriceSum, '0', 2), bcadd((string) DB::table('rental_products')->sum('used_price'), '0', 2));
+        $report->check('товарів із заповненою price', $priceFilled, DB::table('catalogue_products')->whereNotNull('price')->count());
+        $report->check('сума price, грн', bcadd($priceSum, '0', 2), bcadd((string) DB::table('catalogue_products')->sum('price'), '0', 2));
+        $report->check('товарів із заповненою used_price', $usedPriceFilled, DB::table('catalogue_products')->whereNotNull('used_price')->count());
+        $report->check('сума used_price, грн', bcadd($usedPriceSum, '0', 2), bcadd((string) DB::table('catalogue_products')->sum('used_price'), '0', 2));
 
         $appPrices = $this->moneyByLegacyId('price');
         $this->checkMoneyPairs($report, 'price товару', $expectedPrice, $appPrices);
@@ -442,7 +442,7 @@ class CatalogueReconciler
      */
     private function moneyByLegacyId(string $column): array
     {
-        return DB::table('rental_products')
+        return DB::table('catalogue_products')
             ->pluck($column, 'legacy_id')
             ->map(fn ($value) => $value !== null ? $this->money($value) : null)
             ->all();
@@ -508,9 +508,9 @@ class CatalogueReconciler
 
         foreach ($expected as $locale => $rows) {
             $report->check(
-                "rental_product_translations, locale={$locale} (COUNT)",
+                "catalogue_product_translations, locale={$locale} (COUNT)",
                 count($rows),
-                DB::table('rental_product_translations')->where('locale', $locale)->count(),
+                DB::table('catalogue_product_translations')->where('locale', $locale)->count(),
             );
 
             foreach (self::PRODUCT_TEXT_FIELDS as $field) {
@@ -518,12 +518,12 @@ class CatalogueReconciler
                     $report,
                     "{$field}, {$locale}",
                     array_map(fn (array $row) => $row[$field], $rows),
-                    fn (int $legacyId) => DB::table('rental_product_translations as t')
-                        ->join('rental_products as p', 'p.id', '=', 't.rental_product_id')
+                    fn (int $legacyId) => DB::table('catalogue_product_translations as t')
+                        ->join('catalogue_products as p', 'p.id', '=', 't.catalogue_product_id')
                         ->where('p.legacy_id', $legacyId)
                         ->where('t.locale', $locale),
                     "t.{$field}",
-                    DB::table('rental_product_translations as t')->where('t.locale', $locale),
+                    DB::table('catalogue_product_translations as t')->where('t.locale', $locale),
                 );
             }
         }

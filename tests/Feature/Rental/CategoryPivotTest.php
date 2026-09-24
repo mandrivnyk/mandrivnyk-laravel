@@ -2,14 +2,14 @@
 
 namespace Tests\Feature\Rental;
 
-use App\Modules\Rental\Models\RentalCategory;
-use App\Modules\Rental\Models\RentalProduct;
+use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Rental\Models\CatalogueProduct;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use RuntimeException;
 use Tests\TestCase;
 
 /**
- * Behaviour coverage for `rental_category_product` (P-05, ADR 0016). No
+ * Behaviour coverage for `catalogue_category_product` (P-05, ADR 0016). No
  * data is populated here — that is E-03 — only the shape and the
  * behaviour of the two new relations plus the canonical-category
  * invariant.
@@ -18,24 +18,24 @@ class CategoryPivotTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function makeCategory(): RentalCategory
+    private function makeCategory(): CatalogueCategory
     {
         static $n = 0;
         $n++;
 
-        return RentalCategory::create([
+        return CatalogueCategory::create([
             'sort' => $n,
             'is_active' => true,
         ]);
     }
 
-    private function makeProduct(?int $categoryId = null): RentalProduct
+    private function makeProduct(?int $categoryId = null): CatalogueProduct
     {
         static $n = 0;
         $n++;
 
-        return RentalProduct::create([
-            'rental_category_id' => $categoryId,
+        return CatalogueProduct::create([
+            'catalogue_category_id' => $categoryId,
             'slug' => "product-{$n}",
             'article' => "ART-{$n}",
             'status' => 'enabled',
@@ -97,7 +97,7 @@ class CategoryPivotTest extends TestCase
 
     /**
      * The behavioural test above can pass by accident: the
-     * `(rental_category_id, sort)` index on the pivot happens to make MySQL
+     * `(catalogue_category_id, sort)` index on the pivot happens to make MySQL
      * return already-sorted rows even without an explicit `ORDER BY`
      * (confirmed while deliberately breaking this test for the P-05 report).
      * This asserts the ordering is actually declared in the query, not
@@ -110,11 +110,11 @@ class CategoryPivotTest extends TestCase
 
         $this->assertNotEmpty(
             $product->categories()->toBase()->orders,
-            'RentalProduct::categories() must declare an explicit sort order'
+            'CatalogueProduct::categories() must declare an explicit sort order'
         );
         $this->assertNotEmpty(
             $category->products()->toBase()->orders,
-            'RentalCategory::products() must declare an explicit sort order'
+            'CatalogueCategory::products() must declare an explicit sort order'
         );
     }
 
@@ -140,7 +140,7 @@ class CategoryPivotTest extends TestCase
 
         $this->expectException(RuntimeException::class);
 
-        $product->update(['rental_category_id' => $outsideLinks->id]);
+        $product->update(['catalogue_category_id' => $outsideLinks->id]);
     }
 
     public function test_canonical_category_among_the_links_is_accepted(): void
@@ -149,9 +149,9 @@ class CategoryPivotTest extends TestCase
         $category = $this->makeCategory();
 
         $product->categories()->attach($category->id, ['sort' => 0]);
-        $product->update(['rental_category_id' => $category->id]);
+        $product->update(['catalogue_category_id' => $category->id]);
 
-        $this->assertSame($category->id, $product->fresh()->rental_category_id);
+        $this->assertSame($category->id, $product->fresh()->catalogue_category_id);
     }
 
     public function test_null_canonical_category_is_allowed_even_with_links(): void
@@ -160,9 +160,9 @@ class CategoryPivotTest extends TestCase
         $category = $this->makeCategory();
 
         $product->categories()->attach($category->id, ['sort' => 0]);
-        $product->update(['rental_category_id' => null]);
+        $product->update(['catalogue_category_id' => null]);
 
-        $this->assertNull($product->fresh()->rental_category_id);
+        $this->assertNull($product->fresh()->catalogue_category_id);
     }
 
     public function test_deleting_a_category_removes_its_links_but_not_the_product(): void
@@ -171,11 +171,11 @@ class CategoryPivotTest extends TestCase
         $category = $this->makeCategory();
 
         $product->categories()->attach($category->id, ['sort' => 0]);
-        $this->assertDatabaseCount('rental_category_product', 1);
+        $this->assertDatabaseCount('catalogue_category_product', 1);
 
         $category->delete();
 
-        $this->assertDatabaseCount('rental_category_product', 0);
-        $this->assertDatabaseHas('rental_products', ['id' => $product->id]);
+        $this->assertDatabaseCount('catalogue_category_product', 0);
+        $this->assertDatabaseHas('catalogue_products', ['id' => $product->id]);
     }
 }

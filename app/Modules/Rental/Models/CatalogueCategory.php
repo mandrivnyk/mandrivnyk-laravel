@@ -11,13 +11,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * docs/architecture/rental-schema.md, "Каталог".
  *
- * `products()` is the many-to-many set via `rental_category_product`
+ * `products()` is the many-to-many set via `catalogue_category_product`
  * (ADR 0016), not the products for which this category is canonical —
  * nothing in the codebase read the old `hasMany` reading of `products()`
  * before P-05 repurposed it (see the port report).
  */
 #[Fillable(['parent_id', 'sort', 'is_active', 'legacy_id'])]
-class RentalCategory extends Model
+class CatalogueCategory extends Model
 {
     protected function casts(): array
     {
@@ -38,7 +38,7 @@ class RentalCategory extends Model
 
     public function translations(): HasMany
     {
-        return $this->hasMany(RentalCategoryTranslation::class);
+        return $this->hasMany(CatalogueCategoryTranslation::class);
     }
 
     /**
@@ -48,9 +48,9 @@ class RentalCategory extends Model
      */
     public function products(): BelongsToMany
     {
-        return $this->belongsToMany(RentalProduct::class, 'rental_category_product', 'rental_category_id', 'rental_product_id')
+        return $this->belongsToMany(CatalogueProduct::class, 'catalogue_category_product', 'catalogue_category_id', 'catalogue_product_id')
             ->withPivot('sort')
-            ->orderBy('rental_category_product.sort')
-            ->orderBy('rental_products.id');
+            ->orderBy('catalogue_category_product.sort')
+            ->orderBy('catalogue_products.id');
     }
 }

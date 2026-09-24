@@ -1,6 +1,6 @@
 @php
     $isSelected = $selectedCategoryId === $node->category->id;
-    $label = \App\Modules\Rental\Filament\Resources\RentalCategories\RentalCategoryResource::categoryLabel($node->category);
+    $label = \App\Modules\Rental\Filament\Resources\CatalogueCategories\CatalogueCategoryResource::categoryLabel($node->category);
     $isHidden = ! $node->category->is_active;
     $hasUk = $node->category->translations->contains('locale', 'uk');
     // docs/tasks/P-11-catalogue-polish.md item 1: roots are always in

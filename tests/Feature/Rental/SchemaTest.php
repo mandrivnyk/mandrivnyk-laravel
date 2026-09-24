@@ -10,9 +10,9 @@ use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\Occupancy;
 use App\Modules\Rental\Models\RentalBooking;
-use App\Modules\Rental\Models\RentalCategory;
-use App\Modules\Rental\Models\RentalProduct;
-use App\Modules\Rental\Models\RentalProductTranslation;
+use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CatalogueProductTranslation;
 use App\Modules\Rental\Models\RentalTariff;
 use App\Modules\Rental\Models\RentalTariffTier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -48,9 +48,9 @@ class SchemaTest extends TestCase
     public function test_nullable_columns_match_the_document(): void
     {
         $cases = [
-            ['rental_products', 'deposit_amount'],
-            ['rental_products', 'min_rental_days'],
-            ['rental_products', 'store_product_id'],
+            ['catalogue_products', 'deposit_amount'],
+            ['catalogue_products', 'min_rental_days'],
+            ['catalogue_products', 'store_product_id'],
             ['rental_tariffs', 'weekend_mode'],
             ['occupancies', 'fleet_unit_id'],
             ['occupancies', 'booking_id'],
@@ -78,7 +78,7 @@ class SchemaTest extends TestCase
             ['rental_tariffs', 'tier_count'],
             ['occupancies', 'planned_from'],
             ['occupancies', 'planned_to'],
-            ['occupancies', 'rental_product_id'],
+            ['occupancies', 'catalogue_product_id'],
             ['occupancies', 'location_id'],
             ['locations', 'address'],
         ];
@@ -122,7 +122,7 @@ class SchemaTest extends TestCase
             ['rental_bookings', 'unit_price', 15, 4],
             ['rental_bookings', 'total_price', 15, 4],
             ['rental_bookings', 'deposit_amount', 15, 2],
-            ['rental_products', 'deposit_amount', 15, 2],
+            ['catalogue_products', 'deposit_amount', 15, 2],
             ['rental_tariff_tiers', 'price', 12, 2],
             ['rental_tariffs', 'price_next', 12, 2],
         ];
@@ -163,11 +163,11 @@ class SchemaTest extends TestCase
 
     public function test_unique_keys_match_the_document(): void
     {
-        $this->assertUniqueIndexOn('rental_product_translations', ['rental_product_id', 'locale']);
+        $this->assertUniqueIndexOn('catalogue_product_translations', ['catalogue_product_id', 'locale']);
         $this->assertUniqueIndexOn('rental_tariff_tiers', ['tariff_id', 'day']);
         $this->assertUniqueIndexOn('fleet_units', ['inventory_no']);
-        $this->assertUniqueIndexOn('rental_products', ['slug']);
-        $this->assertUniqueIndexOn('rental_category_translations', ['rental_category_id', 'locale']);
+        $this->assertUniqueIndexOn('catalogue_products', ['slug']);
+        $this->assertUniqueIndexOn('catalogue_category_translations', ['catalogue_category_id', 'locale']);
     }
 
     private function assertUniqueIndexOn(string $table, array $columns): void
@@ -185,7 +185,7 @@ class SchemaTest extends TestCase
     {
         $found = collect(Schema::getIndexes('occupancies'))->first(
             fn (array $index) => $index['columns'] === [
-                'rental_product_id', 'location_id', 'planned_from', 'planned_to',
+                'catalogue_product_id', 'location_id', 'planned_from', 'planned_to',
             ]
         );
 
@@ -200,8 +200,8 @@ class SchemaTest extends TestCase
         // legacy_id on any of them (see the port report).
         $tables = [
             'locations',
-            'rental_categories',
-            'rental_products',
+            'catalogue_categories',
+            'catalogue_products',
             'rental_tariffs',
             'fleet_units',
             'rental_bookings',
@@ -230,13 +230,13 @@ class SchemaTest extends TestCase
             'is_active' => true,
         ]);
 
-        $category = RentalCategory::create([
+        $category = CatalogueCategory::create([
             'sort' => 1,
             'is_active' => true,
         ]);
 
-        $product = RentalProduct::create([
-            'rental_category_id' => $category->id,
+        $product = CatalogueProduct::create([
+            'catalogue_category_id' => $category->id,
             'slug' => 'tent-4',
             'article' => 'TENT-4',
             'status' => 'published',
@@ -244,14 +244,14 @@ class SchemaTest extends TestCase
             'servicing_days' => 1,
         ]);
 
-        RentalProductTranslation::create([
-            'rental_product_id' => $product->id,
+        CatalogueProductTranslation::create([
+            'catalogue_product_id' => $product->id,
             'locale' => 'uk',
             'name' => 'Намет на 4 особи',
         ]);
 
         $tariff = RentalTariff::create([
-            'rental_product_id' => $product->id,
+            'catalogue_product_id' => $product->id,
             'currency' => 'UAH',
             'price_next' => 60,
             'tier_count' => 14,
@@ -264,7 +264,7 @@ class SchemaTest extends TestCase
         ]);
 
         $fleetUnit = FleetUnit::create([
-            'rental_product_id' => $product->id,
+            'catalogue_product_id' => $product->id,
             'inventory_no' => 'INV-001',
             'size' => 'M',
             'current_location_id' => $location->id,
@@ -274,7 +274,7 @@ class SchemaTest extends TestCase
 
         $booking = RentalBooking::create([
             'order_id' => 1,
-            'rental_product_id' => $product->id,
+            'catalogue_product_id' => $product->id,
             'quantity' => 1,
             'date_from' => now()->toDateString(),
             'date_to' => now()->addDays(3)->toDateString(),
@@ -290,7 +290,7 @@ class SchemaTest extends TestCase
         ]);
 
         $occupancy = Occupancy::create([
-            'rental_product_id' => $product->id,
+            'catalogue_product_id' => $product->id,
             'fleet_unit_id' => $fleetUnit->id,
             'location_id' => $location->id,
             'cause' => OccupancyCause::Booking,
@@ -312,20 +312,20 @@ class SchemaTest extends TestCase
         // in shop_prokat.prokat_extra_info. Added after the tables were first built,
         // so it is asserted explicitly to keep the two from drifting again.
         $this->assertTrue(
-            Schema::hasColumn('rental_product_translations', 'extra_info'),
-            'rental_product_translations.extra_info is required by the schema document'
+            Schema::hasColumn('catalogue_product_translations', 'extra_info'),
+            'catalogue_product_translations.extra_info is required by the schema document'
         );
     }
 
-    public function test_rental_products_has_no_condition_column(): void
+    public function test_catalogue_products_has_no_condition_column(): void
     {
         // P-12 / ADR 0020: `condition` had no source in the legacy — the ETL
         // only ever wrote the constant `'new'` — so it is removed rather than
         // kept wrong. The physical state of a piece of kit belongs to the
         // fleet unit, where `condition_note` and `status` already wait for it.
         $this->assertFalse(
-            Schema::hasColumn('rental_products', 'condition'),
-            'rental_products.condition must not exist per ADR 0020'
+            Schema::hasColumn('catalogue_products', 'condition'),
+            'catalogue_products.condition must not exist per ADR 0020'
         );
     }
 }

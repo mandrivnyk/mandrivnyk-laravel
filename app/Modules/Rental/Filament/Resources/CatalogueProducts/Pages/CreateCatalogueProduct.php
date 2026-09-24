@@ -1,18 +1,18 @@
 <?php
 
-namespace App\Modules\Rental\Filament\Resources\RentalProducts\Pages;
+namespace App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages;
 
-use App\Modules\Rental\Filament\Resources\RentalProducts\RentalProductResource;
+use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
 use App\Modules\Rental\Filament\Support\SyncsBilingualTranslations;
 use App\Modules\Rental\Filament\Support\SyncsTariffAndTiers;
 use Filament\Resources\Pages\CreateRecord;
 
-class CreateRentalProduct extends CreateRecord
+class CreateCatalogueProduct extends CreateRecord
 {
     use SyncsBilingualTranslations;
     use SyncsTariffAndTiers;
 
-    protected static string $resource = RentalProductResource::class;
+    protected static string $resource = CatalogueProductResource::class;
 
     /**
      * @var array<string, array<string, mixed>>
@@ -31,7 +31,7 @@ class CreateRentalProduct extends CreateRecord
 
     /**
      * `translations`, `tariff` and `tariff_tiers` are not columns on
-     * `rental_products` — stripped here so `RentalProduct::create()` only
+     * `catalogue_products` — stripped here so `CatalogueProduct::create()` only
      * ever sees its own fillable attributes, then applied in `afterCreate()`
      * once the product has an id.
      */

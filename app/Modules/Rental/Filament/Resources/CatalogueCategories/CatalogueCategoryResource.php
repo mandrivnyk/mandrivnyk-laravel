@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Modules\Rental\Filament\Resources\RentalCategories;
+namespace App\Modules\Rental\Filament\Resources\CatalogueCategories;
 
-use App\Modules\Rental\Filament\Resources\RentalCategories\Pages\CreateRentalCategory;
-use App\Modules\Rental\Filament\Resources\RentalCategories\Pages\EditRentalCategory;
-use App\Modules\Rental\Filament\Resources\RentalCategories\Pages\ListRentalCategories;
-use App\Modules\Rental\Models\RentalCategory;
+use App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages\CreateCatalogueCategory;
+use App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages\EditCatalogueCategory;
+use App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages\ListCatalogueCategories;
+use App\Modules\Rental\Models\CatalogueCategory;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -26,9 +26,9 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
-class RentalCategoryResource extends Resource
+class CatalogueCategoryResource extends Resource
 {
-    protected static ?string $model = RentalCategory::class;
+    protected static ?string $model = CatalogueCategory::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
@@ -43,7 +43,7 @@ class RentalCategoryResource extends Resource
      * (nullable — a root has no parent), `sort`, `is_active`, and a
      * translations pair with the same `(entity_id, locale)` shape as
      * products (ADR 0009). No pricing or availability fields here — those
-     * belong to `rental_products`/`rental_tariffs`, out of this card's scope.
+     * belong to `catalogue_products`/`rental_tariffs`, out of this card's scope.
      */
     public static function form(Schema $schema): Schema
     {
@@ -54,11 +54,11 @@ class RentalCategoryResource extends Resource
                         Select::make('parent_id')
                             ->label('Батьківська категорія')
                             ->options(
-                                fn (?RentalCategory $record) => RentalCategory::query()
+                                fn (?CatalogueCategory $record) => CatalogueCategory::query()
                                     ->when($record, fn (Builder $query) => $query->whereKeyNot($record->id))
                                     ->with('translations')
                                     ->get()
-                                    ->mapWithKeys(fn (RentalCategory $category) => [
+                                    ->mapWithKeys(fn (CatalogueCategory $category) => [
                                         $category->id => static::categoryLabel($category),
                                     ])
                             )
@@ -84,12 +84,12 @@ class RentalCategoryResource extends Resource
                     ->tabs([
                         Tab::make('uk')
                             ->label('Українська')
-                            ->badge(fn (?RentalCategory $record) => ($record && ! $record->translations->firstWhere('locale', 'uk')) ? 'немає' : null)
+                            ->badge(fn (?CatalogueCategory $record) => ($record && ! $record->translations->firstWhere('locale', 'uk')) ? 'немає' : null)
                             ->badgeColor('warning')
                             ->schema(static::translationFieldset('uk')),
                         Tab::make('ru')
                             ->label('Русский')
-                            ->badge(fn (?RentalCategory $record) => ($record && ! $record->translations->firstWhere('locale', 'ru')) ? 'немає' : null)
+                            ->badge(fn (?CatalogueCategory $record) => ($record && ! $record->translations->firstWhere('locale', 'ru')) ? 'немає' : null)
                             ->badgeColor('warning')
                             ->schema(static::translationFieldset('ru')),
                     ]),
@@ -118,7 +118,7 @@ class RentalCategoryResource extends Resource
         ];
     }
 
-    public static function categoryLabel(RentalCategory $category): string
+    public static function categoryLabel(CatalogueCategory $category): string
     {
         $name = $category->translations->firstWhere('locale', 'ru')?->name
             ?? $category->translations->firstWhere('locale', 'uk')?->name;
@@ -133,7 +133,7 @@ class RentalCategoryResource extends Resource
             ->columns([
                 TextColumn::make('name')
                     ->label('Назва')
-                    ->state(fn (RentalCategory $record) => static::categoryLabel($record))
+                    ->state(fn (CatalogueCategory $record) => static::categoryLabel($record))
                     ->searchable(
                         query: fn (Builder $query, string $search) => $query->whereHas(
                             'translations',
@@ -142,7 +142,7 @@ class RentalCategoryResource extends Resource
                     ),
                 TextColumn::make('parent.id')
                     ->label('Батьківська категорія')
-                    ->state(fn (RentalCategory $record) => $record->parent ? static::categoryLabel($record->parent) : null)
+                    ->state(fn (CatalogueCategory $record) => $record->parent ? static::categoryLabel($record->parent) : null)
                     ->placeholder('— корінь —'),
                 TextColumn::make('sort')
                     ->label('Сортування')
@@ -189,9 +189,9 @@ class RentalCategoryResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => ListRentalCategories::route('/'),
-            'create' => CreateRentalCategory::route('/create'),
-            'edit' => EditRentalCategory::route('/{record}/edit'),
+            'index' => ListCatalogueCategories::route('/'),
+            'create' => CreateCatalogueCategory::route('/create'),
+            'edit' => EditCatalogueCategory::route('/{record}/edit'),
         ];
     }
 }

@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * derived from the count of `tiers()` rows — see that class's docblock and
  * `rental_tariff_tiers`'s migration for why.
  */
-#[Fillable(['rental_product_id', 'currency', 'price_next', 'tier_count', 'weekend_mode', 'legacy_id'])]
+#[Fillable(['catalogue_product_id', 'currency', 'price_next', 'tier_count', 'weekend_mode', 'legacy_id'])]
 class RentalTariff extends Model
 {
     protected function casts(): array
@@ -29,7 +29,7 @@ class RentalTariff extends Model
 
     public function product(): BelongsTo
     {
-        return $this->belongsTo(RentalProduct::class, 'rental_product_id');
+        return $this->belongsTo(CatalogueProduct::class, 'catalogue_product_id');
     }
 
     public function tiers(): HasMany

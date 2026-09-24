@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * docs/architecture/rental-schema.md, "Парк" (ADR 0011).
  */
-#[Fillable(['rental_product_id', 'inventory_no', 'size', 'condition_note', 'current_location_id', 'status', 'acquired_at', 'legacy_id'])]
+#[Fillable(['catalogue_product_id', 'inventory_no', 'size', 'condition_note', 'current_location_id', 'status', 'acquired_at', 'legacy_id'])]
 class FleetUnit extends Model
 {
     protected function casts(): array
@@ -24,7 +24,7 @@ class FleetUnit extends Model
 
     public function product(): BelongsTo
     {
-        return $this->belongsTo(RentalProduct::class, 'rental_product_id');
+        return $this->belongsTo(CatalogueProduct::class, 'catalogue_product_id');
     }
 
     public function currentLocation(): BelongsTo

@@ -17,7 +17,7 @@ use RuntimeException;
  * is shared between locales). `store_product_id` has no FK constraint —
  * the Store module's products table does not exist in this codebase yet.
  *
- * `rental_category_id` (exposed as `canonicalCategory()`) is the category
+ * `catalogue_category_id` (exposed as `canonicalCategory()`) is the category
  * used for URLs and breadcrumbs, not the only one a product belongs to
  * (ADR 0016). `categories()` is the full many-to-many set, and the invariant
  * that the canonical category must be among them is enforced unconditionally
@@ -26,15 +26,15 @@ use RuntimeException;
  * that; see its `importProducts()`.
  *
  * `category()` is kept as an alias of `canonicalCategory()` for the
- * existing Filament admin (RentalProductResource) — P-05 forbids touching
+ * existing Filament admin (CatalogueProductResource) — P-05 forbids touching
  * Filament, so the older name stays live rather than being renamed away.
  */
 #[Fillable([
-    'rental_category_id', 'slug', 'article', 'status',
+    'catalogue_category_id', 'slug', 'article', 'status',
     'min_rental_days', 'max_quantity', 'servicing_days', 'deposit_amount',
     'price', 'used_price', 'store_product_id', 'legacy_id',
 ])]
-class RentalProduct extends Model
+class CatalogueProduct extends Model
 {
     protected function casts(): array
     {
@@ -47,8 +47,8 @@ class RentalProduct extends Model
 
     protected static function booted(): void
     {
-        static::saving(function (RentalProduct $product) {
-            if ($product->rental_category_id === null || ! $product->exists) {
+        static::saving(function (CatalogueProduct $product) {
+            if ($product->catalogue_category_id === null || ! $product->exists) {
                 // Nothing to police yet: a brand new row cannot have pivot
                 // rows pointing at it (its id does not exist until this
                 // save completes), so the only possible sequence is
@@ -58,9 +58,9 @@ class RentalProduct extends Model
 
             $categories = $product->categories();
 
-            if (! $categories->where('rental_categories.id', $product->rental_category_id)->exists()) {
+            if (! $categories->where('catalogue_categories.id', $product->catalogue_category_id)->exists()) {
                 throw new RuntimeException(
-                    "RentalProduct {$product->id}: canonical rental_category_id ({$product->rental_category_id}) ".
+                    "CatalogueProduct {$product->id}: canonical catalogue_category_id ({$product->catalogue_category_id}) ".
                     'must be among the product\'s categories() (ADR 0016).'
                 );
             }
@@ -73,7 +73,7 @@ class RentalProduct extends Model
      */
     public function canonicalCategory(): BelongsTo
     {
-        return $this->belongsTo(RentalCategory::class, 'rental_category_id');
+        return $this->belongsTo(CatalogueCategory::class, 'catalogue_category_id');
     }
 
     /**
@@ -91,15 +91,15 @@ class RentalProduct extends Model
      */
     public function categories(): BelongsToMany
     {
-        return $this->belongsToMany(RentalCategory::class, 'rental_category_product', 'rental_product_id', 'rental_category_id')
+        return $this->belongsToMany(CatalogueCategory::class, 'catalogue_category_product', 'catalogue_product_id', 'catalogue_category_id')
             ->withPivot('sort')
-            ->orderBy('rental_category_product.sort')
-            ->orderBy('rental_categories.id');
+            ->orderBy('catalogue_category_product.sort')
+            ->orderBy('catalogue_categories.id');
     }
 
     public function translations(): HasMany
     {
-        return $this->hasMany(RentalProductTranslation::class);
+        return $this->hasMany(CatalogueProductTranslation::class);
     }
 
     public function tariff(): HasOne

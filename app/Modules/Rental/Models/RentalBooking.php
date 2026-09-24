@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * exist yet in this codebase.
  */
 #[Fillable([
-    'order_id', 'rental_product_id', 'quantity', 'date_from', 'date_to',
+    'order_id', 'catalogue_product_id', 'quantity', 'date_from', 'date_to',
     'billed_days', 'is_weekend', 'unit_price', 'total_price', 'deposit_amount',
     'status', 'channel', 'pickup_location_id', 'return_location_id', 'legacy_id',
 ])]
@@ -36,7 +36,7 @@ class RentalBooking extends Model
 
     public function product(): BelongsTo
     {
-        return $this->belongsTo(RentalProduct::class, 'rental_product_id');
+        return $this->belongsTo(CatalogueProduct::class, 'catalogue_product_id');
     }
 
     public function pickupLocation(): BelongsTo

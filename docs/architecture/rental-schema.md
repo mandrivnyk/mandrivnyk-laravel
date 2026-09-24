@@ -18,7 +18,7 @@
    date_to                          | servicing | transfer
    billed_days               planned_from / planned_to   ← брони наперед
    is_weekend                actual_from  / actual_to    ← заповнюють події
-   status                    rental_product_id, location_id
+   status                    catalogue_product_id, location_id
 ```
 
 Доступність моделі M у пункті L на період = **кількість одиниць M у L мінус максимальне
@@ -41,10 +41,18 @@
 
 ## Каталог
 
-**`rental_categories`** — `id`, `parent_id` (**nullable**: корінь дерева не має батька),
+Таблиці каталогу звуться `catalogue_*`, а не `rental_*`, з `P-13` (ADR 0021): рюкзак чи намет
+у цих таблицях не «те, що здається» — це товар каталогу сайту прокату, і в нього є варіант, який
+одночасно й здається, і продається, а чотири газові балони не здаються взагалі. Назва
+`rental_products` була б брехнею з дня появи цього різночитання. Сутності, що лишаються дійсно
+прокатними — тариф, бронювання, парк, зайнятість — зберігають префікс `rental_`; змінилася лише
+назва колонки-посилання на товар (`catalogue_product_id`) там, де вона є, бо ціль посилання
+тепер `catalogue_products`, а не «прокатний товар».
+
+**`catalogue_categories`** — `id`, `parent_id` (**nullable**: корінь дерева не має батька),
 `sort`, `is_active`, `legacy_id`.
 
-**`rental_products`** — `id`, `rental_category_id` (**nullable**), `slug`,
+**`catalogue_products`** — `id`, `catalogue_category_id` (**nullable**), `slug`,
 `article` (**nullable**), `status`,
 `min_rental_days` (nullable, перекриває глобальне), `max_quantity`,
 `servicing_days` (планова оцінка обслуговування, спадкоємець `buffer_days`),
@@ -73,7 +81,7 @@
 
 Три уточнення, що виросли з першого ETL (`E-01`):
 
-- **`rental_category_id` nullable.** У легасі товар без категорії дозволений: таких три
+- **`catalogue_category_id` nullable.** У легасі товар без категорії дозволений: таких три
   з 201. Обовʼязкова колонка мовчки викидала б їх із перенесення.
 - **`article` nullable і заповнюється лише однозначно.** У Shop-Script артикул живе на SKU,
   а не на товарі, і в 179 товарів із 201 їх кілька. Беремо значення, лише коли SKU рівно один;
@@ -84,9 +92,9 @@
 `slug` лежить на товарі, а не в перекладі: за ADR 0009 адреса спільна для обох мов,
 відрізняється лише префікс.
 
-**`rental_product_translations`** — `rental_product_id`, `locale`, `name`, `summary`,
+**`catalogue_product_translations`** — `catalogue_product_id`, `locale`, `name`, `summary`,
 `description`, `extra_info` (nullable), `seo_title`, `seo_description`. Унікальний ключ
-`(rental_product_id, locale)`. Категорії мають таку саму таблицю перекладів.
+`(catalogue_product_id, locale)`. Категорії мають таку саму таблицю перекладів.
 
 `extra_info` — прокатна довідка під описом: комплектація, характеристики, умови видачі.
 У легасі це `shop_prokat.prokat_extra_info`, заповнене в 153 із 201 конфігурації.
@@ -100,42 +108,42 @@
 ### Категорії товару: багато до багатьох, канонічна окремо
 
 За ADR 0016 товар прокату лежить у кількох категоріях одночасно — виміряно на імпортованому
-наборі: 46% товарів мають більш ніж одну. `rental_products.rental_category_id` не зникає, але
+наборі: 46% товарів мають більш ніж одну. `catalogue_products.catalogue_category_id` не зникає, але
 змінює зміст: це **канонічна** категорія для URL і хлібних крихт, а не єдина категорія товару.
 
-**`rental_category_product`** — проміжна таблиця:
+**`catalogue_category_product`** — проміжна таблиця:
 
 | Колонка | Тип | Null | Примітка |
 |---|---|---|---|
 | `id` | bigint unsigned | ні | |
-| `rental_product_id` | foreignId → `rental_products` | ні | cascade on delete |
-| `rental_category_id` | foreignId → `rental_categories` | ні | cascade on delete |
+| `catalogue_product_id` | foreignId → `catalogue_products` | ні | cascade on delete |
+| `catalogue_category_id` | foreignId → `catalogue_categories` | ні | cascade on delete |
 | `sort` | int unsigned | ні, default 0 | ручний порядок товару **всередині цієї категорії** |
 
-Унікальна пара `(rental_product_id, rental_category_id)` — той самий товар не додається в ту
-саму категорію вдруге. Індекс `(rental_category_id, sort)` — за ним будується список товарів
+Унікальна пара `(catalogue_product_id, catalogue_category_id)` — той самий товар не додається в ту
+саму категорію вдруге. Індекс `(catalogue_category_id, sort)` — за ним будується список товарів
 категорії на вітрині.
 
 **`sort` належить звʼязку, а не товару.** Той самий товар має різний ручний порядок у кожній
 категорії, де він лежить: у легасі порядок тягали руками, і в 37 із 62 категорій із двома і
 більше товарами збережений порядок відрізняється від порядку додавання. Колонка `sort` на
-`rental_products` не змогла б утримати більше одного числа на товар.
+`catalogue_products` не змогла б утримати більше одного числа на товар.
 
-**Інваріант канонічної категорії.** Якщо `rental_products.rental_category_id` не `NULL`, він
-мусить бути серед категорій товару в `rental_category_product`. Перевірка — подія `saving` на
-`RentalProduct`, а не обмеження бази: SQL не вміє звірити значення колонки однієї таблиці зі
+**Інваріант канонічної категорії.** Якщо `catalogue_products.catalogue_category_id` не `NULL`, він
+мусить бути серед категорій товару в `catalogue_category_product`. Перевірка — подія `saving` на
+`CatalogueProduct`, а не обмеження бази: SQL не вміє звірити значення колонки однієї таблиці зі
 значеннями іншої без тригера. Перевірка **безумовна**: `NULL` дозволений завжди, будь-яке інше
 значення мусить мати відповідний рядок у pivot.
 
 Ціна цієї безумовності — вимога до порядку запису: **спершу звʼязок, потім канонічна**. Її
-дотримується `CatalogueImporter::importProducts()` — upsert із `rental_category_id => null`,
+дотримується `CatalogueImporter::importProducts()` — upsert із `catalogue_category_id => null`,
 `syncWithoutDetaching` канонічної категорії, і лише тоді присвоєння. Увесь імпорт іде в одній
 транзакції, тож проміжного стану без канонічної ніхто ззовні не бачить. Те саме зобовʼязання
 лягає на форму адмінки, коли вона отримає чипи категорій.
 
-Модель називає зв'язок `RentalProduct::canonicalCategory()` — так само, як картка. Метод
+Модель називає зв'язок `CatalogueProduct::canonicalCategory()` — так само, як картка. Метод
 `category()` лишається робочим псевдонімом: на нього спирається адмінка Filament
-(`RentalProductResource`), яку ця картка не чіпає.
+(`CatalogueProductResource`), яку ця картка не чіпає.
 
 ## Тариф
 
@@ -143,7 +151,7 @@
 `weekend_pickup_weekday`, `weekend_return_weekday`, `weekend_billed_days`, `weekend_tier_day`,
 `min_rental_days`, `min_lead_days`, `max_advance_days`, `blocked_dates`.
 
-**`rental_tariffs`** — `id`, `rental_product_id`, `currency`, `price_next`,
+**`rental_tariffs`** — `id`, `catalogue_product_id`, `currency`, `price_next`,
 `tier_count` (довжина сходів, за замовчуванням 14), `weekend_mode` (nullable: успадкувати,
 увімкнути, вимкнути), `legacy_id`.
 
@@ -163,7 +171,7 @@
 
 ## Парк
 
-**`fleet_units`** — `id`, `rental_product_id`, `inventory_no` (унікальний), `size`,
+**`fleet_units`** — `id`, `catalogue_product_id`, `inventory_no` (унікальний), `size`,
 `condition_note`, `current_location_id`, `status`, `acquired_at`, `legacy_id`.
 `status` = `ready`, `cleaning`, `recompleting`, `repair`, `written_off` (ADR 0011).
 
@@ -172,7 +180,7 @@
 
 ## Бронювання
 
-**`rental_bookings`** — `id`, `order_id`, `rental_product_id`, `quantity`, `date_from`,
+**`rental_bookings`** — `id`, `order_id`, `catalogue_product_id`, `quantity`, `date_from`,
 `date_to`, `billed_days`, `is_weekend`, `unit_price`, `total_price`, `deposit_amount`,
 `status`, `channel`, `pickup_location_id`, `return_location_id`, `legacy_id`.
 
@@ -192,11 +200,11 @@
 
 ## Зайнятість
 
-**`occupancies`** — `id`, `rental_product_id`, `fleet_unit_id` (nullable до видачі),
+**`occupancies`** — `id`, `catalogue_product_id`, `fleet_unit_id` (nullable до видачі),
 `location_id`, `cause`, `booking_id` (nullable), `planned_from`, `planned_to`,
 `actual_from` (nullable), `actual_to` (nullable), `note`.
 
-Індекс за `(rental_product_id, location_id, planned_from, planned_to)` — саме за ним іде
+Індекс за `(catalogue_product_id, location_id, planned_from, planned_to)` — саме за ним іде
 розрахунок доступності.
 
 ## Точність грошових колонок
@@ -206,14 +214,14 @@
 | Колонка | Тип | Чому |
 |---|---|---|
 | `rental_bookings.unit_price`, `.total_price` | `decimal(15,4)` | `PriceCalculator::money()` округлює до **4** знаків; у легасі це `DECIMAL(15,4)` |
-| `rental_bookings.deposit_amount`, `rental_products.deposit_amount` | `decimal(15,2)` | `DepositResolver` округлює до 2; у легасі `shop_prokat.deposit_price` — `DECIMAL(15,2)` |
+| `rental_bookings.deposit_amount`, `catalogue_products.deposit_amount` | `decimal(15,2)` | `DepositResolver` округлює до 2; у легасі `shop_prokat.deposit_price` — `DECIMAL(15,2)` |
 | `rental_tariff_tiers.price`, `rental_tariffs.price_next` | `decimal(12,2)` | у легасі сходинки — цілі `int(10)`, дробових не буває |
 
 Два знаки на ціні бронювання мовчки обрізали б те, що порахував калькулятор.
 
 ## Застава: життєвий цикл, а не сума
 
-`rental_products.deposit_amount` — це **вхідні дані для розрахунку**. Сама застава, яку клієнт
+`catalogue_products.deposit_amount` — це **вхідні дані для розрахунку**. Сама застава, яку клієнт
 лишив, — окремий факт із власним життям: узяли при видачі, повернули після огляду.
 
 Визначальне обмеження: **доступу до банківського рахунку не буде**. Система не може знати,
@@ -300,7 +308,7 @@
 
 ## Звʼязки з модулями, яких ще немає
 
-`rental_products.store_product_id` і `rental_bookings.order_id` вказують на таблиці, що
+`catalogue_products.store_product_id` і `rental_bookings.order_id` вказують на таблиці, що
 зʼявляться з модулями `Store` і `Orders`. До того часу це прості `unsignedBigInteger` з індексом
 і **без зовнішнього ключа**; перетворити на повноцінні FK — окрема картка після тих модулів.
 
@@ -360,7 +368,7 @@
 Виміряно 2026-09-24: зі 179 прокатних товарів, що мають обидві ціни, точно за формулою —
 72, у смузі відношень 0,70–0,74 — 70. Решта відхиляється: різні профілі й ручні правки.
 
-Наслідок для нас: `rental_products.used_price` — **знімок формули**, а не незалежне число.
+Наслідок для нас: `catalogue_products.used_price` — **знімок формули**, а не незалежне число.
 Коли зміниться ціна нового, ціна б/в у нас не перерахується сама, а за ADR 0014 з неї
 рахується застава. Поки прайси постачальників у новій системі не заведені, це не болить;
 коли заведуться, перерахунок б/в має бути частиною того самого механізму, а не окремою
@@ -431,8 +439,8 @@
 - **ціна б/в** — ціна б/в-варіанта (мінімальна, якщо їх кілька);
 - **ціна нового** — мінімальна серед нових варіантів.
 
-Обидві зараз лежать колонками `rental_products.used_price` і `.price`; з появою варіантів
-вони стають похідними. Туди ж переїде `rental_products.article`, заповнений карткою `E-04`:
+Обидві зараз лежать колонками `catalogue_products.used_price` і `.price`; з появою варіантів
+вони стають похідними. Туди ж переїде `catalogue_products.article`, заповнений карткою `E-04`:
 за цією моделлю ідентифікатори належать варіанту, тож колонка на товарі тимчасова.
 
 ### Запас

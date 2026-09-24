@@ -4,10 +4,10 @@ namespace Tests\Feature\Rental\Filament;
 
 use App\Models\User;
 use App\Modules\Rental\Filament\Pages\RentalCatalogue;
-use App\Modules\Rental\Models\RentalCategory;
-use App\Modules\Rental\Models\RentalCategoryTranslation;
-use App\Modules\Rental\Models\RentalProduct;
-use App\Modules\Rental\Models\RentalProductTranslation;
+use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Rental\Models\CatalogueCategoryTranslation;
+use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CatalogueProductTranslation;
 use Filament\Notifications\Notification;
 use Filament\Support\Enums\Width;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -35,17 +35,17 @@ class RentalCataloguePageTest extends TestCase
 
     private static int $sequence = 0;
 
-    private function makeCategory(array $overrides = []): RentalCategory
+    private function makeCategory(array $overrides = []): CatalogueCategory
     {
         self::$sequence++;
 
-        $category = RentalCategory::create(array_merge([
+        $category = CatalogueCategory::create(array_merge([
             'sort' => self::$sequence,
             'is_active' => true,
         ], $overrides));
 
-        RentalCategoryTranslation::create([
-            'rental_category_id' => $category->id,
+        CatalogueCategoryTranslation::create([
+            'catalogue_category_id' => $category->id,
             'locale' => 'ru',
             'name' => "Категория {$category->id}",
         ]);
@@ -53,19 +53,19 @@ class RentalCataloguePageTest extends TestCase
         return $category;
     }
 
-    private function makeProduct(array $overrides = []): RentalProduct
+    private function makeProduct(array $overrides = []): CatalogueProduct
     {
         self::$sequence++;
 
-        $product = RentalProduct::create(array_merge([
+        $product = CatalogueProduct::create(array_merge([
             'slug' => "product-{$this->currentSequence()}",
             'status' => 'enabled',
             'max_quantity' => 1,
             'servicing_days' => 1,
         ], $overrides));
 
-        RentalProductTranslation::create([
-            'rental_product_id' => $product->id,
+        CatalogueProductTranslation::create([
+            'catalogue_product_id' => $product->id,
             'locale' => 'ru',
             'name' => "Товар {$product->id}",
         ]);
@@ -124,8 +124,8 @@ class RentalCataloguePageTest extends TestCase
     {
         $withoutUk = $this->makeCategory();
         $withUk = $this->makeCategory();
-        RentalCategoryTranslation::create([
-            'rental_category_id' => $withUk->id,
+        CatalogueCategoryTranslation::create([
+            'catalogue_category_id' => $withUk->id,
             'locale' => 'uk',
             'name' => 'Українська назва',
         ]);
@@ -440,9 +440,9 @@ class RentalCataloguePageTest extends TestCase
         $this->assertTrue($target->products()->whereKey($new->id)->exists());
         $this->assertSame(
             1,
-            DB::table('rental_category_product')
-                ->where('rental_category_id', $target->id)
-                ->where('rental_product_id', $already->id)
+            DB::table('catalogue_category_product')
+                ->where('catalogue_category_id', $target->id)
+                ->where('catalogue_product_id', $already->id)
                 ->count(),
             'the already-present product must not gain a second pivot row'
         );
@@ -462,9 +462,9 @@ class RentalCataloguePageTest extends TestCase
         Livewire::test(RentalCatalogue::class)
             ->callTableBulkAction('addToCategory', [$new], ['categoryId' => $target->id]);
 
-        $sort = DB::table('rental_category_product')
-            ->where('rental_category_id', $target->id)
-            ->where('rental_product_id', $new->id)
+        $sort = DB::table('catalogue_category_product')
+            ->where('catalogue_category_id', $target->id)
+            ->where('catalogue_product_id', $new->id)
             ->value('sort');
 
         $this->assertSame(99, $sort);
@@ -472,20 +472,20 @@ class RentalCataloguePageTest extends TestCase
 
     /**
      * docs/tasks/P-09-catalogue-bulk-actions.md: "«додати в категорію» не
-     * міняє rental_category_id жодного товару" — the canonical category is
+     * міняє catalogue_category_id жодного товару" — the canonical category is
      * left alone even though the product now also lies in the target one.
      */
     public function test_add_to_category_bulk_action_does_not_change_any_products_canonical_category(): void
     {
         $canonical = $this->makeCategory();
         $target = $this->makeCategory();
-        $product = $this->makeProduct(['rental_category_id' => $canonical->id]);
+        $product = $this->makeProduct(['catalogue_category_id' => $canonical->id]);
         $canonical->products()->attach($product->id, ['sort' => 0]);
 
         Livewire::test(RentalCatalogue::class)
             ->callTableBulkAction('addToCategory', [$product], ['categoryId' => $target->id]);
 
-        $this->assertSame($canonical->id, $product->fresh()->rental_category_id);
+        $this->assertSame($canonical->id, $product->fresh()->catalogue_category_id);
     }
 
     public function test_remove_from_category_bulk_action_is_hidden_without_a_selected_category(): void
@@ -507,7 +507,7 @@ class RentalCataloguePageTest extends TestCase
     {
         $category = $this->makeCategory();
         $canonicalElsewhere = $this->makeCategory();
-        $product = $this->makeProduct(['rental_category_id' => $canonicalElsewhere->id]);
+        $product = $this->makeProduct(['catalogue_category_id' => $canonicalElsewhere->id]);
         $canonicalElsewhere->products()->attach($product->id, ['sort' => 0]);
         $category->products()->attach($product->id, ['sort' => 0]);
 
@@ -530,7 +530,7 @@ class RentalCataloguePageTest extends TestCase
     public function test_remove_from_category_bulk_action_keeps_and_names_a_product_for_which_the_category_is_canonical(): void
     {
         $category = $this->makeCategory();
-        $product = $this->makeProduct(['rental_category_id' => $category->id]);
+        $product = $this->makeProduct(['catalogue_category_id' => $category->id]);
         $category->products()->attach($product->id, ['sort' => 0]);
 
         Livewire::test(RentalCatalogue::class)
@@ -563,15 +563,15 @@ class RentalCataloguePageTest extends TestCase
         $category = $this->makeCategory();
         $elsewhere = $this->makeCategory();
 
-        $ordinaryA = $this->makeProduct(['rental_category_id' => $elsewhere->id]);
+        $ordinaryA = $this->makeProduct(['catalogue_category_id' => $elsewhere->id]);
         $elsewhere->products()->attach($ordinaryA->id, ['sort' => 0]);
         $category->products()->attach($ordinaryA->id, ['sort' => 0]);
 
-        $ordinaryB = $this->makeProduct(['rental_category_id' => $elsewhere->id]);
+        $ordinaryB = $this->makeProduct(['catalogue_category_id' => $elsewhere->id]);
         $elsewhere->products()->attach($ordinaryB->id, ['sort' => 1]);
         $category->products()->attach($ordinaryB->id, ['sort' => 1]);
 
-        $canonical = $this->makeProduct(['rental_category_id' => $category->id]);
+        $canonical = $this->makeProduct(['catalogue_category_id' => $category->id]);
         $category->products()->attach($canonical->id, ['sort' => 2]);
 
         Livewire::test(RentalCatalogue::class)
@@ -602,14 +602,14 @@ class RentalCataloguePageTest extends TestCase
         $child = $this->makeCategory(['parent_id' => $category->id]);
         $elsewhere = $this->makeCategory();
 
-        $ordinary = $this->makeProduct(['rental_category_id' => $elsewhere->id]);
+        $ordinary = $this->makeProduct(['catalogue_category_id' => $elsewhere->id]);
         $elsewhere->products()->attach($ordinary->id, ['sort' => 0]);
         $category->products()->attach($ordinary->id, ['sort' => 0]);
 
-        $canonical = $this->makeProduct(['rental_category_id' => $category->id]);
+        $canonical = $this->makeProduct(['catalogue_category_id' => $category->id]);
         $category->products()->attach($canonical->id, ['sort' => 1]);
 
-        $inChildOnly = $this->makeProduct(['rental_category_id' => $child->id]);
+        $inChildOnly = $this->makeProduct(['catalogue_category_id' => $child->id]);
         $child->products()->attach($inChildOnly->id, ['sort' => 0]);
 
         Livewire::test(RentalCatalogue::class)
@@ -668,7 +668,7 @@ class RentalCataloguePageTest extends TestCase
     public function test_remove_from_category_bulk_action_is_enabled_when_the_only_selected_product_is_canonical_here(): void
     {
         $category = $this->makeCategory();
-        $product = $this->makeProduct(['rental_category_id' => $category->id]);
+        $product = $this->makeProduct(['catalogue_category_id' => $category->id]);
         $category->products()->attach($product->id, ['sort' => 0]);
 
         Livewire::test(RentalCatalogue::class)
@@ -698,30 +698,30 @@ class RentalCataloguePageTest extends TestCase
      * docs/tasks/P-09-catalogue-bulk-actions.md: "після будь-якої з дій
      * інваріант ADR 0016 виконується для всієї таблиці — перевір запитом".
      * Run through the full Livewire bulk action, then check every row in
-     * `rental_products`, not just the ones this test touched.
+     * `catalogue_products`, not just the ones this test touched.
      */
     public function test_the_adr_0016_invariant_holds_for_the_whole_table_after_the_remove_bulk_action(): void
     {
         $category = $this->makeCategory();
         $untouchedCanonical = $this->makeCategory();
 
-        $canonicalHere = $this->makeProduct(['rental_category_id' => $category->id]);
+        $canonicalHere = $this->makeProduct(['catalogue_category_id' => $category->id]);
         $category->products()->attach($canonicalHere->id, ['sort' => 0]);
 
-        $untouched = $this->makeProduct(['rental_category_id' => $untouchedCanonical->id]);
+        $untouched = $this->makeProduct(['catalogue_category_id' => $untouchedCanonical->id]);
         $untouchedCanonical->products()->attach($untouched->id, ['sort' => 0]);
 
         Livewire::test(RentalCatalogue::class)
             ->call('selectCategory', $category->id)
             ->callTableBulkAction('removeFromCategory', [$canonicalHere, $untouched]);
 
-        $violations = DB::table('rental_products')
-            ->whereNotNull('rental_category_id')
+        $violations = DB::table('catalogue_products')
+            ->whereNotNull('catalogue_category_id')
             ->whereNotExists(function ($query) {
                 $query->selectRaw('1')
-                    ->from('rental_category_product')
-                    ->whereColumn('rental_category_product.rental_product_id', 'rental_products.id')
-                    ->whereColumn('rental_category_product.rental_category_id', 'rental_products.rental_category_id');
+                    ->from('catalogue_category_product')
+                    ->whereColumn('catalogue_category_product.catalogue_product_id', 'catalogue_products.id')
+                    ->whereColumn('catalogue_category_product.catalogue_category_id', 'catalogue_products.catalogue_category_id');
             })
             ->count();
 
@@ -746,9 +746,9 @@ class RentalCataloguePageTest extends TestCase
             ->call('selectCategory', $category->id)
             ->call('reorderTable', [$productB->id, $productA->id]);
 
-        $sortIn = fn (RentalCategory $cat, RentalProduct $product) => DB::table('rental_category_product')
-            ->where('rental_category_id', $cat->id)
-            ->where('rental_product_id', $product->id)
+        $sortIn = fn (CatalogueCategory $cat, CatalogueProduct $product) => DB::table('catalogue_category_product')
+            ->where('catalogue_category_id', $cat->id)
+            ->where('catalogue_product_id', $product->id)
             ->value('sort');
 
         $this->assertSame(1, $sortIn($category, $productB));
@@ -770,9 +770,9 @@ class RentalCataloguePageTest extends TestCase
 
         $this->assertSame(
             0,
-            DB::table('rental_category_product')
-                ->where('rental_category_id', $root->id)
-                ->where('rental_product_id', $product->id)
+            DB::table('catalogue_category_product')
+                ->where('catalogue_category_id', $root->id)
+                ->where('catalogue_product_id', $product->id)
                 ->value('sort'),
             'reorderTable must be a no-op while "з підкатегоріями" is on'
         );
@@ -789,9 +789,9 @@ class RentalCataloguePageTest extends TestCase
 
         $this->assertSame(
             0,
-            DB::table('rental_category_product')
-                ->where('rental_category_id', $category->id)
-                ->where('rental_product_id', $product->id)
+            DB::table('catalogue_category_product')
+                ->where('catalogue_category_id', $category->id)
+                ->where('catalogue_product_id', $product->id)
                 ->value('sort'),
             'reorderTable must be a no-op without a selected category'
         );

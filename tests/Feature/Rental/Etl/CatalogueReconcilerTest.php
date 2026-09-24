@@ -6,9 +6,9 @@ use App\Modules\Rental\Etl\CatalogueImporter;
 use App\Modules\Rental\Etl\CatalogueReconciler;
 use App\Modules\Rental\Etl\LegacyCatalogueSource;
 use App\Modules\Rental\Etl\ReconciliationReport;
-use App\Modules\Rental\Models\RentalCategory;
-use App\Modules\Rental\Models\RentalProduct;
-use App\Modules\Rental\Models\RentalProductTranslation;
+use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CatalogueProductTranslation;
 use App\Modules\Rental\Models\RentalTariffTier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -66,7 +66,7 @@ class CatalogueReconcilerTest extends TestCase
     {
         (new CatalogueImporter($this->fixture()))->import();
         if ($damage !== null) {
-            $damage(RentalProduct::where('legacy_id', 100)->firstOrFail());
+            $damage(CatalogueProduct::where('legacy_id', 100)->firstOrFail());
         }
 
         return (new CatalogueReconciler($this->fixture()))->run();
@@ -87,8 +87,8 @@ class CatalogueReconcilerTest extends TestCase
 
         // A summary cut to 255 characters — the exact loss the first
         // import produced on real data.
-        $product = RentalProduct::where('legacy_id', 100)->firstOrFail();
-        $translation = RentalProductTranslation::where('rental_product_id', $product->id)->where('locale', 'ru')->firstOrFail();
+        $product = CatalogueProduct::where('legacy_id', 100)->firstOrFail();
+        $translation = CatalogueProductTranslation::where('catalogue_product_id', $product->id)->where('locale', 'ru')->firstOrFail();
         $translation->update(['summary' => mb_substr($translation->summary, 0, 255)]);
 
         $this->artisan('rental:catalogue:verify')->assertExitCode(1);
@@ -102,7 +102,7 @@ class CatalogueReconcilerTest extends TestCase
         (new CatalogueImporter($this->fixture()))->import();
         $this->artisan('rental:catalogue:verify')->assertExitCode(0);
 
-        $product = RentalProduct::where('legacy_id', 100)->firstOrFail();
+        $product = CatalogueProduct::where('legacy_id', 100)->firstOrFail();
         $product->update(['price' => '111.11']);
 
         $this->artisan('rental:catalogue:verify')->assertExitCode(1);
@@ -115,7 +115,7 @@ class CatalogueReconcilerTest extends TestCase
      */
     public function test_reconciliation_fails_and_names_the_product_when_an_article_is_spoiled(): void
     {
-        $report = $this->importAndReconcile(function (RentalProduct $product) {
+        $report = $this->importAndReconcile(function (CatalogueProduct $product) {
             $product->update(['article' => 'SPOILED-BY-TEST']);
         });
 
@@ -151,7 +151,7 @@ class CatalogueReconcilerTest extends TestCase
         $report = (new CatalogueReconciler($source))->run();
 
         $this->assertTrue($report->ok, implode("\n", $report->lines));
-        $this->assertSame('CHEAP', RentalProduct::where('legacy_id', 200)->value('article'));
+        $this->assertSame('CHEAP', CatalogueProduct::where('legacy_id', 200)->value('article'));
 
         $lines = implode("\n", $report->lines);
         $this->assertStringContainsString('товари з різними кодами серед б/в-артикулів (id): 200 (1)', $lines);
@@ -159,8 +159,8 @@ class CatalogueReconcilerTest extends TestCase
 
     public function test_reconciliation_fails_on_a_summary_lost_to_null(): void
     {
-        $report = $this->importAndReconcile(function (RentalProduct $product) {
-            RentalProductTranslation::where('rental_product_id', $product->id)->where('locale', 'uk')->update(['summary' => null]);
+        $report = $this->importAndReconcile(function (CatalogueProduct $product) {
+            CatalogueProductTranslation::where('catalogue_product_id', $product->id)->where('locale', 'uk')->update(['summary' => null]);
         });
 
         $this->assertFalse($report->ok);
@@ -170,7 +170,7 @@ class CatalogueReconcilerTest extends TestCase
     public function test_reconciliation_does_not_excuse_a_product_without_a_category(): void
     {
         (new CatalogueImporter($this->fixture()))->import();
-        $product = RentalProduct::where('legacy_id', 101)->firstOrFail();
+        $product = CatalogueProduct::where('legacy_id', 101)->firstOrFail();
         $product->tariff()->delete();
         $product->translations()->delete();
         $product->delete();
@@ -178,7 +178,7 @@ class CatalogueReconcilerTest extends TestCase
         $report = (new CatalogueReconciler($this->fixture()))->run();
 
         $this->assertFalse($report->ok);
-        $this->assertStringContainsString('[MISMATCH] rental_products (COUNT): legacy=2 app=1', implode("\n", $report->lines));
+        $this->assertStringContainsString('[MISMATCH] catalogue_products (COUNT): legacy=2 app=1', implode("\n", $report->lines));
     }
 
     public function test_reconciliation_fails_on_a_diacritic_only_difference(): void
@@ -186,8 +186,8 @@ class CatalogueReconcilerTest extends TestCase
         // The whole reason for LIKE BINARY: the app's own default collation
         // (utf8mb4_uca1400_ai_ci) treats "Ñ" and "N" as equal, so an
         // ordinary `=` comparison would not catch this at all.
-        $report = $this->importAndReconcile(function (RentalProduct $product) {
-            RentalProductTranslation::where('rental_product_id', $product->id)
+        $report = $this->importAndReconcile(function (CatalogueProduct $product) {
+            CatalogueProductTranslation::where('catalogue_product_id', $product->id)
                 ->where('locale', 'ru')
                 ->update(['description' => 'Опис N diacritics test']);
         });
@@ -197,7 +197,7 @@ class CatalogueReconcilerTest extends TestCase
 
     public function test_reconciliation_fails_on_a_changed_tier_price(): void
     {
-        $report = $this->importAndReconcile(function (RentalProduct $product) {
+        $report = $this->importAndReconcile(function (CatalogueProduct $product) {
             RentalTariffTier::where('tariff_id', $product->tariff->id)->where('day', 2)->update(['price' => 99]);
         });
 
@@ -228,8 +228,8 @@ class CatalogueReconcilerTest extends TestCase
      */
     public function test_reconciliation_fails_when_a_pivot_sort_is_changed_without_touching_legacy(): void
     {
-        $report = $this->importAndReconcile(function (RentalProduct $product) {
-            DB::table('rental_category_product')->where('rental_product_id', $product->id)->update(['sort' => 999]);
+        $report = $this->importAndReconcile(function (CatalogueProduct $product) {
+            DB::table('catalogue_category_product')->where('catalogue_product_id', $product->id)->update(['sort' => 999]);
         });
 
         $this->assertFalse($report->ok);
@@ -242,16 +242,16 @@ class CatalogueReconcilerTest extends TestCase
      */
     public function test_reconciliation_fails_when_a_pivot_link_is_deleted_without_touching_legacy(): void
     {
-        $report = $this->importAndReconcile(function (RentalProduct $product) {
-            DB::table('rental_category_product')->where('rental_product_id', $product->id)->delete();
+        $report = $this->importAndReconcile(function (CatalogueProduct $product) {
+            DB::table('catalogue_category_product')->where('catalogue_product_id', $product->id)->delete();
         });
 
         $this->assertFalse($report->ok);
-        $this->assertStringContainsString('[MISMATCH] rental_category_product (COUNT)', implode("\n", $report->lines));
+        $this->assertStringContainsString('[MISMATCH] catalogue_category_product (COUNT)', implode("\n", $report->lines));
     }
 
     /**
-     * E-03, "Готово, коли": a store category left in `rental_categories`
+     * E-03, "Готово, коли": a store category left in `catalogue_categories`
      * (e.g. a prune that never ran, or one this test re-creates after a
      * clean import) must fail both the raw-count check and the explicit
      * "leftover store categories" check.
@@ -262,8 +262,8 @@ class CatalogueReconcilerTest extends TestCase
 
         // Legacy category 5 is the store category the fixture's product A
         // links into (dropped from the pivot) — never registered via
-        // addCategory(), so it must not exist in rental_categories either.
-        RentalCategory::create(['legacy_id' => 5, 'is_active' => true, 'sort' => 0]);
+        // addCategory(), so it must not exist in catalogue_categories either.
+        CatalogueCategory::create(['legacy_id' => 5, 'is_active' => true, 'sort' => 0]);
 
         $report = (new CatalogueReconciler($this->fixture()))->run();
 
@@ -273,7 +273,7 @@ class CatalogueReconcilerTest extends TestCase
 
     /**
      * docs/architecture/rental-schema.md, "Інваріант канонічної категорії".
-     * Written straight to the database, bypassing `RentalProduct::saving()`
+     * Written straight to the database, bypassing `CatalogueProduct::saving()`
      * entirely (`DB::table()`, not the Eloquent model) — the whole point is
      * to prove the *reconciliation* catches this independently of the
      * model-level guard, per the card's explicit demand: spoil one row on
@@ -283,10 +283,10 @@ class CatalogueReconcilerTest extends TestCase
     {
         (new CatalogueImporter($this->fixture()))->import();
 
-        $product = RentalProduct::where('legacy_id', 100)->firstOrFail();
-        $otherCategory = RentalCategory::create(['legacy_id' => 777, 'is_active' => true, 'sort' => 0]);
+        $product = CatalogueProduct::where('legacy_id', 100)->firstOrFail();
+        $otherCategory = CatalogueCategory::create(['legacy_id' => 777, 'is_active' => true, 'sort' => 0]);
 
-        DB::table('rental_products')->where('id', $product->id)->update(['rental_category_id' => $otherCategory->id]);
+        DB::table('catalogue_products')->where('id', $product->id)->update(['catalogue_category_id' => $otherCategory->id]);
 
         $report = (new CatalogueReconciler($this->fixture()))->run();
 
@@ -305,7 +305,7 @@ class CatalogueReconcilerTest extends TestCase
     {
         (new CatalogueImporter($this->fixture()))->import();
 
-        $handMade = RentalCategory::create(['legacy_id' => null, 'is_active' => true, 'sort' => 0]);
+        $handMade = CatalogueCategory::create(['legacy_id' => null, 'is_active' => true, 'sort' => 0]);
 
         $report = (new CatalogueReconciler($this->fixture()))->run();
 
@@ -318,6 +318,6 @@ class CatalogueReconcilerTest extends TestCase
         // And the import itself does not reach for it either.
         (new CatalogueImporter($this->fixture()))->import();
 
-        $this->assertNotNull(RentalCategory::find($handMade->id));
+        $this->assertNotNull(CatalogueCategory::find($handMade->id));
     }
 }

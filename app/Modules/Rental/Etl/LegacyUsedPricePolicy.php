@@ -34,7 +34,7 @@ namespace App\Modules\Rental\Etl;
  * One difference from the legacy return value, and only one: legacy returns
  * `0.0` for "no б/у SKU found"; this port returns `null`. That is not a
  * regex change, it is the ADR 0014 sentinel swap already decided for
- * `rental_products` — `0` means "free", `NULL` means "no such price"
+ * `catalogue_products` — `0` means "free", `NULL` means "no such price"
  * (docs/architecture/rental-schema.md, migration `2026_09_23_000003`).
  * The matching rule itself — the regex, the availability filter, the
  * "minimum, not first match" pick — is unchanged.
@@ -67,7 +67,7 @@ class LegacyUsedPricePolicy
      * exposed separately so another rule can identify *which* SKU a price
      * came from, not just the minimum price itself. E-04
      * (docs/tasks/E-04-product-identifiers-etl.md) is the first such
-     * caller: `rental_products.article` is taken from the same SKU
+     * caller: `catalogue_products.article` is taken from the same SKU
      * `used_price` is taken from, via `LegacyArticlePolicy`.
      *
      * @param  iterable<object{name?: mixed, sku?: mixed, price?: mixed, available?: mixed}>  $skus

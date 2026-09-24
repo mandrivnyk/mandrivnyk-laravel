@@ -1,14 +1,14 @@
 <?php
 
-namespace App\Modules\Rental\Filament\Resources\RentalProducts;
+namespace App\Modules\Rental\Filament\Resources\CatalogueProducts;
 
 use App\Modules\Rental\Enums\WeekendMode;
-use App\Modules\Rental\Filament\Resources\RentalCategories\RentalCategoryResource;
-use App\Modules\Rental\Filament\Resources\RentalProducts\Pages\CreateRentalProduct;
-use App\Modules\Rental\Filament\Resources\RentalProducts\Pages\EditRentalProduct;
-use App\Modules\Rental\Filament\Resources\RentalProducts\Pages\ListRentalProducts;
-use App\Modules\Rental\Models\RentalCategory;
-use App\Modules\Rental\Models\RentalProduct;
+use App\Modules\Rental\Filament\Resources\CatalogueCategories\CatalogueCategoryResource;
+use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\CreateCatalogueProduct;
+use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\EditCatalogueProduct;
+use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\ListCatalogueProducts;
+use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Rental\Models\CatalogueProduct;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -31,9 +31,9 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
-class RentalProductResource extends Resource
+class CatalogueProductResource extends Resource
 {
-    protected static ?string $model = RentalProduct::class;
+    protected static ?string $model = CatalogueProduct::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
@@ -81,15 +81,15 @@ class RentalProductResource extends Resource
                                 'disabled' => 'Вимкнено',
                             ])
                             ->required(),
-                        Select::make('rental_category_id')
+                        Select::make('catalogue_category_id')
                             ->label('Категорія')
                             ->helperText('Може бути порожньою — у легасі так само є товари без категорії')
                             ->options(
-                                fn () => RentalCategory::query()
+                                fn () => CatalogueCategory::query()
                                     ->with('translations')
                                     ->get()
-                                    ->mapWithKeys(fn (RentalCategory $category) => [
-                                        $category->id => RentalCategoryResource::categoryLabel($category),
+                                    ->mapWithKeys(fn (CatalogueCategory $category) => [
+                                        $category->id => CatalogueCategoryResource::categoryLabel($category),
                                     ])
                             )
                             ->searchable()
@@ -136,12 +136,12 @@ class RentalProductResource extends Resource
                     ->tabs([
                         Tab::make('uk')
                             ->label('Українська')
-                            ->badge(fn (?RentalProduct $record) => ($record && ! $record->translations->firstWhere('locale', 'uk')) ? 'немає' : null)
+                            ->badge(fn (?CatalogueProduct $record) => ($record && ! $record->translations->firstWhere('locale', 'uk')) ? 'немає' : null)
                             ->badgeColor('warning')
                             ->schema(static::translationFieldset('uk')),
                         Tab::make('ru')
                             ->label('Русский')
-                            ->badge(fn (?RentalProduct $record) => ($record && ! $record->translations->firstWhere('locale', 'ru')) ? 'немає' : null)
+                            ->badge(fn (?CatalogueProduct $record) => ($record && ! $record->translations->firstWhere('locale', 'ru')) ? 'немає' : null)
                             ->badgeColor('warning')
                             ->schema(static::translationFieldset('ru')),
                     ]),
@@ -226,7 +226,7 @@ class RentalProductResource extends Resource
             ->columns([
                 TextColumn::make('name')
                     ->label('Назва')
-                    ->state(fn (RentalProduct $record) => $record->translations->firstWhere('locale', 'ru')?->name
+                    ->state(fn (CatalogueProduct $record) => $record->translations->firstWhere('locale', 'ru')?->name
                         ?? $record->translations->firstWhere('locale', 'uk')?->name)
                     ->searchable(
                         query: fn (Builder $query, string $search) => $query->whereHas(
@@ -242,11 +242,11 @@ class RentalProductResource extends Resource
                     ->badge(),
                 TextColumn::make('category.id')
                     ->label('Категорія')
-                    ->state(fn (RentalProduct $record) => $record->category ? RentalCategoryResource::categoryLabel($record->category) : null)
+                    ->state(fn (CatalogueProduct $record) => $record->category ? CatalogueCategoryResource::categoryLabel($record->category) : null)
                     ->placeholder('— без категорії —'),
                 IconColumn::make('has_uk_translation')
                     ->label('UK')
-                    ->state(fn (RentalProduct $record) => (bool) $record->translations->firstWhere('locale', 'uk'))
+                    ->state(fn (CatalogueProduct $record) => (bool) $record->translations->firstWhere('locale', 'uk'))
                     ->boolean(),
                 TextColumn::make('used_price')
                     ->label('Ціна б/в')
@@ -278,14 +278,14 @@ class RentalProductResource extends Resource
                         'enabled' => 'Увімкнено',
                         'disabled' => 'Вимкнено',
                     ]),
-                SelectFilter::make('rental_category_id')
+                SelectFilter::make('catalogue_category_id')
                     ->label('Категорія')
                     ->options(
-                        fn () => RentalCategory::query()
+                        fn () => CatalogueCategory::query()
                             ->with('translations')
                             ->get()
-                            ->mapWithKeys(fn (RentalCategory $category) => [
-                                $category->id => RentalCategoryResource::categoryLabel($category),
+                            ->mapWithKeys(fn (CatalogueCategory $category) => [
+                                $category->id => CatalogueCategoryResource::categoryLabel($category),
                             ])
                     ),
                 // Not decoration: this is the screen that shows what is left
@@ -320,9 +320,9 @@ class RentalProductResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => ListRentalProducts::route('/'),
-            'create' => CreateRentalProduct::route('/create'),
-            'edit' => EditRentalProduct::route('/{record}/edit'),
+            'index' => ListCatalogueProducts::route('/'),
+            'create' => CreateCatalogueProduct::route('/create'),
+            'edit' => EditCatalogueProduct::route('/{record}/edit'),
         ];
     }
 }

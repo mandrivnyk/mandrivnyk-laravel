@@ -3,7 +3,7 @@
 namespace App\Modules\Rental\Etl;
 
 /**
- * `rental_products.article` — docs/tasks/E-04-product-identifiers-etl.md.
+ * `catalogue_products.article` — docs/tasks/E-04-product-identifiers-etl.md.
  *
  * Not a new naming convention: it is the same б/в SKU selection
  * `LegacyUsedPricePolicy` already makes for `used_price`

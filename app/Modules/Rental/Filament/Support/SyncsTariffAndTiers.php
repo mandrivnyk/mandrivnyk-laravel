@@ -2,14 +2,14 @@
 
 namespace App\Modules\Rental\Filament\Support;
 
-use App\Modules\Rental\Models\RentalProduct;
+use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\RentalTariff;
 
 /**
  * Load/save logic for `rental_tariffs` and its sparse `rental_tariff_tiers`
  * (docs/architecture/rental-schema.md, "Тариф"). Used by the product
  * Create/Edit pages; the tariff form fields (`tariff.*`, `tariff_tiers.*`)
- * are not real columns on `rental_products`, so they are stripped from the
+ * are not real columns on `catalogue_products`, so they are stripped from the
  * form data before it reaches the model and applied here instead.
  *
  * Every one of the 201 imported products carries exactly one tariff row
@@ -42,7 +42,7 @@ trait SyncsTariffAndTiers
     }
 
     /**
-     * @param  RentalProduct  $record
+     * @param  CatalogueProduct  $record
      * @return array{tariff: array<string, mixed>, tariff_tiers: array<int, mixed>}
      */
     protected function tariffForFill($record): array
@@ -58,7 +58,7 @@ trait SyncsTariffAndTiers
     }
 
     /**
-     * @param  RentalProduct  $product
+     * @param  CatalogueProduct  $product
      * @param  array<string, mixed>  $tariffAttributes
      * @param  array<int|string, mixed>  $tiers  day => price, only for days the
      *                                           form currently renders (bounded by the submitted tier_count) — a day

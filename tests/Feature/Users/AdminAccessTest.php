@@ -4,7 +4,7 @@ namespace Tests\Feature\Users;
 
 use App\Models\User;
 use App\Modules\Rental\Filament\Pages\RentalCatalogue;
-use App\Modules\Rental\Filament\Resources\RentalCategories\RentalCategoryResource;
+use App\Modules\Rental\Filament\Resources\CatalogueCategories\CatalogueCategoryResource;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -70,20 +70,20 @@ class AdminAccessTest extends TestCase
         $response->assertForbidden();
     }
 
-    public function test_a_staff_user_can_open_the_rental_category_resource(): void
+    public function test_a_staff_user_can_open_the_catalogue_category_resource(): void
     {
         $user = User::factory()->staff()->create();
 
-        $response = $this->actingAs($user)->get(RentalCategoryResource::getUrl('index'));
+        $response = $this->actingAs($user)->get(CatalogueCategoryResource::getUrl('index'));
 
         $response->assertOk();
     }
 
-    public function test_a_non_staff_user_is_forbidden_from_the_rental_category_resource(): void
+    public function test_a_non_staff_user_is_forbidden_from_the_catalogue_category_resource(): void
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->get(RentalCategoryResource::getUrl('index'));
+        $response = $this->actingAs($user)->get(CatalogueCategoryResource::getUrl('index'));
 
         $response->assertForbidden();
     }

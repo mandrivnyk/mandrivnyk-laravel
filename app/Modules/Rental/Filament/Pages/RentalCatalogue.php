@@ -5,10 +5,10 @@ namespace App\Modules\Rental\Filament\Pages;
 use App\Modules\Rental\Catalogue\CategoryMembership;
 use App\Modules\Rental\Catalogue\CategoryNode;
 use App\Modules\Rental\Catalogue\CategoryTree;
-use App\Modules\Rental\Filament\Resources\RentalCategories\RentalCategoryResource;
-use App\Modules\Rental\Filament\Resources\RentalProducts\RentalProductResource;
-use App\Modules\Rental\Models\RentalCategory;
-use App\Modules\Rental\Models\RentalProduct;
+use App\Modules\Rental\Filament\Resources\CatalogueCategories\CatalogueCategoryResource;
+use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
+use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Rental\Models\CatalogueProduct;
 use BackedEnum;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
@@ -47,7 +47,7 @@ use Livewire\Attributes\Url;
  * Filament's own `reorderable()`: when exactly one category is selected and
  * "з підкатегоріями" is off, the table's query is swapped for that
  * category's `products()` relationship (`BelongsToMany`, pivot
- * `rental_category_product`), which is the one case Filament's built-in
+ * `catalogue_category_product`), which is the one case Filament's built-in
  * reorder handler writes to a pivot column instead of the model's own table
  * (see `Filament\Tables\Concerns\CanReorderRecords::reorderTable()` in
  * `vendor/filament/tables`). No custom drag handler was needed — see the
@@ -189,7 +189,7 @@ class RentalCatalogue extends Page implements HasTable
      * skipped-product names in the "Прибрати з цієї категорії" notification,
      * so the message names the same thing the row itself would show.
      */
-    protected function productDisplayName(RentalProduct $product): string
+    protected function productDisplayName(CatalogueProduct $product): string
     {
         return $product->translations->firstWhere('locale', 'ru')?->name
             ?? $product->translations->firstWhere('locale', 'uk')?->name
@@ -222,7 +222,7 @@ class RentalCatalogue extends Page implements HasTable
     }
 
     /**
-     * Columns copied from `RentalProductResource::table()` (card item 5:
+     * Columns copied from `CatalogueProductResource::table()` (card item 5:
      * "колонки бери звідти, не вигадуй нові"). Not extracted into a shared
      * method — the card explicitly forbids touching that resource, and a
      * shared static helper would count as touching it.
@@ -241,7 +241,7 @@ class RentalCatalogue extends Page implements HasTable
             // these two are mutually exclusive by construction — exactly
             // one of them is non-null for any given render. The
             // relationship branch is what makes `reorderable('sort', ...)`
-            // below write to the pivot instead of `rental_products`; see
+            // below write to the pivot instead of `catalogue_products`; see
             // the class docblock and the port report.
             ->query(fn (): ?Builder => $this->canReorder() ? null : $this->productsQuery())
             ->relationship(fn (): ?BelongsToMany => $this->canReorder()
@@ -261,7 +261,7 @@ class RentalCatalogue extends Page implements HasTable
             ->columns([
                 TextColumn::make('name')
                     ->label('Назва')
-                    ->state(fn (RentalProduct $record) => $this->productDisplayName($record)),
+                    ->state(fn (CatalogueProduct $record) => $this->productDisplayName($record)),
                 TextColumn::make('article')
                     ->label('Артикул'),
                 TextColumn::make('status')
@@ -269,7 +269,7 @@ class RentalCatalogue extends Page implements HasTable
                     ->badge(),
                 IconColumn::make('has_uk_translation')
                     ->label('UK')
-                    ->state(fn (RentalProduct $record) => (bool) $record->translations->firstWhere('locale', 'uk'))
+                    ->state(fn (CatalogueProduct $record) => (bool) $record->translations->firstWhere('locale', 'uk'))
                     ->boolean(),
                 TextColumn::make('used_price')
                     ->label('Ціна б/в')
@@ -278,7 +278,7 @@ class RentalCatalogue extends Page implements HasTable
                 TextColumn::make('slug')
                     ->label('Slug')
                     ->limit(30)
-                    ->tooltip(fn (RentalProduct $record): string => $record->slug)
+                    ->tooltip(fn (CatalogueProduct $record): string => $record->slug)
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('legacy_id')
                     ->label('ID у легасі')
@@ -286,7 +286,7 @@ class RentalCatalogue extends Page implements HasTable
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
-            ->recordUrl(fn (RentalProduct $record): string => RentalProductResource::getUrl('edit', ['record' => $record]))
+            ->recordUrl(fn (CatalogueProduct $record): string => CatalogueProductResource::getUrl('edit', ['record' => $record]))
             ->toolbarActions([
                 BulkActionGroup::make([
                     $this->addToCategoryBulkAction(),
@@ -309,13 +309,13 @@ class RentalCatalogue extends Page implements HasTable
                 Select::make('categoryId')
                     ->label('Категорія')
                     ->options(
-                        fn () => RentalCategory::query()
+                        fn () => CatalogueCategory::query()
                             ->with('translations')
                             ->orderBy('sort')
                             ->orderBy('id')
                             ->get()
-                            ->mapWithKeys(fn (RentalCategory $category) => [
-                                $category->id => RentalCategoryResource::categoryLabel($category),
+                            ->mapWithKeys(fn (CatalogueCategory $category) => [
+                                $category->id => CatalogueCategoryResource::categoryLabel($category),
                             ])
                     )
                     ->searchable()
@@ -323,7 +323,7 @@ class RentalCatalogue extends Page implements HasTable
                     ->required(),
             ])
             ->action(function (array $data, EloquentCollection $records): void {
-                $category = RentalCategory::findOrFail($data['categoryId']);
+                $category = CatalogueCategory::findOrFail($data['categoryId']);
 
                 $result = CategoryMembership::add($category, $records->pluck('id'));
 
@@ -381,7 +381,7 @@ class RentalCatalogue extends Page implements HasTable
 
                 if ($result->skipped !== []) {
                     $names = collect($result->skipped)
-                        ->map(fn (RentalProduct $product) => $this->productDisplayName($product))
+                        ->map(fn (CatalogueProduct $product) => $this->productDisplayName($product))
                         ->implode(', ');
 
                     $message .= " Пропущені товари: {$names}. Змінити канонічну категорію можна у формі товару.";
@@ -397,7 +397,7 @@ class RentalCatalogue extends Page implements HasTable
 
     /**
      * "прив'язаного саме до цієї категорії" (card item 3) — a pivot row in
-     * `rental_category_product` for the selected category's own id, not the
+     * `catalogue_category_product` for the selected category's own id, not the
      * subtree. True for both an ordinary member (would be removed) and a
      * product for which this category is canonical (would be skipped) —
      * either way the product does belong here, so the action stays enabled;
@@ -411,15 +411,15 @@ class RentalCatalogue extends Page implements HasTable
             return true;
         }
 
-        return ! DB::table('rental_category_product')
-            ->where('rental_category_id', $category->id)
-            ->whereIn('rental_product_id', $records->pluck('id'))
+        return ! DB::table('catalogue_category_product')
+            ->where('catalogue_category_id', $category->id)
+            ->whereIn('catalogue_product_id', $records->pluck('id'))
             ->exists();
     }
 
     protected function productsQuery(): Builder
     {
-        $query = RentalProduct::query()->with(['translations', 'category.translations']);
+        $query = CatalogueProduct::query()->with(['translations', 'category.translations']);
 
         if ($this->categoryId === null) {
             return $query;
@@ -440,7 +440,7 @@ class RentalCatalogue extends Page implements HasTable
 
         return $query->whereHas(
             'categories',
-            fn (Builder $categories) => $categories->whereIn('rental_categories.id', $categoryIds)
+            fn (Builder $categories) => $categories->whereIn('catalogue_categories.id', $categoryIds)
         );
     }
 }

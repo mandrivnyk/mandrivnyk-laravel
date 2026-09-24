@@ -1,17 +1,17 @@
 <?php
 
-namespace App\Modules\Rental\Filament\Resources\RentalCategories\Pages;
+namespace App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages;
 
-use App\Modules\Rental\Filament\Resources\RentalCategories\RentalCategoryResource;
+use App\Modules\Rental\Filament\Resources\CatalogueCategories\CatalogueCategoryResource;
 use App\Modules\Rental\Filament\Support\SyncsBilingualTranslations;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 
-class EditRentalCategory extends EditRecord
+class EditCatalogueCategory extends EditRecord
 {
     use SyncsBilingualTranslations;
 
-    protected static string $resource = RentalCategoryResource::class;
+    protected static string $resource = CatalogueCategoryResource::class;
 
     /**
      * @var array<string, array<string, mixed>>

@@ -9,11 +9,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * docs/architecture/rental-schema.md, "Каталог".
  */
-#[Fillable(['rental_product_id', 'locale', 'name', 'summary', 'description', 'seo_title', 'seo_description'])]
-class RentalProductTranslation extends Model
+#[Fillable(['catalogue_product_id', 'locale', 'name', 'summary', 'description', 'seo_title', 'seo_description'])]
+class CatalogueProductTranslation extends Model
 {
     public function product(): BelongsTo
     {
-        return $this->belongsTo(RentalProduct::class, 'rental_product_id');
+        return $this->belongsTo(CatalogueProduct::class, 'catalogue_product_id');
     }
 }

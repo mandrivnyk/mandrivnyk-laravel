@@ -2,7 +2,7 @@
 
 namespace App\Modules\Rental\Catalogue;
 
-use App\Modules\Rental\Models\RentalCategory;
+use App\Modules\Rental\Models\CatalogueCategory;
 
 /**
  * One node of the tree built by `CategoryTree::build()` (P-06). Plain data:
@@ -16,7 +16,7 @@ final class CategoryNode
      * @param  list<CategoryNode>  $children
      */
     public function __construct(
-        public readonly RentalCategory $category,
+        public readonly CatalogueCategory $category,
         public readonly int $ownCount,
         public readonly int $subtreeCount,
         public readonly array $children,

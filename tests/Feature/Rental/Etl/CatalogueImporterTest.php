@@ -4,10 +4,10 @@ namespace Tests\Feature\Rental\Etl;
 
 use App\Modules\Rental\Enums\WeekendMode;
 use App\Modules\Rental\Etl\CatalogueImporter;
-use App\Modules\Rental\Models\RentalCategory;
-use App\Modules\Rental\Models\RentalCategoryTranslation;
-use App\Modules\Rental\Models\RentalProduct;
-use App\Modules\Rental\Models\RentalProductTranslation;
+use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Rental\Models\CatalogueCategoryTranslation;
+use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CatalogueProductTranslation;
 use App\Modules\Rental\Models\RentalTariff;
 use App\Modules\Rental\Models\RentalTariffTier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -142,30 +142,30 @@ class CatalogueImporterTest extends TestCase
     {
         (new CatalogueImporter($this->fixture()))->import();
 
-        $root = RentalCategory::where('legacy_id', 1)->firstOrFail();
-        $child = RentalCategory::where('legacy_id', 2)->firstOrFail();
+        $root = CatalogueCategory::where('legacy_id', 1)->firstOrFail();
+        $child = CatalogueCategory::where('legacy_id', 2)->firstOrFail();
 
         $this->assertNull($root->parent_id);
         $this->assertSame($root->id, $child->parent_id);
         $this->assertTrue($root->is_active);
 
-        $this->assertSame('Намети', RentalCategoryTranslation::where('rental_category_id', $root->id)->where('locale', 'uk')->value('name'));
-        $this->assertNull(RentalCategoryTranslation::where('rental_category_id', $child->id)->where('locale', 'uk')->value('name'));
-        $this->assertSame('Двухместные', RentalCategoryTranslation::where('rental_category_id', $child->id)->where('locale', 'ru')->value('name'));
+        $this->assertSame('Намети', CatalogueCategoryTranslation::where('catalogue_category_id', $root->id)->where('locale', 'uk')->value('name'));
+        $this->assertNull(CatalogueCategoryTranslation::where('catalogue_category_id', $child->id)->where('locale', 'uk')->value('name'));
+        $this->assertSame('Двухместные', CatalogueCategoryTranslation::where('catalogue_category_id', $child->id)->where('locale', 'ru')->value('name'));
     }
 
     public function test_prokat_fields_win_over_base_product_fields_when_filled(): void
     {
         (new CatalogueImporter($this->fixture()))->import();
 
-        $product = RentalProduct::where('legacy_id', 100)->firstOrFail();
-        $ru = RentalProductTranslation::where('rental_product_id', $product->id)->where('locale', 'ru')->firstOrFail();
+        $product = CatalogueProduct::where('legacy_id', 100)->firstOrFail();
+        $ru = CatalogueProductTranslation::where('catalogue_product_id', $product->id)->where('locale', 'ru')->firstOrFail();
 
         $this->assertSame('Прокатное название A', $ru->name);
         $this->assertSame('Прокатное описание A', $ru->description);
         $this->assertSame('Комплектация A', $ru->extra_info);
 
-        $uk = RentalProductTranslation::where('rental_product_id', $product->id)->where('locale', 'uk')->firstOrFail();
+        $uk = CatalogueProductTranslation::where('catalogue_product_id', $product->id)->where('locale', 'uk')->firstOrFail();
         $this->assertSame('Прокатна назва A', $uk->name);
         $this->assertSame('Прокатний опис A', $uk->description);
     }
@@ -174,14 +174,14 @@ class CatalogueImporterTest extends TestCase
     {
         (new CatalogueImporter($this->fixture()))->import();
 
-        $product = RentalProduct::where('legacy_id', 101)->firstOrFail();
-        $ru = RentalProductTranslation::where('rental_product_id', $product->id)->where('locale', 'ru')->firstOrFail();
+        $product = CatalogueProduct::where('legacy_id', 101)->firstOrFail();
+        $ru = CatalogueProductTranslation::where('catalogue_product_id', $product->id)->where('locale', 'ru')->firstOrFail();
 
         $this->assertSame('Базовое название B', $ru->name);
         $this->assertSame('Базовое описание B', $ru->description);
 
         $this->assertNull(
-            RentalProductTranslation::where('rental_product_id', $product->id)->where('locale', 'uk')->first(),
+            CatalogueProductTranslation::where('catalogue_product_id', $product->id)->where('locale', 'uk')->first(),
             'no Ukrainian text at all must mean no uk translation row (ADR 0009)'
         );
     }
@@ -190,14 +190,14 @@ class CatalogueImporterTest extends TestCase
     {
         (new CatalogueImporter($this->fixture()))->import();
 
-        $productA = RentalProduct::where('legacy_id', 100)->firstOrFail();
+        $productA = CatalogueProduct::where('legacy_id', 100)->firstOrFail();
         $this->assertNull($productA->deposit_amount, 'legacy deposit_price=0 means "inherit" -> null (ADR 0014)');
         $this->assertNull($productA->min_rental_days, 'legacy override=0 means "inherit" -> null');
 
         $tariffA = RentalTariff::where('legacy_id', 900)->firstOrFail();
         $this->assertNull($tariffA->weekend_mode, 'legacy weekend_mode=-1 means "inherit" -> null');
 
-        $productB = RentalProduct::where('legacy_id', 101)->firstOrFail();
+        $productB = CatalogueProduct::where('legacy_id', 101)->firstOrFail();
         $this->assertSame('500.00', $productB->deposit_amount);
         $this->assertSame(3, $productB->min_rental_days);
 
@@ -224,8 +224,8 @@ class CatalogueImporterTest extends TestCase
     {
         $summary = (new CatalogueImporter($this->fixture()))->import();
 
-        $productC = RentalProduct::where('legacy_id', 102)->firstOrFail();
-        $this->assertNull($productC->rental_category_id);
+        $productC = CatalogueProduct::where('legacy_id', 102)->firstOrFail();
+        $this->assertNull($productC->catalogue_category_id);
         $this->assertSame(5, $summary->productsImported);
     }
 
@@ -233,8 +233,8 @@ class CatalogueImporterTest extends TestCase
     {
         (new CatalogueImporter($this->fixture()))->import();
 
-        $productE = RentalProduct::where('legacy_id', 104)->firstOrFail();
-        $translation = RentalProductTranslation::where('rental_product_id', $productE->id)->where('locale', 'ru')->firstOrFail();
+        $productE = CatalogueProduct::where('legacy_id', 104)->firstOrFail();
+        $translation = CatalogueProductTranslation::where('catalogue_product_id', $productE->id)->where('locale', 'ru')->firstOrFail();
 
         $this->assertSame(str_repeat('a', 300), $translation->summary);
     }
@@ -251,7 +251,7 @@ class CatalogueImporterTest extends TestCase
     {
         (new CatalogueImporter($this->fixture()))->import();
 
-        $articles = RentalProduct::orderBy('legacy_id')->pluck('article', 'legacy_id')->all();
+        $articles = CatalogueProduct::orderBy('legacy_id')->pluck('article', 'legacy_id')->all();
 
         $this->assertSame(
             [100 => 'ART-A', 101 => null, 102 => null, 103 => null, 104 => null],
@@ -280,7 +280,7 @@ class CatalogueImporterTest extends TestCase
 
         (new CatalogueImporter($source))->import();
 
-        $productF = RentalProduct::where('legacy_id', 105)->firstOrFail();
+        $productF = CatalogueProduct::where('legacy_id', 105)->firstOrFail();
         $this->assertSame('SHARED', $productF->article);
     }
 
@@ -307,7 +307,7 @@ class CatalogueImporterTest extends TestCase
 
         (new CatalogueImporter($source))->import();
 
-        $productG = RentalProduct::where('legacy_id', 106)->firstOrFail();
+        $productG = CatalogueProduct::where('legacy_id', 106)->firstOrFail();
         $this->assertSame('CHEAP', $productG->article, 'the code of the minimum-priced б/в SKU, same one used_price is taken from');
     }
 
@@ -336,7 +336,7 @@ class CatalogueImporterTest extends TestCase
 
         (new CatalogueImporter($source))->import();
 
-        $productH = RentalProduct::where('legacy_id', 107)->firstOrFail();
+        $productH = CatalogueProduct::where('legacy_id', 107)->firstOrFail();
         $this->assertNull($productH->article);
     }
 
@@ -344,10 +344,10 @@ class CatalogueImporterTest extends TestCase
     {
         (new CatalogueImporter($this->fixture()))->import();
 
-        $productA = RentalProduct::where('legacy_id', 100)->firstOrFail();
+        $productA = CatalogueProduct::where('legacy_id', 100)->firstOrFail();
         $this->assertSame('1000.00', $productA->price);
 
-        $productB = RentalProduct::where('legacy_id', 101)->firstOrFail();
+        $productB = CatalogueProduct::where('legacy_id', 101)->firstOrFail();
         $this->assertNull($productB->price, 'legacy shop_product.price = 0 means unset, same sentinel as deposit_price -> null');
     }
 
@@ -355,7 +355,7 @@ class CatalogueImporterTest extends TestCase
     {
         (new CatalogueImporter($this->fixture()))->import();
 
-        $productA = RentalProduct::where('legacy_id', 100)->firstOrFail();
+        $productA = CatalogueProduct::where('legacy_id', 100)->firstOrFail();
         $this->assertSame(
             '300.00',
             $productA->used_price,
@@ -367,7 +367,7 @@ class CatalogueImporterTest extends TestCase
     {
         (new CatalogueImporter($this->fixture()))->import();
 
-        $productB = RentalProduct::where('legacy_id', 101)->firstOrFail();
+        $productB = CatalogueProduct::where('legacy_id', 101)->firstOrFail();
         $this->assertNull($productB->used_price, 'no б/у SKU at all -> null, never 0 (0 would mean "free")');
     }
 
@@ -375,8 +375,8 @@ class CatalogueImporterTest extends TestCase
     {
         (new CatalogueImporter($this->fixture()))->import();
 
-        $this->assertSame(0, RentalCategory::whereNull('legacy_id')->count());
-        $this->assertSame(0, RentalProduct::whereNull('legacy_id')->count());
+        $this->assertSame(0, CatalogueCategory::whereNull('legacy_id')->count());
+        $this->assertSame(0, CatalogueProduct::whereNull('legacy_id')->count());
         $this->assertSame(0, RentalTariff::whereNull('legacy_id')->count());
     }
 
@@ -386,34 +386,34 @@ class CatalogueImporterTest extends TestCase
 
         $importer->import();
         $countsAfterFirstRun = [
-            RentalCategory::count(),
-            RentalCategoryTranslation::count(),
-            RentalProduct::count(),
-            RentalProductTranslation::count(),
+            CatalogueCategory::count(),
+            CatalogueCategoryTranslation::count(),
+            CatalogueProduct::count(),
+            CatalogueProductTranslation::count(),
             RentalTariff::count(),
             RentalTariffTier::count(),
-            DB::table('rental_category_product')->count(),
+            DB::table('catalogue_category_product')->count(),
         ];
-        $productIdsAfterFirstRun = RentalProduct::orderBy('id')->pluck('id')->all();
-        $pivotAfterFirstRun = DB::table('rental_category_product')->orderBy('rental_product_id')->orderBy('rental_category_id')->get()->toArray();
+        $productIdsAfterFirstRun = CatalogueProduct::orderBy('id')->pluck('id')->all();
+        $pivotAfterFirstRun = DB::table('catalogue_category_product')->orderBy('catalogue_product_id')->orderBy('catalogue_category_id')->get()->toArray();
 
         // A second run reads the exact same fixture again — a fresh
         // FakeLegacyCatalogueSource, just like a fresh legacy DB read.
         (new CatalogueImporter($this->fixture()))->import();
 
         $countsAfterSecondRun = [
-            RentalCategory::count(),
-            RentalCategoryTranslation::count(),
-            RentalProduct::count(),
-            RentalProductTranslation::count(),
+            CatalogueCategory::count(),
+            CatalogueCategoryTranslation::count(),
+            CatalogueProduct::count(),
+            CatalogueProductTranslation::count(),
             RentalTariff::count(),
             RentalTariffTier::count(),
-            DB::table('rental_category_product')->count(),
+            DB::table('catalogue_category_product')->count(),
         ];
-        $pivotAfterSecondRun = DB::table('rental_category_product')->orderBy('rental_product_id')->orderBy('rental_category_id')->get()->toArray();
+        $pivotAfterSecondRun = DB::table('catalogue_category_product')->orderBy('catalogue_product_id')->orderBy('catalogue_category_id')->get()->toArray();
 
         $this->assertSame($countsAfterFirstRun, $countsAfterSecondRun, 'a second import must not create duplicates');
-        $this->assertSame($productIdsAfterFirstRun, RentalProduct::orderBy('id')->pluck('id')->all(), 'existing rows must be updated in place, not recreated');
+        $this->assertSame($productIdsAfterFirstRun, CatalogueProduct::orderBy('id')->pluck('id')->all(), 'existing rows must be updated in place, not recreated');
         $this->assertEquals($pivotAfterFirstRun, $pivotAfterSecondRun, 'a second import must leave the pivot table byte-for-byte the same, sort included');
     }
 
@@ -424,9 +424,9 @@ class CatalogueImporterTest extends TestCase
     {
         (new CatalogueImporter($this->fixture()))->import();
 
-        $productA = RentalProduct::where('legacy_id', 100)->firstOrFail();
-        $categoryRoot = RentalCategory::where('legacy_id', 1)->firstOrFail();
-        $categoryChild = RentalCategory::where('legacy_id', 2)->firstOrFail();
+        $productA = CatalogueProduct::where('legacy_id', 100)->firstOrFail();
+        $categoryRoot = CatalogueCategory::where('legacy_id', 1)->firstOrFail();
+        $categoryChild = CatalogueCategory::where('legacy_id', 2)->firstOrFail();
 
         $links = $productA->categories()->get();
         $this->assertSame(
@@ -440,9 +440,9 @@ class CatalogueImporterTest extends TestCase
     {
         (new CatalogueImporter($this->fixture()))->import();
 
-        $productA = RentalProduct::where('legacy_id', 100)->firstOrFail();
-        $categoryRoot = RentalCategory::where('legacy_id', 1)->firstOrFail();
-        $categoryChild = RentalCategory::where('legacy_id', 2)->firstOrFail();
+        $productA = CatalogueProduct::where('legacy_id', 100)->firstOrFail();
+        $categoryRoot = CatalogueCategory::where('legacy_id', 1)->firstOrFail();
+        $categoryChild = CatalogueCategory::where('legacy_id', 2)->firstOrFail();
 
         $sorts = $productA->categories()->get()->pluck('pivot.sort', 'id');
         $this->assertSame(1, $sorts[$categoryRoot->id]);
@@ -453,13 +453,13 @@ class CatalogueImporterTest extends TestCase
     {
         (new CatalogueImporter($this->fixture()))->import();
 
-        $productA = RentalProduct::where('legacy_id', 100)->firstOrFail();
+        $productA = CatalogueProduct::where('legacy_id', 100)->firstOrFail();
 
         // The fixture links product A into legacy category 99, never
         // registered via addCategory() — the stand-in for a store category
         // that `categories()` never returns (E-03: the category scope
         // itself is the filter, there is no separate exclusion list).
-        $this->assertSame(0, RentalCategory::where('legacy_id', 99)->count());
+        $this->assertSame(0, CatalogueCategory::where('legacy_id', 99)->count());
         $this->assertSame(
             [1, 2],
             $productA->categories()->get()->pluck('legacy_id')->sort()->values()->all(),
@@ -474,8 +474,8 @@ class CatalogueImporterTest extends TestCase
         // Product C (legacy_id 102) has no legacy category_id at all, but
         // the fixture still links it into category 1 — that link must
         // survive even though there is no canonical to drive it.
-        $productC = RentalProduct::where('legacy_id', 102)->firstOrFail();
-        $this->assertNull($productC->rental_category_id);
+        $productC = CatalogueProduct::where('legacy_id', 102)->firstOrFail();
+        $this->assertNull($productC->catalogue_category_id);
         $this->assertSame([1], $productC->categories()->get()->pluck('legacy_id')->all());
     }
 
@@ -505,12 +505,12 @@ class CatalogueImporterTest extends TestCase
 
         (new CatalogueImporter($source))->import();
 
-        $product = RentalProduct::where('legacy_id', 200)->firstOrFail();
-        $category = RentalCategory::where('legacy_id', 1)->firstOrFail();
+        $product = CatalogueProduct::where('legacy_id', 200)->firstOrFail();
+        $category = CatalogueCategory::where('legacy_id', 1)->firstOrFail();
 
-        $this->assertSame($category->id, $product->rental_category_id);
+        $this->assertSame($category->id, $product->catalogue_category_id);
         $this->assertTrue(
-            $product->categories()->where('rental_categories.id', $category->id)->exists(),
+            $product->categories()->where('catalogue_categories.id', $category->id)->exists(),
             'the canonical must be a real pivot row (ADR 0016 invariant), invented by the importer when legacy has none',
         );
     }
@@ -522,11 +522,11 @@ class CatalogueImporterTest extends TestCase
      */
     public function test_import_removes_an_unreferenced_leftover_store_category(): void
     {
-        $stray = RentalCategory::create(['legacy_id' => 9999, 'is_active' => true, 'sort' => 0]);
+        $stray = CatalogueCategory::create(['legacy_id' => 9999, 'is_active' => true, 'sort' => 0]);
 
         $summary = (new CatalogueImporter($this->fixture()))->import();
 
-        $this->assertNull(RentalCategory::find($stray->id));
+        $this->assertNull(CatalogueCategory::find($stray->id));
         $this->assertSame(1, $summary->categoriesRemoved);
     }
 
@@ -538,18 +538,18 @@ class CatalogueImporterTest extends TestCase
      */
     public function test_import_refuses_to_delete_a_store_category_still_referenced_by_the_pivot(): void
     {
-        $stray = RentalCategory::create(['legacy_id' => 9999, 'is_active' => true, 'sort' => 0]);
-        $product = RentalProduct::create([
-            'rental_category_id' => null,
+        $stray = CatalogueCategory::create(['legacy_id' => 9999, 'is_active' => true, 'sort' => 0]);
+        $product = CatalogueProduct::create([
+            'catalogue_category_id' => null,
             'slug' => 'stray-ref',
             'article' => null,
             'status' => 'enabled',
             'max_quantity' => 1,
             'servicing_days' => 0,
         ]);
-        DB::table('rental_category_product')->insert([
-            'rental_product_id' => $product->id,
-            'rental_category_id' => $stray->id,
+        DB::table('catalogue_category_product')->insert([
+            'catalogue_product_id' => $product->id,
+            'catalogue_category_id' => $stray->id,
             'sort' => 0,
         ]);
 
@@ -560,6 +560,6 @@ class CatalogueImporterTest extends TestCase
             $this->assertStringContainsString('9999', $e->getMessage());
         }
 
-        $this->assertNotNull(RentalCategory::find($stray->id), 'a still-referenced store category must survive the aborted import');
+        $this->assertNotNull(CatalogueCategory::find($stray->id), 'a still-referenced store category must survive the aborted import');
     }
 }

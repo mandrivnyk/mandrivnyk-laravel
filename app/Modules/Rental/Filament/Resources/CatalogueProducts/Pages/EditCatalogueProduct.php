@@ -1,19 +1,19 @@
 <?php
 
-namespace App\Modules\Rental\Filament\Resources\RentalProducts\Pages;
+namespace App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages;
 
-use App\Modules\Rental\Filament\Resources\RentalProducts\RentalProductResource;
+use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
 use App\Modules\Rental\Filament\Support\SyncsBilingualTranslations;
 use App\Modules\Rental\Filament\Support\SyncsTariffAndTiers;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 
-class EditRentalProduct extends EditRecord
+class EditCatalogueProduct extends EditRecord
 {
     use SyncsBilingualTranslations;
     use SyncsTariffAndTiers;
 
-    protected static string $resource = RentalProductResource::class;
+    protected static string $resource = CatalogueProductResource::class;
 
     /**
      * @var array<string, array<string, mixed>>

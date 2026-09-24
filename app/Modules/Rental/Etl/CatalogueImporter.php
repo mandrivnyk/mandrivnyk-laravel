@@ -2,10 +2,10 @@
 
 namespace App\Modules\Rental\Etl;
 
-use App\Modules\Rental\Models\RentalCategory;
-use App\Modules\Rental\Models\RentalCategoryTranslation;
-use App\Modules\Rental\Models\RentalProduct;
-use App\Modules\Rental\Models\RentalProductTranslation;
+use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Rental\Models\CatalogueCategoryTranslation;
+use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CatalogueProductTranslation;
 use App\Modules\Rental\Models\RentalTariff;
 use App\Modules\Rental\Models\RentalTariffTier;
 use Illuminate\Support\Collection;
@@ -24,7 +24,7 @@ use RuntimeException;
  * tiers are the one exception: they carry no `legacy_id` at all (sparse,
  * no stable per-row legacy identity), so each run deletes and rewrites the
  * full tier set for a tariff — same end state every time, which is all the
- * idempotency requirement asks for. The `rental_category_product` pivot is
+ * idempotency requirement asks for. The `catalogue_category_product` pivot is
  * idempotent the same way: `sync()` per product leaves the exact same rows
  * (id, sort included) on every run, given the same legacy data.
  *
@@ -65,7 +65,7 @@ class CatalogueImporter
     /**
      * @param  Collection<int, object>  $categories  the rental branches only
      *                                                — LegacyCatalogueSource::categories()
-     * @return array<int, int> legacy shop_category.id => rental_categories.id
+     * @return array<int, int> legacy shop_category.id => catalogue_categories.id
      */
     private function importCategories(ImportSummary $summary, Collection $categories): array
     {
@@ -77,7 +77,7 @@ class CatalogueImporter
         // a child can legally appear before its parent in `shop_category.id`
         // order, and parent_id must reference an *already known* new id.
         foreach ($categories as $row) {
-            $category = RentalCategory::updateOrCreate(
+            $category = CatalogueCategory::updateOrCreate(
                 ['legacy_id' => $row->id],
                 ['is_active' => (bool) $row->status],
             );
@@ -88,12 +88,12 @@ class CatalogueImporter
 
         // Pass 2: wire up parent_id now that every legacy id is mapped.
         // `parent_id = 0` is the legacy root sentinel here (distinct from
-        // the "inherit" sentinels on rental_products/rental_tariffs).
+        // the "inherit" sentinels on catalogue_products/rental_tariffs).
         foreach ($categories as $row) {
             $legacyParentId = (int) $row->parent_id;
             $parentId = $legacyParentId !== 0 ? ($idMap[$legacyParentId] ?? null) : null;
 
-            RentalCategory::where('id', $idMap[(int) $row->id])->update(['parent_id' => $parentId]);
+            CatalogueCategory::where('id', $idMap[(int) $row->id])->update(['parent_id' => $parentId]);
         }
 
         // Translations: ru from the base column (always present, measured
@@ -102,16 +102,16 @@ class CatalogueImporter
         foreach ($categories as $row) {
             $categoryId = $idMap[(int) $row->id];
 
-            RentalCategoryTranslation::updateOrCreate(
-                ['rental_category_id' => $categoryId, 'locale' => 'ru'],
+            CatalogueCategoryTranslation::updateOrCreate(
+                ['catalogue_category_id' => $categoryId, 'locale' => 'ru'],
                 ['name' => $row->name],
             );
             $summary->categoryTranslationsRu++;
 
             $ukName = $ukNames[(int) $row->id] ?? null;
             if ($ukName !== null) {
-                RentalCategoryTranslation::updateOrCreate(
-                    ['rental_category_id' => $categoryId, 'locale' => 'uk'],
+                CatalogueCategoryTranslation::updateOrCreate(
+                    ['catalogue_category_id' => $categoryId, 'locale' => 'uk'],
                     ['name' => $ukName],
                 );
                 $summary->categoryTranslationsUk++;
@@ -144,7 +144,7 @@ class CatalogueImporter
 
         foreach ($products as $row) {
             // Three rental products have no legacy category (measured
-            // 2026-09-23); rental_category_id is nullable for exactly this
+            // 2026-09-23); catalogue_category_id is nullable for exactly this
             // (docs/architecture/rental-schema.md).
             $legacyCategoryId = $row->category_id !== null ? (int) $row->category_id : null;
             $rentalCategoryId = $legacyCategoryId !== null ? ($categoryIdMap[$legacyCategoryId] ?? null) : null;
@@ -152,7 +152,7 @@ class CatalogueImporter
             $ruName = $this->filled($row->prokat_name) ? $row->prokat_name : $row->product_name;
             $ruDescription = $this->filled($row->prokat_description) ? $row->prokat_description : $row->product_description;
 
-            $product = RentalProduct::updateOrCreate(
+            $product = CatalogueProduct::updateOrCreate(
                 ['legacy_id' => (int) $row->product_id],
                 [
                     // The canonical category is deliberately cleared here and
@@ -160,7 +160,7 @@ class CatalogueImporter
                     // requires the canonical to be among categories(), and the
                     // model enforces that on every save. The whole import runs
                     // inside one transaction, so nothing outside sees the gap.
-                    'rental_category_id' => null,
+                    'catalogue_category_id' => null,
                     'slug' => $row->url,
                     // E-04: docs/tasks/E-04-product-identifiers-etl.md —
                     // the code of the same SKU `used_price` below is taken
@@ -169,7 +169,7 @@ class CatalogueImporter
                         $usedPriceSkus[(int) $row->product_id] ?? [],
                         $skuCodes[(int) $row->product_id] ?? [],
                     )->article,
-                    // E-02: rental_products.price <- shop_product.price;
+                    // E-02: catalogue_products.price <- shop_product.price;
                     // 0 in the legacy NOT NULL column means "unset", same
                     // sentinel-to-null translation as deposit_price below.
                     'price' => $row->product_price > 0 ? $row->product_price : null,
@@ -177,7 +177,7 @@ class CatalogueImporter
                     // them "б/у" (LegacyUsedPricePolicy, 1:1 port of
                     // shopProkatPurchaseOfferPolicy::usedPriceFromSkus()).
                     'used_price' => LegacyUsedPricePolicy::usedPrice($usedPriceSkus[(int) $row->product_id] ?? []),
-                    // rental_products.status has no enum and the schema
+                    // catalogue_products.status has no enum and the schema
                     // document does not enumerate its values (see that
                     // migration's docblock); mapped 1:1 from the one legacy
                     // boolean that exists for it, shop_prokat.enabled.
@@ -196,7 +196,7 @@ class CatalogueImporter
 
             // Full category set first, canonical second — ADR 0016's
             // invariant requires the canonical to already be a real link
-            // when RentalProduct::saving() checks it, and `sync()` below is
+            // when CatalogueProduct::saving() checks it, and `sync()` below is
             // the one place that link is created, so it must run before the
             // `save()` that assigns the canonical (docs/architecture/rental-schema.md,
             // "Інваріант канонічної категорії"). `sync()`, not
@@ -228,13 +228,13 @@ class CatalogueImporter
             $summary->categoryLinksImported += count($syncData);
 
             if ($rentalCategoryId !== null) {
-                $product->fill(['rental_category_id' => $rentalCategoryId])->save();
+                $product->fill(['catalogue_category_id' => $rentalCategoryId])->save();
             }
 
             $summary->productsImported++;
 
-            RentalProductTranslation::updateOrCreate(
-                ['rental_product_id' => $product->id, 'locale' => 'ru'],
+            CatalogueProductTranslation::updateOrCreate(
+                ['catalogue_product_id' => $product->id, 'locale' => 'ru'],
                 [
                     'name' => $ruName,
                     'summary' => $row->product_summary,
@@ -252,8 +252,8 @@ class CatalogueImporter
                     ?? $ukTexts['description'][(int) $row->product_id]
                     ?? null;
 
-                $translation = RentalProductTranslation::updateOrCreate(
-                    ['rental_product_id' => $product->id, 'locale' => 'uk'],
+                $translation = CatalogueProductTranslation::updateOrCreate(
+                    ['catalogue_product_id' => $product->id, 'locale' => 'uk'],
                     [
                         'name' => $ukName,
                         'summary' => $ukTexts['summary'][(int) $row->product_id] ?? null,
@@ -275,7 +275,7 @@ class CatalogueImporter
         $tariff = RentalTariff::updateOrCreate(
             ['legacy_id' => (int) $row->prokat_id],
             [
-                'rental_product_id' => $productId,
+                'catalogue_product_id' => $productId,
                 // shop_prokat prices are always in the shop's main currency
                 // (docs/migration/06-pricing-model.md, Q7) — never converted.
                 'currency' => 'UAH',
@@ -311,10 +311,10 @@ class CatalogueImporter
      * The 43 store branches (docs/tasks/E-03-rental-catalogue-scope.md,
      * "Прокатні гілки") are never created by `importCategories()` in the
      * first place — `$categories` already excludes them — but a
-     * `rental_categories` row for one can still exist from an earlier run
+     * `catalogue_categories` row for one can still exist from an earlier run
      * (E-01 imported all 118). This deletes exactly those leftover rows,
      * and only after proving nothing still points at them: any
-     * `rental_products.rental_category_id` or `rental_category_product` row
+     * `catalogue_products.catalogue_category_id` or `catalogue_category_product` row
      * referencing one aborts the whole import instead of deleting anything
      * ("Готово, коли": "якщо посилається — зупиняється й звітує, а не
      * видаляє"). Runs after `importProducts()` on purpose: that is what
@@ -327,7 +327,7 @@ class CatalogueImporter
     {
         $keepLegacyIds = $categories->pluck('id')->map(fn ($id) => (int) $id)->all();
 
-        $obsolete = RentalCategory::whereNotNull('legacy_id')
+        $obsolete = CatalogueCategory::whereNotNull('legacy_id')
             ->whereNotIn('legacy_id', $keepLegacyIds)
             ->get();
 
@@ -337,8 +337,8 @@ class CatalogueImporter
 
         $blocked = [];
         foreach ($obsolete as $category) {
-            $productRefs = RentalProduct::where('rental_category_id', $category->id)->count();
-            $pivotRefs = DB::table('rental_category_product')->where('rental_category_id', $category->id)->count();
+            $productRefs = CatalogueProduct::where('catalogue_category_id', $category->id)->count();
+            $pivotRefs = DB::table('catalogue_category_product')->where('catalogue_category_id', $category->id)->count();
 
             if ($productRefs > 0 || $pivotRefs > 0) {
                 $blocked[] = sprintf(
