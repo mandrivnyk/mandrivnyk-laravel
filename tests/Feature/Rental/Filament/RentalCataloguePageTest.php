@@ -9,8 +9,10 @@ use App\Modules\Rental\Models\RentalCategory;
 use App\Modules\Rental\Models\RentalCategoryTranslation;
 use App\Modules\Rental\Models\RentalProduct;
 use App\Modules\Rental\Models\RentalProductTranslation;
+use Filament\Notifications\Notification;
 use Filament\Support\Enums\Width;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -342,5 +344,339 @@ class RentalCataloguePageTest extends TestCase
             '/data-category-id="'.$root->id.'".*?fi-rental-catalogue-tree-node__children.*?data-category-id="'.$child->id.'"/s',
             $html
         );
+    }
+
+    /**
+     * docs/tasks/P-09-catalogue-bulk-actions.md, "Додати в категорію": a
+     * mixed selection — one product already there, one not — reports both
+     * counts in the exact wording the card requires ("скільки додано,
+     * скільки вже було").
+     */
+    public function test_add_to_category_bulk_action_creates_links_skips_existing_and_reports_both_counts(): void
+    {
+        $target = $this->makeCategory();
+        $new = $this->makeProduct();
+        $already = $this->makeProduct();
+        $target->products()->attach($already->id, ['sort' => 0]);
+
+        Livewire::test(RentalCatalogue::class)
+            ->callTableBulkAction('addToCategory', [$new, $already], ['categoryId' => $target->id])
+            ->assertNotified(
+                Notification::make()
+                    ->title('Додано в категорію')
+                    ->body('Додано: 1. Уже було в категорії: 1.')
+                    ->success()
+            );
+
+        $this->assertTrue($target->products()->whereKey($new->id)->exists());
+        $this->assertSame(
+            1,
+            DB::table('rental_category_product')
+                ->where('rental_category_id', $target->id)
+                ->where('rental_product_id', $already->id)
+                ->count(),
+            'the already-present product must not gain a second pivot row'
+        );
+    }
+
+    /**
+     * docs/tasks/P-09-catalogue-bulk-actions.md: "sort доданого дорівнює
+     * максимальному в цій категорії плюс один, а не нулю".
+     */
+    public function test_add_to_category_bulk_action_places_the_new_product_after_the_current_maximum_sort(): void
+    {
+        $target = $this->makeCategory();
+        $existing = $this->makeProduct();
+        $target->products()->attach($existing->id, ['sort' => 98]);
+        $new = $this->makeProduct();
+
+        Livewire::test(RentalCatalogue::class)
+            ->callTableBulkAction('addToCategory', [$new], ['categoryId' => $target->id]);
+
+        $sort = DB::table('rental_category_product')
+            ->where('rental_category_id', $target->id)
+            ->where('rental_product_id', $new->id)
+            ->value('sort');
+
+        $this->assertSame(99, $sort);
+    }
+
+    /**
+     * docs/tasks/P-09-catalogue-bulk-actions.md: "«додати в категорію» не
+     * міняє rental_category_id жодного товару" — the canonical category is
+     * left alone even though the product now also lies in the target one.
+     */
+    public function test_add_to_category_bulk_action_does_not_change_any_products_canonical_category(): void
+    {
+        $canonical = $this->makeCategory();
+        $target = $this->makeCategory();
+        $product = $this->makeProduct(['rental_category_id' => $canonical->id]);
+        $canonical->products()->attach($product->id, ['sort' => 0]);
+
+        Livewire::test(RentalCatalogue::class)
+            ->callTableBulkAction('addToCategory', [$product], ['categoryId' => $target->id]);
+
+        $this->assertSame($canonical->id, $product->fresh()->rental_category_id);
+    }
+
+    public function test_remove_from_category_bulk_action_is_hidden_without_a_selected_category(): void
+    {
+        Livewire::test(RentalCatalogue::class)
+            ->assertTableBulkActionHidden('removeFromCategory');
+    }
+
+    public function test_remove_from_category_bulk_action_is_visible_once_a_category_is_selected(): void
+    {
+        $category = $this->makeCategory();
+
+        Livewire::test(RentalCatalogue::class)
+            ->call('selectCategory', $category->id)
+            ->assertTableBulkActionVisible('removeFromCategory');
+    }
+
+    public function test_remove_from_category_bulk_action_detaches_an_ordinary_product(): void
+    {
+        $category = $this->makeCategory();
+        $canonicalElsewhere = $this->makeCategory();
+        $product = $this->makeProduct(['rental_category_id' => $canonicalElsewhere->id]);
+        $canonicalElsewhere->products()->attach($product->id, ['sort' => 0]);
+        $category->products()->attach($product->id, ['sort' => 0]);
+
+        Livewire::test(RentalCatalogue::class)
+            ->call('selectCategory', $category->id)
+            ->callTableBulkAction('removeFromCategory', [$product])
+            ->assertNotified(
+                Notification::make()
+                    ->title('Прибрано з категорії')
+                    ->body('Прибрано: 1. Пропущено (канонічна категорія товару): 0.')
+            );
+
+        $this->assertFalse($category->products()->whereKey($product->id)->exists());
+    }
+
+    /**
+     * docs/tasks/P-09-catalogue-bulk-actions.md: "товар, якому категорія
+     * канонічна, лишається, і його назва є в повідомленні".
+     */
+    public function test_remove_from_category_bulk_action_keeps_and_names_a_product_for_which_the_category_is_canonical(): void
+    {
+        $category = $this->makeCategory();
+        $product = $this->makeProduct(['rental_category_id' => $category->id]);
+        $category->products()->attach($product->id, ['sort' => 0]);
+
+        Livewire::test(RentalCatalogue::class)
+            ->call('selectCategory', $category->id)
+            ->callTableBulkAction('removeFromCategory', [$product])
+            ->assertNotified(
+                Notification::make()
+                    ->title('Прибрано з категорії')
+                    ->body(
+                        'Прибрано: 0. Пропущено (канонічна категорія товару): 1.'
+                        .' Пропущені товари: Товар '.$product->id.'.'
+                        .' Змінити канонічну категорію можна у формі товару.'
+                    )
+            );
+
+        $this->assertTrue(
+            $category->products()->whereKey($product->id)->exists(),
+            'the canonical link must survive untouched'
+        );
+    }
+
+    /**
+     * docs/tasks/P-09-catalogue-bulk-actions.md: "змішана вибірка (двоє
+     * звичайних, один канонічний) → прибрано 2, пропущено 1, обидва числа у
+     * повідомленні".
+     */
+    public function test_remove_from_category_bulk_action_reports_both_counts_for_a_mixed_selection(): void
+    {
+        $category = $this->makeCategory();
+        $elsewhere = $this->makeCategory();
+
+        $ordinaryA = $this->makeProduct(['rental_category_id' => $elsewhere->id]);
+        $elsewhere->products()->attach($ordinaryA->id, ['sort' => 0]);
+        $category->products()->attach($ordinaryA->id, ['sort' => 0]);
+
+        $ordinaryB = $this->makeProduct(['rental_category_id' => $elsewhere->id]);
+        $elsewhere->products()->attach($ordinaryB->id, ['sort' => 1]);
+        $category->products()->attach($ordinaryB->id, ['sort' => 1]);
+
+        $canonical = $this->makeProduct(['rental_category_id' => $category->id]);
+        $category->products()->attach($canonical->id, ['sort' => 2]);
+
+        Livewire::test(RentalCatalogue::class)
+            ->call('selectCategory', $category->id)
+            ->callTableBulkAction('removeFromCategory', [$ordinaryA, $ordinaryB, $canonical])
+            ->assertNotified(
+                Notification::make()
+                    ->title('Прибрано з категорії')
+                    ->body(
+                        'Прибрано: 2. Пропущено (канонічна категорія товару): 1.'
+                        .' Пропущені товари: Товар '.$canonical->id.'.'
+                        .' Змінити канонічну категорію можна у формі товару.'
+                    )
+            );
+    }
+
+    /**
+     * docs/tasks/P-09-catalogue-bulk-actions.md: "після будь-якої з дій
+     * інваріант ADR 0016 виконується для всієї таблиці — перевір запитом".
+     * Run through the full Livewire bulk action, then check every row in
+     * `rental_products`, not just the ones this test touched.
+     */
+    public function test_the_adr_0016_invariant_holds_for_the_whole_table_after_the_remove_bulk_action(): void
+    {
+        $category = $this->makeCategory();
+        $untouchedCanonical = $this->makeCategory();
+
+        $canonicalHere = $this->makeProduct(['rental_category_id' => $category->id]);
+        $category->products()->attach($canonicalHere->id, ['sort' => 0]);
+
+        $untouched = $this->makeProduct(['rental_category_id' => $untouchedCanonical->id]);
+        $untouchedCanonical->products()->attach($untouched->id, ['sort' => 0]);
+
+        Livewire::test(RentalCatalogue::class)
+            ->call('selectCategory', $category->id)
+            ->callTableBulkAction('removeFromCategory', [$canonicalHere, $untouched]);
+
+        $violations = DB::table('rental_products')
+            ->whereNotNull('rental_category_id')
+            ->whereNotExists(function ($query) {
+                $query->selectRaw('1')
+                    ->from('rental_category_product')
+                    ->whereColumn('rental_category_product.rental_product_id', 'rental_products.id')
+                    ->whereColumn('rental_category_product.rental_category_id', 'rental_products.rental_category_id');
+            })
+            ->count();
+
+        $this->assertSame(0, $violations);
+    }
+
+    public function test_reordering_writes_sort_in_the_pivot_for_the_selected_category_only(): void
+    {
+        $category = $this->makeCategory();
+        $otherCategory = $this->makeCategory();
+        $productA = $this->makeProduct();
+        $productB = $this->makeProduct();
+
+        $category->products()->attach($productA->id, ['sort' => 0]);
+        $category->products()->attach($productB->id, ['sort' => 1]);
+        // Same product, a different category, its own independent sort —
+        // reordering $category must leave this row untouched.
+        $otherCategory->products()->attach($productA->id, ['sort' => 7]);
+
+        Livewire::test(RentalCatalogue::class)
+            ->set('includeDescendants', false)
+            ->call('selectCategory', $category->id)
+            ->call('reorderTable', [$productB->id, $productA->id]);
+
+        $sortIn = fn (RentalCategory $cat, RentalProduct $product) => DB::table('rental_category_product')
+            ->where('rental_category_id', $cat->id)
+            ->where('rental_product_id', $product->id)
+            ->value('sort');
+
+        $this->assertSame(1, $sortIn($category, $productB));
+        $this->assertSame(2, $sortIn($category, $productA));
+        $this->assertSame(7, $sortIn($otherCategory, $productA), 'sort for the same product in a different category must be untouched');
+    }
+
+    public function test_reordering_is_a_no_op_when_subcategories_are_included(): void
+    {
+        $root = $this->makeCategory();
+        $this->makeCategory(['parent_id' => $root->id]);
+        $product = $this->makeProduct();
+        $root->products()->attach($product->id, ['sort' => 0]);
+
+        Livewire::test(RentalCatalogue::class)
+            ->set('includeDescendants', true)
+            ->call('selectCategory', $root->id)
+            ->call('reorderTable', [$product->id]);
+
+        $this->assertSame(
+            0,
+            DB::table('rental_category_product')
+                ->where('rental_category_id', $root->id)
+                ->where('rental_product_id', $product->id)
+                ->value('sort'),
+            'reorderTable must be a no-op while "з підкатегоріями" is on'
+        );
+    }
+
+    public function test_reordering_is_a_no_op_when_no_category_is_selected(): void
+    {
+        $category = $this->makeCategory();
+        $product = $this->makeProduct();
+        $category->products()->attach($product->id, ['sort' => 0]);
+
+        Livewire::test(RentalCatalogue::class)
+            ->call('reorderTable', [$product->id]);
+
+        $this->assertSame(
+            0,
+            DB::table('rental_category_product')
+                ->where('rental_category_id', $category->id)
+                ->where('rental_product_id', $product->id)
+                ->value('sort'),
+            'reorderTable must be a no-op without a selected category'
+        );
+    }
+
+    public function test_the_reorder_hint_explains_unavailability_without_a_selected_category(): void
+    {
+        $html = Livewire::test(RentalCatalogue::class)->html();
+
+        $this->assertStringContainsString('Ручний порядок недоступний', $html);
+        $this->assertStringContainsString('виберіть одну категорію', $html);
+    }
+
+    public function test_the_reorder_hint_explains_unavailability_with_subcategories_included(): void
+    {
+        $category = $this->makeCategory();
+
+        $html = Livewire::test(RentalCatalogue::class)
+            ->call('selectCategory', $category->id)
+            ->html();
+
+        $this->assertStringContainsString('Ручний порядок недоступний', $html);
+        $this->assertStringContainsString('підкатегоріями', $html);
+    }
+
+    public function test_the_reorder_hint_confirms_availability_for_exactly_one_selected_category(): void
+    {
+        $category = $this->makeCategory();
+
+        $html = Livewire::test(RentalCatalogue::class)
+            ->set('includeDescendants', false)
+            ->call('selectCategory', $category->id)
+            ->html();
+
+        $this->assertStringContainsString('Перетягуванням рядків можна змінити порядок', $html);
+        $this->assertDoesNotMatchRegularExpression('/Ручний порядок недоступний/', $html);
+    }
+
+    /**
+     * docs/tasks/P-09-catalogue-bulk-actions.md: "тест справжнім
+     * HTTP-запитом на сторінку каталогу" — per the card's own citation of
+     * ADR 0018 (`Livewire::test()` bypasses the panel's middleware), a real
+     * `$this->get(...)` request is required specifically for what this card
+     * added, not just for the page in general (that one is already covered
+     * by `Tests\Feature\Users\AdminAccessTest`).
+     */
+    public function test_a_real_http_request_renders_the_bulk_actions_and_the_reorder_hint(): void
+    {
+        $user = User::factory()->staff()->create();
+        $category = $this->makeCategory();
+        $product = $this->makeProduct();
+        $category->products()->attach($product->id, ['sort' => 0]);
+
+        $response = $this->actingAs($user)->get(RentalCatalogue::getUrl([
+            'category' => $category->id,
+            'subcategories' => '0',
+        ]));
+
+        $response->assertOk();
+        $response->assertSee('Додати в категорію', false);
+        $response->assertSee('Прибрати з цієї категорії', false);
+        $response->assertSee('Перетягуванням рядків можна змінити порядок', false);
     }
 }

@@ -2,14 +2,22 @@
 
 namespace App\Modules\Rental\Filament\Pages;
 
+use App\Modules\Rental\Catalogue\CategoryMembership;
 use App\Modules\Rental\Catalogue\CategoryNode;
 use App\Modules\Rental\Catalogue\CategoryTree;
+use App\Modules\Rental\Filament\Resources\RentalCategories\RentalCategoryResource;
 use App\Modules\Rental\Filament\Resources\RentalProducts\RentalProductResource;
+use App\Modules\Rental\Models\RentalCategory;
 use App\Modules\Rental\Models\RentalProduct;
 use BackedEnum;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Forms\Components\Select;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\EmbeddedTable;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
@@ -20,6 +28,8 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Livewire\Attributes\Url;
 
 /**
@@ -29,8 +39,18 @@ use Livewire\Attributes\Url;
  * class only wires Livewire/Filament state (the selected category, the
  * "з підкатегоріями" toggle, both in the query string) to it.
  *
- * No mass actions, no drag-and-drop (card's "Межі") — the row simply links
- * to `RentalProductResource`'s own edit page, which is untouched.
+ * docs/tasks/P-09-catalogue-bulk-actions.md added the two mass actions
+ * ("Додати в категорію", "Прибрати з цієї категорії" — logic lives in
+ * `App\Modules\Rental\Catalogue\CategoryMembership`, this class only turns
+ * its result into a notification) and manual drag ordering. Ordering reuses
+ * Filament's own `reorderable()`: when exactly one category is selected and
+ * "з підкатегоріями" is off, the table's query is swapped for that
+ * category's `products()` relationship (`BelongsToMany`, pivot
+ * `rental_category_product`), which is the one case Filament's built-in
+ * reorder handler writes to a pivot column instead of the model's own table
+ * (see `Filament\Tables\Concerns\CanReorderRecords::reorderTable()` in
+ * `vendor/filament/tables`). No custom drag handler was needed — see the
+ * port report for the API trail that established this.
  */
 class RentalCatalogue extends Page implements HasTable
 {
@@ -103,6 +123,49 @@ class RentalCatalogue extends Page implements HasTable
         $this->resetPage();
     }
 
+    /**
+     * Card item 3: manual order only makes sense for exactly one category's
+     * own `sort` column — with "з підкатегоріями" on, or with no category
+     * selected, the list mixes rows that each have their own `sort` in
+     * their own category, and there is no single order to drag into.
+     */
+    protected function canReorder(): bool
+    {
+        return $this->categoryId !== null
+            && ! $this->includeDescendants
+            && $this->selectedNode() !== null;
+    }
+
+    /**
+     * The explanation Webasyst showed in this exact spot instead of quietly
+     * disabling drag (card's "не мовчки"). `null` when reordering is
+     * available — the view renders the opposite, positive message then.
+     */
+    protected function reorderUnavailableReason(): ?string
+    {
+        if ($this->canReorder()) {
+            return null;
+        }
+
+        if ($this->categoryId === null || $this->selectedNode() === null) {
+            return 'спершу виберіть одну категорію в дереві ліворуч';
+        }
+
+        return 'вимкніть перемикач «включно з підкатегоріями» — інакше в списку товари з різних категорій, і спільного порядку немає';
+    }
+
+    /**
+     * Same fallback chain as the "name" column (ru, then uk) — used for the
+     * skipped-product names in the "Прибрати з цієї категорії" notification,
+     * so the message names the same thing the row itself would show.
+     */
+    protected function productDisplayName(RentalProduct $product): string
+    {
+        return $product->translations->firstWhere('locale', 'ru')?->name
+            ?? $product->translations->firstWhere('locale', 'uk')?->name
+            ?? "#{$product->id}";
+    }
+
     public function content(Schema $schema): Schema
     {
         return $schema
@@ -115,8 +178,14 @@ class RentalCatalogue extends Page implements HasTable
                                 'selectedCategoryId' => $this->categoryId,
                             ])
                             ->columnSpan(1),
-                        EmbeddedTable::make()
-                            ->columnSpan(3),
+                        Group::make([
+                            View::make('filament.rental.catalogue.reorder-hint')
+                                ->viewData(fn (): array => [
+                                    'reorderable' => $this->canReorder(),
+                                    'reason' => $this->reorderUnavailableReason(),
+                                ]),
+                            EmbeddedTable::make(),
+                        ])->columnSpan(3),
                     ]),
             ]);
     }
@@ -136,12 +205,22 @@ class RentalCatalogue extends Page implements HasTable
     public function table(Table $table): Table
     {
         return $table
-            ->query(fn (): Builder => $this->productsQuery())
+            // docs/tasks/P-09: `->query()` wins over `->relationship()`
+            // whenever it returns non-null (`HasQuery::getQuery()`), so
+            // these two are mutually exclusive by construction — exactly
+            // one of them is non-null for any given render. The
+            // relationship branch is what makes `reorderable('sort', ...)`
+            // below write to the pivot instead of `rental_products`; see
+            // the class docblock and the port report.
+            ->query(fn (): ?Builder => $this->canReorder() ? null : $this->productsQuery())
+            ->relationship(fn (): ?BelongsToMany => $this->canReorder()
+                ? $this->selectedNode()->category->products()->with(['translations', 'category.translations'])
+                : null)
+            ->reorderable('sort', fn (): bool => $this->canReorder())
             ->columns([
                 TextColumn::make('name')
                     ->label('Назва')
-                    ->state(fn (RentalProduct $record) => $record->translations->firstWhere('locale', 'ru')?->name
-                        ?? $record->translations->firstWhere('locale', 'uk')?->name),
+                    ->state(fn (RentalProduct $record) => $this->productDisplayName($record)),
                 TextColumn::make('article')
                     ->label('Артикул'),
                 TextColumn::make('status')
@@ -166,7 +245,96 @@ class RentalCatalogue extends Page implements HasTable
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
-            ->recordUrl(fn (RentalProduct $record): string => RentalProductResource::getUrl('edit', ['record' => $record]));
+            ->recordUrl(fn (RentalProduct $record): string => RentalProductResource::getUrl('edit', ['record' => $record]))
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    $this->addToCategoryBulkAction(),
+                    $this->removeFromCategoryBulkAction(),
+                ]),
+            ]);
+    }
+
+    /**
+     * P-09, "Додати в категорію". Always available — unlike removal, this
+     * one is not scoped to the tree's current selection, since it never
+     * risks the ADR 0016 invariant (see `CategoryMembership::add()`).
+     */
+    protected function addToCategoryBulkAction(): BulkAction
+    {
+        return BulkAction::make('addToCategory')
+            ->label('Додати в категорію')
+            ->icon(Heroicon::OutlinedFolderPlus)
+            ->schema([
+                Select::make('categoryId')
+                    ->label('Категорія')
+                    ->options(
+                        fn () => RentalCategory::query()
+                            ->with('translations')
+                            ->orderBy('sort')
+                            ->orderBy('id')
+                            ->get()
+                            ->mapWithKeys(fn (RentalCategory $category) => [
+                                $category->id => RentalCategoryResource::categoryLabel($category),
+                            ])
+                    )
+                    ->searchable()
+                    ->native(false)
+                    ->required(),
+            ])
+            ->action(function (array $data, EloquentCollection $records): void {
+                $category = RentalCategory::findOrFail($data['categoryId']);
+
+                $result = CategoryMembership::add($category, $records->pluck('id'));
+
+                Notification::make()
+                    ->title('Додано в категорію')
+                    ->body("Додано: {$result->added}. Уже було в категорії: {$result->alreadyPresent}.")
+                    ->success()
+                    ->send();
+            })
+            ->deselectRecordsAfterCompletion();
+    }
+
+    /**
+     * P-09, "Прибрати з цієї категорії". Only makes sense once a category
+     * is selected in the tree — there is no "this category" otherwise.
+     */
+    protected function removeFromCategoryBulkAction(): BulkAction
+    {
+        return BulkAction::make('removeFromCategory')
+            ->label('Прибрати з цієї категорії')
+            ->icon(Heroicon::OutlinedFolderMinus)
+            ->color('danger')
+            ->visible(fn (): bool => $this->selectedNode() !== null)
+            ->requiresConfirmation()
+            ->action(function (EloquentCollection $records): void {
+                $category = $this->selectedNode()?->category;
+
+                if ($category === null) {
+                    // Unreachable through the UI (the action is hidden),
+                    // but the tree can go stale mid-session — see
+                    // `productsQuery()`'s own comment on the same case.
+                    return;
+                }
+
+                $result = CategoryMembership::remove($category, $records);
+
+                $message = "Прибрано: {$result->removed}. Пропущено (канонічна категорія товару): {$result->skippedCount()}.";
+
+                if ($result->skipped !== []) {
+                    $names = collect($result->skipped)
+                        ->map(fn (RentalProduct $product) => $this->productDisplayName($product))
+                        ->implode(', ');
+
+                    $message .= " Пропущені товари: {$names}. Змінити канонічну категорію можна у формі товару.";
+                }
+
+                Notification::make()
+                    ->title('Прибрано з категорії')
+                    ->body($message)
+                    ->send();
+            })
+            ->deselectRecordsAfterCompletion();
     }
 
     protected function productsQuery(): Builder
