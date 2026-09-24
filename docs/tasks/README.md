@@ -19,7 +19,7 @@
 | P-06 | [Екран каталогу з деревом](P-06-rental-catalogue-page.md) | porter | done |
 | P-07 | [Доступ до адмінки](P-07-admin-access.md) | porter | done |
 | P-08 | [Ширина й колонки екрана каталогу](P-08-catalogue-layout.md) | porter | done |
-| P-09 | [Масові дії й порядок товарів](P-09-catalogue-bulk-actions.md) | porter | todo |
+| P-09 | [Масові дії й порядок товарів](P-09-catalogue-bulk-actions.md) | porter | done |
 | P-10 | [Стилі дерева категорій](P-10-catalogue-tree-styles.md) | porter | done |
 | P-11 | [Доведення екрана каталогу](P-11-catalogue-polish.md) | porter | todo |
 | P-12 | [Штрихкод у схемі, стан геть](P-12-product-identifiers.md) | schema-builder | todo |
