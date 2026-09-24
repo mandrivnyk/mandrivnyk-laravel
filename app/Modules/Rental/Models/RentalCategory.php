@@ -5,10 +5,16 @@ namespace App\Modules\Rental\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * docs/architecture/rental-schema.md, "Каталог".
+ *
+ * `products()` is the many-to-many set via `rental_category_product`
+ * (ADR 0016), not the products for which this category is canonical —
+ * nothing in the codebase read the old `hasMany` reading of `products()`
+ * before P-05 repurposed it (see the port report).
  */
 #[Fillable(['parent_id', 'sort', 'is_active', 'legacy_id'])]
 class RentalCategory extends Model
@@ -35,8 +41,16 @@ class RentalCategory extends Model
         return $this->hasMany(RentalCategoryTranslation::class);
     }
 
-    public function products(): HasMany
+    /**
+     * The full set of products in this category, ordered by the pivot's
+     * `sort` then by product id — this is the ordering the storefront
+     * category listing is built from.
+     */
+    public function products(): BelongsToMany
     {
-        return $this->hasMany(RentalProduct::class);
+        return $this->belongsToMany(RentalProduct::class, 'rental_category_product', 'rental_category_id', 'rental_product_id')
+            ->withPivot('sort')
+            ->orderBy('rental_category_product.sort')
+            ->orderBy('rental_products.id');
     }
 }
