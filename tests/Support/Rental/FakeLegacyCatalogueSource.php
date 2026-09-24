@@ -30,6 +30,9 @@ class FakeLegacyCatalogueSource implements LegacyCatalogueSource
     /** @var array<int, list<string>> */
     private array $productSkuCodes = [];
 
+    /** @var array<int, list<object>> */
+    private array $productUsedPriceSkus = [];
+
     private int $storeProductTotal = 0;
 
     /** @var array<int, object> */
@@ -68,6 +71,7 @@ class FakeLegacyCatalogueSource implements LegacyCatalogueSource
         array $prices,
         int $priceNext,
         int $productStatus = 1,
+        float $productPrice = 0.0,
     ): static {
         $row = [
             'prokat_id' => $prokatId,
@@ -88,6 +92,7 @@ class FakeLegacyCatalogueSource implements LegacyCatalogueSource
             'product_description' => $productDescription,
             'product_summary' => $productSummary,
             'product_status' => $productStatus,
+            'product_price' => $productPrice,
         ];
         for ($day = 1; $day <= 14; $day++) {
             $row["price_{$day}"] = $prices[$day] ?? 0;
@@ -108,6 +113,26 @@ class FakeLegacyCatalogueSource implements LegacyCatalogueSource
     public function addSku(int $productId, string $code): static
     {
         $this->productSkuCodes[$productId][] = $code;
+
+        return $this;
+    }
+
+    /**
+     * SKU row for the "used" (б/у) price rule — E-02:
+     * docs/tasks/E-02-rental-prices-etl.md. Independent of `addSku()`: the
+     * article rule and the used-price rule read different SKU fields, and
+     * the real repository queries them with the same shape but not the
+     * same intent.
+     */
+    public function addUsedPriceSku(int $productId, ?string $name, ?string $sku, float $price, bool $available = true): static
+    {
+        $this->productUsedPriceSkus[$productId][] = (object) [
+            'product_id' => $productId,
+            'name' => $name,
+            'sku' => $sku,
+            'price' => $price,
+            'available' => $available ? 1 : 0,
+        ];
 
         return $this;
     }
@@ -149,6 +174,11 @@ class FakeLegacyCatalogueSource implements LegacyCatalogueSource
     public function productSkuCodes(): array
     {
         return $this->productSkuCodes;
+    }
+
+    public function productUsedPriceSkus(): array
+    {
+        return $this->productUsedPriceSkus;
     }
 
     public function storeProductTotal(): int

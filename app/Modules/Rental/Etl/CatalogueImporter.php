@@ -104,6 +104,7 @@ class CatalogueImporter
         $products = $this->legacy->products();
         $ukTexts = $this->legacy->productUkTexts();
         $skuCodes = $this->legacy->productSkuCodes();
+        $usedPriceSkus = $this->legacy->productUsedPriceSkus();
 
         foreach ($products as $row) {
             // Three rental products have no legacy category (measured
@@ -121,6 +122,14 @@ class CatalogueImporter
                     'rental_category_id' => $rentalCategoryId,
                     'slug' => $row->url,
                     'article' => $this->article($skuCodes[(int) $row->product_id] ?? []),
+                    // E-02: rental_products.price <- shop_product.price;
+                    // 0 in the legacy NOT NULL column means "unset", same
+                    // sentinel-to-null translation as deposit_price below.
+                    'price' => $row->product_price > 0 ? $row->product_price : null,
+                    // E-02: minimum price among the SKUs whose name marks
+                    // them "б/у" (LegacyUsedPricePolicy, 1:1 port of
+                    // shopProkatPurchaseOfferPolicy::usedPriceFromSkus()).
+                    'used_price' => LegacyUsedPricePolicy::usedPrice($usedPriceSkus[(int) $row->product_id] ?? []),
                     // rental_products.status has no enum and the schema
                     // document does not enumerate its values (see that
                     // migration's docblock); mapped 1:1 from the one legacy

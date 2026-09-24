@@ -85,6 +85,7 @@ class LegacyCatalogueRepository implements LegacyCatalogueSource
                 'sp.description as product_description',
                 'sp.summary as product_summary',
                 'sp.status as product_status',
+                'sp.price as product_price',
             ])
             ->orderBy('sk.product_id')
             ->get();
@@ -140,6 +141,31 @@ class LegacyCatalogueRepository implements LegacyCatalogueSource
         }
 
         return $codes;
+    }
+
+    /**
+     * SKU rows for the "used" (б/у) price rule (E-02:
+     * docs/tasks/E-02-rental-prices-etl.md) — same join as
+     * `productSkuCodes()`, but carrying `name`/`price`/`available` too,
+     * since `usedPriceFromSkus()` needs the SKU label and price, not just
+     * the code.
+     *
+     * @return array<int, list<object>>
+     */
+    public function productUsedPriceSkus(): array
+    {
+        $rows = $this->connection()->table('shop_product_skus as s')
+            ->join('shop_prokat as sk', 'sk.product_id', '=', 's.product_id')
+            ->select(['s.product_id', 's.name', 's.sku', 's.price', 's.available'])
+            ->orderBy('s.id')
+            ->get();
+
+        $skus = [];
+        foreach ($rows as $row) {
+            $skus[(int) $row->product_id][] = $row;
+        }
+
+        return $skus;
     }
 
     /**

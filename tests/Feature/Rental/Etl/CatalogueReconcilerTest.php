@@ -36,6 +36,7 @@ class CatalogueReconcilerTest extends TestCase
                 depositPrice: 0.0, minimumRentalDaysOverride: 0, weekendMode: -1,
                 maximumQuantity: 5, bufferDays: 1,
                 prices: [1 => 100, 2 => 100], priceNext: 60,
+                productPrice: 950.0,
             )
             ->addProduct(
                 productId: 101, prokatId: 901, categoryId: null, url: 'tent-b',
@@ -49,7 +50,8 @@ class CatalogueReconcilerTest extends TestCase
             )
             ->addProductUkText('prokat_name', 100, 'Прокатна назва A')
             ->addProductUkText('summary', 100, str_repeat('Анонс ', 50))
-            ->addSku(100, 'ART-A');
+            ->addSku(100, 'ART-A')
+            ->addUsedPriceSku(100, 'Намет б/у', null, 400.0);
     }
 
     private function importAndReconcile(?callable $damage = null): ReconciliationReport
@@ -80,6 +82,20 @@ class CatalogueReconcilerTest extends TestCase
         $product = RentalProduct::where('legacy_id', 100)->firstOrFail();
         $translation = RentalProductTranslation::where('rental_product_id', $product->id)->where('locale', 'ru')->firstOrFail();
         $translation->update(['summary' => mb_substr($translation->summary, 0, 255)]);
+
+        $this->artisan('rental:catalogue:verify')->assertExitCode(1);
+    }
+
+    public function test_verify_command_exits_non_zero_when_a_price_is_changed(): void
+    {
+        // E-02: docs/tasks/E-02-rental-prices-etl.md — a price edited only
+        // on the app side (never touching legacy) must fail reconciliation.
+        $this->app->instance(LegacyCatalogueSource::class, $this->fixture());
+        (new CatalogueImporter($this->fixture()))->import();
+        $this->artisan('rental:catalogue:verify')->assertExitCode(0);
+
+        $product = RentalProduct::where('legacy_id', 100)->firstOrFail();
+        $product->update(['price' => '111.11']);
 
         $this->artisan('rental:catalogue:verify')->assertExitCode(1);
     }

@@ -32,9 +32,11 @@ class CatalogueReconciler
         $products = $this->legacy->products();
         $ukTexts = $this->legacy->productUkTexts();
         $skuCodes = $this->legacy->productSkuCodes();
+        $usedPriceSkus = $this->legacy->productUsedPriceSkus();
 
         $this->checkCategories($report, $categories, $ukCategoryNames);
         $this->checkProducts($report, $products, $skuCodes);
+        $this->checkPrices($report, $products, $usedPriceSkus);
         $this->checkProductTranslations($report, $products, $ukTexts);
         $this->checkTariffs($report, $products);
         $this->reportSideNotes($report, $products, $ukTexts);
@@ -142,6 +144,97 @@ class CatalogueReconciler
         $report->check('сума min_rental_days', $minDays, (int) DB::table('rental_products')->sum('min_rental_days'));
         $report->check('сума max_quantity', $maxQuantity, (int) DB::table('rental_products')->sum('max_quantity'));
         $report->check('сума servicing_days', $servicingDays, (int) DB::table('rental_products')->sum('servicing_days'));
+    }
+
+    /**
+     * E-02: docs/tasks/E-02-rental-prices-etl.md. `price` and `used_price`
+     * against legacy, never against what the importer decided — same rule
+     * independently: `price` from `shop_product.price` (0 -> null),
+     * `used_price` from `LegacyUsedPricePolicy::usedPrice()` over the same
+     * SKU rows the importer reads, computed here from scratch.
+     *
+     * @param  array<int, list<object>>  $usedPriceSkus
+     */
+    private function checkPrices(ReconciliationReport $report, Collection $products, array $usedPriceSkus): void
+    {
+        $report->info('-- Ціни --');
+
+        $expectedPrice = [];
+        $expectedUsedPrice = [];
+        $priceFilled = 0;
+        $usedPriceFilled = 0;
+        $priceSum = '0';
+        $usedPriceSum = '0';
+
+        foreach ($products as $row) {
+            $id = (int) $row->product_id;
+
+            $price = $row->product_price > 0 ? $this->money($row->product_price) : null;
+            $expectedPrice[$id] = $price;
+            if ($price !== null) {
+                $priceFilled++;
+                $priceSum = bcadd($priceSum, $price, 2);
+            }
+
+            $used = LegacyUsedPricePolicy::usedPrice($usedPriceSkus[$id] ?? []);
+            $usedStr = $used !== null ? $this->money($used) : null;
+            $expectedUsedPrice[$id] = $usedStr;
+            if ($usedStr !== null) {
+                $usedPriceFilled++;
+                $usedPriceSum = bcadd($usedPriceSum, $usedStr, 2);
+            }
+        }
+
+        $report->check('товарів із заповненою price', $priceFilled, DB::table('rental_products')->whereNotNull('price')->count());
+        $report->check('сума price, грн', bcadd($priceSum, '0', 2), bcadd((string) DB::table('rental_products')->sum('price'), '0', 2));
+        $report->check('товарів із заповненою used_price', $usedPriceFilled, DB::table('rental_products')->whereNotNull('used_price')->count());
+        $report->check('сума used_price, грн', bcadd($usedPriceSum, '0', 2), bcadd((string) DB::table('rental_products')->sum('used_price'), '0', 2));
+
+        $appPrices = $this->moneyByLegacyId('price');
+        $this->checkMoneyPairs($report, 'price товару', $expectedPrice, $appPrices);
+
+        $appUsedPrices = $this->moneyByLegacyId('used_price');
+        $this->checkMoneyPairs($report, 'used_price товару', $expectedUsedPrice, $appUsedPrices);
+    }
+
+    /**
+     * @return array<int, ?string>
+     */
+    private function moneyByLegacyId(string $column): array
+    {
+        return DB::table('rental_products')
+            ->pluck($column, 'legacy_id')
+            ->map(fn ($value) => $value !== null ? $this->money($value) : null)
+            ->all();
+    }
+
+    private function money(mixed $value): string
+    {
+        return bcadd((string) $value, '0', 2);
+    }
+
+    /**
+     * Per-row check for nullable money values: every legacy id's expected
+     * value must match the app's exactly, not just the aggregate sum — a
+     * sum can stay right by accident (two values swapped, or one raised
+     * while another is lowered by the same amount).
+     *
+     * @param  array<int, ?string>  $expected  legacy id => value, "0.00"-formatted or null
+     * @param  array<int, ?string>  $actual
+     */
+    private function checkMoneyPairs(ReconciliationReport $report, string $label, array $expected, array $actual): void
+    {
+        $mismatches = [];
+        foreach ($expected as $legacyId => $value) {
+            if (! array_key_exists($legacyId, $actual) || $actual[$legacyId] !== $value) {
+                $mismatches[] = $legacyId;
+            }
+        }
+
+        $report->check("{$label}: збігається", count($expected), count($expected) - count($mismatches));
+        if ($mismatches !== []) {
+            $report->info('  розбіжність, legacy_id: '.implode(', ', $mismatches));
+        }
     }
 
     /**

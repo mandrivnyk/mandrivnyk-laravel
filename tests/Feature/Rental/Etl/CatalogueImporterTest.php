@@ -42,9 +42,18 @@ class CatalogueImporterTest extends TestCase
             depositPrice: 0.0, minimumRentalDaysOverride: 0, weekendMode: -1,
             maximumQuantity: 5, bufferDays: 1,
             prices: array_fill_keys(range(1, 14), 100), priceNext: 60,
+            productPrice: 1000.0,
         );
         $source->addProductUkText('prokat_name', 100, 'Прокатна назва A')
             ->addProductUkText('prokat_description', 100, 'Прокатний опис A');
+
+        // E-02: three SKUs marked "б/у" at different prices — the used
+        // price is the minimum (300), not the first match (700) or the
+        // last (500). A fourth, unmarked SKU must be ignored entirely.
+        $source->addUsedPriceSku(100, 'Намет двомісний б/у', null, 700.0)
+            ->addUsedPriceSku(100, 'Намет двомісний б.у', null, 300.0)
+            ->addUsedPriceSku(100, 'Намет двомісний вживаний', null, 500.0)
+            ->addUsedPriceSku(100, 'Намет двомісний новий', null, 50.0);
 
         // B: prokat_name/description blank -> falls back to base product
         // fields; deposit and override are real, non-sentinel values;
@@ -221,6 +230,37 @@ class CatalogueImporterTest extends TestCase
             $articles,
             'one SKU with a code -> its code; several SKUs, a blank code or no SKU -> null',
         );
+    }
+
+    public function test_price_is_taken_from_the_legacy_product_price(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+
+        $productA = RentalProduct::where('legacy_id', 100)->firstOrFail();
+        $this->assertSame('1000.00', $productA->price);
+
+        $productB = RentalProduct::where('legacy_id', 101)->firstOrFail();
+        $this->assertNull($productB->price, 'legacy shop_product.price = 0 means unset, same sentinel as deposit_price -> null');
+    }
+
+    public function test_used_price_is_the_minimum_among_skus_marked_used(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+
+        $productA = RentalProduct::where('legacy_id', 100)->firstOrFail();
+        $this->assertSame(
+            '300.00',
+            $productA->used_price,
+            'three б/у-marked SKUs at 700, 300, 500 -> the minimum, 300, not the first or last match',
+        );
+    }
+
+    public function test_used_price_stays_null_when_no_sku_is_marked_used(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+
+        $productB = RentalProduct::where('legacy_id', 101)->firstOrFail();
+        $this->assertNull($productB->used_price, 'no б/у SKU at all -> null, never 0 (0 would mean "free")');
     }
 
     public function test_every_imported_model_carries_a_legacy_id(): void
