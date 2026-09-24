@@ -18,11 +18,19 @@
         </label>
     </div>
 
-    <p class="text-xs text-gray-500 dark:text-gray-400">
-        Лічильники — «власних» / «з підкатегоріями» — рахують різні товари, не суму зв'язків:
-        те саме дерево в старій адмінці Webasyst показувало більше, бо додавало товар стільки
-        разів, у скількох категоріях піддерева він лежить.
-    </p>
+    {{-- docs/tasks/P-08-catalogue-layout.md item 3: the same explanation as
+         before (P-06), but as a collapsed disclosure instead of a standing
+         paragraph — it stays reachable in the markup without pushing the
+         tree itself down by six lines of text. The counters also carry this
+         text (shortened) as a `title` tooltip — see tree-node.blade.php. --}}
+    <details class="text-xs text-gray-500 dark:text-gray-400">
+        <summary class="cursor-pointer select-none">Про лічильники</summary>
+        <p class="mt-1">
+            Лічильники — «власних» / «з підкатегоріями» — рахують різні товари, не суму зв'язків:
+            те саме дерево в старій адмінці Webasyst показувало більше, бо додавало товар стільки
+            разів, у скількох категоріях піддерева він лежить.
+        </p>
+    </details>
 
     <ul class="space-y-0.5">
         @foreach ($roots as $root)

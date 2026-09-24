@@ -9,6 +9,7 @@ use App\Modules\Rental\Models\RentalCategory;
 use App\Modules\Rental\Models\RentalCategoryTranslation;
 use App\Modules\Rental\Models\RentalProduct;
 use App\Modules\Rental\Models\RentalProductTranslation;
+use Filament\Support\Enums\Width;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
@@ -231,5 +232,76 @@ class RentalCataloguePageTest extends TestCase
         $callback();
 
         return $queries;
+    }
+
+    /**
+     * docs/tasks/P-08-catalogue-layout.md item 1: this page overrides the
+     * panel's default content width so the catalogue uses the full window,
+     * unlike every other admin screen.
+     */
+    public function test_the_page_uses_the_full_content_width(): void
+    {
+        $page = Livewire::test(RentalCatalogue::class)->instance();
+
+        $this->assertSame(Width::Full, $page->getMaxContentWidth());
+    }
+
+    /**
+     * docs/tasks/P-08-catalogue-layout.md item 2: `slug` and `legacy_id`
+     * are declared toggleable and hidden by default — checked both as
+     * declared column configuration and as what actually renders for a
+     * record, since the two can drift independently (e.g. a column can be
+     * declared toggleable without ever being hidden by default).
+     */
+    public function test_slug_and_legacy_id_columns_are_declared_toggleable_and_hidden_by_default(): void
+    {
+        Livewire::test(RentalCatalogue::class)
+            ->assertTableColumnExists(
+                'slug',
+                fn (\Filament\Tables\Columns\TextColumn $column): bool => $column->isToggleable()
+                    && $column->isToggledHiddenByDefault()
+            )
+            ->assertTableColumnExists(
+                'legacy_id',
+                fn (\Filament\Tables\Columns\TextColumn $column): bool => $column->isToggleable()
+                    && $column->isToggledHiddenByDefault()
+            );
+    }
+
+    public function test_slug_and_legacy_id_are_not_rendered_by_default_while_the_rest_of_the_columns_are(): void
+    {
+        $product = $this->makeProduct();
+
+        $livewire = Livewire::test(RentalCatalogue::class);
+
+        $livewire
+            ->assertCanNotRenderTableColumn('slug')
+            ->assertCanNotRenderTableColumn('legacy_id')
+            ->assertCanRenderTableColumn('name')
+            ->assertCanRenderTableColumn('article')
+            ->assertCanRenderTableColumn('status')
+            ->assertCanRenderTableColumn('has_uk_translation')
+            ->assertCanRenderTableColumn('used_price');
+    }
+
+    /**
+     * docs/tasks/P-08-catalogue-layout.md item 3: the counters explanation
+     * (P-06) must stay reachable in the markup, but not as a standalone
+     * paragraph sitting above the tree — it now lives inside a collapsed
+     * `<details>` disclosure.
+     */
+    public function test_the_counters_explanation_is_present_but_not_a_standing_paragraph(): void
+    {
+        $html = Livewire::test(RentalCatalogue::class)->html();
+
+        $this->assertStringContainsString('Лічильники', $html);
+
+        $this->assertMatchesRegularExpression(
+            '/<details[^>]*>\s*<summary[^>]*>.*?<\/summary>.*?Лічильники.*?<\/details>/s',
+            $html,
+        );
+
+        // Collapsed by default — no `open` attribute on the <details> tag.
+        $this->assertDoesNotMatchRegularExpression('/<details[^>]+\bopen\b/', $html);
     }
 }

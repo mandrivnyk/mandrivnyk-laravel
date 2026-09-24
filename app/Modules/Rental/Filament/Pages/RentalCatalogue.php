@@ -12,6 +12,7 @@ use Filament\Schemas\Components\EmbeddedTable;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -40,6 +41,14 @@ class RentalCatalogue extends Page implements HasTable
     protected static ?string $navigationLabel = 'Каталог';
 
     protected static ?string $title = 'Каталог прокату';
+
+    /**
+     * docs/tasks/P-08-catalogue-layout.md item 1: this page, and only this
+     * page, uses the full width of the window — the panel's own default
+     * (`filament()->getMaxContentWidth()`, ~7xl) still applies everywhere
+     * else, because forms and the rest of the admin read better narrow.
+     */
+    protected Width|string|null $maxContentWidth = Width::Full;
 
     /**
      * Kept nullable rather than defaulted to a root id: "без вибраної —
@@ -117,6 +126,12 @@ class RentalCatalogue extends Page implements HasTable
      * "колонки бери звідти, не вигадуй нові"). Not extracted into a shared
      * method — the card explicitly forbids touching that resource, and a
      * shared static helper would count as touching it.
+     *
+     * docs/tasks/P-08-catalogue-layout.md item 2: default-visible columns
+     * are Назва, Артикул, Статус, UK, Ціна б/в — that order, per the card.
+     * `slug` and `legacy_id` are the least useful while browsing and the
+     * most space-hungry (`slug` up to 63 chars), so they move behind the
+     * column toggle instead of being shown and truncated by default.
      */
     public function table(Table $table): Table
     {
@@ -127,8 +142,8 @@ class RentalCatalogue extends Page implements HasTable
                     ->label('Назва')
                     ->state(fn (RentalProduct $record) => $record->translations->firstWhere('locale', 'ru')?->name
                         ?? $record->translations->firstWhere('locale', 'uk')?->name),
-                TextColumn::make('slug')
-                    ->label('Slug'),
+                TextColumn::make('article')
+                    ->label('Артикул'),
                 TextColumn::make('status')
                     ->label('Статус')
                     ->badge(),
@@ -139,14 +154,17 @@ class RentalCatalogue extends Page implements HasTable
                 TextColumn::make('used_price')
                     ->label('Ціна б/в')
                     ->money('UAH')
-                    ->sortable()
+                    ->sortable(),
+                TextColumn::make('slug')
+                    ->label('Slug')
+                    ->limit(30)
+                    ->tooltip(fn (RentalProduct $record): string => $record->slug)
                     ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('article')
-                    ->label('Артикул'),
                 TextColumn::make('legacy_id')
                     ->label('ID у легасі')
                     ->numeric()
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->recordUrl(fn (RentalProduct $record): string => RentalProductResource::getUrl('edit', ['record' => $record]));
     }
