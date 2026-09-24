@@ -42,12 +42,17 @@
 `sort`, `is_active`, `legacy_id`.
 
 **`rental_products`** — `id`, `rental_category_id` (**nullable**), `slug`, `article`
-(**nullable**), `status`, `condition`
-(`new` або `used`), `min_rental_days` (nullable, перекриває глобальне), `max_quantity`,
+(**nullable**), `barcode` (`varchar(64)`, **nullable** — 27 із 201 товарів не мають жодного
+з двох ідентифікаторів; докладніше в «Звідки береться ціна б/в», нижче), `status`,
+`min_rental_days` (nullable, перекриває глобальне), `max_quantity`,
 `servicing_days` (планова оцінка обслуговування, спадкоємець `buffer_days`),
 `price` і `used_price` (обидва nullable, `decimal(15,2)`),
 `deposit_amount` (**nullable**), `store_product_id` (nullable, звʼязок «та сама модель»),
 `legacy_id`.
+
+**Стану (`condition`) на товарі немає.** ETL не мав для нього джерела в легасі — стан живе в
+тексті назви артикула й належить конкретній одиниці, а не моделі товару. Колонку прибрано
+рішенням ADR 0020; коли наповнять `fleet_units`, стан ляже туди.
 
 **Дві ціни, і застава рахується з другої.** `price` — ціна нового товару, `used_price` —
 ціна б/у. Застава за замовчуванням береться **з ціни б/у**, і лише якщо її немає — з `price`.
