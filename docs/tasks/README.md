@@ -22,6 +22,8 @@
 | P-09 | [Масові дії й порядок товарів](P-09-catalogue-bulk-actions.md) | porter | todo |
 | P-10 | [Стилі дерева категорій](P-10-catalogue-tree-styles.md) | porter | done |
 | P-11 | [Доведення екрана каталогу](P-11-catalogue-polish.md) | porter | todo |
+| P-12 | [Штрихкод у схемі, стан геть](P-12-product-identifiers.md) | schema-builder | todo |
+| E-04 | [Артикул і штрихкод із легасі](E-04-product-identifiers-etl.md) | etl-builder | todo |
 
 ## Порядок роботи
 
