@@ -36,6 +36,9 @@ class AdminPanelProvider extends PanelProvider
             // rest of the module rather than piling up in one app-wide folder.
             ->discoverResources(in: app_path('Modules/Rental/Filament/Resources'), for: 'App\Modules\Rental\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
+            // Resources are auto-discovered from the module above, but pages
+            // are not (P-06): the panel only ever looked at app/Filament/Pages.
+            ->discoverPages(in: app_path('Modules/Rental/Filament/Pages'), for: 'App\Modules\Rental\Filament\Pages')
             ->pages([
                 Dashboard::class,
             ])
