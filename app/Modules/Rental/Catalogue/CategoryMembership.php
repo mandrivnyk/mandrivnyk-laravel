@@ -85,8 +85,9 @@ final class CategoryMembership
      * when the list was widened by "включно з підкатегоріями" and a
      * selected row actually belongs to a descendant category, not this one)
      * is neither removed nor skipped — `detach()` reports zero affected
-     * rows and nothing happens. This case is not named in the card; see the
-     * port report.
+     * rows, and it is counted in the third bucket, `$notBelonging`
+     * (docs/tasks/P-11-catalogue-polish.md item 3; previously uncounted —
+     * see the P-09 port report for how this was first found).
      *
      * @param  iterable<RentalProduct>  $products
      */
@@ -94,6 +95,7 @@ final class CategoryMembership
     {
         $removed = 0;
         $skipped = [];
+        $notBelonging = [];
 
         foreach ($products as $product) {
             if ($product->rental_category_id === $category->id) {
@@ -106,9 +108,11 @@ final class CategoryMembership
 
             if ($affected > 0) {
                 $removed++;
+            } else {
+                $notBelonging[] = $product;
             }
         }
 
-        return new RemoveFromCategoryResult($removed, $skipped);
+        return new RemoveFromCategoryResult($removed, $skipped, $notBelonging);
     }
 }

@@ -58,4 +58,28 @@ final class CategoryNode
 
         return null;
     }
+
+    /**
+     * docs/tasks/P-11-catalogue-polish.md, item 1: the category ids on the
+     * path from this node down to `$categoryId` (both ends included), or
+     * `null` if `$categoryId` is not in this node's subtree. Walks the tree
+     * already built by `CategoryTree::build()` — no query of its own — so
+     * computing "which nodes to expand by default" never adds a query.
+     *
+     * @return ?list<int>
+     */
+    public function pathIdsTo(int $categoryId): ?array
+    {
+        if ($this->category->id === $categoryId) {
+            return [$this->category->id];
+        }
+
+        foreach ($this->children as $child) {
+            if ($childPath = $child->pathIdsTo($categoryId)) {
+                return [$this->category->id, ...$childPath];
+            }
+        }
+
+        return null;
+    }
 }

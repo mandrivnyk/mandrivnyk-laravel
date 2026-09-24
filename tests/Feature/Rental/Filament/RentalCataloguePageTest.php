@@ -347,6 +347,77 @@ class RentalCataloguePageTest extends TestCase
     }
 
     /**
+     * @return array<int, array{0: string, 1: int}> pairs of [open state, category id], in document order
+     */
+    private function openStatesByNodeId(string $html): array
+    {
+        preg_match_all('/x-data="\{ open: (true|false) \}" data-category-id="(\d+)"/', $html, $matches, PREG_SET_ORDER);
+
+        return array_map(fn (array $m) => [$m[1], (int) $m[2]], $matches);
+    }
+
+    /**
+     * docs/tasks/P-11-catalogue-polish.md item 1, "Готово, коли": typically
+     * only root categories are expanded in the initial markup — a fixture
+     * generalisation of the card's "вісім" (the real data's root count is
+     * incidental, not the rule being tested).
+     */
+    public function test_only_root_categories_are_expanded_by_default_in_the_initial_markup(): void
+    {
+        $rootA = $this->makeCategory();
+        $rootB = $this->makeCategory();
+        $childOfA = $this->makeCategory(['parent_id' => $rootA->id]);
+        $this->makeCategory(['parent_id' => $childOfA->id]);
+
+        $html = Livewire::test(RentalCatalogue::class)->html();
+
+        $openIds = collect($this->openStatesByNodeId($html))
+            ->filter(fn (array $pair) => $pair[0] === 'true')
+            ->map(fn (array $pair) => $pair[1])
+            ->values()
+            ->all();
+
+        $this->assertEqualsCanonicalizing([$rootA->id, $rootB->id], $openIds);
+    }
+
+    /**
+     * docs/tasks/P-11-catalogue-polish.md item 1, "Готово, коли": a
+     * third-level category opened via the query string renders expanded
+     * together with all of its ancestors, while a sibling branch not on
+     * that path — and not itself a root — stays collapsed.
+     */
+    public function test_selecting_a_third_level_category_via_the_query_string_expands_its_ancestors(): void
+    {
+        $root = $this->makeCategory();
+        $childOnPath = $this->makeCategory(['parent_id' => $root->id]);
+        $childOffPath = $this->makeCategory(['parent_id' => $root->id]);
+        $grandchild = $this->makeCategory(['parent_id' => $childOnPath->id]);
+
+        $html = Livewire::withQueryParams(['category' => (string) $grandchild->id])
+            ->test(RentalCatalogue::class)
+            ->html();
+
+        $openIds = collect($this->openStatesByNodeId($html))
+            ->filter(fn (array $pair) => $pair[0] === 'true')
+            ->map(fn (array $pair) => $pair[1])
+            ->all();
+
+        $this->assertContains($root->id, $openIds, 'the root must stay open regardless of selection');
+        $this->assertContains($childOnPath->id, $openIds, 'an ancestor of the selected category must be expanded');
+        $this->assertContains($grandchild->id, $openIds, 'the selected category itself is expanded too');
+        $this->assertNotContains($childOffPath->id, $openIds, 'a sibling branch not on the path to the selection must stay collapsed');
+    }
+
+    public function test_the_default_table_page_size_is_25_with_50_and_100_available(): void
+    {
+        $page = Livewire::test(RentalCatalogue::class)->instance();
+        $table = $page->getTable();
+
+        $this->assertSame([25, 50, 100], $table->getPaginationPageOptions());
+        $this->assertSame(25, $table->getDefaultPaginationPageOption());
+    }
+
+    /**
      * docs/tasks/P-09-catalogue-bulk-actions.md, "Додати в категорію": a
      * mixed selection — one product already there, one not — reports both
      * counts in the exact wording the card requires ("скільки додано,
@@ -448,7 +519,7 @@ class RentalCataloguePageTest extends TestCase
             ->assertNotified(
                 Notification::make()
                     ->title('Прибрано з категорії')
-                    ->body('Прибрано: 1. Пропущено (канонічна категорія товару): 0.')
+                    ->body('Прибрано: 1. Пропущено (канонічна категорія товару): 0. Не належать цій категорії: 0.')
             );
 
         $this->assertFalse($category->products()->whereKey($product->id)->exists());
@@ -472,6 +543,7 @@ class RentalCataloguePageTest extends TestCase
                     ->title('Прибрано з категорії')
                     ->body(
                         'Прибрано: 0. Пропущено (канонічна категорія товару): 1.'
+                        .' Не належать цій категорії: 0.'
                         .' Пропущені товари: Товар '.$product->id.'.'
                         .' Змінити канонічну категорію можна у формі товару.'
                     )
@@ -512,10 +584,116 @@ class RentalCataloguePageTest extends TestCase
                     ->title('Прибрано з категорії')
                     ->body(
                         'Прибрано: 2. Пропущено (канонічна категорія товару): 1.'
+                        .' Не належать цій категорії: 0.'
                         .' Пропущені товари: Товар '.$canonical->id.'.'
                         .' Змінити канонічну категорію можна у формі товару.'
                     )
             );
+    }
+
+    /**
+     * docs/tasks/P-11-catalogue-polish.md item 3: the third bucket in the
+     * notification — a mixed selection with all three cases at once (one
+     * ordinary product removed, one canonical skipped, one that has no
+     * pivot row for the exact selected category because it only belongs to
+     * a descendant, reachable through "включно з підкатегоріями").
+     */
+    public function test_remove_from_category_bulk_action_reports_the_third_bucket_for_products_not_belonging_to_this_exact_category(): void
+    {
+        $category = $this->makeCategory();
+        $child = $this->makeCategory(['parent_id' => $category->id]);
+        $elsewhere = $this->makeCategory();
+
+        $ordinary = $this->makeProduct(['rental_category_id' => $elsewhere->id]);
+        $elsewhere->products()->attach($ordinary->id, ['sort' => 0]);
+        $category->products()->attach($ordinary->id, ['sort' => 0]);
+
+        $canonical = $this->makeProduct(['rental_category_id' => $category->id]);
+        $category->products()->attach($canonical->id, ['sort' => 1]);
+
+        $inChildOnly = $this->makeProduct(['rental_category_id' => $child->id]);
+        $child->products()->attach($inChildOnly->id, ['sort' => 0]);
+
+        Livewire::test(RentalCatalogue::class)
+            ->set('includeDescendants', true)
+            ->call('selectCategory', $category->id)
+            ->callTableBulkAction('removeFromCategory', [$ordinary, $canonical, $inChildOnly])
+            ->assertNotified(
+                Notification::make()
+                    ->title('Прибрано з категорії')
+                    ->body(
+                        'Прибрано: 1. Пропущено (канонічна категорія товару): 1.'
+                        .' Не належать цій категорії: 1.'
+                        .' Пропущені товари: Товар '.$canonical->id.'.'
+                        .' Змінити канонічну категорію можна у формі товару.'
+                    )
+            );
+
+        $this->assertFalse($category->products()->whereKey($ordinary->id)->exists(), 'the ordinary product must be detached');
+        $this->assertTrue($category->products()->whereKey($canonical->id)->exists(), 'the canonical link must survive');
+        $this->assertFalse($category->products()->whereKey($inChildOnly->id)->exists(), 'never belonged to the selected category directly');
+        $this->assertTrue($child->products()->whereKey($inChildOnly->id)->exists(), 'the action must not touch the descendant category — see the card\'s "чого не робимо"');
+    }
+
+    public function test_remove_from_category_bulk_action_is_disabled_when_none_of_the_selection_belongs_to_the_exact_selected_category(): void
+    {
+        $root = $this->makeCategory();
+        $child = $this->makeCategory(['parent_id' => $root->id]);
+        $productInChildOnly = $this->makeProduct();
+        $child->products()->attach($productInChildOnly->id, ['sort' => 0]);
+
+        Livewire::test(RentalCatalogue::class)
+            ->set('includeDescendants', true)
+            ->call('selectCategory', $root->id)
+            ->selectTableRecords([$productInChildOnly])
+            ->assertTableBulkActionDisabled('removeFromCategory');
+    }
+
+    public function test_remove_from_category_bulk_action_is_enabled_when_a_selected_product_belongs_to_the_exact_selected_category(): void
+    {
+        $root = $this->makeCategory();
+        $productInRoot = $this->makeProduct();
+        $root->products()->attach($productInRoot->id, ['sort' => 0]);
+
+        Livewire::test(RentalCatalogue::class)
+            ->call('selectCategory', $root->id)
+            ->selectTableRecords([$productInRoot])
+            ->assertTableBulkActionEnabled('removeFromCategory');
+    }
+
+    /**
+     * A product for which the selected category is canonical does belong to
+     * it (a pivot row exists — ADR 0016), even though the action will skip
+     * it rather than detach it — so selecting only such a product must not
+     * disable the action.
+     */
+    public function test_remove_from_category_bulk_action_is_enabled_when_the_only_selected_product_is_canonical_here(): void
+    {
+        $category = $this->makeCategory();
+        $product = $this->makeProduct(['rental_category_id' => $category->id]);
+        $category->products()->attach($product->id, ['sort' => 0]);
+
+        Livewire::test(RentalCatalogue::class)
+            ->call('selectCategory', $category->id)
+            ->selectTableRecords([$product])
+            ->assertTableBulkActionEnabled('removeFromCategory');
+    }
+
+    public function test_remove_from_category_bulk_action_tooltip_explains_what_to_do_when_disabled(): void
+    {
+        $root = $this->makeCategory();
+        $child = $this->makeCategory(['parent_id' => $root->id]);
+        $productInChildOnly = $this->makeProduct();
+        $child->products()->attach($productInChildOnly->id, ['sort' => 0]);
+
+        $html = Livewire::test(RentalCatalogue::class)
+            ->set('includeDescendants', true)
+            ->call('selectCategory', $root->id)
+            ->selectTableRecords([$productInChildOnly])
+            ->html();
+
+        $this->assertStringContainsString('Виберіть справжню підкатегорію в дереві', $html);
+        $this->assertStringContainsString('вимкніть перемикач', $html);
     }
 
     /**

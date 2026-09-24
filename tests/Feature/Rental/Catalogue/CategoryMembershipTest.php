@@ -166,6 +166,29 @@ class CategoryMembershipTest extends TestCase
         );
     }
 
+    /**
+     * docs/tasks/P-11-catalogue-polish.md item 3: a product with no pivot
+     * row for this category at all — `detach()` affects zero rows — is
+     * counted in the third bucket, not silently ignored.
+     */
+    public function test_remove_reports_a_product_with_no_pivot_row_for_this_category_as_not_belonging(): void
+    {
+        $category = $this->makeCategory();
+        $elsewhere = $this->makeCategory();
+        $product = $this->makeProduct(['rental_category_id' => $elsewhere->id]);
+        $elsewhere->products()->attach($product->id, ['sort' => 0]);
+        // Deliberately not attached to $category.
+
+        $result = CategoryMembership::remove($category, [$product]);
+
+        $this->assertSame(0, $result->removed);
+        $this->assertSame([], $result->skipped);
+        $this->assertSame(0, $result->skippedCount());
+        $this->assertCount(1, $result->notBelonging);
+        $this->assertSame(1, $result->notBelongingCount());
+        $this->assertSame($product->id, $result->notBelonging[0]->id);
+    }
+
     public function test_remove_mixed_selection_reports_both_counts(): void
     {
         $category = $this->makeCategory();

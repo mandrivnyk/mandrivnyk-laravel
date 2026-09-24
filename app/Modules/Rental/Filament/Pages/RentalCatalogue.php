@@ -30,6 +30,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
 
 /**
@@ -107,6 +108,35 @@ class RentalCatalogue extends Page implements HasTable
         return CategoryTree::find($this->tree(), $this->categoryId);
     }
 
+    /**
+     * docs/tasks/P-11-catalogue-polish.md, item 1: roots are always expanded
+     * (eight of them on the real data); a selected category's ancestors are
+     * expanded too, so following a link never lands the selection inside a
+     * collapsed branch. Everything else starts collapsed. Built entirely
+     * from the already-fetched `$this->tree()` — `CategoryTree::pathIds()`
+     * walks the in-memory tree, no query of its own (see
+     * `test_the_number_of_queries_to_render_the_page_does_not_depend_on_category_count`
+     * in the port report).
+     *
+     * @return list<int>
+     */
+    protected function expandedCategoryIds(): array
+    {
+        $rootIds = array_map(
+            fn (CategoryNode $root): int => $root->category->id,
+            $this->tree()
+        );
+
+        if ($this->categoryId === null) {
+            return $rootIds;
+        }
+
+        return array_values(array_unique([
+            ...$rootIds,
+            ...CategoryTree::pathIds($this->tree(), $this->categoryId),
+        ]));
+    }
+
     public function selectCategory(?int $categoryId): void
     {
         $this->categoryId = $categoryId;
@@ -176,6 +206,7 @@ class RentalCatalogue extends Page implements HasTable
                             ->viewData(fn (): array => [
                                 'roots' => $this->tree(),
                                 'selectedCategoryId' => $this->categoryId,
+                                'expandedCategoryIds' => $this->expandedCategoryIds(),
                             ])
                             ->columnSpan(1),
                         Group::make([
@@ -217,6 +248,16 @@ class RentalCatalogue extends Page implements HasTable
                 ? $this->selectedNode()->category->products()->with(['translations', 'category.translations'])
                 : null)
             ->reorderable('sort', fn (): bool => $this->canReorder())
+            // docs/tasks/P-11-catalogue-polish.md item 2: this is a catalogue
+            // browsing screen (201 products on the real data — 21 pages at
+            // Filament's own default of 10), not an events feed. `10` is
+            // dropped from the option list entirely, so the default falls
+            // through to `Arr::first($options)` (`getDefaultPaginationPageOption()`
+            // in `vendor/filament/tables/src/Table/Concerns/CanPaginateRecords.php`)
+            // — spelled out explicitly here anyway so the default does not
+            // depend on that fallback surviving a future Filament upgrade.
+            ->paginationPageOptions([25, 50, 100])
+            ->defaultPaginationPageOption(25)
             ->columns([
                 TextColumn::make('name')
                     ->label('Назва')
@@ -298,6 +339,18 @@ class RentalCatalogue extends Page implements HasTable
     /**
      * P-09, "Прибрати з цієї категорії". Only makes sense once a category
      * is selected in the tree — there is no "this category" otherwise.
+     *
+     * docs/tasks/P-11-catalogue-polish.md item 3: found on `P-09` review —
+     * with "включно з підкатегоріями" on (the default, `P-06`), the visible
+     * list can contain products that have no pivot row for the *selected*
+     * category at all (they are shown only because they lie in a
+     * descendant). The action still works `detach()`-only against the
+     * selected category, never the subtree (see `CategoryMembership::remove()`'s
+     * own docblock and the "чого не робимо" in the card), so those products
+     * were previously removed silently — zero rows affected, nothing said.
+     * Two changes only: the notification now names that third bucket, and
+     * the action is disabled outright when the whole selection is that
+     * bucket, since running it would be a confirmed no-op.
      */
     protected function removeFromCategoryBulkAction(): BulkAction
     {
@@ -306,6 +359,10 @@ class RentalCatalogue extends Page implements HasTable
             ->icon(Heroicon::OutlinedFolderMinus)
             ->color('danger')
             ->visible(fn (): bool => $this->selectedNode() !== null)
+            ->disabled(fn (EloquentCollection $records): bool => $this->noneOfTheSelectionBelongsToTheSelectedCategory($records))
+            ->tooltip(fn (EloquentCollection $records): ?string => $this->noneOfTheSelectionBelongsToTheSelectedCategory($records)
+                ? 'У вибраному немає товарів цієї категорії. Виберіть справжню підкатегорію в дереві або вимкніть перемикач «включно з підкатегоріями».'
+                : null)
             ->requiresConfirmation()
             ->action(function (EloquentCollection $records): void {
                 $category = $this->selectedNode()?->category;
@@ -319,7 +376,8 @@ class RentalCatalogue extends Page implements HasTable
 
                 $result = CategoryMembership::remove($category, $records);
 
-                $message = "Прибрано: {$result->removed}. Пропущено (канонічна категорія товару): {$result->skippedCount()}.";
+                $message = "Прибрано: {$result->removed}. Пропущено (канонічна категорія товару): {$result->skippedCount()}."
+                    ." Не належать цій категорії: {$result->notBelongingCount()}.";
 
                 if ($result->skipped !== []) {
                     $names = collect($result->skipped)
@@ -335,6 +393,28 @@ class RentalCatalogue extends Page implements HasTable
                     ->send();
             })
             ->deselectRecordsAfterCompletion();
+    }
+
+    /**
+     * "прив'язаного саме до цієї категорії" (card item 3) — a pivot row in
+     * `rental_category_product` for the selected category's own id, not the
+     * subtree. True for both an ordinary member (would be removed) and a
+     * product for which this category is canonical (would be skipped) —
+     * either way the product does belong here, so the action stays enabled;
+     * only the "not in this category at all" bucket disables it.
+     */
+    protected function noneOfTheSelectionBelongsToTheSelectedCategory(EloquentCollection $records): bool
+    {
+        $category = $this->selectedNode()?->category;
+
+        if ($category === null || $records->isEmpty()) {
+            return true;
+        }
+
+        return ! DB::table('rental_category_product')
+            ->where('rental_category_id', $category->id)
+            ->whereIn('rental_product_id', $records->pluck('id'))
+            ->exists();
     }
 
     protected function productsQuery(): Builder

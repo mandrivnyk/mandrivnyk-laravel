@@ -3,6 +3,11 @@
     $label = \App\Modules\Rental\Filament\Resources\RentalCategories\RentalCategoryResource::categoryLabel($node->category);
     $isHidden = ! $node->category->is_active;
     $hasUk = $node->category->translations->contains('locale', 'uk');
+    // docs/tasks/P-11-catalogue-polish.md item 1: roots are always in
+    // $expandedCategoryIds; a selected category's ancestors are added by
+    // RentalCatalogue::expandedCategoryIds() — everything else starts
+    // collapsed. See tree.blade.php for where the array comes from.
+    $isExpanded = in_array($node->category->id, $expandedCategoryIds, true);
 
     $labelClass = 'fi-rental-catalogue-tree-node__label';
     if ($isSelected) {
@@ -15,7 +20,7 @@
 {{-- Depth is not baked in: this partial includes itself for however many
      levels the data has (docs/tasks/P-06-rental-catalogue-page.md: "Глибину
      не зашивай"). --}}
-<li class="fi-rental-catalogue-tree-node" x-data="{ open: true }" data-category-id="{{ $node->category->id }}">
+<li class="fi-rental-catalogue-tree-node" x-data="{ open: {{ $isExpanded ? 'true' : 'false' }} }" data-category-id="{{ $node->category->id }}">
     <div class="fi-rental-catalogue-tree-node__row">
         @if (count($node->children))
             <button type="button" x-on:click="open = ! open" class="fi-rental-catalogue-tree-node__toggle">
@@ -45,9 +50,20 @@
             {{ $node->ownCount }} / {{ $node->subtreeCount }}
         </span>
 
+        {{-- docs/tasks/P-11-catalogue-polish.md item 4 / ADR 0019 (уточнення
+             2026-09-24): a status marker is a Filament-shaped element, so it
+             takes `fi-badge` alongside our own colour modifiers. `fi-badge`
+             loads after this module's own stylesheet (`rental-catalogue-tree.css`
+             registered ahead of `filament/filament/app.css` — see the port
+             report), so at equal specificity its plain gray background/text
+             would win over `--hidden`/`--warning` and erase the colour
+             distinction these badges exist for; the light-mode variant
+             selectors below are compounded with the base class to outrank
+             it. The dark-mode selectors already outrank it (two classes vs
+             `fi-badge`'s one) without changes. --}}
         @if ($isHidden)
             <span
-                class="fi-rental-catalogue-tree-node__badge fi-rental-catalogue-tree-node__badge--hidden"
+                class="fi-badge fi-rental-catalogue-tree-node__badge fi-rental-catalogue-tree-node__badge--hidden"
                 title="Прихована категорія (is_active = false)"
             >
                 прихована
@@ -56,7 +72,7 @@
 
         @unless ($hasUk)
             <span
-                class="fi-rental-catalogue-tree-node__badge fi-rental-catalogue-tree-node__badge--warning"
+                class="fi-badge fi-rental-catalogue-tree-node__badge fi-rental-catalogue-tree-node__badge--warning"
                 title="Немає рядка перекладу locale=uk"
             >
                 uk?
@@ -67,7 +83,7 @@
     @if (count($node->children))
         <ul x-show="open" class="fi-rental-catalogue-tree__list fi-rental-catalogue-tree-node__children">
             @foreach ($node->children as $child)
-                @include('filament.rental.catalogue.tree-node', ['node' => $child, 'selectedCategoryId' => $selectedCategoryId])
+                @include('filament.rental.catalogue.tree-node', ['node' => $child, 'selectedCategoryId' => $selectedCategoryId, 'expandedCategoryIds' => $expandedCategoryIds])
             @endforeach
         </ul>
     @endif

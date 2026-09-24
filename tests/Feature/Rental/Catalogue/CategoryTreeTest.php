@@ -110,6 +110,36 @@ class CategoryTreeTest extends TestCase
         $this->assertSame(2, $rootNode->subtreeCount);
     }
 
+    /**
+     * docs/tasks/P-11-catalogue-polish.md item 1: `CategoryTree::pathIds()`
+     * is what `RentalCatalogue::expandedCategoryIds()` uses to expand a
+     * selected category's ancestors — pinned down here on its own, without
+     * the Livewire page around it.
+     */
+    public function test_path_ids_returns_root_through_the_target_category_inclusive(): void
+    {
+        $root = $this->makeCategory();
+        $child = $this->makeCategory(['parent_id' => $root->id]);
+        $grandchild = $this->makeCategory(['parent_id' => $child->id]);
+        $this->makeCategory(['parent_id' => $root->id]); // sibling of $child, not on the path
+
+        $roots = CategoryTree::build();
+
+        $this->assertSame(
+            [$root->id, $child->id, $grandchild->id],
+            CategoryTree::pathIds($roots, $grandchild->id)
+        );
+    }
+
+    public function test_path_ids_is_empty_for_a_category_id_not_in_the_tree(): void
+    {
+        $root = $this->makeCategory();
+
+        $roots = CategoryTree::build();
+
+        $this->assertSame([], CategoryTree::pathIds($roots, $root->id + 1_000_000));
+    }
+
     public function test_tree_query_count_does_not_depend_on_the_number_of_categories(): void
     {
         $this->makeCategory();

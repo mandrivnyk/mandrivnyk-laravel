@@ -102,4 +102,23 @@ final class CategoryTree
 
         return null;
     }
+
+    /**
+     * docs/tasks/P-11-catalogue-polish.md, item 1: category ids from a root
+     * down to `$categoryId`, or `[]` if it is not in the tree. Pure PHP over
+     * the already-built `$roots` — see `CategoryNode::pathIdsTo()`.
+     *
+     * @param  list<CategoryNode>  $roots
+     * @return list<int>
+     */
+    public static function pathIds(array $roots, int $categoryId): array
+    {
+        foreach ($roots as $root) {
+            if ($path = $root->pathIdsTo($categoryId)) {
+                return $path;
+            }
+        }
+
+        return [];
+    }
 }

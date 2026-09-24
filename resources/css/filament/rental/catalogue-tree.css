@@ -57,9 +57,16 @@
     color: var(--gray-300);
 }
 
-.fi-rental-catalogue-tree__checkbox {
-    accent-color: var(--primary-600);
-}
+/*
+ * docs/tasks/P-11-catalogue-polish.md item 4: the checkbox's own rule
+ * (`accent-color: var(--primary-600)`) is gone — the markup now carries
+ * Filament's `fi-checkbox-input`, which replaces the native control with
+ * `appearance: none` and its own checked-state background image; a browser
+ * ignores `accent-color` on an element styled that way, so the rule no
+ * longer had any visible effect and was dead weight. `.fi-rental-catalogue-tree__checkbox`
+ * stays on the input in the markup as a stable hook, it just carries no CSS
+ * of its own now.
+ */
 
 .fi-rental-catalogue-tree__legend {
     font-size: 0.75rem;
@@ -184,16 +191,31 @@
     color: var(--gray-400);
 }
 
+/*
+ * docs/tasks/P-11-catalogue-polish.md item 4: the markup now carries
+ * `fi-badge` alongside this class (see tree-node.blade.php's own comment on
+ * the two spans). `fi-badge`'s stylesheet (`filament/filament/app.css`)
+ * loads after this file (measured on the rendered page — see the port
+ * report), so at equal specificity (one class each) its `border-radius`,
+ * `padding-inline`, `font-size` and `line-height` win outright; keeping
+ * those four properties here would have had no effect, so they are gone.
+ * `flex-shrink` and `text-transform` stay — `fi-badge` sets neither, so
+ * these two are the only properties still doing anything from this rule.
+ */
 .fi-rental-catalogue-tree-node__badge {
     flex-shrink: 0;
-    border-radius: 0.25rem;
-    padding-inline: 0.25rem;
-    font-size: 0.625rem;
-    line-height: 1rem;
     text-transform: uppercase;
 }
 
-.fi-rental-catalogue-tree-node__badge--hidden {
+/*
+ * Compounded with the base class (`.badge.badge--hidden`, not just
+ * `.badge--hidden`) to outrank `fi-badge`'s own `background-color`/`color`
+ * at the specificity level, not just source order — `fi-badge` sets both,
+ * and without this the two badges would lose the colour distinction they
+ * exist for. The `.dark` variant below already outranks `fi-badge` (two
+ * classes vs one) without this — see the class-level comment above.
+ */
+.fi-rental-catalogue-tree-node__badge.fi-rental-catalogue-tree-node__badge--hidden {
     background-color: var(--gray-100);
     color: var(--gray-500);
 }
@@ -203,7 +225,7 @@
     color: var(--gray-300);
 }
 
-.fi-rental-catalogue-tree-node__badge--warning {
+.fi-rental-catalogue-tree-node__badge.fi-rental-catalogue-tree-node__badge--warning {
     background-color: var(--warning-100);
     color: var(--warning-700);
 }

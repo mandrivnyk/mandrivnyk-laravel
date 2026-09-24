@@ -15,8 +15,11 @@
             Усі товари
         </button>
 
+        {{-- docs/tasks/P-11-catalogue-polish.md item 4 / ADR 0019 (uточнення
+             2026-09-24): a checkbox is a form field that would exist without
+             this screen, so it takes Filament's own `fi-checkbox-input`. --}}
         <label class="fi-rental-catalogue-tree__toggle-descendants">
-            <input type="checkbox" wire:model.live="includeDescendants" class="fi-rental-catalogue-tree__checkbox" />
+            <input type="checkbox" wire:model.live="includeDescendants" class="fi-checkbox-input fi-rental-catalogue-tree__checkbox" />
             включно з підкатегоріями
         </label>
     </div>
@@ -37,7 +40,7 @@
 
     <ul class="fi-rental-catalogue-tree__list">
         @foreach ($roots as $root)
-            @include('filament.rental.catalogue.tree-node', ['node' => $root, 'selectedCategoryId' => $selectedCategoryId])
+            @include('filament.rental.catalogue.tree-node', ['node' => $root, 'selectedCategoryId' => $selectedCategoryId, 'expandedCategoryIds' => $expandedCategoryIds])
         @endforeach
     </ul>
 </div>
