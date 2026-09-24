@@ -22,9 +22,10 @@
 | P-09 | [Масові дії й порядок товарів](P-09-catalogue-bulk-actions.md) | porter | done |
 | P-10 | [Стилі дерева категорій](P-10-catalogue-tree-styles.md) | porter | done |
 | P-11 | [Доведення екрана каталогу](P-11-catalogue-polish.md) | porter | todo |
-| P-12 | [Штрихкод у схемі, стан геть](P-12-product-identifiers.md) | schema-builder | todo |
-| E-04 | [Артикул і штрихкод із легасі](E-04-product-identifiers-etl.md) | etl-builder | todo |
-| E-05 | [Ціна нового з правильного джерела](E-05-new-price-source.md) | etl-builder | todo |
+| P-12 | [Стан геть зі схеми](P-12-product-identifiers.md) | schema-builder | done |
+| E-04 | [Артикул із легасі](E-04-product-identifiers-etl.md) | etl-builder | done |
+| E-05 | [Ціна нового з правильного джерела](E-05-new-price-source.md) | etl-builder | на паузі |
+| P-13 | [Каталог перестає називатися прокатом](P-13-catalogue-rename.md) | schema-builder | todo |
 
 ## Порядок роботи
 
