@@ -53,7 +53,17 @@ class CatalogueReconciler
     private function checkCategories(ReconciliationReport $report, Collection $categories, array $ukNames): void
     {
         $report->info('-- Категорії --');
-        $report->check('rental_categories (COUNT)', $categories->count(), DB::table('rental_categories')->count());
+        // Only rows this ETL owns (legacy_id IS NOT NULL) are compared. A
+        // category someone created by hand is not a discrepancy and must not
+        // read as one: on E-03 an unscoped count turned one hand-made row
+        // into a failing check, and the row was deleted to make the number
+        // fit. The ETL neither writes nor deletes such rows — it reports them.
+        $report->check(
+            'rental_categories (COUNT)',
+            $categories->count(),
+            DB::table('rental_categories')->whereNotNull('legacy_id')->count(),
+        );
+        $this->reportUnowned($report, 'rental_categories');
 
         // E-03, docs/tasks/E-03-rental-catalogue-scope.md: the 43 store
         // branches must not just be *absent by count* (75 could hide a
@@ -78,7 +88,7 @@ class CatalogueReconciler
         $this->checkPairs($report, 'дерево: батьківська категорія', $expectedParents, $appParents);
 
         $expectedActive = $categories->filter(fn ($row) => (bool) $row->status)->count();
-        $report->check('активних категорій', $expectedActive, DB::table('rental_categories')->where('is_active', true)->count());
+        $report->check('активних категорій', $expectedActive, DB::table('rental_categories')->whereNotNull('legacy_id')->where('is_active', true)->count());
 
         $ru = [];
         foreach ($categories as $row) {
@@ -119,7 +129,12 @@ class CatalogueReconciler
     private function checkProducts(ReconciliationReport $report, Collection $products, array $skuCodes, Collection $categories): void
     {
         $report->info('-- Товари --');
-        $report->check('rental_products (COUNT)', $products->count(), DB::table('rental_products')->count());
+        $report->check(
+            'rental_products (COUNT)',
+            $products->count(),
+            DB::table('rental_products')->whereNotNull('legacy_id')->count(),
+        );
+        $this->reportUnowned($report, 'rental_products');
 
         $validCategoryLegacyIds = $categories->pluck('id')->map(fn ($id) => (int) $id)->flip();
 
@@ -149,8 +164,8 @@ class CatalogueReconciler
         $this->checkPairs($report, 'категорія товару', $expectedCategories, $appCategories);
 
         $expectedFilled = count(array_filter($expectedCategories, fn ($v) => $v !== null));
-        $report->check('rental_category_id заповнено', $expectedFilled, DB::table('rental_products')->whereNotNull('rental_category_id')->count());
-        $report->check('rental_category_id порожнє', count($expectedCategories) - $expectedFilled, DB::table('rental_products')->whereNull('rental_category_id')->count());
+        $report->check('rental_category_id заповнено', $expectedFilled, DB::table('rental_products')->whereNotNull('legacy_id')->whereNotNull('rental_category_id')->count());
+        $report->check('rental_category_id порожнє', count($expectedCategories) - $expectedFilled, DB::table('rental_products')->whereNotNull('legacy_id')->whereNull('rental_category_id')->count());
         $emptyLegacyIds = array_keys(array_filter($expectedCategories, fn ($v) => $v === null));
         sort($emptyLegacyIds);
         $report->info('  товари без канонічної категорії, legacy_id: '.implode(', ', $emptyLegacyIds));
@@ -243,7 +258,21 @@ class CatalogueReconciler
         }
 
         $expectedPairCount = array_sum(array_map('count', $expected));
-        $report->check('rental_category_product (COUNT)', $expectedPairCount, DB::table('rental_category_product')->count());
+        // Same scoping as the two table counts above: a link touching a row
+        // the ETL does not own is reported, not counted as a mismatch.
+        $unownedPairs = DB::table('rental_category_product as cp')
+            ->join('rental_products as p', 'p.id', '=', 'cp.rental_product_id')
+            ->join('rental_categories as c', 'c.id', '=', 'cp.rental_category_id')
+            ->where(fn (Builder $q) => $q->whereNull('p.legacy_id')->orWhereNull('c.legacy_id'))
+            ->count();
+        $report->check(
+            'rental_category_product (COUNT)',
+            $expectedPairCount,
+            DB::table('rental_category_product')->count() - $unownedPairs,
+        );
+        if ($unownedPairs > 0) {
+            $report->info(sprintf('  звʼязків поза ETL, не звіряються: %d', $unownedPairs));
+        }
         $report->info(sprintf(
             'усього звʼязків у легасі: %d, з них у магазинні категорії (відкинуто): %d',
             $links->count(),
@@ -274,6 +303,10 @@ class CatalogueReconciler
                 ->get(['p.legacy_id as product_legacy_id', 'c.legacy_id as category_legacy_id', 'cp.sort'])
             as $pair
         ) {
+            if ($pair->product_legacy_id === null || $pair->category_legacy_id === null) {
+                continue; // counted as $unownedPairs above, not compared
+            }
+
             $appFlat["{$pair->product_legacy_id}:{$pair->category_legacy_id}"] = (int) $pair->sort;
         }
 
@@ -652,5 +685,20 @@ class CatalogueReconciler
     private function filled(?string $value): bool
     {
         return $value !== null && trim($value) !== '';
+    }
+
+    /**
+     * A row with `legacy_id IS NULL` was created by a human, not by this ETL.
+     * The import never writes or deletes one (`pruneStoreCategories()` is
+     * scoped to `whereNotNull('legacy_id')`), so the reconciliation must not
+     * count one as a discrepancy either — it reports it and moves on.
+     */
+    private function reportUnowned(ReconciliationReport $report, string $table): void
+    {
+        $count = DB::table($table)->whereNull('legacy_id')->count();
+
+        if ($count > 0) {
+            $report->info(sprintf('  рядків поза ETL (legacy_id IS NULL), не звіряються: %d', $count));
+        }
     }
 }

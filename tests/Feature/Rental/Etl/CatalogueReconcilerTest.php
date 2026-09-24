@@ -244,4 +244,31 @@ class CatalogueReconcilerTest extends TestCase
         $this->assertFalse($report->ok);
         $this->assertStringContainsString('[MISMATCH] інваріант ADR 0016', implode("\n", $report->lines));
     }
+
+    /**
+     * A row with `legacy_id IS NULL` was created by a human, not by this ETL.
+     * The import must leave it alone and the reconciliation must report it
+     * rather than count it as a discrepancy. On E-03 an unscoped count made
+     * one hand-made category read as a failure, and it was deleted to make
+     * the number fit — the deletion was the symptom, this check is the cure.
+     */
+    public function test_reconciliation_reports_rows_outside_the_etl_instead_of_failing(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+
+        $handMade = RentalCategory::create(['legacy_id' => null, 'is_active' => true, 'sort' => 0]);
+
+        $report = (new CatalogueReconciler($this->fixture()))->run();
+
+        $this->assertTrue($report->ok);
+        $this->assertStringContainsString(
+            'рядків поза ETL (legacy_id IS NULL), не звіряються: 1',
+            implode("\n", $report->lines),
+        );
+
+        // And the import itself does not reach for it either.
+        (new CatalogueImporter($this->fixture()))->import();
+
+        $this->assertNotNull(RentalCategory::find($handMade->id));
+    }
 }
