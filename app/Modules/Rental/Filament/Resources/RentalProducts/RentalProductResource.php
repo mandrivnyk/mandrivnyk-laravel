@@ -2,7 +2,6 @@
 
 namespace App\Modules\Rental\Filament\Resources\RentalProducts;
 
-use App\Modules\Rental\Enums\ProductCondition;
 use App\Modules\Rental\Enums\WeekendMode;
 use App\Modules\Rental\Filament\Resources\RentalCategories\RentalCategoryResource;
 use App\Modules\Rental\Filament\Resources\RentalProducts\Pages\CreateRentalProduct;
@@ -80,13 +79,6 @@ class RentalProductResource extends Resource
                             ->options([
                                 'enabled' => 'Увімкнено',
                                 'disabled' => 'Вимкнено',
-                            ])
-                            ->required(),
-                        Select::make('condition')
-                            ->label('Стан')
-                            ->options([
-                                ProductCondition::New->value => 'Новий',
-                                ProductCondition::Used->value => 'Уживаний',
                             ])
                             ->required(),
                         Select::make('rental_category_id')

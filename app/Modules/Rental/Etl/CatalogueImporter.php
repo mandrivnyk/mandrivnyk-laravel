@@ -172,7 +172,6 @@ class CatalogueImporter
                     // migration's docblock); mapped 1:1 from the one legacy
                     // boolean that exists for it, shop_prokat.enabled.
                     'status' => $row->enabled ? 'enabled' : 'disabled',
-                    'condition' => 'new',
                     // Legacy shopProkatProductPolicy applies the override
                     // only when it is > 0, so 0 means "no override".
                     'min_rental_days' => $row->minimum_rental_days_override > 0

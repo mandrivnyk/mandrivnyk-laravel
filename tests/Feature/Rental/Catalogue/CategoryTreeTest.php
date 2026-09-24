@@ -3,7 +3,6 @@
 namespace Tests\Feature\Rental\Catalogue;
 
 use App\Modules\Rental\Catalogue\CategoryTree;
-use App\Modules\Rental\Enums\ProductCondition;
 use App\Modules\Rental\Models\RentalCategory;
 use App\Modules\Rental\Models\RentalCategoryTranslation;
 use App\Modules\Rental\Models\RentalProduct;
@@ -47,7 +46,6 @@ class CategoryTreeTest extends TestCase
         return RentalProduct::create([
             'slug' => 'product-'.self::$sequence,
             'status' => 'enabled',
-            'condition' => ProductCondition::New,
             'max_quantity' => 1,
             'servicing_days' => 1,
         ]);

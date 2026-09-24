@@ -3,7 +3,6 @@
 namespace Tests\Feature\Rental\Catalogue;
 
 use App\Modules\Rental\Catalogue\CategoryMembership;
-use App\Modules\Rental\Enums\ProductCondition;
 use App\Modules\Rental\Models\RentalCategory;
 use App\Modules\Rental\Models\RentalCategoryTranslation;
 use App\Modules\Rental\Models\RentalProduct;
@@ -47,7 +46,6 @@ class CategoryMembershipTest extends TestCase
         return RentalProduct::create(array_merge([
             'slug' => "product-{$this->currentSequence()}",
             'status' => 'enabled',
-            'condition' => ProductCondition::New,
             'max_quantity' => 1,
             'servicing_days' => 1,
         ], $overrides));

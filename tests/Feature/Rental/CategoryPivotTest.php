@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Rental;
 
-use App\Modules\Rental\Enums\ProductCondition;
 use App\Modules\Rental\Models\RentalCategory;
 use App\Modules\Rental\Models\RentalProduct;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -40,7 +39,6 @@ class CategoryPivotTest extends TestCase
             'slug' => "product-{$n}",
             'article' => "ART-{$n}",
             'status' => 'enabled',
-            'condition' => ProductCondition::New,
             'max_quantity' => 1,
             'servicing_days' => 1,
         ]);

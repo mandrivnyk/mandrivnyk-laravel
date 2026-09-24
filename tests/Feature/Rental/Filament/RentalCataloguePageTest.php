@@ -3,7 +3,6 @@
 namespace Tests\Feature\Rental\Filament;
 
 use App\Models\User;
-use App\Modules\Rental\Enums\ProductCondition;
 use App\Modules\Rental\Filament\Pages\RentalCatalogue;
 use App\Modules\Rental\Models\RentalCategory;
 use App\Modules\Rental\Models\RentalCategoryTranslation;
@@ -61,7 +60,6 @@ class RentalCataloguePageTest extends TestCase
         $product = RentalProduct::create(array_merge([
             'slug' => "product-{$this->currentSequence()}",
             'status' => 'enabled',
-            'condition' => ProductCondition::New,
             'max_quantity' => 1,
             'servicing_days' => 1,
         ], $overrides));

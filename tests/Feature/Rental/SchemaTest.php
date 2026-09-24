@@ -6,7 +6,6 @@ use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Enums\OccupancyCause;
-use App\Modules\Rental\Enums\ProductCondition;
 use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\Occupancy;
@@ -241,7 +240,6 @@ class SchemaTest extends TestCase
             'slug' => 'tent-4',
             'article' => 'TENT-4',
             'status' => 'published',
-            'condition' => ProductCondition::New,
             'max_quantity' => 5,
             'servicing_days' => 1,
         ]);
@@ -316,6 +314,18 @@ class SchemaTest extends TestCase
         $this->assertTrue(
             Schema::hasColumn('rental_product_translations', 'extra_info'),
             'rental_product_translations.extra_info is required by the schema document'
+        );
+    }
+
+    public function test_rental_products_has_no_condition_column(): void
+    {
+        // P-12 / ADR 0020: `condition` had no source in the legacy — the ETL
+        // only ever wrote the constant `'new'` — so it is removed rather than
+        // kept wrong. The physical state of a piece of kit belongs to the
+        // fleet unit, where `condition_note` and `status` already wait for it.
+        $this->assertFalse(
+            Schema::hasColumn('rental_products', 'condition'),
+            'rental_products.condition must not exist per ADR 0020'
         );
     }
 }

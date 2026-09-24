@@ -3,7 +3,6 @@
 namespace Tests\Feature\Rental\Filament;
 
 use App\Models\User;
-use App\Modules\Rental\Enums\ProductCondition;
 use App\Modules\Rental\Filament\Resources\RentalProducts\Pages\CreateRentalProduct;
 use App\Modules\Rental\Filament\Resources\RentalProducts\Pages\EditRentalProduct;
 use App\Modules\Rental\Filament\Resources\RentalProducts\Pages\ListRentalProducts;
@@ -42,7 +41,6 @@ class RentalProductResourceTest extends TestCase
             'slug' => "product-{$sequence}",
             'article' => null,
             'status' => 'enabled',
-            'condition' => ProductCondition::New,
             'max_quantity' => 5,
             'servicing_days' => 1,
         ], $overrides));
@@ -53,7 +51,6 @@ class RentalProductResourceTest extends TestCase
         return array_merge([
             'slug' => 'tent-4',
             'status' => 'enabled',
-            'condition' => ProductCondition::New->value,
             'max_quantity' => 5,
             'servicing_days' => 1,
             'translations' => [
@@ -315,4 +312,5 @@ class RentalProductResourceTest extends TestCase
         $this->assertNull($product->fresh()->price);
         $this->assertNull($product->fresh()->used_price);
     }
+
 }

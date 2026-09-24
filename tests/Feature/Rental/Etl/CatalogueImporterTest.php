@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Rental\Etl;
 
-use App\Modules\Rental\Enums\ProductCondition;
 use App\Modules\Rental\Enums\WeekendMode;
 use App\Modules\Rental\Etl\CatalogueImporter;
 use App\Modules\Rental\Models\RentalCategory;
@@ -452,7 +451,6 @@ class CatalogueImporterTest extends TestCase
             'slug' => 'stray-ref',
             'article' => null,
             'status' => 'enabled',
-            'condition' => ProductCondition::New,
             'max_quantity' => 1,
             'servicing_days' => 0,
         ]);

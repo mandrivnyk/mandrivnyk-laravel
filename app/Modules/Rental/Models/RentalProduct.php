@@ -2,7 +2,6 @@
 
 namespace App\Modules\Rental\Models;
 
-use App\Modules\Rental\Enums\ProductCondition;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -31,7 +30,7 @@ use RuntimeException;
  * Filament, so the older name stays live rather than being renamed away.
  */
 #[Fillable([
-    'rental_category_id', 'slug', 'article', 'status', 'condition',
+    'rental_category_id', 'slug', 'article', 'status',
     'min_rental_days', 'max_quantity', 'servicing_days', 'deposit_amount',
     'price', 'used_price', 'store_product_id', 'legacy_id',
 ])]
@@ -40,7 +39,6 @@ class RentalProduct extends Model
     protected function casts(): array
     {
         return [
-            'condition' => ProductCondition::class,
             'deposit_amount' => 'decimal:2',
             'price' => 'decimal:2',
             'used_price' => 'decimal:2',
