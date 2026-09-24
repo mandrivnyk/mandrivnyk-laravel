@@ -33,6 +33,10 @@ use RuntimeException;
  * first place), and `pruneStoreCategories()` deletes any leftover row a
  * pre-E-03 run left behind — but only once it has proven nothing still
  * references it.
+ *
+ * E-04, docs/tasks/E-04-product-identifiers-etl.md: `article` comes from
+ * `LegacyArticlePolicy`, not from counting SKUs here — see that class for
+ * the rule.
  */
 class CatalogueImporter
 {
@@ -158,7 +162,13 @@ class CatalogueImporter
                     // inside one transaction, so nothing outside sees the gap.
                     'rental_category_id' => null,
                     'slug' => $row->url,
-                    'article' => $this->article($skuCodes[(int) $row->product_id] ?? []),
+                    // E-04: docs/tasks/E-04-product-identifiers-etl.md —
+                    // the code of the same SKU `used_price` below is taken
+                    // from, not "the SKU code when there is exactly one".
+                    'article' => LegacyArticlePolicy::resolve(
+                        $usedPriceSkus[(int) $row->product_id] ?? [],
+                        $skuCodes[(int) $row->product_id] ?? [],
+                    )->article,
                     // E-02: rental_products.price <- shop_product.price;
                     // 0 in the legacy NOT NULL column means "unset", same
                     // sentinel-to-null translation as deposit_price below.
@@ -355,18 +365,5 @@ class CatalogueImporter
     private function filled(?string $value): bool
     {
         return $value !== null && trim($value) !== '';
-    }
-
-    /**
-     * Shop-Script keeps the article on the SKU. It is taken only when the
-     * product has exactly one SKU with a non-blank code; otherwise there is
-     * no single value, and picking one would be invention
-     * (docs/architecture/rental-schema.md).
-     *
-     * @param  list<string>  $codes
-     */
-    private function article(array $codes): ?string
-    {
-        return count($codes) === 1 && $this->filled($codes[0]) ? $codes[0] : null;
     }
 }

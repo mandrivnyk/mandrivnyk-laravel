@@ -56,7 +56,26 @@ class LegacyUsedPricePolicy
      */
     public static function usedPrice(iterable $skus): ?float
     {
-        $prices = [];
+        $candidates = self::usedCandidates($skus);
+
+        return $candidates === [] ? null : min(array_map(fn ($sku) => (float) $sku->price, $candidates));
+    }
+
+    /**
+     * The SKU rows this policy treats as "б/в": available, labeled per
+     * `PATTERN`, priced above zero — the exact filter `usedPrice()` applies,
+     * exposed separately so another rule can identify *which* SKU a price
+     * came from, not just the minimum price itself. E-04
+     * (docs/tasks/E-04-product-identifiers-etl.md) is the first such
+     * caller: `rental_products.article` is taken from the same SKU
+     * `used_price` is taken from, via `LegacyArticlePolicy`.
+     *
+     * @param  iterable<object{name?: mixed, sku?: mixed, price?: mixed, available?: mixed}>  $skus
+     * @return list<object>
+     */
+    public static function usedCandidates(iterable $skus): array
+    {
+        $candidates = [];
 
         foreach ($skus as $sku) {
             $available = is_object($sku) ? ($sku->available ?? null) : null;
@@ -73,10 +92,10 @@ class LegacyUsedPricePolicy
 
             $price = is_object($sku) && isset($sku->price) ? (float) $sku->price : 0.0;
             if ($price > 0) {
-                $prices[] = $price;
+                $candidates[] = $sku;
             }
         }
 
-        return $prices === [] ? null : min($prices);
+        return $candidates;
     }
 }

@@ -40,7 +40,7 @@ class CatalogueReconciler
         $categoryLinks = $this->legacy->productCategoryLinks();
 
         $this->checkCategories($report, $categories, $ukCategoryNames);
-        $this->checkProducts($report, $products, $skuCodes, $categories);
+        $this->checkProducts($report, $products, $skuCodes, $categories, $usedPriceSkus);
         $this->checkCategoryLinks($report, $categories, $products, $categoryLinks);
         $this->checkPrices($report, $products, $usedPriceSkus);
         $this->checkProductTranslations($report, $products, $ukTexts);
@@ -125,8 +125,9 @@ class CatalogueReconciler
     /**
      * @param  array<int, list<string>>  $skuCodes
      * @param  Collection<int, object>  $categories  the 75 rental branches — canonical must be among them (E-03)
+     * @param  array<int, list<object>>  $usedPriceSkus
      */
-    private function checkProducts(ReconciliationReport $report, Collection $products, array $skuCodes, Collection $categories): void
+    private function checkProducts(ReconciliationReport $report, Collection $products, array $skuCodes, Collection $categories, array $usedPriceSkus): void
     {
         $report->info('-- Товари --');
         $report->check(
@@ -141,6 +142,11 @@ class CatalogueReconciler
         $expectedCategories = [];
         $slugs = [];
         $articles = [];
+        // E-04, docs/tasks/E-04-product-identifiers-etl.md: products whose
+        // б/в-marked SKUs carry more than one distinct code — `article`
+        // still gets the code of the used_price SKU, but the others are
+        // named here rather than dropped silently.
+        $articleConflicts = [];
         foreach ($products as $row) {
             $id = (int) $row->product_id;
             // E-03, "Канонічна категорія": null when legacy's category_id is
@@ -152,8 +158,12 @@ class CatalogueReconciler
                 ? $legacyCategoryId
                 : null;
             $slugs[$id] = $row->url;
-            $codes = $skuCodes[$id] ?? [];
-            $articles[$id] = count($codes) === 1 && $this->filled($codes[0]) ? $codes[0] : null;
+
+            $resolution = LegacyArticlePolicy::resolve($usedPriceSkus[$id] ?? [], $skuCodes[$id] ?? []);
+            $articles[$id] = $resolution->article;
+            if ($resolution->conflict) {
+                $articleConflicts[] = $id;
+            }
         }
 
         $appCategories = DB::table('rental_products as p')
@@ -187,6 +197,23 @@ class CatalogueReconciler
         $productRow = fn (int $legacyId) => DB::table('rental_products as p')->where('p.legacy_id', $legacyId);
         $this->checkText($report, 'slug', $slugs, $productRow, 'p.slug', DB::table('rental_products as p'));
         $this->checkText($report, 'article', $articles, $productRow, 'p.article', DB::table('rental_products as p'));
+
+        // E-04, "Готово, коли": the exact count of products with a filled
+        // article, not just that every individual value matches (checkText
+        // above already proves that).
+        $expectedArticlesFilled = count(array_filter($articles, fn ($value) => $value !== null));
+        $report->check(
+            'article заповнено (COUNT)',
+            $expectedArticlesFilled,
+            DB::table('rental_products')->whereNotNull('legacy_id')->whereNotNull('article')->count(),
+        );
+
+        sort($articleConflicts);
+        $report->info(sprintf(
+            'товари з різними кодами серед б/в-артикулів (id): %s (%d)',
+            implode(', ', $articleConflicts),
+            count($articleConflicts),
+        ));
 
         $this->checkDistribution(
             $report,

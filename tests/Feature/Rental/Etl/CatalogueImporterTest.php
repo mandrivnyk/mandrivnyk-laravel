@@ -52,9 +52,12 @@ class CatalogueImporterTest extends TestCase
         // E-02: three SKUs marked "б/у" at different prices — the used
         // price is the minimum (300), not the first match (700) or the
         // last (500). A fourth, unmarked SKU must be ignored entirely.
-        $source->addUsedPriceSku(100, 'Намет двомісний б/у', null, 700.0)
-            ->addUsedPriceSku(100, 'Намет двомісний б.у', null, 300.0)
-            ->addUsedPriceSku(100, 'Намет двомісний вживаний', null, 500.0)
+        // E-04: all three б/в-marked SKUs carry the same code, ART-A —
+        // article is taken from the minimum-priced one (300), same as
+        // used_price, no conflict.
+        $source->addUsedPriceSku(100, 'Намет двомісний б/у', 'ART-A', 700.0)
+            ->addUsedPriceSku(100, 'Намет двомісний б.у', 'ART-A', 300.0)
+            ->addUsedPriceSku(100, 'Намет двомісний вживаний', 'ART-A', 500.0)
             ->addUsedPriceSku(100, 'Намет двомісний новий', null, 50.0);
 
         // B: prokat_name/description blank -> falls back to base product
@@ -109,8 +112,10 @@ class CatalogueImporterTest extends TestCase
             prices: [1 => 10], priceNext: 5,
         );
 
-        // Articles live on SKUs: A has one SKU, B several, C one with a
-        // blank code, D and E none.
+        // E-04: the full SKU pool `article`'s step-2 fallback reads when a
+        // product has no б/в candidate at all — B has two differing codes,
+        // C one blank code, D and E none. A's own SKU list here plays no
+        // role: its б/в candidates above already decide its article.
         $source->addSku(100, 'ART-A')
             ->addSku(101, 'ART-B1')->addSku(101, 'ART-B2')
             ->addSku(102, '  ');
@@ -234,7 +239,15 @@ class CatalogueImporterTest extends TestCase
         $this->assertSame(str_repeat('a', 300), $translation->summary);
     }
 
-    public function test_article_is_taken_only_from_a_single_sku(): void
+    /**
+     * E-04, docs/tasks/E-04-product-identifiers-etl.md. Replaces the old
+     * "exactly one SKU" rule: A has three б/в-marked SKUs, all sharing
+     * ART-A, and the minimum-priced one wins — same selection as
+     * used_price. B, C, D, E have no б/в candidate at all, and none of
+     * them has a single shared code across every SKU either (B: two
+     * different codes; C: one blank; D, E: none) -> null.
+     */
+    public function test_article_is_taken_from_the_used_price_sku(): void
     {
         (new CatalogueImporter($this->fixture()))->import();
 
@@ -243,8 +256,88 @@ class CatalogueImporterTest extends TestCase
         $this->assertSame(
             [100 => 'ART-A', 101 => null, 102 => null, 103 => null, 104 => null],
             $articles,
-            'one SKU with a code -> its code; several SKUs, a blank code or no SKU -> null',
         );
+    }
+
+    /**
+     * E-04: no б/в candidate at all -> falls back to "every SKU of the
+     * product carries the same code".
+     */
+    public function test_article_falls_back_to_a_shared_sku_code_when_no_used_sku_exists(): void
+    {
+        $source = $this->fixture();
+        $source->addProduct(
+            productId: 105, prokatId: 905, categoryId: 2, url: 'tent-f',
+            enabled: true,
+            prokatName: 'F', productName: 'F',
+            prokatDescription: null, productDescription: null,
+            productSummary: null, prokatExtraInfo: null,
+            depositPrice: 0.0, minimumRentalDaysOverride: 0, weekendMode: -1,
+            maximumQuantity: 1, bufferDays: 0,
+            prices: [1 => 10], priceNext: 5,
+        );
+        $source->addSku(105, 'SHARED')->addSku(105, 'SHARED')->addSku(105, 'SHARED');
+
+        (new CatalogueImporter($source))->import();
+
+        $productF = RentalProduct::where('legacy_id', 105)->firstOrFail();
+        $this->assertSame('SHARED', $productF->article);
+    }
+
+    /**
+     * E-04, "Коли б/в-артикулів кілька": two б/в-marked SKUs carrying
+     * different codes -> article gets the code of the minimum-priced one
+     * (the same SKU used_price is taken from), not the other.
+     */
+    public function test_article_takes_the_used_price_skus_code_when_used_skus_disagree(): void
+    {
+        $source = $this->fixture();
+        $source->addProduct(
+            productId: 106, prokatId: 906, categoryId: 2, url: 'tent-g',
+            enabled: true,
+            prokatName: 'G', productName: 'G',
+            prokatDescription: null, productDescription: null,
+            productSummary: null, prokatExtraInfo: null,
+            depositPrice: 0.0, minimumRentalDaysOverride: 0, weekendMode: -1,
+            maximumQuantity: 1, bufferDays: 0,
+            prices: [1 => 10], priceNext: 5,
+        );
+        $source->addUsedPriceSku(106, 'Палатка б/в', 'CHEAP', 400.0)
+            ->addUsedPriceSku(106, 'Палатка б/в', 'EXPENSIVE', 900.0);
+
+        (new CatalogueImporter($source))->import();
+
+        $productG = RentalProduct::where('legacy_id', 106)->firstOrFail();
+        $this->assertSame('CHEAP', $productG->article, 'the code of the minimum-priced б/в SKU, same one used_price is taken from');
+    }
+
+    /**
+     * E-04: a б/в candidate exists (used_price is not null) but its own
+     * SKU code is blank — article stays null, it must not fall back to a
+     * shared code elsewhere on the product even if one exists.
+     */
+    public function test_article_stays_null_when_the_used_price_sku_has_no_code(): void
+    {
+        $source = $this->fixture();
+        $source->addProduct(
+            productId: 107, prokatId: 907, categoryId: 2, url: 'tent-h',
+            enabled: true,
+            prokatName: 'H', productName: 'H',
+            prokatDescription: null, productDescription: null,
+            productSummary: null, prokatExtraInfo: null,
+            depositPrice: 0.0, minimumRentalDaysOverride: 0, weekendMode: -1,
+            maximumQuantity: 1, bufferDays: 0,
+            prices: [1 => 10], priceNext: 5,
+        );
+        $source->addUsedPriceSku(107, 'Палатка б/в', null, 400.0);
+        // Every other SKU of the product shares one code — but that must
+        // not matter: a б/в candidate exists, so step 2 never runs.
+        $source->addSku(107, 'WOULD-HAVE-MATCHED')->addSku(107, 'WOULD-HAVE-MATCHED');
+
+        (new CatalogueImporter($source))->import();
+
+        $productH = RentalProduct::where('legacy_id', 107)->firstOrFail();
+        $this->assertNull($productH->article);
     }
 
     public function test_price_is_taken_from_the_legacy_product_price(): void
