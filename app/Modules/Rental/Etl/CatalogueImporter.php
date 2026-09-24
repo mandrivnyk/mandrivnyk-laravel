@@ -8,10 +8,14 @@ use App\Modules\Rental\Models\RentalProduct;
 use App\Modules\Rental\Models\RentalProductTranslation;
 use App\Modules\Rental\Models\RentalTariff;
 use App\Modules\Rental\Models\RentalTariffTier;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
- * `rental:catalogue:import` — docs/tasks/E-01-rental-catalogue-etl.md.
+ * `rental:catalogue:import` — docs/tasks/E-01-rental-catalogue-etl.md,
+ * narrowed and extended with categories in E-03,
+ * docs/tasks/E-03-rental-catalogue-scope.md.
  *
  * Idempotent: every write is an `updateOrCreate` keyed by `legacy_id` (or,
  * for translations, by the `(entity_id, locale)` unique key the schema
@@ -20,7 +24,15 @@ use Illuminate\Support\Facades\DB;
  * tiers are the one exception: they carry no `legacy_id` at all (sparse,
  * no stable per-row legacy identity), so each run deletes and rewrites the
  * full tier set for a tariff — same end state every time, which is all the
- * idempotency requirement asks for.
+ * idempotency requirement asks for. The `rental_category_product` pivot is
+ * idempotent the same way: `sync()` per product leaves the exact same rows
+ * (id, sort included) on every run, given the same legacy data.
+ *
+ * E-03 scope: `LegacyCatalogueSource::categories()` returns only the 75
+ * rental branches (the 43 store branches are never created here in the
+ * first place), and `pruneStoreCategories()` deletes any leftover row a
+ * pre-E-03 run left behind — but only once it has proven nothing still
+ * references it.
  */
 class CatalogueImporter
 {
@@ -31,19 +43,28 @@ class CatalogueImporter
         $summary = new ImportSummary;
 
         DB::transaction(function () use ($summary) {
-            $categoryIdMap = $this->importCategories($summary);
+            $categories = $this->legacy->categories();
+            $categoryIdMap = $this->importCategories($summary, $categories);
             $this->importProducts($summary, $categoryIdMap);
+            // Runs last, deliberately: pruning reads whatever
+            // importProducts() just left behind, so any reference this
+            // run itself just cleared (e.g. a canonical repointed away
+            // from a store category) is already gone before the check
+            // that guards the delete (E-03,
+            // docs/tasks/E-03-rental-catalogue-scope.md, "Готово, коли").
+            $this->pruneStoreCategories($summary, $categories);
         });
 
         return $summary;
     }
 
     /**
+     * @param  Collection<int, object>  $categories  the rental branches only
+     *                                                — LegacyCatalogueSource::categories()
      * @return array<int, int> legacy shop_category.id => rental_categories.id
      */
-    private function importCategories(ImportSummary $summary): array
+    private function importCategories(ImportSummary $summary, Collection $categories): array
     {
-        $categories = $this->legacy->categories();
         $ukNames = $this->legacy->categoryUkNames();
 
         $idMap = [];
@@ -106,6 +127,17 @@ class CatalogueImporter
         $skuCodes = $this->legacy->productSkuCodes();
         $usedPriceSkus = $this->legacy->productUsedPriceSkus();
 
+        // Grouped by legacy product id: E-03,
+        // docs/tasks/E-03-rental-catalogue-scope.md, "Звʼязки". 302 rows
+        // total (measured 2026-09-24); filtering against $categoryIdMap
+        // below is what drops the 9 that point into store categories —
+        // there is no separate exclusion list, the category scope itself
+        // is the filter.
+        $categoryLinks = [];
+        foreach ($this->legacy->productCategoryLinks() as $link) {
+            $categoryLinks[(int) $link->product_id][] = $link;
+        }
+
         foreach ($products as $row) {
             // Three rental products have no legacy category (measured
             // 2026-09-23); rental_category_id is nullable for exactly this
@@ -153,12 +185,40 @@ class CatalogueImporter
                 ],
             );
 
-            // Attach the canonical category as a real link, then make it
-            // canonical. E-03 adds the product's remaining categories and
-            // carries the legacy sort over; this link is already correct
-            // and E-03's sync must keep it rather than recreate it.
+            // Full category set first, canonical second — ADR 0016's
+            // invariant requires the canonical to already be a real link
+            // when RentalProduct::saving() checks it, and `sync()` below is
+            // the one place that link is created, so it must run before the
+            // `save()` that assigns the canonical (docs/architecture/rental-schema.md,
+            // "Інваріант канонічної категорії"). `sync()`, not
+            // `syncWithoutDetaching()`, on purpose: it also clears any pivot
+            // row a previous run (or the pre-E-03 state) left pointing at a
+            // category no longer in this product's legacy links, which is
+            // what makes re-running the import idempotent after the legacy
+            // data — or this importer's own rules — change.
+            $syncData = [];
+            foreach ($categoryLinks[(int) $row->product_id] ?? [] as $link) {
+                $mappedCategoryId = $categoryIdMap[(int) $link->category_id] ?? null;
+                if ($mappedCategoryId !== null) {
+                    $syncData[$mappedCategoryId] = ['sort' => (int) $link->sort];
+                }
+            }
             if ($rentalCategoryId !== null) {
-                $product->categories()->syncWithoutDetaching([$rentalCategoryId]);
+                // The canonical is always a real link even on the one
+                // measured case (legacy product 357) where legacy's own
+                // shop_category_products has no row for it: ADR 0016 requires
+                // it to be among categories(), and "не вигадувати" (E-03)
+                // forbids inventing a *substitute* category, not forgoing the
+                // pivot row a valid canonical needs to exist. Sort defaults
+                // to 0, same as the column default, since legacy has no
+                // sort value for a link it never recorded.
+                $syncData[$rentalCategoryId] ??= ['sort' => 0];
+            }
+
+            $product->categories()->sync($syncData);
+            $summary->categoryLinksImported += count($syncData);
+
+            if ($rentalCategoryId !== null) {
                 $product->fill(['rental_category_id' => $rentalCategoryId])->save();
             }
 
@@ -235,6 +295,61 @@ class CatalogueImporter
                 ]);
                 $summary->tariffTiersImported++;
             }
+        }
+    }
+
+    /**
+     * The 43 store branches (docs/tasks/E-03-rental-catalogue-scope.md,
+     * "Прокатні гілки") are never created by `importCategories()` in the
+     * first place — `$categories` already excludes them — but a
+     * `rental_categories` row for one can still exist from an earlier run
+     * (E-01 imported all 118). This deletes exactly those leftover rows,
+     * and only after proving nothing still points at them: any
+     * `rental_products.rental_category_id` or `rental_category_product` row
+     * referencing one aborts the whole import instead of deleting anything
+     * ("Готово, коли": "якщо посилається — зупиняється й звітує, а не
+     * видаляє"). Runs after `importProducts()` on purpose: that is what
+     * clears a stale canonical or pivot row still pointing at a store
+     * category from a pre-E-03 import.
+     *
+     * @param  Collection<int, object>  $categories  the 75 rental branches
+     */
+    private function pruneStoreCategories(ImportSummary $summary, Collection $categories): void
+    {
+        $keepLegacyIds = $categories->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+        $obsolete = RentalCategory::whereNotNull('legacy_id')
+            ->whereNotIn('legacy_id', $keepLegacyIds)
+            ->get();
+
+        if ($obsolete->isEmpty()) {
+            return;
+        }
+
+        $blocked = [];
+        foreach ($obsolete as $category) {
+            $productRefs = RentalProduct::where('rental_category_id', $category->id)->count();
+            $pivotRefs = DB::table('rental_category_product')->where('rental_category_id', $category->id)->count();
+
+            if ($productRefs > 0 || $pivotRefs > 0) {
+                $blocked[] = sprintf(
+                    'legacy_id=%d: %d product(s), %d pivot row(s)',
+                    $category->legacy_id,
+                    $productRefs,
+                    $pivotRefs,
+                );
+            }
+        }
+
+        if ($blocked !== []) {
+            throw new RuntimeException(
+                'Refusing to delete store categories still referenced: '.implode('; ', $blocked)
+            );
+        }
+
+        foreach ($obsolete as $category) {
+            $category->delete();
+            $summary->categoriesRemoved++;
         }
     }
 

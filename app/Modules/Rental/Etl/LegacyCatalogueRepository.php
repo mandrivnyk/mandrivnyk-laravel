@@ -17,22 +17,54 @@ use Illuminate\Support\Facades\DB;
  */
 class LegacyCatalogueRepository implements LegacyCatalogueSource
 {
+    /**
+     * The eight rental-branch roots named explicitly by the E-03 card
+     * (docs/tasks/E-03-rental-catalogue-scope.md, "Прокатні гілки") — not
+     * derived by inspecting which branches currently hold products, because
+     * four of them (kayaks, snowboards, power banks, campfire gear) are
+     * empty today and would otherwise be mistaken for store branches.
+     */
+    private const ROOT_LEGACY_CATEGORY_IDS = [63, 64, 65, 53, 66, 67, 68, 12];
+
     private function connection()
     {
         return DB::connection('legacy_prokat');
     }
 
     /**
-     * All 118 rows of `shop_category`, full tree (docs/tasks/E-01, "Що саме
-     * брати"). `parent_id = 0` is the legacy sentinel for "root" here (not
-     * for "inherit", unlike the product-level settings below).
+     * Descendants of the eight rental roots (including the roots
+     * themselves), out of the 118 rows of `shop_category` — **75 rows**
+     * (measured 2026-09-24, docs/tasks/E-03-rental-catalogue-scope.md).
+     * `parent_id = 0` is the legacy sentinel for "root" here (not for
+     * "inherit", unlike the product-level settings below).
+     *
+     * A recursive CTE walks `parent_id` down from the roots rather than
+     * relying on `shop_category.left_key`/`right_key` (nested set): both
+     * give the same 75 rows (cross-checked 2026-09-24), but the recursive
+     * walk reads directly as "descendants of these eight ids", matching the
+     * card's own words, and does not depend on the nested-set bounds having
+     * never drifted from the tree.
      */
     public function categories(): Collection
     {
-        return $this->connection()->table('shop_category')
-            ->select(['id', 'parent_id', 'name', 'status'])
-            ->orderBy('id')
-            ->get();
+        $roots = self::ROOT_LEGACY_CATEGORY_IDS;
+        $placeholders = implode(',', array_fill(0, count($roots), '?'));
+
+        $rows = $this->connection()->select(<<<SQL
+            WITH RECURSIVE rental_tree AS (
+                SELECT id FROM shop_category WHERE id IN ({$placeholders})
+                UNION ALL
+                SELECT c.id
+                FROM shop_category c
+                INNER JOIN rental_tree t ON c.parent_id = t.id
+            )
+            SELECT sc.id, sc.parent_id, sc.name, sc.status
+            FROM shop_category sc
+            INNER JOIN rental_tree t ON t.id = sc.id
+            ORDER BY sc.id
+            SQL, $roots);
+
+        return collect($rows);
     }
 
     /**
@@ -188,6 +220,23 @@ class LegacyCatalogueRepository implements LegacyCatalogueSource
             ->leftJoin('shop_prokat as sk', 'sk.product_id', '=', 'sp.id')
             ->whereNull('sk.id')
             ->select(['sp.id', 'sp.status'])
+            ->get();
+    }
+
+    /**
+     * `shop_category_products` for the rental products, unfiltered — **302
+     * rows** (measured 2026-09-24, E-03). Filtering out the 9 that point
+     * into store categories is the caller's job (`categories()`'s scope
+     * decides what survives).
+     */
+    public function productCategoryLinks(): Collection
+    {
+        return $this->connection()->table('shop_category_products as cp')
+            ->join('shop_prokat as sk', 'sk.product_id', '=', 'cp.product_id')
+            ->select(['cp.product_id', 'cp.category_id', 'cp.sort'])
+            ->orderBy('cp.product_id')
+            ->orderBy('cp.sort')
+            ->orderBy('cp.category_id')
             ->get();
     }
 }

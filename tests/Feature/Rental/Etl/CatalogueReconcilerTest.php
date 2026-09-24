@@ -6,10 +6,12 @@ use App\Modules\Rental\Etl\CatalogueImporter;
 use App\Modules\Rental\Etl\CatalogueReconciler;
 use App\Modules\Rental\Etl\LegacyCatalogueSource;
 use App\Modules\Rental\Etl\ReconciliationReport;
+use App\Modules\Rental\Models\RentalCategory;
 use App\Modules\Rental\Models\RentalProduct;
 use App\Modules\Rental\Models\RentalProductTranslation;
 use App\Modules\Rental\Models\RentalTariffTier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\Rental\FakeLegacyCatalogueSource;
 use Tests\TestCase;
 
@@ -51,7 +53,13 @@ class CatalogueReconcilerTest extends TestCase
             ->addProductUkText('prokat_name', 100, 'Прокатна назва A')
             ->addProductUkText('summary', 100, str_repeat('Анонс ', 50))
             ->addSku(100, 'ART-A')
-            ->addUsedPriceSku(100, 'Намет б/у', null, 400.0);
+            ->addUsedPriceSku(100, 'Намет б/у', null, 400.0)
+            // E-03: A's canonical link (category 1, sort 2) plus a link
+            // into legacy category 5 — never registered via addCategory(),
+            // i.e. a store category outside the 75 rental branches — which
+            // must be dropped rather than imported.
+            ->addCategoryLink(100, 1, 2)
+            ->addCategoryLink(100, 5, 3);
     }
 
     private function importAndReconcile(?callable $damage = null): ReconciliationReport
@@ -146,5 +154,94 @@ class CatalogueReconcilerTest extends TestCase
 
         $this->assertFalse($report->ok);
         $this->assertStringContainsString('[MISMATCH] сума price_1..price_14', implode("\n", $report->lines));
+    }
+
+    /**
+     * `categoryUkNames()` covers all 118 legacy categories, store branches
+     * included (E-03) — a clean import must not be flagged just because a
+     * store category happens to have a uk_UA name in `mylang`.
+     */
+    public function test_reconciliation_ignores_uk_names_of_out_of_scope_categories(): void
+    {
+        $source = $this->fixture()->addOutOfScopeCategoryUkName(999, 'Категорія магазину');
+
+        (new CatalogueImporter($source))->import();
+        $report = (new CatalogueReconciler($source))->run();
+
+        $this->assertTrue($report->ok, implode("\n", $report->lines));
+    }
+
+    /**
+     * E-03, docs/tasks/E-03-rental-catalogue-scope.md, "sort переносимо як
+     * є". A pivot row edited only on the app side — never touching
+     * legacy — must fail the pair-level check that compares sort too, not
+     * just presence.
+     */
+    public function test_reconciliation_fails_when_a_pivot_sort_is_changed_without_touching_legacy(): void
+    {
+        $report = $this->importAndReconcile(function (RentalProduct $product) {
+            DB::table('rental_category_product')->where('rental_product_id', $product->id)->update(['sort' => 999]);
+        });
+
+        $this->assertFalse($report->ok);
+        $this->assertStringContainsString('[MISMATCH] звʼязки товар:категорія (з sort): збігаються', implode("\n", $report->lines));
+    }
+
+    /**
+     * A pivot row deleted only on the app side (e.g. someone ran `detach()`
+     * outside the ETL) must fail both the COUNT and the pair-level check.
+     */
+    public function test_reconciliation_fails_when_a_pivot_link_is_deleted_without_touching_legacy(): void
+    {
+        $report = $this->importAndReconcile(function (RentalProduct $product) {
+            DB::table('rental_category_product')->where('rental_product_id', $product->id)->delete();
+        });
+
+        $this->assertFalse($report->ok);
+        $this->assertStringContainsString('[MISMATCH] rental_category_product (COUNT)', implode("\n", $report->lines));
+    }
+
+    /**
+     * E-03, "Готово, коли": a store category left in `rental_categories`
+     * (e.g. a prune that never ran, or one this test re-creates after a
+     * clean import) must fail both the raw-count check and the explicit
+     * "leftover store categories" check.
+     */
+    public function test_reconciliation_fails_when_a_store_category_was_not_removed(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+
+        // Legacy category 5 is the store category the fixture's product A
+        // links into (dropped from the pivot) — never registered via
+        // addCategory(), so it must not exist in rental_categories either.
+        RentalCategory::create(['legacy_id' => 5, 'is_active' => true, 'sort' => 0]);
+
+        $report = (new CatalogueReconciler($this->fixture()))->run();
+
+        $this->assertFalse($report->ok);
+        $this->assertStringContainsString('[MISMATCH] магазинні категорії, що лишились', implode("\n", $report->lines));
+    }
+
+    /**
+     * docs/architecture/rental-schema.md, "Інваріант канонічної категорії".
+     * Written straight to the database, bypassing `RentalProduct::saving()`
+     * entirely (`DB::table()`, not the Eloquent model) — the whole point is
+     * to prove the *reconciliation* catches this independently of the
+     * model-level guard, per the card's explicit demand: spoil one row on
+     * purpose and show the check notices.
+     */
+    public function test_reconciliation_fails_when_the_canonical_invariant_is_broken(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+
+        $product = RentalProduct::where('legacy_id', 100)->firstOrFail();
+        $otherCategory = RentalCategory::create(['legacy_id' => 777, 'is_active' => true, 'sort' => 0]);
+
+        DB::table('rental_products')->where('id', $product->id)->update(['rental_category_id' => $otherCategory->id]);
+
+        $report = (new CatalogueReconciler($this->fixture()))->run();
+
+        $this->assertFalse($report->ok);
+        $this->assertStringContainsString('[MISMATCH] інваріант ADR 0016', implode("\n", $report->lines));
     }
 }

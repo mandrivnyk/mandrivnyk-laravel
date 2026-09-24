@@ -33,10 +33,12 @@ class RentalCatalogueImportCommand extends Command
 
         $this->components->info('Categories: '.$summary->categoriesImported
             .' (ru translations: '.$summary->categoryTranslationsRu
-            .', uk translations: '.$summary->categoryTranslationsUk.')');
+            .', uk translations: '.$summary->categoryTranslationsUk
+            .', removed store branches: '.$summary->categoriesRemoved.')');
         $this->components->info('Products: '.$summary->productsImported
             .' (ru translations: '.$summary->productTranslationsRu
             .', uk translations: '.$summary->productTranslationsUk.')');
+        $this->components->info('Category links: '.$summary->categoryLinksImported);
         $this->components->info('Tariffs: '.$summary->tariffsImported.', tiers: '.$summary->tariffTiersImported);
 
         if (! $this->option('verify')) {

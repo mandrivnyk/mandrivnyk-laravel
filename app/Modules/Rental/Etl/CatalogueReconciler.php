@@ -9,13 +9,17 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * `rental:catalogue:verify` — docs/tasks/E-01-rental-catalogue-etl.md,
- * "Звірка — обовʼязкова частина задачі".
+ * "Звірка — обовʼязкова частина задачі", extended for categories/pivot in
+ * E-03, docs/tasks/E-03-rental-catalogue-scope.md.
  *
  * Every expectation is derived from the legacy database by the card's
  * transformation rules, never from what the importer did or decided: no
  * legacy row is excused from the comparison. Anything the import failed to
  * carry over in full — a missing row, a truncated or altered text, a lost
- * sum — is a mismatch and fails the command.
+ * sum — is a mismatch and fails the command. `checkCategoryLinks()` in
+ * particular rebuilds the expected pivot set from scratch (legacy links
+ * filtered to the 75 rental branches, plus the one forced-canonical case)
+ * rather than asking the importer what it did.
  */
 class CatalogueReconciler
 {
@@ -33,9 +37,11 @@ class CatalogueReconciler
         $ukTexts = $this->legacy->productUkTexts();
         $skuCodes = $this->legacy->productSkuCodes();
         $usedPriceSkus = $this->legacy->productUsedPriceSkus();
+        $categoryLinks = $this->legacy->productCategoryLinks();
 
         $this->checkCategories($report, $categories, $ukCategoryNames);
-        $this->checkProducts($report, $products, $skuCodes);
+        $this->checkProducts($report, $products, $skuCodes, $categories);
+        $this->checkCategoryLinks($report, $categories, $products, $categoryLinks);
         $this->checkPrices($report, $products, $usedPriceSkus);
         $this->checkProductTranslations($report, $products, $ukTexts);
         $this->checkTariffs($report, $products);
@@ -48,6 +54,17 @@ class CatalogueReconciler
     {
         $report->info('-- Категорії --');
         $report->check('rental_categories (COUNT)', $categories->count(), DB::table('rental_categories')->count());
+
+        // E-03, docs/tasks/E-03-rental-catalogue-scope.md: the 43 store
+        // branches must not just be *absent by count* (75 could hide a
+        // swapped-in row by accident) — this proves none of them, by
+        // legacy_id, is still present.
+        $keepLegacyIds = $categories->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $leftoverStoreCategories = DB::table('rental_categories')
+            ->whereNotNull('legacy_id')
+            ->whereNotIn('legacy_id', $keepLegacyIds)
+            ->count();
+        $report->check('магазинні категорії, що лишились (мають бути 0)', 0, $leftoverStoreCategories);
 
         $expectedParents = [];
         foreach ($categories as $row) {
@@ -68,7 +85,14 @@ class CatalogueReconciler
             $ru[(int) $row->id] = $row->name;
         }
 
-        foreach (['ru' => $ru, 'uk' => $ukNames] as $locale => $names) {
+        // `categoryUkNames()` reads `mylang` for every legacy category, the
+        // 43 store branches included — LegacyCatalogueRepository doc­blocks
+        // it that way on purpose, so the filtering to "what should actually
+        // be imported" stays a transformation rule here, not baked into the
+        // legacy read (same reasoning as `productCategoryLinks()`, E-03).
+        $ukNamesInScope = array_intersect_key($ukNames, $ru);
+
+        foreach (['ru' => $ru, 'uk' => $ukNamesInScope] as $locale => $names) {
             $report->check(
                 "rental_category_translations, locale={$locale} (COUNT)",
                 count($names),
@@ -90,18 +114,28 @@ class CatalogueReconciler
 
     /**
      * @param  array<int, list<string>>  $skuCodes
+     * @param  Collection<int, object>  $categories  the 75 rental branches — canonical must be among them (E-03)
      */
-    private function checkProducts(ReconciliationReport $report, Collection $products, array $skuCodes): void
+    private function checkProducts(ReconciliationReport $report, Collection $products, array $skuCodes, Collection $categories): void
     {
         $report->info('-- Товари --');
         $report->check('rental_products (COUNT)', $products->count(), DB::table('rental_products')->count());
+
+        $validCategoryLegacyIds = $categories->pluck('id')->map(fn ($id) => (int) $id)->flip();
 
         $expectedCategories = [];
         $slugs = [];
         $articles = [];
         foreach ($products as $row) {
             $id = (int) $row->product_id;
-            $expectedCategories[$id] = $row->category_id !== null ? (int) $row->category_id : null;
+            // E-03, "Канонічна категорія": null when legacy's category_id is
+            // empty *or* points outside the 75 rental branches (a store
+            // category) — the latter is new here, ADR 0016/E-01 measured
+            // against all 118 categories, this measures against 75.
+            $legacyCategoryId = $row->category_id !== null ? (int) $row->category_id : null;
+            $expectedCategories[$id] = $legacyCategoryId !== null && $validCategoryLegacyIds->has($legacyCategoryId)
+                ? $legacyCategoryId
+                : null;
             $slugs[$id] = $row->url;
             $codes = $skuCodes[$id] ?? [];
             $articles[$id] = count($codes) === 1 && $this->filled($codes[0]) ? $codes[0] : null;
@@ -113,6 +147,27 @@ class CatalogueReconciler
             ->pluck('related_legacy_id', 'legacy_id')
             ->all();
         $this->checkPairs($report, 'категорія товару', $expectedCategories, $appCategories);
+
+        $expectedFilled = count(array_filter($expectedCategories, fn ($v) => $v !== null));
+        $report->check('rental_category_id заповнено', $expectedFilled, DB::table('rental_products')->whereNotNull('rental_category_id')->count());
+        $report->check('rental_category_id порожнє', count($expectedCategories) - $expectedFilled, DB::table('rental_products')->whereNull('rental_category_id')->count());
+        $emptyLegacyIds = array_keys(array_filter($expectedCategories, fn ($v) => $v === null));
+        sort($emptyLegacyIds);
+        $report->info('  товари без канонічної категорії, legacy_id: '.implode(', ', $emptyLegacyIds));
+
+        // Invariant from docs/architecture/rental-schema.md, "Інваріант
+        // канонічної категорії" — checked over the *whole* table, not a
+        // sample, exactly as CLAUDE.md and the card require.
+        $invariantViolations = DB::table('rental_products as p')
+            ->whereNotNull('p.rental_category_id')
+            ->whereNotExists(function ($query) {
+                $query->select(DB::raw(1))
+                    ->from('rental_category_product as cp')
+                    ->whereColumn('cp.rental_product_id', 'p.id')
+                    ->whereColumn('cp.rental_category_id', 'p.rental_category_id');
+            })
+            ->count();
+        $report->check('інваріант ADR 0016 (канонічна ∈ звʼязки), порушень', 0, $invariantViolations);
 
         $productRow = fn (int $legacyId) => DB::table('rental_products as p')->where('p.legacy_id', $legacyId);
         $this->checkText($report, 'slug', $slugs, $productRow, 'p.slug', DB::table('rental_products as p'));
@@ -144,6 +199,131 @@ class CatalogueReconciler
         $report->check('сума min_rental_days', $minDays, (int) DB::table('rental_products')->sum('min_rental_days'));
         $report->check('сума max_quantity', $maxQuantity, (int) DB::table('rental_products')->sum('max_quantity'));
         $report->check('сума servicing_days', $servicingDays, (int) DB::table('rental_products')->sum('servicing_days'));
+    }
+
+    /**
+     * `rental_category_product` — E-03, docs/tasks/E-03-rental-catalogue-scope.md,
+     * "Звʼязки" and "Канонічна категорія". Expectation is built independently
+     * from the importer: legacy links filtered to the 75 rental branches,
+     * plus a forced link for a valid canonical the legacy pivot itself does
+     * not carry (the one measured case, product 357) — same rule the
+     * importer applies, derived here from scratch rather than trusted from
+     * what got written.
+     *
+     * @param  Collection<int, object>  $categories  the 75 rental branches
+     * @param  Collection<int, object>  $products  201 rows, for shop_product.category_id
+     * @param  Collection<int, object{product_id:int, category_id:int, sort:int}>  $links  raw, 302 rows
+     */
+    private function checkCategoryLinks(ReconciliationReport $report, Collection $categories, Collection $products, Collection $links): void
+    {
+        $report->info('-- Категорія ⇄ товар --');
+
+        $validCategoryLegacyIds = $categories->pluck('id')->map(fn ($id) => (int) $id)->flip();
+
+        // productId => [categoryId => sort]
+        $expected = [];
+        $droppedLinks = [];
+        foreach ($links as $link) {
+            $productId = (int) $link->product_id;
+            $categoryId = (int) $link->category_id;
+            if (! $validCategoryLegacyIds->has($categoryId)) {
+                $droppedLinks[] = ['product_id' => $productId, 'category_id' => $categoryId];
+
+                continue;
+            }
+            $expected[$productId][$categoryId] = (int) $link->sort;
+        }
+
+        foreach ($products as $row) {
+            $productId = (int) $row->product_id;
+            $categoryId = $row->category_id !== null ? (int) $row->category_id : null;
+            if ($categoryId !== null && $validCategoryLegacyIds->has($categoryId) && ! isset($expected[$productId][$categoryId])) {
+                $expected[$productId][$categoryId] = 0;
+            }
+        }
+
+        $expectedPairCount = array_sum(array_map('count', $expected));
+        $report->check('rental_category_product (COUNT)', $expectedPairCount, DB::table('rental_category_product')->count());
+        $report->info(sprintf(
+            'усього звʼязків у легасі: %d, з них у магазинні категорії (відкинуто): %d',
+            $links->count(),
+            count($droppedLinks),
+        ));
+        if ($droppedLinks !== []) {
+            $report->info('  відкинуті (product_id:category_id): '.implode(', ', array_map(
+                fn (array $d) => "{$d['product_id']}:{$d['category_id']}",
+                $droppedLinks,
+            )));
+        }
+
+        // Pair-level check with sort, over the whole table, both directions
+        // — a pair the app has but legacy does not is caught too, not just
+        // the reverse.
+        $expectedFlat = [];
+        foreach ($expected as $productId => $cats) {
+            foreach ($cats as $categoryId => $sort) {
+                $expectedFlat["{$productId}:{$categoryId}"] = $sort;
+            }
+        }
+
+        $appFlat = [];
+        foreach (
+            DB::table('rental_category_product as cp')
+                ->join('rental_products as p', 'p.id', '=', 'cp.rental_product_id')
+                ->join('rental_categories as c', 'c.id', '=', 'cp.rental_category_id')
+                ->get(['p.legacy_id as product_legacy_id', 'c.legacy_id as category_legacy_id', 'cp.sort'])
+            as $pair
+        ) {
+            $appFlat["{$pair->product_legacy_id}:{$pair->category_legacy_id}"] = (int) $pair->sort;
+        }
+
+        $allKeys = array_unique([...array_keys($expectedFlat), ...array_keys($appFlat)]);
+        $mismatchKeys = [];
+        foreach ($allKeys as $key) {
+            $expectedValue = $expectedFlat[$key] ?? null;
+            $appValue = $appFlat[$key] ?? null;
+            if ($expectedValue !== $appValue) {
+                $mismatchKeys[] = $key;
+            }
+        }
+        $report->check('звʼязки товар:категорія (з sort): збігаються', count($allKeys), count($allKeys) - count($mismatchKeys));
+        if ($mismatchKeys !== []) {
+            $report->info('  розбіжність (product_legacy_id:category_legacy_id): '.implode(', ', $mismatchKeys));
+        }
+
+        $expectedProductsWithCategory = count(array_filter($expected, fn (array $cats) => $cats !== []));
+        $appProductsWithCategory = DB::table('rental_category_product')->distinct()->count('rental_product_id');
+        $report->check('товарів із категорією (COUNT)', $expectedProductsWithCategory, $appProductsWithCategory);
+
+        $expectedCategoriesWithProducts = collect($expected)
+            ->flatMap(fn (array $cats) => array_keys($cats))
+            ->unique()
+            ->count();
+        $appCategoriesWithProducts = DB::table('rental_category_product')->distinct()->count('rental_category_id');
+        $report->check('категорій із товарами (COUNT)', $expectedCategoriesWithProducts, $appCategoriesWithProducts);
+
+        // Distribution of "categories per product" — every one of the 201
+        // rental products, including the ones with zero.
+        $expectedCountsByProduct = $products->mapWithKeys(function ($row) use ($expected) {
+            $id = (int) $row->product_id;
+
+            return [$id => count($expected[$id] ?? [])];
+        });
+        $appCountsByProductId = DB::table('rental_category_product')
+            ->select('rental_product_id', DB::raw('COUNT(*) as c'))
+            ->groupBy('rental_product_id')
+            ->pluck('c', 'rental_product_id');
+        $appProductLegacyIds = DB::table('rental_products')->pluck('id', 'legacy_id');
+        $appCountsByLegacyId = $appProductLegacyIds->map(
+            fn ($appId) => (int) ($appCountsByProductId[$appId] ?? 0)
+        );
+
+        $this->checkDistribution(
+            $report,
+            'категорій на товар',
+            $expectedCountsByProduct->values(),
+            $appCountsByLegacyId->values(),
+        );
     }
 
     /**

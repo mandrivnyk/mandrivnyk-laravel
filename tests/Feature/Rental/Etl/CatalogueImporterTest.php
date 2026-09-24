@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Rental\Etl;
 
+use App\Modules\Rental\Enums\ProductCondition;
 use App\Modules\Rental\Enums\WeekendMode;
 use App\Modules\Rental\Etl\CatalogueImporter;
 use App\Modules\Rental\Models\RentalCategory;
@@ -11,6 +12,8 @@ use App\Modules\Rental\Models\RentalProductTranslation;
 use App\Modules\Rental\Models\RentalTariff;
 use App\Modules\Rental\Models\RentalTariffTier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
 use Tests\Support\Rental\FakeLegacyCatalogueSource;
 use Tests\TestCase;
 
@@ -112,6 +115,19 @@ class CatalogueImporterTest extends TestCase
         $source->addSku(100, 'ART-A')
             ->addSku(101, 'ART-B1')->addSku(101, 'ART-B2')
             ->addSku(102, '  ');
+
+        // E-03: category links (shop_category_products). A lies in two
+        // rental categories (its canonical 2, plus root 1) with legacy sort
+        // carried over; A also has a link into category 99, never added via
+        // addCategory() above — simulating a store category outside the 75
+        // rental branches, which must be dropped. B's only link is its own
+        // canonical. C has no canonical (categoryId: null in addProduct
+        // above) but still gets a non-canonical link into category 1.
+        $source->addCategoryLink(100, 2, 5)
+            ->addCategoryLink(100, 1, 1)
+            ->addCategoryLink(100, 99, 9)
+            ->addCategoryLink(101, 2, 0)
+            ->addCategoryLink(102, 1, 4);
 
         $source->setStoreProductTotal(6)->addStoreOnlyProduct(500, 0);
 
@@ -284,8 +300,10 @@ class CatalogueImporterTest extends TestCase
             RentalProductTranslation::count(),
             RentalTariff::count(),
             RentalTariffTier::count(),
+            DB::table('rental_category_product')->count(),
         ];
         $productIdsAfterFirstRun = RentalProduct::orderBy('id')->pluck('id')->all();
+        $pivotAfterFirstRun = DB::table('rental_category_product')->orderBy('rental_product_id')->orderBy('rental_category_id')->get()->toArray();
 
         // A second run reads the exact same fixture again — a fresh
         // FakeLegacyCatalogueSource, just like a fresh legacy DB read.
@@ -298,9 +316,159 @@ class CatalogueImporterTest extends TestCase
             RentalProductTranslation::count(),
             RentalTariff::count(),
             RentalTariffTier::count(),
+            DB::table('rental_category_product')->count(),
         ];
+        $pivotAfterSecondRun = DB::table('rental_category_product')->orderBy('rental_product_id')->orderBy('rental_category_id')->get()->toArray();
 
         $this->assertSame($countsAfterFirstRun, $countsAfterSecondRun, 'a second import must not create duplicates');
         $this->assertSame($productIdsAfterFirstRun, RentalProduct::orderBy('id')->pluck('id')->all(), 'existing rows must be updated in place, not recreated');
+        $this->assertEquals($pivotAfterFirstRun, $pivotAfterSecondRun, 'a second import must leave the pivot table byte-for-byte the same, sort included');
+    }
+
+    /**
+     * E-03, docs/tasks/E-03-rental-catalogue-scope.md, "Зв'язки".
+     */
+    public function test_category_links_carry_the_legacy_sort_and_include_the_canonical(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+
+        $productA = RentalProduct::where('legacy_id', 100)->firstOrFail();
+        $categoryRoot = RentalCategory::where('legacy_id', 1)->firstOrFail();
+        $categoryChild = RentalCategory::where('legacy_id', 2)->firstOrFail();
+
+        $links = $productA->categories()->get();
+        $this->assertSame(
+            [$categoryRoot->id, $categoryChild->id],
+            $links->pluck('id')->all(),
+            'read in sort order: root (sort 1) then canonical child (sort 5)',
+        );
+    }
+
+    public function test_category_link_sort_values_are_carried_over_1to1(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+
+        $productA = RentalProduct::where('legacy_id', 100)->firstOrFail();
+        $categoryRoot = RentalCategory::where('legacy_id', 1)->firstOrFail();
+        $categoryChild = RentalCategory::where('legacy_id', 2)->firstOrFail();
+
+        $sorts = $productA->categories()->get()->pluck('pivot.sort', 'id');
+        $this->assertSame(1, $sorts[$categoryRoot->id]);
+        $this->assertSame(5, $sorts[$categoryChild->id]);
+    }
+
+    public function test_links_into_categories_outside_the_rental_scope_are_dropped(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+
+        $productA = RentalProduct::where('legacy_id', 100)->firstOrFail();
+
+        // The fixture links product A into legacy category 99, never
+        // registered via addCategory() — the stand-in for a store category
+        // that `categories()` never returns (E-03: the category scope
+        // itself is the filter, there is no separate exclusion list).
+        $this->assertSame(0, RentalCategory::where('legacy_id', 99)->count());
+        $this->assertSame(
+            [1, 2],
+            $productA->categories()->get()->pluck('legacy_id')->sort()->values()->all(),
+            'only the two links into rental categories survive, not the one into category 99',
+        );
+    }
+
+    public function test_a_product_without_a_canonical_can_still_have_category_links(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+
+        // Product C (legacy_id 102) has no legacy category_id at all, but
+        // the fixture still links it into category 1 — that link must
+        // survive even though there is no canonical to drive it.
+        $productC = RentalProduct::where('legacy_id', 102)->firstOrFail();
+        $this->assertNull($productC->rental_category_id);
+        $this->assertSame([1], $productC->categories()->get()->pluck('legacy_id')->all());
+    }
+
+    /**
+     * The measured legacy case (product 357, docs/tasks/E-03): a valid
+     * canonical category with no matching row in `shop_category_products`
+     * at all. ADR 0016 still requires the canonical to be a real pivot
+     * link, so the importer must create it rather than leave the product
+     * canonical-but-unlinked (which the model's `saving` invariant would
+     * then reject on the very next save).
+     */
+    public function test_canonical_gets_a_pivot_row_even_when_legacy_never_recorded_the_link(): void
+    {
+        $source = new FakeLegacyCatalogueSource;
+        $source->addCategory(1, 0, 'Прокат палаток', true);
+        $source->addProduct(
+            productId: 200, prokatId: 950, categoryId: 1, url: 'no-own-link',
+            enabled: true,
+            prokatName: 'X', productName: 'X',
+            prokatDescription: null, productDescription: null,
+            productSummary: null, prokatExtraInfo: null,
+            depositPrice: 0.0, minimumRentalDaysOverride: 0, weekendMode: -1,
+            maximumQuantity: 1, bufferDays: 0,
+            prices: [1 => 10], priceNext: 5,
+        );
+        // Deliberately no addCategoryLink() call for (200, 1).
+
+        (new CatalogueImporter($source))->import();
+
+        $product = RentalProduct::where('legacy_id', 200)->firstOrFail();
+        $category = RentalCategory::where('legacy_id', 1)->firstOrFail();
+
+        $this->assertSame($category->id, $product->rental_category_id);
+        $this->assertTrue(
+            $product->categories()->where('rental_categories.id', $category->id)->exists(),
+            'the canonical must be a real pivot row (ADR 0016 invariant), invented by the importer when legacy has none',
+        );
+    }
+
+    /**
+     * E-03, "Готово, коли": store categories left over from a pre-E-03
+     * import (E-01 imported all 118) must be deleted once nothing
+     * references them.
+     */
+    public function test_import_removes_an_unreferenced_leftover_store_category(): void
+    {
+        $stray = RentalCategory::create(['legacy_id' => 9999, 'is_active' => true, 'sort' => 0]);
+
+        $summary = (new CatalogueImporter($this->fixture()))->import();
+
+        $this->assertNull(RentalCategory::find($stray->id));
+        $this->assertSame(1, $summary->categoriesRemoved);
+    }
+
+    /**
+     * E-03, "Готово, коли": "якщо посилається — зупиняється й звітує, а не
+     * видаляє." A category still referenced — by a pivot row here, deliberately
+     * simulating a stale pre-fix state the importer's own product pass did not
+     * touch — must block the whole import rather than be silently dropped.
+     */
+    public function test_import_refuses_to_delete_a_store_category_still_referenced_by_the_pivot(): void
+    {
+        $stray = RentalCategory::create(['legacy_id' => 9999, 'is_active' => true, 'sort' => 0]);
+        $product = RentalProduct::create([
+            'rental_category_id' => null,
+            'slug' => 'stray-ref',
+            'article' => null,
+            'status' => 'enabled',
+            'condition' => ProductCondition::New,
+            'max_quantity' => 1,
+            'servicing_days' => 0,
+        ]);
+        DB::table('rental_category_product')->insert([
+            'rental_product_id' => $product->id,
+            'rental_category_id' => $stray->id,
+            'sort' => 0,
+        ]);
+
+        try {
+            (new CatalogueImporter($this->fixture()))->import();
+            $this->fail('Expected a RuntimeException: the store category is still referenced.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('9999', $e->getMessage());
+        }
+
+        $this->assertNotNull(RentalCategory::find($stray->id), 'a still-referenced store category must survive the aborted import');
     }
 }

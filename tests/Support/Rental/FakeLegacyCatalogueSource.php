@@ -33,6 +33,9 @@ class FakeLegacyCatalogueSource implements LegacyCatalogueSource
     /** @var array<int, list<object>> */
     private array $productUsedPriceSkus = [];
 
+    /** @var list<object{product_id: int, category_id: int, sort: int}> */
+    private array $categoryLinks = [];
+
     private int $storeProductTotal = 0;
 
     /** @var array<int, object> */
@@ -44,6 +47,20 @@ class FakeLegacyCatalogueSource implements LegacyCatalogueSource
         if ($ukName !== null) {
             $this->categoryUkNames[$id] = $ukName;
         }
+
+        return $this;
+    }
+
+    /**
+     * A uk_UA name for a category id never passed to `addCategory()` — the
+     * fixture equivalent of `categoryUkNames()`'s real shape (E-03: it
+     * covers all 118 legacy categories, not just the 75 `categories()`
+     * returns). Lets a test prove a store category's uk name is excluded
+     * from the reconciler's expectation rather than trusted as-is.
+     */
+    public function addOutOfScopeCategoryUkName(int $categoryId, string $name): static
+    {
+        $this->categoryUkNames[$categoryId] = $name;
 
         return $this;
     }
@@ -137,6 +154,20 @@ class FakeLegacyCatalogueSource implements LegacyCatalogueSource
         return $this;
     }
 
+    /**
+     * A `shop_category_products` row — E-03,
+     * docs/tasks/E-03-rental-catalogue-scope.md. Deliberately independent of
+     * `addCategory()`: a link can legally point at a category id
+     * `categories()` never returns (a store branch), and the importer/
+     * reconciler must drop exactly those, not be handed a pre-filtered set.
+     */
+    public function addCategoryLink(int $productId, int $categoryId, int $sort = 0): static
+    {
+        $this->categoryLinks[] = (object) ['product_id' => $productId, 'category_id' => $categoryId, 'sort' => $sort];
+
+        return $this;
+    }
+
     public function setStoreProductTotal(int $total): static
     {
         $this->storeProductTotal = $total;
@@ -189,5 +220,10 @@ class FakeLegacyCatalogueSource implements LegacyCatalogueSource
     public function storeOnlyProducts(): Collection
     {
         return collect($this->storeOnlyProducts);
+    }
+
+    public function productCategoryLinks(): Collection
+    {
+        return collect($this->categoryLinks);
     }
 }

@@ -15,11 +15,26 @@ interface LegacyCatalogueSource
 {
     /**
      * Rows: id, parent_id, name, status. `parent_id = 0` means root.
+     *
+     * Scoped to the rental branches only — descendants of the eight legacy
+     * root ids the E-03 card lists explicitly (63, 64, 65, 53, 66, 67, 68,
+     * 12), **75 rows** (measured 2026-09-24). The other 43 categories under
+     * `shop_category` are store branches (`Термоноски`, `Палатки`…) plus
+     * "Туристическое снаряжение бу" (94, б/у-on-sale) and "Ремонт
+     * снаряжения" (58, a service, not a catalogue at all) — ADR 0017. The
+     * root list is explicit, not derived by "keep branches that have
+     * products": four of the eight roots have zero rental products of their
+     * own (kayaks, snowboards, power banks) and are still real branches.
      */
     public function categories(): Collection;
 
     /**
-     * uk_UA category names keyed by legacy shop_category.id.
+     * uk_UA category names keyed by legacy shop_category.id — for **all**
+     * 118 `shop_category` rows, store branches included, not scoped to
+     * `categories()`'s 75. Callers filter against `categories()` themselves
+     * (E-03: `CatalogueImporter` does so implicitly, by only ever looking
+     * up ids it already iterates from `categories()`; `CatalogueReconciler`
+     * does so explicitly).
      *
      * @return array<int, string>
      */
@@ -71,4 +86,20 @@ interface LegacyCatalogueSource
      * Rows: id, status — shop_product rows with no shop_prokat configuration.
      */
     public function storeOnlyProducts(): Collection;
+
+    /**
+     * All `shop_category_products` rows for the rental products — the full
+     * many-to-many set before any filtering (E-03:
+     * docs/tasks/E-03-rental-catalogue-scope.md). **302 rows** (measured
+     * 2026-09-24), including the 9 that point into store categories
+     * (cross-sell, ADR 0017) — this method does not drop them; the caller
+     * filters against `categories()`'s scope, because "which links survive"
+     * is a transformation rule the caller/reconciler owns, not something to
+     * bake into the legacy read.
+     *
+     * Rows: product_id, category_id, sort.
+     *
+     * @return Collection<int, object{product_id: int, category_id: int, sort: int}>
+     */
+    public function productCategoryLinks(): Collection;
 }
