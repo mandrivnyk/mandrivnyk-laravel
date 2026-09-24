@@ -119,7 +119,12 @@ class CatalogueImporter
             $product = RentalProduct::updateOrCreate(
                 ['legacy_id' => (int) $row->product_id],
                 [
-                    'rental_category_id' => $rentalCategoryId,
+                    // The canonical category is deliberately cleared here and
+                    // set further down, after the pivot link exists: ADR 0016
+                    // requires the canonical to be among categories(), and the
+                    // model enforces that on every save. The whole import runs
+                    // inside one transaction, so nothing outside sees the gap.
+                    'rental_category_id' => null,
                     'slug' => $row->url,
                     'article' => $this->article($skuCodes[(int) $row->product_id] ?? []),
                     // E-02: rental_products.price <- shop_product.price;
@@ -147,6 +152,16 @@ class CatalogueImporter
                     'store_product_id' => null,
                 ],
             );
+
+            // Attach the canonical category as a real link, then make it
+            // canonical. E-03 adds the product's remaining categories and
+            // carries the legacy sort over; this link is already correct
+            // and E-03's sync must keep it rather than recreate it.
+            if ($rentalCategoryId !== null) {
+                $product->categories()->syncWithoutDetaching([$rentalCategoryId]);
+                $product->fill(['rental_category_id' => $rentalCategoryId])->save();
+            }
+
             $summary->productsImported++;
 
             RentalProductTranslation::updateOrCreate(

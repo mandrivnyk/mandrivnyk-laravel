@@ -20,13 +20,11 @@ use RuntimeException;
  *
  * `rental_category_id` (exposed as `canonicalCategory()`) is the category
  * used for URLs and breadcrumbs, not the only one a product belongs to
- * (ADR 0016). `categories()` is the full many-to-many set; the invariant
- * that the canonical category must be among them is enforced in `booted()`
- * — but only once the product has at least one category link. Every
- * product ETL has imported so far has a canonical id and an empty pivot
- * (populating it is E-03's job, out of P-05's scope); policing the
- * invariant unconditionally would reject every one of them on their next
- * `updateOrCreate`. See the P-05 port report for this trade-off.
+ * (ADR 0016). `categories()` is the full many-to-many set, and the invariant
+ * that the canonical category must be among them is enforced unconditionally
+ * in `booted()`. That puts an ordering requirement on every writer: attach
+ * the category, then set the canonical. `CatalogueImporter` does exactly
+ * that; see its `importProducts()`.
  *
  * `category()` is kept as an alias of `canonicalCategory()` for the
  * existing Filament admin (RentalProductResource) — P-05 forbids touching
@@ -61,17 +59,6 @@ class RentalProduct extends Model
             }
 
             $categories = $product->categories();
-
-            if (! $categories->exists()) {
-                // No category links defined for this product at all yet.
-                // This is the pre-E-03 transitional state every ETL-imported
-                // product is in today: `rental:catalogue:import` sets the
-                // canonical column directly and does not touch the pivot
-                // (populating it is E-03's job, out of this card's scope).
-                // Once at least one link exists, the invariant is policed
-                // below — see the port report for the trade-off.
-                return;
-            }
 
             if (! $categories->where('rental_categories.id', $product->rental_category_id)->exists()) {
                 throw new RuntimeException(
