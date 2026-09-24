@@ -42,10 +42,12 @@ namespace App\Modules\Rental\Etl;
 class LegacyUsedPricePolicy
 {
     /**
-     * `б/у`, `б.у`, `б у` (and the same-shape `бв`, since `[ув]` accepts
-     * either letter — a legacy quirk, ported as-is), `вживан…` with any
-     * suffix, and `used`; each bounded so it does not match inside a longer
-     * word (`?p{L}\p{N}` boundary look-around, case-insensitive, Unicode).
+     * `б/у` and `б/в` in every shape the legacy accepts — `б.у`, `б у`,
+     * `б.в`, `б в` — plus `вживан…` with any suffix and `used`. The two
+     * letters in `[ув]` are deliberate, not a slip: `б/в` (бувший у
+     * вжитку) and `б/у` are the same abbreviation, so both must match.
+     * Each alternative is bounded by a `[^\p{L}\p{N}]` look-around so it
+     * does not match inside a longer word; case-insensitive, Unicode.
      */
     private const PATTERN = '/(?:^|[^\p{L}\p{N}])(?:б\s*[\/\\.\-]?\s*[ув]|вживан\p{L}*|used)(?=$|[^\p{L}\p{N}])/iu';
 
