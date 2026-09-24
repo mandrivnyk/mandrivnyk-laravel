@@ -2,18 +2,21 @@
      full (no lazy expansion — the whole point of expand/collapse here is
      purely visual, handled client-side by Alpine in tree-node.blade.php, so
      it never round-trips to the server). --}}
-<div class="fi-rental-catalogue-tree space-y-3">
-    <div class="flex flex-wrap items-center justify-between gap-2">
+{{-- docs/tasks/P-10-catalogue-tree-styles.md: styling lives in
+     resources/css/filament/rental/catalogue-tree.css, registered as a
+     Filament asset — no Tailwind, no Filament's own fi-* classes. --}}
+<div class="fi-rental-catalogue-tree">
+    <div class="fi-rental-catalogue-tree__toolbar">
         <button
             type="button"
             wire:click="resetCategory"
-            class="text-sm font-medium {{ $selectedCategoryId === null ? 'text-primary-600' : 'text-gray-600 dark:text-gray-300' }}"
+            class="fi-rental-catalogue-tree__reset {{ $selectedCategoryId === null ? 'fi-rental-catalogue-tree__reset--active' : '' }}"
         >
             Усі товари
         </button>
 
-        <label class="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
-            <input type="checkbox" wire:model.live="includeDescendants" class="fi-checkbox-input rounded border-gray-300" />
+        <label class="fi-rental-catalogue-tree__toggle-descendants">
+            <input type="checkbox" wire:model.live="includeDescendants" class="fi-rental-catalogue-tree__checkbox" />
             включно з підкатегоріями
         </label>
     </div>
@@ -23,16 +26,16 @@
          paragraph — it stays reachable in the markup without pushing the
          tree itself down by six lines of text. The counters also carry this
          text (shortened) as a `title` tooltip — see tree-node.blade.php. --}}
-    <details class="text-xs text-gray-500 dark:text-gray-400">
-        <summary class="cursor-pointer select-none">Про лічильники</summary>
-        <p class="mt-1">
+    <details class="fi-rental-catalogue-tree__legend">
+        <summary class="fi-rental-catalogue-tree__legend-summary">Про лічильники</summary>
+        <p class="fi-rental-catalogue-tree__legend-body">
             Лічильники — «власних» / «з підкатегоріями» — рахують різні товари, не суму зв'язків:
             те саме дерево в старій адмінці Webasyst показувало більше, бо додавало товар стільки
             разів, у скількох категоріях піддерева він лежить.
         </p>
     </details>
 
-    <ul class="space-y-0.5">
+    <ul class="fi-rental-catalogue-tree__list">
         @foreach ($roots as $root)
             @include('filament.rental.catalogue.tree-node', ['node' => $root, 'selectedCategoryId' => $selectedCategoryId])
         @endforeach

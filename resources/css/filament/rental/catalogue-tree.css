@@ -1,0 +1,214 @@
+/*
+ * docs/tasks/P-10-catalogue-tree-styles.md / docs/decisions/0019-admin-css-without-tailwind-build.md
+ *
+ * Plain CSS for the rental catalogue tree (resources/views/filament/rental/catalogue/{tree,tree-node}.blade.php).
+ * No Tailwind, no Filament's own undocumented `fi-*` classes: this file is registered as an app-level
+ * Filament asset (see App\Providers\AppServiceProvider::boot()) and published by `filament:assets`.
+ *
+ * Colours use Filament's CSS custom properties (--gray-*, --primary-*, --warning-*), which the panel
+ * re-registers on every request via FilamentAsset::renderStyles() — they track the panel's colour
+ * scheme and dark mode (`.dark` on <html>) without us hardcoding either palette.
+ */
+
+.fi-rental-catalogue-tree {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.fi-rental-catalogue-tree__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.fi-rental-catalogue-tree__reset {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    color: var(--gray-600);
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+}
+
+.dark .fi-rental-catalogue-tree__reset {
+    color: var(--gray-300);
+}
+
+.fi-rental-catalogue-tree__reset--active,
+.dark .fi-rental-catalogue-tree__reset--active {
+    color: var(--primary-600);
+}
+
+.fi-rental-catalogue-tree__toggle-descendants {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    color: var(--gray-600);
+}
+
+.dark .fi-rental-catalogue-tree__toggle-descendants {
+    color: var(--gray-300);
+}
+
+.fi-rental-catalogue-tree__checkbox {
+    accent-color: var(--primary-600);
+}
+
+.fi-rental-catalogue-tree__legend {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    color: var(--gray-500);
+}
+
+.dark .fi-rental-catalogue-tree__legend {
+    color: var(--gray-400);
+}
+
+.fi-rental-catalogue-tree__legend-summary {
+    cursor: pointer;
+    user-select: none;
+}
+
+.fi-rental-catalogue-tree__legend-body {
+    margin-top: 0.25rem;
+}
+
+/*
+ * The list of nodes at a given level. Applied both to the tree root (in
+ * tree.blade.php) and, together with `__children` below, to every nested
+ * <ul> that tree-node.blade.php includes for its own children — so it is
+ * this one class, repeated once per recursion, that gives the vertical
+ * spacing at every depth, not a set of numbered per-level classes.
+ */
+.fi-rental-catalogue-tree__list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+/*
+ * The per-level indent. Every recursive include of tree-node.blade.php
+ * wraps its children in a <ul class="fi-rental-catalogue-tree__list
+ * fi-rental-catalogue-tree-node__children">, so the indent accumulates
+ * with DOM nesting — depth is not capped by the CSS, only by the data
+ * (docs/tasks/P-06-rental-catalogue-page.md: "Глибину не зашивай").
+ */
+.fi-rental-catalogue-tree-node__children {
+    margin-left: 1rem;
+    padding-left: 0.5rem;
+    border-left: 1px solid var(--gray-100);
+}
+
+.dark .fi-rental-catalogue-tree-node__children {
+    border-left-color: var(--gray-700);
+}
+
+.fi-rental-catalogue-tree-node__row {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding-block: 0.125rem;
+}
+
+.fi-rental-catalogue-tree-node__toggle,
+.fi-rental-catalogue-tree-node__spacer {
+    width: 1rem;
+    flex-shrink: 0;
+}
+
+.fi-rental-catalogue-tree-node__toggle {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    color: var(--gray-400);
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+}
+
+/*
+ * The category label. `min-width: 0` lets it shrink below its content size
+ * inside the flex row so `text-overflow: ellipsis` can actually engage —
+ * without it the row would just grow wider instead of truncating.
+ */
+.fi-rental-catalogue-tree-node__label {
+    min-width: 0;
+    flex: 1 1 0%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: left;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: var(--gray-700);
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+}
+
+.dark .fi-rental-catalogue-tree-node__label {
+    color: var(--gray-200);
+}
+
+.fi-rental-catalogue-tree-node__label--selected,
+.dark .fi-rental-catalogue-tree-node__label--selected {
+    font-weight: 600;
+    color: var(--primary-600);
+}
+
+.fi-rental-catalogue-tree-node__label--hidden {
+    color: var(--gray-400);
+    font-style: italic;
+}
+
+.dark .fi-rental-catalogue-tree-node__label--hidden {
+    color: var(--gray-500);
+}
+
+.fi-rental-catalogue-tree-node__counters {
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    color: var(--gray-400);
+}
+
+.fi-rental-catalogue-tree-node__badge {
+    flex-shrink: 0;
+    border-radius: 0.25rem;
+    padding-inline: 0.25rem;
+    font-size: 0.625rem;
+    line-height: 1rem;
+    text-transform: uppercase;
+}
+
+.fi-rental-catalogue-tree-node__badge--hidden {
+    background-color: var(--gray-100);
+    color: var(--gray-500);
+}
+
+.dark .fi-rental-catalogue-tree-node__badge--hidden {
+    background-color: var(--gray-700);
+    color: var(--gray-300);
+}
+
+.fi-rental-catalogue-tree-node__badge--warning {
+    background-color: var(--warning-100);
+    color: var(--warning-700);
+}
+
+.dark .fi-rental-catalogue-tree-node__badge--warning {
+    background-color: color-mix(in srgb, var(--warning-500) 10%, transparent);
+    color: var(--warning-400);
+}

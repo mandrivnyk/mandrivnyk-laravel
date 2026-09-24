@@ -8,6 +8,8 @@ use App\Modules\Rental\Etl\LegacyCatalogueRepository;
 use App\Modules\Rental\Etl\LegacyCatalogueSource;
 use App\Modules\Seo\Console\Commands\SeoBaselineCommand;
 use App\Modules\Seo\Console\Commands\SeoBaselineCompareCommand;
+use Filament\Support\Assets\Css;
+use Filament\Support\Facades\FilamentAsset;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -35,5 +37,15 @@ class AppServiceProvider extends ServiceProvider
                 RentalCatalogueVerifyCommand::class,
             ]);
         }
+
+        // docs/tasks/P-10-catalogue-tree-styles.md, ADR 0019: there is no
+        // module service provider (none exists anywhere in app/Modules), so
+        // this registration sits beside the module commands above rather
+        // than inventing a new per-module bootstrapping mechanism. Published
+        // by `filament:assets` (composer runs it via `filament:upgrade` on
+        // `post-autoload-dump`) to public/css/app/rental-catalogue-tree.css.
+        FilamentAsset::register([
+            Css::make('rental-catalogue-tree', resource_path('css/filament/rental/catalogue-tree.css')),
+        ]);
     }
 }

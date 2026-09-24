@@ -304,4 +304,43 @@ class RentalCataloguePageTest extends TestCase
         // Collapsed by default — no `open` attribute on the <details> tag.
         $this->assertDoesNotMatchRegularExpression('/<details[^>]+\bopen\b/', $html);
     }
+
+    /**
+     * docs/tasks/P-10-catalogue-tree-styles.md: the tree's own CSS
+     * (resources/css/filament/rental/catalogue-tree.css, registered in
+     * AppServiceProvider) has to actually reach the browser — checked on a
+     * real HTTP response, not `Livewire::test()->html()`, because only the
+     * full page layout renders `@filamentStyles`.
+     */
+    public function test_the_page_loads_the_catalogue_tree_stylesheet(): void
+    {
+        $user = User::factory()->staff()->create();
+
+        $response = $this->actingAs($user)->get(RentalCatalogue::getUrl());
+
+        $response->assertOk();
+        $response->assertSee('css/app/rental-catalogue-tree.css', false);
+    }
+
+    /**
+     * docs/tasks/P-10-catalogue-tree-styles.md: the tree markup carries the
+     * module's own classes — a node class on every `<li>`, and the
+     * `__children` class on the nested `<ul>` that P-10's CSS uses to build
+     * the per-level indent through DOM nesting rather than a fixed class
+     * per depth.
+     */
+    public function test_the_rendered_tree_uses_the_catalogue_tree_own_classes(): void
+    {
+        $root = $this->makeCategory();
+        $child = $this->makeCategory(['parent_id' => $root->id]);
+
+        $html = Livewire::test(RentalCatalogue::class)->html();
+
+        $this->assertStringContainsString('fi-rental-catalogue-tree-node', $html);
+        $this->assertStringContainsString('fi-rental-catalogue-tree-node__children', $html);
+        $this->assertMatchesRegularExpression(
+            '/data-category-id="'.$root->id.'".*?fi-rental-catalogue-tree-node__children.*?data-category-id="'.$child->id.'"/s',
+            $html
+        );
+    }
 }
