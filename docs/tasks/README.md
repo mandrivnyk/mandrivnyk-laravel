@@ -24,6 +24,7 @@
 | P-11 | [Доведення екрана каталогу](P-11-catalogue-polish.md) | porter | todo |
 | P-12 | [Штрихкод у схемі, стан геть](P-12-product-identifiers.md) | schema-builder | todo |
 | E-04 | [Артикул і штрихкод із легасі](E-04-product-identifiers-etl.md) | etl-builder | todo |
+| E-05 | [Ціна нового з правильного джерела](E-05-new-price-source.md) | etl-builder | todo |
 
 ## Порядок роботи
 
