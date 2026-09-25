@@ -128,6 +128,7 @@ docker compose exec app php artisan rental:catalogue:import
 docker compose exec app php artisan rental:catalogue:verify
 docker compose exec app php artisan rental:catalogue:variants:import
 docker compose exec app php artisan rental:catalogue:variants:verify
+docker compose exec app php artisan rental:catalogue:images:import
 docker compose --profile legacy stop legacy-db
 ```
 
