@@ -90,7 +90,7 @@ class CatalogueImagesTest extends TestCase
         $variant = $this->makeVariant($product);
 
         $this->assertCount(0, $variant->images);
-        $this->assertSame([$productImage->id], $variant->galleryImages()->pluck('id')->all());
+        $this->assertSame([$productImage->id], $variant->displayImages()->pluck('id')->all());
     }
 
     public function test_a_variant_that_picked_images_shows_only_its_own_picks(): void
@@ -102,7 +102,7 @@ class CatalogueImagesTest extends TestCase
 
         $variant->images()->attach($ownPick->id, ['sort' => 0]);
 
-        $this->assertSame([$ownPick->id], $variant->fresh()->galleryImages()->pluck('id')->all());
+        $this->assertSame([$ownPick->id], $variant->fresh()->displayImages()->pluck('id')->all());
     }
 
     public function test_an_image_with_no_pivot_row_belongs_to_no_variant(): void

@@ -577,7 +577,7 @@ default 0), `legacy_id` (nullable, **unique**, `shop_product_images.id`). Інд
 
 Моделі: `CatalogueImage` (`product()`, `variants()`), `CatalogueProduct::images()`,
 `CatalogueProductVariant::images()` — власний вибір варіанта, може бути порожнім —
-і `CatalogueProductVariant::galleryImages()` — те, що показує вітрина: власний вибір, а
+і `CatalogueProductVariant::displayImages()` — те, що показує вітрина: власний вибір, а
 за його відсутності галерея товару. Видалення товару каскадом прибирає його `catalogue_images`
 і, транзитивно, звʼязки з варіантами в `catalogue_variant_image` — але **не** файли на диску;
 це свідомий вибір картки P-16, а не недогляд (див. докблок `CatalogueImage`).
@@ -586,7 +586,10 @@ default 0), `legacy_id` (nullable, **unique**, `shop_product_images.id`). Інд
 (`app/Modules/Rental/Images/ImageDerivativeService.php`): з оригіналу на диску `public`
 через GD (підтримка AVIF і WebP у контейнері `app` перевірена 2026-09-25) робить AVIF, WebP
 і JPEG на ширинах 160/400/800/1600, пропускаючи ширини, ширші за оригінал. Ім'я похідної —
-`{імʼя-оригіналу}-{ширина}.{розширення}` поруч з оригіналом. Компонент вітрини —
+`{імʼя-оригіналу}-{ширина}.{розширення}` поруч з оригіналом.
+
+Якість кодування — **JPEG 82, WebP 82, AVIF 60**. Значення прийняті на ревʼю `P-16`, а не
+випадкові; міняти їх — рішення, а не виправлення. Компонент вітрини —
 `resources/views/components/catalogue/picture.blade.php` (`<x-catalogue.picture>`).
 
 ### Формат: сучасний, з огляду на пошук

@@ -53,7 +53,7 @@ class CatalogueImage extends Model
      * Every variant that has explicitly picked this image into its own
      * subset — not every variant of the owning product (most variants pick
      * none and fall back to the product's gallery, see
-     * `CatalogueProductVariant::galleryImages()`).
+     * `CatalogueProductVariant::displayImages()`).
      */
     public function variants(): BelongsToMany
     {

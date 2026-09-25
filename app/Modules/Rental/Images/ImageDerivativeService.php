@@ -40,7 +40,9 @@ class ImageDerivativeService
      * Format key => [file extension, GD encoder function, quality passed
      * to it]. Order here is not meaningful for generation; the AVIF → WebP
      * → JPEG *display* order the card requires belongs to the Blade
-     * component, not this service.
+     * component, not this service. The quality values are recorded in
+     * docs/architecture/rental-schema.md, "Зображення товарів і варіантів"
+     * — change them there first.
      *
      * @var array<string, array{0: string, 1: callable, 2: int}>
      */

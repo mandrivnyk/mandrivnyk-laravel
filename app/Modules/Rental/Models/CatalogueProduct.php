@@ -186,7 +186,7 @@ class CatalogueProduct extends Model
 
     /**
      * The product's gallery, ordered by `sort` then by id — the source
-     * every variant's `galleryImages()` fallback reads from
+     * every variant's `displayImages()` fallback reads from
      * (docs/architecture/rental-schema.md, "Зображення товарів і варіантів",
      * P-16).
      */

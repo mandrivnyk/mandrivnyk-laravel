@@ -59,7 +59,7 @@ class CatalogueProductVariant extends Model
      * product has photos (docs/architecture/rental-schema.md, "Зображення
      * товарів і варіантів", P-16). Read this when you specifically need to
      * know what the variant itself selected (e.g. an admin picker); for
-     * anything that renders a variant's photos, use `galleryImages()`
+     * anything that renders a variant's photos, use `displayImages()`
      * instead, which is what actually appears on the storefront.
      */
     public function images(): BelongsToMany
@@ -80,7 +80,7 @@ class CatalogueProductVariant extends Model
      * `product.images` before calling this on more than one variant, or it
      * issues queries per row.
      */
-    public function galleryImages(): Collection
+    public function displayImages(): Collection
     {
         $own = $this->images;
 
