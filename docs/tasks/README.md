@@ -25,7 +25,7 @@
 | P-12 | [Стан геть зі схеми](P-12-product-identifiers.md) | schema-builder | done |
 | E-04 | [Артикул із легасі](E-04-product-identifiers-etl.md) | etl-builder | done |
 | E-05 | [Ціна нового з правильного джерела](E-05-new-price-source.md) | etl-builder | на паузі |
-| P-13 | [Каталог перестає називатися прокатом](P-13-catalogue-rename.md) | schema-builder | todo |
+| P-13 | [Каталог перестає називатися прокатом](P-13-catalogue-rename.md) | schema-builder | done |
 
 ## Порядок роботи
 
