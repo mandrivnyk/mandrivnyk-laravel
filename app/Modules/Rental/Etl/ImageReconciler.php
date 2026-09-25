@@ -88,9 +88,11 @@ class ImageReconciler
         );
 
         // Not part of the card's original numbers — a fact about the mirror
-        // mounted into this container, measured 2026-09-25. Reported
-        // explicitly rather than silently folded into the count above: see
-        // the port report's "Відкриті питання".
+        // mounted into this container, measured 2026-09-25: of 1 220 legacy
+        // rows only 706 have a file, and the fuller-looking protected.tar.gz
+        // turned out to be a strict subset of the mirror. The owner accepted
+        // 112 products with photos and decided the gap is *reported*, not a
+        // failure (2026-09-25). Do not turn these lines into checks.
         $productIdsWithFoundRow = $found->pluck('product_id')->map(fn ($id) => (int) $id)->unique();
         $productsWithRowsButNoFile = $productIdsWithAnyRow->diff($productIdsWithFoundRow)->sort()->values();
         $report->info(sprintf(
