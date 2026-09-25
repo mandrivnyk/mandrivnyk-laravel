@@ -24,10 +24,10 @@
 | P-11 | [Доведення екрана каталогу](P-11-catalogue-polish.md) | porter | todo |
 | P-12 | [Стан геть зі схеми](P-12-product-identifiers.md) | schema-builder | done |
 | E-04 | [Артикул із легасі](E-04-product-identifiers-etl.md) | etl-builder | done |
-| E-05 | [Ціна нового з правильного джерела](E-05-new-price-source.md) | etl-builder | на паузі |
+| E-05 | [Ціна нового з правильного джерела](E-05-new-price-source.md) | etl-builder | скасовано |
 | P-13 | [Каталог перестає називатися прокатом](P-13-catalogue-rename.md) | schema-builder | done |
-| P-14 | [Варіанти товару та два види запасу](P-14-product-variants.md) | schema-builder | todo |
-| E-06 | [Перенести варіанти й наявність постачальника](E-06-product-variants-etl.md) | etl-builder | todo |
+| P-14 | [Варіанти товару та два види запасу](P-14-product-variants.md) | schema-builder | done |
+| E-06 | [Перенести варіанти й наявність постачальника](E-06-product-variants-etl.md) | etl-builder | done |
 
 ## Порядок роботи
 
