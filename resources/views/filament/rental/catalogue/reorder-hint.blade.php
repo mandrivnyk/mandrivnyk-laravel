@@ -6,7 +6,9 @@
 <div class="fi-rental-catalogue-reorder-hint">
     @if ($reorderable)
         <p class="fi-rental-catalogue-reorder-hint__ok">
-            Перетягуванням рядків можна змінити порядок товарів у цій категорії.
+            Щоб змінити порядок товарів у цій категорії, натисніть кнопку сортування
+            над списком, і тоді тягніть рядки. Без неї рядок тягнеться як посилання
+            на товар.
         </p>
     @else
         <p class="fi-rental-catalogue-reorder-hint__disabled">

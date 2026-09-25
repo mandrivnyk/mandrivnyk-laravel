@@ -348,9 +348,17 @@ class RentalCatalogue extends Page implements HasTable
      * selected category, never the subtree (see `CategoryMembership::remove()`'s
      * own docblock and the "чого не робимо" in the card), so those products
      * were previously removed silently — zero rows affected, nothing said.
-     * Two changes only: the notification now names that third bucket, and
-     * the action is disabled outright when the whole selection is that
-     * bucket, since running it would be a confirmed no-op.
+     * The notification names that third bucket.
+     *
+     * It does NOT disable itself when the whole selection is that bucket,
+     * although P-11 asked for exactly that. Filament does not hand the live
+     * selection to a bulk action's `disabled()` closure while the table is
+     * being rendered: `$records` arrives empty, so the guard read "nothing
+     * selected belongs here" for every selection and the action was dead in
+     * every state, including the correct one (found in the browser
+     * 2026-09-25, subcategories off, a real category selected, two of its
+     * products ticked). The three-bucket message already says what happened,
+     * which is what the guard was protecting against.
      */
     protected function removeFromCategoryBulkAction(): BulkAction
     {
@@ -359,9 +367,8 @@ class RentalCatalogue extends Page implements HasTable
             ->icon(Heroicon::OutlinedFolderMinus)
             ->color('danger')
             ->visible(fn (): bool => $this->selectedNode() !== null)
-            ->disabled(fn (EloquentCollection $records): bool => $this->noneOfTheSelectionBelongsToTheSelectedCategory($records))
-            ->tooltip(fn (EloquentCollection $records): ?string => $this->noneOfTheSelectionBelongsToTheSelectedCategory($records)
-                ? 'У вибраному немає товарів цієї категорії. Виберіть справжню підкатегорію в дереві або вимкніть перемикач «включно з підкатегоріями».'
+            ->tooltip(fn (): ?string => $this->includeDescendants
+                ? 'Прибирає лише з вибраної категорії, не з підкатегорій. Товари, що лежать глибше, будуть пропущені — скільки саме, скаже повідомлення.'
                 : null)
             ->requiresConfirmation()
             ->action(function (EloquentCollection $records): void {

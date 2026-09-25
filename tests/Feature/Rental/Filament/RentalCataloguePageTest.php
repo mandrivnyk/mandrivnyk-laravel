@@ -633,65 +633,36 @@ class RentalCataloguePageTest extends TestCase
         $this->assertTrue($child->products()->whereKey($inChildOnly->id)->exists(), 'the action must not touch the descendant category — see the card\'s "чого не робимо"');
     }
 
-    public function test_remove_from_category_bulk_action_is_disabled_when_none_of_the_selection_belongs_to_the_exact_selected_category(): void
-    {
-        $root = $this->makeCategory();
-        $child = $this->makeCategory(['parent_id' => $root->id]);
-        $productInChildOnly = $this->makeProduct();
-        $child->products()->attach($productInChildOnly->id, ['sort' => 0]);
-
-        Livewire::test(RentalCatalogue::class)
-            ->set('includeDescendants', true)
-            ->call('selectCategory', $root->id)
-            ->selectTableRecords([$productInChildOnly])
-            ->assertTableBulkActionDisabled('removeFromCategory');
-    }
-
-    public function test_remove_from_category_bulk_action_is_enabled_when_a_selected_product_belongs_to_the_exact_selected_category(): void
-    {
-        $root = $this->makeCategory();
-        $productInRoot = $this->makeProduct();
-        $root->products()->attach($productInRoot->id, ['sort' => 0]);
-
-        Livewire::test(RentalCatalogue::class)
-            ->call('selectCategory', $root->id)
-            ->selectTableRecords([$productInRoot])
-            ->assertTableBulkActionEnabled('removeFromCategory');
-    }
-
     /**
-     * A product for which the selected category is canonical does belong to
-     * it (a pivot row exists — ADR 0016), even though the action will skip
-     * it rather than detach it — so selecting only such a product must not
-     * disable the action.
+     * P-11 asked this action to disable itself when nothing in the selection
+     * belongs to the selected category. It was built, it was green here, and
+     * it was dead in the browser: Filament does not hand the live selection
+     * to a bulk action's `disabled()` closure while the page renders, so
+     * `$records` arrived empty and the guard disabled the action in every
+     * state, including the correct one. `Livewire::test()->selectTableRecords()`
+     * does resolve it — which is exactly why passing tests hid the defect
+     * until someone opened the page (2026-09-25).
+     *
+     * The guard is gone. What replaces it: the action always runs, and the
+     * notification says how many products it could not touch.
      */
-    public function test_remove_from_category_bulk_action_is_enabled_when_the_only_selected_product_is_canonical_here(): void
-    {
-        $category = $this->makeCategory();
-        $product = $this->makeProduct(['catalogue_category_id' => $category->id]);
-        $category->products()->attach($product->id, ['sort' => 0]);
-
-        Livewire::test(RentalCatalogue::class)
-            ->call('selectCategory', $category->id)
-            ->selectTableRecords([$product])
-            ->assertTableBulkActionEnabled('removeFromCategory');
-    }
-
-    public function test_remove_from_category_bulk_action_tooltip_explains_what_to_do_when_disabled(): void
+    public function test_remove_from_category_action_stays_available_and_never_reaches_into_the_subtree(): void
     {
         $root = $this->makeCategory();
         $child = $this->makeCategory(['parent_id' => $root->id]);
         $productInChildOnly = $this->makeProduct();
         $child->products()->attach($productInChildOnly->id, ['sort' => 0]);
 
-        $html = Livewire::test(RentalCatalogue::class)
+        Livewire::test(RentalCatalogue::class)
             ->set('includeDescendants', true)
             ->call('selectCategory', $root->id)
             ->selectTableRecords([$productInChildOnly])
-            ->html();
+            ->assertTableBulkActionEnabled('removeFromCategory');
 
-        $this->assertStringContainsString('Виберіть справжню підкатегорію в дереві', $html);
-        $this->assertStringContainsString('вимкніть перемикач', $html);
+        $this->assertTrue(
+            $child->products()->whereKey($productInChildOnly->id)->exists(),
+            'the descendant link must survive — the action never reaches into the subtree',
+        );
     }
 
     /**
@@ -826,7 +797,7 @@ class RentalCataloguePageTest extends TestCase
             ->call('selectCategory', $category->id)
             ->html();
 
-        $this->assertStringContainsString('Перетягуванням рядків можна змінити порядок', $html);
+        $this->assertStringContainsString('натисніть кнопку сортування', $html);
         $this->assertDoesNotMatchRegularExpression('/Ручний порядок недоступний/', $html);
     }
 
@@ -853,6 +824,6 @@ class RentalCataloguePageTest extends TestCase
         $response->assertOk();
         $response->assertSee('Додати в категорію', false);
         $response->assertSee('Прибрати з цієї категорії', false);
-        $response->assertSee('Перетягуванням рядків можна змінити порядок', false);
+        $response->assertSee('натисніть кнопку сортування', false);
     }
 }
