@@ -11,9 +11,21 @@ class ImageImportSummary
 {
     public int $imagesImported = 0;
 
+    /** Of `imagesImported`, how many kept the legacy original file (E-07). */
+    public int $imagesImportedFromOriginal = 0;
+
     /**
-     * Legacy rows whose file could not be found on disk — never turned into
-     * a `catalogue_images` row (E-07: "рядок, що вказує в нікуди, гірший за
+     * Of `imagesImported`, how many had no surviving original and were
+     * sourced from the widest legacy-generated copy instead — E-08,
+     * docs/tasks/E-08-images-from-derivatives.md. `CatalogueImage::source`
+     * is `derivative` for these rows.
+     */
+    public int $imagesImportedFromDerivative = 0;
+
+    /**
+     * Legacy rows with no locatable file at all — neither a surviving
+     * original nor a usable (jpg/webp) copy — never turned into a
+     * `catalogue_images` row (E-07: "рядок, що вказує в нікуди, гірший за
      * відсутній рядок").
      */
     public int $imagesSkippedNoFile = 0;

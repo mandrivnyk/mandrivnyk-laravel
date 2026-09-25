@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /**
- * `rental:catalogue:images:import` — docs/tasks/E-07-product-images-etl.md.
+ * `rental:catalogue:images:import` — docs/tasks/E-07-product-images-etl.md,
+ * extended by docs/tasks/E-08-images-from-derivatives.md.
  *
  * Idempotent the same way `VariantImporter` is: every `catalogue_images` row
  * is an `updateOrCreate` keyed by `legacy_id`, and the variant pivot is an
@@ -27,21 +28,41 @@ use RuntimeException;
  * `rental:catalogue:variants:import` (resolves `catalogue_product_variant_id`
  * by `CatalogueProductVariant.legacy_id`).
  *
- * **A legacy row with no locatable file never becomes a `catalogue_images`
- * row.** The card is explicit that this is the whole point of the exercise
- * ("рядок, що вказує в нікуди, гірший за відсутній рядок") — measured
- * 2026-09-25 against the mirror mounted into this container, 514 of the
- * 1 220 rental `shop_product_images` rows have no file `LegacyImageFileLocator`
- * can find (89 products end up with zero copyable photos, not the 6 the
- * card's own legacy-DB-only count expects — see the port report's "Відкриті
- * питання"). Every skip is counted and its `legacy_id` kept on
- * `ImageImportSummary`, never silently dropped.
+ * **Source priority: the legacy original always wins.** `$fileMap`
+ * (`LegacyImageFileLocator`, `wa-data/protected`) is checked first for every
+ * row; `$derivativeMap` (`LegacyImageDerivativeLocator`, `wa-data/public`) is
+ * only consulted when no original was found. This single ordering is also
+ * E-08's whole answer to "what happens if an original shows up later": a row
+ * already imported with `source = derivative` simply gets re-resolved to the
+ * original branch on the next run — new `path`, `source` flips to
+ * `original`, width/height/size come from the legacy row again — the moment
+ * `LegacyImageFileLocator` can find its file. No separate migration path is
+ * needed. The old derivative file (and its derivatives) is left on disk,
+ * unreferenced — same "state it, don't silently leak it" choice `P-16`
+ * already made for deleted products (see `CatalogueImage`'s docblock); a
+ * cleanup pass is a separate concern, outside this card's scope.
+ *
+ * **A legacy row with no locatable file — neither original nor a usable
+ * copy — never becomes a `catalogue_images` row.** The card is explicit that
+ * this is the whole point of the exercise ("рядок, що вказує в нікуди,
+ * гірший за відсутній рядок"). Measured 2026-09-25 against the mirror
+ * mounted into this container: of 1 220 rental `shop_product_images` rows,
+ * 706 have a surviving original and 505 more resolve to a copy via
+ * `LegacyDerivativeSelector` (jpg/webp only, per the card's own wording) —
+ * leaving **9** rows skipped, not the 514 E-07 left before this card. Every
+ * one of those 9 has *only* GIF copies (`LegacyDerivativeSelector` does not
+ * accept that format), and every one of their 9 products already has at
+ * least one other, renderable photo — see the port report. Every skip is
+ * still counted and its `legacy_id` kept on `ImageImportSummary`, never
+ * silently dropped.
  */
 class ImageImporter
 {
     public function __construct(
         private readonly LegacyImageSource $legacy,
         private readonly LegacyImageFileLocator $locator,
+        private readonly LegacyImageDerivativeLocator $derivativeLocator,
+        private readonly LegacyDerivativeSelector $selector,
         private readonly ImageDerivativeService $derivatives,
         private readonly string $disk = 'public',
     ) {}
@@ -51,9 +72,10 @@ class ImageImporter
         $summary = new ImageImportSummary;
 
         $fileMap = $this->locator->locate();
+        $derivativeMap = $this->derivativeLocator->locate();
 
-        DB::transaction(function () use ($summary, $fileMap) {
-            $imageIdMap = $this->importImages($summary, $fileMap);
+        DB::transaction(function () use ($summary, $fileMap, $derivativeMap) {
+            $imageIdMap = $this->importImages($summary, $fileMap, $derivativeMap);
             $this->importVariantLinks($summary, $imageIdMap);
         });
 
@@ -61,73 +83,156 @@ class ImageImporter
     }
 
     /**
-     * @param  array<int, string>  $fileMap  legacy shop_product_images.id => absolute filesystem path
+     * @param  array<int, string>  $fileMap  legacy shop_product_images.id => absolute path of a surviving original
+     * @param  array<int, list<string>>  $derivativeMap  legacy shop_product_images.id => absolute paths of every legacy-generated copy
      * @return array<int, int> legacy shop_product_images.id => catalogue_images.id, for rows a file was found for
      */
-    private function importImages(ImageImportSummary $summary, array $fileMap): array
+    private function importImages(ImageImportSummary $summary, array $fileMap, array $derivativeMap): array
     {
         $productIdByLegacyId = CatalogueProduct::whereNotNull('legacy_id')->pluck('id', 'legacy_id');
 
         $imageIdMap = [];
 
         foreach ($this->legacy->images() as $row) {
+            $productId = $productIdByLegacyId[(int) $row->product_id] ?? null;
+
             $legacySourcePath = $fileMap[(int) $row->id] ?? null;
 
-            if ($legacySourcePath === null) {
+            if ($legacySourcePath !== null) {
+                $imageIdMap[(int) $row->id] = $this->importOriginalRow($summary, $row, $productId, $legacySourcePath);
+
+                continue;
+            }
+
+            $selection = $this->selector->pickWidest($derivativeMap[(int) $row->id] ?? []);
+
+            if ($selection === null) {
                 $summary->imagesSkippedNoFile++;
                 $summary->skippedNoFileLegacyIds[] = (int) $row->id;
 
                 continue;
             }
 
-            $productId = $productIdByLegacyId[(int) $row->product_id] ?? null;
-            if ($productId === null) {
-                // Every row here comes from a join against shop_prokat, so
-                // this should not happen given today's data; guarded rather
-                // than assumed, same reasoning as VariantImporter.
-                throw new RuntimeException(
-                    "ImageImporter: shop_product_images.id={$row->id} belongs to legacy product ".
-                    "{$row->product_id}, which has no catalogue_products row. Run rental:catalogue:import first."
-                );
-            }
-
-            $destPath = "catalogue/{$productId}/".basename($legacySourcePath);
-
-            if (! Storage::disk($this->disk)->exists($destPath)) {
-                Storage::disk($this->disk)->put($destPath, file_get_contents($legacySourcePath));
-                $summary->filesCopied++;
-            } else {
-                $summary->filesAlreadyPresent++;
-            }
-
-            $width = (int) $row->width > 0 ? (int) $row->width : null;
-            $height = (int) $row->height > 0 ? (int) $row->height : null;
-
-            $image = CatalogueImage::updateOrCreate(
-                ['legacy_id' => (int) $row->id],
-                [
-                    'catalogue_product_id' => $productId,
-                    'path' => $destPath,
-                    'original_filename' => (string) ($row->original_filename ?? basename($legacySourcePath)),
-                    'ext' => (string) ($row->ext ?? pathinfo($legacySourcePath, PATHINFO_EXTENSION)),
-                    'width' => $width,
-                    'height' => $height,
-                    'size' => $row->size !== null ? (int) $row->size : null,
-                    'sort' => (int) $row->sort,
-                ],
-            );
-            $imageIdMap[(int) $row->id] = $image->id;
-            $summary->imagesImported++;
-
-            if ($this->allDerivativesExist($destPath, $width)) {
-                $summary->imagesWithDerivativesAlreadyPresent++;
-            } else {
-                $written = $this->derivatives->generate($destPath, $this->disk);
-                $summary->derivativesGenerated += count($written);
-            }
+            $imageIdMap[(int) $row->id] = $this->importDerivativeRow($summary, $row, $productId, $selection);
         }
 
         return $imageIdMap;
+    }
+
+    private function importOriginalRow(ImageImportSummary $summary, object $row, ?int $productId, string $legacySourcePath): int
+    {
+        $productId = $this->requireProductId($row, $productId);
+
+        $destPath = "catalogue/{$productId}/".basename($legacySourcePath);
+        $width = (int) $row->width > 0 ? (int) $row->width : null;
+        $height = (int) $row->height > 0 ? (int) $row->height : null;
+
+        return $this->storeImageRow(
+            summary: $summary,
+            row: $row,
+            productId: $productId,
+            destPath: $destPath,
+            contentPath: $legacySourcePath,
+            source: CatalogueImage::SOURCE_ORIGINAL,
+            width: $width,
+            height: $height,
+            size: $row->size !== null ? (int) $row->size : null,
+            ext: (string) ($row->ext ?? pathinfo($legacySourcePath, PATHINFO_EXTENSION)),
+            originalFilename: (string) ($row->original_filename ?? basename($legacySourcePath)),
+        );
+    }
+
+    private function importDerivativeRow(ImageImportSummary $summary, object $row, ?int $productId, LegacyDerivativeSelection $selection): int
+    {
+        $productId = $this->requireProductId($row, $productId);
+
+        // Prefixed with the legacy image id, same shape as the protected
+        // originals' own `<id>.<filename>.<ext>` naming — the copy's own
+        // filename (e.g. "prokat-palatka-alfa2.970.jpg") carries no image
+        // id at all, so this is what keeps the destination path unique
+        // and idempotent across runs.
+        $destPath = "catalogue/{$productId}/{$row->id}.".basename($selection->path);
+
+        return $this->storeImageRow(
+            summary: $summary,
+            row: $row,
+            productId: $productId,
+            destPath: $destPath,
+            contentPath: $selection->path,
+            source: CatalogueImage::SOURCE_DERIVATIVE,
+            width: $selection->width,
+            height: $selection->height,
+            size: $selection->size,
+            ext: $selection->ext,
+            originalFilename: (string) ($row->original_filename ?? basename($selection->path)),
+        );
+    }
+
+    private function requireProductId(object $row, ?int $productId): int
+    {
+        if ($productId === null) {
+            // Every row here comes from a join against shop_prokat, so
+            // this should not happen given today's data; guarded rather
+            // than assumed, same reasoning as VariantImporter.
+            throw new RuntimeException(
+                "ImageImporter: shop_product_images.id={$row->id} belongs to legacy product ".
+                "{$row->product_id}, which has no catalogue_products row. Run rental:catalogue:import first."
+            );
+        }
+
+        return $productId;
+    }
+
+    private function storeImageRow(
+        ImageImportSummary $summary,
+        object $row,
+        int $productId,
+        string $destPath,
+        string $contentPath,
+        string $source,
+        ?int $width,
+        ?int $height,
+        ?int $size,
+        string $ext,
+        string $originalFilename,
+    ): int {
+        if (! Storage::disk($this->disk)->exists($destPath)) {
+            Storage::disk($this->disk)->put($destPath, file_get_contents($contentPath));
+            $summary->filesCopied++;
+        } else {
+            $summary->filesAlreadyPresent++;
+        }
+
+        $image = CatalogueImage::updateOrCreate(
+            ['legacy_id' => (int) $row->id],
+            [
+                'catalogue_product_id' => $productId,
+                'path' => $destPath,
+                'original_filename' => $originalFilename,
+                'ext' => $ext,
+                'width' => $width,
+                'height' => $height,
+                'size' => $size,
+                'sort' => (int) $row->sort,
+                'source' => $source,
+            ],
+        );
+
+        $summary->imagesImported++;
+        if ($source === CatalogueImage::SOURCE_ORIGINAL) {
+            $summary->imagesImportedFromOriginal++;
+        } else {
+            $summary->imagesImportedFromDerivative++;
+        }
+
+        if ($this->allDerivativesExist($destPath, $width)) {
+            $summary->imagesWithDerivativesAlreadyPresent++;
+        } else {
+            $written = $this->derivatives->generate($destPath, $this->disk);
+            $summary->derivativesGenerated += count($written);
+        }
+
+        return $image->id;
     }
 
     private function allDerivativesExist(string $originalPath, ?int $width): bool

@@ -1,0 +1,63 @@
+<?php
+
+namespace Tests\Feature\Rental;
+
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+/**
+ * E-08 (docs/tasks/E-08-images-from-derivatives.md), "Готово, коли": `down()`
+ * must be proven, and the proof must live in the repository rather than a
+ * chat transcript (docs/tasks/README.md, "доказ down() у репозиторії"). This
+ * runs `2026_09_25_000010_add_source_to_catalogue_images_table` backwards
+ * and forwards against the real test database and asserts the schema on
+ * both sides, rather than trusting `dropColumn`/`down()` are correct by
+ * inspection — same shape as `CatalogueProductPricesMigrationRollbackTest`.
+ *
+ * Deliberately does *not* use `RefreshDatabase`: `migrate`/`migrate:rollback`
+ * issue DDL, which implicitly commits in MariaDB and would break that
+ * trait's wrapping transaction — same reasoning as the sibling rollback
+ * tests. The test restores the schema to fully migrated before it returns.
+ *
+ * `--step` is 1: this is the newest migration in the repository as of
+ * 2026-09-25. It needs bumping the moment a later migration lands on top of
+ * it — same drift every sibling rollback test's own docblock describes.
+ */
+class CatalogueImageSourceMigrationRollbackTest extends TestCase
+{
+    protected function tearDown(): void
+    {
+        // Whatever happens in the test body, leave the database fully
+        // migrated for every test that runs after this one.
+        Artisan::call('migrate');
+
+        parent::tearDown();
+    }
+
+    public function test_rolling_back_and_remigrating_the_source_column_migration_reproduces_the_schema(): void
+    {
+        Artisan::call('migrate');
+
+        $this->assertTrue(Schema::hasColumn('catalogue_images', 'source'), 'source must exist after migrate (E-08)');
+
+        $columnsBeforeRollback = collect(Schema::getColumns('catalogue_images'))->keyBy('name');
+        $this->assertFalse($columnsBeforeRollback['source']['nullable'], 'source must be NOT NULL');
+        $this->assertSame("'original'", $columnsBeforeRollback['source']['default'], 'source must default to original');
+
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 1]);
+        $this->assertSame(0, $exitCode, Artisan::output());
+
+        $this->assertFalse(Schema::hasColumn('catalogue_images', 'source'), 'source must be gone after rolling back the E-08 migration');
+        // The table itself (P-16) must survive — only the E-08 column goes.
+        $this->assertTrue(Schema::hasTable('catalogue_images'), "catalogue_images itself must not be dropped by this migration's down()");
+
+        $exitCode = Artisan::call('migrate');
+        $this->assertSame(0, $exitCode, Artisan::output());
+
+        $this->assertTrue(Schema::hasColumn('catalogue_images', 'source'), 'source must come back after re-migrating');
+        $columnsAfterRemigrate = collect(Schema::getColumns('catalogue_images'))->keyBy('name');
+        $this->assertFalse($columnsAfterRemigrate['source']['nullable'], 'source must be NOT NULL again after re-migrating');
+        $this->assertSame("'original'", $columnsAfterRemigrate['source']['default'], 'source must default to original again after re-migrating');
+    }
+}

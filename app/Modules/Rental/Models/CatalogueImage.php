@@ -27,13 +27,27 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * `deleting` hook to remove `path` and its derivatives; a cleanup pass for
  * orphaned files, if wanted, is a separate command outside this card's
  * scope (see the port report's open questions).
+ *
+ * `source` (E-08, docs/tasks/E-08-images-from-derivatives.md) — `original`
+ * when `path` was copied from `wa-data/protected` (the legacy original
+ * file), `derivative` when no original survived and the file was instead
+ * taken from the widest legacy-generated copy under
+ * `wa-data/public/.../images/<id>/`. Not an enum column: two known values
+ * today, plain `varchar` NOT NULL default `original` per the card's own
+ * wording.
  */
 #[Fillable([
     'catalogue_product_id', 'path', 'original_filename', 'ext',
-    'width', 'height', 'size', 'sort', 'legacy_id',
+    'width', 'height', 'size', 'sort', 'legacy_id', 'source',
 ])]
 class CatalogueImage extends Model
 {
+    /** `source` column value when `path` is a copy of the legacy original file. */
+    public const SOURCE_ORIGINAL = 'original';
+
+    /** `source` column value when `path` came from a legacy-generated copy — no original survives. */
+    public const SOURCE_DERIVATIVE = 'derivative';
+
     protected function casts(): array
     {
         return [

@@ -3,6 +3,7 @@
 namespace App\Modules\Rental\Etl;
 
 use App\Modules\Rental\Images\ImageDerivativeService;
+use App\Modules\Rental\Models\CatalogueImage;
 use App\Modules\Rental\Models\CatalogueProduct;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -10,23 +11,31 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * `rental:catalogue:images:verify` — docs/tasks/E-07-product-images-etl.md,
- * "Готово, коли". Every expectation is rebuilt from the legacy database (via
- * `LegacyImageSource`) and the legacy filesystem (via
- * `LegacyImageFileLocator`) independently of what `ImageImporter` wrote —
- * same discipline as `VariantReconciler`.
+ * "Готово, коли", extended by docs/tasks/E-08-images-from-derivatives.md.
+ * Every expectation is rebuilt independently of what `ImageImporter`
+ * wrote: from the legacy database (`LegacyImageSource`), the legacy
+ * `wa-data/protected` mount (`LegacyImageFileLocator`), the legacy
+ * `wa-data/public` mount (`LegacyImageDerivativeLocator`), and the same
+ * widest-jpg/webp selection rule the importer uses
+ * (`LegacyDerivativeSelector`) — same discipline as `VariantReconciler`.
  *
  * The card's головний criterion: "кожен рядок має файл на диску: перевір
  * існування файлу, а не лише наявність шляху в колонці" —
  * `checkFilesExistOnDisk()` below does not trust `catalogue_images.path` at
  * all; it asks `Storage::disk($this->disk)->exists()` for every single row
  * loaded from the app database (`chunkById`, not a sample) and reports every
- * failing row's `legacy_id`.
+ * failing row's `legacy_id`. That check is source-agnostic — it runs the
+ * same way whether a row's `source` is `original` or `derivative`, which is
+ * also how E-08's own requirement "звірка вміє не зійтися: прибери один
+ * файл-копію" is satisfied without any extra code here.
  */
 class ImageReconciler
 {
     public function __construct(
         private readonly LegacyImageSource $legacy,
         private readonly LegacyImageFileLocator $locator,
+        private readonly LegacyImageDerivativeLocator $derivativeLocator,
+        private readonly LegacyDerivativeSelector $selector,
         private readonly ImageDerivativeService $derivatives,
         private readonly string $disk = 'public',
     ) {}
@@ -37,13 +46,19 @@ class ImageReconciler
 
         $images = $this->legacy->images();
         $fileMap = $this->locator->locate();
+        $derivativeMap = $this->derivativeLocator->locate();
         $links = $this->legacy->variantImageLinks();
 
-        $found = $images->filter(fn ($row) => isset($fileMap[(int) $row->id]));
-        $missing = $images->filter(fn ($row) => ! isset($fileMap[(int) $row->id]));
+        $resolutions = $images->mapWithKeys(
+            fn ($row) => [(int) $row->id => $this->resolve($row, $fileMap, $derivativeMap)],
+        );
+
+        $found = $images->filter(fn ($row) => $resolutions[(int) $row->id]['source'] !== null);
+        $missing = $images->filter(fn ($row) => $resolutions[(int) $row->id]['source'] === null);
 
         $this->checkCoverage($report, $images, $found, $missing);
-        $this->checkImageRows($report, $found);
+        $this->checkImageRows($report, $found, $resolutions);
+        $this->checkSourceSplit($report, $resolutions);
         $this->checkFilesExistOnDisk($report);
         $this->checkVariantLinks($report, $links, $found);
         $this->checkDerivatives($report, $found);
@@ -52,19 +67,63 @@ class ImageReconciler
     }
 
     /**
+     * The same resolution `ImageImporter` performs: a surviving original in
+     * `wa-data/protected` always wins; only when there is none does a
+     * legacy-generated copy in `wa-data/public` (widest jpg/webp) become the
+     * source. Returns `source => null` for a row neither can resolve — E-08
+     * measured 2026-09-25: 9 of the 514 rows E-07 left unresolved have only
+     * GIF copies, which `LegacyDerivativeSelector` does not accept.
+     *
+     * @param  array<int, string>  $fileMap
+     * @param  array<int, list<string>>  $derivativeMap
+     * @return array{source: ?string, width: ?int, height: ?int, size: ?int, original_filename: ?string}
+     */
+    private function resolve(object $row, array $fileMap, array $derivativeMap): array
+    {
+        $legacySourcePath = $fileMap[(int) $row->id] ?? null;
+
+        if ($legacySourcePath !== null) {
+            return [
+                'source' => CatalogueImage::SOURCE_ORIGINAL,
+                'width' => (int) $row->width > 0 ? (int) $row->width : null,
+                'height' => (int) $row->height > 0 ? (int) $row->height : null,
+                'size' => $row->size !== null ? (int) $row->size : null,
+                'original_filename' => (string) ($row->original_filename ?? basename($legacySourcePath)),
+            ];
+        }
+
+        $selection = $this->selector->pickWidest($derivativeMap[(int) $row->id] ?? []);
+
+        if ($selection === null) {
+            return ['source' => null, 'width' => null, 'height' => null, 'size' => null, 'original_filename' => null];
+        }
+
+        return [
+            'source' => CatalogueImage::SOURCE_DERIVATIVE,
+            'width' => $selection->width,
+            'height' => $selection->height,
+            'size' => $selection->size,
+            'original_filename' => (string) ($row->original_filename ?? basename($selection->path)),
+        ];
+    }
+
+    /**
      * @param  Collection<int, object>  $images  every legacy row for rental products
-     * @param  Collection<int, object>  $found  rows a file was located for
-     * @param  Collection<int, object>  $missing  rows no file was located for
+     * @param  Collection<int, object>  $found  rows a source (original or derivative) was resolved for
+     * @param  Collection<int, object>  $missing  rows neither an original nor a usable copy was resolved for
      */
     private function checkCoverage(ReconciliationReport $report, Collection $images, Collection $found, Collection $missing): void
     {
         $report->info('-- Покриття --');
         $report->info(sprintf('Рядків shop_product_images для прокатних товарів (легасі): %d', $images->count()));
-        $report->info(sprintf('З них файл знайдено на диску: %d', $found->count()));
+        $report->info(sprintf('З них джерело знайдено (оригінал або копія): %d', $found->count()));
         $report->info(sprintf(
-            'З них файлу на диску немає (рядок вказував би в нікуди — не переносимо): %d',
+            'З них джерела немає зовсім — ні оригіналу, ні придатної (jpg/webp) копії (рядок вказував би в нікуди — не переносимо): %d',
             $missing->count(),
         ));
+        if ($missing->isNotEmpty()) {
+            $report->info('  legacy_id: '.$missing->pluck('id')->sort()->implode(', '));
+        }
 
         $rentalProductLegacyIds = CatalogueProduct::whereNotNull('legacy_id')->pluck('legacy_id')
             ->map(fn ($id) => (int) $id);
@@ -87,20 +146,20 @@ class ImageReconciler
             DB::table('catalogue_images')->whereIn('catalogue_product_id', $productsWithoutAnyRowAppIds)->count(),
         );
 
-        // Not part of the card's original numbers — a fact about the mirror
-        // mounted into this container, measured 2026-09-25: of 1 220 legacy
-        // rows only 706 have a file, and the fuller-looking protected.tar.gz
-        // turned out to be a strict subset of the mirror. The owner accepted
-        // 112 products with photos and decided the gap is *reported*, not a
-        // failure (2026-09-25). Do not turn these lines into checks.
+        // E-08: unlike E-07, a product losing individual rows to the "no
+        // usable source at all" bucket is now a real check, not just
+        // reported — every product measured 2026-09-25 that still has any
+        // legacy row also has at least one resolvable (original or
+        // derivative) row, so this is expected to hold at 0.
         $productIdsWithFoundRow = $found->pluck('product_id')->map(fn ($id) => (int) $id)->unique();
-        $productsWithRowsButNoFile = $productIdsWithAnyRow->diff($productIdsWithFoundRow)->sort()->values();
-        $report->info(sprintf(
-            'Товарів, де рядки в легасі є, але жодного файлу на диску не знайдено (COUNT): %d',
-            $productsWithRowsButNoFile->count(),
-        ));
-        if ($productsWithRowsButNoFile->isNotEmpty()) {
-            $report->info('  legacy_id: '.$productsWithRowsButNoFile->implode(', '));
+        $productsWithRowsButNoSource = $productIdsWithAnyRow->diff($productIdsWithFoundRow)->sort()->values();
+        $report->check(
+            'товарів, де рядки в легасі є, але жодного джерела (оригінал/копія) не знайдено (мають бути 0)',
+            0,
+            $productsWithRowsButNoSource->count(),
+        );
+        if ($productsWithRowsButNoSource->isNotEmpty()) {
+            $report->info('  legacy_id: '.$productsWithRowsButNoSource->implode(', '));
         }
 
         $report->check(
@@ -115,10 +174,11 @@ class ImageReconciler
 
     /**
      * @param  Collection<int, object>  $found
+     * @param  Collection<int, array{source: ?string, width: ?int, height: ?int, size: ?int, original_filename: ?string}>  $resolutions  keyed by shop_product_images.id
      */
-    private function checkImageRows(ReconciliationReport $report, Collection $found): void
+    private function checkImageRows(ReconciliationReport $report, Collection $found, Collection $resolutions): void
     {
-        $report->info('-- Рядки catalogue_images (лише ті, для яких файл знайдено) --');
+        $report->info('-- Рядки catalogue_images (лише ті, для яких джерело знайдено) --');
         $report->check('catalogue_images (COUNT)', $found->count(), DB::table('catalogue_images')->whereNotNull('legacy_id')->count());
 
         $sizeSum = 0;
@@ -128,11 +188,12 @@ class ImageReconciler
         $filenames = [];
 
         foreach ($found as $row) {
-            $sizeSum += (int) ($row->size ?? 0);
-            $widths[(int) $row->id] = (int) $row->width > 0 ? (string) ((int) $row->width) : null;
-            $heights[(int) $row->id] = (int) $row->height > 0 ? (string) ((int) $row->height) : null;
-            $sizes[(int) $row->id] = $row->size !== null ? (string) ((int) $row->size) : null;
-            $filenames[(int) $row->id] = (string) ($row->original_filename ?? '');
+            $resolution = $resolutions[(int) $row->id];
+            $sizeSum += (int) ($resolution['size'] ?? 0);
+            $widths[(int) $row->id] = $resolution['width'] !== null ? (string) $resolution['width'] : null;
+            $heights[(int) $row->id] = $resolution['height'] !== null ? (string) $resolution['height'] : null;
+            $sizes[(int) $row->id] = $resolution['size'] !== null ? (string) $resolution['size'] : null;
+            $filenames[(int) $row->id] = (string) ($resolution['original_filename'] ?? '');
         }
 
         $report->check('сума size (байти)', $sizeSum, (int) DB::table('catalogue_images')->sum('size'));
@@ -148,6 +209,33 @@ class ImageReconciler
         $this->checkText($report, 'original_filename', $filenames);
 
         $report->check('зображень без legacy_id (мають бути 0)', 0, DB::table('catalogue_images')->whereNull('legacy_id')->count());
+    }
+
+    /**
+     * E-08's own contribution: `source` must be `original` exactly for rows
+     * `LegacyImageFileLocator` resolves and `derivative` exactly for the
+     * rest of `$found` — computed independently here, not read back from
+     * what `ImageImporter` wrote.
+     *
+     * @param  Collection<int, array{source: ?string, width: ?int, height: ?int, size: ?int, original_filename: ?string}>  $resolutions
+     */
+    private function checkSourceSplit(ReconciliationReport $report, Collection $resolutions): void
+    {
+        $report->info('-- Джерело (E-08) --');
+
+        $expectedOriginal = $resolutions->filter(fn (array $r) => $r['source'] === CatalogueImage::SOURCE_ORIGINAL)->count();
+        $expectedDerivative = $resolutions->filter(fn (array $r) => $r['source'] === CatalogueImage::SOURCE_DERIVATIVE)->count();
+
+        $report->check(
+            "catalogue_images: source='original' (COUNT)",
+            $expectedOriginal,
+            DB::table('catalogue_images')->where('source', CatalogueImage::SOURCE_ORIGINAL)->count(),
+        );
+        $report->check(
+            "catalogue_images: source='derivative' (COUNT)",
+            $expectedDerivative,
+            DB::table('catalogue_images')->where('source', CatalogueImage::SOURCE_DERIVATIVE)->count(),
+        );
     }
 
     /**
@@ -194,7 +282,7 @@ class ImageReconciler
 
     /**
      * @param  Collection<int, object>  $links  every shop_product_skus.image_id link for rental SKUs
-     * @param  Collection<int, object>  $found  legacy image rows a file was located for
+     * @param  Collection<int, object>  $found  legacy image rows a source (original or derivative) was resolved for
      */
     private function checkVariantLinks(ReconciliationReport $report, Collection $links, Collection $found): void
     {

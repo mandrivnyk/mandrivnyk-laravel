@@ -18,4 +18,20 @@ return [
 
     'images_path' => env('LEGACY_IMAGES_PATH', '/legacy/prokat/wa-data/protected/shop/products'),
 
+    /*
+    |--------------------------------------------------------------------
+    | Legacy product image derivative files (E-08)
+    |--------------------------------------------------------------------
+    |
+    | docs/tasks/E-08-images-from-derivatives.md: for the 514 rows whose
+    | original is gone from wa-data/protected, the largest surviving
+    | legacy-generated copy under wa-data/public/.../images/<id>/ becomes
+    | the source instead. Same read-only mount as images_path, different
+    | subtree — configurable for the same reason (fixture directory in
+    | tests, never the real mount).
+    |
+    */
+
+    'images_public_path' => env('LEGACY_IMAGES_PUBLIC_PATH', '/legacy/prokat/wa-data/public/shop/products'),
+
 ];

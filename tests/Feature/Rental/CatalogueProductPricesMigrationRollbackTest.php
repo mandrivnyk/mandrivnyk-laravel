@@ -29,10 +29,13 @@ use Tests\TestCase;
  * newest; P-16 (docs/tasks/P-16-product-images.md) landed two more
  * migrations on top
  * (`2026_09_25_000008_create_catalogue_images_table`,
- * `2026_09_25_000009_create_catalogue_variant_image_table`), so it is now
- * 3. Rolling back those two along with this one is harmless here: the
+ * `2026_09_25_000009_create_catalogue_variant_image_table`), making it 3;
+ * E-08 (docs/tasks/E-08-images-from-derivatives.md) landed one more
+ * (`2026_09_25_000010_add_source_to_catalogue_images_table`), so it is now
+ * 4. Rolling back those three along with this one is harmless here: the
  * assertions below only look at `catalogue_products`' own columns, and the
- * closing `migrate` brings everything, P-16's tables included, back.
+ * closing `migrate` brings everything, P-16's and E-08's changes included,
+ * back.
  */
 class CatalogueProductPricesMigrationRollbackTest extends TestCase
 {
@@ -53,7 +56,7 @@ class CatalogueProductPricesMigrationRollbackTest extends TestCase
         $this->assertFalse(Schema::hasColumn('catalogue_products', 'used_price'), 'used_price must not exist after migrate (P-15)');
         $this->assertFalse(Schema::hasColumn('catalogue_products', 'article'), 'article must not exist after migrate (P-15)');
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 3]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 4]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         $this->assertTrue(Schema::hasColumn('catalogue_products', 'price'), 'price must come back after rolling back the P-15 migration');

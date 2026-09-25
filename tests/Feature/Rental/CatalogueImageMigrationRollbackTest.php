@@ -15,11 +15,16 @@ use Tests\TestCase;
  * forwards against the real test database and asserts the schema on both
  * sides, rather than trusting `dropIfExists` is correct by inspection.
  *
- * `--step => 2` covers exactly these two migrations, counting back from
- * HEAD — same reasoning as the sibling rollback tests
- * (`CatalogueVariantMigrationRollbackTest`,
- * `CatalogueProductPricesMigrationRollbackTest`): it needs bumping the
- * moment a later migration lands on top of these two.
+ * `--step => 3` covers these two migrations plus E-08's
+ * `2026_09_25_000010_add_source_to_catalogue_images_table`, which landed on
+ * top of them — counting back from HEAD, same reasoning as the sibling
+ * rollback tests (`CatalogueVariantMigrationRollbackTest`,
+ * `CatalogueProductPricesMigrationRollbackTest`): it was 2 until E-08, and
+ * needs bumping again the moment a later migration lands on top of these
+ * three. Rolling the source-add migration back along with the two `CREATE
+ * TABLE`s is harmless here — the assertions below only check the schema
+ * `2026_09_25_000008`/`000009` themselves defined; `source`'s own round
+ * trip is proven separately, in `CatalogueImageSourceMigrationRollbackTest`.
  *
  * Deliberately does *not* use `RefreshDatabase`: `migrate`/`migrate:rollback`
  * issue DDL, which implicitly commits in MariaDB and would break that
@@ -51,7 +56,7 @@ class CatalogueImageMigrationRollbackTest extends TestCase
             $this->assertTrue(Schema::hasTable($table), "{$table} must exist after migrate");
         }
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 2]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 3]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         foreach (self::TABLES as $table) {

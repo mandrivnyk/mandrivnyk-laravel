@@ -4,6 +4,8 @@ namespace Tests\Feature\Rental\Etl;
 
 use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Etl\ImageImporter;
+use App\Modules\Rental\Etl\LegacyDerivativeSelector;
+use App\Modules\Rental\Etl\LegacyImageDerivativeLocator;
 use App\Modules\Rental\Etl\LegacyImageFileLocator;
 use App\Modules\Rental\Images\ImageDerivativeService;
 use App\Modules\Rental\Models\CatalogueCategory;
@@ -18,11 +20,14 @@ use Tests\Support\Rental\FakeLegacyImageSource;
 use Tests\TestCase;
 
 /**
- * docs/tasks/E-07-product-images-etl.md. Exercises the transformation rules
- * against fixtures — no connection to the real legacy database or the real
- * `wa-data` mount (CLAUDE.md: "Тести не ходять у легасі-базу"). Legacy files
- * are a real small JPEG written to a throwaway temp directory that stands in
- * for `wa-data/protected/shop/products`, torn down after each test.
+ * docs/tasks/E-07-product-images-etl.md, extended by
+ * docs/tasks/E-08-images-from-derivatives.md. Exercises the transformation
+ * rules against fixtures — no connection to the real legacy database or the
+ * real `wa-data` mount (CLAUDE.md: "Тести не ходять у легасі-базу"). Legacy
+ * files are real small images (GD-generated JPEG/WebP) written to two
+ * throwaway temp directories that stand in for `wa-data/protected/shop/products`
+ * (`$this->legacyRoot`, E-07) and `wa-data/public/shop/products`
+ * (`$this->legacyPublicRoot`, E-08), both torn down after each test.
  */
 class ImageImporterTest extends TestCase
 {
@@ -30,17 +35,23 @@ class ImageImporterTest extends TestCase
 
     private string $legacyRoot;
 
+    private string $legacyPublicRoot;
+
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->legacyRoot = sys_get_temp_dir().'/e07-legacy-'.Str::random(12);
         mkdir($this->legacyRoot, 0777, true);
+
+        $this->legacyPublicRoot = sys_get_temp_dir().'/e08-legacy-public-'.Str::random(12);
+        mkdir($this->legacyPublicRoot, 0777, true);
     }
 
     protected function tearDown(): void
     {
         $this->removeDirectory($this->legacyRoot);
+        $this->removeDirectory($this->legacyPublicRoot);
 
         parent::tearDown();
     }
@@ -76,6 +87,34 @@ class ImageImporterTest extends TestCase
         return $bytes;
     }
 
+    private function webp(int $width = 300, int $height = 200): string
+    {
+        $image = imagecreatetruecolor($width, $height);
+        $background = imagecolorallocate($image, 200, 90, 140);
+        imagefill($image, 0, 0, $background);
+
+        ob_start();
+        imagewebp($image);
+        $bytes = ob_get_clean();
+        imagedestroy($image);
+
+        return $bytes;
+    }
+
+    private function gif(int $width = 300, int $height = 200): string
+    {
+        $image = imagecreatetruecolor($width, $height);
+        $background = imagecolorallocate($image, 140, 200, 90);
+        imagefill($image, 0, 0, $background);
+
+        ob_start();
+        imagegif($image);
+        $bytes = ob_get_clean();
+        imagedestroy($image);
+
+        return $bytes;
+    }
+
     /**
      * Writes a fixture file under `$this->legacyRoot` at the same shape the
      * real mount has: `<a>/<b>/<productId>/images/<legacyId>.<filename>`.
@@ -91,9 +130,30 @@ class ImageImporterTest extends TestCase
         file_put_contents("{$dir}/{$legacyId}.{$filename}", $bytes ?? $this->jpeg());
     }
 
+    /**
+     * Writes a fixture legacy-generated *copy* under `$this->legacyPublicRoot`
+     * at the same shape the real `wa-data/public` mount has:
+     * `<a>/<b>/<productId>/images/<legacyId>/<filename>` — no image-id prefix
+     * on the filename itself, matching the real mirror (E-08:
+     * `LegacyImageDerivativeLocator`'s docblock).
+     */
+    private function putDerivativeFile(int $legacyId, int $productId, string $filename, string $bytes): void
+    {
+        $dir = "{$this->legacyPublicRoot}/xx/yy/{$productId}/images/{$legacyId}";
+        if (! is_dir($dir)) {
+            mkdir($dir, 0777, true);
+        }
+        file_put_contents("{$dir}/{$filename}", $bytes);
+    }
+
     private function locator(): LegacyImageFileLocator
     {
         return new LegacyImageFileLocator($this->legacyRoot);
+    }
+
+    private function derivativeLocator(): LegacyImageDerivativeLocator
+    {
+        return new LegacyImageDerivativeLocator($this->legacyPublicRoot);
     }
 
     private function makeProduct(int $legacyId): CatalogueProduct
@@ -128,7 +188,14 @@ class ImageImporterTest extends TestCase
 
     private function importer(FakeLegacyImageSource $source): ImageImporter
     {
-        return new ImageImporter($source, $this->locator(), new ImageDerivativeService, 'public');
+        return new ImageImporter(
+            $source,
+            $this->locator(),
+            $this->derivativeLocator(),
+            new LegacyDerivativeSelector,
+            new ImageDerivativeService,
+            'public',
+        );
     }
 
     public function test_it_imports_an_image_row_whose_file_exists(): void
@@ -153,21 +220,24 @@ class ImageImporterTest extends TestCase
         $this->assertSame(12345, $image->size);
         $this->assertSame(3, $image->sort);
         $this->assertSame('photo.jpg', $image->original_filename);
+        $this->assertSame(CatalogueImage::SOURCE_ORIGINAL, $image->source);
         Storage::disk('public')->assertExists($image->path);
     }
 
     /**
-     * E-07, "Готово, коли": "рядок, що вказує в нікуди, гірший за відсутній
-     * рядок" — a legacy row whose file `LegacyImageFileLocator` cannot find
-     * must never become a `catalogue_images` row.
+     * E-07/E-08, "Готово, коли": "рядок, що вказує в нікуди, гірший за
+     * відсутній рядок" — a legacy row with no source at all, neither a
+     * protected original nor a public copy, must never become a
+     * `catalogue_images` row.
      */
-    public function test_a_row_with_no_file_on_disk_is_skipped_not_imported_with_a_dangling_path(): void
+    public function test_a_row_with_no_file_and_no_copy_anywhere_is_skipped_not_imported_with_a_dangling_path(): void
     {
         Storage::fake('public');
         $this->makeProduct(100);
-        // No putLegacyFile() call for legacy_id 5001 — the row exists in
-        // the legacy DB fixture but its file is absent, same as the 514
-        // rows measured against the real mount 2026-09-25.
+        // No putLegacyFile() and no putDerivativeFile() call for legacy_id
+        // 5001 — the row exists in the legacy DB fixture but neither its
+        // original nor any copy exists, same as the 9 GIF-only rows
+        // measured against the real mount 2026-09-25.
 
         $source = (new FakeLegacyImageSource)
             ->addImage(id: 5001, productId: 100, sort: 0, width: 300, height: 200, size: 999, filename: 'ghost', originalFilename: 'ghost.jpg', ext: 'jpg');
@@ -178,6 +248,155 @@ class ImageImporterTest extends TestCase
         $this->assertSame(1, $summary->imagesSkippedNoFile);
         $this->assertSame([5001], $summary->skippedNoFileLegacyIds);
         $this->assertNull(CatalogueImage::where('legacy_id', 5001)->first());
+    }
+
+    /**
+     * E-08, "Готово, коли": "коли оригіналу немає, береться найширша копія".
+     * No `putLegacyFile()` call — only a public copy exists — so `source`
+     * must be `derivative` and width/height/size must come from the actual
+     * file, not the (deliberately wrong) legacy row values.
+     */
+    public function test_it_falls_back_to_the_widest_copy_when_no_original_survives(): void
+    {
+        Storage::fake('public');
+        $this->makeProduct(100);
+        $bytes = $this->jpeg(width: 500, height: 300);
+        $this->putDerivativeFile(5002, 100, 'photo.750x0.jpg', $bytes);
+
+        // The legacy row's own width/height/size describe the vanished
+        // original — deliberately different from the copy's real 500x300 —
+        // so the assertions below only pass if the importer measures the
+        // actual file instead of trusting these.
+        $source = (new FakeLegacyImageSource)
+            ->addImage(id: 5002, productId: 100, sort: 0, width: 9999, height: 9999, size: 111, filename: 'photo', originalFilename: 'photo.jpg', ext: 'jpg');
+
+        $summary = $this->importer($source)->import();
+
+        $this->assertSame(1, $summary->imagesImported);
+        $this->assertSame(0, $summary->imagesImportedFromOriginal);
+        $this->assertSame(1, $summary->imagesImportedFromDerivative);
+        $this->assertSame(0, $summary->imagesSkippedNoFile);
+
+        $image = CatalogueImage::where('legacy_id', 5002)->firstOrFail();
+        $this->assertSame(CatalogueImage::SOURCE_DERIVATIVE, $image->source);
+        $this->assertSame(500, $image->width);
+        $this->assertSame(300, $image->height);
+        $this->assertSame(strlen($bytes), $image->size);
+        $this->assertSame('jpg', $image->ext);
+        Storage::disk('public')->assertExists($image->path);
+        $this->assertSame($bytes, Storage::disk('public')->get($image->path));
+    }
+
+    /**
+     * E-08, "Готово, коли": "коли [оригінал] є — оригінал, навіть якщо копія
+     * ширша (такого не буває, але правило має бути однозначним)".
+     */
+    public function test_the_original_wins_over_a_wider_copy_when_both_exist(): void
+    {
+        Storage::fake('public');
+        $this->makeProduct(100);
+        $this->putLegacyFile(5003, 100, 'photo.jpg', $this->jpeg(width: 300, height: 200));
+        // A copy that is, deliberately, wider than the original.
+        $this->putDerivativeFile(5003, 100, 'photo.970.jpg', $this->jpeg(width: 900, height: 600));
+
+        $source = (new FakeLegacyImageSource)
+            ->addImage(id: 5003, productId: 100, sort: 0, width: 300, height: 200, size: 111, filename: 'photo', originalFilename: 'photo.jpg', ext: 'jpg');
+
+        $summary = $this->importer($source)->import();
+
+        $this->assertSame(1, $summary->imagesImportedFromOriginal);
+        $this->assertSame(0, $summary->imagesImportedFromDerivative);
+
+        $image = CatalogueImage::where('legacy_id', 5003)->firstOrFail();
+        $this->assertSame(CatalogueImage::SOURCE_ORIGINAL, $image->source);
+        $this->assertSame(300, $image->width);
+    }
+
+    /**
+     * E-08: "порівнюй за шириною ... беремо jpg або webp — що ширше; якщо
+     * ширини рівні, jpg". Three candidate copies: a wider webp must win over
+     * a narrower jpg; a same-width jpg/webp tie must resolve to jpg.
+     */
+    public function test_among_copies_the_widest_wins_and_jpg_wins_a_tie_with_webp(): void
+    {
+        Storage::fake('public');
+        $this->makeProduct(100);
+        $this->putDerivativeFile(5004, 100, 'photo.320.jpg', $this->jpeg(width: 320, height: 200));
+        $this->putDerivativeFile(5004, 100, 'photo.400.webp', $this->webp(width: 400, height: 250));
+        $this->putDerivativeFile(5004, 100, 'photo.400.jpg', $this->jpeg(width: 400, height: 250));
+
+        $source = (new FakeLegacyImageSource)
+            ->addImage(id: 5004, productId: 100, sort: 0, width: 1, height: 1, size: 1, filename: 'photo', originalFilename: 'photo.jpg', ext: 'jpg');
+
+        $this->importer($source)->import();
+
+        $image = CatalogueImage::where('legacy_id', 5004)->firstOrFail();
+        $this->assertSame(400, $image->width);
+        $this->assertSame('jpg', $image->ext);
+    }
+
+    /**
+     * E-08: only jpg/webp copies are acceptable sources. Measured against
+     * the real mirror 2026-09-25: 9 of the 514 rows E-07 left unresolved
+     * have *only* GIF copies (the vanished original was itself a GIF), and
+     * must still be skipped exactly like a row with no copy at all.
+     */
+    public function test_a_row_with_only_a_gif_copy_is_skipped(): void
+    {
+        Storage::fake('public');
+        $this->makeProduct(100);
+        $this->putDerivativeFile(5005, 100, 'diagram.970.gif', $this->gif(width: 400, height: 320));
+
+        $source = (new FakeLegacyImageSource)
+            ->addImage(id: 5005, productId: 100, sort: 0, width: 400, height: 320, size: 111, filename: 'diagram', originalFilename: 'diagram.gif', ext: 'gif');
+
+        $summary = $this->importer($source)->import();
+
+        $this->assertSame(0, $summary->imagesImported);
+        $this->assertSame(1, $summary->imagesSkippedNoFile);
+        $this->assertSame([5005], $summary->skippedNoFileLegacyIds);
+        $this->assertNull(CatalogueImage::where('legacy_id', 5005)->first());
+    }
+
+    /**
+     * E-08, "Якщо оригінали таки знайдуться": a row already imported with
+     * `source = derivative` must flip to `source = original` — new `path`,
+     * new width/height/size from the legacy row — the moment a later run
+     * can locate the protected original. The stale derivative-sourced file
+     * is left on disk, unreferenced (P-16's precedent for deleted rows).
+     */
+    public function test_a_later_run_replaces_a_derivative_row_with_the_original_once_it_appears(): void
+    {
+        Storage::fake('public');
+        $this->makeProduct(100);
+        $this->putDerivativeFile(5006, 100, 'photo.750x0.jpg', $this->jpeg(width: 500, height: 300));
+
+        $source = fn () => (new FakeLegacyImageSource)
+            ->addImage(id: 5006, productId: 100, sort: 0, width: 300, height: 200, size: 111, filename: 'photo', originalFilename: 'photo.jpg', ext: 'jpg');
+
+        $this->importer($source())->import();
+        $firstPass = CatalogueImage::where('legacy_id', 5006)->firstOrFail();
+        $this->assertSame(CatalogueImage::SOURCE_DERIVATIVE, $firstPass->source);
+        $staleDerivativePath = $firstPass->path;
+        $imageId = $firstPass->id;
+
+        // The original shows up on a later run (e.g. restored from a backup).
+        $this->putLegacyFile(5006, 100, 'photo.jpg', $this->jpeg(width: 300, height: 200));
+
+        $summary = $this->importer($source())->import();
+
+        $secondPass = CatalogueImage::where('legacy_id', 5006)->firstOrFail();
+        $this->assertSame($imageId, $secondPass->id, 'same row, updated in place');
+        $this->assertSame(CatalogueImage::SOURCE_ORIGINAL, $secondPass->source);
+        $this->assertSame(300, $secondPass->width);
+        $this->assertNotSame($staleDerivativePath, $secondPass->path);
+        $this->assertSame(1, $summary->imagesImportedFromOriginal);
+        $this->assertSame(0, $summary->imagesImportedFromDerivative);
+        Storage::disk('public')->assertExists($secondPass->path);
+        // The stale derivative-sourced file is left behind, not cleaned up
+        // — a deliberate choice (see ImageImporter's docblock), not a bug.
+        Storage::disk('public')->assertExists($staleDerivativePath);
+        $this->assertSame(1, CatalogueImage::count(), 'still no duplicate row');
     }
 
     public function test_every_imported_image_carries_a_legacy_id(): void

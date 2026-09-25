@@ -10,6 +10,7 @@ use App\Modules\Rental\Console\Commands\RentalCatalogueVariantsVerifyCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueVerifyCommand;
 use App\Modules\Rental\Etl\LegacyCatalogueRepository;
 use App\Modules\Rental\Etl\LegacyCatalogueSource;
+use App\Modules\Rental\Etl\LegacyImageDerivativeLocator;
 use App\Modules\Rental\Etl\LegacyImageFileLocator;
 use App\Modules\Rental\Etl\LegacyImageRepository;
 use App\Modules\Rental\Etl\LegacyImageSource;
@@ -41,6 +42,11 @@ class AppServiceProvider extends ServiceProvider
         // container path (config('legacy.images_path'), read-only mount —
         // compose.yaml) needs resolving here.
         $this->app->bind(LegacyImageFileLocator::class, fn () => new LegacyImageFileLocator(config('legacy.images_path')));
+        // Same reasoning, its E-08 sibling (docs/tasks/E-08-images-from-derivatives.md):
+        // config('legacy.images_public_path') is the only container-specific
+        // bit; tests construct LegacyImageDerivativeLocator directly against
+        // a fixture directory instead.
+        $this->app->bind(LegacyImageDerivativeLocator::class, fn () => new LegacyImageDerivativeLocator(config('legacy.images_public_path')));
     }
 
     /**
