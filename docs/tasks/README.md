@@ -23,6 +23,8 @@
 | P-10 | [Стилі дерева категорій](P-10-catalogue-tree-styles.md) | porter | done |
 | P-11 | [Доведення екрана каталогу](P-11-catalogue-polish.md) | porter | done |
 | P-15 | [Ціни й артикул стають похідними](P-15-derived-prices.md) | porter | todo |
+| P-16 | [Зображення товару й набір на варіант](P-16-product-images.md) | schema-builder | todo |
+| E-07 | [Перенести зображення з легасі](E-07-product-images-etl.md) | etl-builder | todo |
 | P-12 | [Стан геть зі схеми](P-12-product-identifiers.md) | schema-builder | done |
 | E-04 | [Артикул із легасі](E-04-product-identifiers-etl.md) | etl-builder | done |
 | E-05 | [Ціна нового з правильного джерела](E-05-new-price-source.md) | etl-builder | скасовано |
