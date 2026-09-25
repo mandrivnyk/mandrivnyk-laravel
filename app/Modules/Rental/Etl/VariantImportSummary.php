@@ -16,7 +16,8 @@ class VariantImportSummary
 
     public int $variantTranslationsUk = 0;
 
-    public int $ownStockRowsImported = 0;
+    /** Rows of legacy "Склад" no price-sync run ever claimed: counted, not imported (E-06). */
+    public int $warehouseRowsWithoutSupplier = 0;
 
     public int $supplierStockRowsImported = 0;
 }

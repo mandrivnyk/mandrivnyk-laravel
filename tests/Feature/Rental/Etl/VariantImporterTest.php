@@ -39,7 +39,7 @@ class VariantImporterTest extends TestCase
     private function makeLocations(): void
     {
         Location::firstOrCreate(['code' => 'shop'], ['name' => 'Магазин', 'role' => LocationRole::Customer, 'address' => 'м.Буча', 'is_active' => true]);
-        Location::firstOrCreate(['code' => 'storage'], ['name' => 'Склад', 'role' => LocationRole::Storage, 'address' => '', 'is_active' => true]);
+
     }
 
     private function makeProduct(int $legacyId): CatalogueProduct
@@ -159,22 +159,15 @@ class VariantImporterTest extends TestCase
         $this->assertSame('Terra Incognita', Supplier::where('legacy_id', 2)->value('name'));
     }
 
-    public function test_shop_stock_becomes_own_stock_at_the_shop_location(): void
+    public function test_shop_stock_is_not_imported(): void
     {
         $source = $this->fixture();
         $source->addShopStockRow(1000, 3)
-            ->addShopStockRow(1001, 0); // zero must be skipped
+            ->addShopStockRow(1001, 0);
 
         (new VariantImporter($source))->import();
 
-        $variant1000 = CatalogueProductVariant::where('legacy_id', 1000)->firstOrFail();
-        $shop = Location::where('code', 'shop')->firstOrFail();
-
-        $this->assertSame(1, CatalogueVariantStock::count());
-        $stock = CatalogueVariantStock::first();
-        $this->assertSame($variant1000->id, $stock->catalogue_product_variant_id);
-        $this->assertSame($shop->id, $stock->location_id);
-        $this->assertSame(3, $stock->quantity);
+        $this->assertSame(0, CatalogueVariantStock::count());
     }
 
     public function test_warehouse_row_matched_by_a_supplier_run_becomes_supplier_stock(): void
@@ -198,37 +191,25 @@ class VariantImporterTest extends TestCase
         $this->assertSame(7, $stock->quantity);
     }
 
-    public function test_warehouse_row_never_touched_by_a_sync_run_becomes_own_stock_at_storage(): void
+    /**
+     * E-06, "Виправлено 2026-09-25": own stock is not imported at all. The
+     * legacy numbers turned out to be placeholders — 24 rows of exactly 100
+     * — so a warehouse row no price-sync run ever claimed is counted and
+     * left behind, not filed as ours.
+     */
+    public function test_warehouse_row_never_touched_by_a_sync_run_is_counted_and_left_behind(): void
     {
         $source = $this->fixture();
         $source->addWarehouseStockRow(1001, 4);
         // No addWarehouseSupplierForSku(1001, ...) call: never matched.
 
-        (new VariantImporter($source))->import();
+        $summary = (new VariantImporter($source))->import();
 
         $this->assertSame(0, CatalogueVariantSupplierStock::count());
-        $this->assertSame(1, CatalogueVariantStock::count());
-
-        $stock = CatalogueVariantStock::first();
-        $storage = Location::where('code', 'storage')->firstOrFail();
-        $variant = CatalogueProductVariant::where('legacy_id', 1001)->firstOrFail();
-
-        $this->assertSame($variant->id, $stock->catalogue_product_variant_id);
-        $this->assertSame($storage->id, $stock->location_id);
-        $this->assertSame(4, $stock->quantity);
+        $this->assertSame(0, CatalogueVariantStock::count());
+        $this->assertSame(1, $summary->warehouseRowsWithoutSupplier);
     }
 
-    public function test_import_fails_loudly_when_the_storage_location_is_missing(): void
-    {
-        $this->makeProduct(200);
-        $source = new FakeLegacyVariantSource;
-        $source->addVariant(id: 2000, productId: 200, name: 'Test', sku: 'T', barcode: null, price: 10.0);
-        // Deliberately no makeLocations() call.
-
-        $this->expectException(RuntimeException::class);
-
-        (new VariantImporter($source))->import();
-    }
 
     public function test_every_imported_model_carries_a_legacy_id(): void
     {

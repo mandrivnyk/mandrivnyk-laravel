@@ -5,10 +5,8 @@ namespace App\Modules\Rental\Etl;
 use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
-use App\Modules\Rental\Models\CatalogueVariantStock;
 use App\Modules\Rental\Models\CatalogueVariantSupplierStock;
 use App\Modules\Rental\Models\CatalogueVariantTranslation;
-use App\Modules\Rental\Models\Location;
 use App\Modules\Suppliers\Models\Supplier;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -144,42 +142,20 @@ class VariantImporter
      */
     private function importStocks(VariantImportSummary $summary, array $variantIdMap, array $supplierIdMap): void
     {
-        $shopLocationId = Location::where('code', 'shop')->value('id');
-        $storageLocationId = Location::where('code', 'storage')->value('id');
-
-        if ($shopLocationId === null || $storageLocationId === null) {
-            throw new RuntimeException(
-                'VariantImporter: locations "shop" and "storage" must both exist before importing stock. '.
-                'Run `php artisan db:seed --class=LocationSeeder` first.'
-            );
-        }
-
-        // Our own stock at "В магазине" (shop_stock.id = 1) — clean, never
-        // touched by a supplier price-sync run (E-06, "Постачальники й
-        // запас").
-        foreach ($this->legacy->shopStockRows() as $row) {
-            if ((int) $row->count === 0) {
-                continue;
-            }
-
-            $variantId = $variantIdMap[(int) $row->sku_id] ?? null;
-            if ($variantId === null) {
-                continue;
-            }
-
-            CatalogueVariantStock::updateOrCreate(
-                ['catalogue_product_variant_id' => $variantId, 'location_id' => $shopLocationId],
-                ['quantity' => (int) $row->count],
-            );
-            $summary->ownStockRowsImported++;
-        }
-
+        // Our own stock is NOT imported at all — E-06, "Виправлено
+        // 2026-09-25 після ревʼю". The first run of this importer carried
+        // it over and thereby proved there was nothing to carry: 24 of the
+        // 27 rows it filed as ours held exactly 100, and "В магазине" held
+        // 10000 and 976. Those are a supplier's "plenty in stock"
+        // placeholder and a stray, not a count — the balances were never
+        // kept. `catalogue_variant_stocks` stays empty until a human starts
+        // keeping them; an invented number is worse than an empty column
+        // because it looks like data.
+        //
         // "Склад" (shop_stock.id = 2) is mixed: a row whose sku_id was ever
-        // matched by a price-sync run belongs to that run's supplier (most
-        // recent one); a row that was never touched by any run is ours,
-        // filed under the "storage" location — same split rule as
-        // docs/architecture/rental-schema.md, "Що з цього переносимо з
-        // легасі".
+        // matched by a price-sync run belongs to that run's supplier (the
+        // most recent one). A row no run ever touched goes nowhere — it is
+        // only counted, so the report can say how much was left behind.
         $supplierBySku = $this->legacy->warehouseSupplierBySku();
 
         foreach ($this->legacy->warehouseStockRows() as $row) {
@@ -213,11 +189,7 @@ class VariantImporter
                 );
                 $summary->supplierStockRowsImported++;
             } else {
-                CatalogueVariantStock::updateOrCreate(
-                    ['catalogue_product_variant_id' => $variantId, 'location_id' => $storageLocationId],
-                    ['quantity' => (int) $row->count],
-                );
-                $summary->ownStockRowsImported++;
+                $summary->warehouseRowsWithoutSupplier++;
             }
         }
     }

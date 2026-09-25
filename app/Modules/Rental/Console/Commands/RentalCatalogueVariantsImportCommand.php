@@ -37,8 +37,8 @@ class RentalCatalogueVariantsImportCommand extends Command
         $this->components->info('Variants: '.$summary->variantsImported
             .' (ru translations: '.$summary->variantTranslationsRu
             .', uk translations: '.$summary->variantTranslationsUk.')');
-        $this->components->info('Stock rows: own '.$summary->ownStockRowsImported
-            .', supplier '.$summary->supplierStockRowsImported);
+        $this->components->info('Supplier stock rows: '.$summary->supplierStockRowsImported
+            .' (warehouse rows no supplier claimed, left behind: '.$summary->warehouseRowsWithoutSupplier.')');
 
         if (! $this->option('verify')) {
             return self::SUCCESS;
