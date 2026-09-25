@@ -47,14 +47,16 @@ use RuntimeException;
  * this is the whole point of the exercise ("рядок, що вказує в нікуди,
  * гірший за відсутній рядок"). Measured 2026-09-25 against the mirror
  * mounted into this container: of 1 220 rental `shop_product_images` rows,
- * 706 have a surviving original and 505 more resolve to a copy via
- * `LegacyDerivativeSelector` (jpg/webp only, per the card's own wording) —
- * leaving **9** rows skipped, not the 514 E-07 left before this card. Every
- * one of those 9 has *only* GIF copies (`LegacyDerivativeSelector` does not
- * accept that format), and every one of their 9 products already has at
- * least one other, renderable photo — see the port report. Every skip is
- * still counted and its `legacy_id` kept on `ImageImportSummary`, never
- * silently dropped.
+ * 706 have a surviving original and, since E-09 widened
+ * `LegacyDerivativeSelector`'s accepted formats to `jpg`/`jpeg`/`webp`/`png`/`gif`,
+ * all remaining **514** resolve to a copy — nothing is left skipped for lack
+ * of an accepted format. (E-08 shipped with `jpg`/`webp` only and left 9
+ * GIF-only rows skipped; E-09 closed that gap — see
+ * `LegacyDerivativeSelector`'s docblock.) A row can still end up with no
+ * source at all if `wa-data` genuinely has neither an original nor any copy
+ * for it; every such skip is counted and its `legacy_id`, with a reason,
+ * kept on `ImageImportSummary` (`skippedNoFileLegacyIds`,
+ * `skippedNoFileReasons`) — never silently dropped.
  */
 class ImageImporter
 {
@@ -104,11 +106,13 @@ class ImageImporter
                 continue;
             }
 
-            $selection = $this->selector->pickWidest($derivativeMap[(int) $row->id] ?? []);
+            $candidates = $derivativeMap[(int) $row->id] ?? [];
+            $selection = $this->selector->pickWidest($candidates);
 
             if ($selection === null) {
                 $summary->imagesSkippedNoFile++;
                 $summary->skippedNoFileLegacyIds[] = (int) $row->id;
+                $summary->skippedNoFileReasons[(int) $row->id] = $this->selector->describeRejection($candidates);
 
                 continue;
             }
@@ -145,6 +149,10 @@ class ImageImporter
     private function importDerivativeRow(ImageImportSummary $summary, object $row, ?int $productId, LegacyDerivativeSelection $selection): int
     {
         $productId = $this->requireProductId($row, $productId);
+
+        if ($selection->isAnimatedGif) {
+            $summary->animatedGifLegacyIds[] = (int) $row->id;
+        }
 
         // Prefixed with the legacy image id, same shape as the protected
         // originals' own `<id>.<filename>.<ext>` naming — the copy's own
@@ -235,6 +243,29 @@ class ImageImporter
         return $image->id;
     }
 
+    /**
+     * `true` whenever every applicable (width, format) file already exists
+     * — but also, unavoidably, `true` when `applicableWidths()` returns no
+     * widths at all: the `foreach` below never runs, so it falls through to
+     * `return true` having checked nothing. Before E-09 that could only
+     * happen for `width === null`, where "assume it fits" already meant
+     * `applicableWidths()` returns the full `WIDTHS` list, so the loop body
+     * always ran at least once — this vacuous case was unreachable in
+     * practice. It explains a number nobody chased down until E-09: E-08's
+     * first import run on dev printed "707 already had a full set" though
+     * E-07 had only ever produced 706 originals with derivatives already on
+     * disk. The 707th was `legacy_id = 2716` (80 px, narrower than every
+     * configured width) — its `applicableWidths(80)` was `[]` *before*
+     * E-09's fix below, so this method returned `true` for it vacuously,
+     * with zero derivative files actually on disk, instead of correctly
+     * generating (nothing to generate, since it needed zero widths) or at
+     * least not being counted as "already present". E-09's change to
+     * `ImageDerivativeService::applicableWidths()` (narrower-than-every-target
+     * now yields `[$originalWidth]`, never `[]`) removes the vacuous case
+     * entirely — the loop below now always runs for every row with a known
+     * width, so this method's `true` is always earned by an actual
+     * `Storage::exists()` check.
+     */
     private function allDerivativesExist(string $originalPath, ?int $width): bool
     {
         foreach ($this->derivatives->applicableWidths($width) as $targetWidth) {

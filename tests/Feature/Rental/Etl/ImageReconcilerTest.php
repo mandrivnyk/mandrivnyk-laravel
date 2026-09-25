@@ -334,16 +334,12 @@ class ImageReconcilerTest extends TestCase
     }
 
     /**
-     * E-08: a row whose only legacy-side copy is a GIF must be reported as
-     * having no source at all (`checkCoverage`'s "джерела немає зовсім"
-     * line) — same bucket a row with no file anywhere falls into (see
-     * `LegacyDerivativeSelector`'s docblock for why GIF is excluded) — while
-     * the product-level check still passes, because this product also has
-     * one other, resolvable row. This is the shape measured against the real
-     * mirror 2026-09-25: every one of the 9 GIF-only rows belongs to a
-     * product that has at least one other renderable photo.
+     * E-09: GIF is now an accepted source, so a GIF-only row resolves like
+     * any other and reconciliation stays green — same product shape E-08
+     * measured against the real mirror 2026-09-25 (a product with one jpg
+     * row and one GIF-only row), just no longer a "missing" outcome.
      */
-    public function test_reconciliation_reports_a_gif_only_row_as_missing_but_the_product_still_passes(): void
+    public function test_reconciliation_resolves_a_gif_only_row_alongside_a_jpg_row(): void
     {
         Storage::fake('public');
         $this->makeProduct(100);
@@ -363,9 +359,59 @@ class ImageReconcilerTest extends TestCase
             fn (string $l) => str_contains($l, 'джерела немає зовсім')
         );
         $this->assertNotNull($countLine);
-        $this->assertStringContainsString(': 1', $countLine);
+        $this->assertStringContainsString(': 0', $countLine);
+
+        $image = CatalogueImage::where('legacy_id', 9000)->firstOrFail();
+        $this->assertSame(CatalogueImage::SOURCE_DERIVATIVE, $image->source);
+        $this->assertSame('gif', $image->ext);
+    }
+
+    /**
+     * E-09, "Готово, коли": "звірка вміє не зійтися на новому правилі:
+     * тимчасово звузь список розширень і покажи, що пропущений рядок
+     * названо за legacy_id, а не просто відсутній у підсумку." Imported
+     * with the full (default) accepted-extension list, so the row really is
+     * in `catalogue_images` — reconciled with a selector narrowed to
+     * exclude gif, so the reconciler's own, independently-rebuilt
+     * expectation drops it, producing a real mismatch that names the row,
+     * not just a changed total.
+     */
+    public function test_reconciliation_fails_and_names_the_row_when_its_accepted_extensions_are_narrowed(): void
+    {
+        Storage::fake('public');
+        $this->makeProduct(100);
+        $sizeA = $this->putLegacyFile(8500, 100, 'a.jpg');
+        $this->putGifOnlyDerivative(9000, 100, 'diagram.970.gif');
+
+        $source = (new FakeLegacyImageSource)
+            ->addImage(id: 8500, productId: 100, sort: 0, width: 300, height: 200, size: $sizeA, filename: 'a', originalFilename: 'a.jpg', ext: 'jpg')
+            ->addImage(id: 9000, productId: 100, sort: 1, width: 400, height: 300, size: 1, filename: 'diagram', originalFilename: 'diagram.gif', ext: 'gif');
+
+        // Imported with the real, unnarrowed importer — legacy_id 9000
+        // really does become a catalogue_images row.
+        $this->importer($source)->import();
+        $this->assertNotNull(CatalogueImage::where('legacy_id', 9000)->first());
+
+        $narrowSelector = new LegacyDerivativeSelector(['jpg', 'jpeg', 'webp']);
+        $reconciler = new ImageReconciler(
+            $source,
+            $this->locator(),
+            $this->derivativeLocator(),
+            $narrowSelector,
+            new ImageDerivativeService,
+            'public',
+        );
+
+        $report = $reconciler->run();
+
+        $this->assertFalse($report->ok, implode("\n", $report->lines));
+
+        // Not just a count off by one: the report names legacy_id 9000
+        // specifically as the row with no (narrowed) source, with a reason.
         $idsLine = collect($report->lines)->first(fn (string $l) => str_starts_with(trim($l), 'legacy_id: 9000'));
         $this->assertNotNull($idsLine);
+        $reasonLine = collect($report->lines)->first(fn (string $l) => str_contains($l, '9000: ') && str_contains($l, 'gif'));
+        $this->assertNotNull($reasonLine, implode("\n", $report->lines));
     }
 
     /**
@@ -379,12 +425,14 @@ class ImageReconcilerTest extends TestCase
     {
         Storage::fake('public');
         $this->makeProduct(100);
-        // The product's only legacy row is GIF-only — no original, no
-        // usable copy — so the product ends up with zero images at all.
-        $this->putGifOnlyDerivative(9001, 100, 'diagram.970.gif');
+        // The product's only legacy row has copies only in an unaccepted
+        // format (E-09 accepts jpg/jpeg/webp/png/gif — bmp is not among
+        // them) — no original, no usable copy, so the product ends up with
+        // zero images at all.
+        $this->putUnsupportedFormatDerivative(9001, 100, 'diagram.970.bmp');
 
         $source = (new FakeLegacyImageSource)
-            ->addImage(id: 9001, productId: 100, sort: 0, width: 400, height: 300, size: 1, filename: 'diagram', originalFilename: 'diagram.gif', ext: 'gif');
+            ->addImage(id: 9001, productId: 100, sort: 0, width: 400, height: 300, size: 1, filename: 'diagram', originalFilename: 'diagram.bmp', ext: 'bmp');
 
         $report = $this->reconciler($source)->run();
 
@@ -410,25 +458,33 @@ class ImageReconcilerTest extends TestCase
     }
 
     /**
-     * Open question, not a bug fixed here (CLAUDE.md: "наткнувся на
-     * архітектурну розвилку — зупинись і винеси її власникові"). Measured
-     * against the real dev database 2026-09-25: `legacy_id = 2716`
-     * ("ico_2layer.jpg", product 77) is the only row whose widest available
-     * copy is narrower than `ImageDerivativeService::WIDTHS`' smallest
-     * target (160px) — 80px wide. `applicableWidths(80)` correctly returns
-     * an empty list ("never upscale"), so `ImageImporter` generates zero
-     * derivatives for it, and this check — unchanged since E-07 — correctly
-     * flags that as not satisfying "AVIF, WebP і JPEG принаймні в одній
-     * ширині". None of E-07's 706 originals were ever this narrow, so the
-     * contradiction between "never upscale below the smallest target" and
-     * "every row needs at least one full format set" never surfaced before
-     * E-08 started admitting legacy-generated copies, whose true width can
-     * be smaller than any real photo's. This test documents today's actual
-     * behaviour (the check correctly fails) rather than papering over it —
-     * fixing either side (lowering the smallest width, or exempting narrow
-     * rows from this check) is a P-16/E-07 policy call, not E-08's to make.
+     * A copy whose extension is outside `LegacyDerivativeSelector`'s
+     * accepted list regardless of content — the extension check runs before
+     * any attempt to decode the file, so arbitrary bytes are enough.
      */
-    public function test_a_row_narrower_than_the_smallest_configured_derivative_width_fails_the_derivative_check(): void
+    private function putUnsupportedFormatDerivative(int $legacyId, int $productId, string $filename): void
+    {
+        $dir = "{$this->legacyPublicRoot}/xx/yy/{$productId}/images/{$legacyId}";
+        mkdir($dir, 0777, true);
+        file_put_contents("{$dir}/{$filename}", 'not a format LegacyDerivativeSelector accepts');
+    }
+
+    /**
+     * Resolved by E-09 (docs/tasks/E-09-images-small-and-gif.md) — was an
+     * open architectural question flagged by E-08 and left to the human
+     * (CLAUDE.md: "наткнувся на архітектурну розвилку — зупинись і винеси
+     * її власникові"), and the answer came back as this rule:
+     * `ImageDerivativeService::applicableWidths()` now falls back to
+     * `[$originalWidth]` when nothing in `WIDTHS` fits, instead of `[]`.
+     * `legacy_id = 2716` ("ico_2layer.jpg", product 77, measured against the
+     * real dev database 2026-09-25) is the row that first surfaced this —
+     * its widest available copy is 80 px, narrower than every configured
+     * target (160/400/800/1600) — and 13 more like it exist on the store
+     * side once that catalogue is ported (measured 2026-09-25, see the
+     * card). The reconciler now expects, and gets, one full AVIF/WebP/JPEG
+     * set at 80 px for this row, so reconciliation passes.
+     */
+    public function test_a_row_narrower_than_the_smallest_configured_derivative_width_still_passes_the_derivative_check(): void
     {
         Storage::fake('public');
         $this->makeProduct(100);
@@ -441,16 +497,19 @@ class ImageReconcilerTest extends TestCase
         $image = CatalogueImage::where('legacy_id', 2716)->firstOrFail();
         $this->assertSame(80, $image->width, 'sanity check: the fixture really is narrower than the smallest configured width (160)');
 
+        $service = new ImageDerivativeService;
+        foreach (['avif', 'webp', 'jpeg'] as $format) {
+            Storage::disk('public')->assertExists($service->derivativePath($image->path, 80, $format));
+            Storage::disk('public')->assertMissing($service->derivativePath($image->path, 160, $format));
+        }
+
         $report = $this->reconciler($source)->run();
 
-        $this->assertFalse($report->ok, 'documents today\'s known gap — see this test\'s own docblock');
+        $this->assertTrue($report->ok, implode("\n", $report->lines));
         $line = collect($report->lines)->first(
             fn (string $l) => str_contains($l, 'AVIF, WebP і JPEG принаймні в одній ширині')
         );
         $this->assertNotNull($line);
-        $this->assertStringContainsString('[MISMATCH]', $line);
-        $this->assertStringContainsString('2716', collect($report->lines)->first(
-            fn (string $l) => str_contains($l, 'без повного набору форматів')
-        ));
+        $this->assertStringContainsString('[OK]', $line);
     }
 }

@@ -42,6 +42,20 @@ class RentalCatalogueImagesImportCommand extends Command
         $this->components->info('Variant links: '.$summary->variantLinksImported
             .' (skipped, target image has no file: '.$summary->variantLinksSkippedNoImage.')');
 
+        // E-09: "розширення поза списком більше не пропускається мовчки" —
+        // name every skipped row and why, not just the total.
+        if ($summary->skippedNoFileLegacyIds !== []) {
+            $this->components->warn('Рядки без придатного джерела (не перенесені):');
+            foreach ($summary->skippedNoFileLegacyIds as $legacyId) {
+                $this->line('  '.$legacyId.': '.($summary->skippedNoFileReasons[$legacyId] ?? '—'));
+            }
+        }
+
+        if ($summary->animatedGifLegacyIds !== []) {
+            $this->components->warn('Джерело — анімований GIF, узято перший кадр, legacy_id: '
+                .implode(', ', $summary->animatedGifLegacyIds));
+        }
+
         if (! $this->option('verify')) {
             return self::SUCCESS;
         }

@@ -198,6 +198,18 @@ class ImageImporterTest extends TestCase
         );
     }
 
+    private function importerWithSelector(FakeLegacyImageSource $source, LegacyDerivativeSelector $selector): ImageImporter
+    {
+        return new ImageImporter(
+            $source,
+            $this->locator(),
+            $this->derivativeLocator(),
+            $selector,
+            new ImageDerivativeService,
+            'public',
+        );
+    }
+
     public function test_it_imports_an_image_row_whose_file_exists(): void
     {
         Storage::fake('public');
@@ -336,12 +348,12 @@ class ImageImporterTest extends TestCase
     }
 
     /**
-     * E-08: only jpg/webp copies are acceptable sources. Measured against
-     * the real mirror 2026-09-25: 9 of the 514 rows E-07 left unresolved
-     * have *only* GIF copies (the vanished original was itself a GIF), and
-     * must still be skipped exactly like a row with no copy at all.
+     * E-09: GIF is now an accepted source. Measured against the real mirror
+     * 2026-09-25: 9 of the 514 rows E-07/E-08 left unresolved have *only*
+     * GIF copies (the vanished original was itself a GIF, mostly sizing
+     * diagrams) — all nine are static, and this is the shape they take.
      */
-    public function test_a_row_with_only_a_gif_copy_is_skipped(): void
+    public function test_a_row_with_only_a_static_gif_copy_is_imported_from_it(): void
     {
         Storage::fake('public');
         $this->makeProduct(100);
@@ -352,10 +364,59 @@ class ImageImporterTest extends TestCase
 
         $summary = $this->importer($source)->import();
 
-        $this->assertSame(0, $summary->imagesImported);
+        $this->assertSame(1, $summary->imagesImported);
+        $this->assertSame(0, $summary->imagesImportedFromOriginal);
+        $this->assertSame(1, $summary->imagesImportedFromDerivative);
+        $this->assertSame(0, $summary->imagesSkippedNoFile);
+        $this->assertSame([], $summary->animatedGifLegacyIds, 'a static GIF must not be flagged as animated');
+
+        $image = CatalogueImage::where('legacy_id', 5005)->firstOrFail();
+        $this->assertSame(CatalogueImage::SOURCE_DERIVATIVE, $image->source);
+        $this->assertSame('gif', $image->ext);
+        $this->assertSame(400, $image->width);
+        Storage::disk('public')->assertExists($image->path);
+    }
+
+    /**
+     * E-09: "рядок, для якого не знайшлося придатної копії, звітується з
+     * legacy_id і причиною" — a row with genuinely no source at all (no
+     * candidate files whatsoever) still gets a reason, not just a bare id.
+     */
+    public function test_a_skipped_row_carries_a_reason_alongside_its_legacy_id(): void
+    {
+        Storage::fake('public');
+        $this->makeProduct(100);
+
+        $source = (new FakeLegacyImageSource)
+            ->addImage(id: 5001, productId: 100, sort: 0, width: 300, height: 200, size: 999, filename: 'ghost', originalFilename: 'ghost.jpg', ext: 'jpg');
+
+        $summary = $this->importer($source)->import();
+
+        $this->assertArrayHasKey(5001, $summary->skippedNoFileReasons);
+        $this->assertNotSame('', $summary->skippedNoFileReasons[5001]);
+    }
+
+    /**
+     * The other half of the previous test's reason: when candidates exist
+     * but none of them match the (here, narrowed) accepted-extension list,
+     * the reason must name the formats actually found, not just say "no
+     * file at all".
+     */
+    public function test_a_skipped_rows_reason_names_the_rejected_extension_when_copies_exist(): void
+    {
+        Storage::fake('public');
+        $this->makeProduct(100);
+        $this->putDerivativeFile(5005, 100, 'diagram.970.gif', $this->gif(width: 400, height: 320));
+
+        $source = (new FakeLegacyImageSource)
+            ->addImage(id: 5005, productId: 100, sort: 0, width: 400, height: 320, size: 111, filename: 'diagram', originalFilename: 'diagram.gif', ext: 'gif');
+
+        $narrowSelector = new LegacyDerivativeSelector(['jpg', 'jpeg', 'webp']);
+        $summary = $this->importerWithSelector($source, $narrowSelector)->import();
+
         $this->assertSame(1, $summary->imagesSkippedNoFile);
         $this->assertSame([5005], $summary->skippedNoFileLegacyIds);
-        $this->assertNull(CatalogueImage::where('legacy_id', 5005)->first());
+        $this->assertStringContainsString('gif', $summary->skippedNoFileReasons[5005]);
     }
 
     /**

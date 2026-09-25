@@ -9,8 +9,10 @@ use Tests\TestCase;
 /**
  * docs/tasks/E-08-images-from-derivatives.md: "порівнюй за шириною, а не за
  * розміром файлу ... беремо jpg або webp — що ширше; якщо ширини рівні,
- * jpg." Real small images (GD-generated), no connection to the legacy
- * database or mount (CLAUDE.md: "Тести не ходять у легасі-базу").
+ * jpg," extended by docs/tasks/E-09-images-small-and-gif.md: the accepted
+ * list widens to jpg/jpeg/webp/png/gif, same tie-break order. Real small
+ * images (GD-generated), no connection to the legacy database or mount
+ * (CLAUDE.md: "Тести не ходять у легасі-базу").
  */
 class LegacyDerivativeSelectorTest extends TestCase
 {
@@ -70,6 +72,49 @@ class LegacyDerivativeSelectorTest extends TestCase
         return $path;
     }
 
+    private function png(string $name, int $width, ?int $height = null): string
+    {
+        $height ??= $width;
+        $image = imagecreatetruecolor($width, $height);
+        imagefill($image, 0, 0, imagecolorallocate($image, 90, 200, 140));
+        $path = "{$this->dir}/{$name}";
+        imagepng($image, $path);
+        imagedestroy($image);
+
+        return $path;
+    }
+
+    /**
+     * A GIF `getimagesize()` reads fine (real GD-encoded static frame) with
+     * two Graphic Control Extension markers (`0x21 0xF9 0x04`) appended
+     * after the trailer — the exact byte pattern
+     * `LegacyDerivativeSelector::isAnimatedGif()` counts. GD's own
+     * `imagegif()` does not write a GCE block for a plain static image at
+     * all (confirmed empirically: zero occurrences), and this container has
+     * no way to *encode* a real multi-frame GIF, so this fixture tests the
+     * heuristic directly rather than round-tripping through a real
+     * animation — it is not claiming to be a byte-valid animated GIF, only
+     * to carry the marker the detector looks for (CLAUDE.md: "тести на
+     * фікстурі").
+     */
+    private function twoFrameGif(string $name, int $width, ?int $height = null): string
+    {
+        $height ??= $width;
+        $path = "{$this->dir}/{$name}";
+
+        $image = imagecreatetruecolor($width, $height);
+        imagefill($image, 0, 0, imagecolorallocate($image, 140, 200, 90));
+        ob_start();
+        imagegif($image);
+        $bytes = ob_get_clean();
+        imagedestroy($image);
+
+        $gce = "\x21\xF9\x04\x00\x00\x00\x00\x00";
+        file_put_contents($path, $bytes.$gce.$gce);
+
+        return $path;
+    }
+
     public function test_it_picks_the_widest_candidate_measured_from_the_actual_file(): void
     {
         $narrow = $this->jpeg('a.320.jpg', 320);
@@ -125,13 +170,133 @@ class LegacyDerivativeSelectorTest extends TestCase
         $this->assertSame('jpg', $selection->ext);
     }
 
-    public function test_gif_candidates_are_not_accepted(): void
+    /**
+     * E-09: GIF is now an accepted source format — 9 rows measured against
+     * the real mirror 2026-09-25 have only GIF copies (static, sizing
+     * diagrams and product shots) and would otherwise stay lost forever.
+     */
+    public function test_a_gif_only_candidate_is_now_accepted(): void
     {
         $gif = $this->gif('a.970.gif', 900);
 
         $selection = (new LegacyDerivativeSelector)->pickWidest([$gif]);
 
-        $this->assertNull($selection);
+        $this->assertNotNull($selection);
+        $this->assertSame($gif, $selection->path);
+        $this->assertSame('gif', $selection->ext);
+        $this->assertSame(900, $selection->width);
+        $this->assertFalse($selection->isAnimatedGif);
+    }
+
+    /**
+     * E-09: "порядок при рівних ширинах: jpg/jpeg, потім webp, потім png,
+     * потім gif — попередній вибір на користь jpg лишається чинним."
+     */
+    public function test_png_beats_gif_at_the_same_width(): void
+    {
+        $png = $this->png('a.400.png', 400);
+        $gif = $this->gif('b.400.gif', 400);
+
+        $selection = (new LegacyDerivativeSelector)->pickWidest([$gif, $png]);
+
+        $this->assertSame($png, $selection->path);
+        $this->assertSame('png', $selection->ext);
+    }
+
+    public function test_webp_beats_png_at_the_same_width(): void
+    {
+        $webp = $this->webp('a.400.webp', 400);
+        $png = $this->png('b.400.png', 400);
+
+        $selection = (new LegacyDerivativeSelector)->pickWidest([$png, $webp]);
+
+        $this->assertSame($webp, $selection->path);
+        $this->assertSame('webp', $selection->ext);
+    }
+
+    /**
+     * A wider gif still beats a narrower jpg/webp/png — width is compared
+     * before format priority, same rule E-08 already established for
+     * jpg vs webp.
+     */
+    public function test_a_wider_gif_beats_a_narrower_jpg(): void
+    {
+        $jpg = $this->jpeg('a.320.jpg', 320);
+        $gif = $this->gif('b.500.gif', 500);
+
+        $selection = (new LegacyDerivativeSelector)->pickWidest([$jpg, $gif]);
+
+        $this->assertSame($gif, $selection->path);
+        $this->assertSame('gif', $selection->ext);
+    }
+
+    /**
+     * E-09, "Готово, коли": "звірка вміє не зійтися на новому правилі:
+     * тимчасово звузь список розширень і покажи, що пропущений рядок
+     * названо за legacy_id" — this is the unit underneath that: a selector
+     * built with a narrower accepted list must reject a format the default
+     * one accepts.
+     */
+    public function test_a_narrowed_accepted_list_rejects_a_format_the_default_list_accepts(): void
+    {
+        $gif = $this->gif('a.970.gif', 900);
+
+        $selector = new LegacyDerivativeSelector(['jpg', 'jpeg', 'webp']);
+
+        $this->assertNull($selector->pickWidest([$gif]));
+    }
+
+    public function test_describe_rejection_names_the_extensions_found_and_accepted(): void
+    {
+        $gif = $this->gif('a.970.gif', 900);
+
+        $selector = new LegacyDerivativeSelector(['jpg', 'jpeg', 'webp']);
+
+        $reason = $selector->describeRejection([$gif]);
+
+        $this->assertStringContainsString('gif', $reason);
+        $this->assertStringContainsString('jpg', $reason);
+    }
+
+    public function test_describe_rejection_for_an_empty_candidate_list_says_so(): void
+    {
+        $reason = (new LegacyDerivativeSelector)->describeRejection([]);
+
+        $this->assertStringContainsString('диску', $reason);
+    }
+
+    /**
+     * E-09: "якщо колись трапиться анімований GIF — береться перший кадр,
+     * legacy_id іде у звіт." The selection itself must not fail or change
+     * shape — only `isAnimatedGif` flips.
+     */
+    public function test_a_multi_frame_gif_is_selected_normally_but_flagged_as_animated(): void
+    {
+        $gif = $this->twoFrameGif('a.animated.gif', 300);
+
+        $selection = (new LegacyDerivativeSelector)->pickWidest([$gif]);
+
+        $this->assertNotNull($selection);
+        $this->assertSame('gif', $selection->ext);
+        $this->assertTrue($selection->isAnimatedGif);
+    }
+
+    public function test_a_static_gif_is_not_flagged_as_animated(): void
+    {
+        $gif = $this->gif('a.static.gif', 300);
+
+        $selection = (new LegacyDerivativeSelector)->pickWidest([$gif]);
+
+        $this->assertFalse($selection->isAnimatedGif);
+    }
+
+    public function test_animated_flag_is_false_for_non_gif_formats(): void
+    {
+        $jpg = $this->jpeg('a.jpg', 300);
+
+        $selection = (new LegacyDerivativeSelector)->pickWidest([$jpg]);
+
+        $this->assertFalse($selection->isAnimatedGif);
     }
 
     public function test_an_empty_candidate_list_yields_no_selection(): void

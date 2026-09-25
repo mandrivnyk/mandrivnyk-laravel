@@ -65,6 +65,18 @@ class ImageDerivativeService
      * nothing would silently drop derivatives for every legacy row this
      * card does not backfill.
      *
+     * E-09 (docs/tasks/E-09-images-small-and-gif.md): when the source is
+     * narrower than every configured target — measured 2026-09-25 against
+     * the real mirror, 14 rows, not just the one (`legacy_id = 2716`, 80 px)
+     * that first surfaced this — none of `WIDTHS` fits, and returning `[]`
+     * left those rows with zero derivatives at all, which
+     * `ImageReconciler::checkDerivatives()` then correctly flagged as
+     * incomplete. The card's own resolution: fall back to a single
+     * derivative at the source's own width, one per format, never wider
+     * than the source. This is the *only* case this fallback applies to —
+     * a source that matches or exceeds at least one configured width still
+     * only gets the configured widths that fit, exactly as before.
+     *
      * @return list<int>
      */
     public function applicableWidths(?int $originalWidth): array
@@ -73,7 +85,9 @@ class ImageDerivativeService
             return self::WIDTHS;
         }
 
-        return array_values(array_filter(self::WIDTHS, fn (int $width) => $width <= $originalWidth));
+        $fitting = array_values(array_filter(self::WIDTHS, fn (int $width) => $width <= $originalWidth));
+
+        return $fitting !== [] ? $fitting : [$originalWidth];
     }
 
     /**

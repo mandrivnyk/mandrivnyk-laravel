@@ -33,6 +33,25 @@ class ImageImportSummary
     /** @var list<int> shop_product_images.id, for `imagesSkippedNoFile` */
     public array $skippedNoFileLegacyIds = [];
 
+    /**
+     * Why each `skippedNoFileLegacyIds` entry has no source — E-09,
+     * docs/tasks/E-09-images-small-and-gif.md: "рядок ... звітується з
+     * legacy_id і причиною," not just counted.
+     *
+     * @var array<int, string> shop_product_images.id => reason (`LegacyDerivativeSelector::describeRejection()`)
+     */
+    public array $skippedNoFileReasons = [];
+
+    /**
+     * `shop_product_images.id` whose chosen source is a GIF with more than
+     * one frame — E-09: "якщо колись трапиться анімований GIF ... legacy_id
+     * іде у звіт. Падати через це не треба." The row is still imported from
+     * the first frame; this is purely so the fact is visible.
+     *
+     * @var list<int>
+     */
+    public array $animatedGifLegacyIds = [];
+
     public int $filesCopied = 0;
 
     public int $filesAlreadyPresent = 0;

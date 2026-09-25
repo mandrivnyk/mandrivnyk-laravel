@@ -11,13 +11,16 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * `rental:catalogue:images:verify` — docs/tasks/E-07-product-images-etl.md,
- * "Готово, коли", extended by docs/tasks/E-08-images-from-derivatives.md.
- * Every expectation is rebuilt independently of what `ImageImporter`
- * wrote: from the legacy database (`LegacyImageSource`), the legacy
- * `wa-data/protected` mount (`LegacyImageFileLocator`), the legacy
- * `wa-data/public` mount (`LegacyImageDerivativeLocator`), and the same
- * widest-jpg/webp selection rule the importer uses
- * (`LegacyDerivativeSelector`) — same discipline as `VariantReconciler`.
+ * "Готово, коли", extended by docs/tasks/E-08-images-from-derivatives.md and
+ * docs/tasks/E-09-images-small-and-gif.md. Every expectation is rebuilt
+ * independently of what `ImageImporter` wrote: from the legacy database
+ * (`LegacyImageSource`), the legacy `wa-data/protected` mount
+ * (`LegacyImageFileLocator`), the legacy `wa-data/public` mount
+ * (`LegacyImageDerivativeLocator`), and the same widest-copy selection rule
+ * the importer uses (`LegacyDerivativeSelector`, constructor-injected here
+ * too — a test can narrow its accepted extensions to prove the reconciler
+ * catches a row the importer resolved but the narrower rule wouldn't) —
+ * same discipline as `VariantReconciler`.
  *
  * The card's головний criterion: "кожен рядок має файл на диску: перевір
  * існування файлу, а не лише наявність шляху в колонці" —
@@ -56,12 +59,13 @@ class ImageReconciler
         $found = $images->filter(fn ($row) => $resolutions[(int) $row->id]['source'] !== null);
         $missing = $images->filter(fn ($row) => $resolutions[(int) $row->id]['source'] === null);
 
-        $this->checkCoverage($report, $images, $found, $missing);
+        $this->checkCoverage($report, $images, $found, $missing, $resolutions);
         $this->checkImageRows($report, $found, $resolutions);
         $this->checkSourceSplit($report, $resolutions);
         $this->checkFilesExistOnDisk($report);
         $this->checkVariantLinks($report, $links, $found);
         $this->checkDerivatives($report, $found);
+        $this->checkAnimatedGifs($report, $resolutions);
 
         return $report;
     }
@@ -69,14 +73,16 @@ class ImageReconciler
     /**
      * The same resolution `ImageImporter` performs: a surviving original in
      * `wa-data/protected` always wins; only when there is none does a
-     * legacy-generated copy in `wa-data/public` (widest jpg/webp) become the
-     * source. Returns `source => null` for a row neither can resolve — E-08
-     * measured 2026-09-25: 9 of the 514 rows E-07 left unresolved have only
-     * GIF copies, which `LegacyDerivativeSelector` does not accept.
+     * legacy-generated copy in `wa-data/public` (widest, by the injected
+     * `LegacyDerivativeSelector`'s own accepted-extension/priority rules)
+     * become the source. Returns `source => null` for a row neither can
+     * resolve, with `reason` naming why (`LegacyDerivativeSelector::describeRejection()`)
+     * — E-09, docs/tasks/E-09-images-small-and-gif.md: "звітується з
+     * legacy_id і причиною," not just counted.
      *
      * @param  array<int, string>  $fileMap
      * @param  array<int, list<string>>  $derivativeMap
-     * @return array{source: ?string, width: ?int, height: ?int, size: ?int, original_filename: ?string}
+     * @return array{source: ?string, width: ?int, height: ?int, size: ?int, original_filename: ?string, is_animated_gif: bool, reason: ?string}
      */
     private function resolve(object $row, array $fileMap, array $derivativeMap): array
     {
@@ -89,13 +95,24 @@ class ImageReconciler
                 'height' => (int) $row->height > 0 ? (int) $row->height : null,
                 'size' => $row->size !== null ? (int) $row->size : null,
                 'original_filename' => (string) ($row->original_filename ?? basename($legacySourcePath)),
+                'is_animated_gif' => false,
+                'reason' => null,
             ];
         }
 
-        $selection = $this->selector->pickWidest($derivativeMap[(int) $row->id] ?? []);
+        $candidates = $derivativeMap[(int) $row->id] ?? [];
+        $selection = $this->selector->pickWidest($candidates);
 
         if ($selection === null) {
-            return ['source' => null, 'width' => null, 'height' => null, 'size' => null, 'original_filename' => null];
+            return [
+                'source' => null,
+                'width' => null,
+                'height' => null,
+                'size' => null,
+                'original_filename' => null,
+                'is_animated_gif' => false,
+                'reason' => $this->selector->describeRejection($candidates),
+            ];
         }
 
         return [
@@ -104,6 +121,8 @@ class ImageReconciler
             'height' => $selection->height,
             'size' => $selection->size,
             'original_filename' => (string) ($row->original_filename ?? basename($selection->path)),
+            'is_animated_gif' => $selection->isAnimatedGif,
+            'reason' => null,
         ];
     }
 
@@ -111,18 +130,25 @@ class ImageReconciler
      * @param  Collection<int, object>  $images  every legacy row for rental products
      * @param  Collection<int, object>  $found  rows a source (original or derivative) was resolved for
      * @param  Collection<int, object>  $missing  rows neither an original nor a usable copy was resolved for
+     * @param  Collection<int, array{source: ?string, width: ?int, height: ?int, size: ?int, original_filename: ?string, is_animated_gif: bool, reason: ?string}>  $resolutions  keyed by shop_product_images.id
      */
-    private function checkCoverage(ReconciliationReport $report, Collection $images, Collection $found, Collection $missing): void
+    private function checkCoverage(ReconciliationReport $report, Collection $images, Collection $found, Collection $missing, Collection $resolutions): void
     {
         $report->info('-- Покриття --');
         $report->info(sprintf('Рядків shop_product_images для прокатних товарів (легасі): %d', $images->count()));
         $report->info(sprintf('З них джерело знайдено (оригінал або копія): %d', $found->count()));
         $report->info(sprintf(
-            'З них джерела немає зовсім — ні оригіналу, ні придатної (jpg/webp) копії (рядок вказував би в нікуди — не переносимо): %d',
+            'З них джерела немає зовсім — ні оригіналу, ні жодної придатної копії за правилами LegacyDerivativeSelector (рядок вказував би в нікуди — не переносимо): %d',
             $missing->count(),
         ));
         if ($missing->isNotEmpty()) {
             $report->info('  legacy_id: '.$missing->pluck('id')->sort()->implode(', '));
+            // E-09: "звітується з legacy_id і причиною" — one line per row,
+            // not just the id list above.
+            foreach ($missing->sortBy('id') as $row) {
+                $reason = $resolutions[(int) $row->id]['reason'] ?? '—';
+                $report->info(sprintf('    %d: %s', $row->id, $reason));
+            }
         }
 
         $rentalProductLegacyIds = CatalogueProduct::whereNotNull('legacy_id')->pluck('legacy_id')
@@ -351,6 +377,26 @@ class ImageReconciler
         if ($rowsMissingAnyFormat !== []) {
             $report->info('  без повного набору форматів, legacy_id: '.implode(', ', array_unique($rowsMissingAnyFormat)));
         }
+    }
+
+    /**
+     * Informational only — E-09: "якщо колись трапиться анімований GIF ...
+     * legacy_id іде у звіт. Падати через це не треба." Never calls
+     * `$report->check()` or `$report->fail()`, so this can never be the
+     * reason reconciliation fails.
+     *
+     * @param  Collection<int, array{source: ?string, width: ?int, height: ?int, size: ?int, original_filename: ?string, is_animated_gif: bool, reason: ?string}>  $resolutions
+     */
+    private function checkAnimatedGifs(ReconciliationReport $report, Collection $resolutions): void
+    {
+        $animated = $resolutions->filter(fn (array $r) => $r['is_animated_gif'])->keys()->sort()->values();
+
+        if ($animated->isEmpty()) {
+            return;
+        }
+
+        $report->info('-- GIF-джерела з кількома кадрами (взято перший кадр) --');
+        $report->info('  legacy_id: '.$animated->implode(', '));
     }
 
     /**
