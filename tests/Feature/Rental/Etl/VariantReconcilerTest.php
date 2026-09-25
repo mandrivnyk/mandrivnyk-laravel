@@ -40,12 +40,6 @@ class VariantReconcilerTest extends TestCase
             'max_quantity' => 1,
             'servicing_days' => 0,
             'legacy_id' => $legacyId,
-            // E-02's derived price columns, populated the way the real
-            // CatalogueImporter would: price/used_price already the min
-            // among the fixture's variants of each condition, so the
-            // cross-check in checkDerivedPrices() starts out agreeing.
-            'price' => 5420.0,
-            'used_price' => 3500.0,
         ]);
     }
 
@@ -74,10 +68,11 @@ class VariantReconcilerTest extends TestCase
 
     /**
      * E-06, "Готово, коли": "звірка вміє не зійтися: спотвори ціну одного
-     * варіанта й покажи, що вона це бачить і називає товар." Test-database
-     * only, per CLAUDE.md.
+     * варіанта й покажи, що вона це бачить." Naming the product came from
+     * the derived-price cross-check, which P-15 removed together with the
+     * columns it compared against. Test-database only, per CLAUDE.md.
      */
-    public function test_reconciliation_catches_a_spoiled_variant_price_and_names_the_product(): void
+    public function test_reconciliation_catches_a_spoiled_variant_price(): void
     {
         $source = $this->fixture();
         (new VariantImporter($source))->import();
@@ -90,27 +85,5 @@ class VariantReconcilerTest extends TestCase
         $this->assertFalse($report->ok);
         $mismatchLines = array_filter($report->lines, fn ($line) => str_contains($line, 'MISMATCH') && str_contains($line, 'price варіантів'));
         $this->assertNotEmpty($mismatchLines, "expected a MISMATCH line about 'сума price варіантів'; got:\n".implode("\n", $report->lines));
-
-        $usedPriceMismatch = array_filter($report->lines, fn ($line) => str_contains($line, 'розбіжність used_price, legacy_id: 100'));
-        $this->assertNotEmpty($usedPriceMismatch, "expected the derived used_price check to name product legacy_id=100; got:\n".implode("\n", $report->lines));
-    }
-
-    public function test_reconciliation_reports_but_does_not_fail_on_expected_price_drift(): void
-    {
-        $source = $this->fixture();
-        (new VariantImporter($source))->import();
-
-        // Simulate E-05's known drift: catalogue_products.price disagrees
-        // with the minimum new-variant price. This must be reported, not
-        // treated as a failure — the card is explicit that `price` is
-        // allowed to differ, only `used_price` must match everywhere.
-        CatalogueProduct::where('legacy_id', 100)->update(['price' => '1.00']);
-
-        $report = (new VariantReconciler($source))->run();
-
-        $this->assertTrue($report->ok, implode("\n", $report->lines));
-        $priceDriftLine = array_filter($report->lines, fn ($line) => str_contains($line, 'price != MIN(variant.price'));
-        $this->assertNotEmpty($priceDriftLine);
-        $this->assertStringContainsString('100', implode("\n", $priceDriftLine));
     }
 }

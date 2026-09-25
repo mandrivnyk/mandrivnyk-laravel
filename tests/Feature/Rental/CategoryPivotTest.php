@@ -37,7 +37,6 @@ class CategoryPivotTest extends TestCase
         return CatalogueProduct::create([
             'catalogue_category_id' => $categoryId,
             'slug' => "product-{$n}",
-            'article' => "ART-{$n}",
             'status' => 'enabled',
             'max_quantity' => 1,
             'servicing_days' => 1,

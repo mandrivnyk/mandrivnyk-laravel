@@ -2,7 +2,9 @@
 
 namespace App\Modules\Rental\Models;
 
+use App\Modules\Rental\Enums\VariantCondition;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -28,21 +30,89 @@ use RuntimeException;
  * `category()` is kept as an alias of `canonicalCategory()` for the
  * existing Filament admin (CatalogueProductResource) — P-05 forbids touching
  * Filament, so the older name stays live rather than being renamed away.
+ *
+ * `price`, `used_price` and `article` are not columns (P-15,
+ * docs/architecture/rental-schema.md "Що стає похідним"): they are
+ * accessors derived from `variants()` every time they are read, never
+ * written. See `price()`, `usedPrice()`, `article()` below.
  */
 #[Fillable([
-    'catalogue_category_id', 'slug', 'article', 'status',
+    'catalogue_category_id', 'slug', 'status',
     'min_rental_days', 'max_quantity', 'servicing_days', 'deposit_amount',
-    'price', 'used_price', 'store_product_id', 'legacy_id',
+    'store_product_id', 'legacy_id',
 ])]
 class CatalogueProduct extends Model
 {
+    /**
+     * `EditRecord::fillForm()` (Filament) reads the edit form's initial
+     * state from `$record->attributesToArray()`, which by default skips a
+     * pure accessor with no backing column — without `$appends` the
+     * derived `price`/`used_price`/`article` would render blank on the
+     * edit screen even though the model computes them correctly everywhere
+     * else (P-15, "форма показує похідні значення").
+     *
+     * @var list<string>
+     */
+    protected $appends = ['price', 'used_price', 'article'];
+
     protected function casts(): array
     {
         return [
             'deposit_amount' => 'decimal:2',
-            'price' => 'decimal:2',
-            'used_price' => 'decimal:2',
         ];
+    }
+
+    /**
+     * The minimum price among `new`-condition variants, or `null` when
+     * there is none — never `0` (P-15, "Готово, коли": "товар без нових
+     * варіантів показує ціну нового порожньою, не нулем").
+     *
+     * Reads `variants` — eager-load it (`with('variants')`) on any query
+     * that lists more than one product, or this issues one query per row
+     * (P-15: "кількість запитів на рендер списку не залежить від кількості
+     * товарів").
+     */
+    protected function price(): Attribute
+    {
+        return Attribute::make(get: fn () => $this->cheapestVariant(VariantCondition::New)?->price);
+    }
+
+    /**
+     * The minimum price among `used`-condition (б/в) variants, or `null`.
+     * The default deposit is derived from this (ADR 0014) when it is not
+     * null, falling back to `price` otherwise.
+     */
+    protected function usedPrice(): Attribute
+    {
+        return Attribute::make(get: fn () => $this->cheapestVariant(VariantCondition::Used)?->price);
+    }
+
+    /**
+     * The `article` of the variant `usedPrice()` is taken from — not an
+     * independent value (P-15: "article того варіанта, з якого береться
+     * ціна б/в"). `null` whenever there is no priced б/в variant, even if
+     * one exists without a price or a new variant carries an article.
+     */
+    protected function article(): Attribute
+    {
+        return Attribute::make(get: fn () => $this->cheapestVariant(VariantCondition::Used)?->article);
+    }
+
+    /**
+     * The variant of the given condition with the minimum price, first in
+     * `variants()`'s own `sort`/`id` order among ties — same "minimum
+     * price, first at that price in the order given" rule the legacy
+     * `shopProkatPurchaseOfferPolicy`/`LegacyArticlePolicy` used to apply
+     * over SKUs, now applied over variants instead. Variants without a
+     * price are not candidates (docs/architecture/rental-schema.md: "15 із
+     * 465 нових варіантів без ціни").
+     */
+    private function cheapestVariant(VariantCondition $condition): ?CatalogueProductVariant
+    {
+        return $this->variants
+            ->filter(fn (CatalogueProductVariant $variant) => $variant->condition === $condition && $variant->price !== null)
+            ->sortBy(fn (CatalogueProductVariant $variant) => (float) $variant->price)
+            ->first();
     }
 
     protected static function booted(): void

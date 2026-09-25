@@ -52,8 +52,6 @@ class CatalogueReconcilerTest extends TestCase
             )
             ->addProductUkText('prokat_name', 100, 'Прокатна назва A')
             ->addProductUkText('summary', 100, str_repeat('Анонс ', 50))
-            ->addSku(100, 'ART-A')
-            ->addUsedPriceSku(100, 'Намет б/у', 'ART-A', 400.0)
             // E-03: A's canonical link (category 1, sort 2) plus a link
             // into legacy category 5 — never registered via addCategory(),
             // i.e. a store category outside the 75 rental branches — which
@@ -94,68 +92,11 @@ class CatalogueReconcilerTest extends TestCase
         $this->artisan('rental:catalogue:verify')->assertExitCode(1);
     }
 
-    public function test_verify_command_exits_non_zero_when_a_price_is_changed(): void
-    {
-        // E-02: docs/tasks/E-02-rental-prices-etl.md — a price edited only
-        // on the app side (never touching legacy) must fail reconciliation.
-        $this->app->instance(LegacyCatalogueSource::class, $this->fixture());
-        (new CatalogueImporter($this->fixture()))->import();
-        $this->artisan('rental:catalogue:verify')->assertExitCode(0);
-
-        $product = CatalogueProduct::where('legacy_id', 100)->firstOrFail();
-        $product->update(['price' => '111.11']);
-
-        $this->artisan('rental:catalogue:verify')->assertExitCode(1);
-    }
-
-    /**
-     * E-04, docs/tasks/E-04-product-identifiers-etl.md, "Готово, коли":
-     * "звірка вміє не зійтися: спотвори один article навмисно й покажи, що
-     * вона це бачить і називає товар."
-     */
-    public function test_reconciliation_fails_and_names_the_product_when_an_article_is_spoiled(): void
-    {
-        $report = $this->importAndReconcile(function (CatalogueProduct $product) {
-            $product->update(['article' => 'SPOILED-BY-TEST']);
-        });
-
-        $this->assertFalse($report->ok);
-        $lines = implode("\n", $report->lines);
-        $this->assertStringContainsString('[MISMATCH] article: значень збігається', $lines);
-        $this->assertStringContainsString('розбіжність, legacy_id: 100', $lines);
-    }
-
-    /**
-     * E-04: two б/в-marked SKUs of the same product carrying different
-     * codes must be named in the report by id, not silently dropped —
-     * `article` still gets the minimum-priced one's code.
-     */
-    public function test_reconciliation_reports_products_with_conflicting_used_price_sku_codes(): void
-    {
-        $source = $this->fixture()
-            ->addProduct(
-                productId: 200, prokatId: 950, categoryId: 1, url: 'tent-conflict',
-                enabled: true,
-                prokatName: 'Конфлікт', productName: 'Конфлікт',
-                prokatDescription: null, productDescription: null,
-                productSummary: null, prokatExtraInfo: null,
-                depositPrice: 0.0, minimumRentalDaysOverride: 0, weekendMode: -1,
-                maximumQuantity: 1, bufferDays: 0,
-                prices: [1 => 10], priceNext: 5,
-            )
-            ->addUsedPriceSku(200, 'Палатка б/в', 'EXPENSIVE', 900.0)
-            ->addUsedPriceSku(200, 'Палатка б/в', 'CHEAP', 400.0)
-            ->addCategoryLink(200, 1, 4);
-
-        (new CatalogueImporter($source))->import();
-        $report = (new CatalogueReconciler($source))->run();
-
-        $this->assertTrue($report->ok, implode("\n", $report->lines));
-        $this->assertSame('CHEAP', CatalogueProduct::where('legacy_id', 200)->value('article'));
-
-        $lines = implode("\n", $report->lines);
-        $this->assertStringContainsString('товари з різними кодами серед б/в-артикулів (id): 200 (1)', $lines);
-    }
+    // The price- and article-spoiling tests that used to live here (E-02,
+    // E-04) are gone with the columns and the checks that compared them
+    // against legacy (P-15, docs/tasks/P-15-derived-prices.md): article,
+    // price and used_price are derived from `catalogue_product_variants` and
+    // reconciled there by `VariantReconciler`, not here.
 
     public function test_reconciliation_fails_on_a_summary_lost_to_null(): void
     {

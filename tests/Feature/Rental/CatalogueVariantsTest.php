@@ -35,7 +35,6 @@ class CatalogueVariantsTest extends TestCase
         return CatalogueProduct::create([
             'catalogue_category_id' => $category->id,
             'slug' => "product-{$n}",
-            'article' => "ART-{$n}",
             'status' => 'enabled',
             'max_quantity' => 1,
             'servicing_days' => 1,

@@ -88,10 +88,13 @@ class LegacyUsedPricePolicy
      * The SKU rows this policy treats as "б/в": available, labeled per
      * `PATTERN`, priced above zero — the exact filter `usedPrice()` applies,
      * exposed separately so another rule can identify *which* SKU a price
-     * came from, not just the minimum price itself. E-04
-     * (docs/tasks/E-04-product-identifiers-etl.md) is the first such
-     * caller: `catalogue_products.article` is taken from the same SKU
-     * `used_price` is taken from, via `LegacyArticlePolicy`.
+     * came from, not just the minimum price itself. E-04's caller
+     * (`LegacyArticlePolicy`, `catalogue_products.article`) is gone with
+     * P-15 (docs/tasks/P-15-derived-prices.md) — `usedPrice()` and this
+     * method are currently unused by any importer or reconciler, kept
+     * because removing them is outside P-15's stated scope ("Що стає
+     * мертвим" names only `LegacyArticlePolicy`/`ArticleResolution`); see
+     * the P-15 port report's open questions.
      *
      * @param  iterable<object{name?: mixed, sku?: mixed, price?: mixed, available?: mixed}>  $skus
      * @return list<object>

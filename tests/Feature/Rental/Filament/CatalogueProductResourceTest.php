@@ -3,15 +3,18 @@
 namespace Tests\Feature\Rental\Filament;
 
 use App\Models\User;
+use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\CreateCatalogueProduct;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\EditCatalogueProduct;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\ListCatalogueProducts;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductTranslation;
+use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\RentalTariff;
 use App\Modules\Rental\Models\RentalTariffTier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -39,7 +42,6 @@ class CatalogueProductResourceTest extends TestCase
 
         return CatalogueProduct::create(array_merge([
             'slug' => "product-{$sequence}",
-            'article' => null,
             'status' => 'enabled',
             'max_quantity' => 5,
             'servicing_days' => 1,
@@ -296,21 +298,162 @@ class CatalogueProductResourceTest extends TestCase
             ->assertCanNotSeeTableRecords([$withUk]);
     }
 
-    public function test_prices_are_mass_assignable_and_nullable(): void
+    /**
+     * P-15 (docs/tasks/P-15-derived-prices.md), "Готово, коли": a product
+     * with two new variants at 5420 and one б/в variant at 3800 shows the
+     * new price 5420 and the б/в price 3800. `price`/`used_price` are no
+     * longer mass-assignable columns (ADR 0014's deposit default now reads
+     * these through `CatalogueProduct::usedPrice()`/`price()` instead).
+     */
+    public function test_new_and_used_prices_are_derived_from_the_cheapest_matching_variant(): void
     {
-        // Laravel 13 declares fillable via the #[Fillable] attribute; a column
-        // missing from that list is dropped by update() without an error, which
-        // is how price and used_price first failed to save (ADR 0014: the
-        // default deposit is derived from used_price).
         $product = $this->makeProduct();
+        CatalogueProductVariant::create([
+            'catalogue_product_id' => $product->id,
+            'condition' => VariantCondition::New,
+            'price' => 5420,
+        ]);
+        CatalogueProductVariant::create([
+            'catalogue_product_id' => $product->id,
+            'condition' => VariantCondition::New,
+            'price' => 5420,
+        ]);
+        CatalogueProductVariant::create([
+            'catalogue_product_id' => $product->id,
+            'condition' => VariantCondition::Used,
+            'article' => 'DENALI-70-BU',
+            'price' => 3800,
+        ]);
 
-        $product->update(['price' => 1234.56, 'used_price' => 789.00]);
-        $this->assertSame('1234.56', $product->fresh()->price);
-        $this->assertSame('789.00', $product->fresh()->used_price);
-
-        $product->update(['price' => null, 'used_price' => null]);
-        $this->assertNull($product->fresh()->price);
-        $this->assertNull($product->fresh()->used_price);
+        $fresh = $product->fresh();
+        $this->assertSame('5420.00', $fresh->price);
+        $this->assertSame('3800.00', $fresh->used_price);
+        $this->assertSame('DENALI-70-BU', $fresh->article, 'article of the variant the б/в price is taken from');
     }
 
+    /**
+     * P-15, "Готово, коли": a product without a new variant shows an empty
+     * new price, never zero.
+     */
+    public function test_new_price_is_null_not_zero_when_the_product_has_no_new_variant(): void
+    {
+        $product = $this->makeProduct();
+        CatalogueProductVariant::create([
+            'catalogue_product_id' => $product->id,
+            'condition' => VariantCondition::Used,
+            'price' => 3800,
+        ]);
+
+        $this->assertNull($product->fresh()->price);
+    }
+
+    /**
+     * P-15: a product with no priced б/в variant at all shows an empty б/в
+     * price and article, even when an unpriced б/в variant or a priced new
+     * one exists.
+     */
+    public function test_used_price_and_article_are_null_when_no_used_variant_has_a_price(): void
+    {
+        $product = $this->makeProduct();
+        CatalogueProductVariant::create([
+            'catalogue_product_id' => $product->id,
+            'condition' => VariantCondition::Used,
+            'article' => 'NO-PRICE',
+        ]);
+        CatalogueProductVariant::create([
+            'catalogue_product_id' => $product->id,
+            'condition' => VariantCondition::New,
+            'article' => 'HAS-PRICE',
+            'price' => 4000,
+        ]);
+
+        $fresh = $product->fresh();
+        $this->assertNull($fresh->used_price);
+        $this->assertNull($fresh->article);
+    }
+
+    /**
+     * P-15: the edit form displays the three derived values (disabled,
+     * unsaveable) rather than losing them from the screen.
+     */
+    public function test_the_edit_form_displays_the_derived_price_used_price_and_article(): void
+    {
+        $product = $this->makeProduct();
+        CatalogueProductVariant::create([
+            'catalogue_product_id' => $product->id,
+            'condition' => VariantCondition::New,
+            'price' => 5420,
+        ]);
+        CatalogueProductVariant::create([
+            'catalogue_product_id' => $product->id,
+            'condition' => VariantCondition::Used,
+            'article' => 'DENALI-70-BU',
+            'price' => 3800,
+        ]);
+
+        Livewire::test(EditCatalogueProduct::class, ['record' => $product->getRouteKey()])
+            ->assertFormSet([
+                'price' => '5420.00',
+                'used_price' => '3800.00',
+                'article' => 'DENALI-70-BU',
+            ]);
+    }
+
+    /**
+     * P-15, "Готово, коли": rendering the products list must not issue more
+     * queries as the number of products (and their variants) grows — the
+     * risk the card calls out by name: three derived values on 201 rows,
+     * computed naively, would be 603 extra queries.
+     */
+    public function test_the_number_of_queries_to_render_the_list_does_not_depend_on_the_number_of_products(): void
+    {
+        $this->makeProductWithVariants();
+        $this->makeProductWithVariants();
+        $this->makeProductWithVariants();
+
+        $smallCount = $this->countQueriesFor(fn () => Livewire::test(ListCatalogueProducts::class));
+
+        for ($i = 0; $i < 27; $i++) {
+            $this->makeProductWithVariants();
+        }
+
+        $largeCount = $this->countQueriesFor(fn () => Livewire::test(ListCatalogueProducts::class));
+
+        $this->assertGreaterThan(0, $smallCount);
+        $this->assertSame(
+            $smallCount,
+            $largeCount,
+            'rendering the products list must issue the same number of queries regardless of how many products (and variants) exist'
+        );
+    }
+
+    private function makeProductWithVariants(): CatalogueProduct
+    {
+        $product = $this->makeProduct();
+        CatalogueProductVariant::create([
+            'catalogue_product_id' => $product->id,
+            'condition' => VariantCondition::New,
+            'price' => 1000,
+        ]);
+        CatalogueProductVariant::create([
+            'catalogue_product_id' => $product->id,
+            'condition' => VariantCondition::Used,
+            'price' => 700,
+        ]);
+
+        return $product;
+    }
+
+    private function countQueriesFor(callable $callback): int
+    {
+        $queries = 0;
+
+        DB::listen(function () use (&$queries) {
+            $queries++;
+        });
+
+        $callback();
+
+        return $queries;
+    }
 }

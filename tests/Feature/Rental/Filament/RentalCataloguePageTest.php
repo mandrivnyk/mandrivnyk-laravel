@@ -3,11 +3,13 @@
 namespace Tests\Feature\Rental\Filament;
 
 use App\Models\User;
+use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Filament\Pages\RentalCatalogue;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueCategoryTranslation;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductTranslation;
+use App\Modules\Rental\Models\CatalogueProductVariant;
 use Filament\Notifications\Notification;
 use Filament\Support\Enums\Width;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -232,6 +234,52 @@ class RentalCataloguePageTest extends TestCase
         $callback();
 
         return $queries;
+    }
+
+    /**
+     * docs/tasks/P-15-derived-prices.md, "Готово, коли": `price`,
+     * `used_price` and `article` are derived from `variants()` on every
+     * product row this table shows — a naive implementation would add one
+     * query per row per derived value. Uses products directly (no
+     * category), same as `test_without_a_selected_category_all_products_are_listed`.
+     */
+    public function test_the_number_of_queries_to_render_the_product_list_does_not_depend_on_the_number_of_products(): void
+    {
+        $this->makeProductWithVariants();
+        $this->makeProductWithVariants();
+        $this->makeProductWithVariants();
+
+        $smallCount = $this->countQueriesFor(fn () => Livewire::test(RentalCatalogue::class));
+
+        for ($i = 0; $i < 27; $i++) {
+            $this->makeProductWithVariants();
+        }
+
+        $largeCount = $this->countQueriesFor(fn () => Livewire::test(RentalCatalogue::class));
+
+        $this->assertGreaterThan(0, $smallCount);
+        $this->assertSame(
+            $smallCount,
+            $largeCount,
+            'rendering the product list must not issue more queries as the number of products (and variants) grows'
+        );
+    }
+
+    private function makeProductWithVariants(): CatalogueProduct
+    {
+        $product = $this->makeProduct();
+        CatalogueProductVariant::create([
+            'catalogue_product_id' => $product->id,
+            'condition' => VariantCondition::New,
+            'price' => 1000,
+        ]);
+        CatalogueProductVariant::create([
+            'catalogue_product_id' => $product->id,
+            'condition' => VariantCondition::Used,
+            'price' => 700,
+        ]);
+
+        return $product;
     }
 
     /**

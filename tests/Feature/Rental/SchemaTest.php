@@ -264,7 +264,6 @@ class SchemaTest extends TestCase
         $product = CatalogueProduct::create([
             'catalogue_category_id' => $category->id,
             'slug' => 'tent-4',
-            'article' => 'TENT-4',
             'status' => 'published',
             'max_quantity' => 5,
             'servicing_days' => 1,
@@ -353,5 +352,18 @@ class SchemaTest extends TestCase
             Schema::hasColumn('catalogue_products', 'condition'),
             'catalogue_products.condition must not exist per ADR 0020'
         );
+    }
+
+    public function test_catalogue_products_has_no_price_used_price_or_article_columns(): void
+    {
+        // P-15 (docs/tasks/P-15-derived-prices.md), ADR 0021: all three are
+        // derived from catalogue_product_variants on read
+        // (CatalogueProduct::price()/usedPrice()/article()), never columns.
+        foreach (['price', 'used_price', 'article'] as $column) {
+            $this->assertFalse(
+                Schema::hasColumn('catalogue_products', $column),
+                "catalogue_products.{$column} must not exist per P-15"
+            );
+        }
     }
 }

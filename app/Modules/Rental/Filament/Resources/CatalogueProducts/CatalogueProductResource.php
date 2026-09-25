@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Filament\Resources\CatalogueProducts;
 
+use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Enums\WeekendMode;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\CatalogueCategoryResource;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\CreateCatalogueProduct;
@@ -9,6 +10,7 @@ use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\EditCatalogueP
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\ListCatalogueProducts;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CatalogueProductVariant;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -72,8 +74,9 @@ class CatalogueProductResource extends Resource
                             ->unique(ignoreRecord: true),
                         TextInput::make('article')
                             ->label('Артикул')
-                            ->helperText('Порожньо — якщо в легасі товар мав кілька SKU або жодного (докладніше — в схемі каталогу)')
-                            ->maxLength(255),
+                            ->helperText('Похідне: артикул варіанта, з якого береться ціна б/в (P-15). Змінюється на варіанті, не тут.')
+                            ->disabled()
+                            ->dehydrated(false),
                         Select::make('status')
                             ->label('Статус')
                             ->options([
@@ -111,14 +114,14 @@ class CatalogueProductResource extends Resource
                             ->minValue(0),
                         TextInput::make('price')
                             ->label('Ціна нового, грн')
-                            ->helperText('Скільки коштує новий товар. Запасна основа для застави, коли ціни б/в немає')
-                            ->numeric()
-                            ->minValue(0),
+                            ->helperText('Похідне: мінімальна ціна серед нових варіантів (P-15). Немає нових варіантів — порожньо, не 0. Запасна основа для застави, коли ціни б/в немає')
+                            ->disabled()
+                            ->dehydrated(false),
                         TextInput::make('used_price')
                             ->label('Ціна б/в, грн')
-                            ->helperText('Основа для застави за замовчуванням. У легасі — найдешевший варіант із позначкою «б/в»')
-                            ->numeric()
-                            ->minValue(0),
+                            ->helperText('Похідне: мінімальна ціна серед б/в-варіантів (P-15). Основа для застави за замовчуванням')
+                            ->disabled()
+                            ->dehydrated(false),
                         TextInput::make('deposit_amount')
                             ->label('Застава, грн')
                             ->helperText('Порожньо = порахувати з ціни б/в, а без неї — з ціни нового; 0 = застави немає (ADR 0014). Це різні речі')
@@ -222,7 +225,11 @@ class CatalogueProductResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['translations', 'category.translations']))
+            // `variants` is eager-loaded here, not lazy per row: `price`,
+            // `used_price` and `article` are accessors derived from it
+            // (P-15) — without this, rendering the list would issue one
+            // extra query per row instead of one for the whole page.
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['translations', 'category.translations', 'variants']))
             ->columns([
                 TextColumn::make('name')
                     ->label('Назва')
@@ -251,11 +258,27 @@ class CatalogueProductResource extends Resource
                 TextColumn::make('used_price')
                     ->label('Ціна б/в')
                     ->money('UAH')
-                    ->sortable()
+                    // P-15: `used_price` is derived (CatalogueProduct::usedPrice()),
+                    // not a column — the default ORDER BY used_price would
+                    // fail against the schema, so sorting goes through the
+                    // same MIN(price) subquery the accessor computes in PHP.
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy(
+                        CatalogueProductVariant::query()
+                            ->selectRaw('MIN(price)')
+                            ->whereColumn('catalogue_product_variants.catalogue_product_id', 'catalogue_products.id')
+                            ->where('condition', VariantCondition::Used->value),
+                        $direction,
+                    ))
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('article')
                     ->label('Артикул')
-                    ->searchable(),
+                    // P-15: `article` is derived from the cheapest б/в
+                    // variant, not a column — searches the variant instead.
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->whereHas(
+                        'variants',
+                        fn (Builder $q) => $q->where('condition', VariantCondition::Used->value)
+                            ->where('article', 'like', "%{$search}%")
+                    )),
                 TextColumn::make('legacy_id')
                     ->label('ID у легасі')
                     ->numeric()

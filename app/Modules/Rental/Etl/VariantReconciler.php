@@ -31,7 +31,6 @@ class VariantReconciler
         $this->checkSuppliers($report, $suppliers);
         $this->checkVariants($report, $variants, $ukNames);
         $this->checkStocks($report, $shopStockRows, $warehouseStockRows, $supplierBySku, $variants, $suppliers);
-        $this->checkDerivedPrices($report);
 
         return $report;
     }
@@ -238,62 +237,6 @@ class VariantReconciler
             $warehouseOwnCount,
             $storageLocationId !== null ? DB::table('catalogue_variant_stocks')->where('location_id', $storageLocationId)->count() : -1,
         );
-    }
-
-    /**
-     * E-06, "Перехресна перевірка, заради якої варто робити саме так":
-     * `catalogue_products.used_price`/`.price` must equal the minimum
-     * variant price of the matching condition — computed from scratch
-     * against the app's own variant rows (not against the legacy read),
-     * because this check exists to catch a mistranslation *inside* this
-     * ETL, not a mismatch against legacy.
-     */
-    private function checkDerivedPrices(ReconciliationReport $report): void
-    {
-        $report->info('-- Похідні ціни товару --');
-
-        $rows = DB::table('catalogue_products as p')
-            ->select([
-                'p.id', 'p.legacy_id', 'p.price', 'p.used_price',
-                DB::raw('(SELECT MIN(v.price) FROM catalogue_product_variants v WHERE v.catalogue_product_id = p.id AND v.condition = \'new\') as derived_price'),
-                DB::raw('(SELECT MIN(v.price) FROM catalogue_product_variants v WHERE v.catalogue_product_id = p.id AND v.condition = \'used\') as derived_used_price'),
-            ])
-            ->whereNotNull('p.legacy_id')
-            ->get();
-
-        $usedMismatches = [];
-        $priceMismatches = [];
-
-        foreach ($rows as $row) {
-            $actualUsed = $row->used_price !== null ? $this->money($row->used_price) : null;
-            $derivedUsed = $row->derived_used_price !== null ? $this->money($row->derived_used_price) : null;
-            if ($actualUsed !== $derivedUsed) {
-                $usedMismatches[] = $row->legacy_id;
-            }
-
-            $actualPrice = $row->price !== null ? $this->money($row->price) : null;
-            $derivedPrice = $row->derived_price !== null ? $this->money($row->derived_price) : null;
-            if ($actualPrice !== $derivedPrice) {
-                $priceMismatches[] = $row->legacy_id;
-            }
-        }
-
-        sort($usedMismatches);
-        sort($priceMismatches);
-
-        $report->check('used_price = MIN(variant.price WHERE condition=used): збігається', count($rows), count($rows) - count($usedMismatches));
-        if ($usedMismatches !== []) {
-            $report->info('  розбіжність used_price, legacy_id: '.implode(', ', $usedMismatches));
-        }
-
-        // price is allowed to differ — E-05 (paused) took catalogue_products.price
-        // from shop_product.price (the main SKU), not from the minimum new-variant
-        // price; the card expects and asks to count this, not to force it to zero.
-        $report->info(sprintf(
-            'price != MIN(variant.price WHERE condition=new), очікувана розбіжність (E-05): %d, legacy_id: %s',
-            count($priceMismatches),
-            implode(', ', $priceMismatches),
-        ));
     }
 
     /**

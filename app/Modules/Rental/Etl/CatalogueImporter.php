@@ -34,9 +34,13 @@ use RuntimeException;
  * pre-E-03 run left behind — but only once it has proven nothing still
  * references it.
  *
- * E-04, docs/tasks/E-04-product-identifiers-etl.md: `article` comes from
- * `LegacyArticlePolicy`, not from counting SKUs here — see that class for
- * the rule.
+ * P-15, docs/tasks/P-15-derived-prices.md: this importer no longer writes
+ * `article`, `price` or `used_price` — all three are derived from
+ * `catalogue_product_variants` on read (`CatalogueProduct::price()` /
+ * `usedPrice()` / `article()`), populated by `VariantImporter`
+ * (`rental:catalogue:variants:import`), not here. E-04's `LegacyArticlePolicy`
+ * and E-02's price-from-SKU rule this importer used to run are gone with
+ * the columns they fed.
  */
 class CatalogueImporter
 {
@@ -128,8 +132,6 @@ class CatalogueImporter
     {
         $products = $this->legacy->products();
         $ukTexts = $this->legacy->productUkTexts();
-        $skuCodes = $this->legacy->productSkuCodes();
-        $usedPriceSkus = $this->legacy->productUsedPriceSkus();
 
         // Grouped by legacy product id: E-03,
         // docs/tasks/E-03-rental-catalogue-scope.md, "Звʼязки". 302 rows
@@ -162,21 +164,6 @@ class CatalogueImporter
                     // inside one transaction, so nothing outside sees the gap.
                     'catalogue_category_id' => null,
                     'slug' => $row->url,
-                    // E-04: docs/tasks/E-04-product-identifiers-etl.md —
-                    // the code of the same SKU `used_price` below is taken
-                    // from, not "the SKU code when there is exactly one".
-                    'article' => LegacyArticlePolicy::resolve(
-                        $usedPriceSkus[(int) $row->product_id] ?? [],
-                        $skuCodes[(int) $row->product_id] ?? [],
-                    )->article,
-                    // E-02: catalogue_products.price <- shop_product.price;
-                    // 0 in the legacy NOT NULL column means "unset", same
-                    // sentinel-to-null translation as deposit_price below.
-                    'price' => $row->product_price > 0 ? $row->product_price : null,
-                    // E-02: minimum price among the SKUs whose name marks
-                    // them "б/у" (LegacyUsedPricePolicy, 1:1 port of
-                    // shopProkatPurchaseOfferPolicy::usedPriceFromSkus()).
-                    'used_price' => LegacyUsedPricePolicy::usedPrice($usedPriceSkus[(int) $row->product_id] ?? []),
                     // catalogue_products.status has no enum and the schema
                     // document does not enumerate its values (see that
                     // migration's docblock); mapped 1:1 from the one legacy

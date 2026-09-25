@@ -15,11 +15,18 @@ use Tests\TestCase;
  *
  * Extended by E-06 (docs/tasks/E-06-product-variants-etl.md, "Одна правка
  * схеми"): `2026_09_25_000006_add_unique_index_to_suppliers_legacy_id`
- * landed on top of P-14's five migrations, so the round trip now covers
+ * landed on top of P-14's five migrations, so the round trip covered
  * six, not five — `--step` bumped accordingly. Leaving it at 5 would roll
  * back only the newest five (000006..000002), stranding
  * `2026_09_25_000001_create_suppliers_table` un-rolled-back and making the
  * `suppliers` table wrongly survive the "must not exist" assertion below.
+ *
+ * Extended again by P-15 (docs/tasks/P-15-derived-prices.md):
+ * `2026_09_25_000007_drop_price_used_price_article_from_catalogue_products`
+ * landed on top of those six, so `--step` is now 7 — the same reason as
+ * above, one migration further out. That migration's own `down()` is
+ * proven separately, in `CatalogueProductPricesMigrationRollbackTest`; this
+ * test only needs the count right so its own six tables still round-trip.
  *
  * Deliberately does *not* use `RefreshDatabase`: `migrate`/`migrate:rollback`
  * issue DDL, which implicitly commits in MariaDB and would break that
@@ -54,11 +61,11 @@ class CatalogueVariantMigrationRollbackTest extends TestCase
             $this->assertTrue(Schema::hasTable($table), "{$table} must exist after migrate");
         }
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 6]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 7]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         foreach (self::TABLES as $table) {
-            $this->assertFalse(Schema::hasTable($table), "{$table} must not exist after rolling back the P-14 + E-06 migrations");
+            $this->assertFalse(Schema::hasTable($table), "{$table} must not exist after rolling back the P-14 + E-06 + P-15 migrations");
         }
 
         $exitCode = Artisan::call('migrate');

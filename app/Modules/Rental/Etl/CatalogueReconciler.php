@@ -20,6 +20,12 @@ use Illuminate\Support\Facades\DB;
  * particular rebuilds the expected pivot set from scratch (legacy links
  * filtered to the 75 rental branches, plus the one forced-canonical case)
  * rather than asking the importer what it did.
+ *
+ * P-15, docs/tasks/P-15-derived-prices.md: `article`, `price` and
+ * `used_price` are gone from this reconciler along with the columns —
+ * `CatalogueImporter` no longer writes them, so there is nothing here to
+ * compare against legacy. `VariantReconciler` (`rental:catalogue:variants:verify`)
+ * owns the equivalent checks on `catalogue_product_variants` instead.
  */
 class CatalogueReconciler
 {
@@ -35,14 +41,11 @@ class CatalogueReconciler
         $ukCategoryNames = $this->legacy->categoryUkNames();
         $products = $this->legacy->products();
         $ukTexts = $this->legacy->productUkTexts();
-        $skuCodes = $this->legacy->productSkuCodes();
-        $usedPriceSkus = $this->legacy->productUsedPriceSkus();
         $categoryLinks = $this->legacy->productCategoryLinks();
 
         $this->checkCategories($report, $categories, $ukCategoryNames);
-        $this->checkProducts($report, $products, $skuCodes, $categories, $usedPriceSkus);
+        $this->checkProducts($report, $products, $categories);
         $this->checkCategoryLinks($report, $categories, $products, $categoryLinks);
-        $this->checkPrices($report, $products, $usedPriceSkus);
         $this->checkProductTranslations($report, $products, $ukTexts);
         $this->checkTariffs($report, $products);
         $this->reportSideNotes($report, $products, $ukTexts);
@@ -123,11 +126,9 @@ class CatalogueReconciler
     }
 
     /**
-     * @param  array<int, list<string>>  $skuCodes
      * @param  Collection<int, object>  $categories  the 75 rental branches — canonical must be among them (E-03)
-     * @param  array<int, list<object>>  $usedPriceSkus
      */
-    private function checkProducts(ReconciliationReport $report, Collection $products, array $skuCodes, Collection $categories, array $usedPriceSkus): void
+    private function checkProducts(ReconciliationReport $report, Collection $products, Collection $categories): void
     {
         $report->info('-- Товари --');
         $report->check(
@@ -141,12 +142,6 @@ class CatalogueReconciler
 
         $expectedCategories = [];
         $slugs = [];
-        $articles = [];
-        // E-04, docs/tasks/E-04-product-identifiers-etl.md: products whose
-        // б/в-marked SKUs carry more than one distinct code — `article`
-        // still gets the code of the used_price SKU, but the others are
-        // named here rather than dropped silently.
-        $articleConflicts = [];
         foreach ($products as $row) {
             $id = (int) $row->product_id;
             // E-03, "Канонічна категорія": null when legacy's category_id is
@@ -158,12 +153,6 @@ class CatalogueReconciler
                 ? $legacyCategoryId
                 : null;
             $slugs[$id] = $row->url;
-
-            $resolution = LegacyArticlePolicy::resolve($usedPriceSkus[$id] ?? [], $skuCodes[$id] ?? []);
-            $articles[$id] = $resolution->article;
-            if ($resolution->conflict) {
-                $articleConflicts[] = $id;
-            }
         }
 
         $appCategories = DB::table('catalogue_products as p')
@@ -196,24 +185,6 @@ class CatalogueReconciler
 
         $productRow = fn (int $legacyId) => DB::table('catalogue_products as p')->where('p.legacy_id', $legacyId);
         $this->checkText($report, 'slug', $slugs, $productRow, 'p.slug', DB::table('catalogue_products as p'));
-        $this->checkText($report, 'article', $articles, $productRow, 'p.article', DB::table('catalogue_products as p'));
-
-        // E-04, "Готово, коли": the exact count of products with a filled
-        // article, not just that every individual value matches (checkText
-        // above already proves that).
-        $expectedArticlesFilled = count(array_filter($articles, fn ($value) => $value !== null));
-        $report->check(
-            'article заповнено (COUNT)',
-            $expectedArticlesFilled,
-            DB::table('catalogue_products')->whereNotNull('legacy_id')->whereNotNull('article')->count(),
-        );
-
-        sort($articleConflicts);
-        $report->info(sprintf(
-            'товари з різними кодами серед б/в-артикулів (id): %s (%d)',
-            implode(', ', $articleConflicts),
-            count($articleConflicts),
-        ));
 
         $this->checkDistribution(
             $report,
@@ -384,97 +355,6 @@ class CatalogueReconciler
             $expectedCountsByProduct->values(),
             $appCountsByLegacyId->values(),
         );
-    }
-
-    /**
-     * E-02: docs/tasks/E-02-rental-prices-etl.md. `price` and `used_price`
-     * against legacy, never against what the importer decided — same rule
-     * independently: `price` from `shop_product.price` (0 -> null),
-     * `used_price` from `LegacyUsedPricePolicy::usedPrice()` over the same
-     * SKU rows the importer reads, computed here from scratch.
-     *
-     * @param  array<int, list<object>>  $usedPriceSkus
-     */
-    private function checkPrices(ReconciliationReport $report, Collection $products, array $usedPriceSkus): void
-    {
-        $report->info('-- Ціни --');
-
-        $expectedPrice = [];
-        $expectedUsedPrice = [];
-        $priceFilled = 0;
-        $usedPriceFilled = 0;
-        $priceSum = '0';
-        $usedPriceSum = '0';
-
-        foreach ($products as $row) {
-            $id = (int) $row->product_id;
-
-            $price = $row->product_price > 0 ? $this->money($row->product_price) : null;
-            $expectedPrice[$id] = $price;
-            if ($price !== null) {
-                $priceFilled++;
-                $priceSum = bcadd($priceSum, $price, 2);
-            }
-
-            $used = LegacyUsedPricePolicy::usedPrice($usedPriceSkus[$id] ?? []);
-            $usedStr = $used !== null ? $this->money($used) : null;
-            $expectedUsedPrice[$id] = $usedStr;
-            if ($usedStr !== null) {
-                $usedPriceFilled++;
-                $usedPriceSum = bcadd($usedPriceSum, $usedStr, 2);
-            }
-        }
-
-        $report->check('товарів із заповненою price', $priceFilled, DB::table('catalogue_products')->whereNotNull('price')->count());
-        $report->check('сума price, грн', bcadd($priceSum, '0', 2), bcadd((string) DB::table('catalogue_products')->sum('price'), '0', 2));
-        $report->check('товарів із заповненою used_price', $usedPriceFilled, DB::table('catalogue_products')->whereNotNull('used_price')->count());
-        $report->check('сума used_price, грн', bcadd($usedPriceSum, '0', 2), bcadd((string) DB::table('catalogue_products')->sum('used_price'), '0', 2));
-
-        $appPrices = $this->moneyByLegacyId('price');
-        $this->checkMoneyPairs($report, 'price товару', $expectedPrice, $appPrices);
-
-        $appUsedPrices = $this->moneyByLegacyId('used_price');
-        $this->checkMoneyPairs($report, 'used_price товару', $expectedUsedPrice, $appUsedPrices);
-    }
-
-    /**
-     * @return array<int, ?string>
-     */
-    private function moneyByLegacyId(string $column): array
-    {
-        return DB::table('catalogue_products')
-            ->pluck($column, 'legacy_id')
-            ->map(fn ($value) => $value !== null ? $this->money($value) : null)
-            ->all();
-    }
-
-    private function money(mixed $value): string
-    {
-        return bcadd((string) $value, '0', 2);
-    }
-
-    /**
-     * Per-row check for nullable money values: every legacy id's expected
-     * value must match the app's exactly, not just the aggregate sum — a
-     * sum can stay right by accident (two values swapped, or one raised
-     * while another is lowered by the same amount).
-     *
-     * @param  array<int, ?string>  $expected  legacy id => value, "0.00"-formatted or null
-     * @param  array<int, ?string>  $actual
-     */
-    private function checkMoneyPairs(ReconciliationReport $report, string $label, array $expected, array $actual): void
-    {
-        $mismatches = [];
-        foreach ($expected as $legacyId => $value) {
-            if (! array_key_exists($legacyId, $actual) || $actual[$legacyId] !== $value) {
-                $mismatches[] = $legacyId;
-            }
-        }
-
-        $report->check("{$label}: збігається", count($expected), count($expected) - count($mismatches));
-        if ($mismatches !== []) {
-            $report->info('  розбіжність, legacy_id: '.implode(', ', $mismatches));
-        }
     }
 
     /**
