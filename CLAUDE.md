@@ -111,3 +111,24 @@ Artisan-команди модулів лежать у `app/Modules/<Модуль
 непорожньої таблиці, беруть `mandrivnyk_app_test` через `artisan test`, а не dev-базу.
 Dev-база — тільки на читання, включно з «тимчасово вставити рядок і прибрати»: двічі це
 скінчилося тим, що прибрали не те (`E-03`) або лишили своє (`P-12`).
+
+## Як відновити dev-базу
+
+Вона **відтворювана**, і це навмисно: 2026-09-25 агент виконав `migrate:fresh` і стер її
+цілком, а дампа не було. Після того все, що не приходить із легасі, лежить у сидерах.
+
+```
+docker compose --profile legacy up -d legacy-db
+docker compose exec app php artisan migrate
+docker compose exec app php artisan db:seed --class=LocationSeeder
+docker compose exec app php artisan rental:catalogue:import
+docker compose exec app php artisan rental:catalogue:verify
+docker compose --profile legacy stop legacy-db
+```
+
+Не відновлюється одне — **облікові записи адмінки**: у них паролі, тож їх створює людина,
+а потім видає доступ `php artisan user:staff <email>`.
+
+**На dev-базі дозволено тільки `migrate` вперед.** `migrate:fresh`, `migrate:refresh`,
+`migrate:reset`, `db:wipe` — ніколи. Відкат і перестворення схеми — лише на тестовій базі
+через `artisan test`.
