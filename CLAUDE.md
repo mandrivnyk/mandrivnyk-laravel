@@ -126,6 +126,13 @@ docker compose exec app php artisan rental:catalogue:verify
 docker compose --profile legacy stop legacy-db
 ```
 
+Після відновлення каталогу так само наповнюються варіанти:
+
+```
+docker compose exec app php artisan rental:catalogue:variants:import
+docker compose exec app php artisan rental:catalogue:variants:verify
+```
+
 Не відновлюється одне — **облікові записи адмінки**: у них паролі, тож їх створює людина,
 а потім видає доступ `php artisan user:staff <email>`.
 
