@@ -3,9 +3,13 @@
 namespace App\Providers;
 
 use App\Modules\Rental\Console\Commands\RentalCatalogueImportCommand;
+use App\Modules\Rental\Console\Commands\RentalCatalogueVariantsImportCommand;
+use App\Modules\Rental\Console\Commands\RentalCatalogueVariantsVerifyCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueVerifyCommand;
 use App\Modules\Rental\Etl\LegacyCatalogueRepository;
 use App\Modules\Rental\Etl\LegacyCatalogueSource;
+use App\Modules\Rental\Etl\LegacyVariantRepository;
+use App\Modules\Rental\Etl\LegacyVariantSource;
 use App\Modules\Seo\Console\Commands\SeoBaselineCommand;
 use App\Modules\Seo\Console\Commands\SeoBaselineCompareCommand;
 use Filament\Support\Assets\Css;
@@ -22,6 +26,8 @@ class AppServiceProvider extends ServiceProvider
         // Bound to an interface so E-01's ETL tests can swap in fixture
         // data instead of the real legacy_prokat connection.
         $this->app->bind(LegacyCatalogueSource::class, LegacyCatalogueRepository::class);
+        // Same reasoning, E-06: docs/tasks/E-06-product-variants-etl.md.
+        $this->app->bind(LegacyVariantSource::class, LegacyVariantRepository::class);
     }
 
     /**
@@ -35,6 +41,8 @@ class AppServiceProvider extends ServiceProvider
                 SeoBaselineCompareCommand::class,
                 RentalCatalogueImportCommand::class,
                 RentalCatalogueVerifyCommand::class,
+                RentalCatalogueVariantsImportCommand::class,
+                RentalCatalogueVariantsVerifyCommand::class,
             ]);
         }
 

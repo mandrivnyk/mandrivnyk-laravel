@@ -52,6 +52,29 @@ class LegacyUsedPricePolicy
     private const PATTERN = '/(?:^|[^\p{L}\p{N}])(?:б\s*[\/\\.\-]?\s*[ув]|вживан\p{L}*|used)(?=$|[^\p{L}\p{N}])/iu';
 
     /**
+     * The regex alone, with no availability or price filtering — E-06
+     * (docs/tasks/E-06-product-variants-etl.md), for
+     * `catalogue_product_variants.condition`.
+     *
+     * Deliberately **not** `usedCandidates()` or `usedPrice()`: both of
+     * those apply the availability filter, and that filter encodes a rule
+     * about *price selection* ("an unavailable SKU cannot give a price"),
+     * not about *classification*. A б/в-marked SKU that got temporarily
+     * pulled from sale is still a б/в SKU; inheriting the availability
+     * filter here would silently reclassify it as `new` the moment
+     * `available` flips to 0. Today's legacy data has zero unavailable
+     * rental SKUs (measured 2026-09-25), so the two readings agree on live
+     * data — which is exactly why this needs a fixture test, not a live
+     * one, to catch a regression (E-06, "Готово, коли").
+     */
+    public static function matchesUsedLabel(?string $name, ?string $code): bool
+    {
+        $label = trim(((string) $name).' '.((string) $code));
+
+        return $label !== '' && (bool) preg_match(self::PATTERN, $label);
+    }
+
+    /**
      * @param  iterable<object{name?: mixed, sku?: mixed, price?: mixed, available?: mixed}>  $skus
      */
     public static function usedPrice(iterable $skus): ?float

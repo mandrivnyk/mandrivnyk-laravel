@@ -9,9 +9,17 @@ use Tests\TestCase;
 /**
  * P-14 (docs/tasks/P-14-product-variants.md) "Готово, коли": `down()` must
  * be proven, and the proof must live in the repository rather than a chat
- * transcript. This test runs the five P-14 migrations backwards and
+ * transcript. This test runs the P-14 + E-06 migrations backwards and
  * forwards against the real test database and asserts the schema on both
  * sides, rather than trusting that `dropIfExists` is correct by inspection.
+ *
+ * Extended by E-06 (docs/tasks/E-06-product-variants-etl.md, "Одна правка
+ * схеми"): `2026_09_25_000006_add_unique_index_to_suppliers_legacy_id`
+ * landed on top of P-14's five migrations, so the round trip now covers
+ * six, not five — `--step` bumped accordingly. Leaving it at 5 would roll
+ * back only the newest five (000006..000002), stranding
+ * `2026_09_25_000001_create_suppliers_table` un-rolled-back and making the
+ * `suppliers` table wrongly survive the "must not exist" assertion below.
  *
  * Deliberately does *not* use `RefreshDatabase`: `migrate`/`migrate:rollback`
  * issue DDL, which implicitly commits in MariaDB and would break that
@@ -46,11 +54,11 @@ class CatalogueVariantMigrationRollbackTest extends TestCase
             $this->assertTrue(Schema::hasTable($table), "{$table} must exist after migrate");
         }
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 5]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 6]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         foreach (self::TABLES as $table) {
-            $this->assertFalse(Schema::hasTable($table), "{$table} must not exist after rolling back P-14's 5 migrations");
+            $this->assertFalse(Schema::hasTable($table), "{$table} must not exist after rolling back the P-14 + E-06 migrations");
         }
 
         $exitCode = Artisan::call('migrate');
@@ -83,6 +91,13 @@ class CatalogueVariantMigrationRollbackTest extends TestCase
             collect(Schema::getIndexes('catalogue_variant_supplier_stocks'))
                 ->contains(fn (array $i) => $i['unique'] && $i['columns'] === ['catalogue_product_variant_id', 'supplier_id']),
             'catalogue_variant_supplier_stocks must keep its (variant, supplier) unique after the round trip'
+        );
+        // E-06: suppliers.legacy_id must come back unique, not merely
+        // indexed — the whole point of migration 000006.
+        $this->assertTrue(
+            collect(Schema::getIndexes('suppliers'))
+                ->contains(fn (array $i) => $i['unique'] && $i['columns'] === ['legacy_id']),
+            'suppliers.legacy_id must stay unique after the round trip'
         );
     }
 }

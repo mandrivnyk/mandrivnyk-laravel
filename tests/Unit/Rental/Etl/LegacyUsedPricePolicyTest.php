@@ -93,4 +93,38 @@ class LegacyUsedPricePolicyTest extends TestCase
             'a zero-priced used SKU leaves the price unknown, not free',
         );
     }
+
+    /**
+     * E-06, docs/tasks/E-06-product-variants-etl.md: `matchesUsedLabel()`
+     * is the regex alone, deliberately without the availability filter
+     * `usedCandidates()`/`usedPrice()` apply — a б/в-marked SKU that got
+     * pulled from sale is still б/в for classification purposes, even
+     * though it can no longer *price* a used offer. Today's legacy data
+     * has zero unavailable rental SKUs (measured 2026-09-25), so this case
+     * cannot be caught against live data — only a fixture proves the two
+     * rules actually differ.
+     */
+    public function test_matches_used_label_ignores_availability(): void
+    {
+        $this->assertTrue(
+            LegacyUsedPricePolicy::matchesUsedLabel('Намет б/в', null),
+            'a б/в-marked SKU is used regardless of its price',
+        );
+        $this->assertTrue(
+            LegacyUsedPricePolicy::matchesUsedLabel('Намет б/в', 'ART-1'),
+        );
+    }
+
+    public function test_matches_used_label_reads_both_name_and_code(): void
+    {
+        $this->assertTrue(LegacyUsedPricePolicy::matchesUsedLabel('Намет', 'ART-б/в'));
+        $this->assertFalse(LegacyUsedPricePolicy::matchesUsedLabel('Намет двомісний', 'ART-1'));
+    }
+
+    public function test_matches_used_label_handles_null_and_blank_input(): void
+    {
+        $this->assertFalse(LegacyUsedPricePolicy::matchesUsedLabel(null, null));
+        $this->assertFalse(LegacyUsedPricePolicy::matchesUsedLabel('', ''));
+        $this->assertFalse(LegacyUsedPricePolicy::matchesUsedLabel('   ', null));
+    }
 }
