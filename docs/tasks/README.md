@@ -25,7 +25,7 @@
 | P-09 | [Масові дії й порядок товарів](P-09-catalogue-bulk-actions.md) | porter | done |
 | P-10 | [Стилі дерева категорій](P-10-catalogue-tree-styles.md) | porter | done |
 | P-11 | [Доведення екрана каталогу](P-11-catalogue-polish.md) | porter | done |
-| P-15 | [Ціни й артикул стають похідними](P-15-derived-prices.md) | porter | todo |
+| P-15 | [Ціни й артикул стають похідними](P-15-derived-prices.md) | porter | done |
 | P-16 | [Зображення товару й набір на варіант](P-16-product-images.md) | schema-builder | todo |
 | E-07 | [Перенести зображення з легасі](E-07-product-images-etl.md) | etl-builder | todo |
 | P-12 | [Стан геть зі схеми](P-12-product-identifiers.md) | schema-builder | done |
