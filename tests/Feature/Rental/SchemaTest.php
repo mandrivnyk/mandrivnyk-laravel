@@ -56,6 +56,12 @@ class SchemaTest extends TestCase
             ['occupancies', 'booking_id'],
             ['occupancies', 'actual_from'],
             ['occupancies', 'actual_to'],
+            ['catalogue_product_variants', 'article'],
+            ['catalogue_product_variants', 'barcode'],
+            ['catalogue_product_variants', 'price'],
+            ['catalogue_product_variants', 'legacy_id'],
+            ['catalogue_variant_supplier_stocks', 'synced_at'],
+            ['suppliers', 'legacy_id'],
         ];
 
         foreach ($cases as [$table, $column]) {
@@ -81,6 +87,16 @@ class SchemaTest extends TestCase
             ['occupancies', 'catalogue_product_id'],
             ['occupancies', 'location_id'],
             ['locations', 'address'],
+            ['catalogue_product_variants', 'catalogue_product_id'],
+            ['catalogue_product_variants', 'condition'],
+            ['catalogue_product_variants', 'is_available'],
+            ['catalogue_product_variants', 'sort'],
+            ['catalogue_variant_translations', 'locale'],
+            ['catalogue_variant_translations', 'name'],
+            ['catalogue_variant_stocks', 'quantity'],
+            ['catalogue_variant_supplier_stocks', 'quantity'],
+            ['suppliers', 'code'],
+            ['suppliers', 'name'],
         ];
 
         foreach ($cases as [$table, $column]) {
@@ -168,6 +184,11 @@ class SchemaTest extends TestCase
         $this->assertUniqueIndexOn('fleet_units', ['inventory_no']);
         $this->assertUniqueIndexOn('catalogue_products', ['slug']);
         $this->assertUniqueIndexOn('catalogue_category_translations', ['catalogue_category_id', 'locale']);
+        $this->assertUniqueIndexOn('catalogue_variant_translations', ['catalogue_product_variant_id', 'locale']);
+        $this->assertUniqueIndexOn('catalogue_variant_stocks', ['catalogue_product_variant_id', 'location_id']);
+        $this->assertUniqueIndexOn('catalogue_variant_supplier_stocks', ['catalogue_product_variant_id', 'supplier_id']);
+        $this->assertUniqueIndexOn('catalogue_product_variants', ['legacy_id']);
+        $this->assertUniqueIndexOn('suppliers', ['code']);
     }
 
     private function assertUniqueIndexOn(string $table, array $columns): void
@@ -197,7 +218,10 @@ class SchemaTest extends TestCase
         // Tables the document lists `legacy_id` on. Deliberately excludes
         // fleet_unit_events, rental_booking_events, rental_tariff_tiers,
         // occupancies, and rental_settings — the document does not put
-        // legacy_id on any of them (see the port report).
+        // legacy_id on any of them (see the port report). P-14 adds the
+        // same exclusion for catalogue_variant_stocks (own stock is not
+        // carried over from legacy) and catalogue_variant_supplier_stocks
+        // (the P-14 card's column list omits it; E-06 decides the mapping).
         $tables = [
             'locations',
             'catalogue_categories',
@@ -205,6 +229,8 @@ class SchemaTest extends TestCase
             'rental_tariffs',
             'fleet_units',
             'rental_bookings',
+            'suppliers',
+            'catalogue_product_variants',
         ];
 
         foreach ($tables as $table) {

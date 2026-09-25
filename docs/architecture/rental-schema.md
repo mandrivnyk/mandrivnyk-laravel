@@ -434,6 +434,26 @@
 й українську з «Б/У»; легасі дивиться на російську й вважає його новим. Правило приймається
 **один раз на імпорті**, далі дані самодостатні.
 
+### Реалізація (P-14, 2026-09-25)
+
+Таблиці, колонки й моделі фактично створені такими:
+
+| Таблиця | Модель | Примітка |
+|---|---|---|
+| `catalogue_product_variants` | `App\Modules\Rental\Models\CatalogueProductVariant` | `product_id` з чорнового опису вище — це `catalogue_product_id`, cascade on delete; `condition` — рядкова колонка з кастом `App\Modules\Rental\Enums\VariantCondition` (`used`/`new`), той самий підхід, що й `locations.role`/`fleet_units.status`, не БД-`ENUM` |
+| `catalogue_variant_translations` | `CatalogueVariantTranslation` | `(catalogue_product_variant_id, locale)` унікальна пара, cascade on delete |
+| `suppliers` | `App\Modules\Suppliers\Models\Supplier` | `code` unique; `legacy_id` лише nullable+індекс, **не** unique — картка позначила unique тільки для `catalogue_product_variants.legacy_id` |
+| `catalogue_variant_stocks` | `CatalogueVariantStock` | наш запас: `(catalogue_product_variant_id, location_id)` унікальна пара; `location_id` без `onDelete()` (RESTRICT за замовчуванням, як і решта FK на `locations` у цій схемі); без `legacy_id` — власний запас не переноситься |
+| `catalogue_variant_supplier_stocks` | `CatalogueVariantSupplierStock` | наявність у постачальника: `(catalogue_product_variant_id, supplier_id)` унікальна пара; `supplier_id` без `onDelete()`; без `legacy_id` — картка `P-14` не включає його в перелік колонок цієї таблиці, мапу легасі-джерела вирішує `E-06` |
+
+`CatalogueProduct::variants()` віддає варіанти в порядку `sort`, потім `id`.
+
+Відкрите питання, не вирішене цією карткою: чи `onDelete()` для `location_id`
+(`catalogue_variant_stocks`) і `supplier_id` (`catalogue_variant_supplier_stocks`) справді
+має бути RESTRICT, чи видалення локації/постачальника має каскадно прибирати їхні залишки.
+Картка `P-14` цього не визначає; вибір зафіксовано в порт-звіті як консервативний і
+узгоджений із рештою FK на `locations` у цій схемі.
+
 ### Що стає похідним
 
 - **ціна б/в** — ціна б/в-варіанта (мінімальна, якщо їх кілька);

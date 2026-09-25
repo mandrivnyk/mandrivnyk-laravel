@@ -102,6 +102,18 @@ class CatalogueProduct extends Model
         return $this->hasMany(CatalogueProductTranslation::class);
     }
 
+    /**
+     * The product's variants, ordered by `sort` (the storefront switcher
+     * order) then by id — docs/architecture/rental-schema.md, "Варіанти
+     * товару" (P-14, ADR 0021).
+     */
+    public function variants(): HasMany
+    {
+        return $this->hasMany(CatalogueProductVariant::class)
+            ->orderBy('sort')
+            ->orderBy('id');
+    }
+
     public function tariff(): HasOne
     {
         return $this->hasOne(RentalTariff::class);
