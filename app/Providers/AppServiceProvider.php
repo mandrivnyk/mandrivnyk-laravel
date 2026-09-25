@@ -2,12 +2,17 @@
 
 namespace App\Providers;
 
+use App\Modules\Rental\Console\Commands\RentalCatalogueImagesImportCommand;
+use App\Modules\Rental\Console\Commands\RentalCatalogueImagesVerifyCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueVariantsImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueVariantsVerifyCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueVerifyCommand;
 use App\Modules\Rental\Etl\LegacyCatalogueRepository;
 use App\Modules\Rental\Etl\LegacyCatalogueSource;
+use App\Modules\Rental\Etl\LegacyImageFileLocator;
+use App\Modules\Rental\Etl\LegacyImageRepository;
+use App\Modules\Rental\Etl\LegacyImageSource;
 use App\Modules\Rental\Etl\LegacyVariantRepository;
 use App\Modules\Rental\Etl\LegacyVariantSource;
 use App\Modules\Seo\Console\Commands\SeoBaselineCommand;
@@ -28,6 +33,14 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(LegacyCatalogueSource::class, LegacyCatalogueRepository::class);
         // Same reasoning, E-06: docs/tasks/E-06-product-variants-etl.md.
         $this->app->bind(LegacyVariantSource::class, LegacyVariantRepository::class);
+        // Same reasoning, E-07: docs/tasks/E-07-product-images-etl.md.
+        $this->app->bind(LegacyImageSource::class, LegacyImageRepository::class);
+        // Not an interface binding: LegacyImageFileLocator is filesystem-only
+        // (no DB connection to swap), so tests construct it directly against
+        // a fixture directory instead of relying on this binding. Only the
+        // container path (config('legacy.images_path'), read-only mount —
+        // compose.yaml) needs resolving here.
+        $this->app->bind(LegacyImageFileLocator::class, fn () => new LegacyImageFileLocator(config('legacy.images_path')));
     }
 
     /**
@@ -43,6 +56,8 @@ class AppServiceProvider extends ServiceProvider
                 RentalCatalogueVerifyCommand::class,
                 RentalCatalogueVariantsImportCommand::class,
                 RentalCatalogueVariantsVerifyCommand::class,
+                RentalCatalogueImagesImportCommand::class,
+                RentalCatalogueImagesVerifyCommand::class,
             ]);
         }
 

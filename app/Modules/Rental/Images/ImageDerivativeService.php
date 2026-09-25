@@ -44,9 +44,15 @@ class ImageDerivativeService
      * docs/architecture/rental-schema.md, "Зображення товарів і варіантів"
      * — change them there first.
      *
+     * Public (widened from P-16's `private`, E-07): `ImageImporter` needs
+     * the set of format keys to check whether every derivative of a row
+     * already exists before regenerating — see its docblock — and a second
+     * hardcoded copy of `['avif', 'webp', 'jpeg']` would drift the moment a
+     * format is added here.
+     *
      * @var array<string, array{0: string, 1: callable, 2: int}>
      */
-    private const FORMATS = [
+    public const FORMATS = [
         'avif' => ['avif', 'imageavif', 60],
         'webp' => ['webp', 'imagewebp', 82],
         'jpeg' => ['jpg', 'imagejpeg', 82],
