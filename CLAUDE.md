@@ -120,6 +120,7 @@ Dev-база — тільки на читання, включно з «тимч�
 ```
 docker compose --profile legacy up -d legacy-db
 docker compose exec app php artisan migrate
+docker compose exec app php artisan storage:link
 docker compose exec app php artisan db:seed --class=LocationSeeder
 docker compose exec app php artisan rental:catalogue:import
 docker compose exec app php artisan rental:catalogue:verify
