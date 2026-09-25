@@ -28,6 +28,14 @@ use Tests\TestCase;
  * proven separately, in `CatalogueProductPricesMigrationRollbackTest`; this
  * test only needs the count right so its own six tables still round-trip.
  *
+ * Extended again by P-16 (docs/tasks/P-16-product-images.md):
+ * `2026_09_25_000008_create_catalogue_images_table` and
+ * `2026_09_25_000009_create_catalogue_variant_image_table` landed on top of
+ * those seven, so `--step` is now 9. Neither adds a table this test tracks
+ * — their own round trip is proven separately, in
+ * `CatalogueImageMigrationRollbackTest` — this test again only needs the
+ * count right so its own five tables still round-trip underneath them.
+ *
  * Deliberately does *not* use `RefreshDatabase`: `migrate`/`migrate:rollback`
  * issue DDL, which implicitly commits in MariaDB and would break that
  * trait's wrapping transaction. The test restores the schema to fully
@@ -61,11 +69,11 @@ class CatalogueVariantMigrationRollbackTest extends TestCase
             $this->assertTrue(Schema::hasTable($table), "{$table} must exist after migrate");
         }
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 7]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 9]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         foreach (self::TABLES as $table) {
-            $this->assertFalse(Schema::hasTable($table), "{$table} must not exist after rolling back the P-14 + E-06 + P-15 migrations");
+            $this->assertFalse(Schema::hasTable($table), "{$table} must not exist after rolling back the P-14 + E-06 + P-15 + P-16 migrations");
         }
 
         $exitCode = Artisan::call('migrate');

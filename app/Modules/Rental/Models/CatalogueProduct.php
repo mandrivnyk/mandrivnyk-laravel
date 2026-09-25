@@ -184,6 +184,19 @@ class CatalogueProduct extends Model
             ->orderBy('id');
     }
 
+    /**
+     * The product's gallery, ordered by `sort` then by id — the source
+     * every variant's `galleryImages()` fallback reads from
+     * (docs/architecture/rental-schema.md, "Зображення товарів і варіантів",
+     * P-16).
+     */
+    public function images(): HasMany
+    {
+        return $this->hasMany(CatalogueImage::class, 'catalogue_product_id')
+            ->orderBy('sort')
+            ->orderBy('id');
+    }
+
     public function tariff(): HasOne
     {
         return $this->hasOne(RentalTariff::class);

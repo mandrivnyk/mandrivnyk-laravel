@@ -22,12 +22,17 @@ use Tests\TestCase;
  * fully migrated before it returns, so it leaves the database exactly as
  * every other (`RefreshDatabase`-based) test expects to find it.
  *
- * `--step => 1` rolls back exactly the one migration this test is about,
- * regardless of how many migrations exist before it — unlike a fixed count
- * tied to *this* migration's position, which would need bumping the moment
- * a later migration lands on top (the exact drift
- * `CatalogueVariantMigrationRollbackTest`'s own docblock describes twice
- * already, P-14 -> E-06 -> P-15).
+ * `--step` counts back from the newest migration regardless of batch, so it
+ * is tied to *this* migration's distance from HEAD, not to some fixed "1"
+ * — the exact drift `CatalogueVariantMigrationRollbackTest`'s own docblock
+ * describes (P-14 -> E-06 -> P-15). It was 1 when this migration was
+ * newest; P-16 (docs/tasks/P-16-product-images.md) landed two more
+ * migrations on top
+ * (`2026_09_25_000008_create_catalogue_images_table`,
+ * `2026_09_25_000009_create_catalogue_variant_image_table`), so it is now
+ * 3. Rolling back those two along with this one is harmless here: the
+ * assertions below only look at `catalogue_products`' own columns, and the
+ * closing `migrate` brings everything, P-16's tables included, back.
  */
 class CatalogueProductPricesMigrationRollbackTest extends TestCase
 {
@@ -48,7 +53,7 @@ class CatalogueProductPricesMigrationRollbackTest extends TestCase
         $this->assertFalse(Schema::hasColumn('catalogue_products', 'used_price'), 'used_price must not exist after migrate (P-15)');
         $this->assertFalse(Schema::hasColumn('catalogue_products', 'article'), 'article must not exist after migrate (P-15)');
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 1]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 3]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         $this->assertTrue(Schema::hasColumn('catalogue_products', 'price'), 'price must come back after rolling back the P-15 migration');

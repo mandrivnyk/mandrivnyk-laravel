@@ -548,9 +548,46 @@ N зайвих запитів. `CatalogueProductResource::table()` і `RentalCat
 а товар без варіантів однаково має галерею.
 
 ```
-catalogue_images            (файл: товар, шлях, розміри, розмір у байтах, sort, alt)
+catalogue_images            (файл: товар, шлях, розміри, розмір у байтах, sort)
 catalogue_variant_image     (варіант ↔ зображення, sort)
 ```
+
+### Фактична схема (P-16, впроваджено 2026-09-25)
+
+**`catalogue_images`** — `id`, `catalogue_product_id` (foreignId → `catalogue_products`,
+cascade on delete), `path` (varchar(255), шлях оригіналу на диску `public`, без домену),
+`original_filename` (varchar(255)), `ext` (varchar(8)), `width` / `height` / `size`
+(unsigned int, усі **nullable** — легасі має їх не для всіх рядків), `sort` (unsigned int,
+default 0), `legacy_id` (nullable, **unique**, `shop_product_images.id`). Індекс
+`(catalogue_product_id, sort)`.
+
+Колонки `alt` тут немає — рішення, не прогалина: у легасі `shop_product_images.description`
+`NULL` у кожному рядку, тож зберігати третю копію тексту нема сенсу. `alt` рахується на
+льоту з назви товару й варіанта (ADR 0009) тим, хто рендерить `<x-catalogue.picture>`.
+
+**`catalogue_variant_image`** — `catalogue_product_variant_id` і `catalogue_image_id`
+(обидва cascade on delete), `sort` (unsigned int, default 0). Унікальна пара
+`(catalogue_product_variant_id, catalogue_image_id)`, індекс
+`(catalogue_product_variant_id, sort)`. Без `legacy_id` — картка про нього не каже, легасі
+цього зв'язку майже не мало (16 з 199).
+
+Назва `catalogue_variant_image` — буквально з картки, а не за абеткою (`image` < `variant`),
+на відміну від решти проміжних таблиць цієї схеми (`catalogue_category_product`). Документ
+тут головніший за загальне правило іменування.
+
+Моделі: `CatalogueImage` (`product()`, `variants()`), `CatalogueProduct::images()`,
+`CatalogueProductVariant::images()` — власний вибір варіанта, може бути порожнім —
+і `CatalogueProductVariant::galleryImages()` — те, що показує вітрина: власний вибір, а
+за його відсутності галерея товару. Видалення товару каскадом прибирає його `catalogue_images`
+і, транзитивно, звʼязки з варіантами в `catalogue_variant_image` — але **не** файли на диску;
+це свідомий вибір картки P-16, а не недогляд (див. докблок `CatalogueImage`).
+
+Сервіс похідних — `App\Modules\Rental\Images\ImageDerivativeService`
+(`app/Modules/Rental/Images/ImageDerivativeService.php`): з оригіналу на диску `public`
+через GD (підтримка AVIF і WebP у контейнері `app` перевірена 2026-09-25) робить AVIF, WebP
+і JPEG на ширинах 160/400/800/1600, пропускаючи ширини, ширші за оригінал. Ім'я похідної —
+`{імʼя-оригіналу}-{ширина}.{розширення}` поруч з оригіналом. Компонент вітрини —
+`resources/views/components/catalogue/picture.blade.php` (`<x-catalogue.picture>`).
 
 ### Формат: сучасний, з огляду на пошук
 

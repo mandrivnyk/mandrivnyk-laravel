@@ -4,8 +4,10 @@ namespace App\Modules\Rental\Models;
 
 use App\Modules\Rental\Enums\VariantCondition;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -49,5 +51,39 @@ class CatalogueProductVariant extends Model
     public function supplierStocks(): HasMany
     {
         return $this->hasMany(CatalogueVariantSupplierStock::class);
+    }
+
+    /**
+     * The variant's **own** picks from the product's gallery, ordered by
+     * the pivot's `sort` then by image id — may be empty even when the
+     * product has photos (docs/architecture/rental-schema.md, "Зображення
+     * товарів і варіантів", P-16). Read this when you specifically need to
+     * know what the variant itself selected (e.g. an admin picker); for
+     * anything that renders a variant's photos, use `galleryImages()`
+     * instead, which is what actually appears on the storefront.
+     */
+    public function images(): BelongsToMany
+    {
+        return $this->belongsToMany(CatalogueImage::class, 'catalogue_variant_image', 'catalogue_product_variant_id', 'catalogue_image_id')
+            ->withPivot('sort')
+            ->orderBy('catalogue_variant_image.sort')
+            ->orderBy('catalogue_images.id');
+    }
+
+    /**
+     * What the storefront actually shows for this variant: its own
+     * `images()` when it picked any, otherwise the product's full gallery
+     * — a variant with no picks of its own is never empty-handed
+     * (docs/architecture/rental-schema.md: "Варіант без зв'язків показує
+     * галерею товару, а не порожнечу"). Not a relation (the fallback can't
+     * be expressed as one query), so eager-load both `images` and
+     * `product.images` before calling this on more than one variant, or it
+     * issues queries per row.
+     */
+    public function galleryImages(): Collection
+    {
+        $own = $this->images;
+
+        return $own->isNotEmpty() ? $own : $this->product->images;
     }
 }

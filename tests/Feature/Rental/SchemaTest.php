@@ -62,6 +62,10 @@ class SchemaTest extends TestCase
             ['catalogue_product_variants', 'legacy_id'],
             ['catalogue_variant_supplier_stocks', 'synced_at'],
             ['suppliers', 'legacy_id'],
+            ['catalogue_images', 'width'],
+            ['catalogue_images', 'height'],
+            ['catalogue_images', 'size'],
+            ['catalogue_images', 'legacy_id'],
         ];
 
         foreach ($cases as [$table, $column]) {
@@ -97,6 +101,14 @@ class SchemaTest extends TestCase
             ['catalogue_variant_supplier_stocks', 'quantity'],
             ['suppliers', 'code'],
             ['suppliers', 'name'],
+            ['catalogue_images', 'catalogue_product_id'],
+            ['catalogue_images', 'path'],
+            ['catalogue_images', 'original_filename'],
+            ['catalogue_images', 'ext'],
+            ['catalogue_images', 'sort'],
+            ['catalogue_variant_image', 'catalogue_product_variant_id'],
+            ['catalogue_variant_image', 'catalogue_image_id'],
+            ['catalogue_variant_image', 'sort'],
         ];
 
         foreach ($cases as [$table, $column]) {
@@ -189,6 +201,8 @@ class SchemaTest extends TestCase
         $this->assertUniqueIndexOn('catalogue_variant_supplier_stocks', ['catalogue_product_variant_id', 'supplier_id']);
         $this->assertUniqueIndexOn('catalogue_product_variants', ['legacy_id']);
         $this->assertUniqueIndexOn('suppliers', ['code']);
+        $this->assertUniqueIndexOn('catalogue_images', ['legacy_id']);
+        $this->assertUniqueIndexOn('catalogue_variant_image', ['catalogue_product_variant_id', 'catalogue_image_id']);
     }
 
     private function assertUniqueIndexOn(string $table, array $columns): void
@@ -231,6 +245,7 @@ class SchemaTest extends TestCase
             'rental_bookings',
             'suppliers',
             'catalogue_product_variants',
+            'catalogue_images',
         ];
 
         foreach ($tables as $table) {
