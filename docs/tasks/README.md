@@ -26,6 +26,8 @@
 | E-04 | [Артикул із легасі](E-04-product-identifiers-etl.md) | etl-builder | done |
 | E-05 | [Ціна нового з правильного джерела](E-05-new-price-source.md) | etl-builder | на паузі |
 | P-13 | [Каталог перестає називатися прокатом](P-13-catalogue-rename.md) | schema-builder | done |
+| P-14 | [Варіанти товару та два види запасу](P-14-product-variants.md) | schema-builder | todo |
+| E-06 | [Перенести варіанти й наявність постачальника](E-06-product-variants-etl.md) | etl-builder | todo |
 
 ## Порядок роботи
 
