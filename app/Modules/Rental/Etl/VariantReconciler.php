@@ -72,6 +72,9 @@ class VariantReconciler
         $ruNames = [];
         $articles = [];
         $barcodes = [];
+        $prices = [];
+        $conditions = [];
+        $availability = [];
         $expectedUkCount = 0;
 
         foreach ($variants as $row) {
@@ -81,10 +84,14 @@ class VariantReconciler
             }
 
             $price = (float) $row->price;
+            $prices[(int) $row->id] = $price > 0 ? $this->money($row->price) : null;
             if ($price > 0) {
                 $priceFilled++;
                 $priceSum = bcadd($priceSum, $this->money($row->price), 2);
             }
+
+            $conditions[(int) $row->id] = $used ? 'used' : 'new';
+            $availability[(int) $row->id] = ((bool) $row->available) ? '1' : '0';
 
             $article = $this->blankToNull($row->sku);
             $articles[(int) $row->id] = $article;
@@ -123,6 +130,11 @@ class VariantReconciler
         $variantRow = fn (int $legacyId) => DB::table('catalogue_product_variants')->where('legacy_id', $legacyId);
         $this->checkText($report, 'article', $articles, $variantRow, 'article', DB::table('catalogue_product_variants'));
         $this->checkText($report, 'barcode', $barcodes, $variantRow, 'barcode', DB::table('catalogue_product_variants'));
+
+        // Row by row, not just by count and sum — see `checkValues()`.
+        $this->checkValues($report, 'price', $prices, 'price');
+        $this->checkValues($report, 'condition', $conditions, 'condition');
+        $this->checkValues($report, 'is_available', $availability, 'is_available');
 
         $report->check(
             'catalogue_variant_translations, locale=ru (COUNT)',
@@ -282,6 +294,50 @@ class VariantReconciler
     private function escapeLike(string $value): string
     {
         return str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $value);
+    }
+
+    /**
+     * Row-by-row comparison of one scalar column, keyed by `legacy_id`.
+     *
+     * Counts and sums alone do not catch a swap: move a price from one
+     * variant to another and both stay identical. `article`, `barcode` and
+     * the names were already compared row by row through `checkText()`;
+     * `price`, `condition` and `is_available` were not, and that gap was
+     * found on review of `P-15` (2026-09-25), which had removed the
+     * derived-price cross-check that used to catch it indirectly.
+     *
+     * Values are compared as strings so a float never decides equality.
+     *
+     * @param  array<int, string|null>  $expected  legacy_id => expected value
+     */
+    private function checkValues(ReconciliationReport $report, string $label, array $expected, string $column): void
+    {
+        $actual = DB::table('catalogue_product_variants')
+            ->whereNotNull('legacy_id')
+            ->pluck($column, 'legacy_id')
+            ->all();
+
+        $mismatches = [];
+
+        foreach ($expected as $legacyId => $value) {
+            if (! array_key_exists($legacyId, $actual)) {
+                $mismatches[] = $legacyId;
+
+                continue;
+            }
+
+            $stored = $actual[$legacyId];
+            $stored = $stored === null ? null : (string) $stored;
+
+            if ($stored !== $value) {
+                $mismatches[] = $legacyId;
+            }
+        }
+
+        $report->check("{$label}: значень збігається", count($expected), count($expected) - count($mismatches));
+        if ($mismatches !== []) {
+            $report->info('  розбіжність, legacy_id: '.implode(', ', $mismatches));
+        }
     }
 
     private function money(mixed $value): string

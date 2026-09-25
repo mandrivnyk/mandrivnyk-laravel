@@ -86,4 +86,31 @@ class VariantReconcilerTest extends TestCase
         $mismatchLines = array_filter($report->lines, fn ($line) => str_contains($line, 'MISMATCH') && str_contains($line, 'price варіантів'));
         $this->assertNotEmpty($mismatchLines, "expected a MISMATCH line about 'сума price варіантів'; got:\n".implode("\n", $report->lines));
     }
+
+    /**
+     * The check above is passed by the sum alone: changing one price changes
+     * it. A **swap** does not — two variants exchange prices and both the
+     * count and the sum stay identical. Only the row-by-row comparison added
+     * on review of `P-15` catches this, and it names the legacy ids.
+     */
+    public function test_reconciliation_catches_two_variants_with_swapped_prices(): void
+    {
+        $source = $this->fixture();
+        (new VariantImporter($source))->import();
+
+        $used = CatalogueProductVariant::where('legacy_id', 1000)->firstOrFail();
+        $new = CatalogueProductVariant::where('legacy_id', 1001)->firstOrFail();
+
+        $used->forceFill(['price' => '5420.00'])->save();
+        $new->forceFill(['price' => '3500.00'])->save();
+
+        $report = (new VariantReconciler($source))->run();
+
+        $lines = implode("\n", $report->lines);
+
+        $this->assertFalse($report->ok, "a price swap must not pass; got:\n".$lines);
+        $this->assertStringContainsString('сума price варіантів, грн: legacy=8920.00 app=8920.00', $lines, 'the sum is deliberately unchanged — that is the whole point');
+        $this->assertStringContainsString('price: значень збігається', $lines);
+        $this->assertStringContainsString('1000, 1001', $lines, 'both offending legacy ids must be named');
+    }
 }
