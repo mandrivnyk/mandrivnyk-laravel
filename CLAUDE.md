@@ -117,6 +117,8 @@ Dev-база — тільки на читання, включно з «тимч�
 Вона **відтворювана**, і це навмисно: 2026-09-25 агент виконав `migrate:fresh` і стер її
 цілком, а дампа не було. Після того все, що не приходить із легасі, лежить у сидерах.
 
+Легасі-база потрібна **усім** імпортам, тож зупиняємо її в кінці, а не посередині.
+
 ```
 docker compose --profile legacy up -d legacy-db
 docker compose exec app php artisan migrate
@@ -124,14 +126,9 @@ docker compose exec app php artisan storage:link
 docker compose exec app php artisan db:seed --class=LocationSeeder
 docker compose exec app php artisan rental:catalogue:import
 docker compose exec app php artisan rental:catalogue:verify
-docker compose --profile legacy stop legacy-db
-```
-
-Після відновлення каталогу так само наповнюються варіанти:
-
-```
 docker compose exec app php artisan rental:catalogue:variants:import
 docker compose exec app php artisan rental:catalogue:variants:verify
+docker compose --profile legacy stop legacy-db
 ```
 
 Не відновлюється одне — **облікові записи адмінки**: у них паролі, тож їх створює людина,

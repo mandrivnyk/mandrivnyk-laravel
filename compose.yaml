@@ -9,6 +9,10 @@ x-php: &php
   image: mandrivnyk/php:8.4
   volumes:
     - .:/var/www/html
+    # Легасі-файли для ETL, який переносить зображення (E-07): оригінали лежать
+    # у wa-data/protected, а не в базі. Тільки на читання — дзеркало легасі й так
+    # знято з запису на хості, і монтувати його інакше не можна.
+    - ../legacy/prokat/wa-data:/legacy/prokat/wa-data:ro
   depends_on:
     mariadb:
       condition: service_healthy
