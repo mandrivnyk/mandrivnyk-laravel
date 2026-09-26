@@ -5,6 +5,7 @@ namespace Tests\Feature\Rental\Filament;
 use App\Models\User;
 use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\EditCatalogueProduct;
+use App\Modules\Rental\Images\ImageDerivativeService;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueImage;
 use App\Modules\Rental\Models\CatalogueProduct;
@@ -167,7 +168,10 @@ class CatalogueProductVariantsBlockTest extends TestCase
         $response = $this->actingAs($user)->get($this->editUrl($product));
 
         $response->assertOk();
-        $this->assertStringContainsString($productImage->path, $response->getContent());
+        // P-19: the thumbnail's `src` is the narrowest derivative, not the
+        // original file — see VariantsBlockPresenter::thumbnailSrc().
+        $derivativePath = (new ImageDerivativeService)->derivativePath($productImage->path, 160, 'jpeg');
+        $this->assertStringContainsString($derivativePath, $response->getContent());
     }
 
     public function test_a_variant_with_its_own_images_shows_only_those_not_the_full_product_gallery(): void
@@ -184,8 +188,167 @@ class CatalogueProductVariantsBlockTest extends TestCase
 
         $response->assertOk();
         $html = $response->getContent();
-        $this->assertStringContainsString($ownImage->path, $html);
-        $this->assertStringNotContainsString($productOnlyImage->path, $html);
+        // P-19: compare derivative paths, not the originals — see the note
+        // in the previous test.
+        $derivatives = new ImageDerivativeService;
+        $this->assertStringContainsString($derivatives->derivativePath($ownImage->path, 160, 'jpeg'), $html);
+        $this->assertStringNotContainsString($derivatives->derivativePath($productOnlyImage->path, 160, 'jpeg'), $html);
+    }
+
+    /**
+     * P-19 (docs/tasks/P-19-variants-block-polish.md): the thumbnail `src`
+     * is the narrowest derivative that fits the image, with explicit
+     * `width`/`height` from that same derivative — not the original file's
+     * own dimensions.
+     */
+    public function test_thumbnail_uses_the_narrowest_derivative_with_matching_dimensions(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->staff()->create();
+        $product = $this->makeProduct();
+        $image = CatalogueImage::create([
+            'catalogue_product_id' => $product->id,
+            'path' => "catalogue/{$product->id}/wide.jpg",
+            'original_filename' => 'wide.jpg',
+            'ext' => 'jpg',
+            'width' => 2000,
+            'height' => 1500,
+            'size' => 123456,
+            'sort' => 0,
+        ]);
+        $this->makeVariant($product, VariantCondition::New, ['article' => 'WIDE-IMAGE']);
+        $product->images()->save($image);
+
+        $response = $this->actingAs($user)->get($this->editUrl($product));
+
+        $response->assertOk();
+        $html = $response->getContent();
+        $derivativePath = (new ImageDerivativeService)->derivativePath($image->path, 160, 'jpeg');
+        $this->assertStringContainsString($derivativePath, $html);
+        $this->assertStringNotContainsString('src="'.Storage::disk('public')->url($image->path).'"', $html);
+        $this->assertStringContainsString('width="160"', $html);
+        $this->assertStringContainsString('height="120"', $html);
+    }
+
+    /**
+     * P-19's headline finding: `Storage::disk('public')->url()` used to
+     * build an absolute address on `APP_URL`, which names a host the
+     * browser opening the admin on a different host cannot resolve. The
+     * disk's own `url` config is root-relative now (`config/filesystems.php`)
+     * — this asserts the block's own `src` never regresses back to an
+     * absolute one, independent of that config staying correct.
+     */
+    public function test_thumbnail_src_is_root_relative_not_an_absolute_url(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->staff()->create();
+        $product = $this->makeProduct();
+        $this->makeImage($product);
+        $this->makeVariant($product, VariantCondition::New, ['article' => 'ROOT-RELATIVE']);
+        $product->refresh();
+
+        $response = $this->actingAs($user)->get($this->editUrl($product));
+
+        $response->assertOk();
+        $html = $response->getContent();
+        // Scoped to this block's own thumbnails: the page as a whole
+        // legitimately has other absolute URLs (fonts, Livewire/Alpine
+        // assets) this card has no business asserting on.
+        preg_match_all('/<img\b[^>]*class="fi-rental-catalogue-variants__thumb"[^>]*>/', $html, $matches);
+        $this->assertNotEmpty($matches[0], 'expected at least one thumbnail <img> in the response');
+        foreach ($matches[0] as $img) {
+            $this->assertStringNotContainsString('src="http', $img);
+            $this->assertStringContainsString('src="/storage/', $img);
+        }
+    }
+
+    /**
+     * P-19: `alt` must never leak `original_filename` — legacy mangled a
+     * good few of those into runs of underscores, and even the clean ones
+     * are not what a screen reader user needs. It is composed from the
+     * product's and variant's own translated names instead.
+     */
+    public function test_thumbnail_alt_has_no_file_name_but_has_product_and_variant_names(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->staff()->create();
+        $product = $this->makeProduct();
+        $product->translations()->create(['locale' => 'ru', 'name' => 'Палатка Denali 4']);
+        $image = CatalogueImage::create([
+            'catalogue_product_id' => $product->id,
+            'path' => "catalogue/{$product->id}/Б_У_1_freeride_11.jpg",
+            'original_filename' => 'Б_У_1_freeride_11.jpg',
+            'ext' => 'jpg',
+            'width' => 2000,
+            'height' => 1500,
+            'size' => 123456,
+            'sort' => 0,
+        ]);
+        $variant = $this->makeVariant($product, VariantCondition::New, ['article' => 'ALT-TEST']);
+        CatalogueVariantTranslation::create(['catalogue_product_variant_id' => $variant->id, 'locale' => 'ru', 'name' => 'Хакі, новий']);
+
+        $response = $this->actingAs($user)->get($this->editUrl($product));
+
+        $response->assertOk();
+        $html = $response->getContent();
+        // The file name legitimately appears in `src` — the derivative
+        // path is named after the original (ImageDerivativeService). Only
+        // `alt` must never carry it.
+        $this->assertStringContainsString('alt="Палатка Denali 4, Хакі, новий"', $html);
+        preg_match('/alt="([^"]*)"/u', $html, $altMatch);
+        $this->assertStringNotContainsString('freeride', $altMatch[1] ?? '');
+    }
+
+    /**
+     * P-19: images beyond `VariantsBlockPresenter::THUMBNAIL_LIMIT` collapse
+     * into a "ще N" count instead of stretching the row — product 8's real
+     * 28 images was the case that surfaced this.
+     */
+    public function test_images_beyond_the_limit_collapse_into_a_count(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->staff()->create();
+        $product = $this->makeProduct();
+        $variant = $this->makeVariant($product, VariantCondition::New, ['article' => 'MANY-IMAGES']);
+        for ($i = 0; $i < 9; $i++) {
+            $this->makeImage($product);
+        }
+
+        $response = $this->actingAs($user)->get($this->editUrl($product));
+
+        $response->assertOk();
+        $html = $response->getContent();
+        $this->assertSame(6, substr_count($html, 'fi-rental-catalogue-variants__thumb"'));
+        $this->assertStringContainsString('ще 3', $html);
+    }
+
+    /**
+     * P-19: the "Варіант" column is a dash when the variant's own name adds
+     * nothing beyond the state already said by the group heading — the
+     * card's own example, "Б/У" inside the "Б/в" group.
+     */
+    public function test_variant_column_is_a_dash_when_the_name_only_repeats_the_state(): void
+    {
+        $user = User::factory()->staff()->create();
+        $product = $this->makeProduct();
+        $variant = $this->makeVariant($product, VariantCondition::Used, ['article' => 'BARE-STATE']);
+        CatalogueVariantTranslation::create(['catalogue_product_variant_id' => $variant->id, 'locale' => 'ru', 'name' => 'Б/У']);
+
+        $response = $this->actingAs($user)->get($this->editUrl($product));
+
+        $response->assertOk();
+        $row = $this->rowFor($response->getContent(), 'BARE-STATE');
+        $this->assertStringContainsString('BARE-STATE', $row);
+        $this->assertStringNotContainsString('Б/У', $row);
+        $this->assertStringContainsString('<td class="fi-rental-catalogue-variants__cell--name">—</td>', $row);
+    }
+
+    private function rowFor(string $html, string $needle): string
+    {
+        $start = strrpos(substr($html, 0, strpos($html, $needle)), '<tr>');
+        $end = strpos($html, '</tr>', strpos($html, $needle));
+
+        return substr($html, $start, $end - $start);
     }
 
     public function test_supplier_stock_quantities_are_shown_by_supplier_name(): void

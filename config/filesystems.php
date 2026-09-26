@@ -41,7 +41,13 @@ return [
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
-            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
+            // Root-relative on purpose (P-19, docs/tasks/P-19-variants-block-polish.md):
+            // this disk is shared by two storefronts and the admin, none of which
+            // share a single APP_URL. An absolute URL here always names the wrong
+            // host for someone. Anything that genuinely needs an absolute address
+            // (og:image, JSON-LD, feeds) must build it explicitly with url(), not
+            // rely on this disk's ->url().
+            'url' => '/storage',
             'visibility' => 'public',
             'throw' => false,
             'report' => false,
