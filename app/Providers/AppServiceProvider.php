@@ -75,6 +75,9 @@ class AppServiceProvider extends ServiceProvider
         // `post-autoload-dump`) to public/css/app/rental-catalogue-tree.css.
         FilamentAsset::register([
             Css::make('rental-catalogue-tree', resource_path('css/filament/rental/catalogue-tree.css')),
+            // docs/tasks/P-18-variants-block.md, ADR 0019: same reasoning as
+            // the tree's own registration above.
+            Css::make('rental-catalogue-variants', resource_path('css/filament/rental/catalogue-variants.css')),
         ]);
     }
 }

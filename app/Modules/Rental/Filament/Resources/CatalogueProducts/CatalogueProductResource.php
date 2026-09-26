@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Filament\Resources\CatalogueProducts;
 
+use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
 use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Enums\WeekendMode;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\CatalogueCategoryResource;
@@ -24,6 +25,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -194,6 +196,23 @@ class CatalogueProductResource extends Resource
                         )->all()
                     )
                     ->columns(4),
+
+                // P-18 (docs/tasks/P-18-variants-block.md), ADR 0021: variants
+                // are read-only here — no form fields, so nothing in this
+                // section is dehydrated or ever saved. Hidden on the create
+                // page (no record, therefore no variants yet); on the edit
+                // page it always renders, including for a product with zero
+                // variants — the view itself explains that state rather than
+                // the section disappearing (card's four states, none hidden).
+                Section::make('Варіанти')
+                    ->description('Дані приходять з ETL і stocksync. Тут лише перегляд — редагування не передбачено.')
+                    ->visible(fn (?CatalogueProduct $record): bool => $record !== null)
+                    ->schema([
+                        View::make('filament.rental.catalogue.variants')
+                            ->viewData(fn (?CatalogueProduct $record): array => [
+                                'groups' => $record !== null ? VariantsBlockPresenter::groups($record) : null,
+                            ]),
+                    ]),
             ]);
     }
 

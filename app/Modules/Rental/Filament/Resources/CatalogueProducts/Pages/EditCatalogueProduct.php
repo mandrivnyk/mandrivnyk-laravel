@@ -39,7 +39,16 @@ class EditCatalogueProduct extends EditRecord
 
     protected function mutateFormDataBeforeFill(array $data): array
     {
-        $this->record->loadMissing(['translations', 'tariff.tiers']);
+        // P-18 (docs/tasks/P-18-variants-block.md): the read-only variants
+        // block reads all of these off `$this->record` — eager-loading them
+        // here, once, is what keeps the edit screen's query count constant
+        // regardless of how many variants or images a product has (up to
+        // seventeen new variants on the real data). See
+        // `VariantsBlockPresenter`'s own docblock.
+        $this->record->loadMissing([
+            'translations', 'tariff.tiers', 'images',
+            'variants.translations', 'variants.supplierStocks.supplier', 'variants.images',
+        ]);
 
         return [
             ...$data,
