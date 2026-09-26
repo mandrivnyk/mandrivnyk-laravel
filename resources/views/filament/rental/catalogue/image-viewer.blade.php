@@ -65,7 +65,13 @@
         @endif
     </div>
 
+    {{-- `x-cloak` plus the panel-wide `[x-cloak] { display: none }` rule in
+         resources/css/filament/admin-base.css: without it this overlay is
+         `display: flex` from render until Alpine boots, i.e. a full-screen
+         translucent sheet over every product card that has photos (P-21,
+         "Рішення після ревʼю"). --}}
     <div
+        x-cloak
         x-show="index !== null"
         x-on:keydown.window.escape="close()"
         x-on:keydown.window.arrow-left="prev()"
@@ -115,7 +121,7 @@
                         <span
                             x-show="images[index].isDerivative"
                             class="fi-rental-catalogue-variants__viewer-note"
-                        >Знімок із кешу старого сайту — оригінал не зберігся</span>
+                        >Копія зі старого сайту — оригінал утрачено</span>
                     </figcaption>
                 </figure>
             </div>

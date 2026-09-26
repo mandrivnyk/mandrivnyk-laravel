@@ -108,6 +108,9 @@ class AppServiceProvider extends ServiceProvider
      * @var array<string, string>
      */
     private const ADMIN_STYLESHEETS = [
+        // Panel-wide, screen-agnostic (P-21: the `[x-cloak]` rule Alpine
+        // needs before it boots).
+        'admin-base' => 'css/filament/admin-base.css',
         'rental-catalogue-tree' => 'css/filament/rental/catalogue-tree.css',
         'rental-catalogue-variants' => 'css/filament/rental/catalogue-variants.css',
     ];

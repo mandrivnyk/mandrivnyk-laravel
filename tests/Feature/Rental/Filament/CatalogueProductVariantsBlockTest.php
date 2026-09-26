@@ -819,6 +819,39 @@ class CatalogueProductVariantsBlockTest extends TestCase
     }
 
     /**
+     * P-21, "Рішення після ревʼю": the overlay is `display: flex` in the
+     * stylesheet and Alpine only writes its inline `display: none` once it
+     * has booted, so without `x-cloak` every product card with photos shows
+     * a full-screen translucent sheet until then. The attribute is inert on
+     * its own — `[x-cloak] { display: none !important }` lives in
+     * `resources/css/filament/admin-base.css`, whose registration
+     * `AdminStylesheetVersionTest` covers.
+     */
+    public function test_the_viewer_overlay_is_cloaked_until_alpine_boots(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->staff()->create();
+        $product = $this->makeProduct();
+        $this->putDerivativeFor($this->makeImage($product));
+        $this->makeVariant($product, VariantCondition::New, ['article' => 'CLOAK']);
+
+        $response = $this->actingAs($user)->get($this->editUrl($product));
+
+        $response->assertOk();
+        $html = $response->getContent();
+
+        $overlay = strstr($html, 'fi-rental-catalogue-variants__viewer"');
+        $this->assertNotFalse($overlay, 'the viewer overlay must be rendered');
+
+        $openingTag = strrpos(substr($html, 0, strpos($html, 'fi-rental-catalogue-variants__viewer"')), '<div');
+        $this->assertStringContainsString(
+            'x-cloak',
+            substr($html, $openingTag, strpos($html, 'fi-rental-catalogue-variants__viewer"') - $openingTag),
+            'the overlay must carry x-cloak, or it is visible until Alpine boots'
+        );
+    }
+
+    /**
      * P-21, "Що підписати під знімком": for `source = 'derivative'` rows —
      * 514 of 1220 on dev, measured 2026-09-26 — the caption must carry a
      * marker that the original is lost and this is a legacy-cached copy.
@@ -853,7 +886,7 @@ class CatalogueProductVariantsBlockTest extends TestCase
         $viewerImages = $this->extractViewerImages($html);
         $this->assertCount(1, $viewerImages);
         $this->assertTrue($viewerImages[0]['isDerivative']);
-        $this->assertStringContainsString('Знімок із кешу старого сайту', $html);
+        $this->assertStringContainsString('Копія зі старого сайту — оригінал утрачено', $html);
     }
 
     /**

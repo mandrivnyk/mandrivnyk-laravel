@@ -1,0 +1,23 @@
+/*
+ * docs/tasks/P-21-image-viewer.md ("Рішення після ревʼю"), ADR 0019.
+ *
+ * Panel-wide rules that belong to no single screen. Registered as a Filament
+ * asset like every other stylesheet here (App\Providers\AppServiceProvider),
+ * so it is listed in ADMIN_STYLESHEETS and its contents feed the `?v=`
+ * digest — a file outside that list would never bust a cached copy.
+ */
+
+/*
+ * Alpine hides an `x-show` element by writing an inline `display: none`, and
+ * it can only do that once it has booted. Until then the element is drawn
+ * with whatever the stylesheet gives it: the image viewer's overlay is
+ * `display: flex`, so every product card with photos showed a full-screen
+ * translucent sheet over the page until Alpine caught up. `x-cloak` is the
+ * intended fix, and it is inert without this rule — which is why
+ * `tree-node.blade.php` has carried an `x-cloak` that did nothing since
+ * P-10. `!important` because the rules it has to beat are the components'
+ * own `display` declarations.
+ */
+[x-cloak] {
+    display: none !important;
+}

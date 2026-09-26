@@ -37,10 +37,15 @@ class AdminStylesheetVersionTest extends TestCase
     public function test_every_registered_stylesheet_url_carries_that_version(): void
     {
         $version = FilamentAsset::getAppVersion();
-        $ours = collect(FilamentAsset::getStyles())
-            ->filter(fn ($style) => str_starts_with($style->getId(), 'rental-catalogue-'));
+        $ours = collect(FilamentAsset::getStyles());
 
-        $this->assertCount(2, $ours, 'both admin stylesheets must be registered');
+        // Every stylesheet AppServiceProvider::ADMIN_STYLESHEETS names —
+        // P-21 added the panel-wide `admin-base.css` to that list, and a
+        // file outside it would carry a version that never moves.
+        $this->assertSame(
+            ['admin-base', 'rental-catalogue-tree', 'rental-catalogue-variants'],
+            $ours->map(fn ($style) => $style->getId())->sort()->values()->all(),
+        );
 
         foreach ($ours as $style) {
             $this->assertStringContainsString(
