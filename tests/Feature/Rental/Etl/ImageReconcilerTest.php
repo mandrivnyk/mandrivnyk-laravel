@@ -117,6 +117,35 @@ class ImageReconcilerTest extends TestCase
         return $bytes;
     }
 
+    /**
+     * Real PNG bytes (`imagepng()`, not a JPEG saved under a `.png` name) —
+     * needed for the E-10 "selector picked something other than the widest"
+     * test below, where a `png`-narrowed `LegacyDerivativeSelector` must
+     * accept this file by genuine content, not just by filename extension.
+     */
+    private function png(int $width = 400, int $height = 260): string
+    {
+        $image = imagecreatetruecolor($width, $height);
+        $background = imagecolorallocate($image, 200, 90, 140);
+        imagefill($image, 0, 0, $background);
+
+        ob_start();
+        imagepng($image);
+        $bytes = ob_get_clean();
+        imagedestroy($image);
+
+        return $bytes;
+    }
+
+    private function putPngDerivativeFile(int $legacyId, int $productId, string $filename, int $width = 400, int $height = 260): void
+    {
+        $dir = "{$this->legacyPublicRoot}/xx/yy/{$productId}/images/{$legacyId}";
+        if (! is_dir($dir)) {
+            mkdir($dir, 0777, true);
+        }
+        file_put_contents("{$dir}/{$filename}", $this->png($width, $height));
+    }
+
     private function locator(): LegacyImageFileLocator
     {
         return new LegacyImageFileLocator($this->legacyRoot);
@@ -511,5 +540,190 @@ class ImageReconcilerTest extends TestCase
         );
         $this->assertNotNull($line);
         $this->assertStringContainsString('[OK]', $line);
+    }
+
+    /**
+     * E-10, docs/tasks/E-10-image-source-crosscheck.md: "тест: рядок, для
+     * якого збережено вужчу копію, ніж є в теці, валить першу перевірку й
+     * називає legacy_id." A normal derivative import picks the widest
+     * accepted copy (750 px here); tampering `catalogue_images.width`
+     * afterwards to a narrower value — bypassing `LegacyDerivativeSelector`
+     * entirely, the same way a hypothetical selector bug would produce a
+     * persisted value nothing at `resolve()` time would ever disagree
+     * with — must still be caught, because `checkDerivativeSelection()`
+     * re-decodes the copies directory itself rather than trusting
+     * `$selection`.
+     *
+     * Direct tamper, so this alone does not prove `checkDerivativeSelection()`
+     * catches anything `checkImageRows()`'s existing "width: значень
+     * збігається" wouldn't already — that check also reads
+     * `catalogue_images.width` and would flag 400 against the resolver's own
+     * 750 just as loudly. See
+     * `test_reconciliation_alone_catches_a_selector_that_picked_something_other_than_the_widest_accepted_copy()`
+     * below for the shape that isolates the new check specifically.
+     */
+    public function test_reconciliation_catches_a_stored_width_narrower_than_the_widest_copy_in_the_directory(): void
+    {
+        Storage::fake('public');
+        $this->makeProduct(100);
+        $this->putDerivativeFile(7100, 100, 'photo.750x0.jpg', width: 750, height: 500);
+
+        $source = (new FakeLegacyImageSource)
+            ->addImage(id: 7100, productId: 100, sort: 0, width: 9999, height: 9999, size: 1, filename: 'photo', originalFilename: 'photo.jpg', ext: 'jpg');
+
+        $this->importer($source)->import();
+
+        $image = CatalogueImage::where('legacy_id', 7100)->firstOrFail();
+        $this->assertSame(750, $image->width, 'sanity check: the importer really did pick the 750px copy');
+
+        // Simulate a selector bug producing a persisted width narrower than
+        // what is really the widest accepted copy on disk — direct write to
+        // the test database (mandrivnyk_app_test via artisan test), not the
+        // dev database.
+        $image->update(['width' => 400]);
+
+        $report = $this->reconciler($source)->run();
+
+        $this->assertFalse($report->ok, implode("\n", $report->lines));
+        $checkLine = collect($report->lines)->first(
+            fn (string $l) => str_contains($l, 'збережена ширина = максимальна серед прийнятних копій у теці')
+        );
+        $this->assertNotNull($checkLine);
+        $this->assertStringContainsString('[MISMATCH]', $checkLine);
+
+        $namedLine = collect($report->lines)->first(
+            fn (string $l) => str_contains($l, 'не найширша, legacy_id')
+        );
+        $this->assertNotNull($namedLine);
+        $this->assertStringContainsString('7100', $namedLine);
+    }
+
+    /**
+     * E-10: "тест: рядок, чия ширина більша за записану в легасі, валить
+     * другу." Legacy's own record of the vanished original (`row->width`,
+     * `shop_product_images.width`) is set narrower than the copy actually
+     * on disk — a shape that should never occur in real data (E-08 measured
+     * all 514 real rows at `≤`), but the rule stays `≤` rather than
+     * "trust whichever copy was widest," and this proves the check enforces
+     * it rather than merely restating the selection.
+     */
+    public function test_reconciliation_catches_a_copy_wider_than_the_width_legacy_recorded_for_the_original(): void
+    {
+        Storage::fake('public');
+        $this->makeProduct(100);
+        $this->putDerivativeFile(7200, 100, 'photo.750x0.jpg', width: 750, height: 500);
+
+        $source = (new FakeLegacyImageSource)
+            // Legacy claims the vanished original was only 500px wide, but
+            // the surviving copy decodes to 750px.
+            ->addImage(id: 7200, productId: 100, sort: 0, width: 500, height: 300, size: 1, filename: 'photo', originalFilename: 'photo.jpg', ext: 'jpg');
+
+        $this->importer($source)->import();
+
+        $image = CatalogueImage::where('legacy_id', 7200)->firstOrFail();
+        $this->assertSame(750, $image->width, 'sanity check: the copy really is wider than what legacy recorded for the original');
+
+        $report = $this->reconciler($source)->run();
+
+        $this->assertFalse($report->ok, implode("\n", $report->lines));
+        $checkLine = collect($report->lines)->first(
+            fn (string $l) => str_contains($l, 'ширина копії ≤ ширини, записаної легасі для оригіналу')
+        );
+        $this->assertNotNull($checkLine);
+        $this->assertStringContainsString('[MISMATCH]', $checkLine);
+
+        $namedLine = collect($report->lines)->first(
+            fn (string $l) => str_contains($l, 'ширша за легасі-оригінал, legacy_id')
+        );
+        $this->assertNotNull($namedLine);
+        $this->assertStringContainsString('7200', $namedLine);
+    }
+
+    /**
+     * E-10, follow-up requested on review: the two tests above tamper
+     * `catalogue_images.width` directly, which also flips
+     * `checkImageRows()`'s pre-existing "width: значень збігається" check —
+     * so they prove the new line appears, not that it catches something the
+     * old one didn't. This test reproduces the shape the card actually
+     * describes: `LegacyDerivativeSelector` itself picks something other
+     * than the truly widest accepted copy, and every other check agrees
+     * with that wrong pick because they all resolve through the same
+     * selector instance.
+     *
+     * Mechanism: two real candidate files for one legacy image id — a
+     * genuine 750px JPEG and a genuine 400px PNG (`png()`/`putPngDerivativeFile()`,
+     * real `imagepng()` bytes, not a JPEG under a `.png` name, since
+     * `getimagesize()` reads content, and a mismatch would make the fixture
+     * dishonest about what it claims to prove). `ImageImporter` is given a
+     * selector narrowed to `png` only (same mechanism as the existing E-09
+     * "звузь список розширень" test) — under that narrower rule the 400px
+     * PNG really is "the widest accepted copy," so the importer correctly
+     * persists 400. The reconciler is built with the *same* narrowed
+     * selector, so its own `resolve()` agrees: `checkImageRows()`'s width
+     * check, driven by `$resolutions[...]['width']` from that same narrowed
+     * selector, stays `[OK]`. Only `checkDerivativeSelection()` ignores the
+     * injected selector for its independent re-decode
+     * (`LegacyDerivativeSelector::DEFAULT_ACCEPTED_EXTENSIONS`, full list),
+     * sees the 750px JPEG the narrowed rule was blind to, and is the one
+     * check that goes red.
+     */
+    public function test_reconciliation_alone_catches_a_selector_that_picked_something_other_than_the_widest_accepted_copy(): void
+    {
+        Storage::fake('public');
+        $this->makeProduct(100);
+        $this->putDerivativeFile(7300, 100, 'photo.750x0.jpg', width: 750, height: 500);
+        $this->putPngDerivativeFile(7300, 100, 'photo.400x0.png', width: 400, height: 260);
+
+        $source = (new FakeLegacyImageSource)
+            ->addImage(id: 7300, productId: 100, sort: 0, width: 9999, height: 9999, size: 1, filename: 'photo', originalFilename: 'photo.jpg', ext: 'jpg');
+
+        $narrowSelector = new LegacyDerivativeSelector(['png']);
+
+        (new ImageImporter(
+            $source,
+            $this->locator(),
+            $this->derivativeLocator(),
+            $narrowSelector,
+            new ImageDerivativeService,
+            'public',
+        ))->import();
+
+        $image = CatalogueImage::where('legacy_id', 7300)->firstOrFail();
+        $this->assertSame(CatalogueImage::SOURCE_DERIVATIVE, $image->source);
+        $this->assertSame(400, $image->width, 'sanity check: under the png-narrowed rule, the importer really did pick the png, not the wider jpg');
+
+        // Same narrowed selector injected into the reconciler — its own
+        // resolve() agrees with what was persisted, so every check that
+        // goes through $resolutions stays green except the one under test.
+        $reconciler = new ImageReconciler(
+            $source,
+            $this->locator(),
+            $this->derivativeLocator(),
+            $narrowSelector,
+            new ImageDerivativeService,
+            'public',
+        );
+
+        $report = $reconciler->run();
+
+        $this->assertFalse($report->ok, implode("\n", $report->lines));
+
+        $widthLine = collect($report->lines)->first(
+            fn (string $l) => str_contains($l, 'width: значень збігається')
+        );
+        $this->assertNotNull($widthLine);
+        $this->assertStringContainsString('[OK]', $widthLine, 'the pre-existing, selector-dependent width check must not be the one catching this — it agrees with the wrong pick');
+
+        $selectionLine = collect($report->lines)->first(
+            fn (string $l) => str_contains($l, 'збережена ширина = максимальна серед прийнятних копій у теці')
+        );
+        $this->assertNotNull($selectionLine);
+        $this->assertStringContainsString('[MISMATCH]', $selectionLine);
+
+        $namedLine = collect($report->lines)->first(
+            fn (string $l) => str_contains($l, 'не найширша, legacy_id')
+        );
+        $this->assertNotNull($namedLine);
+        $this->assertStringContainsString('7300', $namedLine);
     }
 }

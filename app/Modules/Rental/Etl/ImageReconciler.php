@@ -11,8 +11,9 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * `rental:catalogue:images:verify` — docs/tasks/E-07-product-images-etl.md,
- * "Готово, коли", extended by docs/tasks/E-08-images-from-derivatives.md and
- * docs/tasks/E-09-images-small-and-gif.md. Every expectation is rebuilt
+ * "Готово, коли", extended by docs/tasks/E-08-images-from-derivatives.md,
+ * docs/tasks/E-09-images-small-and-gif.md and
+ * docs/tasks/E-10-image-source-crosscheck.md. Every expectation is rebuilt
  * independently of what `ImageImporter` wrote: from the legacy database
  * (`LegacyImageSource`), the legacy `wa-data/protected` mount
  * (`LegacyImageFileLocator`), the legacy `wa-data/public` mount
@@ -31,6 +32,14 @@ use Illuminate\Support\Facades\Storage;
  * same way whether a row's `source` is `original` or `derivative`, which is
  * also how E-08's own requirement "звірка вміє не зійтися: прибери один
  * файл-копію" is satisfied without any extra code here.
+ *
+ * `checkDerivativeSelection()` (E-10) closes the one gap that discipline
+ * still had: for `source = derivative` rows, the `width`/`height` this class
+ * itself expected came from `$this->selector->pickWidest()` — the same call
+ * `ImageImporter` made — so a bug in the selector's own pick would have
+ * passed every check above unnoticed, the column compared against itself.
+ * See that method's docblock for the two independent sources it compares
+ * the persisted value against instead.
  */
 class ImageReconciler
 {
@@ -64,6 +73,7 @@ class ImageReconciler
         $this->checkSourceSplit($report, $resolutions);
         $this->checkFilesExistOnDisk($report);
         $this->checkVariantLinks($report, $links, $found);
+        $this->checkDerivativeSelection($report, $found, $resolutions, $derivativeMap);
         $this->checkDerivatives($report, $found);
         $this->checkAnimatedGifs($report, $resolutions);
 
@@ -328,6 +338,162 @@ class ImageReconciler
         }
 
         $report->check('catalogue_variant_image (COUNT)', $creatable->count(), DB::table('catalogue_variant_image')->count());
+    }
+
+    /**
+     * E-10, docs/tasks/E-10-image-source-crosscheck.md. The gap the card
+     * names precisely: for `source = derivative` rows, `resolve()`'s
+     * `width`/`height` above comes straight from `$this->selector->pickWidest()`
+     * — the exact same call `ImageImporter` made when it wrote the row in
+     * the first place. `checkValues('width', ...)` in `checkImageRows()`
+     * would stay green even if `LegacyDerivativeSelector` picked something
+     * other than the truly widest accepted copy, because both sides of that
+     * comparison would be wrong in the same way — the column compared
+     * against itself, as the card puts it.
+     *
+     * These two checks never touch `$selection` or `$resolutions[...]['width']`.
+     * Both compare the value actually persisted to `catalogue_images.width`
+     * (read back fresh from the app database here) against a source that
+     * bypasses the selector entirely:
+     *
+     * 1. **Widest of the accepted candidates, re-decoded here.** Re-scans
+     *    the same copies directory (`$derivativeMap`, from
+     *    `LegacyImageDerivativeLocator`, unrelated to `LegacyDerivativeSelector`)
+     *    and re-runs `getimagesize()` on every candidate itself
+     *    (`maxAcceptedWidth()` below) rather than calling `pickWidest()`.
+     *    The accepted-extension list is read from
+     *    `LegacyDerivativeSelector::DEFAULT_ACCEPTED_EXTENSIONS`, a public
+     *    constant — not from `$this->selector`'s own (possibly
+     *    test-narrowed, see `ImageReconcilerTest`'s E-09 case) injected
+     *    list, since narrowing that list changes which rows resolve to
+     *    `derivative` at all (handled above, in `resolve()`), not what
+     *    "widest accepted" means for the rows that still do.
+     * 2. **Legacy's own record of the original.** `$row->width` —
+     *    `shop_product_images.width` — which `rental-schema.md` ("E-08:
+     *    коли оригінал зник") established keeps describing the vanished
+     *    original even once only a generated copy survives. Rule is `≤`:
+     *    equality is the normal case (true for all 514 rows measured
+     *    2026-09-25, because the resize target `.970` was wider than every
+     *    one of them), but a copy strictly wider than what legacy recorded
+     *    for the original would mean resolution was invented, not restored.
+     *
+     * A row `$found` resolved to `derivative` but with no matching
+     * `catalogue_images` row at all (`$stored === null`) is reported
+     * separately, under its own label, and excluded from both checks'
+     * denominators rather than folded into "не найширша": that is a
+     * different illness — a missing row — which `checkImageRows()`'s
+     * `catalogue_images (COUNT)` check above already catches; conflating
+     * the two would make "не найширша, legacy_id: …" name rows where there
+     * was nothing to compare at all, not rows where the wrong copy was kept.
+     *
+     * @param  Collection<int, object>  $found
+     * @param  Collection<int, array{source: ?string, width: ?int, height: ?int, size: ?int, original_filename: ?string, is_animated_gif: bool, reason: ?string}>  $resolutions
+     * @param  array<int, list<string>>  $derivativeMap
+     */
+    private function checkDerivativeSelection(ReconciliationReport $report, Collection $found, Collection $resolutions, array $derivativeMap): void
+    {
+        $report->info('-- Вибір копії серед похідних (E-10) --');
+
+        $derivativeRows = $found->filter(
+            fn ($row) => $resolutions[(int) $row->id]['source'] === CatalogueImage::SOURCE_DERIVATIVE,
+        );
+
+        $report->info(sprintf('Рядків source=derivative до перевірки: %d', $derivativeRows->count()));
+
+        if ($derivativeRows->isEmpty()) {
+            return;
+        }
+
+        $storedWidths = DB::table('catalogue_images')
+            ->whereIn('legacy_id', $derivativeRows->pluck('id'))
+            ->pluck('width', 'legacy_id');
+
+        $missingRow = [];
+        $notWidest = [];
+        $widerThanLegacyOriginal = [];
+
+        foreach ($derivativeRows as $row) {
+            $legacyId = (int) $row->id;
+            $stored = $storedWidths[$legacyId] ?? null;
+            $stored = $stored !== null ? (int) $stored : null;
+
+            // A row with no `catalogue_images` entry at all is a different
+            // illness — `checkImageRows()`'s `catalogue_images (COUNT)`
+            // above already catches it — not "wrong copy chosen". Keeping it
+            // out of $notWidest keeps that label honest: every legacy_id it
+            // names really is a case of "a copy exists, just not the
+            // widest," not "there was nothing to compare at all."
+            if ($stored === null) {
+                $missingRow[] = $legacyId;
+
+                continue;
+            }
+
+            $maxAccepted = $this->maxAcceptedWidth($derivativeMap[$legacyId] ?? []);
+
+            if ($maxAccepted === null || $stored !== $maxAccepted) {
+                $notWidest[] = $legacyId;
+            }
+
+            $legacyOriginalWidth = (int) $row->width > 0 ? (int) $row->width : null;
+            if ($legacyOriginalWidth !== null && $stored > $legacyOriginalWidth) {
+                $widerThanLegacyOriginal[] = $legacyId;
+            }
+        }
+
+        $comparable = $derivativeRows->count() - count($missingRow);
+        $report->check(
+            'derivative: збережена ширина = максимальна серед прийнятних копій у теці',
+            $comparable,
+            $comparable - count($notWidest),
+        );
+        if ($missingRow !== []) {
+            $report->info('  рядка в catalogue_images немає, legacy_id: '.implode(', ', $missingRow));
+        }
+        if ($notWidest !== []) {
+            $report->info('  не найширша, legacy_id: '.implode(', ', $notWidest));
+        }
+
+        $report->check(
+            'derivative: ширина копії ≤ ширини, записаної легасі для оригіналу',
+            $comparable,
+            $comparable - count($widerThanLegacyOriginal),
+        );
+        if ($widerThanLegacyOriginal !== []) {
+            $report->info('  ширша за легасі-оригінал, legacy_id: '.implode(', ', $widerThanLegacyOriginal));
+        }
+    }
+
+    /**
+     * Independent re-decode of every candidate copy for one legacy image id
+     * — deliberately not `LegacyDerivativeSelector::pickWidest()` (see
+     * `checkDerivativeSelection()`'s docblock above for why). Duplicates
+     * only the two smallest possible steps of that class's own
+     * `decodeCandidates()` (extension filter, `getimagesize()`) rather than
+     * calling into it, so a bug in the selector's own pick cannot also hide
+     * itself from this check.
+     *
+     * @param  list<string>  $paths
+     */
+    private function maxAcceptedWidth(array $paths): ?int
+    {
+        $widths = [];
+
+        foreach ($paths as $path) {
+            $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+            if (! in_array($ext, LegacyDerivativeSelector::DEFAULT_ACCEPTED_EXTENSIONS, true)) {
+                continue;
+            }
+
+            $size = @getimagesize($path);
+            if ($size === false) {
+                continue;
+            }
+
+            $widths[] = (int) $size[0];
+        }
+
+        return $widths === [] ? null : max($widths);
     }
 
     /**
