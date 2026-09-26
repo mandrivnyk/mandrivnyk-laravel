@@ -43,7 +43,8 @@
 | P-20 | [Таблиця варіантів вміщається в картку](P-20-variants-block-layout.md) | porter | done |
 | P-21 | [Перегляд фотографії у повному розмірі](P-21-image-viewer.md) | porter | review |
 | P-22 | [Галерея на всю ширину](P-22-gallery-full-width.md) | porter | review |
-| P-23 | [Видалення товару падає з 500](P-23-delete-product.md) | schema-builder | todo |
+| P-23 | [Тариф тримає товар](P-23-delete-product.md) | schema-builder | done |
+| P-24 | [Обмеження видалення пояснюються словами](P-24-delete-guards.md) | porter | todo |
 
 ## Порядок роботи
 
