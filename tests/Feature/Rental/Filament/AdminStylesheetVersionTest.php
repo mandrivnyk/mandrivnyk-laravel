@@ -1,0 +1,53 @@
+<?php
+
+namespace Tests\Feature\Rental\Filament;
+
+use Composer\InstalledVersions;
+use Filament\Support\Facades\FilamentAsset;
+use Tests\TestCase;
+
+/**
+ * ADR 0019, "Пастка: адреса файлу не змінюється, коли змінюється файл"
+ * (found on P-20, docs/tasks/P-20-variants-block-layout.md): our own admin
+ * stylesheets used to be served as `…css?v=5.8.4.0`, Filament's own version,
+ * which does not move when our file does. `filament:assets` rewrote the
+ * published copy, the URL stayed the same, and browsers that had already
+ * opened the admin kept the old CSS — PHP changes applied, style changes did
+ * not, and nothing anywhere reported an error.
+ *
+ * This is the guard: the `?v=` must be ours, derived from the files'
+ * contents (`AppServiceProvider::adminStylesheetsVersion()`), never
+ * Filament's.
+ */
+class AdminStylesheetVersionTest extends TestCase
+{
+    public function test_our_stylesheets_are_versioned_by_their_own_contents_not_by_filaments_version(): void
+    {
+        $appVersion = FilamentAsset::getAppVersion();
+
+        $this->assertNotNull($appVersion, 'AppServiceProvider must register an app asset version');
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{12}$/', $appVersion, 'the version must be a content digest');
+        $this->assertNotSame(
+            InstalledVersions::getVersion('filament/support'),
+            $appVersion,
+            "our stylesheets must not be versioned by Filament's own version"
+        );
+    }
+
+    public function test_every_registered_stylesheet_url_carries_that_version(): void
+    {
+        $version = FilamentAsset::getAppVersion();
+        $ours = collect(FilamentAsset::getStyles())
+            ->filter(fn ($style) => str_starts_with($style->getId(), 'rental-catalogue-'));
+
+        $this->assertCount(2, $ours, 'both admin stylesheets must be registered');
+
+        foreach ($ours as $style) {
+            $this->assertStringContainsString(
+                '?v='.$version,
+                $style->getHref(),
+                "stylesheet {$style->getId()} must carry the content-derived version"
+            );
+        }
+    }
+}

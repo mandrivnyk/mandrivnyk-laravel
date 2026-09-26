@@ -73,11 +73,64 @@ class AppServiceProvider extends ServiceProvider
         // than inventing a new per-module bootstrapping mechanism. Published
         // by `filament:assets` (composer runs it via `filament:upgrade` on
         // `post-autoload-dump`) to public/css/app/rental-catalogue-tree.css.
-        FilamentAsset::register([
-            Css::make('rental-catalogue-tree', resource_path('css/filament/rental/catalogue-tree.css')),
-            // docs/tasks/P-18-variants-block.md, ADR 0019: same reasoning as
-            // the tree's own registration above.
-            Css::make('rental-catalogue-variants', resource_path('css/filament/rental/catalogue-variants.css')),
-        ]);
+        FilamentAsset::register(
+            collect(self::ADMIN_STYLESHEETS)
+                // docs/tasks/P-18-variants-block.md, ADR 0019: the variants
+                // block's own stylesheet is registered the same way as the
+                // tree's.
+                ->map(fn (string $file, string $id) => Css::make($id, resource_path($file)))
+                ->values()
+                ->all()
+        );
+
+        // ADR 0019, "Пастка: адреса файлу не змінюється, коли змінюється
+        // файл" (found on P-20): without this, `Css::getHref()` versions our
+        // stylesheets with **Filament's** version —
+        // `…/rental-catalogue-variants.css?v=5.8.4.0` — which does not move
+        // when our file does. `filament:assets` rewrote public/css/app/, the
+        // URL stayed identical, and a browser that had opened the admin
+        // before kept serving the old copy from cache: PHP changes applied,
+        // CSS changes silently did not, so the screen looked half-fixed.
+        //
+        // The version is a digest of the files' own contents, so the URL
+        // moves exactly when the CSS does. It is one version for every
+        // `package: 'app'` asset (Filament keeps a single app version), so
+        // editing either stylesheet busts both — they are 8 and 16 KB, and a
+        // shared version is worth more than a saved request.
+        FilamentAsset::appVersion(self::adminStylesheetsVersion());
+    }
+
+    /**
+     * Our own Filament stylesheets, `id => path relative to resources/`.
+     * ADR 0019: plain CSS files with their own class prefix, registered as
+     * Filament assets — the panel loads no Tailwind build.
+     *
+     * @var array<string, string>
+     */
+    private const ADMIN_STYLESHEETS = [
+        'rental-catalogue-tree' => 'css/filament/rental/catalogue-tree.css',
+        'rental-catalogue-variants' => 'css/filament/rental/catalogue-variants.css',
+    ];
+
+    /**
+     * A digest of what our stylesheets actually contain, for the `?v=` on
+     * their URLs. Hashes the source files rather than the published copies
+     * in public/css/app/: `filament:assets` copies them verbatim, and the
+     * source is the one that always exists — the published copy is
+     * gitignored and may be missing until composer's `post-autoload-dump`
+     * runs. A file that has gone missing contributes its name only, so this
+     * never throws on a half-installed checkout.
+     */
+    private static function adminStylesheetsVersion(): string
+    {
+        $digest = collect(self::ADMIN_STYLESHEETS)
+            ->map(function (string $file, string $id): string {
+                $path = resource_path($file);
+
+                return $id.':'.(is_file($path) ? (md5_file($path) ?: '') : '');
+            })
+            ->implode('|');
+
+        return substr(md5($digest), 0, 12);
     }
 }
