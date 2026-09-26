@@ -191,7 +191,7 @@ class CatalogueCategoryResource extends Resource
     protected static function deleteBulkAction(): DeleteBulkAction
     {
         return DeleteBulkAction::make()
-            ->modalDescription(fn (EloquentCollection $records): string => DeletionGuard::categoryBulkWarnings($records)->sentence())
+            ->modalDescription(fn (EloquentCollection $records): ?string => DeletionGuard::categoryBulkWarnings($records)->sentence())
             ->action(function (EloquentCollection $records): void {
                 $result = DeletionGuard::deleteMany(
                     $records,

@@ -21,7 +21,13 @@ final class CategoryBulkWarnings
         public readonly int $childrenTotal,
     ) {}
 
-    public function sentence(): string
+    /**
+     * `null` when the selection has nothing to say: nothing blocked, no
+     * links to cut, no children to reparent. Same rule as
+     * `DeletionCheck::warningsSentence()` — a zero consequence is not a
+     * warning, and naming it trains people to skip the real one.
+     */
+    public function sentence(): ?string
     {
         $parts = [];
 
@@ -29,8 +35,17 @@ final class CategoryBulkWarnings
             $parts[] = "Категорій, які видалити не вдасться (є канонічні товари): {$this->blockedCount}";
         }
 
-        $parts[] = "Звʼязків із товарами буде розірвано: {$this->pivotLinksTotal}";
-        $parts[] = "Підкатегорій підніметься в корінь: {$this->childrenTotal}";
+        if ($this->pivotLinksTotal > 0) {
+            $parts[] = "Звʼязків із товарами буде розірвано: {$this->pivotLinksTotal}";
+        }
+
+        if ($this->childrenTotal > 0) {
+            $parts[] = "Підкатегорій підніметься в корінь: {$this->childrenTotal}";
+        }
+
+        if ($parts === []) {
+            return null;
+        }
 
         return implode('. ', $parts).'.';
     }

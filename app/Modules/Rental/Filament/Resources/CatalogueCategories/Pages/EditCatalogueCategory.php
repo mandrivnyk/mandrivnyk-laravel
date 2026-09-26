@@ -32,7 +32,7 @@ class EditCatalogueCategory extends EditRecord
     {
         return [
             DeleteAction::make()
-                ->modalDescription(fn (CatalogueCategory $record): string => static::deletionModalDescription($record))
+                ->modalDescription(fn (CatalogueCategory $record): ?string => static::deletionModalDescription($record))
                 ->before(function (CatalogueCategory $record, DeleteAction $action): void {
                     $check = DeletionGuard::forCategory($record);
 
@@ -60,7 +60,7 @@ class EditCatalogueCategory extends EditRecord
      * request; calling the exact function `modalDescription()` is wired to
      * is the direct, framework-independent way to assert its output.
      */
-    public static function deletionModalDescription(CatalogueCategory $category): string
+    public static function deletionModalDescription(CatalogueCategory $category): ?string
     {
         $check = DeletionGuard::forCategory($category);
 
@@ -68,7 +68,17 @@ class EditCatalogueCategory extends EditRecord
             return "Видалення буде заблоковано. {$check->blockersSentence()}";
         }
 
-        return "Категорію буде видалено без блокування, але це не безслідно: {$check->warningsSentence()}";
+        $warnings = $check->warningsSentence();
+
+        if ($warnings === null) {
+            // Nothing follows this delete: no product links to cut, no
+            // children to reparent. Filament's own confirmation text says
+            // enough, and claiming consequences that do not exist is what
+            // P-24's review caught (18 of the 28 deletable categories).
+            return null;
+        }
+
+        return "Категорію буде видалено без блокування, але це не безслідно: {$warnings}";
     }
 
     protected function mutateFormDataBeforeFill(array $data): array

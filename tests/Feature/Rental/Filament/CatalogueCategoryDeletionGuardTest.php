@@ -3,6 +3,7 @@
 namespace Tests\Feature\Rental\Filament;
 
 use App\Models\User;
+use App\Modules\Rental\Deletion\DeletionGuard;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages\EditCatalogueCategory;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages\ListCatalogueCategories;
 use App\Modules\Rental\Models\CatalogueCategory;
@@ -107,6 +108,60 @@ class CatalogueCategoryDeletionGuardTest extends TestCase
         $this->assertDatabaseMissing('catalogue_categories', ['id' => $category->id]);
         $this->assertDatabaseMissing('catalogue_category_product', ['catalogue_category_id' => $category->id]);
         $this->assertNull($child->fresh()->parent_id);
+    }
+
+    /**
+     * P-24, "Рішення після ревʼю": `warningsSentence()` promised `null`
+     * when there is nothing to warn about and never delivered it — the two
+     * warnings were always present, just zeroed — so 18 of the 28 deletable
+     * categories on dev were told deletion "не безслідно" and then shown two
+     * zeros. A warning that fires on an empty field teaches people to skip
+     * the one that matters.
+     */
+    public function test_a_category_with_no_consequences_says_nothing_instead_of_warning_about_zeros(): void
+    {
+        $category = $this->makeCategory();
+
+        $this->assertNull(
+            EditCatalogueCategory::deletionModalDescription($category),
+            'a delete with no consequences must add nothing to the default confirmation'
+        );
+    }
+
+    /**
+     * P-24, same decision at the aggregate: a bulk selection with nothing
+     * blocked, no links to cut and no children to reparent adds nothing to
+     * the confirmation either.
+     */
+    public function test_the_bulk_confirmation_says_nothing_when_the_selection_has_no_consequences(): void
+    {
+        $categories = CatalogueCategory::whereIn('id', [
+            $this->makeCategory()->id,
+            $this->makeCategory()->id,
+        ])->get();
+
+        $this->assertNull(DeletionGuard::categoryBulkWarnings($categories)->sentence());
+    }
+
+    /**
+     * P-24, same decision: a real consequence is still named — and only the
+     * real one. A category with pivot links but no children must not be
+     * told about zero children.
+     */
+    public function test_only_the_non_zero_consequence_is_named(): void
+    {
+        $category = $this->makeCategory();
+        $product = $this->makeProduct(['catalogue_category_id' => $this->makeCategory()->id]);
+        $product->categories()->attach($category->id, ['sort' => 0]);
+
+        $description = EditCatalogueCategory::deletionModalDescription($category);
+
+        $this->assertSame(
+            'Категорію буде видалено без блокування, але це не безслідно: '
+            .'Звʼязків із товарами буде розірвано: 1.',
+            $description
+        );
+        $this->assertStringNotContainsString('Підкатегорій', (string) $description);
     }
 
     public function test_the_categories_bulk_delete_action_reports_deleted_and_skipped_counts_with_reasons(): void

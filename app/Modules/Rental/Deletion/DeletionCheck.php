@@ -50,17 +50,31 @@ final class DeletionCheck
     }
 
     /**
-     * `null` when there is nothing to warn about (a category with no
-     * pivot rows and no children) — callers show nothing in that case
-     * rather than an empty sentence.
+     * `null` when there is nothing to warn about — callers show nothing in
+     * that case rather than a sentence about an empty consequence.
+     *
+     * Zero-count warnings are dropped, unlike `blockersSentence()`, which
+     * names every blocker including the zeros. The asymmetry is the point:
+     * a blocked delete has already happened, so the full checklist explains
+     * it, while a warning with nothing behind it explains nothing. Measured
+     * on dev 2026-09-26: of the 28 categories nothing blocks, 18 have
+     * neither pivot rows nor children, and they used to be told deletion
+     * "не безслідно" followed by two zeros — a warning that cries wolf on
+     * an empty field teaches people to skip the one that matters (the
+     * largest of them would cut 34 product links loose).
      */
     public function warningsSentence(): ?string
     {
-        if ($this->warnings === []) {
+        $warnings = array_values(array_filter(
+            $this->warnings,
+            fn (DeletionReason $reason): bool => $reason->count > 0,
+        ));
+
+        if ($warnings === []) {
             return null;
         }
 
-        return self::sentence($this->warnings);
+        return self::sentence($warnings);
     }
 
     /**
