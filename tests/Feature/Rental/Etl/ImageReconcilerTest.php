@@ -726,4 +726,129 @@ class ImageReconcilerTest extends TestCase
         $this->assertNotNull($namedLine);
         $this->assertStringContainsString('7300', $namedLine);
     }
+
+    /**
+     * E-10, "Третя перевірка, додана після P-19": "тест: рядок, у якого
+     * немає файлу найвужчої похідної, валить третю й називає legacy_id."
+     *
+     * This is the isolation shape requested on review, mirroring
+     * `test_reconciliation_alone_catches_a_selector_that_picked_something_other_than_the_widest_accepted_copy()`
+     * above: a normal derivative import (legacy_id 7400, 750px widest copy,
+     * nothing tampered) passes every existing check, including
+     * `checkDerivatives()`'s "AVIF, WebP і JPEG принаймні в одній ширині" —
+     * the 400px derivative set is left untouched, so that check has a width
+     * to point to and stays green. Only the file this row's *narrowest*
+     * applicable width (160px) would need is removed, for one format only
+     * (webp), which is enough to prove the new check inspects a specific
+     * width rather than "any width, any format" like the old one.
+     */
+    public function test_reconciliation_catches_a_row_missing_its_narrowest_derivative_file(): void
+    {
+        Storage::fake('public');
+        $this->makeProduct(100);
+        $this->putDerivativeFile(7400, 100, 'photo.750x0.jpg', width: 750, height: 500);
+
+        $source = (new FakeLegacyImageSource)
+            ->addImage(id: 7400, productId: 100, sort: 0, width: 9999, height: 9999, size: 1, filename: 'photo', originalFilename: 'photo.jpg', ext: 'jpg');
+
+        $this->importer($source)->import();
+
+        $image = CatalogueImage::where('legacy_id', 7400)->firstOrFail();
+        $this->assertSame(750, $image->width, 'sanity check: the importer picked the 750px copy, same as the other derivative fixtures');
+
+        $service = new ImageDerivativeService;
+        $narrowestWebp = $service->derivativePath($image->path, 160, 'webp');
+        // Sanity check: the narrowest derivative really was generated
+        // before we remove it.
+        Storage::disk('public')->assertExists($narrowestWebp);
+        Storage::disk('public')->delete($narrowestWebp);
+
+        $report = $this->reconciler($source)->run();
+
+        $this->assertFalse($report->ok, implode("\n", $report->lines));
+
+        // The pre-existing "some width" check never looks at 160px
+        // specifically — the 400px derivative set is intact — so it stays
+        // green even though the narrowest one is now incomplete.
+        $anyWidthLine = collect($report->lines)->first(
+            fn (string $l) => str_contains($l, 'AVIF, WebP і JPEG принаймні в одній ширині')
+        );
+        $this->assertNotNull($anyWidthLine);
+        $this->assertStringContainsString('[OK]', $anyWidthLine, 'the old "some width" check must not be the one catching this — a wider set is still complete');
+
+        $narrowestLine = collect($report->lines)->first(
+            fn (string $l) => str_contains($l, 'файл найвужчої похідної в усіх трьох форматах')
+        );
+        $this->assertNotNull($narrowestLine);
+        $this->assertStringContainsString('[MISMATCH]', $narrowestLine);
+
+        $namedLine = collect($report->lines)->first(
+            fn (string $l) => str_contains($l, 'без файлу найвужчої похідної, legacy_id')
+        );
+        $this->assertNotNull($namedLine);
+        $this->assertStringContainsString('7400', $namedLine);
+
+        $formatLine = collect($report->lines)->first(
+            fn (string $l) => str_contains($l, 'формат webp відсутній для найвужчої похідної')
+        );
+        $this->assertNotNull($formatLine);
+        $this->assertStringContainsString('7400', $formatLine);
+    }
+
+    /**
+     * E-10 review request: prove the third check by itself, isolated from
+     * the two `checkDerivativeSelection()` checks the card added just
+     * before it — same reasoning as
+     * `test_reconciliation_alone_catches_a_selector_that_picked_something_other_than_the_widest_accepted_copy()`,
+     * transplanted to this check instead. A clean derivative import (widest
+     * copy really is 750px, legacy's own recorded width for the vanished
+     * original is wider still, so both `checkDerivativeSelection()` lines
+     * agree) with only the narrowest derivative file removed afterwards:
+     * both of those lines stay `[OK]`, only the new one goes red.
+     */
+    public function test_narrowest_derivative_check_alone_catches_the_missing_file_while_selection_checks_stay_ok(): void
+    {
+        Storage::fake('public');
+        $this->makeProduct(100);
+        $this->putDerivativeFile(7500, 100, 'photo.750x0.jpg', width: 750, height: 500);
+
+        $source = (new FakeLegacyImageSource)
+            ->addImage(id: 7500, productId: 100, sort: 0, width: 9999, height: 9999, size: 1, filename: 'photo', originalFilename: 'photo.jpg', ext: 'jpg');
+
+        $this->importer($source)->import();
+
+        $image = CatalogueImage::where('legacy_id', 7500)->firstOrFail();
+        $this->assertSame(750, $image->width, 'sanity check: nothing tampered — the importer picked the genuinely widest copy');
+
+        $service = new ImageDerivativeService;
+        Storage::disk('public')->delete($service->derivativePath($image->path, 160, 'avif'));
+
+        $report = $this->reconciler($source)->run();
+
+        $this->assertFalse($report->ok, implode("\n", $report->lines));
+
+        $widestLine = collect($report->lines)->first(
+            fn (string $l) => str_contains($l, 'збережена ширина = максимальна серед прийнятних копій у теці')
+        );
+        $this->assertNotNull($widestLine);
+        $this->assertStringContainsString('[OK]', $widestLine, 'the widest-copy-selection check never touches derivative files on disk, so it must not be the one failing here');
+
+        $withinLegacyLine = collect($report->lines)->first(
+            fn (string $l) => str_contains($l, 'ширина копії ≤ ширини, записаної легасі для оригіналу')
+        );
+        $this->assertNotNull($withinLegacyLine);
+        $this->assertStringContainsString('[OK]', $withinLegacyLine, 'same reasoning — nothing about legacy-recorded width changed');
+
+        $narrowestLine = collect($report->lines)->first(
+            fn (string $l) => str_contains($l, 'файл найвужчої похідної в усіх трьох форматах')
+        );
+        $this->assertNotNull($narrowestLine);
+        $this->assertStringContainsString('[MISMATCH]', $narrowestLine);
+
+        $namedLine = collect($report->lines)->first(
+            fn (string $l) => str_contains($l, 'без файлу найвужчої похідної, legacy_id')
+        );
+        $this->assertNotNull($namedLine);
+        $this->assertStringContainsString('7500', $namedLine);
+    }
 }

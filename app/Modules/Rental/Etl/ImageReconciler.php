@@ -40,6 +40,15 @@ use Illuminate\Support\Facades\Storage;
  * passed every check above unnoticed, the column compared against itself.
  * See that method's docblock for the two independent sources it compares
  * the persisted value against instead.
+ *
+ * `checkNarrowestDerivativeAvailable()` (E-10, "Третя перевірка, додана
+ * після P-19") closes a different gap, one `checkDerivatives()` above never
+ * claimed to close: that method asks whether a row has AVIF, WebP and JPEG
+ * in *some* applicable width, which is enough to prove the derivative
+ * pipeline ran but not enough to prove the one file the admin thumbnail
+ * actually requests — `ImageDerivativeService::applicableWidths($row->width)[0]`,
+ * the narrowest applicable width — exists. See that method's docblock for
+ * why the two checks are kept separate rather than folded together.
  */
 class ImageReconciler
 {
@@ -75,6 +84,7 @@ class ImageReconciler
         $this->checkVariantLinks($report, $links, $found);
         $this->checkDerivativeSelection($report, $found, $resolutions, $derivativeMap);
         $this->checkDerivatives($report, $found);
+        $this->checkNarrowestDerivativeAvailable($report);
         $this->checkAnimatedGifs($report, $resolutions);
 
         return $report;
@@ -542,6 +552,91 @@ class ImageReconciler
         );
         if ($rowsMissingAnyFormat !== []) {
             $report->info('  без повного набору форматів, legacy_id: '.implode(', ', array_unique($rowsMissingAnyFormat)));
+        }
+    }
+
+    /**
+     * E-10, "Третя перевірка, додана після P-19"
+     * (docs/tasks/E-10-image-source-crosscheck.md). `checkDerivatives()`
+     * above proves a row has AVIF, WebP and JPEG somewhere among its
+     * applicable widths — enough to prove the pipeline ran, not enough to
+     * prove the file the admin thumbnail requests exists, because that
+     * screen never asks for "some width"; it asks for the *narrowest* one,
+     * `ImageDerivativeService::applicableWidths($row->width)[0]` — 160 in
+     * the normal case, the row's own width for the E-09 narrow-source
+     * fallback (`applicableWidths()` returns `[$originalWidth]` there, so
+     * index `[0]` is still correct). A row can pass `checkDerivatives()`
+     * while missing exactly this file — e.g. every width has JPEG but only
+     * the 400px one also has AVIF and WebP — and that gap is invisible to
+     * the "hoc one width" question, which is why this is a separate check
+     * rather than a tighter version of that one: the card wants the old
+     * question answered too, not replaced, so a regression in "some width
+     * at all" still reads as its own line rather than being swallowed by
+     * this stricter one.
+     *
+     * Reads `applicableWidths()` (not touched, per the card's boundary) and
+     * `derivativePath()` the same way `checkDerivatives()` does; writes
+     * nothing, generates nothing.
+     */
+    private function checkNarrowestDerivativeAvailable(ReconciliationReport $report): void
+    {
+        $report->info('-- Найвужча похідна: те, що просить адмінка (E-10) --');
+
+        $rows = DB::table('catalogue_images')->orderBy('id')->get(['id', 'legacy_id', 'path', 'width']);
+
+        $missingRows = [];
+        $missingByFormat = [];
+        foreach (array_keys(ImageDerivativeService::FORMATS) as $format) {
+            $missingByFormat[$format] = [];
+        }
+
+        foreach ($rows as $row) {
+            $applicableWidths = $this->derivatives->applicableWidths($row->width !== null ? (int) $row->width : null);
+            $narrowest = $applicableWidths[0] ?? null;
+
+            if ($narrowest === null) {
+                // applicableWidths() never actually returns [] (E-09's own
+                // fallback guarantees at least one width), but a row cannot
+                // be checked against a width that does not exist.
+                $missingRows[] = $row->legacy_id;
+
+                continue;
+            }
+
+            $rowIsMissingSomething = false;
+            foreach (array_keys(ImageDerivativeService::FORMATS) as $format) {
+                $path = $this->derivatives->derivativePath($row->path, $narrowest, $format);
+                if (! Storage::disk($this->disk)->exists($path)) {
+                    $missingByFormat[$format][] = $row->legacy_id;
+                    $rowIsMissingSomething = true;
+                }
+            }
+
+            if ($rowIsMissingSomething) {
+                $missingRows[] = $row->legacy_id;
+            }
+        }
+
+        $missingRows = array_unique($missingRows);
+
+        $report->check(
+            'рядків, що мають файл найвужчої похідної в усіх трьох форматах (AVIF, WebP, JPEG)',
+            $rows->count(),
+            $rows->count() - count($missingRows),
+        );
+        if ($missingRows !== []) {
+            $report->info('  без файлу найвужчої похідної, legacy_id: '.implode(', ', $missingRows));
+        }
+
+        // The card asks to see this "окремо по кожному з трьох форматів" —
+        // a row missing only its AVIF and a row missing only its JPEG are
+        // both named above, but which format is short is lost the moment
+        // the two lists are merged into one.
+        foreach ($missingByFormat as $format => $ids) {
+            $ids = array_unique($ids);
+            if ($ids !== []) {
+                $report->info(sprintf('    формат %s відсутній для найвужчої похідної, legacy_id: %s', $format, implode(', ', $ids)));
+            }
         }
     }
 
