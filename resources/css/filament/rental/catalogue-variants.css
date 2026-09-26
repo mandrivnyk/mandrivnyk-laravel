@@ -87,24 +87,38 @@
     line-height: 1.125rem;
 }
 
+/*
+ * Widths follow what the 664 real variants actually hold (measured on dev
+ * 2026-09-26), not the shape the table had when the last column still drew
+ * the product's whole gallery:
+ *
+ *   назва варіанта  median 24, 90th 50, max 64 characters  → the widest need
+ *   артикул         median 7, max 24
+ *   штрихкод        max 13, median 0 — most variants have none
+ *   зображення      648 of 664 rows say "як у товару", nothing to lay out
+ *
+ * So the name column gets what it was short of, and "Штрихкод" and
+ * "Зображення" give up what they never used. Percentages, so they stay
+ * proportional at any section width; they sum to exactly 100.
+ */
 .fi-rental-catalogue-variants__col--name {
-    width: 15%;
+    width: 28%;
 }
 
 .fi-rental-catalogue-variants__col--article {
-    width: 11%;
-}
-
-.fi-rental-catalogue-variants__col--barcode {
     width: 12%;
 }
 
-.fi-rental-catalogue-variants__col--price {
+.fi-rental-catalogue-variants__col--barcode {
     width: 9%;
 }
 
-.fi-rental-catalogue-variants__col--availability {
+.fi-rental-catalogue-variants__col--price {
     width: 10%;
+}
+
+.fi-rental-catalogue-variants__col--availability {
+    width: 12%;
 }
 
 .fi-rental-catalogue-variants__col--stock {
@@ -112,7 +126,7 @@
 }
 
 .fi-rental-catalogue-variants__col--images {
-    width: 28%;
+    width: 14%;
 }
 
 .fi-rental-catalogue-variants__table th,
@@ -121,12 +135,6 @@
     vertical-align: top;
     padding: 0.375rem 0.5rem;
     border-bottom: 1px solid var(--gray-100);
-    /* A fixed column width does not by itself stop a single unbroken token
-       (barcode digits, a long article code, "У постачальника" supplier
-       names) from overflowing its cell — `table-layout: fixed` only fixes
-       the *column* width, wrapping is still up to the cell's own content
-       rules. */
-    overflow-wrap: anywhere;
 }
 
 .dark .fi-rental-catalogue-variants__table th,
@@ -134,9 +142,38 @@
     border-bottom-color: var(--gray-700);
 }
 
+/*
+ * Atomic cells: a header, an article code, a barcode, a price and the
+ * availability badge are single tokens to a reader, so they never break
+ * inside a word (P-20's second round: `overflow-wrap: anywhere` on every
+ * cell turned them into "Артик ул", "Дост упніс ть", "742120 / 020095 / 0").
+ * If one still does not fit, the column is too narrow — and then it ends in
+ * an ellipsis instead of spilling over the next column, which is what the
+ * availability badge used to do.
+ */
+.fi-rental-catalogue-variants__table th,
+.fi-rental-catalogue-variants__cell--atomic {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .fi-rental-catalogue-variants__table th {
     font-weight: 600;
     color: var(--gray-500);
+}
+
+/* The variant's name is the one cell that may wrap inside a word: it holds
+   free-form legacy text up to 64 characters ("Размер XS Цвет 3636
+   (красный)"), and breaking it is better than an ellipsis that hides the
+   colour. */
+.fi-rental-catalogue-variants__cell--name {
+    overflow-wrap: anywhere;
+}
+
+/* Supplier lines wrap between words, like ordinary text. */
+.fi-rental-catalogue-variants__cell--stock {
+    overflow-wrap: break-word;
 }
 
 .dark .fi-rental-catalogue-variants__table th {
@@ -145,11 +182,6 @@
 
 .fi-rental-catalogue-variants__cell--number {
     text-align: right;
-    /* No `white-space: nowrap` here (P-20 removed it): the formatted amount
-       already has a natural break point at its thousands-separator space
-       ("5 130,00 грн"), and forcing it onto one line regardless of the
-       column's actual width was one more way this cell could overflow the
-       9%-wide `__col--price` on a narrow viewport. */
 }
 
 .fi-rental-catalogue-variants__muted {
@@ -164,6 +196,12 @@
     font-size: 0.75rem;
     line-height: 1.25rem;
     white-space: nowrap;
+    /* Never wider than the cell it sits in: its column is sized for
+       "Недоступний", and if it ever is not, the badge is clipped by the
+       cell rather than drawn on top of the next column. */
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .fi-rental-catalogue-variants__badge--available {

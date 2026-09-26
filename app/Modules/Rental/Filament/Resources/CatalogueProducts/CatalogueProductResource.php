@@ -223,6 +223,11 @@ class CatalogueProductResource extends Resource
                 Section::make('Варіанти')
                     ->description('Дані приходять з ETL і stocksync. Тут лише перегляд — редагування не передбачено.')
                     ->visible(fn (?CatalogueProduct $record): bool => $record !== null)
+                    // P-20, second round: seven columns and up to eighteen
+                    // rows do not fit half a page, whatever the gallery
+                    // above does — this section takes the full width of
+                    // whatever grid it is placed in, explicitly.
+                    ->columnSpanFull()
                     ->schema([
                         View::make('filament.rental.catalogue.variants')
                             ->viewData(fn (?CatalogueProduct $record): array => [

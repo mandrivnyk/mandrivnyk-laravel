@@ -166,7 +166,10 @@ class CatalogueProductVariantsBlockTest extends TestCase
         $response->assertOk();
 
         $this->assertMatchesRegularExpression(
-            '/NO-BARCODE.*?<\/td>\s*<td>—<\/td>/s',
+            // `<td[^>]*>`: the cell carries P-20's `--atomic` class now, and
+            // the assertion is about the dash following the article cell,
+            // not about which classes that cell happens to have.
+            '/NO-BARCODE.*?<\/td>\s*<td[^>]*>—<\/td>/s',
             $response->getContent(),
             'a missing barcode must render as a dash right after the article cell'
         );

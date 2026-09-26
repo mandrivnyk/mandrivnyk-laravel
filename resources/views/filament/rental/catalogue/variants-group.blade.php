@@ -46,8 +46,10 @@
                 <col class="fi-rental-catalogue-variants__col--images">
             </colgroup>
             <thead>
+                {{-- Headers never break inside a word (P-20): the `th` rule
+                     in the stylesheet keeps them on one line. --}}
                 <tr>
-                    <th class="fi-rental-catalogue-variants__cell--name">Варіант</th>
+                    <th>Варіант</th>
                     <th>Артикул</th>
                     <th>Штрихкод</th>
                     <th class="fi-rental-catalogue-variants__cell--number">Ціна</th>
@@ -70,18 +72,21 @@
                         $hiddenImagesCount = $images->count() - $visibleImages->count();
                     @endphp
                     <tr>
+                        {{-- `--atomic` cells never break inside a word and
+                             clip with an ellipsis instead of spilling into
+                             the next column; only the name may wrap (P-20). --}}
                         <td class="fi-rental-catalogue-variants__cell--name">{{ $columnLabel ?? '—' }}</td>
-                        <td>{{ $variant->article ?? '—' }}</td>
-                        <td>{{ $variant->barcode ?? '—' }}</td>
-                        <td class="fi-rental-catalogue-variants__cell--number">
+                        <td class="fi-rental-catalogue-variants__cell--atomic">{{ $variant->article ?? '—' }}</td>
+                        <td class="fi-rental-catalogue-variants__cell--atomic">{{ $variant->barcode ?? '—' }}</td>
+                        <td class="fi-rental-catalogue-variants__cell--number fi-rental-catalogue-variants__cell--atomic">
                             {{ $variant->price !== null ? number_format((float) $variant->price, 2, ',', ' ').' грн' : '—' }}
                         </td>
-                        <td>
+                        <td class="fi-rental-catalogue-variants__cell--atomic">
                             <span class="fi-rental-catalogue-variants__badge {{ $variant->is_available ? 'fi-rental-catalogue-variants__badge--available' : 'fi-rental-catalogue-variants__badge--unavailable' }}">
                                 {{ $variant->is_available ? 'Доступний' : 'Недоступний' }}
                             </span>
                         </td>
-                        <td>
+                        <td class="fi-rental-catalogue-variants__cell--stock">
                             @if ($stocks->isEmpty())
                                 <span class="fi-rental-catalogue-variants__muted">даних немає</span>
                             @else
