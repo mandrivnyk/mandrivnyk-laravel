@@ -381,6 +381,47 @@ class SchemaTest extends TestCase
         }
     }
 
+    public function test_rental_tariffs_catalogue_product_id_cascades_on_delete(): void
+    {
+        // P-23 (docs/tasks/P-23-delete-product.md): a tariff is part of its
+        // product, like the product's translation — not operational history
+        // like a fleet unit, an occupancy row or a booking, which stay
+        // RESTRICT on purpose. Checked via information_schema rather than
+        // assumed, because Schema::getColumns() does not expose the ON
+        // DELETE rule.
+        $row = DB::selectOne(
+            'select DELETE_RULE from information_schema.REFERENTIAL_CONSTRAINTS '.
+            'where CONSTRAINT_SCHEMA = DATABASE() and TABLE_NAME = ? and CONSTRAINT_NAME = ?',
+            ['rental_tariffs', 'rental_tariffs_catalogue_product_id_foreign']
+        );
+
+        $this->assertNotNull($row, 'Expected rental_tariffs_catalogue_product_id_foreign to exist');
+        $this->assertSame('CASCADE', $row->DELETE_RULE, 'rental_tariffs.catalogue_product_id must cascade on delete per docs/architecture/rental-schema.md, P-23');
+    }
+
+    public function test_fleet_units_occupancies_and_rental_bookings_still_restrict_on_delete(): void
+    {
+        // Same card: the other three catalogue_product_id foreign keys stay
+        // RESTRICT — they hold operational history, not product parts —
+        // and P-23 must not have widened them along with the tariff.
+        $cases = [
+            ['fleet_units', 'fleet_units_catalogue_product_id_foreign'],
+            ['occupancies', 'occupancies_catalogue_product_id_foreign'],
+            ['rental_bookings', 'rental_bookings_catalogue_product_id_foreign'],
+        ];
+
+        foreach ($cases as [$table, $constraint]) {
+            $row = DB::selectOne(
+                'select DELETE_RULE from information_schema.REFERENTIAL_CONSTRAINTS '.
+                'where CONSTRAINT_SCHEMA = DATABASE() and TABLE_NAME = ? and CONSTRAINT_NAME = ?',
+                [$table, $constraint]
+            );
+
+            $this->assertNotNull($row, "Expected {$constraint} to exist");
+            $this->assertSame('RESTRICT', $row->DELETE_RULE, "{$table}.catalogue_product_id must stay RESTRICT per docs/architecture/rental-schema.md, P-23");
+        }
+    }
+
     public function test_catalogue_products_has_no_store_product_id_column(): void
     {
         // P-17 (docs/tasks/P-17-drop-store-product-id.md), ADR 0021: the

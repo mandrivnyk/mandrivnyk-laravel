@@ -20,9 +20,15 @@ use Tests\TestCase;
  * trait's wrapping transaction — same reasoning as the sibling rollback
  * tests. The test restores the schema to fully migrated before it returns.
  *
- * `--step` is 1: this is the newest migration in the repository as of
- * 2026-09-26. It needs bumping the moment a later migration lands on top of
- * it — same drift every sibling rollback test's own docblock describes.
+ * `--step` was 1 as of 2026-09-26, when this was the newest migration in the
+ * repository. P-23's
+ * `2026_09_26_000002_cascade_rental_tariffs_catalogue_product_id` landed on
+ * top of it, so it is now 2 — same drift every sibling rollback test's own
+ * docblock describes. Rolling that migration back along with this one is
+ * harmless here: the assertions below only check
+ * `catalogue_products.store_product_id`; the tariff FK's own round trip is
+ * proven separately, in
+ * `CascadeRentalTariffsCatalogueProductIdMigrationRollbackTest`.
  */
 class CatalogueStoreProductIdMigrationRollbackTest extends TestCase
 {
@@ -41,7 +47,7 @@ class CatalogueStoreProductIdMigrationRollbackTest extends TestCase
 
         $this->assertFalse(Schema::hasColumn('catalogue_products', 'store_product_id'), 'store_product_id must not exist after migrate (P-17)');
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 1]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 2]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         $this->assertTrue(Schema::hasColumn('catalogue_products', 'store_product_id'), 'store_product_id must come back after rolling back the P-17 migration');

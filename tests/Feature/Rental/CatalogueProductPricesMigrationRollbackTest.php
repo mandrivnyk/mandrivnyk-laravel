@@ -39,7 +39,11 @@ use Tests\TestCase;
  *
  * P-17 (docs/tasks/P-17-drop-store-product-id.md) landed one more
  * (`2026_09_26_000001_drop_store_product_id_from_catalogue_products`), so it
- * is now 5 — same reasoning, one migration further out.
+ * was 5.
+ *
+ * P-23 (docs/tasks/P-23-delete-product.md) landed one more
+ * (`2026_09_26_000002_cascade_rental_tariffs_catalogue_product_id`), so it
+ * is now 6 — same reasoning, one migration further out.
  */
 class CatalogueProductPricesMigrationRollbackTest extends TestCase
 {
@@ -60,7 +64,7 @@ class CatalogueProductPricesMigrationRollbackTest extends TestCase
         $this->assertFalse(Schema::hasColumn('catalogue_products', 'used_price'), 'used_price must not exist after migrate (P-15)');
         $this->assertFalse(Schema::hasColumn('catalogue_products', 'article'), 'article must not exist after migrate (P-15)');
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 5]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 6]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         $this->assertTrue(Schema::hasColumn('catalogue_products', 'price'), 'price must come back after rolling back the P-15 migration');

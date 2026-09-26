@@ -48,6 +48,14 @@ use Tests\TestCase;
  * above, one migration further out. Its own `down()` is proven separately, in
  * `CatalogueStoreProductIdMigrationRollbackTest`.
  *
+ * Extended again by P-23 (docs/tasks/P-23-delete-product.md):
+ * `2026_09_26_000002_cascade_rental_tariffs_catalogue_product_id` landed on
+ * top of those eleven, so `--step` is now 12 — same reason as every
+ * extension above, one migration further out. It only changes an `ON
+ * DELETE` rule on `rental_tariffs`, a table this test does not track, and
+ * its own `down()` is proven separately, in
+ * `CascadeRentalTariffsCatalogueProductIdMigrationRollbackTest`.
+ *
  * Deliberately does *not* use `RefreshDatabase`: `migrate`/`migrate:rollback`
  * issue DDL, which implicitly commits in MariaDB and would break that
  * trait's wrapping transaction. The test restores the schema to fully
@@ -81,11 +89,11 @@ class CatalogueVariantMigrationRollbackTest extends TestCase
             $this->assertTrue(Schema::hasTable($table), "{$table} must exist after migrate");
         }
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 11]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 12]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         foreach (self::TABLES as $table) {
-            $this->assertFalse(Schema::hasTable($table), "{$table} must not exist after rolling back the P-14 + E-06 + P-15 + P-16 + E-08 + P-17 migrations");
+            $this->assertFalse(Schema::hasTable($table), "{$table} must not exist after rolling back the P-14 + E-06 + P-15 + P-16 + E-08 + P-17 + P-23 migrations");
         }
 
         $exitCode = Artisan::call('migrate');

@@ -23,10 +23,13 @@ use Tests\TestCase;
  * `--step` was 1 as of 2026-09-25, when this was the newest migration in the
  * repository. P-17's
  * `2026_09_26_000001_drop_store_product_id_from_catalogue_products` landed
- * on top of it, so it is now 2 — same drift every sibling rollback test's
- * own docblock describes. Rolling that migration back along with this one is
- * harmless here: the assertions below only check `catalogue_images.source`;
- * `store_product_id`'s own round trip is proven separately.
+ * on top of it, making it 2; P-23's
+ * `2026_09_26_000002_cascade_rental_tariffs_catalogue_product_id` landed on
+ * top of that, so it is now 3 — same drift every sibling rollback test's
+ * own docblock describes. Rolling those migrations back along with this one
+ * is harmless here: the assertions below only check
+ * `catalogue_images.source`; `store_product_id`'s and the tariff FK's own
+ * round trips are proven separately.
  */
 class CatalogueImageSourceMigrationRollbackTest extends TestCase
 {
@@ -49,7 +52,7 @@ class CatalogueImageSourceMigrationRollbackTest extends TestCase
         $this->assertFalse($columnsBeforeRollback['source']['nullable'], 'source must be NOT NULL');
         $this->assertSame("'original'", $columnsBeforeRollback['source']['default'], 'source must default to original');
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 2]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 3]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         $this->assertFalse(Schema::hasColumn('catalogue_images', 'source'), 'source must be gone after rolling back the E-08 migration');
