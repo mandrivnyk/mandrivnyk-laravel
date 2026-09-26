@@ -40,6 +40,7 @@
 | P-17 | [Колонка, яку скасував ADR 0021](P-17-drop-store-product-id.md) | schema-builder | todo |
 | P-18 | [Блок варіантів у картці товару](P-18-variants-block.md) | porter | review |
 | P-19 | [Доведення блоку варіантів](P-19-variants-block-polish.md) | porter | review |
+| P-20 | [Таблиця варіантів вміщається в картку](P-20-variants-block-layout.md) | porter | todo |
 
 ## Порядок роботи
 
