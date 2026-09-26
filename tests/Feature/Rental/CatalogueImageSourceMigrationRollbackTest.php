@@ -20,9 +20,13 @@ use Tests\TestCase;
  * trait's wrapping transaction — same reasoning as the sibling rollback
  * tests. The test restores the schema to fully migrated before it returns.
  *
- * `--step` is 1: this is the newest migration in the repository as of
- * 2026-09-25. It needs bumping the moment a later migration lands on top of
- * it — same drift every sibling rollback test's own docblock describes.
+ * `--step` was 1 as of 2026-09-25, when this was the newest migration in the
+ * repository. P-17's
+ * `2026_09_26_000001_drop_store_product_id_from_catalogue_products` landed
+ * on top of it, so it is now 2 — same drift every sibling rollback test's
+ * own docblock describes. Rolling that migration back along with this one is
+ * harmless here: the assertions below only check `catalogue_images.source`;
+ * `store_product_id`'s own round trip is proven separately.
  */
 class CatalogueImageSourceMigrationRollbackTest extends TestCase
 {
@@ -45,7 +49,7 @@ class CatalogueImageSourceMigrationRollbackTest extends TestCase
         $this->assertFalse($columnsBeforeRollback['source']['nullable'], 'source must be NOT NULL');
         $this->assertSame("'original'", $columnsBeforeRollback['source']['default'], 'source must default to original');
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 1]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 2]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         $this->assertFalse(Schema::hasColumn('catalogue_images', 'source'), 'source must be gone after rolling back the E-08 migration');

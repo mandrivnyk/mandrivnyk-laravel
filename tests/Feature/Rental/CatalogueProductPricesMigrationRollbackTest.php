@@ -36,6 +36,10 @@ use Tests\TestCase;
  * assertions below only look at `catalogue_products`' own columns, and the
  * closing `migrate` brings everything, P-16's and E-08's changes included,
  * back.
+ *
+ * P-17 (docs/tasks/P-17-drop-store-product-id.md) landed one more
+ * (`2026_09_26_000001_drop_store_product_id_from_catalogue_products`), so it
+ * is now 5 — same reasoning, one migration further out.
  */
 class CatalogueProductPricesMigrationRollbackTest extends TestCase
 {
@@ -56,7 +60,7 @@ class CatalogueProductPricesMigrationRollbackTest extends TestCase
         $this->assertFalse(Schema::hasColumn('catalogue_products', 'used_price'), 'used_price must not exist after migrate (P-15)');
         $this->assertFalse(Schema::hasColumn('catalogue_products', 'article'), 'article must not exist after migrate (P-15)');
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 4]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 5]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         $this->assertTrue(Schema::hasColumn('catalogue_products', 'price'), 'price must come back after rolling back the P-15 migration');

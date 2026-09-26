@@ -50,7 +50,6 @@ class SchemaTest extends TestCase
         $cases = [
             ['catalogue_products', 'deposit_amount'],
             ['catalogue_products', 'min_rental_days'],
-            ['catalogue_products', 'store_product_id'],
             ['rental_tariffs', 'weekend_mode'],
             ['occupancies', 'fleet_unit_id'],
             ['occupancies', 'booking_id'],
@@ -380,5 +379,17 @@ class SchemaTest extends TestCase
                 "catalogue_products.{$column} must not exist per P-15"
             );
         }
+    }
+
+    public function test_catalogue_products_has_no_store_product_id_column(): void
+    {
+        // P-17 (docs/tasks/P-17-drop-store-product-id.md), ADR 0021: the
+        // column was added under ADR 0017's now-withdrawn premise that a
+        // separate store-module product existed to point at, and it was
+        // never populated (201 rows, 0 non-null).
+        $this->assertFalse(
+            Schema::hasColumn('catalogue_products', 'store_product_id'),
+            'catalogue_products.store_product_id must not exist per ADR 0021'
+        );
     }
 }

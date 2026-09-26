@@ -177,7 +177,6 @@ class CatalogueImporter
                     'max_quantity' => (int) $row->maximum_quantity,
                     'servicing_days' => (int) $row->buffer_days,
                     'deposit_amount' => $row->deposit_price > 0 ? $row->deposit_price : null,
-                    'store_product_id' => null,
                 ],
             );
 

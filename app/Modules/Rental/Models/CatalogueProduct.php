@@ -16,8 +16,7 @@ use RuntimeException;
  * docs/architecture/rental-schema.md, "Каталог".
  *
  * `slug` lives here rather than on the translation (ADR 0009: the address
- * is shared between locales). `store_product_id` has no FK constraint —
- * the Store module's products table does not exist in this codebase yet.
+ * is shared between locales).
  *
  * `catalogue_category_id` (exposed as `canonicalCategory()`) is the category
  * used for URLs and breadcrumbs, not the only one a product belongs to
@@ -39,7 +38,7 @@ use RuntimeException;
 #[Fillable([
     'catalogue_category_id', 'slug', 'status',
     'min_rental_days', 'max_quantity', 'servicing_days', 'deposit_amount',
-    'store_product_id', 'legacy_id',
+    'legacy_id',
 ])]
 class CatalogueProduct extends Model
 {

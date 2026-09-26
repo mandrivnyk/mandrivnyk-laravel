@@ -42,6 +42,12 @@ use Tests\TestCase;
  * one migration further out. Its own `down()` is proven separately, in
  * `CatalogueImageSourceMigrationRollbackTest`.
  *
+ * Extended again by P-17 (docs/tasks/P-17-drop-store-product-id.md):
+ * `2026_09_26_000001_drop_store_product_id_from_catalogue_products` landed on
+ * top of those ten, so `--step` is now 11 — same reason as every extension
+ * above, one migration further out. Its own `down()` is proven separately, in
+ * `CatalogueStoreProductIdMigrationRollbackTest`.
+ *
  * Deliberately does *not* use `RefreshDatabase`: `migrate`/`migrate:rollback`
  * issue DDL, which implicitly commits in MariaDB and would break that
  * trait's wrapping transaction. The test restores the schema to fully
@@ -75,11 +81,11 @@ class CatalogueVariantMigrationRollbackTest extends TestCase
             $this->assertTrue(Schema::hasTable($table), "{$table} must exist after migrate");
         }
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 10]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 11]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         foreach (self::TABLES as $table) {
-            $this->assertFalse(Schema::hasTable($table), "{$table} must not exist after rolling back the P-14 + E-06 + P-15 + P-16 + E-08 migrations");
+            $this->assertFalse(Schema::hasTable($table), "{$table} must not exist after rolling back the P-14 + E-06 + P-15 + P-16 + E-08 + P-17 migrations");
         }
 
         $exitCode = Artisan::call('migrate');
