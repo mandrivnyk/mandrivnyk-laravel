@@ -23,7 +23,7 @@
 | 4. Вітрина: варіанти | ADR 0005 |
 | 5. Двомовність | ADR 0009, `../migration/01-store.md`, `../migration/03-seo.md` |
 | 6. Логіка бронювання | ADR 0010–0015, `../migration/04-rental-operations.md`, `../architecture/rental-schema.md` |
-| 7. Каталог і адмінка | `../architecture/admin-catalogue.md`, ADR 0016–0018 |
+| 7. Каталог і адмінка | `../architecture/admin-catalogue.md`, ADR 0016–0021, `../architecture/rental-schema.md` (варіанти й зображення), `../tasks/OVERVIEW.md` |
 | 8. Спадок легасі | `../migration/07-order-model.md`, `../migration/08-core-patches.md` |
 | 9. Стан розгортання | фактичний стан сервера й git |
 | 10. Практичні нотатки | `../../CLAUDE.md`, набиті ґулі |
