@@ -36,8 +36,8 @@
 | P-14 | [Варіанти товару та два види запасу](P-14-product-variants.md) | schema-builder | done |
 | E-06 | [Перенести варіанти й наявність постачальника](E-06-product-variants-etl.md) | etl-builder | done |
 | E-09 | [Похідні для вузького джерела, GIF як джерело](E-09-images-small-and-gif.md) | etl-builder | done |
-| E-10 | [Перехресна перевірка вибору копії](E-10-image-source-crosscheck.md) | etl-builder | todo |
-| P-17 | [Колонка, яку скасував ADR 0021](P-17-drop-store-product-id.md) | schema-builder | todo |
+| E-10 | [Перехресна перевірка вибору копії](E-10-image-source-crosscheck.md) | etl-builder | done |
+| P-17 | [Колонка, яку скасував ADR 0021](P-17-drop-store-product-id.md) | schema-builder | done |
 | P-18 | [Блок варіантів у картці товару](P-18-variants-block.md) | porter | review |
 | P-19 | [Доведення блоку варіантів](P-19-variants-block-polish.md) | porter | review |
 | P-20 | [Таблиця варіантів вміщається в картку](P-20-variants-block-layout.md) | porter | review |
