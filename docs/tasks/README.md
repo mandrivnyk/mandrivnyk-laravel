@@ -37,6 +37,8 @@
 | E-06 | [Перенести варіанти й наявність постачальника](E-06-product-variants-etl.md) | etl-builder | done |
 | E-09 | [Похідні для вузького джерела, GIF як джерело](E-09-images-small-and-gif.md) | etl-builder | done |
 | E-10 | [Перехресна перевірка вибору копії](E-10-image-source-crosscheck.md) | etl-builder | todo |
+| P-17 | [Колонка, яку скасував ADR 0021](P-17-drop-store-product-id.md) | schema-builder | todo |
+| P-18 | [Блок варіантів у картці товару](P-18-variants-block.md) | porter | todo |
 
 ## Порядок роботи
 
