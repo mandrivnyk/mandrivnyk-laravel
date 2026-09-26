@@ -42,6 +42,7 @@
 | P-19 | [Доведення блоку варіантів](P-19-variants-block-polish.md) | porter | done |
 | P-20 | [Таблиця варіантів вміщається в картку](P-20-variants-block-layout.md) | porter | done |
 | P-21 | [Перегляд фотографії у повному розмірі](P-21-image-viewer.md) | porter | todo |
+| P-22 | [Галерея на всю ширину](P-22-gallery-full-width.md) | porter | todo |
 
 ## Порядок роботи
 
