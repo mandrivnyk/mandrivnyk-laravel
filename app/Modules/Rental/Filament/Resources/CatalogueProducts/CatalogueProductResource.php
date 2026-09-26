@@ -202,9 +202,17 @@ class CatalogueProductResource extends Resource
                 // the product's gallery shown once, read-only, same reasons
                 // as "Варіанти" below — hidden on the create page (no record
                 // yet), always rendered on edit including for zero images.
+                //
+                // P-22 (docs/tasks/P-22-gallery-full-width.md): full width,
+                // same as "Варіанти" — the section used to share a row with
+                // "Варіанти" and be squeezed into half the page, empty space
+                // beside it, while its own thumbnail cap
+                // (`VariantsBlockPresenter::GALLERY_THUMBNAIL_LIMIT`) still
+                // hid photos that would have fit.
                 Section::make('Зображення')
                     ->description('Галерея товару. Варіант із власним набором — лише його підмножина, у таблиці варіантів нижче.')
                     ->visible(fn (?CatalogueProduct $record): bool => $record !== null)
+                    ->columnSpanFull()
                     ->schema([
                         View::make('filament.rental.catalogue.gallery')
                             ->viewData(fn (?CatalogueProduct $record): array => [

@@ -7,15 +7,23 @@
     opened from — two galleries on the same page never share state.
 
     Expects `$images` (a `Collection<CatalogueImage>`, already eager-loaded
-    by the caller — no query fires here) and `$alt` (the caption string the
+    by the caller — no query fires here), `$alt` (the caption string the
     caller already computed for its thumbnails: `productDisplayName()` for
-    the gallery section, `imageAlt()` for a variant's row).
+    the gallery section, `imageAlt()` for a variant's row), and `$limit`
+    (P-22, docs/tasks/P-22-gallery-full-width.md: how many thumbnails this
+    call draws before collapsing the rest into "ще N" — the caller passes
+    its own constant, `VariantsBlockPresenter::GALLERY_THUMBNAIL_LIMIT` from
+    `gallery.blade.php`, `VariantsBlockPresenter::VARIANT_ROW_THUMBNAIL_LIMIT`
+    from `variants-group.blade.php`; the two used to share one
+    `THUMBNAIL_LIMIT`, sized for the variant row's narrow column, which is
+    why the gallery — full-width since P-22 — used to cut at 8 with empty
+    space beside it).
 
     "ще N" opens the viewer on the first *hidden* image (P-21's "Готово,
     коли"), which is why `$images` — the full list — is passed to Alpine as
     `viewerImages`, not just `$visibleImages`: the thumbnail row only ever
-    draws the first `THUMBNAIL_LIMIT`, but the modal must be able to page
-    through all of them.
+    draws the first `$limit`, but the modal must be able to page through all
+    of them.
 
     The overlay shows the ORIGINAL file
     (`VariantsBlockPresenter::viewerImage()` → `Storage::disk('public')
@@ -27,7 +35,7 @@
     (ADR 0019), `__viewer*` classes.
 --}}
 @php
-    $visibleImages = $images->take(\App\Modules\Rental\Catalogue\VariantsBlockPresenter::THUMBNAIL_LIMIT);
+    $visibleImages = $images->take($limit);
     $hiddenImagesCount = $images->count() - $visibleImages->count();
     $viewerImages = \App\Modules\Rental\Catalogue\VariantsBlockPresenter::viewerImages($images, $alt);
 @endphp

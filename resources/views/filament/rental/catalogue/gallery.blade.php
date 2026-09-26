@@ -15,10 +15,12 @@
 
     Same thumbnail treatment as the variants table: narrowest derivative
     with an original fallback (`VariantsBlockPresenter::thumbnail()`),
-    capped at `VariantsBlockPresenter::THUMBNAIL_LIMIT` with the remainder
-    collapsed into a "ще N" count, explicit `width`/`height`, and `alt` from
-    the product's own translated name (there is no variant here to compose
-    in — `VariantsBlockPresenter::imageAlt()` is for the table's per-variant
+    capped at `VariantsBlockPresenter::GALLERY_THUMBNAIL_LIMIT` (P-22: this
+    section's own limit, wider than the variant row's — see the constant's
+    own docblock) with the remainder collapsed into a "ще N" count, explicit
+    `width`/`height`, and `alt` from the product's own translated name
+    (there is no variant here to compose in —
+    `VariantsBlockPresenter::imageAlt()` is for the table's per-variant
     cell, not this section).
 
     Styling: resources/css/filament/rental/catalogue-variants.css
@@ -37,6 +39,10 @@
         @php
             $alt = \App\Modules\Rental\Catalogue\VariantsBlockPresenter::productDisplayName($product);
         @endphp
-        @include('filament.rental.catalogue.image-viewer', ['images' => $images, 'alt' => $alt])
+        @include('filament.rental.catalogue.image-viewer', [
+            'images' => $images,
+            'alt' => $alt,
+            'limit' => \App\Modules\Rental\Catalogue\VariantsBlockPresenter::GALLERY_THUMBNAIL_LIMIT,
+        ])
     @endif
 </div>

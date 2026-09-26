@@ -8,10 +8,12 @@
     narrowest derivative that fits — the original only as a fallback when
     that derivative is missing from disk, see
     `VariantsBlockPresenter::thumbnail()` — capped at
-    `VariantsBlockPresenter::THUMBNAIL_LIMIT` per cell with the remainder
-    collapsed into a "ще N" count, `width`/`height` set from that same
-    derivative, and `alt` composed from the product's/variant's own name —
-    never `original_filename`.
+    `VariantsBlockPresenter::VARIANT_ROW_THUMBNAIL_LIMIT` (P-22: this
+    column's own limit, narrower than the gallery section's — see the
+    constant's own docblock) per cell with the remainder collapsed into a
+    "ще N" count, `width`/`height` set from that same derivative, and `alt`
+    composed from the product's/variant's own name — never
+    `original_filename`.
 
     P-20 (docs/tasks/P-20-variants-block-layout.md): the image cell shows
     the variant's **own** picks (`$variant->images`) only — never
@@ -107,7 +109,11 @@
                                      "Зображення") may well have some. --}}
                                 <span class="fi-rental-catalogue-variants__muted">як у товару</span>
                             @else
-                                @include('filament.rental.catalogue.image-viewer', ['images' => $images, 'alt' => $alt])
+                                @include('filament.rental.catalogue.image-viewer', [
+                                    'images' => $images,
+                                    'alt' => $alt,
+                                    'limit' => \App\Modules\Rental\Catalogue\VariantsBlockPresenter::VARIANT_ROW_THUMBNAIL_LIMIT,
+                                ])
                             @endif
                         </td>
                     </tr>

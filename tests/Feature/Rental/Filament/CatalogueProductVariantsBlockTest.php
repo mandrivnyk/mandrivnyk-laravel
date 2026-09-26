@@ -278,18 +278,49 @@ class CatalogueProductVariantsBlockTest extends TestCase
     }
 
     /**
-     * P-20: the "Зображення" section applies the same
-     * `VariantsBlockPresenter::THUMBNAIL_LIMIT` cap and "ще N" collapse the
-     * variants table's image cell already had (P-19) — none of the images
-     * here are attached to any variant, so every thumbnail on the page must
-     * come from this section alone.
+     * P-22 (docs/tasks/P-22-gallery-full-width.md): the "Зображення" section
+     * spans the full width of the page, the same way "Варіанти" already
+     * does (P-20) — before this, the two sections sat side by side and
+     * "Зображення" was squeezed into half the page with empty space beside
+     * it. Both sections get `columnSpanFull()`, which Filament renders as
+     * `--col-span-default: 1 / -1` in the wrapping element's inline style
+     * (`ComponentAttributeBag::gridColumn()`) — asserted by counting that
+     * marker rather than by a CSS class, since the class list Filament
+     * emits for a `default`-breakpoint span is an empty string (the
+     * breakpoint itself carries no prefix).
+     */
+    public function test_the_images_section_spans_the_full_width_like_variants(): void
+    {
+        $user = User::factory()->staff()->create();
+        $product = $this->makeProduct();
+        $this->makeVariant($product, VariantCondition::New, ['article' => 'FULL-WIDTH']);
+
+        $response = $this->actingAs($user)->get($this->editUrl($product));
+
+        $response->assertOk();
+        $html = $response->getContent();
+
+        $this->assertSame(
+            2,
+            substr_count($html, '--col-span-default: 1 / -1'),
+            'both "Зображення" and "Варіанти" must span the full width'
+        );
+    }
+
+    /**
+     * P-22 (docs/tasks/P-22-gallery-full-width.md): the "Зображення" section
+     * applies its own cap, `VariantsBlockPresenter::GALLERY_THUMBNAIL_LIMIT`
+     * — the section's own limit, not the variant row's — and "ще N"
+     * collapse the variants table's image cell already had (P-19) — none of
+     * the images here are attached to any variant, so every thumbnail on
+     * the page must come from this section alone.
      */
     public function test_the_images_section_collapses_beyond_the_limit_into_a_count(): void
     {
         Storage::fake('public');
         $user = User::factory()->staff()->create();
         $product = $this->makeProduct();
-        for ($i = 0; $i < VariantsBlockPresenter::THUMBNAIL_LIMIT + 3; $i++) {
+        for ($i = 0; $i < VariantsBlockPresenter::GALLERY_THUMBNAIL_LIMIT + 3; $i++) {
             $this->putDerivativeFor($this->makeImage($product));
         }
         $this->makeVariant($product, VariantCondition::New, ['article' => 'NO-OWN-IMAGES-EITHER']);
@@ -299,10 +330,65 @@ class CatalogueProductVariantsBlockTest extends TestCase
         $response->assertOk();
         $html = $response->getContent();
         $this->assertSame(
-            VariantsBlockPresenter::THUMBNAIL_LIMIT,
+            VariantsBlockPresenter::GALLERY_THUMBNAIL_LIMIT,
             substr_count($html, 'fi-rental-catalogue-variants__thumb"')
         );
         $this->assertStringContainsString('ще 3', $html);
+    }
+
+    /**
+     * P-22, "Готово, коли": a product with sixteen photos — within
+     * `GALLERY_THUMBNAIL_LIMIT` (24) — shows every one of them in the
+     * "Зображення" section with no "ще N" at all; this is the exact photo
+     * count dev product 18 has (measured 2026-09-26), the card's own
+     * example of "видно всі шістнадцять одним рядком, без «ще N»".
+     */
+    public function test_a_product_with_sixteen_images_shows_all_of_them_with_no_more_count(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->staff()->create();
+        $product = $this->makeProduct();
+        for ($i = 0; $i < 16; $i++) {
+            $this->putDerivativeFor($this->makeImage($product));
+        }
+        $this->makeVariant($product, VariantCondition::New, ['article' => 'SIXTEEN-IMAGES']);
+
+        $response = $this->actingAs($user)->get($this->editUrl($product));
+
+        $response->assertOk();
+        $html = $response->getContent();
+        $this->assertSame(16, substr_count($html, 'fi-rental-catalogue-variants__thumb"'));
+        $this->assertStringNotContainsString('fi-rental-catalogue-variants__thumbs-more', $html);
+    }
+
+    /**
+     * P-22, "Готово, коли": a product with twenty-eight photos — dev
+     * product 8's real count (measured 2026-09-26) — shows 24 and "ще 4",
+     * and the "ще N" label opens the viewer on the twenty-fifth photo,
+     * index 24 (zero-based), which is `GALLERY_THUMBNAIL_LIMIT` itself —
+     * the first photo the thumbnail row did not draw.
+     */
+    public function test_a_product_with_twenty_eight_images_shows_twenty_four_and_ще_4_opening_at_index_24(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->staff()->create();
+        $product = $this->makeProduct();
+        for ($i = 0; $i < 28; $i++) {
+            $this->putDerivativeFor($this->makeImage($product));
+        }
+        $this->makeVariant($product, VariantCondition::New, ['article' => 'TWENTY-EIGHT-IMAGES']);
+
+        $response = $this->actingAs($user)->get($this->editUrl($product));
+
+        $response->assertOk();
+        $html = $response->getContent();
+        $this->assertSame(24, substr_count($html, 'fi-rental-catalogue-variants__thumb"'));
+        $this->assertStringContainsString('ще 4', $html);
+        $this->assertMatchesRegularExpression(
+            '/class="fi-rental-catalogue-variants__thumbs-more"\s+x-on:click="open\(24\)"/',
+            $html,
+            '"ще 4" must open the viewer on the twenty-fifth photo, index 24'
+        );
     }
 
     /**
@@ -425,9 +511,8 @@ class CatalogueProductVariantsBlockTest extends TestCase
     }
 
     /**
-     * P-19: images beyond `VariantsBlockPresenter::THUMBNAIL_LIMIT` collapse
-     * into a "ще N" count instead of stretching the row — product 8's real
-     * 28 images was the case that surfaced this.
+     * P-19: images beyond `VariantsBlockPresenter::VARIANT_ROW_THUMBNAIL_LIMIT`
+     * collapse into a "ще N" count instead of stretching the row.
      *
      * P-20: the fixture now attaches every image to the variant itself
      * (`images()->attach()`) rather than only to the product's gallery —
@@ -438,6 +523,10 @@ class CatalogueProductVariantsBlockTest extends TestCase
      * variant's own `<tr>` because the same photos, being in the product's
      * gallery too, also render once in the separate "Зображення" section
      * (its own limit/collapse behaviour has its own test).
+     *
+     * P-22: renamed to `VARIANT_ROW_THUMBNAIL_LIMIT` when the gallery
+     * section got its own, wider, constant — this test is about the row's
+     * column, which kept the old cap of 8.
      */
     public function test_images_beyond_the_limit_collapse_into_a_count_in_the_variant_row(): void
     {
@@ -445,7 +534,7 @@ class CatalogueProductVariantsBlockTest extends TestCase
         $user = User::factory()->staff()->create();
         $product = $this->makeProduct();
         $variant = $this->makeVariant($product, VariantCondition::New, ['article' => 'MANY-IMAGES']);
-        for ($i = 0; $i < VariantsBlockPresenter::THUMBNAIL_LIMIT + 3; $i++) {
+        for ($i = 0; $i < VariantsBlockPresenter::VARIANT_ROW_THUMBNAIL_LIMIT + 3; $i++) {
             $image = $this->makeImage($product);
             $this->putDerivativeFor($image);
             $variant->images()->attach($image->id, ['sort' => $i]);
@@ -459,7 +548,7 @@ class CatalogueProductVariantsBlockTest extends TestCase
         // moved it from 6 to 8, and a hard-coded count would have had to be
         // guessed at again.
         $this->assertSame(
-            VariantsBlockPresenter::THUMBNAIL_LIMIT,
+            VariantsBlockPresenter::VARIANT_ROW_THUMBNAIL_LIMIT,
             substr_count($row, 'fi-rental-catalogue-variants__thumb"')
         );
         $this->assertStringContainsString('ще 3', $row);
@@ -685,15 +774,19 @@ class CatalogueProductVariantsBlockTest extends TestCase
      * the same image full-size. Each thumbnail carries its own list index
      * in an `open(i)` click handler — asserted here for the first two
      * thumbnails of the product's own gallery — and the "ще N" label opens
-     * on the first *hidden* index (`THUMBNAIL_LIMIT`, not on the count or
-     * on 0), so "ще N" pages to a photo the thumbnail row never drew.
+     * on the first *hidden* index (`GALLERY_THUMBNAIL_LIMIT`, not on the
+     * count or on 0), so "ще N" pages to a photo the thumbnail row never
+     * drew.
+     *
+     * P-22: uses `GALLERY_THUMBNAIL_LIMIT` now — this test is about the
+     * "Зображення" section, not the variant row.
      */
     public function test_gallery_thumbnails_and_the_more_count_open_the_viewer_at_the_right_index(): void
     {
         Storage::fake('public');
         $user = User::factory()->staff()->create();
         $product = $this->makeProduct();
-        for ($i = 0; $i < VariantsBlockPresenter::THUMBNAIL_LIMIT + 3; $i++) {
+        for ($i = 0; $i < VariantsBlockPresenter::GALLERY_THUMBNAIL_LIMIT + 3; $i++) {
             $this->putDerivativeFor($this->makeImage($product));
         }
         // Deliberately not attached to any variant — as in the existing
@@ -717,9 +810,9 @@ class CatalogueProductVariantsBlockTest extends TestCase
             'the second thumbnail must open the viewer at index 1'
         );
         $this->assertMatchesRegularExpression(
-            '/class="fi-rental-catalogue-variants__thumbs-more"\s+x-on:click="open\('.VariantsBlockPresenter::THUMBNAIL_LIMIT.'\)"/',
+            '/class="fi-rental-catalogue-variants__thumbs-more"\s+x-on:click="open\('.VariantsBlockPresenter::GALLERY_THUMBNAIL_LIMIT.'\)"/',
             $html,
-            '"ще N" must open the viewer on the first hidden image, index THUMBNAIL_LIMIT'
+            '"ще N" must open the viewer on the first hidden image, index GALLERY_THUMBNAIL_LIMIT'
         );
     }
 
@@ -727,11 +820,15 @@ class CatalogueProductVariantsBlockTest extends TestCase
      * P-21: ←/→ must page within the gallery the viewer was opened from, so
      * the Alpine list handed to a variant row's own image cell must be that
      * variant's own images — not the product's full gallery, and not just
-     * the visible THUMBNAIL_LIMIT slice (needed for "ще N" to reach the
-     * hidden ones too). Checked here by asserting the row's own "ще N"
-     * opens at THUMBNAIL_LIMIT scoped to that row, exactly like the gallery
-     * section's version above, and that the row carries its own full-length
-     * image list separate from the page's other galleries.
+     * the visible `VARIANT_ROW_THUMBNAIL_LIMIT` slice (needed for "ще N" to
+     * reach the hidden ones too). Checked here by asserting the row's own
+     * "ще N" opens at `VARIANT_ROW_THUMBNAIL_LIMIT` scoped to that row,
+     * exactly like the gallery section's version above, and that the row
+     * carries its own full-length image list separate from the page's
+     * other galleries.
+     *
+     * P-22: uses `VARIANT_ROW_THUMBNAIL_LIMIT` now — this test is about the
+     * variant row's own column, not the "Зображення" section.
      */
     public function test_variant_row_more_count_opens_the_viewer_at_the_first_hidden_index_within_the_row(): void
     {
@@ -739,7 +836,7 @@ class CatalogueProductVariantsBlockTest extends TestCase
         $user = User::factory()->staff()->create();
         $product = $this->makeProduct();
         $variant = $this->makeVariant($product, VariantCondition::New, ['article' => 'ROW-OPEN-INDEX']);
-        for ($i = 0; $i < VariantsBlockPresenter::THUMBNAIL_LIMIT + 3; $i++) {
+        for ($i = 0; $i < VariantsBlockPresenter::VARIANT_ROW_THUMBNAIL_LIMIT + 3; $i++) {
             $image = $this->makeImage($product);
             $this->putDerivativeFor($image);
             $variant->images()->attach($image->id, ['sort' => $i]);
@@ -751,7 +848,7 @@ class CatalogueProductVariantsBlockTest extends TestCase
         $row = $this->rowFor($response->getContent(), 'ROW-OPEN-INDEX');
 
         $this->assertMatchesRegularExpression(
-            '/class="fi-rental-catalogue-variants__thumbs-more"\s+x-on:click="open\('.VariantsBlockPresenter::THUMBNAIL_LIMIT.'\)"/',
+            '/class="fi-rental-catalogue-variants__thumbs-more"\s+x-on:click="open\('.VariantsBlockPresenter::VARIANT_ROW_THUMBNAIL_LIMIT.'\)"/',
             $row,
             '"ще N" in a variant row must open the viewer on that row\'s own first hidden image'
         );

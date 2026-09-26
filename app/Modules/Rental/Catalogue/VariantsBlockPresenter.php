@@ -52,17 +52,40 @@ use Illuminate\Support\Facades\Storage;
 class VariantsBlockPresenter
 {
     /**
-     * P-19 (docs/tasks/P-19-variants-block-polish.md, "Рішення після ревʼю"):
-     * how many thumbnails an image cell shows before collapsing the rest
-     * into a "ще N" count — product 8's 28 images used to stretch the row to
-     * the page's full height. Eight comes from the data, not from the card's
-     * "ще 22" example (which an earlier 6 was fitted to): across the 195
-     * products that have photos, the median is 4 images, 62% have 6 or
-     * fewer, 76% have 8 or fewer, and the most anyone has is 28 (measured on
-     * dev 2026-09-26). Eight therefore leaves three quarters of the rows
-     * uncut.
+     * P-22 (docs/tasks/P-22-gallery-full-width.md): how many thumbnails the
+     * product's own "Зображення" section shows before collapsing the rest
+     * into a "ще N" count. Split off `THUMBNAIL_LIMIT` once that section got
+     * `columnSpanFull()` and the two places it fed stopped sharing a width —
+     * this constant answers only for the gallery, never the variant row.
+     *
+     * Twenty-four is how many ~3rem thumbnails a full-width section
+     * (~1250 px of content) fits in one row before wrapping. Measured on dev
+     * 2026-09-26 across the 195 products that have photos: the largest
+     * galleries are 28, 27, 25, 23, 23, 20, 20, 20; twelve products have more
+     * than 16 photos, but only three have more than 24. At 24 the gallery is
+     * one unbroken row for 192 of the 195, and "ще N" still exists — and
+     * still opens the viewer (P-21) — for the three it does not.
      */
-    public const THUMBNAIL_LIMIT = 8;
+    public const GALLERY_THUMBNAIL_LIMIT = 24;
+
+    /**
+     * P-22 (docs/tasks/P-22-gallery-full-width.md): how many thumbnails a
+     * variant row's own image cell shows before collapsing the rest into a
+     * "ще N" count. Split off `THUMBNAIL_LIMIT`, which the P-19 docblock this
+     * replaces sized against the gallery ("product 8's 28 images"), a case
+     * that no longer lives in this column at all (P-20 moved the product's
+     * full gallery out of the variant row).
+     *
+     * The column itself is narrow — about 14% of the "Варіанти" table's
+     * width — so the limit stays small: eight, unchanged from before the
+     * split. And, measured on dev 2026-09-26: every one of the 16 variants
+     * that has its own image set has exactly one image in it, so in
+     * practice this column never shows more than a single thumbnail today —
+     * the limit is a guard for when sets start being assigned by hand, not
+     * a number chosen against current data the way `GALLERY_THUMBNAIL_LIMIT`
+     * was.
+     */
+    public const VARIANT_ROW_THUMBNAIL_LIMIT = 8;
 
     /**
      * @return array{used: Collection<int, CatalogueProductVariant>, new: Collection<int, CatalogueProductVariant>}
@@ -300,9 +323,10 @@ class VariantsBlockPresenter
 
     /**
      * The full gallery, in order — not just the visible slice a thumbnail
-     * row caps at `THUMBNAIL_LIMIT`. The viewer's "ще N" entry point and its
-     * ←/→ paging both need every image, not only the ones a thumbnail row
-     * chose to draw.
+     * row caps at its own limit (`GALLERY_THUMBNAIL_LIMIT` or
+     * `VARIANT_ROW_THUMBNAIL_LIMIT`, depending on which place is calling).
+     * The viewer's "ще N" entry point and its ←/→ paging both need every
+     * image, not only the ones a thumbnail row chose to draw.
      *
      * @param  Collection<int, CatalogueImage>  $images
      * @return array<int, array{src: string, alt: string, width: ?int, height: ?int, sizeLabel: ?string, isDerivative: bool}>
