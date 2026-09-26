@@ -28,14 +28,15 @@
 | P-15 | [Ціни й артикул стають похідними](P-15-derived-prices.md) | porter | done |
 | P-16 | [Зображення товару й набір на варіант](P-16-product-images.md) | schema-builder | done |
 | E-07 | [Перенести зображення з легасі](E-07-product-images-etl.md) | etl-builder | done |
-| E-08 | [Зображення з згенерованих копій](E-08-images-from-derivatives.md) | etl-builder | review |
+| E-08 | [Зображення з згенерованих копій](E-08-images-from-derivatives.md) | etl-builder | done |
 | P-12 | [Стан геть зі схеми](P-12-product-identifiers.md) | schema-builder | done |
 | E-04 | [Артикул із легасі](E-04-product-identifiers-etl.md) | etl-builder | done |
 | E-05 | [Ціна нового з правильного джерела](E-05-new-price-source.md) | etl-builder | скасовано |
 | P-13 | [Каталог перестає називатися прокатом](P-13-catalogue-rename.md) | schema-builder | done |
 | P-14 | [Варіанти товару та два види запасу](P-14-product-variants.md) | schema-builder | done |
 | E-06 | [Перенести варіанти й наявність постачальника](E-06-product-variants-etl.md) | etl-builder | done |
-| E-09 | [Похідні для вузького джерела, GIF як джерело](E-09-images-small-and-gif.md) | etl-builder | review |
+| E-09 | [Похідні для вузького джерела, GIF як джерело](E-09-images-small-and-gif.md) | etl-builder | done |
+| E-10 | [Перехресна перевірка вибору копії](E-10-image-source-crosscheck.md) | etl-builder | todo |
 
 ## Порядок роботи
 
