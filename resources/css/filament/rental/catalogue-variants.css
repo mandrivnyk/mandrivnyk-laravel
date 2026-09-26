@@ -368,6 +368,17 @@
 .fi-rental-catalogue-variants__viewer-image {
     max-width: 100%;
     max-height: 80vh;
+    /* P-25 put `width`/`height` attributes on this img so the box is known
+       before the file decodes. Those attributes are also a *used* size, so
+       without these two the box keeps the file's own pixel dimensions on one
+       axis while `max-width`/`max-height` shrink the other — the box stops
+       matching the picture, `object-fit: contain` letterboxes inside it, and
+       the overlay's own dark canvas shows through the leftover strips. Which
+       is the symptom the attributes were added to fix. `auto` on both hands
+       the size back to the intrinsic ratio the attributes imply, with the two
+       maximums as bounds. */
+    width: auto;
+    height: auto;
     object-fit: contain;
     border-radius: 0.25rem;
 }

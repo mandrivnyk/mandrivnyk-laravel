@@ -12,12 +12,21 @@
     the gallery section, `imageAlt()` for a variant's row), and `$limit`
     (P-22, docs/tasks/P-22-gallery-full-width.md: how many thumbnails this
     call draws before collapsing the rest into "ще N" — the caller passes
-    its own constant, `VariantsBlockPresenter::GALLERY_THUMBNAIL_LIMIT` from
-    `gallery.blade.php`, `VariantsBlockPresenter::VARIANT_ROW_THUMBNAIL_LIMIT`
+    its own constant, `VariantsBlockPresenter::VARIANT_ROW_THUMBNAIL_LIMIT`
     from `variants-group.blade.php`; the two used to share one
     `THUMBNAIL_LIMIT`, sized for the variant row's narrow column, which is
     why the gallery — full-width since P-22 — used to cut at 8 with empty
     space beside it).
+
+    P-25 (docs/tasks/P-25-gallery-all-thumbs.md): `$limit === null` means
+    "no limit" — every image draws as a thumbnail and "ще N" never appears,
+    because `$hiddenImagesCount` below comes out to 0 when nothing is
+    hidden. `gallery.blade.php` passes `null` now (the section's own limit
+    was removed as a concept, not raised to a bigger number);
+    `variants-group.blade.php` still passes an actual number,
+    `VARIANT_ROW_THUMBNAIL_LIMIT`, since that column is too narrow for
+    thumbnails to wrap onto a second row the way the full-width gallery's
+    can.
 
     "ще N" opens the viewer on the first *hidden* image (P-21's "Готово,
     коли"), which is why `$images` — the full list — is passed to Alpine as
@@ -35,7 +44,10 @@
     (ADR 0019), `__viewer*` classes.
 --}}
 @php
-    $visibleImages = $images->take($limit);
+    // P-25: `null` means no limit at all — the full collection is
+    // "visible", so `$hiddenImagesCount` is 0 and the "ще N" branch below
+    // never renders.
+    $visibleImages = $limit === null ? $images : $images->take($limit);
     $hiddenImagesCount = $images->count() - $visibleImages->count();
     $viewerImages = \App\Modules\Rental\Catalogue\VariantsBlockPresenter::viewerImages($images, $alt);
 @endphp
@@ -115,9 +127,26 @@
                 >&rsaquo;</button>
 
                 <figure class="fi-rental-catalogue-variants__viewer-figure">
+                    {{-- P-25 (docs/tasks/P-25-gallery-all-thumbs.md): `width`/
+                         `height` bound from the same `images[index]` data the
+                         caption already reads below — without them the box
+                         has no known size between `:src` changing and the new
+                         image decoding, and the overlay's own
+                         `rgba(0,0,0,0.75)` canvas shows through the gap as
+                         dark vertical bars while paging with ←/→. Same rule
+                         P-19 already applied to the thumbnails
+                         (`VariantsBlockPresenter::thumbnail()`), just missed
+                         here. `x-bind` removes the attribute outright when
+                         the value is `null` (Alpine's own behaviour, not
+                         special-cased here), so a row without stored
+                         dimensions gets no `width=""`/`height=""` — it falls
+                         back to being sized only once the image decodes,
+                         same as before this fix. --}}
                     <img
                         :src="images[index].src"
                         :alt="images[index].alt"
+                        :width="images[index].width"
+                        :height="images[index].height"
                         class="fi-rental-catalogue-variants__viewer-image"
                     >
                     <figcaption class="fi-rental-catalogue-variants__viewer-caption">

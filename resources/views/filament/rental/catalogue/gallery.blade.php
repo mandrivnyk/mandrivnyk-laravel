@@ -15,13 +15,22 @@
 
     Same thumbnail treatment as the variants table: narrowest derivative
     with an original fallback (`VariantsBlockPresenter::thumbnail()`),
-    capped at `VariantsBlockPresenter::GALLERY_THUMBNAIL_LIMIT` (P-22: this
-    section's own limit, wider than the variant row's — see the constant's
-    own docblock) with the remainder collapsed into a "ще N" count, explicit
-    `width`/`height`, and `alt` from the product's own translated name
-    (there is no variant here to compose in —
+    explicit `width`/`height`, and `alt` from the product's own translated
+    name (there is no variant here to compose in —
     `VariantsBlockPresenter::imageAlt()` is for the table's per-variant
     cell, not this section).
+
+    P-25 (docs/tasks/P-25-gallery-all-thumbs.md): this section has no
+    thumbnail limit at all — `null` for `image-viewer.blade.php`'s `$limit`
+    means "show everything", and there is no "ще N" here any more.
+    `P-22` had given the gallery its own cap, 24, on the reasoning that 24
+    is what fits one row at full width; the owner's call after seeing
+    product 8's 28 photos was that a second row of thumbnails costs less
+    than a click, so hiding it behind a link solved a problem the layout
+    doesn't have. `VariantsBlockPresenter::GALLERY_THUMBNAIL_LIMIT` no
+    longer exists as a concept, not just as a bigger number — the variant
+    row's own, narrower, `VARIANT_ROW_THUMBNAIL_LIMIT` is unaffected and
+    still collapses into "ще N".
 
     Styling: resources/css/filament/rental/catalogue-variants.css
     (ADR 0019) — reuses the `__thumbs`/`__thumb`/`__thumbs-more`/`__muted`
@@ -42,7 +51,7 @@
         @include('filament.rental.catalogue.image-viewer', [
             'images' => $images,
             'alt' => $alt,
-            'limit' => \App\Modules\Rental\Catalogue\VariantsBlockPresenter::GALLERY_THUMBNAIL_LIMIT,
+            'limit' => null,
         ])
     @endif
 </div>

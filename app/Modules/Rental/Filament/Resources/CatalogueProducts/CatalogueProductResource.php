@@ -212,6 +212,12 @@ class CatalogueProductResource extends Resource
                 // beside it, while its own thumbnail cap
                 // (`VariantsBlockPresenter::GALLERY_THUMBNAIL_LIMIT`) still
                 // hid photos that would have fit.
+                //
+                // P-25 (docs/tasks/P-25-gallery-all-thumbs.md): that cap is
+                // gone — thumbnails wrap onto a second row instead of hiding
+                // behind "ще N", so `GALLERY_THUMBNAIL_LIMIT` no longer
+                // exists at all (the variant row's own, narrower, cap is
+                // unaffected).
                 Section::make('Зображення')
                     ->description('Галерея товару. Варіант із власним набором — лише його підмножина, у таблиці варіантів нижче.')
                     ->visible(fn (?CatalogueProduct $record): bool => $record !== null)

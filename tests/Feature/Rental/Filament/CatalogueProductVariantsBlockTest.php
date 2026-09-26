@@ -308,19 +308,25 @@ class CatalogueProductVariantsBlockTest extends TestCase
     }
 
     /**
-     * P-22 (docs/tasks/P-22-gallery-full-width.md): the "Зображення" section
-     * applies its own cap, `VariantsBlockPresenter::GALLERY_THUMBNAIL_LIMIT`
-     * — the section's own limit, not the variant row's — and "ще N"
-     * collapse the variants table's image cell already had (P-19) — none of
-     * the images here are attached to any variant, so every thumbnail on
-     * the page must come from this section alone.
+     * P-25 (docs/tasks/P-25-gallery-all-thumbs.md): the "Зображення" section
+     * has no thumbnail cap at all any more — `GALLERY_THUMBNAIL_LIMIT`
+     * (introduced by P-22 at 24) does not exist as a concept, not just as a
+     * bigger number. Was
+     * `test_the_images_section_collapses_beyond_the_limit_into_a_count`,
+     * which asserted the exact opposite of what this card asks for
+     * (collapsing past 24 into "ще N"); this replaces it rather than
+     * tweaking it to stay green, since the old name and body described
+     * behaviour this card deliberately removes. Picks a count (30) past the
+     * old limit specifically to prove there is no cap left, however large —
+     * none of the images here are attached to any variant, so every
+     * thumbnail on the page must come from this section alone.
      */
-    public function test_the_images_section_collapses_beyond_the_limit_into_a_count(): void
+    public function test_the_images_section_shows_every_thumbnail_no_matter_how_many_there_are(): void
     {
         Storage::fake('public');
         $user = User::factory()->staff()->create();
         $product = $this->makeProduct();
-        for ($i = 0; $i < VariantsBlockPresenter::GALLERY_THUMBNAIL_LIMIT + 3; $i++) {
+        for ($i = 0; $i < 30; $i++) {
             $this->putDerivativeFor($this->makeImage($product));
         }
         $this->makeVariant($product, VariantCondition::New, ['article' => 'NO-OWN-IMAGES-EITHER']);
@@ -329,19 +335,20 @@ class CatalogueProductVariantsBlockTest extends TestCase
 
         $response->assertOk();
         $html = $response->getContent();
-        $this->assertSame(
-            VariantsBlockPresenter::GALLERY_THUMBNAIL_LIMIT,
-            substr_count($html, 'fi-rental-catalogue-variants__thumb"')
-        );
-        $this->assertStringContainsString('ще 3', $html);
+        $this->assertSame(30, substr_count($html, 'fi-rental-catalogue-variants__thumb"'));
+        $this->assertStringNotContainsString('fi-rental-catalogue-variants__thumbs-more', $html);
+        $this->assertStringNotContainsString('ще ', $html);
     }
 
     /**
-     * P-22, "Готово, коли": a product with sixteen photos — within
-     * `GALLERY_THUMBNAIL_LIMIT` (24) — shows every one of them in the
-     * "Зображення" section with no "ще N" at all; this is the exact photo
-     * count dev product 18 has (measured 2026-09-26), the card's own
-     * example of "видно всі шістнадцять одним рядком, без «ще N»".
+     * P-22, "Готово, коли": a product with sixteen photos — within the old
+     * `GALLERY_THUMBNAIL_LIMIT` (24), since removed by P-25 — shows every
+     * one of them in the "Зображення" section with no "ще N" at all; this
+     * is the exact photo count dev product 18 has (measured 2026-09-26),
+     * the card's own example of "видно всі шістнадцять одним рядком, без
+     * «ще N»". Unchanged by P-25: this was already true before the limit
+     * was removed (16 is under 24) and stays true now that there is no
+     * limit at all.
      */
     public function test_a_product_with_sixteen_images_shows_all_of_them_with_no_more_count(): void
     {
@@ -362,13 +369,16 @@ class CatalogueProductVariantsBlockTest extends TestCase
     }
 
     /**
-     * P-22, "Готово, коли": a product with twenty-eight photos — dev
-     * product 8's real count (measured 2026-09-26) — shows 24 and "ще 4",
-     * and the "ще N" label opens the viewer on the twenty-fifth photo,
-     * index 24 (zero-based), which is `GALLERY_THUMBNAIL_LIMIT` itself —
-     * the first photo the thumbnail row did not draw.
+     * P-25 (docs/tasks/P-25-gallery-all-thumbs.md), "Готово, коли": "на
+     * товарі 8 видно всі 28 прев'ю, двома рядами, напису «ще N» у галереї
+     * немає" — dev product 8's real photo count (measured 2026-09-26). Was
+     * `test_a_product_with_twenty_eight_images_shows_twenty_four_and_ще_4_opening_at_index_24`,
+     * whose whole premise — 24 shown, 4 hidden behind "ще N" — is exactly
+     * the behaviour this card removes; kept as the same fixture size
+     * (product 8's own count) but rewritten to assert the new premise
+     * rather than patched to stay green under the old one.
      */
-    public function test_a_product_with_twenty_eight_images_shows_twenty_four_and_ще_4_opening_at_index_24(): void
+    public function test_a_product_with_twenty_eight_images_shows_all_twenty_eight_with_no_more_count(): void
     {
         Storage::fake('public');
         $user = User::factory()->staff()->create();
@@ -382,13 +392,9 @@ class CatalogueProductVariantsBlockTest extends TestCase
 
         $response->assertOk();
         $html = $response->getContent();
-        $this->assertSame(24, substr_count($html, 'fi-rental-catalogue-variants__thumb"'));
-        $this->assertStringContainsString('ще 4', $html);
-        $this->assertMatchesRegularExpression(
-            '/class="fi-rental-catalogue-variants__thumbs-more"\s+x-on:click="open\(24\)"/',
-            $html,
-            '"ще 4" must open the viewer on the twenty-fifth photo, index 24'
-        );
+        $this->assertSame(28, substr_count($html, 'fi-rental-catalogue-variants__thumb"'));
+        $this->assertStringNotContainsString('fi-rental-catalogue-variants__thumbs-more', $html);
+        $this->assertStringNotContainsString('ще ', $html);
     }
 
     /**
@@ -772,26 +778,30 @@ class CatalogueProductVariantsBlockTest extends TestCase
     /**
      * P-21 (docs/tasks/P-21-image-viewer.md): a click on a thumbnail opens
      * the same image full-size. Each thumbnail carries its own list index
-     * in an `open(i)` click handler — asserted here for the first two
-     * thumbnails of the product's own gallery — and the "ще N" label opens
-     * on the first *hidden* index (`GALLERY_THUMBNAIL_LIMIT`, not on the
-     * count or on 0), so "ще N" pages to a photo the thumbnail row never
-     * drew.
+     * in an `open(i)` click handler — asserted here for the first two and
+     * the very last thumbnail of the product's own gallery.
      *
-     * P-22: uses `GALLERY_THUMBNAIL_LIMIT` now — this test is about the
-     * "Зображення" section, not the variant row.
+     * P-25 (docs/tasks/P-25-gallery-all-thumbs.md): was
+     * `test_gallery_thumbnails_and_the_more_count_open_the_viewer_at_the_right_index`,
+     * which asserted a "ще N" entry point opening at `GALLERY_THUMBNAIL_LIMIT`
+     * — that path no longer exists for the gallery section at all (P-25
+     * removed its limit outright), so the premise this test's old name and
+     * body described is gone, not merely renumbered. Rewritten to assert
+     * every thumbnail, including one past the old limit of 24, opens at its
+     * own plain index — proving there is no cap left to hit, rather than
+     * proving what the removed cap does.
      */
-    public function test_gallery_thumbnails_and_the_more_count_open_the_viewer_at_the_right_index(): void
+    public function test_gallery_thumbnails_open_the_viewer_at_their_own_index_even_past_the_old_limit(): void
     {
         Storage::fake('public');
         $user = User::factory()->staff()->create();
         $product = $this->makeProduct();
-        for ($i = 0; $i < VariantsBlockPresenter::GALLERY_THUMBNAIL_LIMIT + 3; $i++) {
+        $count = VariantsBlockPresenter::VARIANT_ROW_THUMBNAIL_LIMIT + 20;
+        for ($i = 0; $i < $count; $i++) {
             $this->putDerivativeFor($this->makeImage($product));
         }
-        // Deliberately not attached to any variant — as in the existing
-        // "collapses beyond the limit" test, this keeps every thumbnail and
-        // "ще N" on the page scoped to the "Зображення" section alone.
+        // Deliberately not attached to any variant — this keeps every
+        // thumbnail on the page scoped to the "Зображення" section alone.
         $this->makeVariant($product, VariantCondition::New, ['article' => 'OPEN-INDEX']);
 
         $response = $this->actingAs($user)->get($this->editUrl($product));
@@ -809,11 +819,13 @@ class CatalogueProductVariantsBlockTest extends TestCase
             $html,
             'the second thumbnail must open the viewer at index 1'
         );
+        $lastIndex = $count - 1;
         $this->assertMatchesRegularExpression(
-            '/class="fi-rental-catalogue-variants__thumbs-more"\s+x-on:click="open\('.VariantsBlockPresenter::GALLERY_THUMBNAIL_LIMIT.'\)"/',
+            '/<img[^>]*class="fi-rental-catalogue-variants__thumb"[^>]*x-on:click="open\('.$lastIndex.'\)"/',
             $html,
-            '"ще N" must open the viewer on the first hidden image, index GALLERY_THUMBNAIL_LIMIT'
+            "the last thumbnail (past the old GALLERY_THUMBNAIL_LIMIT of 24) must still open at its own index, {$lastIndex}"
         );
+        $this->assertStringNotContainsString('fi-rental-catalogue-variants__thumbs-more', $html);
     }
 
     /**
@@ -822,13 +834,17 @@ class CatalogueProductVariantsBlockTest extends TestCase
      * variant's own images — not the product's full gallery, and not just
      * the visible `VARIANT_ROW_THUMBNAIL_LIMIT` slice (needed for "ще N" to
      * reach the hidden ones too). Checked here by asserting the row's own
-     * "ще N" opens at `VARIANT_ROW_THUMBNAIL_LIMIT` scoped to that row,
-     * exactly like the gallery section's version above, and that the row
-     * carries its own full-length image list separate from the page's
-     * other galleries.
+     * "ще N" opens at `VARIANT_ROW_THUMBNAIL_LIMIT` scoped to that row, and
+     * that the row carries its own full-length image list separate from the
+     * page's other galleries.
      *
      * P-22: uses `VARIANT_ROW_THUMBNAIL_LIMIT` now — this test is about the
      * variant row's own column, not the "Зображення" section.
+     *
+     * P-25 (docs/tasks/P-25-gallery-all-thumbs.md): "ще N" no longer exists
+     * for the gallery section (see the test above), only here — this is now
+     * the only place in this file that exercises a "ще N" click opening the
+     * viewer.
      */
     public function test_variant_row_more_count_opens_the_viewer_at_the_first_hidden_index_within_the_row(): void
     {
@@ -913,6 +929,74 @@ class CatalogueProductVariantsBlockTest extends TestCase
         // is uk/ru (CLAUDE.md), and Number::fileSize() only says "120.6 KB".
         $this->assertSame('120,6 КБ', $viewerImages[0]['sizeLabel']);
         $this->assertFalse($viewerImages[0]['isDerivative']);
+    }
+
+    /**
+     * P-25 (docs/tasks/P-25-gallery-all-thumbs.md): the viewer's `<img>`
+     * itself must bind `width`/`height` from the same `images[index]` data
+     * the caption already reads — without a known box size, the moment
+     * between `:src` changing (←/→) and the new image decoding leaves the
+     * overlay's own `rgba(0,0,0,0.75)` canvas showing through, seen as dark
+     * vertical bars. Asserted on the markup, not by measuring a rendered
+     * page — nothing server-side can observe paging or decode timing.
+     */
+    public function test_the_viewer_image_binds_width_and_height_from_the_same_data_as_the_caption(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->staff()->create();
+        $product = $this->makeProduct();
+        $this->putDerivativeFor($this->makeImage($product));
+        $this->makeVariant($product, VariantCondition::New, ['article' => 'VIEWER-DIMENSIONS']);
+
+        $response = $this->actingAs($user)->get($this->editUrl($product));
+
+        $response->assertOk();
+        $html = $response->getContent();
+
+        $this->assertMatchesRegularExpression(
+            '/<img\s+:src="images\[index\]\.src"\s+:alt="images\[index\]\.alt"\s+:width="images\[index\]\.width"\s+:height="images\[index\]\.height"/',
+            $html,
+            'the viewer <img> must bind width and height, same data source as the caption'
+        );
+    }
+
+    /**
+     * P-25: the schema has `width`/`height` nullable on `catalogue_images`
+     * (dev has all 1 220 filled today, but the code must not assume that
+     * stays true) — Alpine's `x-bind` removes an attribute outright when
+     * its value is `null`, so a row with no stored dimensions must not
+     * render as `width=""`/`height=""`. This only exercises the *markup*
+     * (the binding itself, present regardless of data) plus the payload
+     * carrying an actual `null` — Alpine's removal of the attribute at
+     * runtime is not something a server-rendered HTTP test can observe.
+     */
+    public function test_the_viewer_payload_carries_null_dimensions_for_a_row_without_stored_size(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->staff()->create();
+        $product = $this->makeProduct();
+        $image = CatalogueImage::create([
+            'catalogue_product_id' => $product->id,
+            'path' => "catalogue/{$product->id}/no-dimensions.jpg",
+            'original_filename' => 'no-dimensions.jpg',
+            'ext' => 'jpg',
+            'width' => null,
+            'height' => null,
+            'size' => 4096,
+            'sort' => 0,
+        ]);
+        $this->makeVariant($product, VariantCondition::New, ['article' => 'NO-DIMENSIONS']);
+        $product->images()->save($image);
+
+        $response = $this->actingAs($user)->get($this->editUrl($product));
+
+        $response->assertOk();
+        $html = $response->getContent();
+
+        $viewerImages = $this->extractViewerImages($html);
+        $this->assertCount(1, $viewerImages);
+        $this->assertNull($viewerImages[0]['width']);
+        $this->assertNull($viewerImages[0]['height']);
     }
 
     /**
