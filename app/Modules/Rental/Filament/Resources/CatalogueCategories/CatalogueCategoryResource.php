@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Filament\Resources\CatalogueCategories;
 
+use App\Modules\Rental\Deletion\DeletionGuard;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages\CreateCatalogueCategory;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages\EditCatalogueCategory;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages\ListCatalogueCategories;
@@ -14,6 +15,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Section;
@@ -25,6 +27,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 
 class CatalogueCategoryResource extends Resource
 {
@@ -174,9 +177,33 @@ class CatalogueCategoryResource extends Resource
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    static::deleteBulkAction(),
                 ]),
             ]);
+    }
+
+    /**
+     * docs/tasks/P-24-delete-guards.md's rule for mass actions (from
+     * P-09): reports how many were deleted and how many skipped, and why —
+     * plus, same as the single-category card, the non-blocking effects
+     * (`CategoryBulkWarnings`) named in the confirmation before it happens.
+     */
+    protected static function deleteBulkAction(): DeleteBulkAction
+    {
+        return DeleteBulkAction::make()
+            ->modalDescription(fn (EloquentCollection $records): string => DeletionGuard::categoryBulkWarnings($records)->sentence())
+            ->action(function (EloquentCollection $records): void {
+                $result = DeletionGuard::deleteMany(
+                    $records,
+                    fn (CatalogueCategory $category) => DeletionGuard::forCategory($category),
+                );
+
+                Notification::make()
+                    ->title('Видалення категорій')
+                    ->body($result->sentence())
+                    ->send();
+            })
+            ->deselectRecordsAfterCompletion();
     }
 
     public static function getRelations(): array

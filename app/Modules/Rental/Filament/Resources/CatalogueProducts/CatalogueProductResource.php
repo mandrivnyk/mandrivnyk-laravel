@@ -3,6 +3,7 @@
 namespace App\Modules\Rental\Filament\Resources\CatalogueProducts;
 
 use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
+use App\Modules\Rental\Deletion\DeletionGuard;
 use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Enums\WeekendMode;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\CatalogueCategoryResource;
@@ -19,6 +20,7 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Section;
@@ -34,6 +36,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 
 class CatalogueProductResource extends Resource
 {
@@ -376,9 +379,32 @@ class CatalogueProductResource extends Resource
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    static::deleteBulkAction(),
                 ]),
             ]);
+    }
+
+    /**
+     * docs/tasks/P-24-delete-guards.md's rule for mass actions (from
+     * P-09): reports how many were deleted and how many skipped, and why —
+     * a product held by `fleet_units`/`occupancies`/`rental_bookings` is
+     * skipped instead of producing a 500 for the whole batch.
+     */
+    protected static function deleteBulkAction(): DeleteBulkAction
+    {
+        return DeleteBulkAction::make()
+            ->action(function (EloquentCollection $records): void {
+                $result = DeletionGuard::deleteMany(
+                    $records,
+                    fn (CatalogueProduct $product) => DeletionGuard::forProduct($product),
+                );
+
+                Notification::make()
+                    ->title('Видалення товарів')
+                    ->body($result->sentence())
+                    ->send();
+            })
+            ->deselectRecordsAfterCompletion();
     }
 
     public static function getRelations(): array

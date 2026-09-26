@@ -2,10 +2,13 @@
 
 namespace App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages;
 
+use App\Modules\Rental\Deletion\DeletionGuard;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
 use App\Modules\Rental\Filament\Support\SyncsBilingualTranslations;
 use App\Modules\Rental\Filament\Support\SyncsTariffAndTiers;
+use App\Modules\Rental\Models\CatalogueProduct;
 use Filament\Actions\DeleteAction;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 
 class EditCatalogueProduct extends EditRecord
@@ -30,10 +33,33 @@ class EditCatalogueProduct extends EditRecord
      */
     private array $pendingTariffTiers = [];
 
+    /**
+     * docs/tasks/P-24-delete-guards.md: `fleet_units`, `occupancies` and
+     * `rental_bookings` are RESTRICT (P-23 left them in place on purpose) —
+     * without this, deleting a held product gives the 500 the card is
+     * about, not a sentence. `before()` rather than overriding `->action()`
+     * entirely: when the guard passes, Filament's own `DeleteAction` still
+     * does the delete and its own success notification.
+     */
     protected function getHeaderActions(): array
     {
         return [
-            DeleteAction::make(),
+            DeleteAction::make()
+                ->before(function (CatalogueProduct $record, DeleteAction $action): void {
+                    $check = DeletionGuard::forProduct($record);
+
+                    if (! $check->isBlocked()) {
+                        return;
+                    }
+
+                    Notification::make()
+                        ->danger()
+                        ->title('Неможливо видалити товар')
+                        ->body($check->blockersSentence())
+                        ->send();
+
+                    $action->halt();
+                }),
         ];
     }
 

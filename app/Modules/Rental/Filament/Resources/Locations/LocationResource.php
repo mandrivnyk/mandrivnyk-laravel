@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Filament\Resources\Locations;
 
+use App\Modules\Rental\Deletion\DeletionGuard;
 use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Filament\Resources\Locations\Pages\CreateLocation;
 use App\Modules\Rental\Filament\Resources\Locations\Pages\EditLocation;
@@ -14,12 +15,14 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 
 class LocationResource extends Resource
 {
@@ -112,9 +115,30 @@ class LocationResource extends Resource
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    static::deleteBulkAction(),
                 ]),
             ]);
+    }
+
+    /**
+     * docs/tasks/P-24-delete-guards.md's rule for mass actions (from
+     * P-09): reports how many were deleted and how many skipped, and why.
+     */
+    protected static function deleteBulkAction(): DeleteBulkAction
+    {
+        return DeleteBulkAction::make()
+            ->action(function (EloquentCollection $records): void {
+                $result = DeletionGuard::deleteMany(
+                    $records,
+                    fn (Location $location) => DeletionGuard::forLocation($location),
+                );
+
+                Notification::make()
+                    ->title('Видалення локацій')
+                    ->body($result->sentence())
+                    ->send();
+            })
+            ->deselectRecordsAfterCompletion();
     }
 
     public static function getRelations(): array

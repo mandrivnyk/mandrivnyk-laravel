@@ -2,9 +2,12 @@
 
 namespace App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages;
 
+use App\Modules\Rental\Deletion\DeletionGuard;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\CatalogueCategoryResource;
 use App\Modules\Rental\Filament\Support\SyncsBilingualTranslations;
+use App\Modules\Rental\Models\CatalogueCategory;
 use Filament\Actions\DeleteAction;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 
 class EditCatalogueCategory extends EditRecord
@@ -18,11 +21,54 @@ class EditCatalogueCategory extends EditRecord
      */
     private array $pendingTranslations = [];
 
+    /**
+     * docs/tasks/P-24-delete-guards.md, "Категорія": `catalogue_products.catalogue_category_id`
+     * is RESTRICT (blocks — `before()`), `catalogue_category_product` and
+     * `parent_id` are CASCADE/SET NULL (would happen silently — named in
+     * `modalDescription()` so the manager sees it *before* confirming, not
+     * after).
+     */
     protected function getHeaderActions(): array
     {
         return [
-            DeleteAction::make(),
+            DeleteAction::make()
+                ->modalDescription(fn (CatalogueCategory $record): string => static::deletionModalDescription($record))
+                ->before(function (CatalogueCategory $record, DeleteAction $action): void {
+                    $check = DeletionGuard::forCategory($record);
+
+                    if (! $check->isBlocked()) {
+                        return;
+                    }
+
+                    Notification::make()
+                        ->danger()
+                        ->title('Неможливо видалити категорію')
+                        ->body($check->blockersSentence())
+                        ->send();
+
+                    $action->halt();
+                }),
         ];
+    }
+
+    /**
+     * `public` rather than `protected` so it can be asserted directly in
+     * tests — same reasoning as `CatalogueCategoryResource::categoryLabel()`.
+     * Filament's action modals load their content lazily (`wire:partial`),
+     * so `Livewire::test()->mountAction('delete')->assertSee(...)` cannot
+     * see this text without simulating the browser's own follow-up
+     * request; calling the exact function `modalDescription()` is wired to
+     * is the direct, framework-independent way to assert its output.
+     */
+    public static function deletionModalDescription(CatalogueCategory $category): string
+    {
+        $check = DeletionGuard::forCategory($category);
+
+        if ($check->isBlocked()) {
+            return "Видалення буде заблоковано. {$check->blockersSentence()}";
+        }
+
+        return "Категорію буде видалено без блокування, але це не безслідно: {$check->warningsSentence()}";
     }
 
     protected function mutateFormDataBeforeFill(array $data): array
