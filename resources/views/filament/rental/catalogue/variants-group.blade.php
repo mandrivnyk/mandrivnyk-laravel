@@ -5,7 +5,9 @@
     passes in.
 
     P-19 (docs/tasks/P-19-variants-block-polish.md): thumbnail `src` is the
-    narrowest derivative that fits (never the original), capped at
+    narrowest derivative that fits — the original only as a fallback when
+    that derivative is missing from disk, see
+    `VariantsBlockPresenter::thumbnail()` — capped at
     `VariantsBlockPresenter::THUMBNAIL_LIMIT` per cell with the remainder
     collapsed into a "ще N" count, `width`/`height` set from that same
     derivative, and `alt` composed from the product's/variant's own name —
@@ -76,14 +78,13 @@
                                 <div class="fi-rental-catalogue-variants__thumbs">
                                     @foreach ($visibleImages as $image)
                                         @php
-                                            $thumbWidth = \App\Modules\Rental\Catalogue\VariantsBlockPresenter::thumbnailWidth($image);
-                                            $thumbHeight = \App\Modules\Rental\Catalogue\VariantsBlockPresenter::thumbnailHeight($image);
+                                            $thumb = \App\Modules\Rental\Catalogue\VariantsBlockPresenter::thumbnail($image);
                                         @endphp
                                         <img
-                                            src="{{ \App\Modules\Rental\Catalogue\VariantsBlockPresenter::thumbnailSrc($image) }}"
+                                            src="{{ $thumb['src'] }}"
                                             alt="{{ $alt }}"
-                                            @if($thumbWidth !== null) width="{{ $thumbWidth }}" @endif
-                                            @if($thumbHeight !== null) height="{{ $thumbHeight }}" @endif
+                                            @if($thumb['width'] !== null) width="{{ $thumb['width'] }}" @endif
+                                            @if($thumb['height'] !== null) height="{{ $thumb['height'] }}" @endif
                                             class="fi-rental-catalogue-variants__thumb"
                                             loading="lazy"
                                         >

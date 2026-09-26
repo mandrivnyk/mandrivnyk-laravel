@@ -3,6 +3,7 @@
 namespace Tests\Feature\Rental\Filament;
 
 use App\Models\User;
+use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
 use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\EditCatalogueProduct;
 use App\Modules\Rental\Images\ImageDerivativeService;
@@ -68,6 +69,20 @@ class CatalogueProductVariantsBlockTest extends TestCase
             'size' => 123456,
             'sort' => 0,
         ]);
+    }
+
+    /**
+     * Puts the 160px derivative on the faked `public` disk, because P-19's
+     * fallback (`VariantsBlockPresenter::thumbnail()`) reads the real disk:
+     * no file, no derivative `src`. Call it in tests that are about the
+     * derivative being used; leave it out to exercise the fallback.
+     */
+    private function putDerivativeFor(CatalogueImage $image, int $width = 160): string
+    {
+        $path = (new ImageDerivativeService)->derivativePath($image->path, $width, 'jpeg');
+        Storage::disk('public')->put($path, 'not-a-real-jpeg');
+
+        return $path;
     }
 
     private function editUrl(CatalogueProduct $product): string
@@ -163,6 +178,7 @@ class CatalogueProductVariantsBlockTest extends TestCase
         $user = User::factory()->staff()->create();
         $product = $this->makeProduct();
         $productImage = $this->makeImage($product);
+        $this->putDerivativeFor($productImage);
         $this->makeVariant($product, VariantCondition::New, ['article' => 'NO-OWN-IMAGES']);
 
         $response = $this->actingAs($user)->get($this->editUrl($product));
@@ -180,8 +196,10 @@ class CatalogueProductVariantsBlockTest extends TestCase
         $user = User::factory()->staff()->create();
         $product = $this->makeProduct();
         $productOnlyImage = $this->makeImage($product);
+        $this->putDerivativeFor($productOnlyImage);
         $variant = $this->makeVariant($product, VariantCondition::New, ['article' => 'HAS-OWN-IMAGES']);
         $ownImage = $this->makeImage($product);
+        $this->putDerivativeFor($ownImage);
         $variant->images()->attach($ownImage->id, ['sort' => 0]);
 
         $response = $this->actingAs($user)->get($this->editUrl($product));
@@ -218,6 +236,7 @@ class CatalogueProductVariantsBlockTest extends TestCase
         ]);
         $this->makeVariant($product, VariantCondition::New, ['article' => 'WIDE-IMAGE']);
         $product->images()->save($image);
+        $this->putDerivativeFor($image);
 
         $response = $this->actingAs($user)->get($this->editUrl($product));
 
@@ -310,15 +329,21 @@ class CatalogueProductVariantsBlockTest extends TestCase
         $user = User::factory()->staff()->create();
         $product = $this->makeProduct();
         $variant = $this->makeVariant($product, VariantCondition::New, ['article' => 'MANY-IMAGES']);
-        for ($i = 0; $i < 9; $i++) {
-            $this->makeImage($product);
+        for ($i = 0; $i < VariantsBlockPresenter::THUMBNAIL_LIMIT + 3; $i++) {
+            $this->putDerivativeFor($this->makeImage($product));
         }
 
         $response = $this->actingAs($user)->get($this->editUrl($product));
 
         $response->assertOk();
         $html = $response->getContent();
-        $this->assertSame(6, substr_count($html, 'fi-rental-catalogue-variants__thumb"'));
+        // Derived from the constant, not repeated as a literal: P-19's review
+        // moved it from 6 to 8, and a hard-coded count would have had to be
+        // guessed at again.
+        $this->assertSame(
+            VariantsBlockPresenter::THUMBNAIL_LIMIT,
+            substr_count($html, 'fi-rental-catalogue-variants__thumb"')
+        );
         $this->assertStringContainsString('ще 3', $html);
     }
 
@@ -412,6 +437,39 @@ class CatalogueProductVariantsBlockTest extends TestCase
             $largeCount,
             "query count must not grow with variant/image count (small: {$smallCount}, large: {$largeCount})"
         );
+    }
+
+    /**
+     * P-19, "Рішення після ревʼю" point 3: the reconciler asks whether
+     * derivatives exist in *some* width, this screen asks for the narrowest
+     * one, and a broken thumbnail fell through that gap while the
+     * reconciliation stayed green. With the derivative missing from disk the
+     * `<img>` falls back to the original file, at the original's own
+     * dimensions — heavy, but a photo rather than a broken image. (E-10 is
+     * what makes the reconciler notice the gap.)
+     */
+    public function test_a_thumbnail_falls_back_to_the_original_when_the_derivative_is_missing(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->staff()->create();
+        $product = $this->makeProduct();
+        $image = $this->makeImage($product);
+        $this->makeVariant($product, VariantCondition::New, ['article' => 'NO-DERIVATIVE']);
+
+        // Deliberately no putDerivativeFor(): the derivative named by
+        // ImageDerivativeService is absent from the disk.
+        $derivativePath = (new ImageDerivativeService)->derivativePath($image->path, 160, 'jpeg');
+        $this->assertFalse(Storage::disk('public')->exists($derivativePath), 'fixture must not have the derivative');
+
+        $response = $this->actingAs($user)->get($this->editUrl($product));
+
+        $response->assertOk();
+        $html = $response->getContent();
+        $this->assertStringContainsString('src="'.Storage::disk('public')->url($image->path).'"', $html);
+        $this->assertStringNotContainsString($derivativePath, $html);
+        // The original's own dimensions, so the row still does not jump.
+        $this->assertStringContainsString('width="2000"', $html);
+        $this->assertStringContainsString('height="1500"', $html);
     }
 
     private function makeFullyLoadedVariant(CatalogueProduct $product, VariantCondition $condition): CatalogueProductVariant

@@ -32,14 +32,17 @@ use Illuminate\Support\Facades\Storage;
 class VariantsBlockPresenter
 {
     /**
-     * P-19 (docs/tasks/P-19-variants-block-polish.md): how many thumbnails
-     * an image cell shows before collapsing the rest into a "ще N" count —
-     * product 8's 28 images used to stretch the row to the page's full
-     * height. The card gives no exact number, only the example "ще 22" for
-     * that same product; 6 is chosen so that example holds (28 − 6 = 22)
-     * rather than derived from any rule stated in the card.
+     * P-19 (docs/tasks/P-19-variants-block-polish.md, "Рішення після ревʼю"):
+     * how many thumbnails an image cell shows before collapsing the rest
+     * into a "ще N" count — product 8's 28 images used to stretch the row to
+     * the page's full height. Eight comes from the data, not from the card's
+     * "ще 22" example (which an earlier 6 was fitted to): across the 195
+     * products that have photos, the median is 4 images, 62% have 6 or
+     * fewer, 76% have 8 or fewer, and the most anyone has is 28 (measured on
+     * dev 2026-09-26). Eight therefore leaves three quarters of the rows
+     * uncut.
      */
-    public const THUMBNAIL_LIMIT = 6;
+    public const THUMBNAIL_LIMIT = 8;
 
     /**
      * @return array{used: Collection<int, CatalogueProductVariant>, new: Collection<int, CatalogueProductVariant>}
@@ -152,22 +155,45 @@ class VariantsBlockPresenter
     }
 
     /**
-     * The narrowest derivative that fits the image (P-19: the thumbnail was
-     * pulling the full original — 38 723 bytes instead of 4 738 for a 160px
-     * derivative, on every one of a product's images). Reads
-     * `ImageDerivativeService::applicableWidths()`, never writes: if the
-     * derivative file named by the resulting path does not exist on disk,
-     * that is `ImageReconciler`'s problem to catch, not this screen's to
-     * paper over.
+     * What one thumbnail's `<img>` needs: the narrowest derivative that fits
+     * the image, with the `width`/`height` of that same file (P-19: the
+     * thumbnail used to pull the full original — 248 KB against 37.6 MB
+     * across product 8's 28 images).
+     *
+     * Falls back to the original file when the derivative is not on disk
+     * (P-19, "Рішення після ревʼю" point 3). The earlier reading — a missing
+     * derivative is the reconciler's problem, not this screen's — was right
+     * about whose problem it is and wrong about who should see it:
+     * `ImageReconciler` asks whether derivatives exist in *some* width,
+     * this screen asks for the *narrowest* one, and a broken thumbnail fell
+     * through that gap while the reconciliation stayed green. E-10 closes
+     * the gap from the reconciler's side; here the manager sees the photo,
+     * heavy but present, instead of a broken image.
+     *
+     * @return array{src: string, width: ?int, height: ?int}
      */
-    public static function thumbnailSrc(CatalogueImage $image): string
+    public static function thumbnail(CatalogueImage $image): array
     {
+        $disk = Storage::disk('public');
         $width = self::thumbnailWidth($image);
-        $path = $width === null
-            ? $image->path
-            : (new ImageDerivativeService)->derivativePath($image->path, $width, 'jpeg');
 
-        return Storage::disk('public')->url($path);
+        if ($width !== null) {
+            $path = (new ImageDerivativeService)->derivativePath($image->path, $width, 'jpeg');
+
+            if ($disk->exists($path)) {
+                return [
+                    'src' => $disk->url($path),
+                    'width' => $width,
+                    'height' => self::thumbnailHeight($image),
+                ];
+            }
+        }
+
+        return [
+            'src' => $disk->url($image->path),
+            'width' => $image->width,
+            'height' => $image->height,
+        ];
     }
 
     /**
@@ -175,7 +201,7 @@ class VariantsBlockPresenter
      * backfilled with a width — measured 0 of 1220 on dev 2026-09-26, but
      * the column is nullable, so this does not assume it never happens.
      */
-    public static function thumbnailWidth(CatalogueImage $image): ?int
+    private static function thumbnailWidth(CatalogueImage $image): ?int
     {
         if ($image->width === null) {
             return null;
@@ -189,7 +215,7 @@ class VariantsBlockPresenter
      * `ImageDerivativeService::resize()` — this does not open the derivative
      * file to measure it, it trusts the same ratio the generator used.
      */
-    public static function thumbnailHeight(CatalogueImage $image): ?int
+    private static function thumbnailHeight(CatalogueImage $image): ?int
     {
         $width = self::thumbnailWidth($image);
 
