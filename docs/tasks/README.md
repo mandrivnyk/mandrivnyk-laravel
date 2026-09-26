@@ -35,7 +35,7 @@
 | P-13 | [Каталог перестає називатися прокатом](P-13-catalogue-rename.md) | schema-builder | done |
 | P-14 | [Варіанти товару та два види запасу](P-14-product-variants.md) | schema-builder | done |
 | E-06 | [Перенести варіанти й наявність постачальника](E-06-product-variants-etl.md) | etl-builder | done |
-| E-09 | [Похідні для вузького джерела, GIF як джерело](E-09-images-small-and-gif.md) | etl-builder | todo |
+| E-09 | [Похідні для вузького джерела, GIF як джерело](E-09-images-small-and-gif.md) | etl-builder | review |
 
 ## Порядок роботи
 
