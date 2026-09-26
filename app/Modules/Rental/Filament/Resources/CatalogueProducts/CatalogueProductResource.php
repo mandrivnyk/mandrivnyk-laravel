@@ -197,6 +197,22 @@ class CatalogueProductResource extends Resource
                     )
                     ->columns(4),
 
+                // P-20 (docs/tasks/P-20-variants-block-layout.md), P-16's
+                // model ("файл належить товару, варіант обирає підмножину"):
+                // the product's gallery shown once, read-only, same reasons
+                // as "Варіанти" below — hidden on the create page (no record
+                // yet), always rendered on edit including for zero images.
+                Section::make('Зображення')
+                    ->description('Галерея товару. Варіант із власним набором — лише його підмножина, у таблиці варіантів нижче.')
+                    ->visible(fn (?CatalogueProduct $record): bool => $record !== null)
+                    ->schema([
+                        View::make('filament.rental.catalogue.gallery')
+                            ->viewData(fn (?CatalogueProduct $record): array => [
+                                'product' => $record,
+                                'images' => $record?->images ?? collect(),
+                            ]),
+                    ]),
+
                 // P-18 (docs/tasks/P-18-variants-block.md), ADR 0021: variants
                 // are read-only here — no form fields, so nothing in this
                 // section is dehydrated or ever saved. Hidden on the create

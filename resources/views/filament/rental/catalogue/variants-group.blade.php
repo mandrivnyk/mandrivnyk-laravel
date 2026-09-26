@@ -12,6 +12,15 @@
     collapsed into a "ще N" count, `width`/`height` set from that same
     derivative, and `alt` composed from the product's/variant's own name —
     never `original_filename`.
+
+    P-20 (docs/tasks/P-20-variants-block-layout.md): the image cell shows
+    the variant's **own** picks (`$variant->images`) only — never
+    `CatalogueProductVariant::displayImages()`'s fallback to the product's
+    full gallery, which used to make every row without its own set repeat
+    the same photos (648 of 664 variants, measured 2026-09-26). A variant
+    with no own picks shows a muted "як у товару" instead; the product's
+    gallery itself is shown once, by the separate "Зображення" section
+    (`filament.rental.catalogue.gallery`).
 --}}
 
 <div class="fi-rental-catalogue-variants__group">
@@ -27,6 +36,15 @@
         <p class="fi-rental-catalogue-variants__group-empty">{{ $emptyText }}</p>
     @else
         <table class="fi-rental-catalogue-variants__table">
+            <colgroup>
+                <col class="fi-rental-catalogue-variants__col--name">
+                <col class="fi-rental-catalogue-variants__col--article">
+                <col class="fi-rental-catalogue-variants__col--barcode">
+                <col class="fi-rental-catalogue-variants__col--price">
+                <col class="fi-rental-catalogue-variants__col--availability">
+                <col class="fi-rental-catalogue-variants__col--stock">
+                <col class="fi-rental-catalogue-variants__col--images">
+            </colgroup>
             <thead>
                 <tr>
                     <th class="fi-rental-catalogue-variants__cell--name">Варіант</th>
@@ -43,7 +61,10 @@
                     @php
                         $columnLabel = \App\Modules\Rental\Catalogue\VariantsBlockPresenter::variantColumnLabel($variant);
                         $alt = \App\Modules\Rental\Catalogue\VariantsBlockPresenter::imageAlt($variant->product, $variant);
-                        $images = $variant->displayImages();
+                        // P-20: the variant's own picks only — see the
+                        // partial's own docblock above for why this is no
+                        // longer displayImages().
+                        $images = $variant->images;
                         $stocks = $variant->supplierStocks;
                         $visibleImages = $images->take(\App\Modules\Rental\Catalogue\VariantsBlockPresenter::THUMBNAIL_LIMIT);
                         $hiddenImagesCount = $images->count() - $visibleImages->count();
@@ -73,7 +94,11 @@
                         </td>
                         <td>
                             @if ($images->isEmpty())
-                                <span class="fi-rental-catalogue-variants__muted">немає</span>
+                                {{-- P-20: this is the variant's *own* set
+                                     being empty, not "no photo exists" — the
+                                     product's gallery (shown once, in
+                                     "Зображення") may well have some. --}}
+                                <span class="fi-rental-catalogue-variants__muted">як у товару</span>
                             @else
                                 <div class="fi-rental-catalogue-variants__thumbs">
                                     @foreach ($visibleImages as $image)

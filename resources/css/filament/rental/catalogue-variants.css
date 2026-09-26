@@ -63,11 +63,56 @@
     color: var(--gray-400);
 }
 
+/*
+ * P-20 (docs/tasks/P-20-variants-block-layout.md): `table-layout: fixed`
+ * plus the `<colgroup>` widths below (`__col--*`, set in
+ * variants-group.blade.php) are what actually keeps this table inside the
+ * "Варіанти" section. The previous `auto` layout let every column grow to
+ * fit its widest content — `th` with `white-space: nowrap`, a
+ * thirteen-digit barcode, the thumbnails' own `max-width` — and the table's
+ * *intrinsic* width came out wider than the section, so it overflowed the
+ * section's right edge; the last column then rendered at whatever sliver
+ * of width was left over, which is why its thumbnails piled into a single
+ * narrow stack instead of wrapping into rows. With column widths fixed as
+ * percentages of the table (itself `width: 100%` of the section), the
+ * table's rendered width cannot exceed the section's at any viewport —
+ * verified at 1280 and 1920 px against product 8's real data, see the port
+ * report.
+ */
 .fi-rental-catalogue-variants__table {
     width: 100%;
+    table-layout: fixed;
     border-collapse: collapse;
     font-size: 0.8125rem;
     line-height: 1.125rem;
+}
+
+.fi-rental-catalogue-variants__col--name {
+    width: 15%;
+}
+
+.fi-rental-catalogue-variants__col--article {
+    width: 11%;
+}
+
+.fi-rental-catalogue-variants__col--barcode {
+    width: 12%;
+}
+
+.fi-rental-catalogue-variants__col--price {
+    width: 9%;
+}
+
+.fi-rental-catalogue-variants__col--availability {
+    width: 10%;
+}
+
+.fi-rental-catalogue-variants__col--stock {
+    width: 15%;
+}
+
+.fi-rental-catalogue-variants__col--images {
+    width: 28%;
 }
 
 .fi-rental-catalogue-variants__table th,
@@ -76,6 +121,12 @@
     vertical-align: top;
     padding: 0.375rem 0.5rem;
     border-bottom: 1px solid var(--gray-100);
+    /* A fixed column width does not by itself stop a single unbroken token
+       (barcode digits, a long article code, "У постачальника" supplier
+       names) from overflowing its cell — `table-layout: fixed` only fixes
+       the *column* width, wrapping is still up to the cell's own content
+       rules. */
+    overflow-wrap: anywhere;
 }
 
 .dark .fi-rental-catalogue-variants__table th,
@@ -86,20 +137,19 @@
 .fi-rental-catalogue-variants__table th {
     font-weight: 600;
     color: var(--gray-500);
-    white-space: nowrap;
 }
 
 .dark .fi-rental-catalogue-variants__table th {
     color: var(--gray-400);
 }
 
-.fi-rental-catalogue-variants__cell--name {
-    min-width: 10rem;
-}
-
 .fi-rental-catalogue-variants__cell--number {
     text-align: right;
-    white-space: nowrap;
+    /* No `white-space: nowrap` here (P-20 removed it): the formatted amount
+       already has a natural break point at its thousands-separator space
+       ("5 130,00 грн"), and forcing it onto one line regardless of the
+       column's actual width was one more way this cell could overflow the
+       9%-wide `__col--price` on a narrow viewport. */
 }
 
 .fi-rental-catalogue-variants__muted {
@@ -145,17 +195,30 @@
     gap: 0.125rem;
 }
 
+.fi-rental-catalogue-variants__gallery {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
 .fi-rental-catalogue-variants__thumbs {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.25rem;
-    /* P-19: caps the row's width so `flex-wrap` actually has something to
-       wrap against — a table cell otherwise grows to fit its content, and
-       flex-wrap never triggers inside an unconstrained container. Fits
-       `VariantsBlockPresenter::THUMBNAIL_LIMIT` (6) thumbnails at 3rem plus
-       the "ще N" label on one row before wrapping. */
-    max-width: 21rem;
+    /* P-19 gave this container a fixed `max-width` so `flex-wrap` had
+       something concrete to wrap against, sized to fit
+       `VariantsBlockPresenter::THUMBNAIL_LIMIT` (6 at the time) on one row.
+       P-20 removes it: inside the variants table this `<div>` now sits in
+       a `td` whose width is fixed by the `<colgroup>` (`__col--images`,
+       28%) rather than by its own content, and in the "Зображення" section
+       it is a block-level child with no table cell at all — either way a
+       block element's default width already fills its container, which is
+       exactly what `flex-wrap` needs to wrap against. A leftover
+       `max-width` tuned to an old thumbnail count (and wrong even then:
+       the comment said 6 while the limit had already moved to 8) would
+       only re-introduce the same "too narrow, wraps after every image"
+       failure this card reports. */
 }
 
 .fi-rental-catalogue-variants__thumb {

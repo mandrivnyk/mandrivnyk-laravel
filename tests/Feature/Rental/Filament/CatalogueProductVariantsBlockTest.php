@@ -172,7 +172,23 @@ class CatalogueProductVariantsBlockTest extends TestCase
         );
     }
 
-    public function test_a_variant_with_no_own_images_falls_back_to_the_product_gallery(): void
+    /**
+     * P-20 (docs/tasks/P-20-variants-block-layout.md): a variant without an
+     * own set no longer copies the product's gallery into its row (that was
+     * the bug — 648 of 664 variants repeating the same photos once per
+     * variant, measured 2026-09-26). It shows a muted placeholder naming
+     * where the photo actually lives instead; the gallery itself renders
+     * exactly once, in the separate "Зображення" section — asserted here by
+     * checking the derivative appears exactly once on the whole page.
+     *
+     * Was `test_a_variant_with_no_own_images_falls_back_to_the_product_gallery`,
+     * which asserted the opposite of what this card asks for — its
+     * assertion (`$derivativePath` present somewhere on the page) still
+     * technically passes with the fallback moved to the "Зображення"
+     * section, so it would have kept the old name over new, wrong,
+     * behaviour without anyone noticing.
+     */
+    public function test_a_variant_with_no_own_images_shows_a_muted_placeholder_and_the_gallery_is_shown_once(): void
     {
         Storage::fake('public');
         $user = User::factory()->staff()->create();
@@ -184,13 +200,31 @@ class CatalogueProductVariantsBlockTest extends TestCase
         $response = $this->actingAs($user)->get($this->editUrl($product));
 
         $response->assertOk();
-        // P-19: the thumbnail's `src` is the narrowest derivative, not the
-        // original file — see VariantsBlockPresenter::thumbnailSrc().
+        $html = $response->getContent();
+        $row = $this->rowFor($html, 'NO-OWN-IMAGES');
+        $this->assertStringContainsString('як у товару', $row);
+
         $derivativePath = (new ImageDerivativeService)->derivativePath($productImage->path, 160, 'jpeg');
-        $this->assertStringContainsString($derivativePath, $response->getContent());
+        $this->assertSame(
+            1,
+            substr_count($html, $derivativePath),
+            'the product gallery image must appear exactly once on the page (in "Зображення"), not per variant row'
+        );
     }
 
-    public function test_a_variant_with_its_own_images_shows_only_those_not_the_full_product_gallery(): void
+    /**
+     * P-20: the row's image cell reads the variant's own `images()`
+     * relation directly now, not `displayImages()`'s fallback — was
+     * `test_a_variant_with_its_own_images_shows_only_those_not_the_full_product_gallery`.
+     * The behaviour asserted (own image in the row, product-only image not
+     * in the row) is unchanged; what changed is that the product-only image
+     * now also appears elsewhere on the page (the new "Зображення" section),
+     * so the assertions are scoped to the variant's own `<tr>` rather than
+     * the whole page — the old, page-wide `assertStringNotContainsString`
+     * would fail against that section for reasons that have nothing to do
+     * with what this test is actually about.
+     */
+    public function test_a_variant_with_its_own_images_shows_only_those_in_its_row_not_the_full_product_gallery(): void
     {
         Storage::fake('public');
         $user = User::factory()->staff()->create();
@@ -206,11 +240,66 @@ class CatalogueProductVariantsBlockTest extends TestCase
 
         $response->assertOk();
         $html = $response->getContent();
+        $row = $this->rowFor($html, 'HAS-OWN-IMAGES');
         // P-19: compare derivative paths, not the originals — see the note
         // in the previous test.
         $derivatives = new ImageDerivativeService;
-        $this->assertStringContainsString($derivatives->derivativePath($ownImage->path, 160, 'jpeg'), $html);
-        $this->assertStringNotContainsString($derivatives->derivativePath($productOnlyImage->path, 160, 'jpeg'), $html);
+        $this->assertStringContainsString($derivatives->derivativePath($ownImage->path, 160, 'jpeg'), $row);
+        $this->assertStringNotContainsString($derivatives->derivativePath($productOnlyImage->path, 160, 'jpeg'), $row);
+    }
+
+    /**
+     * P-20: the product's gallery — every image on `$product->images`,
+     * regardless of what any variant picked for itself — renders once, in
+     * the "Зображення" section, independent of how many variants the
+     * product has.
+     */
+    public function test_the_images_section_shows_the_product_gallery_once_regardless_of_variant_count(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->staff()->create();
+        $product = $this->makeProduct();
+        $image = $this->makeImage($product);
+        $this->putDerivativeFor($image);
+        $this->makeVariant($product, VariantCondition::New, ['article' => 'GALLERY-NEW-1']);
+        $this->makeVariant($product, VariantCondition::New, ['article' => 'GALLERY-NEW-2']);
+        $this->makeVariant($product, VariantCondition::Used, ['article' => 'GALLERY-USED']);
+
+        $response = $this->actingAs($user)->get($this->editUrl($product));
+
+        $response->assertOk();
+        $html = $response->getContent();
+        $this->assertStringContainsString('Зображення', $html);
+        $derivativePath = (new ImageDerivativeService)->derivativePath($image->path, 160, 'jpeg');
+        $this->assertSame(1, substr_count($html, $derivativePath), 'the gallery must render once, not per variant');
+    }
+
+    /**
+     * P-20: the "Зображення" section applies the same
+     * `VariantsBlockPresenter::THUMBNAIL_LIMIT` cap and "ще N" collapse the
+     * variants table's image cell already had (P-19) — none of the images
+     * here are attached to any variant, so every thumbnail on the page must
+     * come from this section alone.
+     */
+    public function test_the_images_section_collapses_beyond_the_limit_into_a_count(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->staff()->create();
+        $product = $this->makeProduct();
+        for ($i = 0; $i < VariantsBlockPresenter::THUMBNAIL_LIMIT + 3; $i++) {
+            $this->putDerivativeFor($this->makeImage($product));
+        }
+        $this->makeVariant($product, VariantCondition::New, ['article' => 'NO-OWN-IMAGES-EITHER']);
+
+        $response = $this->actingAs($user)->get($this->editUrl($product));
+
+        $response->assertOk();
+        $html = $response->getContent();
+        $this->assertSame(
+            VariantsBlockPresenter::THUMBNAIL_LIMIT,
+            substr_count($html, 'fi-rental-catalogue-variants__thumb"')
+        );
+        $this->assertStringContainsString('ще 3', $html);
     }
 
     /**
@@ -218,6 +307,13 @@ class CatalogueProductVariantsBlockTest extends TestCase
      * is the narrowest derivative that fits the image, with explicit
      * `width`/`height` from that same derivative — not the original file's
      * own dimensions.
+     *
+     * P-20: `thumbnail()` is shared by the variants table and the product's
+     * "Зображення" section; this image is deliberately never attached to
+     * the variant, so it is the gallery section that exercises it here (the
+     * variant's own row shows the muted "як у товару" placeholder instead)
+     * — the assertions do not care which of the two renders it, both use
+     * the same presenter method.
      */
     public function test_thumbnail_uses_the_narrowest_derivative_with_matching_dimensions(): void
     {
@@ -286,6 +382,12 @@ class CatalogueProductVariantsBlockTest extends TestCase
      * good few of those into runs of underscores, and even the clean ones
      * are not what a screen reader user needs. It is composed from the
      * product's and variant's own translated names instead.
+     *
+     * P-20: the image is now attached to the variant itself, so it renders
+     * in the row (`imageAlt()`'s product+variant composition) rather than
+     * only in the product-level "Зображення" section, whose `alt` is the
+     * product's name alone — see the port report on why that section's
+     * `alt` cannot say a variant's name.
      */
     public function test_thumbnail_alt_has_no_file_name_but_has_product_and_variant_names(): void
     {
@@ -305,6 +407,7 @@ class CatalogueProductVariantsBlockTest extends TestCase
         ]);
         $variant = $this->makeVariant($product, VariantCondition::New, ['article' => 'ALT-TEST']);
         CatalogueVariantTranslation::create(['catalogue_product_variant_id' => $variant->id, 'locale' => 'ru', 'name' => 'Хакі, новий']);
+        $variant->images()->attach($image->id, ['sort' => 0]);
 
         $response = $this->actingAs($user)->get($this->editUrl($product));
 
@@ -322,29 +425,41 @@ class CatalogueProductVariantsBlockTest extends TestCase
      * P-19: images beyond `VariantsBlockPresenter::THUMBNAIL_LIMIT` collapse
      * into a "ще N" count instead of stretching the row — product 8's real
      * 28 images was the case that surfaced this.
+     *
+     * P-20: the fixture now attaches every image to the variant itself
+     * (`images()->attach()`) rather than only to the product's gallery —
+     * the row's image cell reads the variant's own set now, not
+     * `displayImages()`'s fallback, so a fixture that never gave the
+     * variant its own images would show the muted "як у товару" placeholder
+     * instead of any thumbnail at all. Assertions are scoped to the
+     * variant's own `<tr>` because the same photos, being in the product's
+     * gallery too, also render once in the separate "Зображення" section
+     * (its own limit/collapse behaviour has its own test).
      */
-    public function test_images_beyond_the_limit_collapse_into_a_count(): void
+    public function test_images_beyond_the_limit_collapse_into_a_count_in_the_variant_row(): void
     {
         Storage::fake('public');
         $user = User::factory()->staff()->create();
         $product = $this->makeProduct();
         $variant = $this->makeVariant($product, VariantCondition::New, ['article' => 'MANY-IMAGES']);
         for ($i = 0; $i < VariantsBlockPresenter::THUMBNAIL_LIMIT + 3; $i++) {
-            $this->putDerivativeFor($this->makeImage($product));
+            $image = $this->makeImage($product);
+            $this->putDerivativeFor($image);
+            $variant->images()->attach($image->id, ['sort' => $i]);
         }
 
         $response = $this->actingAs($user)->get($this->editUrl($product));
 
         $response->assertOk();
-        $html = $response->getContent();
+        $row = $this->rowFor($response->getContent(), 'MANY-IMAGES');
         // Derived from the constant, not repeated as a literal: P-19's review
         // moved it from 6 to 8, and a hard-coded count would have had to be
         // guessed at again.
         $this->assertSame(
             VariantsBlockPresenter::THUMBNAIL_LIMIT,
-            substr_count($html, 'fi-rental-catalogue-variants__thumb"')
+            substr_count($row, 'fi-rental-catalogue-variants__thumb"')
         );
-        $this->assertStringContainsString('ще 3', $html);
+        $this->assertStringContainsString('ще 3', $row);
     }
 
     /**
@@ -366,6 +481,87 @@ class CatalogueProductVariantsBlockTest extends TestCase
         $this->assertStringContainsString('BARE-STATE', $row);
         $this->assertStringNotContainsString('Б/У', $row);
         $this->assertStringContainsString('<td class="fi-rental-catalogue-variants__cell--name">—</td>', $row);
+    }
+
+    /**
+     * P-20 (docs/tasks/P-20-variants-block-layout.md): product 8's actual
+     * "Нові" group shows "Цвет: BIEGE, Состояние: новый" — the state here
+     * is only *part* of the name, so only that part is stripped; the rest
+     * must stay, unlike the previous test's "Б/У" (the *whole* name, which
+     * still reduces to a dash).
+     */
+    public function test_variant_column_strips_only_the_state_fragment_when_the_name_has_more_than_state(): void
+    {
+        $user = User::factory()->staff()->create();
+        $product = $this->makeProduct();
+        $variant = $this->makeVariant($product, VariantCondition::New, ['article' => 'COLOR-AND-STATE']);
+        CatalogueVariantTranslation::create([
+            'catalogue_product_variant_id' => $variant->id,
+            'locale' => 'ru',
+            'name' => 'Цвет: BIEGE, Состояние: новый',
+        ]);
+
+        $response = $this->actingAs($user)->get($this->editUrl($product));
+
+        $response->assertOk();
+        $row = $this->rowFor($response->getContent(), 'COLOR-AND-STATE');
+        $this->assertStringContainsString('<td class="fi-rental-catalogue-variants__cell--name">Цвет: BIEGE</td>', $row);
+        $this->assertStringNotContainsString('Состояние', $row);
+        $this->assertStringNotContainsString('новый', $row);
+    }
+
+    /**
+     * P-20, found on review against the real 664 variants: stripping the
+     * state fragment used to trim brackets off the ends of the result too,
+     * which mangled 65 of the 504 labels on dev (2026-09-26) — including
+     * names with no state in them at all, where nothing should have changed.
+     * The brackets belong to the name; only separators left dangling by the
+     * strip itself may go.
+     */
+    public function test_variant_column_keeps_brackets_that_belong_to_the_name(): void
+    {
+        $user = User::factory()->staff()->create();
+        $product = $this->makeProduct();
+        $variant = $this->makeVariant($product, VariantCondition::New, ['article' => 'BRACKETS']);
+        CatalogueVariantTranslation::create([
+            'catalogue_product_variant_id' => $variant->id,
+            'locale' => 'ru',
+            'name' => 'Размер XS Цвет 9090 (черный)',
+        ]);
+
+        $response = $this->actingAs($user)->get($this->editUrl($product));
+
+        $response->assertOk();
+        $row = $this->rowFor($response->getContent(), 'BRACKETS');
+        $this->assertStringContainsString(
+            '<td class="fi-rental-catalogue-variants__cell--name">Размер XS Цвет 9090 (черный)</td>',
+            $row
+        );
+    }
+
+    /**
+     * P-20: a state word taken out of the middle of a name leaves two
+     * spaces behind it ("Палатка новая Tramp" → "Палатка  Tramp").
+     */
+    public function test_variant_column_does_not_leave_a_double_space_where_the_state_word_was(): void
+    {
+        $user = User::factory()->staff()->create();
+        $product = $this->makeProduct();
+        $variant = $this->makeVariant($product, VariantCondition::New, ['article' => 'MID-STATE']);
+        CatalogueVariantTranslation::create([
+            'catalogue_product_variant_id' => $variant->id,
+            'locale' => 'ru',
+            'name' => 'Палатка новая Tramp SPUTNIK',
+        ]);
+
+        $response = $this->actingAs($user)->get($this->editUrl($product));
+
+        $response->assertOk();
+        $row = $this->rowFor($response->getContent(), 'MID-STATE');
+        $this->assertStringContainsString(
+            '<td class="fi-rental-catalogue-variants__cell--name">Палатка Tramp SPUTNIK</td>',
+            $row
+        );
     }
 
     private function rowFor(string $html, string $needle): string
@@ -394,18 +590,27 @@ class CatalogueProductVariantsBlockTest extends TestCase
         $this->assertStringContainsString('Gorgany: 4', $response->getContent());
     }
 
+    /**
+     * P-20: the previous fixture ('Хаки, новый' / 'Хакі, новий') collided
+     * with the "Варіант" column's state-stripping (this card's point 2) —
+     * both names are entirely a colour plus the "new" state word, and after
+     * P-20 the state word is stripped from either, leaving them
+     * indistinguishable ("Хаки" vs "Хакі" either way) for a test that is
+     * actually about ru-over-uk preference, not about stripping. Renamed to
+     * two names that share nothing with the state vocabulary at all.
+     */
     public function test_a_variant_name_is_composed_from_its_russian_translation_falling_back_to_ukrainian(): void
     {
         $user = User::factory()->staff()->create();
         $product = $this->makeProduct();
         $variant = $this->makeVariant($product, VariantCondition::New, ['article' => 'COLOURED']);
-        CatalogueVariantTranslation::create(['catalogue_product_variant_id' => $variant->id, 'locale' => 'ru', 'name' => 'Хаки, новый']);
-        CatalogueVariantTranslation::create(['catalogue_product_variant_id' => $variant->id, 'locale' => 'uk', 'name' => 'Хакі, новий']);
+        CatalogueVariantTranslation::create(['catalogue_product_variant_id' => $variant->id, 'locale' => 'ru', 'name' => 'Оливковый']);
+        CatalogueVariantTranslation::create(['catalogue_product_variant_id' => $variant->id, 'locale' => 'uk', 'name' => 'Хакі']);
 
         $response = $this->actingAs($user)->get($this->editUrl($product));
 
         $response->assertOk();
-        $this->assertStringContainsString('Хаки, новый', $response->getContent());
+        $this->assertStringContainsString('Оливковый', $response->getContent());
     }
 
     /**

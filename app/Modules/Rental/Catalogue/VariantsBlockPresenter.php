@@ -25,9 +25,18 @@ use Illuminate\Support\Facades\Storage;
  * варіантів і зображень") depends on that, not on anything this class does.
  *
  * `groups()` assigns each variant's `product` relation to the given
- * `$product` in memory (never queried) so that
- * `CatalogueProductVariant::displayImages()` — which reads `$this->product->
- * images` on a miss — does not lazy-load its own parent per row.
+ * `$product` in memory (never queried) so that `imageAlt()` — which reads
+ * `$variant->product` to compose the product's own name into the alt text
+ * — does not lazy-load its own parent per row.
+ *
+ * P-20 (docs/tasks/P-20-variants-block-layout.md): the variants table's
+ * image cell shows each variant's own `images()` only, never
+ * `CatalogueProductVariant::displayImages()`'s fallback to the product's
+ * full gallery — that fallback is the storefront's behaviour, and copying
+ * it into every row here is what made the product's photos repeat once per
+ * variant. The product's gallery is rendered exactly once, by the
+ * "Зображення" section (`filament.rental.catalogue.gallery`), reading
+ * `$product->images` directly.
  */
 class VariantsBlockPresenter
 {
@@ -80,19 +89,27 @@ class VariantsBlockPresenter
     }
 
     /**
-     * P-19: the "Варіант" column shows the variant's own name only when it
-     * adds something beyond the state already said by the group heading
-     * ("Б/в" / "Нові") — the card's example is product 8's "Б/У" in the
-     * "Б/в — здається в прокат" group. `null` here means the caller must
-     * render a dash, same as every other empty cell in this table.
+     * P-19/P-20: the "Варіант" column shows the variant's own name with the
+     * state fragment removed, because the group heading ("Б/в" / "Нові")
+     * already says the state — the card's examples are product 8's bare
+     * "Б/У" in the "Б/в" group (P-19, reduces to nothing, so a dash) and
+     * product 8's "Цвет: BIEGE, Состояние: новый" in the "Нові" group
+     * (P-20, reduces to "Цвет: BIEGE" — the state is only *part* of the
+     * name there, and the rest must stay). `null` here means the caller
+     * must render a dash, same as every other empty cell in this table.
      *
-     * "Adds nothing" is decided by stripping known state words/labels
-     * (state-only synonyms in both ru and uk, plus the "состояние"/"стан"
-     * label) and all punctuation, then checking whether anything is left.
-     * The card measured 126 of 664 variants this way (534 with something
-     * left) but names no algorithm; this one does not reproduce that exact
-     * split (160/504 on the same dev data as of 2026-09-26) — see the port
-     * report.
+     * The state fragment is stripped from the name itself (case-insensitive
+     * matching, but the returned text keeps the original's own casing —
+     * "BIEGE" must not come back lower-cased), not decided by a normalized
+     * copy and then thrown away: P-19's version only ever returned the
+     * *whole* raw name or nothing, which is exactly the bug P-20 reports.
+     *
+     * P-19 measured 126 of 664 variants reducing to nothing (534 with
+     * something left) against a cruder version of this stripping that only
+     * matched state words at the start of the string; this version's split
+     * was 160/504 on the same dev data (2026-09-26) and was accepted as
+     * correct in P-19's review — the card's number, not this algorithm, was
+     * wrong. See the port report for both cards' numbers.
      */
     public static function variantColumnLabel(CatalogueProductVariant $variant): ?string
     {
@@ -102,29 +119,44 @@ class VariantsBlockPresenter
             return null;
         }
 
-        return self::nameAddsInformation($name) ? $name : null;
+        $stripped = self::stripStateFragment($name);
+
+        return $stripped !== '' ? $stripped : null;
     }
 
-    private static function nameAddsInformation(string $name): bool
+    private static function stripStateFragment(string $name): string
     {
-        $normalized = mb_strtolower(trim($name));
-        // The "состояние"/"стан" label itself carries no information beyond
-        // the group heading — strip it before anything else.
-        $normalized = preg_replace('/(состояние|стан)\s*:?\s*/u', '', $normalized) ?? $normalized;
-        // "New" state, both locales and their inflections.
-        $normalized = preg_replace(
-            '/\b(новый|новая|новые|новое|новий|нова|нові|вживаний|вживана|вживані)\b/u',
+        // The "состояние"/"стан" label together with the state word right
+        // after it (colon optional) is one fragment to remove as a unit —
+        // "Состояние: новый" inside "Цвет: BIEGE, Состояние: новый" must not
+        // leave a bare, meaningless "Состояние" behind if the word after it
+        // does not match one of the known synonyms for some reason.
+        $result = preg_replace(
+            '/(состояние|стан)\s*:?\s*(новый|новая|новые|новое|новий|нова|нові|вживаний|вживана|вживані|б[\s.\/-]{0,2}[ву])?/iu',
             '',
-            $normalized
-        ) ?? $normalized;
-        // "Used" state: б/у, б/в, б.у., бу — punctuation between the two
-        // letters varies in the legacy data.
-        $normalized = preg_replace('/\bб[\s.\/-]{0,2}[ву]\b/u', '', $normalized) ?? $normalized;
-        // Whatever punctuation is left (separators between the words just
-        // removed) carries nothing on its own.
-        $normalized = preg_replace('/[\s,;:.\-\/!()]+/u', '', $normalized) ?? $normalized;
+            $name
+        ) ?? $name;
+        // A state word can also stand on its own, without the label — the
+        // б/в group's bare "Б/У" (P-19), or a ru name like "Хаки, новый"
+        // that never mentions "состояние" at all.
+        $result = preg_replace(
+            '/\b(новый|новая|новые|новое|новий|нова|нові|вживаний|вживана|вживані)\b/iu',
+            '',
+            $result
+        ) ?? $result;
+        $result = preg_replace('/\bб[\s.\/-]{0,2}[ву]\b/iu', '', $result) ?? $result;
+        // Removing a word from the middle of a name leaves two spaces where
+        // it used to be ("Палатка новая Tramp" → "Палатка  Tramp").
+        $result = preg_replace('/\s{2,}/u', ' ', $result) ?? $result;
 
-        return $normalized !== '';
+        // Whatever separators are left dangling where the fragment used to
+        // be (a leading/trailing comma, colon, dash…) carry nothing on
+        // their own once the words they separated are gone. Brackets are
+        // deliberately **not** in this list: they belong to the name itself
+        // ("Размер XS Цвет 3636 (красный)"), and trimming them mangled 65
+        // of the 504 labels on dev (measured 2026-09-26) — including names
+        // this stripping never touched at all.
+        return trim($result, " \t\n\r\0\x0B,;:./-!");
     }
 
     /**
