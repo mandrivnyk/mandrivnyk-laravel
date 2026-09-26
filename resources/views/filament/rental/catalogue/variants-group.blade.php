@@ -21,6 +21,10 @@
     with no own picks shows a muted "як у товару" instead; the product's
     gallery itself is shown once, by the separate "Зображення" section
     (`filament.rental.catalogue.gallery`).
+
+    P-21 (docs/tasks/P-21-image-viewer.md): a click on any thumbnail here
+    opens the full-size viewer — `image-viewer.blade.php`, shared with the
+    "Зображення" section's own gallery.
 --}}
 
 <div class="fi-rental-catalogue-variants__group">
@@ -68,8 +72,6 @@
                         // longer displayImages().
                         $images = $variant->images;
                         $stocks = $variant->supplierStocks;
-                        $visibleImages = $images->take(\App\Modules\Rental\Catalogue\VariantsBlockPresenter::THUMBNAIL_LIMIT);
-                        $hiddenImagesCount = $images->count() - $visibleImages->count();
                     @endphp
                     <tr>
                         {{-- `--atomic` cells never break inside a word and
@@ -105,24 +107,7 @@
                                      "Зображення") may well have some. --}}
                                 <span class="fi-rental-catalogue-variants__muted">як у товару</span>
                             @else
-                                <div class="fi-rental-catalogue-variants__thumbs">
-                                    @foreach ($visibleImages as $image)
-                                        @php
-                                            $thumb = \App\Modules\Rental\Catalogue\VariantsBlockPresenter::thumbnail($image);
-                                        @endphp
-                                        <img
-                                            src="{{ $thumb['src'] }}"
-                                            alt="{{ $alt }}"
-                                            @if($thumb['width'] !== null) width="{{ $thumb['width'] }}" @endif
-                                            @if($thumb['height'] !== null) height="{{ $thumb['height'] }}" @endif
-                                            class="fi-rental-catalogue-variants__thumb"
-                                            loading="lazy"
-                                        >
-                                    @endforeach
-                                    @if ($hiddenImagesCount > 0)
-                                        <span class="fi-rental-catalogue-variants__thumbs-more">ще {{ $hiddenImagesCount }}</span>
-                                    @endif
-                                </div>
+                                @include('filament.rental.catalogue.image-viewer', ['images' => $images, 'alt' => $alt])
                             @endif
                         </td>
                     </tr>

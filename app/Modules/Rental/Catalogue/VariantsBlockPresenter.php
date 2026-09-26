@@ -37,6 +37,17 @@ use Illuminate\Support\Facades\Storage;
  * variant. The product's gallery is rendered exactly once, by the
  * "Зображення" section (`filament.rental.catalogue.gallery`), reading
  * `$product->images` directly.
+ *
+ * P-21 (docs/tasks/P-21-image-viewer.md): `viewerImage()`/`viewerImages()`
+ * back the click-to-enlarge overlay shared by both places a gallery is
+ * shown (`resources/views/filament/rental/catalogue/image-viewer.blade.php`,
+ * included from both `gallery.blade.php` and `variants-group.blade.php`).
+ * Unlike `thumbnail()`, the overlay shows the **original** file, never a
+ * derivative — a derivative is by definition no wider than the original,
+ * and for 670 of the 1220 images on dev it is narrower still (measured
+ * 2026-09-26), so it is strictly the wrong choice for "full size". Reads
+ * only columns already on the eager-loaded `CatalogueImage` models, no
+ * queries of its own.
  */
 class VariantsBlockPresenter
 {
@@ -256,5 +267,71 @@ class VariantsBlockPresenter
         }
 
         return (int) round($image->height * ($width / $image->width));
+    }
+
+    /**
+     * P-21: one entry of the image viewer's list — the original file (never
+     * a derivative, see the class docblock), its actual dimensions, a
+     * human-readable file size, and whether `source` is `derivative` (the
+     * card's "стримана позначка ... оригінал втрачено", 514 of 1220 on
+     * dev). `$alt` is the same string the caller already computed for the
+     * thumbnail row (`productDisplayName()` for the gallery section,
+     * `imageAlt()` for a variant's row) — not recomputed here, so the
+     * viewer's caption never disagrees with the thumbnail it was opened
+     * from.
+     *
+     * `width`/`height`/`sizeLabel` are `null` exactly when the underlying
+     * column is (schema: all three nullable) — the template decides what
+     * to omit, this method does not paper over a gap with a placeholder.
+     *
+     * @return array{src: string, alt: string, width: ?int, height: ?int, sizeLabel: ?string, isDerivative: bool}
+     */
+    public static function viewerImage(CatalogueImage $image, string $alt): array
+    {
+        return [
+            'src' => Storage::disk('public')->url($image->path),
+            'alt' => $alt,
+            'width' => $image->width,
+            'height' => $image->height,
+            'sizeLabel' => $image->size !== null ? self::fileSizeLabel($image->size) : null,
+            'isDerivative' => $image->source === CatalogueImage::SOURCE_DERIVATIVE,
+        ];
+    }
+
+    /**
+     * The full gallery, in order — not just the visible slice a thumbnail
+     * row caps at `THUMBNAIL_LIMIT`. The viewer's "ще N" entry point and its
+     * ←/→ paging both need every image, not only the ones a thumbnail row
+     * chose to draw.
+     *
+     * @param  Collection<int, CatalogueImage>  $images
+     * @return array<int, array{src: string, alt: string, width: ?int, height: ?int, sizeLabel: ?string, isDerivative: bool}>
+     */
+    public static function viewerImages(Collection $images, string $alt): array
+    {
+        return $images->map(fn (CatalogueImage $image) => self::viewerImage($image, $alt))->values()->all();
+    }
+
+    /**
+     * A file size in the panel's own language: the interface is uk/ru
+     * (CLAUDE.md), and `Number::fileSize()` only ever says "120.6 KB" —
+     * English units and an English decimal point in a caption whose every
+     * other word is Ukrainian. Binary steps, as everywhere else that counts
+     * bytes; whole numbers stay whole ("870 Б", not "870,0 Б").
+     */
+    private static function fileSizeLabel(int $bytes): string
+    {
+        $units = ['Б', 'КБ', 'МБ', 'ГБ'];
+        $unit = 0;
+        $value = (float) $bytes;
+
+        while ($value >= 1024 && $unit < count($units) - 1) {
+            $value /= 1024;
+            $unit++;
+        }
+
+        return ($unit === 0
+            ? (string) (int) round($value)
+            : number_format($value, 1, ',', ' ')).' '.$units[$unit];
     }
 }

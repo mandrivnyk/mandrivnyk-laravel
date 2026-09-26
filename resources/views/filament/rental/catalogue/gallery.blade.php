@@ -25,6 +25,10 @@
     (ADR 0019) — reuses the `__thumbs`/`__thumb`/`__thumbs-more`/`__muted`
     classes already defined for the variants table, plus its own
     `__gallery` wrapper.
+
+    P-21 (docs/tasks/P-21-image-viewer.md): a click on any thumbnail here,
+    or on "ще N", opens the full-size viewer — `image-viewer.blade.php`,
+    shared with the variants table's own image cell.
 --}}
 <div class="fi-rental-catalogue-variants__gallery">
     @if ($images->isEmpty())
@@ -32,26 +36,7 @@
     @else
         @php
             $alt = \App\Modules\Rental\Catalogue\VariantsBlockPresenter::productDisplayName($product);
-            $visibleImages = $images->take(\App\Modules\Rental\Catalogue\VariantsBlockPresenter::THUMBNAIL_LIMIT);
-            $hiddenImagesCount = $images->count() - $visibleImages->count();
         @endphp
-        <div class="fi-rental-catalogue-variants__thumbs">
-            @foreach ($visibleImages as $image)
-                @php
-                    $thumb = \App\Modules\Rental\Catalogue\VariantsBlockPresenter::thumbnail($image);
-                @endphp
-                <img
-                    src="{{ $thumb['src'] }}"
-                    alt="{{ $alt }}"
-                    @if($thumb['width'] !== null) width="{{ $thumb['width'] }}" @endif
-                    @if($thumb['height'] !== null) height="{{ $thumb['height'] }}" @endif
-                    class="fi-rental-catalogue-variants__thumb"
-                    loading="lazy"
-                >
-            @endforeach
-            @if ($hiddenImagesCount > 0)
-                <span class="fi-rental-catalogue-variants__thumbs-more">ще {{ $hiddenImagesCount }}</span>
-            @endif
-        </div>
+        @include('filament.rental.catalogue.image-viewer', ['images' => $images, 'alt' => $alt])
     @endif
 </div>

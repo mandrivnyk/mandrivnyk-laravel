@@ -266,6 +266,8 @@
     border-radius: 0.25rem;
     border: 1px solid var(--gray-200);
     flex-shrink: 0;
+    /* P-21: every thumbnail opens the viewer. */
+    cursor: pointer;
 }
 
 .dark .fi-rental-catalogue-variants__thumb {
@@ -276,8 +278,114 @@
     font-size: 0.75rem;
     color: var(--gray-500);
     white-space: nowrap;
+    /* P-21: "ще N" opens the viewer too, on the first hidden image. */
+    cursor: pointer;
 }
 
 .dark .fi-rental-catalogue-variants__thumbs-more {
+    color: var(--gray-400);
+}
+
+/*
+ * P-21 (docs/tasks/P-21-image-viewer.md): the full-size viewer, overlaid on
+ * top of the whole page. `position: fixed` + a high `z-index` — Filament's
+ * own overlays (modals, dropdowns, notifications) top out at z-index 103
+ * in the shipped stylesheet (checked 2026-09-26), so 500 sits above all of
+ * them without needing to match any of Filament's own values exactly.
+ *
+ * `display: flex` here is what `x-show="index !== null"` toggles against:
+ * Alpine sets an inline `display: none` on the element while hidden and
+ * removes that inline style while shown, letting this rule's `display: flex`
+ * take over — no `x-cloak`, no `!important`, needed only because a plain
+ * `<div>`'s own default display (`block`) is not what we want once shown.
+ */
+.fi-rental-catalogue-variants__viewer {
+    position: fixed;
+    inset: 0;
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    background: rgba(0, 0, 0, 0.75);
+}
+
+.fi-rental-catalogue-variants__viewer-inner {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 100%;
+    max-height: 100%;
+}
+
+.fi-rental-catalogue-variants__viewer-close {
+    position: absolute;
+    top: -2.5rem;
+    right: 0;
+    color: var(--gray-50);
+    background: transparent;
+    border: none;
+    font-size: 2rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0.25rem 0.5rem;
+}
+
+.fi-rental-catalogue-variants__viewer-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--gray-50);
+    background: rgba(0, 0, 0, 0.4);
+    border: none;
+    border-radius: 9999px;
+    width: 2.5rem;
+    height: 2.5rem;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.fi-rental-catalogue-variants__viewer-nav--prev {
+    left: -1.25rem;
+}
+
+.fi-rental-catalogue-variants__viewer-nav--next {
+    right: -1.25rem;
+}
+
+.fi-rental-catalogue-variants__viewer-figure {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 100%;
+    max-height: 100%;
+}
+
+.fi-rental-catalogue-variants__viewer-image {
+    max-width: 100%;
+    max-height: 80vh;
+    object-fit: contain;
+    border-radius: 0.25rem;
+}
+
+.fi-rental-catalogue-variants__viewer-caption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    font-size: 0.8125rem;
+    color: var(--gray-200);
+    text-align: center;
+}
+
+/* The kept-photo-from-cache note (514 of 1220 images, P-21): a fact about
+   where the file came from, not an error or a warning — no danger/warning
+   colour, same muted tone the rest of this block uses for "як у товару". */
+.fi-rental-catalogue-variants__viewer-note {
+    font-style: italic;
     color: var(--gray-400);
 }

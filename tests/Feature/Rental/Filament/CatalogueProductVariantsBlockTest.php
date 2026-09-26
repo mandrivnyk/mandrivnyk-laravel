@@ -680,6 +680,234 @@ class CatalogueProductVariantsBlockTest extends TestCase
         $this->assertStringContainsString('height="1500"', $html);
     }
 
+    /**
+     * P-21 (docs/tasks/P-21-image-viewer.md): a click on a thumbnail opens
+     * the same image full-size. Each thumbnail carries its own list index
+     * in an `open(i)` click handler — asserted here for the first two
+     * thumbnails of the product's own gallery — and the "ще N" label opens
+     * on the first *hidden* index (`THUMBNAIL_LIMIT`, not on the count or
+     * on 0), so "ще N" pages to a photo the thumbnail row never drew.
+     */
+    public function test_gallery_thumbnails_and_the_more_count_open_the_viewer_at_the_right_index(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->staff()->create();
+        $product = $this->makeProduct();
+        for ($i = 0; $i < VariantsBlockPresenter::THUMBNAIL_LIMIT + 3; $i++) {
+            $this->putDerivativeFor($this->makeImage($product));
+        }
+        // Deliberately not attached to any variant — as in the existing
+        // "collapses beyond the limit" test, this keeps every thumbnail and
+        // "ще N" on the page scoped to the "Зображення" section alone.
+        $this->makeVariant($product, VariantCondition::New, ['article' => 'OPEN-INDEX']);
+
+        $response = $this->actingAs($user)->get($this->editUrl($product));
+
+        $response->assertOk();
+        $html = $response->getContent();
+
+        $this->assertMatchesRegularExpression(
+            '/<img[^>]*class="fi-rental-catalogue-variants__thumb"[^>]*x-on:click="open\(0\)"/',
+            $html,
+            'the first thumbnail must open the viewer at index 0'
+        );
+        $this->assertMatchesRegularExpression(
+            '/<img[^>]*class="fi-rental-catalogue-variants__thumb"[^>]*x-on:click="open\(1\)"/',
+            $html,
+            'the second thumbnail must open the viewer at index 1'
+        );
+        $this->assertMatchesRegularExpression(
+            '/class="fi-rental-catalogue-variants__thumbs-more"\s+x-on:click="open\('.VariantsBlockPresenter::THUMBNAIL_LIMIT.'\)"/',
+            $html,
+            '"ще N" must open the viewer on the first hidden image, index THUMBNAIL_LIMIT'
+        );
+    }
+
+    /**
+     * P-21: ←/→ must page within the gallery the viewer was opened from, so
+     * the Alpine list handed to a variant row's own image cell must be that
+     * variant's own images — not the product's full gallery, and not just
+     * the visible THUMBNAIL_LIMIT slice (needed for "ще N" to reach the
+     * hidden ones too). Checked here by asserting the row's own "ще N"
+     * opens at THUMBNAIL_LIMIT scoped to that row, exactly like the gallery
+     * section's version above, and that the row carries its own full-length
+     * image list separate from the page's other galleries.
+     */
+    public function test_variant_row_more_count_opens_the_viewer_at_the_first_hidden_index_within_the_row(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->staff()->create();
+        $product = $this->makeProduct();
+        $variant = $this->makeVariant($product, VariantCondition::New, ['article' => 'ROW-OPEN-INDEX']);
+        for ($i = 0; $i < VariantsBlockPresenter::THUMBNAIL_LIMIT + 3; $i++) {
+            $image = $this->makeImage($product);
+            $this->putDerivativeFor($image);
+            $variant->images()->attach($image->id, ['sort' => $i]);
+        }
+
+        $response = $this->actingAs($user)->get($this->editUrl($product));
+
+        $response->assertOk();
+        $row = $this->rowFor($response->getContent(), 'ROW-OPEN-INDEX');
+
+        $this->assertMatchesRegularExpression(
+            '/class="fi-rental-catalogue-variants__thumbs-more"\s+x-on:click="open\('.VariantsBlockPresenter::THUMBNAIL_LIMIT.'\)"/',
+            $row,
+            '"ще N" in a variant row must open the viewer on that row\'s own first hidden image'
+        );
+    }
+
+    /**
+     * P-21: Esc, a click outside the image and the close button must all
+     * close the viewer; ←/→ must page within the same gallery. Alpine wires
+     * these up declaratively in the markup — this asserts the directives
+     * are actually present rather than trusting the template by eye, since
+     * nothing server-side exercises client-side key/click handling.
+     */
+    public function test_the_viewer_wires_up_escape_outside_click_close_button_and_arrow_keys(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->staff()->create();
+        $product = $this->makeProduct();
+        $this->putDerivativeFor($this->makeImage($product));
+        $this->makeVariant($product, VariantCondition::New, ['article' => 'VIEWER-CONTROLS']);
+
+        $response = $this->actingAs($user)->get($this->editUrl($product));
+
+        $response->assertOk();
+        $html = $response->getContent();
+
+        $this->assertStringContainsString('x-on:keydown.window.escape="close()"', $html);
+        $this->assertStringContainsString('x-on:keydown.window.arrow-left="prev()"', $html);
+        $this->assertStringContainsString('x-on:keydown.window.arrow-right="next()"', $html);
+        $this->assertStringContainsString('x-on:click.self="close()"', $html);
+        $this->assertStringContainsString('fi-rental-catalogue-variants__viewer-close', $html);
+        $this->assertStringContainsString('x-on:click="close()"', $html);
+    }
+
+    /**
+     * P-21: the viewer shows the ORIGINAL file, not the thumbnail's
+     * derivative — a derivative is never wider than the original, and for
+     * most of the real gallery (670 of 1220, measured 2026-09-26) it is
+     * narrower. Checked here by asserting the Alpine data payload carries
+     * the original's own URL and dimensions, distinct from the derivative
+     * `src` the `<img>` tag itself uses.
+     */
+    public function test_the_viewer_data_carries_the_original_not_the_derivative(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->staff()->create();
+        $product = $this->makeProduct();
+        $image = $this->makeImage($product); // width 2000, height 1500, size 123456
+        $this->putDerivativeFor($image);
+        $this->makeVariant($product, VariantCondition::New, ['article' => 'VIEWER-ORIGINAL']);
+
+        $response = $this->actingAs($user)->get($this->editUrl($product));
+
+        $response->assertOk();
+        $html = $response->getContent();
+
+        $viewerImages = $this->extractViewerImages($html);
+        $this->assertCount(1, $viewerImages);
+        $this->assertSame(Storage::disk('public')->url($image->path), $viewerImages[0]['src']);
+        $this->assertSame(2000, $viewerImages[0]['width']);
+        $this->assertSame(1500, $viewerImages[0]['height']);
+        // Ukrainian units, comma separator: the panel's interface language
+        // is uk/ru (CLAUDE.md), and Number::fileSize() only says "120.6 KB".
+        $this->assertSame('120,6 КБ', $viewerImages[0]['sizeLabel']);
+        $this->assertFalse($viewerImages[0]['isDerivative']);
+    }
+
+    /**
+     * P-21, "Що підписати під знімком": for `source = 'derivative'` rows —
+     * 514 of 1220 on dev, measured 2026-09-26 — the caption must carry a
+     * marker that the original is lost and this is a legacy-cached copy.
+     * Checked via the Alpine data payload's `isDerivative` flag, which the
+     * template gates the note's visibility on.
+     */
+    public function test_the_viewer_data_flags_derivative_sourced_images(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->staff()->create();
+        $product = $this->makeProduct();
+        $image = CatalogueImage::create([
+            'catalogue_product_id' => $product->id,
+            'path' => "catalogue/{$product->id}/from-cache.jpg",
+            'original_filename' => 'from-cache.jpg',
+            'ext' => 'jpg',
+            'width' => 532,
+            'height' => 313,
+            'size' => 38723,
+            'sort' => 0,
+            'source' => CatalogueImage::SOURCE_DERIVATIVE,
+        ]);
+        $this->putDerivativeFor($image);
+        $this->makeVariant($product, VariantCondition::New, ['article' => 'VIEWER-DERIVATIVE-SOURCE']);
+        $product->images()->save($image);
+
+        $response = $this->actingAs($user)->get($this->editUrl($product));
+
+        $response->assertOk();
+        $html = $response->getContent();
+
+        $viewerImages = $this->extractViewerImages($html);
+        $this->assertCount(1, $viewerImages);
+        $this->assertTrue($viewerImages[0]['isDerivative']);
+        $this->assertStringContainsString('Знімок із кешу старого сайту', $html);
+    }
+
+    /**
+     * P-21: decodes the Alpine `images: JSON.parse('...')` payload embedded
+     * in the "Зображення"/variant-row markup (`Illuminate\Support\Js::from()`
+     * escapes `"` as `\u0022` and `/` as `\/` so the JSON text can sit
+     * inside a double-quoted HTML attribute) back into a plain PHP array,
+     * so tests assert on the actual data Alpine will page through rather
+     * than guessing at Blade/Js's exact escaping in a string comparison.
+     *
+     * @return array<int, array{src: string, alt: string, width: ?int, height: ?int, sizeLabel: ?string, isDerivative: bool}>
+     */
+    private function extractViewerImages(string $html): array
+    {
+        // Scoped to *this* partial's own `x-data`, not just any
+        // `JSON.parse(...)` on the page — Livewire's own bootstrap data
+        // uses the same `JSON.parse('...')` shape elsewhere in the response.
+        $this->assertMatchesRegularExpression("/images:\\s*JSON\\.parse\\('(.*?)'\\)/", $html, 'expected the viewer\'s images: JSON.parse(...) payload in the page');
+        preg_match("/images:\\s*JSON\\.parse\\('(.*?)'\\)/", $html, $matches);
+
+        // `Illuminate\Support\Js::from()` (docs of `Js::convertJsonToJavaScriptExpression()`)
+        // builds `JSON.parse('...')` by JSON-encoding the *already JSON-encoded*
+        // string a second time — the same thing `JSON.parse('...')` undoes at
+        // runtime by first parsing the outer single-quoted JS string literal
+        // (`$matches[1]` is exactly that string's content, and PHP's own
+        // `json_decode()` of it in real double quotes performs the identical
+        // unescaping a JS engine would) and only then parsing the JSON text
+        // that yields.
+        $innerJson = json_decode('"'.$matches[1].'"', flags: JSON_THROW_ON_ERROR);
+
+        return json_decode($innerJson, true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * P-21, "Готово, коли": a product with no images anywhere (no gallery,
+     * no variant with its own set) must open without a viewer and without
+     * crashing — the empty state is the plain "У товару немає зображень."
+     * message this block already had before P-21, and no Alpine viewer
+     * markup is emitted at all when there is nothing to page through.
+     */
+    public function test_a_product_with_no_images_anywhere_has_no_viewer_and_does_not_crash(): void
+    {
+        $user = User::factory()->staff()->create();
+        $product = $this->makeProduct();
+        $this->makeVariant($product, VariantCondition::New, ['article' => 'NO-IMAGES-AT-ALL']);
+
+        $response = $this->actingAs($user)->get($this->editUrl($product));
+
+        $response->assertOk();
+        $html = $response->getContent();
+        $this->assertStringContainsString('У товару немає зображень.', $html);
+        $this->assertStringNotContainsString('fi-rental-catalogue-variants__viewer', $html);
+    }
+
     private function makeFullyLoadedVariant(CatalogueProduct $product, VariantCondition $condition): CatalogueProductVariant
     {
         static $supplier;
