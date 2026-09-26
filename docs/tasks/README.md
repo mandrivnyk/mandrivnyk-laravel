@@ -38,9 +38,9 @@
 | E-09 | [Похідні для вузького джерела, GIF як джерело](E-09-images-small-and-gif.md) | etl-builder | done |
 | E-10 | [Перехресна перевірка вибору копії](E-10-image-source-crosscheck.md) | etl-builder | done |
 | P-17 | [Колонка, яку скасував ADR 0021](P-17-drop-store-product-id.md) | schema-builder | done |
-| P-18 | [Блок варіантів у картці товару](P-18-variants-block.md) | porter | review |
-| P-19 | [Доведення блоку варіантів](P-19-variants-block-polish.md) | porter | review |
-| P-20 | [Таблиця варіантів вміщається в картку](P-20-variants-block-layout.md) | porter | review |
+| P-18 | [Блок варіантів у картці товару](P-18-variants-block.md) | porter | done |
+| P-19 | [Доведення блоку варіантів](P-19-variants-block-polish.md) | porter | done |
+| P-20 | [Таблиця варіантів вміщається в картку](P-20-variants-block-layout.md) | porter | done |
 
 ## Порядок роботи
 
