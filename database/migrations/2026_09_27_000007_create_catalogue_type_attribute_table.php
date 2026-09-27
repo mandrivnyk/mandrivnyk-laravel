@@ -17,10 +17,12 @@ use Illuminate\Support\Facades\Schema;
  * Primary key is the pair — "первинний ключ по парі, як у легасі" — no
  * surrogate `id`, mirroring legacy's own composite `PRIMARY (type_id,
  * feature_id)` exactly. This is the one join table in the card that
- * explicitly asks for a composite key rather than this schema's usual
- * `id()` + unique-pair shape (`catalogue_category_product`,
+ * explicitly asks for a composite key rather than the `id()` + unique-pair
+ * shape this schema used until then (`catalogue_category_product`,
  * `catalogue_variant_image`); read literally rather than made uniform with
- * its siblings.
+ * its siblings. P-35 then followed this table's lead for
+ * `catalogue_category_product`; `catalogue_variant_image` still carries a
+ * surrogate `id`.
  *
  * Both FKs cascade on delete. The card does not decide this explicitly for
  * this table; cascade was chosen to match this schema's other *pivot*

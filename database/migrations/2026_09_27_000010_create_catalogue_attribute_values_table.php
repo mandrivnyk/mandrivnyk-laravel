@@ -50,8 +50,9 @@ use Illuminate\Support\Facades\Schema;
  * істина" instruction.
  *
  * No `timestamps()`, matching this schema's closest structural analogue,
- * `catalogue_category_product` (an `id()`-bearing join row carrying a
- * `sort`/pivot-like fact rather than an independently-edited record) —
+ * `catalogue_category_product` (a join row carrying a `sort`/pivot-like fact
+ * rather than an independently-edited record; P-35 has since given that
+ * table a composite key too, so the two now match in shape as well) —
  * not `catalogue_variant_stocks`, which does have timestamps. The card does
  * not decide this either way; flagged in the port report.
  */
