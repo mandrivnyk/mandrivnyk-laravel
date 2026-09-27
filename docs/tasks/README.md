@@ -46,6 +46,7 @@
 | P-23 | [Тариф тримає товар](P-23-delete-product.md) | schema-builder | done |
 | P-24 | [Обмеження видалення пояснюються словами](P-24-delete-guards.md) | porter | done |
 | P-25 | [Галерея показує всі прев'ю](P-25-gallery-all-thumbs.md) | porter | done |
+| P-26 | [Переглядач забирає фокус собі](P-26-viewer-focus.md) | porter | todo |
 
 ## Порядок роботи
 
