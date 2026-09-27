@@ -113,7 +113,7 @@ class CatalogueVariantMigrationRollbackTest extends TestCase
             $this->assertTrue(Schema::hasTable($table), "{$table} must exist after migrate");
         }
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 26]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 27]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         foreach (self::TABLES as $table) {

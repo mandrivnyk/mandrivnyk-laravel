@@ -15,14 +15,17 @@ use Tests\TestCase;
  * P-35 (docs/tasks/P-35-schema-tidy.md), "Готово, коли": `down()` must be
  * proven, and the proof must live in the repository rather than a chat
  * transcript — same shape as every sibling rollback test in this
- * directory. This runs the three P-35 migrations
+ * directory. This runs the four P-35 migrations
  * (`2026_09_27_000012_shrink_catalogue_translations_locale_columns`,
  * `2026_09_27_000013_shrink_short_domain_string_columns`,
- * `2026_09_27_000014_make_catalogue_category_product_key_composite`)
+ * `2026_09_27_000014_make_catalogue_category_product_key_composite`,
+ * `2026_09_27_000015_make_catalogue_variant_image_key_composite` — the
+ * fourth arrived after review, `catalogue_variant_image` being the last
+ * join table left in the old `id()` + unique-pair shape)
  * backwards and forwards against the real test database and asserts the
  * schema on both sides.
  *
- * `--step => 3`: these are the three newest migrations in the repository
+ * `--step => 4`: these are the four newest migrations in the repository
  * as of 2026-09-27 — nothing has landed on top of them yet, so the count
  * needs no drift adjustment (contrast every sibling test's own docblock,
  * each of which has been bumped one or more times as later cards landed
@@ -48,15 +51,16 @@ class P35SchemaTidyMigrationRollbackTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_rolling_back_and_remigrating_the_three_p35_migrations_reproduces_the_schema(): void
+    public function test_rolling_back_and_remigrating_the_four_p35_migrations_reproduces_the_schema(): void
     {
         Artisan::call('migrate');
 
         $this->assertLocaleColumnsAreVarchar5();
         $this->assertShortDomainColumnsAreNarrow();
         $this->assertCategoryProductHasCompositePrimaryKey();
+        $this->assertVariantImageHasCompositePrimaryKey();
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 3]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 4]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         // 000012/000013 only narrow existing columns — nothing to assert
@@ -76,6 +80,16 @@ class P35SchemaTidyMigrationRollbackTest extends TestCase
             'catalogue_category_product must have its (product, category) unique index back, not a primary key, after rolling back 000014'
         );
 
+        // 000015 does the same for catalogue_variant_image.
+        $variantImage = collect(Schema::getColumns('catalogue_variant_image'))->keyBy('name');
+        $this->assertTrue($variantImage->has('id'), 'catalogue_variant_image.id must be restored by rolling back 000015');
+        $this->assertTrue((bool) $variantImage['id']['auto_increment'], 'catalogue_variant_image.id must be AUTO_INCREMENT again');
+        $this->assertTrue(
+            collect(Schema::getIndexes('catalogue_variant_image'))
+                ->contains(fn (array $i) => $i['unique'] && ! $i['primary'] && $i['columns'] === ['catalogue_product_variant_id', 'catalogue_image_id']),
+            'catalogue_variant_image must have its (variant, image) unique index back after rolling back 000015'
+        );
+
         $localeColumns = collect(Schema::getColumns('catalogue_category_translations'))->keyBy('name');
         $this->assertSame('varchar(255)', $localeColumns['locale']['type'], 'catalogue_category_translations.locale must widen back to varchar(255) after rolling back 000012');
 
@@ -85,6 +99,7 @@ class P35SchemaTidyMigrationRollbackTest extends TestCase
         $this->assertLocaleColumnsAreVarchar5();
         $this->assertShortDomainColumnsAreNarrow();
         $this->assertCategoryProductHasCompositePrimaryKey();
+        $this->assertVariantImageHasCompositePrimaryKey();
     }
 
     /**
@@ -141,7 +156,7 @@ class P35SchemaTidyMigrationRollbackTest extends TestCase
             $product->categories()->attach($category->id, ['sort' => 0]);
             $this->assertSame($pivotBefore + 1, DB::table('catalogue_category_product')->count());
 
-            Artisan::call('migrate:rollback', ['--step' => 3]);
+            Artisan::call('migrate:rollback', ['--step' => 4]);
             Artisan::call('migrate');
 
             $this->assertSame('uk', DB::table('catalogue_category_translations')->where('catalogue_category_id', $category->id)->value('locale'));
@@ -196,6 +211,23 @@ class P35SchemaTidyMigrationRollbackTest extends TestCase
         $source = collect(Schema::getColumns('catalogue_images'))->keyBy('name');
         $this->assertSame('varchar(16)', $source['source']['type'], 'catalogue_images.source must be varchar(16) after migrate');
         $this->assertSame("'original'", $source['source']['default'], 'catalogue_images.source must keep its default after narrowing');
+    }
+
+    private function assertVariantImageHasCompositePrimaryKey(): void
+    {
+        $columns = collect(Schema::getColumns('catalogue_variant_image'))->keyBy('name');
+        $this->assertFalse($columns->has('id'), 'catalogue_variant_image.id must be gone after migrate');
+
+        $this->assertTrue(
+            collect(Schema::getIndexes('catalogue_variant_image'))
+                ->contains(fn (array $i) => $i['primary'] && $i['columns'] === ['catalogue_product_variant_id', 'catalogue_image_id']),
+            'catalogue_variant_image must have a composite (variant, image) primary key after migrate'
+        );
+        $this->assertTrue(
+            collect(Schema::getIndexes('catalogue_variant_image'))
+                ->contains(fn (array $i) => ! $i['unique'] && $i['columns'] === ['catalogue_product_variant_id', 'sort']),
+            'catalogue_variant_image_variant_id_sort_index must survive untouched'
+        );
     }
 
     private function assertCategoryProductHasCompositePrimaryKey(): void
