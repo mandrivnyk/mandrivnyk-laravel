@@ -42,6 +42,73 @@
 
     Styling: resources/css/filament/rental/catalogue-variants.css
     (ADR 0019), `__viewer*` classes.
+
+    P-26 (docs/tasks/P-26-viewer-focus.md): the overlay declares itself
+    `role="dialog"`/`aria-modal="true"` but did not behave modally — the
+    page behind it kept focus, so opening the viewer left `:focus-visible`'s
+    own outline sitting on whatever was focused before (measured: `main
+    #fi-main-content`, Filament's own programmatic-focus target,
+    `tabindex="-1"`), and `rgba(0,0,0,0.75)` over it read as dark vertical
+    bars. Four things now hold:
+
+    1. Opening moves focus into the dialog (the close button).
+    2. `Tab`/`Shift+Tab` cannot leave the dialog while it is open.
+    3. Closing (`Esc`, outside click, the close button) returns focus to
+       the exact thumbnail (or "ще N") that was clicked to open it.
+    4. No `outline: none` anywhere in our styles — the fix is the focus
+       *contract*, not the ring some browser paints around whatever holds
+       focus.
+
+    `inert` on `main#fi-main-content` was the card's own suggestion — do
+    that and 1/2 fall out for free, since `main` stops being focusable
+    (obvious candidate: the sole ancestor of everything the page draws).
+    It does not by itself, though: this panel renders both a topbar and a
+    sidebar (`AdminPanelProvider` sets neither `topbar(false)` nor
+    `navigation(false)`, so both Filament defaults — `hasTopbar()` and
+    `hasNavigation()` both true — apply), and Filament's own layout
+    (`vendor/filament/filament/resources/views/components/layout/index.blade.php`)
+    renders the topbar and the sidebar as **siblings** of `main`, not
+    descendants of it — checked directly against a rendered admin page,
+    2026-09-27 (`fi-topbar-ctn`, `fi-sidebar`, `fi-main-ctn > main` all
+    direct or near-direct children of `<body>`). Inerting only `main`
+    would still leave every sidebar navigation link and every topbar
+    control tabbable while the dialog is open — Tab would leave the
+    dialog by walking into the sidebar, contract point 2 broken by the
+    part of the page the card didn't have open when it measured.
+
+    So `lockBackground()`/`unlockBackground()` below `inert` every direct
+    child of `<body>` *except this dialog's own root* (`dialogEl`, a
+    reference to `$el` captured once via the `x-init` on that root, since
+    a teleported node is a permanent body child from boot onward — only
+    its `display` toggles). This also inertizes Filament's own toast
+    notifications container and — harmlessly, since they are already
+    `display: none` while their own `index` is `null` — the other three
+    viewers' overlay roots on the page; none of that is reachable by Tab
+    or a click either way, `inert` or not. With every other top-level
+    element inert, the manual keydown Tab-trap the card flags as
+    unnecessary really is unnecessary: nothing outside the dialog is
+    focusable to Tab onto in the first place.
+
+    Point 3 needed one more thing the card didn't mention: `.focus()` on
+    a plain `<img>` or `<span>` — what a thumbnail and "ще N" already are
+    — is a silent no-op in every browser, because neither is a
+    focusable element by default. `tabindex="-1"` on both (P-19/P-22's
+    own elements, not "чужі елементи Filament" the card rules out touching)
+    makes them programmatically focusable without adding them to the
+    page's normal Tab order — the same reason `main` itself carries
+    `tabindex="-1"`, per the card's own diagnosis of it. Without this,
+    `close()` would restore focus to nothing and the browser would fall
+    back to `<body>`, which is exactly the "лишає фокус на сторінці
+    позаду" bug this card exists to fix, just relocated.
+
+    Ordering inside `open()`/`close()` matters, per the card's own warning:
+    `unlockBackground()` runs, and only then — `$nextTick` later — does
+    `close()` read `triggerEl.focus()`; an inert element cannot receive
+    focus, so focusing first would silently fail exactly like the `<img>`
+    case above. `open()`'s own focus move waits on `$nextTick` for the
+    opposite reason: the close button lives inside `<template x-if="index
+    !== null">`, so it does not exist in the DOM until Alpine's own update
+    cycle has run past the `index` write.
 --}}
 @php
     // P-25: `null` means no limit at all — the full collection is
@@ -56,10 +123,33 @@
     x-data="{
         images: {{ \Illuminate\Support\Js::from($viewerImages) }},
         index: null,
-        open(i) { this.index = i },
-        close() { this.index = null },
+        dialogEl: null,
+        triggerEl: null,
+        inertSiblings: [],
+        open(i, event) {
+            this.triggerEl = event?.currentTarget ?? null;
+            this.index = i;
+            this.lockBackground();
+            this.$nextTick(() => this.dialogEl?.querySelector('.fi-rental-catalogue-variants__viewer-close')?.focus());
+        },
+        close() {
+            this.index = null;
+            this.unlockBackground();
+            this.$nextTick(() => {
+                this.triggerEl?.focus();
+                this.triggerEl = null;
+            });
+        },
         prev() { if (this.index !== null && this.index > 0) this.index-- },
         next() { if (this.index !== null && this.index < this.images.length - 1) this.index++ },
+        lockBackground() {
+            this.inertSiblings = Array.from(document.body.children).filter((el) => el !== this.dialogEl);
+            this.inertSiblings.forEach((el) => { el.inert = true });
+        },
+        unlockBackground() {
+            this.inertSiblings.forEach((el) => { el.inert = false });
+            this.inertSiblings = [];
+        },
     }"
 >
     <div class="fi-rental-catalogue-variants__thumbs">
@@ -74,13 +164,21 @@
                 @if($thumb['height'] !== null) height="{{ $thumb['height'] }}" @endif
                 class="fi-rental-catalogue-variants__thumb"
                 loading="lazy"
-                x-on:click="open({{ $i }})"
+                {{-- P-26: `tabindex="-1"` makes this programmatically
+                     focusable (for close()'s "return focus to the
+                     thumbnail that opened it") without adding it to the
+                     page's normal Tab order — plain `<img>` has neither by
+                     default, so without this `close()`'s `.focus()` call
+                     would silently do nothing. --}}
+                tabindex="-1"
+                x-on:click="open({{ $i }}, $event)"
             >
         @endforeach
         @if ($hiddenImagesCount > 0)
             <span
                 class="fi-rental-catalogue-variants__thumbs-more"
-                x-on:click="open({{ $visibleImages->count() }})"
+                tabindex="-1"
+                x-on:click="open({{ $visibleImages->count() }}, $event)"
             >ще {{ $hiddenImagesCount }}</span>
         @endif
     </div>
@@ -103,6 +201,14 @@
          "Рішення після ревʼю"). --}}
     <template x-teleport="body">
     <div
+        {{-- P-26: captured once, at Alpine's initial boot of this
+             teleported node — `$el` here is stable for the node's whole
+             lifetime, since only its `display` toggles afterwards, never
+             its identity or its position (a permanent child of `<body>`
+             from boot on). `lockBackground()`/`unlockBackground()` use
+             this to inert every *other* top-level element while this
+             dialog is the one open, and this one only. --}}
+        x-init="dialogEl = $el"
         x-cloak
         x-show="index !== null"
         x-on:keydown.window.escape="close()"

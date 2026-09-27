@@ -781,6 +781,11 @@ class CatalogueProductVariantsBlockTest extends TestCase
      * in an `open(i)` click handler — asserted here for the first two and
      * the very last thumbnail of the product's own gallery.
      *
+     * P-26 (docs/tasks/P-26-viewer-focus.md): the handler also passes
+     * `$event` now, so `open()` can remember which element to return focus
+     * to on close — the regexes below match `open(N, $event)`, not the
+     * bare `open(N)` P-21 left behind.
+     *
      * P-25 (docs/tasks/P-25-gallery-all-thumbs.md): was
      * `test_gallery_thumbnails_and_the_more_count_open_the_viewer_at_the_right_index`,
      * which asserted a "ще N" entry point opening at `GALLERY_THUMBNAIL_LIMIT`
@@ -810,18 +815,18 @@ class CatalogueProductVariantsBlockTest extends TestCase
         $html = $response->getContent();
 
         $this->assertMatchesRegularExpression(
-            '/<img[^>]*class="fi-rental-catalogue-variants__thumb"[^>]*x-on:click="open\(0\)"/',
+            '/<img[^>]*class="fi-rental-catalogue-variants__thumb"[^>]*x-on:click="open\(0, \$event\)"/',
             $html,
             'the first thumbnail must open the viewer at index 0'
         );
         $this->assertMatchesRegularExpression(
-            '/<img[^>]*class="fi-rental-catalogue-variants__thumb"[^>]*x-on:click="open\(1\)"/',
+            '/<img[^>]*class="fi-rental-catalogue-variants__thumb"[^>]*x-on:click="open\(1, \$event\)"/',
             $html,
             'the second thumbnail must open the viewer at index 1'
         );
         $lastIndex = $count - 1;
         $this->assertMatchesRegularExpression(
-            '/<img[^>]*class="fi-rental-catalogue-variants__thumb"[^>]*x-on:click="open\('.$lastIndex.'\)"/',
+            '/<img[^>]*class="fi-rental-catalogue-variants__thumb"[^>]*x-on:click="open\('.$lastIndex.', \$event\)"/',
             $html,
             "the last thumbnail (past the old GALLERY_THUMBNAIL_LIMIT of 24) must still open at its own index, {$lastIndex}"
         );
@@ -864,7 +869,7 @@ class CatalogueProductVariantsBlockTest extends TestCase
         $row = $this->rowFor($response->getContent(), 'ROW-OPEN-INDEX');
 
         $this->assertMatchesRegularExpression(
-            '/class="fi-rental-catalogue-variants__thumbs-more"\s+x-on:click="open\('.VariantsBlockPresenter::VARIANT_ROW_THUMBNAIL_LIMIT.'\)"/',
+            '/class="fi-rental-catalogue-variants__thumbs-more"\s+tabindex="-1"\s+x-on:click="open\('.VariantsBlockPresenter::VARIANT_ROW_THUMBNAIL_LIMIT.', \$event\)"/',
             $row,
             '"ще N" in a variant row must open the viewer on that row\'s own first hidden image'
         );
@@ -912,6 +917,110 @@ class CatalogueProductVariantsBlockTest extends TestCase
         // containing block for its `position: fixed`, and the dark canvas
         // would cover a strip of the page instead of the page.
         $this->assertStringContainsString('x-teleport="body"', $html);
+    }
+
+    /**
+     * P-26 (docs/tasks/P-26-viewer-focus.md): the four-point modal focus
+     * contract, checked on the markup Alpine reads — an HTTP test cannot
+     * observe runtime focus in a browser, so this asserts the pieces that
+     * make the contract possible: a stable reference to the dialog's own
+     * root (`dialogEl`, captured via `x-init` — point 1's `$nextTick`
+     * focus-the-close-button needs this to find the button), the
+     * inert-everything-else lock/unlock pair built from
+     * `document.body.children` rather than a hand-picked selector (point 2 —
+     * see the partial's own docblock for why `main` alone is not enough:
+     * this panel's topbar and sidebar are siblings of `main`, not
+     * descendants, measured against a rendered page 2026-09-27), and
+     * `tabindex="-1"` on the thumbnail/`"ще N"` trigger so `close()`'s
+     * `.focus()` on it is not a silent no-op (point 3 — plain `<img>`/`<span>`
+     * are not focusable by default).
+     */
+    public function test_the_viewer_wires_up_the_modal_focus_contract(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->staff()->create();
+        $product = $this->makeProduct();
+        $this->putDerivativeFor($this->makeImage($product));
+        $this->makeVariant($product, VariantCondition::New, ['article' => 'FOCUS-CONTRACT']);
+
+        $response = $this->actingAs($user)->get($this->editUrl($product));
+
+        $response->assertOk();
+        $html = $response->getContent();
+
+        // Point 1: a stable handle on the dialog's own root, captured once
+        // at boot, and used to find the close button to focus after
+        // `open()` writes `index`.
+        $this->assertStringContainsString('x-init="dialogEl = $el"', $html);
+        $this->assertStringContainsString(
+            "this.dialogEl?.querySelector('.fi-rental-catalogue-variants__viewer-close')?.focus()",
+            $html
+        );
+
+        // Point 2: every other top-level element under <body> — not just
+        // `main` — is inerted while this dialog is open, and restored on
+        // close. Built from `document.body.children`, not a fixed selector
+        // list, so a Filament layout change (or the panel enabling a
+        // top-navigation mode) cannot silently reopen the gap between
+        // "inert `main`" and "inert everything that is not this dialog".
+        $this->assertStringContainsString(
+            'this.inertSiblings = Array.from(document.body.children).filter((el) => el !== this.dialogEl);',
+            $html
+        );
+        $this->assertStringContainsString('this.inertSiblings.forEach((el) => { el.inert = true });', $html);
+        $this->assertStringContainsString('this.inertSiblings.forEach((el) => { el.inert = false });', $html);
+
+        // Point 3: the trigger is remembered (as `$event.currentTarget`,
+        // passed by every open() call site) and is focusable enough to
+        // actually receive focus back.
+        $this->assertStringContainsString('this.triggerEl = event?.currentTarget ?? null;', $html);
+        $this->assertStringContainsString('this.triggerEl?.focus();', $html);
+        $this->assertMatchesRegularExpression(
+            '/<img[^>]*class="fi-rental-catalogue-variants__thumb"[^>]*tabindex="-1"/',
+            $html,
+            'a thumbnail must be programmatically focusable so close() can return focus to it'
+        );
+
+        // Ordering the card warned about: unlockBackground() must run
+        // before the trigger is refocused, not after — an inert element
+        // (main, while locked) cannot receive focus.
+        $unlockPos = strpos($html, 'this.unlockBackground();');
+        $refocusPos = strpos($html, 'this.triggerEl?.focus();');
+        $this->assertNotFalse($unlockPos);
+        $this->assertNotFalse($refocusPos);
+        $this->assertGreaterThan($unlockPos, $refocusPos, 'unlockBackground() must run (and appear in source) before the trigger element is refocused');
+    }
+
+    /**
+     * P-26: obvious but cheap and worth pinning down as a regression guard —
+     * the fix is the focus contract, never suppressing the outline itself.
+     * Scans every stylesheet the panel actually registers
+     * (`AppServiceProvider::ADMIN_STYLESHEETS`), not just this block's own
+     * file, since "ніде" in the card's own wording is panel-wide.
+     */
+    public function test_none_of_our_admin_stylesheets_disable_the_focus_outline(): void
+    {
+        $files = [
+            'css/filament/admin-base.css',
+            'css/filament/rental/catalogue-tree.css',
+            'css/filament/rental/catalogue-variants.css',
+        ];
+
+        foreach ($files as $file) {
+            $path = resource_path($file);
+            $this->assertFileExists($path);
+            $css = file_get_contents($path);
+            $this->assertDoesNotMatchRegularExpression(
+                '/outline\s*:\s*none/i',
+                $css,
+                "{$file} must not disable the focus outline"
+            );
+            $this->assertDoesNotMatchRegularExpression(
+                '/outline\s*:\s*0\b/i',
+                $css,
+                "{$file} must not disable the focus outline via outline: 0"
+            );
+        }
     }
 
     /**
