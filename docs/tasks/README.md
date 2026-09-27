@@ -44,7 +44,7 @@
 | P-21 | [Перегляд фотографії у повному розмірі](P-21-image-viewer.md) | porter | done |
 | P-22 | [Галерея на всю ширину](P-22-gallery-full-width.md) | porter | done |
 | P-23 | [Тариф тримає товар](P-23-delete-product.md) | schema-builder | done |
-| P-24 | [Обмеження видалення пояснюються словами](P-24-delete-guards.md) | porter | review |
+| P-24 | [Обмеження видалення пояснюються словами](P-24-delete-guards.md) | porter | done |
 | P-25 | [Галерея показує всі прев'ю](P-25-gallery-all-thumbs.md) | porter | done |
 
 ## Порядок роботи
