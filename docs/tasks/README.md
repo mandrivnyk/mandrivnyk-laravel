@@ -57,7 +57,7 @@
 | P-32 | [Адреси категорій](P-32-category-urls.md) | etl-builder | done |
 | P-33 | [Відео товару](P-33-product-video.md) | etl-builder | todo |
 | P-34 | [Головний варіант товару](P-34-main-variant.md) | etl-builder | todo |
-| P-35 | [Структурна дрібниця](P-35-schema-tidy.md) | schema-builder | review |
+| P-35 | [Структурна дрібниця](P-35-schema-tidy.md) | schema-builder | done |
 
 ## Порядок роботи
 
