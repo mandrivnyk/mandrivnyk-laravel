@@ -185,8 +185,10 @@ class CatalogueCategoryResource extends Resource
     /**
      * docs/tasks/P-24-delete-guards.md's rule for mass actions (from
      * P-09): reports how many were deleted and how many skipped, and why —
-     * plus, same as the single-category card, the non-blocking effects
-     * (`CategoryBulkWarnings`) named in the confirmation before it happens.
+     * plus, same as the single-category card, the non-blocking effect
+     * (`CategoryBulkWarnings`, just the pivot-link count since
+     * docs/tasks/P-27-category-children.md moved children into the
+     * blockers) named in the confirmation before it happens.
      */
     protected static function deleteBulkAction(): DeleteBulkAction
     {

@@ -422,6 +422,40 @@ class SchemaTest extends TestCase
         }
     }
 
+    public function test_catalogue_categories_parent_id_restricts_on_delete(): void
+    {
+        // P-27 (docs/tasks/P-27-category-children.md): a category with
+        // children must not delete silently promoting them to root — the
+        // rule was SET NULL, now RESTRICT, same shape as the canonical
+        // category check below. Checked via information_schema rather than
+        // assumed, because Schema::getColumns() does not expose the ON
+        // DELETE rule.
+        $row = DB::selectOne(
+            'select DELETE_RULE from information_schema.REFERENTIAL_CONSTRAINTS '.
+            'where CONSTRAINT_SCHEMA = DATABASE() and TABLE_NAME = ? and CONSTRAINT_NAME = ?',
+            ['catalogue_categories', 'catalogue_categories_parent_id_foreign']
+        );
+
+        $this->assertNotNull($row, 'Expected catalogue_categories_parent_id_foreign to exist');
+        $this->assertSame('RESTRICT', $row->DELETE_RULE, 'catalogue_categories.parent_id must restrict on delete per docs/tasks/P-27-category-children.md');
+    }
+
+    public function test_catalogue_products_catalogue_category_id_still_restricts_on_delete(): void
+    {
+        // Same card: the canonical-category foreign key must not have
+        // shifted along with parent_id — P-27 touches only the parent/child
+        // relation, not the one that makes a category canonical for a
+        // product.
+        $row = DB::selectOne(
+            'select DELETE_RULE from information_schema.REFERENTIAL_CONSTRAINTS '.
+            'where CONSTRAINT_SCHEMA = DATABASE() and TABLE_NAME = ? and CONSTRAINT_NAME = ?',
+            ['catalogue_products', 'catalogue_products_catalogue_category_id_foreign']
+        );
+
+        $this->assertNotNull($row, 'Expected catalogue_products_catalogue_category_id_foreign to exist');
+        $this->assertSame('RESTRICT', $row->DELETE_RULE, 'catalogue_products.catalogue_category_id must stay RESTRICT per docs/tasks/P-27-category-children.md');
+    }
+
     public function test_catalogue_products_has_no_store_product_id_column(): void
     {
         // P-17 (docs/tasks/P-17-drop-store-product-id.md), ADR 0021: the

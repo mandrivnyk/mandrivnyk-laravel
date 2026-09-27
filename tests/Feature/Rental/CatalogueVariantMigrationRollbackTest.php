@@ -50,11 +50,18 @@ use Tests\TestCase;
  *
  * Extended again by P-23 (docs/tasks/P-23-delete-product.md):
  * `2026_09_26_000002_cascade_rental_tariffs_catalogue_product_id` landed on
- * top of those eleven, so `--step` is now 12 — same reason as every
- * extension above, one migration further out. It only changes an `ON
- * DELETE` rule on `rental_tariffs`, a table this test does not track, and
- * its own `down()` is proven separately, in
+ * top of those eleven, making it 12. It only changes an `ON DELETE` rule on
+ * `rental_tariffs`, a table this test does not track, and its own `down()`
+ * is proven separately, in
  * `CascadeRentalTariffsCatalogueProductIdMigrationRollbackTest`.
+ *
+ * Extended again by P-27 (docs/tasks/P-27-category-children.md):
+ * `2026_09_27_000001_restrict_catalogue_categories_parent_id` landed on top
+ * of those twelve, so `--step` is now 13 — same reason as every extension
+ * above, one migration further out. It only changes an `ON DELETE` rule on
+ * `catalogue_categories`, a table this test does not track (it does not
+ * assert anything about `parent_id`), and its own `down()` is proven
+ * separately, in `RestrictCatalogueCategoriesParentIdMigrationRollbackTest`.
  *
  * Deliberately does *not* use `RefreshDatabase`: `migrate`/`migrate:rollback`
  * issue DDL, which implicitly commits in MariaDB and would break that
@@ -89,11 +96,11 @@ class CatalogueVariantMigrationRollbackTest extends TestCase
             $this->assertTrue(Schema::hasTable($table), "{$table} must exist after migrate");
         }
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 12]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 13]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         foreach (self::TABLES as $table) {
-            $this->assertFalse(Schema::hasTable($table), "{$table} must not exist after rolling back the P-14 + E-06 + P-15 + P-16 + E-08 + P-17 + P-23 migrations");
+            $this->assertFalse(Schema::hasTable($table), "{$table} must not exist after rolling back the P-14 + E-06 + P-15 + P-16 + E-08 + P-17 + P-23 + P-27 migrations");
         }
 
         $exitCode = Artisan::call('migrate');

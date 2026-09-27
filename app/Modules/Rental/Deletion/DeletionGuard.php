@@ -43,13 +43,15 @@ final class DeletionGuard
     }
 
     /**
-     * docs/tasks/P-24-delete-guards.md, "Категорія": three different
-     * relations, three different fates —
-     * `catalogue_products.catalogue_category_id` (RESTRICT, the canonical
-     * category — blocks), `catalogue_category_product` (CASCADE, pivot
-     * rows — warns), `catalogue_categories.parent_id` (SET NULL, children —
-     * warns). The keys `pivot_links`/`children` are read back by
-     * `categoryBulkWarnings()` below; keep them in sync if you touch this.
+     * docs/tasks/P-24-delete-guards.md, "Категорія", updated by
+     * docs/tasks/P-27-category-children.md: two different fates now, not
+     * three — `catalogue_products.catalogue_category_id` (RESTRICT, the
+     * canonical category) and, since P-27,
+     * `catalogue_categories.parent_id` (RESTRICT, children) both **block**;
+     * `catalogue_category_product` (CASCADE, pivot rows) still only
+     * **warns** — it is a different kind of relation, and P-27 only moved
+     * the parent/child one. The key `pivot_links` is read back by
+     * `categoryBulkWarnings()` below; keep it in sync if you touch this.
      */
     public static function forCategory(CatalogueCategory $category): DeletionCheck
     {
@@ -66,10 +68,10 @@ final class DeletionGuard
         return new DeletionCheck(
             blockers: [
                 new DeletionReason('canonical_products', 'Товарів, для яких ця категорія канонічна', $canonicalProducts),
+                new DeletionReason('children', 'Підкатегорій усередині', $children),
             ],
             warnings: [
                 new DeletionReason('pivot_links', 'Звʼязків із товарами буде розірвано', $pivotLinks),
-                new DeletionReason('children', 'Підкатегорій підніметься в корінь', $children),
             ],
         );
     }
@@ -150,10 +152,14 @@ final class DeletionGuard
     }
 
     /**
-     * docs/tasks/P-24-delete-guards.md: the bulk-delete confirmation's
+     * docs/tasks/P-24-delete-guards.md, updated by
+     * docs/tasks/P-27-category-children.md: the bulk-delete confirmation's
      * aggregate warning for categories — summed only over the categories
      * in `$categories` that are not themselves blocked, since a blocked
-     * category's children and pivot rows are not going anywhere.
+     * category is not going anywhere and neither are its pivot rows.
+     * Children no longer have a total of their own here: since P-27 a
+     * category with children is *blocked*, not warned about, so it is
+     * already counted under `$blocked` like any other blocker.
      *
      * @param  EloquentCollection<int, CatalogueCategory>  $categories
      */
@@ -161,7 +167,6 @@ final class DeletionGuard
     {
         $blocked = 0;
         $pivotLinks = 0;
-        $children = 0;
 
         foreach ($categories as $category) {
             $check = self::forCategory($category);
@@ -173,9 +178,8 @@ final class DeletionGuard
             }
 
             $pivotLinks += $check->warning('pivot_links');
-            $children += $check->warning('children');
         }
 
-        return new CategoryBulkWarnings($blocked, $pivotLinks, $children);
+        return new CategoryBulkWarnings($blocked, $pivotLinks);
     }
 }

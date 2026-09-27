@@ -22,9 +22,11 @@ use Tests\TestCase;
  * trait's wrapping transaction — same reasoning as the sibling rollback
  * tests. The test restores the schema to fully migrated before it returns.
  *
- * `--step` is 1: this is the newest migration in the repository as of
- * 2026-09-26. It needs bumping the moment a later migration lands on top of
- * it — same drift every sibling rollback test's own docblock describes.
+ * `--step` was 1 as of 2026-09-26, when this was the newest migration in
+ * the repository. P-27's
+ * `2026_09_27_000001_restrict_catalogue_categories_parent_id` landed on top
+ * of it, so it is now 2 — same drift every sibling rollback test's own
+ * docblock describes.
  */
 class CascadeRentalTariffsCatalogueProductIdMigrationRollbackTest extends TestCase
 {
@@ -60,7 +62,7 @@ class CascadeRentalTariffsCatalogueProductIdMigrationRollbackTest extends TestCa
         $this->assertTrue(Schema::hasTable('rental_tariffs'), "rental_tariffs itself must not be dropped by this migration's down()");
         $this->assertTrue(Schema::hasColumn('rental_tariffs', 'catalogue_product_id'));
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 1]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 2]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         $this->assertSame('RESTRICT', $this->deleteRule(), 'rental_tariffs.catalogue_product_id must be RESTRICT after rolling back the P-23 migration');

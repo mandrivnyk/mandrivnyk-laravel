@@ -22,11 +22,12 @@ class EditCatalogueCategory extends EditRecord
     private array $pendingTranslations = [];
 
     /**
-     * docs/tasks/P-24-delete-guards.md, "Категорія": `catalogue_products.catalogue_category_id`
-     * is RESTRICT (blocks — `before()`), `catalogue_category_product` and
-     * `parent_id` are CASCADE/SET NULL (would happen silently — named in
-     * `modalDescription()` so the manager sees it *before* confirming, not
-     * after).
+     * docs/tasks/P-24-delete-guards.md, "Категорія", updated by
+     * docs/tasks/P-27-category-children.md: `catalogue_products.catalogue_category_id`
+     * and, since P-27, `catalogue_categories.parent_id` are both RESTRICT
+     * (block — `before()`); only `catalogue_category_product` is CASCADE
+     * (would happen silently — named in `modalDescription()` so the
+     * manager sees it *before* confirming, not after).
      */
     protected function getHeaderActions(): array
     {
