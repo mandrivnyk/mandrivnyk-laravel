@@ -135,13 +135,16 @@ docker compose exec app php artisan migrate
 docker compose exec app php artisan storage:link
 docker compose exec app php artisan db:seed --class=LocationSeeder
 docker compose exec app php artisan rental:catalogue:import
-docker compose exec app php artisan rental:catalogue:verify
 docker compose exec app php artisan rental:catalogue:variants:import
-docker compose exec app php artisan rental:catalogue:variants:verify
 docker compose exec app php artisan rental:catalogue:images:import
-docker compose exec app php artisan rental:catalogue:images:verify
+docker compose exec app php artisan rental:catalogue:verify-all
 docker compose --profile legacy stop legacy-db
 ```
+
+`rental:catalogue:verify-all` (P-30) проганяє всі три звірки — каталог, варіанти, зображення —
+не спиняючись на першій невдачі, і падає, якщо не зійшлася хоч одна. Трьома окремими командами
+теж можна, але саме забута окрема звірка й дала `P-29`: вона була червона невідомо скільки, бо
+її ніхто не запускав.
 
 Не відновлюється одне — **облікові записи адмінки**: у них паролі, тож їх створює людина,
 а потім видає доступ `php artisan user:staff <email>`.

@@ -7,6 +7,7 @@ use App\Modules\Rental\Console\Commands\RentalCatalogueImagesVerifyCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueVariantsImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueVariantsVerifyCommand;
+use App\Modules\Rental\Console\Commands\RentalCatalogueVerifyAllCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueVerifyCommand;
 use App\Modules\Rental\Etl\LegacyCatalogueRepository;
 use App\Modules\Rental\Etl\LegacyCatalogueSource;
@@ -64,6 +65,7 @@ class AppServiceProvider extends ServiceProvider
                 RentalCatalogueVariantsVerifyCommand::class,
                 RentalCatalogueImagesImportCommand::class,
                 RentalCatalogueImagesVerifyCommand::class,
+                RentalCatalogueVerifyAllCommand::class,
             ]);
         }
 
