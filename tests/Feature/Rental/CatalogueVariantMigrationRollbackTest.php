@@ -68,7 +68,9 @@ use Tests\TestCase;
  * `catalogue_product_type_id`, `catalogue_attributes`, its translations,
  * `catalogue_type_attribute`, `catalogue_attribute_value_options`, its
  * translations, and `catalogue_attribute_values`) landed on top of those
- * thirteen, so `--step` is now 22 — same reason as every extension above,
+ * thirteen, so `--step` became 22; P-32's
+ * `2026_09_27_000011_add_slug_to_catalogue_categories_table` landed on top
+ * of those, so it is now 23 — same reason as every extension above,
  * nine migrations further out this time. One of the nine
  * (`catalogue_attribute_values`) has a foreign key onto
  * `catalogue_product_variants`, a table this test *does* track, but rollback
@@ -111,7 +113,7 @@ class CatalogueVariantMigrationRollbackTest extends TestCase
             $this->assertTrue(Schema::hasTable($table), "{$table} must exist after migrate");
         }
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 22]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 23]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         foreach (self::TABLES as $table) {

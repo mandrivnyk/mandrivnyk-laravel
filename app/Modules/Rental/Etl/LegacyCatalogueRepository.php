@@ -44,6 +44,12 @@ class LegacyCatalogueRepository implements LegacyCatalogueSource
      * walk reads directly as "descendants of these eight ids", matching the
      * card's own words, and does not depend on the nested-set bounds having
      * never drifted from the tree.
+     *
+     * `url` (P-32, docs/tasks/P-32-category-urls.md) is the address segment
+     * — `shop_category.full_url` is not fetched here at all: measured
+     * 2026-09-27, it equals the ancestors' `url`s joined with `/` for all 75
+     * rows, so the full path is derived from the tree instead of carried as
+     * a second column.
      */
     public function categories(): Collection
     {
@@ -58,7 +64,7 @@ class LegacyCatalogueRepository implements LegacyCatalogueSource
                 FROM shop_category c
                 INNER JOIN rental_tree t ON c.parent_id = t.id
             )
-            SELECT sc.id, sc.parent_id, sc.name, sc.status
+            SELECT sc.id, sc.parent_id, sc.name, sc.status, sc.url
             FROM shop_category sc
             INNER JOIN rental_tree t ON t.id = sc.id
             ORDER BY sc.id

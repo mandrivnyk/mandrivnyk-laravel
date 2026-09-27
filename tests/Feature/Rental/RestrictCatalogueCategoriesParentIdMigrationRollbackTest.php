@@ -24,8 +24,13 @@ use Tests\TestCase;
  *
  * `--step` was 1 as of 2026-09-27, when this was the newest migration in the
  * repository. `P-31` (docs/tasks/P-31-attribute-schema.md) landed nine
- * migrations on top of it — `--step` is now 10 — same drift every sibling
- * rollback test's own docblock describes.
+ * migrations on top of it, making it 10; `P-32`'s
+ * (docs/tasks/P-32-category-urls.md)
+ * `2026_09_27_000011_add_slug_to_catalogue_categories_table` landed on top of
+ * that, so it is now 11 — same drift every sibling rollback test's own
+ * docblock describes. That migration only adds a column to
+ * `catalogue_categories`, a table this test does not drop, and its own
+ * `down()` is proven separately.
  */
 class RestrictCatalogueCategoriesParentIdMigrationRollbackTest extends TestCase
 {
@@ -61,7 +66,7 @@ class RestrictCatalogueCategoriesParentIdMigrationRollbackTest extends TestCase
         $this->assertTrue(Schema::hasTable('catalogue_categories'), "catalogue_categories itself must not be dropped by this migration's down()");
         $this->assertTrue(Schema::hasColumn('catalogue_categories', 'parent_id'));
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 10]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 11]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         $this->assertSame('SET NULL', $this->deleteRule(), 'catalogue_categories.parent_id must be SET NULL after rolling back the P-27 migration');

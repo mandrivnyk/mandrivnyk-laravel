@@ -17,10 +17,13 @@ use Tests\TestCase;
  * correct by inspection — same shape as `CatalogueVariantMigrationRollbackTest`
  * and `CatalogueImageMigrationRollbackTest`.
  *
- * `--step` is 9: as of 2026-09-27, these nine are the newest migrations in
- * the repository — no drift to account for yet. It needs bumping the moment
- * a later migration lands on top of them, same as every sibling rollback
- * test's own docblock describes.
+ * `--step` was 9 as of 2026-09-27, when these nine were the newest
+ * migrations in the repository. `P-32`'s (docs/tasks/P-32-category-urls.md)
+ * `2026_09_27_000011_add_slug_to_catalogue_categories_table` landed on top of
+ * them, so it is now 10 — same drift every sibling rollback test's own
+ * docblock describes. That migration only adds a column to
+ * `catalogue_categories`, a table this test does not track, and its own
+ * `down()` is proven separately.
  *
  * Deliberately does *not* use `RefreshDatabase`: `migrate`/`migrate:rollback`
  * issue DDL, which implicitly commits in MariaDB and would break that
@@ -61,7 +64,7 @@ class CatalogueAttributeSchemaMigrationRollbackTest extends TestCase
             'catalogue_products.catalogue_product_type_id must exist after migrate'
         );
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 9]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 10]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         foreach (self::TABLES as $table) {

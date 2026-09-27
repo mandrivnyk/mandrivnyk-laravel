@@ -14,7 +14,9 @@ use Illuminate\Support\Collection;
 interface LegacyCatalogueSource
 {
     /**
-     * Rows: id, parent_id, name, status. `parent_id = 0` means root.
+     * Rows: id, parent_id, name, status, url (P-32,
+     * docs/tasks/P-32-category-urls.md — the address segment,
+     * `shop_category.url`, unchanged). `parent_id = 0` means root.
      *
      * Scoped to the rental branches only — descendants of the eight legacy
      * root ids the E-03 card lists explicitly (63, 64, 65, 53, 66, 67, 68,

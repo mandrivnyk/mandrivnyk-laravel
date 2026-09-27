@@ -93,6 +93,27 @@ class CatalogueReconciler
         $expectedActive = $categories->filter(fn ($row) => (bool) $row->status)->count();
         $report->check('активних категорій', $expectedActive, DB::table('catalogue_categories')->whereNotNull('legacy_id')->where('is_active', true)->count());
 
+        // P-32, docs/tasks/P-32-category-urls.md: `slug` from
+        // `shop_category.url`, unchanged — every one of the 75 rental
+        // categories must have it filled, none left empty.
+        $urls = [];
+        foreach ($categories as $row) {
+            $urls[(int) $row->id] = $row->url;
+        }
+        $report->check(
+            'catalogue_categories.slug заповнено (COUNT)',
+            $categories->count(),
+            DB::table('catalogue_categories')->whereNotNull('legacy_id')->whereNotNull('slug')->count(),
+        );
+        $this->checkText(
+            $report,
+            'slug категорії',
+            $urls,
+            fn (int $legacyId) => DB::table('catalogue_categories')->where('legacy_id', $legacyId),
+            'slug',
+            DB::table('catalogue_categories')->whereNotNull('legacy_id'),
+        );
+
         $ru = [];
         foreach ($categories as $row) {
             $ru[(int) $row->id] = $row->name;

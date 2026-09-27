@@ -28,11 +28,14 @@ use Tests\TestCase;
  * top of that, making it 3; P-27's
  * `2026_09_27_000001_restrict_catalogue_categories_parent_id` landed on top
  * of that, making it 4; `P-31` (docs/tasks/P-31-attribute-schema.md) then
- * landed nine more, so it is now 13 — same drift every sibling rollback
- * test's own docblock describes. Rolling those migrations back along with
- * this one is harmless here: the assertions below only check
- * `catalogue_images.source`; `store_product_id`'s, the tariff FK's, the
- * category parent FK's and P-31's own round trips are proven separately.
+ * landed nine more, making it 13; `P-32`'s
+ * (docs/tasks/P-32-category-urls.md)
+ * `2026_09_27_000011_add_slug_to_catalogue_categories_table` landed on top of
+ * that, so it is now 14 — same drift every sibling rollback test's own
+ * docblock describes. Rolling those migrations back along with this one is
+ * harmless here: the assertions below only check `catalogue_images.source`;
+ * `store_product_id`'s, the tariff FK's, the category parent FK's, P-31's and
+ * P-32's own round trips are proven separately.
  */
 class CatalogueImageSourceMigrationRollbackTest extends TestCase
 {
@@ -55,7 +58,7 @@ class CatalogueImageSourceMigrationRollbackTest extends TestCase
         $this->assertFalse($columnsBeforeRollback['source']['nullable'], 'source must be NOT NULL');
         $this->assertSame("'original'", $columnsBeforeRollback['source']['default'], 'source must default to original');
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 13]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 14]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         $this->assertFalse(Schema::hasColumn('catalogue_images', 'source'), 'source must be gone after rolling back the E-08 migration');

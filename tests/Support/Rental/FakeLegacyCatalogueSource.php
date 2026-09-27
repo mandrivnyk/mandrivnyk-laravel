@@ -41,9 +41,21 @@ class FakeLegacyCatalogueSource implements LegacyCatalogueSource
     /** @var array<int, object> */
     private array $storeOnlyProducts = [];
 
-    public function addCategory(int $id, int $parentId, string $name, bool $status, ?string $ukName = null): static
+    /**
+     * `$url` defaults to `category-{$id}` (P-32,
+     * docs/tasks/P-32-category-urls.md) when the test does not care about
+     * the address specifically — distinct per legacy id, same as the real
+     * `shop_category.url`'s measured global uniqueness.
+     */
+    public function addCategory(int $id, int $parentId, string $name, bool $status, ?string $ukName = null, ?string $url = null): static
     {
-        $this->categories[] = (object) ['id' => $id, 'parent_id' => $parentId, 'name' => $name, 'status' => $status ? 1 : 0];
+        $this->categories[] = (object) [
+            'id' => $id,
+            'parent_id' => $parentId,
+            'name' => $name,
+            'status' => $status ? 1 : 0,
+            'url' => $url ?? "category-{$id}",
+        ];
         if ($ukName !== null) {
             $this->categoryUkNames[$id] = $ukName;
         }

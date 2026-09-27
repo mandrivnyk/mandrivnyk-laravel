@@ -81,9 +81,14 @@ class CatalogueImporter
         // a child can legally appear before its parent in `shop_category.id`
         // order, and parent_id must reference an *already known* new id.
         foreach ($categories as $row) {
+            // P-32, docs/tasks/P-32-category-urls.md: `slug` is the address
+            // segment, `shop_category.url` unchanged — written unconditionally
+            // on every run, the same idiom as `catalogue_products.slug` below
+            // (importProducts()), not a value the importer ever preserves
+            // across a run once legacy disagrees with it.
             $category = CatalogueCategory::updateOrCreate(
                 ['legacy_id' => $row->id],
-                ['is_active' => (bool) $row->status],
+                ['is_active' => (bool) $row->status, 'slug' => $row->url],
             );
 
             $idMap[(int) $row->id] = $category->id;

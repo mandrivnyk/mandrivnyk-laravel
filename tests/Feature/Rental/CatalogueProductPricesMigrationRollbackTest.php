@@ -51,10 +51,16 @@ use Tests\TestCase;
  *
  * `P-31` (docs/tasks/P-31-attribute-schema.md) landed nine more
  * (`2026_09_27_000002`–`000010`, including one that adds
- * `catalogue_products.catalogue_product_type_id`), so it is now 16 — same
+ * `catalogue_products.catalogue_product_type_id`), making it 16 — same
  * reasoning, nine migrations further out. Rolling that column back along
  * with this one is harmless here too: the assertions below only look at
  * `price`/`used_price`/`article`.
+ *
+ * `P-32` (docs/tasks/P-32-category-urls.md) landed one more
+ * (`2026_09_27_000011_add_slug_to_catalogue_categories_table`), so it is now
+ * 17 — same reasoning. That migration only touches `catalogue_categories`, a
+ * table this test does not look at, and its own `down()` is proven
+ * separately.
  */
 class CatalogueProductPricesMigrationRollbackTest extends TestCase
 {
@@ -75,7 +81,7 @@ class CatalogueProductPricesMigrationRollbackTest extends TestCase
         $this->assertFalse(Schema::hasColumn('catalogue_products', 'used_price'), 'used_price must not exist after migrate (P-15)');
         $this->assertFalse(Schema::hasColumn('catalogue_products', 'article'), 'article must not exist after migrate (P-15)');
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 16]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 17]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         $this->assertTrue(Schema::hasColumn('catalogue_products', 'price'), 'price must come back after rolling back the P-15 migration');

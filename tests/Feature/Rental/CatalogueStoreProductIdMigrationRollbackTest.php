@@ -26,14 +26,17 @@ use Tests\TestCase;
  * top of it, making it 2; P-27's
  * `2026_09_27_000001_restrict_catalogue_categories_parent_id` landed on top
  * of that, making it 3; `P-31` (docs/tasks/P-31-attribute-schema.md) then
- * landed nine more, so it is now 12 — same drift every sibling rollback
- * test's own docblock describes. Rolling those migrations back along with
- * this one is harmless here: the assertions below only check
+ * landed nine more, making it 12; `P-32`'s
+ * (docs/tasks/P-32-category-urls.md)
+ * `2026_09_27_000011_add_slug_to_catalogue_categories_table` landed on top of
+ * that, so it is now 13 — same drift every sibling rollback test's own
+ * docblock describes. Rolling those migrations back along with this one is
+ * harmless here: the assertions below only check
  * `catalogue_products.store_product_id`; the tariff FK's, the category
- * parent FK's and P-31's own round trips are proven separately, in
+ * parent FK's, P-31's and P-32's own round trips are proven separately, in
  * `CascadeRentalTariffsCatalogueProductIdMigrationRollbackTest`,
- * `RestrictCatalogueCategoriesParentIdMigrationRollbackTest` and the P-31
- * schema/rollback tests.
+ * `RestrictCatalogueCategoriesParentIdMigrationRollbackTest` and the P-31/
+ * P-32 schema/rollback tests.
  */
 class CatalogueStoreProductIdMigrationRollbackTest extends TestCase
 {
@@ -52,7 +55,7 @@ class CatalogueStoreProductIdMigrationRollbackTest extends TestCase
 
         $this->assertFalse(Schema::hasColumn('catalogue_products', 'store_product_id'), 'store_product_id must not exist after migrate (P-17)');
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 12]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 13]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         $this->assertTrue(Schema::hasColumn('catalogue_products', 'store_product_id'), 'store_product_id must come back after rolling back the P-17 migration');

@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * nothing in the codebase read the old `hasMany` reading of `products()`
  * before P-05 repurposed it (see the port report).
  */
-#[Fillable(['parent_id', 'sort', 'is_active', 'legacy_id'])]
+#[Fillable(['parent_id', 'sort', 'is_active', 'legacy_id', 'slug'])]
 class CatalogueCategory extends Model
 {
     protected function casts(): array

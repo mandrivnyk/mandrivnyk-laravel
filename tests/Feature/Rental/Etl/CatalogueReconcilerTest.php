@@ -136,6 +136,46 @@ class CatalogueReconcilerTest extends TestCase
         $this->assertFalse($report->ok);
     }
 
+    /**
+     * P-32 (docs/tasks/P-32-category-urls.md): the category address is the
+     * one thing CLAUDE.md's "URL вітрин зберігаються 1:1" rests on, and
+     * until this card there was no column for it at all. A slug that drifts
+     * from `shop_category.url` must fail the reconciliation the same way a
+     * translated name does — byte for byte, not by the app's own
+     * diacritic-insensitive collation.
+     */
+    public function test_reconciliation_fails_on_a_changed_category_slug(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+
+        CatalogueCategory::where('legacy_id', 1)->update(['slug' => 'palatki-changed-by-hand']);
+
+        $report = (new CatalogueReconciler($this->fixture()))->run();
+
+        $this->assertFalse($report->ok);
+        $this->assertStringContainsString('slug категорії', implode("\n", $report->lines));
+    }
+
+    /**
+     * P-32: an emptied slug is a different failure from a changed one — the
+     * count check catches it, and it is the state every category was in
+     * before this card.
+     */
+    public function test_reconciliation_fails_when_a_category_slug_is_emptied(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+
+        CatalogueCategory::where('legacy_id', 1)->update(['slug' => null]);
+
+        $report = (new CatalogueReconciler($this->fixture()))->run();
+
+        $this->assertFalse($report->ok);
+        $this->assertStringContainsString(
+            '[MISMATCH] catalogue_categories.slug заповнено (COUNT): legacy=1 app=0',
+            implode("\n", $report->lines)
+        );
+    }
+
     public function test_reconciliation_fails_on_a_changed_tier_price(): void
     {
         $report = $this->importAndReconcile(function (CatalogueProduct $product) {
