@@ -49,7 +49,8 @@
 | P-26 | [Переглядач забирає фокус собі](P-26-viewer-focus.md) | porter | todo |
 | P-27 | [Діти не піднімаються в корінь мовчки](P-27-category-children.md) | schema-builder | done |
 | P-28 | [Редагування галереї](P-28-gallery-editing.md) | porter | todo |
-| R-05 | [Характеристики товарів — розбір](R-05-product-features.md) | сесія на сервері | todo |
+| R-05 | [Характеристики товарів — розбір](R-05-product-features.md) | сесія на сервері | done |
+| P-29 | [Звірка варіантів чекає на запас, якого немає](P-29-variant-stock-reconciliation.md) | etl-builder | todo |
 
 ## Порядок роботи
 
