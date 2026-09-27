@@ -51,8 +51,8 @@
 | P-28 | [Редагування галереї](P-28-gallery-editing.md) | porter | todo |
 | R-05 | [Характеристики товарів — розбір](R-05-product-features.md) | сесія на сервері | done |
 | P-29 | [Звірка варіантів чекає на запас, якого немає](P-29-variant-stock-reconciliation.md) | etl-builder | done |
-| P-30 | [Одна команда для всіх звірок](P-30-verify-all.md) | etl-builder | todo |
-| P-31 | [Схема характеристик](P-31-attribute-schema.md) | schema-builder | todo |
+| P-30 | [Одна команда для всіх звірок](P-30-verify-all.md) | etl-builder | done |
+| P-31 | [Схема характеристик](P-31-attribute-schema.md) | schema-builder | done |
 | R-06 | [Звірка всього перенесеного з легасі](R-06-legacy-audit.md) | сесія на сервері | done |
 | P-32 | [Адреси категорій](P-32-category-urls.md) | etl-builder | todo |
 | P-33 | [Відео товару](P-33-product-video.md) | etl-builder | todo |
