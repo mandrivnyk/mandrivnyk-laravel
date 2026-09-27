@@ -54,10 +54,10 @@
 | P-30 | [Одна команда для всіх звірок](P-30-verify-all.md) | etl-builder | done |
 | P-31 | [Схема характеристик](P-31-attribute-schema.md) | schema-builder | done |
 | R-06 | [Звірка всього перенесеного з легасі](R-06-legacy-audit.md) | сесія на сервері | done |
-| P-32 | [Адреси категорій](P-32-category-urls.md) | etl-builder | todo |
+| P-32 | [Адреси категорій](P-32-category-urls.md) | etl-builder | done |
 | P-33 | [Відео товару](P-33-product-video.md) | etl-builder | todo |
 | P-34 | [Головний варіант товару](P-34-main-variant.md) | etl-builder | todo |
-| P-35 | [Структурна дрібниця](P-35-schema-tidy.md) | schema-builder | todo |
+| P-35 | [Структурна дрібниця](P-35-schema-tidy.md) | schema-builder | review |
 
 ## Порядок роботи
 
