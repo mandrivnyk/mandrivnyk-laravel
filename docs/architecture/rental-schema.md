@@ -578,9 +578,11 @@ default 0), `legacy_id` (nullable, **unique**, `shop_product_images.id`). Інд
 легасі (той описує зниклий оригінал і бреше про копію). `App\Modules\Rental\Models\CatalogueImage`
 має константи `SOURCE_ORIGINAL` / `SOURCE_DERIVATIVE`.
 
-Колонки `alt` тут немає — рішення, не прогалина: у легасі `shop_product_images.description`
-`NULL` у кожному рядку, тож зберігати третю копію тексту нема сенсу. `alt` рахується на
-льоту з назви товару й варіанта (ADR 0009) тим, хто рендерить `<x-catalogue.picture>`.
+Колонки `alt` тут немає — рішення, не прогалина. Раніше тут стояло, що
+`shop_product_images.description` «`NULL` у кожному рядку»; `R-06` переміряв — він заповнений
+у **2** рядках із 1 220 (виміряно 2026-09-27). Підстава змінилася, рішення — ні: два рядки не
+варті колонки, а `alt` однаково не має бути копією опису. Він рахується на льоту з назви
+товару й варіанта (ADR 0009) тим, хто рендерить `<x-catalogue.picture>`.
 
 **`catalogue_variant_image`** — `catalogue_product_variant_id` і `catalogue_image_id`
 (обидва cascade on delete), `sort` (unsigned int, default 0). Унікальна пара
