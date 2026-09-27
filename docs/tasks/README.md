@@ -53,6 +53,7 @@
 | P-29 | [Звірка варіантів чекає на запас, якого немає](P-29-variant-stock-reconciliation.md) | etl-builder | done |
 | P-30 | [Одна команда для всіх звірок](P-30-verify-all.md) | etl-builder | todo |
 | P-31 | [Схема характеристик](P-31-attribute-schema.md) | schema-builder | todo |
+| R-06 | [Звірка всього перенесеного з легасі](R-06-legacy-audit.md) | сесія на сервері | todo |
 
 ## Порядок роботи
 
