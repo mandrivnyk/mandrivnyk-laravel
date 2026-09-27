@@ -46,8 +46,15 @@ use Tests\TestCase;
  * it 6.
  *
  * P-27 (docs/tasks/P-27-category-children.md) landed one more
- * (`2026_09_27_000001_restrict_catalogue_categories_parent_id`), so it is
- * now 7 — same reasoning, one migration further out.
+ * (`2026_09_27_000001_restrict_catalogue_categories_parent_id`), making it
+ * 7.
+ *
+ * `P-31` (docs/tasks/P-31-attribute-schema.md) landed nine more
+ * (`2026_09_27_000002`–`000010`, including one that adds
+ * `catalogue_products.catalogue_product_type_id`), so it is now 16 — same
+ * reasoning, nine migrations further out. Rolling that column back along
+ * with this one is harmless here too: the assertions below only look at
+ * `price`/`used_price`/`article`.
  */
 class CatalogueProductPricesMigrationRollbackTest extends TestCase
 {
@@ -68,7 +75,7 @@ class CatalogueProductPricesMigrationRollbackTest extends TestCase
         $this->assertFalse(Schema::hasColumn('catalogue_products', 'used_price'), 'used_price must not exist after migrate (P-15)');
         $this->assertFalse(Schema::hasColumn('catalogue_products', 'article'), 'article must not exist after migrate (P-15)');
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 7]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 16]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         $this->assertTrue(Schema::hasColumn('catalogue_products', 'price'), 'price must come back after rolling back the P-15 migration');

@@ -15,24 +15,28 @@ use Tests\TestCase;
  * forwards against the real test database and asserts the schema on both
  * sides, rather than trusting `dropIfExists` is correct by inspection.
  *
- * `--step => 6` covers these two migrations plus E-08's
+ * `--step => 15` covers these two migrations plus E-08's
  * `2026_09_25_000010_add_source_to_catalogue_images_table`, which landed on
  * top of them, P-17's
  * `2026_09_26_000001_drop_store_product_id_from_catalogue_products`, which
  * landed on top of that, P-23's
  * `2026_09_26_000002_cascade_rental_tariffs_catalogue_product_id`, which
- * landed on top of that, and P-27's
+ * landed on top of that, P-27's
  * `2026_09_27_000001_restrict_catalogue_categories_parent_id`, which landed
- * on top of that — counting back from HEAD, same reasoning as the sibling
- * rollback tests (`CatalogueVariantMigrationRollbackTest`,
+ * on top of that, and P-31's (docs/tasks/P-31-attribute-schema.md) nine
+ * `2026_09_27_000002`–`000010` migrations, which landed on top of that —
+ * counting back from HEAD, same reasoning as the sibling rollback tests
+ * (`CatalogueVariantMigrationRollbackTest`,
  * `CatalogueProductPricesMigrationRollbackTest`): it was 2 until E-08, 3
- * until P-17, 4 until P-23, 5 until P-27, and needs bumping again the
- * moment a later migration lands on top of these two. Rolling the
- * source-add, store_product_id, tariff-cascade and category-parent-FK
- * migrations back along with the two `CREATE TABLE`s is harmless here — the
- * assertions below only check the schema `2026_09_25_000008`/`000009`
- * themselves defined; `source`'s own round trip is proven separately, in
- * `CatalogueImageSourceMigrationRollbackTest`.
+ * until P-17, 4 until P-23, 5 until P-27, 6 until P-31, and needs bumping
+ * again the moment a later migration lands on top of these two. Rolling the
+ * P-31, source-add, store_product_id, tariff-cascade and
+ * category-parent-FK migrations back along with the two `CREATE TABLE`s is
+ * harmless here — the assertions below only check the schema
+ * `2026_09_25_000008`/`000009` themselves defined, and none of P-31's new
+ * tables have a foreign key pointing at `catalogue_images` or
+ * `catalogue_variant_image`; `source`'s own round trip is proven
+ * separately, in `CatalogueImageSourceMigrationRollbackTest`.
  *
  * Deliberately does *not* use `RefreshDatabase`: `migrate`/`migrate:rollback`
  * issue DDL, which implicitly commits in MariaDB and would break that
@@ -64,7 +68,7 @@ class CatalogueImageMigrationRollbackTest extends TestCase
             $this->assertTrue(Schema::hasTable($table), "{$table} must exist after migrate");
         }
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 6]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 15]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         foreach (self::TABLES as $table) {

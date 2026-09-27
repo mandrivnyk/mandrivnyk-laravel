@@ -25,8 +25,9 @@ use Tests\TestCase;
  * `--step` was 1 as of 2026-09-26, when this was the newest migration in
  * the repository. P-27's
  * `2026_09_27_000001_restrict_catalogue_categories_parent_id` landed on top
- * of it, so it is now 2 — same drift every sibling rollback test's own
- * docblock describes.
+ * of it, making it 2; `P-31` (docs/tasks/P-31-attribute-schema.md) then
+ * landed nine more, so it is now 11 — same drift every sibling rollback
+ * test's own docblock describes.
  */
 class CascadeRentalTariffsCatalogueProductIdMigrationRollbackTest extends TestCase
 {
@@ -62,7 +63,7 @@ class CascadeRentalTariffsCatalogueProductIdMigrationRollbackTest extends TestCa
         $this->assertTrue(Schema::hasTable('rental_tariffs'), "rental_tariffs itself must not be dropped by this migration's down()");
         $this->assertTrue(Schema::hasColumn('rental_tariffs', 'catalogue_product_id'));
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 2]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 11]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         $this->assertSame('RESTRICT', $this->deleteRule(), 'rental_tariffs.catalogue_product_id must be RESTRICT after rolling back the P-23 migration');

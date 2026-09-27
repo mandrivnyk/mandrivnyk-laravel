@@ -22,9 +22,10 @@ use Tests\TestCase;
  * trait's wrapping transaction — same reasoning as the sibling rollback
  * tests. The test restores the schema to fully migrated before it returns.
  *
- * `--step` is 1: this is the newest migration in the repository as of
- * 2026-09-27. It needs bumping the moment a later migration lands on top of
- * it — same drift every sibling rollback test's own docblock describes.
+ * `--step` was 1 as of 2026-09-27, when this was the newest migration in the
+ * repository. `P-31` (docs/tasks/P-31-attribute-schema.md) landed nine
+ * migrations on top of it — `--step` is now 10 — same drift every sibling
+ * rollback test's own docblock describes.
  */
 class RestrictCatalogueCategoriesParentIdMigrationRollbackTest extends TestCase
 {
@@ -60,7 +61,7 @@ class RestrictCatalogueCategoriesParentIdMigrationRollbackTest extends TestCase
         $this->assertTrue(Schema::hasTable('catalogue_categories'), "catalogue_categories itself must not be dropped by this migration's down()");
         $this->assertTrue(Schema::hasColumn('catalogue_categories', 'parent_id'));
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 1]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 10]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         $this->assertSame('SET NULL', $this->deleteRule(), 'catalogue_categories.parent_id must be SET NULL after rolling back the P-27 migration');

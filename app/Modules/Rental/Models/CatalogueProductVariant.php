@@ -54,6 +54,16 @@ class CatalogueProductVariant extends Model
     }
 
     /**
+     * docs/tasks/P-31-attribute-schema.md: attribute values scoped to this
+     * specific variant rather than the product as a whole (nullable
+     * `catalogue_attribute_values.catalogue_product_variant_id`).
+     */
+    public function attributeValues(): HasMany
+    {
+        return $this->hasMany(CatalogueAttributeValue::class, 'catalogue_product_variant_id');
+    }
+
+    /**
      * The variant's **own** picks from the product's gallery, ordered by
      * the pivot's `sort` then by image id — may be empty even when the
      * product has photos (docs/architecture/rental-schema.md, "Зображення

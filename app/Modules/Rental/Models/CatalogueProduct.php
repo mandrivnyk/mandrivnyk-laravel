@@ -36,7 +36,7 @@ use RuntimeException;
  * written. See `price()`, `usedPrice()`, `article()` below.
  */
 #[Fillable([
-    'catalogue_category_id', 'slug', 'status',
+    'catalogue_category_id', 'catalogue_product_type_id', 'slug', 'status',
     'min_rental_days', 'max_quantity', 'servicing_days', 'deposit_amount',
     'legacy_id',
 ])]
@@ -214,5 +214,25 @@ class CatalogueProduct extends Model
     public function occupancies(): HasMany
     {
         return $this->hasMany(Occupancy::class);
+    }
+
+    /**
+     * docs/tasks/P-31-attribute-schema.md, docs/decisions/0022-product-attributes.md:
+     * the axis this product's characteristic set is drawn from. Nullable —
+     * not every product need be typed.
+     */
+    public function type(): BelongsTo
+    {
+        return $this->belongsTo(CatalogueProductType::class, 'catalogue_product_type_id');
+    }
+
+    /**
+     * This product's "product × characteristic × value" facts. Includes
+     * rows scoped to a specific variant (`CatalogueAttributeValue::variant()`)
+     * as well as ones that apply to the product as a whole.
+     */
+    public function attributeValues(): HasMany
+    {
+        return $this->hasMany(CatalogueAttributeValue::class);
     }
 }

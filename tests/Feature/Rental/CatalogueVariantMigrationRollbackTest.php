@@ -57,11 +57,26 @@ use Tests\TestCase;
  *
  * Extended again by P-27 (docs/tasks/P-27-category-children.md):
  * `2026_09_27_000001_restrict_catalogue_categories_parent_id` landed on top
- * of those twelve, so `--step` is now 13 — same reason as every extension
- * above, one migration further out. It only changes an `ON DELETE` rule on
+ * of those twelve, making it 13. It only changes an `ON DELETE` rule on
  * `catalogue_categories`, a table this test does not track (it does not
  * assert anything about `parent_id`), and its own `down()` is proven
  * separately, in `RestrictCatalogueCategoriesParentIdMigrationRollbackTest`.
+ *
+ * Extended again by `P-31` (docs/tasks/P-31-attribute-schema.md):
+ * `2026_09_27_000002`–`000010` (nine migrations: the characteristic schema —
+ * `catalogue_product_types`, its translations, `catalogue_products`' new
+ * `catalogue_product_type_id`, `catalogue_attributes`, its translations,
+ * `catalogue_type_attribute`, `catalogue_attribute_value_options`, its
+ * translations, and `catalogue_attribute_values`) landed on top of those
+ * thirteen, so `--step` is now 22 — same reason as every extension above,
+ * nine migrations further out this time. One of the nine
+ * (`catalogue_attribute_values`) has a foreign key onto
+ * `catalogue_product_variants`, a table this test *does* track, but rollback
+ * order undoes it first (it is the newer migration), so the round trip
+ * below is unaffected. None of the nine is asserted on here; their own
+ * schema and round trip are proven separately, in
+ * `CatalogueAttributeSchemaTest` and
+ * `CatalogueAttributeSchemaMigrationRollbackTest`.
  *
  * Deliberately does *not* use `RefreshDatabase`: `migrate`/`migrate:rollback`
  * issue DDL, which implicitly commits in MariaDB and would break that
@@ -96,11 +111,11 @@ class CatalogueVariantMigrationRollbackTest extends TestCase
             $this->assertTrue(Schema::hasTable($table), "{$table} must exist after migrate");
         }
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 13]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 22]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         foreach (self::TABLES as $table) {
-            $this->assertFalse(Schema::hasTable($table), "{$table} must not exist after rolling back the P-14 + E-06 + P-15 + P-16 + E-08 + P-17 + P-23 + P-27 migrations");
+            $this->assertFalse(Schema::hasTable($table), "{$table} must not exist after rolling back the P-14 + E-06 + P-15 + P-16 + E-08 + P-17 + P-23 + P-27 + P-31 migrations");
         }
 
         $exitCode = Artisan::call('migrate');
