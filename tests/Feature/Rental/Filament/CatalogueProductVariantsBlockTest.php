@@ -891,11 +891,27 @@ class CatalogueProductVariantsBlockTest extends TestCase
         $html = $response->getContent();
 
         $this->assertStringContainsString('x-on:keydown.window.escape="close()"', $html);
-        $this->assertStringContainsString('x-on:keydown.window.arrow-left="prev()"', $html);
-        $this->assertStringContainsString('x-on:keydown.window.arrow-right="next()"', $html);
         $this->assertStringContainsString('x-on:click.self="close()"', $html);
         $this->assertStringContainsString('fi-rental-catalogue-variants__viewer-close', $html);
         $this->assertStringContainsString('x-on:click="close()"', $html);
+
+        // Reported 2026-09-26: ←/→ over a viewer holding one image drew dark
+        // bands. `prev()`/`next()` were right to do nothing there — the
+        // scrolling the keys *also* did was the problem, so both handlers now
+        // run only while the viewer is open and swallow the key when it is.
+        foreach (['arrow-left' => 'prev()', 'arrow-right' => 'next()'] as $key => $call) {
+            $this->assertStringContainsString(
+                'x-on:keydown.window.'.$key.'="if (index !== null) { $event.preventDefault(); '.$call.' }"',
+                $html,
+                "{$key} must be swallowed and acted on only while the viewer is open"
+            );
+        }
+
+        // The overlay is teleported out of the variants table's `<td>`: a
+        // transformed or contained ancestor would otherwise become the
+        // containing block for its `position: fixed`, and the dark canvas
+        // would cover a strip of the page instead of the page.
+        $this->assertStringContainsString('x-teleport="body"', $html);
     }
 
     /**

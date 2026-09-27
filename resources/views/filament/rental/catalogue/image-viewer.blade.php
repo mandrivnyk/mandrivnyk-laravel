@@ -85,17 +85,35 @@
         @endif
     </div>
 
-    {{-- `x-cloak` plus the panel-wide `[x-cloak] { display: none }` rule in
+    {{-- Teleported to `<body>`: a variant row's copy of this partial sits
+         inside a `<td>` of the "Варіанти" table, and `position: fixed` is
+         only viewport-relative while no ancestor establishes a containing
+         block for it — a `transform`, `filter` or `contain` anywhere above
+         (Filament's own section and table wrappers are full of them) pins
+         the overlay to that box instead, so the dark canvas covers a strip
+         of the page rather than the page, and scrolling the table drags it
+         around. Filament teleports its own modals for exactly this reason.
+         Reported 2026-09-26: opening a variant's single photo and pressing
+         ←/→ drew dark vertical bands.
+
+         `x-cloak` plus the panel-wide `[x-cloak] { display: none }` rule in
          resources/css/filament/admin-base.css: without it this overlay is
          `display: flex` from render until Alpine boots, i.e. a full-screen
          translucent sheet over every product card that has photos (P-21,
          "Рішення після ревʼю"). --}}
+    <template x-teleport="body">
     <div
         x-cloak
         x-show="index !== null"
         x-on:keydown.window.escape="close()"
-        x-on:keydown.window.arrow-left="prev()"
-        x-on:keydown.window.arrow-right="next()"
+        {{-- The arrow keys only belong to an open viewer, and when it is open
+             they must not also do what they normally do: scroll. Without
+             `preventDefault()` a viewer holding a single image — every
+             variant's own set today — reacted to ←/→ by scrolling the
+             variants table sideways under the overlay while `prev()`/`next()`
+             correctly did nothing, which is what the bands came from. --}}
+        x-on:keydown.window.arrow-left="if (index !== null) { $event.preventDefault(); prev() }"
+        x-on:keydown.window.arrow-right="if (index !== null) { $event.preventDefault(); next() }"
         x-on:click.self="close()"
         class="fi-rental-catalogue-variants__viewer"
         role="dialog"
@@ -164,4 +182,5 @@
             </div>
         </template>
     </div>
+    </template>
 </div>
