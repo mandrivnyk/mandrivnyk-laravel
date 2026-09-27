@@ -113,4 +113,51 @@ class VariantReconcilerTest extends TestCase
         $this->assertStringContainsString('price: значень збігається', $lines);
         $this->assertStringContainsString('1000, 1001', $lines, 'both offending legacy ids must be named');
     }
+
+    /**
+     * P-29, docs/tasks/P-29-variant-stock-reconciliation.md, "Готово, коли":
+     * "звірка вміє не зійтися там, де мусить: прибери один варіант і покажи,
+     * що вона це бачить і називає legacy_id." Removing a row from the test
+     * database, never from dev (CLAUDE.md: dev data is read-only).
+     *
+     * The fixture also gives variant 1001 (the one *not* deleted) a
+     * supplier-stock row, so this test shows both sides at once — the same
+     * discipline `ImageReconcilerTest`'s negative tests use: the
+     * variant-identity checks below go red, while
+     * `catalogue_variant_supplier_stocks` — untouched by the deletion —
+     * stays `[OK]`, proving the failure is specific, not a blanket break.
+     */
+    public function test_reconciliation_catches_a_removed_variant_and_names_its_legacy_id(): void
+    {
+        $source = $this->fixture();
+        $source->addWarehouseStockRow(skuId: 1001, count: 5);
+        $source->addWarehouseSupplierForSku(1001, 1);
+
+        (new VariantImporter($source))->import();
+
+        CatalogueProductVariant::where('legacy_id', 1000)->firstOrFail()->delete();
+
+        $report = (new VariantReconciler($source))->run();
+
+        $this->assertFalse($report->ok, implode("\n", $report->lines));
+
+        $countLine = collect($report->lines)->first(
+            fn (string $l) => str_contains($l, 'catalogue_product_variants (COUNT)')
+        );
+        $this->assertNotNull($countLine);
+        $this->assertStringContainsString('[MISMATCH]', $countLine);
+        $this->assertStringContainsString('legacy=2', $countLine);
+        $this->assertStringContainsString('app=1', $countLine);
+
+        $namedLine = collect($report->lines)->first(
+            fn (string $l) => str_contains($l, 'розбіжність, legacy_id') && str_contains($l, '1000')
+        );
+        $this->assertNotNull($namedLine, "expected a line naming legacy_id 1000; got:\n".implode("\n", $report->lines));
+
+        $supplierLine = collect($report->lines)->first(
+            fn (string $l) => str_contains($l, 'catalogue_variant_supplier_stocks (COUNT)')
+        );
+        $this->assertNotNull($supplierLine);
+        $this->assertStringContainsString('[OK]', $supplierLine, 'supplier-stock checks must stay green — the deleted variant carried no supplier stock');
+    }
 }

@@ -12,6 +12,25 @@ use Illuminate\Support\Facades\DB;
  * "Готово, коли". Every expectation is rebuilt from the legacy database by
  * the card's own rules, never trusted from what the importer wrote —
  * same discipline as `CatalogueReconciler`.
+ *
+ * Deliberately does **not** reconcile `catalogue_variant_stocks` (row count,
+ * `quantity` sum, per-location breakdown). E-06
+ * (docs/tasks/E-06-product-variants-etl.md, "Постачальники й запас") found
+ * that the legacy rows once proposed as "our" stock are supplier
+ * placeholders, not real stock-keeping — 24 warehouse rows of exactly 100,
+ * plus a 10000 and a 976 in the shop — and the owner decided against
+ * carrying them over: the importer stopped writing `catalogue_variant_stocks`,
+ * and the 35 legacy rows (with the `storage` location they implied) were
+ * deleted. P-29 (docs/tasks/P-29-variant-stock-reconciliation.md) found this
+ * reconciler still asserting against those deleted rows months later, red
+ * for data we deliberately never carry over. `checkStocks()` now only
+ * reports `catalogue_variant_stocks`'s row count as *information* — no
+ * legacy expectation to compare against, same pattern as
+ * `CatalogueReconciler::reportUnowned()` — so a future non-zero count stays
+ * visible instead of silent. Supplier availability
+ * (`catalogue_variant_supplier_stocks`) is unaffected and still fully
+ * reconciled. Do not reintroduce an own-stock check here without a new ADR
+ * overturning E-06's decision — that is what this docblock exists to stop.
  */
 class VariantReconciler
 {
@@ -24,13 +43,12 @@ class VariantReconciler
         $suppliers = $this->legacy->suppliers();
         $variants = $this->legacy->variants();
         $ukNames = $this->legacy->variantUkNames();
-        $shopStockRows = $this->legacy->shopStockRows();
         $warehouseStockRows = $this->legacy->warehouseStockRows();
         $supplierBySku = $this->legacy->warehouseSupplierBySku();
 
         $this->checkSuppliers($report, $suppliers);
         $this->checkVariants($report, $variants, $ukNames);
-        $this->checkStocks($report, $shopStockRows, $warehouseStockRows, $supplierBySku, $variants, $suppliers);
+        $this->checkStocks($report, $warehouseStockRows, $supplierBySku, $variants, $suppliers);
 
         return $report;
     }
@@ -169,7 +187,6 @@ class VariantReconciler
     }
 
     /**
-     * @param  Collection<int, object{sku_id:int, count:int}>  $shopStockRows
      * @param  Collection<int, object{sku_id:int, count:int}>  $warehouseStockRows
      * @param  array<int, int>  $supplierBySku
      * @param  Collection<int, object>  $variants
@@ -177,7 +194,6 @@ class VariantReconciler
      */
     private function checkStocks(
         ReconciliationReport $report,
-        Collection $shopStockRows,
         Collection $warehouseStockRows,
         array $supplierBySku,
         Collection $variants,
@@ -188,67 +204,43 @@ class VariantReconciler
         $variantLegacyIds = $variants->pluck('id')->map(fn ($id) => (int) $id)->flip();
         $supplierLegacyIds = $suppliers->pluck('id')->map(fn ($id) => (int) $id)->flip();
 
-        $shopNonZero = $shopStockRows->filter(fn ($row) => (int) $row->count !== 0 && $variantLegacyIds->has((int) $row->sku_id));
-        $ownQuantitySum = 0;
-        $ownRowCount = 0;
-        $supplierQuantitySum = 0;
-        $supplierRowCount = 0;
-
-        foreach ($shopNonZero as $row) {
-            $ownRowCount++;
-            $ownQuantitySum += (int) $row->count;
-        }
-
+        // "В магазине" (shop_stock=1) and the warehouse rows unlinked to any
+        // supplier run (shop_stock=2, sku_id absent from shop_stocksync_item)
+        // are legacy's own-stock placeholders — P-29/E-06 above. Neither is
+        // reconciled here; only the supplier-linked warehouse rows are.
         $warehouseNonZero = $warehouseStockRows->filter(fn ($row) => (int) $row->count !== 0 && $variantLegacyIds->has((int) $row->sku_id));
-        $warehouseOwnCount = 0;
-        $warehouseOwnSum = 0;
         $warehouseSupplierCount = 0;
         $warehouseSupplierSum = 0;
+        $warehouseUnlinkedCount = 0;
         foreach ($warehouseNonZero as $row) {
             $supplierLegacyId = $supplierBySku[(int) $row->sku_id] ?? null;
             if ($supplierLegacyId !== null && $supplierLegacyIds->has($supplierLegacyId)) {
                 $warehouseSupplierCount++;
                 $warehouseSupplierSum += (int) $row->count;
             } else {
-                $warehouseOwnCount++;
-                $warehouseOwnSum += (int) $row->count;
+                $warehouseUnlinkedCount++;
             }
         }
 
-        $ownRowCount += $warehouseOwnCount;
-        $ownQuantitySum += $warehouseOwnSum;
-        $supplierRowCount += $warehouseSupplierCount;
-        $supplierQuantitySum += $warehouseSupplierSum;
-
         $report->info(sprintf(
-            'shop_stock=1 (В магазине), ненульових рядків серед прокатних SKU: %d',
-            $shopNonZero->count(),
-        ));
-        $report->info(sprintf(
-            'shop_stock=2 (Склад), ненульових рядків серед прокатних SKU: %d (постачальницьких: %d, наших: %d)',
+            'shop_stock=2 (Склад), ненульових рядків серед прокатних SKU: %d (постачальницьких: %d, непривʼязних: %d)',
             $warehouseNonZero->count(),
             $warehouseSupplierCount,
-            $warehouseOwnCount,
+            $warehouseUnlinkedCount,
         ));
 
-        $report->check('catalogue_variant_stocks (COUNT)', $ownRowCount, DB::table('catalogue_variant_stocks')->count());
-        $report->check('сума quantity, наш запас', $ownQuantitySum, (int) DB::table('catalogue_variant_stocks')->sum('quantity'));
+        $report->check('catalogue_variant_supplier_stocks (COUNT)', $warehouseSupplierCount, DB::table('catalogue_variant_supplier_stocks')->count());
+        $report->check('сума quantity, наявність у постачальника', $warehouseSupplierSum, (int) DB::table('catalogue_variant_supplier_stocks')->sum('quantity'));
 
-        $report->check('catalogue_variant_supplier_stocks (COUNT)', $supplierRowCount, DB::table('catalogue_variant_supplier_stocks')->count());
-        $report->check('сума quantity, наявність у постачальника', $supplierQuantitySum, (int) DB::table('catalogue_variant_supplier_stocks')->sum('quantity'));
-
-        $shopLocationId = DB::table('locations')->where('code', 'shop')->value('id');
-        $storageLocationId = DB::table('locations')->where('code', 'storage')->value('id');
-        $report->check(
-            'catalogue_variant_stocks у локації shop (COUNT)',
-            $shopNonZero->count(),
-            $shopLocationId !== null ? DB::table('catalogue_variant_stocks')->where('location_id', $shopLocationId)->count() : -1,
-        );
-        $report->check(
-            'catalogue_variant_stocks у локації storage (COUNT)',
-            $warehouseOwnCount,
-            $storageLocationId !== null ? DB::table('catalogue_variant_stocks')->where('location_id', $storageLocationId)->count() : -1,
-        );
+        // P-29: own stock (`catalogue_variant_stocks`) is not reconciled —
+        // see the class docblock for why. This is information, not a check:
+        // there is no legacy expectation to compare against, only a count so
+        // a future non-zero value is visible rather than silent — the same
+        // pattern as `CatalogueReconciler::reportUnowned()`.
+        $report->info(sprintf(
+            'catalogue_variant_stocks (COUNT), інформаційно — власний запас не переноситься (E-06): %d',
+            DB::table('catalogue_variant_stocks')->count(),
+        ));
     }
 
     /**
