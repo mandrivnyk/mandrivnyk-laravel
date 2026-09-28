@@ -102,6 +102,13 @@ class FakeLegacyCatalogueSource implements LegacyCatalogueSource
         int $productStatus = 1,
         float $productPrice = 0.0,
         ?string $videoUrl = null,
+        // P-34, docs/tasks/P-34-main-variant.md: `shop_product.sku_id` and
+        // whether that `shop_product_skus` row actually exists — a test
+        // that wants to simulate one of the 4 dangling references passes
+        // $mainSkuExists: false alongside a $mainSkuId that no `addVariant()`
+        // call gives a matching legacy_id.
+        ?int $mainSkuId = null,
+        bool $mainSkuExists = true,
     ): static {
         $row = [
             'prokat_id' => $prokatId,
@@ -125,6 +132,10 @@ class FakeLegacyCatalogueSource implements LegacyCatalogueSource
             'product_price' => $productPrice,
             // P-33, docs/tasks/P-33-product-video.md: `shop_product.video_url`.
             'video_url' => $videoUrl,
+            // P-34, docs/tasks/P-34-main-variant.md: `shop_product.sku_id`
+            // and whether that `shop_product_skus` row exists.
+            'sku_id' => $mainSkuId,
+            'main_sku_exists' => $mainSkuId !== null ? $mainSkuExists : false,
         ];
         for ($day = 1; $day <= 14; $day++) {
             $row["price_{$day}"] = $prices[$day] ?? 0;

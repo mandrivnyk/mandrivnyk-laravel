@@ -39,11 +39,19 @@ use RuntimeException;
  * `shop_product.video_url` link, nullable, filled unconditionally by
  * `CatalogueImporter` on every run the same way `slug` is — there is no
  * `weight` column next to it; that card explains why.
+ *
+ * `main_variant_id` (P-34, docs/tasks/P-34-main-variant.md) is the variant
+ * legacy names as the product's main one (`shop_product.sku_id`), filled by
+ * `VariantImporter::importMainVariants()` — not `CatalogueImporter`, which
+ * runs before variants exist. It does **not** feed `price()`/`usedPrice()`/
+ * `article()` above: those stay on P-15's rule (minimum among `new`
+ * variants) unconditionally — `CatalogueReconciler` only measures how often
+ * the two disagree, it does not switch the rule.
  */
 #[Fillable([
     'catalogue_category_id', 'catalogue_product_type_id', 'slug', 'video_url', 'status',
     'min_rental_days', 'max_quantity', 'servicing_days', 'deposit_amount',
-    'legacy_id',
+    'main_variant_id', 'legacy_id',
 ])]
 class CatalogueProduct extends Model
 {
@@ -186,6 +194,18 @@ class CatalogueProduct extends Model
         return $this->hasMany(CatalogueProductVariant::class)
             ->orderBy('sort')
             ->orderBy('id');
+    }
+
+    /**
+     * The variant legacy names as this product's main one (P-34,
+     * docs/tasks/P-34-main-variant.md) — `null` for the 4 products whose
+     * legacy `shop_product.sku_id` is a dangling reference, plus the one
+     * with no `sku_id` at all. Not used to derive `price()` above; see the
+     * class docblock.
+     */
+    public function mainVariant(): BelongsTo
+    {
+        return $this->belongsTo(CatalogueProductVariant::class, 'main_variant_id');
     }
 
     /**

@@ -116,4 +116,28 @@ class LegacyVariantRepository implements LegacyVariantSource
 
         return $bySku;
     }
+
+    /**
+     * P-34, docs/tasks/P-34-main-variant.md. `sku_id` is a plain int column
+     * (confirmed via DESCRIBE shop_product, 2026-09-28), so `<> 0` compares
+     * number to number — not the "text column vs number" comparison
+     * CLAUDE.md warns against.
+     */
+    public function mainSkuIds(): array
+    {
+        $rows = $this->connection()->table('shop_prokat as sk')
+            ->join('shop_product as sp', 'sp.id', '=', 'sk.product_id')
+            ->whereNotNull('sp.sku_id')
+            ->where('sp.sku_id', '<>', 0)
+            ->select(['sp.id as product_id', 'sp.sku_id'])
+            ->orderBy('sp.id')
+            ->get();
+
+        $map = [];
+        foreach ($rows as $row) {
+            $map[(int) $row->product_id] = (int) $row->sku_id;
+        }
+
+        return $map;
+    }
 }

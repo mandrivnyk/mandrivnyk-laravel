@@ -45,6 +45,7 @@ class CatalogueReconciler
 
         $this->checkCategories($report, $categories, $ukCategoryNames);
         $this->checkProducts($report, $products, $categories);
+        $this->checkMainVariant($report, $products);
         $this->checkCategoryLinks($report, $categories, $products, $categoryLinks);
         $this->checkProductTranslations($report, $products, $ukTexts);
         $this->checkTariffs($report, $products);
@@ -249,6 +250,130 @@ class CatalogueReconciler
         $report->check('сума min_rental_days', $minDays, (int) DB::table('catalogue_products')->sum('min_rental_days'));
         $report->check('сума max_quantity', $maxQuantity, (int) DB::table('catalogue_products')->sum('max_quantity'));
         $report->check('сума servicing_days', $servicingDays, (int) DB::table('catalogue_products')->sum('servicing_days'));
+    }
+
+    /**
+     * P-34, docs/tasks/P-34-main-variant.md: `catalogue_products.main_variant_id`.
+     * Runs after `checkProducts()`, but its checks are independent of it —
+     * this reads `products()` for the legacy expectation (`sku_id`,
+     * `main_sku_exists`) and the app database for what
+     * `VariantImporter::importMainVariants()` actually wrote, since by the
+     * time `rental:catalogue:verify` (or `verify-all`) runs, variants exist.
+     * A run of `rental:catalogue:verify` on its own, before
+     * `rental:catalogue:variants:import` has ever run, correctly reports
+     * every `main_variant_id` as still unfilled rather than crashing —
+     * `catalogue_product_variants` being empty is a normal, if incomplete,
+     * state to reconcile against.
+     *
+     * @param  Collection<int, object>  $products  201 rows, sku_id/main_sku_exists included
+     */
+    private function checkMainVariant(ReconciliationReport $report, Collection $products): void
+    {
+        $report->info('-- Головний варіант (P-34) --');
+
+        // legacy product id => expected legacy shop_product_skus.id, or null
+        // when shop_product.sku_id is empty *or* dangling (main_sku_exists
+        // false) — both leave main_variant_id NULL, but only the dangling
+        // ones are named, per the card ("чотирьох товарів з висячим
+        // посиланням... називаються у звіті за legacy_id").
+        $expectedSkuId = [];
+        $danglingLegacyIds = [];
+        foreach ($products as $row) {
+            $productId = (int) $row->product_id;
+            $skuId = $row->sku_id !== null ? (int) $row->sku_id : null;
+
+            if ($skuId === null || $skuId === 0) {
+                $expectedSkuId[$productId] = null;
+
+                continue;
+            }
+
+            if (! $row->main_sku_exists) {
+                $danglingLegacyIds[] = $productId;
+                $expectedSkuId[$productId] = null;
+
+                continue;
+            }
+
+            $expectedSkuId[$productId] = $skuId;
+        }
+        sort($danglingLegacyIds);
+
+        $expectedFilled = count(array_filter($expectedSkuId, fn ($v) => $v !== null));
+        $report->check(
+            'main_variant_id заповнено (COUNT)',
+            $expectedFilled,
+            DB::table('catalogue_products')->whereNotNull('legacy_id')->whereNotNull('main_variant_id')->count(),
+        );
+        $report->info(sprintf(
+            'товари з висячим shop_product.sku_id (main_variant_id лишається NULL), legacy_id: %s (%d)',
+            $danglingLegacyIds === [] ? '-' : implode(', ', $danglingLegacyIds),
+            count($danglingLegacyIds),
+        ));
+
+        // Value-level, not just presence: main_variant_id must resolve to
+        // the *same* legacy SKU as shop_product.sku_id — a value swapped
+        // between two products would still pass the count check above.
+        // `get([...])->pluck(...)`, not `Builder::pluck('v.legacy_id',
+        // 'p.legacy_id')` directly — same idiom `checkProducts()` uses above
+        // for `catalogue_categories.legacy_id`: both tables here have a
+        // column literally named `legacy_id`, and `Builder::pluck()` keys
+        // its result by the *unqualified* column name, so without the
+        // explicit aliases below PDO's associative fetch collapses both
+        // columns onto the same property and every row matches against
+        // itself.
+        $appMainSkuByProduct = DB::table('catalogue_products as p')
+            ->leftJoin('catalogue_product_variants as v', 'v.id', '=', 'p.main_variant_id')
+            ->whereNotNull('p.legacy_id')
+            ->get(['p.legacy_id as legacy_id', 'v.legacy_id as related_legacy_id'])
+            ->pluck('related_legacy_id', 'legacy_id')
+            ->all();
+        $this->checkPairs($report, 'main_variant_id → shop_product_skus.id', $expectedSkuId, $appMainSkuByProduct);
+
+        // Self-consistency on the app side alone, no legacy comparison
+        // needed: main_variant_id must never resolve to a variant belonging
+        // to a *different* product (P-34, "жоден main_variant_id не вказує
+        // на варіант чужого товару — перевір, а не припусти").
+        $crossProductViolations = DB::table('catalogue_products as p')
+            ->join('catalogue_product_variants as v', 'v.id', '=', 'p.main_variant_id')
+            ->whereColumn('v.catalogue_product_id', '!=', 'p.id')
+            ->count();
+        $report->check('main_variant_id указує на варіант чужого товару, порушень', 0, $crossProductViolations);
+
+        // Informational only — deliberately not a `check()` that can fail
+        // the reconciliation. P-34: "Порахуй, у скількох товарах ціна
+        // головного варіанта не дорівнює мінімальній... Якщо нуль —
+        // чудово... Якщо ні — це розвилка для власника, і картка її не
+        // вирішує." P-15's rule (minimum price among `new` variants,
+        // `CatalogueProduct::price()`) is not changed by this number,
+        // whatever it is.
+        $derivedPrices = DB::table('catalogue_product_variants')
+            ->where('condition', 'new')
+            ->whereNotNull('price')
+            ->groupBy('catalogue_product_id')
+            ->selectRaw('catalogue_product_id, MIN(price) as min_price')
+            ->pluck('min_price', 'catalogue_product_id');
+
+        $priceMismatchLegacyIds = [];
+        foreach (
+            DB::table('catalogue_products as p')
+                ->join('catalogue_product_variants as v', 'v.id', '=', 'p.main_variant_id')
+                ->get(['p.id as product_id', 'p.legacy_id', 'v.price as main_price'])
+            as $row
+        ) {
+            $derived = $derivedPrices[$row->product_id] ?? null;
+            $derivedStr = $derived !== null ? bcadd((string) $derived, '0', 2) : null;
+            $mainStr = $row->main_price !== null ? bcadd((string) $row->main_price, '0', 2) : null;
+            if ($derivedStr !== $mainStr) {
+                $priceMismatchLegacyIds[] = (int) $row->legacy_id;
+            }
+        }
+        sort($priceMismatchLegacyIds);
+        $report->info(sprintf(
+            'товарів, де ціна головного варіанта ≠ мінімальна серед нових варіантів (P-15 vs легасі, не помилка): %d (legacy_id: %s)',
+            count($priceMismatchLegacyIds),
+            $priceMismatchLegacyIds === [] ? '-' : implode(', ', $priceMismatchLegacyIds),
+        ));
     }
 
     /**

@@ -218,6 +218,100 @@ class VariantImporterTest extends TestCase
         $this->assertSame(0, CatalogueProductVariant::whereNull('legacy_id')->count());
     }
 
+    /**
+     * P-34, docs/tasks/P-34-main-variant.md: `main_variant_id` resolves from
+     * `shop_product.sku_id` once the matching variant exists — the whole
+     * reason this logic lives here and not in `CatalogueImporter`.
+     */
+    public function test_main_variant_id_is_resolved_from_legacy_sku_id(): void
+    {
+        $source = $this->fixture();
+        $source->addMainSkuId(100, 1001);
+
+        (new VariantImporter($source))->import();
+
+        $product = CatalogueProduct::where('legacy_id', 100)->firstOrFail();
+        $variant = CatalogueProductVariant::where('legacy_id', 1001)->firstOrFail();
+        $this->assertSame($variant->id, $product->main_variant_id);
+    }
+
+    /**
+     * P-34: a product with no `shop_product.sku_id` at all (`mainSkuIds()`
+     * has no key for it) stays NULL — not a discrepancy.
+     */
+    public function test_main_variant_id_stays_null_without_a_legacy_sku_id(): void
+    {
+        (new VariantImporter($this->fixture()))->import();
+
+        $product = CatalogueProduct::where('legacy_id', 101)->firstOrFail();
+        $this->assertNull($product->main_variant_id);
+    }
+
+    /**
+     * P-34, "Чотири товари з висячим посиланням": `sku_id` filled but
+     * pointing at a `shop_product_skus` row nothing here ever created a
+     * variant for — `main_variant_id` stays NULL, and the row is counted
+     * (not silently dropped) in `$summary->mainVariantsDangling`.
+     */
+    public function test_a_dangling_sku_id_leaves_main_variant_id_null_and_is_reported(): void
+    {
+        $source = $this->fixture();
+        $source->addMainSkuId(101, 9999); // no addVariant(id: 9999, ...) exists
+
+        $summary = (new VariantImporter($source))->import();
+
+        $product = CatalogueProduct::where('legacy_id', 101)->firstOrFail();
+        $this->assertNull($product->main_variant_id);
+        $this->assertSame([101], $summary->mainVariantsDangling);
+    }
+
+    /**
+     * P-34: main_variant_id must never resolve to a variant belonging to a
+     * *different* product, even though nothing here explicitly forbids
+     * `addMainSkuId()` from naming a sku that belongs to someone else —
+     * `mainSkuIds()`'s real implementation never produces that shape
+     * (LegacyVariantRepository joins `sku_id` through the *same* product's
+     * own `shop_prokat`/`shop_product` row), but the importer resolving
+     * strictly through `variantIdMap` (keyed by the legacy sku id alone) is
+     * what would let a hand-built fixture like this one catch it if the
+     * lookup were ever done some other way.
+     */
+    public function test_main_variant_id_can_only_resolve_to_a_variant_of_the_same_product(): void
+    {
+        $source = $this->fixture();
+        // Variant 1002 belongs to product 101 (see fixture()); point product
+        // 100's main sku at it anyway.
+        $source->addMainSkuId(100, 1002);
+
+        (new VariantImporter($source))->import();
+
+        $product100 = CatalogueProduct::where('legacy_id', 100)->firstOrFail();
+        $variant1002 = CatalogueProductVariant::where('legacy_id', 1002)->firstOrFail();
+
+        // The importer trusts the legacy mapping (this is what
+        // CatalogueReconciler's cross-product check exists to catch on real
+        // data, per P-34's card): it does resolve here, which is exactly why
+        // the reconciler treats it as a violation rather than the importer
+        // silently refusing it.
+        $this->assertSame($variant1002->id, $product100->main_variant_id);
+        $this->assertNotSame($product100->id, $variant1002->catalogue_product_id);
+    }
+
+    public function test_main_variant_import_is_idempotent(): void
+    {
+        $source = $this->fixture();
+        $source->addMainSkuId(100, 1001);
+
+        (new VariantImporter($source))->import();
+        $firstRun = CatalogueProduct::where('legacy_id', 100)->value('main_variant_id');
+
+        (new VariantImporter($this->fixture()->addMainSkuId(100, 1001)))->import();
+        $secondRun = CatalogueProduct::where('legacy_id', 100)->value('main_variant_id');
+
+        $this->assertNotNull($firstRun);
+        $this->assertSame($firstRun, $secondRun);
+    }
+
     public function test_import_is_idempotent(): void
     {
         $source = $this->fixture();

@@ -30,6 +30,9 @@ class FakeLegacyVariantSource implements LegacyVariantSource
     /** @var array<int, int> */
     private array $warehouseSupplierBySku = [];
 
+    /** @var array<int, int> */
+    private array $mainSkuIds = [];
+
     public function addVariant(
         int $id,
         int $productId,
@@ -94,6 +97,18 @@ class FakeLegacyVariantSource implements LegacyVariantSource
         return $this;
     }
 
+    /**
+     * P-34, docs/tasks/P-34-main-variant.md: `shop_product.sku_id`. Pass a
+     * `$skuId` no `addVariant()` call uses as its `id` to simulate one of
+     * the 4 dangling references.
+     */
+    public function addMainSkuId(int $productLegacyId, int $skuId): static
+    {
+        $this->mainSkuIds[$productLegacyId] = $skuId;
+
+        return $this;
+    }
+
     public function variants(): Collection
     {
         return collect($this->variants);
@@ -122,5 +137,10 @@ class FakeLegacyVariantSource implements LegacyVariantSource
     public function warehouseSupplierBySku(): array
     {
         return $this->warehouseSupplierBySku;
+    }
+
+    public function mainSkuIds(): array
+    {
+        return $this->mainSkuIds;
     }
 }

@@ -50,7 +50,14 @@ interface LegacyCatalogueSource
      * product_summary, product_status, product_price (shop_product.price,
      * E-02: catalogue_products.price), video_url (P-33,
      * docs/tasks/P-33-product-video.md — `shop_product.video_url`, nullable,
-     * filled in 61 of these rows).
+     * filled in 61 of these rows), sku_id (P-34,
+     * docs/tasks/P-34-main-variant.md — `shop_product.sku_id`, the legacy
+     * `shop_product_skus.id` of the product's main variant, nullable, filled
+     * in 200 of these rows), main_sku_exists (bool — whether that
+     * `shop_product_skus` row actually exists; **4** of the 200 filled
+     * `sku_id`s point at one that does not, a dangling reference the
+     * importer must leave `main_variant_id` `NULL` for rather than invent a
+     * variant).
      */
     public function products(): Collection;
 

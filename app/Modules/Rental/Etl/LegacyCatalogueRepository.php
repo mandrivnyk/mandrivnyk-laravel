@@ -101,6 +101,13 @@ class LegacyCatalogueRepository implements LegacyCatalogueSource
     {
         return $this->connection()->table('shop_prokat as sk')
             ->join('shop_product as sp', 'sp.id', '=', 'sk.product_id')
+            // P-34, docs/tasks/P-34-main-variant.md: `sp.sku_id` names the
+            // main variant, but 4 of the 200 filled values (measured
+            // 2026-09-28) point at a `shop_product_skus` row that was since
+            // deleted — this LEFT JOIN is what tells a real reference apart
+            // from a dangling one, without trusting whatever
+            // `VariantImporter` did or did not manage to create.
+            ->leftJoin('shop_product_skus as main_sku', 'main_sku.id', '=', 'sp.sku_id')
             ->select([
                 'sk.id as prokat_id',
                 'sk.product_id',
@@ -125,6 +132,8 @@ class LegacyCatalogueRepository implements LegacyCatalogueSource
                 'sp.status as product_status',
                 'sp.price as product_price',
                 'sp.video_url',
+                'sp.sku_id',
+                DB::raw('(main_sku.id IS NOT NULL) as main_sku_exists'),
             ])
             ->orderBy('sk.product_id')
             ->get();

@@ -76,4 +76,23 @@ interface LegacyVariantSource
      * @return array<int, int> shop_product_skus.id => shop_stocksync_supplier.id
      */
     public function warehouseSupplierBySku(): array;
+
+    /**
+     * `shop_product.sku_id` — the legacy `shop_product_skus.id` of each
+     * rental product's main variant — keyed by `shop_product.id` (==
+     * `shop_prokat.product_id`, the same legacy product id `variants()`'s
+     * `product_id` and `CatalogueProduct.legacy_id` use). P-34,
+     * docs/tasks/P-34-main-variant.md: filled in 200 of the 201 rental
+     * products (measured 2026-09-28); a product with `sku_id` null or 0 has
+     * no key here. A value present here is **not** a guarantee that a
+     * matching `variants()` row (and therefore a `catalogue_product_variants`
+     * row) exists — 4 of the 200 point at a `shop_product_skus` row that was
+     * since deleted, and the caller (`VariantImporter::importMainVariants()`)
+     * is the one that discovers that by missing lookup, the same way
+     * `CatalogueReconciler` discovers it independently via
+     * `LegacyCatalogueSource::products()`'s `main_sku_exists`.
+     *
+     * @return array<int, int>
+     */
+    public function mainSkuIds(): array;
 }

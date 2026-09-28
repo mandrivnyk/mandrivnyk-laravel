@@ -30,6 +30,10 @@ use RuntimeException;
  * `storage` is expected to already exist, seeded by `LocationSeeder`, not
  * created here — CLAUDE.md: locations are reference data the ETL does not
  * own).
+ *
+ * Also fills `catalogue_products.main_variant_id` (P-34,
+ * docs/tasks/P-34-main-variant.md), last, once `importVariants()` has built
+ * the full legacy-sku-id => variant-id map — see `importMainVariants()`.
  */
 class VariantImporter
 {
@@ -43,6 +47,7 @@ class VariantImporter
             $supplierIdMap = $this->importSuppliers($summary);
             $variantIdMap = $this->importVariants($summary);
             $this->importStocks($summary, $variantIdMap, $supplierIdMap);
+            $this->importMainVariants($summary, $variantIdMap);
         });
 
         return $summary;
@@ -190,6 +195,42 @@ class VariantImporter
                 $summary->supplierStockRowsImported++;
             } else {
                 $summary->warehouseRowsWithoutSupplier++;
+            }
+        }
+    }
+
+    /**
+     * P-34, docs/tasks/P-34-main-variant.md: `catalogue_products.main_variant_id`
+     * from `shop_product.sku_id`. Runs last, after `$variantIdMap` is
+     * complete — the whole reason this lives in `VariantImporter` rather
+     * than `CatalogueImporter`: `rental:catalogue:import` runs before any
+     * variant exists, so it has nothing to point `main_variant_id` at yet
+     * (see the migration's docblock).
+     *
+     * Written unconditionally on every run, the same idiom `CatalogueImporter`
+     * uses for `slug`/`video_url`: every one of the 201 products is visited,
+     * and a product no longer resolving to a variant (its own sku deleted,
+     * or the sku_id itself cleared in legacy) is reset to NULL rather than
+     * left holding a stale id from an earlier run.
+     *
+     * @param  array<int, int>  $variantIdMap  legacy shop_product_skus.id => catalogue_product_variants.id
+     */
+    private function importMainVariants(VariantImportSummary $summary, array $variantIdMap): void
+    {
+        $mainSkuIds = $this->legacy->mainSkuIds();
+
+        foreach (CatalogueProduct::whereNotNull('legacy_id')->get(['id', 'legacy_id']) as $product) {
+            $skuId = $mainSkuIds[(int) $product->legacy_id] ?? null;
+            $variantId = $skuId !== null ? ($variantIdMap[$skuId] ?? null) : null;
+
+            CatalogueProduct::where('id', $product->id)->update(['main_variant_id' => $variantId]);
+
+            if ($variantId !== null) {
+                $summary->mainVariantsLinked++;
+            } elseif ($skuId !== null) {
+                // sku_id was filled but did not resolve — the dangling
+                // reference case (P-34), not simply "no sku_id at all".
+                $summary->mainVariantsDangling[] = (int) $product->legacy_id;
             }
         }
     }

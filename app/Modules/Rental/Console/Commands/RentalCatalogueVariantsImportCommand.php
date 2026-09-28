@@ -39,6 +39,8 @@ class RentalCatalogueVariantsImportCommand extends Command
             .', uk translations: '.$summary->variantTranslationsUk.')');
         $this->components->info('Supplier stock rows: '.$summary->supplierStockRowsImported
             .' (warehouse rows no supplier claimed, left behind: '.$summary->warehouseRowsWithoutSupplier.')');
+        $this->components->info('Main variants linked: '.$summary->mainVariantsLinked
+            .' (dangling sku_id, legacy_id: '.($summary->mainVariantsDangling === [] ? '-' : implode(', ', $summary->mainVariantsDangling)).')');
 
         if (! $this->option('verify')) {
             return self::SUCCESS;
