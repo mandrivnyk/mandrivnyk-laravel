@@ -34,9 +34,14 @@ use RuntimeException;
  * docs/architecture/rental-schema.md "Що стає похідним"): they are
  * accessors derived from `variants()` every time they are read, never
  * written. See `price()`, `usedPrice()`, `article()` below.
+ *
+ * `video_url` (P-33, docs/tasks/P-33-product-video.md) is the one legacy
+ * `shop_product.video_url` link, nullable, filled unconditionally by
+ * `CatalogueImporter` on every run the same way `slug` is — there is no
+ * `weight` column next to it; that card explains why.
  */
 #[Fillable([
-    'catalogue_category_id', 'catalogue_product_type_id', 'slug', 'status',
+    'catalogue_category_id', 'catalogue_product_type_id', 'slug', 'video_url', 'status',
     'min_rental_days', 'max_quantity', 'servicing_days', 'deposit_amount',
     'legacy_id',
 ])]

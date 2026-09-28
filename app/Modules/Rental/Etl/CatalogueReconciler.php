@@ -207,6 +207,22 @@ class CatalogueReconciler
         $productRow = fn (int $legacyId) => DB::table('catalogue_products as p')->where('p.legacy_id', $legacyId);
         $this->checkText($report, 'slug', $slugs, $productRow, 'p.slug', DB::table('catalogue_products as p'));
 
+        // P-33, docs/tasks/P-33-product-video.md: `video_url` is nullable on
+        // both sides — `checkText()`'s null branch (`whereNull`) covers the
+        // 140 legacy rows without a video the same way it covers a legacy
+        // NULL slug, so this is one call, not a filtered subset plus a count.
+        $videoUrls = [];
+        foreach ($products as $row) {
+            $videoUrls[(int) $row->product_id] = $this->filled($row->video_url) ? $row->video_url : null;
+        }
+        $expectedVideoCount = count(array_filter($videoUrls, fn ($v) => $v !== null));
+        $report->check(
+            'video_url заповнено (COUNT)',
+            $expectedVideoCount,
+            DB::table('catalogue_products')->whereNotNull('legacy_id')->whereNotNull('video_url')->count(),
+        );
+        $this->checkText($report, 'video_url', $videoUrls, $productRow, 'p.video_url', DB::table('catalogue_products as p'));
+
         $this->checkDistribution(
             $report,
             'status',

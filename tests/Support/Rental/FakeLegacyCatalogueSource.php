@@ -101,6 +101,7 @@ class FakeLegacyCatalogueSource implements LegacyCatalogueSource
         int $priceNext,
         int $productStatus = 1,
         float $productPrice = 0.0,
+        ?string $videoUrl = null,
     ): static {
         $row = [
             'prokat_id' => $prokatId,
@@ -122,6 +123,8 @@ class FakeLegacyCatalogueSource implements LegacyCatalogueSource
             'product_summary' => $productSummary,
             'product_status' => $productStatus,
             'product_price' => $productPrice,
+            // P-33, docs/tasks/P-33-product-video.md: `shop_product.video_url`.
+            'video_url' => $videoUrl,
         ];
         for ($day = 1; $day <= 14; $day++) {
             $row["price_{$day}"] = $prices[$day] ?? 0;

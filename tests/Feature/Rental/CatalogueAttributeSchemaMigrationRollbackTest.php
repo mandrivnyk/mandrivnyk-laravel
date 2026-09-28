@@ -64,7 +64,7 @@ class CatalogueAttributeSchemaMigrationRollbackTest extends TestCase
             'catalogue_products.catalogue_product_type_id must exist after migrate'
         );
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 14]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 15]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         foreach (self::TABLES as $table) {

@@ -81,7 +81,7 @@ class CatalogueProductPricesMigrationRollbackTest extends TestCase
         $this->assertFalse(Schema::hasColumn('catalogue_products', 'used_price'), 'used_price must not exist after migrate (P-15)');
         $this->assertFalse(Schema::hasColumn('catalogue_products', 'article'), 'article must not exist after migrate (P-15)');
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 21]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 22]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         $this->assertTrue(Schema::hasColumn('catalogue_products', 'price'), 'price must come back after rolling back the P-15 migration');

@@ -45,6 +45,8 @@ class CatalogueImporterTest extends TestCase
             maximumQuantity: 5, bufferDays: 1,
             prices: array_fill_keys(range(1, 14), 100), priceNext: 60,
             productPrice: 1000.0,
+            // P-33, docs/tasks/P-33-product-video.md: a real video_url.
+            videoUrl: 'https://youtube.com/watch?v=tent-a',
         );
         $source->addProductUkText('prokat_name', 100, 'Прокатна назва A')
             ->addProductUkText('prokat_description', 100, 'Прокатний опис A');
@@ -53,6 +55,9 @@ class CatalogueImporterTest extends TestCase
         // fields; deposit and override are real, non-sentinel values;
         // weekend_mode explicitly enabled; sparse tariff (days 1-3 only);
         // no Ukrainian text at all anywhere -> no uk translation row.
+        // video_url is the empty string here on purpose (P-33: the one
+        // measured legacy row shaped exactly like this must import as null,
+        // not as a stored empty string).
         $source->addProduct(
             productId: 101, prokatId: 901, categoryId: 2, url: 'tent-b',
             enabled: true,
@@ -62,6 +67,7 @@ class CatalogueImporterTest extends TestCase
             depositPrice: 500.0, minimumRentalDaysOverride: 3, weekendMode: 1,
             maximumQuantity: 2, bufferDays: 0,
             prices: [1 => 100, 2 => 90, 3 => 80], priceNext: 0,
+            videoUrl: '',
         );
 
         // C: no legacy category — imported with a null category, not invented.
@@ -208,6 +214,29 @@ class CatalogueImporterTest extends TestCase
         $productC = CatalogueProduct::where('legacy_id', 102)->firstOrFail();
         $this->assertNull($productC->catalogue_category_id);
         $this->assertSame(5, $summary->productsImported);
+    }
+
+    /**
+     * P-33, docs/tasks/P-33-product-video.md: `video_url` is filled
+     * unconditionally from legacy on every run, the same idiom as `slug`,
+     * with one exception the card's own measurement forced: a legacy row
+     * whose `video_url` is the empty string (not NULL) must not be stored
+     * as an empty string — it does not count among the 61 filled rows and
+     * must read as null here too (`filled()`, matching `CatalogueImporter`'s
+     * own name-field fallback rule).
+     */
+    public function test_video_url_is_imported_and_a_blank_one_becomes_null(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+
+        $productA = CatalogueProduct::where('legacy_id', 100)->firstOrFail();
+        $this->assertSame('https://youtube.com/watch?v=tent-a', $productA->video_url);
+
+        $productB = CatalogueProduct::where('legacy_id', 101)->firstOrFail();
+        $this->assertNull($productB->video_url, 'an empty-string legacy video_url must import as null, not as stored empty string');
+
+        $productC = CatalogueProduct::where('legacy_id', 102)->firstOrFail();
+        $this->assertNull($productC->video_url, 'a legacy row with no video_url at all stays null');
     }
 
     public function test_long_summary_is_imported_in_full(): void

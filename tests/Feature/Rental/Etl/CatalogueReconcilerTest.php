@@ -39,6 +39,8 @@ class CatalogueReconcilerTest extends TestCase
                 maximumQuantity: 5, bufferDays: 1,
                 prices: [1 => 100, 2 => 100], priceNext: 60,
                 productPrice: 950.0,
+                // P-33, docs/tasks/P-33-product-video.md.
+                videoUrl: 'https://youtube.com/watch?v=tent-a',
             )
             ->addProduct(
                 productId: 101, prokatId: 901, categoryId: null, url: 'tent-b',
@@ -172,6 +174,39 @@ class CatalogueReconcilerTest extends TestCase
         $this->assertFalse($report->ok);
         $this->assertStringContainsString(
             '[MISMATCH] catalogue_categories.slug заповнено (COUNT): legacy=1 app=0',
+            implode("\n", $report->lines)
+        );
+    }
+
+    /**
+     * P-33 (docs/tasks/P-33-product-video.md): `video_url` gets the same
+     * byte-for-byte `LIKE BINARY` treatment as `slug` — a value that drifts
+     * from `shop_product.video_url` must fail, not read as merely "different
+     * text".
+     */
+    public function test_reconciliation_fails_on_a_changed_video_url(): void
+    {
+        $report = $this->importAndReconcile(function (CatalogueProduct $product) {
+            $product->update(['video_url' => 'https://youtube.com/watch?v=changed-by-hand']);
+        });
+
+        $this->assertFalse($report->ok);
+        $this->assertStringContainsString('video_url', implode("\n", $report->lines));
+    }
+
+    /**
+     * P-33: an emptied video_url is a different failure from a changed one —
+     * the count check catches it (same shape as the slug pair above).
+     */
+    public function test_reconciliation_fails_when_a_video_url_is_emptied(): void
+    {
+        $report = $this->importAndReconcile(function (CatalogueProduct $product) {
+            $product->update(['video_url' => null]);
+        });
+
+        $this->assertFalse($report->ok);
+        $this->assertStringContainsString(
+            '[MISMATCH] video_url заповнено (COUNT): legacy=1 app=0',
             implode("\n", $report->lines)
         );
     }

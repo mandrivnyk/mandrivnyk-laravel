@@ -124,6 +124,7 @@ class LegacyCatalogueRepository implements LegacyCatalogueSource
                 'sp.summary as product_summary',
                 'sp.status as product_status',
                 'sp.price as product_price',
+                'sp.video_url',
             ])
             ->orderBy('sk.product_id')
             ->get();

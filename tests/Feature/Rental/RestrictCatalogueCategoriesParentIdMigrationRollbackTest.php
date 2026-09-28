@@ -66,7 +66,7 @@ class RestrictCatalogueCategoriesParentIdMigrationRollbackTest extends TestCase
         $this->assertTrue(Schema::hasTable('catalogue_categories'), "catalogue_categories itself must not be dropped by this migration's down()");
         $this->assertTrue(Schema::hasColumn('catalogue_categories', 'parent_id'));
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 15]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 16]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         $this->assertSame('SET NULL', $this->deleteRule(), 'catalogue_categories.parent_id must be SET NULL after rolling back the P-27 migration');

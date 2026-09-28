@@ -169,6 +169,17 @@ class CatalogueImporter
                     // inside one transaction, so nothing outside sees the gap.
                     'catalogue_category_id' => null,
                     'slug' => $row->url,
+                    // P-33, docs/tasks/P-33-product-video.md: same idiom as
+                    // `slug` above — legacy has a source for this column
+                    // (`shop_product.video_url`), so it is overwritten
+                    // unconditionally every run, null included, never
+                    // conditionally preserved. `filled()` — the same helper
+                    // `ruName`/`ruDescription` use above — turns the one
+                    // legacy row with `video_url = ''` (measured 2026-09-27)
+                    // into null rather than a stored empty string, matching
+                    // "заповнений у 61 товарі": that row does not count as
+                    // one of the 61 and must not read as filled here either.
+                    'video_url' => $this->filled($row->video_url) ? $row->video_url : null,
                     // catalogue_products.status has no enum and the schema
                     // document does not enumerate its values (see that
                     // migration's docblock); mapped 1:1 from the one legacy
