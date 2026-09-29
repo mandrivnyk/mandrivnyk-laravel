@@ -980,8 +980,12 @@ class CatalogueProductVariantsBlockTest extends TestCase
         // list, so a Filament layout change (or the panel enabling a
         // top-navigation mode) cannot silently reopen the gap between
         // "inert `main`" and "inert everything that is not this dialog".
+        // P-28 (docs/tasks/P-28-gallery-editing.md): `!el.inert` was added on
+        // top of P-26's own filter — `unlockBackground()` restores only what
+        // `lockBackground()` itself made inert, never a sibling that was
+        // already inert before this dialog opened.
         $this->assertStringContainsString(
-            'this.inertSiblings = Array.from(document.body.children).filter((el) => el !== this.dialogEl);',
+            'this.inertSiblings = Array.from(document.body.children).filter((el) => el !== this.dialogEl && !el.inert);',
             $html
         );
         $this->assertStringContainsString('this.inertSiblings.forEach((el) => { el.inert = true });', $html);
@@ -1021,6 +1025,10 @@ class CatalogueProductVariantsBlockTest extends TestCase
             'css/filament/admin-base.css',
             'css/filament/rental/catalogue-tree.css',
             'css/filament/rental/catalogue-variants.css',
+            // P-28 (docs/tasks/P-28-gallery-editing.md): the gallery-editing
+            // controls' own file — "ніде" in the card's own wording is
+            // panel-wide, not just the files that existed before it.
+            'css/filament/rental/catalogue-gallery-editing.css',
         ];
 
         foreach ($files as $file) {

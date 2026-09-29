@@ -568,6 +568,57 @@ class ImageImporterTest extends TestCase
         $this->assertDatabaseCount('catalogue_variant_image', 0);
     }
 
+    /**
+     * P-28 (docs/tasks/P-28-gallery-editing.md): "повторний прогін
+     * rental:catalogue:images:import не видаляє й не перенумеровує ручні
+     * рядки" — `ImageImporter::importImages()` only ever touches rows via
+     * `updateOrCreate(['legacy_id' => ...], ...)`, so a row with no
+     * `legacy_id` at all (added by `GalleryEditor::addImage()` through the
+     * "Зображення" section's own upload button) is never in scope for any
+     * query the importer runs. Proven by running a real import alongside a
+     * hand-made row and asserting every one of its columns, not just its
+     * continued existence — a bug that reset `sort` or renamed `path` while
+     * leaving the row itself in place would still pass a bare "still
+     * exists" check.
+     */
+    public function test_a_manual_row_without_legacy_id_survives_a_re_import_untouched(): void
+    {
+        Storage::fake('public');
+        $product = $this->makeProduct(100);
+        $this->putLegacyFile(5000, 100, 'photo.jpg');
+
+        Storage::disk('public')->put("catalogue/{$product->id}/manual.jpg", 'hand-uploaded-bytes');
+        $manual = CatalogueImage::create([
+            'catalogue_product_id' => $product->id,
+            'path' => "catalogue/{$product->id}/manual.jpg",
+            'original_filename' => 'manual.jpg',
+            'ext' => 'jpg',
+            'width' => 640,
+            'height' => 480,
+            'size' => strlen('hand-uploaded-bytes'),
+            'sort' => 7,
+            'source' => CatalogueImage::SOURCE_ORIGINAL,
+        ]);
+
+        $source = (new FakeLegacyImageSource)
+            ->addImage(id: 5000, productId: 100, sort: 0, width: 300, height: 200, size: 111, filename: 'photo', originalFilename: 'photo.jpg', ext: 'jpg');
+
+        $this->importer($source)->import();
+        $this->importer($source)->import();
+
+        $manual->refresh();
+        $this->assertSame($product->id, $manual->catalogue_product_id);
+        $this->assertSame("catalogue/{$product->id}/manual.jpg", $manual->path);
+        $this->assertSame('manual.jpg', $manual->original_filename);
+        $this->assertSame(640, $manual->width);
+        $this->assertSame(480, $manual->height);
+        $this->assertSame(7, $manual->sort);
+        $this->assertNull($manual->legacy_id);
+        $this->assertSame(CatalogueImage::SOURCE_ORIGINAL, $manual->source);
+        $this->assertSame(2, CatalogueImage::count(), 'the manual row and the one legacy row, no duplicates');
+        Storage::disk('public')->assertExists($manual->path);
+    }
+
     public function test_import_throws_when_the_legacy_product_is_not_yet_imported(): void
     {
         Storage::fake('public');

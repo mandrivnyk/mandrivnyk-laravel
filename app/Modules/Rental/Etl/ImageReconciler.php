@@ -183,13 +183,17 @@ class ImageReconciler
         }
 
         // Cross-check against the app side: a product with zero legacy rows
-        // must end up with zero catalogue_images rows too — nothing invents
-        // a photo it never had.
+        // must end up with zero ETL-owned catalogue_images rows too —
+        // nothing this importer writes invents a photo it never had. Scoped
+        // to whereNotNull('legacy_id') (P-28, docs/tasks/P-28-gallery-editing.md):
+        // an admin can add a hand-made photo to any product, including one
+        // with no legacy image row at all, and that is not the illness this
+        // check exists to catch — see reportUnowned()'s own docblock.
         $productsWithoutAnyRowAppIds = CatalogueProduct::whereIn('legacy_id', $productsWithoutAnyRow)->pluck('id');
         $report->check(
-            'catalogue_images рядків для товарів без жодного рядка в легасі (мають бути 0)',
+            'catalogue_images рядків з legacy_id для товарів без жодного рядка в легасі (мають бути 0)',
             0,
-            DB::table('catalogue_images')->whereIn('catalogue_product_id', $productsWithoutAnyRowAppIds)->count(),
+            DB::table('catalogue_images')->whereNotNull('legacy_id')->whereIn('catalogue_product_id', $productsWithoutAnyRowAppIds)->count(),
         );
 
         // E-08: unlike E-07, a product losing individual rows to the "no
@@ -209,10 +213,11 @@ class ImageReconciler
         }
 
         $report->check(
-            'catalogue_images: товарів, що мають хоч одне зображення (COUNT)',
+            'catalogue_images: товарів з ETL-рядком зображення, що мають хоч одне зображення (COUNT)',
             $productIdsWithFoundRow->count(),
             DB::table('catalogue_images as ci')
                 ->join('catalogue_products as cp', 'cp.id', '=', 'ci.catalogue_product_id')
+                ->whereNotNull('ci.legacy_id')
                 ->distinct()
                 ->count('cp.legacy_id'),
         );
@@ -242,7 +247,10 @@ class ImageReconciler
             $filenames[(int) $row->id] = (string) ($resolution['original_filename'] ?? '');
         }
 
-        $report->check('сума size (байти)', $sizeSum, (int) DB::table('catalogue_images')->sum('size'));
+        // Scoped to whereNotNull('legacy_id') (P-28): an admin-uploaded row
+        // contributes its own `size` to the unscoped column, and that is not
+        // a discrepancy against legacy — see reportUnowned() below.
+        $report->check('сума size (байти)', $sizeSum, (int) DB::table('catalogue_images')->whereNotNull('legacy_id')->sum('size'));
 
         $this->checkValues($report, 'width', $widths);
         $this->checkValues($report, 'height', $heights);
@@ -254,7 +262,7 @@ class ImageReconciler
         // to make this check load-bearing rather than vacuous.
         $this->checkText($report, 'original_filename', $filenames);
 
-        $report->check('зображень без legacy_id (мають бути 0)', 0, DB::table('catalogue_images')->whereNull('legacy_id')->count());
+        $this->reportUnowned($report);
     }
 
     /**
@@ -272,15 +280,20 @@ class ImageReconciler
         $expectedOriginal = $resolutions->filter(fn (array $r) => $r['source'] === CatalogueImage::SOURCE_ORIGINAL)->count();
         $expectedDerivative = $resolutions->filter(fn (array $r) => $r['source'] === CatalogueImage::SOURCE_DERIVATIVE)->count();
 
+        // Scoped to whereNotNull('legacy_id') (P-28): a hand-uploaded or
+        // hand-replaced row is always source='original' too
+        // (GalleryEditor's own docblock), and counting it here would make
+        // the first manual upload/replace fail this check for a reason that
+        // has nothing to do with the ETL.
         $report->check(
             "catalogue_images: source='original' (COUNT)",
             $expectedOriginal,
-            DB::table('catalogue_images')->where('source', CatalogueImage::SOURCE_ORIGINAL)->count(),
+            DB::table('catalogue_images')->whereNotNull('legacy_id')->where('source', CatalogueImage::SOURCE_ORIGINAL)->count(),
         );
         $report->check(
             "catalogue_images: source='derivative' (COUNT)",
             $expectedDerivative,
-            DB::table('catalogue_images')->where('source', CatalogueImage::SOURCE_DERIVATIVE)->count(),
+            DB::table('catalogue_images')->whereNotNull('legacy_id')->where('source', CatalogueImage::SOURCE_DERIVATIVE)->count(),
         );
     }
 
@@ -347,7 +360,58 @@ class ImageReconciler
             ));
         }
 
-        $report->check('catalogue_variant_image (COUNT)', $creatable->count(), DB::table('catalogue_variant_image')->count());
+        // P-28 (docs/tasks/P-28-gallery-editing.md): `catalogue_variant_image`
+        // carries no legacy_id of its own (the schema document is explicit
+        // legacy barely had this link at all — 16 of 199 — so there was
+        // nothing to key it by), and the "Варіанти" screen this card adds
+        // can now insert a pivot row an admin made by hand — on a
+        // hand-uploaded photo, or on an ETL-imported one assigned to one
+        // more variant than legacy ever recorded. A bare `COUNT` comparison
+        // against the *whole* table (E-07's original check) would fail the
+        // moment either happens, for a reason that has nothing to do with
+        // the ETL. Checked by membership instead, immune to how many *other*
+        // rows the table holds: every expected (legacy) pair is resolved to
+        // its app-side ids via the same legacy_id lookups `ImageImporter`
+        // itself uses, then its row's existence is asked for directly — the
+        // same "per row, not a count" discipline `checkFilesExistOnDisk()`
+        // already applies to `catalogue_images`.
+        $variantIdByLegacyId = DB::table('catalogue_product_variants')->whereNotNull('legacy_id')->pluck('id', 'legacy_id');
+        $imageIdByLegacyId = DB::table('catalogue_images')->whereNotNull('legacy_id')->pluck('id', 'legacy_id');
+
+        $missingSkuIds = [];
+        foreach ($creatable as $row) {
+            $variantId = $variantIdByLegacyId[(int) $row->sku_id] ?? null;
+            $imageId = $imageIdByLegacyId[(int) $row->image_id] ?? null;
+
+            $exists = $variantId !== null && $imageId !== null && DB::table('catalogue_variant_image')
+                ->where('catalogue_product_variant_id', $variantId)
+                ->where('catalogue_image_id', $imageId)
+                ->exists();
+
+            if (! $exists) {
+                $missingSkuIds[] = (int) $row->sku_id;
+            }
+        }
+
+        $report->check(
+            'catalogue_variant_image: усі очікувані з легасі звʼязки присутні',
+            $creatable->count(),
+            $creatable->count() - count($missingSkuIds),
+        );
+        if ($missingSkuIds !== []) {
+            $report->info('  звʼязок відсутній, sku_id: '.implode(', ', $missingSkuIds));
+        }
+
+        $actualTotal = DB::table('catalogue_variant_image')->count();
+        if ($actualTotal > $creatable->count()) {
+            // Not a mismatch — see this method's own docblock note above —
+            // just named, same as reportUnowned() does for catalogue_images
+            // rows without a legacy_id.
+            $report->info(sprintf(
+                '  звʼязків понад очікувані з легасі (ручні призначення варіантам): %d',
+                $actualTotal - $creatable->count(),
+            ));
+        }
     }
 
     /**
@@ -733,5 +797,30 @@ class ImageReconciler
     private function escapeLike(string $value): string
     {
         return str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $value);
+    }
+
+    /**
+     * A `catalogue_images` row with `legacy_id IS NULL` was added, or
+     * replaced onto, by hand through the gallery-editing screen (P-28,
+     * docs/tasks/P-28-gallery-editing.md) — never written or deleted by
+     * `ImageImporter` (its own `updateOrCreate()` is always keyed by
+     * `legacy_id`), so it must not read as a discrepancy the moment the
+     * first person uploads a photo. Same pattern, same reasoning, as
+     * `CatalogueReconciler::reportUnowned()` (E-03) for hand-made
+     * categories: counted and named, not treated as a mismatch.
+     *
+     * Card's own worked example, quoted verbatim: "звірка... містить
+     * перевірку: `[OK] зображень без legacy_id (мають бути 0): legacy=0
+     * app=0`. Щойно людина завантажить перше фото... звірка впаде." This is
+     * the fix — the count moves from a `check()` (must equal zero) to an
+     * `info()` line (named, never failing).
+     */
+    private function reportUnowned(ReconciliationReport $report): void
+    {
+        $count = DB::table('catalogue_images')->whereNull('legacy_id')->count();
+
+        if ($count > 0) {
+            $report->info(sprintf('  зображень поза ETL (legacy_id IS NULL, додані чи замінені вручну): %d', $count));
+        }
     }
 }

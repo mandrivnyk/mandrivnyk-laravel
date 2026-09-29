@@ -40,10 +40,11 @@ class AdminStylesheetVersionTest extends TestCase
         $ours = collect(FilamentAsset::getStyles());
 
         // Every stylesheet AppServiceProvider::ADMIN_STYLESHEETS names —
-        // P-21 added the panel-wide `admin-base.css` to that list, and a
-        // file outside it would carry a version that never moves.
+        // P-21 added the panel-wide `admin-base.css` to that list, P-28 added
+        // the gallery-editing controls' own file, and a file outside this
+        // list would carry a version that never moves.
         $this->assertSame(
-            ['admin-base', 'rental-catalogue-tree', 'rental-catalogue-variants'],
+            ['admin-base', 'rental-catalogue-gallery-editing', 'rental-catalogue-tree', 'rental-catalogue-variants'],
             $ours->map(fn ($style) => $style->getId())->sort()->values()->all(),
         );
 

@@ -7,11 +7,13 @@ use App\Modules\Rental\Etl\ImageReconciler;
 use App\Modules\Rental\Etl\LegacyDerivativeSelector;
 use App\Modules\Rental\Etl\LegacyImageDerivativeLocator;
 use App\Modules\Rental\Etl\LegacyImageFileLocator;
+use App\Modules\Rental\Images\GalleryEditor;
 use App\Modules\Rental\Images\ImageDerivativeService;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueImage;
 use App\Modules\Rental\Models\CatalogueProduct;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\Support\Rental\FakeLegacyImageSource;
@@ -473,6 +475,37 @@ class ImageReconcilerTest extends TestCase
         $this->assertStringContainsString('[MISMATCH]', $failingLine);
         $this->assertStringContainsString('legacy=0', $failingLine);
         $this->assertStringContainsString('app=1', $failingLine);
+    }
+
+    /**
+     * P-28 (docs/tasks/P-28-gallery-editing.md), the card's own named risk,
+     * quoted verbatim: "звірка... впаде на першому ж рядку без legacy_id...
+     * Не тому, що щось зламалося, а тому, що вона писалася, коли всі рядки
+     * приходили з ETL." Adds a row exactly the way the real "Зображення"
+     * section's upload button does — `GalleryEditor::addImage()`, real
+     * bytes, real derivatives generated — and asserts the *whole* report
+     * stays green (the card's "Готово, коли": "звірка зелена після ручного
+     * завантаження"), with the hand-added row counted and named rather than
+     * silently swallowed.
+     */
+    public function test_reconciliation_stays_ok_after_a_hand_added_row_and_names_it(): void
+    {
+        Storage::fake('public');
+        $source = $this->importThreeImages();
+
+        $product = CatalogueProduct::where('legacy_id', 100)->firstOrFail();
+        (new GalleryEditor(new ImageDerivativeService, 'public'))
+            ->addImage($product, UploadedFile::fake()->image('manual.jpg', 640, 480));
+
+        $report = $this->reconciler($source)->run();
+
+        $this->assertTrue($report->ok, implode("\n", $report->lines));
+
+        $unownedLine = collect($report->lines)->first(
+            fn (string $line) => str_contains($line, 'зображень поза ETL (legacy_id IS NULL')
+        );
+        $this->assertNotNull($unownedLine, implode("\n", $report->lines));
+        $this->assertStringContainsString(': 1', $unownedLine);
     }
 
     private function putGifOnlyDerivative(int $legacyId, int $productId, string $filename): void

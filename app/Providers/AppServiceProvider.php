@@ -115,6 +115,11 @@ class AppServiceProvider extends ServiceProvider
         'admin-base' => 'css/filament/admin-base.css',
         'rental-catalogue-tree' => 'css/filament/rental/catalogue-tree.css',
         'rental-catalogue-variants' => 'css/filament/rental/catalogue-variants.css',
+        // P-28 (docs/tasks/P-28-gallery-editing.md): the gallery's own
+        // hand-editing controls (upload/replace/remove/reorder/assign) —
+        // its own file, not an addition to catalogue-variants.css, per that
+        // card's own boundary.
+        'rental-catalogue-gallery-editing' => 'css/filament/rental/catalogue-gallery-editing.css',
     ];
 
     /**

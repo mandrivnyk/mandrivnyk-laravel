@@ -4,6 +4,7 @@ namespace App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages;
 
 use App\Modules\Rental\Deletion\DeletionGuard;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
+use App\Modules\Rental\Filament\Support\ManagesProductGallery;
 use App\Modules\Rental\Filament\Support\SyncsBilingualTranslations;
 use App\Modules\Rental\Filament\Support\SyncsTariffAndTiers;
 use App\Modules\Rental\Models\CatalogueProduct;
@@ -13,6 +14,7 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditCatalogueProduct extends EditRecord
 {
+    use ManagesProductGallery;
     use SyncsBilingualTranslations;
     use SyncsTariffAndTiers;
 
@@ -71,10 +73,13 @@ class EditCatalogueProduct extends EditRecord
         // regardless of how many variants or images a product has (up to
         // seventeen new variants on the real data). See
         // `VariantsBlockPresenter`'s own docblock.
-        $this->record->loadMissing([
-            'translations', 'tariff.tiers', 'images',
-            'variants.translations', 'variants.supplierStocks.supplier', 'variants.images',
-        ]);
+        //
+        // P-28 (docs/tasks/P-28-gallery-editing.md): the list itself now
+        // lives in `ManagesProductGallery::galleryEagerLoads()` — shared
+        // with `refreshGalleryRelations()`, which reloads the same relations
+        // after any of the five gallery-editing actions writes — so the two
+        // call sites cannot drift apart the way a hand-duplicated pair would.
+        $this->record->loadMissing($this->galleryEagerLoads());
 
         return [
             ...$data,

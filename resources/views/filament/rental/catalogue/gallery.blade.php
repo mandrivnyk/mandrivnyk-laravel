@@ -40,8 +40,28 @@
     P-21 (docs/tasks/P-21-image-viewer.md): a click on any thumbnail here,
     or on "ще N", opens the full-size viewer — `image-viewer.blade.php`,
     shared with the variants table's own image cell.
+
+    P-28 (docs/tasks/P-28-gallery-editing.md): this is the one place
+    `image-viewer.blade.php` is included with `editable => true` — the
+    variants table's own copy (`variants-group.blade.php`) stays read-only,
+    per that card's own boundary. The five actions
+    (upload/replace/remove/reorder/assign) are Filament actions and one
+    plain Livewire method on `EditCatalogueProduct`
+    (`App\Modules\Rental\Filament\Support\ManagesProductGallery`); the
+    writes themselves go through `App\Modules\Rental\Images\GalleryEditor`.
+    "Завантажити фото" is shown even with zero photos — adding the first
+    photo is exactly the "У товару немає зображень." state this card exists
+    to fix.
 --}}
 <div class="fi-rental-catalogue-variants__gallery">
+    <div class="fi-rental-catalogue-gallery__toolbar">
+        <button
+            type="button"
+            class="fi-rental-catalogue-gallery__button"
+            wire:click="mountAction('uploadImages')"
+        >Завантажити фото</button>
+    </div>
+
     @if ($images->isEmpty())
         <p class="fi-rental-catalogue-variants__group-empty">У товару немає зображень.</p>
     @else
@@ -52,6 +72,8 @@
             'images' => $images,
             'alt' => $alt,
             'limit' => null,
+            'editable' => true,
+            'hasVariants' => $product->variants->isNotEmpty(),
         ])
     @endif
 </div>

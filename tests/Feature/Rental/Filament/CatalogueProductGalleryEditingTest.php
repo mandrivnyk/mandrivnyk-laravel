@@ -1,0 +1,290 @@
+<?php
+
+namespace Tests\Feature\Rental\Filament;
+
+use App\Models\User;
+use App\Modules\Rental\Enums\VariantCondition;
+use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\EditCatalogueProduct;
+use App\Modules\Rental\Images\ImageDerivativeService;
+use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Rental\Models\CatalogueImage;
+use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CatalogueProductVariant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/**
+ * docs/tasks/P-28-gallery-editing.md: the Filament wiring for the five
+ * hand-editing actions — upload, replace, remove, reorder, assign/unassign
+ * to a variant (`App\Modules\Rental\Filament\Support\ManagesProductGallery`).
+ * The write behaviour itself is covered directly by `GalleryEditorTest`;
+ * this file is about the wiring: does `mountAction`/`callAction` actually
+ * reach `GalleryEditor`, does the modal read `$arguments` correctly, and
+ * does a crafted argument stay scoped to the product being edited.
+ */
+class CatalogueProductGalleryEditingTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function makeProduct(array $overrides = []): CatalogueProduct
+    {
+        static $n = 0;
+        $n++;
+
+        $category = CatalogueCategory::create(['sort' => $n, 'is_active' => true]);
+
+        return CatalogueProduct::create(array_merge([
+            'catalogue_category_id' => $category->id,
+            'slug' => "product-{$n}",
+            'status' => 'enabled',
+            'max_quantity' => 5,
+            'servicing_days' => 1,
+        ], $overrides));
+    }
+
+    private function makeVariant(CatalogueProduct $product): CatalogueProductVariant
+    {
+        return CatalogueProductVariant::create([
+            'catalogue_product_id' => $product->id,
+            'condition' => VariantCondition::New,
+        ]);
+    }
+
+    private function makeImage(CatalogueProduct $product, array $overrides = []): CatalogueImage
+    {
+        static $n = 0;
+        $n++;
+
+        return CatalogueImage::create(array_merge([
+            'catalogue_product_id' => $product->id,
+            'path' => "catalogue/{$product->id}/photo-{$n}.jpg",
+            'original_filename' => "photo-{$n}.jpg",
+            'ext' => 'jpg',
+            'width' => 640,
+            'height' => 480,
+            'size' => 123,
+            'sort' => $n,
+            'source' => CatalogueImage::SOURCE_ORIGINAL,
+        ], $overrides));
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(User::factory()->create());
+    }
+
+    public function test_uploading_a_photo_adds_it_to_the_gallery_without_a_legacy_id(): void
+    {
+        Storage::fake('public');
+        $product = $this->makeProduct();
+
+        Livewire::test(EditCatalogueProduct::class, ['record' => $product->getRouteKey()])
+            ->callAction('uploadImages', data: [
+                'images' => [UploadedFile::fake()->image('front.jpg', 640, 480)],
+            ]);
+
+        $image = CatalogueImage::where('catalogue_product_id', $product->id)->firstOrFail();
+        $this->assertNull($image->legacy_id);
+        $this->assertSame(CatalogueImage::SOURCE_ORIGINAL, $image->source);
+        Storage::disk('public')->assertExists($image->path);
+    }
+
+    public function test_replacing_a_photo_flips_its_source_and_keeps_its_variant_link(): void
+    {
+        Storage::fake('public');
+        $product = $this->makeProduct();
+        $variant = $this->makeVariant($product);
+        $image = $this->makeImage($product, ['source' => CatalogueImage::SOURCE_DERIVATIVE]);
+        Storage::disk('public')->put($image->path, 'stale-bytes');
+        $variant->images()->attach($image->id, ['sort' => 0]);
+
+        Livewire::test(EditCatalogueProduct::class, ['record' => $product->getRouteKey()])
+            ->callAction('replaceImage', data: [
+                'file' => UploadedFile::fake()->image('new.jpg', 300, 200),
+            ], arguments: ['image' => $image->id]);
+
+        $image->refresh();
+        $this->assertSame(CatalogueImage::SOURCE_ORIGINAL, $image->source);
+        $this->assertSame([$image->id], $variant->images()->pluck('catalogue_images.id')->all());
+    }
+
+    public function test_deleting_a_photo_removes_the_row_and_leaves_the_file(): void
+    {
+        Storage::fake('public');
+        $product = $this->makeProduct();
+        $image = $this->makeImage($product);
+        Storage::disk('public')->put($image->path, 'bytes');
+
+        Livewire::test(EditCatalogueProduct::class, ['record' => $product->getRouteKey()])
+            ->callAction('deleteImage', arguments: ['image' => $image->id]);
+
+        $this->assertDatabaseMissing('catalogue_images', ['id' => $image->id]);
+        Storage::disk('public')->assertExists($image->path);
+    }
+
+    public function test_assigning_variants_via_the_checkbox_list_syncs_the_pivot(): void
+    {
+        Storage::fake('public');
+        $product = $this->makeProduct();
+        $variantA = $this->makeVariant($product);
+        $variantB = $this->makeVariant($product);
+        $image = $this->makeImage($product);
+
+        Livewire::test(EditCatalogueProduct::class, ['record' => $product->getRouteKey()])
+            ->callAction('assignVariants', data: [
+                'variant_ids' => [$variantA->id],
+            ], arguments: ['image' => $image->id]);
+
+        $this->assertSame([$variantA->id], $image->variants()->pluck('catalogue_product_variants.id')->all());
+
+        // Re-opening with a different set both assigns B and unassigns A —
+        // the card's "призначити ... й зняти призначення" done in one screen.
+        Livewire::test(EditCatalogueProduct::class, ['record' => $product->getRouteKey()])
+            ->callAction('assignVariants', data: [
+                'variant_ids' => [$variantB->id],
+            ], arguments: ['image' => $image->id]);
+
+        $this->assertSame([$variantB->id], $image->variants()->pluck('catalogue_product_variants.id')->all());
+    }
+
+    public function test_the_assign_variants_modal_is_pre_checked_with_the_images_current_assignments(): void
+    {
+        Storage::fake('public');
+        $product = $this->makeProduct();
+        $variant = $this->makeVariant($product);
+        $image = $this->makeImage($product);
+        $variant->images()->attach($image->id, ['sort' => 0]);
+
+        Livewire::test(EditCatalogueProduct::class, ['record' => $product->getRouteKey()])
+            ->mountAction('assignVariants', arguments: ['image' => $image->id])
+            ->assertSchemaStateSet(['variant_ids' => [$variant->id]]);
+    }
+
+    public function test_reordering_via_the_plain_livewire_method_rewrites_sort(): void
+    {
+        Storage::fake('public');
+        $product = $this->makeProduct();
+        $a = $this->makeImage($product, ['sort' => 0]);
+        $b = $this->makeImage($product, ['sort' => 1]);
+
+        Livewire::test(EditCatalogueProduct::class, ['record' => $product->getRouteKey()])
+            ->call('reorderImages', [$b->id, $a->id]);
+
+        $this->assertSame(0, $b->fresh()->sort);
+        $this->assertSame(1, $a->fresh()->sort);
+    }
+
+    /**
+     * `$arguments['image']` is client-controllable — Livewire ships it back
+     * over the wire on every `mountAction()` call — so an id belonging to a
+     * different product's gallery must resolve to nothing rather than let
+     * one product's edit screen touch another's photo.
+     */
+    public function test_an_action_cannot_replace_an_image_belonging_to_another_product(): void
+    {
+        Storage::fake('public');
+        $owner = $this->makeProduct();
+        $other = $this->makeProduct();
+        $foreignImage = $this->makeImage($other);
+        Storage::disk('public')->put($foreignImage->path, 'original-bytes');
+
+        Livewire::test(EditCatalogueProduct::class, ['record' => $owner->getRouteKey()])
+            ->callAction('replaceImage', data: [
+                'file' => UploadedFile::fake()->image('new.jpg', 300, 200),
+            ], arguments: ['image' => $foreignImage->id]);
+
+        $foreignImage->refresh();
+        $this->assertSame(CatalogueImage::SOURCE_ORIGINAL, $foreignImage->source);
+        $this->assertSame("catalogue/{$other->id}/{$foreignImage->original_filename}", $foreignImage->path);
+        Storage::disk('public')->assertExists($foreignImage->path);
+        $this->assertSame('original-bytes', Storage::disk('public')->get($foreignImage->path));
+    }
+
+    public function test_an_action_cannot_delete_an_image_belonging_to_another_product(): void
+    {
+        Storage::fake('public');
+        $owner = $this->makeProduct();
+        $other = $this->makeProduct();
+        $foreignImage = $this->makeImage($other);
+
+        Livewire::test(EditCatalogueProduct::class, ['record' => $owner->getRouteKey()])
+            ->callAction('deleteImage', arguments: ['image' => $foreignImage->id]);
+
+        $this->assertDatabaseHas('catalogue_images', ['id' => $foreignImage->id]);
+    }
+
+    public function test_reordering_ignores_an_id_belonging_to_another_product(): void
+    {
+        Storage::fake('public');
+        $owner = $this->makeProduct();
+        $ownImage = $this->makeImage($owner, ['sort' => 0]);
+        $other = $this->makeProduct();
+        $foreignImage = $this->makeImage($other, ['sort' => 5]);
+
+        Livewire::test(EditCatalogueProduct::class, ['record' => $owner->getRouteKey()])
+            ->call('reorderImages', [$foreignImage->id, $ownImage->id]);
+
+        $this->assertSame(5, $foreignImage->fresh()->sort, 'a foreign id must not be moved by another product\'s edit screen');
+    }
+
+    /**
+     * A real HTTP request (ADR 0018's own reasoning, restated by every
+     * sibling test file in this suite): `Livewire::test()` mounts the
+     * component directly and bypasses the panel's authentication/authorization
+     * middleware, so at least one assertion has to go through the actual
+     * route.
+     */
+    public function test_a_real_http_request_shows_the_upload_button_and_per_photo_controls(): void
+    {
+        $user = User::factory()->staff()->create();
+        Storage::fake('public');
+        $product = $this->makeProduct();
+        $this->makeVariant($product);
+        $image = $this->makeImage($product);
+        Storage::disk('public')->put(
+            (new ImageDerivativeService)->derivativePath($image->path, 160, 'jpeg'),
+            'not-a-real-jpeg'
+        );
+
+        $response = $this->actingAs($user)->get(
+            EditCatalogueProduct::getUrl(['record' => $product->getRouteKey()])
+        );
+
+        $response->assertOk();
+        $html = $response->getContent();
+
+        $this->assertStringContainsString('wire:click="mountAction(\'uploadImages\')"', $html);
+        $this->assertStringContainsString("wire:click=\"mountAction('replaceImage', { image: {$image->id} })\"", $html);
+        $this->assertStringContainsString("wire:click=\"mountAction('deleteImage', { image: {$image->id} })\"", $html);
+        $this->assertStringContainsString("wire:click=\"mountAction('assignVariants', { image: {$image->id} })\"", $html);
+        $this->assertStringContainsString('Sortable.create(', $html);
+        $this->assertStringContainsString("\$wire.call('reorderImages'", $html);
+    }
+
+    /**
+     * The "Варіанти" button and note only make sense when the product has at
+     * least one variant to assign a photo to.
+     */
+    public function test_the_variants_button_is_hidden_for_a_product_with_no_variants(): void
+    {
+        $user = User::factory()->staff()->create();
+        Storage::fake('public');
+        $product = $this->makeProduct();
+        $image = $this->makeImage($product);
+
+        $response = $this->actingAs($user)->get(
+            EditCatalogueProduct::getUrl(['record' => $product->getRouteKey()])
+        );
+
+        $response->assertOk();
+        $this->assertStringNotContainsString(
+            "wire:click=\"mountAction('assignVariants', { image: {$image->id} })\"",
+            $response->getContent()
+        );
+    }
+}

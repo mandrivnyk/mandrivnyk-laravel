@@ -28,6 +28,16 @@
     thumbnails to wrap onto a second row the way the full-width gallery's
     can.
 
+    P-28 (docs/tasks/P-28-gallery-editing.md): `$editable` (default `false`)
+    turns on the hand-editing controls — a drag handle plus "Замінити" /
+    "Прибрати" / "Варіанти" per thumbnail, and the drag-and-drop reordering
+    on the thumbs container itself. Only `gallery.blade.php` passes `true`:
+    the "Варіанти" table's own row (`variants-group.blade.php`) is read-only
+    by design (ADR 0021, P-18) and this card's own boundary does not touch
+    that. `$hasVariants` (also `gallery.blade.php`-only) hides the
+    "Варіанти" button and the assigned-variants note entirely for a product
+    with zero variants — nothing to assign a photo to yet.
+
     "ще N" opens the viewer on the first *hidden* image (P-21's "Готово,
     коли"), which is why `$images` — the full list — is passed to Alpine as
     `viewerImages`, not just `$visibleImages`: the thumbnail row only ever
@@ -117,6 +127,9 @@
     $visibleImages = $limit === null ? $images : $images->take($limit);
     $hiddenImagesCount = $images->count() - $visibleImages->count();
     $viewerImages = \App\Modules\Rental\Catalogue\VariantsBlockPresenter::viewerImages($images, $alt);
+    // P-28: only gallery.blade.php passes these.
+    $editable = $editable ?? false;
+    $hasVariants = $hasVariants ?? false;
 @endphp
 <div
     class="fi-rental-catalogue-variants__thumbs-wrap"
@@ -143,7 +156,17 @@
         prev() { if (this.index !== null && this.index > 0) this.index-- },
         next() { if (this.index !== null && this.index < this.images.length - 1) this.index++ },
         lockBackground() {
-            this.inertSiblings = Array.from(document.body.children).filter((el) => el !== this.dialogEl);
+            // P-28 (docs/tasks/P-28-gallery-editing.md): `!el.inert` — a
+            // sibling that was already inert *before* this dialog opened
+            // (e.g. this same page now has more than one `<body>`-level
+            // element that manages its own inert state) must not be handed
+            // back to `unlockBackground()`'s "restore" list; restoring it
+            // would un-inert something this dialog never made inert in the
+            // first place. Filed against P-26, whose version inerted
+            // "every sibling but this dialog" unconditionally and then
+            // un-inerted all of them on close, including ones that were
+            // never this dialog's to touch.
+            this.inertSiblings = Array.from(document.body.children).filter((el) => el !== this.dialogEl && !el.inert);
             this.inertSiblings.forEach((el) => { el.inert = true });
         },
         unlockBackground() {
@@ -152,11 +175,46 @@
         },
     }"
 >
-    <div class="fi-rental-catalogue-variants__thumbs">
+    <div
+        class="fi-rental-catalogue-variants__thumbs"
+        {{-- P-28: drag-and-drop reorder, gallery section only. SortableJS is
+             already loaded panel-wide by `filament/support` (it backs
+             Filament's own Repeater/Table-column reordering) and exposes
+             itself as `window.Sortable`, so this calls it directly rather
+             than going through Filament's own `x-sortable` Alpine directive
+             — that directive's `onEnd` only reorders the DOM node it was
+             asked to move and has no hook of its own to persist the new
+             order to the server, which is the whole point here. The item a
+             drag moves is `.fi-rental-catalogue-gallery__item`
+             (`data-image-id` on it, not on the `<img>` alone — an `<img>`
+             cannot contain the handle/buttons a drag needs a stable grip
+             on), gripped only by its `.fi-rental-catalogue-gallery__handle`
+             child so a click on the photo itself still opens the viewer
+             instead of starting a drag. --}}
+        @if ($editable)
+            x-init="Sortable.create($el, {
+                handle: '.fi-rental-catalogue-gallery__handle',
+                draggable: '.fi-rental-catalogue-gallery__item',
+                animation: 150,
+                ghostClass: 'fi-rental-catalogue-gallery__ghost',
+                onEnd() {
+                    $wire.call('reorderImages', Array.from($el.querySelectorAll('.fi-rental-catalogue-gallery__item')).map((item) => parseInt(item.dataset.imageId, 10)));
+                },
+            })"
+        @endif
+    >
         @foreach ($visibleImages as $i => $image)
             @php
                 $thumb = \App\Modules\Rental\Catalogue\VariantsBlockPresenter::thumbnail($image);
             @endphp
+            @if ($editable)
+                <div class="fi-rental-catalogue-gallery__item" data-image-id="{{ $image->id }}">
+                    <span
+                        class="fi-rental-catalogue-gallery__handle"
+                        title="Перетягніть, щоб змінити порядок"
+                        aria-hidden="true"
+                    >⠿</span>
+            @endif
             <img
                 src="{{ $thumb['src'] }}"
                 alt="{{ $alt }}"
@@ -173,6 +231,39 @@
                 tabindex="-1"
                 x-on:click="open({{ $i }}, $event)"
             >
+            @if ($editable)
+                    <div class="fi-rental-catalogue-gallery__item-actions">
+                        <button
+                            type="button"
+                            class="fi-rental-catalogue-gallery__action"
+                            wire:click="mountAction('replaceImage', { image: {{ $image->id }} })"
+                        >Замінити</button>
+                        <button
+                            type="button"
+                            class="fi-rental-catalogue-gallery__action fi-rental-catalogue-gallery__action--danger"
+                            wire:click="mountAction('deleteImage', { image: {{ $image->id }} })"
+                        >Прибрати</button>
+                        @if ($hasVariants)
+                            <button
+                                type="button"
+                                class="fi-rental-catalogue-gallery__action"
+                                wire:click="mountAction('assignVariants', { image: {{ $image->id }} })"
+                            >Варіанти</button>
+                        @endif
+                    </div>
+                    @if ($hasVariants)
+                        <p class="fi-rental-catalogue-gallery__variants-note">
+                            @if ($image->variants->isNotEmpty())
+                                {{ $image->variants->map(
+                                    fn ($variant) => \App\Modules\Rental\Catalogue\VariantsBlockPresenter::variantColumnLabel($variant) ?? $variant->article ?? "#{$variant->id}"
+                                )->implode(', ') }}
+                            @else
+                                <span class="fi-rental-catalogue-variants__muted">без варіанта</span>
+                            @endif
+                        </p>
+                    @endif
+                </div>
+            @endif
         @endforeach
         @if ($hiddenImagesCount > 0)
             <span

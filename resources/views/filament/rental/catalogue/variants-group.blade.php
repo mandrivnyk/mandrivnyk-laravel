@@ -28,6 +28,12 @@
     P-21 (docs/tasks/P-21-image-viewer.md): a click on any thumbnail here
     opens the full-size viewer — `image-viewer.blade.php`, shared with the
     "Зображення" section's own gallery.
+
+    P-28 (docs/tasks/P-28-gallery-editing.md): this table stays read-only —
+    the `@include` below does not pass `editable`, so
+    `image-viewer.blade.php` defaults it to `false` and draws no editing
+    controls or drag handles here. Only the "Зображення" section
+    (`gallery.blade.php`) passes `editable => true`.
 --}}
 
 <div class="fi-rental-catalogue-variants__group">
