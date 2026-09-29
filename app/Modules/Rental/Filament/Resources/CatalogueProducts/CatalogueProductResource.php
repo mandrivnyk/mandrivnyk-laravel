@@ -118,13 +118,15 @@ class CatalogueProductResource extends Resource
                             ->numeric()
                             ->minValue(0),
                         TextInput::make('price')
-                            ->label('Ціна нового, грн')
-                            ->helperText('Похідне: мінімальна ціна серед нових варіантів (P-15). Немає нових варіантів — порожньо, не 0. Запасна основа для застави, коли ціни б/в немає')
+                            ->label('Ціна на сайті, грн')
+                            ->helperText('Похідне (ADR 0023): ціна б/в-варіанта; немає б/в — перший новий за сортуванням. Немає жодного варіанта — порожньо, не 0')
+                            ->placeholder('— немає жодного варіанта, ціни немає —')
                             ->disabled()
                             ->dehydrated(false),
                         TextInput::make('used_price')
                             ->label('Ціна б/в, грн')
-                            ->helperText('Похідне: мінімальна ціна серед б/в-варіантів (P-15). Основа для застави за замовчуванням')
+                            ->helperText('Похідне: ціна б/в-варіанта товару (те саме значення, що й «Ціна на сайті», коли б/в є). Основа для застави за замовчуванням')
+                            ->placeholder('— немає б/в-варіанта або в нього немає ціни —')
                             ->disabled()
                             ->dehydrated(false),
                         TextInput::make('deposit_amount')
@@ -284,8 +286,9 @@ class CatalogueProductResource extends Resource
         return $table
             // `variants` is eager-loaded here, not lazy per row: `price`,
             // `used_price` and `article` are accessors derived from it
-            // (P-15) — without this, rendering the list would issue one
-            // extra query per row instead of one for the whole page.
+            // (P-15, rule updated by P-36/ADR 0023) — without this,
+            // rendering the list would issue one extra query per row
+            // instead of one for the whole page.
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['translations', 'category.translations', 'variants']))
             ->columns([
                 TextColumn::make('name')
@@ -315,10 +318,19 @@ class CatalogueProductResource extends Resource
                 TextColumn::make('used_price')
                     ->label('Ціна б/в')
                     ->money('UAH')
+                    ->placeholder('— немає б/в-варіанта або в нього немає ціни —')
                     // P-15: `used_price` is derived (CatalogueProduct::usedPrice()),
                     // not a column — the default ORDER BY used_price would
                     // fail against the schema, so sorting goes through the
                     // same MIN(price) subquery the accessor computes in PHP.
+                    // P-36/ADR 0023: this stays a correct proxy for sorting
+                    // because the 13 products with more than one б/в
+                    // variant all have equal prices across them (measured
+                    // 2026-09-28) — MIN() and "first by sort" agree. It is
+                    // NOT the same value as the new `price()` rule when the
+                    // product has no б/в variant at all (13 products): this
+                    // column then sorts as empty while `price` shows the
+                    // first new variant. See the P-36 report for this fork.
                     ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy(
                         CatalogueProductVariant::query()
                             ->selectRaw('MIN(price)')

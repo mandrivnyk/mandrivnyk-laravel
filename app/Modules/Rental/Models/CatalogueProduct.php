@@ -35,6 +35,19 @@ use RuntimeException;
  * accessors derived from `variants()` every time they are read, never
  * written. See `price()`, `usedPrice()`, `article()` below.
  *
+ * P-36 (docs/tasks/P-36-price-from-used-variant.md), ADR 0023
+ * (docs/decisions/0023-product-price-on-rental-site.md): `price()` no
+ * longer means "cheapest new variant" (that was P-15's own guess, made
+ * before anyone had checked how the storefront actually shows a price).
+ * The rule now is the owner's: **the product's б/в (used) variant's price
+ * when it has one, otherwise the first `new` variant by `sort`.** Among
+ * several `used` variants (measured 2026-09-28: 13 of 201 products carry
+ * more than one), all had equal prices, so "first `used` variant in
+ * `variants()`'s own `sort`/id order" is both the tie-break and, in the
+ * common single-`used` case, the whole rule. `usedPrice()` is that same
+ * variant's price read a second time under the old name — see its
+ * docblock for why it is not simply removed in this card.
+ *
  * `video_url` (P-33, docs/tasks/P-33-product-video.md) is the one legacy
  * `shop_product.video_url` link, nullable, filled unconditionally by
  * `CatalogueImporter` on every run the same way `slug` is — there is no
@@ -44,9 +57,9 @@ use RuntimeException;
  * legacy names as the product's main one (`shop_product.sku_id`), filled by
  * `VariantImporter::importMainVariants()` — not `CatalogueImporter`, which
  * runs before variants exist. It does **not** feed `price()`/`usedPrice()`/
- * `article()` above: those stay on P-15's rule (minimum among `new`
- * variants) unconditionally — `CatalogueReconciler` only measures how often
- * the two disagree, it does not switch the rule.
+ * `article()` above: those follow the ADR 0023 rule above unconditionally
+ * — `CatalogueReconciler` only measures how often the two disagree, it
+ * does not switch the rule.
  */
 #[Fillable([
     'catalogue_category_id', 'catalogue_product_type_id', 'slug', 'video_url', 'status',
@@ -75,9 +88,15 @@ class CatalogueProduct extends Model
     }
 
     /**
-     * The minimum price among `new`-condition variants, or `null` when
-     * there is none — never `0` (P-15, "Готово, коли": "товар без нових
-     * варіантів показує ціну нового порожньою, не нулем").
+     * ADR 0023 (docs/decisions/0023-product-price-on-rental-site.md): the
+     * price of the product's б/в (used) variant when it has one — even if
+     * that variant's own `price` is `null` (measured 2026-09-28: 4 of 183
+     * products with a б/в variant have exactly one, unpriced; this is the
+     * most literal reading of the ADR's "ціна товару — це ціна її б/в
+     * варіанта", not a fallback trigger — see the class docblock's P-36
+     * paragraph). Only when the product has **no** б/в variant at all does
+     * it fall back to the first `new` variant by `sort`. `null` when
+     * neither exists.
      *
      * Reads `variants` — eager-load it (`with('variants')`) on any query
      * that lists more than one product, or this issues one query per row
@@ -86,45 +105,63 @@ class CatalogueProduct extends Model
      */
     protected function price(): Attribute
     {
-        return Attribute::make(get: fn () => $this->cheapestVariant(VariantCondition::New)?->price);
+        return Attribute::make(get: function () {
+            $used = $this->usedVariant();
+
+            return $used !== null ? $used->price : $this->firstNewVariant()?->price;
+        });
     }
 
     /**
-     * The minimum price among `used`-condition (б/в) variants, or `null`.
-     * The default deposit is derived from this (ADR 0014) when it is not
-     * null, falling back to `price` otherwise.
+     * The б/в variant's price under its old, separate name — since P-36 /
+     * ADR 0023 this is, whenever a б/в variant exists, the exact same
+     * value `price()` above returns (the "one value shown twice under two
+     * names" the ADR calls out). Kept because the card that introduces the
+     * new rule is not the one that removes it — see the class docblock and
+     * the P-36 report for where its remaining callers stand.
      */
     protected function usedPrice(): Attribute
     {
-        return Attribute::make(get: fn () => $this->cheapestVariant(VariantCondition::Used)?->price);
+        return Attribute::make(get: fn () => $this->usedVariant()?->price);
     }
 
     /**
-     * The `article` of the variant `usedPrice()` is taken from — not an
-     * independent value (P-15: "article того варіанта, з якого береться
-     * ціна б/в"). `null` whenever there is no priced б/в variant, even if
-     * one exists without a price or a new variant carries an article.
+     * The `article` of the product's б/в variant (the same one `price()`/
+     * `usedPrice()` read from) — `null` when there is none. Not tied to
+     * that variant having a price: an unpriced б/в variant still has an
+     * article.
      */
     protected function article(): Attribute
     {
-        return Attribute::make(get: fn () => $this->cheapestVariant(VariantCondition::Used)?->article);
+        return Attribute::make(get: fn () => $this->usedVariant()?->article);
     }
 
     /**
-     * The variant of the given condition with the minimum price, first in
-     * `variants()`'s own `sort`/`id` order among ties — same "minimum
-     * price, first at that price in the order given" rule the legacy
-     * `shopProkatPurchaseOfferPolicy`/`LegacyArticlePolicy` used to apply
-     * over SKUs, now applied over variants instead. Variants without a
-     * price are not candidates (docs/architecture/rental-schema.md: "15 із
-     * 465 нових варіантів без ціни").
+     * The product's б/в (used) variant — first in `variants()`'s own
+     * `sort`/id order, which is also the tie-break among the 13 products
+     * measured 2026-09-28 to have more than one (all had equal prices
+     * across their б/в variants, so "first by sort" never has to choose
+     * between different values). `null` when the product has no б/в
+     * variant at all.
      */
-    private function cheapestVariant(VariantCondition $condition): ?CatalogueProductVariant
+    private function usedVariant(): ?CatalogueProductVariant
     {
-        return $this->variants
-            ->filter(fn (CatalogueProductVariant $variant) => $variant->condition === $condition && $variant->price !== null)
-            ->sortBy(fn (CatalogueProductVariant $variant) => (float) $variant->price)
-            ->first();
+        return $this->variants->first(
+            fn (CatalogueProductVariant $variant) => $variant->condition === VariantCondition::Used
+        );
+    }
+
+    /**
+     * The product's first `new`-condition variant by `sort`/id order — the
+     * ADR 0023 fallback used only when the product has no б/в variant at
+     * all (docs/architecture/rental-schema.md: "15 із 465 нових варіантів
+     * без ціни", so this can still be `null`-priced itself).
+     */
+    private function firstNewVariant(): ?CatalogueProductVariant
+    {
+        return $this->variants->first(
+            fn (CatalogueProductVariant $variant) => $variant->condition === VariantCondition::New
+        );
     }
 
     protected static function booted(): void

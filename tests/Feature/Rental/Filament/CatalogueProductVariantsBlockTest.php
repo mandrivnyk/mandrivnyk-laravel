@@ -662,10 +662,27 @@ class CatalogueProductVariantsBlockTest extends TestCase
         );
     }
 
+    /**
+     * The variants table's `<tr>` holding `$needle` — looked up from the
+     * table itself, never from the start of the document. Filament's
+     * Livewire snapshot near the top of the page serialises the record
+     * with its appended `price`/`used_price`/`article`, and since P-36 /
+     * ADR 0023 `article` is the б/в variant's article whether or not that
+     * variant has a price: an article searched for over the whole `$html`
+     * can therefore match that JSON first and return some unrelated `<tr>`
+     * from above the table. Anchoring on the table's own class keeps the
+     * needle and the row in the same place.
+     */
     private function rowFor(string $html, string $needle): string
     {
-        $start = strrpos(substr($html, 0, strpos($html, $needle)), '<tr>');
-        $end = strpos($html, '</tr>', strpos($html, $needle));
+        $table = strpos($html, 'fi-rental-catalogue-variants__table');
+        $this->assertNotFalse($table, 'the variants table must be rendered before a row can be looked up in it');
+
+        $found = strpos($html, $needle, $table);
+        $this->assertNotFalse($found, "no variants row holds {$needle}");
+
+        $start = strrpos(substr($html, 0, $found), '<tr>');
+        $end = strpos($html, '</tr>', $found);
 
         return substr($html, $start, $end - $start);
     }

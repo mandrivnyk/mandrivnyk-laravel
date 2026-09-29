@@ -299,13 +299,13 @@ class CatalogueProductResourceTest extends TestCase
     }
 
     /**
-     * P-15 (docs/tasks/P-15-derived-prices.md), "Готово, коли": a product
-     * with two new variants at 5420 and one б/в variant at 3800 shows the
-     * new price 5420 and the б/в price 3800. `price`/`used_price` are no
-     * longer mass-assignable columns (ADR 0014's deposit default now reads
-     * these through `CatalogueProduct::usedPrice()`/`price()` instead).
+     * P-36 (docs/tasks/P-36-price-from-used-variant.md), ADR 0023: branch
+     * 1 of 3 — "б/в є". A product with two new variants at 5420 and one
+     * б/в variant at 3800 shows the б/в price 3800, not the cheapest new
+     * one — this is exactly the case P-15 got wrong (it showed 5420, the
+     * cheapest new variant, because that was its own guessed rule).
      */
-    public function test_new_and_used_prices_are_derived_from_the_cheapest_matching_variant(): void
+    public function test_price_is_the_used_variants_price_when_the_product_has_one(): void
     {
         $product = $this->makeProduct();
         CatalogueProductVariant::create([
@@ -326,33 +326,68 @@ class CatalogueProductResourceTest extends TestCase
         ]);
 
         $fresh = $product->fresh();
-        $this->assertSame('5420.00', $fresh->price);
+        $this->assertSame('3800.00', $fresh->price, 'ADR 0023: shown price is the б/в variant\'s price, not the cheapest new one');
         $this->assertSame('3800.00', $fresh->used_price);
-        $this->assertSame('DENALI-70-BU', $fresh->article, 'article of the variant the б/в price is taken from');
+        $this->assertSame('DENALI-70-BU', $fresh->article, 'article of the б/в variant the price is taken from');
     }
 
     /**
-     * P-15, "Готово, коли": a product without a new variant shows an empty
-     * new price, never zero.
+     * P-36, ADR 0023: branch 2 of 3 — "б/в немає". A product with only new
+     * variants shows the price of the **first** one by `sort`, not the
+     * cheapest — 6000 (sort 1) wins over the cheaper 5000 (sort 2). This is
+     * the other point where P-36 changes behaviour from P-15's "cheapest
+     * new" rule.
      */
-    public function test_new_price_is_null_not_zero_when_the_product_has_no_new_variant(): void
+    public function test_price_falls_back_to_the_first_new_variant_by_sort_when_there_is_no_used_variant(): void
     {
         $product = $this->makeProduct();
         CatalogueProductVariant::create([
             'catalogue_product_id' => $product->id,
-            'condition' => VariantCondition::Used,
-            'price' => 3800,
+            'condition' => VariantCondition::New,
+            'sort' => 1,
+            'price' => 6000,
+        ]);
+        CatalogueProductVariant::create([
+            'catalogue_product_id' => $product->id,
+            'condition' => VariantCondition::New,
+            'sort' => 2,
+            'price' => 5000,
         ]);
 
-        $this->assertNull($product->fresh()->price);
+        $fresh = $product->fresh();
+        $this->assertSame('6000.00', $fresh->price, 'ADR 0023 fallback: first new variant by sort, not the cheapest');
+        $this->assertNull($fresh->used_price);
+        $this->assertNull($fresh->article);
     }
 
     /**
-     * P-15: a product with no priced б/в variant at all shows an empty б/в
-     * price and article, even when an unpriced б/в variant or a priced new
-     * one exists.
+     * P-36, ADR 0023: branch 3 of 3 — "варіантів немає". A product with no
+     * variants at all shows no price — `null`, never `0` (ADR 0023, "для 5
+     * товарів без варіантів ціни немає — і це має бути видно в адмінці як
+     * порожнеча з поясненням, а не як нуль").
      */
-    public function test_used_price_and_article_are_null_when_no_used_variant_has_a_price(): void
+    public function test_price_is_null_when_the_product_has_no_variants_at_all(): void
+    {
+        $product = $this->makeProduct();
+
+        $fresh = $product->fresh();
+        $this->assertNull($fresh->price);
+        $this->assertNull($fresh->used_price);
+        $this->assertNull($fresh->article);
+    }
+
+    /**
+     * P-36 fork the card leaves to the owner (see the task's report): 4 of
+     * 183 products with a б/в variant have exactly one, and it has no
+     * price. ADR 0023 says the shown price *is* the б/в variant's price —
+     * this test locks in the most literal reading, that having a б/в
+     * variant at all is what matters, not whether it carries a price: the
+     * price is `null` (not a fallback to the priced new variant). Flip
+     * this assertion to `'4000.00'` if the owner instead wants "no *priced*
+     * б/в variant" to count as "б/в немає" and fall through to the new
+     * variant.
+     */
+    public function test_price_is_null_when_the_only_used_variant_has_no_price(): void
     {
         $product = $this->makeProduct();
         CatalogueProductVariant::create([
@@ -368,13 +403,16 @@ class CatalogueProductResourceTest extends TestCase
         ]);
 
         $fresh = $product->fresh();
+        $this->assertNull($fresh->price, 'literal ADR 0023 reading: an unpriced б/в variant does not fall back to a priced new one');
         $this->assertNull($fresh->used_price);
-        $this->assertNull($fresh->article);
+        $this->assertSame('NO-PRICE', $fresh->article, 'article follows the б/в variant regardless of it having a price');
     }
 
     /**
      * P-15: the edit form displays the three derived values (disabled,
-     * unsaveable) rather than losing them from the screen.
+     * unsaveable) rather than losing them from the screen. Updated for
+     * P-36/ADR 0023: `price` now shows the б/в price (3800), not the
+     * cheapest new one (5420).
      */
     public function test_the_edit_form_displays_the_derived_price_used_price_and_article(): void
     {
@@ -393,7 +431,7 @@ class CatalogueProductResourceTest extends TestCase
 
         Livewire::test(EditCatalogueProduct::class, ['record' => $product->getRouteKey()])
             ->assertFormSet([
-                'price' => '5420.00',
+                'price' => '3800.00',
                 'used_price' => '3800.00',
                 'article' => 'DENALI-70-BU',
             ]);

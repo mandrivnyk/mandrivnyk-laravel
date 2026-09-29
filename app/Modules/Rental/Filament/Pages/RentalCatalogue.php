@@ -276,10 +276,13 @@ class RentalCatalogue extends Page implements HasTable
                 TextColumn::make('used_price')
                     ->label('Ціна б/в')
                     ->money('UAH')
+                    ->placeholder('— немає б/в-варіанта або в нього немає ціни —')
                     // P-15: `used_price` is derived (CatalogueProduct::usedPrice()),
                     // not a column — sorting goes through the same
                     // MIN(price) subquery the accessor computes in PHP,
-                    // same as CatalogueProductResource::table().
+                    // same as CatalogueProductResource::table() — see that
+                    // method's comment (P-36/ADR 0023) for why this still
+                    // matches the accessor and where it does not.
                     ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy(
                         CatalogueProductVariant::query()
                             ->selectRaw('MIN(price)')
@@ -440,8 +443,9 @@ class RentalCatalogue extends Page implements HasTable
     {
         // `variants` eager-loaded for the same reason as
         // CatalogueProductResource::table(): `article`/`used_price` are
-        // accessors derived from it (P-15), and this query backs the list
-        // that P-15's constant-query-count test exercises.
+        // accessors derived from it (P-15, rule updated by P-36/ADR 0023),
+        // and this query backs the list that P-15's constant-query-count
+        // test exercises.
         $query = CatalogueProduct::query()->with(['translations', 'category.translations', 'variants']);
 
         if ($this->categoryId === null) {
