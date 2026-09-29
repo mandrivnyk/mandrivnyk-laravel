@@ -46,7 +46,7 @@
 | P-23 | [Тариф тримає товар](P-23-delete-product.md) | schema-builder | done |
 | P-24 | [Обмеження видалення пояснюються словами](P-24-delete-guards.md) | porter | done |
 | P-25 | [Галерея показує всі прев'ю](P-25-gallery-all-thumbs.md) | porter | done |
-| P-26 | [Переглядач забирає фокус собі](P-26-viewer-focus.md) | porter | todo |
+| P-26 | [Переглядач забирає фокус собі](P-26-viewer-focus.md) | porter | done |
 | P-27 | [Діти не піднімаються в корінь мовчки](P-27-category-children.md) | schema-builder | done |
 | P-28 | [Редагування галереї](P-28-gallery-editing.md) | porter | todo |
 | R-05 | [Характеристики товарів — розбір](R-05-product-features.md) | сесія на сервері | done |
@@ -57,8 +57,9 @@
 | P-32 | [Адреси категорій](P-32-category-urls.md) | etl-builder | done |
 | P-33 | [Відео товару](P-33-product-video.md) | etl-builder | done |
 | P-34 | [Головний варіант товару](P-34-main-variant.md) | etl-builder | done |
-| P-36 | [Ціна товару з б/в варіанта](P-36-price-from-used-variant.md) | porter | todo |
 | P-35 | [Структурна дрібниця](P-35-schema-tidy.md) | schema-builder | done |
+| P-36 | [Ціна товару з б/в варіанта](P-36-price-from-used-variant.md) | porter | done |
+| P-37 | [Що лишається від used_price](P-37-used-price-column.md) | porter | todo |
 
 ## Порядок роботи
 
