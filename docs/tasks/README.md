@@ -48,7 +48,7 @@
 | P-25 | [Галерея показує всі прев'ю](P-25-gallery-all-thumbs.md) | porter | done |
 | P-26 | [Переглядач забирає фокус собі](P-26-viewer-focus.md) | porter | done |
 | P-27 | [Діти не піднімаються в корінь мовчки](P-27-category-children.md) | schema-builder | done |
-| P-28 | [Редагування галереї](P-28-gallery-editing.md) | porter | todo |
+| P-28 | [Редагування галереї](P-28-gallery-editing.md) | porter | done |
 | R-05 | [Характеристики товарів — розбір](R-05-product-features.md) | сесія на сервері | done |
 | P-29 | [Звірка варіантів чекає на запас, якого немає](P-29-variant-stock-reconciliation.md) | etl-builder | done |
 | P-30 | [Одна команда для всіх звірок](P-30-verify-all.md) | etl-builder | done |
@@ -60,6 +60,7 @@
 | P-35 | [Структурна дрібниця](P-35-schema-tidy.md) | schema-builder | done |
 | P-36 | [Ціна товару з б/в варіанта](P-36-price-from-used-variant.md) | porter | done |
 | P-37 | [Яку ціну показують списки](P-37-used-price-column.md) | porter | todo |
+| P-38 | [Сирий Alpine на сторінці замість галереї](P-38-viewer-markup-broken.md) | porter | todo |
 
 ## Порядок роботи
 
