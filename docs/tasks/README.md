@@ -80,7 +80,7 @@
 | M-04 | [Статус у OVERVIEW звіряється з карткою](M-04-overview-status.md) | porter | todo |
 | P-42 | [Схема застави](P-42-deposit-schema.md) | schema-builder | todo |
 | P-43 | [Адреса категорії у формі](P-43-category-slug-form.md) | porter | todo |
-| M-05 | [Віхи за гілками](M-05-milestones-by-branch.md) | сесія на сервері | todo |
+| M-05 | [Віхи за гілками](M-05-milestones-by-branch.md) | сесія на сервері | done |
 
 ## Порядок роботи
 
