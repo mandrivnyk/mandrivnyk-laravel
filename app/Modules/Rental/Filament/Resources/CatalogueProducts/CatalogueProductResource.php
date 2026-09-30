@@ -315,6 +315,16 @@ class CatalogueProductResource extends Resource
                     ->label('UK')
                     ->state(fn (CatalogueProduct $record) => (bool) $record->translations->firstWhere('locale', 'uk'))
                     ->boolean(),
+                TextColumn::make('price')
+                    ->label('Ціна')
+                    ->money('UAH')
+                    ->placeholder('— немає варіантів або в б/в-варіанта немає ціни —')
+                    // P-37, ADR 0023: the price the storefront shows. Sorting
+                    // repeats the accessor's rule in one subquery, not MIN().
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy(
+                        CatalogueProduct::priceSortSubquery(),
+                        $direction,
+                    )),
                 TextColumn::make('used_price')
                     ->label('Ціна б/в')
                     ->money('UAH')

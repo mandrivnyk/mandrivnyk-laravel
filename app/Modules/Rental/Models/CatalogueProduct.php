@@ -4,6 +4,7 @@ namespace App\Modules\Rental\Models;
 
 use App\Modules\Rental\Enums\VariantCondition;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -110,6 +111,32 @@ class CatalogueProduct extends Model
 
             return $used !== null ? $used->price : $this->firstNewVariant()?->price;
         });
+    }
+
+    /**
+     * P-37: the ADR 0023 rule for `price()` above, as one correlated
+     * subquery, for `ORDER BY` in the admin lists (the accessor cannot be
+     * sorted on — it is not a column).
+     *
+     * Same rule, same tie-breaks: among the product's `used` and `new`
+     * variants, `used` ones go first (`condition = 'used'` DESC), then
+     * `sort`, then `id` — the very order `variants()` reads in — and the
+     * first row's `price` is taken. It picks the row *before* looking at
+     * its price, so a lone unpriced б/в variant yields `NULL` here exactly
+     * as the accessor yields `null` (it does not fall through to a new
+     * variant, and it is not turned into 0). A cheaper first new variant
+     * does not matter either: this is not `MIN(price)`.
+     */
+    public static function priceSortSubquery(): Builder
+    {
+        return CatalogueProductVariant::query()
+            ->select('price')
+            ->whereColumn('catalogue_product_variants.catalogue_product_id', 'catalogue_products.id')
+            ->whereIn('condition', [VariantCondition::Used->value, VariantCondition::New->value])
+            ->orderByRaw('(`condition` = ?) desc', [VariantCondition::Used->value])
+            ->orderBy('sort')
+            ->orderBy('id')
+            ->limit(1);
     }
 
     /**

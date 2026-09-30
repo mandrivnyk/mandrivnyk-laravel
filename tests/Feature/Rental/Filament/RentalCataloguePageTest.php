@@ -265,6 +265,130 @@ class RentalCataloguePageTest extends TestCase
         );
     }
 
+    /**
+     * P-37: builds the five shapes the ADR 0023 rule must tell apart.
+     * Returns products keyed by label. Prices are chosen so that MIN(price)
+     * over б/в variants (the old proxy) or over all variants would order
+     * them differently from the rule.
+     *
+     * @return array<string, CatalogueProduct>
+     */
+    private function makePriceRuleProducts(): array
+    {
+        $variant = fn (CatalogueProduct $p, VariantCondition $c, ?int $price, int $sort) => CatalogueProductVariant::create([
+            'catalogue_product_id' => $p->id, 'condition' => $c, 'price' => $price, 'sort' => $sort,
+        ]);
+
+        // б/в 3000, but a cheaper new variant comes first by sort.
+        $usedDearerThanNew = $this->makeProduct();
+        $variant($usedDearerThanNew, VariantCondition::New, 1000, 0);
+        $variant($usedDearerThanNew, VariantCondition::Used, 3000, 1);
+
+        // Only new: the FIRST by sort (6000) wins over the cheaper second (5000).
+        $onlyNew = $this->makeProduct();
+        $variant($onlyNew, VariantCondition::New, 6000, 0);
+        $variant($onlyNew, VariantCondition::New, 5000, 1);
+
+        // A lone unpriced б/в: price is empty, NOT the priced new variant, NOT zero.
+        $unpricedUsed = $this->makeProduct();
+        $variant($unpricedUsed, VariantCondition::New, 100, 0);
+        $variant($unpricedUsed, VariantCondition::Used, null, 1);
+
+        // Plain б/в 2000 with a dearer new one.
+        $plainUsed = $this->makeProduct();
+        $variant($plainUsed, VariantCondition::New, 4000, 0);
+        $variant($plainUsed, VariantCondition::Used, 2000, 1);
+
+        return compact('usedDearerThanNew', 'onlyNew', 'unpricedUsed', 'plainUsed');
+    }
+
+    /**
+     * P-37: the SQL twin of `price()` agrees with the accessor on every
+     * shape (incl. a product with no variants, which sorts as the accessor's
+     * null), and ordering by it is ordering by what the column shows.
+     */
+    public function test_price_sort_subquery_agrees_with_the_accessor_on_every_shape(): void
+    {
+        $this->makePriceRuleProducts();
+        $this->makeProduct(); // no variants at all
+
+        $rows = CatalogueProduct::query()
+            ->with('variants')
+            ->select('catalogue_products.*')
+            ->selectSub(CatalogueProduct::priceSortSubquery(), 'sql_price')
+            ->get();
+
+        $this->assertCount(5, $rows);
+        foreach ($rows as $row) {
+            $this->assertSame(
+                $row->price === null ? null : (float) $row->price,
+                $row->sql_price === null ? null : (float) $row->sql_price,
+                "product {$row->id}: SQL price must equal the accessor price"
+            );
+        }
+    }
+
+    public function test_sorting_by_price_follows_the_adr_0023_rule_both_ways(): void
+    {
+        $p = $this->makePriceRuleProducts();
+
+        // asc: unpriced (null) first, then 2000, 3000, 6000.
+        // Old MIN-over-used proxy would put onlyNew (no used => null) first;
+        // MIN over all variants would put usedDearerThanNew (1000) first.
+        $asc = [$p['unpricedUsed'], $p['plainUsed'], $p['usedDearerThanNew'], $p['onlyNew']];
+        $this->sortedList('asc')->assertCanSeeTableRecords($asc, inOrder: true);
+        $this->sortedList('desc')->assertCanSeeTableRecords(array_reverse($asc), inOrder: true);
+    }
+
+    public function test_sorting_by_price_does_not_add_queries(): void
+    {
+        $this->makePriceRuleProducts();
+        // Same two round trips (mount + sort) either way; only the sorted column differs.
+        $byOtherColumn = $this->countQueriesFor(fn () => $this->listComponent()->sortTable('legacy_id', 'asc'));
+        $byPrice = $this->countQueriesFor(fn () => $this->sortedList('asc'));
+
+        $this->assertSame($byOtherColumn, $byPrice, 'sorting by price is an ORDER BY subquery, not extra queries');
+    }
+
+    public function test_the_price_column_shows_the_adr_0023_price_for_a_new_only_product(): void
+    {
+        $p = $this->makePriceRuleProducts();
+
+        $this->listComponent()
+            ->assertTableColumnExists('price')
+            ->assertTableColumnStateSet('price', '6000.00', $p['onlyNew'])
+            ->assertTableColumnStateSet('price', '3000.00', $p['usedDearerThanNew'])
+            ->assertTableColumnStateSet('price', null, $p['unpricedUsed']);
+    }
+
+    private function listComponent(): \Livewire\Features\SupportTesting\Testable
+    {
+        return Livewire::test(RentalCatalogue::class);
+    }
+
+    private function sortedList(string $direction): \Livewire\Features\SupportTesting\Testable
+    {
+        return $this->listComponent()->sortTable('price', $direction);
+    }
+
+    /**
+     * P-37: a real HTTP request shows the "Ціна" column and the ADR 0023
+     * price for a product without a б/в variant.
+     */
+    public function test_a_real_http_request_shows_the_price_column_for_a_new_only_product(): void
+    {
+        $product = $this->makeProduct();
+        CatalogueProductVariant::create([
+            'catalogue_product_id' => $product->id, 'condition' => VariantCondition::New, 'price' => 7654,
+        ]);
+
+        $response = $this->actingAs(User::factory()->staff()->create())->get(RentalCatalogue::getUrl());
+
+        $response->assertOk();
+        $this->assertMatchesRegularExpression('/endif\]-->\s*Ціна\s*$/m', $response->getContent(), 'the "Ціна" column header');
+        $this->assertMatchesRegularExpression('/UAH\s*7,654\.00/u', $response->getContent(), 'the price of the new-only product');
+    }
+
     private function makeProductWithVariants(): CatalogueProduct
     {
         $product = $this->makeProduct();
