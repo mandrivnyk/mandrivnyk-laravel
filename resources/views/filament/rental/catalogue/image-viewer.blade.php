@@ -146,6 +146,8 @@
     // P-28: only gallery.blade.php passes these.
     $editable = $editable ?? false;
     $hasVariants = $hasVariants ?? false;
+    // P-40: id => unique label for the whole product, from gallery.blade.php.
+    $variantLabels = $variantLabels ?? [];
 @endphp
 <div
     class="fi-rental-catalogue-variants__thumbs-wrap"
@@ -260,9 +262,10 @@
                     @if ($hasVariants)
                         <p class="fi-rental-catalogue-gallery__variants-note">
                             @if ($image->variants->isNotEmpty())
+                                {{-- P-40: same labels as the assign window. --}}
                                 {{ $image->variants->map(
-                                    fn ($variant) => \App\Modules\Rental\Catalogue\VariantsBlockPresenter::variantColumnLabel($variant) ?? $variant->article ?? "#{$variant->id}"
-                                )->implode(', ') }}
+                                    fn ($variant) => $variantLabels[$variant->id] ?? \App\Modules\Rental\Catalogue\VariantsBlockPresenter::variantLabel($variant)
+                                )->implode('; ') }}
                             @else
                                 <span class="fi-rental-catalogue-variants__muted">без варіанта</span>
                             @endif

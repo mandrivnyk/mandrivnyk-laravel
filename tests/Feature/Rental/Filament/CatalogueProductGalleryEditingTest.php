@@ -3,6 +3,7 @@
 namespace Tests\Feature\Rental\Filament;
 
 use App\Models\User;
+use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
 use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\EditCatalogueProduct;
 use App\Modules\Rental\Images\ImageDerivativeService;
@@ -286,5 +287,126 @@ class CatalogueProductGalleryEditingTest extends TestCase
             "wire:click=\"mountAction('assignVariants', { image: {$image->id} })\"",
             $response->getContent()
         );
+    }
+
+    /**
+     * P-40: two variants of one product that share a name — the state is
+     * what tells them apart, and the table shows it as a group heading the
+     * window does not have, so it must be in the label. Product 10's case.
+     */
+    public function test_the_assign_window_tells_same_named_variants_apart_by_state_first(): void
+    {
+        Storage::fake('public');
+        $product = $this->makeProduct();
+        $used = $this->makeNamedVariant($product, VariantCondition::Used, 'Цвет: зеленый', ['article' => 'SkyLine 2 Lite', 'price' => '8600.00']);
+        $new = $this->makeNamedVariant($product, VariantCondition::New, 'Цвет: зеленый', ['price' => '12250.00']);
+        $image = $this->makeImage($product);
+
+        $labels = VariantsBlockPresenter::variantLabels($product->load('variants.translations')->variants);
+
+        $this->assertSame('Б/в · Цвет: зеленый · арт. SkyLine 2 Lite · 8 600,00 грн', $labels[$used->id]);
+        $this->assertSame('Новий · Цвет: зеленый · 12 250,00 грн', $labels[$new->id]);
+
+        $component = Livewire::test(EditCatalogueProduct::class, ['record' => $product->getRouteKey()])
+            ->mountAction('assignVariants', arguments: ['image' => $image->id]);
+
+        $schema = (new \ReflectionMethod($component->instance(), 'getMountedActionSchema'))->invoke($component->instance());
+        $options = collect($schema->getFlatComponents())->first(fn ($c) => $c instanceof \Filament\Forms\Components\CheckboxList);
+
+        $this->assertSame($labels, $options->getOptions());
+    }
+
+    /**
+     * P-40: a variant with neither name nor article gets words, not a lone
+     * "#id"; and only genuinely identical labels earn "#id", as the last link.
+     */
+    public function test_a_nameless_variant_is_readable_and_id_is_added_only_to_true_duplicates(): void
+    {
+        $product = $this->makeProduct();
+        $bare = $this->makeVariant($product);
+        $bare->update(['barcode' => '4823081502000', 'price' => '931.00']);
+        $twinA = $this->makeNamedVariant($product, VariantCondition::New, 'Цвет: серый');
+        $twinB = $this->makeNamedVariant($product, VariantCondition::New, 'Цвет: серый');
+        $noPrice = $this->makeNamedVariant($product, VariantCondition::Used, 'Цвет: красный');
+
+        $labels = VariantsBlockPresenter::variantLabels($product->load('variants.translations')->variants);
+
+        $this->assertSame('Новий · без назви · ШК 4823081502000 · 931,00 грн', $labels[$bare->id]);
+        $this->assertSame("Новий · Цвет: серый · #{$twinA->id}", $labels[$twinA->id]);
+        $this->assertSame("Новий · Цвет: серый · #{$twinB->id}", $labels[$twinB->id]);
+        // No price is skipped, never printed as 0.
+        $this->assertSame('Б/в · Цвет: красный', $labels[$noPrice->id]);
+        $this->assertCount(4, array_unique($labels));
+
+        $bareNothing = $this->makeVariant($product);
+        $this->assertSame('Новий · без назви', VariantsBlockPresenter::variantLabel($bareNothing));
+    }
+
+    /**
+     * P-40: the note under a thumbnail is the same label, not a second chain.
+     */
+    public function test_the_note_under_a_thumbnail_uses_the_same_labels_as_the_window(): void
+    {
+        $user = User::factory()->staff()->create();
+        Storage::fake('public');
+        $product = $this->makeProduct();
+        $used = $this->makeNamedVariant($product, VariantCondition::Used, 'Цвет: зеленый');
+        $new = $this->makeNamedVariant($product, VariantCondition::New, 'Цвет: зеленый');
+        $image = $this->makeImage($product);
+        $used->images()->attach($image->id, ['sort' => 0]);
+        $new->images()->attach($image->id, ['sort' => 1]);
+
+        $html = $this->actingAs($user)->get(
+            EditCatalogueProduct::getUrl(['record' => $product->getRouteKey()])
+        )->assertOk()->getContent();
+
+        $this->assertStringContainsString('Б/в · Цвет: зеленый; Новий · Цвет: зеленый', $html);
+    }
+
+    /**
+     * P-40: labels read relations the page already loads, so the number of
+     * queries does not depend on how many named variants are assigned to
+     * photos.
+     */
+    public function test_labelling_variants_under_thumbnails_adds_no_queries_per_variant(): void
+    {
+        $user = User::factory()->staff()->create();
+        Storage::fake('public');
+
+        $build = function (int $variants): CatalogueProduct {
+            $product = $this->makeProduct();
+            for ($i = 0; $i < $variants; $i++) {
+                $variant = $this->makeNamedVariant($product, VariantCondition::New, "Цвет: {$i}", ['article' => "A{$i}", 'price' => '100.00']);
+                $image = $this->makeImage($product);
+                $variant->images()->attach($image->id, ['sort' => 0]);
+            }
+
+            return $product;
+        };
+        $count = function (CatalogueProduct $product) use ($user): int {
+            $queries = 0;
+            \Illuminate\Support\Facades\DB::listen(function () use (&$queries) {
+                $queries++;
+            });
+            $this->actingAs($user)->get(EditCatalogueProduct::getUrl(['record' => $product->getRouteKey()]))->assertOk();
+
+            return $queries;
+        };
+
+        $small = $count($build(1));
+        $large = $count($build(12));
+
+        $this->assertSame($small, $large, "query count grew with variants (1: {$small}, 12: {$large})");
+    }
+
+    private function makeNamedVariant(CatalogueProduct $product, VariantCondition $condition, string $name, array $overrides = []): CatalogueProductVariant
+    {
+        $variant = CatalogueProductVariant::create(array_merge([
+            'catalogue_product_id' => $product->id,
+            'condition' => $condition,
+        ], $overrides));
+        $variant->translations()->create(['locale' => 'ru', 'name' => $name]);
+
+        return $variant;
     }
 }

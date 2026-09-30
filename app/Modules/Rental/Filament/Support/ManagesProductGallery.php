@@ -5,7 +5,6 @@ namespace App\Modules\Rental\Filament\Support;
 use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
 use App\Modules\Rental\Images\GalleryEditor;
 use App\Modules\Rental\Models\CatalogueImage;
-use App\Modules\Rental\Models\CatalogueProductVariant;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\FileUpload;
@@ -210,9 +209,7 @@ trait ManagesProductGallery
                 return [
                     CheckboxList::make('variant_ids')
                         ->label('Варіанти')
-                        ->options(fn () => $this->record->variants->mapWithKeys(
-                            fn (CatalogueProductVariant $variant) => [$variant->id => $this->variantOptionLabel($variant)]
-                        ))
+                        ->options(fn () => VariantsBlockPresenter::variantLabels($this->record->variants))
                         ->default($selected)
                         ->bulkToggleable(),
                 ];
@@ -247,10 +244,5 @@ trait ManagesProductGallery
         $ids = array_map('intval', $order);
         $this->galleryEditor()->reorderImages($this->record, $ids);
         $this->refreshGalleryRelations();
-    }
-
-    private function variantOptionLabel(CatalogueProductVariant $variant): string
-    {
-        return VariantsBlockPresenter::variantColumnLabel($variant) ?? $variant->article ?? "Варіант #{$variant->id}";
     }
 }

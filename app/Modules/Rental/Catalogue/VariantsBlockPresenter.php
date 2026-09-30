@@ -151,6 +151,76 @@ class VariantsBlockPresenter
         return $stripped !== '' ? $stripped : null;
     }
 
+    /**
+     * P-40 (docs/tasks/P-40-variant-labels.md): the one name a variant goes
+     * by wherever a person has to *pick* it and the variants table's group
+     * headings are not there to help — the "Показувати це фото у
+     * варіантів" window and the note under a gallery thumbnail.
+     *
+     * The table says a variant with five cells: the group heading (state),
+     * "Варіант", "Артикул", "Штрихкод", "Ціна". This label carries the same
+     * five facts, always in that order, and skips the ones the variant does
+     * not have: state (always present, always first — it is the only fact
+     * that tells two "Цвет: зеленый" apart, and the table shows it as the
+     * heading), name, article, barcode, price. A variant with no name of its
+     * own (or whose name reduces to the bare state, see `variantColumnLabel()`)
+     * gets the words "без назви" in the name's place rather than a gap.
+     *
+     * Uniqueness is *not* decided here — it depends on the other variants —
+     * see `variantLabels()`. Reads only loaded relations (`translations`).
+     */
+    public static function variantLabel(CatalogueProductVariant $variant): string
+    {
+        $facts = [
+            $variant->condition === VariantCondition::Used ? 'Б/в' : 'Новий',
+            self::variantColumnLabel($variant) ?? 'без назви',
+        ];
+
+        if ($variant->article !== null && trim($variant->article) !== '') {
+            $facts[] = 'арт. '.$variant->article;
+        }
+
+        if ($variant->barcode !== null && trim($variant->barcode) !== '') {
+            $facts[] = 'ШК '.$variant->barcode;
+        }
+
+        // `price` is a decimal string or null. Null is "no price", a fact to
+        // skip — never a 0 (the table shows a dash in the same case).
+        if ($variant->price !== null) {
+            $facts[] = number_format((float) $variant->price, 2, ',', ' ').' грн';
+        }
+
+        return implode(' · ', $facts);
+    }
+
+    /**
+     * P-40: labels for a whole product's variants, unique within it. When
+     * two variants still read the same after every fact (same state, name,
+     * article, barcode and price), `#id` is appended to each of them — the
+     * last link of the chain, never the first, and only where it is needed.
+     *
+     * @param  iterable<int, CatalogueProductVariant>  $variants  all of one product's variants
+     * @return array<int, string> variant id => label
+     */
+    public static function variantLabels(iterable $variants): array
+    {
+        $labels = [];
+
+        foreach ($variants as $variant) {
+            $labels[$variant->id] = self::variantLabel($variant);
+        }
+
+        $counts = array_count_values($labels);
+
+        foreach ($labels as $id => $label) {
+            if ($counts[$label] > 1) {
+                $labels[$id] = "{$label} · #{$id}";
+            }
+        }
+
+        return $labels;
+    }
+
     private static function stripStateFragment(string $name): string
     {
         // The "состояние"/"стан" label together with the state word right
