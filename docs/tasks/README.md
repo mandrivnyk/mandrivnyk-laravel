@@ -72,6 +72,7 @@
 | M-01 | [Команда, що звіряє картки з дошкою](M-01-tasks-check-command.md) | porter | done |
 | M-02 | [Вид, віха й ярлик у картках](M-02-kind-and-milestone-backfill.md) | сесія на сервері | done |
 | M-03 | [Звіт про стан робіт](M-03-tasks-report.md) | porter | done |
+| M-04 | [Статус у OVERVIEW звіряється з карткою](M-04-overview-status.md) | porter | todo |
 
 ## Порядок роботи
 
