@@ -219,6 +219,19 @@
                         title="Перетягніть, щоб змінити порядок"
                         aria-hidden="true"
                     >⠿</span>
+                    {{-- P-41: the whole answer is "this photo is assigned to at
+                         least one variant" — no names, no count, no `title`
+                         (P-40 removed all of that from the tile). `role="img"`
+                         plus `aria-label` is the dot's only text; the count
+                         comes from `images.variants`, already eager-loaded
+                         for the assign window. --}}
+                    @if ($image->variants->isNotEmpty())
+                        <span
+                            class="fi-rental-catalogue-gallery__assigned"
+                            role="img"
+                            aria-label="Призначено варіанту"
+                        ></span>
+                    @endif
             @endif
             <img
                 src="{{ $thumb['src'] }}"

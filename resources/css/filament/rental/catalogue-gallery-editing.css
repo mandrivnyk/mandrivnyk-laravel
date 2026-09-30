@@ -50,6 +50,7 @@
     flex-direction: column;
     align-items: center;
     gap: 0.125rem;
+    position: relative;
     width: 6rem;
     padding: 0.25rem;
     border: 1px solid var(--gray-200);
@@ -103,4 +104,28 @@
 
 .dark .fi-rental-catalogue-gallery__action--danger {
     color: var(--danger-400);
+}
+
+/* P-41: "this photo is assigned to at least one variant" — a filled dot in the
+   tile's top-right corner, opposite the drag handle. Presence is the signal,
+   not the hue. Success green is used by nothing else on the tile (handle is
+   gray, actions are primary/danger), and the round shape plus a ring in the
+   tile's own surface colour keeps it from reading as text or a button. It is
+   absolutely positioned, so it moves nothing and takes no clicks. */
+.fi-rental-catalogue-gallery__assigned {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+    width: 0.75rem;
+    height: 0.75rem;
+    box-sizing: border-box;
+    background: var(--success-600);
+    border: 2px solid #fff;
+    border-radius: 9999px;
+    pointer-events: none;
+}
+
+.dark .fi-rental-catalogue-gallery__assigned {
+    background: var(--success-400);
+    border-color: var(--gray-900);
 }

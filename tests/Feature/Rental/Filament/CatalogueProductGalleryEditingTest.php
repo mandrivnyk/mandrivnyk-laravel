@@ -370,6 +370,74 @@ class CatalogueProductGalleryEditingTest extends TestCase
         $this->assertStringContainsString("mountAction('assignVariants', { image: {$bare->id} })", $html);
     }
 
+    /**
+     * docs/tasks/P-41-assigned-marker.md: a dot on the tile says only "assigned
+     * to at least one variant" — presence is the signal.
+     */
+    public function test_only_an_assigned_photo_carries_the_marker_and_it_holds_no_variant_data(): void
+    {
+        $user = User::factory()->staff()->create();
+        Storage::fake('public');
+        $product = $this->makeProduct();
+        $a = $this->makeNamedVariant($product, VariantCondition::Used, 'Цвет: зеленый');
+        $b = $this->makeNamedVariant($product, VariantCondition::New, 'Цвет: зеленый');
+        $assigned = $this->makeImage($product);
+        $bare = $this->makeImage($product);
+        $a->images()->attach($assigned->id, ['sort' => 0]);
+        $b->images()->attach($assigned->id, ['sort' => 1]);
+
+        $html = $this->actingAs($user)->get(
+            EditCatalogueProduct::getUrl(['record' => $product->getRouteKey()])
+        )->assertOk()->getContent();
+
+        $doc = new \DOMDocument;
+        @$doc->loadHTML('<?xml encoding="utf-8"?>'.$html);
+        $xpath = new \DOMXPath($doc);
+        $items = $xpath->query('//*[contains(@class, "fi-rental-catalogue-gallery__item") and @data-image-id]');
+        $this->assertSame(2, $items->length);
+
+        $markers = [];
+        foreach ($items as $item) {
+            $markers[(int) $item->getAttribute('data-image-id')] = $xpath->query('.//*[contains(@class, "fi-rental-catalogue-gallery__assigned")]', $item);
+        }
+        $this->assertSame(1, $markers[$assigned->id]->length);
+        $this->assertSame(0, $markers[$bare->id]->length);
+
+        $dot = $markers[$assigned->id]->item(0);
+        $this->assertSame('Призначено варіанту', $dot->getAttribute('aria-label'));
+        $this->assertSame('img', $dot->getAttribute('role'));
+        $this->assertFalse($dot->hasAttribute('title'));
+        $this->assertSame('', trim($dot->textContent));
+    }
+
+    public function test_the_marker_adds_no_queries_however_many_photos_are_assigned(): void
+    {
+        $user = User::factory()->staff()->create();
+        Storage::fake('public');
+        $product = $this->makeProduct();
+        $variant = $this->makeNamedVariant($product, VariantCondition::Used, 'Цвет: зеленый');
+        $url = EditCatalogueProduct::getUrl(['record' => $product->getRouteKey()]);
+        $this->actingAs($user);
+
+        $first = $this->makeImage($product);
+        $variant->images()->attach($first->id, ['sort' => 0]);
+        \DB::flushQueryLog();
+        \DB::enableQueryLog();
+        $this->get($url)->assertOk();
+        $one = count(\DB::getQueryLog());
+
+        foreach (range(1, 5) as $n) {
+            $extra = $this->makeImage($product);
+            $variant->images()->attach($extra->id, ['sort' => $n]);
+        }
+        \DB::flushQueryLog();
+        $this->get($url)->assertOk();
+        $six = count(\DB::getQueryLog());
+        \DB::disableQueryLog();
+
+        $this->assertSame($one, $six);
+    }
+
     private function makeNamedVariant(CatalogueProduct $product, VariantCondition $condition, string $name, array $overrides = []): CatalogueProductVariant
     {
         $variant = CatalogueProductVariant::create(array_merge([
