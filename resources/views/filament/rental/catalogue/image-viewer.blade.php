@@ -119,6 +119,22 @@
     opposite reason: the close button lives inside `<template x-if="index
     !== null">`, so it does not exist in the DOM until Alpine's own update
     cycle has run past the `index` write.
+
+    P-28 (docs/tasks/P-28-gallery-editing.md): `!el.inert` in
+    `lockBackground()`'s filter — a sibling that was already inert *before*
+    this dialog opened (e.g. this same page now has more than one
+    `<body>`-level element that manages its own inert state) must not be
+    handed back to `unlockBackground()`'s "restore" list; restoring it would
+    un-inert something this dialog never made inert in the first place. Filed
+    against P-26, whose version inerted "every sibling but this dialog"
+    unconditionally and then un-inerted all of them on close, including ones
+    that were never this dialog's to touch.
+
+    Do NOT put comments inside the `x-data="…"` attribute below (P-38,
+    docs/tasks/P-38-viewer-markup-broken.md): a `"` in a `//` comment there
+    closed the attribute, the `>` of an arrow function closed the tag, and
+    the rest of the expression was printed on the page as text while Alpine
+    got a truncated expression and the whole viewer went dead. Explain here.
 --}}
 @php
     // P-25: `null` means no limit at all — the full collection is
@@ -156,16 +172,6 @@
         prev() { if (this.index !== null && this.index > 0) this.index-- },
         next() { if (this.index !== null && this.index < this.images.length - 1) this.index++ },
         lockBackground() {
-            // P-28 (docs/tasks/P-28-gallery-editing.md): `!el.inert` — a
-            // sibling that was already inert *before* this dialog opened
-            // (e.g. this same page now has more than one `<body>`-level
-            // element that manages its own inert state) must not be handed
-            // back to `unlockBackground()`'s "restore" list; restoring it
-            // would un-inert something this dialog never made inert in the
-            // first place. Filed against P-26, whose version inerted
-            // "every sibling but this dialog" unconditionally and then
-            // un-inerted all of them on close, including ones that were
-            // never this dialog's to touch.
             this.inertSiblings = Array.from(document.body.children).filter((el) => el !== this.dialogEl && !el.inert);
             this.inertSiblings.forEach((el) => { el.inert = true });
         },

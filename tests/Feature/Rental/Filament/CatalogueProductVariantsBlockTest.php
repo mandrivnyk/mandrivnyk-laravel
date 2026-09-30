@@ -1013,6 +1013,55 @@ class CatalogueProductVariantsBlockTest extends TestCase
     }
 
     /**
+     * docs/tasks/P-38-viewer-markup-broken.md: the string-contains tests above
+     * check the page's CONTENT and stayed green while a `"` inside a `//`
+     * comment in the `x-data="…"` attribute closed the attribute early, the
+     * `>` of an arrow function closed the tag, and the rest of the Alpine
+     * expression landed on the page as visible text (killing the whole
+     * component). This one checks STRUCTURE: parse the rendered page and
+     * require that no text node carries the viewer's Alpine identifiers, and
+     * that the `x-data` attribute survived whole. Correctly closed attributes
+     * are never text nodes, so it passes only when the markup is intact.
+     *
+     * `<script>`, `<style>` and `<textarea>` are skipped: their bodies are
+     * legitimately text (Filament ships inline JS). libxml chokes on HTML5 and
+     * custom tags, hence `libxml_use_internal_errors` rather than a weaker check.
+     */
+    public function test_no_alpine_expression_leaks_into_the_page_as_text(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->staff()->create();
+        $product = $this->makeProduct();
+        $this->putDerivativeFor($this->makeImage($product));
+        $this->makeVariant($product, VariantCondition::New, ['article' => 'MARKUP-INTACT']);
+
+        $html = $this->actingAs($user)->get($this->editUrl($product))->assertOk()->getContent();
+
+        $previous = libxml_use_internal_errors(true);
+        $dom = new \DOMDocument();
+        $dom->loadHTML('<?xml encoding="UTF-8">'.$html);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        $xpath = new \DOMXPath($dom);
+        $leaks = [];
+        foreach ($xpath->query('//text()[not(ancestor::script or ancestor::style or ancestor::textarea)]') as $node) {
+            if (preg_match('/inertSiblings|lockBackground|unlockBackground|dialogEl|triggerEl/', $node->nodeValue)) {
+                $leaks[] = trim(mb_substr($node->nodeValue, 0, 120));
+            }
+        }
+        $this->assertSame([], $leaks, 'Alpine expression leaked into the page as visible text (broken attribute quoting)');
+
+        // The attribute itself must have come through whole, not truncated.
+        $wrap = $xpath->query('//div[contains(@class, "fi-rental-catalogue-variants__thumbs-wrap")]')->item(0);
+        $this->assertNotNull($wrap, 'the viewer wrapper must exist');
+        $xData = trim($wrap->getAttribute('x-data'));
+        $this->assertStringContainsString('unlockBackground()', $xData);
+        $this->assertStringEndsWith('}', $xData, 'x-data must end with its closing brace');
+        $this->assertSame(substr_count($xData, '{'), substr_count($xData, '}'), 'x-data braces must balance');
+    }
+
+    /**
      * P-26: obvious but cheap and worth pinning down as a regression guard —
      * the fix is the focus contract, never suppressing the outline itself.
      * Scans every stylesheet the panel actually registers
