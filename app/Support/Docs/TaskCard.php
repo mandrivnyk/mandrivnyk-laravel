@@ -37,6 +37,12 @@ final class TaskCard
         return $this->fields[$key][0]['line'] ?? $this->blockLine;
     }
 
+    /** The board title: the Ярлик field verbatim (never Назва). */
+    public function label(): string
+    {
+        return $this->value('Ярлик');
+    }
+
     /** Status without the parenthesised note: "done (moved to P-24)" is "done". */
     public function status(): string
     {

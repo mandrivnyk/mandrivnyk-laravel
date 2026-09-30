@@ -39,7 +39,7 @@ final class TaskBoardWriter
 
         $table = [$board->lines[$board->first], $board->lines[$board->first + 1] ?? '|---|---|---|---|'];
         foreach ($ordered as $card) {
-            $title = str_replace('|', '\|', $card->value('Назва') !== '' ? $card->value('Назва') : $card->id);
+            $title = str_replace('|', '\|', $card->label() !== '' ? $card->label() : $card->id);
             $table[] = "| {$card->id} | [{$title}]({$card->file}) | {$card->executor()} | {$card->status()} |";
         }
 

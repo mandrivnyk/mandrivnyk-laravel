@@ -7,17 +7,19 @@ namespace App\Support\Docs;
  * blocking, 10-14 are warnings. Rule numbers are labels, not a priority.
  *
  * A defect is reported by exactly one rule, so one broken thing is one
- * blocker: an absent or empty ID/Назва/Мета/Виконавець/Залежності/Статус is
- * rule 6's (and only rule 6's), an absent or unknown Вид/Віха is rule 7's,
+ * blocker: an absent or empty required field is rule 6's (and only rule 6's, Вид and
+ * Віха included), an unknown Вид/Віха value is rule 7's,
  * and the rules that read a field skip a card whose field is missing.
  */
 final class TaskChecker
 {
-    /** Fields rule 6 demands. Вид and Віха are rule 7's; Контекст, Межі, "Готово, коли" and "Після картки" are absent from most existing cards and stay optional. */
-    private const REQUIRED = ['ID', 'Назва', 'Мета', 'Виконавець', 'Залежності', 'Статус'];
-
-    /** Accepted for Вид and Віха besides the TEMPLATE.md lists (M-01 rule 7). */
-    private const EXTRA_KIND_VALUES = ['—'];
+    /**
+     * Fields rule 6 demands: the bold "Обовʼязкові поля" line of TEMPLATE.md,
+     * and a test fails if the two drift apart. Контекст, Межі and "Готово, коли"
+     * stay optional: they live as body sections in the existing cards.
+     * (Після картки is present in all 57 and is required.)
+     */
+    public const REQUIRED = ['ID', 'Назва', 'Ярлик', 'Мета', 'Вид', 'Віха', 'Виконавець', 'Залежності', 'Статус', 'Після картки'];
 
     /** @return list<Finding> */
     public function check(TaskCorpus $corpus): array
@@ -101,7 +103,7 @@ final class TaskChecker
         }
     }
 
-    /** Rule 4: board Статус and Виконавець equal the normalised card fields. */
+    /** Rule 4: board title, executor and status equal the card's Ярлик and the normalised Виконавець and Статус. */
     private function ruleBoardMatchesCards(TaskCorpus $corpus, array &$f): void
     {
         if ($corpus->board === null) {
@@ -113,6 +115,10 @@ final class TaskChecker
             $card = $byId[$row['id']] ?? null;
             if ($card === null) {
                 continue; // a row with no card is rule 3's
+            }
+            if ($card->label() !== '' && $row['title'] !== $card->label()) {
+                $f[] = new Finding('4', Finding::BLOCK, $corpus->board->path, $row['line'],
+                    "{$row['id']}: board title [{$row['title']}] != card Ярлик [{$card->label()}] ({$card->path}:{$card->line('Ярлик')})");
             }
             if ($card->value('Статус') !== '' && $row['status'] !== $card->status()) {
                 $f[] = new Finding('4', Finding::BLOCK, $corpus->board->path, $row['line'],
@@ -155,18 +161,19 @@ final class TaskChecker
         }
     }
 
-    /** Rule 7: Вид and Віха belong to their lists; an absent or empty one does not. */
+    /** Rule 7: Вид and Віха belong to their lists; an absent or empty one is rule 6's. */
     private function ruleKindAndMilestone(TaskCard $card, TaskCorpus $corpus, array &$f): void
     {
         if ($corpus->template === null || ! $card->hasBlock) {
             return;
         }
         foreach (['Вид', 'Віха'] as $key) {
-            $allowed = array_merge($corpus->template->list($key), self::EXTRA_KIND_VALUES);
+            $allowed = $corpus->template->list($key);
             $value = $card->value($key);
-            if (! $card->has($key)) {
-                $f[] = new Finding('7', Finding::BLOCK, $card->path, $card->blockLine, "field [{$key}] is missing");
-            } elseif (! in_array($value, $allowed, true)) {
+            if ($value === '') {
+                continue; // absent or empty is rule 6's
+            }
+            if (! in_array($value, $allowed, true)) {
                 $f[] = new Finding('7', Finding::BLOCK, $card->path, $card->line($key),
                     "[{$key}] value [{$value}] is not one of: ".implode(', ', $allowed));
             }

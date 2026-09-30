@@ -5,6 +5,7 @@ A paragraph above the field block, as in E-04: the block does not start on line 
 ```
 ID:           A-02
 Назва:        Second card
+Ярлик:        Second card
 Мета:         Purpose that
               continues on a second line.
 Вид:          функція
@@ -15,5 +16,5 @@ ID:           A-02
 Залежності:   A-01 (схема), ADR 0014, architecture/rental-schema.md,
               ADR 0015
 Статус:       done (частину винесено в A-03)
-Після картки:
+Після картки: нічого
 ```

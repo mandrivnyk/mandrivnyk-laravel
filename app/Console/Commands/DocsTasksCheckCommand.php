@@ -20,7 +20,8 @@ class DocsTasksCheckCommand extends Command
 {
     protected $signature = 'docs:tasks:check
         {--path= : Directory with the cards (defaults to docs/tasks; used by the tests)}
-        {--write : Regenerate the board table from the cards (refused for the real docs/tasks)}';
+        {--write : Regenerate the board table from the cards (into --path only, unless --board is given)}
+        {--board : Allow --write on the real docs/tasks (a review action)}';
 
     protected $description = 'Check task cards against each other and against the board in docs/tasks/README.md';
 
@@ -30,7 +31,7 @@ class DocsTasksCheckCommand extends Command
         '1' => [Finding::BLOCK, 'Рівно один рядок «Статус:» у картці'],
         '2' => [Finding::BLOCK, 'Значення «Статус» з переліку TEMPLATE.md'],
         '3' => [Finding::BLOCK, 'Картка <-> рядок дошки, обидва напрямки'],
-        '4' => [Finding::BLOCK, 'Статус і Виконавець на дошці = нормалізовані поля картки'],
+        '4' => [Finding::BLOCK, 'Заголовок, Виконавець і Статус на дошці = Ярлик і нормалізовані поля картки'],
         '5' => [Finding::BLOCK, 'ID у полі = ID у назві файлу й у заголовку'],
         '6' => [Finding::BLOCK, 'Обовʼязкові поля присутні й непорожні'],
         '7' => [Finding::BLOCK, 'Вид і Віха з переліків'],
@@ -57,8 +58,8 @@ class DocsTasksCheckCommand extends Command
         }
 
         if ($this->option('write')) {
-            if (TaskBoardWriter::isProtected($dir, base_path('docs/tasks'))) {
-                $this->error('--write is refused for the real docs/tasks: regenerating the board is a review action. Point --path at another directory.');
+            if (! $this->option('board') && TaskBoardWriter::isProtected($dir, base_path('docs/tasks'))) {
+                $this->error('--write on the real docs/tasks is refused: regenerating the board is a review action. Add --board to do it on purpose, or point --path at another directory.');
 
                 return self::FAILURE;
             }
