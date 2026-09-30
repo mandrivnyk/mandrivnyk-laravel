@@ -69,11 +69,11 @@
 | P-34 | [Головний варіант товару](P-34-main-variant.md) | etl-builder | done |
 | P-35 | [Структурна дрібниця](P-35-schema-tidy.md) | schema-builder | done |
 | P-36 | [Ціна товару з б/в варіанта](P-36-price-from-used-variant.md) | porter | done |
-| P-37 | [Яку ціну показують списки](P-37-used-price-column.md) | porter | review |
+| P-37 | [Яку ціну показують списки](P-37-used-price-column.md) | porter | done |
 | P-38 | [Сирий Alpine на сторінці замість галереї](P-38-viewer-markup-broken.md) | porter | done |
 | P-39 | [Зареєстрований стиль, якого немає на диску](P-39-published-assets.md) | porter | done |
 | P-40 | [Варіант має називатися так, щоб його впізнали](P-40-variant-labels.md) | porter | review |
-| P-41 | [Крапка замість підпису](P-41-assigned-marker.md) | porter | todo |
+| P-41 | [Крапка замість підпису](P-41-assigned-marker.md) | porter | review |
 | M-01 | [Команда, що звіряє картки з дошкою](M-01-tasks-check-command.md) | porter | done |
 | M-02 | [Вид, віха й ярлик у картках](M-02-kind-and-milestone-backfill.md) | сесія на сервері | done |
 | M-03 | [Звіт про стан робіт](M-03-tasks-report.md) | porter | done |
