@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Support\Docs;
+
+/**
+ * One card file: the field block (the FIRST fenced code block of the file,
+ * never "lines 3-13" — E-04 has a paragraph above it) plus the `#` heading.
+ */
+final class TaskCard
+{
+    /**
+     * @param  array<string, list<array{value: string, line: int}>>  $fields  every occurrence of each key, in file order
+     */
+    public function __construct(
+        public readonly string $id,
+        public readonly string $file,
+        public readonly string $path,
+        public readonly array $fields,
+        public readonly int $blockLine,
+        public readonly bool $hasBlock,
+        public readonly ?string $headingId,
+        public readonly int $headingLine,
+    ) {}
+
+    public function has(string $key): bool
+    {
+        return isset($this->fields[$key]);
+    }
+
+    public function value(string $key): string
+    {
+        return $this->fields[$key][0]['value'] ?? '';
+    }
+
+    public function line(string $key): int
+    {
+        return $this->fields[$key][0]['line'] ?? $this->blockLine;
+    }
+
+    /** Status without the parenthesised note: "done (moved to P-24)" is "done". */
+    public function status(): string
+    {
+        return self::beforeParen($this->value('Статус'));
+    }
+
+    /** Executor as the board shows it: up to the first comma and the first parenthesis. */
+    public function executor(): string
+    {
+        $name = self::beforeParen($this->value('Виконавець'));
+        $comma = mb_strpos($name, ',');
+
+        return trim($comma === false ? $name : mb_substr($name, 0, $comma));
+    }
+
+    /** @return list<string> card IDs mentioned in the free-text "Залежності" field */
+    public function dependencyIds(): array
+    {
+        preg_match_all('/(?<![A-Za-z0-9])[A-Z]-\d\d(?!\d)/', $this->value('Залежності'), $m);
+
+        return array_values(array_unique($m[0]));
+    }
+
+    public static function beforeParen(string $value): string
+    {
+        $paren = mb_strpos($value, '(');
+
+        return trim($paren === false ? $value : mb_substr($value, 0, $paren));
+    }
+}

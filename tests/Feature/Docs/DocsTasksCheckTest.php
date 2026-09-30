@@ -1,0 +1,309 @@
+<?php
+
+namespace Tests\Feature\Docs;
+
+use App\Support\Docs\TaskBoardWriter;
+use Illuminate\Support\Facades\Artisan;
+use Tests\TestCase;
+
+/**
+ * docs/tasks/M-01-tasks-check-command.md. Every blocking rule (1-9) has a
+ * test that copies the known-good fixture set, introduces exactly ONE
+ * breakage and expects exit code 1 plus a message with `file:line`. Every
+ * warning (10-14) has a test proving it leaves the exit code at 0.
+ *
+ * Nothing here touches docs/tasks: fixtures live in tests/Fixtures/Docs and
+ * are copied to a temp directory before being broken.
+ */
+class DocsTasksCheckTest extends TestCase
+{
+    private const FIXTURES = __DIR__.'/../../Fixtures/Docs';
+
+    private string $dir;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->dir = sys_get_temp_dir().'/docs-tasks-check-'.bin2hex(random_bytes(6));
+        mkdir($this->dir);
+        foreach (glob(self::FIXTURES.'/valid/*.md') as $file) {
+            copy($file, $this->dir.'/'.basename($file));
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        foreach (glob($this->dir.'/*') as $file) {
+            unlink($file);
+        }
+        rmdir($this->dir);
+
+        parent::tearDown();
+    }
+
+    /** Replaces one exact string in one fixture file; fails if it is not there, so a test cannot silently break nothing. */
+    private function mutate(string $file, string $search, string $replace): void
+    {
+        $path = $this->dir.'/'.$file;
+        $text = file_get_contents($path);
+        $this->assertStringContainsString($search, $text, "fixture {$file} lacks [{$search}]");
+        file_put_contents($path, str_replace($search, $replace, $text));
+    }
+
+    /** @return array{0: int, 1: string} */
+    private function run_(array $options = []): array
+    {
+        $code = Artisan::call('docs:tasks:check', ['--path' => $this->dir] + $options);
+
+        return [$code, Artisan::output()];
+    }
+
+    private function assertBlocked(string $needle, string $summary = 'блокувальних розбіжностей 1;'): string
+    {
+        [$code, $out] = $this->run_();
+        $this->assertSame(1, $code, $out);
+        $this->assertStringContainsString($needle, $out);
+        $this->assertStringContainsString($summary, $out);
+
+        return $out;
+    }
+
+    private function assertNotBlocked(string $needle): string
+    {
+        [$code, $out] = $this->run_();
+        $this->assertSame(0, $code, $out);
+        $this->assertStringContainsString('блокувальних розбіжностей 0;', $out);
+        $this->assertStringContainsString($needle, $out);
+
+        return $out;
+    }
+
+    public function test_a_correct_set_is_green(): void
+    {
+        [$code, $out] = $this->run_();
+
+        $this->assertSame(0, $code, $out);
+        $this->assertStringContainsString('прочитано 4 карток; блокувальних розбіжностей 0; попереджень 0', $out);
+        // Paren note on the status, prose in Залежності, a paragraph above the
+        // block, continuation lines and "агент, модель" all pass as written.
+    }
+
+    public function test_rule_1_a_duplicate_status_line_fails_with_both_line_numbers(): void
+    {
+        $this->mutate('A-01-base.md', "Статус:       done\n", "Статус:       done\nСтатус:       todo\n");
+
+        $out = $this->assertBlocked('A-01-base.md:11 — duplicate [Статус:] lines');
+        $this->assertStringContainsString('A-01-base.md:11 and', $out);
+        $this->assertStringContainsString('A-01-base.md:12', $out);
+    }
+
+    public function test_rule_2_a_status_outside_the_list_fails_with_the_value_printed(): void
+    {
+        $this->mutate('A-04-fourth.md', 'Статус:       todo', 'Статус:       doing');
+        $this->mutate('README.md', '| A-04 | [Fourth card](A-04-fourth.md) | porter | todo |', '| A-04 | [Fourth card](A-04-fourth.md) | porter | doing |');
+
+        $this->assertBlocked('A-04-fourth.md:11 — status [doing] is not one of');
+    }
+
+    public function test_rule_3_a_card_without_a_board_row_fails(): void
+    {
+        $this->mutate('README.md', "| A-04 | [Fourth card](A-04-fourth.md) | porter | todo |\n", '');
+
+        $this->assertBlocked('A-04-fourth.md:3 — card A-04 has no row on the board');
+    }
+
+    public function test_rule_3_a_board_row_without_a_file_fails(): void
+    {
+        $this->mutate('README.md', '| A-04 |', "| B-99 | [Ghost](B-99-ghost.md) | porter | todo |\n| A-04 |");
+
+        $this->assertBlocked('README.md:8 — board row B-99 links to [B-99-ghost.md], which does not exist');
+    }
+
+    public function test_rule_4_a_board_status_that_differs_from_the_card_fails(): void
+    {
+        $this->mutate('README.md', '| A-01 | [Base card](A-01-base.md) | porter | done |', '| A-01 | [Base card](A-01-base.md) | porter | todo |');
+
+        $this->assertBlocked('README.md:5 — A-01: board status [todo] != card status [done] (');
+    }
+
+    public function test_rule_4_a_board_executor_that_differs_from_the_card_fails(): void
+    {
+        $this->mutate('README.md', '| A-02 | [Second card](A-02-second.md) | etl-builder |', '| A-02 | [Second card](A-02-second.md) | porter |');
+
+        $this->assertBlocked('README.md:6 — A-02: board executor [porter] != card executor [etl-builder]');
+    }
+
+    public function test_rule_4_the_board_showing_the_model_is_also_a_mismatch(): void
+    {
+        $this->mutate('README.md', '| A-01 | [Base card](A-01-base.md) | porter |', '| A-01 | [Base card](A-01-base.md) | porter, sonnet |');
+
+        $this->assertBlocked('board executor [porter, sonnet] != card executor [porter]');
+    }
+
+    public function test_rule_5_a_field_id_that_differs_from_the_file_name_fails(): void
+    {
+        $this->mutate('A-03-third.md', 'ID:           A-03', 'ID:           A-33');
+
+        $this->assertBlocked('A-03-third.md:4 — field ID [A-33] != file name ID [A-03]');
+    }
+
+    public function test_rule_5_a_heading_id_that_differs_from_the_file_name_fails(): void
+    {
+        $this->mutate('A-03-third.md', '# A-03: third card', '# A-33: third card');
+
+        $this->assertBlocked('A-03-third.md:1 — heading ID [A-33] != file name ID [A-03]');
+    }
+
+    public function test_rule_6_a_missing_required_field_fails(): void
+    {
+        $this->mutate('A-04-fourth.md', "Мета:         Still to do.\n", '');
+
+        $this->assertBlocked('A-04-fourth.md:3 — required field [Мета] is missing');
+    }
+
+    public function test_rule_6_an_empty_required_field_fails(): void
+    {
+        $this->mutate('A-04-fourth.md', 'Мета:         Still to do.', 'Мета:');
+
+        $this->assertBlocked('A-04-fourth.md:6 — required field [Мета] is empty');
+    }
+
+    public function test_rule_7_a_kind_outside_the_list_fails(): void
+    {
+        $this->mutate('A-04-fourth.md', 'Вид:          функція', 'Вид:          фіча');
+
+        $this->assertBlocked('A-04-fourth.md:7 — [Вид] value [фіча] is not one of');
+    }
+
+    public function test_rule_7_a_milestone_outside_the_list_fails(): void
+    {
+        $this->mutate('A-04-fourth.md', 'Віха:         магазин', 'Віха:         запуск');
+
+        $this->assertBlocked('A-04-fourth.md:8 — [Віха] value [запуск] is not one of');
+    }
+
+    public function test_rule_7_a_missing_kind_fails_and_undefined_and_dash_do_not(): void
+    {
+        $this->mutate('A-04-fourth.md', "Вид:          функція\n", '');
+
+        $this->assertBlocked('A-04-fourth.md:3 — field [Вид] is missing');
+    }
+
+    public function test_rule_7_undefined_and_a_dash_belong_to_the_lists(): void
+    {
+        $this->mutate('A-04-fourth.md', 'Вид:          функція', 'Вид:          —');
+        $this->mutate('A-04-fourth.md', 'Віха:         магазин', 'Віха:         невизначено');
+
+        $this->assertNotBlocked('Віха: невизначено (попередження): 1');
+    }
+
+    public function test_rule_8_an_unknown_card_in_dependencies_fails_and_adr_numbers_do_not(): void
+    {
+        $this->mutate('A-04-fourth.md', 'Залежності:   немає', 'Залежності:   Z-99 (потрібна), ADR 0014, docs/x.md');
+
+        $out = $this->assertBlocked('A-04-fourth.md:10 — A-04 depends on unknown card [Z-99]');
+        $this->assertStringNotContainsString('0014]', $out);
+    }
+
+    public function test_rule_9_a_dependency_cycle_fails_with_the_chain_printed(): void
+    {
+        $this->mutate('A-01-base.md', 'Залежності:   немає', 'Залежності:   A-03');
+
+        $this->assertBlocked('dependency cycle: A-01 -> A-03 -> A-02 -> A-01');
+    }
+
+    public function test_rule_9_a_card_depending_on_itself_is_a_cycle(): void
+    {
+        $this->mutate('A-04-fourth.md', 'Залежності:   немає', 'Залежності:   A-04');
+
+        $this->assertBlocked('dependency cycle: A-04 -> A-04');
+    }
+
+    public function test_rule_10_done_on_an_unfinished_dependency_warns_without_failing(): void
+    {
+        $this->mutate('A-02-second.md', '              ADR 0015', '              ADR 0015, A-04');
+
+        $this->assertNotBlocked('A-02 is done, but its dependency A-04 is [todo]');
+    }
+
+    public function test_rule_8_a_token_on_a_continuation_line_of_dependencies_is_read_too(): void
+    {
+        $this->mutate('A-02-second.md', '              ADR 0015', '              ADR 0015, Z-99');
+
+        $this->assertBlocked('A-02-second.md:15 — A-02 depends on unknown card [Z-99]');
+    }
+
+    public function test_rule_11_undefined_kind_and_milestone_are_counted_and_listed_without_failing(): void
+    {
+        $this->mutate('A-01-base.md', 'Вид:          функція', 'Вид:          невизначено');
+        $this->mutate('A-03-third.md', 'Віха:         прокат', 'Віха:         невизначено');
+        $this->mutate('A-03-third.md', 'Вид:          доведення', 'Вид:          невизначено');
+
+        $out = $this->assertNotBlocked('[11a] Вид: невизначено (попередження): 2');
+        $this->assertStringContainsString('[11b] Віха: невизначено (попередження): 1', $out);
+        $this->assertStringContainsString('A-01: [Вид] is невизначено', $out);
+        $this->assertStringContainsString('A-03: [Віха] is невизначено', $out);
+    }
+
+    public function test_rule_12_a_done_card_without_an_overview_entry_warns_and_zero_is_visible(): void
+    {
+        [, $out] = $this->run_();
+        $this->assertStringContainsString('[12a] Картка done без запису в OVERVIEW.md (попередження): 0', $out);
+
+        $this->mutate('OVERVIEW.md', "### A-02 — Second card · done\nText.\n", '');
+
+        $out = $this->assertNotBlocked('[12a] Картка done без запису в OVERVIEW.md (попередження): 1');
+        $this->assertStringContainsString('A-02-second.md:', $out);
+        $this->assertStringContainsString('has no `### A-02` entry', $out);
+    }
+
+    public function test_rule_12_an_id_with_several_overview_entries_warns_without_failing(): void
+    {
+        $this->mutate('OVERVIEW.md', "### A-02 — Second card · done\n", "### A-02 — Second card · todo\nText.\n\n### A-02 — Second card · done\n");
+
+        $out = $this->assertNotBlocked('[12b] ID з кількома записами в OVERVIEW.md (попередження): 1');
+        $this->assertStringContainsString('OVERVIEW.md:6 — A-02 has 2 entries in OVERVIEW.md, at lines 6, 9', $out);
+    }
+
+    public function test_rule_13_cards_in_review_and_in_progress_are_listed_without_failing(): void
+    {
+        $this->mutate('A-04-fourth.md', 'Статус:       todo', 'Статус:       review');
+        $this->mutate('README.md', '[Fourth card](A-04-fourth.md) | porter | todo', '[Fourth card](A-04-fourth.md) | porter | review');
+        $this->mutate('A-03-third.md', 'Статус:       todo', 'Статус:       in progress (half)');
+        $this->mutate('README.md', 'сесія на сервері | todo', 'сесія на сервері | in progress');
+
+        $out = $this->assertNotBlocked('[13] Чекає на людину (review, in progress) (попередження): 2');
+        $this->assertStringContainsString('A-04 is [review]', $out);
+        $this->assertStringContainsString('A-03 is [in progress]', $out);
+    }
+
+    public function test_rule_14_a_return_card_without_a_card_in_dependencies_is_counted_without_failing(): void
+    {
+        $this->mutate('A-03-third.md', 'Залежності:   A-02', 'Залежності:   ADR 0014, немає');
+
+        $out = $this->assertNotBlocked('[14] доведення / дефект без картки в Залежності (попередження): 1');
+        $this->assertStringContainsString('A-03-third.md:10 — A-03 is [доведення]', $out);
+    }
+
+    public function test_write_regenerates_the_table_byte_for_byte_and_keeps_the_rest_of_the_file(): void
+    {
+        copy(self::FIXTURES.'/write/README.input.md', $this->dir.'/README.md');
+
+        [$code, $out] = $this->run_(['--write' => true]);
+
+        $this->assertSame(0, $code, $out);
+        $this->assertSame(file_get_contents(self::FIXTURES.'/write/README.expected.md'), file_get_contents($this->dir.'/README.md'));
+
+        // Running it again changes nothing.
+        $this->run_(['--write' => true]);
+        $this->assertSame(file_get_contents(self::FIXTURES.'/write/README.expected.md'), file_get_contents($this->dir.'/README.md'));
+    }
+
+    public function test_write_is_refused_for_the_protected_directory(): void
+    {
+        $this->assertTrue(TaskBoardWriter::isProtected($this->dir, $this->dir.'/../'.basename($this->dir)));
+        $this->assertFalse(TaskBoardWriter::isProtected($this->dir, self::FIXTURES));
+        $this->assertFalse(TaskBoardWriter::isProtected($this->dir.'/missing', $this->dir));
+    }
+}

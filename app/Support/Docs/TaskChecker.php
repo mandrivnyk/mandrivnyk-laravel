@@ -1,0 +1,282 @@
+<?php
+
+namespace App\Support\Docs;
+
+/**
+ * docs/tasks/M-01-tasks-check-command.md, "Правила перевірки". Rules 1-9 are
+ * blocking, 10-14 are warnings. Rule numbers are labels, not a priority.
+ *
+ * A defect is reported by exactly one rule, so one broken thing is one
+ * blocker: an absent or empty ID/Назва/Мета/Виконавець/Залежності/Статус is
+ * rule 6's (and only rule 6's), an absent or unknown Вид/Віха is rule 7's,
+ * and the rules that read a field skip a card whose field is missing.
+ */
+final class TaskChecker
+{
+    /** Fields rule 6 demands. Вид and Віха are rule 7's; Контекст, Межі, "Готово, коли" and "Після картки" are absent from most existing cards and stay optional. */
+    private const REQUIRED = ['ID', 'Назва', 'Мета', 'Виконавець', 'Залежності', 'Статус'];
+
+    /** Accepted for Вид and Віха besides the TEMPLATE.md lists (M-01 rule 7). */
+    private const EXTRA_KIND_VALUES = ['—'];
+
+    /** @return list<Finding> */
+    public function check(TaskCorpus $corpus): array
+    {
+        $f = $corpus->loadFindings;
+        $cards = $corpus->cards;
+        $byId = $corpus->byId();
+
+        foreach ($cards as $card) {
+            $this->ruleStatusCount($card, $f);
+            $this->ruleStatusValue($card, $corpus, $f);
+            $this->ruleId($card, $f);
+            $this->ruleRequired($card, $f);
+            $this->ruleKindAndMilestone($card, $corpus, $f);
+            $this->ruleDependenciesExist($card, $byId, $f);
+        }
+
+        $this->ruleBoardRows($corpus, $f);
+        $this->ruleBoardMatchesCards($corpus, $f);
+        $this->ruleCycles($cards, $byId, $f);
+
+        foreach ($cards as $card) {
+            $this->warnDoneOnUnfinished($card, $byId, $f);
+            $this->warnUndefined($card, $f);
+            $this->warnAwaitingHuman($card, $f);
+            $this->warnReturnWithoutLink($card, $f);
+        }
+        $this->warnOverview($corpus, $f);
+
+        return $f;
+    }
+
+    /** Rule 1: exactly one `Статус:` line. Zero is rule 6's. */
+    private function ruleStatusCount(TaskCard $card, array &$f): void
+    {
+        $lines = array_column($card->fields['Статус'] ?? [], 'line');
+        if (count($lines) > 1) {
+            $f[] = new Finding('1', Finding::BLOCK, $card->path, $lines[0],
+                'duplicate [Статус:] lines '.implode(' and ', array_map(fn ($l) => "{$card->path}:{$l}", $lines)));
+        }
+    }
+
+    /** Rule 2: the status (before the first parenthesis) belongs to the TEMPLATE.md list. */
+    private function ruleStatusValue(TaskCard $card, TaskCorpus $corpus, array &$f): void
+    {
+        if ($corpus->template === null || $card->value('Статус') === '') {
+            return;
+        }
+        if (! in_array($card->status(), $corpus->template->list('Статус'), true)) {
+            $f[] = new Finding('2', Finding::BLOCK, $card->path, $card->line('Статус'),
+                "status [{$card->status()}] is not one of: ".implode(', ', $corpus->template->list('Статус')));
+        }
+    }
+
+    /** Rule 3, cards side: every card file has a row on the board. And the other way round. */
+    private function ruleBoardRows(TaskCorpus $corpus, array &$f): void
+    {
+        if ($corpus->board === null) {
+            return;
+        }
+        $rowIds = array_column($corpus->board->rows, 'id');
+
+        foreach ($corpus->cards as $card) {
+            if (! in_array($card->id, $rowIds, true)) {
+                $f[] = new Finding('3', Finding::BLOCK, $card->path, $card->blockLine,
+                    "card {$card->id} has no row on the board ({$corpus->board->path})");
+            }
+        }
+
+        foreach ($corpus->board->rows as $row) {
+            if ($row['cells'] < 4) {
+                $f[] = new Finding('3', Finding::BLOCK, $corpus->board->path, $row['line'],
+                    "malformed board row [{$row['id']}]: {$row['cells']} cells instead of 4");
+            } elseif ($row['link'] === null) {
+                $f[] = new Finding('3', Finding::BLOCK, $corpus->board->path, $row['line'],
+                    "board row {$row['id']} has no link to a card file");
+            } elseif (! is_file($corpus->dir.'/'.$row['link'])) {
+                $f[] = new Finding('3', Finding::BLOCK, $corpus->board->path, $row['line'],
+                    "board row {$row['id']} links to [{$row['link']}], which does not exist");
+            }
+        }
+    }
+
+    /** Rule 4: board Статус and Виконавець equal the normalised card fields. */
+    private function ruleBoardMatchesCards(TaskCorpus $corpus, array &$f): void
+    {
+        if ($corpus->board === null) {
+            return;
+        }
+        $byId = $corpus->byId();
+
+        foreach ($corpus->board->rows as $row) {
+            $card = $byId[$row['id']] ?? null;
+            if ($card === null) {
+                continue; // a row with no card is rule 3's
+            }
+            if ($card->value('Статус') !== '' && $row['status'] !== $card->status()) {
+                $f[] = new Finding('4', Finding::BLOCK, $corpus->board->path, $row['line'],
+                    "{$row['id']}: board status [{$row['status']}] != card status [{$card->status()}] ({$card->path}:{$card->line('Статус')})");
+            }
+            if ($card->value('Виконавець') !== '' && $row['executor'] !== $card->executor()) {
+                $f[] = new Finding('4', Finding::BLOCK, $corpus->board->path, $row['line'],
+                    "{$row['id']}: board executor [{$row['executor']}] != card executor [{$card->executor()}] ({$card->path}:{$card->line('Виконавець')})");
+            }
+        }
+    }
+
+    /** Rule 5: the ID in the field, in the file name and in the `#` heading agree. */
+    private function ruleId(TaskCard $card, array &$f): void
+    {
+        if ($card->value('ID') !== '' && $card->value('ID') !== $card->id) {
+            $f[] = new Finding('5', Finding::BLOCK, $card->path, $card->line('ID'),
+                "field ID [{$card->value('ID')}] != file name ID [{$card->id}]");
+        }
+        if ($card->headingId !== $card->id) {
+            $f[] = new Finding('5', Finding::BLOCK, $card->path, $card->headingLine,
+                'heading ID ['.($card->headingId ?? 'none')."] != file name ID [{$card->id}]");
+        }
+    }
+
+    /** Rule 6: required fields are present and non-empty. */
+    private function ruleRequired(TaskCard $card, array &$f): void
+    {
+        if (! $card->hasBlock) {
+            $f[] = new Finding('6', Finding::BLOCK, $card->path, 1, 'no fenced field block found in the file');
+
+            return;
+        }
+        foreach (self::REQUIRED as $key) {
+            if (! $card->has($key)) {
+                $f[] = new Finding('6', Finding::BLOCK, $card->path, $card->blockLine, "required field [{$key}] is missing");
+            } elseif ($card->value($key) === '') {
+                $f[] = new Finding('6', Finding::BLOCK, $card->path, $card->line($key), "required field [{$key}] is empty");
+            }
+        }
+    }
+
+    /** Rule 7: Вид and Віха belong to their lists; an absent or empty one does not. */
+    private function ruleKindAndMilestone(TaskCard $card, TaskCorpus $corpus, array &$f): void
+    {
+        if ($corpus->template === null || ! $card->hasBlock) {
+            return;
+        }
+        foreach (['Вид', 'Віха'] as $key) {
+            $allowed = array_merge($corpus->template->list($key), self::EXTRA_KIND_VALUES);
+            $value = $card->value($key);
+            if (! $card->has($key)) {
+                $f[] = new Finding('7', Finding::BLOCK, $card->path, $card->blockLine, "field [{$key}] is missing");
+            } elseif (! in_array($value, $allowed, true)) {
+                $f[] = new Finding('7', Finding::BLOCK, $card->path, $card->line($key),
+                    "[{$key}] value [{$value}] is not one of: ".implode(', ', $allowed));
+            }
+        }
+    }
+
+    /** Rule 8: every `X-NN` token in Залежності is an existing card. */
+    private function ruleDependenciesExist(TaskCard $card, array $byId, array &$f): void
+    {
+        foreach ($card->dependencyIds() as $dep) {
+            if (! isset($byId[$dep])) {
+                $f[] = new Finding('8', Finding::BLOCK, $card->path, $card->line('Залежності'),
+                    "{$card->id} depends on unknown card [{$dep}]");
+            }
+        }
+    }
+
+    /** Rule 9: the dependency graph has no cycle. */
+    private function ruleCycles(array $cards, array $byId, array &$f): void
+    {
+        $graph = [];
+        foreach ($byId as $id => $card) {
+            $graph[$id] = array_values(array_filter($card->dependencyIds(), fn ($d) => isset($byId[$d])));
+        }
+        ksort($graph);
+
+        $color = [];
+        $stack = [];
+        $visit = function (string $u) use (&$visit, &$color, &$stack, $graph, $byId, &$f): void {
+            $color[$u] = 1;
+            $stack[] = $u;
+            foreach ($graph[$u] as $v) {
+                if (($color[$v] ?? 0) === 1) {
+                    $chain = array_merge(array_slice($stack, (int) array_search($v, $stack, true)), [$v]);
+                    $card = $byId[$chain[0]];
+                    $f[] = new Finding('9', Finding::BLOCK, $card->path, $card->line('Залежності'),
+                        'dependency cycle: '.implode(' -> ', $chain));
+                } elseif (($color[$v] ?? 0) === 0) {
+                    $visit($v);
+                }
+            }
+            array_pop($stack);
+            $color[$u] = 2;
+        };
+
+        foreach (array_keys($graph) as $id) {
+            if (($color[$id] ?? 0) === 0) {
+                $visit($id);
+            }
+        }
+    }
+
+    /** Rule 10 (warning): a done card whose dependency is not done. */
+    private function warnDoneOnUnfinished(TaskCard $card, array $byId, array &$f): void
+    {
+        if ($card->status() !== 'done') {
+            return;
+        }
+        foreach ($card->dependencyIds() as $dep) {
+            if (isset($byId[$dep]) && $byId[$dep]->status() !== 'done') {
+                $f[] = new Finding('10', Finding::WARN, $card->path, $card->line('Залежності'),
+                    "{$card->id} is done, but its dependency {$dep} is [{$byId[$dep]->status()}]");
+            }
+        }
+    }
+
+    /** Rule 11 (warning with a count): Вид / Віха left as `невизначено`. */
+    private function warnUndefined(TaskCard $card, array &$f): void
+    {
+        foreach (['Вид' => '11a', 'Віха' => '11b'] as $key => $rule) {
+            if ($card->value($key) === 'невизначено') {
+                $f[] = new Finding($rule, Finding::WARN, $card->path, $card->line($key), "{$card->id}: [{$key}] is невизначено");
+            }
+        }
+    }
+
+    /** Rule 13 (warning): cards waiting for a person. */
+    private function warnAwaitingHuman(TaskCard $card, array &$f): void
+    {
+        if (in_array($card->status(), ['review', 'in progress'], true)) {
+            $f[] = new Finding('13', Finding::WARN, $card->path, $card->line('Статус'), "{$card->id} is [{$card->status()}]");
+        }
+    }
+
+    /** Rule 14 (warning with a count): доведення / дефект that names no card in Залежності. */
+    private function warnReturnWithoutLink(TaskCard $card, array &$f): void
+    {
+        if (in_array($card->value('Вид'), ['доведення', 'дефект'], true) && $card->dependencyIds() === []) {
+            $f[] = new Finding('14', Finding::WARN, $card->path, $card->line('Залежності'),
+                "{$card->id} is [{$card->value('Вид')}] but Залежності names no card it returns to");
+        }
+    }
+
+    /** Rule 12 (warning with counts): done cards with no OVERVIEW entry, IDs with several. */
+    private function warnOverview(TaskCorpus $corpus, array &$f): void
+    {
+        if (! is_file($corpus->dir.'/OVERVIEW.md')) {
+            return;
+        }
+        foreach ($corpus->cards as $card) {
+            if ($card->status() === 'done' && ! isset($corpus->overview[$card->id])) {
+                $f[] = new Finding('12a', Finding::WARN, $card->path, $card->line('Статус'),
+                    "{$card->id} is done, but {$corpus->overviewPath} has no `### {$card->id}` entry");
+            }
+        }
+        foreach ($corpus->overview as $id => $lines) {
+            if (count($lines) > 1) {
+                $f[] = new Finding('12b', Finding::WARN, $corpus->overviewPath, $lines[0],
+                    "{$id} has ".count($lines).' entries in OVERVIEW.md, at lines '.implode(', ', $lines));
+            }
+        }
+    }
+}

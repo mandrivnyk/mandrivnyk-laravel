@@ -1,0 +1,95 @@
+<?php
+
+namespace App\Support\Docs;
+
+/** Everything `docs:tasks:check` reads from one tasks directory. */
+final class TaskCorpus
+{
+    /**
+     * @param  array<string, TaskCard>  $cards  keyed by file name, sorted
+     * @param  array<string, list<int>>  $overview  ID => line numbers of its `### ID` entries
+     * @param  list<Finding>  $loadFindings
+     */
+    public function __construct(
+        public readonly string $dir,
+        public readonly array $cards,
+        public readonly ?TaskBoard $board,
+        public readonly ?TaskTemplate $template,
+        public readonly array $overview,
+        public readonly string $overviewPath,
+        public readonly array $loadFindings,
+    ) {}
+
+    public static function displayPath(string $absolute): string
+    {
+        $base = rtrim(base_path(), '/').'/';
+
+        return str_starts_with($absolute, $base) ? substr($absolute, strlen($base)) : $absolute;
+    }
+
+    public static function load(string $dir): self
+    {
+        $dir = rtrim($dir, '/');
+        $parser = new TaskCardParser;
+        $findings = [];
+        $cards = [];
+
+        $files = is_dir($dir) ? scandir($dir) : [];
+        foreach ($files as $file) {
+            if (TaskCardParser::idFromFileName($file) === null) {
+                continue;
+            }
+            $cards[$file] = $parser->parse($file, $dir.'/'.$file, self::displayPath($dir.'/'.$file));
+        }
+        ksort($cards, SORT_STRING);
+
+        $board = null;
+        $readme = $dir.'/README.md';
+        if (! is_file($readme)) {
+            $findings[] = new Finding('input', Finding::BLOCK, self::displayPath($readme), 1, 'README.md not found: nothing to compare the cards against');
+        } else {
+            $board = TaskBoard::parse(self::displayPath($readme), (string) file_get_contents($readme));
+            if ($board === null) {
+                $findings[] = new Finding('input', Finding::BLOCK, self::displayPath($readme), 1, 'no board table (a row starting with "| ID |") found');
+            }
+        }
+
+        $template = null;
+        $templatePath = $dir.'/TEMPLATE.md';
+        if (! is_file($templatePath)) {
+            $findings[] = new Finding('input', Finding::BLOCK, self::displayPath($templatePath), 1, 'TEMPLATE.md not found: the value lists come from it');
+        } else {
+            $template = TaskTemplate::parse((string) file_get_contents($templatePath));
+            foreach (['Вид', 'Віха', 'Статус'] as $key) {
+                if ($template->list($key) === []) {
+                    $findings[] = new Finding('input', Finding::BLOCK, self::displayPath($templatePath), 1, "TEMPLATE.md has no value list for [{$key}]");
+                }
+            }
+        }
+
+        $overview = [];
+        $overviewPath = $dir.'/OVERVIEW.md';
+        if (! is_file($overviewPath)) {
+            $findings[] = new Finding('input', Finding::BLOCK, self::displayPath($overviewPath), 1, 'OVERVIEW.md not found');
+        } else {
+            foreach (preg_split('/\r\n|\n/', (string) file_get_contents($overviewPath)) as $i => $line) {
+                if (preg_match('/^###\s+([A-Z]-\d\d)\b/', $line, $m)) {
+                    $overview[$m[1]][] = $i + 1;
+                }
+            }
+        }
+
+        return new self($dir, $cards, $board, $template, $overview, self::displayPath($overviewPath), $findings);
+    }
+
+    /** @return array<string, TaskCard> keyed by ID */
+    public function byId(): array
+    {
+        $map = [];
+        foreach ($this->cards as $card) {
+            $map[$card->id] = $card;
+        }
+
+        return $map;
+    }
+}

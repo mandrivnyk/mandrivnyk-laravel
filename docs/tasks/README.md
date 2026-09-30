@@ -64,7 +64,7 @@
 | P-39 | [Зареєстрований стиль, якого немає на диску](P-39-published-assets.md) | porter | todo |
 | P-40 | [Варіант має називатися так, щоб його впізнали](P-40-variant-labels.md) | porter | review |
 | P-41 | [Крапка замість підпису](P-41-assigned-marker.md) | porter | todo |
-| M-01 | [Команда, що звіряє картки з дошкою](M-01-tasks-check-command.md) | porter | todo |
+| M-01 | [Команда, що звіряє картки з дошкою](M-01-tasks-check-command.md) | porter | review |
 | M-02 | [Заповнити «Вид» і «Віха» в усіх картках](M-02-kind-and-milestone-backfill.md) | сесія на сервері | todo |
 | M-03 | [Звіт про стан робіт](M-03-tasks-report.md) | porter | todo |
 
