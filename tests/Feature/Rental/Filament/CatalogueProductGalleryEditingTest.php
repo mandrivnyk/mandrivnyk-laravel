@@ -343,60 +343,31 @@ class CatalogueProductGalleryEditingTest extends TestCase
     }
 
     /**
-     * P-40: the note under a thumbnail is the same label, not a second chain.
+     * P-40 (owner's call 2026-09-30): under a thumbnail there are the three
+     * links and no information about variants at all — no label, no
+     * "без варіанта", no title hint. The labels live in the assign window.
      */
-    public function test_the_note_under_a_thumbnail_uses_the_same_labels_as_the_window(): void
+    public function test_nothing_about_variants_is_shown_under_a_thumbnail(): void
     {
         $user = User::factory()->staff()->create();
         Storage::fake('public');
         $product = $this->makeProduct();
         $used = $this->makeNamedVariant($product, VariantCondition::Used, 'Цвет: зеленый');
         $new = $this->makeNamedVariant($product, VariantCondition::New, 'Цвет: зеленый');
-        $image = $this->makeImage($product);
-        $used->images()->attach($image->id, ['sort' => 0]);
-        $new->images()->attach($image->id, ['sort' => 1]);
+        $assigned = $this->makeImage($product);
+        $bare = $this->makeImage($product);
+        $used->images()->attach($assigned->id, ['sort' => 0]);
+        $new->images()->attach($assigned->id, ['sort' => 1]);
 
         $html = $this->actingAs($user)->get(
             EditCatalogueProduct::getUrl(['record' => $product->getRouteKey()])
         )->assertOk()->getContent();
 
-        $this->assertStringContainsString('Б/в · Цвет: зеленый; Новий · Цвет: зеленый', $html);
-    }
-
-    /**
-     * P-40: labels read relations the page already loads, so the number of
-     * queries does not depend on how many named variants are assigned to
-     * photos.
-     */
-    public function test_labelling_variants_under_thumbnails_adds_no_queries_per_variant(): void
-    {
-        $user = User::factory()->staff()->create();
-        Storage::fake('public');
-
-        $build = function (int $variants): CatalogueProduct {
-            $product = $this->makeProduct();
-            for ($i = 0; $i < $variants; $i++) {
-                $variant = $this->makeNamedVariant($product, VariantCondition::New, "Цвет: {$i}", ['article' => "A{$i}", 'price' => '100.00']);
-                $image = $this->makeImage($product);
-                $variant->images()->attach($image->id, ['sort' => 0]);
-            }
-
-            return $product;
-        };
-        $count = function (CatalogueProduct $product) use ($user): int {
-            $queries = 0;
-            \Illuminate\Support\Facades\DB::listen(function () use (&$queries) {
-                $queries++;
-            });
-            $this->actingAs($user)->get(EditCatalogueProduct::getUrl(['record' => $product->getRouteKey()]))->assertOk();
-
-            return $queries;
-        };
-
-        $small = $count($build(1));
-        $large = $count($build(12));
-
-        $this->assertSame($small, $large, "query count grew with variants (1: {$small}, 12: {$large})");
+        $this->assertStringNotContainsString('gallery__variants-note', $html);
+        $this->assertStringNotContainsString('без варіанта', $html);
+        $this->assertStringNotContainsString('Б/в · Цвет: зеленый', $html);
+        $this->assertStringContainsString("mountAction('assignVariants', { image: {$assigned->id} })", $html);
+        $this->assertStringContainsString("mountAction('assignVariants', { image: {$bare->id} })", $html);
     }
 
     private function makeNamedVariant(CatalogueProduct $product, VariantCondition $condition, string $name, array $overrides = []): CatalogueProductVariant

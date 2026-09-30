@@ -74,7 +74,6 @@
             'limit' => null,
             'editable' => true,
             'hasVariants' => $product->variants->isNotEmpty(),
-            'variantLabels' => \App\Modules\Rental\Catalogue\VariantsBlockPresenter::variantLabels($product->variants),
         ])
     @endif
 </div>

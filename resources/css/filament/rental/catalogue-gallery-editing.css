@@ -104,14 +104,3 @@
 .dark .fi-rental-catalogue-gallery__action--danger {
     color: var(--danger-400);
 }
-
-.fi-rental-catalogue-gallery__variants-note {
-    margin: 0;
-    font-size: 0.6875rem;
-    text-align: center;
-    color: var(--gray-500);
-}
-
-.dark .fi-rental-catalogue-gallery__variants-note {
-    color: var(--gray-400);
-}

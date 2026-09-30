@@ -35,8 +35,7 @@
     the "Варіанти" table's own row (`variants-group.blade.php`) is read-only
     by design (ADR 0021, P-18) and this card's own boundary does not touch
     that. `$hasVariants` (also `gallery.blade.php`-only) hides the
-    "Варіанти" button and the assigned-variants note entirely for a product
-    with zero variants — nothing to assign a photo to yet.
+    "Варіанти" button for a product with zero variants — nothing to assign a photo to yet.
 
     "ще N" opens the viewer on the first *hidden* image (P-21's "Готово,
     коли"), which is why `$images` — the full list — is passed to Alpine as
@@ -146,8 +145,6 @@
     // P-28: only gallery.blade.php passes these.
     $editable = $editable ?? false;
     $hasVariants = $hasVariants ?? false;
-    // P-40: id => unique label for the whole product, from gallery.blade.php.
-    $variantLabels = $variantLabels ?? [];
 @endphp
 <div
     class="fi-rental-catalogue-variants__thumbs-wrap"
@@ -259,18 +256,6 @@
                             >Варіанти</button>
                         @endif
                     </div>
-                    @if ($hasVariants)
-                        <p class="fi-rental-catalogue-gallery__variants-note">
-                            @if ($image->variants->isNotEmpty())
-                                {{-- P-40: same labels as the assign window. --}}
-                                {{ $image->variants->map(
-                                    fn ($variant) => $variantLabels[$variant->id] ?? \App\Modules\Rental\Catalogue\VariantsBlockPresenter::variantLabel($variant)
-                                )->implode('; ') }}
-                            @else
-                                <span class="fi-rental-catalogue-variants__muted">без варіанта</span>
-                            @endif
-                        </p>
-                    @endif
                 </div>
             @endif
         @endforeach
