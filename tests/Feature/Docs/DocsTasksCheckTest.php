@@ -294,10 +294,76 @@ class DocsTasksCheckTest extends TestCase
 
     public function test_rule_12_an_id_with_several_overview_entries_warns_without_failing(): void
     {
-        $this->mutate('OVERVIEW.md', "### A-02 — Second card · done\n", "### A-02 — Second card · todo\nText.\n\n### A-02 — Second card · done\n");
+        $this->mutate('OVERVIEW.md', "### A-02 — Second card · done\n", "### A-02 — Second card · done\nText.\n\n### A-02 — Second card · done\n");
 
         $out = $this->assertNotBlocked('[12b] ID з кількома записами в OVERVIEW.md (попередження): 1');
         $this->assertStringContainsString('OVERVIEW.md:6 — A-02 has 2 entries in OVERVIEW.md, at lines 6, 9', $out);
+    }
+
+    public function test_rule_17_an_overview_status_that_differs_from_the_card_fails_naming_both_values(): void
+    {
+        $this->mutate('OVERVIEW.md', '### A-02 — Second card · done', '### A-02 — Second card · todo');
+
+        $out = $this->assertBlocked('[17] Заголовок запису в OVERVIEW.md = Ярлик і Статус картки (блокувальне): 1');
+        $this->assertStringContainsString('OVERVIEW.md:6 — A-02: OVERVIEW status [todo] != card status [done] (', $out);
+        $this->assertStringContainsString('A-02-second.md:18)', $out);
+    }
+
+    public function test_rule_17_an_overview_title_that_differs_from_the_card_label_fails(): void
+    {
+        $this->mutate('OVERVIEW.md', '### A-01 — Base card · done', '### A-01 — Another title · done');
+
+        $out = $this->assertBlocked('[17] Заголовок запису в OVERVIEW.md = Ярлик і Статус картки (блокувальне): 1');
+        $this->assertStringContainsString('A-01: OVERVIEW title [Another title] != card Ярлик [Base card]', $out);
+    }
+
+    public function test_rule_17_a_heading_without_a_status_part_fails(): void
+    {
+        $this->mutate('OVERVIEW.md', '### A-01 — Base card · done', '### A-01 — Base card');
+
+        $out = $this->assertBlocked('[17] Заголовок запису в OVERVIEW.md = Ярлик і Статус картки (блокувальне): 1');
+        $this->assertStringContainsString('A-01: OVERVIEW heading has no `· status` part', $out);
+    }
+
+    public function test_rule_17_the_status_is_compared_without_the_paren_note_and_every_duplicate_entry_is_checked(): void
+    {
+        [$code, $out] = $this->run_();
+        $this->assertSame(0, $code, $out); // A-02 is "done (частину винесено в A-03)", its entry says "done"
+
+        $this->mutate('OVERVIEW.md', '### A-02 — Second card · done', "### A-02 — Second card · todo\nText.\n\n### A-02 — Second card · done");
+
+        $this->assertBlocked('[17] Заголовок запису в OVERVIEW.md = Ярлик і Статус картки (блокувальне): 1');
+    }
+
+    public function test_rule_17_a_label_containing_the_dot_separator_is_split_at_the_last_one(): void
+    {
+        $this->mutate('A-01-base.md', 'Ярлик:        Base card', 'Ярлик:        Base · card');
+        $this->mutate('README.md', '[Base card](A-01-base.md)', '[Base · card](A-01-base.md)');
+        $this->mutate('OVERVIEW.md', '### A-01 — Base card · done', '### A-01 — Base · card · done');
+
+        [$code, $out] = $this->run_();
+        $this->assertSame(0, $code, $out);
+    }
+
+    public function test_rule_18_a_card_that_is_not_done_and_has_no_overview_entry_warns_without_failing(): void
+    {
+        [, $out] = $this->run_();
+        $this->assertStringContainsString('[18] Картка не done без запису в OVERVIEW.md (попередження): 0', $out);
+
+        $this->mutate('OVERVIEW.md', "### A-03 — Third card · todo\nText.\n", '');
+
+        $out = $this->assertNotBlocked('[18] Картка не done без запису в OVERVIEW.md (попередження): 1');
+        $this->assertStringContainsString('A-03-third.md:', $out);
+        $this->assertStringContainsString('A-03 is [todo] and has no `### A-03` entry', $out);
+        $this->assertStringContainsString('[12a] Картка done без запису в OVERVIEW.md (попередження): 0', $out);
+    }
+
+    public function test_rule_18_a_done_card_without_an_entry_is_reported_by_12a_only(): void
+    {
+        $this->mutate('OVERVIEW.md', "### A-02 — Second card · done\nText.\n", '');
+
+        $out = $this->assertNotBlocked('[12a] Картка done без запису в OVERVIEW.md (попередження): 1');
+        $this->assertStringContainsString('[18] Картка не done без запису в OVERVIEW.md (попередження): 0', $out);
     }
 
     public function test_rule_13_cards_in_review_and_in_progress_are_listed_without_failing(): void
@@ -306,6 +372,8 @@ class DocsTasksCheckTest extends TestCase
         $this->mutate('README.md', '[Fourth card](A-04-fourth.md) | porter | todo', '[Fourth card](A-04-fourth.md) | porter | review');
         $this->mutate('A-03-third.md', 'Статус:       todo', 'Статус:       in progress (half)');
         $this->mutate('README.md', 'сесія на сервері | todo', 'сесія на сервері | in progress');
+        $this->mutate('OVERVIEW.md', '### A-04 — Fourth card · todo', '### A-04 — Fourth card · review');
+        $this->mutate('OVERVIEW.md', '### A-03 — Third card · todo', '### A-03 — Third card · in progress');
 
         $out = $this->assertNotBlocked('[13] Чекає на людину (review, in progress) (попередження): 2');
         $this->assertStringContainsString('A-04 is [review]', $out);
@@ -381,6 +449,7 @@ class DocsTasksCheckTest extends TestCase
     public function test_label_may_continue_on_an_indented_line_and_is_joined_with_a_space(): void
     {
         $this->mutate('A-04-fourth.md', 'Ярлик:        Fourth card', "Ярлик:        Fourth\n              short");
+        $this->mutate('OVERVIEW.md', '### A-04 — Fourth card · todo', '### A-04 — Fourth short · todo');
         copy(self::FIXTURES.'/write/README.input.md', $this->dir.'/README.md');
 
         [$code, $out] = $this->run_(['--write' => true]);
@@ -393,6 +462,7 @@ class DocsTasksCheckTest extends TestCase
     {
         $this->mutate('A-04-fourth.md', 'Назва:        Fourth card', 'Назва:        A long statement about the fourth card');
         $this->mutate('A-04-fourth.md', 'Ярлик:        Fourth card', 'Ярлик:        Fourth, verbatim (2)');
+        $this->mutate('OVERVIEW.md', '### A-04 — Fourth card · todo', '### A-04 — Fourth, verbatim (2) · todo');
         copy(self::FIXTURES.'/write/README.input.md', $this->dir.'/README.md');
 
         [$code, $out] = $this->run_(['--write' => true]);

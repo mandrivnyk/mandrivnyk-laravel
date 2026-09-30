@@ -3,7 +3,7 @@
 namespace App\Support\Docs;
 
 /**
- * docs/tasks/M-01-tasks-check-command.md, "Правила перевірки". Rules 1-9 and 16 are
+ * docs/tasks/M-01-tasks-check-command.md, "Правила перевірки". Rules 1-9, 16 and 17 are
  * blocking, 10-15 are warnings. Rule numbers are labels, not a priority.
  *
  * A defect is reported by exactly one rule, so one broken thing is one
@@ -50,6 +50,8 @@ final class TaskChecker
             $this->warnEmptyRetro($card, $f);
         }
         $this->warnOverview($corpus, $f);
+        $this->ruleOverviewMatchesCards($corpus, $f);
+        $this->warnOverviewMissing($corpus, $f);
 
         return $f;
     }
@@ -315,6 +317,55 @@ final class TaskChecker
             if (count($lines) > 1) {
                 $f[] = new Finding('12b', Finding::WARN, $corpus->overviewPath, $lines[0],
                     "{$id} has ".count($lines).' entries in OVERVIEW.md, at lines '.implode(', ', $lines));
+            }
+        }
+    }
+
+    /**
+     * Rule 17: the `### ID — Ярлик · статус` heading in OVERVIEW.md equals the card's
+     * Ярлик and normalised Статус. Same data as 12a/12b, read by the same loop in
+     * TaskCorpus. A card with no entry is 12a's / 18's; a card with several entries
+     * is compared at each of them.
+     */
+    private function ruleOverviewMatchesCards(TaskCorpus $corpus, array &$f): void
+    {
+        $byId = $corpus->byId();
+        foreach ($corpus->overviewHeadings as $id => $entries) {
+            $card = $byId[$id] ?? null;
+            if ($card === null) {
+                continue;
+            }
+            foreach ($entries as $e) {
+                if ($e['status'] === null) {
+                    $f[] = new Finding('17', Finding::BLOCK, $corpus->overviewPath, $e['line'],
+                        "{$id}: OVERVIEW heading has no `· status` part (expected `### {$id} — Ярлик · статус`)");
+
+                    continue;
+                }
+                // a status outside the list is rule 2's; one defect, one rule
+                $statusKnown = $corpus->template === null || in_array($card->status(), $corpus->template->list('Статус'), true);
+                if ($card->value('Статус') !== '' && $statusKnown && $e['status'] !== $card->status()) {
+                    $f[] = new Finding('17', Finding::BLOCK, $corpus->overviewPath, $e['line'],
+                        "{$id}: OVERVIEW status [{$e['status']}] != card status [{$card->status()}] ({$card->path}:{$card->line('Статус')})");
+                }
+                if ($card->label() !== '' && $e['label'] !== $card->label()) {
+                    $f[] = new Finding('17', Finding::BLOCK, $corpus->overviewPath, $e['line'],
+                        "{$id}: OVERVIEW title [{$e['label']}] != card Ярлик [{$card->label()}] ({$card->path}:{$card->line('Ярлик')})");
+                }
+            }
+        }
+    }
+
+    /** Rule 18 (warning): a card that is not done has no OVERVIEW entry (done ones are 12a's). */
+    private function warnOverviewMissing(TaskCorpus $corpus, array &$f): void
+    {
+        if (! is_file($corpus->dir.'/OVERVIEW.md')) {
+            return;
+        }
+        foreach ($corpus->cards as $card) {
+            if ($card->status() !== 'done' && ! isset($corpus->overview[$card->id])) {
+                $f[] = new Finding('18', Finding::WARN, $card->path, $card->line('Статус'),
+                    "{$card->id} is [{$card->status()}] and has no `### {$card->id}` entry in {$corpus->overviewPath}");
             }
         }
     }

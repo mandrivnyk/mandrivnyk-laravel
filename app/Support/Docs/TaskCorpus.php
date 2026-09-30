@@ -18,6 +18,8 @@ final class TaskCorpus
         public readonly array $overview,
         public readonly string $overviewPath,
         public readonly array $loadFindings,
+        /** @var array<string, list<array{line: int, label: ?string, status: ?string}>> ID => parsed `### ID — Ярлик · статус` headings, same lines as $overview */
+        public readonly array $overviewHeadings = [],
     ) {}
 
     public static function displayPath(string $absolute): string
@@ -68,6 +70,7 @@ final class TaskCorpus
         }
 
         $overview = [];
+        $headings = [];
         $overviewPath = $dir.'/OVERVIEW.md';
         if (! is_file($overviewPath)) {
             $findings[] = new Finding('input', Finding::BLOCK, self::displayPath($overviewPath), 1, 'OVERVIEW.md not found');
@@ -75,11 +78,32 @@ final class TaskCorpus
             foreach (preg_split('/\r\n|\n/', (string) file_get_contents($overviewPath)) as $i => $line) {
                 if (preg_match('/^###\s+([A-Z]-\d\d)\b/', $line, $m)) {
                     $overview[$m[1]][] = $i + 1;
+                    $headings[$m[1]][] = ['line' => $i + 1] + self::splitHeading($line);
                 }
             }
         }
 
-        return new self($dir, $cards, $board, $template, $overview, self::displayPath($overviewPath), $findings);
+        return new self($dir, $cards, $board, $template, $overview, self::displayPath($overviewPath), $findings, $headings);
+    }
+
+    /**
+     * `### P-26 — Ярлик · статус`: the label is between the first dash and the LAST
+     * ` · `, the status is what follows it. A null part means the heading lacks it.
+     *
+     * @return array{label: ?string, status: ?string}
+     */
+    public static function splitHeading(string $line): array
+    {
+        if (! preg_match('/^###\s+[A-Z]-\d\d\s+—\s+(.*)$/u', $line, $m)) {
+            return ['label' => null, 'status' => null];
+        }
+        $rest = trim($m[1]);
+        $dot = mb_strrpos($rest, ' · ');
+        if ($dot === false) {
+            return ['label' => $rest, 'status' => null];
+        }
+
+        return ['label' => trim(mb_substr($rest, 0, $dot)), 'status' => trim(mb_substr($rest, $dot + 3))];
     }
 
     /** @return array<string, TaskCard> keyed by ID */
