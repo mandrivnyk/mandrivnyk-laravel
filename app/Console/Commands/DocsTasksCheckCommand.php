@@ -44,6 +44,7 @@ class DocsTasksCheckCommand extends Command
         '12b' => [Finding::WARN, 'ID з кількома записами в OVERVIEW.md'],
         '13' => [Finding::WARN, 'Чекає на людину (review, in progress)'],
         '14' => [Finding::WARN, 'доведення / дефект без картки в Залежності'],
+        '15' => [Finding::WARN, 'Порожнє «Після картки»'],
     ];
 
     public function handle(): int

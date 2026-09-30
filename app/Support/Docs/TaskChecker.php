@@ -4,7 +4,7 @@ namespace App\Support\Docs;
 
 /**
  * docs/tasks/M-01-tasks-check-command.md, "Правила перевірки". Rules 1-9 are
- * blocking, 10-14 are warnings. Rule numbers are labels, not a priority.
+ * blocking, 10-15 are warnings. Rule numbers are labels, not a priority.
  *
  * A defect is reported by exactly one rule, so one broken thing is one
  * blocker: an absent or empty required field is rule 6's (and only rule 6's, Вид and
@@ -17,9 +17,9 @@ final class TaskChecker
      * Fields rule 6 demands: the bold "Обовʼязкові поля" line of TEMPLATE.md,
      * and a test fails if the two drift apart. Контекст, Межі and "Готово, коли"
      * stay optional: they live as body sections in the existing cards.
-     * (Після картки is present in all 57 and is required.)
+     * Після картки is not here on purpose: an empty one is warning 15, not a blocker.
      */
-    public const REQUIRED = ['ID', 'Назва', 'Ярлик', 'Мета', 'Вид', 'Віха', 'Виконавець', 'Залежності', 'Статус', 'Після картки'];
+    public const REQUIRED = ['ID', 'Назва', 'Ярлик', 'Мета', 'Вид', 'Віха', 'Виконавець', 'Залежності', 'Статус'];
 
     /** @return list<Finding> */
     public function check(TaskCorpus $corpus): array
@@ -46,6 +46,7 @@ final class TaskChecker
             $this->warnUndefined($card, $f);
             $this->warnAwaitingHuman($card, $f);
             $this->warnReturnWithoutLink($card, $f);
+            $this->warnEmptyRetro($card, $f);
         }
         $this->warnOverview($corpus, $f);
 
@@ -264,6 +265,21 @@ final class TaskChecker
         if (in_array($card->value('Вид'), ['доведення', 'дефект'], true) && $card->dependencyIds() === []) {
             $f[] = new Finding('14', Finding::WARN, $card->path, $card->line('Залежності'),
                 "{$card->id} is [{$card->value('Вид')}] but Залежності names no card it returns to");
+        }
+    }
+
+    /**
+     * Rule 15 (warning with a count): empty `Після картки`. The field absent from the
+     * block and the field present with an empty value are both "empty": value() is ''
+     * either way, and the parser keeps `Після картки:` with nothing after it as a field
+     * with value ''. Not a blocker (see TEMPLATE.md): the 14 empty ones measured on
+     * 2026-09-30 would keep the command red until someone wrote 14 retros after the fact.
+     */
+    private function warnEmptyRetro(TaskCard $card, array &$f): void
+    {
+        if ($card->value('Після картки') === '') {
+            $f[] = new Finding('15', Finding::WARN, $card->path, $card->line('Після картки'),
+                "{$card->id} has an empty [Після картки]");
         }
     }
 

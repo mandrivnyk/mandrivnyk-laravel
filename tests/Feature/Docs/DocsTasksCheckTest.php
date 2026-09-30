@@ -302,6 +302,23 @@ class DocsTasksCheckTest extends TestCase
         $this->assertStringContainsString('A-03-third.md:11 — A-03 is [доведення]', $out);
     }
 
+    public function test_rule_15_empty_retro_is_counted_and_listed_without_failing_and_zero_is_visible(): void
+    {
+        $out = $this->assertNotBlocked('[15] Порожнє «Після картки» (попередження): 0');
+        $this->assertStringContainsString('попереджень 0', $out);
+
+        // A-02: the field is present with an empty value. A-03: the line is gone altogether.
+        $this->mutate('A-02-second.md', 'Після картки: нічого', 'Після картки:');
+        $this->mutate('A-03-third.md', "Після картки: нічого\n", '');
+
+        $out = $this->assertNotBlocked('[15] Порожнє «Після картки» (попередження): 2');
+        $this->assertStringContainsString('A-02-second.md:19 — A-02 has an empty [Після картки]', $out);
+        $this->assertStringContainsString('A-03-third.md:3 — A-03 has an empty [Після картки]', $out);
+        $this->assertStringNotContainsString('A-01 has an empty', $out);
+        $this->assertStringNotContainsString('A-04 has an empty', $out);
+        $this->assertStringContainsString('попереджень 2', $out);
+    }
+
     public function test_write_regenerates_the_table_byte_for_byte_and_keeps_the_rest_of_the_file(): void
     {
         copy(self::FIXTURES.'/write/README.input.md', $this->dir.'/README.md');
