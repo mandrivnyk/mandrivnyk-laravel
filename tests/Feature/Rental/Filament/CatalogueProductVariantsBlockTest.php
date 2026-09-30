@@ -666,7 +666,7 @@ class CatalogueProductVariantsBlockTest extends TestCase
      * The variants table's `<tr>` holding `$needle` — looked up from the
      * table itself, never from the start of the document. Filament's
      * Livewire snapshot near the top of the page serialises the record
-     * with its appended `price`/`used_price`/`article`, and since P-36 /
+     * with its appended `price`/`article`, and since P-36 /
      * ADR 0023 `article` is the б/в variant's article whether or not that
      * variant has a price: an article searched for over the whole `$html`
      * can therefore match that JSON first and return some unrelated `<tr>`

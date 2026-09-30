@@ -237,8 +237,8 @@ class RentalCataloguePageTest extends TestCase
     }
 
     /**
-     * docs/tasks/P-15-derived-prices.md, "Готово, коли": `price`,
-     * `used_price` and `article` are derived from `variants()` on every
+     * docs/tasks/P-15-derived-prices.md, "Готово, коли": `price`
+     * and `article` are derived from `variants()` on every
      * product row this table shows — a naive implementation would add one
      * query per row per derived value. Uses products directly (no
      * category), same as `test_without_a_selected_category_all_products_are_listed`.
@@ -453,7 +453,10 @@ class RentalCataloguePageTest extends TestCase
             ->assertCanRenderTableColumn('article')
             ->assertCanRenderTableColumn('status')
             ->assertCanRenderTableColumn('has_uk_translation')
-            ->assertCanRenderTableColumn('used_price');
+            ->assertCanRenderTableColumn('price');
+
+        // P-37: one price column only; the second, "Ціна б/в", is gone.
+        $this->assertNull($livewire->instance()->getTable()->getColumn('used_price'));
     }
 
     /**

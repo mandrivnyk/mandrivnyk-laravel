@@ -12,7 +12,6 @@ use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\EditCatalogueP
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\ListCatalogueProducts;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
-use App\Modules\Rental\Models\CatalogueProductVariant;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -121,12 +120,6 @@ class CatalogueProductResource extends Resource
                             ->label('Ціна на сайті, грн')
                             ->helperText('Похідне (ADR 0023): ціна б/в-варіанта; немає б/в — перший новий за сортуванням. Немає жодного варіанта — порожньо, не 0')
                             ->placeholder('— немає жодного варіанта, ціни немає —')
-                            ->disabled()
-                            ->dehydrated(false),
-                        TextInput::make('used_price')
-                            ->label('Ціна б/в, грн')
-                            ->helperText('Похідне: ціна б/в-варіанта товару (те саме значення, що й «Ціна на сайті», коли б/в є). Основа для застави за замовчуванням')
-                            ->placeholder('— немає б/в-варіанта або в нього немає ціни —')
                             ->disabled()
                             ->dehydrated(false),
                         TextInput::make('deposit_amount')
@@ -284,8 +277,8 @@ class CatalogueProductResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            // `variants` is eager-loaded here, not lazy per row: `price`,
-            // `used_price` and `article` are accessors derived from it
+            // `variants` is eager-loaded here, not lazy per row: `price`
+            // and `article` are accessors derived from it
             // (P-15, rule updated by P-36/ADR 0023) — without this,
             // rendering the list would issue one extra query per row
             // instead of one for the whole page.
@@ -325,30 +318,6 @@ class CatalogueProductResource extends Resource
                         CatalogueProduct::priceSortSubquery(),
                         $direction,
                     )),
-                TextColumn::make('used_price')
-                    ->label('Ціна б/в')
-                    ->money('UAH')
-                    ->placeholder('— немає б/в-варіанта або в нього немає ціни —')
-                    // P-15: `used_price` is derived (CatalogueProduct::usedPrice()),
-                    // not a column — the default ORDER BY used_price would
-                    // fail against the schema, so sorting goes through the
-                    // same MIN(price) subquery the accessor computes in PHP.
-                    // P-36/ADR 0023: this stays a correct proxy for sorting
-                    // because the 13 products with more than one б/в
-                    // variant all have equal prices across them (measured
-                    // 2026-09-28) — MIN() and "first by sort" agree. It is
-                    // NOT the same value as the new `price()` rule when the
-                    // product has no б/в variant at all (13 products): this
-                    // column then sorts as empty while `price` shows the
-                    // first new variant. See the P-36 report for this fork.
-                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy(
-                        CatalogueProductVariant::query()
-                            ->selectRaw('MIN(price)')
-                            ->whereColumn('catalogue_product_variants.catalogue_product_id', 'catalogue_products.id')
-                            ->where('condition', VariantCondition::Used->value),
-                        $direction,
-                    ))
-                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('article')
                     ->label('Артикул')
                     // P-15: `article` is derived from the cheapest б/в

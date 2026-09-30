@@ -73,13 +73,13 @@ class CatalogueProduct extends Model
      * `EditRecord::fillForm()` (Filament) reads the edit form's initial
      * state from `$record->attributesToArray()`, which by default skips a
      * pure accessor with no backing column — without `$appends` the
-     * derived `price`/`used_price`/`article` would render blank on the
+     * derived `price`/`article` would render blank on the
      * edit screen even though the model computes them correctly everywhere
      * else (P-15, "форма показує похідні значення").
      *
      * @var list<string>
      */
-    protected $appends = ['price', 'used_price', 'article'];
+    protected $appends = ['price', 'article'];
 
     protected function casts(): array
     {
@@ -143,9 +143,14 @@ class CatalogueProduct extends Model
      * The б/в variant's price under its old, separate name — since P-36 /
      * ADR 0023 this is, whenever a б/в variant exists, the exact same
      * value `price()` above returns (the "one value shown twice under two
-     * names" the ADR calls out). Kept because the card that introduces the
-     * new rule is not the one that removes it — see the class docblock and
-     * the P-36 report for where its remaining callers stand.
+     * names" the ADR calls out). After P-37 it has no reader on any screen
+     * — not in the lists, not in the form, not in `$appends` — and that is
+     * not a reason to remove it: the owner's call of 2026-09-30 is that
+     * б/в is a value of its own, kept because it is one, not because a
+     * consumer may turn up for it. The question "does anything read this"
+     * is settled and not to be reopened. Where a person sees the б/в price
+     * is the variants block on the product card, as the variant's own row
+     * — not a second money column beside the product's price.
      */
     protected function usedPrice(): Attribute
     {

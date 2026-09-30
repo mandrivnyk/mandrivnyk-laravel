@@ -409,12 +409,14 @@ class CatalogueProductResourceTest extends TestCase
     }
 
     /**
-     * P-15: the edit form displays the three derived values (disabled,
+     * P-15: the edit form displays the derived values (disabled,
      * unsaveable) rather than losing them from the screen. Updated for
      * P-36/ADR 0023: `price` now shows the б/в price (3800), not the
-     * cheapest new one (5420).
+     * cheapest new one (5420). P-37: the owner wants one price only, so
+     * there is no separate `used_price` field — asserted absent below, so
+     * it cannot come back silently.
      */
-    public function test_the_edit_form_displays_the_derived_price_used_price_and_article(): void
+    public function test_the_edit_form_displays_the_derived_price_and_article_and_has_no_used_price_field(): void
     {
         $product = $this->makeProduct();
         CatalogueProductVariant::create([
@@ -432,9 +434,22 @@ class CatalogueProductResourceTest extends TestCase
         Livewire::test(EditCatalogueProduct::class, ['record' => $product->getRouteKey()])
             ->assertFormSet([
                 'price' => '3800.00',
-                'used_price' => '3800.00',
                 'article' => 'DENALI-70-BU',
-            ]);
+            ])
+            ->assertFormFieldDoesNotExist('used_price');
+    }
+
+    /**
+     * P-37: one price column in the products list — no second, "Ціна б/в".
+     */
+    public function test_the_products_list_has_a_price_column_and_no_used_price_column(): void
+    {
+        $this->makeProductWithVariants();
+
+        $livewire = Livewire::test(ListCatalogueProducts::class)
+            ->assertCanRenderTableColumn('price');
+
+        $this->assertNull($livewire->instance()->getTable()->getColumn('used_price'));
     }
 
     /**

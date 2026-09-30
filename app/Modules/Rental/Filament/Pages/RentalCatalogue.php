@@ -5,12 +5,10 @@ namespace App\Modules\Rental\Filament\Pages;
 use App\Modules\Rental\Catalogue\CategoryMembership;
 use App\Modules\Rental\Catalogue\CategoryNode;
 use App\Modules\Rental\Catalogue\CategoryTree;
-use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\CatalogueCategoryResource;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
-use App\Modules\Rental\Models\CatalogueProductVariant;
 use BackedEnum;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
@@ -283,23 +281,6 @@ class RentalCatalogue extends Page implements HasTable
                         CatalogueProduct::priceSortSubquery(),
                         $direction,
                     )),
-                TextColumn::make('used_price')
-                    ->label('Ціна б/в')
-                    ->money('UAH')
-                    ->placeholder('— немає б/в-варіанта або в нього немає ціни —')
-                    // P-15: `used_price` is derived (CatalogueProduct::usedPrice()),
-                    // not a column — sorting goes through the same
-                    // MIN(price) subquery the accessor computes in PHP,
-                    // same as CatalogueProductResource::table() — see that
-                    // method's comment (P-36/ADR 0023) for why this still
-                    // matches the accessor and where it does not.
-                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy(
-                        CatalogueProductVariant::query()
-                            ->selectRaw('MIN(price)')
-                            ->whereColumn('catalogue_product_variants.catalogue_product_id', 'catalogue_products.id')
-                            ->where('condition', VariantCondition::Used->value),
-                        $direction,
-                    )),
                 TextColumn::make('slug')
                     ->label('Slug')
                     ->limit(30)
@@ -452,7 +433,7 @@ class RentalCatalogue extends Page implements HasTable
     protected function productsQuery(): Builder
     {
         // `variants` eager-loaded for the same reason as
-        // CatalogueProductResource::table(): `article`/`used_price` are
+        // CatalogueProductResource::table(): `price`/`article` are
         // accessors derived from it (P-15, rule updated by P-36/ADR 0023),
         // and this query backs the list that P-15's constant-query-count
         // test exercises.
