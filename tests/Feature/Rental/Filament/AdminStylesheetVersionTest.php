@@ -56,4 +56,39 @@ class AdminStylesheetVersionTest extends TestCase
             );
         }
     }
+
+    /**
+     * P-39: a stylesheet in AppServiceProvider::ADMIN_STYLESHEETS that was
+     * never published renders the admin without styles — silently, no error.
+     * `public/css/app/` is gitignored, so on P-28 a new file was registered,
+     * all 459 tests stayed green, and only a human eye saw it missing.
+     *
+     * Where a file should be is asked of the asset itself
+     * (`Css::getPublicPath()`, the very method `filament:assets` copies to),
+     * not hard-coded: the test stays honest if we ever register a stylesheet
+     * with another `relativePublicPath`. "Ours" are the assets of package
+     * `app`; Filament's own styles live in `public/css/filament/<package>/`
+     * and are not this test's business. Checked by name, one by one.
+     */
+    public function test_every_registered_stylesheet_of_ours_is_published_on_disk(): void
+    {
+        $ours = collect(FilamentAsset::getStyles())
+            ->filter(fn ($style) => $style->getPackage() === 'app');
+
+        $this->assertCount(4, $ours, 'expected our four registered admin stylesheets');
+
+        $missing = $ours
+            ->reject(fn ($style) => is_file($style->getPublicPath()))
+            ->map(fn ($style) => "{$style->getId()} => {$style->getPublicPath()}")
+            ->values()
+            ->all();
+
+        $this->assertSame(
+            [],
+            $missing,
+            "Registered admin stylesheets are not published, so the admin would render without them. "
+            ."Run: php artisan filament:assets (public/css/app/ is gitignored and generated). Missing:\n"
+            .implode("\n", $missing)
+        );
+    }
 }
