@@ -59,7 +59,7 @@
 | P-34 | [Головний варіант товару](P-34-main-variant.md) | etl-builder | done |
 | P-35 | [Структурна дрібниця](P-35-schema-tidy.md) | schema-builder | done |
 | P-36 | [Ціна товару з б/в варіанта](P-36-price-from-used-variant.md) | porter | done |
-| P-37 | [Яку ціну показують списки](P-37-used-price-column.md) | porter | todo |
+| P-37 | [Яку ціну показують списки](P-37-used-price-column.md) | porter | review |
 | P-38 | [Сирий Alpine на сторінці замість галереї](P-38-viewer-markup-broken.md) | porter | todo |
 | P-39 | [Зареєстрований стиль, якого немає на диску](P-39-published-assets.md) | porter | todo |
 
