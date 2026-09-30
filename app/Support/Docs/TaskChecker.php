@@ -3,7 +3,7 @@
 namespace App\Support\Docs;
 
 /**
- * docs/tasks/M-01-tasks-check-command.md, "Правила перевірки". Rules 1-9 are
+ * docs/tasks/M-01-tasks-check-command.md, "Правила перевірки". Rules 1-9 and 16 are
  * blocking, 10-15 are warnings. Rule numbers are labels, not a priority.
  *
  * A defect is reported by exactly one rule, so one broken thing is one
@@ -35,6 +35,7 @@ final class TaskChecker
             $this->ruleRequired($card, $f);
             $this->ruleKindAndMilestone($card, $corpus, $f);
             $this->ruleDependenciesExist($card, $byId, $f);
+            $this->ruleFencesClosed($card, $f);
         }
 
         $this->ruleBoardRows($corpus, $f);
@@ -190,6 +191,21 @@ final class TaskChecker
                     "{$card->id} depends on unknown card [{$dep}]");
             }
         }
+    }
+
+    /**
+     * Rule 16: the number of ``` lines is even, i.e. every fenced block is closed.
+     * The message names every fence, so the reader sees which one has no partner.
+     */
+    private function ruleFencesClosed(TaskCard $card, array &$f): void
+    {
+        $lines = $card->fenceLines;
+        if (count($lines) % 2 === 0) {
+            return;
+        }
+        $f[] = new Finding('16', Finding::BLOCK, $card->path, $lines[0],
+            'odd number of ``` lines ('.count($lines).'), a fenced block is not closed: '
+            .implode(', ', array_map(fn ($l) => "{$card->path}:{$l}", $lines)));
     }
 
     /** Rule 9: the dependency graph has no cycle. */

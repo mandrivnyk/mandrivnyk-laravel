@@ -37,6 +37,7 @@ class DocsTasksCheckCommand extends Command
         '7' => [Finding::BLOCK, 'Вид і Віха з переліків'],
         '8' => [Finding::BLOCK, 'Залежності посилаються на наявні картки'],
         '9' => [Finding::BLOCK, 'Цикли в графі залежностей'],
+        '16' => [Finding::BLOCK, 'Кожен огороджений блок ``` закритий (парна кількість фенсів)'],
         '10' => [Finding::WARN, 'Картка done, залежність не done'],
         '11a' => [Finding::WARN, 'Вид: невизначено'],
         '11b' => [Finding::WARN, 'Віха: невизначено'],

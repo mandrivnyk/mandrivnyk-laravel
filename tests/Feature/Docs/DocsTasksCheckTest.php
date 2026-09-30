@@ -236,6 +236,24 @@ class DocsTasksCheckTest extends TestCase
         $this->assertBlocked('dependency cycle: A-04 -> A-04');
     }
 
+    public function test_rule_16_an_unclosed_fenced_block_fails_with_the_fence_line_named(): void
+    {
+        // A-04: the closing fence of the field block is removed; the only fence left is line 3.
+        $this->mutate('A-04-fourth.md', "Після картки: нічого\n```\n", "Після картки: нічого\n");
+
+        $out = $this->assertBlocked('A-04-fourth.md:3 — odd number of ``` lines (1)');
+        $this->assertStringContainsString('[16] Кожен огороджений блок ``` закритий (парна кількість фенсів) (блокувальне): 1', $out);
+    }
+
+    public function test_rule_16_the_message_names_every_fence_not_only_the_first(): void
+    {
+        // A-01: fences at 3 and 14; an opened, never closed block in the body adds line 18.
+        $this->mutate('A-01-base.md', "## Body\n", "## Body\n\n```php\nfoo();\n");
+
+        $out = $this->assertBlocked('A-01-base.md:3 — odd number of ``` lines (3)');
+        $this->assertMatchesRegularExpression('#A-01-base\.md:3, \S*A-01-base\.md:14, \S*A-01-base\.md:18\n#', $out);
+    }
+
     public function test_rule_10_done_on_an_unfinished_dependency_warns_without_failing(): void
     {
         $this->mutate('A-02-second.md', '              ADR 0015', '              ADR 0015, A-04');

@@ -20,6 +20,8 @@ final class TaskCard
         public readonly bool $hasBlock,
         public readonly ?string $headingId,
         public readonly int $headingLine,
+        /** @var list<int> line numbers of every ``` line in the file, inside and outside the field block */
+        public readonly array $fenceLines = [],
     ) {}
 
     public function has(string $key): bool

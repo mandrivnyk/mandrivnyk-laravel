@@ -25,6 +25,7 @@ final class TaskCardParser
         $hasBlock = false;
         $blockLine = 1;
         $current = null;
+        $fenceLines = [];
         $headingId = null;
         $headingLine = 1;
         $headingSeen = false;
@@ -39,6 +40,7 @@ final class TaskCardParser
             }
 
             if (preg_match('/^\s*```/', $text)) {
+                $fenceLines[] = $n;
                 if (! $blockDone && ! $inBlock) {
                     $inBlock = true;
                     $hasBlock = true;
@@ -76,6 +78,7 @@ final class TaskCardParser
             hasBlock: $hasBlock,
             headingId: $headingId,
             headingLine: $headingLine,
+            fenceLines: $fenceLines,
         );
     }
 }
