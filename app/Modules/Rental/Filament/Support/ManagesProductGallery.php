@@ -159,8 +159,8 @@ trait ManagesProductGallery
 
     /**
      * "Прибрати зображення з галереї" — the card's third action.
-     * `GalleryEditor::deleteImage()` is P-16's standing choice restated: the
-     * row goes, the file stays on disk.
+     * `GalleryEditor::deleteImage()` (P-48) removes the row and every
+     * file of the photo from disk; deleting a whole product still leaves files (P-16).
      */
     public function deleteImageAction(): Action
     {
@@ -169,7 +169,7 @@ trait ManagesProductGallery
             ->color('danger')
             ->requiresConfirmation()
             ->modalHeading('Прибрати фото з галереї')
-            ->modalDescription('Рядок галереї буде видалено. Файл на диску лишиться — так само, як при видаленні товару (P-16).')
+            ->modalDescription('Фото буде видалено повністю: рядок галереї і всі його файли на диску. Якщо знадобиться — завантажте зображення заново.')
             ->action(function (array $arguments): void {
                 $image = $this->ownedImage($arguments['image'] ?? null);
 

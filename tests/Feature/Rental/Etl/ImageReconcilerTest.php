@@ -884,4 +884,131 @@ class ImageReconcilerTest extends TestCase
         $this->assertNotNull($namedLine);
         $this->assertStringContainsString('7500', $namedLine);
     }
+
+    /**
+     * @return string the "removed by hand" line of the report
+     */
+    private function deliberateLine(\App\Modules\Rental\Etl\ReconciliationReport $report): string
+    {
+        return (string) collect($report->lines)->first(fn (string $l) => str_contains($l, 'Видалено вручну'));
+    }
+
+    /**
+     * P-48: a photo removed through the gallery (row + every file) is a
+     * deliberate removal — named as a number, not a failure.
+     */
+    public function test_a_photo_removed_through_the_gallery_is_counted_and_does_not_fail(): void
+    {
+        Storage::fake('public');
+        $source = $this->importThreeImages();
+
+        $image = CatalogueImage::where('legacy_id', 6001)->firstOrFail();
+        (new GalleryEditor(new ImageDerivativeService, 'public'))->deleteImage($image);
+
+        $report = $this->reconciler($source)->run();
+
+        $this->assertTrue($report->ok, implode("\n", $report->lines));
+        $this->assertStringContainsString('Видалено вручну (рядка немає, і жодного файлу на диску немає): 1', $this->deliberateLine($report));
+        $this->assertStringContainsString('6001', $this->deliberateLine($report));
+    }
+
+    public function test_a_derivative_sourced_photo_removed_through_the_gallery_is_counted_too(): void
+    {
+        Storage::fake('public');
+        $this->makeProduct(100);
+        $this->putDerivativeFile(7700, 100, 'photo.750x0.jpg', 750, 500);
+        $source = (new FakeLegacyImageSource)
+            ->addImage(id: 7700, productId: 100, sort: 0, width: 750, height: 500, size: 1, filename: 'photo', originalFilename: 'photo.jpg', ext: 'jpg');
+        $this->importer($source)->import();
+
+        $image = CatalogueImage::where('legacy_id', 7700)->firstOrFail();
+        $this->assertSame('catalogue/'.$image->catalogue_product_id.'/7700.photo.750x0.jpg', $image->path, 'sanity: the importer names the copy the way the reconciler rebuilds it');
+        (new GalleryEditor(new ImageDerivativeService, 'public'))->deleteImage($image);
+
+        $report = $this->reconciler($source)->run();
+
+        $this->assertTrue($report->ok, implode("\n", $report->lines));
+        $this->assertStringContainsString(': 1', $this->deliberateLine($report));
+    }
+
+    /**
+     * The other half of the path-rebuild proof for copy-sourced rows: the row
+     * vanishes, the files lie where `ImageImporter` put them — the rebuilt
+     * path must find them, or this would read as deliberate and stay green.
+     */
+    public function test_a_derivative_sourced_row_lost_with_its_files_on_disk_fails(): void
+    {
+        Storage::fake('public');
+        $this->makeProduct(100);
+        $this->putDerivativeFile(7700, 100, 'photo.750x0.jpg', 750, 500);
+        $source = (new FakeLegacyImageSource)
+            ->addImage(id: 7700, productId: 100, sort: 0, width: 750, height: 500, size: 1, filename: 'photo', originalFilename: 'photo.jpg', ext: 'jpg');
+        $this->importer($source)->import();
+
+        CatalogueImage::where('legacy_id', 7700)->delete();
+
+        $report = $this->reconciler($source)->run();
+
+        $this->assertFalse($report->ok);
+        $this->assertStringContainsString(': 0', $this->deliberateLine($report));
+    }
+
+    /**
+     * The row is gone but its files are still there: nobody erased it on
+     * purpose, so the reconciliation must stay red.
+     */
+    public function test_a_missing_row_whose_files_still_lie_on_disk_fails(): void
+    {
+        Storage::fake('public');
+        $source = $this->importThreeImages();
+
+        CatalogueImage::where('legacy_id', 6001)->delete();
+
+        $report = $this->reconciler($source)->run();
+
+        $this->assertFalse($report->ok);
+        $this->assertStringContainsString(': 0', $this->deliberateLine($report));
+        $countLine = collect($report->lines)->first(fn (string $l) => str_contains($l, 'catalogue_images (COUNT)'));
+        $this->assertStringContainsString('[MISMATCH]', $countLine);
+        $this->assertStringContainsString('legacy=3', $countLine);
+        $this->assertStringContainsString('app=2', $countLine);
+    }
+
+    /**
+     * Mass loss: every row gone, files untouched — still red. This is what
+     * the card must not trade away.
+     */
+    public function test_mass_row_loss_with_files_on_disk_still_fails(): void
+    {
+        Storage::fake('public');
+        $source = $this->importThreeImages();
+
+        CatalogueImage::whereNotNull('legacy_id')->delete();
+
+        $report = $this->reconciler($source)->run();
+
+        $this->assertFalse($report->ok);
+        $this->assertStringContainsString(': 0', $this->deliberateLine($report));
+    }
+
+    /**
+     * One removed on purpose, one lost: the deliberate one is counted, the
+     * lost one still fails.
+     */
+    public function test_a_deliberate_removal_does_not_mask_a_loss_next_to_it(): void
+    {
+        Storage::fake('public');
+        $source = $this->importThreeImages();
+
+        (new GalleryEditor(new ImageDerivativeService, 'public'))
+            ->deleteImage(CatalogueImage::where('legacy_id', 6000)->firstOrFail());
+        CatalogueImage::where('legacy_id', 6002)->delete();
+
+        $report = $this->reconciler($source)->run();
+
+        $this->assertFalse($report->ok);
+        $this->assertStringContainsString(': 1', $this->deliberateLine($report));
+        $this->assertStringContainsString('6000', $this->deliberateLine($report));
+        $this->assertStringNotContainsString('6002', $this->deliberateLine($report));
+    }
 }

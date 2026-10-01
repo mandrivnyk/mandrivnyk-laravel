@@ -77,12 +77,16 @@ class ImageReconciler
         $found = $images->filter(fn ($row) => $resolutions[(int) $row->id]['source'] !== null);
         $missing = $images->filter(fn ($row) => $resolutions[(int) $row->id]['source'] === null);
 
-        $this->checkCoverage($report, $images, $found, $missing, $resolutions);
-        $this->checkImageRows($report, $found, $resolutions);
-        $this->checkSourceSplit($report, $resolutions);
+        $deliberate = $this->deliberatelyRemoved($found, $resolutions);
+        $live = $found->reject(fn ($row) => $deliberate->has((int) $row->id));
+        $liveResolutions = $resolutions->reject(fn ($r, $id) => $deliberate->has((int) $id));
+
+        $this->checkCoverage($report, $images, $found, $missing, $resolutions, $live);
+        $this->checkImageRows($report, $live, $liveResolutions, $found->count(), $deliberate);
+        $this->checkSourceSplit($report, $liveResolutions);
         $this->checkFilesExistOnDisk($report);
-        $this->checkVariantLinks($report, $links, $found);
-        $this->checkDerivativeSelection($report, $found, $resolutions, $derivativeMap);
+        $this->checkVariantLinks($report, $links->reject(fn ($l) => $deliberate->has((int) $l->image_id)), $live);
+        $this->checkDerivativeSelection($report, $live, $liveResolutions, $derivativeMap);
         $this->checkDerivatives($report, $found);
         $this->checkNarrowestDerivativeAvailable($report);
         $this->checkAnimatedGifs($report, $resolutions);
@@ -117,6 +121,8 @@ class ImageReconciler
                 'original_filename' => (string) ($row->original_filename ?? basename($legacySourcePath)),
                 'is_animated_gif' => false,
                 'reason' => null,
+                // P-48: the file name ImageImporter::importOriginalRow() gives the copy.
+                'file' => basename($legacySourcePath),
             ];
         }
 
@@ -132,6 +138,7 @@ class ImageReconciler
                 'original_filename' => null,
                 'is_animated_gif' => false,
                 'reason' => $this->selector->describeRejection($candidates),
+                'file' => null,
             ];
         }
 
@@ -143,6 +150,8 @@ class ImageReconciler
             'original_filename' => (string) ($row->original_filename ?? basename($selection->path)),
             'is_animated_gif' => $selection->isAnimatedGif,
             'reason' => null,
+            // P-48: the file name ImageImporter::importDerivativeRow() gives the copy.
+            'file' => "{$row->id}.".basename($selection->path),
         ];
     }
 
@@ -152,7 +161,7 @@ class ImageReconciler
      * @param  Collection<int, object>  $missing  rows neither an original nor a usable copy was resolved for
      * @param  Collection<int, array{source: ?string, width: ?int, height: ?int, size: ?int, original_filename: ?string, is_animated_gif: bool, reason: ?string}>  $resolutions  keyed by shop_product_images.id
      */
-    private function checkCoverage(ReconciliationReport $report, Collection $images, Collection $found, Collection $missing, Collection $resolutions): void
+    private function checkCoverage(ReconciliationReport $report, Collection $images, Collection $found, Collection $missing, Collection $resolutions, Collection $live): void
     {
         $report->info('-- Покриття --');
         $report->info(sprintf('Рядків shop_product_images для прокатних товарів (легасі): %d', $images->count()));
@@ -212,9 +221,11 @@ class ImageReconciler
             $report->info('  legacy_id: '.$productsWithRowsButNoSource->implode(', '));
         }
 
+        // P-48: products whose every photo was removed on purpose drop out of
+        // the expected side ($live), same as the rows themselves.
         $report->check(
             'catalogue_images: товарів з ETL-рядком зображення, що мають хоч одне зображення (COUNT)',
-            $productIdsWithFoundRow->count(),
+            $live->pluck('product_id')->map(fn ($id) => (int) $id)->unique()->count(),
             DB::table('catalogue_images as ci')
                 ->join('catalogue_products as cp', 'cp.id', '=', 'ci.catalogue_product_id')
                 ->whereNotNull('ci.legacy_id')
@@ -227,9 +238,15 @@ class ImageReconciler
      * @param  Collection<int, object>  $found
      * @param  Collection<int, array{source: ?string, width: ?int, height: ?int, size: ?int, original_filename: ?string}>  $resolutions  keyed by shop_product_images.id
      */
-    private function checkImageRows(ReconciliationReport $report, Collection $found, Collection $resolutions): void
+    private function checkImageRows(ReconciliationReport $report, Collection $found, Collection $resolutions, int $foundTotal, Collection $deliberate): void
     {
         $report->info('-- Рядки catalogue_images (лише ті, для яких джерело знайдено) --');
+        $report->info(sprintf(
+            'Видалено вручну (рядка немає, і жодного файлу на диску немає): %d%s',
+            $deliberate->count(),
+            $deliberate->isEmpty() ? '' : ' — legacy_id: '.$deliberate->keys()->sort()->implode(', '),
+        ));
+        $report->info(sprintf('  легасі з джерелом: %d, з них видалено вручну: %d, очікуємо в застосунку: %d', $foundTotal, $deliberate->count(), $found->count()));
         $report->check('catalogue_images (COUNT)', $found->count(), DB::table('catalogue_images')->whereNotNull('legacy_id')->count());
 
         $sizeSum = 0;
@@ -263,6 +280,75 @@ class ImageReconciler
         $this->checkText($report, 'original_filename', $filenames);
 
         $this->reportUnowned($report);
+    }
+
+    /**
+     * P-48 (owner's decision 2026-10-01: removing a single photo erases its
+     * row and all its files). A legacy row with a resolvable source but no
+     * `catalogue_images` row is one of two things, told apart by the disk:
+     *
+     * - no file of it exists anywhere — original and every possible
+     *   derivative are gone: the trace `GalleryEditor::deleteImage()` leaves.
+     *   Counted and named, never failing;
+     * - a file is still there: nobody erased it on purpose, the row was lost
+     *   (broken import, mass delete) — stays in the expected set, so the
+     *   COUNT check fails as before.
+     *
+     * Where the files would lie is rebuilt from the legacy data by the very
+     * rules `ImageImporter` uses (`resolve()`'s `file` key mirrors
+     * `importOriginalRow()` / `importDerivativeRow()`; the product id comes
+     * through `catalogue_products.legacy_id`), not from any app row, since
+     * there is none. If the product itself is missing the path cannot be
+     * built and the row is not treated as deliberate.
+     *
+     * Known limit: a mass loss that also wipes the files reads as deliberate.
+     * That is by design of the rule (it is the only trace); it is shown as a
+     * number on every run so a jump is visible.
+     *
+     * @return Collection<int, true> legacy id => true
+     */
+    private function deliberatelyRemoved(Collection $found, Collection $resolutions): Collection
+    {
+        $present = DB::table('catalogue_images')->whereNotNull('legacy_id')->pluck('legacy_id')
+            ->map(fn ($id) => (int) $id)->flip();
+        $productIdByLegacyId = CatalogueProduct::whereNotNull('legacy_id')->pluck('id', 'legacy_id');
+        $disk = Storage::disk($this->disk);
+
+        $deliberate = collect();
+
+        foreach ($found as $row) {
+            $legacyId = (int) $row->id;
+            if ($present->has($legacyId)) {
+                continue;
+            }
+
+            $productId = $productIdByLegacyId[(int) $row->product_id] ?? null;
+            $resolution = $resolutions[$legacyId];
+            if ($productId === null || ($resolution['file'] ?? null) === null) {
+                continue;
+            }
+
+            $original = "catalogue/{$productId}/{$resolution['file']}";
+            $candidates = array_merge(
+                [$original],
+                $this->derivatives->possibleDerivativePaths($original, $resolution['width']),
+            );
+
+            $anyFile = false;
+            foreach ($candidates as $path) {
+                if ($disk->exists($path)) {
+                    $anyFile = true;
+
+                    break;
+                }
+            }
+
+            if (! $anyFile) {
+                $deliberate->put($legacyId, true);
+            }
+        }
+
+        return $deliberate;
     }
 
     /**

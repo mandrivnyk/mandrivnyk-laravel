@@ -114,7 +114,7 @@ class CatalogueProductGalleryEditingTest extends TestCase
         $this->assertSame([$image->id], $variant->images()->pluck('catalogue_images.id')->all());
     }
 
-    public function test_deleting_a_photo_removes_the_row_and_leaves_the_file(): void
+    public function test_deleting_a_photo_removes_the_row_and_the_file(): void
     {
         Storage::fake('public');
         $product = $this->makeProduct();
@@ -125,7 +125,7 @@ class CatalogueProductGalleryEditingTest extends TestCase
             ->callAction('deleteImage', arguments: ['image' => $image->id]);
 
         $this->assertDatabaseMissing('catalogue_images', ['id' => $image->id]);
-        Storage::disk('public')->assertExists($image->path);
+        Storage::disk('public')->assertMissing($image->path);
     }
 
     public function test_assigning_variants_via_the_checkbox_list_syncs_the_pivot(): void

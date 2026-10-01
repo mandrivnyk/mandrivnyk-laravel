@@ -137,17 +137,77 @@ class GalleryEditorTest extends TestCase
         Storage::disk('public')->assertExists($service->derivativePath($replaced->path, 160, 'jpeg'));
     }
 
-    public function test_deleting_an_image_removes_the_row_but_leaves_the_file_on_disk(): void
+    /**
+     * P-48: removing one photo is complete — row, original and every
+     * derivative (all widths, all formats).
+     */
+    public function test_deleting_an_image_removes_the_row_and_the_original_and_every_derivative(): void
     {
         Storage::fake('public');
         $product = $this->makeProduct();
-        $image = $this->editor()->addImage($product, UploadedFile::fake()->image('gone.jpg', 300, 200));
-        $path = $image->path;
+        $image = $this->editor()->addImage($product, UploadedFile::fake()->image('gone.jpg', 900, 600));
+        $service = new ImageDerivativeService;
+
+        $expected = [$image->path];
+        foreach ([160, 400, 800] as $width) {
+            foreach (array_keys(ImageDerivativeService::FORMATS) as $format) {
+                $expected[] = $service->derivativePath($image->path, $width, $format);
+            }
+        }
+        foreach ($expected as $path) {
+            Storage::disk('public')->assertExists($path);
+        }
 
         $this->editor()->deleteImage($image);
 
         $this->assertDatabaseMissing('catalogue_images', ['id' => $image->id]);
-        Storage::disk('public')->assertExists($path);
+        foreach ($expected as $path) {
+            Storage::disk('public')->assertMissing($path);
+        }
+        $this->assertSame([], Storage::disk('public')->allFiles(), 'nothing of this photo remains anywhere');
+    }
+
+    public function test_deleting_an_image_leaves_every_other_file_alone(): void
+    {
+        Storage::fake('public');
+        $product = $this->makeProduct();
+        $editor = $this->editor();
+        $keep = $editor->addImage($product, UploadedFile::fake()->image('keep.jpg', 900, 600));
+        $gone = $editor->addImage($product, UploadedFile::fake()->image('gone.jpg', 900, 600));
+
+        // A foreign row whose original is named exactly like one of the
+        // deleted photo's derivatives, and a stray unrelated file next to it.
+        $lookalikePath = (new ImageDerivativeService)->derivativePath($gone->path, 400, 'jpeg');
+        $foreign = CatalogueImage::create([
+            'catalogue_product_id' => $product->id,
+            'path' => $lookalikePath,
+            'original_filename' => 'lookalike.jpg',
+            'ext' => 'jpg',
+            'width' => 400,
+            'height' => 300,
+            'size' => 3,
+            'sort' => 9,
+            'source' => CatalogueImage::SOURCE_ORIGINAL,
+        ]);
+        Storage::disk('public')->put($lookalikePath, 'foreign-original');
+        Storage::disk('public')->put("catalogue/{$product->id}/stray.txt", 'x');
+
+        $before = collect(Storage::disk('public')->allFiles());
+        $goneFiles = $before->filter(fn ($f) => str_starts_with(basename($f), pathinfo($gone->path, PATHINFO_FILENAME)));
+
+        $editor->deleteImage($gone);
+
+        $after = collect(Storage::disk('public')->allFiles());
+        $this->assertTrue($after->contains($lookalikePath), 'a path another row owns survives');
+        $this->assertSame('foreign-original', Storage::disk('public')->get($lookalikePath));
+        $this->assertTrue($after->contains("catalogue/{$product->id}/stray.txt"));
+        $this->assertTrue($after->contains($keep->path));
+        $this->assertSame(
+            $before->diff($goneFiles)->push($lookalikePath)->unique()->sort()->values()->all(),
+            $after->sort()->values()->all(),
+            'exactly the deleted photo\'s own files are gone, nothing else',
+        );
+        $this->assertDatabaseHas('catalogue_images', ['id' => $foreign->id]);
     }
 
     public function test_reordering_rewrites_sort_in_the_given_order(): void

@@ -33,11 +33,8 @@ use Illuminate\Support\Str;
  * file behind it again ("Інакше позначка «копія» переживе виправлення й
  * буде брехати").
  *
- * `deleteImage()` only ever removes the `catalogue_images` row (and,
- * transitively at the database level, its `catalogue_variant_image` rows):
- * the file and its derivatives stay on disk, unreferenced — P-16's standing
- * decision (see `CatalogueImage`'s own docblock), which this card's own
- * "Рішення, ухвалені наперед" explicitly does not revisit.
+ * `deleteImage()` removes the row and every file of it from disk (P-48); only
+ * deleting a whole product leaves files behind (P-16) — see its docblock.
  */
 class GalleryEditor
 {
@@ -91,14 +88,41 @@ class GalleryEditor
     }
 
     /**
-     * P-16's standing decision, unchanged by this card: the row goes (and,
-     * transitively, its `catalogue_variant_image` links), the file — every
-     * derivative included — stays on disk. `CatalogueProductDeletionTest`
-     * pins the same choice for a whole product; nothing here disturbs it.
+     * P-48 (owner's decision 2026-10-01): removing one photo is complete —
+     * the row goes (and, transitively, its `catalogue_variant_image` links)
+     * and so does every file of it on disk, the original and each derivative.
+     * The absence of those files is the trace `ImageReconciler` reads to tell
+     * a deliberate removal from a loss.
+     *
+     * Only this method: deleting a whole *product* still leaves files behind
+     * (P-16, pinned by `CatalogueProductDeletionTest`) and does not pass
+     * through here.
+     *
+     * Nothing foreign is touched: only paths derived from this row's own
+     * `path` are candidates, and any path another `catalogue_images` row
+     * references (e.g. an original named like `photo-400.jpg` next to
+     * `photo.jpg`'s own 400px derivative) is skipped.
      */
     public function deleteImage(CatalogueImage $image): void
     {
+        $candidates = array_merge(
+            [$image->path],
+            $this->derivatives->possibleDerivativePaths($image->path, $image->width),
+        );
+
+        $referencedElsewhere = CatalogueImage::where('id', '!=', $image->id)
+            ->whereIn('path', $candidates)
+            ->pluck('path')
+            ->all();
+
         $image->delete();
+
+        $disk = Storage::disk($this->disk);
+        foreach (array_diff($candidates, $referencedElsewhere) as $path) {
+            if ($path !== '' && $disk->exists($path)) {
+                $disk->delete($path);
+            }
+        }
     }
 
     /**

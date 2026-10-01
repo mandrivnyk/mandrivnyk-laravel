@@ -110,6 +110,34 @@ class ImageDerivativeService
     }
 
     /**
+     * Every path a derivative of this original could possibly occupy: each
+     * configured width plus the original's own recorded width (E-09's
+     * narrow-source fallback), times every format, via `derivativePath()`.
+     * Deliberately a superset of `applicableWidths()` — the recorded width
+     * is not guaranteed to equal the real file's width `generate()` saw — so
+     * callers must check existence themselves. P-48: used to remove (or
+     * look for) everything a deleted photo left behind. Reads nothing.
+     *
+     * @return list<string>
+     */
+    public function possibleDerivativePaths(string $originalPath, ?int $originalWidth): array
+    {
+        $widths = self::WIDTHS;
+        if ($originalWidth !== null && $originalWidth > 0) {
+            $widths[] = $originalWidth;
+        }
+
+        $paths = [];
+        foreach (array_unique($widths) as $width) {
+            foreach (array_keys(self::FORMATS) as $format) {
+                $paths[] = $this->derivativePath($originalPath, $width, $format);
+            }
+        }
+
+        return $paths;
+    }
+
+    /**
      * Generates every applicable (width, format) derivative for the given
      * original and writes each to the same disk. Returns the relative path
      * of every file written, in no particular order.
