@@ -5,6 +5,7 @@ namespace Tests\Feature\Rental;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\RollsBackMigrationFiles;
 use Tests\TestCase;
 
 /**
@@ -17,13 +18,8 @@ use Tests\TestCase;
  * correct by inspection — same shape as `CatalogueVariantMigrationRollbackTest`
  * and `CatalogueImageMigrationRollbackTest`.
  *
- * `--step` was 9 as of 2026-09-27, when these nine were the newest
- * migrations in the repository. `P-32`'s (docs/tasks/P-32-category-urls.md)
- * `2026_09_27_000011_add_slug_to_catalogue_categories_table` landed on top of
- * them, so it is now 10 — same drift every sibling rollback test's own
- * docblock describes. That migration only adds a column to
- * `catalogue_categories`, a table this test does not track, and its own
- * `down()` is proven separately.
+ * Rolls back by file name (`RollsBackMigrationFiles`), not `--step`, so it does
+ * not drift when newer migrations land (P-49).
  *
  * Deliberately does *not* use `RefreshDatabase`: `migrate`/`migrate:rollback`
  * issue DDL, which implicitly commits in MariaDB and would break that
@@ -32,6 +28,20 @@ use Tests\TestCase;
  */
 class CatalogueAttributeSchemaMigrationRollbackTest extends TestCase
 {
+    use RollsBackMigrationFiles;
+
+    private const MIGRATIONS = [
+        '2026_09_27_000002_create_catalogue_product_types_table',
+        '2026_09_27_000003_create_catalogue_product_type_translations_table',
+        '2026_09_27_000004_add_catalogue_product_type_id_to_catalogue_products_table',
+        '2026_09_27_000005_create_catalogue_attributes_table',
+        '2026_09_27_000006_create_catalogue_attribute_translations_table',
+        '2026_09_27_000007_create_catalogue_type_attribute_table',
+        '2026_09_27_000008_create_catalogue_attribute_value_options_table',
+        '2026_09_27_000009_create_catalogue_attribute_value_option_translations_table',
+        '2026_09_27_000010_create_catalogue_attribute_values_table',
+    ];
+
     private const TABLES = [
         'catalogue_product_types',
         'catalogue_product_type_translations',
@@ -64,8 +74,7 @@ class CatalogueAttributeSchemaMigrationRollbackTest extends TestCase
             'catalogue_products.catalogue_product_type_id must exist after migrate'
         );
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 21]);
-        $this->assertSame(0, $exitCode, Artisan::output());
+        $this->rollBackMigrationFiles(self::MIGRATIONS);
 
         foreach (self::TABLES as $table) {
             $this->assertFalse(Schema::hasTable($table), "{$table} must not exist after rolling back the P-31 migrations");

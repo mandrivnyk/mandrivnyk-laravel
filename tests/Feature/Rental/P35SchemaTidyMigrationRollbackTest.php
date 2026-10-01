@@ -9,6 +9,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\RollsBackMigrationFiles;
 use Tests\TestCase;
 
 /**
@@ -25,11 +26,15 @@ use Tests\TestCase;
  * backwards and forwards against the real test database and asserts the
  * schema on both sides.
  *
- * `--step => 4`: these are the four newest migrations in the repository
- * as of 2026-09-27 — nothing has landed on top of them yet, so the count
- * needs no drift adjustment (contrast every sibling test's own docblock,
- * each of which has been bumped one or more times as later cards landed
- * on top of the migrations it tracks).
+ * Rolls back by file name (`RollsBackMigrationFiles`), not `--step`, so it does
+ * not drift when newer migrations land (P-49).
+ *
+ * Both rollbacks (here and in `test_data_survives_the_round_trip`) name the
+ * same files: the four P-35 migrations plus `2026_10_01_000002` (P-44).
+ * P-44 removed `catalogue_products.status`, which `000013`'s `down()` still
+ * alters, so `000013` cannot be rolled back unless P-44 is rolled back
+ * first. Neither call is a sequence check: each one is a single set rolled
+ * back in one command.
  *
  * Deliberately does *not* use `RefreshDatabase`: `migrate`/`migrate:rollback`
  * issue DDL, which implicitly commits in MariaDB and would break that
@@ -42,6 +47,16 @@ use Tests\TestCase;
  */
 class P35SchemaTidyMigrationRollbackTest extends TestCase
 {
+    use RollsBackMigrationFiles;
+
+    private const MIGRATIONS = [
+        '2026_09_27_000012_shrink_catalogue_translations_locale_columns',
+        '2026_09_27_000013_shrink_short_domain_string_columns',
+        '2026_09_27_000014_make_catalogue_category_product_key_composite',
+        '2026_09_27_000015_make_catalogue_variant_image_key_composite',
+        '2026_10_01_000002_split_status_into_two_axes_on_catalogue_products_table',
+    ];
+
     protected function tearDown(): void
     {
         // Whatever happens in the test body, leave the database fully
@@ -60,8 +75,7 @@ class P35SchemaTidyMigrationRollbackTest extends TestCase
         $this->assertCategoryProductHasCompositePrimaryKey();
         $this->assertVariantImageHasCompositePrimaryKey();
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 11]);
-        $this->assertSame(0, $exitCode, Artisan::output());
+        $this->rollBackMigrationFiles(self::MIGRATIONS);
 
         // 000012/000013 only narrow existing columns — nothing to assert
         // by absence for those two. 000014 removes catalogue_category_product's
@@ -156,7 +170,7 @@ class P35SchemaTidyMigrationRollbackTest extends TestCase
             $product->categories()->attach($category->id, ['sort' => 0]);
             $this->assertSame($pivotBefore + 1, DB::table('catalogue_category_product')->count());
 
-            Artisan::call('migrate:rollback', ['--step' => 11]);
+            $this->rollBackMigrationFiles(self::MIGRATIONS);
             Artisan::call('migrate');
 
             $this->assertSame('uk', DB::table('catalogue_category_translations')->where('catalogue_category_id', $category->id)->value('locale'));

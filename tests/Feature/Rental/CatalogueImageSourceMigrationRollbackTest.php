@@ -4,6 +4,7 @@ namespace Tests\Feature\Rental;
 
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\RollsBackMigrationFiles;
 use Tests\TestCase;
 
 /**
@@ -20,25 +21,27 @@ use Tests\TestCase;
  * trait's wrapping transaction — same reasoning as the sibling rollback
  * tests. The test restores the schema to fully migrated before it returns.
  *
- * `--step` was 1 as of 2026-09-25, when this was the newest migration in the
- * repository. P-17's
- * `2026_09_26_000001_drop_store_product_id_from_catalogue_products` landed
- * on top of it, making it 2; P-23's
- * `2026_09_26_000002_cascade_rental_tariffs_catalogue_product_id` landed on
- * top of that, making it 3; P-27's
- * `2026_09_27_000001_restrict_catalogue_categories_parent_id` landed on top
- * of that, making it 4; `P-31` (docs/tasks/P-31-attribute-schema.md) then
- * landed nine more, making it 13; `P-32`'s
- * (docs/tasks/P-32-category-urls.md)
- * `2026_09_27_000011_add_slug_to_catalogue_categories_table` landed on top of
- * that, so it is now 14 — same drift every sibling rollback test's own
- * docblock describes. Rolling those migrations back along with this one is
- * harmless here: the assertions below only check `catalogue_images.source`;
- * `store_product_id`'s, the tariff FK's, the category parent FK's, P-31's and
- * P-32's own round trips are proven separately.
+ * Rolls back by file name (`RollsBackMigrationFiles`), not `--step`, so it does
+ * not drift when newer migrations land (P-49).
+ *
+ * The other two files are rolled back with it on purpose, not by accident:
+ * - `2026_09_27_000013` narrows `catalogue_images.source` to `varchar(16)`, so
+ *   re-running only the older migration would leave `source` in a shape the
+ *   fully migrated schema never has;
+ * - `2026_10_01_000002` (P-44) removed `catalogue_products.status`, which the
+ *   same `000013`'s `down()` still alters, so `000013` cannot be rolled back
+ *   unless P-44 is rolled back first.
  */
 class CatalogueImageSourceMigrationRollbackTest extends TestCase
 {
+    use RollsBackMigrationFiles;
+
+    private const MIGRATIONS = [
+        '2026_09_25_000010_add_source_to_catalogue_images_table',
+        '2026_09_27_000013_shrink_short_domain_string_columns',
+        '2026_10_01_000002_split_status_into_two_axes_on_catalogue_products_table',
+    ];
+
     protected function tearDown(): void
     {
         // Whatever happens in the test body, leave the database fully
@@ -58,8 +61,7 @@ class CatalogueImageSourceMigrationRollbackTest extends TestCase
         $this->assertFalse($columnsBeforeRollback['source']['nullable'], 'source must be NOT NULL');
         $this->assertSame("'original'", $columnsBeforeRollback['source']['default'], 'source must default to original');
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 25]);
-        $this->assertSame(0, $exitCode, Artisan::output());
+        $this->rollBackMigrationFiles(self::MIGRATIONS);
 
         $this->assertFalse(Schema::hasColumn('catalogue_images', 'source'), 'source must be gone after rolling back the E-08 migration');
         // The table itself (P-16) must survive — only the E-08 column goes.

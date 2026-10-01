@@ -4,6 +4,7 @@ namespace Tests\Feature\Rental;
 
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\RollsBackMigrationFiles;
 use Tests\TestCase;
 
 /**
@@ -13,72 +14,19 @@ use Tests\TestCase;
  * forwards against the real test database and asserts the schema on both
  * sides, rather than trusting that `dropIfExists` is correct by inspection.
  *
- * Extended by E-06 (docs/tasks/E-06-product-variants-etl.md, "Одна правка
- * схеми"): `2026_09_25_000006_add_unique_index_to_suppliers_legacy_id`
- * landed on top of P-14's five migrations, so the round trip covered
- * six, not five — `--step` bumped accordingly. Leaving it at 5 would roll
- * back only the newest five (000006..000002), stranding
- * `2026_09_25_000001_create_suppliers_table` un-rolled-back and making the
- * `suppliers` table wrongly survive the "must not exist" assertion below.
+ * Rolls back by file name (`RollsBackMigrationFiles`), not `--step`, so it does
+ * not drift when newer migrations land (P-49).
  *
- * Extended again by P-15 (docs/tasks/P-15-derived-prices.md):
- * `2026_09_25_000007_drop_price_used_price_article_from_catalogue_products`
- * landed on top of those six, so `--step` is now 7 — the same reason as
- * above, one migration further out. That migration's own `down()` is
- * proven separately, in `CatalogueProductPricesMigrationRollbackTest`; this
- * test only needs the count right so its own six tables still round-trip.
- *
- * Extended again by P-16 (docs/tasks/P-16-product-images.md):
- * `2026_09_25_000008_create_catalogue_images_table` and
- * `2026_09_25_000009_create_catalogue_variant_image_table` landed on top of
- * those seven, so `--step` became 9. Neither adds a table this test tracks
- * — their own round trip is proven separately, in
- * `CatalogueImageMigrationRollbackTest` — this test again only needs the
- * count right so its own five tables still round-trip underneath them.
- *
- * Extended again by E-08 (docs/tasks/E-08-images-from-derivatives.md):
- * `2026_09_25_000010_add_source_to_catalogue_images_table` landed on top of
- * those nine, so `--step` is now 10 — same reason as every extension above,
- * one migration further out. Its own `down()` is proven separately, in
- * `CatalogueImageSourceMigrationRollbackTest`.
- *
- * Extended again by P-17 (docs/tasks/P-17-drop-store-product-id.md):
- * `2026_09_26_000001_drop_store_product_id_from_catalogue_products` landed on
- * top of those ten, so `--step` is now 11 — same reason as every extension
- * above, one migration further out. Its own `down()` is proven separately, in
- * `CatalogueStoreProductIdMigrationRollbackTest`.
- *
- * Extended again by P-23 (docs/tasks/P-23-delete-product.md):
- * `2026_09_26_000002_cascade_rental_tariffs_catalogue_product_id` landed on
- * top of those eleven, making it 12. It only changes an `ON DELETE` rule on
- * `rental_tariffs`, a table this test does not track, and its own `down()`
- * is proven separately, in
- * `CascadeRentalTariffsCatalogueProductIdMigrationRollbackTest`.
- *
- * Extended again by P-27 (docs/tasks/P-27-category-children.md):
- * `2026_09_27_000001_restrict_catalogue_categories_parent_id` landed on top
- * of those twelve, making it 13. It only changes an `ON DELETE` rule on
- * `catalogue_categories`, a table this test does not track (it does not
- * assert anything about `parent_id`), and its own `down()` is proven
- * separately, in `RestrictCatalogueCategoriesParentIdMigrationRollbackTest`.
- *
- * Extended again by `P-31` (docs/tasks/P-31-attribute-schema.md):
- * `2026_09_27_000002`–`000010` (nine migrations: the characteristic schema —
- * `catalogue_product_types`, its translations, `catalogue_products`' new
- * `catalogue_product_type_id`, `catalogue_attributes`, its translations,
- * `catalogue_type_attribute`, `catalogue_attribute_value_options`, its
- * translations, and `catalogue_attribute_values`) landed on top of those
- * thirteen, so `--step` became 22; P-32's
- * `2026_09_27_000011_add_slug_to_catalogue_categories_table` landed on top
- * of those, so it is now 23 — same reason as every extension above,
- * nine migrations further out this time. One of the nine
- * (`catalogue_attribute_values`) has a foreign key onto
- * `catalogue_product_variants`, a table this test *does* track, but rollback
- * order undoes it first (it is the newer migration), so the round trip
- * below is unaffected. None of the nine is asserted on here; their own
- * schema and round trip are proven separately, in
- * `CatalogueAttributeSchemaTest` and
- * `CatalogueAttributeSchemaMigrationRollbackTest`.
+ * The list holds the six migrations that build the five tables, plus every
+ * later migration that has a foreign key onto `catalogue_product_variants`
+ * or alters a table that does, because MariaDB refuses to drop a table while
+ * a foreign key points at it and the round trip must end in the same schema:
+ * `catalogue_variant_image` (000009 and its rebuild 000015),
+ * `catalogue_attribute_values` (P-31), `catalogue_products.main_variant_id`
+ * and `order_items`. None of them is asserted on here; their own schema and
+ * round trips are proven in their own tests. A new migration that adds a
+ * foreign key onto these tables will make this rollback fail, and then it
+ * belongs in the list: that is a real dependency, unlike a count.
  *
  * Deliberately does *not* use `RefreshDatabase`: `migrate`/`migrate:rollback`
  * issue DDL, which implicitly commits in MariaDB and would break that
@@ -88,6 +36,22 @@ use Tests\TestCase;
  */
 class CatalogueVariantMigrationRollbackTest extends TestCase
 {
+    use RollsBackMigrationFiles;
+
+    private const MIGRATIONS = [
+        '2026_09_25_000001_create_suppliers_table',
+        '2026_09_25_000002_create_catalogue_product_variants_table',
+        '2026_09_25_000003_create_catalogue_variant_translations_table',
+        '2026_09_25_000004_create_catalogue_variant_stocks_table',
+        '2026_09_25_000005_create_catalogue_variant_supplier_stocks_table',
+        '2026_09_25_000006_add_unique_index_to_suppliers_legacy_id',
+        '2026_09_25_000009_create_catalogue_variant_image_table',
+        '2026_09_27_000010_create_catalogue_attribute_values_table',
+        '2026_09_27_000015_make_catalogue_variant_image_key_composite',
+        '2026_09_28_000001_add_main_variant_id_to_catalogue_products_table',
+        '2026_10_01_000004_create_order_items_table',
+    ];
+
     private const TABLES = [
         'suppliers',
         'catalogue_product_variants',
@@ -113,11 +77,10 @@ class CatalogueVariantMigrationRollbackTest extends TestCase
             $this->assertTrue(Schema::hasTable($table), "{$table} must exist after migrate");
         }
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 34]);
-        $this->assertSame(0, $exitCode, Artisan::output());
+        $this->rollBackMigrationFiles(self::MIGRATIONS);
 
         foreach (self::TABLES as $table) {
-            $this->assertFalse(Schema::hasTable($table), "{$table} must not exist after rolling back the P-14 + E-06 + P-15 + P-16 + E-08 + P-17 + P-23 + P-27 + P-31 migrations");
+            $this->assertFalse(Schema::hasTable($table), "{$table} must not exist after rolling back the P-14 + E-06 migrations");
         }
 
         $exitCode = Artisan::call('migrate');

@@ -4,6 +4,7 @@ namespace Tests\Feature\Rental;
 
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\RollsBackMigrationFiles;
 use Tests\TestCase;
 
 /**
@@ -15,28 +16,17 @@ use Tests\TestCase;
  * forwards against the real test database and asserts the schema on both
  * sides, rather than trusting `dropIfExists` is correct by inspection.
  *
- * `--step => 16` covers these two migrations plus E-08's
- * `2026_09_25_000010_add_source_to_catalogue_images_table`, which landed on
- * top of them, P-17's
- * `2026_09_26_000001_drop_store_product_id_from_catalogue_products`, which
- * landed on top of that, P-23's
- * `2026_09_26_000002_cascade_rental_tariffs_catalogue_product_id`, which
- * landed on top of that, P-27's
- * `2026_09_27_000001_restrict_catalogue_categories_parent_id`, which landed
- * on top of that, and P-31's (docs/tasks/P-31-attribute-schema.md) nine
- * `2026_09_27_000002`–`000010` migrations, which landed on top of that —
- * counting back from HEAD, same reasoning as the sibling rollback tests
- * (`CatalogueVariantMigrationRollbackTest`,
- * `CatalogueProductPricesMigrationRollbackTest`): it was 2 until E-08, 3
- * until P-17, 4 until P-23, 5 until P-27, 6 until P-31, and needs bumping
- * again the moment a later migration lands on top of these two. Rolling the
- * P-31, source-add, store_product_id, tariff-cascade and
- * category-parent-FK migrations back along with the two `CREATE TABLE`s is
- * harmless here — the assertions below only check the schema
- * `2026_09_25_000008`/`000009` themselves defined, and none of P-31's new
- * tables have a foreign key pointing at `catalogue_images` or
- * `catalogue_variant_image`; `source`'s own round trip is proven
- * separately, in `CatalogueImageSourceMigrationRollbackTest`.
+ * Rolls back by file name (`RollsBackMigrationFiles`), not `--step`, so it does
+ * not drift when newer migrations land (P-49).
+ *
+ * Besides the two `CREATE TABLE`s the list names the migrations that alter
+ * those tables or whose `down()` cannot run without them, so the round trip
+ * ends in the same schema it started from:
+ * - `2026_09_25_000010` adds `catalogue_images.source`;
+ * - `2026_09_27_000013` narrows that column;
+ * - `2026_09_27_000015` rebuilds the key of `catalogue_variant_image`;
+ * - `2026_10_01_000002` (P-44) removed `catalogue_products.status`, which
+ *   `000013`'s `down()` still alters, so it has to be rolled back first.
  *
  * Deliberately does *not* use `RefreshDatabase`: `migrate`/`migrate:rollback`
  * issue DDL, which implicitly commits in MariaDB and would break that
@@ -46,6 +36,17 @@ use Tests\TestCase;
  */
 class CatalogueImageMigrationRollbackTest extends TestCase
 {
+    use RollsBackMigrationFiles;
+
+    private const MIGRATIONS = [
+        '2026_09_25_000008_create_catalogue_images_table',
+        '2026_09_25_000009_create_catalogue_variant_image_table',
+        '2026_09_25_000010_add_source_to_catalogue_images_table',
+        '2026_09_27_000013_shrink_short_domain_string_columns',
+        '2026_09_27_000015_make_catalogue_variant_image_key_composite',
+        '2026_10_01_000002_split_status_into_two_axes_on_catalogue_products_table',
+    ];
+
     private const TABLES = [
         'catalogue_images',
         'catalogue_variant_image',
@@ -68,8 +69,7 @@ class CatalogueImageMigrationRollbackTest extends TestCase
             $this->assertTrue(Schema::hasTable($table), "{$table} must exist after migrate");
         }
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 27]);
-        $this->assertSame(0, $exitCode, Artisan::output());
+        $this->rollBackMigrationFiles(self::MIGRATIONS);
 
         foreach (self::TABLES as $table) {
             $this->assertFalse(Schema::hasTable($table), "{$table} must not exist after rolling back the P-16 migrations");

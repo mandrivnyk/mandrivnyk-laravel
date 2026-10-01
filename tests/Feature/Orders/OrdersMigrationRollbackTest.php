@@ -4,6 +4,7 @@ namespace Tests\Feature\Orders;
 
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\RollsBackMigrationFiles;
 use Tests\TestCase;
 
 /**
@@ -14,10 +15,12 @@ use Tests\TestCase;
  */
 class OrdersMigrationRollbackTest extends TestCase
 {
-    private const PATHS = [
-        'database/migrations/2026_10_01_000003_create_orders_table.php',
-        'database/migrations/2026_10_01_000004_create_order_items_table.php',
-        'database/migrations/2026_10_01_000005_create_order_events_table.php',
+    use RollsBackMigrationFiles;
+
+    private const MIGRATIONS = [
+        '2026_10_01_000003_create_orders_table',
+        '2026_10_01_000004_create_order_items_table',
+        '2026_10_01_000005_create_order_events_table',
     ];
 
     private const TABLES = ['orders', 'order_items', 'order_events'];
@@ -36,8 +39,7 @@ class OrdersMigrationRollbackTest extends TestCase
             $this->assertTrue(Schema::hasTable($table), "$table before");
         }
 
-        $exitCode = Artisan::call('migrate:rollback', ['--path' => self::PATHS]);
-        $this->assertSame(0, $exitCode, Artisan::output());
+        $this->rollBackMigrationFiles(self::MIGRATIONS);
         foreach (self::TABLES as $table) {
             $this->assertFalse(Schema::hasTable($table), "$table must be gone after rollback");
         }

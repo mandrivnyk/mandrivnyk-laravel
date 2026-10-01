@@ -5,6 +5,7 @@ namespace Tests\Feature\Rental;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\RollsBackMigrationFiles;
 use Tests\TestCase;
 
 /**
@@ -22,18 +23,17 @@ use Tests\TestCase;
  * trait's wrapping transaction — same reasoning as the sibling rollback
  * tests. The test restores the schema to fully migrated before it returns.
  *
- * `--step` was 1 as of 2026-09-27, when this was the newest migration in the
- * repository. `P-31` (docs/tasks/P-31-attribute-schema.md) landed nine
- * migrations on top of it, making it 10; `P-32`'s
- * (docs/tasks/P-32-category-urls.md)
- * `2026_09_27_000011_add_slug_to_catalogue_categories_table` landed on top of
- * that, so it is now 11 — same drift every sibling rollback test's own
- * docblock describes. That migration only adds a column to
- * `catalogue_categories`, a table this test does not drop, and its own
- * `down()` is proven separately.
+ * Rolls back by file name (`RollsBackMigrationFiles`), not `--step`, so it does
+ * not drift when newer migrations land (P-49).
  */
 class RestrictCatalogueCategoriesParentIdMigrationRollbackTest extends TestCase
 {
+    use RollsBackMigrationFiles;
+
+    private const MIGRATIONS = [
+        '2026_09_27_000001_restrict_catalogue_categories_parent_id',
+    ];
+
     protected function tearDown(): void
     {
         // Whatever happens in the test body, leave the database fully
@@ -66,8 +66,7 @@ class RestrictCatalogueCategoriesParentIdMigrationRollbackTest extends TestCase
         $this->assertTrue(Schema::hasTable('catalogue_categories'), "catalogue_categories itself must not be dropped by this migration's down()");
         $this->assertTrue(Schema::hasColumn('catalogue_categories', 'parent_id'));
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 22]);
-        $this->assertSame(0, $exitCode, Artisan::output());
+        $this->rollBackMigrationFiles(self::MIGRATIONS);
 
         $this->assertSame('SET NULL', $this->deleteRule(), 'catalogue_categories.parent_id must be SET NULL after rolling back the P-27 migration');
 

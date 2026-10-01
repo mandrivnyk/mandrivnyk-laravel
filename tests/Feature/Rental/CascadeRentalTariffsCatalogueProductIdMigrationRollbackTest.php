@@ -5,6 +5,7 @@ namespace Tests\Feature\Rental;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\RollsBackMigrationFiles;
 use Tests\TestCase;
 
 /**
@@ -22,17 +23,17 @@ use Tests\TestCase;
  * trait's wrapping transaction — same reasoning as the sibling rollback
  * tests. The test restores the schema to fully migrated before it returns.
  *
- * `--step` was 1 as of 2026-09-26, when this was the newest migration in
- * the repository. P-27's
- * `2026_09_27_000001_restrict_catalogue_categories_parent_id` landed on top
- * of it, making it 2; `P-31` (docs/tasks/P-31-attribute-schema.md) then
- * landed nine more, making it 11; `P-32`'s (docs/tasks/P-32-category-urls.md)
- * `2026_09_27_000011_add_slug_to_catalogue_categories_table` landed on top of
- * that, so it is now 12 — same drift every sibling rollback test's own
- * docblock describes.
+ * Rolls back by file name (`RollsBackMigrationFiles`), not `--step`, so it does
+ * not drift when newer migrations land (P-49).
  */
 class CascadeRentalTariffsCatalogueProductIdMigrationRollbackTest extends TestCase
 {
+    use RollsBackMigrationFiles;
+
+    private const MIGRATIONS = [
+        '2026_09_26_000002_cascade_rental_tariffs_catalogue_product_id',
+    ];
+
     protected function tearDown(): void
     {
         // Whatever happens in the test body, leave the database fully
@@ -65,8 +66,7 @@ class CascadeRentalTariffsCatalogueProductIdMigrationRollbackTest extends TestCa
         $this->assertTrue(Schema::hasTable('rental_tariffs'), "rental_tariffs itself must not be dropped by this migration's down()");
         $this->assertTrue(Schema::hasColumn('rental_tariffs', 'catalogue_product_id'));
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 23]);
-        $this->assertSame(0, $exitCode, Artisan::output());
+        $this->rollBackMigrationFiles(self::MIGRATIONS);
 
         $this->assertSame('RESTRICT', $this->deleteRule(), 'rental_tariffs.catalogue_product_id must be RESTRICT after rolling back the P-23 migration');
 

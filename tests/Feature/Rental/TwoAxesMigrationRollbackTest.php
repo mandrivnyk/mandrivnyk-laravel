@@ -6,6 +6,7 @@ use App\Modules\Rental\Models\CatalogueProduct;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\RollsBackMigrationFiles;
 use Tests\TestCase;
 
 /**
@@ -18,14 +19,17 @@ use Tests\TestCase;
  * rolls back to the `status` shape, inserts one `enabled` and one `disabled`
  * product, migrates forward and requires the `disabled` one to stay false.
  *
- * `--path`, not `--step`, so it does not drift when newer migrations land.
+ * Rolls back by file name (`RollsBackMigrationFiles`), not `--step`, so it does
+ * not drift when newer migrations land.
  * No `RefreshDatabase`: DDL commits implicitly in MariaDB (same reasoning as
  * the other *MigrationRollbackTest files); tearDown restores the schema and
  * removes its own rows.
  */
 class TwoAxesMigrationRollbackTest extends TestCase
 {
-    private const PATH = 'database/migrations/2026_10_01_000002_split_status_into_two_axes_on_catalogue_products_table.php';
+    use RollsBackMigrationFiles;
+
+    private const MIGRATION = '2026_10_01_000002_split_status_into_two_axes_on_catalogue_products_table';
 
     protected function tearDown(): void
     {
@@ -39,7 +43,7 @@ class TwoAxesMigrationRollbackTest extends TestCase
     private function migrateTheFileAfresh(): void
     {
         Artisan::call('migrate');
-        $this->assertSame(0, Artisan::call('migrate:rollback', ['--path' => self::PATH]), Artisan::output());
+        $this->rollBackMigrationFiles([self::MIGRATION]);
         $this->assertSame(0, Artisan::call('migrate'), Artisan::output());
     }
 
@@ -73,8 +77,7 @@ class TwoAxesMigrationRollbackTest extends TestCase
     public function test_migrating_forward_carries_disabled_over_and_the_default_does_not_override_it(): void
     {
         Artisan::call('migrate');
-        $exit = Artisan::call('migrate:rollback', ['--path' => self::PATH]);
-        $this->assertSame(0, $exit, Artisan::output());
+        $this->rollBackMigrationFiles([self::MIGRATION]);
         $this->assertTrue(Schema::hasColumn('catalogue_products', 'status'));
         $this->assertFalse(Schema::hasColumn('catalogue_products', 'is_rentable'));
         $this->assertFalse(Schema::hasColumn('catalogue_products', 'is_published'));
@@ -100,8 +103,7 @@ class TwoAxesMigrationRollbackTest extends TestCase
         CatalogueProduct::create(['slug' => 'p44-on', 'is_rentable' => true, 'max_quantity' => 1, 'servicing_days' => 0]);
         CatalogueProduct::create(['slug' => 'p44-off', 'is_rentable' => false, 'max_quantity' => 1, 'servicing_days' => 0]);
 
-        $exit = Artisan::call('migrate:rollback', ['--path' => self::PATH]);
-        $this->assertSame(0, $exit, Artisan::output());
+        $this->rollBackMigrationFiles([self::MIGRATION]);
 
         $this->assertFalse(Schema::hasColumn('catalogue_products', 'is_rentable'));
         $status = $this->column('status');

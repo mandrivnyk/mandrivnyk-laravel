@@ -4,6 +4,7 @@ namespace Tests\Feature\Rental;
 
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\RollsBackMigrationFiles;
 use Tests\TestCase;
 
 /**
@@ -20,26 +21,17 @@ use Tests\TestCase;
  * trait's wrapping transaction — same reasoning as the sibling rollback
  * tests. The test restores the schema to fully migrated before it returns.
  *
- * `--step` was 1 as of 2026-09-26, when this was the newest migration in the
- * repository. P-23's
- * `2026_09_26_000002_cascade_rental_tariffs_catalogue_product_id` landed on
- * top of it, making it 2; P-27's
- * `2026_09_27_000001_restrict_catalogue_categories_parent_id` landed on top
- * of that, making it 3; `P-31` (docs/tasks/P-31-attribute-schema.md) then
- * landed nine more, making it 12; `P-32`'s
- * (docs/tasks/P-32-category-urls.md)
- * `2026_09_27_000011_add_slug_to_catalogue_categories_table` landed on top of
- * that, so it is now 13 — same drift every sibling rollback test's own
- * docblock describes. Rolling those migrations back along with this one is
- * harmless here: the assertions below only check
- * `catalogue_products.store_product_id`; the tariff FK's, the category
- * parent FK's, P-31's and P-32's own round trips are proven separately, in
- * `CascadeRentalTariffsCatalogueProductIdMigrationRollbackTest`,
- * `RestrictCatalogueCategoriesParentIdMigrationRollbackTest` and the P-31/
- * P-32 schema/rollback tests.
+ * Rolls back by file name (`RollsBackMigrationFiles`), not `--step`, so it does
+ * not drift when newer migrations land (P-49).
  */
 class CatalogueStoreProductIdMigrationRollbackTest extends TestCase
 {
+    use RollsBackMigrationFiles;
+
+    private const MIGRATIONS = [
+        '2026_09_26_000001_drop_store_product_id_from_catalogue_products',
+    ];
+
     protected function tearDown(): void
     {
         // Whatever happens in the test body, leave the database fully
@@ -55,8 +47,7 @@ class CatalogueStoreProductIdMigrationRollbackTest extends TestCase
 
         $this->assertFalse(Schema::hasColumn('catalogue_products', 'store_product_id'), 'store_product_id must not exist after migrate (P-17)');
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 24]);
-        $this->assertSame(0, $exitCode, Artisan::output());
+        $this->rollBackMigrationFiles(self::MIGRATIONS);
 
         $this->assertTrue(Schema::hasColumn('catalogue_products', 'store_product_id'), 'store_product_id must come back after rolling back the P-17 migration');
         // The table itself must survive — only the P-17 column goes.

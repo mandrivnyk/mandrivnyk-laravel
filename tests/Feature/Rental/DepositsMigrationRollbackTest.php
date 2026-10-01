@@ -4,6 +4,7 @@ namespace Tests\Feature\Rental;
 
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\RollsBackMigrationFiles;
 use Tests\TestCase;
 
 /**
@@ -15,7 +16,9 @@ use Tests\TestCase;
  */
 class DepositsMigrationRollbackTest extends TestCase
 {
-    private const PATH = 'database/migrations/2026_10_01_000001_create_deposits_table.php';
+    use RollsBackMigrationFiles;
+
+    private const MIGRATION = '2026_10_01_000001_create_deposits_table';
 
     protected function tearDown(): void
     {
@@ -29,8 +32,7 @@ class DepositsMigrationRollbackTest extends TestCase
         Artisan::call('migrate');
         $this->assertTrue(Schema::hasTable('deposits'));
 
-        $exitCode = Artisan::call('migrate:rollback', ['--path' => self::PATH]);
-        $this->assertSame(0, $exitCode, Artisan::output());
+        $this->rollBackMigrationFiles([self::MIGRATION]);
         $this->assertFalse(Schema::hasTable('deposits'), 'deposits must be gone after rollback');
         $this->assertTrue(Schema::hasTable('fleet_units'), 'rollback must not touch other tables');
 
