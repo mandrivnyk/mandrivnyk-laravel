@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Modules\Customers\Console\Commands\ClientsImportCommand;
+use App\Modules\Customers\Console\Commands\ClientsVerifyCommand;
+use App\Modules\Customers\Etl\LegacyContactRepository;
+use App\Modules\Customers\Etl\LegacyContactSource;
 use App\Modules\Rental\Console\Commands\RentalCatalogueCategoryImagesImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueCategoryImagesVerifyCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueImagesImportCommand;
@@ -58,6 +62,8 @@ class AppServiceProvider extends ServiceProvider
         // P-51: category pictures, same two-part shape (database behind an
         // interface, files behind a path-only class).
         $this->app->bind(LegacyCategoryImageSource::class, LegacyCategoryImageRepository::class);
+        // P-55: clients ETL reads both legacy databases.
+        $this->app->bind(LegacyContactSource::class, LegacyContactRepository::class);
         $this->app->bind(LegacyCategoryImageFiles::class, fn () => new LegacyCategoryImageFiles(config('legacy.wa_data_path')));
     }
 
@@ -81,6 +87,8 @@ class AppServiceProvider extends ServiceProvider
                 RentalCatalogueCategoryImagesVerifyCommand::class,
                 RentalCatalogueVerifyAllCommand::class,
                 RentalCataloguePruneNonRentalCommand::class,
+                ClientsImportCommand::class,
+                ClientsVerifyCommand::class,
             ]);
         }
 

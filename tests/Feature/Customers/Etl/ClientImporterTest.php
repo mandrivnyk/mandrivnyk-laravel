@@ -1,0 +1,236 @@
+<?php
+
+namespace Tests\Feature\Customers\Etl;
+
+use App\Modules\Customers\Enums\ClientSource;
+use App\Modules\Customers\Etl\ClientImporter;
+use App\Modules\Customers\Models\Client;
+use App\Modules\Customers\Models\ClientLegacyLink;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\Customers\FakeLegacyContactSource;
+use Tests\TestCase;
+
+/**
+ * P-55, docs/tasks/P-55-clients-etl.md. All data here is invented.
+ */
+class ClientImporterTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function run_(FakeLegacyContactSource $source)
+    {
+        return (new ClientImporter($source, new \App\Modules\Customers\Etl\ClientPlanner))->import();
+    }
+
+    private function linkedClient(ClientSource $site, int $id): Client
+    {
+        return ClientLegacyLink::where('source', $site->value)->where('legacy_contact_id', $id)->firstOrFail()->client;
+    }
+
+    public function test_the_same_phone_on_both_sites_makes_one_client_with_two_origins(): void
+    {
+        $source = (new FakeLegacyContactSource)
+            ->addContact(ClientSource::Prokat, 1, name: 'Тест Перший', phone: '+38 (050) 111-22-33')
+            ->addContact(ClientSource::Shop, 7, name: 'Тест Перший', phone: '0501112233');
+
+        $summary = $this->run_($source);
+
+        $this->assertSame(1, Client::count());
+        $this->assertSame(2, ClientLegacyLink::count());
+        $this->assertSame(1, $summary->plan->merged);
+        $client = $this->linkedClient(ClientSource::Shop, 7);
+        $this->assertSame($client->id, $this->linkedClient(ClientSource::Prokat, 1)->id);
+        $this->assertSame('501112233', $client->phone_key);
+    }
+
+    /** `source_site` of a merged client is `prokat`: docs/architecture/clients-schema.md, priority rule. */
+    public function test_a_merged_client_is_marked_prokat_and_a_store_only_client_is_marked_shop(): void
+    {
+        $source = (new FakeLegacyContactSource)
+            ->addContact(ClientSource::Prokat, 1, phone: '0501112233')
+            ->addContact(ClientSource::Shop, 7, phone: '0501112233')
+            ->addContact(ClientSource::Shop, 8, phone: '0679998877');
+
+        $this->run_($source);
+
+        $this->assertSame(ClientSource::Prokat, $this->linkedClient(ClientSource::Shop, 7)->source_site);
+        $this->assertSame(ClientSource::Shop, $this->linkedClient(ClientSource::Shop, 8)->source_site);
+    }
+
+    public function test_the_same_phone_inside_one_site_is_never_merged(): void
+    {
+        $source = (new FakeLegacyContactSource)
+            ->addContact(ClientSource::Prokat, 1, name: 'Один', phone: '0501112233')
+            ->addContact(ClientSource::Prokat, 2, name: 'Інший', phone: '050 111 22 33')
+            ->addContact(ClientSource::Shop, 7, phone: '0679998877')
+            ->addContact(ClientSource::Shop, 8, phone: '(067) 999-88-77');
+
+        $summary = $this->run_($source);
+
+        $this->assertSame(4, Client::count());
+        $this->assertSame(0, $summary->plan->merged);
+        $this->assertSame(['prokat' => 2, 'shop' => 2], $summary->plan->sharedWithinSite);
+        $this->assertNotSame($this->linkedClient(ClientSource::Prokat, 1)->id, $this->linkedClient(ClientSource::Prokat, 2)->id);
+        $this->assertNotSame($this->linkedClient(ClientSource::Shop, 7)->id, $this->linkedClient(ClientSource::Shop, 8)->id);
+    }
+
+    public function test_a_key_that_is_not_one_to_one_across_sites_is_left_unmerged(): void
+    {
+        // Merging the store contact into either prokat contact would join the
+        // two prokat contacts through it: a within-site merge by the back door.
+        $source = (new FakeLegacyContactSource)
+            ->addContact(ClientSource::Prokat, 1, phone: '0501112233')
+            ->addContact(ClientSource::Prokat, 2, phone: '0501112233')
+            ->addContact(ClientSource::Shop, 7, phone: '0501112233');
+
+        $summary = $this->run_($source);
+
+        $this->assertSame(3, Client::count());
+        $this->assertSame(0, $summary->plan->merged);
+        $this->assertSame(1, $summary->plan->ambiguousKeys);
+        $this->assertSame(['prokat' => 2, 'shop' => 1], $summary->plan->ambiguousContacts);
+    }
+
+    public function test_a_phone_with_fewer_than_nine_digits_gets_no_key_and_never_merges(): void
+    {
+        $source = (new FakeLegacyContactSource)
+            ->addContact(ClientSource::Prokat, 1, phone: '111-22-33')
+            ->addContact(ClientSource::Shop, 7, phone: '1112233')
+            ->addContact(ClientSource::Prokat, 2, phone: null)
+            ->addContact(ClientSource::Shop, 8, phone: '');
+
+        $summary = $this->run_($source);
+
+        $this->assertSame(4, Client::count());
+        $this->assertSame(0, Client::whereNotNull('phone_key')->count());
+        $this->assertSame(0, $summary->plan->merged);
+        $this->assertSame(['prokat' => 1, 'shop' => 1], $summary->plan->shortPhone);
+        $this->assertSame(['prokat' => 1, 'shop' => 1], $summary->plan->noPhone);
+        $this->assertSame('111-22-33', $this->linkedClient(ClientSource::Prokat, 1)->phone, 'raw phone is kept as written');
+    }
+
+    public function test_prokat_wins_a_conflict_and_the_conflicting_fields_are_counted(): void
+    {
+        $source = (new FakeLegacyContactSource)
+            ->addContact(ClientSource::Prokat, 1, name: 'Ім’я прокату', phone: '0501112233', city: 'Київ', street: null, country: 'ua')
+            ->addContact(ClientSource::Shop, 7, name: 'Ім’я магазину', phone: '0501112233', city: 'Буча', street: 'Вулиця Умовна', country: 'ua');
+
+        $summary = $this->run_($source);
+
+        $client = $this->linkedClient(ClientSource::Prokat, 1);
+        $this->assertSame('Ім’я прокату', $client->name);
+        $this->assertSame('Київ', $client->city);
+        $this->assertSame('Вулиця Умовна', $client->street, 'blank in prokat, filled from the store');
+        $this->assertSame(1, $summary->plan->divergentPairs);
+        $this->assertSame(['city' => 1, 'name' => 1], $this->sorted($summary->plan->divergentByField));
+        $this->assertSame(1, $summary->plan->gapFilledPairs);
+        $this->assertSame(['street' => 1], $summary->plan->gapFilledByField);
+    }
+
+    public function test_a_pair_that_agrees_reports_zero_conflicts(): void
+    {
+        $source = (new FakeLegacyContactSource)
+            ->addContact(ClientSource::Prokat, 1, name: 'Однаково', phone: '0501112233', city: 'Київ')
+            ->addContact(ClientSource::Shop, 7, name: 'Однаково', phone: '0501112233', city: 'Київ');
+
+        $summary = $this->run_($source);
+
+        $this->assertSame(1, $summary->plan->merged);
+        $this->assertSame(0, $summary->plan->divergentPairs);
+        $this->assertSame([], $summary->plan->divergentByField);
+    }
+
+    public function test_a_second_run_changes_nothing(): void
+    {
+        $source = (new FakeLegacyContactSource)
+            ->addContact(ClientSource::Prokat, 1, name: 'Перший', phone: '0501112233', city: 'Київ')
+            ->addContact(ClientSource::Prokat, 2, name: 'Другий', phone: '0671112233')
+            ->addContact(ClientSource::Shop, 7, name: 'Перший', phone: '0501112233')
+            ->addContact(ClientSource::Shop, 8, name: 'Третій', phone: '0931112233');
+
+        $this->run_($source);
+        $before = [Client::orderBy('id')->get()->toArray(), ClientLegacyLink::orderBy('id')->get()->toArray()];
+
+        $second = $this->run_($source);
+
+        $this->assertSame($before, [Client::orderBy('id')->get()->toArray(), ClientLegacyLink::orderBy('id')->get()->toArray()]);
+        $this->assertSame(0, $second->created);
+        $this->assertSame(0, $second->updated);
+        $this->assertSame(3, $second->unchanged);
+        $this->assertSame(0, $second->linksCreated);
+    }
+
+    public function test_a_phone_changed_in_the_source_updates_the_client_instead_of_creating_another(): void
+    {
+        $source = (new FakeLegacyContactSource)
+            ->addContact(ClientSource::Prokat, 1, name: 'Перший', phone: '0501112233');
+        $this->run_($source);
+        $clientId = $this->linkedClient(ClientSource::Prokat, 1)->id;
+
+        $source->changePhone(ClientSource::Prokat, 1, '0679998877');
+        $summary = $this->run_($source);
+
+        $this->assertSame(1, Client::count());
+        $this->assertSame(1, ClientLegacyLink::count());
+        $this->assertSame(1, $summary->updated);
+        $client = $this->linkedClient(ClientSource::Prokat, 1);
+        $this->assertSame($clientId, $client->id);
+        $this->assertSame('679998877', $client->phone_key);
+    }
+
+    public function test_two_clients_that_start_to_match_across_sites_become_one(): void
+    {
+        $source = (new FakeLegacyContactSource)
+            ->addContact(ClientSource::Prokat, 1, phone: '0501112233')
+            ->addContact(ClientSource::Shop, 7, phone: '0679998877');
+        $this->run_($source);
+        $this->assertSame(2, Client::count());
+        $prokatClientId = $this->linkedClient(ClientSource::Prokat, 1)->id;
+
+        $source->changePhone(ClientSource::Shop, 7, '0501112233');
+        $summary = $this->run_($source);
+
+        $this->assertSame(1, Client::count());
+        $this->assertSame(1, $summary->orphansRemoved);
+        $this->assertSame($prokatClientId, $this->linkedClient(ClientSource::Shop, 7)->id);
+        $this->assertSame(2, ClientLegacyLink::count());
+    }
+
+    public function test_a_merged_client_whose_phones_part_is_split_again(): void
+    {
+        $source = (new FakeLegacyContactSource)
+            ->addContact(ClientSource::Prokat, 1, phone: '0501112233')
+            ->addContact(ClientSource::Shop, 7, phone: '0501112233');
+        $this->run_($source);
+        $this->assertSame(1, Client::count());
+        $clientId = $this->linkedClient(ClientSource::Prokat, 1)->id;
+
+        $source->changePhone(ClientSource::Shop, 7, '0679998877');
+        $this->run_($source);
+
+        $this->assertSame(2, Client::count());
+        $this->assertSame($clientId, $this->linkedClient(ClientSource::Prokat, 1)->id, 'prokat keeps the client');
+        $this->assertNotSame($clientId, $this->linkedClient(ClientSource::Shop, 7)->id);
+        $this->assertSame(ClientSource::Shop, $this->linkedClient(ClientSource::Shop, 7)->source_site);
+    }
+
+    public function test_a_contact_that_lost_its_orders_is_counted_but_not_deleted(): void
+    {
+        $source = (new FakeLegacyContactSource)->addContact(ClientSource::Prokat, 1, phone: '0501112233');
+        $this->run_($source);
+
+        $empty = new FakeLegacyContactSource;
+        $summary = $this->run_($empty);
+
+        $this->assertSame(1, Client::count());
+        $this->assertSame(1, $summary->staleLinks);
+    }
+
+    /** @param array<string, int> $a */
+    private function sorted(array $a): array
+    {
+        ksort($a);
+
+        return $a;
+    }
+}

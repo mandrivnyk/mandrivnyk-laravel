@@ -1,0 +1,107 @@
+<?php
+
+namespace App\Modules\Customers\Etl;
+
+use App\Modules\Customers\Enums\ClientSource;
+use App\Modules\Customers\Models\Client;
+use App\Modules\Customers\Models\ClientLegacyLink;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * `customers:clients:import` — P-55, docs/tasks/P-55-clients-etl.md.
+ *
+ * Idempotent through **origin, not phone**: a client is found through
+ * `client_legacy_links` by (source, legacy_contact_id). A phone corrected in
+ * legacy therefore updates the client instead of creating a second one.
+ * Every run makes the table equal to what `ClientPlanner` derives from
+ * legacy, so a changed merge decision is followed in both directions:
+ *   - two clients that now match across sites become one (the prokat
+ *     client survives, the other loses its link and, if left with none, is
+ *     removed);
+ *   - a merged client whose members no longer match is split (the prokat
+ *     member keeps the client, the other gets a new one).
+ * Clients are never deleted for any other reason, and links whose contact
+ * lost its orders are counted (`staleLinks`) but left alone: "не чистити
+ * нічого". Orders are not imported here.
+ */
+class ClientImporter
+{
+    public function __construct(private readonly LegacyContactSource $legacy, private readonly ClientPlanner $planner) {}
+
+    public function import(): ClientImportSummary
+    {
+        $summary = new ClientImportSummary;
+
+        DB::transaction(function () use ($summary) {
+            $plan = $this->planner->plan(
+                $this->legacy->orderedContacts(ClientSource::Prokat),
+                $this->legacy->orderedContacts(ClientSource::Shop),
+            );
+            $summary->plan = $plan;
+
+            // "source:legacy_contact_id" => client_id
+            $links = [];
+            foreach (ClientLegacyLink::query()->get(['client_id', 'source', 'legacy_contact_id']) as $link) {
+                $links[$link->source->value.':'.$link->legacy_contact_id] = (int) $link->client_id;
+            }
+
+            $claimed = [];
+            $touchedOld = [];
+
+            foreach ($plan->units as $unit) {
+                $anchor = null;
+                foreach ($unit['members'] as $source => $contactId) {
+                    $existing = $links[$source.':'.$contactId] ?? null;
+                    if ($existing !== null && ! isset($claimed[$existing])) {
+                        $anchor = Client::find($existing);
+                        break;
+                    }
+                }
+
+                $values = $unit['fields'] + ['phone_key' => $unit['phone_key'], 'source_site' => $unit['source_site']];
+                if ($anchor === null) {
+                    $anchor = Client::create($values);
+                    $summary->created++;
+                } else {
+                    $anchor->fill($values)->save();
+                    $anchor->wasChanged() ? $summary->updated++ : $summary->unchanged++;
+                }
+                $claimed[$anchor->id] = true;
+
+                foreach ($unit['members'] as $source => $contactId) {
+                    $key = $source.':'.$contactId;
+                    $current = $links[$key] ?? null;
+                    if ($current === $anchor->id) {
+                        continue;
+                    }
+                    if ($current === null) {
+                        ClientLegacyLink::create(['client_id' => $anchor->id, 'source' => $source, 'legacy_contact_id' => $contactId]);
+                        $summary->linksCreated++;
+                    } else {
+                        ClientLegacyLink::where('source', $source)->where('legacy_contact_id', $contactId)->update(['client_id' => $anchor->id]);
+                        $touchedOld[$current] = true;
+                        $summary->linksRepointed++;
+                    }
+                    $links[$key] = $anchor->id;
+                }
+            }
+
+            foreach (array_keys($touchedOld) as $oldId) {
+                if (! ClientLegacyLink::where('client_id', $oldId)->exists()) {
+                    Client::whereKey($oldId)->delete();
+                    $summary->orphansRemoved++;
+                }
+            }
+
+            $planned = [];
+            foreach ($plan->units as $unit) {
+                foreach ($unit['members'] as $source => $contactId) {
+                    $planned[$source.':'.$contactId] = true;
+                }
+            }
+            $summary->staleLinks = count(array_diff_key($links, $planned));
+        });
+
+        return $summary;
+    }
+}

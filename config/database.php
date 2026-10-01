@@ -104,6 +104,25 @@ return [
             'engine' => null,
         ],
 
+        // Same server and read-only user, second database: the store
+        // (`mandrivnyk`), needed by the clients ETL (P-55). Its own default
+        // collation is utf8mb3_general_ci, not the prokat one.
+        'legacy_mandrivnyk' => [
+            'driver' => 'mariadb',
+            'host' => env('LEGACY_DB_HOST', '127.0.0.1'),
+            'port' => env('LEGACY_DB_PORT', '3306'),
+            'database' => 'mandrivnyk',
+            'username' => env('LEGACY_DB_USERNAME', 'legacy_ro'),
+            'password' => env('LEGACY_DB_RO_PASSWORD', ''),
+            'unix_socket' => '',
+            'charset' => 'utf8mb3',
+            'collation' => 'utf8mb3_general_ci',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => false,
+            'engine' => null,
+        ],
+
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DB_URL'),
