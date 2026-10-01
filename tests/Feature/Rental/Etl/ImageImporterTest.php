@@ -668,6 +668,44 @@ class ImageImporterTest extends TestCase
     }
 
     /**
+     * P-56, the point of the card: a trace of a *category* picture with
+     * legacy_id N lives in another id space and must not stop the importer
+     * creating the *product* picture with the same N.
+     */
+    public function test_a_category_trace_does_not_block_a_product_image_with_the_same_legacy_id(): void
+    {
+        Storage::fake('public');
+        $this->makeProduct(100);
+        $this->putLegacyFile(42, 100, 'a.jpg');
+        \App\Modules\Rental\Models\CatalogueImageRemoval::create(['source' => 'category', 'legacy_id' => 42, 'removed_at' => now()]);
+        $source = (new FakeLegacyImageSource)
+            ->addImage(id: 42, productId: 100, sort: 0, width: 300, height: 200, size: 1, filename: 'a', originalFilename: 'a.jpg', ext: 'jpg');
+
+        $summary = $this->importer($source)->import();
+
+        $this->assertDatabaseHas('catalogue_images', ['legacy_id' => 42]);
+        $this->assertSame(0, $summary->imagesSkippedRemoved);
+        $this->assertSame(1, $summary->imagesImported);
+    }
+
+    /** The other way round: a *product* trace with legacy_id N still blocks the product picture N. */
+    public function test_a_product_trace_still_blocks_the_product_image_with_that_legacy_id(): void
+    {
+        Storage::fake('public');
+        $this->makeProduct(100);
+        $this->putLegacyFile(42, 100, 'a.jpg');
+        \App\Modules\Rental\Models\CatalogueImageRemoval::create(['source' => 'product', 'legacy_id' => 42, 'removed_at' => now()]);
+        $source = (new FakeLegacyImageSource)
+            ->addImage(id: 42, productId: 100, sort: 0, width: 300, height: 200, size: 1, filename: 'a', originalFilename: 'a.jpg', ext: 'jpg');
+
+        $summary = $this->importer($source)->import();
+
+        $this->assertDatabaseMissing('catalogue_images', ['legacy_id' => 42]);
+        $this->assertSame(1, $summary->imagesSkippedRemoved);
+        $this->assertSame([42], $summary->skippedRemovedLegacyIds);
+    }
+
+    /**
      * The empty-database case that ruled out reading the disk (P-52): no
      * rows, no files and no trace is a first import, and creates everything.
      */

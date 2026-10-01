@@ -3,6 +3,7 @@
 namespace App\Modules\Rental\Images;
 
 use App\Modules\Rental\Models\CatalogueImage;
+use App\Modules\Rental\Enums\ImageSource;
 use App\Modules\Rental\Models\CatalogueImageRemoval;
 use App\Modules\Rental\Models\CatalogueProduct;
 use Illuminate\Http\UploadedFile;
@@ -127,7 +128,7 @@ class GalleryEditor
         DB::transaction(function () use ($image): void {
             if ($image->legacy_id !== null) {
                 CatalogueImageRemoval::firstOrCreate(
-                    ['legacy_id' => $image->legacy_id],
+                    ['source' => ImageSource::Product, 'legacy_id' => $image->legacy_id],
                     ['removed_at' => now(), 'removed_by' => Auth::id()],
                 );
             }

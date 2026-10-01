@@ -179,6 +179,7 @@ class GalleryEditorTest extends TestCase
         $this->editor()->deleteImage($image);
 
         $trace = \App\Modules\Rental\Models\CatalogueImageRemoval::where('legacy_id', 8_100_001)->firstOrFail();
+        $this->assertSame('product', $trace->source->value);
         $this->assertSame($user->id, $trace->removed_by);
         $this->assertNotNull($trace->removed_at);
     }

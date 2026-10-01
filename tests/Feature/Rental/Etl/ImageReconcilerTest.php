@@ -1048,12 +1048,26 @@ class ImageReconcilerTest extends TestCase
         $source = $this->importThreeImages();
 
         CatalogueImage::where('legacy_id', 6001)->delete();
-        \App\Modules\Rental\Models\CatalogueImageRemoval::create(['legacy_id' => 6001, 'removed_at' => now()]);
+        \App\Modules\Rental\Models\CatalogueImageRemoval::create(['source' => 'product', 'legacy_id' => 6001, 'removed_at' => now()]);
 
         $report = $this->reconciler($source)->run();
 
         $this->assertTrue($report->ok, implode("\n", $report->lines));
         $this->assertStringContainsString(': 1', $this->deliberateLine($report));
         $this->assertStringContainsString('6001', $this->deliberateLine($report));
+    }
+
+    /** P-56: a category trace with the same legacy_id does not make a lost product row look deliberate. */
+    public function test_a_category_trace_does_not_excuse_a_missing_product_row(): void
+    {
+        Storage::fake('public');
+        $source = $this->importThreeImages();
+
+        CatalogueImage::where('legacy_id', 6001)->delete();
+        \App\Modules\Rental\Models\CatalogueImageRemoval::create(['source' => 'category', 'legacy_id' => 6001, 'removed_at' => now()]);
+
+        $report = $this->reconciler($source)->run();
+
+        $this->assertFalse($report->ok, 'the loss must still be a failure');
     }
 }

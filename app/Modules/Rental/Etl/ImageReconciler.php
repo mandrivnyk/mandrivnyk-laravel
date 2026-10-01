@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Etl;
 
+use App\Modules\Rental\Enums\ImageSource;
 use App\Modules\Rental\Images\ImageDerivativeService;
 use App\Modules\Rental\Models\CatalogueImage;
 use App\Modules\Rental\Models\CatalogueProduct;
@@ -298,7 +299,7 @@ class ImageReconciler
     {
         $present = DB::table('catalogue_images')->whereNotNull('legacy_id')->pluck('legacy_id')
             ->map(fn ($id) => (int) $id)->flip();
-        $traced = DB::table('catalogue_image_removals')->pluck('legacy_id')
+        $traced = DB::table('catalogue_image_removals')->where('source', ImageSource::Product->value)->pluck('legacy_id')
             ->map(fn ($id) => (int) $id)->flip();
 
         $deliberate = collect();

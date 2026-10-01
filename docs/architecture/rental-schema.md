@@ -653,12 +653,23 @@ default 0), `legacy_id` (nullable, **unique**, `shop_product_images.id`). Інд
 
 ### Слід видалення зображень (P-53, 2026-10-01)
 
-**`catalogue_image_removals`** — `id`, `legacy_id` (`unsignedBigInteger`, NOT NULL, **unique**,
-**без зовнішнього ключа**), `removed_at` (timestamp, NOT NULL), `removed_by` (nullable,
+**`catalogue_image_removals`** — `id`, `source` (`varchar(16)`, NOT NULL, **без `default`**: `product` |
+`category`, P-56), `legacy_id` (`unsignedBigInteger`, NOT NULL, **без зовнішнього ключа**; унікальний
+лише в парі `(source, legacy_id)`), `removed_at` (timestamp, NOT NULL), `removed_by` (nullable,
 foreignId → `users`, `nullOnDelete`). Міграція `2026_10_01_000006_create_catalogue_image_removals_table`,
 модель `App\Modules\Rental\Models\CatalogueImageRemoval` (`remover()`).
 
-`legacy_id` — це `id` рядка легасі `shop_product_images`, а не наш: рядок `catalogue_images`
+`source` (P-56, 2026-10-01) каже, з якої таблиці легасі `legacy_id`: `product` —
+`shop_product_images`, `category` — `shop_wmimageincat_images`. Ці таблиці мають **власні простори
+id** (категорійні 1…63 лежать усередині товарних), тож `legacy_id` без `source` нічого не
+означає, і унікальність стоїть на парі, як у `client_legacy_links`. `default` на колонці немає
+навмисно: значення за замовчуванням було б тією самою колізією з третім джерелом, тож кожен
+запис і кожне читання називають джерело (`ImageSource`; `GalleryEditor` пише `product`,
+`ImageImporter` і `ImageReconciler` читають лише `product`). Міграція
+`2026_10_01_000008_add_source_to_catalogue_image_removals_table`; наявні рядки отримали `product`.
+Керування зображеннями категорій (`category` пише воно) — `P-57`.
+
+`legacy_id` — це `id` рядка легасі `shop_product_images` (для `source = product`), а не наш: рядок `catalogue_images`
 при видаленні зникає, і посилатися йому ні на що. Унікальність правильна, бо
 `catalogue_images.legacy_id` теж унікальний (заміряно 2026-10-01: 1 220 рядків, 1 219 різних
 `legacy_id`, різниця — один ручний рядок із `NULL`). `removed_by` nullable за ADR 0013: дія без
@@ -671,7 +682,7 @@ foreignId → `users`, `nullOnDelete`). Міграція `2026_10_01_000006_crea
 редагується. Пише в таблицю `GalleryEditor::deleteImage()` (лише для рядка з `legacy_id`, актор — `Auth::id()` або `null`),
 читають `ImageImporter` (не створює такий рядок, друкує лічильник і перелік) і `ImageReconciler`
 (слід, а не диск, відрізняє свідоме видалення від утрати) — `P-52`. Для видалення, зробленого до появи
-сліду, є `rental:catalogue:images:mark-removed <legacy_id>… [--by=email]`.
+сліду, є `rental:catalogue:images:mark-removed <legacy_id>… --source=product|category [--by=email]` (`--source` обовʼязковий).
 
 ### Зображення категорії (P-51, 2026-10-01)
 

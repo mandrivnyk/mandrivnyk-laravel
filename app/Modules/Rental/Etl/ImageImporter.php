@@ -4,6 +4,7 @@ namespace App\Modules\Rental\Etl;
 
 use App\Modules\Rental\Images\ImageDerivativeService;
 use App\Modules\Rental\Models\CatalogueImage;
+use App\Modules\Rental\Enums\ImageSource;
 use App\Modules\Rental\Models\CatalogueImageRemoval;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
@@ -146,7 +147,7 @@ class ImageImporter
      */
     private function removedLegacyIds(): \Illuminate\Support\Collection
     {
-        return CatalogueImageRemoval::pluck('legacy_id')->map(fn ($id) => (int) $id)->flip();
+        return CatalogueImageRemoval::where('source', ImageSource::Product->value)->pluck('legacy_id')->map(fn ($id) => (int) $id)->flip();
     }
 
     private function importOriginalRow(ImageImportSummary $summary, object $row, ?int $productId, string $legacySourcePath): int
