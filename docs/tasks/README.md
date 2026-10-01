@@ -86,8 +86,8 @@
 | P-46 | [Чотири товари лише на продаж](P-46-sale-only-products.md) | etl-builder | todo |
 | P-47 | [Звірка тарифів без кругового очікування](P-47-tariff-expectation.md) | etl-builder | todo |
 | P-48 | [Видалене вручну фото не ламає звірку](P-48-deleted-etl-rows.md) | etl-builder | done |
-| P-49 | [Борг --step у тестах відкату](P-49-step-debt.md) | schema-builder | todo |
-| P-50 | [Таблиці замовлень](P-50-order-schema-migrations.md) | schema-builder | todo |
+| P-49 | [Борг --step у тестах відкату](P-49-step-debt.md) | schema-builder | done |
+| P-50 | [Таблиці замовлень](P-50-order-schema-migrations.md) | schema-builder | done |
 | R-07 | [Розбір stocksync](R-07-stocksync.md) | сесія на сервері | done |
 | P-51 | [Зображення категорії](P-51-category-image.md) | etl-builder | todo |
 | M-06 | [Перевірка звіряється з репозиторієм](M-06-check-against-repo.md) | porter | todo |
