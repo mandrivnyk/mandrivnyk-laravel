@@ -88,6 +88,7 @@
 | P-48 | [Видалене вручну фото не ламає звірку](P-48-deleted-etl-rows.md) | etl-builder | todo |
 | P-49 | [Борг --step у тестах відкату](P-49-step-debt.md) | schema-builder | todo |
 | P-50 | [Таблиці замовлень](P-50-order-schema-migrations.md) | schema-builder | todo |
+| R-07 | [Розбір stocksync](R-07-stocksync.md) | сесія на сервері | todo |
 
 ## Порядок роботи
 
