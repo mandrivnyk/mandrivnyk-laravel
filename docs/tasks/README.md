@@ -78,12 +78,15 @@
 | M-02 | [Вид, віха й ярлик у картках](M-02-kind-and-milestone-backfill.md) | сесія на сервері | done |
 | M-03 | [Звіт про стан робіт](M-03-tasks-report.md) | porter | done |
 | M-04 | [Статус у OVERVIEW звіряється з карткою](M-04-overview-status.md) | porter | done |
-| P-42 | [Схема застави](P-42-deposit-schema.md) | schema-builder | todo |
-| P-43 | [Адреса категорії у формі](P-43-category-slug-form.md) | porter | todo |
+| P-42 | [Схема застави](P-42-deposit-schema.md) | schema-builder | done |
+| P-43 | [Адреса категорії у формі](P-43-category-slug-form.md) | porter | done |
 | M-05 | [Віхи за гілками](M-05-milestones-by-branch.md) | сесія на сервері | done |
-| P-44 | [Дві осі замість одного status](P-44-two-axes-schema.md) | schema-builder | todo |
+| P-44 | [Дві осі замість одного status](P-44-two-axes-schema.md) | schema-builder | done |
 | P-45 | [Вісь публікації з легасі](P-45-publication-etl.md) | etl-builder | todo |
 | P-46 | [Чотири товари лише на продаж](P-46-sale-only-products.md) | etl-builder | todo |
+| P-47 | [Звірка тарифів без кругового очікування](P-47-tariff-expectation.md) | etl-builder | todo |
+| P-48 | [Видалене вручну фото не ламає звірку](P-48-deleted-etl-rows.md) | etl-builder | todo |
+| P-49 | [Борг --step у тестах відкату](P-49-step-debt.md) | schema-builder | todo |
 
 ## Порядок роботи
 
