@@ -233,6 +233,39 @@ class CatalogueReconciler
             DB::table('catalogue_products')->pluck('is_rentable')->map(fn ($v) => $v ? 'enabled' : 'disabled'),
         );
 
+        // P-45, ADR 0024: the publication axis, from shop_product.status.
+        // Expectation is rebuilt from legacy, not from the importer: the
+        // domain must be exactly {0, 1} (a third value would be collapsed
+        // by a boolean), the unpublished COUNT must match, and every product
+        // must match one by one, so a swap between two products cannot hide
+        // behind equal totals.
+        $report->check(
+            'shop_product.status поза {0,1} (мають бути 0)',
+            0,
+            $products->filter(fn ($row) => ! in_array((int) $row->product_status, [0, 1], true))->count(),
+        );
+        $report->check(
+            'is_published=0, неопубліковані (COUNT)',
+            $products->filter(fn ($row) => (int) $row->product_status === 0)->count(),
+            DB::table('catalogue_products')->whereNotNull('legacy_id')->where('is_published', false)->count(),
+        );
+        $this->checkDistribution(
+            $report,
+            'is_published',
+            $products->map(fn ($row) => (int) $row->product_status === 1 ? 'published' : 'unpublished'),
+            DB::table('catalogue_products')->whereNotNull('legacy_id')->pluck('is_published')->map(fn ($v) => $v ? 'published' : 'unpublished'),
+        );
+        $expectedPublished = [];
+        foreach ($products as $row) {
+            $expectedPublished[(int) $row->product_id] = (int) $row->product_status === 1 ? 1 : 0;
+        }
+        $appPublished = DB::table('catalogue_products')
+            ->whereNotNull('legacy_id')
+            ->get(['legacy_id', 'is_published'])
+            ->pluck('is_published', 'legacy_id')
+            ->all();
+        $this->checkPairs($report, 'is_published товару', $expectedPublished, $appPublished);
+
         $deposit = '0';
         $minDays = 0;
         $maxQuantity = 0;

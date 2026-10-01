@@ -41,6 +41,10 @@ use RuntimeException;
  * (`rental:catalogue:variants:import`), not here. E-04's `LegacyArticlePolicy`
  * and E-02's price-from-SKU rule this importer used to run are gone with
  * the columns they fed.
+ *
+ * P-45, docs/tasks/P-45-publication-etl.md: `is_published` now comes from
+ * `shop_product.status` on every run, alongside `is_rentable` (P-44). It used
+ * to be left untouched; that rule is cancelled.
  */
 class CatalogueImporter
 {
@@ -184,8 +188,13 @@ class CatalogueImporter
                     // legacy boolean that exists for it, shop_prokat.enabled.
                     // Written explicitly on every run: the column default
                     // (true) is for new hand-made rows, never for an import.
-                    // `is_published` is deliberately NOT touched here (P-45).
                     'is_rentable' => (bool) $row->enabled,
+                    // P-45, ADR 0024: the publication axis, 1:1 from
+                    // `shop_product.status`, written on every run with the
+                    // fields beside it (no separate pass). The column default
+                    // (false) is for new hand-made rows, never for an import:
+                    // an existing product carries its legacy value.
+                    'is_published' => $this->published($row),
                     // Legacy shopProkatProductPolicy applies the override
                     // only when it is > 0, so 0 means "no override".
                     'min_rental_days' => $row->minimum_rental_days_override > 0
@@ -363,6 +372,25 @@ class CatalogueImporter
             $category->delete();
             $summary->categoriesRemoved++;
         }
+    }
+
+    /**
+     * `shop_product.status` is `tinyint(1)`; measured 2026-10-01 on the 201
+     * rental products it holds only 0 (50) and 1 (151). A boolean column
+     * would silently collapse any third value, so anything else stops the
+     * import (P-45: what a third value means is the owner's call).
+     */
+    private function published(object $row): bool
+    {
+        return match ((int) $row->product_status) {
+            1 => true,
+            0 => false,
+            default => throw new RuntimeException(sprintf(
+                'shop_product.status=%s on legacy product %d is neither 0 nor 1; refusing to collapse it into a boolean (P-45).',
+                var_export($row->product_status, true),
+                (int) $row->product_id,
+            )),
+        };
     }
 
     private function filled(?string $value): bool

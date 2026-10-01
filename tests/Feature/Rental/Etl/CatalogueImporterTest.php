@@ -80,6 +80,8 @@ class CatalogueImporterTest extends TestCase
             depositPrice: 0.0, minimumRentalDaysOverride: 0, weekendMode: 0,
             maximumQuantity: 1, bufferDays: 0,
             prices: [1 => 50], priceNext: 10,
+            // P-45: enabled but not published — the 39-product shape in legacy.
+            productStatus: 0,
         );
 
         // D: fully zero tariff, disabled weekend mode, still imported with
@@ -241,25 +243,79 @@ class CatalogueImporterTest extends TestCase
 
     /**
      * P-44, ADR 0024: `shop_prokat.enabled` lands one to one in
-     * `is_rentable` — the column default (true) must not leak into an
-     * import — and `is_published` is left alone, even across a re-import.
+     * `is_rentable` — the column default (true) must not leak into an import.
      */
-    public function test_enabled_maps_to_is_rentable_and_is_published_is_untouched(): void
+    public function test_enabled_maps_to_is_rentable(): void
     {
         (new CatalogueImporter($this->fixture()))->import();
 
-        $enabled = CatalogueProduct::where('legacy_id', 100)->firstOrFail();
-        $disabled = CatalogueProduct::where('legacy_id', 103)->firstOrFail();
-        $this->assertTrue($enabled->is_rentable);
-        $this->assertFalse($disabled->is_rentable);
-        $this->assertFalse($enabled->is_published);
-        $this->assertFalse($disabled->is_published);
+        $this->assertTrue(CatalogueProduct::where('legacy_id', 100)->firstOrFail()->is_rentable);
+        $this->assertFalse(CatalogueProduct::where('legacy_id', 103)->firstOrFail()->is_rentable);
+    }
 
-        $enabled->update(['is_published' => true]);
+    /**
+     * P-45, ADR 0024: `shop_product.status` lands one to one in
+     * `is_published`, independently of `enabled` — the column default
+     * (false) must not leak into an import. Replaces the P-44 test that
+     * asserted the opposite ("is_published is left alone").
+     */
+    public function test_status_maps_to_is_published_independently_of_enabled(): void
+    {
         (new CatalogueImporter($this->fixture()))->import();
 
-        $this->assertTrue($enabled->fresh()->is_published);
-        $this->assertFalse($disabled->fresh()->is_rentable);
+        $byLegacyId = fn (int $id) => CatalogueProduct::where('legacy_id', $id)->firstOrFail();
+
+        // 100: enabled, status 1; 102: enabled, status 0; 103: disabled, status 1.
+        $this->assertTrue($byLegacyId(100)->is_published);
+        $this->assertTrue($byLegacyId(100)->is_rentable);
+        $this->assertFalse($byLegacyId(102)->is_published);
+        $this->assertTrue($byLegacyId(102)->is_rentable);
+        $this->assertTrue($byLegacyId(103)->is_published);
+        $this->assertFalse($byLegacyId(103)->is_rentable);
+        $this->assertSame(1, CatalogueProduct::where('is_published', false)->count());
+    }
+
+    /**
+     * P-45: legacy wins on every run — a hand edit of the flag does not
+     * survive a re-import, same as every other field the importer owns.
+     */
+    public function test_reimport_overwrites_is_published_from_legacy_and_changes_nothing_else(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+        $snapshot = fn () => CatalogueProduct::orderBy('legacy_id')->get(['id', 'legacy_id', 'is_published', 'is_rentable'])->toArray();
+        $before = $snapshot();
+
+        CatalogueProduct::where('legacy_id', 100)->update(['is_published' => false]);
+        CatalogueProduct::where('legacy_id', 102)->update(['is_published' => true]);
+        (new CatalogueImporter($this->fixture()))->import();
+
+        $this->assertSame($before, $snapshot());
+
+        (new CatalogueImporter($this->fixture()))->import();
+        $this->assertSame($before, $snapshot(), 'a second identical run must change nothing');
+    }
+
+    public function test_a_third_status_value_stops_the_import_instead_of_collapsing_into_a_boolean(): void
+    {
+        $source = $this->fixture()->addProduct(
+            productId: 105, prokatId: 905, categoryId: 2, url: 'tent-f',
+            enabled: true,
+            prokatName: 'F', productName: 'F',
+            prokatDescription: null, productDescription: null,
+            productSummary: null, prokatExtraInfo: null,
+            depositPrice: 0.0, minimumRentalDaysOverride: 0, weekendMode: 0,
+            maximumQuantity: 1, bufferDays: 0,
+            prices: [1 => 10], priceNext: 5,
+            productStatus: 2,
+        );
+
+        try {
+            (new CatalogueImporter($source))->import();
+            $this->fail('Expected a RuntimeException for shop_product.status = 2.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('105', $e->getMessage());
+        }
+        $this->assertSame(0, CatalogueProduct::count(), 'the whole import is one transaction');
     }
 
     public function test_long_summary_is_imported_in_full(): void

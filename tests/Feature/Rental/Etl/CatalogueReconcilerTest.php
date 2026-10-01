@@ -41,6 +41,8 @@ class CatalogueReconcilerTest extends TestCase
                 productPrice: 950.0,
                 // P-33, docs/tasks/P-33-product-video.md.
                 videoUrl: 'https://youtube.com/watch?v=tent-a',
+                // P-45: unpublished in legacy; 101 below is published.
+                productStatus: 0,
             )
             ->addProduct(
                 productId: 101, prokatId: 901, categoryId: null, url: 'tent-b',
@@ -373,5 +375,44 @@ class CatalogueReconcilerTest extends TestCase
         $report = (new CatalogueReconciler($this->fixture()))->run();
 
         $this->assertFalse($report->ok);
+    }
+
+    /**
+     * P-45, ADR 0024: the publication flag is reconciled against
+     * `shop_product.status`, by count and product by product.
+     */
+    public function test_a_faithful_import_passes_the_publication_checks(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+
+        $report = (new CatalogueReconciler($this->fixture()))->run();
+
+        $this->assertTrue($report->ok, implode("\n", $report->lines));
+        $this->assertStringContainsString('[OK] is_published=0, неопубліковані (COUNT)', implode("\n", $report->lines));
+        $this->assertNotNull(CatalogueProduct::where('legacy_id', 100)->where('is_published', false)->first());
+    }
+
+    public function test_an_unpublished_product_published_by_hand_fails_the_reconciliation(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+        CatalogueProduct::where('legacy_id', 100)->update(['is_published' => true]);
+
+        $report = (new CatalogueReconciler($this->fixture()))->run();
+
+        $this->assertFalse($report->ok);
+        $this->assertStringContainsString('[MISMATCH] is_published=0, неопубліковані (COUNT)', implode("\n", $report->lines));
+    }
+
+    public function test_swapped_publication_flags_with_equal_totals_still_fail(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+        // 100 was unpublished, 101 published: swap, so every total stays equal.
+        CatalogueProduct::where('legacy_id', 100)->update(['is_published' => true]);
+        CatalogueProduct::where('legacy_id', 101)->update(['is_published' => false]);
+
+        $report = (new CatalogueReconciler($this->fixture()))->run();
+
+        $this->assertFalse($report->ok);
+        $this->assertStringContainsString('[MISMATCH] is_published товару: збігається', implode("\n", $report->lines));
     }
 }
