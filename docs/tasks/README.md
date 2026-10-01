@@ -93,10 +93,10 @@
 | M-06 | [Перевірка звіряється з репозиторієм](M-06-check-against-repo.md) | porter | done |
 | P-52 | [Видалення переживає імпорт](P-52-deletion-survives-import.md) | etl-builder | done |
 | P-53 | [Таблиця слідів видалення](P-53-removals-table.md) | schema-builder | done |
-| P-54 | [Таблиці клієнтів](P-54-clients-schema-migrations.md) | schema-builder | todo |
-| P-55 | [ETL клієнтів](P-55-clients-etl.md) | etl-builder | todo |
-| P-56 | [Слід видалення розрізняє джерело](P-56-removals-source.md) | schema-builder | todo |
-| P-57 | [Керування зображенням категорії](P-57-category-image-editing.md) | porter | todo |
+| P-54 | [Таблиці клієнтів](P-54-clients-schema-migrations.md) | schema-builder | done |
+| P-55 | [ETL клієнтів](P-55-clients-etl.md) | etl-builder | done |
+| P-56 | [Слід видалення розрізняє джерело](P-56-removals-source.md) | schema-builder | done |
+| P-57 | [Керування зображенням категорії](P-57-category-image-editing.md) | porter | done |
 
 ## Порядок роботи
 
