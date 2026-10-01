@@ -92,6 +92,7 @@
 | P-51 | [Зображення категорії](P-51-category-image.md) | etl-builder | todo |
 | M-06 | [Перевірка звіряється з репозиторієм](M-06-check-against-repo.md) | porter | todo |
 | P-52 | [Видалення переживає імпорт](P-52-deletion-survives-import.md) | etl-builder | todo |
+| P-53 | [Таблиця слідів видалення](P-53-removals-table.md) | schema-builder | todo |
 
 ## Порядок роботи
 
