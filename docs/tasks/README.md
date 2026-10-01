@@ -82,7 +82,7 @@
 | P-43 | [Адреса категорії у формі](P-43-category-slug-form.md) | porter | done |
 | M-05 | [Віхи за гілками](M-05-milestones-by-branch.md) | сесія на сервері | done |
 | P-44 | [Дві осі замість одного status](P-44-two-axes-schema.md) | schema-builder | done |
-| P-45 | [Вісь публікації з легасі](P-45-publication-etl.md) | etl-builder | todo |
+| P-45 | [Вісь публікації з легасі](P-45-publication-etl.md) | etl-builder | done |
 | P-46 | [Чотири товари лише на продаж](P-46-sale-only-products.md) | etl-builder | todo |
 | P-47 | [Звірка тарифів без кругового очікування](P-47-tariff-expectation.md) | etl-builder | todo |
 | P-48 | [Видалене вручну фото не ламає звірку](P-48-deleted-etl-rows.md) | etl-builder | done |
