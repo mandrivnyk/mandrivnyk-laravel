@@ -81,6 +81,9 @@
 | P-42 | [Схема застави](P-42-deposit-schema.md) | schema-builder | todo |
 | P-43 | [Адреса категорії у формі](P-43-category-slug-form.md) | porter | todo |
 | M-05 | [Віхи за гілками](M-05-milestones-by-branch.md) | сесія на сервері | done |
+| P-44 | [Дві осі замість одного status](P-44-two-axes-schema.md) | schema-builder | todo |
+| P-45 | [Вісь публікації з легасі](P-45-publication-etl.md) | etl-builder | todo |
+| P-46 | [Чотири товари лише на продаж](P-46-sale-only-products.md) | etl-builder | todo |
 
 ## Порядок роботи
 
