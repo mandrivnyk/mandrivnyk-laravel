@@ -364,7 +364,7 @@ class CatalogueReconcilerTest extends TestCase
         $report = (new CatalogueReconciler($this->fixture()))->run();
 
         $this->assertFalse($report->ok);
-        $this->assertStringContainsString('[MISMATCH] rental_tariffs для is_rentable (COUNT)', implode("\n", $report->lines));
+        $this->assertStringContainsString('[MISMATCH] rental_tariffs (COUNT)', implode("\n", $report->lines));
     }
 
     /**

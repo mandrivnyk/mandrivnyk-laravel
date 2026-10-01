@@ -643,7 +643,7 @@ class CatalogueReconciler
             ->all();
 
         $report->check(
-            'rental_tariffs для is_rentable (COUNT)',
+            'rental_tariffs (COUNT)',
             count($expectedIds),
             DB::table('rental_tariffs')->count(),
         );
