@@ -9,6 +9,7 @@ use App\Modules\Rental\Etl\ReconciliationReport;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductTranslation;
+use App\Modules\Rental\Models\RentalTariff;
 use App\Modules\Rental\Models\RentalTariffTier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -364,6 +365,48 @@ class CatalogueReconcilerTest extends TestCase
 
         $this->assertFalse($report->ok);
         $this->assertStringContainsString('[MISMATCH] rental_tariffs для is_rentable (COUNT)', implode("\n", $report->lines));
+    }
+
+    /**
+     * P-47: the tariff expectation comes from legacy alone. Legacy says
+     * product 101 is disabled, so a tariff on it is a discrepancy, exactly
+     * like a missing one on an enabled product.
+     */
+    public function test_a_tariff_on_a_product_disabled_in_legacy_fails_the_reconciliation(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+        $product = CatalogueProduct::where('legacy_id', 101)->firstOrFail();
+        $this->assertNull($product->tariff);
+        RentalTariff::create([
+            'catalogue_product_id' => $product->id,
+            'currency' => 'UAH',
+            'price_next' => 0,
+            'tier_count' => 14,
+        ]);
+
+        $report = (new CatalogueReconciler($this->fixture()))->run();
+
+        $text = implode("\n", $report->lines);
+        $this->assertFalse($report->ok);
+        $this->assertStringContainsString('[MISMATCH] тарифи в товарів, вимкнених у легасі (мають бути 0): legacy=0 app=1', $text);
+        $this->assertStringContainsString('розбіжність, legacy_id: 101', $text);
+    }
+
+    /**
+     * P-47: the opposite side. An enabled product that lost its tariff is
+     * named by legacy_id, whatever the app says about the product.
+     */
+    public function test_an_enabled_product_without_a_tariff_is_named_by_legacy_id(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+        CatalogueProduct::where('legacy_id', 100)->firstOrFail()->tariff()->delete();
+
+        $report = (new CatalogueReconciler($this->fixture()))->run();
+
+        $text = implode("\n", $report->lines);
+        $this->assertFalse($report->ok);
+        $this->assertStringContainsString('[MISMATCH] увімкнені в легасі без тарифу (мають бути 0): legacy=0 app=1', $text);
+        $this->assertStringContainsString('розбіжність, legacy_id: 100', $text);
     }
 
     public function test_a_tariff_on_a_product_switched_to_non_rentable_does_not_hide_a_count_error(): void

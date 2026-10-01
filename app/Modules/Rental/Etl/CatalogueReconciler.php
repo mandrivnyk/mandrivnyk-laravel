@@ -610,25 +610,21 @@ class CatalogueReconciler
     {
         $report->info('-- Тариф --');
 
-        // P-44, ADR 0024: a product that is not let out for rent may have no
-        // tariff. Such a product (not enabled in legacy AND no tariff in the
-        // app) drops out of every tariff check below; a disabled product that
-        // does carry a tariff is still checked in full, and an enabled one
-        // missing its tariff is still caught by the COUNT and the tier sums.
-        $legacyIdsWithTariff = DB::table('rental_tariffs as t')
-            ->join('catalogue_products as p', 'p.id', '=', 't.catalogue_product_id')
-            ->select('p.legacy_id as product_legacy_id')
-            ->pluck('product_legacy_id')
-            ->map(fn ($id) => (int) $id)
-            ->flip();
-        $products = $products->filter(
-            fn ($row) => (bool) $row->enabled || $legacyIdsWithTariff->has((int) $row->product_id),
-        )->values();
+        // P-47, ADR 0024: the expectation comes from legacy and from legacy
+        // alone. A product enabled in legacy (`shop_prokat.enabled`) must
+        // carry a tariff; a product disabled there must carry none (it may
+        // legally have none, but a tariff on it is a discrepancy). Nothing
+        // below asks the app which products "should" be looked at: the
+        // expected side is built from `$expected`, the app side is the whole
+        // tariff table, so a lost tariff cannot drop its own product out of
+        // the check.
+        $expected = $products->filter(fn ($row) => (bool) $row->enabled)->values();
+        $expectedIds = $expected->pluck('product_id')->map(fn ($id) => (int) $id)->all();
 
         $tiers = 0;
         $tierSum = 0;
         $priceNextSum = 0;
-        foreach ($products as $row) {
+        foreach ($expected as $row) {
             for ($day = 1; $day <= 14; $day++) {
                 $price = (int) $row->{"price_{$day}"};
                 if ($price > 0) {
@@ -639,17 +635,31 @@ class CatalogueReconciler
             $priceNextSum += (int) $row->price_next;
         }
 
-        // "A tariff per product" narrows to "a tariff per rentable product"
-        // on both sides (the filter above already removed the tariff-less
-        // non-rentable ones from `$products`).
+        $appTariffIds = DB::table('rental_tariffs as t')
+            ->join('catalogue_products as p', 'p.id', '=', 't.catalogue_product_id')
+            ->select('p.legacy_id as product_legacy_id')
+            ->pluck('product_legacy_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
         $report->check(
             'rental_tariffs для is_rentable (COUNT)',
-            $products->filter(fn ($row) => (bool) $row->enabled)->count(),
-            DB::table('rental_tariffs as t')
-                ->join('catalogue_products as p', 'p.id', '=', 't.catalogue_product_id')
-                ->where('p.is_rentable', true)
-                ->count(),
+            count($expectedIds),
+            DB::table('rental_tariffs')->count(),
         );
+
+        $missing = array_values(array_diff($expectedIds, $appTariffIds));
+        $report->check('увімкнені в легасі без тарифу (мають бути 0)', 0, count($missing));
+        if ($missing !== []) {
+            $report->info('  розбіжність, legacy_id: '.implode(', ', $missing));
+        }
+
+        $extra = array_values(array_diff($appTariffIds, $expectedIds));
+        $report->check('тарифи в товарів, вимкнених у легасі (мають бути 0)', 0, count($extra));
+        if ($extra !== []) {
+            $report->info('  розбіжність, legacy_id: '.implode(', ', $extra));
+        }
+
         $report->check('rental_tariff_tiers (COUNT)', $tiers, DB::table('rental_tariff_tiers')->count());
         $report->check(
             'сума price_1..price_14, грн',
@@ -665,7 +675,7 @@ class CatalogueReconciler
         $this->checkDistribution(
             $report,
             'weekend_mode',
-            $products->map(fn ($row) => match ((int) $row->weekend_mode) {
+            $expected->map(fn ($row) => match ((int) $row->weekend_mode) {
                 1 => 'enabled',
                 0 => 'disabled',
                 default => 'null',
