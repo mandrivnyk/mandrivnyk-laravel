@@ -2,9 +2,11 @@
 
 namespace App\Modules\Rental\Etl;
 
+use App\Modules\Rental\Enums\ImageSource;
 use App\Modules\Rental\Images\ImageDerivativeService;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueCategoryImage;
+use App\Modules\Rental\Models\CatalogueImageRemoval;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -30,6 +32,10 @@ use RuntimeException;
  * copying and generation are made idempotent by existence checks, as in
  * `ImageImporter`: neither `Storage::put()` nor `generate()` skips files on
  * its own.
+ *
+ * P-57: a legacy row whose id is in `catalogue_image_removals` with source
+ * `category` is skipped and counted, never re-created. The check comes first,
+ * before any file lookup.
  *
  * A row with no usable file is never turned into a row pointing nowhere: it is
  * counted, and its id and reason go on the summary.
@@ -60,11 +66,33 @@ class CategoryImageImporter
 
         $categoryIds = CatalogueCategory::whereNotNull('legacy_id')->pluck('id', 'legacy_id');
 
-        DB::transaction(function () use ($rows, $categoryIds, $summary) {
+        // P-57: a picture a human removed stays removed, as for products (P-52).
+        $removed = CatalogueImageRemoval::where('source', ImageSource::Category->value)
+            ->pluck('legacy_id')->map(fn ($id) => (int) $id)->flip();
+
+        DB::transaction(function () use ($rows, $categoryIds, $summary, $removed) {
             foreach ($rows as $row) {
+                if ($removed->has((int) $row->id)) {
+                    $summary->skippedRemovedLegacyIds[] = (int) $row->id;
+
+                    continue;
+                }
+
                 $categoryId = $categoryIds[(int) $row->category_id] ?? null;
                 if ($categoryId === null) {
                     $summary->skippedNoCategory[] = (int) $row->id;
+
+                    continue;
+                }
+
+                // P-57: the table is UNIQUE on the category. If it already holds
+                // a picture that is not this legacy row (one uploaded by hand),
+                // the manual one wins: named, not overwritten, not a crash.
+                $occupied = CatalogueCategoryImage::where('catalogue_category_id', $categoryId)
+                    ->where(fn ($q) => $q->whereNull('legacy_id')->orWhere('legacy_id', '!=', (int) $row->id))
+                    ->exists();
+                if ($occupied) {
+                    $summary->skippedOccupiedLegacyIds[] = (int) $row->id;
 
                     continue;
                 }

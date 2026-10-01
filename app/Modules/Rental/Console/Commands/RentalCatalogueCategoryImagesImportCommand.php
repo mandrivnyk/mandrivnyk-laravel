@@ -45,6 +45,14 @@ class RentalCatalogueCategoryImagesImportCommand extends Command
                 $this->line('  '.$legacyId.': '.$reason);
             }
         }
+        if ($summary->skippedRemovedLegacyIds !== []) {
+            $this->components->info('Свідомо видалені вручну, не повернуті: '.count($summary->skippedRemovedLegacyIds)
+                .' (legacy_id: '.implode(', ', $summary->skippedRemovedLegacyIds).')');
+        }
+        if ($summary->skippedOccupiedLegacyIds !== []) {
+            $this->components->warn('У категорії вже є інше (ручне) зображення, рядок не імпортовано, legacy_id: '
+                .implode(', ', $summary->skippedOccupiedLegacyIds));
+        }
         if ($summary->skippedNoCategory !== []) {
             $this->components->warn('Категорії ще немає в catalogue_categories (запусти rental:catalogue:import), legacy_id рядків: '
                 .implode(', ', $summary->skippedNoCategory));

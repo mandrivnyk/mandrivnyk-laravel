@@ -255,4 +255,102 @@ class CategoryImageImporterTest extends TestCase
         $this->assertStringContainsString('розбіжність, legacy_id: 104', $text);
         $this->assertStringContainsString('[MISMATCH] рядків без розбіжності: відсутній рядок', $text);
     }
+
+    // ---- P-57: hand-edited pictures against the import and the check ----
+
+    private function editor(): \App\Modules\Rental\Images\CategoryImageEditor
+    {
+        return new \App\Modules\Rental\Images\CategoryImageEditor(
+            new \App\Modules\Rental\Images\ImageFileStore(new ImageDerivativeService, 'public'),
+        );
+    }
+
+    public function test_a_second_run_does_not_bring_back_a_picture_a_human_removed(): void
+    {
+        $this->category(40);
+        $this->putFile('protected', 40, 104, $this->jpeg(500, 300));
+        $source = (new FakeLegacyCategoryImageSource)->addRow(104, 40, 'a.jpg');
+        $this->importer($source)->import();
+
+        $this->editor()->delete(CatalogueCategoryImage::where('legacy_id', 104)->firstOrFail());
+        $summary = $this->importer($source)->import();
+
+        $this->assertSame(0, CatalogueCategoryImage::count());
+        $this->assertSame([104], $summary->skippedRemovedLegacyIds);
+        $this->assertSame(0, $summary->imported);
+    }
+
+    public function test_a_removal_traced_for_a_product_does_not_block_a_category_row_with_the_same_id(): void
+    {
+        $this->category(40);
+        $this->putFile('protected', 40, 104, $this->jpeg(500, 300));
+        \App\Modules\Rental\Models\CatalogueImageRemoval::create([
+            'source' => \App\Modules\Rental\Enums\ImageSource::Product, 'legacy_id' => 104, 'removed_at' => now(),
+        ]);
+
+        $this->importer((new FakeLegacyCategoryImageSource)->addRow(104, 40, 'a.jpg'))->import();
+
+        $this->assertSame(1, CatalogueCategoryImage::count());
+    }
+
+    public function test_the_reconciliation_names_a_deliberate_removal_and_stays_green(): void
+    {
+        $this->category(40);
+        $this->category(41);
+        $this->putFile('protected', 40, 104, $this->jpeg(500, 300));
+        $this->putFile('protected', 41, 105, $this->jpeg(500, 300));
+        $source = (new FakeLegacyCategoryImageSource)->addRow(104, 40, 'a.jpg')->addRow(105, 41, 'b.jpg');
+        $this->importer($source)->import();
+        $this->editor()->delete(CatalogueCategoryImage::where('legacy_id', 104)->firstOrFail());
+
+        $report = $this->reconciler($source)->run();
+
+        $this->assertTrue($report->ok, implode("\n", $report->lines));
+        $this->assertStringContainsString('Свідомо видалені вручну (є слід, не втрата): 1, legacy_id: 104', implode("\n", $report->lines));
+    }
+
+    public function test_a_removal_without_a_trace_is_still_a_loss(): void
+    {
+        $this->category(40);
+        $this->putFile('protected', 40, 104, $this->jpeg(500, 300));
+        $source = (new FakeLegacyCategoryImageSource)->addRow(104, 40, 'a.jpg');
+        $this->importer($source)->import();
+        CatalogueCategoryImage::where('legacy_id', 104)->delete();
+
+        $report = $this->reconciler($source)->run();
+
+        $this->assertFalse($report->ok);
+        $this->assertStringContainsString('[MISMATCH] зображень категорій у скоупі, з файлом: legacy=1 app=0', implode("\n", $report->lines));
+    }
+
+    public function test_the_reconciliation_stays_green_after_a_hand_upload_and_names_it(): void
+    {
+        $this->category(40);
+        $handMade = CatalogueCategory::create(['slug' => 'hand-made', 'sort' => 1, 'is_active' => true]);
+        $other = CatalogueCategory::create(['slug' => 'hand-made-2', 'sort' => 2, 'is_active' => true]);
+        $this->putFile('protected', 40, 104, $this->jpeg(500, 300));
+        $source = (new FakeLegacyCategoryImageSource)->addRow(104, 40, 'a.jpg');
+        $this->importer($source)->import();
+        $this->editor()->upload($handMade, \Illuminate\Http\UploadedFile::fake()->image('mine.jpg', 300, 200));
+        $this->editor()->upload($other, \Illuminate\Http\UploadedFile::fake()->image('mine2.jpg', 300, 200));
+
+        $report = $this->reconciler($source)->run();
+        $text = implode("\n", $report->lines);
+
+        $this->assertTrue($report->ok, $text);
+        $this->assertStringContainsString('[OK] зображень категорій у скоупі, з файлом: legacy=1 app=1', $text);
+        $this->assertStringContainsString('зображень категорій поза ETL (legacy_id IS NULL, додані вручну): 2', $text);
+    }
+
+    public function test_a_legacy_row_for_a_category_that_already_has_a_hand_made_picture_is_named_not_imported(): void
+    {
+        $category = $this->category(40);
+        $this->putFile('protected', 40, 104, $this->jpeg(500, 300));
+        $mine = $this->editor()->upload($category, \Illuminate\Http\UploadedFile::fake()->image('mine.jpg', 300, 200));
+
+        $summary = $this->importer((new FakeLegacyCategoryImageSource)->addRow(104, 40, 'a.jpg'))->import();
+
+        $this->assertSame([104], $summary->skippedOccupiedLegacyIds);
+        $this->assertSame([$mine->id], CatalogueCategoryImage::pluck('id')->all());
+    }
 }

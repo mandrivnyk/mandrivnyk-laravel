@@ -27,4 +27,10 @@ class CategoryImageImportSummary
 
     /** @var list<int> legacy row ids whose category is not in `catalogue_categories` yet */
     public array $skippedNoCategory = [];
+
+    /** @var list<int> P-57: legacy row ids a human removed (`catalogue_image_removals`, source `category`); not brought back */
+    public array $skippedRemovedLegacyIds = [];
+
+    /** @var list<int> P-57: legacy row ids whose category already has a different picture (hand-uploaded); not imported */
+    public array $skippedOccupiedLegacyIds = [];
 }

@@ -4,6 +4,7 @@ namespace App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages;
 
 use App\Modules\Rental\Deletion\DeletionGuard;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\CatalogueCategoryResource;
+use App\Modules\Rental\Filament\Support\ManagesCategoryImage;
 use App\Modules\Rental\Filament\Support\SyncsBilingualTranslations;
 use App\Modules\Rental\Models\CatalogueCategory;
 use Filament\Actions\DeleteAction;
@@ -12,6 +13,7 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditCatalogueCategory extends EditRecord
 {
+    use ManagesCategoryImage;
     use SyncsBilingualTranslations;
 
     protected static string $resource = CatalogueCategoryResource::class;

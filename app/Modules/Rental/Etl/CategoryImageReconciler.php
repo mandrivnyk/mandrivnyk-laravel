@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Etl;
 
+use App\Modules\Rental\Enums\ImageSource;
 use App\Modules\Rental\Images\ImageDerivativeService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -36,13 +37,15 @@ class CategoryImageReconciler
 
         $rows = $this->legacy->rows();
         $resolutions = $rows->mapWithKeys(fn ($row) => [(int) $row->id => $this->files->resolve($row)]);
-        $withFile = $rows->filter(fn ($row) => $resolutions[(int) $row->id]['source'] !== null);
+        $allWithFile = $rows->filter(fn ($row) => $resolutions[(int) $row->id]['source'] !== null);
+        $removed = $this->deliberatelyRemoved($allWithFile);
+        $withFile = $allWithFile->reject(fn ($row) => $removed->has((int) $row->id));
         $withoutFile = $rows->filter(fn ($row) => $resolutions[(int) $row->id]['source'] === null);
 
         $appRows = DB::table('catalogue_category_images as i')
             ->join('catalogue_categories as c', 'c.id', '=', 'i.catalogue_category_id')
             ->select([
-                'i.id', 'i.legacy_id as image_legacy_id', 'i.path', 'i.ext', 'i.width', 'i.height', 'i.size',
+                'i.id', 'i.catalogue_category_id', 'i.legacy_id as image_legacy_id', 'i.path', 'i.ext', 'i.width', 'i.height', 'i.size',
                 'i.source', 'c.legacy_id as category_legacy_id',
             ])
             ->get();
@@ -51,7 +54,13 @@ class CategoryImageReconciler
         $report->info('Грошових полів у цій таблиці немає: сум не рахуємо.');
 
         $total = $this->legacy->totalRows();
-        $report->check('зображень категорій у скоупі, з файлом', $withFile->count(), $appRows->count());
+        // P-57: only rows the ETL owns. A hand-uploaded one has no legacy_id and
+        // is named by reportUnowned(), not counted against legacy.
+        $owned = $appRows->whereNotNull('image_legacy_id');
+        $report->check('зображень категорій у скоупі, з файлом', $withFile->count(), $owned->count());
+        if ($removed->isNotEmpty()) {
+            $report->info('Свідомо видалені вручну (є слід, не втрата): '.$removed->count().', legacy_id: '.$removed->keys()->implode(', '));
+        }
         $report->info(sprintf(
             'Поза скоупом (категорії, яких ми не переносимо): %d; у скоупі: %d; усього в легасі: %d. Це не втрата.',
             $total - $rows->count(), $rows->count(), $total,
@@ -64,20 +73,57 @@ class CategoryImageReconciler
         }
 
         $this->checkOnePerCategory($report, $appRows);
-        $this->checkRows($report, $withFile, $resolutions, $appRows->keyBy('image_legacy_id'));
+        $this->checkRows($report, $withFile, $resolutions, $owned->keyBy('image_legacy_id'));
+        $this->reportUnowned($report);
 
         return $report;
     }
 
+    /**
+     * P-57, same rule as products (P-52): a legacy row with a usable file and
+     * no app row is a deliberate removal only if its id is in the trace with
+     * source `category`. Anything else stays expected, so the COUNT check
+     * fails on a real loss. A row that is traced but still present is not
+     * "removed".
+     *
+     * @return \Illuminate\Support\Collection<int, true> legacy id => true
+     */
+    private function deliberatelyRemoved($withFile)
+    {
+        $present = DB::table('catalogue_category_images')->whereNotNull('legacy_id')->pluck('legacy_id')
+            ->map(fn ($id) => (int) $id)->flip();
+        $traced = DB::table('catalogue_image_removals')->where('source', ImageSource::Category->value)->pluck('legacy_id')
+            ->map(fn ($id) => (int) $id)->flip();
+
+        return $withFile
+            ->map(fn ($row) => (int) $row->id)
+            ->filter(fn ($id) => $traced->has($id) && ! $present->has($id))
+            ->mapWithKeys(fn ($id) => [$id => true])
+            ->sortKeys();
+    }
+
+    /**
+     * P-57: a picture with no legacy_id (uploaded by hand) is counted and named, never a discrepancy.
+     */
+    private function reportUnowned(ReconciliationReport $report): void
+    {
+        $count = DB::table('catalogue_category_images')->whereNull('legacy_id')->count();
+
+        if ($count > 0) {
+            $report->info(sprintf('  зображень категорій поза ETL (legacy_id IS NULL, додані вручну): %d', $count));
+        }
+    }
+
     private function checkOnePerCategory(ReconciliationReport $report, $appRows): void
     {
-        $perCategory = $appRows->groupBy('category_legacy_id');
+        // By our own id: a hand-made category has no legacy_id, and all of them would share one null key.
+        $perCategory = $appRows->groupBy('catalogue_category_id');
         $moreThanOne = $perCategory->filter(fn ($group) => $group->count() > 1)->keys();
 
         $report->check('категорій із двома й більше зображеннями', 0, $moreThanOne->count());
         $report->check('різних категорій з зображенням = рядків', $appRows->count(), $perCategory->count());
         if ($moreThanOne->isNotEmpty()) {
-            $report->info('  legacy_id категорій: '.$moreThanOne->implode(', '));
+            $report->info('  id категорій: '.$moreThanOne->implode(', '));
         }
     }
 

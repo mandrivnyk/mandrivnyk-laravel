@@ -4,13 +4,9 @@ namespace App\Modules\Rental\Images;
 
 use App\Modules\Rental\Models\CatalogueImage;
 use App\Modules\Rental\Enums\ImageSource;
-use App\Modules\Rental\Models\CatalogueImageRemoval;
 use App\Modules\Rental\Models\CatalogueProduct;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 /**
  * docs/tasks/P-28-gallery-editing.md: the five hand-editing actions the
@@ -41,10 +37,17 @@ use Illuminate\Support\Str;
  */
 class GalleryEditor
 {
+    private readonly ImageFileStore $files;
+
     public function __construct(
-        private readonly ImageDerivativeService $derivatives,
-        private readonly string $disk = 'public',
-    ) {}
+        ImageDerivativeService $derivatives,
+        string $disk = 'public',
+        ?ImageFileStore $files = null,
+    ) {
+        // P-57: store/measure/derive/remove-with-trace live in `ImageFileStore`,
+        // shared with `CategoryImageEditor`.
+        $this->files = $files ?? new ImageFileStore($derivatives, $disk);
+    }
 
     /**
      * Appends one new file to the end of the product's own gallery order.
@@ -57,12 +60,12 @@ class GalleryEditor
             'catalogue_product_id' => $product->id,
             'path' => '',
             'original_filename' => $file->getClientOriginalName(),
-            'ext' => $this->extension($file),
+            'ext' => $this->files->extension($file),
             'sort' => $nextSort,
             'source' => CatalogueImage::SOURCE_ORIGINAL,
         ]);
 
-        $this->storeAndMeasure($image, $file);
+        $this->files->persistUpload($image, $file, "catalogue/{$product->id}");
 
         return $image;
     }
@@ -79,13 +82,7 @@ class GalleryEditor
      */
     public function replaceImage(CatalogueImage $image, UploadedFile $file): CatalogueImage
     {
-        $image->fill([
-            'original_filename' => $file->getClientOriginalName(),
-            'ext' => $this->extension($file),
-            'source' => CatalogueImage::SOURCE_ORIGINAL,
-        ]);
-
-        $this->storeAndMeasure($image, $file);
+        $this->files->persistUpload($image, $file, "catalogue/{$image->catalogue_product_id}");
 
         return $image;
     }
@@ -115,33 +112,7 @@ class GalleryEditor
      */
     public function deleteImage(CatalogueImage $image): void
     {
-        $candidates = array_merge(
-            [$image->path],
-            $this->derivatives->possibleDerivativePaths($image->path, $image->width),
-        );
-
-        $referencedElsewhere = CatalogueImage::where('id', '!=', $image->id)
-            ->whereIn('path', $candidates)
-            ->pluck('path')
-            ->all();
-
-        DB::transaction(function () use ($image): void {
-            if ($image->legacy_id !== null) {
-                CatalogueImageRemoval::firstOrCreate(
-                    ['source' => ImageSource::Product, 'legacy_id' => $image->legacy_id],
-                    ['removed_at' => now(), 'removed_by' => Auth::id()],
-                );
-            }
-
-            $image->delete();
-        });
-
-        $disk = Storage::disk($this->disk);
-        foreach (array_diff($candidates, $referencedElsewhere) as $path) {
-            if ($path !== '' && $disk->exists($path)) {
-                $disk->delete($path);
-            }
-        }
+        $this->files->remove($image, ImageSource::Product, CatalogueImage::query());
     }
 
     /**
@@ -184,40 +155,5 @@ class GalleryEditor
         $allowed = array_values(array_intersect($variantIds, $ownedVariantIds));
 
         $image->variants()->sync($allowed);
-    }
-
-    private function extension(UploadedFile $file): string
-    {
-        return strtolower($file->getClientOriginalExtension() ?: ($file->extension() ?: 'jpg'));
-    }
-
-    /**
-     * Stores the uploaded file's real bytes under a name unique to this
-     * row (`{id}-{slug}.{ext}`, the same "prefix with an id that cannot
-     * collide" idea `ImageImporter` uses for its own derivative-sourced
-     * rows), measures the real file rather than trusting the upload's
-     * declared size, and (re)generates every applicable derivative —
-     * `ImageDerivativeService::generate()`, the same widths and formats
-     * `ImageImporter` uses for a legacy row.
-     */
-    private function storeAndMeasure(CatalogueImage $image, UploadedFile $file): void
-    {
-        $extension = $this->extension($file);
-        $slug = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) ?: 'photo';
-        $path = "catalogue/{$image->catalogue_product_id}/{$image->id}-{$slug}.{$extension}";
-
-        Storage::disk($this->disk)->put($path, file_get_contents($file->getRealPath()));
-
-        $dimensions = @getimagesize($file->getRealPath());
-
-        $image->fill([
-            'path' => $path,
-            'ext' => $extension,
-            'width' => $dimensions !== false ? (int) $dimensions[0] : null,
-            'height' => $dimensions !== false ? (int) $dimensions[1] : null,
-            'size' => Storage::disk($this->disk)->size($path),
-        ])->save();
-
-        $this->derivatives->generate($path, $this->disk);
     }
 }

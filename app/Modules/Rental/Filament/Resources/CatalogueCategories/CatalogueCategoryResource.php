@@ -95,9 +95,9 @@ class CatalogueCategoryResource extends Resource
                     ])
                     ->columns(2),
 
-                // P-51: the category's one picture, read-only, edit page only
-                // (a category being created has none yet). The import brings
-                // it from legacy; changing it by hand is a separate card.
+                // P-51: the category's one picture, edit page only (a category
+                // being created has none yet). P-57: upload, replace and remove
+                // are the buttons in the view (`ManagesCategoryImage`).
                 Section::make('Зображення')
                     ->visible(fn (?CatalogueCategory $record): bool => $record !== null)
                     ->schema([

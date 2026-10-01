@@ -1,6 +1,8 @@
 {{--
-    P-51 (docs/tasks/P-51-category-image.md): the category's one picture,
-    read-only on the edit form. `$image` is `$category->image`
+    P-51 (docs/tasks/P-51-category-image.md): the category's one picture on
+    the edit form. P-57: the buttons call the actions of
+    `App\Modules\Rental\Filament\Support\ManagesCategoryImage` on the page;
+    their classes are in catalogue-gallery-editing.css. `$image` is `$category->image`
     (`CatalogueCategoryImage`), or null when the category has none.
 
     Shows the stored file itself, not a derivative: the files here are small
@@ -19,6 +21,15 @@
 @endphp
 
 <div class="fi-rental-catalogue-variants__category-image">
+    <div class="fi-rental-catalogue-gallery__toolbar">
+        @if ($image === null)
+            <button type="button" class="fi-rental-catalogue-gallery__button" wire:click="mountAction('uploadCategoryImage')">Завантажити зображення</button>
+        @else
+            <button type="button" class="fi-rental-catalogue-gallery__button" wire:click="mountAction('replaceCategoryImage')">Замінити</button>
+            <button type="button" class="fi-rental-catalogue-gallery__button" wire:click="mountAction('deleteCategoryImage')">Прибрати</button>
+        @endif
+    </div>
+
     @if ($image === null)
         <p class="fi-rental-catalogue-variants__empty">У категорії немає зображення.</p>
     @else
