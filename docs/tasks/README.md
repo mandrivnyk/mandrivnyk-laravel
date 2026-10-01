@@ -84,7 +84,7 @@
 | P-44 | [Дві осі замість одного status](P-44-two-axes-schema.md) | schema-builder | done |
 | P-45 | [Вісь публікації з легасі](P-45-publication-etl.md) | etl-builder | done |
 | P-46 | [Чотири товари лише на продаж](P-46-sale-only-products.md) | etl-builder | done |
-| P-47 | [Звірка тарифів без кругового очікування](P-47-tariff-expectation.md) | etl-builder | todo |
+| P-47 | [Звірка тарифів без кругового очікування](P-47-tariff-expectation.md) | etl-builder | done |
 | P-48 | [Видалене вручну фото не ламає звірку](P-48-deleted-etl-rows.md) | etl-builder | done |
 | P-49 | [Борг --step у тестах відкату](P-49-step-debt.md) | schema-builder | done |
 | P-50 | [Таблиці замовлень](P-50-order-schema-migrations.md) | schema-builder | done |
