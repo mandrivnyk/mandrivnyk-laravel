@@ -3,8 +3,10 @@
 namespace App\Modules\Rental\Images;
 
 use App\Modules\Rental\Models\CatalogueImage;
+use App\Modules\Rental\Models\CatalogueImageRemoval;
 use App\Modules\Rental\Models\CatalogueProduct;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -91,8 +93,15 @@ class GalleryEditor
      * P-48 (owner's decision 2026-10-01): removing one photo is complete —
      * the row goes (and, transitively, its `catalogue_variant_image` links)
      * and so does every file of it on disk, the original and each derivative.
-     * The absence of those files is the trace `ImageReconciler` reads to tell
-     * a deliberate removal from a loss.
+     * A row that came from legacy (`legacy_id` set) also leaves a
+     * `catalogue_image_removals` record (P-52/P-53) in the same transaction as
+     * the delete: that record, not the state of the disk, is what
+     * `ImageImporter` and `ImageReconciler` read to tell a deliberate removal
+     * from a loss. `removed_by` is the signed-in user (`Auth::id()`: the
+     * Filament action runs inside the panel's session) and `null` when there
+     * is none (console, queue; ADR 0013). A hand-made row (`legacy_id` null)
+     * leaves no record: the importer never creates it, so there is nothing to
+     * keep it from.
      *
      * Only this method: deleting a whole *product* still leaves files behind
      * (P-16, pinned by `CatalogueProductDeletionTest`) and does not pass
@@ -115,7 +124,16 @@ class GalleryEditor
             ->pluck('path')
             ->all();
 
-        $image->delete();
+        DB::transaction(function () use ($image): void {
+            if ($image->legacy_id !== null) {
+                CatalogueImageRemoval::firstOrCreate(
+                    ['legacy_id' => $image->legacy_id],
+                    ['removed_at' => now(), 'removed_by' => Auth::id()],
+                );
+            }
+
+            $image->delete();
+        });
 
         $disk = Storage::disk($this->disk);
         foreach (array_diff($candidates, $referencedElsewhere) as $path) {

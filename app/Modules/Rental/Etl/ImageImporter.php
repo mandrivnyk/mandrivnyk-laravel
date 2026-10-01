@@ -4,6 +4,7 @@ namespace App\Modules\Rental\Etl;
 
 use App\Modules\Rental\Images\ImageDerivativeService;
 use App\Modules\Rental\Models\CatalogueImage;
+use App\Modules\Rental\Models\CatalogueImageRemoval;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use Illuminate\Support\Facades\DB;
@@ -41,6 +42,13 @@ use RuntimeException;
  * unreferenced — same "state it, don't silently leak it" choice `P-16`
  * already made for deleted products (see `CatalogueImage`'s docblock); a
  * cleanup pass is a separate concern, outside this card's scope.
+ *
+ * **A legacy row a human removed is never created again** (P-52): its
+ * `legacy_id` is in `catalogue_image_removals`, written by
+ * `GalleryEditor::deleteImage()`. The importer skips it before any file
+ * lookup and reports the count and ids on `ImageImportSummary`. The trace is
+ * a table, not the state of the disk, because an empty database has neither
+ * rows nor files and would read as one big deliberate removal.
  *
  * **A legacy row with no locatable file — neither original nor a usable
  * copy — never becomes a `catalogue_images` row.** The card is explicit that
@@ -94,8 +102,18 @@ class ImageImporter
         $productIdByLegacyId = CatalogueProduct::whereNotNull('legacy_id')->pluck('id', 'legacy_id');
 
         $imageIdMap = [];
+        $removed = $this->removedLegacyIds();
 
         foreach ($this->legacy->images() as $row) {
+            // P-52: a photo a human removed stays removed. Checked before any
+            // file lookup, and counted with its id, never skipped silently.
+            if ($removed->has((int) $row->id)) {
+                $summary->imagesSkippedRemoved++;
+                $summary->skippedRemovedLegacyIds[] = (int) $row->id;
+
+                continue;
+            }
+
             $productId = $productIdByLegacyId[(int) $row->product_id] ?? null;
 
             $legacySourcePath = $fileMap[(int) $row->id] ?? null;
@@ -121,6 +139,14 @@ class ImageImporter
         }
 
         return $imageIdMap;
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<int, int> legacy id => index, for `has()`
+     */
+    private function removedLegacyIds(): \Illuminate\Support\Collection
+    {
+        return CatalogueImageRemoval::pluck('legacy_id')->map(fn ($id) => (int) $id)->flip();
     }
 
     private function importOriginalRow(ImageImportSummary $summary, object $row, ?int $productId, string $legacySourcePath): int
@@ -286,8 +312,16 @@ class ImageImporter
     private function importVariantLinks(ImageImportSummary $summary, array $imageIdMap): void
     {
         $variantIdByLegacyId = CatalogueProductVariant::whereNotNull('legacy_id')->pluck('id', 'legacy_id');
+        $removed = $this->removedLegacyIds();
 
         foreach ($this->legacy->variantImageLinks() as $row) {
+            if ($removed->has((int) $row->image_id)) {
+                // Its image was removed by a human (P-52): the link went with it.
+                $summary->variantLinksSkippedRemoved++;
+
+                continue;
+            }
+
             $catalogueImageId = $imageIdMap[(int) $row->image_id] ?? null;
             if ($catalogueImageId === null) {
                 // The image row this SKU points at has no file on disk —

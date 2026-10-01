@@ -908,7 +908,7 @@ class ImageReconcilerTest extends TestCase
         $report = $this->reconciler($source)->run();
 
         $this->assertTrue($report->ok, implode("\n", $report->lines));
-        $this->assertStringContainsString('Видалено вручну (рядка немає, і жодного файлу на диску немає): 1', $this->deliberateLine($report));
+        $this->assertStringContainsString('Видалено вручну (є слід у catalogue_image_removals, рядка немає): 1', $this->deliberateLine($report));
         $this->assertStringContainsString('6001', $this->deliberateLine($report));
     }
 
@@ -1010,5 +1010,50 @@ class ImageReconcilerTest extends TestCase
         $this->assertStringContainsString(': 1', $this->deliberateLine($report));
         $this->assertStringContainsString('6000', $this->deliberateLine($report));
         $this->assertStringNotContainsString('6002', $this->deliberateLine($report));
+    }
+
+    /**
+     * P-52: the reconciliation reads the trace, not the disk. A row lost
+     * together with every one of its files, with no trace, is a loss and
+     * fails. (Under P-48 this read as a deliberate removal.)
+     */
+    public function test_a_row_lost_together_with_its_files_and_no_trace_fails(): void
+    {
+        Storage::fake('public');
+        $source = $this->importThreeImages();
+
+        $image = CatalogueImage::where('legacy_id', 6001)->firstOrFail();
+        $candidates = array_merge([$image->path], (new ImageDerivativeService)->possibleDerivativePaths($image->path, $image->width));
+        $image->delete();
+        foreach ($candidates as $path) {
+            Storage::disk('public')->delete($path);
+        }
+        $this->assertSame(0, \DB::table('catalogue_image_removals')->count(), 'sanity: nothing deleted through the gallery');
+
+        $report = $this->reconciler($source)->run();
+
+        $this->assertFalse($report->ok, implode("\n", $report->lines));
+        $this->assertStringContainsString(': 0', $this->deliberateLine($report));
+        $countLine = collect($report->lines)->first(fn (string $l) => str_contains($l, 'catalogue_images (COUNT)'));
+        $this->assertStringContainsString('[MISMATCH]', $countLine);
+    }
+
+    /**
+     * The trace alone is what makes a missing row deliberate: files still on
+     * disk do not change that (the disk plays no part any more).
+     */
+    public function test_a_traced_row_is_deliberate_whatever_the_disk_holds(): void
+    {
+        Storage::fake('public');
+        $source = $this->importThreeImages();
+
+        CatalogueImage::where('legacy_id', 6001)->delete();
+        \App\Modules\Rental\Models\CatalogueImageRemoval::create(['legacy_id' => 6001, 'removed_at' => now()]);
+
+        $report = $this->reconciler($source)->run();
+
+        $this->assertTrue($report->ok, implode("\n", $report->lines));
+        $this->assertStringContainsString(': 1', $this->deliberateLine($report));
+        $this->assertStringContainsString('6001', $this->deliberateLine($report));
     }
 }

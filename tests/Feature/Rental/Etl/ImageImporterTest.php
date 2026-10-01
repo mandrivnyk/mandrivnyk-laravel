@@ -632,4 +632,56 @@ class ImageImporterTest extends TestCase
 
         $this->importer($source)->import();
     }
+
+    /**
+     * P-52: a photo removed through the gallery is not brought back by the
+     * next run, and the run says so (count and ids), rather than skipping it
+     * silently. Its variant link goes with it, counted separately.
+     */
+    public function test_a_photo_removed_through_the_gallery_is_not_recreated_and_the_summary_names_it(): void
+    {
+        Storage::fake('public');
+        $this->makeProduct(100);
+        $this->makeVariant(900, 100);
+        $this->putLegacyFile(5000, 100, 'a.jpg');
+        $this->putLegacyFile(5001, 100, 'b.jpg');
+        $source = (new FakeLegacyImageSource)
+            ->addImage(id: 5000, productId: 100, sort: 0, width: 300, height: 200, size: 1, filename: 'a', originalFilename: 'a.jpg', ext: 'jpg')
+            ->addImage(id: 5001, productId: 100, sort: 1, width: 300, height: 200, size: 1, filename: 'b', originalFilename: 'b.jpg', ext: 'jpg')
+            ->addVariantImageLink(skuId: 900, imageId: 5000);
+        $this->importer($source)->import();
+
+        (new \App\Modules\Rental\Images\GalleryEditor(new ImageDerivativeService, 'public'))
+            ->deleteImage(CatalogueImage::where('legacy_id', 5000)->firstOrFail());
+
+        $summary = $this->importer($source)->import();
+
+        $this->assertDatabaseMissing('catalogue_images', ['legacy_id' => 5000]);
+        $this->assertDatabaseHas('catalogue_images', ['legacy_id' => 5001]);
+        $this->assertSame(1, $summary->imagesSkippedRemoved);
+        $this->assertSame([5000], $summary->skippedRemovedLegacyIds);
+        $this->assertSame(1, $summary->imagesImported);
+        $this->assertSame(0, $summary->imagesSkippedNoFile, 'a removed photo is not reported as a missing file');
+        $this->assertSame(1, $summary->variantLinksSkippedRemoved);
+        $this->assertSame(0, $summary->variantLinksSkippedNoImage);
+        $this->assertSame(0, \DB::table('catalogue_variant_image')->count());
+    }
+
+    /**
+     * The empty-database case that ruled out reading the disk (P-52): no
+     * rows, no files and no trace is a first import, and creates everything.
+     */
+    public function test_an_empty_database_without_a_trace_imports_everything(): void
+    {
+        Storage::fake('public');
+        $this->makeProduct(100);
+        $this->putLegacyFile(5000, 100, 'a.jpg');
+        $source = (new FakeLegacyImageSource)
+            ->addImage(id: 5000, productId: 100, sort: 0, width: 300, height: 200, size: 1, filename: 'a', originalFilename: 'a.jpg', ext: 'jpg');
+
+        $summary = $this->importer($source)->import();
+
+        $this->assertSame(1, $summary->imagesImported);
+        $this->assertSame(0, $summary->imagesSkippedRemoved);
+    }
 }

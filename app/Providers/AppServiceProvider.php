@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Modules\Rental\Console\Commands\RentalCatalogueImagesImportCommand;
+use App\Modules\Rental\Console\Commands\RentalCatalogueImagesMarkRemovedCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueImagesVerifyCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueVariantsImportCommand;
@@ -65,6 +66,7 @@ class AppServiceProvider extends ServiceProvider
                 RentalCatalogueVariantsVerifyCommand::class,
                 RentalCatalogueImagesImportCommand::class,
                 RentalCatalogueImagesVerifyCommand::class,
+                RentalCatalogueImagesMarkRemovedCommand::class,
                 RentalCatalogueVerifyAllCommand::class,
             ]);
         }

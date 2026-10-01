@@ -51,6 +51,13 @@ class RentalCatalogueImagesImportCommand extends Command
             }
         }
 
+        // P-52: removed by a human, so not recreated — named, not hidden.
+        $this->components->info('Removed by a human, not recreated: '.$summary->imagesSkippedRemoved
+            .' (variant links dropped with them: '.$summary->variantLinksSkippedRemoved.')');
+        if ($summary->skippedRemovedLegacyIds !== []) {
+            $this->line('  legacy_id: '.implode(', ', $summary->skippedRemovedLegacyIds));
+        }
+
         if ($summary->animatedGifLegacyIds !== []) {
             $this->components->warn('Джерело — анімований GIF, узято перший кадр, legacy_id: '
                 .implode(', ', $summary->animatedGifLegacyIds));

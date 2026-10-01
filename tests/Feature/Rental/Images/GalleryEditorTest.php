@@ -167,6 +167,46 @@ class GalleryEditorTest extends TestCase
         $this->assertSame([], Storage::disk('public')->allFiles(), 'nothing of this photo remains anywhere');
     }
 
+    public function test_deleting_a_legacy_image_writes_a_trace_with_the_signed_in_user(): void
+    {
+        Storage::fake('public');
+        $product = $this->makeProduct();
+        $image = $this->editor()->addImage($product, UploadedFile::fake()->image('a.jpg', 900, 600));
+        $image->update(['legacy_id' => 8_100_001]);
+        $user = \App\Models\User::forceCreate(['name' => 'P52', 'email' => 'p52-a@example.test', 'password' => 'x']);
+
+        $this->actingAs($user);
+        $this->editor()->deleteImage($image);
+
+        $trace = \App\Modules\Rental\Models\CatalogueImageRemoval::where('legacy_id', 8_100_001)->firstOrFail();
+        $this->assertSame($user->id, $trace->removed_by);
+        $this->assertNotNull($trace->removed_at);
+    }
+
+    public function test_deleting_a_legacy_image_without_a_session_writes_a_trace_without_actor(): void
+    {
+        Storage::fake('public');
+        $product = $this->makeProduct();
+        $image = $this->editor()->addImage($product, UploadedFile::fake()->image('a.jpg', 900, 600));
+        $image->update(['legacy_id' => 8_100_002]);
+
+        $this->editor()->deleteImage($image);
+
+        $trace = \App\Modules\Rental\Models\CatalogueImageRemoval::where('legacy_id', 8_100_002)->firstOrFail();
+        $this->assertNull($trace->removed_by);
+    }
+
+    public function test_deleting_a_hand_made_image_leaves_no_trace(): void
+    {
+        Storage::fake('public');
+        $product = $this->makeProduct();
+        $image = $this->editor()->addImage($product, UploadedFile::fake()->image('a.jpg', 900, 600));
+
+        $this->editor()->deleteImage($image);
+
+        $this->assertSame(0, \App\Modules\Rental\Models\CatalogueImageRemoval::count());
+    }
+
     public function test_deleting_an_image_leaves_every_other_file_alone(): void
     {
         Storage::fake('public');

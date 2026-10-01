@@ -52,6 +52,19 @@ class ImageImportSummary
      */
     public array $animatedGifLegacyIds = [];
 
+    /**
+     * Legacy rows left alone because a human removed the photo
+     * (`catalogue_image_removals`, P-52). Not a failure and not a silent
+     * skip: shown on every run with the ids.
+     */
+    public int $imagesSkippedRemoved = 0;
+
+    /** @var list<int> shop_product_images.id, for `imagesSkippedRemoved` */
+    public array $skippedRemovedLegacyIds = [];
+
+    /** Variant links not created because their image was removed by a human. */
+    public int $variantLinksSkippedRemoved = 0;
+
     public int $filesCopied = 0;
 
     public int $filesAlreadyPresent = 0;
