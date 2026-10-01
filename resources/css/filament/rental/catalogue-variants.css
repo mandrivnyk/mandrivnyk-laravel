@@ -400,3 +400,25 @@
     font-style: italic;
     color: var(--gray-400);
 }
+
+/*
+ * P-51: the category's single picture on its edit form
+ * (resources/views/filament/rental/catalogue/category-image.blade.php).
+ */
+.fi-rental-catalogue-variants__category-image {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: flex-start;
+}
+
+.fi-rental-catalogue-variants__category-image-img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.25rem;
+    border: 1px solid var(--gray-200);
+}
+
+.dark .fi-rental-catalogue-variants__category-image-img {
+    border-color: var(--gray-700);
+}

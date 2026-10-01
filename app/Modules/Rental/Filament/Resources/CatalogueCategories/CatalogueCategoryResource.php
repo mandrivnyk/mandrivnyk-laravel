@@ -21,6 +21,7 @@ use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -93,6 +94,19 @@ class CatalogueCategoryResource extends Resource
                             ->dehydrated(false),
                     ])
                     ->columns(2),
+
+                // P-51: the category's one picture, read-only, edit page only
+                // (a category being created has none yet). The import brings
+                // it from legacy; changing it by hand is a separate card.
+                Section::make('Зображення')
+                    ->visible(fn (?CatalogueCategory $record): bool => $record !== null)
+                    ->schema([
+                        View::make('filament.rental.catalogue.category-image')
+                            ->viewData(fn (?CatalogueCategory $record): array => [
+                                'image' => $record?->image,
+                                'alt' => $record ? static::categoryLabel($record) : '',
+                            ]),
+                    ]),
 
                 Tabs::make('Переклади')
                     ->tabs([

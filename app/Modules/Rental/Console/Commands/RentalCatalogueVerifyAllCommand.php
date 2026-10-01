@@ -3,6 +3,7 @@
 namespace App\Modules\Rental\Console\Commands;
 
 use App\Modules\Rental\Etl\CatalogueReconciler;
+use App\Modules\Rental\Etl\CategoryImageReconciler;
 use App\Modules\Rental\Etl\ImageReconciler;
 use App\Modules\Rental\Etl\ReconciliationReport;
 use App\Modules\Rental\Etl\VariantReconciler;
@@ -22,7 +23,7 @@ use Illuminate\Console\Command;
  * CLAUDE.md: "Задача не виконана без звірки, яка збіглася." A run that
  * stopped at the first mismatch would hide the other two, which is exactly
  * the kind of partial check P-30 exists to rule out. `runStep()` below
- * always returns rather than throwing, and the three calls in `handle()`
+ * always returns rather than throwing, and the calls in `handle()`
  * are plain array entries, not a short-circuiting chain — nothing here can
  * skip a later reconciliation because an earlier one failed.
  */
@@ -30,12 +31,13 @@ class RentalCatalogueVerifyAllCommand extends Command
 {
     protected $signature = 'rental:catalogue:verify-all';
 
-    protected $description = 'Run every rental catalogue reconciliation (catalogue, variants, images) and report which ones matched';
+    protected $description = 'Run every rental catalogue reconciliation (catalogue, variants, images, category images) and report which ones matched';
 
     public function __construct(
         private readonly CatalogueReconciler $catalogue,
         private readonly VariantReconciler $variants,
         private readonly ImageReconciler $images,
+        private readonly CategoryImageReconciler $categoryImages,
     ) {
         parent::__construct();
     }
@@ -46,6 +48,8 @@ class RentalCatalogueVerifyAllCommand extends Command
             'rental:catalogue:verify' => $this->runStep('rental:catalogue:verify', fn () => $this->catalogue->run()),
             'rental:catalogue:variants:verify' => $this->runStep('rental:catalogue:variants:verify', fn () => $this->variants->run()),
             'rental:catalogue:images:verify' => $this->runStep('rental:catalogue:images:verify', fn () => $this->images->run()),
+            // P-51: category pictures are part of "did the whole catalogue reconcile".
+            'rental:catalogue:category-images:verify' => $this->runStep('rental:catalogue:category-images:verify', fn () => $this->categoryImages->run()),
         ];
 
         $this->components->info('== Підсумок ==');

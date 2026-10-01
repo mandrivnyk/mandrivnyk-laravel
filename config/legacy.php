@@ -34,4 +34,18 @@ return [
 
     'images_public_path' => env('LEGACY_IMAGES_PUBLIC_PATH', '/legacy/prokat/wa-data/public/shop/products'),
 
+    /*
+    |--------------------------------------------------------------------
+    | Legacy wa-data root (P-51)
+    |--------------------------------------------------------------------
+    |
+    | The category pictures of the wmimageincat plugin live under
+    | <root>/{protected,public}/shop/wmimageincatPlugin/categories/. Same
+    | read-only mount as the product images; tests point it at a fixture
+    | directory.
+    |
+    */
+
+    'wa_data_path' => env('LEGACY_WA_DATA_PATH', '/legacy/prokat/wa-data'),
+
 ];

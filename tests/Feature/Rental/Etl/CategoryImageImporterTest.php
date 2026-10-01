@@ -1,0 +1,258 @@
+<?php
+
+namespace Tests\Feature\Rental\Etl;
+
+use App\Modules\Rental\Etl\CategoryImageImporter;
+use App\Modules\Rental\Etl\CategoryImageReconciler;
+use App\Modules\Rental\Etl\LegacyCategoryImageFiles;
+use App\Modules\Rental\Images\ImageDerivativeService;
+use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Rental\Models\CatalogueCategoryImage;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use RuntimeException;
+use Tests\Support\Rental\FakeLegacyCategoryImageSource;
+use Tests\TestCase;
+
+/**
+ * P-51, docs/tasks/P-51-category-image.md. Fixtures only: a temp directory
+ * stands in for `wa-data`, `Storage::fake('public')` for our disk.
+ */
+class CategoryImageImporterTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private string $waData;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('public');
+        $this->waData = sys_get_temp_dir().'/p51-wadata-'.Str::random(12);
+        mkdir($this->waData, 0777, true);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->removeDirectory($this->waData);
+        parent::tearDown();
+    }
+
+    private function removeDirectory(string $dir): void
+    {
+        if (! is_dir($dir)) {
+            return;
+        }
+        foreach (scandir($dir) as $item) {
+            if ($item !== '.' && $item !== '..') {
+                is_dir("{$dir}/{$item}") ? $this->removeDirectory("{$dir}/{$item}") : unlink("{$dir}/{$item}");
+            }
+        }
+        rmdir($dir);
+    }
+
+    private function jpeg(int $width, int $height = 100): string
+    {
+        $image = imagecreatetruecolor($width, $height);
+        imagefill($image, 0, 0, imagecolorallocate($image, 90, 140, 200));
+        ob_start();
+        imagejpeg($image);
+        $bytes = ob_get_clean();
+        imagedestroy($image);
+
+        return $bytes;
+    }
+
+    private function putFile(string $tree, int $categoryId, int $rowId, string $bytes): void
+    {
+        $dir = "{$this->waData}/{$tree}/shop/wmimageincatPlugin/categories/{$categoryId}";
+        @mkdir($dir, 0777, true);
+        file_put_contents("{$dir}/image_{$rowId}.jpg", $bytes);
+    }
+
+    private function category(int $legacyId): CatalogueCategory
+    {
+        return CatalogueCategory::create(['slug' => "cat-{$legacyId}", 'sort' => 0, 'is_active' => true, 'legacy_id' => $legacyId]);
+    }
+
+    private function importer(FakeLegacyCategoryImageSource $source): CategoryImageImporter
+    {
+        return new CategoryImageImporter($source, new LegacyCategoryImageFiles($this->waData), new ImageDerivativeService);
+    }
+
+    private function reconciler(FakeLegacyCategoryImageSource $source): CategoryImageReconciler
+    {
+        return new CategoryImageReconciler($source, new LegacyCategoryImageFiles($this->waData), new ImageDerivativeService);
+    }
+
+    public function test_an_original_is_imported_with_measured_size_and_derivatives(): void
+    {
+        $this->category(40);
+        $bytes = $this->jpeg(500, 300);
+        $this->putFile('protected', 40, 104, $bytes);
+        $this->putFile('public', 40, 104, $this->jpeg(200, 120));
+
+        // The legacy row lies about size and width; the file is what counts.
+        $source = (new FakeLegacyCategoryImageSource)->addRow(104, 40, 'Прокат палаток.jpg', 'jpg', 999, 999, 12345);
+        $summary = $this->importer($source)->import();
+
+        $image = CatalogueCategoryImage::where('legacy_id', 104)->firstOrFail();
+        $this->assertSame(1, $summary->fromOriginal);
+        $this->assertSame('original', $image->source);
+        $this->assertSame(500, $image->width);
+        $this->assertSame(300, $image->height);
+        $this->assertSame(strlen($bytes), $image->size);
+        $this->assertSame('Прокат палаток.jpg', $image->original_filename);
+        $this->assertSame(CatalogueCategory::where('legacy_id', 40)->value('id'), $image->catalogue_category_id);
+        Storage::disk('public')->assertExists($image->path);
+        $this->assertSame($bytes, Storage::disk('public')->get($image->path));
+        $this->assertTrue(Storage::disk('public')->exists((new ImageDerivativeService)->derivativePath($image->path, 400, 'webp')));
+    }
+
+    public function test_a_lost_original_falls_back_to_the_public_copy_marked_as_derivative(): void
+    {
+        $this->category(41);
+        $this->putFile('public', 41, 23, $this->jpeg(200, 91));
+
+        $source = (new FakeLegacyCategoryImageSource)->addRow(23, 41, 'palatki.jpg', 'jpg', 800, 600, 99999);
+        $summary = $this->importer($source)->import();
+
+        $image = CatalogueCategoryImage::where('legacy_id', 23)->firstOrFail();
+        $this->assertSame(1, $summary->fromDerivative);
+        $this->assertSame('derivative', $image->source);
+        $this->assertSame(200, $image->width);
+        $this->assertSame(91, $image->height);
+        $this->assertStringContainsString('derivative-', $image->path);
+        Storage::disk('public')->assertExists($image->path);
+        // 200 px source: only the 160 target fits, three formats.
+        $this->assertTrue(Storage::disk('public')->exists((new ImageDerivativeService)->derivativePath($image->path, 160, 'avif')));
+    }
+
+    public function test_a_second_run_changes_nothing(): void
+    {
+        $this->category(40);
+        $this->category(41);
+        $this->putFile('protected', 40, 104, $this->jpeg(500, 300));
+        $this->putFile('public', 41, 23, $this->jpeg(200, 91));
+        $source = (new FakeLegacyCategoryImageSource)->addRow(104, 40, 'a.jpg')->addRow(23, 41, 'b.jpg');
+
+        $this->importer($source)->import();
+        $rows = CatalogueCategoryImage::orderBy('id')->get(['id', 'legacy_id', 'path', 'width', 'height', 'size', 'source', 'updated_at'])->toArray();
+        $files = Storage::disk('public')->allFiles();
+        sort($files);
+
+        $second = $this->importer($source)->import();
+
+        $this->assertSame($rows, CatalogueCategoryImage::orderBy('id')->get(['id', 'legacy_id', 'path', 'width', 'height', 'size', 'source', 'updated_at'])->toArray());
+        $after = Storage::disk('public')->allFiles();
+        sort($after);
+        $this->assertSame($files, $after);
+        $this->assertSame(0, $second->filesCopied);
+        $this->assertSame(0, $second->derivativesGenerated);
+        $this->assertSame(2, $second->withDerivativesAlreadyPresent);
+        $this->assertSame(2, CatalogueCategoryImage::count());
+    }
+
+    public function test_a_row_with_no_file_anywhere_is_not_imported_and_is_named(): void
+    {
+        $this->category(40);
+        $source = (new FakeLegacyCategoryImageSource)->addRow(7, 40, 'gone.jpg');
+
+        $summary = $this->importer($source)->import();
+
+        $this->assertSame(0, CatalogueCategoryImage::count());
+        $this->assertSame([7], array_keys($summary->skippedNoFile));
+        $this->assertStringContainsString('файла немає', $summary->skippedNoFile[7]);
+    }
+
+    public function test_a_category_without_a_legacy_row_gets_no_image(): void
+    {
+        $this->category(40);
+        $this->category(42);
+        $this->putFile('protected', 40, 104, $this->jpeg(300));
+
+        $this->importer((new FakeLegacyCategoryImageSource)->addRow(104, 40, 'a.jpg'))->import();
+
+        $this->assertNull(CatalogueCategory::where('legacy_id', 42)->firstOrFail()->image);
+        $this->assertNotNull(CatalogueCategory::where('legacy_id', 40)->firstOrFail()->image);
+    }
+
+    public function test_an_original_that_appears_later_replaces_the_copy(): void
+    {
+        $this->category(41);
+        $this->putFile('public', 41, 23, $this->jpeg(200, 91));
+        $source = (new FakeLegacyCategoryImageSource)->addRow(23, 41, 'b.jpg');
+        $this->importer($source)->import();
+
+        $this->putFile('protected', 41, 23, $this->jpeg(600, 300));
+        $this->importer($source)->import();
+
+        $image = CatalogueCategoryImage::where('legacy_id', 23)->firstOrFail();
+        $this->assertSame('original', $image->source);
+        $this->assertSame(600, $image->width);
+        $this->assertSame(1, CatalogueCategoryImage::count());
+    }
+
+    public function test_two_legacy_rows_for_one_category_stop_the_import(): void
+    {
+        $this->category(40);
+        $source = (new FakeLegacyCategoryImageSource)->addRow(1, 40, 'a.jpg')->addRow(2, 40, 'b.jpg');
+
+        $this->expectException(RuntimeException::class);
+        $this->importer($source)->import();
+    }
+
+    public function test_the_reconciliation_matches_and_names_the_rows_out_of_scope(): void
+    {
+        $this->category(40);
+        $this->category(41);
+        $this->putFile('protected', 40, 104, $this->jpeg(500, 300));
+        $this->putFile('public', 41, 23, $this->jpeg(200, 91));
+        $source = (new FakeLegacyCategoryImageSource)->addRow(104, 40, 'Ñandú.jpg')->addRow(23, 41, 'b.jpg')->addOutOfScopeRows(20);
+        $this->importer($source)->import();
+
+        $report = $this->reconciler($source)->run();
+
+        $this->assertTrue($report->ok, implode("\n", $report->lines));
+        $text = implode("\n", $report->lines);
+        $this->assertStringContainsString('Поза скоупом (категорії, яких ми не переносимо): 20; у скоупі: 2; усього в легасі: 22. Це не втрата.', $text);
+        $this->assertStringContainsString('[OK] зображень категорій у скоупі, з файлом: legacy=2 app=2', $text);
+    }
+
+    public function test_the_reconciliation_catches_a_diacritic_only_difference_in_file_name(): void
+    {
+        $this->category(40);
+        $this->putFile('protected', 40, 104, $this->jpeg(500, 300));
+        $source = (new FakeLegacyCategoryImageSource)->addRow(104, 40, 'Ñandú.jpg');
+        $this->importer($source)->import();
+        CatalogueCategoryImage::where('legacy_id', 104)->update(['original_filename' => 'Nandu.jpg']);
+
+        $report = $this->reconciler($source)->run();
+
+        $this->assertFalse($report->ok);
+        $this->assertStringContainsString('[MISMATCH] рядків без розбіжності: file_name', implode("\n", $report->lines));
+    }
+
+    public function test_the_reconciliation_names_a_missing_file_and_a_missing_row(): void
+    {
+        $this->category(40);
+        $this->category(41);
+        $this->putFile('protected', 40, 104, $this->jpeg(500, 300));
+        $this->putFile('protected', 41, 105, $this->jpeg(500, 300));
+        $source = (new FakeLegacyCategoryImageSource)->addRow(104, 40, 'a.jpg')->addRow(105, 41, 'b.jpg');
+        $this->importer($source)->import();
+
+        Storage::disk('public')->delete(CatalogueCategoryImage::where('legacy_id', 104)->value('path'));
+        CatalogueCategoryImage::where('legacy_id', 105)->delete();
+
+        $report = $this->reconciler($source)->run();
+        $text = implode("\n", $report->lines);
+
+        $this->assertFalse($report->ok);
+        $this->assertStringContainsString('[MISMATCH] зображень категорій у скоупі, з файлом: legacy=2 app=1', $text);
+        $this->assertStringContainsString('[MISMATCH] рядків без розбіжності: файла немає на диску', $text);
+        $this->assertStringContainsString('розбіжність, legacy_id: 104', $text);
+        $this->assertStringContainsString('[MISMATCH] рядків без розбіжності: відсутній рядок', $text);
+    }
+}

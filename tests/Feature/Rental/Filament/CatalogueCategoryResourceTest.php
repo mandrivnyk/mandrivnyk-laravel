@@ -9,7 +9,9 @@ use App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages\EditCatalogu
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages\ListCatalogueCategories;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueCategoryTranslation;
+use App\Modules\Rental\Models\CatalogueCategoryImage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -180,5 +182,31 @@ class CatalogueCategoryResourceTest extends TestCase
             ->fillForm(['slug' => 'first'])->call('save')->assertHasFormErrors(['slug' => 'unique']);
 
         $this->assertSame('second', $second->refresh()->slug);
+    }
+
+    public function test_the_edit_form_shows_the_category_picture(): void
+    {
+        Storage::fake('public');
+        $category = CatalogueCategory::create(['slug' => 'p51-pic', 'sort' => 1, 'is_active' => true]);
+        $image = CatalogueCategoryImage::create([
+            'catalogue_category_id' => $category->id, 'path' => 'catalogue/categories/1/image_1.jpg',
+            'original_filename' => 'palatki.jpg', 'ext' => 'jpg', 'width' => 200, 'height' => 91,
+            'source' => 'derivative', 'legacy_id' => 1,
+        ]);
+
+        Livewire::test(EditCatalogueCategory::class, ['record' => $category->getKey()])
+            ->assertSee('Зображення')
+            ->assertSeeHtml('fi-rental-catalogue-variants__category-image-img')
+            ->assertSeeHtml(Storage::disk('public')->url($image->path))
+            ->assertSee('оригінал втрачено');
+    }
+
+    public function test_the_edit_form_says_so_when_the_category_has_no_picture(): void
+    {
+        $category = CatalogueCategory::create(['slug' => 'p51-nopic', 'sort' => 1, 'is_active' => true]);
+
+        Livewire::test(EditCatalogueCategory::class, ['record' => $category->getKey()])
+            ->assertSee('У категорії немає зображення.')
+            ->assertDontSeeHtml('fi-rental-catalogue-variants__category-image-img');
     }
 }

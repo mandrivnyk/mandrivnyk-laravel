@@ -5,6 +5,7 @@ namespace Tests\Feature\Rental\Etl;
 use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Etl\CatalogueImporter;
 use App\Modules\Rental\Etl\LegacyCatalogueSource;
+use App\Modules\Rental\Etl\LegacyCategoryImageSource;
 use App\Modules\Rental\Etl\LegacyImageSource;
 use App\Modules\Rental\Etl\LegacyVariantSource;
 use App\Modules\Rental\Etl\VariantImporter;
@@ -12,6 +13,7 @@ use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\Location;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\Rental\FakeLegacyCatalogueSource;
+use Tests\Support\Rental\FakeLegacyCategoryImageSource;
 use Tests\Support\Rental\FakeLegacyImageSource;
 use Tests\Support\Rental\FakeLegacyVariantSource;
 use Tests\TestCase;
@@ -78,6 +80,7 @@ class RentalCatalogueVerifyAllCommandTest extends TestCase
         (new VariantImporter($variants))->import();
 
         $this->app->instance(LegacyImageSource::class, new FakeLegacyImageSource);
+        $this->app->instance(LegacyCategoryImageSource::class, new FakeLegacyCategoryImageSource);
     }
 
     public function test_command_exits_zero_when_all_three_reconciliations_match(): void
@@ -88,6 +91,8 @@ class RentalCatalogueVerifyAllCommandTest extends TestCase
             ->expectsOutputToContain('== rental:catalogue:verify ==')
             ->expectsOutputToContain('== rental:catalogue:variants:verify ==')
             ->expectsOutputToContain('== rental:catalogue:images:verify ==')
+            ->expectsOutputToContain('== rental:catalogue:category-images:verify ==')
+            ->expectsOutputToContain('[OK] rental:catalogue:category-images:verify')
             ->expectsOutputToContain('[OK] rental:catalogue:verify')
             ->expectsOutputToContain('[OK] rental:catalogue:variants:verify')
             ->expectsOutputToContain('[OK] rental:catalogue:images:verify')
@@ -127,6 +132,25 @@ class RentalCatalogueVerifyAllCommandTest extends TestCase
             ->expectsOutputToContain('== rental:catalogue:images:verify ==')
             ->expectsOutputToContain('[OK] rental:catalogue:images:verify')
             ->expectsOutputToContain('[MISMATCH] rental:catalogue:variants:verify')
+            ->assertExitCode(1);
+    }
+
+    /**
+     * P-51: the category pictures are one of the steps, so a mismatch there
+     * alone turns the whole command red (an image row legacy knows nothing of).
+     */
+    public function test_command_fails_when_only_the_category_images_reconciliation_breaks(): void
+    {
+        $this->bindPassingSources();
+
+        $category = \App\Modules\Rental\Models\CatalogueCategory::firstOrFail();
+        \App\Modules\Rental\Models\CatalogueCategoryImage::create([
+            'catalogue_category_id' => $category->id, 'path' => 'x.jpg', 'original_filename' => 'x.jpg', 'ext' => 'jpg', 'legacy_id' => 1,
+        ]);
+
+        $this->artisan('rental:catalogue:verify-all')
+            ->expectsOutputToContain('[OK] rental:catalogue:images:verify')
+            ->expectsOutputToContain('[MISMATCH] rental:catalogue:category-images:verify')
             ->assertExitCode(1);
     }
 }
