@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * docs/architecture/rental-schema.md, "Каталог".
@@ -34,6 +35,11 @@ class CatalogueCategory extends Model
     public function children(): HasMany
     {
         return $this->hasMany(self::class, 'parent_id');
+    }
+
+    public function image(): HasOne
+    {
+        return $this->hasOne(CatalogueCategoryImage::class);
     }
 
     public function translations(): HasMany

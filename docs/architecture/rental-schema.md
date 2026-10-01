@@ -673,6 +673,26 @@ foreignId → `users`, `nullOnDelete`). Міграція `2026_10_01_000006_crea
 (слід, а не диск, відрізняє свідоме видалення від утрати) — `P-52`. Для видалення, зробленого до появи
 сліду, є `rental:catalogue:images:mark-removed <legacy_id>… [--by=email]`.
 
+### Зображення категорії (P-51, 2026-10-01)
+
+**`catalogue_category_images`** — `id`, `catalogue_category_id` (foreignId → `catalogue_categories`,
+`cascadeOnDelete`, NOT NULL, **unique**), `path` (varchar(255)), `original_filename` (varchar(255)),
+`ext` (varchar(8)), `width` / `height` / `size` (unsigned int, усі **nullable**), `source`
+(varchar(16), NOT NULL, default `original`), `legacy_id` (unsignedBigInteger, nullable,
+**unique**, `shop_wmimageincat_images.id`), `created_at`/`updated_at`. Міграція
+`2026_10_01_000007_create_catalogue_category_images_table`, модель
+`App\Modules\Rental\Models\CatalogueCategoryImage` (`category()`), `CatalogueCategory::image()` (`hasOne`).
+
+Одна картинка на категорію: у легасі немає жодної категорії з двома (виміряно 2026-10-01), а три
+слоти форми («Баннер», «Изображение», «Иконка») — можливості чужого інтерфейсу, а не наші дані.
+Ролей (`type_image`) не заводимо. Окрема таблиця, а не `catalogue_images`: там
+`catalogue_product_id` NOT NULL з каскадом, а зробити його nullable й дописати
+`catalogue_category_id` означало б двох взаємовиключних власників без поля типу. `source`
+(`original`/`derivative`) потрібен, бо в 10 із 43 рядків у скоупі оригінал утрачено, і файлом
+стає публічна копія 200 px (як `E-08` для товарів). Рядків легасі `shop_wmimageincat_images` 63,
+у скоупі 43; решта 20 — на категоріях, яких не переносимо (рішення власника). Тільки схема й
+модель; імпорт, форма й звірка — наступна картка.
+
 ### E-08: коли оригінал зник, джерелом стає найширша копія
 
 Виміряно 2026-09-25 проти дзеркала, змонтованого в контейнер `app`: із **1 220** рядків
