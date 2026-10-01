@@ -61,7 +61,7 @@ class RentalCataloguePageTest extends TestCase
 
         $product = CatalogueProduct::create(array_merge([
             'slug' => "product-{$this->currentSequence()}",
-            'status' => 'enabled',
+            'is_rentable' => true,
             'max_quantity' => 1,
             'servicing_days' => 1,
         ], $overrides));
@@ -451,7 +451,8 @@ class RentalCataloguePageTest extends TestCase
             ->assertCanNotRenderTableColumn('legacy_id')
             ->assertCanRenderTableColumn('name')
             ->assertCanRenderTableColumn('article')
-            ->assertCanRenderTableColumn('status')
+            ->assertCanRenderTableColumn('is_rentable')
+            ->assertCanRenderTableColumn('is_published')
             ->assertCanRenderTableColumn('has_uk_translation')
             ->assertCanRenderTableColumn('price');
 

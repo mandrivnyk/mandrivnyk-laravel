@@ -45,7 +45,7 @@ class CategoryTreeTest extends TestCase
 
         return CatalogueProduct::create([
             'slug' => 'product-'.self::$sequence,
-            'status' => 'enabled',
+            'is_rentable' => true,
             'max_quantity' => 1,
             'servicing_days' => 1,
         ]);

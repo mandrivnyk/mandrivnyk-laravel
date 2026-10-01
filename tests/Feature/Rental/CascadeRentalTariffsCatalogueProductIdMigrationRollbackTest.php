@@ -65,7 +65,7 @@ class CascadeRentalTariffsCatalogueProductIdMigrationRollbackTest extends TestCa
         $this->assertTrue(Schema::hasTable('rental_tariffs'), "rental_tariffs itself must not be dropped by this migration's down()");
         $this->assertTrue(Schema::hasColumn('rental_tariffs', 'catalogue_product_id'));
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 19]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 20]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         $this->assertSame('RESTRICT', $this->deleteRule(), 'rental_tariffs.catalogue_product_id must be RESTRICT after rolling back the P-23 migration');

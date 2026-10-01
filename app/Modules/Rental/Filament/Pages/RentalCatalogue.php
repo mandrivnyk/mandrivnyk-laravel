@@ -264,9 +264,12 @@ class RentalCatalogue extends Page implements HasTable
                     ->state(fn (CatalogueProduct $record) => $this->productDisplayName($record)),
                 TextColumn::make('article')
                     ->label('Артикул'),
-                TextColumn::make('status')
-                    ->label('Статус')
-                    ->badge(),
+                IconColumn::make('is_rentable')
+                    ->label('Прокат')
+                    ->boolean(),
+                IconColumn::make('is_published')
+                    ->label('Опублікований')
+                    ->boolean(),
                 IconColumn::make('has_uk_translation')
                     ->label('UK')
                     ->state(fn (CatalogueProduct $record) => (bool) $record->translations->firstWhere('locale', 'uk'))

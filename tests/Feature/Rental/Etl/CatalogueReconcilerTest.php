@@ -336,4 +336,42 @@ class CatalogueReconcilerTest extends TestCase
 
         $this->assertNotNull(CatalogueCategory::find($handMade->id));
     }
+
+    /**
+     * P-44, ADR 0024: a product that is not let out for rent may have no
+     * tariff, and the reconciliation must stay green for it.
+     */
+    public function test_a_non_rentable_product_without_a_tariff_passes_the_reconciliation(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+        $product = CatalogueProduct::where('legacy_id', 101)->firstOrFail();
+        $this->assertFalse($product->is_rentable);
+        $product->tariff()->delete();
+
+        $report = (new CatalogueReconciler($this->fixture()))->run();
+
+        $this->assertTrue($report->ok, implode("\n", $report->lines));
+    }
+
+    public function test_a_rentable_product_without_a_tariff_still_fails_the_reconciliation(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+        CatalogueProduct::where('legacy_id', 100)->firstOrFail()->tariff()->delete();
+
+        $report = (new CatalogueReconciler($this->fixture()))->run();
+
+        $this->assertFalse($report->ok);
+        $this->assertStringContainsString('[MISMATCH] rental_tariffs для is_rentable (COUNT)', implode("\n", $report->lines));
+    }
+
+    public function test_a_tariff_on_a_product_switched_to_non_rentable_does_not_hide_a_count_error(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+        // Legacy says product 100 is rentable; the app says it is not.
+        CatalogueProduct::where('legacy_id', 100)->update(['is_rentable' => false]);
+
+        $report = (new CatalogueReconciler($this->fixture()))->run();
+
+        $this->assertFalse($report->ok);
+    }
 }

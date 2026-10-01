@@ -42,7 +42,7 @@ class CatalogueProductResourceTest extends TestCase
 
         return CatalogueProduct::create(array_merge([
             'slug' => "product-{$sequence}",
-            'status' => 'enabled',
+            'is_rentable' => true,
             'max_quantity' => 5,
             'servicing_days' => 1,
         ], $overrides));
@@ -52,7 +52,7 @@ class CatalogueProductResourceTest extends TestCase
     {
         return array_merge([
             'slug' => 'tent-4',
-            'status' => 'enabled',
+            'is_rentable' => true,
             'max_quantity' => 5,
             'servicing_days' => 1,
             'translations' => [
@@ -257,13 +257,13 @@ class CatalogueProductResourceTest extends TestCase
             ->assertCanNotSeeTableRecords([$other]);
     }
 
-    public function test_list_filter_by_status(): void
+    public function test_list_filter_by_is_rentable(): void
     {
-        $enabled = $this->makeProduct(['slug' => 'enabled-tent', 'status' => 'enabled']);
-        $disabled = $this->makeProduct(['slug' => 'disabled-tent', 'status' => 'disabled']);
+        $enabled = $this->makeProduct(['slug' => 'enabled-tent', 'is_rentable' => true]);
+        $disabled = $this->makeProduct(['slug' => 'disabled-tent', 'is_rentable' => false]);
 
         Livewire::test(ListCatalogueProducts::class)
-            ->filterTable('status', 'disabled')
+            ->filterTable('is_rentable', false)
             ->assertCanSeeTableRecords([$disabled])
             ->assertCanNotSeeTableRecords([$enabled]);
     }

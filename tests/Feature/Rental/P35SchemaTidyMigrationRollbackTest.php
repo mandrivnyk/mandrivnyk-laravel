@@ -60,7 +60,7 @@ class P35SchemaTidyMigrationRollbackTest extends TestCase
         $this->assertCategoryProductHasCompositePrimaryKey();
         $this->assertVariantImageHasCompositePrimaryKey();
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 7]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 8]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         // 000012/000013 only narrow existing columns — nothing to assert
@@ -147,7 +147,7 @@ class P35SchemaTidyMigrationRollbackTest extends TestCase
             $product = CatalogueProduct::create([
                 'catalogue_category_id' => $category->id,
                 'slug' => 'p35-test-product-'.$unique,
-                'status' => 'enabled',
+                'is_rentable' => true,
                 'max_quantity' => 1,
                 'servicing_days' => 0,
             ]);
@@ -156,12 +156,12 @@ class P35SchemaTidyMigrationRollbackTest extends TestCase
             $product->categories()->attach($category->id, ['sort' => 0]);
             $this->assertSame($pivotBefore + 1, DB::table('catalogue_category_product')->count());
 
-            Artisan::call('migrate:rollback', ['--step' => 7]);
+            Artisan::call('migrate:rollback', ['--step' => 8]);
             Artisan::call('migrate');
 
             $this->assertSame('uk', DB::table('catalogue_category_translations')->where('catalogue_category_id', $category->id)->value('locale'));
             $this->assertSame('customer', DB::table('locations')->where('id', $location->id)->value('role'));
-            $this->assertSame('enabled', DB::table('catalogue_products')->where('id', $product->id)->value('status'));
+            $this->assertEquals(1, DB::table('catalogue_products')->where('id', $product->id)->value('is_rentable'));
             $this->assertTrue(
                 DB::table('catalogue_category_product')
                     ->where('catalogue_product_id', $product->id)
@@ -199,8 +199,8 @@ class P35SchemaTidyMigrationRollbackTest extends TestCase
 
     private function assertShortDomainColumnsAreNarrow(): void
     {
-        $status = collect(Schema::getColumns('catalogue_products'))->keyBy('name');
-        $this->assertSame('varchar(16)', $status['status']['type'], 'catalogue_products.status must be varchar(16) after migrate');
+        // catalogue_products.status was narrowed to varchar(16) here until P-44
+        // (2026_10_01_000002) replaced it with two booleans; no longer asserted.
 
         $currency = collect(Schema::getColumns('rental_tariffs'))->keyBy('name');
         $this->assertSame('varchar(3)', $currency['currency']['type'], 'rental_tariffs.currency must be varchar(3) after migrate');

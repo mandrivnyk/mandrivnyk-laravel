@@ -239,6 +239,29 @@ class CatalogueImporterTest extends TestCase
         $this->assertNull($productC->video_url, 'a legacy row with no video_url at all stays null');
     }
 
+    /**
+     * P-44, ADR 0024: `shop_prokat.enabled` lands one to one in
+     * `is_rentable` — the column default (true) must not leak into an
+     * import — and `is_published` is left alone, even across a re-import.
+     */
+    public function test_enabled_maps_to_is_rentable_and_is_published_is_untouched(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+
+        $enabled = CatalogueProduct::where('legacy_id', 100)->firstOrFail();
+        $disabled = CatalogueProduct::where('legacy_id', 103)->firstOrFail();
+        $this->assertTrue($enabled->is_rentable);
+        $this->assertFalse($disabled->is_rentable);
+        $this->assertFalse($enabled->is_published);
+        $this->assertFalse($disabled->is_published);
+
+        $enabled->update(['is_published' => true]);
+        (new CatalogueImporter($this->fixture()))->import();
+
+        $this->assertTrue($enabled->fresh()->is_published);
+        $this->assertFalse($disabled->fresh()->is_rentable);
+    }
+
     public function test_long_summary_is_imported_in_full(): void
     {
         (new CatalogueImporter($this->fixture()))->import();
@@ -426,7 +449,7 @@ class CatalogueImporterTest extends TestCase
         $product = CatalogueProduct::create([
             'catalogue_category_id' => null,
             'slug' => 'stray-ref',
-            'status' => 'enabled',
+            'is_rentable' => true,
             'max_quantity' => 1,
             'servicing_days' => 0,
         ]);

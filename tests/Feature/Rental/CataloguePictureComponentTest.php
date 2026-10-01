@@ -27,7 +27,7 @@ class CataloguePictureComponentTest extends TestCase
         $product = CatalogueProduct::create([
             'catalogue_category_id' => $category->id,
             'slug' => 'tent-4',
-            'status' => 'enabled',
+            'is_rentable' => true,
             'max_quantity' => 1,
             'servicing_days' => 1,
         ]);

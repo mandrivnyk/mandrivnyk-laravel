@@ -58,7 +58,7 @@ class CatalogueImageSourceMigrationRollbackTest extends TestCase
         $this->assertFalse($columnsBeforeRollback['source']['nullable'], 'source must be NOT NULL');
         $this->assertSame("'original'", $columnsBeforeRollback['source']['default'], 'source must default to original');
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 21]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 22]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         $this->assertFalse(Schema::hasColumn('catalogue_images', 'source'), 'source must be gone after rolling back the E-08 migration');

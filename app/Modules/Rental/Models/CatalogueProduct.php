@@ -63,7 +63,8 @@ use RuntimeException;
  * does not switch the rule.
  */
 #[Fillable([
-    'catalogue_category_id', 'catalogue_product_type_id', 'slug', 'video_url', 'status',
+    'catalogue_category_id', 'catalogue_product_type_id', 'slug', 'video_url',
+    'is_rentable', 'is_published',
     'min_rental_days', 'max_quantity', 'servicing_days', 'deposit_amount',
     'main_variant_id', 'legacy_id',
 ])]
@@ -85,6 +86,8 @@ class CatalogueProduct extends Model
     {
         return [
             'deposit_amount' => 'decimal:2',
+            'is_rentable' => 'boolean',
+            'is_published' => 'boolean',
         ];
     }
 

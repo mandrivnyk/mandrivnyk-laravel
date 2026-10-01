@@ -149,7 +149,7 @@ class CatalogueProductDeletionTest extends TestCase
         return CatalogueProduct::create(array_merge([
             'catalogue_category_id' => $category->id,
             'slug' => "product-{$n}",
-            'status' => 'enabled',
+            'is_rentable' => true,
             'max_quantity' => 5,
             'servicing_days' => 1,
         ], $overrides));

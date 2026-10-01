@@ -180,11 +180,12 @@ class CatalogueImporter
                     // "заповнений у 61 товарі": that row does not count as
                     // one of the 61 and must not read as filled here either.
                     'video_url' => $this->filled($row->video_url) ? $row->video_url : null,
-                    // catalogue_products.status has no enum and the schema
-                    // document does not enumerate its values (see that
-                    // migration's docblock); mapped 1:1 from the one legacy
-                    // boolean that exists for it, shop_prokat.enabled.
-                    'status' => $row->enabled ? 'enabled' : 'disabled',
+                    // P-44, ADR 0024: the rental axis, 1:1 from the one
+                    // legacy boolean that exists for it, shop_prokat.enabled.
+                    // Written explicitly on every run: the column default
+                    // (true) is for new hand-made rows, never for an import.
+                    // `is_published` is deliberately NOT touched here (P-45).
+                    'is_rentable' => (bool) $row->enabled,
                     // Legacy shopProkatProductPolicy applies the override
                     // only when it is > 0, so 0 means "no override".
                     'min_rental_days' => $row->minimum_rental_days_override > 0

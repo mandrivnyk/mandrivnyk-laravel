@@ -224,11 +224,13 @@ class CatalogueReconciler
         );
         $this->checkText($report, 'video_url', $videoUrls, $productRow, 'p.video_url', DB::table('catalogue_products as p'));
 
+        // P-44, ADR 0024: the rental axis. Labels kept as enabled/disabled so
+        // the distribution lines read as before; the app side is the boolean.
         $this->checkDistribution(
             $report,
-            'status',
+            'is_rentable',
             $products->map(fn ($row) => $row->enabled ? 'enabled' : 'disabled'),
-            DB::table('catalogue_products')->pluck('status'),
+            DB::table('catalogue_products')->pluck('is_rentable')->map(fn ($v) => $v ? 'enabled' : 'disabled'),
         );
 
         $deposit = '0';
@@ -575,6 +577,21 @@ class CatalogueReconciler
     {
         $report->info('-- Тариф --');
 
+        // P-44, ADR 0024: a product that is not let out for rent may have no
+        // tariff. Such a product (not enabled in legacy AND no tariff in the
+        // app) drops out of every tariff check below; a disabled product that
+        // does carry a tariff is still checked in full, and an enabled one
+        // missing its tariff is still caught by the COUNT and the tier sums.
+        $legacyIdsWithTariff = DB::table('rental_tariffs as t')
+            ->join('catalogue_products as p', 'p.id', '=', 't.catalogue_product_id')
+            ->select('p.legacy_id as product_legacy_id')
+            ->pluck('product_legacy_id')
+            ->map(fn ($id) => (int) $id)
+            ->flip();
+        $products = $products->filter(
+            fn ($row) => (bool) $row->enabled || $legacyIdsWithTariff->has((int) $row->product_id),
+        )->values();
+
         $tiers = 0;
         $tierSum = 0;
         $priceNextSum = 0;
@@ -589,7 +606,17 @@ class CatalogueReconciler
             $priceNextSum += (int) $row->price_next;
         }
 
-        $report->check('rental_tariffs (COUNT)', $products->count(), DB::table('rental_tariffs')->count());
+        // "A tariff per product" narrows to "a tariff per rentable product"
+        // on both sides (the filter above already removed the tariff-less
+        // non-rentable ones from `$products`).
+        $report->check(
+            'rental_tariffs для is_rentable (COUNT)',
+            $products->filter(fn ($row) => (bool) $row->enabled)->count(),
+            DB::table('rental_tariffs as t')
+                ->join('catalogue_products as p', 'p.id', '=', 't.catalogue_product_id')
+                ->where('p.is_rentable', true)
+                ->count(),
+        );
         $report->check('rental_tariff_tiers (COUNT)', $tiers, DB::table('rental_tariff_tiers')->count());
         $report->check(
             'сума price_1..price_14, грн',

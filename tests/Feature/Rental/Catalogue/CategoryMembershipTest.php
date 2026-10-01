@@ -45,7 +45,7 @@ class CategoryMembershipTest extends TestCase
 
         return CatalogueProduct::create(array_merge([
             'slug' => "product-{$this->currentSequence()}",
-            'status' => 'enabled',
+            'is_rentable' => true,
             'max_quantity' => 1,
             'servicing_days' => 1,
         ], $overrides));

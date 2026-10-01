@@ -118,7 +118,7 @@
 | Легасі | Наше | Вердикт |
 |---|---|---|
 | `product_id` | `catalogue_product_id` | перенесено |
-| `enabled` | `catalogue_products.status` | перенесено (186 увімкнених) |
+| `enabled` | `catalogue_products.is_rentable` (до P-44 — `status`) | перенесено (186 увімкнених, виміряно до P-44) |
 | `prokat_name`, `prokat_description`, `prokat_extra_info` | переклади товару | перенесено |
 | `price_1`…`price_14` | `rental_tariff_tiers` | перенесено, `ADR 0014` (розріджені сходинки + `tier_count`) |
 | `price_next` | `rental_tariffs.price_next` | перенесено |

@@ -52,10 +52,27 @@
 **`catalogue_categories`** — `id`, `parent_id` (**nullable**: корінь дерева не має батька),
 `sort`, `is_active`, `legacy_id`.
 
-**`catalogue_products`** — `id`, `catalogue_category_id` (**nullable**), `slug`, `status`,
+**`catalogue_products`** — `id`, `catalogue_category_id` (**nullable**), `slug`,
+`is_rentable`, `is_published`,
 `min_rental_days` (nullable, перекриває глобальне), `max_quantity`,
 `servicing_days` (планова оцінка обслуговування, спадкоємець `buffer_days`),
 `deposit_amount` (**nullable**), `legacy_id`.
+
+**Дві осі, а не один `status` (P-44, ADR 0024).** Колонка `status` (`'enabled'|'disabled'`)
+зникла; замість неї дві незалежні булеві, обидві `not null`:
+
+- `is_rentable` — «здається в прокат», **за замовчуванням `true`** (сайт прокату в першу
+  чергу). Замовчування стосується **нових** записів; перенесені з легасі беруть значення
+  один в один з `shop_prokat.enabled` (`'enabled'` → `true`, `'disabled'` → `false`), а
+  міграція заповнює колонку зі `status` явно, до того як `status` зникає. Товар з
+  `is_rentable = false` може не мати тарифу, і `CatalogueReconciler` вимагає тариф лише на
+  товари, що здаються. Ознака не виключає продажу.
+- `is_published` — «опублікований на сайті», **за замовчуванням `false`**: публікація — дія,
+  новий товар невидимий, доки його не опублікують навмисно. Цією карткою колонка нічим не
+  заповнюється (це `P-45`): `false` в усіх наявних рядках — свідома порожнеча, а не факт
+  про сайт.
+
+Кожна ознака — булева колонка з кастом `boolean` у моделі; `enum` не заводився.
 
 **`article`, `price` і `used_price` — не колонки (P-15, 2026-09-25).** До `P-15` вони були
 власними полями товару, заповненими ETL, але це був знімок, який швидко розійшовся з

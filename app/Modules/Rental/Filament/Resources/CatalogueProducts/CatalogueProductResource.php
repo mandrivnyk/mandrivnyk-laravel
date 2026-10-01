@@ -17,6 +17,7 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -81,13 +82,12 @@ class CatalogueProductResource extends Resource
                             ->helperText('Похідне: артикул варіанта, з якого береться ціна б/в (P-15). Змінюється на варіанті, не тут.')
                             ->disabled()
                             ->dehydrated(false),
-                        Select::make('status')
-                            ->label('Статус')
-                            ->options([
-                                'enabled' => 'Увімкнено',
-                                'disabled' => 'Вимкнено',
-                            ])
-                            ->required(),
+                        Toggle::make('is_rentable')
+                            ->label('Здається в прокат')
+                            ->default(true),
+                        Toggle::make('is_published')
+                            ->label('Опублікований на сайті')
+                            ->default(false),
                         Select::make('catalogue_category_id')
                             ->label('Категорія')
                             ->helperText('Може бути порожньою — у легасі так само є товари без категорії')
@@ -297,9 +297,12 @@ class CatalogueProductResource extends Resource
                 TextColumn::make('slug')
                     ->label('Slug')
                     ->searchable(),
-                TextColumn::make('status')
-                    ->label('Статус')
-                    ->badge(),
+                IconColumn::make('is_rentable')
+                    ->label('Прокат')
+                    ->boolean(),
+                IconColumn::make('is_published')
+                    ->label('Опублікований')
+                    ->boolean(),
                 TextColumn::make('category.id')
                     ->label('Категорія')
                     ->state(fn (CatalogueProduct $record) => $record->category ? CatalogueCategoryResource::categoryLabel($record->category) : null)
@@ -343,12 +346,10 @@ class CatalogueProductResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                SelectFilter::make('status')
-                    ->label('Статус')
-                    ->options([
-                        'enabled' => 'Увімкнено',
-                        'disabled' => 'Вимкнено',
-                    ]),
+                TernaryFilter::make('is_rentable')
+                    ->label('Здається в прокат'),
+                TernaryFilter::make('is_published')
+                    ->label('Опублікований'),
                 SelectFilter::make('catalogue_category_id')
                     ->label('Категорія')
                     ->options(
