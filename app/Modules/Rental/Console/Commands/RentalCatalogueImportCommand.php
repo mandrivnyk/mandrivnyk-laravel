@@ -39,7 +39,7 @@ class RentalCatalogueImportCommand extends Command
             .' (ru translations: '.$summary->productTranslationsRu
             .', uk translations: '.$summary->productTranslationsUk.')');
         $this->components->info('Category links: '.$summary->categoryLinksImported);
-        $this->components->info('Tariffs: '.$summary->tariffsImported.', tiers: '.$summary->tariffTiersImported);
+        $this->components->info('Tariffs: '.$summary->tariffsImported.', tiers: '.$summary->tariffTiersImported.', removed (not rented): '.$summary->tariffsRemoved);
 
         if (! $this->option('verify')) {
             return self::SUCCESS;

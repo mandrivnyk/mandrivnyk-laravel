@@ -42,6 +42,10 @@ use RuntimeException;
  * and E-02's price-from-SKU rule this importer used to run are gone with
  * the columns they fed.
  *
+ * P-46: products that are neither rented nor published are not read from
+ * legacy at all (`LegacyRentalScope`), and a product that is not rented gets
+ * no tariff (`importTariff()`); an existing one is removed.
+ *
  * P-45, docs/tasks/P-45-publication-etl.md: `is_published` now comes from
  * `shop_product.status` on every run, alongside `is_rentable` (P-44). It used
  * to be left untouched; that rule is cancelled.
@@ -282,8 +286,29 @@ class CatalogueImporter
         }
     }
 
+    /**
+     * P-46, ADR 0024 ("товар без тарифу існує"): a product that is not let
+     * out for rent (`shop_prokat.enabled = 0`) gets no tariff, and one left
+     * by an earlier run is deleted — a stale empty tariff would claim a
+     * rental price list that does not exist. No placeholder tariff is ever
+     * invented. The tiers go with the tariff (ON DELETE CASCADE, asserted in
+     * SchemaTest); they are deleted explicitly first all the same.
+     */
     private function importTariff(ImportSummary $summary, int $productId, object $row): void
     {
+        if (! (bool) $row->enabled) {
+            $stale = RentalTariff::where('catalogue_product_id', $productId)
+                ->orWhere('legacy_id', (int) $row->prokat_id)
+                ->get();
+            foreach ($stale as $tariff) {
+                RentalTariffTier::where('tariff_id', $tariff->id)->delete();
+                $tariff->delete();
+                $summary->tariffsRemoved++;
+            }
+
+            return;
+        }
+
         $tariff = RentalTariff::updateOrCreate(
             ['legacy_id' => (int) $row->prokat_id],
             [

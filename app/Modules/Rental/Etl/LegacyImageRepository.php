@@ -23,6 +23,7 @@ class LegacyImageRepository implements LegacyImageSource
     {
         return $this->connection()->table('shop_product_images as i')
             ->join('shop_prokat as sk', 'sk.product_id', '=', 'i.product_id')
+            ->tap(fn ($q) => LegacyRentalScope::apply($q))
             ->select([
                 'i.id', 'i.product_id', 'i.sort', 'i.width', 'i.height',
                 'i.size', 'i.filename', 'i.original_filename', 'i.ext',
@@ -35,6 +36,7 @@ class LegacyImageRepository implements LegacyImageSource
     {
         return $this->connection()->table('shop_product_skus as s')
             ->join('shop_prokat as sk', 'sk.product_id', '=', 's.product_id')
+            ->tap(fn ($q) => LegacyRentalScope::apply($q))
             ->whereNotNull('s.image_id')
             ->where('s.image_id', '<>', 0)
             ->select(['s.id as sku_id', 's.image_id'])

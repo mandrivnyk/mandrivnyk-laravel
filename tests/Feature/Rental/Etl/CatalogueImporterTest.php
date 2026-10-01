@@ -205,8 +205,49 @@ class CatalogueImporterTest extends TestCase
         $this->assertSame(3, RentalTariffTier::where('tariff_id', $tariffB->id)->count());
         $this->assertSame('0.00', $tariffB->price_next);
 
-        $tariffD = RentalTariff::where('legacy_id', 903)->firstOrFail();
-        $this->assertSame(0, RentalTariffTier::where('tariff_id', $tariffD->id)->count(), 'fully zero tariff still gets a tariff row, just no tiers');
+        // P-46: D is not rented (enabled = 0) — no tariff at all, not an empty one.
+        $this->assertSame(0, RentalTariff::where('legacy_id', 903)->count());
+    }
+
+    /**
+     * P-46, owner decision 2026-10-01: a product that is not rented but is
+     * published (the gas canisters) is imported, and has no tariff.
+     */
+    public function test_a_published_product_that_is_not_rented_is_imported_without_a_tariff(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+
+        $product = CatalogueProduct::where('legacy_id', 103)->firstOrFail();
+        $this->assertFalse($product->is_rentable);
+        $this->assertTrue($product->is_published);
+        $this->assertSame(0, RentalTariff::where('catalogue_product_id', $product->id)->count());
+        $this->assertSame(0, RentalTariff::whereNull('legacy_id')->count());
+    }
+
+    /**
+     * P-46: a tariff an earlier run left on a product that is not rented is
+     * removed with its tiers; the tariffs of rented products are untouched.
+     */
+    public function test_an_existing_tariff_of_a_product_that_is_not_rented_is_removed(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+        $product = CatalogueProduct::where('legacy_id', 103)->firstOrFail();
+        $stale = RentalTariff::create([
+            'catalogue_product_id' => $product->id,
+            'legacy_id' => 903,
+            'currency' => 'UAH',
+            'price_next' => 0,
+            'tier_count' => 14,
+        ]);
+        RentalTariffTier::create(['tariff_id' => $stale->id, 'day' => 1, 'price' => 10]);
+        $rentedTariffs = RentalTariff::count() - 1;
+
+        $summary = (new CatalogueImporter($this->fixture()))->import();
+
+        $this->assertSame(1, $summary->tariffsRemoved);
+        $this->assertSame(0, RentalTariff::where('catalogue_product_id', $product->id)->count());
+        $this->assertSame(0, RentalTariffTier::where('tariff_id', $stale->id)->count());
+        $this->assertSame($rentedTariffs, RentalTariff::count());
     }
 
     public function test_products_without_a_legacy_category_are_imported_with_a_null_category(): void

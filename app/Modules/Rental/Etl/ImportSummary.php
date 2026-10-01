@@ -25,6 +25,8 @@ class ImportSummary
 
     public int $tariffTiersImported = 0;
 
+    public int $tariffsRemoved = 0;
+
     public int $categoryLinksImported = 0;
 
     public int $categoriesRemoved = 0;

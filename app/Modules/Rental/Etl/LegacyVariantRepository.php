@@ -22,6 +22,7 @@ class LegacyVariantRepository implements LegacyVariantSource
     {
         return $this->connection()->table('shop_product_skus as s')
             ->join('shop_prokat as sk', 'sk.product_id', '=', 's.product_id')
+            ->tap(fn ($q) => LegacyRentalScope::apply($q))
             ->select([
                 's.id', 's.product_id', 's.name', 's.sku',
                 's.scanbarcode_barcode', 's.price', 's.available', 's.sort',
@@ -71,6 +72,7 @@ class LegacyVariantRepository implements LegacyVariantSource
         return $this->connection()->table('shop_product_stocks as ps')
             ->join('shop_product_skus as s', 's.id', '=', 'ps.sku_id')
             ->join('shop_prokat as sk', 'sk.product_id', '=', 's.product_id')
+            ->tap(fn ($q) => LegacyRentalScope::apply($q))
             ->where('ps.stock_id', 1)
             ->select(['ps.sku_id', 'ps.count'])
             ->orderBy('ps.sku_id')
@@ -82,6 +84,7 @@ class LegacyVariantRepository implements LegacyVariantSource
         return $this->connection()->table('shop_product_stocks as ps')
             ->join('shop_product_skus as s', 's.id', '=', 'ps.sku_id')
             ->join('shop_prokat as sk', 'sk.product_id', '=', 's.product_id')
+            ->tap(fn ($q) => LegacyRentalScope::apply($q))
             ->where('ps.stock_id', 2)
             ->select(['ps.sku_id', 'ps.count'])
             ->orderBy('ps.sku_id')
@@ -127,6 +130,7 @@ class LegacyVariantRepository implements LegacyVariantSource
     {
         $rows = $this->connection()->table('shop_prokat as sk')
             ->join('shop_product as sp', 'sp.id', '=', 'sk.product_id')
+            ->tap(fn ($q) => LegacyRentalScope::apply($q, 'sk', 'sp'))
             ->whereNotNull('sp.sku_id')
             ->where('sp.sku_id', '<>', 0)
             ->select(['sp.id as product_id', 'sp.sku_id'])

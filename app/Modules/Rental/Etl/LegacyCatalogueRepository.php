@@ -93,8 +93,10 @@ class LegacyCatalogueRepository implements LegacyCatalogueSource
     }
 
     /**
-     * The 201 `shop_prokat` rows joined to their `shop_product` row — the
-     * rental catalogue's full scope, per docs/tasks/E-01, "Що саме брати".
+     * The `shop_prokat` rows joined to their `shop_product` row — the
+     * rental catalogue's scope, per docs/tasks/E-01, "Що саме брати", minus
+     * the products that are neither rented nor published (P-46,
+     * `LegacyRentalScope`): 190 of the 201 (measured 2026-10-01).
      * `category_id` can be legacy-null (3 rows, measured 2026-09-23).
      */
     public function products(): Collection
@@ -135,6 +137,7 @@ class LegacyCatalogueRepository implements LegacyCatalogueSource
                 'sp.sku_id',
                 DB::raw('(main_sku.id IS NOT NULL) as main_sku_exists'),
             ])
+            ->tap(fn ($q) => LegacyRentalScope::apply($q, 'sk', 'sp'))
             ->orderBy('sk.product_id')
             ->get();
     }
@@ -179,6 +182,7 @@ class LegacyCatalogueRepository implements LegacyCatalogueSource
     {
         $rows = $this->connection()->table('shop_product_skus as s')
             ->join('shop_prokat as sk', 'sk.product_id', '=', 's.product_id')
+            ->tap(fn ($q) => LegacyRentalScope::apply($q))
             ->select(['s.product_id', 's.sku'])
             ->orderBy('s.id')
             ->get();
@@ -204,6 +208,7 @@ class LegacyCatalogueRepository implements LegacyCatalogueSource
     {
         $rows = $this->connection()->table('shop_product_skus as s')
             ->join('shop_prokat as sk', 'sk.product_id', '=', 's.product_id')
+            ->tap(fn ($q) => LegacyRentalScope::apply($q))
             ->select(['s.product_id', 's.name', 's.sku', 's.price', 's.available'])
             ->orderBy('s.id')
             ->get();
@@ -249,6 +254,7 @@ class LegacyCatalogueRepository implements LegacyCatalogueSource
     {
         return $this->connection()->table('shop_category_products as cp')
             ->join('shop_prokat as sk', 'sk.product_id', '=', 'cp.product_id')
+            ->tap(fn ($q) => LegacyRentalScope::apply($q))
             ->select(['cp.product_id', 'cp.category_id', 'cp.sort'])
             ->orderBy('cp.product_id')
             ->orderBy('cp.sort')
