@@ -55,7 +55,7 @@ class CatalogueStoreProductIdMigrationRollbackTest extends TestCase
 
         $this->assertFalse(Schema::hasColumn('catalogue_products', 'store_product_id'), 'store_product_id must not exist after migrate (P-17)');
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 19]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 20]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         $this->assertTrue(Schema::hasColumn('catalogue_products', 'store_product_id'), 'store_product_id must come back after rolling back the P-17 migration');

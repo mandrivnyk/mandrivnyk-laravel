@@ -60,7 +60,7 @@ class P35SchemaTidyMigrationRollbackTest extends TestCase
         $this->assertCategoryProductHasCompositePrimaryKey();
         $this->assertVariantImageHasCompositePrimaryKey();
 
-        $exitCode = Artisan::call('migrate:rollback', ['--step' => 6]);
+        $exitCode = Artisan::call('migrate:rollback', ['--step' => 7]);
         $this->assertSame(0, $exitCode, Artisan::output());
 
         // 000012/000013 only narrow existing columns — nothing to assert
@@ -156,7 +156,7 @@ class P35SchemaTidyMigrationRollbackTest extends TestCase
             $product->categories()->attach($category->id, ['sort' => 0]);
             $this->assertSame($pivotBefore + 1, DB::table('catalogue_category_product')->count());
 
-            Artisan::call('migrate:rollback', ['--step' => 6]);
+            Artisan::call('migrate:rollback', ['--step' => 7]);
             Artisan::call('migrate');
 
             $this->assertSame('uk', DB::table('catalogue_category_translations')->where('catalogue_category_id', $category->id)->value('locale'));
