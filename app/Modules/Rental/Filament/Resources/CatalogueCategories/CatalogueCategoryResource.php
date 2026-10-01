@@ -67,6 +67,17 @@ class CatalogueCategoryResource extends Resource
                             )
                             ->searchable()
                             ->native(false),
+                        TextInput::make('slug')
+                            ->label('Адреса (slug)')
+                            ->helperText('Останній сегмент адреси категорії; повний шлях будується з батьківських. Унікальний серед усіх категорій.')
+                            ->required()
+                            ->maxLength(255)
+                            ->unique(ignoreRecord: true)
+                            ->validationMessages([
+                                'required' => 'Вкажіть адресу категорії: без неї категорія не матиме сторінки на сайті.',
+                                'unique' => 'Така адреса вже є в іншої категорії: адреса має бути унікальною серед усіх категорій.',
+                                'max' => 'Адреса задовга: не більше 255 символів.',
+                            ]),
                         TextInput::make('sort')
                             ->label('Порядок сортування')
                             ->required()
