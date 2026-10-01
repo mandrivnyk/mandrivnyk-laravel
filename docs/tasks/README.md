@@ -89,10 +89,14 @@
 | P-49 | [Борг --step у тестах відкату](P-49-step-debt.md) | schema-builder | done |
 | P-50 | [Таблиці замовлень](P-50-order-schema-migrations.md) | schema-builder | done |
 | R-07 | [Розбір stocksync](R-07-stocksync.md) | сесія на сервері | done |
-| P-51 | [Зображення категорії](P-51-category-image.md) | etl-builder | todo |
+| P-51 | [Зображення категорії](P-51-category-image.md) | etl-builder | done |
 | M-06 | [Перевірка звіряється з репозиторієм](M-06-check-against-repo.md) | porter | done |
 | P-52 | [Видалення переживає імпорт](P-52-deletion-survives-import.md) | etl-builder | done |
 | P-53 | [Таблиця слідів видалення](P-53-removals-table.md) | schema-builder | done |
+| P-54 | [Таблиці клієнтів](P-54-clients-schema-migrations.md) | schema-builder | todo |
+| P-55 | [ETL клієнтів](P-55-clients-etl.md) | etl-builder | todo |
+| P-56 | [Слід видалення розрізняє джерело](P-56-removals-source.md) | schema-builder | todo |
+| P-57 | [Керування зображенням категорії](P-57-category-image-editing.md) | porter | todo |
 
 ## Порядок роботи
 
