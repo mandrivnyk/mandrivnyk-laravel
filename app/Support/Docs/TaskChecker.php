@@ -3,7 +3,7 @@
 namespace App\Support\Docs;
 
 /**
- * docs/tasks/M-01-tasks-check-command.md, "Правила перевірки". Rules 1-9, 16 and 17 are
+ * docs/tasks/M-01-tasks-check-command.md, "Правила перевірки". Rules 1-9, 16, 17 and 19 are
  * blocking, 10-15 are warnings. Rule numbers are labels, not a priority.
  *
  * A defect is reported by exactly one rule, so one broken thing is one
@@ -22,7 +22,7 @@ final class TaskChecker
     public const REQUIRED = ['ID', 'Назва', 'Ярлик', 'Мета', 'Вид', 'Віха', 'Виконавець', 'Залежності', 'Статус'];
 
     /** @return list<Finding> */
-    public function check(TaskCorpus $corpus): array
+    public function check(TaskCorpus $corpus, ?TaskDates $dates = null): array
     {
         $f = $corpus->loadFindings;
         $cards = $corpus->cards;
@@ -52,6 +52,7 @@ final class TaskChecker
         $this->warnOverview($corpus, $f);
         $this->ruleOverviewMatchesCards($corpus, $f);
         $this->warnOverviewMissing($corpus, $f);
+        $this->ruleTodoHasCode($corpus, $dates, $f);
 
         return $f;
     }
@@ -368,5 +369,44 @@ final class TaskChecker
                     "{$card->id} is [{$card->status()}] and has no `### {$card->id}` entry in {$corpus->overviewPath}");
             }
         }
+    }
+
+    /**
+     * Rule 19: a `todo` card has no code commit about it. "About it" is decided by
+     * tools/task-dates.sh: the commit body opens with the card's ID and the commit
+     * touches something outside docs/ (see the script header). The rule needs that
+     * file: without it, or with a file of the older four-column format, it does not
+     * run, and the command prints that as a skip with the reason (see
+     * {@see self::todoRuleSkipReason()}). A card with no row in the file has no
+     * commits yet and is passed over. One that never names its ID is invisible.
+     */
+    private function ruleTodoHasCode(TaskCorpus $corpus, ?TaskDates $dates, array &$f): void
+    {
+        if (self::todoRuleSkipReason($dates, null) !== null) {
+            return;
+        }
+        foreach ($corpus->cards as $card) {
+            $row = $dates->rows[$card->id] ?? null;
+            if ($card->status() !== 'todo' || $row === null || ($row['codeCommits'] ?? 0) === 0) {
+                continue;
+            }
+            $f[] = new Finding('19', Finding::BLOCK, $card->path, $card->line('Статус'),
+                "{$card->id} is [todo], but main already has {$row['codeCommits']} commit(s) with code that open with its ID: ".implode(', ', $row['codeHashes']).'. Either the card is done, or the work was partly done: a person decides, the check changes nothing');
+        }
+    }
+
+    /** Why rule 19 cannot run, or null when it can. $reason is the one from TaskDates::resolve(). */
+    public static function todoRuleSkipReason(?TaskDates $dates, ?string $reason): ?string
+    {
+        if ($dates === null) {
+            return $reason ?? 'файл дат не передано';
+        }
+        foreach ($dates->rows as $row) {
+            if ($row['codeCommits'] === null) {
+                return 'файл дат у старому форматі (4 колонки, без даних про коміти з кодом); перезбери його: tools/task-dates.sh';
+            }
+        }
+
+        return null;
     }
 }

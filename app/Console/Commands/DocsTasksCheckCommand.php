@@ -6,6 +6,7 @@ use App\Support\Docs\Finding;
 use App\Support\Docs\TaskBoardWriter;
 use App\Support\Docs\TaskChecker;
 use App\Support\Docs\TaskCorpus;
+use App\Support\Docs\TaskDates;
 use Illuminate\Console\Command;
 
 /**
@@ -20,6 +21,7 @@ class DocsTasksCheckCommand extends Command
 {
     protected $signature = 'docs:tasks:check
         {--path= : Directory with the cards (defaults to docs/tasks; used by the tests)}
+        {--dates= : TSV from tools/task-dates.sh; rule 19 (a todo card with code in main) needs it and is printed as skipped without it}
         {--write : Regenerate the board table from the cards (into --path only, unless --board is given)}
         {--board : Allow --write on the real docs/tasks (a review action)}';
 
@@ -39,6 +41,7 @@ class DocsTasksCheckCommand extends Command
         '9' => [Finding::BLOCK, 'Цикли в графі залежностей'],
         '16' => [Finding::BLOCK, 'Кожен огороджений блок ``` закритий (парна кількість фенсів)'],
         '17' => [Finding::BLOCK, 'Заголовок запису в OVERVIEW.md = Ярлик і Статус картки'],
+        '19' => [Finding::BLOCK, 'Картка todo без коміта з кодом, що відкривається її ID'],
         '10' => [Finding::WARN, 'Картка done, залежність не done'],
         '11a' => [Finding::WARN, 'Вид: невизначено'],
         '11b' => [Finding::WARN, 'Віха: невизначено'],
@@ -78,7 +81,9 @@ class DocsTasksCheckCommand extends Command
         }
 
         $corpus = TaskCorpus::load($dir);
-        $findings = (new TaskChecker)->check($corpus);
+        [$dates, $datesReason] = TaskDates::resolve($this->option('dates') === null ? null : (string) $this->option('dates'));
+        $findings = (new TaskChecker)->check($corpus, $dates);
+        $skipped = ['19' => TaskChecker::todoRuleSkipReason($dates, $datesReason)];
 
         $blocking = 0;
         $warnings = 0;
@@ -86,6 +91,11 @@ class DocsTasksCheckCommand extends Command
         foreach (self::GROUPS as $rule => [$severity, $title]) {
             $group = array_values(array_filter($findings, fn (Finding $f) => $f->rule === (string) $rule));
             $label = $severity === Finding::BLOCK ? 'блокувальне' : 'попередження';
+            if (($skipped[(string) $rule] ?? null) !== null) {
+                $this->line(sprintf('[%s] %s (%s): пропущено — %s', $rule, $title, $label, $skipped[(string) $rule]));
+
+                continue;
+            }
             $this->line(sprintf('[%s] %s (%s): %d', $rule, $title, $label, count($group)));
             foreach ($group as $finding) {
                 $this->line("    {$finding->location()} — {$finding->message}");

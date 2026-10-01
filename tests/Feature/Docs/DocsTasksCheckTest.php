@@ -366,6 +366,91 @@ class DocsTasksCheckTest extends TestCase
         $this->assertStringContainsString('[18] Картка не done без запису в OVERVIEW.md (попередження): 0', $out);
     }
 
+    /** @param  list<array{0: string, 1: int, 2?: string}>  $rows  [ID, code commits, hashes] */
+    private function datesFile(array $rows, bool $oldFormat = false): string
+    {
+        $path = $this->dir.'.tsv';
+        $lines = '';
+        foreach ($rows as $r) {
+            $base = [$r[0], '2026-09-01', '', '3'];
+            $lines .= implode("\t", $oldFormat ? $base : [...$base, (string) $r[1], $r[2] ?? ''])."\n";
+        }
+        file_put_contents($path, $lines);
+
+        return $path;
+    }
+
+    public function test_rule_19_a_todo_card_with_a_code_commit_fails_naming_the_commit(): void
+    {
+        $dates = $this->datesFile([['A-03', 1, 'abc1234']]);
+        [$code, $out] = $this->run_(['--dates' => $dates]);
+        unlink($dates);
+
+        $this->assertSame(1, $code, $out);
+        $this->assertStringContainsString('[19] Картка todo без коміта з кодом, що відкривається її ID (блокувальне): 1', $out);
+        $this->assertStringContainsString('A-03-third.md:', $out);
+        $this->assertStringContainsString('A-03 is [todo], but main already has 1 commit(s)', $out);
+        $this->assertStringContainsString('abc1234', $out);
+        $this->assertStringContainsString('блокувальних розбіжностей 1;', $out);
+    }
+
+    public function test_rule_19_a_todo_card_known_only_from_docs_commits_passes(): void
+    {
+        $dates = $this->datesFile([['A-03', 0], ['A-04', 0], ['A-01', 0]]);
+        [$code, $out] = $this->run_(['--dates' => $dates]);
+        unlink($dates);
+
+        $this->assertSame(0, $code, $out);
+        $this->assertStringContainsString('(блокувальне): 0', $out);
+        $this->assertStringContainsString('[19] Картка todo без коміта з кодом, що відкривається її ID (блокувальне): 0', $out);
+    }
+
+    public function test_rule_19_only_todo_is_checked_a_done_card_with_code_is_the_normal_case(): void
+    {
+        $dates = $this->datesFile([['A-01', 4, 'a,b,c,d'], ['A-02', 1, 'e']]);
+        [$code, $out] = $this->run_(['--dates' => $dates]);
+        unlink($dates);
+
+        $this->assertSame(0, $code, $out);
+        $this->assertStringContainsString('[19] Картка todo без коміта з кодом, що відкривається її ID (блокувальне): 0', $out);
+    }
+
+    public function test_rule_19_a_todo_card_with_no_row_in_the_dates_file_is_passed_over(): void
+    {
+        $dates = $this->datesFile([['A-01', 0]]);
+        [$code, $out] = $this->run_(['--dates' => $dates]);
+        unlink($dates);
+
+        $this->assertSame(0, $code, $out);
+    }
+
+    public function test_rule_19_without_a_dates_file_is_printed_as_skipped_with_the_reason_and_does_not_fail(): void
+    {
+        [$code, $out] = $this->run_();
+
+        $this->assertSame(0, $code, $out);
+        $this->assertStringContainsString('[19] Картка todo без коміта з кодом, що відкривається її ID (блокувальне): пропущено — файл дат не передано', $out);
+    }
+
+    public function test_rule_19_an_unreadable_dates_file_is_skipped_with_the_reason(): void
+    {
+        [$code, $out] = $this->run_(['--dates' => $this->dir.'/no-such.tsv']);
+
+        $this->assertSame(0, $code, $out);
+        $this->assertStringContainsString('(блокувальне): пропущено — файл дат [', $out);
+        $this->assertStringContainsString('не читається', $out);
+    }
+
+    public function test_rule_19_a_dates_file_in_the_old_four_column_format_is_skipped_not_read_as_zero_commits(): void
+    {
+        $dates = $this->datesFile([['A-03', 0]], oldFormat: true);
+        [$code, $out] = $this->run_(['--dates' => $dates]);
+        unlink($dates);
+
+        $this->assertSame(0, $code, $out);
+        $this->assertStringContainsString('(блокувальне): пропущено — файл дат у старому форматі', $out);
+    }
+
     public function test_rule_13_cards_in_review_and_in_progress_are_listed_without_failing(): void
     {
         $this->mutate('A-04-fourth.md', 'Статус:       todo', 'Статус:       review');
