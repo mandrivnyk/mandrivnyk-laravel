@@ -636,6 +636,26 @@ default 0), `legacy_id` (nullable, **unique**, `shop_product_images.id`). Інд
 випадкові; міняти їх — рішення, а не виправлення. Компонент вітрини —
 `resources/views/components/catalogue/picture.blade.php` (`<x-catalogue.picture>`).
 
+### Слід видалення зображень (P-53, 2026-10-01)
+
+**`catalogue_image_removals`** — `id`, `legacy_id` (`unsignedBigInteger`, NOT NULL, **unique**,
+**без зовнішнього ключа**), `removed_at` (timestamp, NOT NULL), `removed_by` (nullable,
+foreignId → `users`, `nullOnDelete`). Міграція `2026_10_01_000006_create_catalogue_image_removals_table`,
+модель `App\Modules\Rental\Models\CatalogueImageRemoval` (`remover()`).
+
+`legacy_id` — це `id` рядка легасі `shop_product_images`, а не наш: рядок `catalogue_images`
+при видаленні зникає, і посилатися йому ні на що. Унікальність правильна, бо
+`catalogue_images.legacy_id` теж унікальний (заміряно 2026-10-01: 1 220 рядків, 1 219 різних
+`legacy_id`, різниця — один ручний рядок із `NULL`). `removed_by` nullable за ADR 0013: дія без
+людини пишеться без актора, а видалений співробітник не забирає слід із собою. Рядки без
+`legacy_id` (завантажені людиною) сюди не потрапляють.
+
+Чому таблиця, а не диск і не колонка: на порожній базі немає ні рядків, ні файлів, і це
+виглядає як свідоме видалення (P-52), а колонка на `catalogue_images` зникає разом із рядком.
+Без `created_at`/`updated_at`: `removed_at` — єдиний момент, який фіксує запис, і запис не
+редагується. Писати в таблицю й читати її в імпортері та звірці — `P-52`; цією міграцією
+таблиця лише створена.
+
 ### E-08: коли оригінал зник, джерелом стає найширша копія
 
 Виміряно 2026-09-25 проти дзеркала, змонтованого в контейнер `app`: із **1 220** рядків
