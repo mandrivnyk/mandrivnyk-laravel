@@ -102,8 +102,8 @@
 | P-60 | [Замовлення в адмінці](P-60-orders-admin.md) | porter | done |
 | P-61 | [Клієнти в адмінці](P-61-clients-admin.md) | porter | done |
 | P-62 | [Посилання наперед стають ключами](P-62-forward-keys.md) | schema-builder | done |
-| P-63 | [Події замовлень із журналу](P-63-order-events-from-log.md) | etl-builder | todo |
-| P-64 | [Створення варіанта](P-64-create-variant.md) | porter | todo |
+| P-63 | [Події замовлень із журналу](P-63-order-events-from-log.md) | etl-builder | done |
+| P-64 | [Створення варіанта](P-64-create-variant.md) | porter | review |
 | P-65 | [Доведення картки замовлення](P-65-order-card-polish.md) | porter | done |
 | P-66 | [Пошук за телефоном у списках](P-66-phone-search.md) | porter | done |
 | P-67 | [Роль користувача](P-67-roles.md) | schema-builder | done |
@@ -114,6 +114,8 @@
 | P-72 | [Короткий формат телефона не вигадує](P-72-phone-format.md) | porter | todo |
 | P-73 | [Паралельний прогін тестів](P-73-parallel-tests.md) | porter | todo |
 | P-74 | [Журнал закінчується раніше за статус](P-74-journal-ends-before-status.md) | porter | todo |
+| P-75 | [Журнал показує внутрішні позначки](P-75-journal-shows-markers.md) | porter | todo |
+| P-76 | [Артикул іде за ціною](P-76-article-follows-price.md) | porter | todo |
 
 ## Порядок роботи
 
