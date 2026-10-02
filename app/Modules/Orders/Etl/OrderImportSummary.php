@@ -29,6 +29,17 @@ class OrderImportSummary
 
     public int $eventsUnchanged = 0;
 
+    /** P-63: the P-59 creation events that got their `legacy_id`, `type` and `request` in place (counted inside eventsUpdated). */
+    public int $creationEventsCorrected = 0;
+
+    public int $eventsWithTransition = 0;
+
+    public int $eventsWithoutTransition = 0;
+
+    public int $eventsWithLegacyActor = 0;
+
+    public int $staleEvents = 0;
+
     /** Items written with empty catalogue keys (product/variant not in our catalogue), by kind; name_snapshot is their only trace. */
     public int $itemsWithoutCatalogueRental = 0;
 

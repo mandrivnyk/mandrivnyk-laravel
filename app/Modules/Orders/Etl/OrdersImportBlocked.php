@@ -19,16 +19,22 @@ class OrdersImportBlocked extends RuntimeException
      * @param  array<int, int>  $ordersWithoutClient  shop_order.id
      * @param  array<int, int>  $badRentalQuantity  shop_order_items.id
      * @param  array<int, int>  $unknownChannel  shop_order.id
+     * @param  array<int, int>  $badEvents  shop_order_log.id: unknown action or state, text over 255, or a `create` that is not `'' -> new` (P-63)
+     * @param  array<int, int>  $ordersWithoutOneCreate  shop_order.id whose `create` rows are not exactly one (P-63)
      */
     public function __construct(
         public readonly array $ordersWithoutClient,
         public readonly array $badRentalQuantity,
         public readonly array $unknownChannel,
+        public readonly array $badEvents = [],
+        public readonly array $ordersWithoutOneCreate = [],
     ) {
         parent::__construct(sprintf(
             'P-59: import blocked, nothing written. Orders without a client: %d; '
-            .'rental rows with a non-positive or fractional quantity: %d; orders with an unknown sales channel: %d.',
+            .'rental rows with a non-positive or fractional quantity: %d; orders with an unknown sales channel: %d; '
+            .'log rows the event schema cannot hold: %d; orders without exactly one create row: %d.',
             count($ordersWithoutClient), count($badRentalQuantity), count($unknownChannel),
+            count($badEvents), count($ordersWithoutOneCreate),
         ));
     }
 }

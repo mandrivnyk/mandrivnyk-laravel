@@ -2,6 +2,8 @@
     docs/tasks/P-60-orders-admin.md: block "Події", straight from
     order_events. A missing actor is an empty cell, not "система" and not a
     name: migrated history never recorded who did it.
+    P-63: an event without a transition (a comment, an edit) shows its type;
+    the note is always escaped ({{ }}), never raw: one legacy comment holds HTML.
 --}}
 @php
     use App\Modules\Orders\Filament\OrderCardPresenter as P;
@@ -19,7 +21,9 @@
                 <tr>
                     <td>{{ $event->occurred_at?->format('d.m.Y H:i') }}</td>
                     <td>
-                        @if ($event->from_status === null)
+                        @if ($event->to_status === null)
+                            {{ $event->type?->value ?? '—' }}
+                        @elseif ($event->from_status === null)
                             Створено зі статусом «{{ P::statusLabel($event->to_status) }}»
                         @else
                             {{ P::statusLabel($event->from_status) }} → {{ P::statusLabel($event->to_status) }}

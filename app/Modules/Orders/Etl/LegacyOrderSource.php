@@ -70,4 +70,31 @@ interface LegacyOrderSource
      * @return array<int, int>
      */
     public function itemIdsWithoutLegacySku(): array;
+
+    /**
+     * P-63: the `shop_order_log` rows of in-scope orders that are events —
+     * `action_id <> ''` (the rest are Shop-Script's own record of a sent
+     * letter, not history of the order) — ordered by id: id, order_id,
+     * contact_id (?int), action_id, datetime, before_state_id,
+     * after_state_id (strings, `''` = none), text (?string) and is_staff
+     * (bool: `wa_contact.is_user`, false when there is no contact).
+     *
+     * @return Collection<int, object>
+     */
+    public function events(): Collection;
+
+    /**
+     * P-63: independent aggregates over the log, each from its own SQL and
+     * never from `events()`. Keys: log_rows (all in-scope rows), mail_rows
+     * (`action_id = ''`), events (`action_id <> ''`), with_transition,
+     * without_transition, staff_rows (events by an employee), client_rows
+     * (events by a contact who is not one), no_contact_rows, text_rows,
+     * text_length (CHAR_LENGTH sum of non-`create` event text),
+     * by_type (action_id => rows), pairs ("before>after" => rows, over events
+     * whose states differ; `''` for no state), orders_without_one_create
+     * (in-scope orders whose count of `create` rows is not exactly one).
+     *
+     * @return array<string, mixed>
+     */
+    public function eventAggregates(): array;
 }

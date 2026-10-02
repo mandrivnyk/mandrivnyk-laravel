@@ -36,6 +36,8 @@ class OrdersImportCommand extends Command
             $this->printIds('Orders without a client, shop_order.id', $e->ordersWithoutClient);
             $this->printIds('Rental rows with a bad quantity, shop_order_items.id', $e->badRentalQuantity);
             $this->printIds('Orders with an unknown sales channel, shop_order.id', $e->unknownChannel);
+            $this->printIds('Log rows the event schema cannot hold, shop_order_log.id', $e->badEvents);
+            $this->printIds('Orders without exactly one create row, shop_order.id', $e->ordersWithoutOneCreate);
 
             return self::FAILURE;
         }
@@ -48,7 +50,9 @@ class OrdersImportCommand extends Command
             $s->itemsWithoutCatalogueRental + $s->itemsWithoutCatalogueSale, $s->ordersWithoutCatalogueItems,
         ));
         $this->components->info(sprintf('Bookings: created %d, updated %d, unchanged %d', $s->bookingsCreated, $s->bookingsUpdated, $s->bookingsUnchanged));
-        $this->components->info(sprintf('Events: created %d, updated %d, unchanged %d', $s->eventsCreated, $s->eventsUpdated, $s->eventsUnchanged));
+        $this->components->info(sprintf('Events: created %d, updated %d, unchanged %d (creation events corrected in place: %d)', $s->eventsCreated, $s->eventsUpdated, $s->eventsUnchanged, $s->creationEventsCorrected));
+        $this->components->info(sprintf('Events with a transition %d, without %d; by a legacy employee %d', $s->eventsWithTransition, $s->eventsWithoutTransition, $s->eventsWithLegacyActor));
+        $this->components->info(sprintf('Stale events (no longer selected in legacy, left alone): %d', $s->staleEvents));
         $this->components->info(sprintf('Stale (no longer selected in legacy, left alone): orders %d, items %d, bookings %d', $s->staleOrders, $s->staleItems, $s->staleBookings));
 
         if (! $this->option('verify')) {

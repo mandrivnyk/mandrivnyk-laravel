@@ -140,6 +140,7 @@ class OrderResourceTest extends TestCase
     {
         return OrderEvent::create([
             'order_id' => $order->id,
+            'type' => 'create',
             'actor_id' => $actorId,
             'from_status' => null,
             'to_status' => OrderStatus::Returned,
@@ -432,6 +433,23 @@ class OrderResourceTest extends TestCase
         $large = $count();
 
         $this->assertSame($small, $large, 'list queries must not depend on row count');
+    }
+
+    /** P-63: one migrated comment holds HTML; the note is text, never markup. */
+    public function test_an_event_note_with_html_is_escaped_and_an_event_without_a_transition_renders(): void
+    {
+        $order = $this->order();
+        $this->saleItem($order);
+        OrderEvent::create([
+            'order_id' => $order->id, 'type' => 'comment', 'from_status' => null, 'to_status' => null,
+            'occurred_at' => '2024-05-01 10:00:00', 'note' => '<b>invented</b><script>alert(1)</script>',
+        ]);
+
+        $html = $this->card($order);
+
+        $this->assertStringContainsString('&lt;b&gt;invented&lt;/b&gt;&lt;script&gt;alert(1)&lt;/script&gt;', $html);
+        $this->assertStringNotContainsString('<script>alert(1)', $html);
+        $this->assertStringNotContainsString('<b>invented', $html);
     }
 
     public function test_the_card_query_count_does_not_grow_with_items_and_events(): void

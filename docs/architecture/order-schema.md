@@ -438,14 +438,14 @@ Webasyst це дозволяв, бо там немає зовнішніх клю
 
 | Колонка | Було | Стало |
 |---|---|---|
-| `kind` | — | `varchar(16)`, **NOT NULL**: що сталося |
+| `type` | — | `varchar(16)`, **NOT NULL**: що сталося |
 | `to_status` | `NOT NULL` | **nullable** |
 | `from_status` | nullable | без змін |
 | `legacy_id` | — | nullable, **unique**: `shop_order_log.id` |
 | `legacy_actor_id` | — | nullable: `wa_contact.id` співробітника легасі |
 | `actor_id`, `occurred_at`, `note` | — | без змін |
 
-Словник `kind` для перенесеного: `create`, `process`, `pay`, `complete`, `ship`, `edit`,
+Словник `type` для перенесеного: `create`, `process`, `pay`, `complete`, `ship`, `edit`,
 `comment`, `delete`, `restore` — назви легасі, бо вони описують **дію**, і вигадувати для них
 свої нема з чого. Наші майбутні події додадуть свої значення; це вже не ця картка.
 

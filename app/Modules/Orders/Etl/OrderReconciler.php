@@ -4,6 +4,7 @@ namespace App\Modules\Orders\Etl;
 
 use App\Modules\Customers\Enums\ClientSource;
 use App\Modules\Customers\Models\ClientLegacyLink;
+use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Rental\Etl\ReconciliationReport;
 use App\Modules\Rental\Models\Location;
@@ -93,10 +94,10 @@ class OrderReconciler
         $report->check('бронювань не в статусі returned', 0, DB::table('rental_bookings')->whereNotNull('legacy_id')->where('status', '<>', 'returned')->count());
         $report->check('замовлень із discount_reason (має бути порожнім)', 0, DB::table('orders')->whereNotNull('discount_reason')->count());
         $report->check('замовлень без події створення', 0, DB::table('orders')->whereNotExists(
-            fn ($q) => $q->selectRaw('1')->from('order_events as e')->whereColumn('e.order_id', 'orders.id')->whereNull('e.actor_id')->whereNull('e.from_status')
+            fn ($q) => $q->selectRaw('1')->from('order_events as e')->whereColumn('e.order_id', 'orders.id')->where('e.type', OrderEventType::Create->value)
         )->count());
         $report->check('подій з актором', 0, DB::table('order_events')->whereNotNull('actor_id')->count());
-        $report->check('подій усього (одна на замовлення, проміжних немає)', $a['orders'], DB::table('order_events')->count());
+        $this->checkEvents($report, $a);
 
         $report->info('-- Локація --');
         $locations = Location::where('role', 'customer')->pluck('id');
@@ -140,6 +141,130 @@ class OrderReconciler
         $report->info('  застава видачі (deposits, P-42) не створюється: для історії її немає');
 
         return $report;
+    }
+
+    /**
+     * P-63. The expectation is legacy's own: `eventAggregates()` is separate
+     * SQL over `shop_order_log` with the rule `action_id <> ''`, and per-row
+     * values come from `events()`; nothing is derived from `order_events`
+     * (P-47). Rows with an empty `action_id` are the letters Shop-Script
+     * logged about itself; they are counted, and shown to be absent.
+     * Output: counts and legacy ids only; note text is compared with
+     * `LIKE BINARY` and never printed.
+     *
+     * @param  array<string, mixed>  $a  `aggregates()` (orders count)
+     */
+    private function checkEvents(ReconciliationReport $report, array $a): void
+    {
+        $e = $this->legacy->eventAggregates();
+        $events = $this->legacy->events();
+        $ours = fn () => DB::table('order_events');
+
+        $report->info('-- Події (shop_order_log) --');
+        $report->info(sprintf('  рядків журналу в межах: %d; листів (action_id порожній, не переносяться): %d; подій (action_id непорожній): %d', $e['log_rows'], $e['mail_rows'], $e['events']));
+        $report->check('рядків журналу = листи + події (легасі)', $e['log_rows'], $e['mail_rows'] + $e['events']);
+        $report->check('подій усього (легасі: action_id <> \'\')', $e['events'], $ours()->count());
+        $report->check('подій без legacy_id', 0, $ours()->whereNull('legacy_id')->count());
+        $report->check('подій із легасі, яких у нас немає за legacy_id (за рядками журналу)', 0, $this->missingEvents($events));
+        $report->check('подій з перенесеного листа (note починається з розмітки листа)', 0, $ours()->whereRaw("note LIKE BINARY '<i class=\"icon16 email%'")->count());
+        $report->check('орендних замовлень, де рядків create не рівно один (легасі)', 0, $e['orders_without_one_create']);
+
+        $report->check('  з переходом', $e['with_transition'], $ours()->whereNotNull('to_status')->count());
+        $report->check('  без переходу', $e['without_transition'], $ours()->whereNull('to_status')->count());
+        $report->check('  from_status без to_status (CHECK не має пропустити)', 0, $ours()->whereNotNull('from_status')->whereNull('to_status')->count());
+        $report->check('подій з legacy_actor_id (співробітники, wa_contact.is_user)', $e['staff_rows'], $ours()->whereNotNull('legacy_actor_id')->count());
+        $report->check('подій без legacy_actor_id (клієнти й без контакта)', $e['client_rows'] + $e['no_contact_rows'], $ours()->whereNull('legacy_actor_id')->count());
+        $report->check('подій без контакта в легасі (кожна подія має актора)', 0, $e['no_contact_rows']);
+        $report->check('подій з actor_id (користувачів під історичних акторів не заводимо)', 0, $ours()->whereNotNull('actor_id')->count());
+
+        foreach (OrderEventType::cases() as $type) {
+            $report->check("  подій типу {$type->value}", $e['by_type'][$type->value] ?? 0, $ours()->where('type', $type->value)->count());
+        }
+        $known = array_map(fn ($t) => $t->value, OrderEventType::cases());
+        $report->check('подій невідомого типу в легасі', 0, array_sum(array_diff_key($e['by_type'], array_flip($known))));
+
+        $report->info('-- Події: зіставлення статусів, пара за парою --');
+        $expectedTransitions = [];
+        foreach ($e['pairs'] as $pair => $n) {
+            [$before, $after] = explode('>', $pair, 2);
+            $t = LegacyOrderStates::transition($before, $after);
+            if ($t !== null) {
+                $key = ($t[0]?->value ?? '∅').' → '.$t[1]->value;
+                $expectedTransitions[$key] = ($expectedTransitions[$key] ?? 0) + $n;
+            }
+        }
+        $actual = [];
+        foreach ($ours()->whereNotNull('to_status')->selectRaw('from_status f, to_status t, COUNT(*) n')->groupBy('from_status', 'to_status')->get() as $row) {
+            $actual[($row->f ?? '∅').' → '.$row->t] = (int) $row->n;
+        }
+        $keys = array_unique(array_merge(array_keys($expectedTransitions), array_keys($actual)));
+        sort($keys);
+        foreach ($keys as $key) {
+            $report->check("  перехід {$key}", $expectedTransitions[$key] ?? 0, $actual[$key] ?? 0);
+        }
+
+        $report->info('-- Події створення: виправлені, не продубльовані --');
+        $report->check('подій type = create (одна на замовлення)', $a['orders'], $ours()->where('type', 'create')->count());
+        $report->check('подій створення не з to_status = request', 0, $ours()->where('type', 'create')->where(fn ($q) => $q->whereNull('to_status')->orWhere('to_status', '<>', OrderStatus::Request->value))->count());
+        $report->check('подій створення з to_status = returned (було до P-63)', 0, $ours()->where('type', 'create')->where('to_status', OrderStatus::Returned->value)->count());
+        $report->check('подій створення з from_status', 0, $ours()->where('type', 'create')->whereNotNull('from_status')->count());
+        $report->check('подій створення, де order_id має більше однієї', 0, $ours()->where('type', 'create')->selectRaw('order_id')->groupBy('order_id')->havingRaw('COUNT(*) > 1')->get()->count());
+
+        $report->info('-- Події: рядок за рядком, примітки побайтово --');
+        $mismatched = [];
+        $textRows = 0;
+        $appByLegacy = DB::table('order_events as ev')->join('orders as r', 'r.id', '=', 'ev.order_id')
+            ->whereNotNull('ev.legacy_id')
+            ->select('ev.legacy_id as event_legacy_id', 'r.legacy_id as order_legacy_id', 'ev.type', 'ev.actor_id', 'ev.legacy_actor_id', 'ev.from_status', 'ev.to_status', 'ev.occurred_at', 'ev.note')
+            ->get()->keyBy(fn ($r) => (int) $r->event_legacy_id);
+        $orderCreated = $this->legacy->orders()->pluck('created_at', 'id');
+        foreach ($events as $log) {
+            $app = $appByLegacy[(int) $log->id] ?? null;
+            $t = LegacyOrderStates::transition((string) $log->before_state_id, (string) $log->after_state_id);
+            $isCreate = $log->action_id === 'create';
+            $expectedFrom = $t === null ? null : $t[0]?->value;
+            $expectedTo = $t === null ? null : $t[1]->value;
+            $expectedAt = $isCreate ? $orderCreated[(int) $log->order_id] : $log->datetime;
+            $ok = $app !== null
+                && (int) $app->order_legacy_id === (int) $log->order_id
+                && $app->type === $log->action_id
+                && $app->actor_id === null
+                && ($app->legacy_actor_id === null ? ! $log->is_staff : ($log->is_staff && (int) $app->legacy_actor_id === (int) $log->contact_id))
+                && $app->from_status === $expectedFrom
+                && $app->to_status === $expectedTo
+                && (string) $app->occurred_at === (string) $expectedAt;
+            if ($ok && ! $isCreate) {
+                $hasText = $log->text !== null && $log->text !== '';
+                if ($hasText) {
+                    $textRows++;
+                    $ok = DB::table('order_events')->where('legacy_id', (int) $log->id)->whereRaw('note LIKE BINARY ?', [$this->escapeLike($log->text)])->exists();
+                } else {
+                    $ok = $app->note === null;
+                }
+            }
+            if (! $ok) {
+                $mismatched[] = (int) $log->id;
+            }
+        }
+        $report->check('подій: порядок, тип, актор, перехід, час і примітка (побайтово) збігаються', $events->count(), $events->count() - count($mismatched));
+        $report->info("  приміток із текстом: {$textRows}");
+        $report->check('приміток із текстом (легасі: text непорожній)', $e['text_rows'], $ours()->where('type', '<>', 'create')->whereNotNull('note')->count());
+        $report->check('сума довжин приміток (не create)', $e['text_length'], (int) $ours()->where('type', '<>', 'create')->sum(DB::raw('CHAR_LENGTH(note)')));
+        if ($mismatched !== []) {
+            $report->info('  розбіжність, shop_order_log.id: '.implode(', ', $mismatched));
+        }
+    }
+
+    /** How many legacy event rows have no event with that `legacy_id` in the app. */
+    private function missingEvents($events): int
+    {
+        $ids = $events->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $present = 0;
+        foreach (array_chunk($ids, 500) as $chunk) {
+            $present += DB::table('order_events')->whereIn('legacy_id', $chunk)->count();
+        }
+
+        return count($ids) - $present;
     }
 
     private function sum(string $table, string $column): string
@@ -199,7 +324,7 @@ class OrderReconciler
                 $mismatched[] = (int) $o->id;
             }
             $eventOk = DB::table('order_events as e')->join('orders as r', 'r.id', '=', 'e.order_id')
-                ->where('r.legacy_id', (int) $o->id)->whereNull('e.actor_id')->whereRaw('e.occurred_at <=> ?', [$o->created_at])->exists();
+                ->where('r.legacy_id', (int) $o->id)->where('e.type', OrderEventType::Create->value)->whereNull('e.actor_id')->whereRaw('e.occurred_at <=> ?', [$o->created_at])->exists();
             if (! $eventOk) {
                 $mismatched[] = (int) $o->id;
             }

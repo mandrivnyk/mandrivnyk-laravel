@@ -3,6 +3,7 @@
 namespace App\Modules\Orders\Models;
 
 use App\Models\User;
+use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -10,9 +11,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * docs/architecture/order-schema.md, "order_events" (ADR 0013): `actor_id`
- * is nullable for actions without a person.
+ * is nullable for actions without a person. P-63: an event is an action
+ * (`type`); the transition (`from_status` -> `to_status`) is its optional
+ * part, and a CHECK keeps a `from_status` from standing without a target.
+ * `legacy_actor_id` is a legacy employee (`wa_contact.id`), never a user.
  */
-#[Fillable(['order_id', 'actor_id', 'from_status', 'to_status', 'occurred_at', 'note'])]
+#[Fillable(['order_id', 'type', 'actor_id', 'legacy_actor_id', 'from_status', 'to_status', 'occurred_at', 'note', 'legacy_id'])]
 class OrderEvent extends Model
 {
     public $timestamps = false;
@@ -20,6 +24,7 @@ class OrderEvent extends Model
     protected function casts(): array
     {
         return [
+            'type' => OrderEventType::class,
             'from_status' => OrderStatus::class,
             'to_status' => OrderStatus::class,
             'occurred_at' => 'datetime',

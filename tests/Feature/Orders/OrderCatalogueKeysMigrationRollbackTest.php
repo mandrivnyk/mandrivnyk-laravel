@@ -2,9 +2,7 @@
 
 namespace Tests\Feature\Orders;
 
-use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderItemKind;
-use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderItem;
 use Illuminate\Support\Facades\Artisan;

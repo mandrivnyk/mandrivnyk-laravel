@@ -57,7 +57,7 @@ class OrderSchemaTest extends TestCase
                 'legacy_id', 'created_at', 'updated_at'],
             'order_items' => ['id', 'order_id', 'catalogue_product_id', 'catalogue_product_variant_id',
                 'rental_booking_id', 'kind', 'name_snapshot', 'unit_price', 'quantity', 'total_price', 'legacy_id'],
-            'order_events' => ['id', 'order_id', 'actor_id', 'from_status', 'to_status', 'occurred_at', 'note'],
+            'order_events' => ['id', 'order_id', 'type', 'actor_id', 'legacy_actor_id', 'from_status', 'to_status', 'occurred_at', 'note', 'legacy_id'],
         ];
 
         foreach ($expected as $table => $names) {
@@ -84,7 +84,7 @@ class OrderSchemaTest extends TestCase
         $codes = [
             'orders' => ['site', 'status', 'channel', 'discount_reason'],
             'order_items' => ['kind'],
-            'order_events' => ['from_status', 'to_status'],
+            'order_events' => ['type', 'from_status', 'to_status'],
         ];
         foreach ($codes as $table => $names) {
             foreach ($names as $name) {
@@ -113,7 +113,7 @@ class OrderSchemaTest extends TestCase
             'orders' => ['pickup_location_id', 'return_location_id', 'discount_reason', 'comment', 'legacy_id',
                 'delivery_method', 'delivery_city', 'delivery_branch_name', 'delivery_branch_address', 'delivery_address'],
             'order_items' => ['catalogue_product_id', 'catalogue_product_variant_id', 'rental_booking_id', 'legacy_id'],
-            'order_events' => ['actor_id', 'from_status', 'note'],
+            'order_events' => ['legacy_actor_id', 'actor_id', 'from_status', 'to_status', 'note', 'legacy_id'],
         ];
         foreach ($nullable as $table => $names) {
             foreach ($this->columns($table) as $name => $column) {
@@ -155,7 +155,8 @@ class OrderSchemaTest extends TestCase
             $this->assertTrue($this->columns($table)['legacy_id']['nullable']);
             $this->assertTrue($this->hasIndexOn($table, 'legacy_id'), "$table legacy_id index");
         }
-        $this->assertFalse(Schema::hasColumn('order_events', 'legacy_id'));
+        // P-63: order_events gained legacy_id (the log row id), unique rather than merely indexed
+        $this->assertTrue($this->columns('order_events')['legacy_id']['nullable']);
     }
 
     public function test_the_columns_the_document_rejects_are_absent(): void

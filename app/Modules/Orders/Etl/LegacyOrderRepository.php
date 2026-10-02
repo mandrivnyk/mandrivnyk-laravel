@@ -111,4 +111,54 @@ class LegacyOrderRepository implements LegacyOrderSource
             ->map(fn ($id) => (int) $id)
             ->all();
     }
+
+    /** `wa_contact.is_user = 1` is the employee marker (P-63, decision 4); never a list of ids. */
+    public function events(): Collection
+    {
+        return $this->db()->table('shop_order_log as l')
+            ->join('shop_order as o', 'o.id', '=', 'l.order_id')
+            ->leftJoin('wa_contact as c', 'c.id', '=', 'l.contact_id')
+            ->whereRaw(self::SCOPE)
+            ->where('l.action_id', '<>', '')
+            ->orderBy('l.id')
+            ->selectRaw('l.id, l.order_id, l.contact_id, l.action_id, l.datetime, l.before_state_id, l.after_state_id, l.text, COALESCE(c.is_user = 1, 0) as is_staff')
+            ->get()
+            ->map(function ($row) {
+                $row->is_staff = (bool) $row->is_staff;
+
+                return $row;
+            });
+    }
+
+    public function eventAggregates(): array
+    {
+        $db = $this->db();
+        $scope = self::SCOPE;
+        $from = 'FROM shop_order_log l JOIN shop_order o ON o.id = l.order_id';
+        $differs = "l.before_state_id <> l.after_state_id AND l.before_state_id <> 'deleted' AND l.after_state_id <> 'deleted' AND l.after_state_id <> ''";
+
+        $one = (array) $db->selectOne("SELECT COUNT(*) log_rows, COALESCE(SUM(l.action_id = ''),0) mail_rows,
+            COALESCE(SUM(l.action_id <> ''),0) events,
+            COALESCE(SUM(l.action_id <> '' AND {$differs}),0) with_transition,
+            COALESCE(SUM(l.action_id <> '' AND NOT ({$differs})),0) without_transition,
+            COALESCE(SUM(l.action_id <> '' AND l.contact_id IS NULL),0) no_contact_rows,
+            COALESCE(SUM(l.action_id <> '' AND l.text IS NOT NULL AND l.text <> ''),0) text_rows,
+            COALESCE(SUM(CASE WHEN l.action_id <> '' AND l.action_id <> 'create' THEN CHAR_LENGTH(COALESCE(l.text,'')) ELSE 0 END),0) text_length
+            {$from} WHERE {$scope}");
+        $one['staff_rows'] = (int) $db->selectOne("SELECT COUNT(*) n {$from} JOIN wa_contact c ON c.id = l.contact_id WHERE {$scope} AND l.action_id <> '' AND c.is_user = 1")->n;
+        $one['client_rows'] = (int) $one['events'] - (int) $one['staff_rows'] - (int) $one['no_contact_rows'];
+
+        $one['by_type'] = collect($db->select("SELECT l.action_id a, COUNT(*) n {$from} WHERE {$scope} AND l.action_id <> '' GROUP BY l.action_id"))
+            ->mapWithKeys(fn ($r) => [(string) $r->a => (int) $r->n])->all();
+        $one['pairs'] = collect($db->select("SELECT l.before_state_id b, l.after_state_id a, COUNT(*) n {$from} WHERE {$scope} AND l.action_id <> '' AND l.before_state_id <> l.after_state_id GROUP BY l.before_state_id, l.after_state_id"))
+            ->mapWithKeys(fn ($r) => [$r->b.'>'.$r->a => (int) $r->n])->all();
+        $one['orders_without_one_create'] = (int) $db->selectOne("SELECT COUNT(*) n FROM shop_order o WHERE {$scope}
+            AND (SELECT COUNT(*) FROM shop_order_log l WHERE l.order_id = o.id AND l.action_id = 'create') <> 1")->n;
+
+        foreach (['log_rows', 'mail_rows', 'events', 'with_transition', 'without_transition', 'no_contact_rows', 'text_rows', 'text_length'] as $k) {
+            $one[$k] = (int) $one[$k];
+        }
+
+        return $one;
+    }
 }

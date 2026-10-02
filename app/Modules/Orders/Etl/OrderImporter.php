@@ -4,6 +4,7 @@ namespace App\Modules\Orders\Etl;
 
 use App\Modules\Customers\Enums\ClientSource;
 use App\Modules\Customers\Models\ClientLegacyLink;
+use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Models\Order;
@@ -39,8 +40,17 @@ use RuntimeException;
  *  - `discount_amount` is the legacy figure, `discount_reason` stays null;
  *  - one location: both ends of every booking point at the sole
  *    `customer` location; the orders' own location columns stay null;
- *  - one event per order, no actor, dated by legacy, no invented
- *    intermediate states.
+ *  - events (P-63): every `shop_order_log` row with a non-empty `action_id`
+ *    is one event, found by `legacy_id` (= the log row id). The rows with an
+ *    empty `action_id` are Shop-Script's record of a sent letter and are not
+ *    transferred. A transition exists only when the legacy states differ and
+ *    neither is `deleted` (`LegacyOrderStates`). `actor_id` is always empty;
+ *    `legacy_actor_id` is the `wa_contact.id` of an employee
+ *    (`wa_contact.is_user`) and empty for a client. The creation event P-59
+ *    wrote (one per order, `returned`) is corrected in place, never
+ *    duplicated: it gets the `legacy_id` of its `create` row, `type = create`
+ *    and `request`; its time stays the order's own `create_datetime`, and its
+ *    marker note stays.
  *
  * Before the first write the whole input is checked (`preflight`): an order
  * without a client, a rental row with a non-positive or fractional quantity
@@ -67,20 +77,23 @@ class OrderImporter
 
         $orders = $this->legacy->orders();
         $itemsByOrder = $this->legacy->items()->groupBy('order_id');
+        $events = $this->legacy->events();
 
         $clients = ClientLegacyLink::where('source', ClientSource::Prokat->value)->pluck('client_id', 'legacy_contact_id');
         $products = CatalogueProduct::whereNotNull('legacy_id')->pluck('id', 'legacy_id');
         $variants = CatalogueProductVariant::whereNotNull('legacy_id')->get(['id', 'legacy_id', 'catalogue_product_id'])->keyBy('legacy_id');
 
-        $this->preflight($orders, $itemsByOrder, $clients);
+        $this->preflight($orders, $itemsByOrder, $clients, $events);
         $locationId = $this->soleCustomerLocationId();
 
-        DB::transaction(function () use ($summary, $orders, $itemsByOrder, $clients, $products, $variants, $locationId) {
+        DB::transaction(function () use ($summary, $orders, $events, $itemsByOrder, $clients, $products, $variants, $locationId) {
             $existingOrders = Order::whereNotNull('legacy_id')->get()->keyBy('legacy_id');
             $existingItems = OrderItem::whereNotNull('legacy_id')->get()->keyBy('legacy_id');
             $existingBookings = RentalBooking::whereNotNull('legacy_id')->get()->keyBy('legacy_id');
-            $existingEvents = OrderEvent::whereNull('actor_id')->where('note', self::EVENT_NOTE)->get()->keyBy('order_id');
+            $existingEvents = OrderEvent::whereNotNull('legacy_id')->get()->keyBy('legacy_id');
+            $uncorrectedCreations = OrderEvent::where('type', OrderEventType::Create->value)->whereNull('legacy_id')->get()->keyBy('order_id');
 
+            $appOrderIds = [];
             $seenOrders = $seenItems = $seenBookings = $withoutCatalogueOrders = [];
 
             foreach ($orders as $row) {
@@ -105,17 +118,7 @@ class OrderImporter
                 ]);
                 $this->tally($order, $summary->ordersCreated, $summary->ordersUpdated, $summary->ordersUnchanged);
                 $seenOrders[(int) $row->id] = true;
-
-                $event = $existingEvents[$order->id] ?? new OrderEvent;
-                $event->forceFill([
-                    'order_id' => $order->id,
-                    'actor_id' => null,
-                    'from_status' => null,
-                    'to_status' => OrderStatus::Returned,
-                    'occurred_at' => $row->created_at,
-                    'note' => self::EVENT_NOTE,
-                ]);
-                $this->tally($event, $summary->eventsCreated, $summary->eventsUpdated, $summary->eventsUnchanged);
+                $appOrderIds[(int) $row->id] = $order->id;
 
                 foreach ($itemsByOrder[(int) $row->id] ?? [] as $item) {
                     $keys = self::catalogueKeys($item, $products, $variants);
@@ -168,6 +171,34 @@ class OrderImporter
                     }
                 }
             }
+
+            $createdAt = $orders->pluck('created_at', 'id');
+            $seenEvents = [];
+            foreach ($events as $log) {
+                $isCreate = $log->action_id === OrderEventType::Create->value;
+                $transition = LegacyOrderStates::transition((string) $log->before_state_id, (string) $log->after_state_id);
+                $orderId = $appOrderIds[(int) $log->order_id];
+
+                $event = $existingEvents[(int) $log->id] ?? ($isCreate ? ($uncorrectedCreations[$orderId] ?? null) : null) ?? new OrderEvent;
+                $wasUncorrected = $event->exists && $event->legacy_id === null;
+                $event->forceFill([
+                    'order_id' => $orderId,
+                    'type' => OrderEventType::from($log->action_id),
+                    'actor_id' => null,
+                    'legacy_actor_id' => $log->is_staff ? (int) $log->contact_id : null,
+                    'from_status' => $transition[0] ?? null,
+                    'to_status' => $transition[1] ?? null,
+                    'occurred_at' => $isCreate ? $createdAt[(int) $log->order_id] : $log->datetime,
+                    'note' => $isCreate ? self::EVENT_NOTE : (($log->text === null || $log->text === '') ? null : $log->text),
+                    'legacy_id' => (int) $log->id,
+                ]);
+                $this->tally($event, $summary->eventsCreated, $summary->eventsUpdated, $summary->eventsUnchanged);
+                $seenEvents[(int) $log->id] = true;
+                $wasUncorrected && $summary->creationEventsCorrected++;
+                $transition === null ? $summary->eventsWithoutTransition++ : $summary->eventsWithTransition++;
+                $log->is_staff && $summary->eventsWithLegacyActor++;
+            }
+            $summary->staleEvents = $existingEvents->keys()->diff(array_keys($seenEvents))->count();
 
             $summary->ordersWithoutCatalogueItems = count($withoutCatalogueOrders);
             $summary->staleOrders = $existingOrders->keys()->diff(array_keys($seenOrders))->count();
@@ -225,7 +256,7 @@ class OrderImporter
         return ['product' => (int) $productId, 'variant' => (int) $variant->id];
     }
 
-    private function preflight($orders, $itemsByOrder, $clients): void
+    private function preflight($orders, $itemsByOrder, $clients, $events): void
     {
         $noClient = $badQuantity = $unknownChannel = [];
 
@@ -243,8 +274,27 @@ class OrderImporter
             }
         }
 
-        if ($noClient || $badQuantity || $unknownChannel) {
-            throw new OrdersImportBlocked($noClient, $badQuantity, $unknownChannel);
+        $badEvents = [];
+        $creates = [];
+        foreach ($events as $log) {
+            $type = OrderEventType::tryFrom((string) $log->action_id);
+            $before = (string) $log->before_state_id;
+            $after = (string) $log->after_state_id;
+            $bad = $type === null
+                || ! LegacyOrderStates::isKnown($before) || ! LegacyOrderStates::isKnown($after)
+                || ($log->text !== null && mb_strlen($log->text) > 255)
+                || ($type === OrderEventType::Create && LegacyOrderStates::transition($before, $after) !== [null, OrderStatus::Request]);
+            if ($bad) {
+                $badEvents[] = (int) $log->id;
+            }
+            if ($type === OrderEventType::Create) {
+                $creates[(int) $log->order_id] = ($creates[(int) $log->order_id] ?? 0) + 1;
+            }
+        }
+        $withoutOneCreate = $orders->pluck('id')->map(fn ($id) => (int) $id)->filter(fn ($id) => ($creates[$id] ?? 0) !== 1)->values()->all();
+
+        if ($noClient || $badQuantity || $unknownChannel || $badEvents || $withoutOneCreate) {
+            throw new OrdersImportBlocked($noClient, $badQuantity, $unknownChannel, $badEvents, $withoutOneCreate);
         }
     }
 

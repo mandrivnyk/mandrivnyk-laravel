@@ -23,6 +23,9 @@ class FakeLegacyOrderSource implements LegacyOrderSource
     /** @var array<int, int> */
     private array $excluded = [];
 
+    /** @var array<int, array<string, mixed>> P-63: `shop_order_log` rows, mails (`action_id = ''`) included */
+    private array $log = [];
+
     /** @var array<int, int>|null sku ids that legacy's own shop_product_skus has; null = all of them */
     private ?array $legacySkus = null;
 
@@ -60,8 +63,79 @@ class FakeLegacyOrderSource implements LegacyOrderSource
             'total' => $total, 'discount' => $discount, 'shipping' => $shipping, 'currency' => 'UAH',
             'comment' => $comment, 'sales_channel' => $salesChannel,
         ];
+        // every legacy order has exactly one `create` row, `'' -> new`, by the client themselves
+        $this->addLogRow(100000 + $id, $id, 'create', '', 'new', $contactId, false, null, $createdAt);
 
         return $this;
+    }
+
+    public function addLogRow(
+        int $id,
+        int $orderId,
+        string $action,
+        string $before = '',
+        string $after = '',
+        ?int $contactId = null,
+        bool $staff = false,
+        ?string $text = null,
+        string $datetime = '2024-05-02 12:00:00',
+    ): static {
+        $this->log[$id] = [
+            'id' => $id, 'order_id' => $orderId, 'contact_id' => $contactId, 'action_id' => $action, 'datetime' => $datetime,
+            'before_state_id' => $before, 'after_state_id' => $after, 'text' => $text, 'is_staff' => $staff,
+        ];
+
+        return $this;
+    }
+
+    public function removeLogRow(int $id): static
+    {
+        unset($this->log[$id]);
+
+        return $this;
+    }
+
+    public function events(): Collection
+    {
+        $rows = array_filter($this->log, fn ($r) => $r['action_id'] !== '' && isset($this->orders[$r['order_id']]));
+        ksort($rows);
+
+        return collect($rows)->map(fn ($r) => (object) $r)->values();
+    }
+
+    public function eventAggregates(): array
+    {
+        $rows = array_filter($this->log, fn ($r) => isset($this->orders[$r['order_id']]));
+        $events = array_filter($rows, fn ($r) => $r['action_id'] !== '');
+        $differs = fn ($r) => $r['before_state_id'] !== $r['after_state_id'] && $r['before_state_id'] !== 'deleted'
+            && $r['after_state_id'] !== 'deleted' && $r['after_state_id'] !== '';
+        $byType = $pairs = [];
+        $text = $textLength = $staff = $noContact = $with = 0;
+        foreach ($events as $r) {
+            $byType[$r['action_id']] = ($byType[$r['action_id']] ?? 0) + 1;
+            if ($r['before_state_id'] !== $r['after_state_id']) {
+                $key = $r['before_state_id'].'>'.$r['after_state_id'];
+                $pairs[$key] = ($pairs[$key] ?? 0) + 1;
+            }
+            $with += $differs($r) ? 1 : 0;
+            $text += ($r['text'] !== null && $r['text'] !== '') ? 1 : 0;
+            $textLength += $r['action_id'] === 'create' ? 0 : mb_strlen((string) $r['text']);
+            $staff += $r['is_staff'] ? 1 : 0;
+            $noContact += $r['contact_id'] === null ? 1 : 0;
+        }
+        $withoutOneCreate = 0;
+        foreach (array_keys($this->orders) as $orderId) {
+            $creates = count(array_filter($rows, fn ($r) => $r['order_id'] === $orderId && $r['action_id'] === 'create'));
+            $withoutOneCreate += $creates === 1 ? 0 : 1;
+        }
+
+        return [
+            'log_rows' => count($rows), 'mail_rows' => count($rows) - count($events), 'events' => count($events),
+            'with_transition' => $with, 'without_transition' => count($events) - $with,
+            'staff_rows' => $staff, 'no_contact_rows' => $noContact, 'client_rows' => count($events) - $staff - $noContact,
+            'text_rows' => $text, 'text_length' => $textLength, 'by_type' => $byType, 'pairs' => $pairs,
+            'orders_without_one_create' => $withoutOneCreate,
+        ];
     }
 
     public function addExcluded(int $id): static
