@@ -175,7 +175,8 @@ class OrderResourceTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Марія Коваль');
-        $response->assertSee('+38 (050) 777-00-11');
+        $response->assertSee('050 777-00-11');
+        $response->assertDontSee('+38 (050)');
         $response->assertSee('2 500 грн');
         $response->assertSee('Здано');
         $response->assertSee((string) $order->legacy_id);
@@ -628,7 +629,7 @@ class OrderResourceTest extends TestCase
         $this->assertSame([''], array_map(fn ($c) => trim(preg_replace('/<!--.*?-->/s', '', $c)), $this->rawCells($this->card($order), 'fi-orders-thumb')));
     }
 
-    public function test_the_current_name_is_shown_beside_the_snapshot_and_a_difference_is_marked(): void
+    public function test_a_differing_current_name_is_shown_beside_the_snapshot_without_a_mark(): void
     {
         $order = $this->order();
         $this->rentalItem($order, $this->named('Палатка Alfa 2+1 (нова назва)'), null, 'Палатка Alfa 2 (б/у)');
@@ -636,20 +637,41 @@ class OrderResourceTest extends TestCase
         $html = preg_replace('/<!--.*?-->/s', '', $this->card($order));
 
         $this->assertStringContainsString('Палатка Alfa 2 (б/у)', $html);
-        $this->assertStringContainsString('Актуальна назва:', $html);
+        $this->assertSame(1, substr_count($html, 'Актуальна назва:'));
         $this->assertStringContainsString('Палатка Alfa 2+1 (нова назва)', $html);
-        $this->assertSame(1, substr_count($html, '<span class="fi-orders-differs">'.P::NAME_DIFFERS.'</span>'));
+        $this->assertStringNotContainsString('назва змінилась', $html, 'P-69: the mark stays removed');
     }
 
-    public function test_equal_names_are_shown_without_the_difference_mark(): void
+    public function test_equal_names_are_shown_once_with_no_current_name_line(): void
     {
         $order = $this->order();
         $this->rentalItem($order, $this->named('Намет Denali'), null, 'Намет Denali');
 
         $html = preg_replace('/<!--.*?-->/s', '', $this->card($order));
 
-        $this->assertStringContainsString('Актуальна назва:', $html);
-        $this->assertStringNotContainsString('<span class="fi-orders-differs">', $html);
+        $this->assertSame(1, substr_count($html, 'Намет Denali'));
+        $this->assertStringNotContainsString('Актуальна назва:', $html);
+        $this->assertStringNotContainsString('назва змінилась', $html);
+    }
+
+    public function test_every_column_but_the_number_can_be_toggled(): void
+    {
+        $this->actingAs(User::factory()->staff()->create());
+        $columns = Livewire::test(ListOrders::class)->instance()->getTable()->getColumns();
+
+        $this->assertNotEmpty($columns);
+        foreach ($columns as $name => $column) {
+            $this->assertSame($name !== 'legacy_id', $column->isToggleable(), "column {$name}");
+        }
+        $this->assertArrayHasKey('legacy_id', $columns);
+    }
+
+    public function test_the_phone_in_the_list_has_no_country_prefix(): void
+    {
+        $this->assertSame('050 777-00-11', P::shortPhone('+38 (050) 777-00-11'));
+        $this->assertSame('067 123-45-67', P::shortPhone('380671234567'));
+        $this->assertSame('12345', P::shortPhone('12345'));
+        $this->assertNull(P::shortPhone(null));
     }
 
     public function test_a_gone_product_shows_no_current_name_line(): void
@@ -660,7 +682,6 @@ class OrderResourceTest extends TestCase
         $html = $this->card($order);
 
         $this->assertStringNotContainsString('Актуальна назва:', $html);
-        $this->assertStringNotContainsString('fi-orders-differs"', $html);
     }
 
     public function test_a_client_with_one_order_is_new_and_one_with_several_is_not(): void

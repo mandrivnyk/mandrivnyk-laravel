@@ -137,26 +137,37 @@ class OrderResource extends Resource
                 fn (Builder $client) => ClientSearch::apply($client, $search),
             ))
             ->columns([
+                // The only column that cannot be hidden: the list is the left half
+                // of the list-and-card pair and a row in it is what gets selected,
+                // so with every column hidden there would be nothing to click (P-71).
                 TextColumn::make('legacy_id')
                     ->label('№')
                     ->placeholder('—'),
+                // P-71: short date, no time and a two-digit year, to leave the
+                // width to the name and the sum. The sort still uses the full value.
                 TextColumn::make('created_at')
                     ->label('Дата')
-                    ->dateTime('d.m.Y H:i')
-                    ->sortable(),
+                    ->dateTime('d.m.y')
+                    ->sortable()
+                    ->toggleable(),
                 // Phone first: it is the only way a manager recognises a caller
-                // (clients-schema.md, no e-mail anywhere). `phone_key` holds the
-                // last nine digits, so a typed number is matched on both.
+                // (clients-schema.md, no e-mail anywhere). Shown without the
+                // country prefix (P-71); the search still reads `phone_key`.
                 TextColumn::make('customer.phone')
                     ->label('Телефон')
-                    ->placeholder('—'),
+                    ->placeholder('—')
+                    ->state(fn (Order $record): ?string => OrderCardPresenter::shortPhone($record->customer?->phone))
+                    ->toggleable(),
                 TextColumn::make('customer.name')
                     ->label('Клієнт')
-                    ->placeholder('—'),
+                    ->placeholder('—')
+                    ->wrap()
+                    ->toggleable(),
                 TextColumn::make('total_amount')
                     ->label('Сума')
                     ->state(fn (Order $record): ?string => OrderCardPresenter::money($record->total_amount))
-                    ->alignEnd(),
+                    ->alignEnd()
+                    ->toggleable(),
                 TextColumn::make('items_count')
                     ->label('Позицій')
                     ->toggleable(isToggledHiddenByDefault: true),
@@ -167,12 +178,16 @@ class OrderResource extends Resource
                 TextColumn::make('status')
                     ->label('Статус')
                     ->badge()
+                    ->wrap()
+                    ->toggleable()
                     ->state(fn (Order $record): string => OrderCardPresenter::statusLabel($record->status)),
             ])
             ->recordActions([
                 Action::make('select')
                     ->label('Відкрити')
-                    ->link()
+                    ->iconButton()
+                    ->icon(Heroicon::OutlinedEye)
+                    ->tooltip('Відкрити')
                     ->action(fn (Order $record, $livewire) => $livewire->selectOrder($record->id)),
             ]);
     }

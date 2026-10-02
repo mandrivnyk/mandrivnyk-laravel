@@ -54,12 +54,10 @@
                                         <span class="fi-orders-gone">{{ P::PRODUCT_GONE }}</span>
                                     @elseif (($current = P::currentName($item)) === null)
                                         <div class="fi-orders-current fi-orders-muted">{{ P::NO_CURRENT_NAME }}</div>
-                                    @else
+                                    @elseif (! filled($item->name_snapshot) || P::nameDiffers($item))
+                                        {{-- P-71: shown only when it differs from the snapshot; equal names say nothing twice. No "changed" mark (P-69 decision). --}}
                                         <div class="fi-orders-current">
                                             <span class="fi-orders-current-label">Актуальна назва:</span> {{ $current }}
-                                            @if (P::nameDiffers($item))
-                                                <span class="fi-orders-differs">{{ P::NAME_DIFFERS }}</span>
-                                            @endif
                                         </div>
                                     @endif
                                 </td>

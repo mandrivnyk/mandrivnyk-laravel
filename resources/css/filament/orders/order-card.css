@@ -124,7 +124,7 @@
 
 @media (min-width: 1200px) {
     .fi-orders-screen > .fi-grid.fi-sc {
-        grid-template-columns: minmax(22rem, 28rem) minmax(0, 1fr) minmax(16rem, 20rem);
+        grid-template-columns: minmax(26rem, 34rem) minmax(0, 1fr) minmax(16rem, 20rem);
     }
 }
 
@@ -165,7 +165,6 @@
     color: var(--gray-500);
 }
 
-.fi-orders-differs,
 .fi-orders-badge-new {
     display: inline-block;
     margin-left: 0.25rem;
@@ -185,4 +184,20 @@
 
 .fi-orders-new-client {
     margin: 0 0 0.5rem;
+}
+
+/*
+ * P-71: the list column is narrow, so its cells give up padding, never the
+ * client's name. Name and status wrap instead of being clipped.
+ */
+.fi-orders-col-list .fi-ta-text {
+    padding-inline: 0.5rem;
+}
+
+.fi-orders-col-list .fi-ta-cell {
+    white-space: normal;
+}
+
+.fi-orders-col-list .fi-badge {
+    white-space: normal;
 }

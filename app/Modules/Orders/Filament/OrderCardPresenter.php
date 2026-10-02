@@ -42,8 +42,6 @@ final class OrderCardPresenter
 
     public const NO_ACTOR = '—';
 
-    public const NAME_DIFFERS = 'назва змінилась';
-
     public const NO_CURRENT_NAME = 'назви товару немає';
 
     public const NEW_CLIENT = 'новий клієнт';
@@ -123,6 +121,28 @@ final class OrderCardPresenter
             'hint' => $migrated ? self::DELIVERY_NOT_STORED_HINT : null,
             'rows' => [],
         ];
+    }
+
+    /**
+     * P-71: the phone for the narrow list column, without the country prefix:
+     * the last ten digits as "050 777-00-11". A number with fewer than ten
+     * digits is shown as stored, never padded or guessed.
+     */
+    public static function shortPhone(?string $phone): ?string
+    {
+        if ($phone === null) {
+            return null;
+        }
+
+        $digits = preg_replace('/\D+/', '', $phone);
+
+        if (strlen($digits) < 10) {
+            return $phone;
+        }
+
+        $d = substr($digits, -10);
+
+        return substr($d, 0, 3).' '.substr($d, 3, 3).'-'.substr($d, 6, 2).'-'.substr($d, 8, 2);
     }
 
     /** Whole hryvnias only: display rounding, the stored decimal(15,4) is untouched. */
