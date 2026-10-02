@@ -18,8 +18,10 @@ use Illuminate\Support\Collection;
 interface LegacyContactSource
 {
     /**
-     * Contacts that have **at least one** `shop_order` (owner's rule,
-     * 2026-10-01, no exceptions), one object per contact, ordered by id:
+     * Contacts that have **at least one transferred order** (P-68, replacing
+     * P-55's "any order"): for prokat an order outside `deleted`/`refunded`
+     * (the orders ETL's scope), for the store any order, since its orders are
+     * not transferred yet. One object per contact, ordered by id:
      * contact_id, name, phone, city, street, region, zip, country,
      * np_branch (all `?string`, raw as stored) and `extra_values` (int) —
      * how many further `wa_contact_data` rows of the same field the contact
@@ -29,8 +31,17 @@ interface LegacyContactSource
      */
     public function orderedContacts(ClientSource $site): Collection;
 
-    /** `COUNT(DISTINCT shop_order.contact_id)` joined to `wa_contact`; independent of `orderedContacts()`. */
+    /** `COUNT(DISTINCT shop_order.contact_id)` over the same scope, joined to `wa_contact`; independent of `orderedContacts()`. */
     public function orderedContactCount(ClientSource $site): int;
+
+    /**
+     * Prokat `wa_contact.id` whose orders are **all** `deleted`/`refunded` —
+     * the contacts P-68 stops transferring. Independent SQL; the reconciler
+     * proves none of them has a link.
+     *
+     * @return array<int, int>
+     */
+    public function contactsOnlyInExcludedOrders(): array;
 
     /** `COUNT(*)` of `wa_contact`. */
     public function allContactCount(ClientSource $site): int;

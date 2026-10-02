@@ -32,15 +32,15 @@ class ClientReconciler
         $shop = $this->legacy->orderedContacts(ClientSource::Shop);
         $plan = $this->planner->plan($prokat, $shop);
 
-        $report->info('-- Відбір: контакти, що мають хоч одне замовлення --');
+        $report->info('-- Відбір: контакти, що мають хоч одне перенесене замовлення (P-68) --');
         $expectedIds = [];
         foreach ([ClientSource::Prokat, ClientSource::Shop] as $site) {
             $legacyOrdered = $this->legacy->orderedContactCount($site);
             $links = ClientLegacyLink::where('source', $site->value)->count();
-            $report->check("{$site->value}: контактів із замовленням (COUNT) = рядків походження", $legacyOrdered, $links);
+            $report->check("{$site->value}: контактів із перенесеним замовленням (COUNT) = рядків походження", $legacyOrdered, $links);
             $report->check("{$site->value}: вибірка відбору = незалежний COUNT", $legacyOrdered, $plan->selected[$site->value]);
             $report->info(sprintf(
-                '  %s: усього контактів %d, без замовлень (не переносяться) %d; shop_customer рядків %d (інформаційно)',
+                '  %s: усього контактів %d, без перенесеного замовлення (не переносяться) %d; shop_customer рядків %d (інформаційно)',
                 $site->value,
                 $this->legacy->allContactCount($site),
                 $this->legacy->allContactCount($site) - $legacyOrdered,
@@ -52,6 +52,19 @@ class ClientReconciler
                 $expectedIds[$source][$id] = true;
             }
         }
+
+        // P-68: the contacts whose every order is deleted/refunded, taken
+        // from legacy `shop_order.state_id` — not from our `orders`, which
+        // would make the check confirm itself. The store is not in this
+        // expectation: its orders are not transferred yet and its clients
+        // rest on a different ground.
+        $onlyExcluded = $this->legacy->contactsOnlyInExcludedOrders();
+        $present = 0;
+        foreach (array_chunk($onlyExcluded, 500) as $chunk) {
+            $present += ClientLegacyLink::where('source', ClientSource::Prokat->value)->whereIn('legacy_contact_id', $chunk)->count();
+        }
+        $report->info(sprintf('  prokat: контактів, чиї всі замовлення deleted/refunded (з легасі): %d', count($onlyExcluded)));
+        $report->check('prokat: таких контактів у клієнтах (мають бути відсутні)', 0, $present);
 
         $report->info('-- Походження --');
         $report->check('рядків походження всього', $plan->selected['prokat'] + $plan->selected['shop'], ClientLegacyLink::count());

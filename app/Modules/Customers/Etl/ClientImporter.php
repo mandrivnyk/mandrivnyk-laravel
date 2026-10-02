@@ -21,8 +21,13 @@ use Illuminate\Support\Facades\DB;
  *   - a merged client whose members no longer match is split (the prokat
  *     member keeps the client, the other gets a new one).
  * Clients are never deleted for any other reason, and links whose contact
- * lost its orders are counted (`staleLinks`) but left alone: "не чистити
- * нічого". Orders are not imported here.
+ * is no longer selected are counted (`staleLinks`) but left alone: "не
+ * чистити нічого". That covers both a contact that lost its orders and the
+ * prokat contacts dropped by P-68 (all orders deleted/refunded) — their
+ * removal from a database that already holds them is a deliberate manual
+ * step, not a side effect of a re-run; the re-run only guarantees they are
+ * not created again. Store clients are never touched on this ground.
+ * Orders are not imported here.
  */
 class ClientImporter
 {

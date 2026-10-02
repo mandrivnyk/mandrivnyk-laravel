@@ -9,7 +9,7 @@ use Illuminate\Support\Collection;
 /**
  * In-memory stand-in for the two legacy databases, P-55 — CLAUDE.md: "Тести не
  * ходять у легасі-базу". Every value is invented; none is taken from legacy.
- * Contacts added here are by definition contacts with an order, the way
+ * Contacts added here are by definition contacts with a transferred order, the way
  * `LegacyContactRepository::orderedContacts()` returns them; `addUnordered()`
  * only widens the "all contacts" count the reconciler prints.
  */
@@ -19,6 +19,9 @@ class FakeLegacyContactSource implements LegacyContactSource
     private array $contacts = ['prokat' => [], 'shop' => []];
 
     private array $unordered = ['prokat' => 0, 'shop' => 0];
+
+    /** @var list<int> prokat contacts whose every order is deleted/refunded (P-68) */
+    private array $onlyExcluded = [];
 
     public function addContact(
         ClientSource $site,
@@ -47,6 +50,31 @@ class FakeLegacyContactSource implements LegacyContactSource
         $this->unordered[$site->value] += $count;
 
         return $this;
+    }
+
+    /** A prokat contact whose every order is deleted or refunded: not selected, so not returned by `orderedContacts()`. */
+    public function addOnlyExcluded(int $id): static
+    {
+        $this->onlyExcluded[] = $id;
+        $this->unordered['prokat']++;
+
+        return $this;
+    }
+
+    /** The contact's orders turn out all deleted: it leaves the selection (as a legacy status change would). */
+    public function excludeAllOrders(ClientSource $site, int $id): static
+    {
+        unset($this->contacts[$site->value][$id]);
+        $this->onlyExcluded[] = $id;
+
+        return $this;
+    }
+
+    public function contactsOnlyInExcludedOrders(): array
+    {
+        sort($this->onlyExcluded);
+
+        return $this->onlyExcluded;
     }
 
     public function changePhone(ClientSource $site, int $id, ?string $phone): static

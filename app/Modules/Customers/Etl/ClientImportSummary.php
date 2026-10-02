@@ -22,6 +22,6 @@ class ClientImportSummary
     /** Clients left without any link by a merge, and removed. */
     public int $orphansRemoved = 0;
 
-    /** Links whose legacy contact no longer has an order. Counted, not touched. */
+    /** Links whose legacy contact is no longer selected (no transferred order). Counted, not touched. */
     public int $staleLinks = 0;
 }

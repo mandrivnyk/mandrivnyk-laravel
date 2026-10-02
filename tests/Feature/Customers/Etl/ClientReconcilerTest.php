@@ -6,6 +6,7 @@ use App\Modules\Customers\Enums\ClientSource;
 use App\Modules\Customers\Etl\ClientImporter;
 use App\Modules\Customers\Etl\ClientPlanner;
 use App\Modules\Customers\Etl\ClientReconciler;
+use App\Modules\Customers\Etl\LegacyContactRepository;
 use App\Modules\Customers\Etl\LegacyContactSource;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Customers\Models\ClientLegacyLink;
@@ -55,7 +56,7 @@ class ClientReconcilerTest extends TestCase
         $text = implode("\n", $report->lines);
         $this->assertStringContainsString('клієнтів = контакти із замовленням − склеєні (5 − 1)', $text);
         $this->assertStringContainsString('грошових полів немає', $text);
-        $this->assertStringContainsString('без замовлень (не переносяться) 5', $text);
+        $this->assertStringContainsString('без перенесеного замовлення (не переносяться) 5', $text);
     }
 
     public function test_a_report_never_contains_a_fixture_value(): void
@@ -73,7 +74,7 @@ class ClientReconcilerTest extends TestCase
         ClientLegacyLink::where('source', 'prokat')->where('legacy_contact_id', 2)->delete();
 
         $lines = implode("\n", $this->mismatches($reconciler));
-        $this->assertStringContainsString('prokat: контактів із замовленням (COUNT) = рядків походження', $lines);
+        $this->assertStringContainsString('prokat: контактів із перенесеним замовленням (COUNT) = рядків походження', $lines);
         $this->assertStringContainsString('prokat: контактів із замовленням без походження', $lines);
     }
 
@@ -140,7 +141,7 @@ class ClientReconcilerTest extends TestCase
     public function test_the_binding_resolves_to_the_repository_by_default(): void
     {
         $this->assertInstanceOf(
-            \App\Modules\Customers\Etl\LegacyContactRepository::class,
+            LegacyContactRepository::class,
             $this->app->make(LegacyContactSource::class),
         );
     }

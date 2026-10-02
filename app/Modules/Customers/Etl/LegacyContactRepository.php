@@ -3,6 +3,7 @@
 namespace App\Modules\Customers\Etl;
 
 use App\Modules\Customers\Enums\ClientSource;
+use App\Modules\Orders\Etl\LegacyOrderRepository;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -33,23 +34,34 @@ class LegacyContactRepository implements LegacyContactSource
         return DB::connection($site === ClientSource::Prokat ? 'legacy_prokat' : 'legacy_mandrivnyk');
     }
 
-    private function hasOrder(Builder $query, string $contactIdColumn): Builder
+    /**
+     * P-68: one rule — a contact is selected when at least one order of theirs
+     * is transferred. For prokat that is the orders ETL's own scope
+     * (`LegacyOrderRepository::SCOPE`, everything but `deleted`/`refunded`);
+     * the condition is read from legacy `shop_order.state_id`, never from our
+     * `orders`. For the store there is no orders ETL yet, so every order
+     * counts (the store's orders are a later milestone; its clients stay).
+     */
+    private function hasOrder(Builder $query, string $contactIdColumn, ClientSource $site): Builder
     {
-        return $query->whereExists(
-            fn ($q) => $q->selectRaw('1')->from('shop_order as o')->whereColumn('o.contact_id', $contactIdColumn)
-        );
+        return $query->whereExists(function ($q) use ($contactIdColumn, $site) {
+            $q->selectRaw('1')->from('shop_order as o')->whereColumn('o.contact_id', $contactIdColumn);
+            if ($site === ClientSource::Prokat) {
+                $q->whereRaw(LegacyOrderRepository::SCOPE);
+            }
+        });
     }
 
     public function orderedContacts(ClientSource $site): Collection
     {
         $connection = $this->connection($site);
 
-        $contacts = $this->hasOrder($connection->table('wa_contact as c'), 'c.id')
+        $contacts = $this->hasOrder($connection->table('wa_contact as c'), 'c.id', $site)
             ->select(['c.id', 'c.name'])
             ->orderBy('c.id')
             ->get();
 
-        $dataRows = $this->hasOrder($connection->table('wa_contact_data as d'), 'd.contact_id')
+        $dataRows = $this->hasOrder($connection->table('wa_contact_data as d'), 'd.contact_id', $site)
             ->whereIn('d.field', array_keys(self::FIELDS))
             ->select(['d.contact_id', 'd.field', 'd.value'])
             ->orderBy('d.contact_id')->orderBy('d.field')->orderBy('d.sort')->orderBy('d.id')
@@ -76,10 +88,29 @@ class LegacyContactRepository implements LegacyContactSource
 
     public function orderedContactCount(ClientSource $site): int
     {
-        return (int) $this->connection($site)->table('shop_order as o')
+        $query = $this->connection($site)->table('shop_order as o')
+            ->join('wa_contact as c', 'c.id', '=', 'o.contact_id');
+        if ($site === ClientSource::Prokat) {
+            $query->whereRaw(LegacyOrderRepository::SCOPE);
+        }
+
+        return (int) $query->distinct()->count('o.contact_id');
+    }
+
+    public function contactsOnlyInExcludedOrders(): array
+    {
+        return $this->connection(ClientSource::Prokat)->table('shop_order as o')
             ->join('wa_contact as c', 'c.id', '=', 'o.contact_id')
-            ->distinct()
-            ->count('o.contact_id');
+            ->whereRaw('NOT ('.LegacyOrderRepository::SCOPE.')')
+            ->whereNotExists(
+                fn ($q) => $q->selectRaw('1')->from('shop_order as k')
+                    ->whereColumn('k.contact_id', 'o.contact_id')
+                    ->whereRaw(str_replace('o.state_id', 'k.state_id', LegacyOrderRepository::SCOPE))
+            )
+            ->distinct()->orderBy('o.contact_id')
+            ->pluck('o.contact_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
     }
 
     public function allContactCount(ClientSource $site): int

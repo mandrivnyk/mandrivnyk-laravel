@@ -12,7 +12,12 @@ use Illuminate\Support\Facades\DB;
  */
 class LegacyOrderRepository implements LegacyOrderSource
 {
-    private const SCOPE = "o.state_id NOT IN ('deleted','refunded')";
+    /**
+     * The one definition of "an order we transfer". The clients ETL (P-68)
+     * reuses it so that "a client exists while a transferred order of theirs
+     * exists" cannot drift from what this importer actually takes.
+     */
+    public const SCOPE = "o.state_id NOT IN ('deleted','refunded')";
 
     private const V1 = "(p.service_order_item_id IS NULL OR COALESCE(p.snapshot LIKE '%legacy_order_item%', 0))";
 
