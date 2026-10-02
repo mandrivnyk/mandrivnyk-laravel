@@ -115,7 +115,7 @@
 | P-73 | [Паралельний прогін тестів](P-73-parallel-tests.md) | porter | todo |
 | P-74 | [Журнал закінчується раніше за статус](P-74-journal-ends-before-status.md) | porter | todo |
 | P-75 | [Журнал показує внутрішні позначки](P-75-journal-shows-markers.md) | porter | todo |
-| P-76 | [Артикул іде за ціною](P-76-article-follows-price.md) | porter | todo |
+| P-76 | [Артикул із головного варіанта](P-76-article-follows-price.md) | porter | todo |
 
 ## Порядок роботи
 
