@@ -97,7 +97,7 @@
                         <td class="fi-rental-catalogue-variants__cell--atomic">{{ $variant->article ?? '—' }}</td>
                         <td class="fi-rental-catalogue-variants__cell--atomic">{{ $variant->barcode ?? '—' }}</td>
                         <td class="fi-rental-catalogue-variants__cell--number fi-rental-catalogue-variants__cell--atomic">
-                            {{ $variant->price !== null ? number_format((float) $variant->price, 2, ',', ' ').' грн' : '—' }}
+                            {{ $variant->price !== null ? number_format((float) $variant->price, 0, ',', ' ').' грн' : '—' }}
                         </td>
                         <td class="fi-rental-catalogue-variants__cell--atomic">
                             <span class="fi-rental-catalogue-variants__badge {{ $variant->is_available ? 'fi-rental-catalogue-variants__badge--available' : 'fi-rental-catalogue-variants__badge--unavailable' }}">

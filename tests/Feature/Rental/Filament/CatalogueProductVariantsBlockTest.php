@@ -112,6 +112,28 @@ class CatalogueProductVariantsBlockTest extends TestCase
         );
     }
 
+    /**
+     * CLAUDE.md, owner's rule of 2026-10-02: money is shown in whole
+     * hryvnias. The block kept two decimals until P-64 put a kopeck-free
+     * sentence right above the same table, so one screen said it both ways.
+     * The stored decimal is untouched — this is about the rendering only.
+     */
+    public function test_the_variant_price_is_shown_without_kopecks(): void
+    {
+        $user = User::factory()->staff()->create();
+        $product = $this->makeProduct();
+        $this->makeVariant($product, VariantCondition::Used, ['article' => 'KOP-BU', 'price' => '8600.49']);
+        $this->makeVariant($product, VariantCondition::New, ['article' => 'KOP-NEW', 'price' => '12250.00']);
+
+        $html = $this->actingAs($user)->get($this->editUrl($product))->getContent();
+
+        $this->assertStringContainsString('8 600 грн', $html);
+        $this->assertStringContainsString('12 250 грн', $html);
+        $this->assertDoesNotMatchRegularExpression('/\d,\d{2}\s*грн/u', $html, 'no price on this screen carries kopecks');
+
+        $this->assertSame('8600.49', $product->variants()->where('article', 'KOP-BU')->value('price'), 'the stored value keeps its kopecks');
+    }
+
     public function test_a_product_with_only_used_variants_shows_the_new_group_as_explicitly_empty(): void
     {
         $user = User::factory()->staff()->create();

@@ -186,8 +186,10 @@ class VariantsBlockPresenter
 
         // `price` is a decimal string or null. Null is "no price", a fact to
         // skip — never a 0 (the table shows a dash in the same case).
+        // Whole hryvnias (CLAUDE.md, owner 2026-10-02): display only, the
+        // stored decimal keeps its kopecks.
         if ($variant->price !== null) {
-            $facts[] = number_format((float) $variant->price, 2, ',', ' ').' грн';
+            $facts[] = number_format((float) $variant->price, 0, ',', ' ').' грн';
         }
 
         return implode(' · ', $facts);

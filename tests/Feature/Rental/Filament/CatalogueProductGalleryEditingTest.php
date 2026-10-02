@@ -304,8 +304,8 @@ class CatalogueProductGalleryEditingTest extends TestCase
 
         $labels = VariantsBlockPresenter::variantLabels($product->load('variants.translations')->variants);
 
-        $this->assertSame('Б/в · Цвет: зеленый · арт. SkyLine 2 Lite · 8 600,00 грн', $labels[$used->id]);
-        $this->assertSame('Новий · Цвет: зеленый · 12 250,00 грн', $labels[$new->id]);
+        $this->assertSame('Б/в · Цвет: зеленый · арт. SkyLine 2 Lite · 8 600 грн', $labels[$used->id]);
+        $this->assertSame('Новий · Цвет: зеленый · 12 250 грн', $labels[$new->id]);
 
         $component = Livewire::test(EditCatalogueProduct::class, ['record' => $product->getRouteKey()])
             ->mountAction('assignVariants', arguments: ['image' => $image->id]);
@@ -331,7 +331,7 @@ class CatalogueProductGalleryEditingTest extends TestCase
 
         $labels = VariantsBlockPresenter::variantLabels($product->load('variants.translations')->variants);
 
-        $this->assertSame('Новий · без назви · ШК 4823081502000 · 931,00 грн', $labels[$bare->id]);
+        $this->assertSame('Новий · без назви · ШК 4823081502000 · 931 грн', $labels[$bare->id]);
         $this->assertSame("Новий · Цвет: серый · #{$twinA->id}", $labels[$twinA->id]);
         $this->assertSame("Новий · Цвет: серый · #{$twinB->id}", $labels[$twinB->id]);
         // No price is skipped, never printed as 0.
