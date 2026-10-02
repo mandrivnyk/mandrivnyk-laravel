@@ -2,12 +2,12 @@
 
 namespace App\Modules\Orders\Filament;
 
-use App\Modules\Orders\Enums\DeliveryMethod;
 use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderItem;
+use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
 use Illuminate\Support\Collection;
 
 /**
@@ -41,6 +41,14 @@ final class OrderCardPresenter
     public const PRODUCT_GONE = 'товару більше немає';
 
     public const NO_ACTOR = '—';
+
+    public const NAME_DIFFERS = 'назва змінилась';
+
+    public const NO_CURRENT_NAME = 'назви товару немає';
+
+    public const NEW_CLIENT = 'новий клієнт';
+
+    public const EMPTY_SELECTION = 'Виберіть замовлення у списку ліворуч.';
 
     public const NO_NAME = 'назви в легасі немає';
 
@@ -148,6 +156,59 @@ final class OrderCardPresenter
     public static function prepayment(null|string|float $lineTotal): ?string
     {
         return $lineTotal === null ? null : self::money((float) $lineTotal * self::PREPAYMENT_RATE);
+    }
+
+    /**
+     * P-69: the product's name today, ru then uk (the order the catalogue
+     * screen uses). Null when the product is gone or has no translation;
+     * the snapshot is never touched.
+     */
+    public static function currentName(OrderItem $item): ?string
+    {
+        $product = $item->product;
+
+        if ($product === null) {
+            return null;
+        }
+
+        $name = $product->translations->firstWhere('locale', 'ru')?->name
+            ?? $product->translations->firstWhere('locale', 'uk')?->name;
+
+        return filled($name) ? $name : null;
+    }
+
+    /** True only when both names exist and differ after trimming. */
+    public static function nameDiffers(OrderItem $item): bool
+    {
+        $current = self::currentName($item);
+
+        return $current !== null
+            && filled($item->name_snapshot)
+            && trim($current) !== trim($item->name_snapshot);
+    }
+
+    /**
+     * Thumbnail of the item's product: the first gallery image, through the
+     * same presenter the catalogue admin uses. Null when the product is gone
+     * or has no image: the cell stays empty, no placeholder.
+     *
+     * @return array{src: string, width: ?int, height: ?int}|null
+     */
+    public static function thumbnail(OrderItem $item): ?array
+    {
+        $image = $item->product?->images->first();
+
+        return $image === null ? null : VariantsBlockPresenter::thumbnail($image);
+    }
+
+    /**
+     * "New" is a client with exactly one order, this one. No threshold for a
+     * regular is invented (ADR 0027 leaves it to the owner): the only other
+     * state is "not new". Needs `orders_count` loaded on the customer.
+     */
+    public static function isNewClient(Order $order): bool
+    {
+        return $order->customer !== null && (int) $order->customer->orders_count === 1;
     }
 
     /** The product behind an item is gone when both catalogue keys are empty. */

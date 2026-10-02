@@ -103,3 +103,86 @@
     margin: 0.5rem 0 0;
     font-size: 0.75rem;
 }
+
+/*
+ * docs/tasks/P-69-orders-screen.md: three columns. Own grid, not Filament's
+ * Tailwind column classes (ADR 0019). Below 1200px the columns stack.
+ */
+/* Filament wraps each Group in .fi-grid > .fi-grid-col, so the grid is the
+   first .fi-grid under the marker class, not the marker class itself. */
+.fi-orders-screen > .fi-grid.fi-sc {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.fi-orders-screen > .fi-grid.fi-sc > .fi-grid-col {
+    grid-column: auto;
+    min-width: 0;
+}
+
+@media (min-width: 1200px) {
+    .fi-orders-screen > .fi-grid.fi-sc {
+        grid-template-columns: minmax(22rem, 28rem) minmax(0, 1fr) minmax(16rem, 20rem);
+    }
+}
+
+.fi-orders-col {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.fi-orders-col-list {
+    overflow-x: auto;
+}
+
+.fi-orders-row-selected {
+    background: var(--primary-50);
+}
+
+.dark .fi-orders-row-selected {
+    background: color-mix(in srgb, var(--primary-500) 15%, transparent);
+}
+
+.fi-orders-thumb {
+    width: 3.5rem;
+}
+
+.fi-orders-thumb-img {
+    display: block;
+    width: 3rem;
+    height: 3rem;
+    object-fit: cover;
+    border-radius: 0.25rem;
+}
+
+.fi-orders-current {
+    margin-top: 0.125rem;
+    font-size: 0.75rem;
+    color: var(--gray-500);
+}
+
+.fi-orders-differs,
+.fi-orders-badge-new {
+    display: inline-block;
+    margin-left: 0.25rem;
+    padding: 0.0625rem 0.5rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    white-space: nowrap;
+    background: var(--warning-50);
+    color: var(--warning-700);
+}
+
+.fi-orders-badge-new {
+    margin-left: 0;
+    background: var(--success-50);
+    color: var(--success-700);
+}
+
+.fi-orders-new-client {
+    margin: 0 0 0.5rem;
+}

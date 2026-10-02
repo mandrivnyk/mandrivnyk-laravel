@@ -7,7 +7,7 @@ use App\Modules\Orders\Filament\Resources\Orders\Pages\ListOrders;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Modules\Orders\Models\Order;
 use BackedEnum;
-use Filament\Actions\ViewAction;
+use Filament\Actions\Action;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
@@ -57,6 +57,27 @@ class OrderResource extends Resource
     }
 
     /**
+     * Everything the card blocks read, loaded once for one order: the number
+     * of queries must not grow with the number of items, events or product
+     * images (P-60, P-69). `orders_count` on the customer feeds the
+     * "new client" mark.
+     */
+    public static function loadCard(Order $order): Order
+    {
+        $order->load([
+            'customer' => fn ($query) => $query->withCount('orders'),
+            'items' => fn ($query) => $query->orderBy('id'),
+            'items.rentalBooking',
+            'items.product.translations',
+            'items.product.images',
+            'events' => fn ($query) => $query->orderBy('occurred_at')->orderBy('id'),
+            'events.actor',
+        ]);
+
+        return $order;
+    }
+
+    /**
      * Four read-only blocks. Everything below is `View` components over data
      * the page already loaded (see `with()` below): no template fires a query.
      */
@@ -99,6 +120,12 @@ class OrderResource extends Resource
             // One query per relation for the whole page, never one per row:
             // the count is a subquery inside the main select.
             ->modifyQueryUsing(fn (Builder $query) => $query->with('customer')->withCount('items'))
+            // P-69: a click on a row selects the order in the panel beside the
+            // list; Livewire keeps the page, only the card re-renders.
+            ->recordAction('select')
+            ->recordClasses(fn (Order $record, $livewire): ?string => property_exists($livewire, 'orderId') && $livewire->orderId === $record->id
+                ? 'fi-orders-row-selected'
+                : null)
             ->defaultSort(fn (Builder $query) => $query->orderByDesc('created_at')->orderByDesc('id'))
             ->searchPlaceholder('Телефон, імʼя')
             ->columns([
@@ -142,9 +169,11 @@ class OrderResource extends Resource
                     ->state(fn (Order $record): ?string => OrderCardPresenter::money($record->total_amount))
                     ->alignEnd(),
                 TextColumn::make('items_count')
-                    ->label('Позицій'),
+                    ->label('Позицій')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('channel')
                     ->label('Канал')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->state(fn (Order $record): string => OrderCardPresenter::channelLabel($record->channel)),
                 TextColumn::make('status')
                     ->label('Статус')
@@ -152,7 +181,10 @@ class OrderResource extends Resource
                     ->state(fn (Order $record): string => OrderCardPresenter::statusLabel($record->status)),
             ])
             ->recordActions([
-                ViewAction::make(),
+                Action::make('select')
+                    ->label('Відкрити')
+                    ->link()
+                    ->action(fn (Order $record, $livewire) => $livewire->selectOrder($record->id)),
             ]);
     }
 

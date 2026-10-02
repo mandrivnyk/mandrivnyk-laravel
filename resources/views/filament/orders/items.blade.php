@@ -19,6 +19,7 @@
                 <table class="fi-orders-table">
                     <thead>
                         <tr>
+                            <th class="fi-orders-thumb-head"></th>
                             <th>Назва</th>
                             <th class="fi-orders-num">К-сть</th>
                             <th class="fi-orders-num">Ціна</th>
@@ -36,7 +37,13 @@
                     <tbody>
                         @foreach ($items as $item)
                             @php $booking = $item->rentalBooking; @endphp
+                            @php $thumb = P::thumbnail($item); @endphp
                             <tr>
+                                <td class="fi-orders-thumb">
+                                    @if ($thumb !== null)
+                                        <img class="fi-orders-thumb-img" src="{{ $thumb['src'] }}" alt="" loading="lazy" @if ($thumb['width']) width="{{ $thumb['width'] }}" @endif @if ($thumb['height']) height="{{ $thumb['height'] }}" @endif>
+                                    @endif
+                                </td>
                                 <td>
                                     @if (filled($item->name_snapshot))
                                         {{ $item->name_snapshot }}
@@ -45,6 +52,15 @@
                                     @endif
                                     @if (P::productIsGone($item))
                                         <span class="fi-orders-gone">{{ P::PRODUCT_GONE }}</span>
+                                    @elseif (($current = P::currentName($item)) === null)
+                                        <div class="fi-orders-current fi-orders-muted">{{ P::NO_CURRENT_NAME }}</div>
+                                    @else
+                                        <div class="fi-orders-current">
+                                            <span class="fi-orders-current-label">Актуальна назва:</span> {{ $current }}
+                                            @if (P::nameDiffers($item))
+                                                <span class="fi-orders-differs">{{ P::NAME_DIFFERS }}</span>
+                                            @endif
+                                        </div>
                                     @endif
                                 </td>
                                 <td class="fi-orders-num">{{ rtrim(rtrim((string) $item->quantity, '0'), '.') }}</td>

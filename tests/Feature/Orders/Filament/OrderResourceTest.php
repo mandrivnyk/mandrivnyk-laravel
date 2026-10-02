@@ -17,7 +17,9 @@ use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Rental\Models\CatalogueImage;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CatalogueProductTranslation;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalBooking;
 use Filament\Support\Enums\Width;
@@ -175,7 +177,6 @@ class OrderResourceTest extends TestCase
         $response->assertSee('Марія Коваль');
         $response->assertSee('+38 (050) 777-00-11');
         $response->assertSee('2 500 грн');
-        $response->assertSee('Сайт');
         $response->assertSee('Здано');
         $response->assertSee((string) $order->legacy_id);
     }
@@ -322,7 +323,7 @@ class OrderResourceTest extends TestCase
             $this->assertDoesNotMatchRegularExpression('/\b0([,.]0+)?\b/', $cell);
         }
         $this->assertStringNotContainsString('Застава: 0', $html);
-        $this->assertDoesNotMatchRegularExpression('/(?<!\d)0 грн/u', preg_replace('/(Знижка|Доставка).*?<\/dd>/s', '', $html), 'no zero amount outside the genuinely zero discount and shipping');
+        $this->assertDoesNotMatchRegularExpression('/(?<!\d)0 грн/u', preg_replace('/(Знижка|Вартість доставки).*?<\/dd>/s', '', $html), 'no zero amount outside the genuinely zero discount and shipping');
 
         $list = $this->actingAs(User::factory()->staff()->create())->get(OrderResource::getUrl('index'))->getContent();
         $this->assertStringNotContainsString('Застава', $list);
@@ -562,6 +563,169 @@ class OrderResourceTest extends TestCase
         $withRental = $this->order();
         $this->rentalItem($withRental, $this->product(), null);
         $this->assertStringContainsString(P::PREPAYMENT_NOTE, $this->card($withRental));
+    }
+
+    private function named(string $name, bool $withImage = false): CatalogueProduct
+    {
+        $product = $this->product();
+        CatalogueProductTranslation::create(['catalogue_product_id' => $product->id, 'locale' => 'ru', 'name' => $name]);
+        if ($withImage) {
+            CatalogueImage::create(['catalogue_product_id' => $product->id, 'path' => "products/{$product->id}/a.jpg", 'original_filename' => 'a.jpg', 'ext' => 'jpg', 'width' => 800, 'height' => 600, 'sort' => 1]);
+        }
+
+        return $product;
+    }
+
+    public function test_a_thumbnail_is_there_for_a_line_with_a_product_and_absent_without_one(): void
+    {
+        $order = $this->order();
+        $this->rentalItem($order, $this->named('Намет з фото', true), null, 'Намет з фото');
+        $this->rentalItem($order, null, null, 'Зниклий рюкзак');
+
+        $cells = array_map(fn ($c) => preg_replace('/<!--.*?-->/s', '', $c), $this->rawCells($this->card($order), 'fi-orders-thumb'));
+
+        $this->assertCount(2, $cells);
+        $this->assertStringContainsString('<img class="fi-orders-thumb-img"', $cells[0]);
+        $this->assertStringContainsString('/storage/', $cells[0]);
+        $this->assertSame('', trim($cells[1]), 'no product: an empty cell, not a placeholder');
+    }
+
+    public function test_a_product_without_images_has_no_thumbnail_either(): void
+    {
+        $order = $this->order();
+        $this->rentalItem($order, $this->named('Намет без фото'), null, 'Намет без фото');
+
+        $this->assertSame([''], array_map(fn ($c) => trim(preg_replace('/<!--.*?-->/s', '', $c)), $this->rawCells($this->card($order), 'fi-orders-thumb')));
+    }
+
+    public function test_the_current_name_is_shown_beside_the_snapshot_and_a_difference_is_marked(): void
+    {
+        $order = $this->order();
+        $this->rentalItem($order, $this->named('Палатка Alfa 2+1 (нова назва)'), null, 'Палатка Alfa 2 (б/у)');
+
+        $html = preg_replace('/<!--.*?-->/s', '', $this->card($order));
+
+        $this->assertStringContainsString('Палатка Alfa 2 (б/у)', $html);
+        $this->assertStringContainsString('Актуальна назва:', $html);
+        $this->assertStringContainsString('Палатка Alfa 2+1 (нова назва)', $html);
+        $this->assertSame(1, substr_count($html, '<span class="fi-orders-differs">'.P::NAME_DIFFERS.'</span>'));
+    }
+
+    public function test_equal_names_are_shown_without_the_difference_mark(): void
+    {
+        $order = $this->order();
+        $this->rentalItem($order, $this->named('Намет Denali'), null, 'Намет Denali');
+
+        $html = preg_replace('/<!--.*?-->/s', '', $this->card($order));
+
+        $this->assertStringContainsString('Актуальна назва:', $html);
+        $this->assertStringNotContainsString('<span class="fi-orders-differs">', $html);
+    }
+
+    public function test_a_gone_product_shows_no_current_name_line(): void
+    {
+        $order = $this->order();
+        $this->rentalItem($order, null, null, 'Рюкзак');
+
+        $html = $this->card($order);
+
+        $this->assertStringNotContainsString('Актуальна назва:', $html);
+        $this->assertStringNotContainsString('fi-orders-differs"', $html);
+    }
+
+    public function test_a_client_with_one_order_is_new_and_one_with_several_is_not(): void
+    {
+        $fresh = $this->order($this->client('Новий Клієнт', '+380501110001'));
+        $regularClient = $this->client('Старий Клієнт', '+380501110002');
+        $this->order($regularClient);
+        $regular = $this->order($regularClient);
+
+        $this->assertStringContainsString(P::NEW_CLIENT, $this->card($fresh));
+        $this->assertStringNotContainsString(P::NEW_CLIENT, $this->card($regular));
+    }
+
+    public function test_the_card_has_no_two_blocks_with_the_same_title(): void
+    {
+        $order = $this->order();
+        $this->rentalItem($order, $this->named('Намет'), null);
+        $this->event($order);
+
+        $pages = [
+            'card' => $this->card($order),
+            'screen' => $this->actingAs(User::factory()->staff()->create())->get(OrderResource::getUrl('index').'?order='.$order->id)->assertOk()->getContent(),
+        ];
+
+        foreach ($pages as $name => $html) {
+            preg_match_all('/<h\d[^>]*fi-section-header-heading[^>]*>(.*?)<\/h\d>/s', $html, $m);
+            $titles = array_map(fn ($t) => trim(strip_tags($t)), $m[1]);
+            $this->assertNotEmpty($titles, "{$name}: section titles found");
+            $this->assertSame($titles, array_values(array_unique($titles)), "{$name}: duplicate block titles");
+            $this->assertContains('Доставка', $titles);
+            $this->assertStringContainsString('Вартість доставки', $html);
+        }
+    }
+
+    public function test_the_list_and_the_selected_order_are_on_one_screen_and_a_click_does_not_reload(): void
+    {
+        $a = $this->order($this->client('Перший Клієнт', '+380502220001'), ['legacy_id' => 7001]);
+        $b = $this->order($this->client('Другий Клієнт', '+380502220002'), ['legacy_id' => 7002]);
+        $this->saleItem($b, 'Позиція другого');
+
+        $this->actingAs(User::factory()->staff()->create());
+
+        Livewire::test(ListOrders::class)
+            ->assertSee(P::EMPTY_SELECTION)
+            ->assertDontSee('Позиція другого')
+            ->callTableAction('select', $b)
+            ->assertSet('orderId', $b->id)
+            ->assertSee('Позиція другого')
+            ->assertSee('Перший Клієнт')
+            ->assertSee('Другий Клієнт')
+            ->assertDontSee(P::EMPTY_SELECTION);
+
+        $this->assertStringContainsString('fi-orders-screen', $this->get(OrderResource::getUrl('index'))->getContent());
+        $this->assertContains('order', array_keys(
+            collect((new \ReflectionProperty(ListOrders::class, 'orderId'))->getAttributes())->mapWithKeys(fn ($at) => [$at->newInstance()->as => 1])->all()
+        ));
+    }
+
+    public function test_the_screen_query_count_does_not_grow_with_orders_and_lines(): void
+    {
+        $this->actingAs(User::factory()->staff()->create());
+
+        $count = function (Order $order): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->get(OrderResource::getUrl('index').'?order='.$order->id)->assertOk();
+            $n = count(DB::getQueryLog());
+            DB::disableQueryLog();
+
+            return $n;
+        };
+
+        $small = $this->order();
+        $this->rentalItem($small, $this->named('Один', true), null);
+        $smallCount = $count($small);
+
+        foreach (range(1, 10) as $i) {
+            $this->saleItem($this->order());
+        }
+        $large = $this->order();
+        foreach (range(1, 8) as $i) {
+            $this->rentalItem($large, $i % 2 ? $this->named("Намет {$i}", true) : null, null, "Знімок {$i}");
+            $this->saleItem($large);
+        }
+
+        $this->assertSame($smallCount, $count($large), 'screen queries must not depend on orders or lines');
+    }
+
+    public function test_a_stale_order_id_leaves_the_screen_empty_not_broken(): void
+    {
+        $this->order();
+        $response = $this->actingAs(User::factory()->staff()->create())->get(OrderResource::getUrl('index').'?order=999999');
+
+        $response->assertOk();
+        $response->assertSee(P::EMPTY_SELECTION);
     }
 
     /** Raw inner HTML of cells, tags kept. */

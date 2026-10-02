@@ -14,6 +14,6 @@
     <div><dt>Канал</dt><dd>{{ P::channelLabel($order->channel) }}</dd></div>
     <div><dt>Разом</dt><dd>{{ P::money($order->total_amount) }}</dd></div>
     <div><dt>Знижка</dt><dd>{{ P::money($order->discount_amount) }}</dd></div>
-    <div><dt>Доставка</dt><dd>{{ P::money($order->shipping_amount) }}</dd></div>
+    <div><dt>Вартість доставки</dt><dd>{{ P::money($order->shipping_amount) }}</dd></div>
     <div><dt>Коментар</dt><dd>{{ $order->comment ?: '—' }}</dd></div>
 </dl>

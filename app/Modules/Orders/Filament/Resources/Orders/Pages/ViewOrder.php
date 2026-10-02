@@ -26,12 +26,6 @@ class ViewOrder extends ViewRecord
      */
     protected function resolveRecord(int|string $key): Model
     {
-        return parent::resolveRecord($key)->load([
-            'customer',
-            'items' => fn ($query) => $query->orderBy('id'),
-            'items.rentalBooking',
-            'events' => fn ($query) => $query->orderBy('occurred_at')->orderBy('id'),
-            'events.actor',
-        ]);
+        return OrderResource::loadCard(parent::resolveRecord($key));
     }
 }
