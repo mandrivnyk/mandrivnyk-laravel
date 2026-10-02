@@ -110,6 +110,7 @@
 | P-68 | [Клієнт існує, поки існує його замовлення](P-68-client-rule-alignment.md) | etl-builder | done |
 | P-69 | [Екран замовлень за зразком легасі](P-69-orders-screen.md) | porter | done |
 | P-70 | [Доставка в замовленні](P-70-order-delivery.md) | schema-builder | done |
+| P-71 | [Доведення списку замовлень](P-71-orders-list-polish.md) | porter | todo |
 
 ## Порядок роботи
 
