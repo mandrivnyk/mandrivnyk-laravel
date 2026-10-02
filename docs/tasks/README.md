@@ -104,6 +104,7 @@
 | P-62 | [Посилання наперед стають ключами](P-62-forward-keys.md) | schema-builder | todo |
 | P-63 | [Події замовлень із журналу](P-63-order-events-from-log.md) | etl-builder | todo |
 | P-64 | [Створення варіанта](P-64-create-variant.md) | porter | todo |
+| P-65 | [Доведення картки замовлення](P-65-order-card-polish.md) | porter | todo |
 
 ## Порядок роботи
 
