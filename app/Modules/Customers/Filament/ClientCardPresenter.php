@@ -23,6 +23,26 @@ final class ClientCardPresenter
         return $value === null ? '' : (self::SITE[$value] ?? $value);
     }
 
+    /**
+     * P-66: for a client with a shop origin and no orders, the zero means
+     * "the shop database is not migrated yet", not "never ordered".
+     * Uses the already loaded `legacyLinks` and `orders_count`.
+     */
+    public static function zeroOrdersNote(object $client): ?string
+    {
+        if ((int) ($client->orders_count ?? 0) !== 0) {
+            return null;
+        }
+
+        foreach ($client->legacyLinks as $link) {
+            if ($link->source === ClientSource::Shop || $link->source === 'shop') {
+                return 'замовлення в базі магазину, ще не перенесені';
+            }
+        }
+
+        return null;
+    }
+
     /** "прокат #1234, магазин #567" for a glued client. */
     public static function origins(iterable $links): string
     {

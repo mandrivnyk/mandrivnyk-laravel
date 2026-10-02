@@ -3,6 +3,7 @@
 namespace Tests\Feature\Customers\Filament;
 
 use App\Models\User;
+use App\Modules\Customers\Filament\ClientCardPresenter;
 use App\Modules\Customers\Filament\Resources\Clients\ClientResource;
 use App\Modules\Customers\Filament\Resources\Clients\Pages\ListClients;
 use App\Modules\Customers\Models\Client;
@@ -124,6 +125,57 @@ class ClientResourceTest extends TestCase
             ->searchTable('Шевчук')
             ->assertCanSeeTableRecords([$target])
             ->assertCanNotSeeTableRecords([$other, $second]);
+    }
+
+    public function test_search_finds_a_differently_written_phone_and_names_in_any_order(): void
+    {
+        // P-66: stored "0671234567", searched in every other notation.
+        $target = $this->client('Олена Шевчук', '0671234567');
+        $other = $this->client('Петро Іванов', '0939998877', [['prokat', 3]]);
+
+        $this->actingAs($this->staff());
+
+        foreach (['+38 (067) 123-45-67', '0671234567', '067 123 45 67', '671234567'] as $term) {
+            Livewire::test(ListClients::class)
+                ->searchTable($term)
+                ->assertCanSeeTableRecords([$target])
+                ->assertCanNotSeeTableRecords([$other]);
+        }
+
+        foreach (['Шевчук Олена', 'Олена Шевчук', 'шевчук'] as $term) {
+            Livewire::test(ListClients::class)
+                ->searchTable($term)
+                ->assertCanSeeTableRecords([$target])
+                ->assertCanNotSeeTableRecords([$other]);
+        }
+
+        $intl = $this->client('Марія Коваль', '+38 (050) 777-00-11', [['prokat', 4]]);
+        Livewire::test(ListClients::class)
+            ->searchTable('0507770011')
+            ->assertCanSeeTableRecords([$intl])
+            ->assertCanNotSeeTableRecords([$target, $other]);
+    }
+
+    public function test_a_shop_client_with_zero_orders_says_why(): void
+    {
+        $shop = $this->client('Магазинний Клієнт', '+38 (050) 100-00-03', [['shop', 11]]);
+        $rental = $this->client('Прокатний Клієнт', '+38 (050) 100-00-04', [['prokat', 12]]);
+        $withOrders = $this->client('Магазин Із Замовленням', '+38 (050) 100-00-05', [['shop', 13]]);
+        $this->order($withOrders, 'shop');
+
+        $html = $this->actingAs($this->staff())
+            ->get(ClientResource::getUrl('index'))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertSame(1, substr_count($html, 'замовлення в базі магазину, ще не перенесені'));
+
+        $note = fn (Client $c) => ClientCardPresenter::zeroOrdersNote(
+            Client::query()->with('legacyLinks')->withCount('orders')->findOrFail($c->id)
+        );
+        $this->assertNotNull($note($shop));
+        $this->assertNull($note($rental));
+        $this->assertNull($note($withOrders));
     }
 
     public function test_the_list_shows_orders_count_and_last_rental_exactly(): void
@@ -255,6 +307,37 @@ class ClientResourceTest extends TestCase
         $large = $count();
 
         $this->assertSame($small, $large, 'list queries must not depend on clients or orders');
+    }
+
+    /**
+     * P-66: the counter above runs the list without a search term, so it says
+     * nothing about the search itself. A phone search is one more condition on
+     * the main select, not a lookup per row — this holds it to that.
+     */
+    public function test_a_search_does_not_add_a_query_per_row(): void
+    {
+        $this->actingAs($this->staff());
+
+        $count = function (string $term): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            Livewire::test(ListClients::class)->searchTable($term)->assertSuccessful();
+            $n = count(DB::getQueryLog());
+            DB::disableQueryLog();
+
+            return $n;
+        };
+
+        $this->client('Пошук Один', '+38 (050) 400-00-01', [['prokat', 400]]);
+        $small = $count('050');
+
+        foreach (range(1, 12) as $i) {
+            $c = $this->client("Пошук {$i}", sprintf('+38 (050) 400-10-%02d', $i), [['prokat', 410 + $i], ['shop', 420 + $i]]);
+            $this->order($c, 'prokat', '2021-02-0'.min($i, 9));
+        }
+
+        $this->assertSame($small, $count('050'), 'a phone search must not cost a query per row');
+        $this->assertSame($small, $count('Пошук'), 'nor must a name search');
     }
 
     public function test_the_card_query_count_does_not_grow_with_orders(): void

@@ -208,6 +208,36 @@ class OrderResourceTest extends TestCase
             ->assertCanNotSeeTableRecords([$other]);
     }
 
+    public function test_search_finds_a_differently_written_phone_and_names_in_any_order(): void
+    {
+        // P-66: stored "0671234567", searched in every other notation.
+        $target = $this->order($this->client('Олена Шевчук', '0671234567'));
+        $other = $this->order($this->client('Петро Іванов', '0939998877'));
+
+        $this->actingAs(User::factory()->staff()->create());
+
+        foreach (['+38 (067) 123-45-67', '0671234567', '067 123 45 67', '671234567'] as $term) {
+            Livewire::test(ListOrders::class)
+                ->searchTable($term)
+                ->assertCanSeeTableRecords([$target])
+                ->assertCanNotSeeTableRecords([$other]);
+        }
+
+        foreach (['Шевчук Олена', 'Олена Шевчук', 'шевчук'] as $term) {
+            Livewire::test(ListOrders::class)
+                ->searchTable($term)
+                ->assertCanSeeTableRecords([$target])
+                ->assertCanNotSeeTableRecords([$other]);
+        }
+
+        // And the other way round: stored in the international form.
+        $intl = $this->order($this->client('Марія Коваль', '+38 (050) 777-00-11'));
+        Livewire::test(ListOrders::class)
+            ->searchTable('0507770011')
+            ->assertCanSeeTableRecords([$intl])
+            ->assertCanNotSeeTableRecords([$target, $other]);
+    }
+
     public function test_the_list_is_newest_first(): void
     {
         $old = $this->order(null, ['created_at' => '2019-01-01 10:00:00']);

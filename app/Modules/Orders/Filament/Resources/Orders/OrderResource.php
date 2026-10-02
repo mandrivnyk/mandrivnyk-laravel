@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Filament\Resources\Orders;
 
+use App\Modules\Customers\Filament\ClientSearch;
 use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\ListOrders;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\ViewOrder;
@@ -128,6 +129,13 @@ class OrderResource extends Resource
                 : null)
             ->defaultSort(fn (Builder $query) => $query->orderByDesc('created_at')->orderByDesc('id'))
             ->searchPlaceholder('Телефон, імʼя')
+            // P-66: a phone-like query goes whole to the client's phone_key, a
+            // name is searched word by word, in any order.
+            ->searchable()
+            ->searchUsing(fn (Builder $query, string $search) => $query->whereHas(
+                'customer',
+                fn (Builder $client) => ClientSearch::apply($client, $search),
+            ))
             ->columns([
                 TextColumn::make('legacy_id')
                     ->label('№')
@@ -141,29 +149,10 @@ class OrderResource extends Resource
                 // last nine digits, so a typed number is matched on both.
                 TextColumn::make('customer.phone')
                     ->label('Телефон')
-                    ->placeholder('—')
-                    ->searchable(query: function (Builder $query, string $search): Builder {
-                        $digits = preg_replace('/\D+/', '', $search) ?? '';
-
-                        return $query->whereHas('customer', function (Builder $client) use ($search, $digits): void {
-                            $client->where(function (Builder $q) use ($search, $digits): void {
-                                $q->where('phone', 'like', "%{$search}%");
-
-                                if (strlen($digits) >= 9) {
-                                    $q->orWhere('phone_key', substr($digits, -9));
-                                } elseif ($digits !== '') {
-                                    $q->orWhere('phone_key', 'like', "%{$digits}%");
-                                }
-                            });
-                        });
-                    }),
+                    ->placeholder('—'),
                 TextColumn::make('customer.name')
                     ->label('Клієнт')
-                    ->placeholder('—')
-                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->whereHas(
-                        'customer',
-                        fn (Builder $client) => $client->where('name', 'like', "%{$search}%"),
-                    )),
+                    ->placeholder('—'),
                 TextColumn::make('total_amount')
                     ->label('Сума')
                     ->state(fn (Order $record): ?string => OrderCardPresenter::money($record->total_amount))
