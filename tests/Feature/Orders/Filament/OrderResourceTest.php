@@ -150,7 +150,7 @@ class OrderResourceTest extends TestCase
 
     private function card(Order $order): string
     {
-        $response = $this->actingAs(User::factory()->staff()->create())
+        $response = $this->actingAs(User::factory()->fullAccess()->create())
             ->get(OrderResource::getUrl('view', ['record' => $order]));
         $response->assertOk();
 
@@ -171,7 +171,7 @@ class OrderResourceTest extends TestCase
         $this->saleItem($order);
         $this->saleItem($order);
 
-        $response = $this->actingAs(User::factory()->staff()->create())->get(OrderResource::getUrl('index'));
+        $response = $this->actingAs(User::factory()->fullAccess()->create())->get(OrderResource::getUrl('index'));
 
         $response->assertOk();
         $response->assertSee('Марія Коваль');
@@ -184,7 +184,7 @@ class OrderResourceTest extends TestCase
 
     public function test_the_panel_menu_links_to_orders(): void
     {
-        $response = $this->actingAs(User::factory()->staff()->create())->get(OrderResource::getUrl('index'));
+        $response = $this->actingAs(User::factory()->fullAccess()->create())->get(OrderResource::getUrl('index'));
 
         $response->assertSee('Замовлення');
     }
@@ -194,7 +194,7 @@ class OrderResourceTest extends TestCase
         $target = $this->order($this->client('Олена Шевчук', '+38 (067) 123-45-67'));
         $other = $this->order($this->client('Петро Іванов', '+38 (093) 999-88-77'));
 
-        $this->actingAs(User::factory()->staff()->create());
+        $this->actingAs(User::factory()->fullAccess()->create());
 
         foreach (['0671234567', '067 123', '+38 (067) 123-45-67', '671234567'] as $term) {
             Livewire::test(ListOrders::class)
@@ -215,7 +215,7 @@ class OrderResourceTest extends TestCase
         $target = $this->order($this->client('Олена Шевчук', '0671234567'));
         $other = $this->order($this->client('Петро Іванов', '0939998877'));
 
-        $this->actingAs(User::factory()->staff()->create());
+        $this->actingAs(User::factory()->fullAccess()->create());
 
         foreach (['+38 (067) 123-45-67', '0671234567', '067 123 45 67', '671234567'] as $term) {
             Livewire::test(ListOrders::class)
@@ -245,7 +245,7 @@ class OrderResourceTest extends TestCase
         $new = $this->order(null, ['created_at' => '2024-06-01 10:00:00']);
         $mid = $this->order(null, ['created_at' => '2021-03-01 10:00:00']);
 
-        $this->actingAs(User::factory()->staff()->create());
+        $this->actingAs(User::factory()->fullAccess()->create());
 
         Livewire::test(ListOrders::class)->assertCanSeeTableRecords([$new, $mid, $old], inOrder: true);
     }
@@ -253,7 +253,7 @@ class OrderResourceTest extends TestCase
     public function test_the_list_has_no_create_edit_or_delete(): void
     {
         $order = $this->order();
-        $this->actingAs(User::factory()->staff()->create());
+        $this->actingAs(User::factory()->fullAccess()->create());
 
         $this->assertFalse(OrderResource::canCreate());
         $this->assertFalse(OrderResource::canEdit($order));
@@ -356,7 +356,7 @@ class OrderResourceTest extends TestCase
         $this->assertStringNotContainsString('Застава: 0', $html);
         $this->assertDoesNotMatchRegularExpression('/(?<!\d)0 грн/u', preg_replace('/(Знижка|Вартість доставки).*?<\/dd>/s', '', $html), 'no zero amount outside the genuinely zero discount and shipping');
 
-        $list = $this->actingAs(User::factory()->staff()->create())->get(OrderResource::getUrl('index'))->getContent();
+        $list = $this->actingAs(User::factory()->fullAccess()->create())->get(OrderResource::getUrl('index'))->getContent();
         $this->assertStringNotContainsString('Застава', $list);
     }
 
@@ -399,7 +399,7 @@ class OrderResourceTest extends TestCase
     public function test_an_event_with_an_actor_names_them(): void
     {
         $order = $this->order();
-        $user = User::factory()->staff()->create(['name' => 'Менеджер Тест']);
+        $user = User::factory()->fullAccess()->create(['name' => 'Менеджер Тест']);
         $this->event($order, $user->id);
 
         $this->assertSame(['Менеджер Тест'], $this->cells($this->card($order), 'fi-orders-actor'));
@@ -407,7 +407,7 @@ class OrderResourceTest extends TestCase
 
     public function test_the_list_query_count_does_not_grow_with_rows(): void
     {
-        $this->actingAs(User::factory()->staff()->create());
+        $this->actingAs(User::factory()->fullAccess()->create());
 
         $count = function (): int {
             DB::flushQueryLog();
@@ -436,7 +436,7 @@ class OrderResourceTest extends TestCase
 
     public function test_the_card_query_count_does_not_grow_with_items_and_events(): void
     {
-        $user = User::factory()->staff()->create();
+        $user = User::factory()->fullAccess()->create();
         $this->actingAs($user);
 
         $count = function (Order $order): int {
@@ -471,7 +471,7 @@ class OrderResourceTest extends TestCase
         $this->rentalItem($order, $this->product(), '1200.40');
 
         $html = $this->card($order);
-        $list = $this->actingAs(User::factory()->staff()->create())->get(OrderResource::getUrl('index'))->getContent();
+        $list = $this->actingAs(User::factory()->fullAccess()->create())->get(OrderResource::getUrl('index'))->getContent();
 
         $this->assertStringContainsString('2 313 грн', $html);
         $this->assertStringContainsString('2 313 грн', $list);
@@ -656,7 +656,7 @@ class OrderResourceTest extends TestCase
 
     public function test_every_column_but_the_number_can_be_toggled(): void
     {
-        $this->actingAs(User::factory()->staff()->create());
+        $this->actingAs(User::factory()->fullAccess()->create());
         $columns = Livewire::test(ListOrders::class)->instance()->getTable()->getColumns();
 
         $this->assertNotEmpty($columns);
@@ -727,7 +727,7 @@ class OrderResourceTest extends TestCase
 
         $pages = [
             'card' => $this->card($order),
-            'screen' => $this->actingAs(User::factory()->staff()->create())->get(OrderResource::getUrl('index').'?order='.$order->id)->assertOk()->getContent(),
+            'screen' => $this->actingAs(User::factory()->fullAccess()->create())->get(OrderResource::getUrl('index').'?order='.$order->id)->assertOk()->getContent(),
         ];
 
         foreach ($pages as $name => $html) {
@@ -746,7 +746,7 @@ class OrderResourceTest extends TestCase
         $b = $this->order($this->client('Другий Клієнт', '+380502220002'), ['legacy_id' => 7002]);
         $this->saleItem($b, 'Позиція другого');
 
-        $this->actingAs(User::factory()->staff()->create());
+        $this->actingAs(User::factory()->fullAccess()->create());
 
         Livewire::test(ListOrders::class)
             ->assertSee(P::EMPTY_SELECTION)
@@ -766,7 +766,7 @@ class OrderResourceTest extends TestCase
 
     public function test_the_screen_query_count_does_not_grow_with_orders_and_lines(): void
     {
-        $this->actingAs(User::factory()->staff()->create());
+        $this->actingAs(User::factory()->fullAccess()->create());
 
         $count = function (Order $order): int {
             DB::flushQueryLog();
@@ -797,7 +797,7 @@ class OrderResourceTest extends TestCase
     public function test_a_stale_order_id_leaves_the_screen_empty_not_broken(): void
     {
         $this->order();
-        $response = $this->actingAs(User::factory()->staff()->create())->get(OrderResource::getUrl('index').'?order=999999');
+        $response = $this->actingAs(User::factory()->fullAccess()->create())->get(OrderResource::getUrl('index').'?order=999999');
 
         $response->assertOk();
         $response->assertSee(P::EMPTY_SELECTION);

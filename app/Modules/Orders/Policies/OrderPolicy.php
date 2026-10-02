@@ -1,0 +1,23 @@
+<?php
+
+namespace App\Modules\Orders\Policies;
+
+use App\Models\User;
+use App\Modules\Orders\Models\Order;
+
+/**
+ * P-67 / ADR 0028: orders carry the client's name, phone and address; only
+ * full access sees them.
+ */
+class OrderPolicy
+{
+    public function viewAny(User $user): bool
+    {
+        return $user->hasFullAccess();
+    }
+
+    public function view(User $user, Order $order): bool
+    {
+        return $user->hasFullAccess();
+    }
+}

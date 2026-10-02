@@ -45,7 +45,7 @@ class OrderDeliveryTest extends TestCase
 
     private function card(Order $order): string
     {
-        $response = $this->actingAs(User::factory()->staff()->create())
+        $response = $this->actingAs(User::factory()->fullAccess()->create())
             ->get(OrderResource::getUrl('view', ['record' => $order]));
         $response->assertOk();
 

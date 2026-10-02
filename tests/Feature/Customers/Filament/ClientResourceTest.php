@@ -86,7 +86,7 @@ class ClientResourceTest extends TestCase
 
     private function staff(): User
     {
-        return User::factory()->staff()->create();
+        return User::factory()->fullAccess()->create();
     }
 
     public function test_the_list_opens_over_http_and_shows_the_columns(): void

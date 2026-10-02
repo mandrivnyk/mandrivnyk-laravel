@@ -6,10 +6,14 @@ use App\Modules\Customers\Console\Commands\ClientsImportCommand;
 use App\Modules\Customers\Console\Commands\ClientsVerifyCommand;
 use App\Modules\Customers\Etl\LegacyContactRepository;
 use App\Modules\Customers\Etl\LegacyContactSource;
+use App\Modules\Customers\Models\Client;
+use App\Modules\Customers\Policies\ClientPolicy;
 use App\Modules\Orders\Console\Commands\OrdersImportCommand;
 use App\Modules\Orders\Console\Commands\OrdersVerifyCommand;
 use App\Modules\Orders\Etl\LegacyOrderRepository;
 use App\Modules\Orders\Etl\LegacyOrderSource;
+use App\Modules\Orders\Models\Order;
+use App\Modules\Orders\Policies\OrderPolicy;
 use App\Modules\Rental\Console\Commands\RentalCatalogueCategoryImagesImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueCategoryImagesVerifyCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueImagesImportCommand;
@@ -36,6 +40,7 @@ use App\Modules\Seo\Console\Commands\SeoBaselineCommand;
 use App\Modules\Seo\Console\Commands\SeoBaselineCompareCommand;
 use Filament\Support\Assets\Css;
 use Filament\Support\Facades\FilamentAsset;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -78,6 +83,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // P-67 / ADR 0028: the Filament resources of personal data ask these.
+        Gate::policy(Client::class, ClientPolicy::class);
+        Gate::policy(Order::class, OrderPolicy::class);
+
         if ($this->app->runningInConsole()) {
             $this->commands([
                 SeoBaselineCommand::class,

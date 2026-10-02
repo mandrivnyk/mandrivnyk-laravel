@@ -22,8 +22,8 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * docs/tasks/P-61-clients-admin.md: read-only list and card of migrated
  * clients. Merging is a decision, not a button; no create, edit or delete.
- * There is no role mechanism, so access is the panel's own `is_staff` gate
- * and nothing narrower (see the P-61 report).
+ * P-67 / ADR 0028: access is narrower than the panel's `is_staff` gate,
+ * `ClientPolicy` lets in only the full-access role.
  */
 class ClientResource extends Resource
 {
