@@ -113,6 +113,39 @@ class LegacyContactRepository implements LegacyContactSource
             ->all();
     }
 
+    /**
+     * Keys over **every** contact with any order, which is what judges a
+     * number shared (see the interface). The phone value is taken the same
+     * way `orderedContacts()` takes it — the first `phone` row by sort — and
+     * normalised by {@see PhoneKey}, so the two can never drift apart.
+     */
+    public function phoneKeyPopulation(ClientSource $site): array
+    {
+        $rows = $this->connection($site)->table('wa_contact_data as d')
+            ->whereExists(
+                fn ($q) => $q->selectRaw('1')->from('shop_order as o')->whereColumn('o.contact_id', 'd.contact_id')
+            )
+            ->where('d.field', 'phone')
+            ->select(['d.contact_id', 'd.value'])
+            ->orderBy('d.contact_id')->orderBy('d.sort')->orderBy('d.id')
+            ->get();
+
+        $firstByContact = [];
+        foreach ($rows as $row) {
+            $firstByContact[(int) $row->contact_id] ??= $row->value;
+        }
+
+        $population = [];
+        foreach ($firstByContact as $value) {
+            $key = PhoneKey::of($value);
+            if ($key !== null) {
+                $population[$key] = ($population[$key] ?? 0) + 1;
+            }
+        }
+
+        return $population;
+    }
+
     public function allContactCount(ClientSource $site): int
     {
         return (int) $this->connection($site)->table('wa_contact')->count();

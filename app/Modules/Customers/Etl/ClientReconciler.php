@@ -30,7 +30,12 @@ class ClientReconciler
 
         $prokat = $this->legacy->orderedContacts(ClientSource::Prokat);
         $shop = $this->legacy->orderedContacts(ClientSource::Shop);
-        $plan = $this->planner->plan($prokat, $shop);
+        $plan = $this->planner->plan(
+            $prokat,
+            $shop,
+            $this->legacy->phoneKeyPopulation(ClientSource::Prokat),
+            $this->legacy->phoneKeyPopulation(ClientSource::Shop),
+        );
 
         $report->info('-- Відбір: контакти, що мають хоч одне перенесене замовлення (P-68) --');
         $expectedIds = [];

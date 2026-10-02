@@ -41,6 +41,8 @@ class ClientImporter
             $plan = $this->planner->plan(
                 $this->legacy->orderedContacts(ClientSource::Prokat),
                 $this->legacy->orderedContacts(ClientSource::Shop),
+                $this->legacy->phoneKeyPopulation(ClientSource::Prokat),
+                $this->legacy->phoneKeyPopulation(ClientSource::Shop),
             );
             $summary->plan = $plan;
 

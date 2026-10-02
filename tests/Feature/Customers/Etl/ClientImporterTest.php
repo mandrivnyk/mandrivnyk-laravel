@@ -4,6 +4,7 @@ namespace Tests\Feature\Customers\Etl;
 
 use App\Modules\Customers\Enums\ClientSource;
 use App\Modules\Customers\Etl\ClientImporter;
+use App\Modules\Customers\Etl\ClientPlanner;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Customers\Models\ClientLegacyLink;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -19,7 +20,7 @@ class ClientImporterTest extends TestCase
 
     private function run_(FakeLegacyContactSource $source)
     {
-        return (new ClientImporter($source, new \App\Modules\Customers\Etl\ClientPlanner))->import();
+        return (new ClientImporter($source, new ClientPlanner))->import();
     }
 
     private function linkedClient(ClientSource $site, int $id): Client

@@ -32,8 +32,10 @@ class ClientPlanner
     /**
      * @param  Collection<int, object>  $prokat
      * @param  Collection<int, object>  $shop
+     * @param  array<string, int>  $prokatPopulation  key => contacts carrying it in legacy
+     * @param  array<string, int>  $shopPopulation
      */
-    public function plan(Collection $prokat, Collection $shop): ClientPlan
+    public function plan(Collection $prokat, Collection $shop, array $prokatPopulation, array $shopPopulation): ClientPlan
     {
         $plan = new ClientPlan;
         $p = $this->normalise($prokat, ClientSource::Prokat, $plan);
@@ -57,7 +59,14 @@ class ClientPlanner
             if ($shopMembers === null) {
                 continue;
             }
-            if (count($prokatMembers) === 1 && count($shopMembers) === 1) {
+            // The counts that decide are legacy's, not the selection's (P-68,
+            // owner 2026-10-02): a key shared by seven prokat contacts stays
+            // shared after six of them are dropped, so dropping them must not
+            // turn it into a merge.
+            // A key absent from the population is not evidence of anything, so
+            // it fails closed: no merge. Falling back to the selection's own
+            // counts would quietly restore the behaviour this rule removes.
+            if (($prokatPopulation[$key] ?? 0) === 1 && ($shopPopulation[$key] ?? 0) === 1) {
                 $partner[$prokatMembers[0]['contact_id']] = $shopMembers[0];
                 $paired[$shopMembers[0]['contact_id']] = true;
             } else {

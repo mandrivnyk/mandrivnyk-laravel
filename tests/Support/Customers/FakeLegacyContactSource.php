@@ -4,6 +4,7 @@ namespace Tests\Support\Customers;
 
 use App\Modules\Customers\Enums\ClientSource;
 use App\Modules\Customers\Etl\LegacyContactSource;
+use App\Modules\Customers\Etl\PhoneKey;
 use Illuminate\Support\Collection;
 
 /**
@@ -22,6 +23,15 @@ class FakeLegacyContactSource implements LegacyContactSource
 
     /** @var list<int> prokat contacts whose every order is deleted/refunded (P-68) */
     private array $onlyExcluded = [];
+
+    /**
+     * Contacts legacy still holds but we do not transfer. They are gone from
+     * `orderedContacts()` and still counted by `phoneKeyPopulation()`, exactly
+     * as in legacy: not transferring a contact does not unshare their number.
+     *
+     * @var array<string, array<int, array<string, mixed>>>
+     */
+    private array $notTransferred = ['prokat' => [], 'shop' => []];
 
     public function addContact(
         ClientSource $site,
@@ -64,6 +74,7 @@ class FakeLegacyContactSource implements LegacyContactSource
     /** The contact's orders turn out all deleted: it leaves the selection (as a legacy status change would). */
     public function excludeAllOrders(ClientSource $site, int $id): static
     {
+        $this->notTransferred[$site->value][$id] = $this->contacts[$site->value][$id];
         unset($this->contacts[$site->value][$id]);
         $this->onlyExcluded[] = $id;
 
@@ -95,6 +106,19 @@ class FakeLegacyContactSource implements LegacyContactSource
     public function orderedContactCount(ClientSource $site): int
     {
         return count($this->contacts[$site->value]);
+    }
+
+    public function phoneKeyPopulation(ClientSource $site): array
+    {
+        $population = [];
+        foreach ($this->contacts[$site->value] + $this->notTransferred[$site->value] as $row) {
+            $key = PhoneKey::of($row['phone']);
+            if ($key !== null) {
+                $population[$key] = ($population[$key] ?? 0) + 1;
+            }
+        }
+
+        return $population;
     }
 
     public function allContactCount(ClientSource $site): int

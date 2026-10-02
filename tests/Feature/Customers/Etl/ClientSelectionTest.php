@@ -138,6 +138,42 @@ class ClientSelectionTest extends TestCase
         $this->assertSame(0, $summary->created);
     }
 
+    /**
+     * Owner's decision of 2026-10-02. A number shared by several prokat
+     * contacts is shared whether or not we transfer their orders. Dropping
+     * all but one of them removes our view of the sharing, not the sharing,
+     * so the key must stay ambiguous and the store contact must stay alone.
+     * Judged on the survivors instead, our statements about who is who would
+     * depend on which orders we chose to keep — two independent axes.
+     */
+    public function test_culling_contacts_does_not_make_an_ambiguous_key_unambiguous(): void
+    {
+        $source = (new FakeLegacyContactSource)
+            ->addContact(ClientSource::Prokat, 10, name: 'Спільний номер А', phone: '0661112233')
+            ->addContact(ClientSource::Prokat, 11, name: 'Спільний номер Б', phone: '+38 (066) 111-22-33')
+            ->addContact(ClientSource::Shop, 20, name: 'Магазинний', phone: '0661112233');
+
+        $this->import($source);
+        $this->assertSame(0, $this->gluedCount(), 'an ambiguous key never merges');
+
+        $source->excludeAllOrders(ClientSource::Prokat, 11);
+        $this->import($source);
+
+        $this->assertSame(0, $this->gluedCount(), 'the cull must not weld the survivor to the store contact');
+        $this->assertSame(
+            1,
+            ClientLegacyLink::where('source', ClientSource::Shop->value)->where('legacy_contact_id', 20)->count(),
+            'the store contact keeps its own origin and its own client',
+        );
+    }
+
+    private function gluedCount(): int
+    {
+        return ClientLegacyLink::query()
+            ->selectRaw('client_id')->groupBy('client_id')->havingRaw('COUNT(*) > 1')
+            ->get()->count();
+    }
+
     public function test_the_reconciliation_is_green_and_does_not_call_store_clients_surplus(): void
     {
         $source = $this->fixture();
