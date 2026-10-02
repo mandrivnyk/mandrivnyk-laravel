@@ -350,4 +350,52 @@ class VariantImporterTest extends TestCase
         $this->assertSame($countsAfterFirstRun, $countsAfterSecondRun, 'a second import must not create duplicates');
         $this->assertSame($variantIdsAfterFirstRun, CatalogueProductVariant::orderBy('id')->pluck('id')->all(), 'existing rows must be updated in place, not recreated');
     }
+
+    /**
+     * docs/tasks/P-64-create-variant.md: variants made by hand carry no
+     * `legacy_id`, and a repeated `rental:catalogue:variants:import` must
+     * neither alter nor delete them — nor their names — whether they sit on
+     * an imported product or on one a person made.
+     */
+    public function test_a_second_import_leaves_hand_made_variants_untouched(): void
+    {
+        (new VariantImporter($this->fixture()))->import();
+
+        $importedProduct = CatalogueProduct::where('legacy_id', 100)->firstOrFail();
+        $manualProduct = CatalogueProduct::create([
+            'catalogue_category_id' => $importedProduct->catalogue_category_id,
+            'slug' => 'hand-made-product',
+            'is_rentable' => true,
+            'max_quantity' => 1,
+            'servicing_days' => 0,
+        ]);
+
+        $onImported = CatalogueProductVariant::create([
+            'catalogue_product_id' => $importedProduct->id,
+            'condition' => VariantCondition::New,
+            'article' => 'HAND-1',
+            'price' => 777,
+            'sort' => 9,
+        ]);
+        $onImported->translations()->create(['locale' => 'ru', 'name' => 'Цвет: ручной']);
+        $onManual = CatalogueProductVariant::create([
+            'catalogue_product_id' => $manualProduct->id,
+            'condition' => VariantCondition::Used,
+            'article' => 'HAND-2',
+            'price' => 1200,
+        ]);
+
+        $snapshot = fn () => [
+            CatalogueProductVariant::whereNull('legacy_id')->orderBy('id')->get()->map->getAttributes()->all(),
+            CatalogueVariantTranslation::whereIn('catalogue_product_variant_id', [$onImported->id, $onManual->id])
+                ->orderBy('id')->get()->map->getAttributes()->all(),
+        ];
+        $before = $snapshot();
+
+        (new VariantImporter($this->fixture()))->import();
+
+        $this->assertSame($before, $snapshot(), 'the importer must not touch rows without legacy_id');
+        $this->assertSame(2, CatalogueProductVariant::whereNull('legacy_id')->count());
+        $this->assertSame(3, CatalogueProductVariant::whereNotNull('legacy_id')->count());
+    }
 }

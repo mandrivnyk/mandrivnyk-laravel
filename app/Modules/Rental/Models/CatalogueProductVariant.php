@@ -33,6 +33,18 @@ class CatalogueProductVariant extends Model
         ];
     }
 
+    /**
+     * P-64: a variant with no `legacy_id` was created by a person, not by
+     * the ETL — the only kind the admin lets anyone edit or delete. An
+     * imported one is overwritten by the next `rental:catalogue:variants:
+     * import` run (an idempotent upsert keyed by `legacy_id`), so editing it
+     * would promise something the system does not keep.
+     */
+    public function isManual(): bool
+    {
+        return $this->legacy_id === null;
+    }
+
     public function product(): BelongsTo
     {
         return $this->belongsTo(CatalogueProduct::class, 'catalogue_product_id');

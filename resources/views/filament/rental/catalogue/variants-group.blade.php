@@ -29,7 +29,12 @@
     opens the full-size viewer — `image-viewer.blade.php`, shared with the
     "Зображення" section's own gallery.
 
-    P-28 (docs/tasks/P-28-gallery-editing.md): this table stays read-only —
+    P-64 (docs/tasks/P-64-create-variant.md): the last column is the row's
+    actions. Only a variant without `legacy_id` (`isManual()`) has "Змінити" and
+    "Видалити"; an imported one says in words that it is view-only — a missing
+    button would read as "forgot", a sentence reads as a rule.
+
+    P-28 (docs/tasks/P-28-gallery-editing.md): the image cells of this table stay read-only —
     the `@include` below does not pass `editable`, so
     `image-viewer.blade.php` defaults it to `false` and draws no editing
     controls or drag handles here. Only the "Зображення" section
@@ -57,6 +62,7 @@
                 <col class="fi-rental-catalogue-variants__col--availability">
                 <col class="fi-rental-catalogue-variants__col--stock">
                 <col class="fi-rental-catalogue-variants__col--images">
+                <col class="fi-rental-catalogue-variants__col--actions">
             </colgroup>
             <thead>
                 {{-- Headers never break inside a word (P-20): the `th` rule
@@ -69,6 +75,7 @@
                     <th>Доступність</th>
                     <th>У постачальника</th>
                     <th>Зображення</th>
+                    <th>Дії</th>
                 </tr>
             </thead>
             <tbody>
@@ -121,6 +128,27 @@
                                     'alt' => $alt,
                                     'limit' => \App\Modules\Rental\Catalogue\VariantsBlockPresenter::VARIANT_ROW_THUMBNAIL_LIMIT,
                                 ])
+                            @endif
+                        </td>
+                        <td class="fi-rental-catalogue-variants__cell--actions">
+                            @if ($variant->isManual())
+                                {{-- P-64: buttons only on a hand-made variant;
+                                     the Livewire action re-checks it. The
+                                     badge sits here, not in the name cell,
+                                     so the name stays exactly the name. --}}
+                                <span class="fi-rental-catalogue-variants__badge fi-rental-catalogue-variants__badge--manual">створено вручну</span>
+                                <button
+                                    type="button"
+                                    class="fi-rental-catalogue-gallery__button"
+                                    wire:click="mountAction('editVariant', { variant: {{ $variant->id }} })"
+                                >Змінити</button>
+                                <button
+                                    type="button"
+                                    class="fi-rental-catalogue-gallery__button"
+                                    wire:click="mountAction('deleteVariant', { variant: {{ $variant->id }} })"
+                                >Видалити</button>
+                            @else
+                                <span class="fi-rental-catalogue-variants__muted">з ETL, лише перегляд</span>
                             @endif
                         </td>
                     </tr>

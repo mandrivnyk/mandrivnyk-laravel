@@ -160,4 +160,52 @@ class VariantReconcilerTest extends TestCase
         $this->assertNotNull($supplierLine);
         $this->assertStringContainsString('[OK]', $supplierLine, 'supplier-stock checks must stay green — the deleted variant carried no supplier stock');
     }
+
+    /**
+     * docs/tasks/P-64-create-variant.md: a variant made by hand is not a
+     * discrepancy. Every count, sum and per-locale name total is taken over
+     * rows the ETL owns, so hand-made rows — with a price, an article, a
+     * barcode and names in both locales, i.e. exactly what would shift each
+     * of those totals — leave the reconciliation green, and are named by
+     * number instead.
+     */
+    public function test_hand_made_variants_keep_the_reconciliation_green_and_are_counted_apart(): void
+    {
+        $source = $this->fixture();
+        (new VariantImporter($source))->import();
+
+        $product = CatalogueProduct::where('legacy_id', 100)->firstOrFail();
+        foreach ([['used', 'HAND-1', 3100], ['new', 'HAND-2', 4400]] as $i => [$condition, $article, $price]) {
+            $variant = CatalogueProductVariant::create([
+                'catalogue_product_id' => $product->id,
+                'condition' => $condition,
+                'article' => $article,
+                'barcode' => "48200000099{$i}",
+                'price' => $price,
+                'is_available' => true,
+                'sort' => 10 + $i,
+            ]);
+            $variant->translations()->create(['locale' => 'ru', 'name' => "Цвет: ручной {$i}"]);
+            $variant->translations()->create(['locale' => 'uk', 'name' => "Колір: ручний {$i}"]);
+        }
+
+        $report = (new VariantReconciler($source))->run();
+
+        $this->assertTrue($report->ok, implode("\n", $report->lines));
+        $this->assertNotNull(
+            collect($report->lines)->first(fn (string $l) => str_contains($l, 'рядків поза ETL (legacy_id IS NULL), не звіряються: 2')),
+            "the two hand-made rows must be named by number; got:\n".implode("\n", $report->lines)
+        );
+    }
+
+    public function test_no_unowned_line_when_there_are_no_hand_made_variants(): void
+    {
+        $source = $this->fixture();
+        (new VariantImporter($source))->import();
+
+        $report = (new VariantReconciler($source))->run();
+
+        $this->assertTrue($report->ok);
+        $this->assertNull(collect($report->lines)->first(fn (string $l) => str_contains($l, 'поза ETL')));
+    }
 }

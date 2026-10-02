@@ -109,11 +109,18 @@ class CatalogueProduct extends Model
      */
     protected function price(): Attribute
     {
-        return Attribute::make(get: function () {
-            $used = $this->usedVariant();
+        return Attribute::make(get: fn () => $this->priceVariant()?->price);
+    }
 
-            return $used !== null ? $used->price : $this->firstNewVariant()?->price;
-        });
+    /**
+     * P-64: the variant ADR 0023 takes the product's price from — the б/в
+     * one, else the first new one by `sort`/id; `null` when there is
+     * neither. `price()` reads it, and so does the admin's note on what a
+     * variant change will do to the price, so the rule has one home.
+     */
+    public function priceVariant(): ?CatalogueProductVariant
+    {
+        return $this->usedVariant() ?? $this->firstNewVariant();
     }
 
     /**

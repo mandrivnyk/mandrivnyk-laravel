@@ -4,6 +4,7 @@ namespace App\Modules\Rental\Deletion;
 
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\Location;
 use Closure;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -39,6 +40,24 @@ final class DeletionGuard
             new DeletionReason('fleet_units', 'Одиниць парку', $product->fleetUnits()->count()),
             new DeletionReason('bookings', 'Бронювань', $product->bookings()->count()),
             new DeletionReason('occupancies', 'Записів зайнятості', $product->occupancies()->count()),
+        ]);
+    }
+
+    /**
+     * docs/tasks/P-64-create-variant.md: `order_items.catalogue_product_variant_id`
+     * is RESTRICT — an order line that names this variant keeps it. Every
+     * other relation of a variant (translations, supplier stocks, stocks,
+     * image picks, attribute values) cascades, and `main_variant_id` is
+     * SET NULL; none of them blocks.
+     */
+    public static function forVariant(CatalogueProductVariant $variant): DeletionCheck
+    {
+        return new DeletionCheck(blockers: [
+            new DeletionReason(
+                'order_items',
+                'Позицій у замовленнях',
+                DB::table('order_items')->where('catalogue_product_variant_id', $variant->id)->count(),
+            ),
         ]);
     }
 

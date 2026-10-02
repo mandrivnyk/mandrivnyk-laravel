@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Filament\Resources\CatalogueProducts;
 
+use App\Modules\Rental\Catalogue\VariantPriceImpact;
 use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
 use App\Modules\Rental\Deletion\DeletionGuard;
 use App\Modules\Rental\Enums\VariantCondition;
@@ -225,15 +226,30 @@ class CatalogueProductResource extends Resource
                             ]),
                     ]),
 
-                // P-18 (docs/tasks/P-18-variants-block.md), ADR 0021: variants
-                // are read-only here — no form fields, so nothing in this
-                // section is dehydrated or ever saved. Hidden on the create
-                // page (no record, therefore no variants yet); on the edit
-                // page it always renders, including for a product with zero
-                // variants — the view itself explains that state rather than
-                // the section disappearing (card's four states, none hidden).
+                // P-18 (docs/tasks/P-18-variants-block.md), ADR 0021: the
+                // variants table, one row per variant. P-64
+                // (docs/tasks/P-64-create-variant.md) added create/edit/delete
+                // for the variants a person made — those without `legacy_id`;
+                // imported ones stay read-only, because the next
+                // `rental:catalogue:variants:import` would overwrite a hand edit
+                // (`ManagesProductVariants`). The buttons are not form fields:
+                // nothing here is dehydrated, the product form's own Save
+                // never writes a variant. Hidden on the create page (no record,
+                // therefore nowhere to attach a variant yet — the block's
+                // sibling note on that page says so); on the edit page it
+                // always renders, including for a product with zero variants.
+                Section::make('Ціна й артикул')
+                    ->description('Ціна й артикул товару на сайті не вводяться тут: вони беруться з варіантів (ADR 0023). Спершу збережіть товар — після цього в картці зʼявиться блок «Варіанти», і там додається перший варіант. Без нього у товару не буде ні ціни, ні артикула.')
+                    ->visible(fn (?CatalogueProduct $record): bool => $record === null)
+                    // Full width on the create page only: Filament still emits
+                    // a hidden section's grid wrapper, and an unconditional
+                    // `columnSpanFull()` would add a third full-width wrapper
+                    // to the edit page.
+                    ->columnSpan(fn (?CatalogueProduct $record) => $record === null ? 'full' : 1)
+                    ->schema([]),
+
                 Section::make('Варіанти')
-                    ->description('Дані приходять з ETL і stocksync. Тут лише перегляд — редагування не передбачено.')
+                    ->description('Створені тут варіанти (позначені «створено вручну») можна змінювати й видаляти. Перенесені з легасі приходять з ETL і stocksync, їх тут лише видно: наступний імпорт переписав би правку.')
                     ->visible(fn (?CatalogueProduct $record): bool => $record !== null)
                     // P-20, second round: seven columns and up to eighteen
                     // rows do not fit half a page, whatever the gallery
@@ -244,6 +260,7 @@ class CatalogueProductResource extends Resource
                         View::make('filament.rental.catalogue.variants')
                             ->viewData(fn (?CatalogueProduct $record): array => [
                                 'groups' => $record !== null ? VariantsBlockPresenter::groups($record) : null,
+                                'priceNote' => $record !== null ? VariantPriceImpact::currentSentence($record) : null,
                             ]),
                     ]),
             ]);

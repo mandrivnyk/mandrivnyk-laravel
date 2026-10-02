@@ -79,7 +79,20 @@ class VariantReconciler
     private function checkVariants(ReconciliationReport $report, Collection $variants, array $ukNames): void
     {
         $report->info('-- Варіанти --');
-        $report->check('catalogue_product_variants (COUNT)', $variants->count(), DB::table('catalogue_product_variants')->whereNotNull('legacy_id')->count());
+        // P-64: every count and sum below is taken over the rows this ETL
+        // owns (`legacy_id IS NOT NULL`), never over the whole table — a
+        // variant a person made by hand (and its names) is not a discrepancy
+        // and must not turn a check red. Same stance as
+        // `CatalogueReconciler::reportUnowned()`: those rows are named by
+        // number, not compared. Before P-64 the last line here asserted
+        // "variants without legacy_id: 0"; with a form that creates them, that
+        // assertion would have gone red on the first hand-made one.
+        $owned = fn () => DB::table('catalogue_product_variants')->whereNotNull('legacy_id');
+        $ownedTranslations = fn () => DB::table('catalogue_variant_translations as t')
+            ->join('catalogue_product_variants as ov', 'ov.id', '=', 't.catalogue_product_variant_id')
+            ->whereNotNull('ov.legacy_id');
+
+        $report->check('catalogue_product_variants (COUNT)', $variants->count(), $owned()->count());
 
         $expectedUsed = 0;
         $priceSum = '0';
@@ -134,20 +147,20 @@ class VariantReconciler
             }
         }
 
-        $report->check('condition=used (COUNT)', $expectedUsed, DB::table('catalogue_product_variants')->where('condition', 'used')->count());
-        $report->check('condition=new (COUNT)', $variants->count() - $expectedUsed, DB::table('catalogue_product_variants')->where('condition', 'new')->count());
+        $report->check('condition=used (COUNT)', $expectedUsed, $owned()->where('condition', 'used')->count());
+        $report->check('condition=new (COUNT)', $variants->count() - $expectedUsed, $owned()->where('condition', 'new')->count());
 
-        $report->check('is_available=true (COUNT)', $availableCount, DB::table('catalogue_product_variants')->where('is_available', true)->count());
+        $report->check('is_available=true (COUNT)', $availableCount, $owned()->where('is_available', true)->count());
 
-        $report->check('варіантів із заповненою price', $priceFilled, DB::table('catalogue_product_variants')->whereNotNull('price')->count());
-        $report->check('сума price варіантів, грн', bcadd($priceSum, '0', 2), bcadd((string) DB::table('catalogue_product_variants')->sum('price'), '0', 2));
+        $report->check('варіантів із заповненою price', $priceFilled, $owned()->whereNotNull('price')->count());
+        $report->check('сума price варіантів, грн', bcadd($priceSum, '0', 2), bcadd((string) $owned()->sum('price'), '0', 2));
 
-        $report->check('article заповнено (COUNT)', $articleFilled, DB::table('catalogue_product_variants')->whereNotNull('article')->count());
-        $report->check('barcode заповнено (COUNT)', $barcodeFilled, DB::table('catalogue_product_variants')->whereNotNull('barcode')->count());
+        $report->check('article заповнено (COUNT)', $articleFilled, $owned()->whereNotNull('article')->count());
+        $report->check('barcode заповнено (COUNT)', $barcodeFilled, $owned()->whereNotNull('barcode')->count());
 
         $variantRow = fn (int $legacyId) => DB::table('catalogue_product_variants')->where('legacy_id', $legacyId);
-        $this->checkText($report, 'article', $articles, $variantRow, 'article', DB::table('catalogue_product_variants'));
-        $this->checkText($report, 'barcode', $barcodes, $variantRow, 'barcode', DB::table('catalogue_product_variants'));
+        $this->checkText($report, 'article', $articles, $variantRow, 'article', $owned());
+        $this->checkText($report, 'barcode', $barcodes, $variantRow, 'barcode', $owned());
 
         // Row by row, not just by count and sum — see `checkValues()`.
         $this->checkValues($report, 'price', $prices, 'price');
@@ -157,13 +170,13 @@ class VariantReconciler
         $report->check(
             'catalogue_variant_translations, locale=ru (COUNT)',
             count($ruNames),
-            DB::table('catalogue_variant_translations')->where('locale', 'ru')->count(),
+            $ownedTranslations()->where('t.locale', 'ru')->count(),
         );
         $translationRow = fn (int $legacyId) => DB::table('catalogue_variant_translations as t')
             ->join('catalogue_product_variants as v', 'v.id', '=', 't.catalogue_product_variant_id')
             ->where('v.legacy_id', $legacyId)
             ->where('t.locale', 'ru');
-        $this->checkText($report, 'name, ru', $ruNames, $translationRow, 't.name', DB::table('catalogue_variant_translations as t')->where('t.locale', 'ru'));
+        $this->checkText($report, 'name, ru', $ruNames, $translationRow, 't.name', $ownedTranslations()->where('t.locale', 'ru'));
 
         $expectedUk = [];
         foreach ($variants as $row) {
@@ -175,15 +188,24 @@ class VariantReconciler
         $report->check(
             'catalogue_variant_translations, locale=uk (COUNT)',
             count($expectedUk),
-            DB::table('catalogue_variant_translations')->where('locale', 'uk')->count(),
+            $ownedTranslations()->where('t.locale', 'uk')->count(),
         );
         $translationUkRow = fn (int $legacyId) => DB::table('catalogue_variant_translations as t')
             ->join('catalogue_product_variants as v', 'v.id', '=', 't.catalogue_product_variant_id')
             ->where('v.legacy_id', $legacyId)
             ->where('t.locale', 'uk');
-        $this->checkText($report, 'name, uk', $expectedUk, $translationUkRow, 't.name', DB::table('catalogue_variant_translations as t')->where('t.locale', 'uk'));
+        $this->checkText($report, 'name, uk', $expectedUk, $translationUkRow, 't.name', $ownedTranslations()->where('t.locale', 'uk'));
 
-        $report->check('варіантів без legacy_id (мають бути 0)', 0, DB::table('catalogue_product_variants')->whereNull('legacy_id')->count());
+        $this->reportUnowned($report);
+    }
+
+    private function reportUnowned(ReconciliationReport $report): void
+    {
+        $count = DB::table('catalogue_product_variants')->whereNull('legacy_id')->count();
+
+        if ($count > 0) {
+            $report->info(sprintf('  рядків поза ETL (legacy_id IS NULL), не звіряються: %d', $count));
+        }
     }
 
     /**

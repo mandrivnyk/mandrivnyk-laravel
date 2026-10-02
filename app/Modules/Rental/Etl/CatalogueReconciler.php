@@ -382,7 +382,10 @@ class CatalogueReconciler
         // вирішує." P-15's rule (minimum price among `new` variants,
         // `CatalogueProduct::price()`) is not changed by this number,
         // whatever it is.
+        // P-64: ETL-owned variants only — a hand-made new variant is not part
+        // of the legacy comparison this line reports.
         $derivedPrices = DB::table('catalogue_product_variants')
+            ->whereNotNull('legacy_id')
             ->where('condition', 'new')
             ->whereNotNull('price')
             ->groupBy('catalogue_product_id')

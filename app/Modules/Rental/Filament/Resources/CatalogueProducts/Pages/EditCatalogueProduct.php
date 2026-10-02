@@ -5,6 +5,7 @@ namespace App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages;
 use App\Modules\Rental\Deletion\DeletionGuard;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
 use App\Modules\Rental\Filament\Support\ManagesProductGallery;
+use App\Modules\Rental\Filament\Support\ManagesProductVariants;
 use App\Modules\Rental\Filament\Support\SyncsBilingualTranslations;
 use App\Modules\Rental\Filament\Support\SyncsTariffAndTiers;
 use App\Modules\Rental\Models\CatalogueProduct;
@@ -15,6 +16,7 @@ use Filament\Resources\Pages\EditRecord;
 class EditCatalogueProduct extends EditRecord
 {
     use ManagesProductGallery;
+    use ManagesProductVariants;
     use SyncsBilingualTranslations;
     use SyncsTariffAndTiers;
 
