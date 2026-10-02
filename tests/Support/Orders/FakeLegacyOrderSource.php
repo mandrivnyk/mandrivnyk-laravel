@@ -23,6 +23,28 @@ class FakeLegacyOrderSource implements LegacyOrderSource
     /** @var array<int, int> */
     private array $excluded = [];
 
+    /** @var array<int, int>|null sku ids that legacy's own shop_product_skus has; null = all of them */
+    private ?array $legacySkus = null;
+
+    /** @param array<int, int> $skuIds */
+    public function legacyHasSkus(array $skuIds): static
+    {
+        $this->legacySkus = $skuIds;
+
+        return $this;
+    }
+
+    public function itemIdsWithoutLegacySku(): array
+    {
+        if ($this->legacySkus === null) {
+            return [];
+        }
+        $rows = $this->items;
+        ksort($rows);
+
+        return array_values(array_map(fn ($i) => $i['item_id'], array_filter($rows, fn ($i) => ! in_array($i['sku_id'], $this->legacySkus, true))));
+    }
+
     public function addOrder(
         int $id,
         ?int $contactId,

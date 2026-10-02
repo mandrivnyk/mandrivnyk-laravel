@@ -209,34 +209,48 @@ class OrderImporterTest extends TestCase
         }
     }
 
-    public function test_an_item_missing_from_the_catalogue_stops_the_run_and_is_never_nulled_or_skipped(): void
+    public function test_an_item_missing_from_the_catalogue_is_kept_with_empty_keys_and_its_name(): void
     {
         $source = $this->source()
-            ->addRentalItem(1200, 1, 9200, 10, 999)
-            ->addSaleItem(1201, 3, 77, 100);
+            ->addRentalItem(1200, 1, 9200, 10, 999, name: 'Зниклий намет')
+            ->addSaleItem(1201, 3, 77, 100, name: 'Зниклий товар');
 
-        try {
-            $this->run_($source);
-            $this->fail('expected OrdersImportBlocked');
-        } catch (OrdersImportBlocked $e) {
-            $this->assertSame([1200], $e->unmappableRentalItems);
-            $this->assertSame([1201], $e->unmappableSaleItems);
-        }
+        $summary = $this->run_($source);
 
-        $this->assertSame(0, Order::count());
-        $this->assertSame(0, OrderItem::count());
+        $rental = OrderItem::where('legacy_id', 1200)->first();
+        $this->assertNull($rental->catalogue_product_id);
+        $this->assertNull($rental->catalogue_product_variant_id);
+        $this->assertSame('Зниклий намет', $rental->name_snapshot);
+        $this->assertNull(RentalBooking::find($rental->rental_booking_id)->catalogue_product_id);
+
+        $sale = OrderItem::where('legacy_id', 1201)->first();
+        $this->assertNull($sale->catalogue_product_id);
+        $this->assertSame('Зниклий товар', $sale->name_snapshot);
+
+        $this->assertSame(1, $summary->itemsWithoutCatalogueRental);
+        $this->assertSame(1, $summary->itemsWithoutCatalogueSale);
+        $this->assertSame(2, $summary->ordersWithoutCatalogueItems);
+        $this->assertSame(7, OrderItem::count());
+        $this->assertSame(0, OrderItem::where('legacy_id', 1001)->whereNull('catalogue_product_id')->count());
     }
 
-    public function test_a_sku_that_belongs_to_another_product_is_not_accepted(): void
+    public function test_a_sku_that_belongs_to_another_product_gets_both_keys_empty(): void
     {
-        $source = $this->source()->addRentalItem(1300, 1, 9300, 11, 100);
+        $this->run_($this->source()->addRentalItem(1300, 1, 9300, 11, 100));
 
-        try {
-            $this->run_($source);
-            $this->fail('expected OrdersImportBlocked');
-        } catch (OrdersImportBlocked $e) {
-            $this->assertSame([1300], $e->unmappableRentalItems);
-        }
+        $item = OrderItem::where('legacy_id', 1300)->first();
+        $this->assertNull($item->catalogue_product_id);
+        $this->assertNull($item->catalogue_product_variant_id);
+    }
+
+    public function test_a_second_run_with_unlinked_items_changes_nothing(): void
+    {
+        $source = $this->source()->addRentalItem(1200, 1, 9200, 10, 999)->addSaleItem(1201, 3, 77, 100);
+        $this->run_($source);
+        $second = $this->run_($source);
+
+        $this->assertSame(0, $second->itemsCreated + $second->itemsUpdated + $second->bookingsCreated + $second->bookingsUpdated);
+        $this->assertSame(7, OrderItem::count());
     }
 
     public function test_an_unknown_sales_channel_is_not_guessed(): void

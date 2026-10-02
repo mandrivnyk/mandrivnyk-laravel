@@ -59,6 +59,9 @@ class OrderReconciler
             fn ($q) => $q->selectRaw('1')->from('order_items as i')->whereColumn('i.order_id', 'orders.id')
         )->count());
 
+        $report->info('-- Позиції без відповідника в каталозі (порожній ключ) --');
+        $this->checkUnlinked($report, $items);
+
         $report->info('-- Відбір: deleted і refunded не перенесені --');
         $excludedIds = $this->legacy->excludedOrderIds();
         $report->check('виключених у легасі (deleted + refunded)', $a['excluded'], count($excludedIds));
@@ -222,12 +225,22 @@ class OrderReconciler
                 ->where('oi.unit_price', $i->price)->where('oi.quantity', $i->quantity)
                 ->where('oi.kind', $i->rental_id === null ? 'sale' : 'rental')
                 ->whereRaw('oi.name_snapshot LIKE BINARY ?', [$this->escapeLike($i->name)])
-                ->whereExists(fn ($q) => $q->selectRaw('1')->from('catalogue_products as p')->whereColumn('p.id', 'oi.catalogue_product_id')->where('p.legacy_id', (int) $i->product_id))
-                ->whereExists(fn ($q) => $q->selectRaw('1')->from('catalogue_product_variants as v')->whereColumn('v.id', 'oi.catalogue_product_variant_id')->where('v.legacy_id', (int) $i->sku_id))
+                ->when(
+                    $this->isLinked($i),
+                    fn ($q) => $q
+                        ->whereExists(fn ($q) => $q->selectRaw('1')->from('catalogue_products as p')->whereColumn('p.id', 'oi.catalogue_product_id')->where('p.legacy_id', (int) $i->product_id))
+                        ->whereExists(fn ($q) => $q->selectRaw('1')->from('catalogue_product_variants as v')->whereColumn('v.id', 'oi.catalogue_product_variant_id')->where('v.legacy_id', (int) $i->sku_id)),
+                    fn ($q) => $q->whereNull('oi.catalogue_product_id')->whereNull('oi.catalogue_product_variant_id'),
+                )
                 ->exists();
             if ($ok && $i->rental_id !== null) {
                 $ok = DB::table('rental_bookings as b')->join('order_items as oi', 'oi.rental_booking_id', '=', 'b.id')
                     ->where('oi.legacy_id', (int) $i->item_id)->where('b.legacy_id', (int) $i->rental_id)
+                    ->when(
+                        $this->isLinked($i),
+                        fn ($q) => $q->whereExists(fn ($q) => $q->selectRaw('1')->from('catalogue_products as p')->whereColumn('p.id', 'b.catalogue_product_id')->where('p.legacy_id', (int) $i->product_id)),
+                        fn ($q) => $q->whereNull('b.catalogue_product_id'),
+                    )
                     ->where('b.quantity', (int) $i->rental_quantity)->where('b.unit_price', $i->rental_price)
                     ->whereRaw('b.date_from = ?', [$i->date_from])->whereRaw('b.date_to = ?', [$i->date_to])
                     ->where('b.billed_days', (int) $i->total_days)->where('b.is_weekend', (bool) $i->weekend)
@@ -249,6 +262,81 @@ class OrderReconciler
         if ($mismatched !== []) {
             $report->info('  розбіжність, shop_order_items.id: '.implode(', ', $mismatched));
         }
+    }
+
+    /** @var array<int, int>|null our variant legacy sku => legacy product id of the product it belongs to */
+    private ?array $variantProduct = null;
+
+    /** @var array<int, true>|null */
+    private ?array $productLegacy = null;
+
+    /**
+     * Would this legacy item find its product AND its variant, and the variant
+     * under that very product, in OUR catalogue? Read from the catalogue
+     * tables (not from `order_items`), so it is independent of what the
+     * importer wrote.
+     */
+    private function isLinked(object $item): bool
+    {
+        if ($this->variantProduct === null) {
+            // aliases: both tables have `legacy_id`, and PDO collapses same-named columns (CLAUDE.md)
+            $this->variantProduct = DB::table('catalogue_product_variants as v')
+                ->join('catalogue_products as p', 'p.id', '=', 'v.catalogue_product_id')
+                ->whereNotNull('v.legacy_id')->whereNotNull('p.legacy_id')
+                ->select('v.legacy_id as variant_legacy_id', 'p.legacy_id as product_legacy_id')->get()
+                ->mapWithKeys(fn ($r) => [(int) $r->variant_legacy_id => (int) $r->product_legacy_id])->all();
+            $this->productLegacy = DB::table('catalogue_products')->whereNotNull('legacy_id')->pluck('legacy_id')
+                ->mapWithKeys(fn ($id) => [(int) $id => true])->all();
+        }
+
+        return isset($this->productLegacy[(int) $item->product_id])
+            && ($this->variantProduct[(int) $item->sku_id] ?? null) === (int) $item->product_id;
+    }
+
+    /**
+     * The count of items written with empty keys. The expectation is derived
+     * from legacy rows and from OUR CATALOGUE tables (which `sku_id` we do not
+     * have) and only then compared with `order_items`; it is never "how many
+     * nulls did we write", which could not go red. A second, catalogue-free
+     * witness comes from legacy alone: items whose `sku_id` is not even in
+     * legacy's `shop_product_skus` can never be linked.
+     */
+    private function checkUnlinked(ReconciliationReport $report, $items): void
+    {
+        $unlinked = $items->reject(fn ($i) => $this->isLinked($i));
+        $expectedAll = $unlinked->count();
+        $expectedRental = $unlinked->filter(fn ($i) => $i->rental_id !== null)->count();
+        $expectedOrders = $unlinked->pluck('order_id')->unique()->count();
+        $expectedSum = $unlinked->reduce(fn ($c, $i) => bcadd($c, bcmul((string) $i->price, (string) $i->quantity, 4), 4), '0.0000');
+
+        $emptyItems = fn () => DB::table('order_items')->where(fn ($q) => $q->whereNull('catalogue_product_id')->orWhereNull('catalogue_product_variant_id'));
+
+        $report->check('позицій без відповідника в каталозі (з легасі: sku_id чи товару в нашому каталозі немає)', $expectedAll, $emptyItems()->count());
+        $report->check('  з них орендних', $expectedRental, $emptyItems()->where('kind', 'rental')->count());
+        $report->check('  з них продажу', $expectedAll - $expectedRental, $emptyItems()->where('kind', 'sale')->count());
+        $report->check('  у скількох замовленнях', $expectedOrders, $emptyItems()->distinct()->count('order_id'));
+        $report->check('  сума price × quantity таких позицій', $expectedSum, bcadd((string) $emptyItems()->selectRaw('CAST(COALESCE(SUM(total_price),0) AS CHAR) as s')->value('s'), '0', 4));
+        $report->check(
+            'бронювань без товару (за орендними позиціями без відповідника)',
+            $expectedRental,
+            DB::table('rental_bookings')->whereNotNull('legacy_id')->whereNull('catalogue_product_id')->count(),
+        );
+        $report->check(
+            'позицій, де порожній лише один із двох ключів',
+            0,
+            DB::table('order_items')->where(fn ($q) => $q->whereNull('catalogue_product_id')->whereNotNull('catalogue_product_variant_id')
+                ->orWhere(fn ($q) => $q->whereNotNull('catalogue_product_id')->whereNull('catalogue_product_variant_id')))->count(),
+        );
+        $report->check('позицій без name_snapshot серед тих, що без відповідника (єдиний слід)', 0, $emptyItems()->where(fn ($q) => $q->whereNull('name_snapshot')->orWhere('name_snapshot', ''))->count());
+
+        $ownIds = $this->legacy->itemIdsWithoutLegacySku();
+        $ownLinked = 0;
+        foreach (array_chunk($ownIds, 500) as $chunk) {
+            $ownLinked += DB::table('order_items')->whereIn('legacy_id', $chunk)->whereNotNull('catalogue_product_variant_id')->count();
+        }
+        $report->info('  із них sku_id немає навіть у shop_product_skus самого легасі: '.count($ownIds));
+        $report->check('позицій, чий sku_id немає й у самому легасі, але ключ у нас не порожній', 0, $ownLinked);
+        $report->info('  без відповідника в нашому каталозі, хоча sku_id є в легасі (каталог не добрав): '.$unlinked->reject(fn ($i) => in_array((int) $i->item_id, $ownIds, true))->count());
     }
 
     private function escapeLike(string $value): string

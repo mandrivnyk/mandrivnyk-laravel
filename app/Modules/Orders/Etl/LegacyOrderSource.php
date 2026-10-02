@@ -60,4 +60,14 @@ interface LegacyOrderSource
      * @return array<int, int>
      */
     public function excludedOrderIds(): array;
+
+    /**
+     * `shop_order_items.id` of in-scope items whose `sku_id` is absent from
+     * legacy's own `shop_product_skus` (Webasyst has no foreign key there).
+     * An evidence that does not depend on our catalogue at all: such an item
+     * can never be linked, whatever we imported.
+     *
+     * @return array<int, int>
+     */
+    public function itemIdsWithoutLegacySku(): array;
 }

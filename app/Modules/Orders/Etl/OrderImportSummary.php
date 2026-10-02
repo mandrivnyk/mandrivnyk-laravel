@@ -29,6 +29,13 @@ class OrderImportSummary
 
     public int $eventsUnchanged = 0;
 
+    /** Items written with empty catalogue keys (product/variant not in our catalogue), by kind; name_snapshot is their only trace. */
+    public int $itemsWithoutCatalogueRental = 0;
+
+    public int $itemsWithoutCatalogueSale = 0;
+
+    public int $ordersWithoutCatalogueItems = 0;
+
     /** App orders/items/bookings carrying a legacy_id that is no longer in scope: counted, never deleted. */
     public int $staleOrders = 0;
 

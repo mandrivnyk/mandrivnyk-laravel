@@ -64,16 +64,27 @@ class OrdersCommandTest extends TestCase
         $this->artisan('orders:verify')->assertSuccessful();
     }
 
+    public function test_an_unlinked_item_is_imported_counted_and_verified(): void
+    {
+        $this->bind((new FakeLegacyOrderSource)
+            ->addOrder(1, 501, total: '100.0000')->addSaleItem(1001, 1, 10, 555, name: 'Вигадана назва'));
+
+        $this->artisan('orders:import', ['--verify' => true])
+            ->expectsOutputToContain('Items written with empty catalogue keys (product not in our catalogue): rental 0, sale 1, total 1, in 1 orders')
+            ->doesntExpectOutputToContain('Вигадана')
+            ->assertSuccessful();
+    }
+
     public function test_a_blocked_import_fails_and_names_legacy_ids_only(): void
     {
         $this->bind((new FakeLegacyOrderSource)
             ->addOrder(1, 501, total: '100.0000', comment: 'Вигадана нотатка')->addSaleItem(1001, 1, 10, 100)
             ->addOrder(2, 999, total: '100.0000')->addSaleItem(1002, 2, 10, 100)
-            ->addSaleItem(1003, 1, 10, 555));
+            ->addOrder(3, 501, total: '100.0000')->addRentalItem(1003, 3, 9003, 10, 100, rentalQuantity: '0.000'));
 
         $this->artisan('orders:import')
             ->expectsOutputToContain('Orders without a client, shop_order.id (1): 2')
-            ->expectsOutputToContain('Sale items without a catalogue product/variant, shop_order_items.id (1): 1003')
+            ->expectsOutputToContain('Rental rows with a bad quantity, shop_order_items.id (1): 1003')
             ->doesntExpectOutputToContain('Вигадана')
             ->assertFailed();
 

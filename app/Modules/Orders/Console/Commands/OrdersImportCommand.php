@@ -34,8 +34,6 @@ class OrdersImportCommand extends Command
         } catch (OrdersImportBlocked $e) {
             $this->components->error($e->getMessage());
             $this->printIds('Orders without a client, shop_order.id', $e->ordersWithoutClient);
-            $this->printIds('Rental items without a catalogue product/variant, shop_order_items.id', $e->unmappableRentalItems);
-            $this->printIds('Sale items without a catalogue product/variant, shop_order_items.id', $e->unmappableSaleItems);
             $this->printIds('Rental rows with a bad quantity, shop_order_items.id', $e->badRentalQuantity);
             $this->printIds('Orders with an unknown sales channel, shop_order.id', $e->unknownChannel);
 
@@ -44,6 +42,11 @@ class OrdersImportCommand extends Command
 
         $this->components->info(sprintf('Orders: created %d, updated %d, unchanged %d', $s->ordersCreated, $s->ordersUpdated, $s->ordersUnchanged));
         $this->components->info(sprintf('Items: created %d, updated %d, unchanged %d', $s->itemsCreated, $s->itemsUpdated, $s->itemsUnchanged));
+        $this->components->info(sprintf(
+            'Items written with empty catalogue keys (product not in our catalogue): rental %d, sale %d, total %d, in %d orders',
+            $s->itemsWithoutCatalogueRental, $s->itemsWithoutCatalogueSale,
+            $s->itemsWithoutCatalogueRental + $s->itemsWithoutCatalogueSale, $s->ordersWithoutCatalogueItems,
+        ));
         $this->components->info(sprintf('Bookings: created %d, updated %d, unchanged %d', $s->bookingsCreated, $s->bookingsUpdated, $s->bookingsUnchanged));
         $this->components->info(sprintf('Events: created %d, updated %d, unchanged %d', $s->eventsCreated, $s->eventsUpdated, $s->eventsUnchanged));
         $this->components->info(sprintf('Stale (no longer selected in legacy, left alone): orders %d, items %d, bookings %d', $s->staleOrders, $s->staleItems, $s->staleBookings));

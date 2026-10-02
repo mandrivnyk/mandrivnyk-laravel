@@ -43,9 +43,17 @@ use RuntimeException;
  *    intermediate states.
  *
  * Before the first write the whole input is checked (`preflight`): an order
- * without a client, or an item whose product/variant is not in the
- * catalogue, stops the run with the legacy ids (`OrdersImportBlocked`)
- * and nothing is written. No row is skipped, nulled or substituted.
+ * without a client, a rental row with a non-positive or fractional quantity
+ * or an order with an unknown sales channel stops the run with the legacy
+ * ids (`OrdersImportBlocked`) and nothing is written.
+ *
+ * An item whose product or variant is not in our catalogue does NOT stop the
+ * run (owner's decision 2026-10-02, order-schema.md): it is written with
+ * empty catalogue keys (item: product and variant; its booking: product) and
+ * counted in the summary. `name_snapshot` is then the only trace, so it is
+ * always filled. An item is "unlinked" when the product is unknown, the
+ * variant is unknown, or the variant belongs to another product: both keys
+ * are then empty, never one half of a contradiction.
  */
 class OrderImporter
 {
@@ -64,7 +72,7 @@ class OrderImporter
         $products = CatalogueProduct::whereNotNull('legacy_id')->pluck('id', 'legacy_id');
         $variants = CatalogueProductVariant::whereNotNull('legacy_id')->get(['id', 'legacy_id', 'catalogue_product_id'])->keyBy('legacy_id');
 
-        $this->preflight($orders, $itemsByOrder, $clients, $products, $variants);
+        $this->preflight($orders, $itemsByOrder, $clients);
         $locationId = $this->soleCustomerLocationId();
 
         DB::transaction(function () use ($summary, $orders, $itemsByOrder, $clients, $products, $variants, $locationId) {
@@ -73,7 +81,7 @@ class OrderImporter
             $existingBookings = RentalBooking::whereNotNull('legacy_id')->get()->keyBy('legacy_id');
             $existingEvents = OrderEvent::whereNull('actor_id')->where('note', self::EVENT_NOTE)->get()->keyBy('order_id');
 
-            $seenOrders = $seenItems = $seenBookings = [];
+            $seenOrders = $seenItems = $seenBookings = $withoutCatalogueOrders = [];
 
             foreach ($orders as $row) {
                 $channel = LegacyOrderChannel::fromSalesChannel($row->sales_channel);
@@ -110,14 +118,14 @@ class OrderImporter
                 $this->tally($event, $summary->eventsCreated, $summary->eventsUpdated, $summary->eventsUnchanged);
 
                 foreach ($itemsByOrder[(int) $row->id] ?? [] as $item) {
-                    $variant = $variants[(int) $item->sku_id];
+                    $keys = self::catalogueKeys($item, $products, $variants);
                     $bookingId = null;
 
                     if ($item->rental_id !== null) {
                         $booking = $existingBookings[(int) $item->rental_id] ?? new RentalBooking;
                         $booking->forceFill([
                             'order_id' => $order->id,
-                            'catalogue_product_id' => $products[(int) $item->product_id],
+                            'catalogue_product_id' => $keys['product'],
                             'quantity' => (int) $item->rental_quantity,
                             'date_from' => $item->date_from,
                             'date_to' => $item->date_to,
@@ -142,8 +150,8 @@ class OrderImporter
                     $orderItem = $existingItems[(int) $item->item_id] ?? new OrderItem;
                     $orderItem->forceFill([
                         'order_id' => $order->id,
-                        'catalogue_product_id' => $products[(int) $item->product_id],
-                        'catalogue_product_variant_id' => $variant->id,
+                        'catalogue_product_id' => $keys['product'],
+                        'catalogue_product_variant_id' => $keys['variant'],
                         'rental_booking_id' => $bookingId,
                         'kind' => $item->rental_id !== null ? OrderItemKind::Rental : OrderItemKind::Sale,
                         'name_snapshot' => $item->name,
@@ -154,9 +162,14 @@ class OrderImporter
                     ]);
                     $this->tally($orderItem, $summary->itemsCreated, $summary->itemsUpdated, $summary->itemsUnchanged);
                     $seenItems[(int) $item->item_id] = true;
+                    if ($keys['product'] === null) {
+                        $item->rental_id !== null ? $summary->itemsWithoutCatalogueRental++ : $summary->itemsWithoutCatalogueSale++;
+                        $withoutCatalogueOrders[(int) $row->id] = true;
+                    }
                 }
             }
 
+            $summary->ordersWithoutCatalogueItems = count($withoutCatalogueOrders);
             $summary->staleOrders = $existingOrders->keys()->diff(array_keys($seenOrders))->count();
             $summary->staleItems = $existingItems->keys()->diff(array_keys($seenItems))->count();
             $summary->staleBookings = $existingBookings->keys()->diff(array_keys($seenBookings))->count();
@@ -194,9 +207,27 @@ class OrderImporter
         }
     }
 
-    private function preflight($orders, $itemsByOrder, $clients, $products, $variants): void
+    /**
+     * Both keys or neither: a product that exists next to a variant that does
+     * not (or belongs elsewhere) would be half of a contradiction.
+     *
+     * @return array{product: ?int, variant: ?int}
+     */
+    public static function catalogueKeys(object $item, $products, $variants): array
     {
-        $noClient = $unmappableRental = $unmappableSale = $badQuantity = $unknownChannel = [];
+        $variant = $variants[(int) $item->sku_id] ?? null;
+        $productId = $products[(int) $item->product_id] ?? null;
+
+        if ($productId === null || $variant === null || (int) $variant->catalogue_product_id !== (int) $productId) {
+            return ['product' => null, 'variant' => null];
+        }
+
+        return ['product' => (int) $productId, 'variant' => (int) $variant->id];
+    }
+
+    private function preflight($orders, $itemsByOrder, $clients): void
+    {
+        $noClient = $badQuantity = $unknownChannel = [];
 
         foreach ($orders as $row) {
             if ($row->contact_id === null || ! isset($clients[(int) $row->contact_id])) {
@@ -206,20 +237,14 @@ class OrderImporter
                 $unknownChannel[] = (int) $row->id;
             }
             foreach ($itemsByOrder[(int) $row->id] ?? [] as $item) {
-                $variant = $variants[(int) $item->sku_id] ?? null;
-                $productId = $products[(int) $item->product_id] ?? null;
-                $mappable = $productId !== null && $variant !== null && (int) $variant->catalogue_product_id === (int) $productId;
-                if (! $mappable) {
-                    $item->rental_id !== null ? $unmappableRental[] = (int) $item->item_id : $unmappableSale[] = (int) $item->item_id;
-                }
                 if ($item->rental_id !== null && (bccomp((string) $item->rental_quantity, '1', 3) < 0 || fmod((float) $item->rental_quantity, 1.0) !== 0.0)) {
                     $badQuantity[] = (int) $item->item_id;
                 }
             }
         }
 
-        if ($noClient || $unmappableRental || $unmappableSale || $badQuantity || $unknownChannel) {
-            throw new OrdersImportBlocked($noClient, $unmappableRental, $unmappableSale, $badQuantity, $unknownChannel);
+        if ($noClient || $badQuantity || $unknownChannel) {
+            throw new OrdersImportBlocked($noClient, $badQuantity, $unknownChannel);
         }
     }
 

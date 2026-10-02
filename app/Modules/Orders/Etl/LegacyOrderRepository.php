@@ -94,4 +94,16 @@ class LegacyOrderRepository implements LegacyOrderSource
             ->map(fn ($id) => (int) $id)
             ->all();
     }
+
+    public function itemIdsWithoutLegacySku(): array
+    {
+        return $this->db()->table('shop_order_items as i')
+            ->join('shop_order as o', 'o.id', '=', 'i.order_id')
+            ->whereRaw(self::SCOPE)
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('shop_product_skus as s')->whereColumn('s.id', 'i.sku_id'))
+            ->orderBy('i.id')
+            ->pluck('i.id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+    }
 }
