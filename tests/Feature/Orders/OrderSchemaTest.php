@@ -44,6 +44,7 @@ class OrderSchemaTest extends TestCase
         $expected = [
             'orders' => ['id', 'site', 'customer_id', 'status', 'channel', 'pickup_location_id', 'return_location_id',
                 'currency', 'total_amount', 'discount_amount', 'discount_reason', 'shipping_amount', 'comment',
+                'delivery_method', 'delivery_city', 'delivery_branch_name', 'delivery_branch_address', 'delivery_address',
                 'legacy_id', 'created_at', 'updated_at'],
             'order_items' => ['id', 'order_id', 'catalogue_product_id', 'catalogue_product_variant_id',
                 'rental_booking_id', 'kind', 'name_snapshot', 'unit_price', 'quantity', 'total_price', 'legacy_id'],
@@ -100,7 +101,8 @@ class OrderSchemaTest extends TestCase
     public function test_nullability_matches_the_document(): void
     {
         $nullable = [
-            'orders' => ['pickup_location_id', 'return_location_id', 'discount_reason', 'comment', 'legacy_id'],
+            'orders' => ['pickup_location_id', 'return_location_id', 'discount_reason', 'comment', 'legacy_id',
+                'delivery_method', 'delivery_city', 'delivery_branch_name', 'delivery_branch_address', 'delivery_address'],
             'order_items' => ['catalogue_product_id', 'catalogue_product_variant_id', 'rental_booking_id', 'legacy_id'],
             'order_events' => ['actor_id', 'from_status', 'note'],
         ];

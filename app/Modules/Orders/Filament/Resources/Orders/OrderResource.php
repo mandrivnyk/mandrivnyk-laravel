@@ -68,6 +68,11 @@ class OrderResource extends Resource
                 ->schema([
                     View::make('filament.orders.order')->viewData(fn (?Order $record): array => ['order' => $record]),
                 ]),
+            Section::make('Доставка')
+                ->columnSpanFull()
+                ->schema([
+                    View::make('filament.orders.delivery')->viewData(fn (?Order $record): array => ['order' => $record]),
+                ]),
             Section::make('Клієнт')
                 ->columnSpanFull()
                 ->schema([

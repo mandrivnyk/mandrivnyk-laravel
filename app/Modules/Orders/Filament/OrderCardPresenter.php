@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Filament;
 
+use App\Modules\Orders\Enums\DeliveryMethod;
 use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Enums\OrderStatus;
@@ -43,6 +44,18 @@ final class OrderCardPresenter
 
     public const NO_NAME = 'назви в легасі немає';
 
+    public const DELIVERY_NOT_STORED = 'у легасі не зберігалося';
+
+    public const DELIVERY_NOT_STORED_HINT = 'Легасі писало відділення в адресу контакту, а не в замовлення, тож куди відправляли саме це замовлення, невідомо. Це не означає самовивіз.';
+
+    public const DELIVERY_NOT_RECORDED = 'не вказано';
+
+    private const DELIVERY_METHOD = [
+        'pickup' => 'Самовивіз',
+        'nova_poshta' => 'Відділення Нової Пошти',
+        'address' => 'Адресна доставка',
+    ];
+
     private const STATUS = [
         'request' => 'Заявка',
         'processing' => 'У роботі',
@@ -67,6 +80,41 @@ final class OrderCardPresenter
     public static function channelLabel(?OrderChannel $channel): string
     {
         return $channel === null ? '—' : self::CHANNEL[$channel->value];
+    }
+
+    /**
+     * The delivery of THIS order, read from the order's own columns only.
+     * Never from the client: `clients.np_branch` is the client's last address
+     * and is overwritten by the next order (P-70).
+     *
+     * `unknown` is true when nothing is recorded; `reason` then says why in
+     * words. A migrated order (legacy_id set) was never given a delivery by
+     * legacy; a live one simply has none yet. Neither reads as pickup.
+     *
+     * @return array{unknown: bool, reason: ?string, hint: ?string, rows: array<string, string>}
+     */
+    public static function delivery(Order $order): array
+    {
+        $rows = array_filter([
+            'Спосіб' => $order->delivery_method === null ? null : self::DELIVERY_METHOD[$order->delivery_method->value],
+            'Місто' => $order->delivery_city,
+            'Відділення' => $order->delivery_branch_name,
+            'Адреса відділення' => $order->delivery_branch_address,
+            'Адреса доставки' => $order->delivery_address,
+        ], fn ($value) => filled($value));
+
+        if ($rows !== []) {
+            return ['unknown' => false, 'reason' => null, 'hint' => null, 'rows' => $rows];
+        }
+
+        $migrated = $order->legacy_id !== null;
+
+        return [
+            'unknown' => true,
+            'reason' => $migrated ? self::DELIVERY_NOT_STORED : self::DELIVERY_NOT_RECORDED,
+            'hint' => $migrated ? self::DELIVERY_NOT_STORED_HINT : null,
+            'rows' => [],
+        ];
     }
 
     /** Whole hryvnias only: display rounding, the stored decimal(15,4) is untouched. */

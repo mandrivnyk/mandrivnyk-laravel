@@ -3,6 +3,7 @@
 namespace App\Modules\Orders\Models;
 
 use App\Modules\Customers\Models\Client;
+use App\Modules\Orders\Enums\DeliveryMethod;
 use App\Modules\Orders\Enums\DiscountReason;
 use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderStatus;
@@ -20,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable([
     'site', 'customer_id', 'status', 'channel', 'pickup_location_id', 'return_location_id',
     'currency', 'total_amount', 'discount_amount', 'discount_reason', 'shipping_amount',
+    'delivery_method', 'delivery_city', 'delivery_branch_name', 'delivery_branch_address', 'delivery_address',
     'comment', 'legacy_id',
 ])]
 class Order extends Model
@@ -30,6 +32,7 @@ class Order extends Model
             'status' => OrderStatus::class,
             'channel' => OrderChannel::class,
             'discount_reason' => DiscountReason::class,
+            'delivery_method' => DeliveryMethod::class,
             'total_amount' => 'decimal:4',
             'discount_amount' => 'decimal:4',
             'shipping_amount' => 'decimal:4',

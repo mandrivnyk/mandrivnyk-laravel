@@ -93,3 +93,13 @@
     background: color-mix(in srgb, var(--warning-500) 20%, transparent);
     color: var(--warning-400);
 }
+
+.fi-orders-delivery-unknown {
+    margin: 0;
+    font-size: 0.875rem;
+}
+
+.fi-orders-note-delivery {
+    margin: 0.5rem 0 0;
+    font-size: 0.75rem;
+}
