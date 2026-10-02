@@ -97,6 +97,8 @@
 | P-55 | [ETL клієнтів](P-55-clients-etl.md) | etl-builder | done |
 | P-56 | [Слід видалення розрізняє джерело](P-56-removals-source.md) | schema-builder | done |
 | P-57 | [Керування зображенням категорії](P-57-category-image-editing.md) | porter | done |
+| P-58 | [Застава бронювання вміє «невідомо»](P-58-booking-deposit-unknown.md) | schema-builder | todo |
+| P-59 | [ETL замовлень](P-59-orders-etl.md) | etl-builder | todo |
 
 ## Порядок роботи
 
