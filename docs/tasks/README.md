@@ -112,6 +112,7 @@
 | P-70 | [Доставка в замовленні](P-70-order-delivery.md) | schema-builder | done |
 | P-71 | [Доведення списку замовлень](P-71-orders-list-polish.md) | porter | done |
 | P-72 | [Короткий формат телефона не вигадує](P-72-phone-format.md) | porter | todo |
+| P-73 | [Паралельний прогін тестів](P-73-parallel-tests.md) | porter | todo |
 
 ## Порядок роботи
 
