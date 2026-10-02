@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Modules\Orders\Console\Commands;
+
+use App\Modules\Orders\Etl\OrderImporter;
+use App\Modules\Orders\Etl\OrderReconciler;
+use App\Modules\Orders\Etl\OrdersImportBlocked;
+use Illuminate\Console\Command;
+
+/**
+ * P-59, docs/tasks/P-59-orders-etl.md. Requires the `legacy` compose profile
+ * up (database `prokat`) and the catalogue, variants and clients already
+ * imported. Prints counts and legacy ids only — never a name, a phone, an
+ * address or a comment.
+ */
+class OrdersImportCommand extends Command
+{
+    protected $signature = 'orders:import
+        {--verify : Run orders:verify immediately after importing}';
+
+    protected $description = 'Import rental orders, items, bookings and creation events from the legacy prokat database';
+
+    public function __construct(private readonly OrderImporter $importer, private readonly OrderReconciler $reconciler)
+    {
+        parent::__construct();
+    }
+
+    public function handle(): int
+    {
+        $this->components->info('Importing orders from legacy-db (prokat)...');
+
+        try {
+            $s = $this->importer->import();
+        } catch (OrdersImportBlocked $e) {
+            $this->components->error($e->getMessage());
+            $this->printIds('Orders without a client, shop_order.id', $e->ordersWithoutClient);
+            $this->printIds('Rental items without a catalogue product/variant, shop_order_items.id', $e->unmappableRentalItems);
+            $this->printIds('Sale items without a catalogue product/variant, shop_order_items.id', $e->unmappableSaleItems);
+            $this->printIds('Rental rows with a bad quantity, shop_order_items.id', $e->badRentalQuantity);
+            $this->printIds('Orders with an unknown sales channel, shop_order.id', $e->unknownChannel);
+
+            return self::FAILURE;
+        }
+
+        $this->components->info(sprintf('Orders: created %d, updated %d, unchanged %d', $s->ordersCreated, $s->ordersUpdated, $s->ordersUnchanged));
+        $this->components->info(sprintf('Items: created %d, updated %d, unchanged %d', $s->itemsCreated, $s->itemsUpdated, $s->itemsUnchanged));
+        $this->components->info(sprintf('Bookings: created %d, updated %d, unchanged %d', $s->bookingsCreated, $s->bookingsUpdated, $s->bookingsUnchanged));
+        $this->components->info(sprintf('Events: created %d, updated %d, unchanged %d', $s->eventsCreated, $s->eventsUpdated, $s->eventsUnchanged));
+        $this->components->info(sprintf('Stale (no longer selected in legacy, left alone): orders %d, items %d, bookings %d', $s->staleOrders, $s->staleItems, $s->staleBookings));
+
+        if (! $this->option('verify')) {
+            return self::SUCCESS;
+        }
+
+        $this->newLine();
+        $this->components->info('Running orders:verify...');
+        $report = $this->reconciler->run();
+        foreach ($report->lines as $line) {
+            $this->line($line);
+        }
+
+        return $report->ok ? self::SUCCESS : self::FAILURE;
+    }
+
+    /** @param array<int, int> $ids */
+    private function printIds(string $label, array $ids): void
+    {
+        if ($ids !== []) {
+            $this->line(sprintf('  %s (%d): %s', $label, count($ids), implode(', ', $ids)));
+        }
+    }
+}

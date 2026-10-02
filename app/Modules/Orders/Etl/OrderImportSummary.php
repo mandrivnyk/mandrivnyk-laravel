@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Modules\Orders\Etl;
+
+/** Counters of one `orders:import` run (P-59). */
+class OrderImportSummary
+{
+    public int $ordersCreated = 0;
+
+    public int $ordersUpdated = 0;
+
+    public int $ordersUnchanged = 0;
+
+    public int $itemsCreated = 0;
+
+    public int $itemsUpdated = 0;
+
+    public int $itemsUnchanged = 0;
+
+    public int $bookingsCreated = 0;
+
+    public int $bookingsUpdated = 0;
+
+    public int $bookingsUnchanged = 0;
+
+    public int $eventsCreated = 0;
+
+    public int $eventsUpdated = 0;
+
+    public int $eventsUnchanged = 0;
+
+    /** App orders/items/bookings carrying a legacy_id that is no longer in scope: counted, never deleted. */
+    public int $staleOrders = 0;
+
+    public int $staleItems = 0;
+
+    public int $staleBookings = 0;
+}

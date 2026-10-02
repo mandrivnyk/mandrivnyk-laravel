@@ -6,6 +6,10 @@ use App\Modules\Customers\Console\Commands\ClientsImportCommand;
 use App\Modules\Customers\Console\Commands\ClientsVerifyCommand;
 use App\Modules\Customers\Etl\LegacyContactRepository;
 use App\Modules\Customers\Etl\LegacyContactSource;
+use App\Modules\Orders\Console\Commands\OrdersImportCommand;
+use App\Modules\Orders\Console\Commands\OrdersVerifyCommand;
+use App\Modules\Orders\Etl\LegacyOrderRepository;
+use App\Modules\Orders\Etl\LegacyOrderSource;
 use App\Modules\Rental\Console\Commands\RentalCatalogueCategoryImagesImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueCategoryImagesVerifyCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueImagesImportCommand;
@@ -64,6 +68,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(LegacyCategoryImageSource::class, LegacyCategoryImageRepository::class);
         // P-55: clients ETL reads both legacy databases.
         $this->app->bind(LegacyContactSource::class, LegacyContactRepository::class);
+        // P-59: orders ETL reads the legacy prokat database.
+        $this->app->bind(LegacyOrderSource::class, LegacyOrderRepository::class);
         $this->app->bind(LegacyCategoryImageFiles::class, fn () => new LegacyCategoryImageFiles(config('legacy.wa_data_path')));
     }
 
@@ -89,6 +95,8 @@ class AppServiceProvider extends ServiceProvider
                 RentalCataloguePruneNonRentalCommand::class,
                 ClientsImportCommand::class,
                 ClientsVerifyCommand::class,
+                OrdersImportCommand::class,
+                OrdersVerifyCommand::class,
             ]);
         }
 
