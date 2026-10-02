@@ -499,6 +499,26 @@ class OrderResourceTest extends TestCase
         $this->assertNull(P::prepayment(null));
     }
 
+    /**
+     * ADR 0027's addendum: the base is the order line, not the booking. They
+     * part company in one of the 3 788 rental lines — order legacy_id 1791,
+     * where the line is quantity 0 at 0 грн and the booking is 1 at 2 300.
+     * The line is what the client owes, so the prepayment there is zero; the
+     * booking would claim 690 грн on a line the order prices at nothing.
+     */
+    public function test_the_prepayment_follows_the_line_not_the_booking(): void
+    {
+        $order = $this->order();
+        $item = $this->rentalItem($order, $this->product(), null);
+        $item->update(['quantity' => 0, 'total_price' => 0]);
+        $item->rentalBooking->update(['quantity' => 1, 'total_price' => 2300]);
+
+        $html = $this->card($order);
+
+        $this->assertSame(['0 грн'], $this->cells($html, 'fi-orders-num fi-orders-prepay'));
+        $this->assertStringNotContainsString('690 грн', $html);
+    }
+
     public function test_the_unknown_hint_is_about_the_deposit_and_never_about_the_prepayment(): void
     {
         $order = $this->order();

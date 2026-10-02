@@ -65,7 +65,7 @@
                                             @endif
                                         </td>
                                         <td class="fi-orders-num fi-orders-prepay">
-                                            @if (($prepay = P::prepayment($booking->total_price)) === null)
+                                            @if (($prepay = P::prepayment($item->total_price)) === null)
                                                 <span class="fi-orders-muted">—</span>
                                             @else
                                                 {{ $prepay }}

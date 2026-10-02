@@ -33,7 +33,7 @@ final class OrderCardPresenter
      */
     public const PREPAYMENT_RATE = 0.30;
 
-    public const PREPAYMENT_NOTE = 'Бронь — розрахунок за правилом: 30% від суми оренди, а не платіж із легасі (суми передоплати легасі не зберігало). Це частина оренди, яка йде в її рахунок; на відміну від застави, її не повертають.';
+    public const PREPAYMENT_NOTE = 'Бронь — розрахунок за правилом: 30% від суми позиції, а не платіж із легасі (суми передоплати легасі не зберігало). Це частина оренди, яка йде в її рахунок; на відміну від застави, її не повертають.';
 
     public const PER_DAY_NOTE = '«Ціна / Днів» — ціна за добу за одну одиницю: «Ціна» ділиться на кількість днів. Якщо в рядку кількість більша за 1, це не вартість усього рядка за добу.';
 
@@ -88,10 +88,18 @@ final class OrderCardPresenter
         return self::money((float) $unitPrice / (float) $billedDays);
     }
 
-    /** 30% of the rental sum (ADR 0027); an absent sum gives emptiness. */
-    public static function prepayment(null|string|float $rentalTotal): ?string
+    /**
+     * 30% of the ORDER LINE's sum (ADR 0027, addendum of 2026-10-02), not the
+     * booking's: the line is money owed, the booking is occupancy, and a
+     * prepayment is a share of money. They differ in exactly one of the 3 788
+     * rental lines — order legacy_id 1791, where the line says quantity 0 and
+     * 0 грн while the booking says 1 and 2 300. Taking the booking there would
+     * show 690 грн owed on a line the order prices at nothing, patching the
+     * anomaly with a number instead of showing it.
+     */
+    public static function prepayment(null|string|float $lineTotal): ?string
     {
-        return $rentalTotal === null ? null : self::money((float) $rentalTotal * self::PREPAYMENT_RATE);
+        return $lineTotal === null ? null : self::money((float) $lineTotal * self::PREPAYMENT_RATE);
     }
 
     /** The product behind an item is gone when both catalogue keys are empty. */
