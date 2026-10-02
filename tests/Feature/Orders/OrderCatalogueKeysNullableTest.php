@@ -15,6 +15,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\CreatesRealOrder;
 use Tests\TestCase;
 
 /**
@@ -23,6 +24,7 @@ use Tests\TestCase;
  */
 class OrderCatalogueKeysNullableTest extends TestCase
 {
+    use CreatesRealOrder;
     use RefreshDatabase;
 
     private function column(string $table, string $name): array
@@ -33,7 +35,7 @@ class OrderCatalogueKeysNullableTest extends TestCase
     private function order(): Order
     {
         return Order::create([
-            'site' => 'prokat', 'customer_id' => 7, 'status' => OrderStatus::Request, 'channel' => OrderChannel::Site,
+            'site' => 'prokat', 'customer_id' => $this->realClientId(), 'status' => OrderStatus::Request, 'channel' => OrderChannel::Site,
             'currency' => 'UAH', 'total_amount' => '100', 'discount_amount' => '0', 'shipping_amount' => '0',
         ]);
     }
@@ -67,7 +69,7 @@ class OrderCatalogueKeysNullableTest extends TestCase
     {
         $location = Location::create(['code' => 'ck-loc', 'name' => 'CK', 'role' => LocationRole::Customer, 'address' => 'CK', 'is_active' => true]);
         $booking = RentalBooking::create([
-            'order_id' => 1, 'catalogue_product_id' => null, 'quantity' => 1,
+            'order_id' => $this->realOrderId(), 'catalogue_product_id' => null, 'quantity' => 1,
             'date_from' => '2026-10-10', 'date_to' => '2026-10-11', 'billed_days' => 1, 'is_weekend' => false,
             'unit_price' => 1, 'total_price' => 1, 'deposit_amount' => null,
             'status' => BookingStatus::Request, 'channel' => 'site',

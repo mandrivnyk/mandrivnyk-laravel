@@ -21,6 +21,7 @@ class OrdersMigrationRollbackTest extends TestCase
         '2026_10_01_000003_create_orders_table',
         '2026_10_01_000004_create_order_items_table',
         '2026_10_01_000005_create_order_events_table',
+        '2026_10_02_000004_add_forward_foreign_keys',
     ];
 
     private const TABLES = ['orders', 'order_items', 'order_events'];

@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use RuntimeException;
+use Tests\Concerns\CreatesRealOrder;
 use Tests\Concerns\RollsBackMigrationFiles;
 use Tests\TestCase;
 
@@ -26,6 +27,7 @@ use Tests\TestCase;
  */
 class BookingDepositUnknownMigrationRollbackTest extends TestCase
 {
+    use CreatesRealOrder;
     use RollsBackMigrationFiles;
 
     private const MIGRATIONS = [
@@ -34,12 +36,18 @@ class BookingDepositUnknownMigrationRollbackTest extends TestCase
 
     protected function tearDown(): void
     {
-        DB::table('rental_bookings')->where('order_id', 987654)->delete();
+        $this->deleteFixtureOrders();
         DB::table('catalogue_products')->where('slug', 'p58-rollback')->delete();
         DB::table('locations')->where('code', 'p58-loc')->delete();
         Artisan::call('migrate');
 
         parent::tearDown();
+    }
+
+    private function fixtureOrderId(): int
+    {
+        return (int) (DB::table('orders')->join('clients', 'clients.id', '=', 'orders.customer_id')
+            ->where('clients.name', self::FIXTURE_CLIENT)->value('orders.id') ?? $this->realOrderId());
     }
 
     private function nullable(): bool
@@ -53,7 +61,7 @@ class BookingDepositUnknownMigrationRollbackTest extends TestCase
         $product = CatalogueProduct::firstOrCreate(['slug' => 'p58-rollback'], ['max_quantity' => 5, 'servicing_days' => 1]);
 
         RentalBooking::create([
-            'order_id' => 987654,
+            'order_id' => $this->fixtureOrderId(),
             'catalogue_product_id' => $product->id,
             'quantity' => 1, 'date_from' => '2026-10-10', 'date_to' => '2026-10-11',
             'billed_days' => 1, 'is_weekend' => false, 'unit_price' => 1, 'total_price' => 1,
@@ -91,8 +99,8 @@ class BookingDepositUnknownMigrationRollbackTest extends TestCase
         }
 
         $this->assertTrue($this->nullable(), 'schema untouched by the refused rollback');
-        $this->assertSame(2, DB::table('rental_bookings')->where('order_id', 987654)->count(), 'no row deleted');
-        $this->assertSame(1, DB::table('rental_bookings')->where('order_id', 987654)->whereNull('deposit_amount')->count(), 'null not turned into 0');
+        $this->assertSame(2, DB::table('rental_bookings')->where('order_id', $this->fixtureOrderId())->count(), 'no row deleted');
+        $this->assertSame(1, DB::table('rental_bookings')->where('order_id', $this->fixtureOrderId())->whereNull('deposit_amount')->count(), 'null not turned into 0');
     }
 
     public function test_rollback_succeeds_once_no_deposit_is_unknown(): void
@@ -104,6 +112,6 @@ class BookingDepositUnknownMigrationRollbackTest extends TestCase
         $this->rollBackMigrationFiles(self::MIGRATIONS);
 
         $this->assertFalse($this->nullable());
-        $this->assertSame(2, DB::table('rental_bookings')->where('order_id', 987654)->count());
+        $this->assertSame(2, DB::table('rental_bookings')->where('order_id', $this->fixtureOrderId())->count());
     }
 }

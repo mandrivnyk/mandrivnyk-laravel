@@ -137,10 +137,16 @@ class ClientSchemaTest extends TestCase
         $this->assertSame(['prokat', 'shop'], array_map(fn ($c) => $c->value, ClientSource::cases()));
     }
 
-    public function test_the_three_order_references_still_have_no_foreign_key(): void
+    /**
+     * P-54 pinned the three order references BARE (`..._still_have_no_foreign_key`)
+     * on purpose: the order tables had no clients to point to, and a key to
+     * nothing cannot exist. P-62 turned them into keys; this test now pins
+     * the decision (RESTRICT for the customer, CASCADE for booking and deposit).
+     */
+    public function test_the_three_order_references_are_real_foreign_keys(): void
     {
-        $this->assertArrayNotHasKey('customer_id', $this->foreignKeys('orders'));
-        $this->assertArrayNotHasKey('order_id', $this->foreignKeys('rental_bookings'));
-        $this->assertArrayNotHasKey('order_id', $this->foreignKeys('deposits'));
+        $this->assertSame('clients', $this->foreignKeys('orders')['customer_id'] ?? null);
+        $this->assertSame('orders', $this->foreignKeys('rental_bookings')['order_id'] ?? null);
+        $this->assertSame('orders', $this->foreignKeys('deposits')['order_id'] ?? null);
     }
 }

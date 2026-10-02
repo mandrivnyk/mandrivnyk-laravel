@@ -16,6 +16,7 @@ use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\CreatesRealOrder;
 use Tests\TestCase;
 
 /**
@@ -24,6 +25,7 @@ use Tests\TestCase;
  */
 class DepositSchemaTest extends TestCase
 {
+    use CreatesRealOrder;
     use RefreshDatabase;
 
     private function fleetUnit(): FleetUnit
@@ -91,9 +93,10 @@ class DepositSchemaTest extends TestCase
         $foreign = collect(Schema::getForeignKeys('deposits'))->mapWithKeys(
             fn ($fk) => [$fk['columns'][0] => $fk['foreign_table']]
         )->all();
+        ksort($foreign);
         $this->assertSame([
-            'held_by' => 'users', 'returned_by' => 'users', 'withheld_fleet_unit_id' => 'fleet_units',
-        ], $foreign, 'order_id must have no FK');
+            'held_by' => 'users', 'order_id' => 'orders', 'returned_by' => 'users', 'withheld_fleet_unit_id' => 'fleet_units',
+        ], $foreign, 'order_id is a real FK since P-62 (it was bare on purpose before)');
 
         $indexed = collect(Schema::getIndexes('deposits'))->pluck('columns')->map(fn ($c) => $c[0])->all();
         $this->assertContains('order_id', $indexed);
@@ -102,7 +105,7 @@ class DepositSchemaTest extends TestCase
     public function test_four_decimal_places_come_back_rounded_to_two_not_truncated(): void
     {
         $deposit = Deposit::create([
-            'order_id' => 1, 'kind' => DepositKind::Cash, 'status' => DepositStatus::Held,
+            'order_id' => $this->realOrderId(), 'kind' => DepositKind::Cash, 'status' => DepositStatus::Held,
             'held_amount' => '100.1299',
         ]);
 
@@ -119,7 +122,7 @@ class DepositSchemaTest extends TestCase
         $manager = User::factory()->create();
 
         $deposit = Deposit::create([
-            'order_id' => 1, 'kind' => DepositKind::Cash, 'status' => DepositStatus::PartiallyReturned,
+            'order_id' => $this->realOrderId(), 'kind' => DepositKind::Cash, 'status' => DepositStatus::PartiallyReturned,
             'expected_amount' => '1000.00',
             'held_amount' => '1000.00', 'held_at' => now(), 'held_by' => $manager->id,
             'returned_amount' => '600.00', 'returned_at' => now(), 'returned_by' => $manager->id,
@@ -144,7 +147,7 @@ class DepositSchemaTest extends TestCase
         $unit = $this->fleetUnit();
 
         $ok = Deposit::create([
-            'order_id' => 1, 'kind' => DepositKind::Document, 'status' => DepositStatus::Held,
+            'order_id' => $this->realOrderId(), 'kind' => DepositKind::Document, 'status' => DepositStatus::Held,
             'document_kind' => 'passport',
         ]);
         $ok->status = DepositStatus::Returned;
@@ -158,7 +161,7 @@ class DepositSchemaTest extends TestCase
             ['status' => DepositStatus::Held, 'withheld_fleet_unit_id' => $unit->id],
         ] as $attributes) {
             try {
-                Deposit::create(['order_id' => 1, 'kind' => DepositKind::Document] + $attributes);
+                Deposit::create(['order_id' => $this->realOrderId(), 'kind' => DepositKind::Document] + $attributes);
                 $this->fail('A document deposit was saved with '.json_encode(array_keys($attributes)));
             } catch (DomainException) {
                 $this->assertTrue(true);
@@ -168,6 +171,6 @@ class DepositSchemaTest extends TestCase
         $this->assertSame(1, Deposit::count());
 
         // The rule is about documents only: the same state is fine for cash.
-        Deposit::create(['order_id' => 1, 'kind' => DepositKind::Cash, 'status' => DepositStatus::PartiallyReturned]);
+        Deposit::create(['order_id' => $this->realOrderId(), 'kind' => DepositKind::Cash, 'status' => DepositStatus::PartiallyReturned]);
     }
 }

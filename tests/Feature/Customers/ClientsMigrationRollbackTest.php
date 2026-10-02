@@ -20,6 +20,7 @@ class ClientsMigrationRollbackTest extends TestCase
     private const MIGRATIONS = [
         '2026_10_01_000009_create_clients_table',
         '2026_10_01_000010_create_client_legacy_links_table',
+        '2026_10_02_000004_add_forward_foreign_keys',
     ];
 
     private const TABLES = ['clients', 'client_legacy_links'];

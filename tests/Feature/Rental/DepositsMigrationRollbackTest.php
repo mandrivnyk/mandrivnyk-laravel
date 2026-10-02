@@ -20,6 +20,9 @@ class DepositsMigrationRollbackTest extends TestCase
 
     private const MIGRATION = '2026_10_01_000001_create_deposits_table';
 
+    /** P-62: the key on deposits.order_id is later than the table; both go together. */
+    private const KEYS = '2026_10_02_000004_add_forward_foreign_keys';
+
     protected function tearDown(): void
     {
         Artisan::call('migrate');
@@ -32,7 +35,7 @@ class DepositsMigrationRollbackTest extends TestCase
         Artisan::call('migrate');
         $this->assertTrue(Schema::hasTable('deposits'));
 
-        $this->rollBackMigrationFiles([self::MIGRATION]);
+        $this->rollBackMigrationFiles([self::MIGRATION, self::KEYS]);
         $this->assertFalse(Schema::hasTable('deposits'), 'deposits must be gone after rollback');
         $this->assertTrue(Schema::hasTable('fleet_units'), 'rollback must not touch other tables');
 

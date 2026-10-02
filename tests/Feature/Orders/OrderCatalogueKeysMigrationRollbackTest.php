@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use RuntimeException;
+use Tests\Concerns\CreatesRealOrder;
 use Tests\Concerns\RollsBackMigrationFiles;
 use Tests\TestCase;
 
@@ -25,6 +26,7 @@ use Tests\TestCase;
  */
 class OrderCatalogueKeysMigrationRollbackTest extends TestCase
 {
+    use CreatesRealOrder;
     use RollsBackMigrationFiles;
 
     private const MIGRATIONS = [
@@ -40,7 +42,7 @@ class OrderCatalogueKeysMigrationRollbackTest extends TestCase
     protected function tearDown(): void
     {
         DB::table('order_items')->where('name_snapshot', 'like', 'ck-rollback%')->delete();
-        DB::table('orders')->where('customer_id', 987654)->delete();
+        $this->deleteFixtureOrders();
         Artisan::call('migrate');
 
         parent::tearDown();
@@ -53,10 +55,7 @@ class OrderCatalogueKeysMigrationRollbackTest extends TestCase
 
     private function insertEmptyItem(): void
     {
-        $order = Order::firstOrCreate(['customer_id' => 987654], [
-            'site' => 'prokat', 'status' => OrderStatus::Request, 'channel' => OrderChannel::Site,
-            'currency' => 'UAH', 'total_amount' => '1', 'discount_amount' => '0', 'shipping_amount' => '0',
-        ]);
+        $order = Order::find($this->realOrderId());
         OrderItem::create([
             'order_id' => $order->id, 'catalogue_product_id' => null, 'catalogue_product_variant_id' => null,
             'kind' => OrderItemKind::Sale, 'name_snapshot' => 'ck-rollback', 'unit_price' => 1, 'quantity' => 1, 'total_price' => 1,

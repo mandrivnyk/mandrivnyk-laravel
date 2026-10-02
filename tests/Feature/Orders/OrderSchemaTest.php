@@ -9,6 +9,7 @@ use App\Modules\Orders\Models\Order;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\CreatesRealOrder;
 use Tests\TestCase;
 
 /**
@@ -18,6 +19,7 @@ use Tests\TestCase;
  */
 class OrderSchemaTest extends TestCase
 {
+    use CreatesRealOrder;
     use RefreshDatabase;
 
     /** @return array<string, array<string, mixed>> */
@@ -32,6 +34,13 @@ class OrderSchemaTest extends TestCase
         return collect(Schema::getForeignKeys($table))
             ->mapWithKeys(fn ($fk) => [$fk['columns'][0] => $fk['foreign_table']])
             ->all();
+    }
+
+    private function onDelete(string $table, string $column): ?string
+    {
+        $fk = collect(Schema::getForeignKeys($table))->first(fn ($fk) => $fk['columns'][0] === $column);
+
+        return $fk ? strtoupper($fk['on_delete']) : null;
     }
 
     private function hasIndexOn(string $table, string $column): bool
@@ -116,10 +125,18 @@ class OrderSchemaTest extends TestCase
         }
     }
 
-    public function test_customer_id_has_an_index_and_no_foreign_key(): void
+    /**
+     * P-50 pinned this column BARE on purpose (`..._has_an_index_and_no_foreign_key`):
+     * the clients table did not exist yet, and a key to nothing cannot be created.
+     * P-54 created the table and P-62 added the key, so the test now pins the
+     * decision that replaced it: RESTRICT, because an order without a customer
+     * does not exist and deleting a client must not wipe rental history.
+     */
+    public function test_customer_id_is_a_restrict_foreign_key_to_clients(): void
     {
+        $this->assertSame('clients', $this->foreignKeys('orders')['customer_id'] ?? null);
+        $this->assertSame('RESTRICT', $this->onDelete('orders', 'customer_id'));
         $this->assertTrue($this->hasIndexOn('orders', 'customer_id'));
-        $this->assertArrayNotHasKey('customer_id', $this->foreignKeys('orders'));
         $this->assertStringContainsString('bigint', $this->columns('orders')['customer_id']['type']);
         $this->assertStringContainsString('unsigned', $this->columns('orders')['customer_id']['type']);
     }
@@ -148,16 +165,25 @@ class OrderSchemaTest extends TestCase
         }
     }
 
-    public function test_the_other_tables_still_have_no_order_foreign_key(): void
+    /**
+     * P-50 asserted these two had NO foreign key (`test_the_other_tables_still_have_no_order_foreign_key`),
+     * a deliberate decision while `orders` did not exist. P-62 replaced it: both
+     * are real keys with CASCADE, because a booking or a deposit without its
+     * order means nothing.
+     */
+    public function test_booking_and_deposit_order_id_are_cascade_foreign_keys(): void
     {
-        $this->assertArrayNotHasKey('order_id', $this->foreignKeys('rental_bookings'));
-        $this->assertArrayNotHasKey('order_id', $this->foreignKeys('deposits'));
+        foreach (['rental_bookings', 'deposits'] as $table) {
+            $this->assertSame('orders', $this->foreignKeys($table)['order_id'] ?? null, $table);
+            $this->assertSame('CASCADE', $this->onDelete($table, 'order_id'), $table);
+            $this->assertTrue($this->hasIndexOn($table, 'order_id'), "$table order_id index");
+        }
     }
 
     public function test_money_survives_four_places_through_the_model(): void
     {
         $order = Order::create([
-            'site' => 'prokat', 'customer_id' => 7, 'status' => OrderStatus::Request, 'channel' => OrderChannel::Site,
+            'site' => 'prokat', 'customer_id' => $this->realClientId(), 'status' => OrderStatus::Request, 'channel' => OrderChannel::Site,
             'currency' => 'UAH', 'total_amount' => '1234.5678', 'discount_amount' => '0', 'shipping_amount' => '0',
         ]);
 

@@ -10,6 +10,7 @@ use App\Modules\Rental\Models\RentalBooking;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\CreatesRealOrder;
 use Tests\TestCase;
 
 /**
@@ -19,6 +20,7 @@ use Tests\TestCase;
  */
 class BookingDepositUnknownTest extends TestCase
 {
+    use CreatesRealOrder;
     use RefreshDatabase;
 
     private function booking(array $attributes): RentalBooking
@@ -27,7 +29,7 @@ class BookingDepositUnknownTest extends TestCase
         $product = CatalogueProduct::first() ?? CatalogueProduct::create(['slug' => 'p58-'.uniqid(), 'max_quantity' => 5, 'servicing_days' => 1]);
 
         return RentalBooking::create($attributes + [
-            'order_id' => 1,
+            'order_id' => $this->realOrderId(),
             'catalogue_product_id' => $product->id,
             'quantity' => 1,
             'date_from' => '2026-10-10',
@@ -68,7 +70,7 @@ class BookingDepositUnknownTest extends TestCase
     {
         // No column default: an unstated deposit is unknown, never 0.
         $id = DB::table('rental_bookings')->insertGetId([
-            'order_id' => 1,
+            'order_id' => $this->realOrderId(),
             'catalogue_product_id' => ($this->booking(['deposit_amount' => 1]))->catalogue_product_id,
             'quantity' => 1, 'date_from' => '2026-10-10', 'date_to' => '2026-10-11',
             'billed_days' => 1, 'is_weekend' => 0, 'unit_price' => 1, 'total_price' => 1,

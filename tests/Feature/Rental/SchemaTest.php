@@ -18,6 +18,7 @@ use App\Modules\Rental\Models\RentalTariffTier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\CreatesRealOrder;
 use Tests\TestCase;
 
 /**
@@ -29,6 +30,7 @@ use Tests\TestCase;
  */
 class SchemaTest extends TestCase
 {
+    use CreatesRealOrder;
     use RefreshDatabase;
 
     /**
@@ -312,7 +314,7 @@ class SchemaTest extends TestCase
         ]);
 
         $booking = RentalBooking::create([
-            'order_id' => 1,
+            'order_id' => $this->realOrderId(),
             'catalogue_product_id' => $product->id,
             'quantity' => 1,
             'date_from' => now()->toDateString(),
