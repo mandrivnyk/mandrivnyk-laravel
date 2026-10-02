@@ -108,10 +108,32 @@ class OrderReconcilerUnlinkedTest extends TestCase
         $this->assertRed('позицій, чий sku_id немає й у самому легасі, але ключ у нас не порожній');
     }
 
-    public function test_it_goes_red_when_the_name_trace_is_gone(): void
+    /**
+     * Losing a name legacy did keep is still a divergence: the line then has
+     * no trace at all, and we made that happen.
+     */
+    public function test_it_goes_red_when_a_name_legacy_had_is_lost(): void
     {
         DB::table('order_items')->where('legacy_id', 1002)->update(['name_snapshot' => '']);
 
-        $this->assertRed('позицій без name_snapshot серед тих, що без відповідника');
+        $this->assertRed('позицій без сліду взагалі');
+    }
+
+    /**
+     * Owner's call of 2026-10-02: when legacy itself stored no name, the line
+     * has no trace and nobody can give it one. That is counted and named, not
+     * failed — otherwise the check is red forever on a fact of 2020 and stops
+     * being a signal (P-29). Mirrors the test above: same empty name, but here
+     * legacy is empty too.
+     */
+    public function test_it_stays_green_when_legacy_never_had_the_name_either(): void
+    {
+        $this->source->changeItem(1002, 'name', '');
+        DB::table('order_items')->where('legacy_id', 1002)->update(['name_snapshot' => '']);
+
+        [$ok, $text] = $this->report();
+
+        $this->assertTrue($ok, $text);
+        $this->assertStringContainsString('позицій без сліду взагалі', $text);
     }
 }

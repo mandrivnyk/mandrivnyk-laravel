@@ -327,7 +327,21 @@ class OrderReconciler
             DB::table('order_items')->where(fn ($q) => $q->whereNull('catalogue_product_id')->whereNotNull('catalogue_product_variant_id')
                 ->orWhere(fn ($q) => $q->whereNotNull('catalogue_product_id')->whereNull('catalogue_product_variant_id')))->count(),
         );
-        $report->check('позицій без name_snapshot серед тих, що без відповідника (єдиний слід)', 0, $emptyItems()->where(fn ($q) => $q->whereNull('name_snapshot')->orWhere('name_snapshot', ''))->count());
+        // Owner's call of 2026-10-02: a line whose name legacy never stored
+        // has no trace at all — no key and no name. We cannot invent one, so
+        // the expectation comes from legacy (how many lines it left nameless)
+        // rather than from zero. Demanding zero here would keep the check red
+        // on an immutable fact of 2020, and a check that is always red stops
+        // being a signal (P-29). It still fails if we lose a name legacy had.
+        $namelessInLegacy = $unlinked->filter(fn ($i) => trim((string) $i->name) === '');
+        $report->check(
+            'позицій без сліду взагалі: ні ключа, ні назви (легасі теж не зберегло назви)',
+            $namelessInLegacy->count(),
+            $emptyItems()->where(fn ($q) => $q->whereNull('name_snapshot')->orWhere('name_snapshot', ''))->count(),
+        );
+        if ($namelessInLegacy->isNotEmpty()) {
+            $report->info('  їхні legacy_id позицій: '.$namelessInLegacy->pluck('item_id')->implode(', '));
+        }
 
         $ownIds = $this->legacy->itemIdsWithoutLegacySku();
         $ownLinked = 0;
