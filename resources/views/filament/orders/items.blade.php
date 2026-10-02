@@ -27,9 +27,9 @@
                                 <th>Дати</th>
                                 <th class="fi-orders-num">Днів</th>
                                 <th>Вихідні</th>
-                                <th class="fi-orders-num">За добу</th>
-                                <th class="fi-orders-num">Бронь, разом</th>
-                                <th>Застава</th>
+                                <th class="fi-orders-num">Ціна / Днів</th>
+                                <th class="fi-orders-num">Бронь 30%, розрахунок</th>
+                                <th>Застава, повертається</th>
                             @endif
                         </tr>
                     </thead>
@@ -57,8 +57,20 @@
                                         <td>{{ $booking->date_from?->format('d.m.Y') }} — {{ $booking->date_to?->format('d.m.Y') }}</td>
                                         <td class="fi-orders-num">{{ $booking->billed_days }}</td>
                                         <td>{{ $booking->is_weekend ? 'так' : 'ні' }}</td>
-                                        <td class="fi-orders-num">{{ P::money($booking->unit_price) }}</td>
-                                        <td class="fi-orders-num">{{ P::money($booking->total_price) }}</td>
+                                        <td class="fi-orders-num">
+                                            @if (($perDay = P::perDay($booking->unit_price, $booking->billed_days)) === null)
+                                                <span class="fi-orders-muted">—</span>
+                                            @else
+                                                {{ $perDay }}
+                                            @endif
+                                        </td>
+                                        <td class="fi-orders-num fi-orders-prepay">
+                                            @if (($prepay = P::prepayment($booking->total_price)) === null)
+                                                <span class="fi-orders-muted">—</span>
+                                            @else
+                                                {{ $prepay }}
+                                            @endif
+                                        </td>
                                         <td class="fi-orders-deposit">
                                             @if ($booking->deposit_amount === null)
                                                 <span class="fi-orders-muted" title="{{ P::DEPOSIT_UNKNOWN_HINT }}">{{ P::DEPOSIT_UNKNOWN }}</span>
@@ -75,5 +87,12 @@
             @endif
         </div>
     @endforeach
-    <p class="fi-orders-muted">Застава «невідомо»: {{ App\Modules\Orders\Filament\OrderCardPresenter::DEPOSIT_UNKNOWN_HINT }}</p>
+    {{-- All three notes explain rental-only columns, so an order of sale lines
+         alone (93 of the 1 707) would otherwise carry explanations of a table
+         that is not on the screen. --}}
+    @if (($groups['rental'] ?? collect())->isNotEmpty())
+        <p class="fi-orders-muted fi-orders-note-perday">{{ P::PER_DAY_NOTE }}</p>
+        <p class="fi-orders-muted fi-orders-note-prepay">{{ P::PREPAYMENT_NOTE }}</p>
+        <p class="fi-orders-muted">Застава «невідомо»: {{ P::DEPOSIT_UNKNOWN_HINT }}</p>
+    @endif
 </div>

@@ -7,17 +7,20 @@ use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Enums\OrderStatus;
+use App\Modules\Orders\Filament\OrderCardPresenter as P;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\ListOrders;
+use App\Modules\Orders\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Rental\Enums\BookingStatus;
-use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Enums\LocationRole;
+use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalBooking;
+use Filament\Support\Enums\Width;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -171,7 +174,7 @@ class OrderResourceTest extends TestCase
         $response->assertOk();
         $response->assertSee('Марія Коваль');
         $response->assertSee('+38 (050) 777-00-11');
-        $response->assertSee('2 500,00 грн');
+        $response->assertSee('2 500 грн');
         $response->assertSee('Сайт');
         $response->assertSee('Здано');
         $response->assertSee((string) $order->legacy_id);
@@ -248,9 +251,9 @@ class OrderResourceTest extends TestCase
         $this->assertStringContainsString('13.04.2020 15:24', $html);
         $this->assertStringContainsString('Оплачена бронь', $html);
         $this->assertStringContainsString('Телефон', $html);
-        $this->assertStringContainsString('3 100,00 грн', $html);
-        $this->assertStringContainsString('150,00 грн', $html);
-        $this->assertStringContainsString('70,00 грн', $html);
+        $this->assertStringContainsString('3 100 грн', $html);
+        $this->assertStringContainsString('150 грн', $html);
+        $this->assertStringContainsString('70 грн', $html);
         $this->assertStringContainsString('Відділення 2, наложка', $html);
     }
 
@@ -285,9 +288,9 @@ class OrderResourceTest extends TestCase
         $hat = strpos($html, 'Шапка Kama');
         $this->assertTrue($rental < $tent && $tent < $sale && $sale < $hat, 'rental line sits in the rental group, sale line in the sale group');
         $this->assertStringContainsString('06.03.2020 — 09.03.2020', $html);
-        $this->assertStringContainsString('875,00 грн', $html);
-        $this->assertStringContainsString('1 750,00 грн', $html);
-        $this->assertStringContainsString('1 200,00 грн', $html);
+        $this->assertStringContainsString('875 грн', $html);
+        $this->assertStringContainsString('1 750 грн', $html);
+        $this->assertStringContainsString('1 200 грн', $html);
     }
 
     public function test_an_unknown_deposit_is_emptiness_with_a_reason_never_zero(): void
@@ -301,7 +304,7 @@ class OrderResourceTest extends TestCase
 
         $this->assertCount(2, $deposits);
         $this->assertSame('невідомо', $deposits[0]);
-        $this->assertSame('1 200,00 грн', $deposits[1]);
+        $this->assertSame('1 200 грн', $deposits[1]);
         $this->assertStringContainsString('Легасі не зберегло суму застави', $html);
         $this->assertDoesNotMatchRegularExpression('/\d/', $deposits[0], 'an unknown deposit carries no number at all');
     }
@@ -319,7 +322,7 @@ class OrderResourceTest extends TestCase
             $this->assertDoesNotMatchRegularExpression('/\b0([,.]0+)?\b/', $cell);
         }
         $this->assertStringNotContainsString('Застава: 0', $html);
-        $this->assertStringNotContainsString('0,00 грн', str_replace(['150,00', '1 750,00', '875,00'], '', preg_replace('/(Знижка|Доставка).*?<\/dd>/s', '', $html)));
+        $this->assertDoesNotMatchRegularExpression('/(?<!\d)0 грн/u', preg_replace('/(Знижка|Доставка).*?<\/dd>/s', '', $html), 'no zero amount outside the genuinely zero discount and shipping');
 
         $list = $this->actingAs(User::factory()->staff()->create())->get(OrderResource::getUrl('index'))->getContent();
         $this->assertStringNotContainsString('Застава', $list);
@@ -404,7 +407,7 @@ class OrderResourceTest extends TestCase
         $user = User::factory()->staff()->create();
         $this->actingAs($user);
 
-        $count = function (Order $order) use ($user): int {
+        $count = function (Order $order): int {
             DB::flushQueryLog();
             DB::enableQueryLog();
             $this->get(OrderResource::getUrl('view', ['record' => $order]))->assertOk();
@@ -428,5 +431,124 @@ class OrderResourceTest extends TestCase
         $largeCount = $count($large);
 
         $this->assertSame($smallCount, $largeCount, 'card queries must not depend on items or events');
+    }
+
+    public function test_money_is_never_shown_with_kopecks_but_is_stored_with_them(): void
+    {
+        $order = $this->order(null, ['total_amount' => '2313.25', 'discount_amount' => '10.5', 'shipping_amount' => '70.4999']);
+        $this->rentalItem($order, $this->product(), '1200.40');
+
+        $html = $this->card($order);
+        $list = $this->actingAs(User::factory()->staff()->create())->get(OrderResource::getUrl('index'))->getContent();
+
+        $this->assertStringContainsString('2 313 грн', $html);
+        $this->assertStringContainsString('2 313 грн', $list);
+        $this->assertStringContainsString('1 200 грн', $html);
+        foreach ([$html, $list] as $page) {
+            $this->assertStringNotContainsString(',00', $page);
+            $this->assertDoesNotMatchRegularExpression('/\d,\d+\s*грн/u', $page);
+        }
+        $this->assertSame('2313.2500', $order->fresh()->total_amount);
+    }
+
+    public function test_per_day_is_unit_price_divided_by_billed_days_and_the_note_says_per_unit(): void
+    {
+        $order = $this->order();
+        $item = $this->rentalItem($order, $this->product(), null);
+        $item->rentalBooking->update(['unit_price' => 900, 'billed_days' => 3, 'quantity' => 4, 'total_price' => 10800]);
+
+        $html = $this->card($order);
+
+        $this->assertSame('300 грн', $this->cells($html, 'fi-orders-num')[4] ?? null, 'cell order: qty, price, sum, days, per day');
+        $this->assertStringContainsString('за одну одиницю', $html);
+        $this->assertStringContainsString('не вартість усього рядка за добу', $html);
+    }
+
+    public function test_per_day_with_no_billed_days_is_emptiness_never_zero_or_an_error(): void
+    {
+        $this->assertNull(P::perDay('875', 0));
+        $this->assertNull(P::perDay('875', '0'));
+        $this->assertNull(P::perDay('875', ''));
+        $this->assertNull(P::perDay('875', null));
+        $this->assertNull(P::perDay('875', -2));
+        $this->assertNull(P::perDay(null, 2));
+        $this->assertSame('438 грн', P::perDay('875', 2));
+
+        $order = $this->order();
+        $item = $this->rentalItem($order, $this->product(), null);
+        $item->rentalBooking->update(['billed_days' => 0]);
+
+        $html = preg_replace('/<!--.*?-->/s', '', $this->card($order));
+        preg_match('/<td class="fi-orders-num">\s*<span class="fi-orders-muted">—<\/span>\s*<\/td>/u', $html, $m);
+
+        $this->assertNotEmpty($m, 'zero days renders an em dash in the per-day cell');
+        $this->assertStringNotContainsString('INF', $html);
+    }
+
+    public function test_the_prepayment_is_thirty_percent_of_the_rental_sum_and_marked_as_calculated(): void
+    {
+        $order = $this->order();
+        $this->rentalItem($order, $this->product(), null);
+
+        $html = $this->card($order);
+
+        $this->assertSame(['525 грн'], $this->cells($html, 'fi-orders-num fi-orders-prepay'));
+        $this->assertStringContainsString('Бронь 30%, розрахунок', $html);
+        $this->assertStringContainsString('а не платіж із легасі', $html);
+        $this->assertSame('525 грн', P::prepayment('1750'));
+        $this->assertNull(P::prepayment(null));
+    }
+
+    public function test_the_unknown_hint_is_about_the_deposit_and_never_about_the_prepayment(): void
+    {
+        $order = $this->order();
+        $this->rentalItem($order, $this->product(), null);
+
+        $html = $this->card($order);
+
+        $this->assertStringContainsString('title="'.P::DEPOSIT_UNKNOWN_HINT.'"', $html);
+        $this->assertStringContainsString('Застава «невідомо»: '.P::DEPOSIT_UNKNOWN_HINT, $html);
+        $this->assertStringNotContainsString('невідомо', implode(' ', $this->cells($html, 'fi-orders-num fi-orders-prepay')));
+        $this->assertStringNotContainsString('Легасі не зберегло', implode(' ', $this->cells($html, 'fi-orders-num fi-orders-prepay')));
+        $this->assertStringNotContainsString('title=', implode(' ', array_map(fn ($c) => $c, $this->rawCells($html, 'fi-orders-num fi-orders-prepay'))));
+        $this->assertStringNotContainsString('Бронь «невідомо»', $html);
+        $this->assertStringContainsString('Застава, повертається', $html);
+    }
+
+    public function test_the_order_card_uses_the_full_content_width(): void
+    {
+        $page = new \ReflectionProperty(ViewOrder::class, 'maxContentWidth');
+        $page->setAccessible(true);
+
+        $this->assertSame(Width::Full, $page->getDefaultValue());
+    }
+
+    /**
+     * The notes explain rental-only columns. 93 of the 1 707 orders carry no
+     * rental line at all, and an explanation of a table that is not on the
+     * screen reads as if something were missing.
+     */
+    public function test_an_order_without_rental_lines_carries_no_rental_notes(): void
+    {
+        $order = $this->order();
+        $this->saleItem($order);
+
+        $html = $this->card($order);
+
+        $this->assertStringNotContainsString(P::PER_DAY_NOTE, $html);
+        $this->assertStringNotContainsString(P::PREPAYMENT_NOTE, $html);
+        $this->assertStringNotContainsString(P::DEPOSIT_UNKNOWN_HINT, $html);
+
+        $withRental = $this->order();
+        $this->rentalItem($withRental, $this->product(), null);
+        $this->assertStringContainsString(P::PREPAYMENT_NOTE, $this->card($withRental));
+    }
+
+    /** Raw inner HTML of cells, tags kept. */
+    private function rawCells(string $html, string $class): array
+    {
+        preg_match_all('/<td class="'.$class.'">(.*?)<\/td>/s', $html, $m);
+
+        return $m[1];
     }
 }

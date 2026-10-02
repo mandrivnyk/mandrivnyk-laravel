@@ -26,6 +26,17 @@ final class OrderCardPresenter
 
     public const DEPOSIT_UNKNOWN_HINT = 'Легасі не зберегло суму застави. Це не означає, що застави не брали.';
 
+    /**
+     * ADR 0027: the prepayment that makes a booking firm is 30% of the rental
+     * sum. A rule in code, not a column: for the migrated history the amount
+     * was never stored, so what the screen shows is derived, not paid.
+     */
+    public const PREPAYMENT_RATE = 0.30;
+
+    public const PREPAYMENT_NOTE = 'Бронь — розрахунок за правилом: 30% від суми оренди, а не платіж із легасі (суми передоплати легасі не зберігало). Це частина оренди, яка йде в її рахунок; на відміну від застави, її не повертають.';
+
+    public const PER_DAY_NOTE = '«Ціна / Днів» — ціна за добу за одну одиницю: «Ціна» ділиться на кількість днів. Якщо в рядку кількість більша за 1, це не вартість усього рядка за добу.';
+
     public const PRODUCT_GONE = 'товару більше немає';
 
     public const NO_ACTOR = '—';
@@ -58,9 +69,29 @@ final class OrderCardPresenter
         return $channel === null ? '—' : self::CHANNEL[$channel->value];
     }
 
+    /** Whole hryvnias only: display rounding, the stored decimal(15,4) is untouched. */
     public static function money(null|string|float $amount): ?string
     {
-        return $amount === null ? null : number_format((float) $amount, 2, ',', ' ').' грн';
+        return $amount === null ? null : number_format((float) $amount, 0, ',', ' ').' грн';
+    }
+
+    /**
+     * Unit price per billed day. Days of zero, empty or null give emptiness
+     * (null), never zero and never a division by zero.
+     */
+    public static function perDay(null|string|float $unitPrice, null|string|int|float $billedDays): ?string
+    {
+        if ($unitPrice === null || ! is_numeric($billedDays) || (float) $billedDays <= 0) {
+            return null;
+        }
+
+        return self::money((float) $unitPrice / (float) $billedDays);
+    }
+
+    /** 30% of the rental sum (ADR 0027); an absent sum gives emptiness. */
+    public static function prepayment(null|string|float $rentalTotal): ?string
+    {
+        return $rentalTotal === null ? null : self::money((float) $rentalTotal * self::PREPAYMENT_RATE);
     }
 
     /** The product behind an item is gone when both catalogue keys are empty. */
