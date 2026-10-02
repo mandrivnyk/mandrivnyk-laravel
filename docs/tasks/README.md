@@ -107,7 +107,7 @@
 | P-65 | [Доведення картки замовлення](P-65-order-card-polish.md) | porter | done |
 | P-66 | [Пошук за телефоном у списках](P-66-phone-search.md) | porter | todo |
 | P-67 | [Роль користувача](P-67-roles.md) | schema-builder | todo |
-| P-68 | [Клієнт існує, поки існує його замовлення](P-68-client-rule-alignment.md) | etl-builder | todo |
+| P-68 | [Клієнт існує, поки існує його замовлення](P-68-client-rule-alignment.md) | etl-builder | done |
 | P-69 | [Екран замовлень за зразком легасі](P-69-orders-screen.md) | porter | todo |
 | P-70 | [Доставка в замовленні](P-70-order-delivery.md) | schema-builder | done |
 
