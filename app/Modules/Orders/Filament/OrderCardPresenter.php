@@ -125,8 +125,10 @@ final class OrderCardPresenter
 
     /**
      * P-71: the phone for the narrow list column, without the country prefix:
-     * the last ten digits as "050 777-00-11". A number with fewer than ten
-     * digits is shown as stored, never padded or guessed.
+     * "050 777-00-11". Only a number of exactly ten digits, or twelve with the
+     * 380 country prefix, is shortened. Anything else (nine or fewer, eleven,
+     * thirteen and more) is shown as stored: dropping digits would invent a
+     * plausible Ukrainian number that is not in the database (P-72).
      */
     public static function shortPhone(?string $phone): ?string
     {
@@ -136,11 +138,15 @@ final class OrderCardPresenter
 
         $digits = preg_replace('/\D+/', '', $phone);
 
-        if (strlen($digits) < 10) {
+        $length = strlen($digits);
+
+        if ($length === 12 && str_starts_with($digits, '380')) {
+            $d = substr($digits, 2);
+        } elseif ($length === 10) {
+            $d = $digits;
+        } else {
             return $phone;
         }
-
-        $d = substr($digits, -10);
 
         return substr($d, 0, 3).' '.substr($d, 3, 3).'-'.substr($d, 6, 2).'-'.substr($d, 8, 2);
     }

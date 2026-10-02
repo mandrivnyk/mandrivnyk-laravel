@@ -674,6 +674,30 @@ class OrderResourceTest extends TestCase
         $this->assertNull(P::shortPhone(null));
     }
 
+    public function test_a_phone_of_unusual_length_is_shown_as_stored(): void
+    {
+        foreach (['0501234567' => '050 123-45-67', '380501234567' => '050 123-45-67'] as $in => $out) {
+            $this->assertSame($out, P::shortPhone($in));
+        }
+
+        $stored = [
+            '+7 912 345-67-89',        // 11 digits
+            '+49 151 2345 67',         // 11 digits, spaced
+            '+1 (202) 555-01-23 x',    // 11 digits with a stray letter
+            '+420 777 123 456 7',      // 13 digits
+            '00380501234567',          // 14 digits
+            '+38 (050) 123-45-67 доб. 123456',  // 18 digits
+            '12345',                   // 5 digits
+        ];
+        foreach ($stored as $phone) {
+            $this->assertSame($phone, P::shortPhone($phone));
+        }
+        $this->assertSame([11, 11, 11, 13, 14, 18, 5], array_map(
+            fn ($p) => strlen(preg_replace('/\D+/', '', $p)),
+            $stored,
+        ));
+    }
+
     public function test_a_gone_product_shows_no_current_name_line(): void
     {
         $order = $this->order();
