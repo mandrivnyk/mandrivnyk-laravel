@@ -99,6 +99,7 @@
 | P-57 | [Керування зображенням категорії](P-57-category-image-editing.md) | porter | done |
 | P-58 | [Застава бронювання вміє «невідомо»](P-58-booking-deposit-unknown.md) | schema-builder | done |
 | P-59 | [ETL замовлень](P-59-orders-etl.md) | etl-builder | done |
+| P-60 | [Замовлення в адмінці](P-60-orders-admin.md) | porter | todo |
 
 ## Порядок роботи
 
