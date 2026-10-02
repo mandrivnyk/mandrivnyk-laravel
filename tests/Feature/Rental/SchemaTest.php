@@ -49,6 +49,7 @@ class SchemaTest extends TestCase
     {
         $cases = [
             ['catalogue_products', 'deposit_amount'],
+            ['rental_bookings', 'deposit_amount'],
             ['catalogue_products', 'min_rental_days'],
             ['rental_tariffs', 'weekend_mode'],
             ['occupancies', 'fleet_unit_id'],
@@ -80,7 +81,6 @@ class SchemaTest extends TestCase
     public function test_columns_the_document_does_not_mark_nullable_are_required(): void
     {
         $cases = [
-            ['rental_bookings', 'deposit_amount'],
             ['rental_bookings', 'unit_price'],
             ['rental_bookings', 'order_id'],
             ['rental_tariffs', 'price_next'],
