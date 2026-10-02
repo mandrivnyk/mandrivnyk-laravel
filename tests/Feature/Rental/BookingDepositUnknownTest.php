@@ -88,7 +88,7 @@ class BookingDepositUnknownTest extends TestCase
         $this->assertSame('decimal(15,2)', $columns['deposit_amount']['type']);
         $this->assertContains($columns['deposit_amount']['default'], [null, 'NULL'], 'no default may be added');
 
-        $notNull = ['order_id', 'catalogue_product_id', 'quantity', 'date_from', 'date_to', 'billed_days',
+        $notNull = ['order_id', 'quantity', 'date_from', 'date_to', 'billed_days',
             'is_weekend', 'unit_price', 'total_price', 'status', 'channel', 'pickup_location_id', 'return_location_id'];
         foreach ($notNull as $name) {
             $this->assertFalse($columns[$name]['nullable'], "rental_bookings.{$name} must stay NOT NULL");

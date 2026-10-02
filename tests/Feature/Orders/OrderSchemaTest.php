@@ -101,7 +101,7 @@ class OrderSchemaTest extends TestCase
     {
         $nullable = [
             'orders' => ['pickup_location_id', 'return_location_id', 'discount_reason', 'comment', 'legacy_id'],
-            'order_items' => ['rental_booking_id', 'legacy_id'],
+            'order_items' => ['catalogue_product_id', 'catalogue_product_variant_id', 'rental_booking_id', 'legacy_id'],
             'order_events' => ['actor_id', 'from_status', 'note'],
         ];
         foreach ($nullable as $table => $names) {
