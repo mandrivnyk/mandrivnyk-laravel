@@ -1,0 +1,79 @@
+{{--
+    docs/tasks/P-60-orders-admin.md: block "Позиції". `$groups` is
+    ['rental' => Collection, 'sale' => Collection] from OrderCardPresenter.
+    Rental and sale are separate groups; a rental row carries its booking.
+--}}
+@php
+    use App\Modules\Orders\Filament\OrderCardPresenter as P;
+@endphp
+
+<div class="fi-orders-groups">
+    @foreach (['rental' => 'Оренда', 'sale' => 'Продаж'] as $key => $title)
+        @php $items = $groups[$key] ?? collect(); @endphp
+        <div class="fi-orders-group" data-group="{{ $key }}">
+            <h3 class="fi-orders-group-title">{{ $title }} <span class="fi-orders-muted">({{ $items->count() }})</span></h3>
+
+            @if ($items->isEmpty())
+                <p class="fi-orders-muted">Позицій немає.</p>
+            @else
+                <table class="fi-orders-table">
+                    <thead>
+                        <tr>
+                            <th>Назва</th>
+                            <th class="fi-orders-num">К-сть</th>
+                            <th class="fi-orders-num">Ціна</th>
+                            <th class="fi-orders-num">Сума</th>
+                            @if ($key === 'rental')
+                                <th>Дати</th>
+                                <th class="fi-orders-num">Днів</th>
+                                <th>Вихідні</th>
+                                <th class="fi-orders-num">За добу</th>
+                                <th class="fi-orders-num">Бронь, разом</th>
+                                <th>Застава</th>
+                            @endif
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($items as $item)
+                            @php $booking = $item->rentalBooking; @endphp
+                            <tr>
+                                <td>
+                                    @if (filled($item->name_snapshot))
+                                        {{ $item->name_snapshot }}
+                                    @else
+                                        <span class="fi-orders-muted">{{ P::NO_NAME }}</span>
+                                    @endif
+                                    @if (P::productIsGone($item))
+                                        <span class="fi-orders-gone">{{ P::PRODUCT_GONE }}</span>
+                                    @endif
+                                </td>
+                                <td class="fi-orders-num">{{ rtrim(rtrim((string) $item->quantity, '0'), '.') }}</td>
+                                <td class="fi-orders-num">{{ P::money($item->unit_price) }}</td>
+                                <td class="fi-orders-num">{{ P::money($item->total_price) }}</td>
+                                @if ($key === 'rental')
+                                    @if ($booking === null)
+                                        <td colspan="6"><span class="fi-orders-muted">бронювання немає</span></td>
+                                    @else
+                                        <td>{{ $booking->date_from?->format('d.m.Y') }} — {{ $booking->date_to?->format('d.m.Y') }}</td>
+                                        <td class="fi-orders-num">{{ $booking->billed_days }}</td>
+                                        <td>{{ $booking->is_weekend ? 'так' : 'ні' }}</td>
+                                        <td class="fi-orders-num">{{ P::money($booking->unit_price) }}</td>
+                                        <td class="fi-orders-num">{{ P::money($booking->total_price) }}</td>
+                                        <td class="fi-orders-deposit">
+                                            @if ($booking->deposit_amount === null)
+                                                <span class="fi-orders-muted" title="{{ P::DEPOSIT_UNKNOWN_HINT }}">{{ P::DEPOSIT_UNKNOWN }}</span>
+                                            @else
+                                                {{ P::money($booking->deposit_amount) }}
+                                            @endif
+                                        </td>
+                                    @endif
+                                @endif
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
+        </div>
+    @endforeach
+    <p class="fi-orders-muted">Застава «невідомо»: {{ App\Modules\Orders\Filament\OrderCardPresenter::DEPOSIT_UNKNOWN_HINT }}</p>
+</div>

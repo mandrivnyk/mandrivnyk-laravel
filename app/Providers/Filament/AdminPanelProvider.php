@@ -35,6 +35,9 @@ class AdminPanelProvider extends PanelProvider
             // Each module owns its admin screens (ADR 0004): resources live beside the
             // rest of the module rather than piling up in one app-wide folder.
             ->discoverResources(in: app_path('Modules/Rental/Filament/Resources'), for: 'App\Modules\Rental\Filament\Resources')
+            // P-60: Orders keeps its admin screens in its own module, so the panel has to
+            // be told where to look - discovery only ever searches the folders listed here.
+            ->discoverResources(in: app_path('Modules/Orders/Filament/Resources'), for: 'App\Modules\Orders\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             // Resources are auto-discovered from the module above, but pages
             // are not (P-06): the panel only ever looked at app/Filament/Pages.

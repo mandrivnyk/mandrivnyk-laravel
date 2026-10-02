@@ -1,0 +1,34 @@
+{{--
+    docs/tasks/P-60-orders-admin.md: block "Події", straight from
+    order_events. A missing actor is an empty cell, not "система" and not a
+    name: migrated history never recorded who did it.
+--}}
+@php
+    use App\Modules\Orders\Filament\OrderCardPresenter as P;
+@endphp
+
+@if ($order->events->isEmpty())
+    <p class="fi-orders-muted">Подій немає.</p>
+@else
+    <table class="fi-orders-table">
+        <thead>
+            <tr><th>Коли</th><th>Що</th><th>Хто</th><th>Примітка</th></tr>
+        </thead>
+        <tbody>
+            @foreach ($order->events as $event)
+                <tr>
+                    <td>{{ $event->occurred_at?->format('d.m.Y H:i') }}</td>
+                    <td>
+                        @if ($event->from_status === null)
+                            Створено зі статусом «{{ P::statusLabel($event->to_status) }}»
+                        @else
+                            {{ P::statusLabel($event->from_status) }} → {{ P::statusLabel($event->to_status) }}
+                        @endif
+                    </td>
+                    <td class="fi-orders-actor">{{ $event->actor?->name ?? P::NO_ACTOR }}</td>
+                    <td>{{ $event->note ?: '—' }}</td>
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
+@endif

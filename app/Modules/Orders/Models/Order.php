@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Models;
 
+use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Enums\DiscountReason;
 use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderStatus;
@@ -33,6 +34,11 @@ class Order extends Model
             'discount_amount' => 'decimal:4',
             'shipping_amount' => 'decimal:4',
         ];
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Client::class, 'customer_id');
     }
 
     public function items(): HasMany

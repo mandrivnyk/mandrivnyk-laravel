@@ -41,10 +41,10 @@ class AdminStylesheetVersionTest extends TestCase
 
         // Every stylesheet AppServiceProvider::ADMIN_STYLESHEETS names —
         // P-21 added the panel-wide `admin-base.css` to that list, P-28 added
-        // the gallery-editing controls' own file, and a file outside this
-        // list would carry a version that never moves.
+        // the gallery-editing controls' own file, P-60 the order card's, and a
+        // file outside this list would carry a version that never moves.
         $this->assertSame(
-            ['admin-base', 'rental-catalogue-gallery-editing', 'rental-catalogue-tree', 'rental-catalogue-variants'],
+            ['admin-base', 'orders-order-card', 'rental-catalogue-gallery-editing', 'rental-catalogue-tree', 'rental-catalogue-variants'],
             $ours->map(fn ($style) => $style->getId())->sort()->values()->all(),
         );
 
@@ -75,7 +75,7 @@ class AdminStylesheetVersionTest extends TestCase
         $ours = collect(FilamentAsset::getStyles())
             ->filter(fn ($style) => $style->getPackage() === 'app');
 
-        $this->assertCount(4, $ours, 'expected our four registered admin stylesheets');
+        $this->assertCount(5, $ours, 'expected our five registered admin stylesheets');
 
         $missing = $ours
             ->reject(fn ($style) => is_file($style->getPublicPath()))

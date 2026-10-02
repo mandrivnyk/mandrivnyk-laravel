@@ -151,6 +151,10 @@ class AppServiceProvider extends ServiceProvider
         // its own file, not an addition to catalogue-variants.css, per that
         // card's own boundary.
         'rental-catalogue-gallery-editing' => 'css/filament/rental/catalogue-gallery-editing.css',
+        // P-60 (docs/tasks/P-60-orders-admin.md): the read-only order list and
+        // card. Its own file for the same reason the gallery has one — this
+        // registry is per file, and an orders screen is not a rental one.
+        'orders-order-card' => 'css/filament/orders/order-card.css',
     ];
 
     /**
