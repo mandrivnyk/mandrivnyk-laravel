@@ -100,6 +100,10 @@
 | P-58 | [Застава бронювання вміє «невідомо»](P-58-booking-deposit-unknown.md) | schema-builder | done |
 | P-59 | [ETL замовлень](P-59-orders-etl.md) | etl-builder | done |
 | P-60 | [Замовлення в адмінці](P-60-orders-admin.md) | porter | todo |
+| P-61 | [Клієнти в адмінці](P-61-clients-admin.md) | porter | todo |
+| P-62 | [Посилання наперед стають ключами](P-62-forward-keys.md) | schema-builder | todo |
+| P-63 | [Події замовлень із журналу](P-63-order-events-from-log.md) | etl-builder | todo |
+| P-64 | [Створення варіанта](P-64-create-variant.md) | porter | todo |
 
 ## Порядок роботи
 
