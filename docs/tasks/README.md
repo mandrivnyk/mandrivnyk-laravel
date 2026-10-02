@@ -111,7 +111,7 @@
 | P-69 | [Екран замовлень за зразком легасі](P-69-orders-screen.md) | porter | done |
 | P-70 | [Доставка в замовленні](P-70-order-delivery.md) | schema-builder | done |
 | P-71 | [Доведення списку замовлень](P-71-orders-list-polish.md) | porter | done |
-| P-72 | [Короткий формат телефона не вигадує](P-72-phone-format.md) | porter | todo |
+| P-72 | [Короткий формат телефона не вигадує](P-72-phone-format.md) | porter | done |
 | P-73 | [Паралельний прогін тестів](P-73-parallel-tests.md) | porter | todo |
 | P-74 | [Журнал закінчується раніше за статус](P-74-journal-ends-before-status.md) | porter | todo |
 | P-75 | [Журнал показує внутрішні позначки](P-75-journal-shows-markers.md) | porter | todo |
