@@ -113,7 +113,7 @@
 | P-71 | [Доведення списку замовлень](P-71-orders-list-polish.md) | porter | done |
 | P-72 | [Короткий формат телефона не вигадує](P-72-phone-format.md) | porter | done |
 | P-73 | [Паралельний прогін тестів](P-73-parallel-tests.md) | porter | todo |
-| P-74 | [Журнал закінчується раніше за статус](P-74-journal-ends-before-status.md) | porter | todo |
+| P-74 | [Журнал закінчується раніше за статус](P-74-journal-ends-before-status.md) | porter | done |
 | P-75 | [Журнал показує внутрішні позначки](P-75-journal-shows-markers.md) | porter | done |
 | P-76 | [Артикул із головного варіанта](P-76-article-follows-price.md) | porter | done |
 | P-77 | [Уся ширина і 50 рядків](P-77-full-width-and-fifty.md) | porter | done |
@@ -121,6 +121,9 @@
 | P-79 | [Чому рядок лише для перегляду](P-79-why-read-only.md) | porter | done |
 | P-80 | [Стовпці вимикаються в кожному списку](P-80-columns-toggle.md) | porter | done |
 | M-07 | [Дошка не генерується без дат](M-07-board-needs-dates.md) | porter | done |
+| M-08 | [Агент і тривалість у коміті](M-08-agent-trailers.md) | porter | todo |
+| P-81 | [Вкладка «Тікети»](P-81-tickets-screen.md) | porter | todo |
+| P-82 | [Де ми: модулі й повернення](P-82-where-we-are.md) | porter | todo |
 
 ## Порядок роботи
 
