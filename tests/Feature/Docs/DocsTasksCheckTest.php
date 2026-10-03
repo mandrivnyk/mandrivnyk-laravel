@@ -61,7 +61,7 @@ class DocsTasksCheckTest extends TestCase
         return [$code, Artisan::output()];
     }
 
-    private function assertBlocked(string $needle, string $summary = 'блокувальних розбіжностей 1;'): string
+    private function assertBlocked(string $needle, string $summary = 'блокувальних розбіжностей 1'): string
     {
         [$code, $out] = $this->run_();
         $this->assertSame(1, $code, $out);
@@ -75,7 +75,7 @@ class DocsTasksCheckTest extends TestCase
     {
         [$code, $out] = $this->run_();
         $this->assertSame(0, $code, $out);
-        $this->assertStringContainsString('блокувальних розбіжностей 0;', $out);
+        $this->assertStringContainsString('блокувальних розбіжностей 0', $out);
         $this->assertStringContainsString($needle, $out);
 
         return $out;
@@ -83,7 +83,9 @@ class DocsTasksCheckTest extends TestCase
 
     public function test_a_correct_set_is_green(): void
     {
-        [$code, $out] = $this->run_();
+        $dates = $this->datesFile([['A-01', 0]]);
+        [$code, $out] = $this->run_(['--dates' => $dates]);
+        unlink($dates);
 
         $this->assertSame(0, $code, $out);
         $this->assertStringContainsString('прочитано 4 карток; блокувальних розбіжностей 0; попереджень 0', $out);
@@ -592,6 +594,69 @@ class DocsTasksCheckTest extends TestCase
 
         $this->assertSame(0, $code, $out);
         $this->assertStringContainsString('Board regenerated', $out);
+    }
+
+    public function test_m07_write_board_without_dates_fails_and_says_how_to_build_the_file(): void
+    {
+        copy(self::FIXTURES.'/write/README.input.md', $this->dir.'/README.md');
+        $before = file_get_contents($this->dir.'/README.md');
+
+        [$code, $out] = $this->run_(['--write' => true, '--board' => true]);
+
+        $this->assertSame(1, $code, $out);
+        $this->assertStringContainsString('tools/task-dates.sh', $out);
+        $this->assertStringContainsString('--dates=', $out);
+        $this->assertStringNotContainsString('Board regenerated', $out);
+        $this->assertSame($before, file_get_contents($this->dir.'/README.md'));
+    }
+
+    public function test_m07_write_board_with_an_unreadable_dates_file_fails_too(): void
+    {
+        copy(self::FIXTURES.'/write/README.input.md', $this->dir.'/README.md');
+
+        [$code, $out] = $this->run_(['--write' => true, '--board' => true, '--dates' => $this->dir.'/no-such.tsv']);
+
+        $this->assertSame(1, $code, $out);
+        $this->assertStringContainsString('не читається', $out);
+        $this->assertStringNotContainsString('Board regenerated', $out);
+    }
+
+    public function test_m07_write_board_with_dates_works_as_before(): void
+    {
+        copy(self::FIXTURES.'/write/README.input.md', $this->dir.'/README.md');
+        $dates = $this->datesFile([['A-03', 0]]);
+
+        [$code, $out] = $this->run_(['--write' => true, '--board' => true, '--dates' => $dates]);
+        unlink($dates);
+
+        $this->assertSame(0, $code, $out);
+        $this->assertStringContainsString('Board regenerated', $out);
+        $this->assertSame(file_get_contents(self::FIXTURES.'/write/README.expected.md'), file_get_contents($this->dir.'/README.md'));
+    }
+
+    public function test_m07_a_run_without_write_and_without_dates_still_works(): void
+    {
+        [$code, $out] = $this->run_();
+
+        $this->assertSame(0, $code, $out);
+    }
+
+    public function test_m07_the_summary_names_the_skipped_rule_and_says_the_check_is_incomplete(): void
+    {
+        [, $out] = $this->run_();
+
+        $this->assertStringContainsString('прочитано 4 карток; блокувальних розбіжностей 0 із 19 правил; 1 пропущено (перевірка неповна); попереджень 0', $out);
+    }
+
+    public function test_m07_the_summary_does_not_mention_skipping_when_nothing_is_skipped(): void
+    {
+        $dates = $this->datesFile([['A-01', 0]]);
+        [, $out] = $this->run_(['--dates' => $dates]);
+        unlink($dates);
+
+        $this->assertStringContainsString('прочитано 4 карток; блокувальних розбіжностей 0; попереджень 0', $out);
+        $this->assertStringNotContainsString('із 19 правил', $out);
+        $this->assertStringNotContainsString('неповна', $out);
     }
 
     public function test_write_is_refused_for_the_protected_directory(): void

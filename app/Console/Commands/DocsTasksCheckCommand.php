@@ -64,7 +64,16 @@ class DocsTasksCheckCommand extends Command
             return self::FAILURE;
         }
 
+        [$dates, $datesReason] = TaskDates::resolve($this->option('dates') === null ? null : (string) $this->option('dates'));
+        $skipped = ['19' => TaskChecker::todoRuleSkipReason($dates, $datesReason)];
+
         if ($this->option('write')) {
+            if ($this->option('board') && $skipped['19'] !== null) {
+                $this->error('--write --board is refused: rule 19 (a todo card with code already in main) cannot run — '.$skipped['19'].'. The board is what people trust, and it must not be generated while a rule is skipped. Build the dates file on the host and pass it: `tools/task-dates.sh > storage/app/task-dates.tsv`, then `docker compose exec app php artisan docs:tasks:check --write --board --dates=storage/app/task-dates.tsv`.');
+
+                return self::FAILURE;
+            }
+
             if (! $this->option('board') && TaskBoardWriter::isProtected($dir, base_path('docs/tasks'))) {
                 $this->error('--write on the real docs/tasks is refused: regenerating the board is a review action. Add --board to do it on purpose, or point --path at another directory.');
 
@@ -81,9 +90,7 @@ class DocsTasksCheckCommand extends Command
         }
 
         $corpus = TaskCorpus::load($dir);
-        [$dates, $datesReason] = TaskDates::resolve($this->option('dates') === null ? null : (string) $this->option('dates'));
         $findings = (new TaskChecker)->check($corpus, $dates);
-        $skipped = ['19' => TaskChecker::todoRuleSkipReason($dates, $datesReason)];
 
         $blocking = 0;
         $warnings = 0;
@@ -108,10 +115,19 @@ class DocsTasksCheckCommand extends Command
         }
 
         $this->newLine();
-        $this->line(sprintf(
-            'прочитано %d карток; блокувальних розбіжностей %d; попереджень %d',
-            count($corpus->cards), $blocking, $warnings,
-        ));
+        $skippedCount = count(array_filter($skipped, fn ($reason) => $reason !== null));
+        if ($skippedCount > 0) {
+            $numbered = count(array_unique(array_map(fn ($r) => (int) $r, array_filter(array_keys(self::GROUPS), fn ($r) => $r !== 'input'))));
+            $this->line(sprintf(
+                'прочитано %d карток; блокувальних розбіжностей %d із %d правил; %d пропущено (перевірка неповна); попереджень %d',
+                count($corpus->cards), $blocking, $numbered, $skippedCount, $warnings,
+            ));
+        } else {
+            $this->line(sprintf(
+                'прочитано %d карток; блокувальних розбіжностей %d; попереджень %d',
+                count($corpus->cards), $blocking, $warnings,
+            ));
+        }
 
         return $blocking > 0 ? self::FAILURE : self::SUCCESS;
     }
