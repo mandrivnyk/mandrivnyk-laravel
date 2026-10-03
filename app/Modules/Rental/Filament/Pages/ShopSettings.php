@@ -1,0 +1,142 @@
+<?php
+
+namespace App\Modules\Rental\Filament\Pages;
+
+use App\Modules\Rental\Models\RentalShopSetting;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\EmbeddedSchema;
+use Filament\Schemas\Components\Form;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+
+/**
+ * docs/tasks/P-93-shop-settings.md: the five general settings of the rental
+ * shop. Nothing else lives here; the price rules are not editable on this page.
+ *
+ * Who edits: full access (ADR 0028), the same trust as orders, because the
+ * order number format changes what every order reads as. No role, no page
+ * and no menu entry. Filament re-checks `canAccess()` on every Livewire call
+ * (the page's `booted` hook), so a role withdrawn after the page was opened
+ * stops the save as well; a test holds that.
+ */
+class ShopSettings extends Page
+{
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
+
+    protected static ?string $navigationLabel = 'Налаштування прокату';
+
+    protected static ?string $title = 'Налаштування прокату';
+
+    protected static ?string $slug = 'shop-settings';
+
+    /** @var array<string, mixed>|null */
+    public ?array $data = [];
+
+    public static function canAccess(): bool
+    {
+        return (bool) auth()->user()?->hasFullAccess();
+    }
+
+    public function mount(): void
+    {
+        $this->form->fill(RentalShopSetting::current()->only([
+            'name', 'phone', 'sender_email', 'hours_mode', 'hours_days', 'hours_from', 'hours_to', 'order_number_format',
+        ]));
+    }
+
+    public function defaultForm(Schema $schema): Schema
+    {
+        return $schema->statePath('data');
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        $time = fn (string $name, string $label): TextInput => TextInput::make($name)
+            ->label($label)
+            ->placeholder('10:00')
+            ->regex('/^([01]\d|2[0-3]):[0-5]\d$/')
+            ->required()
+            ->maxLength(5);
+
+        return $schema->components([
+            TextInput::make('name')->label('Назва')->required()->maxLength(255),
+            TextInput::make('phone')->label('Телефон')->required()->maxLength(64)
+                ->helperText('Показується на вітрині і в тексті листів так, як записано.'),
+            TextInput::make('sender_email')->label('Пошта відправника')->email()->required()->maxLength(255)
+                ->helperText('Лише налаштування: самі по собі листи від цього не розсилаються.'),
+            Radio::make('hours_mode')
+                ->label('Години роботи')
+                ->options([
+                    RentalShopSetting::HOURS_ALWAYS => 'Цілодобово',
+                    RentalShopSetting::HOURS_DAYS => 'За днями',
+                ])
+                ->required()
+                ->live(),
+            CheckboxList::make('hours_days')
+                ->label('Дні')
+                ->options(RentalShopSetting::WEEKDAYS)
+                ->columns(7)
+                ->required()
+                ->visible(fn (Get $get): bool => $get('hours_mode') === RentalShopSetting::HOURS_DAYS),
+            $time('hours_from', 'З')
+                ->visible(fn (Get $get): bool => $get('hours_mode') === RentalShopSetting::HOURS_DAYS),
+            $time('hours_to', 'До')
+                ->visible(fn (Get $get): bool => $get('hours_mode') === RentalShopSetting::HOURS_DAYS)
+                ->rule(fn (Get $get): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($get): void {
+                    if (is_string($value) && is_string($get('hours_from')) && $value <= $get('hours_from')) {
+                        $fail('Кінець має бути пізніше за початок.');
+                    }
+                }),
+            TextInput::make('order_number_format')
+                ->label('Формат номера замовлення')
+                ->required()
+                ->maxLength(64)
+                ->rule(fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (! is_string($value) || substr_count($value, RentalShopSetting::ORDER_ID_PLACEHOLDER) !== 1) {
+                        $fail('Формат має містити '.RentalShopSetting::ORDER_ID_PLACEHOLDER.' рівно один раз.');
+                    }
+                })
+                ->helperText('Лише показ: у базі номер лишається числом. Пошук знаходить і число, і номер із префіксом.'),
+        ]);
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        return $schema->components([
+            Form::make([EmbeddedSchema::make('form')])
+                ->id('form')
+                ->livewireSubmitHandler('save')
+                ->footer([
+                    Actions::make([
+                        Action::make('save')->label('Зберегти')->submit('save'),
+                    ])->key('form-actions'),
+                ]),
+        ]);
+    }
+
+    public function save(): void
+    {
+
+        $data = $this->form->getState();
+
+        // A hidden field is not in the state: switching to "always" keeps the
+        // days and the range the owner had, and only the mode changes.
+        if (isset($data['hours_days'])) {
+            $days = array_values(array_unique(array_map('intval', $data['hours_days'])));
+            sort($days);
+            $data['hours_days'] = $days;
+        }
+
+        RentalShopSetting::current()->update($data);
+
+        Notification::make()->success()->title('Збережено')->send();
+    }
+}

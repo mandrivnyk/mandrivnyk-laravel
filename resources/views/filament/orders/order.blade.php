@@ -8,7 +8,7 @@
 @endphp
 
 <dl class="fi-orders-facts">
-    <div><dt>Номер</dt><dd>{{ $order->legacy_id ?? '—' }}</dd></div>
+    <div><dt>Номер</dt><dd>{{ \App\Modules\Orders\Numbering\OrderNumber::format($order->legacy_id) ?? '—' }}</dd></div>
     <div><dt>Дата</dt><dd>{{ $order->created_at?->format('d.m.Y H:i') ?? '—' }}</dd></div>
     <div><dt>Статус</dt><dd><span class="fi-orders-status{{ ($statusColor = P::statusColor($order->status)) ? ' fi-orders-status--'.$statusColor : '' }}">{{ P::statusLabel($order->status) }}</span></dd></div>
     <div><dt>Канал</dt><dd>{{ P::channelLabel($order->channel) }}</dd></div>

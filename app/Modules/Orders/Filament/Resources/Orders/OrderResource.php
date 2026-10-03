@@ -8,20 +8,22 @@ use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\OrderFormPresenter;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\CreateOrder;
+use App\Modules\Orders\Filament\Resources\Orders\Pages\ListOrders;
+use App\Modules\Orders\Filament\Resources\Orders\Pages\ViewOrder;
+use App\Modules\Orders\Labels\OrderStatusLabels;
+use App\Modules\Orders\Models\Order;
+use App\Modules\Orders\Numbering\OrderNumber;
 use App\Modules\Rental\Models\CatalogueProduct;
+use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Schemas\Components\Utilities\Get;
-use App\Modules\Orders\Filament\Resources\Orders\Pages\ListOrders;
-use App\Modules\Orders\Filament\Resources\Orders\Pages\ViewOrder;
-use App\Modules\Orders\Models\Order;
-use BackedEnum;
-use Filament\Actions\Action;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -35,7 +37,7 @@ use Illuminate\Database\Eloquent\Model;
  * No edit or delete page. Status moves only through the card's buttons
  * (P-84, {@see Concerns\TransitionsOrder}), any status into any other, and not
  * on imported orders (P-85). P-86 adds the one way in: an order taken by
- * phone ({@see Pages\CreateOrder}); `OrderPolicy::create` gates it.
+ * phone ({@see CreateOrder}); `OrderPolicy::create` gates it.
  */
 class OrderResource extends Resource
 {
@@ -131,7 +133,7 @@ class OrderResource extends Resource
             Section::make('Статус')->columnSpanFull()->schema([
                 Select::make('status')
                     ->label('Статус на початку')
-                    ->options(collect(app(\App\Modules\Orders\Labels\OrderStatusLabels::class)->ordered())->mapWithKeys(fn (OrderStatus $s): array => [$s->value => OrderCardPresenter::statusLabel($s)])->all())
+                    ->options(collect(app(OrderStatusLabels::class)->ordered())->mapWithKeys(fn (OrderStatus $s): array => [$s->value => OrderCardPresenter::statusLabel($s)])->all())
                     ->default(OrderStatus::Processing->value)
                     ->required(),
             ]),
@@ -213,16 +215,27 @@ class OrderResource extends Resource
             // P-66: a phone-like query goes whole to the client's phone_key, a
             // name is searched word by word, in any order.
             ->searchable()
-            ->searchUsing(fn (Builder $query, string $search) => $query->whereHas(
-                'customer',
-                fn (Builder $client) => ClientSearch::apply($client, $search),
-            ))
+            // P-93: the same box also takes an order number, in any of its written
+            // forms (2050, #1002050, 1002050); a number adds rows, it removes none.
+            ->searchUsing(function (Builder $query, string $search): void {
+                $numbers = OrderNumber::candidates($search);
+
+                $query->where(function (Builder $match) use ($search, $numbers): void {
+                    $match->whereHas('customer', fn (Builder $client) => ClientSearch::apply($client, $search));
+
+                    if ($numbers !== []) {
+                        $match->orWhereIn('legacy_id', $numbers);
+                    }
+                });
+            })
             ->columns([
                 // The only column that cannot be hidden: the list is the left half
                 // of the list-and-card pair and a row in it is what gets selected,
                 // so with every column hidden there would be nothing to click (P-71).
+                // P-93: stored as the number, shown through the format from the settings.
                 TextColumn::make('legacy_id')
                     ->label('№')
+                    ->state(fn (Order $record): ?string => OrderNumber::format($record->legacy_id))
                     ->placeholder('—'),
                 // P-71: short date, no time and a two-digit year, to leave the
                 // width to the name and the sum. The sort still uses the full value.
