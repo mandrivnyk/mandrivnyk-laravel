@@ -37,3 +37,8 @@
         </tbody>
     </table>
 @endif
+
+{{-- P-74: a statement about the journal of a migrated order; keyed on legacy_id in the presenter. --}}
+@if (($journalNote = P::journalNote($order)) !== null)
+    <p class="fi-orders-journal-note">{{ $journalNote }}</p>
+@endif

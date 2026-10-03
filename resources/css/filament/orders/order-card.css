@@ -78,6 +78,12 @@
     font-style: italic;
 }
 
+.fi-orders-journal-note {
+    margin: 0.75rem 0 0;
+    font-size: 0.875rem;
+    color: var(--gray-600);
+}
+
 .fi-orders-gone {
     display: inline-block;
     margin-left: 0.5rem;

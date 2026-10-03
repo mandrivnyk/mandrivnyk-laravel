@@ -46,6 +46,10 @@ final class OrderCardPresenter
 
     public const NO_ACTOR = '—';
 
+    public const JOURNAL_ENDS_BEFORE_STATUS = 'Статус «%s» поставила міграція. У легасі це замовлення просто не закрили: прокат відбувся, але записів про закриття в журналі немає, і журнал закінчується раніше за статус.';
+
+    public const JOURNAL_NEVER_CONTINUED = 'Статус «%s» поставила міграція. У легасі це замовлення просто не закрили: журнал не продовжували взагалі, у ньому один запис, а записів про закриття немає.';
+
     public const STAFF_ACTOR = 'співробітник';
 
     public const NO_CURRENT_NAME = 'назви товару немає';
@@ -118,6 +122,34 @@ final class OrderCardPresenter
         }
 
         return $event->legacy_actor_id !== null ? self::STAFF_ACTOR : self::NO_ACTOR;
+    }
+
+    /**
+     * P-74: the sentence under the journal of a MIGRATED order whose last
+     * transition is not its current status; null when none is due.
+     *
+     * Keyed on `legacy_id`, never on the mismatch alone: a live order changes
+     * state only through an event (order-schema.md), so a journal lagging its
+     * status there is a real defect that no note may hide. Reads the loaded
+     * events only (no query) and adds no event: it is text, not history.
+     */
+    public static function journalNote(Order $order): ?string
+    {
+        if ($order->legacy_id === null) {
+            return null;
+        }
+
+        $last = $order->events->filter(fn (OrderEvent $e) => $e->to_status !== null)
+            ->sortBy([['occurred_at', 'asc'], ['id', 'asc']])->last();
+
+        if ($last !== null && $last->to_status === $order->status) {
+            return null;
+        }
+
+        return sprintf(
+            $order->events->count() === 1 ? self::JOURNAL_NEVER_CONTINUED : self::JOURNAL_ENDS_BEFORE_STATUS,
+            self::statusLabel($order->status),
+        );
     }
 
     public static function channelLabel(?OrderChannel $channel): string

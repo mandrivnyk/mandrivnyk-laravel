@@ -5,6 +5,7 @@ namespace Tests\Feature\Orders\Filament;
 use App\Models\User;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Enums\OrderChannel;
+use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Filament\OrderCardPresenter as P;
@@ -430,7 +431,7 @@ class OrderResourceTest extends TestCase
             'ship' => 'Відправлення', 'edit' => 'Редагування', 'comment' => 'Коментар', 'delete' => 'Видалення',
             'restore' => 'Відновлення',
         ];
-        $this->assertSame(array_map(fn ($c) => $c->value, \App\Modules\Orders\Enums\OrderEventType::cases()), array_keys($expected), 'a new type needs a word');
+        $this->assertSame(array_map(fn ($c) => $c->value, OrderEventType::cases()), array_keys($expected), 'a new type needs a word');
 
         foreach (array_keys($expected) as $i => $type) {
             OrderEvent::create([
@@ -443,6 +444,74 @@ class OrderResourceTest extends TestCase
         $cells = array_map(fn ($c) => trim(preg_replace('/\s+/', ' ', strip_tags($c))), $this->column($html, 2));
 
         $this->assertSame(array_values($expected), $cells);
+    }
+
+    /** @param list<array{string, ?OrderStatus, ?OrderStatus}> $rows type, from, to */
+    private function journal(Order $order, array $rows): void
+    {
+        foreach ($rows as $i => [$type, $from, $to]) {
+            OrderEvent::create([
+                'order_id' => $order->id, 'type' => $type, 'from_status' => $from, 'to_status' => $to,
+                'occurred_at' => '2024-05-01 10:'.sprintf('%02d', $i).':00', 'note' => null,
+            ]);
+        }
+    }
+
+    /** P-74: a migrated order whose journal stops before its status says so, with one event or several. */
+    public function test_a_migrated_order_whose_journal_stops_early_carries_the_note(): void
+    {
+        $single = $this->order();
+        $this->journal($single, [['create', null, OrderStatus::Request]]);
+        $several = $this->order();
+        $this->journal($several, [['create', null, OrderStatus::Request], ['process', OrderStatus::Request, OrderStatus::Processing]]);
+
+        foreach ([$single, $several] as $order) {
+            $html = $this->card($order);
+            $this->assertStringContainsString('fi-orders-journal-note', $html);
+            $this->assertStringContainsString('поставила міграція', $html);
+            $this->assertStringContainsString('не закрили', $html);
+            $this->assertStringContainsString('записів про закриття', $html);
+        }
+        $this->assertStringContainsString('не продовжували взагалі', $this->card($single));
+        $this->assertStringNotContainsString('не продовжували взагалі', $this->card($several));
+    }
+
+    /** P-74: a journal that reaches the status needs no note, a trailing comment does not change that. */
+    public function test_a_migrated_order_whose_journal_reaches_the_status_has_no_note(): void
+    {
+        $order = $this->order();
+        $this->journal($order, [
+            ['create', null, OrderStatus::Request],
+            ['complete', OrderStatus::Request, OrderStatus::Returned],
+            ['comment', null, null],
+        ]);
+
+        $this->assertStringNotContainsString('fi-orders-journal-note', $this->card($order));
+        $this->assertStringNotContainsString('поставила міграція', $this->card($order));
+    }
+
+    /** P-74: a live order with the very same mismatch gets no note: for it that is a defect, not history. */
+    public function test_a_live_order_with_the_same_mismatch_has_no_note(): void
+    {
+        $order = $this->order(null, ['legacy_id' => null]);
+        $this->journal($order, [['create', null, OrderStatus::Request]]);
+
+        $this->assertNull(Order::find($order->id)->legacy_id);
+        $html = $this->card($order);
+        $this->assertStringNotContainsString('fi-orders-journal-note', $html);
+        $this->assertStringNotContainsString('не закрили', $html);
+    }
+
+    /** P-74: the note is text only: it adds no event and touches no status. */
+    public function test_the_note_adds_no_event_and_changes_no_status(): void
+    {
+        $order = $this->order();
+        $this->journal($order, [['create', null, OrderStatus::Request]]);
+
+        $this->card($order);
+
+        $this->assertSame(1, OrderEvent::count());
+        $this->assertSame(OrderStatus::Returned, $order->fresh()->status);
     }
 
     /** The text of the n-th (1-based) cell of every journal row. */
