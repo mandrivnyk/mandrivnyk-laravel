@@ -129,12 +129,9 @@ class FeatureReconciler
         $owned = fn () => DB::table('catalogue_attributes')->whereNotNull('legacy_id');
 
         $report->check('catalogue_attributes (COUNT)', $carried->count(), $owned()->count());
-        $report->info(sprintf(
-            '  не перенесено, 2d/3d-контейнерів: %d (legacy_id: %s) — рішення за власником',
-            $composites->count(), $composites->pluck('id')->implode(', ') ?: '-'
-        ));
+        $this->checkContainers($report, $carried, $composites);
 
-        foreach (['varchar', 'boolean', 'color', 'double', 'dimension.length', 'dimension.weight', 'dimension.volume'] as $type) {
+        foreach (['varchar', 'boolean', 'color', 'double', 'dimension.length', 'dimension.weight', 'dimension.volume', '2d.dimension.length', '3d.dimension.length'] as $type) {
             $report->check(
                 "catalogue_attributes[{$type}] (COUNT)",
                 $carried->where('type', $type)->count(),
@@ -174,12 +171,49 @@ class FeatureReconciler
         $report->check('catalogue_attribute_translations (uk) порожніх рядків', 0, DB::table('catalogue_attribute_translations')->where('locale', 'uk')->where('name', '')->count());
     }
 
+    /**
+     * P-95. A container is a real attribute with no values of its own: the
+     * statement that its components are one measurement. Having zero values is
+     * what it looks like, so it is never reported as "an attribute without
+     * values"; what is checked instead is that it knows exactly the components
+     * legacy gives it, in the order of their suffix, and that the components
+     * themselves all stayed.
+     */
+    private function checkContainers(ReconciliationReport $report, Collection $carried, Collection $containers): void
+    {
+        $report->info('-- 2d/3d-контейнери --');
+
+        $components = $carried->filter(fn ($f) => $f->parent_id !== null && (int) $f->parent_id !== 0);
+        $report->check('контейнерів (COUNT)', $containers->count(), DB::table('catalogue_attributes')->whereNotNull('legacy_id')->whereIn('value_type', ['2d.dimension.length', '3d.dimension.length'])->count());
+        $report->check('компонентів, що лишилися на місці (COUNT)', $components->count(), DB::table('catalogue_attributes')->whereNotNull('legacy_id')->whereNotNull('component_index')->count());
+        $report->check('компонентів із контейнером (parent_id не NULL) (COUNT)', $components->count(), DB::table('catalogue_attributes')->whereNotNull('legacy_id')->whereNotNull('parent_id')->count());
+        $report->check('контейнерів без власного parent_id', $containers->count(), DB::table('catalogue_attributes')->whereNotNull('legacy_id')->whereIn('value_type', ['2d.dimension.length', '3d.dimension.length'])->whereNull('parent_id')->count());
+
+        $want = $components->mapWithKeys(fn ($f) => [(int) $f->parent_id.'|'.(int) $f->id => LegacyFeatureType::componentIndex($f->code, $f->parent_id)])->all();
+        $have = DB::table('catalogue_attributes as c')
+            ->join('catalogue_attributes as p', 'p.id', '=', 'c.parent_id')
+            ->whereNotNull('c.legacy_id')->whereNotNull('p.legacy_id')
+            ->select('p.legacy_id as container_legacy_id', 'c.legacy_id as component_legacy_id', 'c.component_index as idx')
+            ->get()->mapWithKeys(fn ($r) => [(int) $r->container_legacy_id.'|'.(int) $r->component_legacy_id => $r->idx === null ? null : (int) $r->idx])->all();
+        $this->checkKeySets($report, 'контейнер|компонент і індекс компонента', $want, $have);
+
+        $parentTypes = DB::table('catalogue_attributes as c')
+            ->join('catalogue_attributes as p', 'p.id', '=', 'c.parent_id')
+            ->whereNotNull('p.legacy_id')->whereNotIn('p.value_type', ['2d.dimension.length', '3d.dimension.length'])->count();
+        $report->check('компонентів, чий «контейнер» не є контейнером', 0, $parentTypes);
+
+        $report->info(sprintf(
+            '  контейнерів без власних значень: %d (legacy_id: %s) — так і має бути, це не вада',
+            $containers->count(), $containers->pluck('id')->implode(', ') ?: '-'
+        ));
+    }
+
     private function checkTypeAttributes(ReconciliationReport $report, Collection $typeFeatures, Collection $carried): void
     {
         $report->info('-- Звʼязок «тип → характеристика» --');
 
         $expected = $typeFeatures->filter(fn ($r) => $carried->has((int) $r->feature_id));
-        $skipped = $typeFeatures->count() - $expected->count();
+        $containerLinks = $expected->filter(fn ($r) => LegacyFeatureType::isComposite($carried[(int) $r->feature_id]->type));
 
         $ours = DB::table('catalogue_type_attribute as ta')
             ->join('catalogue_product_types as t', 't.id', '=', 'ta.catalogue_product_type_id')
@@ -189,7 +223,8 @@ class FeatureReconciler
             ->get();
 
         $report->check('catalogue_type_attribute (COUNT)', $expected->count(), $ours->count());
-        $report->info("  не перенесено звʼязків із 2d/3d-контейнерами: {$skipped}");
+        $report->check('catalogue_type_attribute: з них на 2d/3d-контейнері (COUNT)', $containerLinks->count(), $ours->filter(fn ($r) => in_array((int) $r->attribute_legacy_id, $containerLinks->pluck('feature_id')->map(fn ($v) => (int) $v)->all(), true))->count());
+        $report->check('catalogue_type_attribute: звʼязків «тип → характеристика» у легасі, яких у нас немає', 0, $typeFeatures->count() - $expected->count());
         $report->check('catalogue_type_attribute: сума sort', $expected->sum(fn ($r) => (int) $r->sort), (int) $ours->sum('pair_sort'));
 
         $want = $expected->mapWithKeys(fn ($r) => [$r->type_id.'|'.$r->feature_id => (int) $r->sort])->all();
@@ -355,7 +390,7 @@ class FeatureReconciler
         $this->checkKeySets($report, 'catalogue_attribute_values: набір (товар|sku|характеристика|значення)', $want, $have);
 
         // Per value type.
-        foreach (['varchar', 'boolean', 'color', 'double', 'dimension.length', 'dimension.weight', 'dimension.volume'] as $type) {
+        foreach (['varchar', 'boolean', 'color', 'double', 'dimension.length', 'dimension.weight', 'dimension.volume', '2d.dimension.length', '3d.dimension.length'] as $type) {
             $report->check(
                 "catalogue_attribute_values[{$type}] (COUNT)",
                 $links->filter(fn ($l) => ($carried[(int) $l->feature_id]->type ?? null) === $type)->count(),

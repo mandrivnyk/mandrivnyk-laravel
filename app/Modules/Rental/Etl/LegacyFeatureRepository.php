@@ -55,7 +55,15 @@ class LegacyFeatureRepository implements LegacyFeatureSource
         $used = $this->connection()->table('shop_product_features')
             ->whereIn('product_id', $this->productIds())->distinct()->pluck('feature_id');
 
-        return $this->featureIds = $viaTypes->merge($used)->map(fn ($v) => (int) $v)->unique()->sort()->values()->all();
+        $ids = $viaTypes->merge($used)->map(fn ($v) => (int) $v)->unique();
+
+        // A component's container belongs to the scope with it (P-95): the
+        // parent link must have something to point at.
+        $parents = $this->connection()->table('shop_feature')
+            ->whereIn('id', $ids->all())->whereNotNull('parent_id')->where('parent_id', '<>', 0)
+            ->pluck('parent_id');
+
+        return $this->featureIds = $ids->merge($parents)->map(fn ($v) => (int) $v)->unique()->sort()->values()->all();
     }
 
     public function products(): Collection
@@ -97,7 +105,8 @@ class LegacyFeatureRepository implements LegacyFeatureSource
 
     public function dictionary(): Collection
     {
-        $features = $this->features()->filter(fn ($f) => LegacyFeatureType::valueType($f->type) !== null);
+        // Containers have no dictionary rows of their own.
+        $features = $this->features()->filter(fn ($f) => LegacyFeatureType::valueType($f->type) !== null && ! LegacyFeatureType::isComposite($f->type));
         $byTable = [
             'varchar' => $features->where('type', 'varchar')->pluck('id')->all(),
             'color' => $features->where('type', 'color')->pluck('id')->all(),

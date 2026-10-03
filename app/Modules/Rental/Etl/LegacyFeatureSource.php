@@ -37,9 +37,9 @@ interface LegacyFeatureSource
     public function types(): Collection;
 
     /**
-     * `shop_feature` rows in scope, **composites included** (the importer and
-     * reconciler decide what to do with them, so the number skipped is
-     * visible). Fields: id, parent_id, code, status, name, type, selectable,
+     * `shop_feature` rows in scope, **containers included** (`2d.`/`3d.`, P-95:
+     * carried as container attributes; a component's container is always in
+     * scope with it). Fields: id, parent_id, code, status, name, type, selectable,
      * multiple.
      *
      * @return Collection<int, object{id:int, parent_id:?int, code:string, status:string, name:?string, type:string, selectable:int, multiple:int}>
@@ -48,14 +48,14 @@ interface LegacyFeatureSource
 
     /**
      * `shop_type_features` rows of the in-scope types, unfiltered by feature
-     * (composites included). Fields: type_id, feature_id, sort.
+     * (links on containers included). Fields: type_id, feature_id, sort.
      *
      * @return Collection<int, object{type_id:int, feature_id:int, sort:int}>
      */
     public function typeFeatures(): Collection;
 
     /**
-     * Dictionary rows of every in-scope non-composite, non-boolean feature,
+     * Dictionary rows of every in-scope non-container, non-boolean feature,
      * read from the table its `type` names (`shop_feature_values_varchar`,
      * `_color`, `_dimension`, `_double`). Fields: feature_id, id, sort, value
      * (varchar/color: text; dimension/double: the number), unit (dimension

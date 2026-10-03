@@ -102,7 +102,7 @@ class FeatureReconcilerTest extends TestCase
 
         $this->assertFalse($report->ok);
         $this->assertContains(
-            '[MISMATCH] catalogue_attribute_translations.name (ru): значень збігається (LIKE BINARY): legacy=5 app=4',
+            '[MISMATCH] catalogue_attribute_translations.name (ru): значень збігається (LIKE BINARY): legacy=6 app=5',
             $this->mismatches($report),
         );
     }
@@ -159,11 +159,50 @@ class FeatureReconcilerTest extends TestCase
         $this->assertContains('[MISMATCH] catalogue_attribute_values: набір (товар|sku|характеристика|значення): відсутніх у нас: legacy=0 app=1', $this->mismatches($report));
     }
 
-    public function test_it_names_the_skipped_containers_and_the_corrupted_colours(): void
+    public function test_it_names_the_containers_and_the_corrupted_colours(): void
     {
         $text = implode("\n", $this->report($this->imported())->lines);
 
-        $this->assertStringContainsString('не перенесено, 2d/3d-контейнерів: 1 (legacy_id: 14)', $text);
+        $this->assertStringContainsString('контейнерів без власних значень: 1 (legacy_id: 14) — так і має бути', $text);
+        $this->assertStringNotContainsString('не перенесено', $text);
+        $this->assertStringContainsString('[OK] catalogue_type_attribute: з них на 2d/3d-контейнері (COUNT): legacy=1 app=1', $text);
         $this->assertStringContainsString('[OK] назви кольорів, що складаються лише з цифр: legacy=1 app=1', $text);
+    }
+
+    /** A container has zero values by nature; the check must not call that a defect. */
+    public function test_a_container_without_values_does_not_redden_the_check(): void
+    {
+        $source = $this->imported();
+        $container = CatalogueAttribute::where('legacy_id', 14)->firstOrFail();
+        $this->assertSame(0, CatalogueAttributeValue::where('catalogue_attribute_id', $container->id)->count());
+
+        $report = $this->report($source);
+
+        $this->assertSame([], $this->mismatches($report));
+        $this->assertTrue($report->ok);
+        $this->assertContains('[OK] контейнерів (COUNT): legacy=1 app=1', $report->lines);
+        $this->assertContains('[OK] компонентів, що лишилися на місці (COUNT): legacy=1 app=1', $report->lines);
+    }
+
+    public function test_it_sees_a_component_cut_off_from_its_container(): void
+    {
+        $source = $this->imported();
+        CatalogueAttribute::where('legacy_id', 15)->update(['parent_id' => null]);
+
+        $report = $this->report($source);
+
+        $this->assertFalse($report->ok);
+        $this->assertContains('[MISMATCH] компонентів із контейнером (parent_id не NULL) (COUNT): legacy=1 app=0', $this->mismatches($report));
+    }
+
+    public function test_it_sees_a_type_link_to_the_container_lost(): void
+    {
+        $source = $this->imported();
+        DB::table('catalogue_type_attribute')->where('catalogue_attribute_id', CatalogueAttribute::where('legacy_id', 14)->value('id'))->delete();
+
+        $report = $this->report($source);
+
+        $this->assertFalse($report->ok);
+        $this->assertContains('[MISMATCH] catalogue_type_attribute (COUNT): legacy=5 app=4', $this->mismatches($report));
     }
 }

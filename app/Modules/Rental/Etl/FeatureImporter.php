@@ -66,7 +66,7 @@ class FeatureImporter
         DB::transaction(function () use ($summary) {
             $typeIdMap = $this->importTypes($summary);
             $attributeMap = $this->importAttributes($summary);
-            $this->importTypeAttributes($summary, $typeIdMap, $attributeMap['byLegacyId']);
+            $this->importTypeAttributes($summary, $typeIdMap, $attributeMap['byLegacyId'], $attributeMap['typeByLegacyId']);
             $optionMap = $this->importOptions($summary, $attributeMap);
             $this->importValues($summary, $attributeMap['byLegacyId'], $optionMap);
             $this->assignProductTypes($summary, $typeIdMap);
@@ -118,18 +118,23 @@ class FeatureImporter
         $byLegacyId = [];
         $typeByLegacyId = [];
 
-        foreach ($this->legacy->features() as $row) {
+        // Containers first, so a component can name its parent whatever the id order.
+        $features = $this->legacy->features()->sortBy(fn ($f) => LegacyFeatureType::isComposite($f->type) ? 0 : 1)->values();
+
+        foreach ($features as $row) {
             $valueType = LegacyFeatureType::valueType($row->type);
             if ($valueType === null) {
-                if (! LegacyFeatureType::isComposite($row->type)) {
-                    throw new RuntimeException(
-                        "FeatureImporter: shop_feature.id={$row->id} has type '{$row->type}', which maps to no AttributeValueType. ".
-                        'Stop and ask: this is a ninth type nobody planned for.'
-                    );
-                }
-                $summary->compositesSkipped++;
+                throw new RuntimeException(
+                    "FeatureImporter: shop_feature.id={$row->id} has type '{$row->type}', which maps to no AttributeValueType. ".
+                    'Stop and ask: this is a ninth type nobody planned for.'
+                );
+            }
 
-                continue;
+            $hasParent = $row->parent_id !== null && (int) $row->parent_id !== 0;
+            if ($hasParent && ! isset($byLegacyId[(int) $row->parent_id])) {
+                throw new RuntimeException(
+                    "FeatureImporter: shop_feature.id={$row->id} is a component of {$row->parent_id}, which is not a carried container."
+                );
             }
 
             $attribute = CatalogueAttribute::updateOrCreate(
@@ -141,15 +146,15 @@ class FeatureImporter
                     'is_selectable' => (int) $row->selectable !== 0,
                     'is_multiple' => (int) $row->multiple !== 0,
                     'status' => $row->status,
-                    // The container (`parent_id`) is not carried over, so
-                    // there is nothing for the FK to point at.
-                    'parent_id' => null,
+                    'parent_id' => $hasParent ? $byLegacyId[(int) $row->parent_id] : null,
                     'component_index' => LegacyFeatureType::componentIndex($row->code, $row->parent_id),
                 ],
             );
             $byLegacyId[(int) $row->id] = $attribute->id;
             $typeByLegacyId[(int) $row->id] = $valueType->value;
             $summary->attributes++;
+            $valueType->isContainer() && $summary->containers++;
+            $hasParent && $summary->components++;
 
             if ($this->blankToNull($row->name) !== null) {
                 CatalogueAttributeTranslation::updateOrCreate(
@@ -175,8 +180,9 @@ class FeatureImporter
     /**
      * @param  array<int, int>  $typeIdMap
      * @param  array<int, int>  $attributeIdMap
+     * @param  array<int, string>  $attributeTypes  legacy feature id => value_type
      */
-    private function importTypeAttributes(FeatureImportSummary $summary, array $typeIdMap, array $attributeIdMap): void
+    private function importTypeAttributes(FeatureImportSummary $summary, array $typeIdMap, array $attributeIdMap, array $attributeTypes): void
     {
         $wanted = [];
 
@@ -188,10 +194,11 @@ class FeatureImporter
                 throw new RuntimeException("FeatureImporter: shop_type_features points at type {$row->type_id}, which was not imported.");
             }
             if ($attributeId === null) {
-                // A link to a skipped 2d./3d. container.
-                $summary->typeAttributeLinksSkippedComposite++;
+                throw new RuntimeException("FeatureImporter: shop_type_features points at feature {$row->feature_id}, which was not imported.");
+            }
 
-                continue;
+            if (AttributeValueType::from($attributeTypes[(int) $row->feature_id])->isContainer()) {
+                $summary->typeAttributeLinksOnContainers++;
             }
 
             $wanted[$typeId][$attributeId] = ['sort' => (int) $row->sort];

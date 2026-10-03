@@ -50,6 +50,15 @@ class CatalogueAttribute extends Model
         return $this->belongsTo(self::class, 'parent_id');
     }
 
+    /**
+     * A container's components in order (`.0`, `.1`, `.2`): the numbers of
+     * one measurement. Empty for anything that is not a container.
+     */
+    public function components(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id')->orderBy('component_index');
+    }
+
     public function children(): HasMany
     {
         return $this->hasMany(self::class, 'parent_id');

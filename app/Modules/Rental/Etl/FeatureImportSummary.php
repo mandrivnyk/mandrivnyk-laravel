@@ -15,8 +15,11 @@ class FeatureImportSummary
 
     public int $attributes = 0;
 
-    /** Legacy 2d./3d. containers left out (see `LegacyFeatureType`). */
-    public int $compositesSkipped = 0;
+    /** Of `$attributes`: 2d./3d. containers (P-95). */
+    public int $containers = 0;
+
+    /** Of `$attributes`: components that now know their container. */
+    public int $components = 0;
 
     public int $attributeTranslationsRu = 0;
 
@@ -24,8 +27,8 @@ class FeatureImportSummary
 
     public int $typeAttributeLinks = 0;
 
-    /** `shop_type_features` rows that pointed at a skipped container. */
-    public int $typeAttributeLinksSkippedComposite = 0;
+    /** Of `$typeAttributeLinks`: links that stand on a container. */
+    public int $typeAttributeLinksOnContainers = 0;
 
     public int $options = 0;
 

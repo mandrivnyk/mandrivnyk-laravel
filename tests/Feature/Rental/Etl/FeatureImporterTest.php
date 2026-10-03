@@ -93,16 +93,17 @@ class FeatureImporterTest extends TestCase
         $summary = (new FeatureImporter($this->fixture()))->import();
 
         $this->assertSame(1, $summary->types);
-        $this->assertSame(7, $summary->attributes);
-        $this->assertSame(1, $summary->compositesSkipped);
-        $this->assertSame(5, $summary->typeAttributeLinks);
-        $this->assertSame(1, $summary->typeAttributeLinksSkippedComposite);
+        $this->assertSame(8, $summary->attributes);
+        $this->assertSame(1, $summary->containers);
+        $this->assertSame(2, $summary->components);
+        $this->assertSame(6, $summary->typeAttributeLinks);
+        $this->assertSame(1, $summary->typeAttributeLinksOnContainers);
         // 2 text + 3 colour + 3 weight + 1 + 1 components + 1 double + 2 boolean.
         $this->assertSame(13, $summary->options);
         $this->assertSame(12, $summary->values);
         $this->assertSame(3, $summary->productsTyped);
 
-        $this->assertSame(7, CatalogueAttribute::whereNotNull('legacy_id')->count());
+        $this->assertSame(8, CatalogueAttribute::whereNotNull('legacy_id')->count());
         $this->assertSame(13, CatalogueAttributeValueOption::whereNotNull('legacy_id')->count());
         $this->assertSame(12, CatalogueAttributeValue::count());
     }
@@ -189,14 +190,20 @@ class FeatureImporterTest extends TestCase
     }
 
     /**
-     * A 2d/3d container is not a value type (P-31). It is left out and
-     * counted; its components arrive as `dimension.length` with their index.
+     * P-95: a 2d/3d container is carried as a container. It knows its
+     * components, the components stay (numbers, unit, index), and the
+     * type -> field link stands on the container, not on the components.
      */
-    public function test_composite_container_is_skipped_and_components_arrive(): void
+    public function test_container_is_carried_and_knows_its_components(): void
     {
         (new FeatureImporter($this->fixture()))->import();
 
-        $this->assertNull(CatalogueAttribute::where('legacy_id', 14)->first());
+        $container = CatalogueAttribute::where('legacy_id', 14)->firstOrFail();
+        $this->assertSame('2d.dimension.length', $container->value_type->value);
+        $this->assertTrue($container->value_type->isContainer());
+        $this->assertNull($container->parent_id);
+        $this->assertNull($container->component_index);
+        $this->assertNull($container->unit);
 
         $first = CatalogueAttribute::where('legacy_id', 15)->firstOrFail();
         $second = CatalogueAttribute::where('legacy_id', 16)->firstOrFail();
@@ -204,9 +211,58 @@ class FeatureImporterTest extends TestCase
         $this->assertSame(0, $first->component_index);
         $this->assertSame(1, $second->component_index);
         $this->assertSame('m', $first->unit);
-        $this->assertNull($first->parent_id);
+        $this->assertSame($container->id, $first->parent_id);
+        $this->assertSame($container->id, $second->parent_id);
 
+        $this->assertSame([15, 16], $container->components()->pluck('legacy_id')->map(fn ($v) => (int) $v)->all());
         $this->assertSame(0, DB::table('catalogue_type_attribute')->where('catalogue_attribute_id', $first->id)->count());
+        $this->assertSame(1, DB::table('catalogue_type_attribute')->where('catalogue_attribute_id', $container->id)->count());
+
+        // The unit stays on the value, not on the container: the components' values keep theirs.
+        $cm = CatalogueAttributeValueOption::where('catalogue_attribute_id', $second->id)->firstOrFail();
+        $this->assertSame('210 cm', $cm->value);
+        $this->assertSame('cm', $cm->unit);
+        $this->assertSame(0, CatalogueAttributeValueOption::where('catalogue_attribute_id', $container->id)->count());
+    }
+
+    /** The type's form: the container is among its fields and brings its components with it. */
+    public function test_type_form_shows_the_measurement_field_with_its_components(): void
+    {
+        (new FeatureImporter($this->fixture()))->import();
+
+        $type = CatalogueProductType::where('legacy_id', 1)->firstOrFail();
+        $fields = $type->attributes()->with('components')->get();
+
+        $container = $fields->firstWhere('legacy_id', 14);
+        $this->assertNotNull($container);
+        $this->assertSame(['razmer_pola.0', 'razmer_pola.1'], $container->components->pluck('code')->all());
+        // Components are not form fields of their own: they hang off the container.
+        $this->assertNull($fields->firstWhere('legacy_id', 15));
+    }
+
+    public function test_a_container_without_values_is_normal_and_a_component_without_container_stops_the_run(): void
+    {
+        $summary = (new FeatureImporter($this->fixture()))->import();
+        $this->assertSame(0, CatalogueAttributeValue::where('catalogue_attribute_id', CatalogueAttribute::where('legacy_id', 14)->value('id'))->count());
+        $this->assertSame(1, $summary->containers);
+
+        $orphan = $this->fixture()->addFeature(30, 'orphan.0', 'Сирота', 'dimension.length', parentId: 777);
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('not a carried container');
+        (new FeatureImporter($orphan))->import();
+    }
+
+    public function test_container_is_found_by_legacy_id_not_duplicated_on_rerun(): void
+    {
+        $source = $this->fixture();
+        (new FeatureImporter($source))->import();
+        $ids = CatalogueAttribute::whereIn('legacy_id', [14, 15, 16])->orderBy('legacy_id')->pluck('id', 'legacy_id')->all();
+        $parents = CatalogueAttribute::whereIn('legacy_id', [15, 16])->pluck('parent_id')->all();
+
+        (new FeatureImporter($source))->import();
+
+        $this->assertSame($ids, CatalogueAttribute::whereIn('legacy_id', [14, 15, 16])->orderBy('legacy_id')->pluck('id', 'legacy_id')->all());
+        $this->assertSame($parents, CatalogueAttribute::whereIn('legacy_id', [15, 16])->pluck('parent_id')->all());
     }
 
     public function test_corrupted_colour_names_are_carried_as_they_are(): void
@@ -262,7 +318,7 @@ class FeatureImporterTest extends TestCase
 
         $type = CatalogueProductType::where('legacy_id', 1)->firstOrFail();
         $this->assertSame($type->id, CatalogueProduct::where('legacy_id', 100)->value('catalogue_product_type_id'));
-        $this->assertSame([10, 11, 12, 17, 18], $type->attributes()->pluck('legacy_id')->map(fn ($v) => (int) $v)->all());
+        $this->assertSame([10, 11, 12, 14, 17, 18], $type->attributes()->pluck('legacy_id')->map(fn ($v) => (int) $v)->all());
         $this->assertSame('Палатки', $type->translations()->where('locale', 'ru')->value('name'));
         $this->assertSame(3, $type->sort);
     }

@@ -37,8 +37,8 @@ class RentalCatalogueFeaturesImportCommand extends Command
         $s = $this->importer->import();
 
         $this->components->info("Types: {$s->types} (ru names: {$s->typeTranslationsRu}); products given a type: {$s->productsTyped}");
-        $this->components->info("Attributes: {$s->attributes} (ru: {$s->attributeTranslationsRu}, uk: {$s->attributeTranslationsUk}); 2d/3d containers not carried over: {$s->compositesSkipped}");
-        $this->components->info("Type -> attribute links: {$s->typeAttributeLinks} (links to containers left out: {$s->typeAttributeLinksSkippedComposite})");
+        $this->components->info("Attributes: {$s->attributes} (ru: {$s->attributeTranslationsRu}, uk: {$s->attributeTranslationsUk}); 2d/3d containers: {$s->containers}, components with a container: {$s->components}");
+        $this->components->info("Type -> attribute links: {$s->typeAttributeLinks} (of them on containers: {$s->typeAttributeLinksOnContainers})");
         $this->components->info("Value options: {$s->options} (boolean: {$s->booleanOptions}; translations ru: {$s->optionTranslationsRu}, uk: {$s->optionTranslationsUk})");
         $this->components->info("Values: {$s->values} (on variants: {$s->valuesOnVariants}; pruned as gone from legacy: {$s->valuesPruned})");
 

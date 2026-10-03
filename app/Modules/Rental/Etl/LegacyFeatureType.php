@@ -11,18 +11,15 @@ use App\Modules\Rental\Enums\AttributeValueType;
  * the importer wrote — by the reconciler, so the two cannot disagree about
  * which legacy rows are carried over.
  *
- * Seven of the nine map one-to-one. `2d.dimension.length` and
- * `3d.dimension.length` do **not**: P-31 forbids them as value types, and the
- * legacy data confirms why they are not needed *for values* — these six rows
- * are containers with zero links (measured 2026-10-03), the numbers live on
- * their `dimension.length` components (`<code>.0`, `.1`, `.2`). They are not
- * carried over; see `FeatureImporter` and the card's report for what that
- * leaves open (the container carries the type -> field link, the components
- * carry none).
+ * All nine map one-to-one (P-95). `2d.dimension.length` and
+ * `3d.dimension.length` become container attributes: they have no values of
+ * their own (zero links, measured 2026-10-03), the numbers live on their
+ * `dimension.length` components (`<code>.0`, `.1`, `.2`, joined by `parent_id`),
+ * and the type -> field link stands on the container.
  */
 final class LegacyFeatureType
 {
-    /** The container types P-31 does not model. */
+    /** The container types: no values of their own, only components. */
     public static function isComposite(?string $type): bool
     {
         return $type !== null && preg_match('/^[23]d\./', $type) === 1;
@@ -30,7 +27,7 @@ final class LegacyFeatureType
 
     public static function valueType(?string $type): ?AttributeValueType
     {
-        if ($type === null || self::isComposite($type)) {
+        if ($type === null) {
             return null;
         }
 
