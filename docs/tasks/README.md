@@ -130,6 +130,7 @@
 | P-85 | [Перехід лише на наших замовленнях](P-85-transition-only-ours.md) | porter | done |
 | P-86 | [Створення замовлення](P-86-create-order.md) | porter | done |
 | P-87 | [Нульова ціна не зберігається](P-87-no-zero-price.md) | porter | todo |
+| M-10 | [Файл дат разом із дошкою](M-10-dates-with-board.md) | porter | todo |
 
 ## Порядок роботи
 
