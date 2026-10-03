@@ -6,8 +6,11 @@ use App\Models\User;
 use App\Modules\Customers\Filament\Resources\Clients\ClientResource;
 use App\Modules\Customers\Filament\Resources\Clients\Pages\ListClients;
 use App\Modules\Customers\Models\Client;
+use App\Modules\Orders\Enums\OrderChannel;
+use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\ListOrders;
+use App\Modules\Orders\Models\Order;
 use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Filament\Pages\RentalCatalogue;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages\ListCatalogueCategories;
@@ -106,15 +109,41 @@ class AdminListsTest extends TestCase
         }
     }
 
-    public function test_every_list_offers_50_and_starts_at_50(): void
+    public function test_orders_start_at_25_and_every_other_list_at_50(): void
     {
         $this->actingAs(User::factory()->fullAccess()->create());
 
-        foreach ([ListCatalogueProducts::class, ListCatalogueCategories::class, ListLocations::class, ListClients::class, ListOrders::class, RentalCatalogue::class] as $page) {
+        $others = [ListCatalogueProducts::class, ListCatalogueCategories::class, ListLocations::class, ListClients::class, RentalCatalogue::class];
+
+        foreach ([ListOrders::class, ...$others] as $page) {
             $table = Livewire::test($page)->instance()->getTable();
+            $this->assertContains(25, $table->getPaginationPageOptions(), $page);
             $this->assertContains(50, $table->getPaginationPageOptions(), $page);
-            $this->assertSame(50, $table->getDefaultPaginationPageOption(), $page);
         }
+
+        $this->assertSame(25, Livewire::test(ListOrders::class)->instance()->getTable()->getDefaultPaginationPageOption());
+        foreach ($others as $page) {
+            $this->assertSame(50, Livewire::test($page)->instance()->getTable()->getDefaultPaginationPageOption(), $page);
+        }
+    }
+
+    public function test_the_first_page_of_orders_shows_25_rows_over_http(): void
+    {
+        for ($i = 1; $i <= 30; $i++) {
+            $client = Client::create([
+                'name' => "Клієнт {$i}", 'phone' => sprintf('+38050%07d', $i),
+                'phone_key' => sprintf('50%07d', $i), 'source_site' => 'prokat',
+            ]);
+            Order::create([
+                'site' => 'prokat', 'customer_id' => $client->id, 'status' => OrderStatus::Returned,
+                'channel' => OrderChannel::Site, 'currency' => 'UAH', 'total_amount' => 1750,
+                'discount_amount' => 0, 'shipping_amount' => 0, 'legacy_id' => 5000 + $i,
+            ]);
+        }
+
+        [$rows] = $this->measure(OrderResource::getUrl('index'));
+
+        $this->assertSame(25, $rows);
     }
 
     public function test_the_first_page_of_products_shows_50_rows_over_http(): void

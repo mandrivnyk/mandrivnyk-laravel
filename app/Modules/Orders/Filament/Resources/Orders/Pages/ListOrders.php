@@ -11,6 +11,7 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
+use Filament\Tables\Table;
 use Livewire\Attributes\Url;
 
 /**
@@ -26,6 +27,24 @@ use Livewire\Attributes\Url;
 class ListOrders extends ListRecords
 {
     protected static string $resource = OrderResource::class;
+
+    /**
+     * The one list in the panel that does not start at the panel's 50 (P-77).
+     *
+     * This is not an oversight to be tidied up: here the list is the narrow left
+     * column beside the order itself (P-69). A manager walks it top to bottom
+     * without losing their place, opening one order after another, and 25 rows
+     * fit that column without scrolling the page. 50 would make the page scroll
+     * at every step to the next order. On a full-width list a row is one row and
+     * 50 read as one screen, which is why every other list keeps 50. 50 stays in
+     * the options; only the starting size differs. Owner's decision, 2026-10-03.
+     */
+    public const DEFAULT_PAGE_SIZE = 25;
+
+    public function table(Table $table): Table
+    {
+        return $table->defaultPaginationPageOption(self::DEFAULT_PAGE_SIZE);
+    }
 
     #[Url(as: 'order', except: null)]
     public ?int $orderId = null;
