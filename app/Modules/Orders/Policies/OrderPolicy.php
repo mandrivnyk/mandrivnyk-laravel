@@ -26,4 +26,14 @@ class OrderPolicy
     {
         return $user->hasFullAccess();
     }
+
+    /**
+     * P-84: moving an order along is the same trust as reading it. Whether
+     * the order may change at all (imported ones may not, P-85) is the
+     * operation's rule, not the role's.
+     */
+    public function transition(User $user, Order $order): bool
+    {
+        return $user->hasFullAccess();
+    }
 }

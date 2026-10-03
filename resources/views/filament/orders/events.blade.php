@@ -18,7 +18,7 @@
             <tr><th>Коли</th><th>Що</th><th>Хто</th><th>Примітка</th></tr>
         </thead>
         <tbody>
-            @foreach ($order->events as $event)
+            @foreach ($order->events->sortBy([['occurred_at', 'asc'], ['id', 'asc']]) as $event)
                 <tr>
                     <td>{{ $event->occurred_at?->format('d.m.Y H:i') }}</td>
                     <td>

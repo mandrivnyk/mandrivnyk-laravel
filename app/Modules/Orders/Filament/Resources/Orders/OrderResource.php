@@ -32,9 +32,9 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * docs/tasks/P-60-orders-admin.md: the list and card of orders, read-only.
- * No edit or delete page and no status actions: the ADR 0010 ladder lives
- * together with displacement rules that do not exist yet, so buttons first
- * would mean invented rules. P-86 adds the one way in: an order taken by
+ * No edit or delete page. Status moves only through the card's buttons
+ * (P-84, {@see Concerns\TransitionsOrder}), any status into any other, and not
+ * on imported orders (P-85). P-86 adds the one way in: an order taken by
  * phone ({@see Pages\CreateOrder}); `OrderPolicy::create` gates it.
  */
 class OrderResource extends Resource

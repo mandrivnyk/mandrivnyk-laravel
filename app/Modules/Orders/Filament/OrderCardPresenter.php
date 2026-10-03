@@ -6,6 +6,7 @@ use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Enums\OrderStatus;
+use App\Modules\Orders\Exceptions\ImportedOrderIsReadOnly;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
@@ -151,6 +152,32 @@ final class OrderCardPresenter
             $order->events->count() === 1 ? self::JOURNAL_NEVER_CONTINUED : self::JOURNAL_ENDS_BEFORE_STATUS,
             self::statusLabel($order->status),
         );
+    }
+
+    /**
+     * P-84: the buttons of the card, every status but the current one, in the
+     * enum's order, labelled by {@see self::statusLabel()} — the journal's own
+     * words. No status is greyed out: the only limit is where the order comes
+     * from (P-85), and that replaces the buttons altogether.
+     *
+     * @return list<OrderStatus>
+     */
+    public static function transitionTargets(Order $order): array
+    {
+        if ($order->legacy_id !== null) {
+            return [];
+        }
+
+        return array_values(array_filter(OrderStatus::cases(), fn (OrderStatus $s) => $s !== $order->status));
+    }
+
+    /**
+     * Why an imported order has no buttons: the exception's own words (P-85),
+     * the same ones the variants block says (P-79). Null for our own order.
+     */
+    public static function transitionRefusal(Order $order): ?string
+    {
+        return $order->legacy_id === null ? null : ImportedOrderIsReadOnly::make()->getMessage();
     }
 
     public static function channelLabel(?OrderChannel $channel): string

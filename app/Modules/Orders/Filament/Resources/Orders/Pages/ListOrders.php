@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Filament\Resources\Orders\Pages;
 
+use App\Modules\Orders\Filament\Concerns\TransitionsOrder;
 use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Models\Order;
@@ -22,10 +23,13 @@ use Livewire\Attributes\Url;
  * Livewire without reloading the page and the link can be shared.
  *
  * The blocks are the same views the standalone card uses; nothing here adds
- * a status counter, a transition button or a print link (the card says why).
+ * a status counter or a print link (the card says why). The transition
+ * buttons (P-84) are part of the "Замовлення" block.
  */
 class ListOrders extends ListRecords
 {
+    use TransitionsOrder;
+
     protected static string $resource = OrderResource::class;
 
     /**
@@ -66,6 +70,16 @@ class ListOrders extends ListRecords
         return $this->selected ??= ($found = Order::query()->find($this->orderId)) === null
             ? null
             : OrderResource::loadCard($found);
+    }
+
+    protected function transitionOrder(): ?Order
+    {
+        return $this->orderId === null ? null : Order::query()->find($this->orderId);
+    }
+
+    protected function refreshOrderCard(): void
+    {
+        $this->selected = null;
     }
 
     public function content(Schema $schema): Schema

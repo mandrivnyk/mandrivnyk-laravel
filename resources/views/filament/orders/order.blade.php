@@ -17,3 +17,28 @@
     <div><dt>Вартість доставки</dt><dd>{{ P::money($order->shipping_amount) }}</dd></div>
     <div><dt>Коментар</dt><dd>{{ $order->comment ?: '—' }}</dd></div>
 </dl>
+
+{{--
+    P-84: a transition to any other status, with an optional note. The labels
+    are the journal's (P::statusLabel). An imported order (P-85, ADR 0029) gets
+    the reason instead of buttons, in the exception's own words; the operation
+    refuses it anyway.
+--}}
+@if (($refusal = P::transitionRefusal($order)) !== null)
+    <p class="fi-orders-transition-refusal">{{ $refusal }}</p>
+@else
+    @can('transition', $order)
+        <div class="fi-orders-transition">
+            <p class="fi-orders-transition__title">Перевести в стан</p>
+            <div class="fi-orders-transition__buttons">
+                @foreach (P::transitionTargets($order) as $target)
+                    <button
+                        type="button"
+                        class="fi-orders-transition__button"
+                        wire:click="mountAction('transition', { status: '{{ $target->value }}' })"
+                    >{{ P::statusLabel($target) }}</button>
+                @endforeach
+            </div>
+        </div>
+    @endcan
+@endif

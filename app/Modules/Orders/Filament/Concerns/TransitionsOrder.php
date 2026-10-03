@@ -1,0 +1,81 @@
+<?php
+
+namespace App\Modules\Orders\Filament\Concerns;
+
+use App\Modules\Orders\Actions\TransitionOrder;
+use App\Modules\Orders\Enums\OrderStatus;
+use App\Modules\Orders\Exceptions\ImportedOrderIsReadOnly;
+use App\Modules\Orders\Filament\OrderCardPresenter;
+use App\Modules\Orders\Models\Order;
+use Filament\Actions\Action;
+use Filament\Forms\Components\Textarea;
+use Filament\Notifications\Notification;
+use Illuminate\Support\Facades\Gate;
+
+/**
+ * docs/tasks/P-84-transition-buttons.md: the one place on the card where an
+ * order changes status. Filament wiring only: the write, the actor and the
+ * refusal of an imported order are {@see TransitionOrder}'s (P-83, P-85). The
+ * card's buttons call `mountAction('transition', { status: 'issued' })`;
+ * `$arguments['status']` comes back from the browser, so it is parsed with
+ * `tryFrom` and the role is checked here as well as in the template.
+ *
+ * No rules are added by the screen: any status into any other.
+ */
+trait TransitionsOrder
+{
+    /** The order the card currently shows, read fresh; null when none. */
+    abstract protected function transitionOrder(): ?Order;
+
+    /** Drops what the page cached so the card, journal included, renders the new state. */
+    abstract protected function refreshOrderCard(): void;
+
+    public function transitionAction(): Action
+    {
+        return Action::make('transition')
+            ->label('Змінити статус')
+            ->modalHeading(function (array $arguments): string {
+                $to = OrderStatus::tryFrom((string) ($arguments['status'] ?? ''));
+
+                return $to === null ? 'Змінити статус' : 'Перевести в стан «'.OrderCardPresenter::statusLabel($to).'»';
+            })
+            ->modalSubmitActionLabel('Перевести')
+            ->schema([
+                Textarea::make('note')
+                    ->label('Примітка')
+                    ->helperText('Необовʼязково. Потрапить у журнал поруч із переходом.')
+                    ->rows(2)
+                    ->maxLength(255),
+            ])
+            ->action(function (array $arguments, array $data): void {
+                $order = $this->transitionOrder();
+                $to = OrderStatus::tryFrom((string) ($arguments['status'] ?? ''));
+
+                if ($order === null || $to === null) {
+                    Notification::make()->danger()->title('Не вдалося змінити статус')->send();
+
+                    return;
+                }
+
+                Gate::authorize('transition', $order);
+
+                try {
+                    $event = (new TransitionOrder)($order, $to, auth()->user(), filled($data['note'] ?? null) ? trim($data['note']) : null);
+                } catch (ImportedOrderIsReadOnly $e) {
+                    Notification::make()->danger()->title('Статус перенесеного замовлення не змінюється')->body($e->getMessage())->persistent()->send();
+
+                    return;
+                }
+
+                $this->refreshOrderCard();
+
+                if ($event === null) {
+                    Notification::make()->warning()->title('Замовлення вже в стані «'.OrderCardPresenter::statusLabel($to).'»')->send();
+
+                    return;
+                }
+
+                Notification::make()->success()->title('Статус змінено на «'.OrderCardPresenter::statusLabel($to).'»')->send();
+            });
+    }
+}
