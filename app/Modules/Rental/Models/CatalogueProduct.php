@@ -57,10 +57,17 @@ use RuntimeException;
  * `main_variant_id` (P-34, docs/tasks/P-34-main-variant.md) is the variant
  * legacy names as the product's main one (`shop_product.sku_id`), filled by
  * `VariantImporter::importMainVariants()` — not `CatalogueImporter`, which
- * runs before variants exist. It does **not** feed `price()`/`usedPrice()`/
- * `article()` above: those follow the ADR 0023 rule above unconditionally
- * — `CatalogueReconciler` only measures how often the two disagree, it
- * does not switch the rule.
+ * runs before variants exist. Since P-76 it feeds `article()` (through
+ * `mainVariant()`), and only that. It does **not** feed `price()`/
+ * `usedPrice()`: those follow the ADR 0023 rule above unconditionally —
+ * `CatalogueReconciler` only measures how often the main variant's price
+ * and the ADR 0023 price disagree, it does not switch the rule.
+ *
+ * **Price and article deliberately look at different variants** (P-76,
+ * owner's decision of 2026-10-02). Price is the current business rule
+ * (ADR 0023: б/в, else first new); the article is the fact legacy showed
+ * (the main SKU's). Do not "reconcile" the two: the earlier idea that the
+ * article follows the price was cancelled by the owner.
  */
 #[Fillable([
     'catalogue_category_id', 'catalogue_product_type_id', 'slug', 'video_url',
@@ -106,6 +113,9 @@ class CatalogueProduct extends Model
      * that lists more than one product, or this issues one query per row
      * (P-15: "кількість запитів на рендер списку не залежить від кількості
      * товарів").
+     *
+     * P-76: this reads the б/в-else-first-new variant, while `article()`
+     * reads `mainVariant()`. They differ on purpose — do not align them.
      */
     protected function price(): Attribute
     {
@@ -168,14 +178,19 @@ class CatalogueProduct extends Model
     }
 
     /**
-     * The `article` of the product's б/в variant (the same one `price()`/
-     * `usedPrice()` read from) — `null` when there is none. Not tied to
-     * that variant having a price: an unpriced б/в variant still has an
-     * article.
+     * The `article` of the product's main variant (`mainVariant()`) — what
+     * legacy showed (P-76). `null` when that variant has no article, and
+     * that is the answer: no other variant's article is substituted (legacy
+     * `shop_product` has no `sku` column of its own, only `sku_id`, so its
+     * admin showed empty there too). `null` as well when there are no
+     * variants at all.
+     *
+     * Not the variant `price()` reads — that difference is intentional, see
+     * the class docblock.
      */
     protected function article(): Attribute
     {
-        return Attribute::make(get: fn () => $this->usedVariant()?->article);
+        return Attribute::make(get: fn () => $this->mainVariant()?->article);
     }
 
     /**
@@ -276,13 +291,35 @@ class CatalogueProduct extends Model
     }
 
     /**
-     * The variant legacy names as this product's main one (P-34,
-     * docs/tasks/P-34-main-variant.md) — `null` for the 4 products whose
-     * legacy `shop_product.sku_id` is a dangling reference, plus the one
-     * with no `sku_id` at all. Not used to derive `price()` above; see the
-     * class docblock.
+     * The product's main variant (P-76). `main_variant_id` — what legacy
+     * named (P-34) — wins whenever it is set and still among the product's
+     * variants. Only when it is empty, i.e. legacy said nothing (2 of 190
+     * products measured 2026-10-03, plus everything a person creates), does
+     * the fallback answer: the first variant by `sort`, id — the order a
+     * person controls (P-64: a new variant goes last). The fallback never
+     * overrides legacy. `null` when the product has no variants.
+     *
+     * Reads `variants`; eager-load it on lists.
      */
-    public function mainVariant(): BelongsTo
+    public function mainVariant(): ?CatalogueProductVariant
+    {
+        if ($this->main_variant_id !== null) {
+            $linked = $this->variants->firstWhere('id', $this->main_variant_id);
+
+            if ($linked !== null) {
+                return $linked;
+            }
+        }
+
+        return $this->variants->first();
+    }
+
+    /**
+     * The raw P-34 link, as the relation: the variant `main_variant_id`
+     * points at, `null` for the 4 products whose legacy `sku_id` dangles
+     * plus the one with none. Data only; `mainVariant()` is the derived one.
+     */
+    public function legacyMainVariant(): BelongsTo
     {
         return $this->belongsTo(CatalogueProductVariant::class, 'main_variant_id');
     }

@@ -328,7 +328,7 @@ class CatalogueProductVariantEditingTest extends TestCase
 
         $html = $this->get(EditCatalogueProduct::getUrl(['record' => $product->getRouteKey()]))->assertOk()->getContent();
 
-        $this->assertStringContainsString('Ціна товару на сайті: 6 000 грн з першого нового варіанта (б/в-варіанта немає), артикула немає.', $html);
+        $this->assertStringContainsString('Ціна товару на сайті: 6 000 грн з першого нового варіанта (б/в-варіанта немає), артикул N-1.', $html);
     }
 
     /**
@@ -381,7 +381,7 @@ class CatalogueProductVariantEditingTest extends TestCase
     {
         $product = $this->makeProduct();
         $new = $this->makeVariant($product, VariantCondition::New, ['price' => 6000]);
-        $used = $this->makeVariant($product, VariantCondition::Used, ['price' => 3800, 'article' => 'BU']);
+        $used = $this->makeVariant($product, VariantCondition::Used, ['price' => 3800]);
         $product->load('variants');
 
         $this->assertStringContainsString('Після видалення: 6 000 грн з першого нового варіанта', VariantPriceImpact::deletionSentence($product, $used));

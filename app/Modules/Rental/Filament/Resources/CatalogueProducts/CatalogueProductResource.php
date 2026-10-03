@@ -5,7 +5,6 @@ namespace App\Modules\Rental\Filament\Resources\CatalogueProducts;
 use App\Modules\Rental\Catalogue\VariantPriceImpact;
 use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
 use App\Modules\Rental\Deletion\DeletionGuard;
-use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Enums\WeekendMode;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\CatalogueCategoryResource;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\CreateCatalogueProduct;
@@ -81,7 +80,7 @@ class CatalogueProductResource extends Resource
                             ->unique(ignoreRecord: true),
                         TextInput::make('article')
                             ->label('Артикул')
-                            ->helperText('Похідне: артикул варіанта, з якого береться ціна б/в (P-15). Змінюється на варіанті, не тут.')
+                            ->helperText('Похідне: артикул головного варіанта (як у легасі; без головного — першого за порядком). Він може бути не з того варіанта, що ціна. Змінюється на варіанті, не тут.')
                             ->disabled()
                             ->dehydrated(false),
                         Toggle::make('is_rentable')
@@ -337,12 +336,23 @@ class CatalogueProductResource extends Resource
                 ProductPriceColumn::make(),
                 TextColumn::make('article')
                     ->label('Артикул')
-                    // P-15: `article` is derived from the cheapest б/в
-                    // variant, not a column — searches the variant instead.
-                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->whereHas(
-                        'variants',
-                        fn (Builder $q) => $q->where('condition', VariantCondition::Used->value)
-                            ->where('article', 'like', "%{$search}%")
+                    // P-76: `article` is the main variant's (main_variant_id,
+                    // else first by sort/id), not a column — searches that
+                    // same variant. Deliberately not the variant the price
+                    // column reads (ADR 0023): the two differ on purpose.
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->whereExists(
+                        fn ($q) => $q->selectRaw('1')
+                            ->from('catalogue_product_variants as mv')
+                            ->whereColumn('mv.catalogue_product_id', 'catalogue_products.id')
+                            ->where('mv.article', 'like', "%{$search}%")
+                            ->whereRaw(
+                                'mv.id = coalesce((select lv.id from catalogue_product_variants as lv'
+                                .' where lv.id = catalogue_products.main_variant_id'
+                                .' and lv.catalogue_product_id = catalogue_products.id),'
+                                .' (select fv.id from catalogue_product_variants as fv'
+                                .' where fv.catalogue_product_id = catalogue_products.id'
+                                .' order by fv.sort, fv.id limit 1))'
+                            )
                     ))
                     ->toggleable(),
                 TextColumn::make('legacy_id')

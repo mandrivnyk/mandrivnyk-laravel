@@ -328,7 +328,7 @@ class CatalogueProductResourceTest extends TestCase
         $fresh = $product->fresh();
         $this->assertSame('3800.00', $fresh->price, 'ADR 0023: shown price is the б/в variant\'s price, not the cheapest new one');
         $this->assertSame('3800.00', $fresh->used_price);
-        $this->assertSame('DENALI-70-BU', $fresh->article, 'article of the б/в variant the price is taken from');
+        $this->assertNull($fresh->article, 'P-76: article is the main variant\'s (first by sort here, a new one without an article), not the б/в variant\'s the price comes from');
     }
 
     /**
@@ -405,7 +405,7 @@ class CatalogueProductResourceTest extends TestCase
         $fresh = $product->fresh();
         $this->assertNull($fresh->price, 'literal ADR 0023 reading: an unpriced б/в variant does not fall back to a priced new one');
         $this->assertNull($fresh->used_price);
-        $this->assertSame('NO-PRICE', $fresh->article, 'article follows the б/в variant regardless of it having a price');
+        $this->assertSame('NO-PRICE', $fresh->article, 'P-76: the main variant here is the first one (the б/в), whose article shows whether or not it has a price');
     }
 
     /**
@@ -422,6 +422,7 @@ class CatalogueProductResourceTest extends TestCase
         CatalogueProductVariant::create([
             'catalogue_product_id' => $product->id,
             'condition' => VariantCondition::New,
+            'article' => 'DENALI-70-NEW',
             'price' => 5420,
         ]);
         CatalogueProductVariant::create([
@@ -434,7 +435,7 @@ class CatalogueProductResourceTest extends TestCase
         Livewire::test(EditCatalogueProduct::class, ['record' => $product->getRouteKey()])
             ->assertFormSet([
                 'price' => '3800.00',
-                'article' => 'DENALI-70-BU',
+                'article' => 'DENALI-70-NEW',
             ])
             ->assertFormFieldDoesNotExist('used_price');
     }
@@ -634,5 +635,39 @@ class CatalogueProductResourceTest extends TestCase
         $callback();
 
         return $queries;
+    }
+
+    /**
+     * P-76: the list's article search looks at the same variant the column
+     * shows — the main one — not at the б/в variant, not at any variant.
+     */
+    public function test_the_article_search_matches_the_main_variants_article_only(): void
+    {
+        $viaLegacy = $this->makeProduct(['slug' => 'search-legacy']);
+        $other = CatalogueProductVariant::create(['catalogue_product_id' => $viaLegacy->id, 'condition' => VariantCondition::New, 'article' => 'SRCH-FIRST', 'sort' => 1]);
+        $main = CatalogueProductVariant::create(['catalogue_product_id' => $viaLegacy->id, 'condition' => VariantCondition::Used, 'article' => 'SRCH-MAIN', 'sort' => 2]);
+        $viaLegacy->update(['main_variant_id' => $main->id]);
+
+        $viaOrder = $this->makeProduct(['slug' => 'search-order']);
+        CatalogueProductVariant::create(['catalogue_product_id' => $viaOrder->id, 'condition' => VariantCondition::New, 'article' => 'SRCH-ORDER', 'sort' => 1]);
+        CatalogueProductVariant::create(['catalogue_product_id' => $viaOrder->id, 'condition' => VariantCondition::Used, 'article' => 'SRCH-NOT-MAIN', 'sort' => 2]);
+
+        Livewire::test(ListCatalogueProducts::class)
+            ->searchTable('SRCH-MAIN')
+            ->assertCanSeeTableRecords([$viaLegacy])
+            ->assertCanNotSeeTableRecords([$viaOrder]);
+
+        Livewire::test(ListCatalogueProducts::class)
+            ->searchTable('SRCH-FIRST')
+            ->assertCanNotSeeTableRecords([$viaLegacy, $viaOrder]);
+
+        Livewire::test(ListCatalogueProducts::class)
+            ->searchTable('SRCH-ORDER')
+            ->assertCanSeeTableRecords([$viaOrder])
+            ->assertCanNotSeeTableRecords([$viaLegacy]);
+
+        Livewire::test(ListCatalogueProducts::class)
+            ->searchTable('SRCH-NOT-MAIN')
+            ->assertCanNotSeeTableRecords([$viaLegacy, $viaOrder]);
     }
 }
