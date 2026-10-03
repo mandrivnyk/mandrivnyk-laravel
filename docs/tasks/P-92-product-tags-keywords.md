@@ -10,13 +10,13 @@ ID:           P-92
 Контекст:     docs/migration/08-category-and-features.md — розділ 7, замір екрана товару;
               docs/migration/03-seo.md — сторінки /tag/ на вітрині й noindex;
               app/Modules/Rental/Models/CatalogueProductTranslation.php — куди лягають слова;
-              docs/tasks/E-06-translations.md — правило про відсутню українську.
+              docs/tasks/E-06-product-variants-etl.md — правило про відсутню українську.
 Межі:         лише теги й ключові слова товару; характеристик і категорій не чіпати
 Готово, коли: перелік нижче, кожен пункт окремо
 Виконавець:   etl-builder, sonnet
 Залежності:   E-06
-Статус:       todo
-Після картки:
+Статус:       done
+Після картки: ключових слів у товарів виявилося нуль — колонок не заводили, поставили сторожа у звірці; seo_title і seo_description не переносилися зовсім, звідси P-96
 ```
 
 ## Що бракує
@@ -75,5 +75,5 @@ ID:           P-92
 ## Промпт для запуску
 
 ```
-Запусти субагента etl-builder. Повна постановка у docs/tasks/P-92-product-tags-keywords.md — прочитай її, потім docs/migration/08-category-and-features.md і docs/tasks/E-06-translations.md, і лише тоді берись до заміру.
+Запусти субагента etl-builder. Повна постановка у docs/tasks/P-92-product-tags-keywords.md — прочитай її, потім docs/migration/08-category-and-features.md і docs/tasks/E-06-product-variants-etl.md, і лише тоді берись до заміру.
 ```
