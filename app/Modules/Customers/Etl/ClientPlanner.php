@@ -20,6 +20,9 @@ use Illuminate\Support\Collection;
  *     and counted (`ambiguousKeys`).
  *   - a contact without a nine-digit key cannot merge at all.
  *
+ * E-mail (P-94) is a field like the others but prokat-only for now (see
+ * `normalise()`); it is stored exactly as legacy has it, no case folding.
+ *
  * Field conflicts: prokat wins. A conflict is both sides filled and
  * different (exact comparison). A field blank in prokat and filled in the
  * store is filled from the store ("максимум полів") and counted separately
@@ -27,7 +30,7 @@ use Illuminate\Support\Collection;
  */
 class ClientPlanner
 {
-    public const COLUMNS = ['name', 'phone', 'city', 'street', 'region', 'zip', 'country', 'np_branch'];
+    public const COLUMNS = ['name', 'phone', 'email', 'city', 'street', 'region', 'zip', 'country', 'np_branch'];
 
     /**
      * @param  Collection<int, object>  $prokat
@@ -102,6 +105,12 @@ class ClientPlanner
             foreach (self::COLUMNS as $column) {
                 $value = $row->{$column} ?? null;
                 $fields[$column] = ($value === null || trim($value) === '') ? null : $value;
+            }
+            // P-94: e-mail is carried for prokat only. The store's addresses
+            // arrive with the store milestone; until then a merged client
+            // takes none from the store, and a store client has none.
+            if ($site === ClientSource::Shop) {
+                $fields['email'] = null;
             }
             $key = PhoneKey::of($fields['phone']);
             if ($key === null) {

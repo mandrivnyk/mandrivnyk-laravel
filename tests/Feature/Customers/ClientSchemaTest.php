@@ -35,7 +35,7 @@ class ClientSchemaTest extends TestCase
     public function test_each_table_has_exactly_the_documented_columns(): void
     {
         $expected = [
-            'clients' => ['id', 'name', 'phone', 'phone_key', 'city', 'street', 'region', 'zip', 'country',
+            'clients' => ['id', 'name', 'phone', 'phone_key', 'email', 'city', 'street', 'region', 'zip', 'country',
                 'np_branch', 'source_site', 'comment', 'created_at', 'updated_at'],
             'client_legacy_links' => ['id', 'client_id', 'source', 'legacy_contact_id'],
         ];
@@ -52,6 +52,7 @@ class ClientSchemaTest extends TestCase
         $clients = $this->columns('clients');
         $this->assertSame('varchar(16)', $clients['source_site']['type']);
         $this->assertSame('varchar(9)', $clients['phone_key']['type']);
+        $this->assertSame('varchar(255)', $clients['email']['type']);
         $this->assertSame('text', $clients['comment']['type']);
         foreach ($clients as $name => $column) {
             if (in_array($name, ['id', 'created_at', 'updated_at'], true)) {
@@ -71,7 +72,7 @@ class ClientSchemaTest extends TestCase
 
     public function test_the_columns_the_document_rejects_are_absent(): void
     {
-        foreach (['email', 'password', 'login', 'total_spent', 'number_of_orders', 'legacy_id'] as $name) {
+        foreach (['password', 'login', 'total_spent', 'number_of_orders', 'legacy_id'] as $name) {
             $this->assertFalse(Schema::hasColumn('clients', $name), "clients.$name must not exist");
         }
     }
@@ -81,6 +82,18 @@ class ClientSchemaTest extends TestCase
         $indexes = collect(Schema::getIndexes('clients'))->filter(fn ($i) => $i['columns'] === ['phone_key']);
         $this->assertCount(1, $indexes);
         $this->assertFalse($indexes->first()['unique']);
+    }
+
+    /** P-94: a shared family address must not break the import, so e-mail is not unique, like phone_key. */
+    public function test_email_is_not_indexed_unique_and_two_clients_may_share_it(): void
+    {
+        foreach (Schema::getIndexes('clients') as $index) {
+            $this->assertNotContains('email', $index['columns'], 'clients.email must carry no index');
+        }
+        Client::create(['name' => 'A', 'email' => 'family@example.test', 'source_site' => ClientSource::Prokat]);
+        Client::create(['name' => 'B', 'email' => 'family@example.test', 'source_site' => ClientSource::Prokat]);
+
+        $this->assertSame(2, Client::where('email', 'family@example.test')->count());
     }
 
     public function test_two_clients_may_share_a_phone_key(): void

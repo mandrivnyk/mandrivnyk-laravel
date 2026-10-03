@@ -45,10 +45,12 @@ class FakeLegacyContactSource implements LegacyContactSource
         ?string $country = null,
         ?string $npBranch = null,
         int $extraValues = 0,
+        ?string $email = null,
     ): static {
         $this->contacts[$site->value][$id] = [
             'contact_id' => $id, 'name' => $name ?? '', 'phone' => $phone, 'city' => $city, 'street' => $street,
             'region' => $region, 'zip' => $zip, 'country' => $country, 'np_branch' => $npBranch,
+            'email' => $site === ClientSource::Prokat ? $email : null,
             'extra_values' => $extraValues,
         ];
 
@@ -106,6 +108,20 @@ class FakeLegacyContactSource implements LegacyContactSource
     public function orderedContactCount(ClientSource $site): int
     {
         return count($this->contacts[$site->value]);
+    }
+
+    public function changeEmail(ClientSource $site, int $id, ?string $email): static
+    {
+        $this->contacts[$site->value][$id]['email'] = $email;
+
+        return $this;
+    }
+
+    public function orderedContactsWithEmailCount(ClientSource $site): int
+    {
+        return $site === ClientSource::Prokat
+            ? count(array_filter($this->contacts['prokat'], fn ($row) => $row['email'] !== null))
+            : 0;
     }
 
     public function phoneKeyPopulation(ClientSource $site): array

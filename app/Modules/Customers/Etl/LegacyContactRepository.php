@@ -72,11 +72,24 @@ class LegacyContactRepository implements LegacyContactSource
             $byContact[(int) $row->contact_id][$row->field][] = $row->value;
         }
 
+        // P-94: e-mail lives in its own table, `wa_contact_emails`, not in
+        // `wa_contact_data`; it is the first by `sort`, further ones are counted.
+        // Prokat only: store addresses come with the store milestone.
+        if ($site === ClientSource::Prokat) {
+            $emailRows = $this->hasOrder($connection->table('wa_contact_emails as m'), 'm.contact_id', $site)
+                ->select(['m.contact_id', 'm.email'])
+                ->orderBy('m.contact_id')->orderBy('m.sort')->orderBy('m.id')
+                ->get();
+            foreach ($emailRows as $row) {
+                $byContact[(int) $row->contact_id]['email'][] = $row->email;
+            }
+        }
+
         return $contacts->map(function ($contact) use ($byContact) {
             $values = $byContact[(int) $contact->id] ?? [];
             $out = ['contact_id' => (int) $contact->id, 'name' => $contact->name];
             $extra = 0;
-            foreach (self::FIELDS as $field => $column) {
+            foreach (self::FIELDS + ['email' => 'email'] as $field => $column) {
                 $out[$column] = $values[$field][0] ?? null;
                 $extra += max(0, count($values[$field] ?? []) - 1);
             }
@@ -95,6 +108,21 @@ class LegacyContactRepository implements LegacyContactSource
         }
 
         return (int) $query->distinct()->count('o.contact_id');
+    }
+
+    public function orderedContactsWithEmailCount(ClientSource $site): int
+    {
+        if ($site !== ClientSource::Prokat) {
+            return 0;
+        }
+
+        return (int) $this->connection($site)->table('wa_contact_emails as m')
+            ->join('wa_contact as c', 'c.id', '=', 'm.contact_id')
+            ->whereExists(function ($q) {
+                $q->selectRaw('1')->from('shop_order as o')->whereColumn('o.contact_id', 'm.contact_id')
+                    ->whereRaw(LegacyOrderRepository::SCOPE);
+            })
+            ->distinct()->count('m.contact_id');
     }
 
     public function contactsOnlyInExcludedOrders(): array

@@ -28,7 +28,7 @@ class ClientReconcilerTest extends TestCase
     {
         return (new FakeLegacyContactSource)
             ->addContact(ClientSource::Prokat, 1, name: 'Ñікіта Перший', phone: '0501112233', city: 'Київ')
-            ->addContact(ClientSource::Prokat, 2, name: 'Другий', phone: '0671112233')
+            ->addContact(ClientSource::Prokat, 2, name: 'Другий', phone: '0671112233', email: 'Ñ.second@example.test')
             ->addContact(ClientSource::Prokat, 3, name: 'Третій', phone: '12345')
             ->addContact(ClientSource::Shop, 7, name: 'Ñікіта Перший', phone: '+380501112233', city: 'Буча')
             ->addContact(ClientSource::Shop, 8, name: 'Четвертий', phone: '0931112233')
@@ -63,7 +63,7 @@ class ClientReconcilerTest extends TestCase
     {
         $text = implode("\n", $this->imported()->run()->lines);
 
-        foreach (['Ñікіта', 'Другий', 'Київ', 'Буча', '0501112233', '12345'] as $value) {
+        foreach (['Ñікіта', 'Другий', 'Київ', 'Буча', '0501112233', '12345', 'second@example'] as $value) {
             $this->assertStringNotContainsString($value, $text);
         }
     }
@@ -144,5 +144,43 @@ class ClientReconcilerTest extends TestCase
             LegacyContactRepository::class,
             $this->app->make(LegacyContactSource::class),
         );
+    }
+
+    /** P-94 */
+    public function test_email_reconciles_and_the_report_counts_it(): void
+    {
+        $text = implode("\n", $this->imported()->run()->lines);
+
+        $this->assertStringContainsString('-- Пошта (P-94', $text);
+        $this->assertSame(1, Client::whereNotNull('email')->count());
+    }
+
+    public function test_an_email_flattened_by_the_app_collation_is_caught_by_like_binary(): void
+    {
+        $reconciler = $this->imported();
+        DB::table('clients')->where('phone', '0671112233')->update(['email' => 'N.second@example.test']);
+
+        $lines = implode("\n", $this->mismatches($reconciler));
+        $this->assertStringContainsString('усі поля збігаються побайтово', $lines);
+    }
+
+    public function test_an_empty_string_instead_of_null_email_is_caught(): void
+    {
+        $reconciler = $this->imported();
+        DB::table('clients')->where('phone', '0501112233')->update(['email' => '']);
+
+        $lines = implode("\n", $this->mismatches($reconciler));
+        $this->assertStringContainsString('порожнім рядком', $lines);
+    }
+
+    public function test_an_email_legacy_gained_after_the_import_turns_the_report_red(): void
+    {
+        $source = $this->fixture();
+        (new ClientImporter($source, new ClientPlanner))->import();
+        $source->changeEmail(ClientSource::Prokat, 1, 'late@example.test');
+
+        $lines = implode("\n", $this->mismatches(new ClientReconciler($source, new ClientPlanner)));
+
+        $this->assertStringContainsString('контактів із поштою', $lines);
     }
 }

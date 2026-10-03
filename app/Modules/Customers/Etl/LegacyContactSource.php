@@ -23,7 +23,7 @@ interface LegacyContactSource
      * (the orders ETL's scope), for the store any order, since its orders are
      * not transferred yet. One object per contact, ordered by id:
      * contact_id, name, phone, city, street, region, zip, country,
-     * np_branch (all `?string`, raw as stored) and `extra_values` (int) —
+     * np_branch and, for prokat only, email (all `?string`, raw as stored) and `extra_values` (int) —
      * how many further `wa_contact_data` rows of the same field the contact
      * has beyond the first by `sort`, which the clients table has no room for.
      *
@@ -58,6 +58,13 @@ interface LegacyContactSource
      * @return array<string, int> key => contacts carrying it
      */
     public function phoneKeyPopulation(ClientSource $site): array;
+
+    /**
+     * P-94: `COUNT(DISTINCT wa_contact_emails.contact_id)` over the contacts
+     * `orderedContacts()` selects (same order scope), independent SQL.
+     * Prokat only: store e-mail is not transferred yet.
+     */
+    public function orderedContactsWithEmailCount(ClientSource $site): int;
 
     /** `COUNT(*)` of `wa_contact`. */
     public function allContactCount(ClientSource $site): int;

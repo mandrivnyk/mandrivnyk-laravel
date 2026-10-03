@@ -137,6 +137,20 @@ class ClientReconciler
             $plan->shortPhone['prokat'], $plan->shortPhone['shop'], $plan->noPhone['prokat'], $plan->noPhone['shop'],
         ));
 
+        $report->info('-- Пошта (P-94, wa_contact_emails; лише прокат, магазинна — з магазинною віхою) --');
+        $legacyWithEmail = $this->legacy->orderedContactsWithEmailCount(ClientSource::Prokat);
+        $expectedWithEmail = count(array_filter($plan->units, fn ($u) => $u['fields']['email'] !== null));
+        $report->check('прокат: контактів із поштою й перенесеним замовленням (незалежний COUNT) = клієнтів із поштою', $legacyWithEmail, Client::whereNotNull('email')->count());
+        $report->check('клієнтів із поштою: очікування з легасі (планувальник) = у базі', $expectedWithEmail, Client::whereNotNull('email')->count());
+        $report->check('клієнтів із порожнім рядком замість пошти (мають бути NULL)', 0, Client::where('email', '')->count());
+        $report->check(
+            'клієнтів із поштою, що мають лише магазинне походження (пошта магазину ще не переноситься)',
+            0,
+            DB::table('clients')->whereNotNull('email')
+                ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('client_legacy_links as l')->whereColumn('l.client_id', 'clients.id')->where('l.source', 'prokat'))
+                ->count(),
+        );
+
         $report->info('-- Грошові поля --');
         $report->info('  у clients грошових полів немає; сум для звірки немає (замовлення — окрема картка)');
 

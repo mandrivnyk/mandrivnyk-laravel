@@ -234,4 +234,74 @@ class ClientImporterTest extends TestCase
 
         return $a;
     }
+
+    /** P-94. Every address is invented. */
+    public function test_prokat_email_is_carried_as_legacy_has_it_and_a_client_without_one_stays_null(): void
+    {
+        $source = (new FakeLegacyContactSource)
+            ->addContact(ClientSource::Prokat, 1, phone: '0501112233', email: 'Ñina.Test@Example.test')
+            ->addContact(ClientSource::Prokat, 2, phone: '0671112233')
+            ->addContact(ClientSource::Prokat, 3, phone: '0931112233', email: 'Ñina.Test@Example.test');
+
+        $this->run_($source);
+
+        $this->assertTrue(Client::where('email', 'LIKE BINARY', 'Ñina.Test@Example.test')->exists());
+        $this->assertSame('Ñina.Test@Example.test', $this->linkedClient(ClientSource::Prokat, 1)->email);
+        $this->assertNull($this->linkedClient(ClientSource::Prokat, 2)->email);
+        $this->assertSame(0, Client::where('email', '')->count());
+        // a shared address is kept on both clients: no de-duplication, no merge
+        $this->assertSame(3, Client::count());
+        $this->assertSame(2, Client::where('email', 'Ñina.Test@Example.test')->count());
+    }
+
+    public function test_email_does_not_change_the_merge_and_a_store_email_is_not_imported(): void
+    {
+        $source = (new FakeLegacyContactSource)
+            ->addContact(ClientSource::Prokat, 1, phone: '0501112233', email: 'prokat@example.test')
+            ->addContact(ClientSource::Shop, 7, phone: '0501112233', email: 'other@example.test')
+            ->addContact(ClientSource::Prokat, 2, phone: '0671112233', email: 'same@example.test')
+            ->addContact(ClientSource::Shop, 8, phone: '0931112233', email: 'same@example.test')
+            ->addContact(ClientSource::Prokat, 3, phone: '0991112233')
+            ->addContact(ClientSource::Shop, 9, phone: '0991112233', email: 'storeonly@example.test');
+
+        $summary = $this->run_($source);
+
+        // merged by phone only: prokat 1 + shop 7 and prokat 3 + shop 9; same e-mail alone merges nothing
+        $this->assertSame(2, $summary->plan->merged);
+        $this->assertSame(4, Client::count());
+        $this->assertSame('prokat@example.test', $this->linkedClient(ClientSource::Shop, 7)->email);
+        $this->assertNull($this->linkedClient(ClientSource::Shop, 8)->email);
+        $this->assertNull($this->linkedClient(ClientSource::Shop, 9)->email);
+        $this->assertSame('same@example.test', $this->linkedClient(ClientSource::Prokat, 2)->email);
+        $this->assertSame(0, $summary->plan->divergentPairs);
+    }
+
+    public function test_a_rerun_with_email_changes_nothing(): void
+    {
+        $source = (new FakeLegacyContactSource)
+            ->addContact(ClientSource::Prokat, 1, phone: '0501112233', email: 'a@example.test')
+            ->addContact(ClientSource::Prokat, 2, phone: '0671112233');
+
+        $this->run_($source);
+        $second = $this->run_($source);
+
+        $this->assertSame(0, $second->created);
+        $this->assertSame(0, $second->updated);
+        $this->assertSame(2, $second->unchanged);
+        $this->assertSame(2, Client::count());
+        $this->assertSame(1, Client::whereNotNull('email')->count());
+    }
+
+    public function test_an_email_corrected_in_legacy_updates_the_same_client(): void
+    {
+        $source = (new FakeLegacyContactSource)->addContact(ClientSource::Prokat, 1, phone: '0501112233', email: 'old@example.test');
+        $this->run_($source);
+
+        $source->changeEmail(ClientSource::Prokat, 1, 'new@example.test');
+        $summary = $this->run_($source);
+
+        $this->assertSame(1, $summary->updated);
+        $this->assertSame(1, Client::count());
+        $this->assertSame('new@example.test', Client::first()->email);
+    }
 }

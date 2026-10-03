@@ -21,6 +21,7 @@ class ClientsMigrationRollbackTest extends TestCase
         '2026_10_01_000009_create_clients_table',
         '2026_10_01_000010_create_client_legacy_links_table',
         '2026_10_02_000004_add_forward_foreign_keys',
+        '2026_10_03_000002_add_email_to_clients_table',
     ];
 
     private const TABLES = ['clients', 'client_legacy_links'];
@@ -54,5 +55,21 @@ class ClientsMigrationRollbackTest extends TestCase
         foreach (self::TABLES as $table) {
             $this->assertTrue(Schema::hasTable($table), "$table must be back after re-migrating");
         }
+    }
+
+    /** P-94: the e-mail migration alone is undone without touching the rest of `clients`. */
+    public function test_rolling_back_only_the_email_migration_drops_only_that_column(): void
+    {
+        Artisan::call('migrate');
+        $this->assertTrue(Schema::hasColumn('clients', 'email'));
+        $before = array_values(array_diff(Schema::getColumnListing('clients'), ['email']));
+
+        $this->rollBackMigrationFiles(['2026_10_03_000002_add_email_to_clients_table']);
+
+        $this->assertFalse(Schema::hasColumn('clients', 'email'));
+        $this->assertSame($before, Schema::getColumnListing('clients'));
+
+        Artisan::call('migrate');
+        $this->assertTrue(Schema::hasColumn('clients', 'email'));
     }
 }

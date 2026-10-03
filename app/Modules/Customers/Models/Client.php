@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
  * `orders.customer_id` has no foreign key yet, but the relation reads fine without one (P-61).
  */
 #[Fillable([
-    'name', 'phone', 'phone_key', 'city', 'street', 'region', 'zip', 'country',
+    'name', 'phone', 'phone_key', 'email', 'city', 'street', 'region', 'zip', 'country',
     'np_branch', 'source_site', 'comment',
 ])]
 class Client extends Model
