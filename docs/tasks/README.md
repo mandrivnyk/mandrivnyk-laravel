@@ -112,7 +112,7 @@
 | P-70 | [Доставка в замовленні](P-70-order-delivery.md) | schema-builder | done |
 | P-71 | [Доведення списку замовлень](P-71-orders-list-polish.md) | porter | done |
 | P-72 | [Короткий формат телефона не вигадує](P-72-phone-format.md) | porter | done |
-| P-73 | [Паралельний прогін тестів](P-73-parallel-tests.md) | porter | in progress |
+| P-73 | [Паралельний прогін тестів](P-73-parallel-tests.md) | porter | done |
 | P-74 | [Журнал закінчується раніше за статус](P-74-journal-ends-before-status.md) | porter | done |
 | P-75 | [Журнал показує внутрішні позначки](P-75-journal-shows-markers.md) | porter | done |
 | P-76 | [Артикул із головного варіанта](P-76-article-follows-price.md) | porter | done |
@@ -121,9 +121,14 @@
 | P-79 | [Чому рядок лише для перегляду](P-79-why-read-only.md) | porter | done |
 | P-80 | [Стовпці вимикаються в кожному списку](P-80-columns-toggle.md) | porter | done |
 | M-07 | [Дошка не генерується без дат](M-07-board-needs-dates.md) | porter | done |
-| M-08 | [Агент і тривалість у коміті](M-08-agent-trailers.md) | porter | todo |
-| P-81 | [Вкладка «Розробка»](P-81-development-screen.md) | porter | todo |
-| P-82 | [Де ми: модулі й повернення](P-82-where-we-are.md) | porter | todo |
+| M-08 | [Агент і тривалість у коміті](M-08-agent-trailers.md) | porter | done |
+| P-81 | [Вкладка «Розробка»](P-81-development-screen.md) | porter | done |
+| P-82 | [Де ми: модулі й повернення](P-82-where-we-are.md) | porter | done |
+| M-09 | [Права на процесні бази з репозиторію](M-09-test-grants-init.md) | сесія на сервері | todo |
+| P-83 | [Перехід статусу замовлення](P-83-order-transition.md) | porter | done |
+| P-84 | [Кнопки переходів](P-84-transition-buttons.md) | porter | todo |
+| P-85 | [Перехід лише на наших замовленнях](P-85-transition-only-ours.md) | porter | todo |
+| P-86 | [Створення замовлення](P-86-create-order.md) | porter | todo |
 
 ## Порядок роботи
 
