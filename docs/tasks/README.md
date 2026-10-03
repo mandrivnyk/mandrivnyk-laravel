@@ -132,12 +132,13 @@
 | P-87 | [Нульова ціна не зберігається](P-87-no-zero-price.md) | porter | done |
 | M-10 | [Файл дат разом із дошкою](M-10-dates-with-board.md) | porter | done |
 | P-88 | [Посилання в репозиторій](P-88-repo-links.md) | porter | done |
-| P-89 | [ETL характеристик](P-89-features-etl.md) | etl-builder | todo |
+| P-89 | [ETL характеристик](P-89-features-etl.md) | etl-builder | done |
 | P-90 | [Поля категорії, яких бракує](P-90-category-fields.md) | etl-builder | todo |
 | P-91 | [Редаговані назви статусів](P-91-editable-statuses.md) | porter | todo |
 | P-92 | [Теги товарів і ключові слова](P-92-product-tags-keywords.md) | etl-builder | todo |
 | P-93 | [Налаштування прокату](P-93-shop-settings.md) | porter | todo |
-| P-94 | [Пошта клієнтів](P-94-client-emails.md) | etl-builder | todo |
+| P-94 | [Пошта клієнтів](P-94-client-emails.md) | etl-builder | done |
+| P-95 | [Габарити як один вимір](P-95-container-features.md) | etl-builder | todo |
 
 ## Порядок роботи
 
