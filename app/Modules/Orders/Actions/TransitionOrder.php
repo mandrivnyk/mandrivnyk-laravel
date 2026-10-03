@@ -7,6 +7,7 @@ use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
+use App\Modules\Orders\Exceptions\ImportedOrderIsReadOnly;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -25,6 +26,9 @@ use InvalidArgumentException;
  *  - `from_status` is read from the row under `FOR UPDATE`, never taken from
  *    the caller or from the possibly stale in-memory model;
  *  - a transition into the status the order already has writes nothing.
+ *
+ * Only our own orders (`legacy_id IS NULL`) may change status here (P-85,
+ * ADR 0029): an imported one is refused, whatever the target status.
  *
  * Order's `updating` hook refuses a dirty `status` unless {@see self::isOpenFor()}
  * says this class opened the window for that very order.
@@ -46,6 +50,13 @@ final class TransitionOrder
 
         $event = DB::transaction(function () use ($order, $to, $actor, $note): ?OrderEvent {
             $current = Order::query()->lockForUpdate()->findOrFail($order->getKey());
+
+            // P-85, ADR 0029: `legacy_id IS NULL` means "ours". Read from the
+            // locked row, not from the caller's model.
+            if ($current->legacy_id !== null) {
+                throw ImportedOrderIsReadOnly::make();
+            }
+
             $from = $current->status;
 
             if ($from === $to) {

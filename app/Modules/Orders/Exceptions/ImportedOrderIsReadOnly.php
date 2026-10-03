@@ -1,0 +1,23 @@
+<?php
+
+namespace App\Modules\Orders\Exceptions;
+
+use DomainException;
+
+/**
+ * P-85, ADR 0029: an order that came from legacy (`legacy_id` is set) is
+ * viewed here until the cutover, never changed. The next `orders:import`
+ * rewrites what a transition would write.
+ */
+final class ImportedOrderIsReadOnly extends DomainException
+{
+    public static function make(): self
+    {
+        return new self(
+            'Статус перенесеного замовлення тут змінити не можна. Це копія зі старої адмінки, '
+            .'яка до перемикання лишається системою обліку: наступний імпорт не прийме змінений статус. '
+            .'Так буде до перемикання: коли замовлення перестануть імпортуватися з легасі, перехід відкриється. '
+            .'Виправити зараз — у старій адмінці (Webasyst) прокату: статус приїде сюди наступним імпортом.'
+        );
+    }
+}
