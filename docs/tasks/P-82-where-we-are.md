@@ -7,10 +7,10 @@ ID:           P-82
 Мета:         З одного екрана видно, де проєкт стоїть насправді, разом із тим, про що ми ще не думали.
 Вид:          функція
 Віха:         процес
-Контекст:     docs/decisions/0030-tickets-screen.md — чому відсоток по картках не відповідь;
+Контекст:     docs/decisions/0030-development-screen.md — чому відсоток по картках не відповідь;
               docs/tasks/MILESTONES.md — оголошений перелік модулів і їхній стан;
               app/Console/Commands/DocsTasksReportCommand.php — повернення вже рахуються тут;
-              docs/tasks/P-81-tickets-screen.md — екран, до якого це додається.
+              docs/tasks/P-81-development-screen.md — екран, до якого це додається.
 Межі:         лише показ становища; карток, MILESTONES.md і звіту не чіпати
 Готово, коли: перелік нижче, кожен пункт окремо
 Виконавець:   porter, sonnet
@@ -92,5 +92,5 @@ ID:           P-82
 ## Промпт для запуску
 
 ```
-Запусти субагента porter. Повна постановка у docs/tasks/P-82-where-we-are.md — прочитай її, потім docs/tasks/MILESTONES.md і docs/decisions/0030-tickets-screen.md, і лише тоді берись до коду.
+Запусти субагента porter. Повна постановка у docs/tasks/P-82-where-we-are.md — прочитай її, потім docs/tasks/MILESTONES.md і docs/decisions/0030-development-screen.md, і лише тоді берись до коду.
 ```

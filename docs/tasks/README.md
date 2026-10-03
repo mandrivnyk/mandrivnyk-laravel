@@ -122,7 +122,7 @@
 | P-80 | [Стовпці вимикаються в кожному списку](P-80-columns-toggle.md) | porter | done |
 | M-07 | [Дошка не генерується без дат](M-07-board-needs-dates.md) | porter | done |
 | M-08 | [Агент і тривалість у коміті](M-08-agent-trailers.md) | porter | todo |
-| P-81 | [Вкладка «Тікети»](P-81-tickets-screen.md) | porter | todo |
+| P-81 | [Вкладка «Розробка»](P-81-development-screen.md) | porter | todo |
 | P-82 | [Де ми: модулі й повернення](P-82-where-we-are.md) | porter | todo |
 
 ## Порядок роботи

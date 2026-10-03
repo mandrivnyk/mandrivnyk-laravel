@@ -7,7 +7,7 @@ ID:           M-08
 Мета:         Про кожну закриту картку відомо, хто її робив насправді й скільки це тривало.
 Вид:          процес
 Віха:         процес
-Контекст:     docs/decisions/0030-tickets-screen.md — навіщо це й чому самозвіт;
+Контекст:     docs/decisions/0030-development-screen.md — навіщо це й чому самозвіт;
               tools/task-dates.sh — уже розбирає коміти за ID картки;
               CLAUDE.md — правила, за якими сесія на сервері комітить;
               docs/tasks/M-06-check-against-repo.md — звідки взявся розбір комітів.
@@ -80,5 +80,5 @@ Duration: 22m11s
 ## Промпт для запуску
 
 ```
-Запусти субагента porter. Повна постановка у docs/tasks/M-08-agent-trailers.md — прочитай її, потім tools/task-dates.sh і docs/decisions/0030-tickets-screen.md, і лише тоді берись до коду.
+Запусти субагента porter. Повна постановка у docs/tasks/M-08-agent-trailers.md — прочитай її, потім tools/task-dates.sh і docs/decisions/0030-development-screen.md, і лише тоді берись до коду.
 ```
