@@ -1,0 +1,152 @@
+<?php
+
+namespace App\Modules\Orders\Filament;
+
+use App\Modules\Customers\Filament\ClientSearch;
+use App\Modules\Customers\Models\Client;
+use App\Modules\Rental\Availability\BookingConflicts;
+use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Pricing\RentalQuote;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
+use Throwable;
+
+/**
+ * P-86: what the order-creation form shows next to the fields. Reads the same
+ * {@see RentalQuote} and {@see BookingConflicts} the operation uses and does
+ * no arithmetic of its own; this class only formats.
+ */
+final class OrderFormPresenter
+{
+    public const NOT_PRICED = 'Для цього строку тариф не налаштований: ціна 0 грн. Збереження це не забороняє.';
+
+    public const CONFLICT_HINT = 'Збереження це не забороняє: рішення за вами.';
+
+    private const BOOKING_STATUS = [
+        'request' => 'заявка',
+        'verbal' => 'підтверджено по телефону',
+        'paid' => 'оплачена бронь',
+        'issued' => 'видано',
+        'returned' => 'здано',
+        'cancelled' => 'скасовано',
+    ];
+
+    public const NEW_CLIENT_TWIN = 'Клієнт із таким телефоном уже є: %s. Можливо, варто вибрати його, а не заводити нового.';
+
+    /** @return array<int, string> id => "Name, phone" */
+    public static function clientOptions(string $search): array
+    {
+        return ClientSearch::apply(Client::query(), $search)
+            ->orderBy('name')->orderBy('id')->limit(50)->get()
+            ->mapWithKeys(fn (Client $c): array => [$c->id => self::clientLabel($c)])->all();
+    }
+
+    public static function clientLabel(Client $client): string
+    {
+        return trim(($client->name ?: 'без імені').($client->phone ? ', '.$client->phone : ''));
+    }
+
+    /** @return array<int, string> id => name */
+    public static function productOptions(string $search): array
+    {
+        $search = trim($search);
+
+        return CatalogueProduct::query()
+            ->with('translations')
+            ->where('is_rentable', true)
+            ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q
+                ->where('slug', 'like', "%{$search}%")
+                ->orWhereHas('translations', fn ($t) => $t->where('name', 'like', "%{$search}%"))))
+            ->orderBy('id')->limit(50)->get()
+            ->mapWithKeys(fn (CatalogueProduct $p): array => [$p->id => self::productName($p)])->all();
+    }
+
+    public static function productName(CatalogueProduct $product): string
+    {
+        $product->loadMissing('translations');
+
+        return $product->translations->firstWhere('locale', 'uk')?->name
+            ?? $product->translations->firstWhere('locale', 'ru')?->name
+            ?? $product->slug;
+    }
+
+    public static function twinNote(?string $phone): ?string
+    {
+        $phone = trim((string) $phone);
+        if ($phone === '') {
+            return null;
+        }
+
+        $twins = ClientSearch::apply(Client::query(), $phone)->orderBy('id')->limit(3)->get();
+
+        return $twins->isEmpty()
+            ? null
+            : sprintf(self::NEW_CLIENT_TWIN, $twins->map(fn (Client $c) => self::clientLabel($c))->implode('; '));
+    }
+
+    /**
+     * One form line, or null while it is incomplete or its dates are not dates.
+     *
+     * @return array{billed_days: int, weekend: bool, unit: string, total: string, not_priced: bool, conflicts: list<string>, total_raw: float}|null
+     */
+    public static function line(mixed $productId, mixed $from, mixed $to, mixed $quantity): ?array
+    {
+        $quantity = (int) $quantity;
+        if (! $productId || ! $from || ! $to || $quantity < 1) {
+            return null;
+        }
+
+        try {
+            $fromDate = CarbonImmutable::parse($from)->startOfDay();
+            $toDate = CarbonImmutable::parse($to)->startOfDay();
+        } catch (Throwable) {
+            return null;
+        }
+        if ($toDate->lt($fromDate)) {
+            return null;
+        }
+
+        $product = CatalogueProduct::query()->with('tariff')->find((int) $productId);
+        if ($product === null) {
+            return null;
+        }
+
+        $quote = RentalQuote::for($product, $fromDate, $toDate, (float) $quantity);
+        $conflicts = (new BookingConflicts)->find($product->id, $fromDate, $toDate);
+
+        return [
+            'billed_days' => $quote->billedDays,
+            'weekend' => $quote->weekend,
+            'unit' => (string) OrderCardPresenter::money($quote->unitPrice),
+            'total' => (string) OrderCardPresenter::money($quote->totalPrice),
+            'not_priced' => ! $quote->isPriced(),
+            'conflicts' => self::conflictLines($conflicts),
+            'total_raw' => $quote->totalPrice,
+        ];
+    }
+
+    /** @return list<string> */
+    public static function conflictLines(Collection $bookings): array
+    {
+        return $bookings->map(fn ($b): string => sprintf(
+            '%s – %s, %d шт., замовлення №%d, %s',
+            $b->date_from->format('d.m.Y'),
+            $b->date_to->format('d.m.Y'),
+            $b->quantity,
+            $b->order_id,
+            self::BOOKING_STATUS[$b->status->value] ?? $b->status->value,
+        ))->all();
+    }
+
+    /** @param  iterable<array<string, mixed>>  $items */
+    public static function orderTotal(iterable $items): string
+    {
+        $sum = 0.0;
+        foreach ($items as $item) {
+            $line = self::line($item['product_id'] ?? null, $item['date_from'] ?? null, $item['date_to'] ?? null, $item['quantity'] ?? null);
+            $sum += $line['total_raw'] ?? 0.0;
+        }
+
+        return (string) OrderCardPresenter::money($sum);
+    }
+}

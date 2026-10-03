@@ -20,4 +20,10 @@ class OrderPolicy
     {
         return $user->hasFullAccess();
     }
+
+    /** P-86: taking an order by phone is the same trust as reading orders. */
+    public function create(User $user): bool
+    {
+        return $user->hasFullAccess();
+    }
 }

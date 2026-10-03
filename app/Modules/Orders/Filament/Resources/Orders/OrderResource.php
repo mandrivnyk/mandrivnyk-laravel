@@ -3,7 +3,18 @@
 namespace App\Modules\Orders\Filament\Resources\Orders;
 
 use App\Modules\Customers\Filament\ClientSearch;
+use App\Modules\Customers\Models\Client;
+use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Filament\OrderCardPresenter;
+use App\Modules\Orders\Filament\OrderFormPresenter;
+use App\Modules\Orders\Filament\Resources\Orders\Pages\CreateOrder;
+use App\Modules\Rental\Models\CatalogueProduct;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Utilities\Get;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\ListOrders;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Modules\Orders\Models\Order;
@@ -20,10 +31,11 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * docs/tasks/P-60-orders-admin.md: the read-only list and card of migrated
- * orders. No create, edit or delete page and no status actions: the
- * ADR 0010 ladder lives together with displacement rules that do not exist
- * yet, so buttons first would mean invented rules.
+ * docs/tasks/P-60-orders-admin.md: the list and card of orders, read-only.
+ * No edit or delete page and no status actions: the ADR 0010 ladder lives
+ * together with displacement rules that do not exist yet, so buttons first
+ * would mean invented rules. P-86 adds the one way in: an order taken by
+ * phone ({@see Pages\CreateOrder}); `OrderPolicy::create` gates it.
  */
 class OrderResource extends Resource
 {
@@ -36,11 +48,6 @@ class OrderResource extends Resource
     protected static ?string $modelLabel = 'замовлення';
 
     protected static ?string $pluralModelLabel = 'замовлення';
-
-    public static function canCreate(): bool
-    {
-        return false;
-    }
 
     public static function canEdit(Model $record): bool
     {
@@ -55,6 +62,80 @@ class OrderResource extends Resource
     public static function canDeleteAny(): bool
     {
         return false;
+    }
+
+    /**
+     * P-86: client, lines, starting status. Nothing is priced here: the preview
+     * under each line is {@see OrderFormPresenter}, which asks `RentalQuote`.
+     */
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            Section::make('Клієнт')->columnSpanFull()->schema([
+                Radio::make('client_mode')
+                    ->label('Клієнт')
+                    ->options(['existing' => 'Наявний', 'new' => 'Новий'])
+                    ->default('existing')
+                    ->inline()
+                    ->live()
+                    ->required(),
+                Select::make('client_id')
+                    ->label('Знайти за телефоном або імʼям')
+                    ->searchable()
+                    ->getSearchResultsUsing(fn (string $search): array => OrderFormPresenter::clientOptions($search))
+                    ->getOptionLabelUsing(fn ($value): ?string => ($c = Client::query()->find($value)) ? OrderFormPresenter::clientLabel($c) : null)
+                    ->visible(fn (Get $get): bool => $get('client_mode') !== 'new')
+                    ->required(fn (Get $get): bool => $get('client_mode') !== 'new'),
+                TextInput::make('new_client_name')
+                    ->label('Імʼя')
+                    ->maxLength(255)
+                    ->visible(fn (Get $get): bool => $get('client_mode') === 'new')
+                    ->required(fn (Get $get): bool => $get('client_mode') === 'new'),
+                TextInput::make('new_client_phone')
+                    ->label('Телефон')
+                    ->extraInputAttributes(['inputmode' => 'tel'])
+                    ->maxLength(255)
+                    ->live(onBlur: true)
+                    ->helperText(fn (Get $get): ?string => OrderFormPresenter::twinNote($get('new_client_phone')))
+                    ->visible(fn (Get $get): bool => $get('client_mode') === 'new')
+                    ->required(fn (Get $get): bool => $get('client_mode') === 'new'),
+            ]),
+            Section::make('Позиції')->columnSpanFull()->schema([
+                Repeater::make('items')
+                    ->label('Позиції прокату')
+                    ->addActionLabel('Додати позицію')
+                    ->minItems(1)
+                    ->defaultItems(1)
+                    ->required()
+                    ->schema([
+                        Select::make('product_id')
+                            ->label('Товар')
+                            ->searchable()
+                            ->getSearchResultsUsing(fn (string $search): array => OrderFormPresenter::productOptions($search))
+                            ->getOptionLabelUsing(fn ($value): ?string => ($p = CatalogueProduct::query()->find($value)) ? OrderFormPresenter::productName($p) : null)
+                            ->live()
+                            ->required(),
+                        DatePicker::make('date_from')->label('Видача')->live()->required(),
+                        DatePicker::make('date_to')->label('Повернення')->live()->required()->afterOrEqual('date_from'),
+                        TextInput::make('quantity')->label('Кількість')->numeric()->integer()->minValue(1)->default(1)->live(onBlur: true)->required(),
+                        View::make('filament.orders.create-line')->viewData(fn (Get $get): array => [
+                            'line' => OrderFormPresenter::line($get('product_id'), $get('date_from'), $get('date_to'), $get('quantity')),
+                            'notPriced' => OrderFormPresenter::NOT_PRICED,
+                            'hint' => OrderFormPresenter::CONFLICT_HINT,
+                        ]),
+                    ]),
+                View::make('filament.orders.create-total')->viewData(fn (Get $get): array => [
+                    'total' => OrderFormPresenter::orderTotal($get('items') ?? []),
+                ]),
+            ]),
+            Section::make('Статус')->columnSpanFull()->schema([
+                Select::make('status')
+                    ->label('Статус на початку')
+                    ->options(collect(OrderStatus::cases())->mapWithKeys(fn (OrderStatus $s): array => [$s->value => OrderCardPresenter::statusLabel($s)])->all())
+                    ->default(OrderStatus::Processing->value)
+                    ->required(),
+            ]),
+        ]);
     }
 
     /**
@@ -196,6 +277,7 @@ class OrderResource extends Resource
     {
         return [
             'index' => ListOrders::route('/'),
+            'create' => CreateOrder::route('/create'),
             'view' => ViewOrder::route('/{record}'),
         ];
     }

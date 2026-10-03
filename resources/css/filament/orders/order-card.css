@@ -207,3 +207,24 @@
 .fi-orders-col-list .fi-badge {
     white-space: normal;
 }
+
+/* P-86: the order-creation form. */
+.fi-orders-create-warning {
+    margin: 0.5rem 0 0;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    background: rgb(254 243 199);
+    color: rgb(120 53 15);
+}
+
+.fi-orders-create-warning ul {
+    margin: 0.25rem 0;
+    padding-left: 1.25rem;
+    list-style: disc;
+}
+
+.fi-orders-create-total {
+    margin: 0;
+    font-size: 1rem;
+}

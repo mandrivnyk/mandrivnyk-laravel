@@ -252,18 +252,18 @@ class OrderResourceTest extends TestCase
         Livewire::test(ListOrders::class)->assertCanSeeTableRecords([$new, $mid, $old], inOrder: true);
     }
 
-    public function test_the_list_has_no_create_edit_or_delete(): void
+    public function test_the_list_has_no_edit_or_delete_and_create_is_the_phone_order_form(): void
     {
         $order = $this->order();
         $this->actingAs(User::factory()->fullAccess()->create());
 
-        $this->assertFalse(OrderResource::canCreate());
+        $this->assertTrue(OrderResource::canCreate());
         $this->assertFalse(OrderResource::canEdit($order));
         $this->assertFalse(OrderResource::canDelete($order));
-        $this->assertArrayNotHasKey('create', OrderResource::getPages());
+        $this->assertArrayHasKey('create', OrderResource::getPages());
         $this->assertArrayNotHasKey('edit', OrderResource::getPages());
         $this->get('/admin/orders/'.$order->id.'/edit')->assertNotFound();
-        $this->get('/admin/orders/create')->assertNotFound();
+        $this->get('/admin/orders/create')->assertOk();
     }
 
     public function test_the_card_shows_the_order_block(): void
