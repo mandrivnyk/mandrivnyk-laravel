@@ -118,6 +118,7 @@
 | P-76 | [Артикул із головного варіанта](P-76-article-follows-price.md) | porter | todo |
 | P-77 | [Уся ширина і 50 рядків](P-77-full-width-and-fifty.md) | porter | todo |
 | P-78 | [Стовпець ціни в списках товарів](P-78-price-column.md) | porter | todo |
+| P-79 | [Чому рядок лише для перегляду](P-79-why-read-only.md) | porter | todo |
 
 ## Порядок роботи
 
