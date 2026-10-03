@@ -269,3 +269,21 @@
     font-size: 0.875rem;
     color: var(--gray-600);
 }
+
+/*
+ * P-91: the owner's colour of a status, on the card. A caption only: no rule
+ * reads it. Colours are Filament's own names (OrderStatusLabels::COLORS).
+ */
+.fi-orders-status {
+    display: inline-block;
+    padding: 0.0625rem 0.5rem;
+    border-radius: 9999px;
+    font-size: 0.8125rem;
+}
+
+.fi-orders-status--gray { background: var(--gray-100); color: var(--gray-700); }
+.fi-orders-status--primary { background: var(--primary-50); color: var(--primary-700); }
+.fi-orders-status--info { background: var(--info-50); color: var(--info-700); }
+.fi-orders-status--success { background: var(--success-50); color: var(--success-700); }
+.fi-orders-status--warning { background: var(--warning-50); color: var(--warning-700); }
+.fi-orders-status--danger { background: var(--danger-50); color: var(--danger-700); }

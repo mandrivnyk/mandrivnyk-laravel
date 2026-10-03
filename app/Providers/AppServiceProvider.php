@@ -87,6 +87,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(LegacyContactSource::class, LegacyContactRepository::class);
         // P-59: orders ETL reads the legacy prokat database.
         $this->app->bind(LegacyOrderSource::class, LegacyOrderRepository::class);
+        // P-91: status captions, read once per request.
+        $this->app->scoped(\App\Modules\Orders\Labels\OrderStatusLabels::class);
         $this->app->bind(LegacyCategoryImageFiles::class, fn () => new LegacyCategoryImageFiles(config('legacy.wa_data_path')));
     }
 
@@ -98,6 +100,7 @@ class AppServiceProvider extends ServiceProvider
         // P-67 / ADR 0028: the Filament resources of personal data ask these.
         Gate::policy(Client::class, ClientPolicy::class);
         Gate::policy(Order::class, OrderPolicy::class);
+        Gate::policy(\App\Modules\Orders\Models\OrderStatusLabel::class, \App\Modules\Orders\Policies\OrderStatusLabelPolicy::class);
 
         if ($this->app->runningInConsole()) {
             $this->commands([

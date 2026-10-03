@@ -131,7 +131,7 @@ class OrderResource extends Resource
             Section::make('Статус')->columnSpanFull()->schema([
                 Select::make('status')
                     ->label('Статус на початку')
-                    ->options(collect(OrderStatus::cases())->mapWithKeys(fn (OrderStatus $s): array => [$s->value => OrderCardPresenter::statusLabel($s)])->all())
+                    ->options(collect(app(\App\Modules\Orders\Labels\OrderStatusLabels::class)->ordered())->mapWithKeys(fn (OrderStatus $s): array => [$s->value => OrderCardPresenter::statusLabel($s)])->all())
                     ->default(OrderStatus::Processing->value)
                     ->required(),
             ]),
@@ -261,6 +261,8 @@ class OrderResource extends Resource
                     ->badge()
                     ->wrap()
                     ->toggleable()
+                    ->color(fn (Order $record): ?string => OrderCardPresenter::statusColor($record->status))
+                    ->icon(fn (Order $record): ?string => OrderCardPresenter::statusIcon($record->status))
                     ->state(fn (Order $record): string => OrderCardPresenter::statusLabel($record->status)),
             ])
             ->recordActions([

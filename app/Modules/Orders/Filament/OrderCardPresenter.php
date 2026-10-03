@@ -7,6 +7,7 @@ use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Exceptions\ImportedOrderIsReadOnly;
+use App\Modules\Orders\Labels\OrderStatusLabels;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
@@ -73,16 +74,6 @@ final class OrderCardPresenter
         'address' => 'Адресна доставка',
     ];
 
-    private const STATUS = [
-        'request' => 'Заявка',
-        'processing' => 'У роботі',
-        'verbal' => 'Підтверджено по телефону',
-        'paid' => 'Оплачена бронь',
-        'issued' => 'Видано',
-        'shipped' => 'Відправлено',
-        'returned' => 'Здано',
-    ];
-
     /** The words of an event that carries no transition (P-75): an action, not a status. */
     private const EVENT_TYPE = [
         'create' => 'Створення',
@@ -105,7 +96,18 @@ final class OrderCardPresenter
 
     public static function statusLabel(?OrderStatus $status): string
     {
-        return $status === null ? '—' : self::STATUS[$status->value];
+        return $status === null ? '—' : app(OrderStatusLabels::class)->label($status);
+    }
+
+    /** P-91: colour and icon of a status badge; null when the owner set none. */
+    public static function statusColor(?OrderStatus $status): ?string
+    {
+        return $status === null ? null : app(OrderStatusLabels::class)->color($status);
+    }
+
+    public static function statusIcon(?OrderStatus $status): ?string
+    {
+        return $status === null ? null : app(OrderStatusLabels::class)->icon($status);
     }
 
     public static function eventTypeLabel(?OrderEventType $type): string
@@ -156,7 +158,7 @@ final class OrderCardPresenter
 
     /**
      * P-84: the buttons of the card, every status but the current one, in the
-     * enum's order, labelled by {@see self::statusLabel()} — the journal's own
+     * owner's order (P-91), labelled by {@see self::statusLabel()} — the journal's own
      * words. No status is greyed out: the only limit is where the order comes
      * from (P-85), and that replaces the buttons altogether.
      *
@@ -168,7 +170,7 @@ final class OrderCardPresenter
             return [];
         }
 
-        return array_values(array_filter(OrderStatus::cases(), fn (OrderStatus $s) => $s !== $order->status));
+        return array_values(array_filter(app(OrderStatusLabels::class)->ordered(), fn (OrderStatus $s) => $s !== $order->status));
     }
 
     /**

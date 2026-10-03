@@ -565,6 +565,7 @@ class OrderResourceTest extends TestCase
 
         $count = function (): int {
             DB::flushQueryLog();
+            app(\App\Modules\Orders\Labels\OrderStatusLabels::class)->forget(); // P-91: a request reads the captions once, a test reuses one app
             DB::enableQueryLog();
             Livewire::test(ListOrders::class)->assertSuccessful();
             $n = count(DB::getQueryLog());
@@ -612,6 +613,7 @@ class OrderResourceTest extends TestCase
 
         $count = function (Order $order): int {
             DB::flushQueryLog();
+            app(\App\Modules\Orders\Labels\OrderStatusLabels::class)->forget(); // P-91: a request reads the captions once, a test reuses one app
             DB::enableQueryLog();
             $this->get(OrderResource::getUrl('view', ['record' => $order]))->assertOk();
             $n = count(DB::getQueryLog());
@@ -947,6 +949,7 @@ class OrderResourceTest extends TestCase
 
         $count = function (Order $order): int {
             DB::flushQueryLog();
+            app(\App\Modules\Orders\Labels\OrderStatusLabels::class)->forget(); // P-91: a request reads the captions once, a test reuses one app
             DB::enableQueryLog();
             $this->get(OrderResource::getUrl('index').'?order='.$order->id)->assertOk();
             $n = count(DB::getQueryLog());

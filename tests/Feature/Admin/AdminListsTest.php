@@ -10,6 +10,7 @@ use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\ListOrders;
+use App\Modules\Orders\Filament\Resources\OrderStatusLabels\Pages\ListOrderStatusLabels;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Filament\Pages\RentalCatalogue;
@@ -222,6 +223,7 @@ class AdminListsTest extends TestCase
         ListClients::class => ['keeps' => 'name', 'visible' => 5],
         ListCatalogueCategories::class => ['keeps' => 'name', 'visible' => 5],
         ListLocations::class => ['keeps' => 'name', 'visible' => 6],
+        ListOrderStatusLabels::class => ['keeps' => 'code', 'visible' => 6],
     ];
 
     public function test_every_column_of_every_list_can_be_switched_off_except_the_one_that_names_the_row(): void
