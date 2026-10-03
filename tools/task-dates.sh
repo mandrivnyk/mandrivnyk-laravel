@@ -38,6 +38,10 @@
 # the executor's own claim, not a measurement git can repeat; they are a separate
 # field from the dates on purpose (a card's age comes from git and can be checked,
 # the duration cannot: ADR 0030). A "|", ";" or tab inside a value becomes a space.
+# Before the card lines comes one comment line, `# built <ISO time> HEAD <short hash>`:
+# when the file was made (P-81: the Розробка screen prints it). Readers skip lines
+# that start with "#".
+#
 # Usage:
 #
 #   tools/task-dates.sh > /tmp/task-dates.tsv
@@ -69,6 +73,10 @@ trailer_entry() {
     done < <(git show -s --format='%(trailers:key=Agent,valueonly,unfold)' "$hash")
     printf '%s' "$entry"
 }
+# First line: when and on which commit the file was built. The screen prints it, so
+# stale data carries its own date (ADR 0030); readers skip lines starting with "#".
+printf '# built %s HEAD %s\n' "$(date +%Y-%m-%dT%H:%M:%S%:z)" "$(git rev-parse --short HEAD)"
+
 while read -r hash; do
     first="$(git show -s --format=%b "$hash" | grep -m1 -v '^[[:space:]]*$' || true)"
     lead="$(printf '%s' "$first" | grep -oE '^[A-Z]-[0-9]{2}([[:space:]]*,[[:space:]]*[A-Z]-[0-9]{2})*([^0-9]|$)' || true)"

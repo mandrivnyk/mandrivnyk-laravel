@@ -166,6 +166,8 @@ class AppServiceProvider extends ServiceProvider
         'orders-order-card' => 'css/filament/orders/order-card.css',
         // P-61: the read-only client card. Own file, same reason as the order card.
         'customers-client-card' => 'css/filament/customers/client-card.css',
+        // P-81: the Розробка screen. Own file and `dev-` prefix; it is not a business screen.
+        'development' => 'css/filament/development.css',
     ];
 
     /**

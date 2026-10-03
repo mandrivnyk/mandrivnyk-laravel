@@ -27,7 +27,14 @@ final class TaskDates
      * @param  array<string, array{created: DateTimeImmutable, closed: ?DateTimeImmutable, commits: int, codeCommits: ?int, codeHashes: list<string>, work: ?list<array{hash: string, agents: list<string>, duration: ?int, durationText: string}>}>  $rows  by card ID
      * @param  list<int>  $skippedLines  line numbers that are not a well-formed row
      */
-    public function __construct(public readonly array $rows, public readonly array $skippedLines) {}
+    public function __construct(
+        public readonly array $rows,
+        public readonly array $skippedLines,
+        /** When tools/task-dates.sh built the file (P-81: the screen prints it); null when the file carries no stamp. */
+        public readonly ?DateTimeImmutable $builtAt = null,
+        /** The short hash of HEAD the file was built on, from the same stamp. */
+        public readonly ?string $builtOn = null,
+    ) {}
 
     /**
      * The file for the checks that need it: the file, or the reason it is not there.
@@ -55,8 +62,20 @@ final class TaskDates
 
         $rows = [];
         $skipped = [];
+        $builtAt = null;
+        $builtOn = null;
         foreach (preg_split('/\r\n|\n/', (string) file_get_contents($path)) as $i => $line) {
             if (trim($line) === '') {
+                continue;
+            }
+            if ($line[0] === '#') {
+                // `# built <ISO 8601 time> HEAD <short hash>` (P-81); any other comment is ignored.
+                if (preg_match('/^#\s*built\s+(\S+)(?:\s+HEAD\s+([0-9a-f]+))?\s*$/', $line, $m)) {
+                    $time = DateTimeImmutable::createFromFormat(DATE_ATOM, $m[1]);
+                    $builtAt = $time !== false ? $time : null;
+                    $builtOn = $m[2] ?? null;
+                }
+
                 continue;
             }
             $cols = explode("\t", $line);
@@ -80,7 +99,7 @@ final class TaskDates
             ];
         }
 
-        return new self($rows, $skipped);
+        return new self($rows, $skipped, $builtAt, $builtOn);
     }
 
     /**

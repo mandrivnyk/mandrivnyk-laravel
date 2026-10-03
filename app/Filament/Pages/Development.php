@@ -1,0 +1,147 @@
+<?php
+
+namespace App\Filament\Pages;
+
+use App\Support\Docs\TaskCatalogue;
+use BackedEnum;
+use Filament\Pages\Page;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Url;
+use UnitEnum;
+
+/**
+ * docs/tasks/P-81-development-screen.md, ADR 0030: the cards of `docs/tasks`, read and
+ * never written. A page, not a resource: there is no model and no table behind it, and it
+ * lives in `app/Filament/Pages`, not in a module, because development is not a part of the
+ * business (ADR 0004).
+ *
+ * Reading goes through `App\Support\Docs\TaskCatalogue`, which sits on the same
+ * `TaskCorpus` the `docs:tasks:check` command uses. Nothing is cached: the files are
+ * read on every request. The only writable things here are the filters in the URL.
+ * Access is the full-access role (ADR 0028); the page reads nothing from the business.
+ */
+class Development extends Page
+{
+    protected string $view = 'filament.pages.development';
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCodeBracket;
+
+    protected static ?string $navigationLabel = 'Розробка';
+
+    protected static ?string $title = 'Розробка';
+
+    protected static ?string $slug = 'development';
+
+    /** A group of its own, sorted after every group and every item of the business screens. */
+    protected static string|UnitEnum|null $navigationGroup = 'Проєкт';
+
+    protected static ?int $navigationSort = 1000;
+
+    #[Url(as: 'kind', except: '')]
+    public string $kind = '';
+
+    #[Url(as: 'status', except: '')]
+    public string $status = '';
+
+    #[Url(as: 'q', except: '')]
+    public string $search = '';
+
+    #[Url(as: 'card', except: '')]
+    public string $cardId = '';
+
+    /** ADR 0028: no role, no screen — and no menu entry, which Filament derives from this. */
+    public static function canAccess(): bool
+    {
+        return (bool) auth()->user()?->hasFullAccess();
+    }
+
+    public function getSubheading(): ?string
+    {
+        return 'Картки з репозиторію, лише читання. Змінити картку можна тільки у її файлі.';
+    }
+
+    #[Computed]
+    public function catalogue(): TaskCatalogue
+    {
+        return TaskCatalogue::build((string) config('development.tasks_dir'), (string) config('development.dates_file'));
+    }
+
+    /** @return list<string> */
+    public function kinds(): array
+    {
+        return $this->distinct('kind');
+    }
+
+    /** @return list<string> */
+    public function statuses(): array
+    {
+        return $this->distinct('status');
+    }
+
+    /**
+     * Cards that pass the filters, grouped by milestone in the order of the list in TEMPLATE.md.
+     *
+     * @return array<string, list<array<string, mixed>>>
+     */
+    public function groups(): array
+    {
+        $needle = mb_strtolower(trim($this->search));
+        $groups = [];
+        foreach ($this->catalogue->milestones as $m) {
+            $groups[$m] = [];
+        }
+        foreach ($this->catalogue->cards as $c) {
+            if (($this->kind !== '' && $c['kind'] !== $this->kind) || ($this->status !== '' && $c['status'] !== $this->status)) {
+                continue;
+            }
+            if ($needle !== '' && ! str_contains(mb_strtolower($c['id'].' '.$c['label'].' '.($c['summary'] ?? '')), $needle)) {
+                continue;
+            }
+            $groups[$c['milestone']][] = $c;
+        }
+
+        return array_filter($groups, fn (array $cards) => $cards !== []);
+    }
+
+    /** @return array<string, mixed>|null */
+    public function openCard(): ?array
+    {
+        return $this->cardId === '' ? null : $this->catalogue->card($this->cardId);
+    }
+
+    public function openCardHtml(): ?HtmlString
+    {
+        $text = $this->cardId === '' ? null : $this->catalogue->text($this->cardId);
+
+        return $text === null ? null : new HtmlString(Str::markdown($text, ['html_input' => 'escape', 'allow_unsafe_links' => false]));
+    }
+
+    public function cardUrl(string $id): string
+    {
+        return static::getUrl(['card' => $id]);
+    }
+
+    public static function duration(?int $seconds): string
+    {
+        if ($seconds === null) {
+            return '';
+        }
+        $h = intdiv($seconds, 3600);
+        $m = intdiv($seconds % 3600, 60);
+        $s = $seconds % 60;
+
+        return trim(($h ? "{$h} год " : '').($m ? "{$m} хв " : '').($s || ! ($h || $m) ? "{$s} с" : ''));
+    }
+
+    /** @return list<string> */
+    private function distinct(string $key): array
+    {
+        $values = array_values(array_unique(array_filter(array_column($this->catalogue->cards, $key), fn ($v) => $v !== '')));
+        sort($values);
+
+        return $values;
+    }
+}

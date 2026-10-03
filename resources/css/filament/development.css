@@ -1,0 +1,176 @@
+/*
+ * docs/tasks/P-81-development-screen.md / docs/decisions/0019-admin-css-without-tailwind-build.md
+ *
+ * Plain CSS for the Розробка screen (resources/views/filament/pages/development.blade.php).
+ * Own `dev-` prefix and its own file. No Tailwind utilities: the panel loads only
+ * Filament's compiled CSS plus the files named in ADMIN_STYLESHEETS.
+ */
+
+.dev-notice {
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--gray-300);
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    margin-bottom: 1rem;
+}
+
+.dev-notice-warn {
+    border-color: var(--danger-500);
+}
+
+.dev-notice code,
+.dev-facts code,
+.dev-list code {
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
+}
+
+.dev-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+    font-size: 0.875rem;
+}
+
+.dev-filters label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.dev-input {
+    min-width: 12rem;
+    padding: 0.375rem 0.5rem;
+    border: 1px solid var(--gray-300);
+    border-radius: 0.375rem;
+    background: transparent;
+    color: inherit;
+}
+
+.dev-title {
+    margin: 1.5rem 0 0.5rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+
+.dev-sub {
+    margin: 1.25rem 0 0.5rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.dev-muted {
+    color: var(--gray-500);
+    font-size: 0.8125rem;
+    font-weight: 400;
+}
+
+.dev-bad {
+    color: var(--danger-600);
+}
+
+.dev-link {
+    color: var(--primary-600);
+    text-decoration: underline;
+}
+
+.dev-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+.dev-table th,
+.dev-table td {
+    padding: 0.4rem 0.6rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--gray-200);
+}
+
+.dev-table th {
+    font-size: 0.75rem;
+    color: var(--gray-500);
+}
+
+.dev-id {
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+.dev-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: 0.75rem 1.5rem;
+    margin: 0;
+    font-size: 0.875rem;
+}
+
+.dev-facts dt {
+    font-size: 0.75rem;
+    color: var(--gray-500);
+}
+
+.dev-facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.dev-wide {
+    grid-column: 1 / -1;
+}
+
+.dev-summary {
+    margin: 1rem 0 0;
+    font-size: 0.9375rem;
+}
+
+.dev-two {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    gap: 1.5rem;
+}
+
+.dev-list {
+    margin: 0.25rem 0 0;
+    padding-left: 1.25rem;
+    font-size: 0.875rem;
+    list-style: disc;
+}
+
+.dev-text {
+    font-size: 0.875rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.dev-text pre {
+    padding: 0.75rem;
+    overflow-x: auto;
+    border: 1px solid var(--gray-200);
+    border-radius: 0.375rem;
+    white-space: pre-wrap;
+}
+
+.dev-text h1,
+.dev-text h2,
+.dev-text h3 {
+    margin: 1rem 0 0.5rem;
+    font-weight: 600;
+}
+
+.dev-text table {
+    border-collapse: collapse;
+}
+
+.dev-text th,
+.dev-text td {
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--gray-200);
+}
+
+.dev-text ul {
+    padding-left: 1.25rem;
+    list-style: disc;
+}
