@@ -1,0 +1,94 @@
+<?php
+
+namespace App\Modules\Orders\Actions;
+
+use App\Models\User;
+use App\Modules\Orders\Enums\OrderEventType;
+use App\Modules\Orders\Enums\OrderStatus;
+use App\Modules\Orders\Models\Order;
+use App\Modules\Orders\Models\OrderEvent;
+use Closure;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+
+/**
+ * P-83: the only way an order changes status. "This table, and only this
+ * table, changes the order's state" (order-schema.md, `order_events`).
+ *
+ * One operation, one transaction: the event is written and `orders.status`
+ * is updated together, or neither. Any status into any status is allowed
+ * (no matrix, by decision: ADR 0010 shows the conflict and the manager
+ * decides); what the system keeps is that every step is an event with a
+ * person, a time and a transition.
+ *
+ *  - the actor is a persisted `User`, never null;
+ *  - `from_status` is read from the row under `FOR UPDATE`, never taken from
+ *    the caller or from the possibly stale in-memory model;
+ *  - a transition into the status the order already has writes nothing.
+ *
+ * Order's `updating` hook refuses a dirty `status` unless {@see self::isOpenFor()}
+ * says this class opened the window for that very order.
+ */
+final class TransitionOrder
+{
+    /** @var array<int, true> order ids whose status this class is writing right now */
+    private static array $open = [];
+
+    /** @return OrderEvent|null the event written, null when the order was already in `$to` */
+    public function __invoke(Order $order, OrderStatus $to, User $actor, ?string $note = null): ?OrderEvent
+    {
+        if (! $order->exists) {
+            throw new InvalidArgumentException('Only a stored order can change status.');
+        }
+        if (! $actor->exists) {
+            throw new InvalidArgumentException('A transition needs a stored actor.');
+        }
+
+        $event = DB::transaction(function () use ($order, $to, $actor, $note): ?OrderEvent {
+            $current = Order::query()->lockForUpdate()->findOrFail($order->getKey());
+            $from = $current->status;
+
+            if ($from === $to) {
+                $order->setRawAttributes($current->getAttributes(), true);
+
+                return null;
+            }
+
+            $event = OrderEvent::create([
+                'order_id' => $current->getKey(),
+                'type' => OrderEventType::Transition,
+                'actor_id' => $actor->getKey(),
+                'from_status' => $from,
+                'to_status' => $to,
+                'occurred_at' => now(),
+                'note' => $note,
+            ]);
+
+            self::through($current->getKey(), function () use ($current, $to): void {
+                $current->status = $to;
+                $current->save();
+            });
+
+            $order->setRawAttributes($current->getAttributes(), true);
+
+            return $event;
+        });
+
+        return $event;
+    }
+
+    public static function isOpenFor(Order $order): bool
+    {
+        return isset(self::$open[$order->getKey()]);
+    }
+
+    private static function through(int|string $orderId, Closure $write): void
+    {
+        self::$open[$orderId] = true;
+        try {
+            $write();
+        } finally {
+            unset(self::$open[$orderId]);
+        }
+    }
+}

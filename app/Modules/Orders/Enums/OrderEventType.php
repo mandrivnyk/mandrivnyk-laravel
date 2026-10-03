@@ -19,4 +19,7 @@ enum OrderEventType: string
     case Comment = 'comment';
     case Delete = 'delete';
     case Restore = 'restore';
+
+    /** P-83: written by the application only; always has an actor (see OrderEvent). */
+    case Transition = 'transition';
 }

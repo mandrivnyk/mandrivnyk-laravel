@@ -3,6 +3,7 @@
 namespace App\Modules\Orders\Models;
 
 use App\Modules\Customers\Models\Client;
+use App\Modules\Orders\Actions\TransitionOrder;
 use App\Modules\Orders\Enums\DeliveryMethod;
 use App\Modules\Orders\Enums\DiscountReason;
 use App\Modules\Orders\Enums\OrderChannel;
@@ -12,11 +13,18 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use LogicException;
 
 /**
  * docs/architecture/order-schema.md, "orders" (P-50).
  *
  * No customer relation: `customer_id` has no table behind it yet.
+ *
+ * P-83: `status` is set when an order is created (ETL, fixtures) and changed
+ * only by {@see TransitionOrder}, which writes the event in the same
+ * transaction. Saving an existing order with a dirty `status` from anywhere
+ * else throws. This covers the model (`update`, `save`, `forceFill`); a raw
+ * query-builder `update` never reaches model events and is not covered.
  */
 #[Fillable([
     'site', 'customer_id', 'status', 'channel', 'pickup_location_id', 'return_location_id',
@@ -26,6 +34,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class Order extends Model
 {
+    protected static function booted(): void
+    {
+        static::updating(function (Order $order): void {
+            if ($order->isDirty('status') && ! TransitionOrder::isOpenFor($order)) {
+                throw new LogicException('Order status changes only through '.TransitionOrder::class.' (P-83).');
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [

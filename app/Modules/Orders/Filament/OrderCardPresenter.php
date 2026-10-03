@@ -93,6 +93,7 @@ final class OrderCardPresenter
         'comment' => 'Коментар',
         'delete' => 'Видалення',
         'restore' => 'Відновлення',
+        'transition' => 'Зміна статусу',
     ];
 
     private const CHANNEL = [

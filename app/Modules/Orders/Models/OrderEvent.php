@@ -8,6 +8,7 @@ use App\Modules\Orders\Enums\OrderStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LogicException;
 
 /**
  * docs/architecture/order-schema.md, "order_events" (ADR 0013): `actor_id`
@@ -15,11 +16,24 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * (`type`); the transition (`from_status` -> `to_status`) is its optional
  * part, and a CHECK keeps a `from_status` from standing without a target.
  * `legacy_actor_id` is a legacy employee (`wa_contact.id`), never a user.
+ *
+ * P-83: an event the application writes (`type = transition`) always has an
+ * actor. This is a model rule, not a database constraint: 4 435 imported
+ * events legitimately have none and are not touched.
  */
 #[Fillable(['order_id', 'type', 'actor_id', 'legacy_actor_id', 'from_status', 'to_status', 'occurred_at', 'note', 'legacy_id'])]
 class OrderEvent extends Model
 {
     public $timestamps = false;
+
+    protected static function booted(): void
+    {
+        static::saving(function (OrderEvent $event): void {
+            if ($event->type === OrderEventType::Transition && $event->actor_id === null) {
+                throw new LogicException('A transition event written by the application needs an actor (P-83).');
+            }
+        });
+    }
 
     protected function casts(): array
     {
