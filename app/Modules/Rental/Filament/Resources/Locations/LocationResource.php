@@ -78,24 +78,29 @@ class LocationResource extends Resource
             ->columns([
                 TextColumn::make('code')
                     ->label('Код')
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(),
                 TextColumn::make('name')
                     ->label('Назва')
                     ->searchable(),
                 TextColumn::make('role')
                     ->label('Роль')
                     ->badge()
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(),
                 TextColumn::make('address')
                     ->label('Адреса')
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(),
                 IconColumn::make('is_active')
                     ->label('Активна')
-                    ->boolean(),
+                    ->boolean()
+                    ->toggleable(),
                 TextColumn::make('legacy_id')
                     ->label('ID у легасі')
                     ->numeric()
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
                 TextColumn::make('created_at')
                     ->label('Створено')
                     ->dateTime()

@@ -314,21 +314,26 @@ class CatalogueProductResource extends Resource
                     ),
                 TextColumn::make('slug')
                     ->label('Slug')
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(),
                 IconColumn::make('is_rentable')
                     ->label('Прокат')
-                    ->boolean(),
+                    ->boolean()
+                    ->toggleable(),
                 IconColumn::make('is_published')
                     ->label('Опублікований')
-                    ->boolean(),
+                    ->boolean()
+                    ->toggleable(),
                 TextColumn::make('category.id')
                     ->label('Категорія')
                     ->state(fn (CatalogueProduct $record) => $record->category ? CatalogueCategoryResource::categoryLabel($record->category) : null)
-                    ->placeholder('— без категорії —'),
+                    ->placeholder('— без категорії —')
+                    ->toggleable(),
                 IconColumn::make('has_uk_translation')
                     ->label('UK')
                     ->state(fn (CatalogueProduct $record) => (bool) $record->translations->firstWhere('locale', 'uk'))
-                    ->boolean(),
+                    ->boolean()
+                    ->toggleable(),
                 ProductPriceColumn::make(),
                 TextColumn::make('article')
                     ->label('Артикул')
@@ -338,11 +343,13 @@ class CatalogueProductResource extends Resource
                         'variants',
                         fn (Builder $q) => $q->where('condition', VariantCondition::Used->value)
                             ->where('article', 'like', "%{$search}%")
-                    )),
+                    ))
+                    ->toggleable(),
                 TextColumn::make('legacy_id')
                     ->label('ID у легасі')
                     ->numeric()
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
                 TextColumn::make('created_at')
                     ->label('Створено')
                     ->dateTime()

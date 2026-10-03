@@ -94,6 +94,10 @@ class ClientResource extends Resource
             ->searchable()
             ->searchUsing(fn (Builder $query, string $search) => ClientSearch::apply($query, $search))
             ->columns([
+                // The only column that cannot be hidden (P-80): a row is what gets
+                // opened, so with every column hidden there would be nothing to click.
+                // The name, not the phone: 42 of 1 941 clients have no name and 79 no
+                // phone (measured 2026-10-03), and the name is what the list sorts by.
                 TextColumn::make('name')
                     ->label('Імʼя')
                     ->placeholder('—')
@@ -103,19 +107,23 @@ class ClientResource extends Resource
                 // holds the last nine digits. Shown as the person wrote it.
                 TextColumn::make('phone')
                     ->label('Телефон')
-                    ->placeholder('—'),
+                    ->placeholder('—')
+                    ->toggleable(),
                 TextColumn::make('source_site')
                     ->label('Сайт')
-                    ->state(fn (Client $record): string => ClientCardPresenter::origins($record->legacyLinks)),
+                    ->state(fn (Client $record): string => ClientCardPresenter::origins($record->legacyLinks))
+                    ->toggleable(),
                 // A zero for a shop client is a fact about our migration, not about
                 // the person: the shop database is not imported yet.
                 TextColumn::make('orders_count')
                     ->label('Замовлень')
-                    ->description(fn (Client $record): ?string => ClientCardPresenter::zeroOrdersNote($record)),
+                    ->description(fn (Client $record): ?string => ClientCardPresenter::zeroOrdersNote($record))
+                    ->toggleable(),
                 TextColumn::make('rental_bookings_max_date_from')
                     ->label('Остання оренда')
                     ->date('d.m.Y')
-                    ->placeholder(''),
+                    ->placeholder('')
+                    ->toggleable(),
             ])
             ->recordActions([
                 ViewAction::make(),

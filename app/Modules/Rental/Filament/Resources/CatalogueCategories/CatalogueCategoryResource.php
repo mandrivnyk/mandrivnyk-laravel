@@ -171,18 +171,22 @@ class CatalogueCategoryResource extends Resource
                 TextColumn::make('parent.id')
                     ->label('Батьківська категорія')
                     ->state(fn (CatalogueCategory $record) => $record->parent ? static::categoryLabel($record->parent) : null)
-                    ->placeholder('— корінь —'),
+                    ->placeholder('— корінь —')
+                    ->toggleable(),
                 TextColumn::make('sort')
                     ->label('Сортування')
                     ->numeric()
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
                 IconColumn::make('is_active')
                     ->label('Активна')
-                    ->boolean(),
+                    ->boolean()
+                    ->toggleable(),
                 TextColumn::make('legacy_id')
                     ->label('ID у легасі')
                     ->numeric()
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
                 TextColumn::make('created_at')
                     ->label('Створено')
                     ->dateTime()

@@ -33,6 +33,7 @@ final class ProductPriceColumn
     {
         return TextColumn::make('price')
             ->label('Ціна')
+            ->toggleable()
             ->formatStateUsing(fn (mixed $state): string => self::format($state))
             ->placeholder(self::emptyPlaceholder())
             ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy(

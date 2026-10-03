@@ -20,6 +20,7 @@ use App\Modules\Rental\Filament\Resources\Locations\Pages\ListLocations;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use Filament\Support\Enums\Width;
+use Filament\Tables\Contracts\HasTable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -179,5 +180,78 @@ class AdminListsTest extends TestCase
         $this->assertSame($products10[1], $products50[1], 'products');
         $this->assertSame($catalogue10[1], $catalogue50[1], 'catalogue');
         $this->assertSame($clients10[1], $clients50[1], 'clients');
+    }
+
+    /**
+     * P-80: every list of the panel, taken from the panel itself — the index page
+     * of each resource and each panel page that holds a table — so a new screen
+     * lands in the rule without anyone remembering it.
+     *
+     * @return list<class-string>
+     */
+    private function panelLists(): array
+    {
+        $panel = filament()->getPanel('admin');
+        $lists = [];
+        foreach ($panel->getResources() as $resource) {
+            $index = $resource::getPages()['index'] ?? null;
+            if ($index !== null) {
+                $lists[] = $index->getPage();
+            }
+        }
+        foreach ($panel->getPages() as $page) {
+            if (is_subclass_of($page, HasTable::class)) {
+                $lists[] = $page;
+            }
+        }
+
+        return $lists;
+    }
+
+    /**
+     * The one column per list that stays: it names the row, and with every
+     * column hidden there would be nothing to click. A list absent here has no
+     * exception at all. `visible` is the number of columns shown by default
+     * (measured 2026-10-03, before P-80): the card changed who may be switched
+     * off, not what is shown.
+     */
+    private const COLUMN_RULES = [
+        ListOrders::class => ['keeps' => 'legacy_id', 'visible' => 6],
+        ListCatalogueProducts::class => ['keeps' => 'name', 'visible' => 9],
+        RentalCatalogue::class => ['keeps' => 'name', 'visible' => 6],
+        ListClients::class => ['keeps' => 'name', 'visible' => 5],
+        ListCatalogueCategories::class => ['keeps' => 'name', 'visible' => 5],
+        ListLocations::class => ['keeps' => 'name', 'visible' => 6],
+    ];
+
+    public function test_every_column_of_every_list_can_be_switched_off_except_the_one_that_names_the_row(): void
+    {
+        $this->actingAs(User::factory()->fullAccess()->create());
+
+        $lists = $this->panelLists();
+        $this->assertNotEmpty($lists);
+
+        foreach ($lists as $page) {
+            $rule = self::COLUMN_RULES[$page] ?? ['keeps' => null, 'visible' => null];
+            $stuck = [];
+            $visible = 0;
+            foreach (Livewire::test($page)->instance()->getTable()->getColumns() as $name => $column) {
+                if (! $column->isToggledHiddenByDefault()) {
+                    $visible++;
+                }
+                if (! $column->isToggleable() && $name !== $rule['keeps']) {
+                    $stuck[] = $name;
+                }
+                if ($name === $rule['keeps']) {
+                    $this->assertFalse($column->isToggleable(), "{$page}: {$name} must stay");
+                }
+            }
+
+            $this->assertSame([], $stuck, "{$page}: columns that show a checkbox the manager cannot clear");
+            $this->assertArrayHasKey($page, self::COLUMN_RULES, "{$page}: a list with no recorded exception and default count");
+            $this->assertSame($rule['visible'], $visible, "{$page}: shown by default");
+        }
+
+        $this->assertEqualsCanonicalizing(array_keys(self::COLUMN_RULES), $lists, 'the rules name lists the panel does not have');
     }
 }
