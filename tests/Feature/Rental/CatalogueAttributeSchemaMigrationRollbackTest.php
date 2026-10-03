@@ -40,6 +40,8 @@ class CatalogueAttributeSchemaMigrationRollbackTest extends TestCase
         '2026_09_27_000008_create_catalogue_attribute_value_options_table',
         '2026_09_27_000009_create_catalogue_attribute_value_option_translations_table',
         '2026_09_27_000010_create_catalogue_attribute_values_table',
+        // P-90: the category filter points at catalogue_attributes, so it has to go first.
+        '2026_10_04_000008_create_catalogue_category_filter_table',
     ];
 
     private const TABLES = [
@@ -51,6 +53,7 @@ class CatalogueAttributeSchemaMigrationRollbackTest extends TestCase
         'catalogue_attribute_value_options',
         'catalogue_attribute_value_option_translations',
         'catalogue_attribute_values',
+        'catalogue_category_filter',
     ];
 
     protected function tearDown(): void

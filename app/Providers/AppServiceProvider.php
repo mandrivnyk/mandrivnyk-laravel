@@ -12,17 +12,22 @@ use App\Modules\Orders\Console\Commands\OrdersImportCommand;
 use App\Modules\Orders\Console\Commands\OrdersVerifyCommand;
 use App\Modules\Orders\Etl\LegacyOrderRepository;
 use App\Modules\Orders\Etl\LegacyOrderSource;
+use App\Modules\Orders\Labels\OrderStatusLabels;
 use App\Modules\Orders\Models\Order;
+use App\Modules\Orders\Models\OrderStatusLabel;
 use App\Modules\Orders\Policies\OrderPolicy;
+use App\Modules\Orders\Policies\OrderStatusLabelPolicy;
+use App\Modules\Rental\Console\Commands\RentalCatalogueCategoryFieldsImportCommand;
+use App\Modules\Rental\Console\Commands\RentalCatalogueCategoryFieldsVerifyCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueCategoryImagesImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueCategoryImagesVerifyCommand;
+use App\Modules\Rental\Console\Commands\RentalCatalogueFeaturesImportCommand;
+use App\Modules\Rental\Console\Commands\RentalCatalogueFeaturesVerifyCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueImagesImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueImagesMarkRemovedCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueImagesVerifyCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCataloguePruneNonRentalCommand;
-use App\Modules\Rental\Console\Commands\RentalCatalogueFeaturesImportCommand;
-use App\Modules\Rental\Console\Commands\RentalCatalogueFeaturesVerifyCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueTagsImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueTagsVerifyCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueVariantsImportCommand;
@@ -31,15 +36,17 @@ use App\Modules\Rental\Console\Commands\RentalCatalogueVerifyAllCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueVerifyCommand;
 use App\Modules\Rental\Etl\LegacyCatalogueRepository;
 use App\Modules\Rental\Etl\LegacyCatalogueSource;
+use App\Modules\Rental\Etl\LegacyCategoryFieldsRepository;
+use App\Modules\Rental\Etl\LegacyCategoryFieldsSource;
 use App\Modules\Rental\Etl\LegacyCategoryImageFiles;
 use App\Modules\Rental\Etl\LegacyCategoryImageRepository;
 use App\Modules\Rental\Etl\LegacyCategoryImageSource;
+use App\Modules\Rental\Etl\LegacyFeatureRepository;
+use App\Modules\Rental\Etl\LegacyFeatureSource;
 use App\Modules\Rental\Etl\LegacyImageDerivativeLocator;
 use App\Modules\Rental\Etl\LegacyImageFileLocator;
 use App\Modules\Rental\Etl\LegacyImageRepository;
 use App\Modules\Rental\Etl\LegacyImageSource;
-use App\Modules\Rental\Etl\LegacyFeatureRepository;
-use App\Modules\Rental\Etl\LegacyFeatureSource;
 use App\Modules\Rental\Etl\LegacyTagRepository;
 use App\Modules\Rental\Etl\LegacyTagSource;
 use App\Modules\Rental\Etl\LegacyVariantRepository;
@@ -83,12 +90,14 @@ class AppServiceProvider extends ServiceProvider
         // P-51: category pictures, same two-part shape (database behind an
         // interface, files behind a path-only class).
         $this->app->bind(LegacyCategoryImageSource::class, LegacyCategoryImageRepository::class);
+        // Same reasoning, P-90: docs/tasks/P-90-category-fields.md.
+        $this->app->bind(LegacyCategoryFieldsSource::class, LegacyCategoryFieldsRepository::class);
         // P-55: clients ETL reads both legacy databases.
         $this->app->bind(LegacyContactSource::class, LegacyContactRepository::class);
         // P-59: orders ETL reads the legacy prokat database.
         $this->app->bind(LegacyOrderSource::class, LegacyOrderRepository::class);
         // P-91: status captions, read once per request.
-        $this->app->scoped(\App\Modules\Orders\Labels\OrderStatusLabels::class);
+        $this->app->scoped(OrderStatusLabels::class);
         $this->app->bind(LegacyCategoryImageFiles::class, fn () => new LegacyCategoryImageFiles(config('legacy.wa_data_path')));
     }
 
@@ -100,7 +109,7 @@ class AppServiceProvider extends ServiceProvider
         // P-67 / ADR 0028: the Filament resources of personal data ask these.
         Gate::policy(Client::class, ClientPolicy::class);
         Gate::policy(Order::class, OrderPolicy::class);
-        Gate::policy(\App\Modules\Orders\Models\OrderStatusLabel::class, \App\Modules\Orders\Policies\OrderStatusLabelPolicy::class);
+        Gate::policy(OrderStatusLabel::class, OrderStatusLabelPolicy::class);
 
         if ($this->app->runningInConsole()) {
             $this->commands([
@@ -119,6 +128,8 @@ class AppServiceProvider extends ServiceProvider
                 RentalCatalogueImagesMarkRemovedCommand::class,
                 RentalCatalogueCategoryImagesImportCommand::class,
                 RentalCatalogueCategoryImagesVerifyCommand::class,
+                RentalCatalogueCategoryFieldsImportCommand::class,
+                RentalCatalogueCategoryFieldsVerifyCommand::class,
                 RentalCatalogueVerifyAllCommand::class,
                 RentalCataloguePruneNonRentalCommand::class,
                 ClientsImportCommand::class,

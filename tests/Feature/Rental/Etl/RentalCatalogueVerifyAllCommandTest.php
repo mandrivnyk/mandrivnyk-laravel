@@ -5,6 +5,7 @@ namespace Tests\Feature\Rental\Etl;
 use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Etl\CatalogueImporter;
 use App\Modules\Rental\Etl\LegacyCatalogueSource;
+use App\Modules\Rental\Etl\LegacyCategoryFieldsSource;
 use App\Modules\Rental\Etl\LegacyCategoryImageSource;
 use App\Modules\Rental\Etl\LegacyFeatureSource;
 use App\Modules\Rental\Etl\LegacyImageSource;
@@ -15,6 +16,7 @@ use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\Location;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\Rental\FakeLegacyCatalogueSource;
+use Tests\Support\Rental\FakeLegacyCategoryFieldsSource;
 use Tests\Support\Rental\FakeLegacyCategoryImageSource;
 use Tests\Support\Rental\FakeLegacyFeatureSource;
 use Tests\Support\Rental\FakeLegacyImageSource;
@@ -85,6 +87,8 @@ class RentalCatalogueVerifyAllCommandTest extends TestCase
 
         $this->app->instance(LegacyImageSource::class, new FakeLegacyImageSource);
         $this->app->instance(LegacyCategoryImageSource::class, new FakeLegacyCategoryImageSource);
+        // P-90: the one fixture category has no fields and none are imported.
+        $this->app->instance(LegacyCategoryFieldsSource::class, (new FakeLegacyCategoryFieldsSource)->addCategory(1));
         // P-89: no legacy characteristics and none imported — 0 against 0.
         $this->app->instance(LegacyFeatureSource::class, new FakeLegacyFeatureSource);
         // P-92: no legacy tags and none imported — 0 against 0.
@@ -100,6 +104,8 @@ class RentalCatalogueVerifyAllCommandTest extends TestCase
             ->expectsOutputToContain('== rental:catalogue:variants:verify ==')
             ->expectsOutputToContain('== rental:catalogue:images:verify ==')
             ->expectsOutputToContain('== rental:catalogue:category-images:verify ==')
+            ->expectsOutputToContain('== rental:catalogue:category-fields:verify ==')
+            ->expectsOutputToContain('[OK] rental:catalogue:category-fields:verify')
             ->expectsOutputToContain('== rental:catalogue:features:verify ==')
             ->expectsOutputToContain('[OK] rental:catalogue:features:verify')
             ->expectsOutputToContain('== rental:catalogue:tags:verify ==')

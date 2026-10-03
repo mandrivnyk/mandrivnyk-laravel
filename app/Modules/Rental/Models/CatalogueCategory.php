@@ -17,13 +17,15 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * nothing in the codebase read the old `hasMany` reading of `products()`
  * before P-05 repurposed it (see the port report).
  */
-#[Fillable(['parent_id', 'sort', 'is_active', 'legacy_id', 'slug'])]
+#[Fillable(['parent_id', 'sort', 'is_active', 'legacy_id', 'slug', 'includes_subcategory_products', 'show_on_homepage'])]
 class CatalogueCategory extends Model
 {
     protected function casts(): array
     {
         return [
             'is_active' => 'boolean',
+            'includes_subcategory_products' => 'boolean',
+            'show_on_homepage' => 'boolean',
         ];
     }
 
@@ -45,6 +47,17 @@ class CatalogueCategory extends Model
     public function translations(): HasMany
     {
         return $this->hasMany(CatalogueCategoryTranslation::class);
+    }
+
+    /**
+     * P-90: the filters of this category, in the order legacy lists them
+     * (`catalogue_category_filter.sort`). Links to characteristics, not copies.
+     */
+    public function filters(): BelongsToMany
+    {
+        return $this->belongsToMany(CatalogueAttribute::class, 'catalogue_category_filter', 'catalogue_category_id', 'catalogue_attribute_id')
+            ->withPivot('sort')
+            ->orderBy('catalogue_category_filter.sort');
     }
 
     /**

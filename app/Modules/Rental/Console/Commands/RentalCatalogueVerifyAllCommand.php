@@ -3,6 +3,7 @@
 namespace App\Modules\Rental\Console\Commands;
 
 use App\Modules\Rental\Etl\CatalogueReconciler;
+use App\Modules\Rental\Etl\CategoryFieldsReconciler;
 use App\Modules\Rental\Etl\CategoryImageReconciler;
 use App\Modules\Rental\Etl\FeatureReconciler;
 use App\Modules\Rental\Etl\ImageReconciler;
@@ -33,13 +34,14 @@ class RentalCatalogueVerifyAllCommand extends Command
 {
     protected $signature = 'rental:catalogue:verify-all';
 
-    protected $description = 'Run every rental catalogue reconciliation (catalogue, variants, images, category images, characteristics, tags) and report which ones matched';
+    protected $description = 'Run every rental catalogue reconciliation (catalogue, variants, images, category images, category fields, characteristics, tags) and report which ones matched';
 
     public function __construct(
         private readonly CatalogueReconciler $catalogue,
         private readonly VariantReconciler $variants,
         private readonly ImageReconciler $images,
         private readonly CategoryImageReconciler $categoryImages,
+        private readonly CategoryFieldsReconciler $categoryFields,
         private readonly FeatureReconciler $features,
         private readonly TagReconciler $tags,
     ) {
@@ -54,6 +56,8 @@ class RentalCatalogueVerifyAllCommand extends Command
             'rental:catalogue:images:verify' => $this->runStep('rental:catalogue:images:verify', fn () => $this->images->run()),
             // P-51: category pictures are part of "did the whole catalogue reconcile".
             'rental:catalogue:category-images:verify' => $this->runStep('rental:catalogue:category-images:verify', fn () => $this->categoryImages->run()),
+            // P-90: category fields (keywords, switches, ordered filters).
+            'rental:catalogue:category-fields:verify' => $this->runStep('rental:catalogue:category-fields:verify', fn () => $this->categoryFields->run()),
             // P-89: characteristics are part of the catalogue too; a forgotten
             // separate check is how P-29 went red unseen.
             'rental:catalogue:features:verify' => $this->runStep('rental:catalogue:features:verify', fn () => $this->features->run()),
