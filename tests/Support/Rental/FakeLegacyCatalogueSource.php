@@ -25,6 +25,7 @@ class FakeLegacyCatalogueSource implements LegacyCatalogueSource
     private array $productUkTexts = [
         'name' => [], 'prokat_name' => [], 'description' => [],
         'prokat_description' => [], 'summary' => [], 'prokat_extra_info' => [],
+        'meta_title' => [], 'meta_description' => [],
     ];
 
     /** @var array<int, list<string>> */
@@ -109,6 +110,9 @@ class FakeLegacyCatalogueSource implements LegacyCatalogueSource
         // call gives a matching legacy_id.
         ?int $mainSkuId = null,
         bool $mainSkuExists = true,
+        // P-96: `shop_product.meta_title` / `meta_description`.
+        ?string $metaTitle = null,
+        ?string $metaDescription = null,
     ): static {
         $row = [
             'prokat_id' => $prokatId,
@@ -132,6 +136,8 @@ class FakeLegacyCatalogueSource implements LegacyCatalogueSource
             'product_price' => $productPrice,
             // P-33, docs/tasks/P-33-product-video.md: `shop_product.video_url`.
             'video_url' => $videoUrl,
+            'meta_title' => $metaTitle,
+            'meta_description' => $metaDescription,
             // P-34, docs/tasks/P-34-main-variant.md: `shop_product.sku_id`
             // and whether that `shop_product_skus` row exists.
             'sku_id' => $mainSkuId,

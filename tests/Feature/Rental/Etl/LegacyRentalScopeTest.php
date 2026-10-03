@@ -54,6 +54,8 @@ class LegacyRentalScopeTest extends TestCase
             $t->integer('status');
             $t->integer('price')->default(0);
             $t->string('video_url')->nullable();
+            $t->string('meta_title')->nullable();
+            $t->text('meta_description')->nullable();
             $t->integer('sku_id')->nullable();
         });
         $schema->create('shop_product_skus', function (Blueprint $t) {

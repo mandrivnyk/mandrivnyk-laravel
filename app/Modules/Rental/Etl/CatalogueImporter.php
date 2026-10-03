@@ -255,6 +255,10 @@ class CatalogueImporter
                     'name' => $ruName,
                     'summary' => $row->product_summary,
                     'description' => $ruDescription,
+                    // P-96: hand-written SEO, 1:1, blank -> NULL (never
+                    // generated, never borrowed from the uk side).
+                    'seo_title' => $this->filled($row->meta_title) ? $row->meta_title : null,
+                    'seo_description' => $this->filled($row->meta_description) ? $row->meta_description : null,
                 ],
             )->forceFill(['extra_info' => $row->prokat_extra_info])->save();
             $summary->productTranslationsRu++;
@@ -274,6 +278,12 @@ class CatalogueImporter
                         'name' => $ukName,
                         'summary' => $ukTexts['summary'][(int) $row->product_id] ?? null,
                         'description' => $ukDescription,
+                        // P-96: uk SEO stands on its own. It exists whether
+                        // or not the ru side has one (measured 2026-10-03:
+                        // 2 titles and 3 descriptions have no ru twin); the
+                        // ru column is left NULL, never filled with uk text.
+                        'seo_title' => $ukTexts['meta_title'][(int) $row->product_id] ?? null,
+                        'seo_description' => $ukTexts['meta_description'][(int) $row->product_id] ?? null,
                     ],
                 );
                 $translation->forceFill([

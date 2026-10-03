@@ -134,6 +134,9 @@ class LegacyCatalogueRepository implements LegacyCatalogueSource
                 'sp.status as product_status',
                 'sp.price as product_price',
                 'sp.video_url',
+                // P-96: hand-written SEO of the product, ru side.
+                'sp.meta_title',
+                'sp.meta_description',
                 'sp.sku_id',
                 DB::raw('(main_sku.id IS NOT NULL) as main_sku_exists'),
             ])
@@ -152,7 +155,7 @@ class LegacyCatalogueRepository implements LegacyCatalogueSource
      */
     public function productUkTexts(): array
     {
-        $subtypes = ['name', 'prokat_name', 'description', 'prokat_description', 'summary', 'prokat_extra_info'];
+        $subtypes = ['name', 'prokat_name', 'description', 'prokat_description', 'summary', 'prokat_extra_info', 'meta_title', 'meta_description'];
 
         $rows = $this->connection()->table('mylang')
             ->where('locale', 'uk_UA')

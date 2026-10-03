@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\DB;
  */
 class CatalogueReconciler
 {
-    private const PRODUCT_TEXT_FIELDS = ['name', 'summary', 'description', 'extra_info'];
+    private const PRODUCT_TEXT_FIELDS = ['name', 'summary', 'description', 'extra_info', 'seo_title', 'seo_description'];
 
     public function __construct(private readonly LegacyCatalogueSource $legacy) {}
 
@@ -573,6 +573,8 @@ class CatalogueReconciler
                 'summary' => $row->product_summary,
                 'description' => $this->filled($row->prokat_description) ? $row->prokat_description : $row->product_description,
                 'extra_info' => $row->prokat_extra_info,
+                'seo_title' => $this->filled($row->meta_title) ? $row->meta_title : null,
+                'seo_description' => $this->filled($row->meta_description) ? $row->meta_description : null,
             ];
 
             $ukName = $this->ukName($ukTexts, $id);
@@ -582,6 +584,8 @@ class CatalogueReconciler
                     'summary' => $ukTexts['summary'][$id] ?? null,
                     'description' => $ukTexts['prokat_description'][$id] ?? $ukTexts['description'][$id] ?? null,
                     'extra_info' => $ukTexts['prokat_extra_info'][$id] ?? null,
+                    'seo_title' => $ukTexts['meta_title'][$id] ?? null,
+                    'seo_description' => $ukTexts['meta_description'][$id] ?? null,
                 ];
             }
         }
@@ -803,6 +807,23 @@ class CatalogueReconciler
 
         $withoutUk = $products->filter(fn ($row) => $this->ukName($ukTexts, (int) $row->product_id) === null)->count();
         $report->info(sprintf('товари без українського перекладу: %d з %d', $withoutUk, $products->count()));
+
+        // P-96: uk SEO that has nowhere to go (no uk name -> no uk row).
+        $inScope = $products->pluck('product_id')->map(fn ($id) => (int) $id)->flip();
+        foreach (['meta_title', 'meta_description'] as $subtype) {
+            $all = $ukTexts[$subtype] ?? [];
+            $orphans = array_filter(
+                array_keys($all),
+                fn (int $id) => $inScope->has($id) && $this->ukName($ukTexts, $id) === null,
+            );
+            $report->info(sprintf(
+                'uk %s: у легасі %d, поза зоною імпорту %d, без українського імені (не перенесено) %d',
+                $subtype,
+                count($all),
+                count(array_filter(array_keys($all), fn (int $id) => ! $inScope->has($id))),
+                count($orphans),
+            ));
+        }
 
         $withoutCategory = $products->filter(fn ($row) => $row->category_id === null)->pluck('product_id')->all();
         $report->info(sprintf('товари без категорії в легасі: %d (id: %s)', count($withoutCategory), implode(', ', $withoutCategory)));

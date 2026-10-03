@@ -53,7 +53,8 @@ interface LegacyCatalogueSource
      * filled in 61 of these rows), sku_id (P-34,
      * docs/tasks/P-34-main-variant.md — `shop_product.sku_id`, the legacy
      * `shop_product_skus.id` of the product's main variant, nullable, filled
-     * in 200 of these rows), main_sku_exists (bool — whether that
+     * in 200 of these rows), meta_title and meta_description (P-96 —
+     * `shop_product.meta_*`, ru SEO text, empty string where unwritten), main_sku_exists (bool — whether that
      * `shop_product_skus` row actually exists; **4** of the 200 filled
      * `sku_id`s point at one that does not, a dangling reference the
      * importer must leave `main_variant_id` `NULL` for rather than invent a
@@ -64,7 +65,7 @@ interface LegacyCatalogueSource
     /**
      * uk_UA product text keyed by subtype then legacy shop_product.id.
      * Subtypes: name, prokat_name, description, prokat_description,
-     * summary, prokat_extra_info.
+     * summary, prokat_extra_info, meta_title, meta_description (P-96).
      *
      * @return array<string, array<int, string>>
      */
