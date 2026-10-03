@@ -5,6 +5,7 @@ namespace Tests\Feature\Orders;
 use App\Models\User;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Actions\CreateOrder;
+use App\Modules\Orders\Actions\OrderLineRefused;
 use App\Modules\Orders\Actions\TransitionOrder;
 use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderEventType;
@@ -416,6 +417,97 @@ class CreateOrderTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
         (new CreateOrder)(new User, $this->client()->id, null, [$this->line($product, '2030-02-05', '2030-02-08')]);
+    }
+
+    private function assertNothingStored(): void
+    {
+        $this->assertSame(0, Order::count());
+        $this->assertSame(0, OrderItem::count());
+        $this->assertSame(0, RentalBooking::count());
+        $this->assertSame(0, OrderEvent::count());
+    }
+
+    public function test_a_product_that_is_not_rented_out_is_refused_even_when_the_request_skips_the_form(): void
+    {
+        $product = $this->product('gas');
+        $product->update(['is_rentable' => false]);
+
+        try {
+            (new CreateOrder)($this->manager, $this->client()->id, null, [$this->line($product, '2030-02-05', '2030-02-08')]);
+            $this->fail('expected a refusal');
+        } catch (OrderLineRefused $e) {
+            $this->assertStringContainsString('Намет gas', $e->getMessage());
+        }
+        $this->assertNothingStored();
+
+        // Forged state of the form: a product id the picker never offers.
+        $this->actingAs($this->manager);
+        Livewire::test(CreateOrderPage::class)
+            ->fillForm([
+                'client_id' => $this->client('+38 (050) 000-00-09')->id,
+                'items' => [['product_id' => $product->id, 'date_from' => '2030-02-05', 'date_to' => '2030-02-08', 'quantity' => 1]],
+            ])
+            ->call('create');
+
+        $this->assertNothingStored();
+    }
+
+    public function test_a_rental_product_without_a_tariff_is_refused_with_its_name_and_nothing_is_stored(): void
+    {
+        $product = $this->product('bare');
+        $product->tariff->tiers()->delete();
+        $product->tariff->delete();
+        $good = $this->product('good');
+
+        try {
+            (new CreateOrder)($this->manager, $this->client()->id, null, [
+                $this->line($good, '2030-02-05', '2030-02-08'),
+                $this->line($product->fresh(), '2030-02-05', '2030-02-08'),
+            ]);
+            $this->fail('expected a refusal');
+        } catch (OrderLineRefused $e) {
+            $this->assertSame('Для товару «Намет bare» на вибраний строк не налаштовано тариф прокату.', $e->getMessage());
+        }
+        $this->assertNothingStored();
+    }
+
+    public function test_the_form_refuses_a_tariffless_line_and_stores_nothing(): void
+    {
+        $product = $this->product('bare');
+        $product->tariff->tiers()->delete();
+        $product->tariff->delete();
+        $this->actingAs($this->manager);
+
+        Livewire::test(CreateOrderPage::class)
+            ->fillForm([
+                'client_id' => $this->client()->id,
+                'items' => [['product_id' => $product->id, 'date_from' => '2030-02-05', 'date_to' => '2030-02-08', 'quantity' => 1]],
+            ])
+            ->call('create')
+            ->assertNotified('Замовлення не збережено');
+
+        $this->assertNothingStored();
+    }
+
+    public function test_no_stored_order_has_a_rental_line_priced_at_zero(): void
+    {
+        $a = $this->product('a');
+        $bare = $this->product('bare');
+        $bare->tariff->tiers()->delete();
+        $bare->tariff->delete();
+        $client = $this->client();
+
+        try {
+            (new CreateOrder)($this->manager, $client->id, null, [$this->line($bare->fresh(), '2030-02-05', '2030-02-08')]);
+        } catch (OrderLineRefused) {
+        }
+        (new CreateOrder)($this->manager, $client->id, null, [$this->line($a, '2030-02-05', '2030-02-08'), $this->line($a, '2030-01-04', '2030-01-07', 3)]);
+
+        $this->assertSame(2, OrderItem::where('kind', OrderItemKind::Rental->value)->count());
+        $this->assertSame(0, OrderItem::where('kind', OrderItemKind::Rental->value)->where('unit_price', '<=', 0)->count());
+        $this->assertSame(0, OrderItem::where('kind', OrderItemKind::Rental->value)->where('total_price', '<=', 0)->count());
+        $this->assertSame(0, RentalBooking::where('unit_price', '<=', 0)->orWhere('total_price', '<=', 0)->count());
+        $this->assertGreaterThan(0, (float) Order::sole()->total_amount);
     }
 
     public function test_the_create_page_is_for_full_access_only(): void

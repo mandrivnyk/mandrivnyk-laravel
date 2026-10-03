@@ -18,7 +18,7 @@ use Throwable;
  */
 final class OrderFormPresenter
 {
-    public const NOT_PRICED = 'Для цього строку тариф не налаштований: ціна 0 грн. Збереження це не забороняє.';
+    public const NOT_PRICED = 'Для цього строку тариф не налаштований: замовлення з цією позицією не збережеться.';
 
     public const CONFLICT_HINT = 'Збереження це не забороняє: рішення за вами.';
 

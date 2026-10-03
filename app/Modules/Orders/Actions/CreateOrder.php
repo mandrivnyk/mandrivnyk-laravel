@@ -10,6 +10,7 @@ use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Enums\OrderStatus;
+use App\Modules\Orders\Filament\OrderFormPresenter;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
@@ -93,7 +94,7 @@ final class CreateOrder
             $found = collect();
 
             foreach ($parsed as $line) {
-                $quote = RentalQuote::for($line['product'], $line['from'], $line['to'], (float) $line['quantity']);
+                $quote = $line['quote'];
                 $unit = number_format($quote->unitPrice, 4, '.', '');
                 $lineTotal = number_format($quote->totalPrice, 4, '.', '');
 
@@ -145,7 +146,7 @@ final class CreateOrder
         });
     }
 
-    /** @return array{product: CatalogueProduct, from: CarbonImmutable, to: CarbonImmutable, quantity: int} */
+    /** @return array{product: CatalogueProduct, from: CarbonImmutable, to: CarbonImmutable, quantity: int, quote: RentalQuote} */
     private function parseLine(array $line): array
     {
         $product = CatalogueProduct::query()->with('tariff')->findOrFail((int) $line['product_id']);
@@ -160,7 +161,16 @@ final class CreateOrder
             throw new InvalidArgumentException('Quantity is at least 1.');
         }
 
-        return ['product' => $product, 'from' => $from, 'to' => $to, 'quantity' => $quantity];
+        // P-87: refused before anything is written; no zero-priced line is ever stored.
+        if (! $product->is_rentable) {
+            throw OrderLineRefused::notRentable(OrderFormPresenter::productName($product));
+        }
+        $quote = RentalQuote::for($product, $from, $to, (float) $quantity);
+        if (! $quote->isPriced()) {
+            throw OrderLineRefused::noTariff(OrderFormPresenter::productName($product));
+        }
+
+        return ['product' => $product, 'from' => $from, 'to' => $to, 'quantity' => $quantity, 'quote' => $quote];
     }
 
     private function newClient(array $data): Client

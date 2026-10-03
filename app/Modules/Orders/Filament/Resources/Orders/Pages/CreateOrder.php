@@ -3,6 +3,7 @@
 namespace App\Modules\Orders\Filament\Resources\Orders\Pages;
 
 use App\Modules\Orders\Actions\CreatedOrder;
+use App\Modules\Orders\Actions\OrderLineRefused;
 use App\Modules\Orders\Actions\CreateOrder as CreateOrderAction;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Filament\OrderCardPresenter;
@@ -10,6 +11,7 @@ use App\Modules\Orders\Filament\OrderFormPresenter;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
+use Filament\Support\Exceptions\Halt;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -26,13 +28,19 @@ class CreateOrder extends CreateRecord
     {
         $new = ($data['client_mode'] ?? 'existing') === 'new';
 
-        $this->created = (new CreateOrderAction)(
-            auth()->user(),
-            $new ? null : (int) $data['client_id'],
-            $new ? ['name' => $data['new_client_name'] ?? null, 'phone' => $data['new_client_phone'] ?? null] : null,
-            array_values($data['items']),
-            OrderStatus::from($data['status']),
-        );
+        try {
+            $this->created = (new CreateOrderAction)(
+                auth()->user(),
+                $new ? null : (int) $data['client_id'],
+                $new ? ['name' => $data['new_client_name'] ?? null, 'phone' => $data['new_client_phone'] ?? null] : null,
+                array_values($data['items']),
+                OrderStatus::from($data['status']),
+            );
+        } catch (OrderLineRefused $e) {
+            Notification::make()->title('Замовлення не збережено')->body($e->getMessage())->danger()->persistent()->send();
+
+            throw new Halt;
+        }
 
         return $this->created->order;
     }
