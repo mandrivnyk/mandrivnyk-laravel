@@ -659,6 +659,156 @@ class DocsTasksCheckTest extends TestCase
         $this->assertStringNotContainsString('неповна', $out);
     }
 
+    /** M-10: a dates file with a `# built` stamp, written to $path. */
+    private function stampedDates(string $path, string $built): string
+    {
+        file_put_contents($path, "# built {$built} HEAD abc1234\nA-03\t2026-09-01\t\t3\t0\t\n");
+
+        return $path;
+    }
+
+    public function test_m10_write_board_with_dates_also_updates_dates_tsv(): void
+    {
+        copy(self::FIXTURES.'/write/README.input.md', $this->dir.'/README.md');
+        $this->stampedDates($this->dir.'/DATES.tsv', '2026-10-01T10:00:00+02:00');
+        $given = $this->stampedDates($this->dir.'.tsv', '2026-10-03T10:00:00+02:00');
+
+        [$code, $out] = $this->run_(['--write' => true, '--board' => true, '--dates' => $given]);
+
+        $this->assertSame(0, $code, $out);
+        $this->assertStringContainsString('Board regenerated', $out);
+        $this->assertStringContainsString('Dates updated', $out);
+        $this->assertSame(file_get_contents($given), file_get_contents($this->dir.'/DATES.tsv'));
+        unlink($given);
+    }
+
+    public function test_m10_write_board_creates_dates_tsv_when_there_is_none(): void
+    {
+        copy(self::FIXTURES.'/write/README.input.md', $this->dir.'/README.md');
+        $given = $this->stampedDates($this->dir.'.tsv', '2026-10-03T10:00:00+02:00');
+
+        [$code, $out] = $this->run_(['--write' => true, '--board' => true, '--dates' => $given]);
+
+        $this->assertSame(0, $code, $out);
+        $this->assertSame(file_get_contents($given), file_get_contents($this->dir.'/DATES.tsv'));
+        unlink($given);
+    }
+
+    public function test_m10_a_run_without_write_does_not_touch_dates_tsv(): void
+    {
+        $this->stampedDates($this->dir.'/DATES.tsv', '2026-10-01T10:00:00+02:00');
+        $before = file_get_contents($this->dir.'/DATES.tsv');
+        $given = $this->stampedDates($this->dir.'.tsv', '2026-10-03T10:00:00+02:00');
+
+        [$code, $out] = $this->run_(['--dates' => $given]);
+        $this->assertSame(0, $code, $out);
+        $this->assertSame($before, file_get_contents($this->dir.'/DATES.tsv'));
+
+        // --board alone (no --write) is a check too.
+        $this->run_(['--board' => true, '--dates' => $given]);
+        $this->assertSame($before, file_get_contents($this->dir.'/DATES.tsv'));
+        unlink($given);
+    }
+
+    public function test_m10_write_without_board_on_a_fixture_does_not_touch_dates_tsv(): void
+    {
+        copy(self::FIXTURES.'/write/README.input.md', $this->dir.'/README.md');
+        $this->stampedDates($this->dir.'/DATES.tsv', '2026-10-01T10:00:00+02:00');
+        $before = file_get_contents($this->dir.'/DATES.tsv');
+        $given = $this->stampedDates($this->dir.'.tsv', '2026-10-03T10:00:00+02:00');
+
+        $this->run_(['--write' => true, '--dates' => $given]);
+
+        $this->assertSame($before, file_get_contents($this->dir.'/DATES.tsv'));
+        unlink($given);
+    }
+
+    public function test_m10_an_older_file_is_not_written_and_the_command_says_so(): void
+    {
+        copy(self::FIXTURES.'/write/README.input.md', $this->dir.'/README.md');
+        $this->stampedDates($this->dir.'/DATES.tsv', '2026-10-03T10:00:00+02:00');
+        $before = file_get_contents($this->dir.'/DATES.tsv');
+        // 11:00+05:00 is 06:00 UTC: later on the clock face than 10:00+02:00 (08:00 UTC), earlier as an instant.
+        $given = $this->stampedDates($this->dir.'.tsv', '2026-10-03T11:00:00+05:00');
+
+        [$code, $out] = $this->run_(['--write' => true, '--board' => true, '--dates' => $given]);
+
+        $this->assertStringContainsString('NOT updated', $out);
+        $this->assertStringContainsString('older', $out);
+        $this->assertStringNotContainsString('Dates updated', $out);
+        $this->assertSame($before, file_get_contents($this->dir.'/DATES.tsv'));
+        unlink($given);
+    }
+
+    public function test_m10_stamps_are_compared_as_instants_not_as_text(): void
+    {
+        copy(self::FIXTURES.'/write/README.input.md', $this->dir.'/README.md');
+        // Text order says the given one is older ("T10" < "T11"); as instants 10:00 UTC is later than 11:00+05:00 (06:00 UTC).
+        $this->stampedDates($this->dir.'/DATES.tsv', '2026-10-03T11:00:00+05:00');
+        $given = $this->stampedDates($this->dir.'.tsv', '2026-10-03T10:00:00+00:00');
+
+        [, $out] = $this->run_(['--write' => true, '--board' => true, '--dates' => $given]);
+
+        $this->assertStringContainsString('Dates updated', $out);
+        $this->assertSame(file_get_contents($given), file_get_contents($this->dir.'/DATES.tsv'));
+        unlink($given);
+    }
+
+    public function test_m10_a_file_without_a_stamp_is_not_written_and_the_command_says_so(): void
+    {
+        copy(self::FIXTURES.'/write/README.input.md', $this->dir.'/README.md');
+        $this->stampedDates($this->dir.'/DATES.tsv', '2026-10-01T10:00:00+02:00');
+        $before = file_get_contents($this->dir.'/DATES.tsv');
+        $given = $this->datesFile([['A-03', 0]]);
+
+        [$code, $out] = $this->run_(['--write' => true, '--board' => true, '--dates' => $given]);
+        unlink($given);
+
+        $this->assertSame(0, $code, $out);
+        $this->assertStringContainsString('NOT updated', $out);
+        $this->assertStringContainsString('# built', $out);
+        $this->assertSame($before, file_get_contents($this->dir.'/DATES.tsv'));
+    }
+
+    public function test_m10_a_stamped_file_replaces_a_stampless_one(): void
+    {
+        copy(self::FIXTURES.'/write/README.input.md', $this->dir.'/README.md');
+        file_put_contents($this->dir.'/DATES.tsv', "A-03\t2026-09-01\t\t3\t0\t\n");
+        $given = $this->stampedDates($this->dir.'.tsv', '2026-10-03T10:00:00+02:00');
+
+        [, $out] = $this->run_(['--write' => true, '--board' => true, '--dates' => $given]);
+
+        $this->assertStringContainsString('Dates updated', $out);
+        $this->assertSame(file_get_contents($given), file_get_contents($this->dir.'/DATES.tsv'));
+        unlink($given);
+    }
+
+    public function test_m10_dates_tsv_is_not_the_default_for_dates(): void
+    {
+        copy(self::FIXTURES.'/write/README.input.md', $this->dir.'/README.md');
+        $this->stampedDates($this->dir.'/DATES.tsv', '2026-10-03T10:00:00+02:00');
+        $before = file_get_contents($this->dir.'/README.md');
+
+        [$code, $out] = $this->run_(['--write' => true, '--board' => true]);
+
+        $this->assertSame(1, $code, $out);
+        $this->assertStringContainsString('refused', $out);
+        $this->assertSame($before, file_get_contents($this->dir.'/README.md'));
+    }
+
+    public function test_m10_pointing_dates_at_dates_tsv_itself_is_a_no_op(): void
+    {
+        copy(self::FIXTURES.'/write/README.input.md', $this->dir.'/README.md');
+        $same = $this->stampedDates($this->dir.'/DATES.tsv', '2026-10-03T10:00:00+02:00');
+        $before = file_get_contents($same);
+
+        [$code, $out] = $this->run_(['--write' => true, '--board' => true, '--dates' => $same]);
+
+        $this->assertSame(0, $code, $out);
+        $this->assertStringContainsString('already points at it', $out);
+        $this->assertSame($before, file_get_contents($same));
+    }
+
     public function test_write_is_refused_for_the_protected_directory(): void
     {
         $this->assertTrue(TaskBoardWriter::isProtected($this->dir, $this->dir.'/../'.basename($this->dir)));

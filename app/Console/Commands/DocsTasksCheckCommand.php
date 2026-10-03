@@ -23,7 +23,7 @@ class DocsTasksCheckCommand extends Command
         {--path= : Directory with the cards (defaults to docs/tasks; used by the tests)}
         {--dates= : TSV from tools/task-dates.sh; rule 19 (a todo card with code in main) needs it and is printed as skipped without it}
         {--write : Regenerate the board table from the cards (into --path only, unless --board is given)}
-        {--board : Allow --write on the real docs/tasks (a review action)}';
+        {--board : Allow --write on the real docs/tasks (a review action); also copies --dates to DATES.tsv beside the cards unless that file is newer}';
 
     protected $description = 'Check task cards against each other and against the board in docs/tasks/README.md';
 
@@ -87,6 +87,10 @@ class DocsTasksCheckCommand extends Command
                 return self::FAILURE;
             }
             $this->line('Board regenerated: '.TaskCorpus::displayPath($dir.'/README.md'));
+
+            if ($this->option('board')) {
+                $this->publishDates((string) $this->option('dates'), $dates, $dir.'/DATES.tsv');
+            }
         }
 
         $corpus = TaskCorpus::load($dir);
@@ -130,5 +134,55 @@ class DocsTasksCheckCommand extends Command
         }
 
         return $blocking > 0 ? self::FAILURE : self::SUCCESS;
+    }
+
+    /**
+     * docs/tasks/M-10: `--write --board --dates=<file>` also puts that file at
+     * `<dir>/DATES.tsv`, so the screen's file is refreshed by the same ritual as the
+     * board. Never backwards: the stamps (`# built <ISO time>`) are compared as instants,
+     * and a file that is older, or carries no stamp so that its age cannot be shown,
+     * is not written; the command says so. Replacing a stampless target with a stamped
+     * file is allowed: it cannot make the screen older. No git here (M-03).
+     */
+    private function publishDates(string $source, TaskDates $given, string $target): void
+    {
+        $label = TaskCorpus::displayPath($target);
+
+        if (realpath($source) !== false && realpath($source) === realpath($target)) {
+            $this->line("{$label}: not rewritten, --dates already points at it.");
+
+            return;
+        }
+        if ($given->builtAt === null) {
+            $this->warn("{$label}: NOT updated. The file passed in --dates has no `# built <time> HEAD <hash>` line, so its age is unknown and it could make the screen older. Rebuild it with tools/task-dates.sh.");
+
+            return;
+        }
+
+        $current = null;
+        if (is_file($target)) {
+            try {
+                $current = TaskDates::fromFile($target)->builtAt;
+            } catch (\RuntimeException) {
+                $current = null;
+            }
+        }
+        if ($current !== null && $given->builtAt < $current) {
+            $this->warn(sprintf(
+                '%s: NOT updated. The file passed in --dates was built %s, older than the one already there (%s).',
+                $label, $given->builtAt->format(DATE_ATOM), $current->format(DATE_ATOM),
+            ));
+
+            return;
+        }
+
+        $tmp = $target.'.tmp'.bin2hex(random_bytes(3));
+        if (file_put_contents($tmp, (string) file_get_contents($source)) === false || ! rename($tmp, $target)) {
+            @unlink($tmp);
+            $this->warn("{$label}: NOT updated, the file could not be written.");
+
+            return;
+        }
+        $this->line(sprintf('Dates updated: %s (built %s%s).', $label, $given->builtAt->format(DATE_ATOM), $given->builtOn !== null ? ', HEAD '.$given->builtOn : ''));
     }
 }
