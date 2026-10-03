@@ -13,6 +13,7 @@ use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Filament\Resources\OrderStatusLabels\OrderStatusLabelResource;
 use App\Modules\Orders\Filament\Resources\OrderStatusLabels\Pages\ListOrderStatusLabels;
+use App\Modules\Orders\Labels\OrderStatusLabels;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderStatusLabel;
@@ -164,10 +165,10 @@ class OrderStatusLabelsTest extends TestCase
         $this->assertSame('issued', OrderCardPresenter::statusLabel(OrderStatus::Issued));
 
         DB::table('order_status_labels')->where('code', 'shipped')->delete();
-        app(\App\Modules\Orders\Labels\OrderStatusLabels::class)->forget();
+        app(OrderStatusLabels::class)->forget();
         $this->assertSame('shipped', OrderCardPresenter::statusLabel(OrderStatus::Shipped));
 
-        app(\App\Modules\Orders\Labels\OrderStatusLabels::class)->forget();
+        app(OrderStatusLabels::class)->forget();
         $labels = $this->buttonLabels($this->get(OrderResource::getUrl('view', ['record' => $this->order()]))->getContent());
         $this->assertContains('issued', $labels);
         $this->assertContains('shipped', $labels);
@@ -185,8 +186,12 @@ class OrderStatusLabelsTest extends TestCase
 
         App::setLocale('ru');
         $this->assertSame('Оплачено (ру)', OrderCardPresenter::statusLabel(OrderStatus::Paid));
-        $this->assertContains('Оплачено (ру)', $this->buttonLabels($this->get(OrderResource::getUrl('view', ['record' => $this->order()]))->getContent()));
+        // P-97: the panel pins its own request to uk, so the ru caption is no longer
+        // reachable over HTTP; the rule above still holds and is tested on the presenter.
+        $this->assertContains('Оплачено', $this->buttonLabels($this->get(OrderResource::getUrl('view', ['record' => $this->order()]))->getContent()));
 
+        // The request above left this process in uk, as a panel request does; back to ru for the rule.
+        App::setLocale('ru');
         $this->set('paid', ['name_ru' => null]);
         $this->assertSame('paid', OrderCardPresenter::statusLabel(OrderStatus::Paid), 'no ru name: the code, not the uk name');
     }
