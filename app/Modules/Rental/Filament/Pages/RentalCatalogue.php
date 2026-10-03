@@ -20,7 +20,6 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
-use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -62,14 +61,6 @@ class RentalCatalogue extends Page implements HasTable
     protected static ?string $navigationLabel = 'Каталог';
 
     protected static ?string $title = 'Каталог прокату';
-
-    /**
-     * docs/tasks/P-08-catalogue-layout.md item 1: this page, and only this
-     * page, uses the full width of the window — the panel's own default
-     * (`filament()->getMaxContentWidth()`, ~7xl) still applies everywhere
-     * else, because forms and the rest of the admin read better narrow.
-     */
-    protected Width|string|null $maxContentWidth = Width::Full;
 
     /**
      * Kept nullable rather than defaulted to a root id: "без вибраної —
@@ -248,16 +239,12 @@ class RentalCatalogue extends Page implements HasTable
                 ? $this->selectedNode()->category->products()->with(['translations', 'category.translations', 'variants'])
                 : null)
             ->reorderable('sort', fn (): bool => $this->canReorder())
-            // docs/tasks/P-11-catalogue-polish.md item 2: this is a catalogue
-            // browsing screen (201 products on the real data — 21 pages at
-            // Filament's own default of 10), not an events feed. `10` is
-            // dropped from the option list entirely, so the default falls
-            // through to `Arr::first($options)` (`getDefaultPaginationPageOption()`
-            // in `vendor/filament/tables/src/Table/Concerns/CanPaginateRecords.php`)
-            // — spelled out explicitly here anyway so the default does not
-            // depend on that fallback surviving a future Filament upgrade.
+            // P-11 item 2 dropped `10` from the options; P-77 made 50 the
+            // panel-wide default (AdminPanelProvider). The options stay narrower
+            // than the panel's and the default is spelled out so this screen does
+            // not depend on how Filament picks one from the list.
             ->paginationPageOptions([25, 50, 100])
-            ->defaultPaginationPageOption(25)
+            ->defaultPaginationPageOption(50)
             ->columns([
                 TextColumn::make('name')
                     ->label('Назва')

@@ -407,15 +407,21 @@ class RentalCataloguePageTest extends TestCase
     }
 
     /**
-     * docs/tasks/P-08-catalogue-layout.md item 1: this page overrides the
-     * panel's default content width so the catalogue uses the full window,
-     * unlike every other admin screen.
+     * P-08 item 1 gave this page the full window by a property of its own;
+     * P-77 moved the width to the panel. The page must no longer carry one,
+     * and must still come out full width.
      */
-    public function test_the_page_uses_the_full_content_width(): void
+    public function test_the_page_uses_the_full_content_width_from_the_panel(): void
     {
-        $page = Livewire::test(RentalCatalogue::class)->instance();
+        $this->assertFalse(
+            (new \ReflectionProperty(RentalCatalogue::class, 'maxContentWidth'))->getDeclaringClass()->getName() === RentalCatalogue::class,
+            'RentalCatalogue must not override the panel width'
+        );
 
-        $this->assertSame(Width::Full, $page->getMaxContentWidth());
+        $this->actingAs(\App\Models\User::factory()->staff()->create())
+            ->get(RentalCatalogue::getUrl())
+            ->assertOk()
+            ->assertSee('fi-width-'.Width::Full->value, false);
     }
 
     /**
@@ -582,13 +588,13 @@ class RentalCataloguePageTest extends TestCase
         $this->assertNotContains($childOffPath->id, $openIds, 'a sibling branch not on the path to the selection must stay collapsed');
     }
 
-    public function test_the_default_table_page_size_is_25_with_50_and_100_available(): void
+    public function test_the_default_table_page_size_is_50_with_25_and_100_available(): void
     {
         $page = Livewire::test(RentalCatalogue::class)->instance();
         $table = $page->getTable();
 
         $this->assertSame([25, 50, 100], $table->getPaginationPageOptions());
-        $this->assertSame(25, $table->getDefaultPaginationPageOption());
+        $this->assertSame(50, $table->getDefaultPaginationPageOption());
     }
 
     /**

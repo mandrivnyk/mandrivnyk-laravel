@@ -4,16 +4,12 @@ namespace App\Modules\Orders\Filament\Resources\Orders\Pages;
 
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use Filament\Resources\Pages\ViewRecord;
-use Filament\Support\Enums\Width;
 use Illuminate\Database\Eloquent\Model;
 
 /** Read-only by construction (P-60): no header actions at all. */
 class ViewOrder extends ViewRecord
 {
     protected static string $resource = OrderResource::class;
-
-    /** P-65: the same full width as the catalogue screen; the items table is wide. */
-    protected Width|string|null $maxContentWidth = Width::Full;
 
     protected function getHeaderActions(): array
     {

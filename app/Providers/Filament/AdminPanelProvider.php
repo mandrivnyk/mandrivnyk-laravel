@@ -10,6 +10,8 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Enums\Width;
+use Filament\Tables\Table;
 use Filament\Widgets\AccountWidget;
 use Filament\Widgets\FilamentInfoWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -21,6 +23,20 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class AdminPanelProvider extends PanelProvider
 {
+    /** P-77: the one number every admin list starts at, and the options it offers. */
+    public const PAGE_OPTIONS = [10, 25, 50, 100];
+
+    public const DEFAULT_PAGE_SIZE = 50;
+
+    public function boot(): void
+    {
+        // P-77: every table in the panel, module ones included, is born with these
+        // settings; a screen that sets its own overrides them, none needs to.
+        Table::configureUsing(fn (Table $table): Table => $table
+            ->paginationPageOptions(self::PAGE_OPTIONS)
+            ->defaultPaginationPageOption(self::DEFAULT_PAGE_SIZE));
+    }
+
     public function panel(Panel $panel): Panel
     {
         return $panel
@@ -28,6 +44,8 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
+            // P-77: width is the panel's business; no page sets its own.
+            ->maxContentWidth(Width::Full)
             ->colors([
                 'primary' => Color::Amber,
             ])

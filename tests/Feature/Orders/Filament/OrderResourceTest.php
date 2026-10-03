@@ -585,12 +585,18 @@ class OrderResourceTest extends TestCase
         $this->assertStringContainsString('Застава, повертається', $html);
     }
 
-    public function test_the_order_card_uses_the_full_content_width(): void
+    /**
+     * P-65 set the width on this page; P-77 moved it to the panel, so the page
+     * must not carry a width of its own any more, and still renders full width.
+     */
+    public function test_the_order_card_takes_the_full_width_from_the_panel_not_from_itself(): void
     {
-        $page = new \ReflectionProperty(ViewOrder::class, 'maxContentWidth');
-        $page->setAccessible(true);
+        $this->assertFalse(
+            (new \ReflectionProperty(ViewOrder::class, 'maxContentWidth'))->getDeclaringClass()->getName() === ViewOrder::class,
+            'ViewOrder must not override the panel width'
+        );
 
-        $this->assertSame(Width::Full, $page->getDefaultValue());
+        $this->assertStringContainsString('fi-width-'.Width::Full->value, $this->card($this->order()));
     }
 
     /**

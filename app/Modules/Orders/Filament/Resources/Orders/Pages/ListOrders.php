@@ -11,7 +11,6 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
-use Filament\Support\Enums\Width;
 use Livewire\Attributes\Url;
 
 /**
@@ -27,8 +26,6 @@ use Livewire\Attributes\Url;
 class ListOrders extends ListRecords
 {
     protected static string $resource = OrderResource::class;
-
-    protected Width|string|null $maxContentWidth = Width::Full;
 
     #[Url(as: 'order', except: null)]
     public ?int $orderId = null;
