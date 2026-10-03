@@ -27,6 +27,20 @@ docker compose run --rm node npm install
 docker compose --profile legacy up -d --wait legacy-db
 docker compose --profile legacy stop legacy-db
 ```
+**Легасі-база спільна так само, як контейнер `app`.** Її піднімає хто завгодно, а зупиняє —
+той, хто вважає себе останнім. 2026-10-03 її двічі загасили посеред чужого імпорту, і прогін
+упав на `getaddrinfo`; гасив її **архітектор із ПК**, доміряючи щось своє, поки на сервері йшла
+картка.
+
+Тому перед `stop` — та сама перевірка, що й перед прогоном збірки:
+
+```bash
+docker compose ps --format '{{.Service}} {{.State}}' | grep legacy
+docker compose exec app ps ax | grep -E 'artisan|paratest'
+```
+
+І правило, яке вже стояло вище, тепер із причиною: **не знаєш, хто ще нею користується — лиши
+піднятою.** Піднята база коштує памʼяті; зупинена посеред чужого прогону коштує прогону.
 
 - Compose-проєкт `mandrivnyk`; сервіси: app, queue, scheduler, mariadb, redis, node (профіль build), legacy-db (профіль legacy).
 - Тести йдуть на MariaDB, не на SQLite: база `mandrivnyk_app_test`, налаштована в `phpunit.xml`.
