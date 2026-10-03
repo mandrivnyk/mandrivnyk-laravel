@@ -7,6 +7,7 @@
 #   <ID> <date of the first commit that added the file> <date of the first commit
 #   where the file has "Статус: done"> <number of commits touching the file>
 #   <number of code commits about the card> <their short hashes, comma-separated>
+#   <the self-reported trailers of those commits>
 #
 # The third field is empty while the card is not closed. The last two fields are
 # docs/tasks/M-06-check-against-repo.md: a "code commit about the card" is a
@@ -15,7 +16,29 @@
 # one file outside docs/. An ID further along that line ("P-53. P-48 told ...")
 # or deeper in the body is a mention of a neighbour, not a commit about it. A
 # commit with no ID in that place is invisible by design. Dates are YYYY-MM-DD
-# (author date). Usage:
+# (author date).
+#
+# The last field is docs/tasks/M-08-agent-trailers.md: what the commits SAY about
+# who did the work and for how long, one entry per code commit, in the same order
+# as the hashes, entries joined by ";", parts of an entry joined by "|":
+#
+#   <short hash>|<duration as written>|<agent>|<agent>...
+#
+# The commit message carries two trailers next to Co-Authored-By (the same last
+# paragraph, or git does not see them as trailers):
+#
+#   Agent: etl-builder (sonnet)     one line per agent; several lines = several agents
+#   Duration: 22m11s                 one line; Nh Nm Ns in that order, any part optional
+#
+# A commit without them still has its entry: "abc1234|" with no duration and no
+# agents. EMPTY means "nobody signed it", never zero. The duration is copied as
+# written, not parsed or normalised: the PHP side (App\Support\Docs\TaskDates) decides
+# whether it is a duration, so garbage ("Duration: невідомо") stays visible there
+# and does not turn into 0. Only the first Duration line is read. The values are
+# the executor's own claim, not a measurement git can repeat; they are a separate
+# field from the dates on purpose (a card's age comes from git and can be checked,
+# the duration cannot: ADR 0030). A "|", ";" or tab inside a value becomes a space.
+# Usage:
 #
 #   tools/task-dates.sh > /tmp/task-dates.tsv
 #   docker compose exec app php artisan docs:tasks:report --dates=/tmp/task-dates.tsv
@@ -32,14 +55,30 @@ cd "$repo"
 
 # ID -> short hashes of the code commits about it (see the header)
 declare -A code_commits=()
+# ID -> their trailer entries (see the header)
+declare -A code_trailers=()
+
+# One trailer entry for a commit: <short hash>|<duration>|<agent>|<agent>...
+trailer_entry() {
+    local hash="$1" duration agents entry agent
+    duration="$(git show -s --format='%(trailers:key=Duration,valueonly,unfold)' "$hash" | grep -m1 -v '^[[:space:]]*$' || true)"
+    entry="${hash:0:7}|$(printf '%s' "$duration" | tr '\t|;' '   ' | sed -E 's/^[[:space:]]+|[[:space:]]+$//g')"
+    while read -r agent; do
+        [ -n "${agent//[[:space:]]/}" ] || continue
+        entry="$entry|$(printf '%s' "$agent" | tr '\t|;' '   ' | sed -E 's/^[[:space:]]+|[[:space:]]+$//g')"
+    done < <(git show -s --format='%(trailers:key=Agent,valueonly,unfold)' "$hash")
+    printf '%s' "$entry"
+}
 while read -r hash; do
     first="$(git show -s --format=%b "$hash" | grep -m1 -v '^[[:space:]]*$' || true)"
     lead="$(printf '%s' "$first" | grep -oE '^[A-Z]-[0-9]{2}([[:space:]]*,[[:space:]]*[A-Z]-[0-9]{2})*([^0-9]|$)' || true)"
     [ -n "$lead" ] || continue
     if git show --no-renames --name-only --format= "$hash" | grep -qv '^docs/'; then
+        entry="$(trailer_entry "$hash")"
         for cid in $(printf '%s' "$lead" | grep -oE '[A-Z]-[0-9]{2}'); do
             case ",${code_commits[$cid]:-}," in *",${hash:0:7},"*) ;; *)
-                code_commits[$cid]="${code_commits[$cid]:+${code_commits[$cid]},}${hash:0:7}" ;;
+                code_commits[$cid]="${code_commits[$cid]:+${code_commits[$cid]},}${hash:0:7}"
+                code_trailers[$cid]="${code_trailers[$cid]:+${code_trailers[$cid]};}$entry" ;;
             esac
         done
     fi
@@ -64,5 +103,5 @@ for path in "$tasks"/[A-Z]-[0-9][0-9]-*.md; do
     count=0
     [ -z "$hashes" ] || count="$(printf '%s\n' "$hashes" | tr ',' '\n' | wc -l | tr -d ' ')"
 
-    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$created" "$closed" "$commits" "$count" "$hashes"
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$created" "$closed" "$commits" "$count" "$hashes" "${code_trailers[$id]:-}"
 done

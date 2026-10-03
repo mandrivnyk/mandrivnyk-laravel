@@ -11,12 +11,20 @@ use RuntimeException;
  * optionally followed by `<code commit count> <their short hashes, comma-separated>`
  * (docs/tasks/M-06-check-against-repo.md, rule 19). A four-column row is the older
  * format: it carries no code-commit data, and rule 19 says so instead of guessing.
+ * The newest format adds a seventh column, the executor's self-reported trailers of
+ * those commits (docs/tasks/M-08-agent-trailers.md; the format is in the header of
+ * tools/task-dates.sh), parsed by {@see self::parseTrailers()}. Older rows carry no
+ * trailer data at all, which is `null`, not an empty list.
  * The PHP side never calls git: it only reads this file.
+ *
+ * Age and duration are kept apart on purpose (ADR 0030): `created` and `closed` come
+ * from git and can be checked; `work` (agents, duration) is the executor's own claim
+ * and cannot. Nothing here adds one to the other.
  */
 final class TaskDates
 {
     /**
-     * @param  array<string, array{created: DateTimeImmutable, closed: ?DateTimeImmutable, commits: int, codeCommits: ?int, codeHashes: list<string>}>  $rows  by card ID
+     * @param  array<string, array{created: DateTimeImmutable, closed: ?DateTimeImmutable, commits: int, codeCommits: ?int, codeHashes: list<string>, work: ?list<array{hash: string, agents: list<string>, duration: ?int, durationText: string}>}>  $rows  by card ID
      * @param  list<int>  $skippedLines  line numbers that are not a well-formed row
      */
     public function __construct(public readonly array $rows, public readonly array $skippedLines) {}
@@ -52,12 +60,12 @@ final class TaskDates
                 continue;
             }
             $cols = explode("\t", $line);
-            $shaped = in_array(count($cols), [4, 6], true);
+            $shaped = in_array(count($cols), [4, 6, 7], true);
             $created = $shaped ? self::date($cols[1]) : null;
             $closed = $shaped && $cols[2] !== '' ? self::date($cols[2]) : null;
             if ($created === null || ($cols[2] !== '' && $closed === null)
                 || ! preg_match('/^[A-Z]-\d\d$/', $cols[0]) || ! ctype_digit($cols[3])
-                || (count($cols) === 6 && ! ctype_digit($cols[4]))) {
+                || (count($cols) >= 6 && ! ctype_digit($cols[4]))) {
                 $skipped[] = $i + 1;
 
                 continue;
@@ -66,12 +74,53 @@ final class TaskDates
                 'created' => $created,
                 'closed' => $closed,
                 'commits' => (int) $cols[3],
-                'codeCommits' => count($cols) === 6 ? (int) $cols[4] : null,
-                'codeHashes' => count($cols) === 6 && $cols[5] !== '' ? explode(',', $cols[5]) : [],
+                'codeCommits' => count($cols) >= 6 ? (int) $cols[4] : null,
+                'codeHashes' => count($cols) >= 6 && $cols[5] !== '' ? explode(',', $cols[5]) : [],
+                'work' => count($cols) === 7 ? self::parseTrailers($cols[6]) : null,
             ];
         }
 
         return new self($rows, $skipped);
+    }
+
+    /**
+     * The trailers column: entries `<hash>|<duration as written>|<agent>|<agent>...`
+     * joined by `;`, one per code commit. A commit nobody signed has no agents and
+     * `duration` null: empty, never 0. Several agents stay several. A duration that is
+     * not `[Nh][Nm][Ns]` (at least one part) is null as well, and its text stays in
+     * `durationText` so the garbage can be shown rather than hidden or turned into 0.
+     *
+     * @return list<array{hash: string, agents: list<string>, duration: ?int, durationText: string}>
+     */
+    public static function parseTrailers(string $field): array
+    {
+        $out = [];
+        foreach (explode(';', $field) as $entry) {
+            if (trim($entry) === '') {
+                continue;
+            }
+            $parts = array_map('trim', explode('|', $entry));
+            $hash = array_shift($parts);
+            $text = (string) array_shift($parts);
+            $out[] = [
+                'hash' => $hash,
+                'agents' => array_values(array_filter($parts, fn (string $a) => $a !== '')),
+                'duration' => self::duration($text),
+                'durationText' => $text,
+            ];
+        }
+
+        return $out;
+    }
+
+    /** Seconds in `22m11s`, `1h5m`, `45s`; null for anything else, including the empty string. */
+    private static function duration(string $text): ?int
+    {
+        if (! preg_match('/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/', $text, $m) || $text === '') {
+            return null;
+        }
+
+        return ((int) ($m[1] ?? 0)) * 3600 + ((int) ($m[2] ?? 0)) * 60 + (int) ($m[3] ?? 0);
     }
 
     private static function date(string $value): ?DateTimeImmutable
