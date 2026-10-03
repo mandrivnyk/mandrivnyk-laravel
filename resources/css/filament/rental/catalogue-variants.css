@@ -477,3 +477,30 @@
     font-size: 0.75rem;
     line-height: 1rem;
 }
+
+.fi-rental-catalogue-variants__readonly-note {
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    border-left: 3px solid var(--gray-400);
+    background: var(--gray-50);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: var(--gray-700);
+}
+
+.fi-rental-catalogue-variants__readonly-note p {
+    margin: 0 0 0.375rem 0;
+}
+
+.fi-rental-catalogue-variants__readonly-note p:last-child {
+    margin-bottom: 0;
+}
+
+.fi-rental-catalogue-variants__readonly-note-title {
+    font-weight: 600;
+}
+
+.dark .fi-rental-catalogue-variants__readonly-note {
+    background: var(--gray-800);
+    color: var(--gray-200);
+}

@@ -34,6 +34,10 @@
     "Видалити"; an imported one says in words that it is view-only — a missing
     button would read as "forgot", a sentence reads as a rule.
 
+    P-79 (docs/tasks/P-79-why-read-only.md): the row's text is the short form;
+    the full explanation (why, until when, where to fix now) stands in plain
+    view under the block, in variants.blade.php.
+
     P-28 (docs/tasks/P-28-gallery-editing.md): the image cells of this table stay read-only —
     the `@include` below does not pass `editable`, so
     `image-viewer.blade.php` defaults it to `false` and draws no editing
@@ -148,7 +152,7 @@
                                     wire:click="mountAction('deleteVariant', { variant: {{ $variant->id }} })"
                                 >Видалити</button>
                             @else
-                                <span class="fi-rental-catalogue-variants__muted">з ETL, лише перегляд</span>
+                                <span class="fi-rental-catalogue-variants__muted">з ETL, лише перегляд до перемикання</span>
                             @endif
                         </td>
                     </tr>

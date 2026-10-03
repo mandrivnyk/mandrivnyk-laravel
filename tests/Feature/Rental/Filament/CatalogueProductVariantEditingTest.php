@@ -264,6 +264,35 @@ class CatalogueProductVariantEditingTest extends TestCase
         $this->assertStringContainsString('створено вручну', $html);
     }
 
+    public function test_an_imported_row_explains_why_until_when_and_where_to_fix_it_now(): void
+    {
+        $product = $this->makeProduct();
+        $this->makeVariant($product, VariantCondition::Used, ['legacy_id' => 902]);
+
+        $html = $this->get(EditCatalogueProduct::getUrl(['record' => $product->getRouteKey()]))->assertOk()->getContent();
+
+        $this->assertStringContainsString('з ETL, лише перегляд до перемикання', $html);
+        $this->assertStringContainsString('Чому перенесені варіанти лише для перегляду', $html);
+        $this->assertStringContainsString('Наступний імпорт перезаписує', $html);
+        $this->assertStringContainsString('Так буде до перемикання', $html);
+        $this->assertStringContainsString('Виправити зараз', $html);
+        $this->assertStringContainsString('у старій адмінці', $html);
+    }
+
+    public function test_a_hand_made_row_carries_none_of_the_read_only_explanations(): void
+    {
+        $product = $this->makeProduct();
+        $this->makeVariant($product, VariantCondition::New, ['article' => 'ONLY-MANUAL']);
+
+        $html = $this->get(EditCatalogueProduct::getUrl(['record' => $product->getRouteKey()]))->assertOk()->getContent();
+
+        $this->assertStringContainsString('створено вручну', $html);
+        $this->assertStringNotContainsString('лише перегляд', $html);
+        $this->assertStringNotContainsString('до перемикання', $html);
+        $this->assertStringNotContainsString('Чому перенесені варіанти', $html);
+        $this->assertStringNotContainsString('Виправити зараз', $html);
+    }
+
     public function test_the_block_caption_no_longer_says_editing_is_not_foreseen_and_tells_the_two_kinds_apart(): void
     {
         $product = $this->makeProduct();

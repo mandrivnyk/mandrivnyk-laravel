@@ -17,6 +17,7 @@
     $used = $groups['used'] ?? collect();
     $new = $groups['new'] ?? collect();
     $isEmpty = $used->isEmpty() && $new->isEmpty();
+    $hasImported = $used->concat($new)->contains(fn ($variant) => ! $variant->isManual());
 @endphp
 
 {{--
@@ -61,5 +62,31 @@
             'variants' => $new,
             'emptyText' => 'Нових варіантів немає.',
         ])
+    @endif
+
+    @if ($hasImported)
+        {{--
+            P-79 (docs/tasks/P-79-why-read-only.md, ADR 0029): the full
+            explanation, always visible, never in a tooltip. Drawn only when
+            the product has an imported row; a hand-made one carries none of
+            it. No actions, no way around: ADR 0029 rejected unlinking.
+        --}}
+        <div class="fi-rental-catalogue-variants__readonly-note">
+            <p class="fi-rental-catalogue-variants__readonly-note-title">Чому перенесені варіанти лише для перегляду</p>
+            <p>
+                Це копія зі старої адмінки, яка до перемикання лишається системою обліку.
+                Наступний імпорт перезаписує в кожному такому варіанті всі поля, які можна було б
+                змінити тут (стан, артикул, штрихкод, ціну, наявність, порядок і назви), тож правка
+                зникла б при наступному імпорті.
+            </p>
+            <p>
+                Так буде до перемикання: коли каталог перестане імпортуватися з легасі, редагування
+                відкриється.
+            </p>
+            <p>
+                <strong>Виправити зараз</strong> — у старій адмінці (Webasyst) прокату: значення
+                приїде сюди наступним імпортом. Варіанти, створені тут вручну, змінюються тут.
+            </p>
+        </div>
     @endif
 </div>
