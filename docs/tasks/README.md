@@ -103,7 +103,7 @@
 | P-61 | [Клієнти в адмінці](P-61-clients-admin.md) | porter | done |
 | P-62 | [Посилання наперед стають ключами](P-62-forward-keys.md) | schema-builder | done |
 | P-63 | [Події замовлень із журналу](P-63-order-events-from-log.md) | etl-builder | done |
-| P-64 | [Створення варіанта](P-64-create-variant.md) | porter | review |
+| P-64 | [Створення варіанта](P-64-create-variant.md) | porter | done |
 | P-65 | [Доведення картки замовлення](P-65-order-card-polish.md) | porter | done |
 | P-66 | [Пошук за телефоном у списках](P-66-phone-search.md) | porter | done |
 | P-67 | [Роль користувача](P-67-roles.md) | schema-builder | done |
