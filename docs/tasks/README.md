@@ -139,7 +139,8 @@
 | P-93 | [Налаштування прокату](P-93-shop-settings.md) | porter | todo |
 | P-94 | [Пошта клієнтів](P-94-client-emails.md) | etl-builder | done |
 | P-95 | [Габарити як один вимір](P-95-container-features.md) | etl-builder | done |
-| P-96 | [SEO товара переноситься](P-96-product-seo-import.md) | etl-builder | todo |
+| P-96 | [SEO товара переноситься](P-96-product-seo-import.md) | etl-builder | done |
+| M-11 | [Свій префікс тестової бази](M-11-test-db-prefix.md) | сесія на сервері | todo |
 
 ## Порядок роботи
 
