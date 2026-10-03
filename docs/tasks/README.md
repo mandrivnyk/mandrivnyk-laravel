@@ -126,11 +126,12 @@
 | P-82 | [Де ми: модулі й повернення](P-82-where-we-are.md) | porter | done |
 | M-09 | [Права на процесні бази з репозиторію](M-09-test-grants-init.md) | сесія на сервері | todo |
 | P-83 | [Перехід статусу замовлення](P-83-order-transition.md) | porter | done |
-| P-84 | [Кнопки переходів](P-84-transition-buttons.md) | porter | todo |
+| P-84 | [Кнопки переходів](P-84-transition-buttons.md) | porter | done |
 | P-85 | [Перехід лише на наших замовленнях](P-85-transition-only-ours.md) | porter | done |
 | P-86 | [Створення замовлення](P-86-create-order.md) | porter | done |
 | P-87 | [Нульова ціна не зберігається](P-87-no-zero-price.md) | porter | todo |
 | M-10 | [Файл дат разом із дошкою](M-10-dates-with-board.md) | porter | todo |
+| P-88 | [Посилання в репозиторій](P-88-repo-links.md) | porter | todo |
 
 ## Порядок роботи
 
