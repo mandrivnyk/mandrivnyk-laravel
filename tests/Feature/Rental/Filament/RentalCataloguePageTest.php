@@ -386,7 +386,7 @@ class RentalCataloguePageTest extends TestCase
 
         $response->assertOk();
         $this->assertMatchesRegularExpression('/endif\]-->\s*Ціна\s*$/m', $response->getContent(), 'the "Ціна" column header');
-        $this->assertMatchesRegularExpression('/UAH\s*7,654\.00/u', $response->getContent(), 'the price of the new-only product');
+        $this->assertMatchesRegularExpression('/7 654 грн/u', $response->getContent(), 'the price of the new-only product');
     }
 
     private function makeProductWithVariants(): CatalogueProduct

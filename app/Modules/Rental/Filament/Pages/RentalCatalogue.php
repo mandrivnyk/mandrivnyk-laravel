@@ -7,6 +7,7 @@ use App\Modules\Rental\Catalogue\CategoryNode;
 use App\Modules\Rental\Catalogue\CategoryTree;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\CatalogueCategoryResource;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
+use App\Modules\Rental\Filament\Support\ProductPriceColumn;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
 use BackedEnum;
@@ -261,16 +262,7 @@ class RentalCatalogue extends Page implements HasTable
                     ->label('UK')
                     ->state(fn (CatalogueProduct $record) => (bool) $record->translations->firstWhere('locale', 'uk'))
                     ->boolean(),
-                TextColumn::make('price')
-                    ->label('Ціна')
-                    ->money('UAH')
-                    ->placeholder('— немає варіантів або в б/в-варіанта немає ціни —')
-                    // P-37, ADR 0023: the price the storefront shows. Sorting
-                    // repeats the accessor's rule in one subquery, not MIN().
-                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy(
-                        CatalogueProduct::priceSortSubquery(),
-                        $direction,
-                    )),
+                ProductPriceColumn::make(),
                 TextColumn::make('slug')
                     ->label('Slug')
                     ->limit(30)

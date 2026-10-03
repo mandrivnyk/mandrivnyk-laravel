@@ -461,3 +461,19 @@
 .dark .fi-rental-catalogue-variants__category-image-img {
     border-color: var(--gray-700);
 }
+
+/* P-78: the empty "Ціна" cell of the two catalogue product lists. The text
+   ("— немає варіантів або в б/в-варіанта немає ціни —") is wider than any price
+   and used to set the column's width. Now it wraps inside a fixed 7rem box and
+   is set at 0.75rem (12px, against 0.875rem / 14px of a table cell: 6/7, about
+   14% smaller) with a 1rem line. 7rem is about the width of the widest price,
+   so the column is sized by prices, not by the explanation of their absence. */
+.fi-rental-catalogue-price__empty {
+    display: block;
+    width: 7rem;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: break-word;
+    font-size: 0.75rem;
+    line-height: 1rem;
+}
