@@ -124,18 +124,20 @@
 | M-08 | [Агент і тривалість у коміті](M-08-agent-trailers.md) | porter | done |
 | P-81 | [Вкладка «Розробка»](P-81-development-screen.md) | porter | done |
 | P-82 | [Де ми: модулі й повернення](P-82-where-we-are.md) | porter | done |
-| M-09 | [Права на процесні бази з репозиторію](M-09-test-grants-init.md) | сесія на сервері | todo |
+| M-09 | [Права на процесні бази з репозиторію](M-09-test-grants-init.md) | сесія на сервері | done |
 | P-83 | [Перехід статусу замовлення](P-83-order-transition.md) | porter | done |
 | P-84 | [Кнопки переходів](P-84-transition-buttons.md) | porter | done |
 | P-85 | [Перехід лише на наших замовленнях](P-85-transition-only-ours.md) | porter | done |
 | P-86 | [Створення замовлення](P-86-create-order.md) | porter | done |
 | P-87 | [Нульова ціна не зберігається](P-87-no-zero-price.md) | porter | done |
 | M-10 | [Файл дат разом із дошкою](M-10-dates-with-board.md) | porter | done |
-| P-88 | [Посилання в репозиторій](P-88-repo-links.md) | porter | todo |
+| P-88 | [Посилання в репозиторій](P-88-repo-links.md) | porter | done |
 | P-89 | [ETL характеристик](P-89-features-etl.md) | etl-builder | todo |
 | P-90 | [Поля категорії, яких бракує](P-90-category-fields.md) | etl-builder | todo |
 | P-91 | [Редаговані назви статусів](P-91-editable-statuses.md) | porter | todo |
 | P-92 | [Теги товарів і ключові слова](P-92-product-tags-keywords.md) | etl-builder | todo |
+| P-93 | [Налаштування прокату](P-93-shop-settings.md) | porter | todo |
+| P-94 | [Пошта клієнтів](P-94-client-emails.md) | etl-builder | todo |
 
 ## Порядок роботи
 
