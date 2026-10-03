@@ -7,6 +7,7 @@
 --}}
 @php
     use App\Filament\Pages\Development as D;
+    use App\Support\Docs\RepoLinks;
     $catalogue = $this->catalogue;
     $dates = $catalogue->dates;
     $card = $this->openCard();
@@ -49,7 +50,7 @@
                 <div><dt>Вид</dt><dd>{{ $card['kind'] }}</dd></div>
                 <div><dt>Віха</dt><dd>{{ $card['milestone'] }}</dd></div>
                 <div><dt>Виконавець (призначено)</dt><dd>{{ $card['executor'] }}</dd></div>
-                <div class="dev-wide"><dt>Файл картки (змінювати тут)</dt><dd><code>{{ $card['path'] }}</code></dd></div>
+                <div class="dev-wide"><dt>Файл картки (змінювати тут)</dt><dd>@if ($url = RepoLinks::file($card['path']))<a class="dev-link" href="{{ $url }}" target="_blank" rel="noopener"><code>{{ $card['path'] }}</code></a>@else<code>{{ $card['path'] }}</code>@endif</dd></div>
             </dl>
 
             @if ($card['summary'])
@@ -85,7 +86,7 @@
                 <ul class="dev-list">
                     @foreach ($card['decisions'] as $n)
                         @php $dec = $catalogue->decisions[$n] ?? null; @endphp
-                        <li>ADR {{ $n }}@if ($dec && $dec['title']): {{ $dec['title'] }}@endif @if ($dec && $dec['path'])<code>{{ $dec['path'] }}</code>@endif
+                        <li>ADR {{ $n }}@if ($dec && $dec['title']): {{ $dec['title'] }}@endif @if ($dec && $dec['path'])@if ($url = RepoLinks::file($dec['path']))<a class="dev-link" href="{{ $url }}" target="_blank" rel="noopener"><code>{{ $dec['path'] }}</code></a>@else<code>{{ $dec['path'] }}</code>@endif @endif
                             @php $others = array_values(array_diff($dec['cards'] ?? [], [$card['id']])); @endphp
                             @if ($others !== [])
                                 <span class="dev-muted">· ще картки:</span>
@@ -106,7 +107,7 @@
                     <div><dt>Заведено</dt><dd>{{ $fmt($h['created']) }}</dd></div>
                     <div><dt>Закрито</dt><dd>{{ $fmt($h['closed']) }}</dd></div>
                     <div><dt>Комітів, що торкнулись картки</dt><dd>{{ $h['commits'] }}</dd></div>
-                    <div class="dev-wide"><dt>Коміти з кодом</dt><dd>@foreach ($h['codeHashes'] as $hash)<code>{{ $hash }}</code> @endforeach</dd></div>
+                    <div class="dev-wide"><dt>Коміти з кодом</dt><dd>@foreach ($h['codeHashes'] as $hash)@if ($url = RepoLinks::commit($hash))<a class="dev-link" href="{{ $url }}" target="_blank" rel="noopener"><code>{{ $hash }}</code></a> @else<code>{{ $hash }}</code> @endif @endforeach</dd></div>
                 </dl>
                 <h3 class="dev-sub">Агенти й тривалість <span class="dev-muted">(самозвіт виконавця з трейлерів комітів: не перевіряється)</span></h3>
                 @if ($h['work'] === null)
