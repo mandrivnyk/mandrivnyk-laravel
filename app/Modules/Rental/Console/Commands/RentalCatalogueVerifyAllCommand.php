@@ -7,6 +7,7 @@ use App\Modules\Rental\Etl\CategoryImageReconciler;
 use App\Modules\Rental\Etl\FeatureReconciler;
 use App\Modules\Rental\Etl\ImageReconciler;
 use App\Modules\Rental\Etl\ReconciliationReport;
+use App\Modules\Rental\Etl\TagReconciler;
 use App\Modules\Rental\Etl\VariantReconciler;
 use Illuminate\Console\Command;
 
@@ -32,7 +33,7 @@ class RentalCatalogueVerifyAllCommand extends Command
 {
     protected $signature = 'rental:catalogue:verify-all';
 
-    protected $description = 'Run every rental catalogue reconciliation (catalogue, variants, images, category images, characteristics) and report which ones matched';
+    protected $description = 'Run every rental catalogue reconciliation (catalogue, variants, images, category images, characteristics, tags) and report which ones matched';
 
     public function __construct(
         private readonly CatalogueReconciler $catalogue,
@@ -40,6 +41,7 @@ class RentalCatalogueVerifyAllCommand extends Command
         private readonly ImageReconciler $images,
         private readonly CategoryImageReconciler $categoryImages,
         private readonly FeatureReconciler $features,
+        private readonly TagReconciler $tags,
     ) {
         parent::__construct();
     }
@@ -55,6 +57,8 @@ class RentalCatalogueVerifyAllCommand extends Command
             // P-89: characteristics are part of the catalogue too; a forgotten
             // separate check is how P-29 went red unseen.
             'rental:catalogue:features:verify' => $this->runStep('rental:catalogue:features:verify', fn () => $this->features->run()),
+            // P-92: tags and the keyword guard.
+            'rental:catalogue:tags:verify' => $this->runStep('rental:catalogue:tags:verify', fn () => $this->tags->run()),
         ];
 
         $this->components->info('== Підсумок ==');

@@ -23,6 +23,8 @@ use App\Modules\Rental\Console\Commands\RentalCatalogueImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCataloguePruneNonRentalCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueFeaturesImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueFeaturesVerifyCommand;
+use App\Modules\Rental\Console\Commands\RentalCatalogueTagsImportCommand;
+use App\Modules\Rental\Console\Commands\RentalCatalogueTagsVerifyCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueVariantsImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueVariantsVerifyCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueVerifyAllCommand;
@@ -38,6 +40,8 @@ use App\Modules\Rental\Etl\LegacyImageRepository;
 use App\Modules\Rental\Etl\LegacyImageSource;
 use App\Modules\Rental\Etl\LegacyFeatureRepository;
 use App\Modules\Rental\Etl\LegacyFeatureSource;
+use App\Modules\Rental\Etl\LegacyTagRepository;
+use App\Modules\Rental\Etl\LegacyTagSource;
 use App\Modules\Rental\Etl\LegacyVariantRepository;
 use App\Modules\Rental\Etl\LegacyVariantSource;
 use App\Modules\Seo\Console\Commands\SeoBaselineCommand;
@@ -61,6 +65,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(LegacyVariantSource::class, LegacyVariantRepository::class);
         // Same reasoning, P-89: docs/tasks/P-89-features-etl.md.
         $this->app->bind(LegacyFeatureSource::class, LegacyFeatureRepository::class);
+        // Same reasoning, P-92: docs/tasks/P-92-product-tags-keywords.md.
+        $this->app->bind(LegacyTagSource::class, LegacyTagRepository::class);
         // Same reasoning, E-07: docs/tasks/E-07-product-images-etl.md.
         $this->app->bind(LegacyImageSource::class, LegacyImageRepository::class);
         // Not an interface binding: LegacyImageFileLocator is filesystem-only
@@ -103,6 +109,8 @@ class AppServiceProvider extends ServiceProvider
                 RentalCatalogueVariantsVerifyCommand::class,
                 RentalCatalogueFeaturesImportCommand::class,
                 RentalCatalogueFeaturesVerifyCommand::class,
+                RentalCatalogueTagsImportCommand::class,
+                RentalCatalogueTagsVerifyCommand::class,
                 RentalCatalogueImagesImportCommand::class,
                 RentalCatalogueImagesVerifyCommand::class,
                 RentalCatalogueImagesMarkRemovedCommand::class,

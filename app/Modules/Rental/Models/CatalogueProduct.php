@@ -273,6 +273,15 @@ class CatalogueProduct extends Model
             ->orderBy('catalogue_categories.id');
     }
 
+    /**
+     * P-92: tags carried over from legacy `shop_product_tags`. A product
+     * without tags has no rows here, not an empty one.
+     */
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(CatalogueTag::class, 'catalogue_product_tag', 'catalogue_product_id', 'catalogue_tag_id');
+    }
+
     public function translations(): HasMany
     {
         return $this->hasMany(CatalogueProductTranslation::class);

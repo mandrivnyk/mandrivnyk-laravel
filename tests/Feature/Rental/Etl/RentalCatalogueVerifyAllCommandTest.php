@@ -8,6 +8,7 @@ use App\Modules\Rental\Etl\LegacyCatalogueSource;
 use App\Modules\Rental\Etl\LegacyCategoryImageSource;
 use App\Modules\Rental\Etl\LegacyFeatureSource;
 use App\Modules\Rental\Etl\LegacyImageSource;
+use App\Modules\Rental\Etl\LegacyTagSource;
 use App\Modules\Rental\Etl\LegacyVariantSource;
 use App\Modules\Rental\Etl\VariantImporter;
 use App\Modules\Rental\Models\CatalogueProductVariant;
@@ -17,6 +18,7 @@ use Tests\Support\Rental\FakeLegacyCatalogueSource;
 use Tests\Support\Rental\FakeLegacyCategoryImageSource;
 use Tests\Support\Rental\FakeLegacyFeatureSource;
 use Tests\Support\Rental\FakeLegacyImageSource;
+use Tests\Support\Rental\FakeLegacyTagSource;
 use Tests\Support\Rental\FakeLegacyVariantSource;
 use Tests\TestCase;
 
@@ -85,6 +87,8 @@ class RentalCatalogueVerifyAllCommandTest extends TestCase
         $this->app->instance(LegacyCategoryImageSource::class, new FakeLegacyCategoryImageSource);
         // P-89: no legacy characteristics and none imported — 0 against 0.
         $this->app->instance(LegacyFeatureSource::class, new FakeLegacyFeatureSource);
+        // P-92: no legacy tags and none imported — 0 against 0.
+        $this->app->instance(LegacyTagSource::class, new FakeLegacyTagSource);
     }
 
     public function test_command_exits_zero_when_all_three_reconciliations_match(): void
@@ -98,6 +102,8 @@ class RentalCatalogueVerifyAllCommandTest extends TestCase
             ->expectsOutputToContain('== rental:catalogue:category-images:verify ==')
             ->expectsOutputToContain('== rental:catalogue:features:verify ==')
             ->expectsOutputToContain('[OK] rental:catalogue:features:verify')
+            ->expectsOutputToContain('== rental:catalogue:tags:verify ==')
+            ->expectsOutputToContain('[OK] rental:catalogue:tags:verify')
             ->expectsOutputToContain('[OK] rental:catalogue:category-images:verify')
             ->expectsOutputToContain('[OK] rental:catalogue:verify')
             ->expectsOutputToContain('[OK] rental:catalogue:variants:verify')
