@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Support\Docs\ProjectStanding;
 use App\Support\Docs\TaskCatalogue;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -67,6 +68,13 @@ class Development extends Page
     public function catalogue(): TaskCatalogue
     {
         return TaskCatalogue::build((string) config('development.tasks_dir'), (string) config('development.dates_file'));
+    }
+
+    /** P-82: waiting, modules and returns; independent of the filters of the card list. */
+    #[Computed]
+    public function standing(): ProjectStanding
+    {
+        return ProjectStanding::build($this->catalogue, (string) config('development.milestones_file'));
     }
 
     /** @return list<string> */

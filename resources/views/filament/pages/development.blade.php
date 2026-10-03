@@ -122,6 +122,101 @@
             <h3 class="dev-sub">Повний текст</h3>
             <div class="dev-text">{{ $this->openCardHtml() }}</div>
         @else
+            @php $st = $this->standing; @endphp
+            <section class="dev-standing">
+                <h2 class="dev-title">Чекає на людину</h2>
+                <p class="dev-muted">Єдиний розділ, що потребує дії. Картка готова до запуску, коли всі її залежності зі статусом done (або їх немає).</p>
+
+                <h3 class="dev-sub">На погляд власника (review) <span class="dev-muted">{{ count($st->waitingReview) }}</span></h3>
+                <ul class="dev-list">
+                    @forelse ($st->waitingReview as $c)
+                        <li><a class="dev-link" href="{{ $this->cardUrl($c['id']) }}">{{ $c['id'] }}</a> {{ $c['label'] }}</li>
+                    @empty
+                        <li class="dev-muted">таких карток немає</li>
+                    @endforelse
+                </ul>
+
+                <h3 class="dev-sub">Заблоковано залежністю (todo) <span class="dev-muted">{{ count($st->blocked) }}</span></h3>
+                <ul class="dev-list">
+                    @forelse ($st->blocked as $c)
+                        <li><a class="dev-link" href="{{ $this->cardUrl($c['id']) }}">{{ $c['id'] }}</a> {{ $c['label'] }}
+                            <span class="dev-muted">· чекає на:</span>
+                            @foreach ($c['openDependencies'] as $d)
+                                @if ($d['known'])<a class="dev-link" href="{{ $this->cardUrl($d['id']) }}">{{ $d['id'] }}</a> <span class="dev-muted">({{ $d['status'] }})</span>@else{{ $d['id'] }} <span class="dev-muted">(картки немає)</span>@endif{{ $loop->last ? '' : ',' }}
+                            @endforeach
+                        </li>
+                    @empty
+                        <li class="dev-muted">таких карток немає</li>
+                    @endforelse
+                </ul>
+
+                <h3 class="dev-sub">Готові до запуску (todo, залежності закриті) <span class="dev-muted">{{ count($st->ready) }}</span></h3>
+                <ul class="dev-list">
+                    @forelse ($st->ready as $c)
+                        <li><a class="dev-link" href="{{ $this->cardUrl($c['id']) }}">{{ $c['id'] }}</a> {{ $c['label'] }}</li>
+                    @empty
+                        <li class="dev-muted">таких карток немає</li>
+                    @endforelse
+                </ul>
+            </section>
+
+            <section class="dev-standing-modules">
+                <h2 class="dev-title">Модулі: оголошений стан</h2>
+                <p class="dev-muted">Стан ставить людина в <code>docs/tasks/MILESTONES.md</code>; екран його лише читає й нічого не виводить із карток. Число карток нижче — <strong>із написаного</strong>, а не з потрібного: нуль карток означає, що про модуль ще не думали подробицями, а не що робити нічого.</p>
+                @if ($st->modulesProblem !== null)
+                    <div class="dev-notice dev-notice-warn">{{ $st->modulesProblem }}</div>
+                @else
+                    <table class="dev-table">
+                        <thead><tr><th>№</th><th>Модуль</th><th>Стан (оголошений)</th><th>Віха</th><th>Закрито карток (із написаного)</th></tr></thead>
+                        <tbody>
+                            @foreach ($st->modules as $m)
+                                <tr>
+                                    <td>{{ $m['number'] }}</td>
+                                    <td>{{ $m['name'] }}</td>
+                                    <td>{{ $m['state'] }}</td>
+                                    <td>@if ($m['milestone'] === null)<span class="dev-bad">віхи немає</span>@else{{ $m['milestone'] }}@endif</td>
+                                    <td>
+                                        @if ($m['milestone'] === null)
+                                            <span class="dev-muted">віхи немає, тож картки цього модуля ніде не порахуються</span>
+                                        @elseif ($m['cards'] === 0)
+                                            <span class="dev-bad">карток немає</span> <span class="dev-muted">у віхи нічого не написано, закривати нічого</span>
+                                        @elseif ($m['sharedWith'] !== [])
+                                            {{ $m['done'] }} із написаного: {{ $m['cards'] }}
+                                            <div class="dev-muted">віха спільна з: {{ implode(', ', $m['sharedWith']) }}; картка має віху, а не модуль, тож окремо не порахувати</div>
+                                        @else
+                                            {{ $m['done'] }} із написаного: {{ $m['cards'] }}
+                                        @endif
+                                        @if ($m['cancelled'])<div class="dev-muted">скасовано, не враховано: {{ $m['cancelled'] }}</div>@endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                    @foreach ($st->unplaced as $u)
+                        <p class="dev-muted">Поза переліком модулів (віха «{{ $u['milestone'] === '' ? 'порожня' : $u['milestone'] }}»): {{ implode(', ', $u['ids']) }}.</p>
+                    @endforeach
+                @endif
+            </section>
+
+            <section class="dev-standing-returns">
+                <h2 class="dev-title">Повернення до прийнятої роботи</h2>
+                <p class="dev-muted">Картка виду доведення або дефект (не скасована), що в «Залежності» називає іншу картку. Правило те саме, що у звіті <code>docs:tasks:report</code>. Рядок — за віхою повертальної картки. Де повернень багато, там робота крутиться на місці.</p>
+                <table class="dev-table">
+                    <thead><tr><th>Віха</th><th>Модулі</th><th>Повернень</th><th>Які</th></tr></thead>
+                    <tbody>
+                        @foreach ($st->returns as $r)
+                            <tr>
+                                <td>{{ $r['milestone'] === '' ? 'порожня' : $r['milestone'] }}</td>
+                                <td>{{ implode(', ', $r['modules']) }}</td>
+                                <td>{{ $r['count'] }} <span class="dev-muted">з карток, що не «процес» і не скасовані: {{ $r['of'] }}</span></td>
+                                <td>@foreach ($r['cards'] as $c)<a class="dev-link" href="{{ $this->cardUrl($c['id']) }}">{{ $c['id'] }}</a> @endforeach</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </section>
+
+            <h2 class="dev-title">Усі картки</h2>
             <div class="dev-filters">
                 <label>Пошук <input type="search" class="dev-input" wire:model.live.debounce.300ms="search" placeholder="ID, ярлик, переказ"></label>
                 <label>Вид
