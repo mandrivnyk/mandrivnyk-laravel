@@ -2,7 +2,8 @@
     docs/tasks/P-60-orders-admin.md: block "Події", straight from
     order_events. A missing actor is an empty cell, not "система" and not a
     name: migrated history never recorded who did it.
-    P-63: an event without a transition (a comment, an edit) shows its type;
+    P-63: an event without a transition (a comment, an edit) shows its type,
+    P-75: in Ukrainian, from the presenter; a legacy employee is a generic word, never a name;
     the note is always escaped ({{ }}), never raw: one legacy comment holds HTML.
 --}}
 @php
@@ -22,14 +23,14 @@
                     <td>{{ $event->occurred_at?->format('d.m.Y H:i') }}</td>
                     <td>
                         @if ($event->to_status === null)
-                            {{ $event->type?->value ?? '—' }}
+                            {{ P::eventTypeLabel($event->type) }}
                         @elseif ($event->from_status === null)
                             Створено зі статусом «{{ P::statusLabel($event->to_status) }}»
                         @else
                             {{ P::statusLabel($event->from_status) }} → {{ P::statusLabel($event->to_status) }}
                         @endif
                     </td>
-                    <td class="fi-orders-actor">{{ $event->actor?->name ?? P::NO_ACTOR }}</td>
+                    <td class="fi-orders-actor">{{ P::actorLabel($event) }}</td>
                     <td>{{ $event->note ?: '—' }}</td>
                 </tr>
             @endforeach

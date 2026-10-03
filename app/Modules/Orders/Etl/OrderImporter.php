@@ -26,8 +26,8 @@ use RuntimeException;
  * Idempotent: every write finds its row by `legacy_id` (order =
  * `shop_order.id`, item = `shop_order_items.id`, booking =
  * `shop_prokat_order_items.id`) and updates it, so a second run changes
- * nothing. The creation event is found by (order, no actor, note
- * `legacy_import`). Rows that legacy no longer selects are counted
+ * nothing. The not yet corrected creation event is found by
+ * (order, `type = create`, no `legacy_id`). Rows that legacy no longer selects are counted
  * (`stale*`) and left alone, as in P-55.
  *
  * Rules, each from the card:
@@ -49,8 +49,9 @@ use RuntimeException;
  *    (`wa_contact.is_user`) and empty for a client. The creation event P-59
  *    wrote (one per order, `returned`) is corrected in place, never
  *    duplicated: it gets the `legacy_id` of its `create` row, `type = create`
- *    and `request`; its time stays the order's own `create_datetime`, and its
- *    marker note stays.
+ *    and `request`; its time stays the order's own `create_datetime`.
+ *    Where a row came from is `legacy_id IS NOT NULL` and nothing else: no
+ *    origin word is written into `note` (P-75).
  *
  * Before the first write the whole input is checked (`preflight`): an order
  * without a client, a rental row with a non-positive or fractional quantity
@@ -67,8 +68,6 @@ use RuntimeException;
  */
 class OrderImporter
 {
-    public const EVENT_NOTE = 'legacy_import';
-
     public function __construct(private readonly LegacyOrderSource $legacy) {}
 
     public function import(): OrderImportSummary
@@ -189,7 +188,7 @@ class OrderImporter
                     'from_status' => $transition[0] ?? null,
                     'to_status' => $transition[1] ?? null,
                     'occurred_at' => $isCreate ? $createdAt[(int) $log->order_id] : $log->datetime,
-                    'note' => $isCreate ? self::EVENT_NOTE : (($log->text === null || $log->text === '') ? null : $log->text),
+                    'note' => ($log->text === null || $log->text === '') ? null : $log->text,
                     'legacy_id' => (int) $log->id,
                 ]);
                 $this->tally($event, $summary->eventsCreated, $summary->eventsUpdated, $summary->eventsUnchanged);

@@ -3,9 +3,11 @@
 namespace App\Modules\Orders\Filament;
 
 use App\Modules\Orders\Enums\OrderChannel;
+use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Models\Order;
+use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
 use Illuminate\Support\Collection;
@@ -20,6 +22,8 @@ use Illuminate\Support\Collection;
  *  - deposit `null`  -> {@see self::DEPOSIT_UNKNOWN}, never "0" (ADR 0014);
  *  - product gone    -> `name_snapshot` plus {@see self::PRODUCT_GONE};
  *  - no event actor  -> an empty cell ({@see self::NO_ACTOR}), not "system".
+ *    A legacy employee (`legacy_actor_id`) is shown by the generic
+ *    {@see self::STAFF_ACTOR}, never by a name: names were not migrated (P-63, P-75).
  */
 final class OrderCardPresenter
 {
@@ -41,6 +45,8 @@ final class OrderCardPresenter
     public const PRODUCT_GONE = 'товару більше немає';
 
     public const NO_ACTOR = '—';
+
+    public const STAFF_ACTOR = 'співробітник';
 
     public const NO_CURRENT_NAME = 'назви товару немає';
 
@@ -72,6 +78,19 @@ final class OrderCardPresenter
         'returned' => 'Здано',
     ];
 
+    /** The words of an event that carries no transition (P-75): an action, not a status. */
+    private const EVENT_TYPE = [
+        'create' => 'Створення',
+        'process' => 'Взято в роботу',
+        'pay' => 'Оплата',
+        'complete' => 'Завершення',
+        'ship' => 'Відправлення',
+        'edit' => 'Редагування',
+        'comment' => 'Коментар',
+        'delete' => 'Видалення',
+        'restore' => 'Відновлення',
+    ];
+
     private const CHANNEL = [
         'site' => 'Сайт',
         'phone' => 'Телефон',
@@ -81,6 +100,24 @@ final class OrderCardPresenter
     public static function statusLabel(?OrderStatus $status): string
     {
         return $status === null ? '—' : self::STATUS[$status->value];
+    }
+
+    public static function eventTypeLabel(?OrderEventType $type): string
+    {
+        return $type === null ? '—' : self::EVENT_TYPE[$type->value];
+    }
+
+    /**
+     * Who did it. A user wins; else a legacy employee is the generic name
+     * (never a made-up one); else nobody is recorded (a client's own request).
+     */
+    public static function actorLabel(OrderEvent $event): string
+    {
+        if ($event->actor !== null) {
+            return $event->actor->name;
+        }
+
+        return $event->legacy_actor_id !== null ? self::STAFF_ACTOR : self::NO_ACTOR;
     }
 
     public static function channelLabel(?OrderChannel $channel): string

@@ -157,4 +157,32 @@ class OrderEventsMigrationTest extends TestCase
         $this->assertFalse(Schema::hasColumn('order_events', 'type'), 'nothing was changed');
         $this->assertSame(1, DB::table('order_events')->where('order_id', $orderId)->where('to_status', 'paid')->count(), 'the row was not touched');
     }
+
+    /**
+     * P-75: at this point in history `legacy_id` does not exist, so the guard
+     * keeps recognising a P-59 row by its shape and its marker note. A row
+     * that has the shape but not the marker is still somebody else's.
+     */
+    public function test_it_still_refuses_a_row_that_has_the_shape_but_not_the_p59_marker(): void
+    {
+        foreach ([null, 'вигадана примітка'] as $note) {
+            Artisan::call('migrate');
+            $this->rollBackMigrationFiles([self::MIGRATION]);
+            $orderId = $this->realOrderId();
+            DB::table('order_events')->insert([
+                'order_id' => $orderId, 'actor_id' => null, 'from_status' => null, 'to_status' => 'returned',
+                'occurred_at' => '2024-05-01 10:00:00', 'note' => $note,
+            ]);
+
+            try {
+                Artisan::call('migrate');
+                $this->fail('the migration must refuse a row without the marker');
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString('not P-59 creation events', $e->getMessage());
+            }
+
+            $this->assertFalse(Schema::hasColumn('order_events', 'type'), 'nothing was changed');
+            DB::table('order_events')->where('order_id', $orderId)->delete();
+        }
+    }
 }

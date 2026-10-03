@@ -24,6 +24,11 @@ use Illuminate\Support\Facades\Schema;
  * (legacy says `'' -> new`); their `legacy_id` is filled by `orders:import`,
  * which has the legacy rows.
  *
+ * The guard names the marker note on purpose (P-75): at this point in history
+ * `legacy_id` does not exist yet, and the marker is the only thing that tells a
+ * P-59 row from a foreign one. The later migration `clear_legacy_import_note`
+ * removes the marker from the data; this guard describes the table as it was.
+ *
  * MariaDB DDL is not transactional, so each step is guarded and a half-run
  * can be run again. down() restores the old shape: events the old schema
  * cannot hold (any type but `create`) are deleted, they are re-importable

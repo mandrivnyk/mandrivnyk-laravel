@@ -145,7 +145,7 @@ class OrderResourceTest extends TestCase
             'from_status' => null,
             'to_status' => OrderStatus::Returned,
             'occurred_at' => '2018-12-22 10:07:48',
-            'note' => 'legacy_import',
+            'note' => null,
         ]);
     }
 
@@ -402,6 +402,89 @@ class OrderResourceTest extends TestCase
         $order = $this->order();
         $user = User::factory()->fullAccess()->create(['name' => 'Менеджер Тест']);
         $this->event($order, $user->id);
+
+        $this->assertSame(['Менеджер Тест'], $this->cells($this->card($order), 'fi-orders-actor'));
+    }
+
+    /** P-75: the origin of a row is `legacy_id`; no screen says a word about it. */
+    public function test_no_screen_prints_the_legacy_import_marker(): void
+    {
+        $order = $this->order();
+        $this->saleItem($order);
+        OrderEvent::create([
+            'order_id' => $order->id, 'type' => 'create', 'from_status' => null, 'to_status' => OrderStatus::Request,
+            'occurred_at' => '2018-12-22 10:07:48', 'note' => null, 'legacy_id' => 100001,
+        ]);
+
+        $this->assertStringNotContainsString('legacy_import', $this->card($order));
+        $this->actingAs(User::factory()->fullAccess()->create())
+            ->get(OrderResource::getUrl('index'))->assertOk()->assertDontSee('legacy_import');
+    }
+
+    /** P-75: an action without a transition is named in Ukrainian, every type of the enum. */
+    public function test_events_without_a_transition_are_named_in_ukrainian(): void
+    {
+        $order = $this->order();
+        $expected = [
+            'create' => 'Створення', 'process' => 'Взято в роботу', 'pay' => 'Оплата', 'complete' => 'Завершення',
+            'ship' => 'Відправлення', 'edit' => 'Редагування', 'comment' => 'Коментар', 'delete' => 'Видалення',
+            'restore' => 'Відновлення',
+        ];
+        $this->assertSame(array_map(fn ($c) => $c->value, \App\Modules\Orders\Enums\OrderEventType::cases()), array_keys($expected), 'a new type needs a word');
+
+        foreach (array_keys($expected) as $i => $type) {
+            OrderEvent::create([
+                'order_id' => $order->id, 'type' => $type, 'from_status' => null, 'to_status' => null,
+                'occurred_at' => '2024-05-01 10:'.sprintf('%02d', $i).':00', 'note' => null,
+            ]);
+        }
+
+        $html = $this->card($order);
+        $cells = array_map(fn ($c) => trim(preg_replace('/\s+/', ' ', strip_tags($c))), $this->column($html, 2));
+
+        $this->assertSame(array_values($expected), $cells);
+    }
+
+    /** The text of the n-th (1-based) cell of every journal row. */
+    private function column(string $html, int $n): array
+    {
+        preg_match('/<table class="fi-orders-table">.*?<tbody>(.*?)<\/tbody>/s', $html, $table);
+        preg_match_all('/<tr>(.*?)<\/tr>/s', $table[1], $rows);
+        $cells = [];
+        foreach ($rows[1] as $row) {
+            preg_match_all('/<td[^>]*>(.*?)<\/td>/s', $row, $m);
+            $cells[] = $m[1][$n - 1];
+        }
+
+        return $cells;
+    }
+
+    /** P-75: an employee's event and an event nobody did look different; no name is invented. */
+    public function test_a_legacy_employee_is_a_generic_word_and_a_client_event_stays_empty(): void
+    {
+        $order = $this->order();
+        foreach ([[900, '2024-05-01 10:00:00'], [null, '2024-05-01 11:00:00']] as [$legacyActor, $at]) {
+            OrderEvent::create([
+                'order_id' => $order->id, 'type' => 'comment', 'from_status' => null, 'to_status' => null,
+                'occurred_at' => $at, 'note' => null, 'legacy_actor_id' => $legacyActor,
+            ]);
+        }
+
+        $html = $this->card($order);
+
+        $this->assertSame(['співробітник', '—'], $this->cells($html, 'fi-orders-actor'));
+        $this->assertStringNotContainsString('>900<', preg_replace('/\s+/', '', $html), 'the legacy id is not shown');
+    }
+
+    /** A user, when there is one, still wins over the generic word. */
+    public function test_a_real_user_wins_over_the_generic_employee_word(): void
+    {
+        $order = $this->order();
+        $user = User::factory()->fullAccess()->create(['name' => 'Менеджер Тест']);
+        OrderEvent::create([
+            'order_id' => $order->id, 'type' => 'comment', 'from_status' => null, 'to_status' => null,
+            'occurred_at' => '2024-05-01 10:00:00', 'actor_id' => $user->id, 'legacy_actor_id' => 900,
+        ]);
 
         $this->assertSame(['Менеджер Тест'], $this->cells($this->card($order), 'fi-orders-actor'));
     }

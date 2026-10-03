@@ -174,8 +174,19 @@ class OrderEventsEtlTest extends TestCase
         $this->assertSame([100001, 100002, 100003], OrderEvent::where('type', 'create')->orderBy('order_id')->pluck('legacy_id')->map(fn ($i) => (int) $i)->all());
         $this->assertSame('2024-05-01 10:00:00', OrderEvent::where('legacy_id', 100001)->first()->occurred_at->format('Y-m-d H:i:s'), 'time stays the order\'s own');
         $this->assertSame(11, OrderEvent::count());
+        $this->assertSame(0, OrderEvent::where('note', 'legacy_import')->count(), 'P-75: the marker is not kept');
+        $this->assertSame(3, OrderEvent::where('type', 'create')->whereNull('note')->whereNotNull('legacy_id')->count());
         $this->assertEquals($ordersBefore, DB::table('orders')->orderBy('id')->get()->toArray(), 'orders are not touched');
         $this->assertSame(3, Order::where('status', OrderStatus::Returned->value)->count());
+    }
+
+    public function test_a_fresh_import_writes_no_origin_word_into_any_note(): void
+    {
+        $this->import();
+
+        $this->assertSame(0, OrderEvent::where('note', 'legacy_import')->count());
+        $this->assertSame(0, OrderEvent::whereNull('legacy_id')->count(), 'the origin is legacy_id alone');
+        $this->assertSame(3, OrderEvent::where('type', 'create')->whereNull('note')->count());
     }
 
     public function test_a_late_log_time_does_not_move_the_creation_event(): void
