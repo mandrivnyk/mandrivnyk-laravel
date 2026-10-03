@@ -54,6 +54,10 @@ services:
       MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
     volumes:
       - mariadb-data:/var/lib/mysql
+      # M-09: rights on the per-process test databases (P-73) come from the
+      # repository instead of a hand-issued GRANT living only in the volume.
+      # MariaDB runs these only on an empty data directory.
+      - ./docker/mariadb-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       start_period: 20s
