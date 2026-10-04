@@ -113,7 +113,8 @@ class FleetUnitResource extends Resource
                 ->maxLength(255),
             DatePicker::make('acquired_at')
                 ->label('Дата придбання')
-                ->required(),
+                ->helperText('Лише якщо дата відома. Порожнє поле означає «невідомо», а не сьогодні.')
+                ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? $state : null),
         ]);
     }
 

@@ -18,6 +18,7 @@ use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalBooking;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\Concerns\CreatesRealOrder;
 use Tests\TestCase;
@@ -93,6 +94,28 @@ class FleetUnitResourceTest extends TestCase
         $this->assertSame('L', $unit->size);
         $this->assertSame(FleetUnitStatus::Ready, $unit->status);
         $this->assertSame($this->location->id, $unit->current_location_id);
+    }
+
+    public function test_a_unit_without_an_acquired_date_is_stored_with_null_not_today(): void
+    {
+        $product = $this->product();
+        $data = $this->formData($product);
+        unset($data['acquired_at']);
+
+        Livewire::test(CreateFleetUnit::class)
+            ->fillForm($data + ['acquired_at' => null])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $unit = FleetUnit::sole();
+        $this->assertNull($unit->acquired_at, 'unknown stays empty, it is not substituted');
+        $this->assertNull(DB::table('fleet_units')->where('id', $unit->id)->value('acquired_at'));
+
+        Livewire::test(EditFleetUnit::class, ['record' => $unit->getKey()])
+            ->fillForm(['condition_note' => 'x'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertNull($unit->fresh()->acquired_at, 'saving another field does not invent a date');
     }
 
     public function test_a_unit_without_a_size_is_stored_with_null_not_a_placeholder(): void
