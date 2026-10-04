@@ -150,6 +150,8 @@
 | P-101 | [Парк одиниць](P-101-fleet-register.md) | porter | done |
 | P-102 | [Дошка зайнятості](P-102-occupancy-board.md) | porter | done |
 | P-103 | [Видача й повернення одиниці](P-103-issue-and-return.md) | porter | done |
+| P-104 | [Видача групується за замовленням](P-104-group-by-order.md) | porter | todo |
+| P-105 | [Дошка як аркуш](P-105-board-as-the-sheet.md) | porter | todo |
 
 ## Порядок роботи
 
