@@ -165,8 +165,21 @@ class OccupancyBoardTest extends TestCase
         $this->board()
             ->assertSeeHtml('data-occ="band">3-местные</th>')
             ->assertSeeHtml('data-occ="band">Спальники</th>')
-            ->assertSeeHtml('data-units="3" data-mode="tracked" title="Одиниці моделі, крім списаних">Кол-во: 3</th>')
-            ->assertSeeHtml('data-units="1" data-mode="tracked" title="Одиниці моделі, крім списаних">Кол-во: 1</th>');
+            ->assertSeeHtml('data-units="3" data-mode="tracked" title="Одиниці моделі, крім списаних">Одиниць: 3</th>')
+            ->assertSeeHtml('data-units="1" data-mode="tracked" title="Одиниці моделі, крім списаних">Одиниць: 1</th>');
+    }
+
+    public function test_the_head_cell_label_is_ukrainian_and_the_explanation_quotes_the_same_word(): void
+    {
+        $tent = $this->product();
+        $this->unit($tent, 'T-1');
+
+        $page = $this->board();
+        $page->assertSeeHtml('>Одиниць: 1</th>')
+            ->assertSee('«Одиниць» — одиниці моделі, крім списаних')
+            ->assertSee('«невідомо» означає')
+            ->assertDontSee('Кол-во')
+            ->assertDontSee('Кол-во', false);
     }
 
     public function test_the_category_filter_brings_the_subcategories(): void
@@ -419,7 +432,7 @@ class OccupancyBoardTest extends TestCase
         $page = $this->board();
         $page->assertSeeHtml('data-occ="no-units"')->assertSee(OccupancyBoard::NO_UNITS)->assertSee('Одиниць парку ще не заведено');
         $page->assertDontSeeHtml('data-unit-status');
-        $page->assertSeeHtml('data-units="" data-mode="tracked" title="Одиниці моделі, крім списаних">Кол-во: невідомо</th>')->assertDontSeeHtml('data-units="0"');
+        $page->assertSeeHtml('data-units="" data-mode="tracked" title="Одиниці моделі, крім списаних">Одиниць: невідомо</th>')->assertDontSeeHtml('data-units="0"');
         $this->assertNull($this->model('2026-10', $tent)['units'], 'unknown, never 0');
         $this->assertFalse(app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-01'))['has_units']);
 
@@ -542,7 +555,7 @@ class OccupancyBoardTest extends TestCase
 
         $this->board()
             ->assertSeeHtml('data-mode="tracked"')->assertSeeHtml('data-mode="counted"')
-            ->assertSeeHtml('data-units="3" data-mode="counted" title="Число, введене для моделі без поштучного обліку">Кол-во: 3')
+            ->assertSeeHtml('data-units="3" data-mode="counted" title="Число, введене для моделі без поштучного обліку">Одиниць: 3')
             ->assertSeeHtml('data-occ="seat"')
             ->assertSeeHtml('data-unit-status="ready"');
         $this->assertSame(3, substr_count($this->board()->html(), 'data-occ="seat"'), 'exactly the three seats of the counted model');
@@ -560,7 +573,7 @@ class OccupancyBoardTest extends TestCase
         $this->assertFalse($model['lane']['2026-10-05']['over'], 'with no number there is nothing to exceed');
 
         $this->board()
-            ->assertSeeHtml('data-units="" data-mode="counted" title="Число, введене для моделі без поштучного обліку">Кол-во: невідомо')
+            ->assertSeeHtml('data-units="" data-mode="counted" title="Число, введене для моделі без поштучного обліку">Одиниць: невідомо')
             ->assertDontSeeHtml('data-units="0"')
             ->assertDontSeeHtml('data-occ="seat"');
     }
