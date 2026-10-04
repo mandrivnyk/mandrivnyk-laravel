@@ -168,7 +168,7 @@ class BookingIssuanceResource extends Resource
      * number, so the group header and the "is this position different" test cost no query
      * per row, and the order is not loaded as a model at all.
      */
-    private static function withOrderPeriod(Builder $query): Builder
+    private static function withOrderPeriod(Builder $query, ?string $status = null): Builder
     {
         $period = fn (string $function, string $column) => DB::table('rental_bookings as sibling')
             ->selectRaw("{$function}(sibling.{$column})")
@@ -180,6 +180,12 @@ class BookingIssuanceResource extends Resource
             ->selectSub(
                 DB::table('rental_bookings as sibling')->selectRaw('count(*)')->whereColumn('sibling.order_id', 'rental_bookings.order_id'),
                 'order_positions',
+            )
+            ->selectSub(
+                DB::table('rental_bookings as sibling')->selectRaw('count(*)')
+                    ->whereColumn('sibling.order_id', 'rental_bookings.order_id')
+                    ->when($status !== null && $status !== '', fn ($q) => $q->where('sibling.status', $status)),
+                'order_positions_shown',
             )
             ->selectSub(DB::table('orders')->select('number')->whereColumn('orders.id', 'rental_bookings.order_id'), 'order_number');
     }
@@ -208,13 +214,27 @@ class BookingIssuanceResource extends Resource
         $from = static::formatDate($booking->order_date_from);
         $to = static::formatDate($booking->order_date_to);
 
-        return "{$number} · ".($from === $to ? $from : "{$from} – {$to}")." · позицій у замовленні: {$booking->order_positions}";
+        $positions = "позицій у замовленні: {$booking->order_positions}";
+        // P-106: the second number only when the status filter hides some of the order.
+        if ((int) $booking->order_positions_shown !== (int) $booking->order_positions) {
+            $positions .= ", показано: {$booking->order_positions_shown}";
+        }
+
+        return "{$number} · ".($from === $to ? $from : "{$from} – {$to}")." · {$positions}";
+    }
+
+    /** The status the filter currently narrows to, or null when it hides nothing. */
+    private static function shownStatus(mixed $livewire): ?string
+    {
+        $value = $livewire->tableFilters['status']['value'] ?? null;
+
+        return is_string($value) && $value !== '' ? $value : null;
     }
 
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => static::withOrderPeriod($query)->with(['product.translations', 'occupancies.fleetUnit']))
+            ->modifyQueryUsing(fn (Builder $query, $livewire) => static::withOrderPeriod($query, static::shownStatus($livewire))->with(['product.translations', 'occupancies.fleetUnit']))
             ->groups([
                 Group::make('order_id')
                     ->label('Замовлення')

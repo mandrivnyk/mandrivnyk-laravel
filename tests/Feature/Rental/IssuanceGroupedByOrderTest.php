@@ -218,6 +218,39 @@ class IssuanceGroupedByOrderTest extends TestCase
         $this->assertSame(AdminPanelProvider::DATE_TIME_FORMAT, $table->getDefaultDateTimeDisplayFormat());
     }
 
+    public function test_a_filter_that_hides_positions_makes_the_header_say_both_numbers(): void
+    {
+        $order = $this->realOrderId();
+        foreach (range(1, 3) as $_) {
+            $this->position($order);
+        }
+        foreach (range(1, 10) as $_) {
+            $this->position($order, status: BookingStatus::Paid);
+        }
+
+        $text = strip_tags($this->page()->html());
+        $this->assertStringContainsString('позицій у замовленні: 13, показано: 3', $text);
+
+        $text = strip_tags($this->page('paid')->html());
+        $this->assertStringContainsString('позицій у замовленні: 13, показано: 10', $text);
+    }
+
+    public function test_a_filter_that_hides_nothing_leaves_the_header_with_one_number(): void
+    {
+        $order = $this->realOrderId();
+        foreach (range(1, 3) as $_) {
+            $this->position($order);
+        }
+
+        $text = strip_tags($this->page()->html());
+        $this->assertStringContainsString('позицій у замовленні: 3', $text);
+        $this->assertStringNotContainsString('показано', $text);
+
+        $text = strip_tags($this->page()->removeTableFilter('status')->html());
+        $this->assertStringContainsString('позицій у замовленні: 3', $text);
+        $this->assertStringNotContainsString('показано', $text);
+    }
+
     public function test_the_screen_costs_no_more_queries_than_before_grouping(): void
     {
         foreach ([13, 2, 1] as $positions) {
