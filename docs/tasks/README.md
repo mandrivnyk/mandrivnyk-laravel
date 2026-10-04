@@ -142,7 +142,8 @@
 | P-96 | [SEO товара переноситься](P-96-product-seo-import.md) | etl-builder | done |
 | M-11 | [Свій префікс тестової бази](M-11-test-db-prefix.md) | сесія на сервері | todo |
 | P-97 | [Мова адмінки](P-97-admin-locale.md) | porter | todo |
-| P-98 | [Номер замовлення](P-98-order-number.md) | porter | todo |
+| P-98 | [Номер замовлення](P-98-order-number.md) | porter | done |
+| P-99 | [Міграція не читає живого коду](P-99-migration-literal.md) | porter | todo |
 
 ## Порядок роботи
 
