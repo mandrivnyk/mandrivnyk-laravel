@@ -168,6 +168,9 @@
 | M-16 | [Залишки прогонів](M-16-leftovers-of-a-run.md) | porter | todo |
 | P-117 | [Порожній перелік моделей](P-117-empty-model-list.md) | porter | todo |
 | P-118 | [Закріплення речі наперед](P-118-pin-unit-early.md) | porter | todo |
+| P-119 | [«Кол-во» в шапці дошки](P-119-kolvo-label.md) | porter | todo |
+| P-120 | [Перемикання в поштучний облік](P-120-switch-to-tracked.md) | porter | todo |
+| P-121 | [Кнопки закріплення](P-121-pin-buttons.md) | porter | todo |
 
 ## Порядок роботи
 
