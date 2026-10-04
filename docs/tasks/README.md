@@ -165,6 +165,7 @@
 | P-114 | [Бліді рядки вимкнених](P-114-dim-unpublished-rows.md) | porter | done |
 | P-115 | [Вкладка з підкатегоріями](P-115-tabs-follow-the-subtree.md) | porter | done |
 | P-116 | [Назва товару при заповненій мові](P-116-product-required-with.md) | porter | done |
+| M-16 | [Залишки прогонів](M-16-leftovers-of-a-run.md) | porter | todo |
 
 ## Порядок роботи
 
