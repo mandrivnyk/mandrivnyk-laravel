@@ -221,6 +221,8 @@ class AppServiceProvider extends ServiceProvider
         'development' => 'css/filament/development.css',
         // P-102: the occupancy board. Own file and `occ-` prefix.
         'rental-occupancy-board' => 'css/filament/rental/occupancy-board.css',
+        // P-115: the height of the category list on the board-tab form. Own file, one screen.
+        'rental-board-groups' => 'css/filament/rental/board-groups.css',
     ];
 
     /**

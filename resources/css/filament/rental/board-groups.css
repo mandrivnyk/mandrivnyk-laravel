@@ -1,0 +1,14 @@
+/*
+ * P-115 (docs/tasks/P-115-tabs-follow-the-subtree.md), ADR 0019.
+ *
+ * The category list of the board-tab form holds up to 75 rows, and Filament's own panel caps a select at
+ * `max-h-60` (15rem, about five rows), so the owner scrolled blind. Here the list takes the height of the
+ * window less what sits above and below the field (header, name field, label, a margin), and never less
+ * than the 15rem Filament gives, so on a short screen it does not shrink into something that looks broken.
+ * `100vh - 25rem` keeps the panel inside the window when the field is in its usual place near the top.
+ * Scoped by the field's own class `rental-board-group-categories`: no other select is touched.
+ */
+.rental-board-group-categories .fi-dropdown-panel {
+    max-height: max(15rem, calc(100vh - 25rem));
+    overflow-y: auto;
+}

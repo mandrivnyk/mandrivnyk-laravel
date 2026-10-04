@@ -51,6 +51,13 @@ use Illuminate\Support\Facades\DB;
  * declared there are no tabs and the board shows everything, and says so. The category filter narrows
  * inside the tab. A group only selects what the board shows; it is read here and nowhere else.
  *
+ * P-115: a declared category brings its whole subtree, at any depth, whatever `includes_subcategory_products`
+ * says (that flag is the storefront's). A product belongs to the tab of the nearest declared ancestor of its
+ * category, itself included: the nearest wins over a farther one, so a subcategory declared in another group
+ * is that group's, not its parent's. There is one nearest ancestor, so a product is in exactly one tab. "Все інше"
+ * is then the products whose category has no declared ancestor. A tab may gather categories of different
+ * branches (the field is multiple); nothing more is needed for "Різне".
+ *
  * P-111: the order of the tabs is `board_groups.sort` and the order of the models inside a tab is
  * `catalogue_products.board_sort`, both written by dragging, never typed. "Все інше" has no `sort`: it is
  * appended last here, so no drag can move it. A model nobody placed goes after the placed ones, by name.
@@ -95,10 +102,11 @@ final class OccupancyGrid
         }
         $today = CarbonImmutable::today()->toDateString();
 
-        [$tabs, $tabOf] = $this->tabs();
+        $categories = CatalogueCategory::query()->orderBy('sort')->orderBy('id')->get(['id', 'parent_id', 'sort']);
+        [$tabs, $declared] = $this->tabs();
+        $tabOf = self::nearestDeclared($categories, $declared);
         $tab = $tabs === [] ? null : (collect($tabs)->contains('key', (string) $tab) ? (string) $tab : $tabs[0]['key']);
 
-        $categories = CatalogueCategory::query()->orderBy('sort')->orderBy('id')->get(['id', 'parent_id', 'sort']);
         $categoryNames = $this->categoryNames($categories);
         $options = $this->categoryOptions($categories, $categoryNames);
         $wanted = $categoryId === null ? null : $this->withDescendants($categories, $categoryId);
@@ -174,8 +182,9 @@ final class OccupancyGrid
     }
 
     /**
-     * The declared groups in order and "Все інше" last, and which tab each declared category is in.
-     * One query for all groups. Without a declared group: no tabs.
+     * The declared groups in order and "Все інше" last, and which tab each declared category is in (the declared
+     * ones only; the subtree is resolved by `nearestDeclared`). One query for all groups. Without a declared
+     * group: no tabs.
      *
      * @return array{0: list<array{key: string, name: string, declared: bool}>, 1: array<int, string>}
      */
@@ -201,6 +210,35 @@ final class OccupancyGrid
         $tabs[] = ['key' => self::OTHER, 'name' => 'Все інше', 'declared' => false];
 
         return [$tabs, $tabOf];
+    }
+
+    /**
+     * P-115: the tab (group key) of every category that has a declared ancestor, itself included, by the nearest
+     * one. A category with none is absent: it belongs to "Все інше". No queries: the categories are already loaded.
+     * Used by the board and by the order-of-models screen, so the two cannot disagree about a tab.
+     *
+     * @param  Collection<int, CatalogueCategory>  $categories
+     * @param  array<int, string>  $declared  category id => group key, the declared rows only
+     * @return array<int, string>
+     */
+    public static function nearestDeclared(Collection $categories, array $declared): array
+    {
+        $parent = $categories->mapWithKeys(fn ($c) => [(int) $c->id => $c->parent_id === null ? null : (int) $c->parent_id])->all();
+        $out = [];
+        foreach ($parent as $id => $_) {
+            $walk = $id;
+            $seen = [];
+            while ($walk !== null && ! isset($seen[$walk])) {
+                if (isset($declared[$walk])) {
+                    $out[$id] = $declared[$walk];
+                    break;
+                }
+                $seen[$walk] = true;
+                $walk = $parent[$walk] ?? null;
+            }
+        }
+
+        return $out;
     }
 
     /**

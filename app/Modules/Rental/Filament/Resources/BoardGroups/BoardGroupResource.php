@@ -41,7 +41,7 @@ class BoardGroupResource extends Resource
 
     protected static ?string $navigationLabel = 'Вкладки дошки';
 
-    protected static ?string $modelLabel = 'вкладка дошки';
+    protected static ?string $modelLabel = 'вкладку дошки';
 
     protected static ?string $pluralModelLabel = 'вкладки дошки';
 
@@ -93,15 +93,23 @@ class BoardGroupResource extends Resource
         return $tabs + [OccupancyGrid::OTHER => 'Все інше'];
     }
 
-    /** P-111: narrows a products query to the models of one tab; "Все інше" is the products no group names. */
+    /**
+     * P-111: narrows a products query to the models of one tab; "Все інше" is the products no group reaches.
+     * P-115: a group reaches the subtree of its categories, the nearest declared ancestor winning, the same rule
+     * the board uses (`OccupancyGrid::nearestDeclared`), so this screen lists exactly the models the tab shows.
+     */
     public static function scopeToTab(Builder $query, string $tab): Builder
     {
+        $categories = CatalogueCategory::query()->get(['id', 'parent_id']);
+        $declared = DB::table('board_group_categories')->pluck('board_group_id', 'catalogue_category_id')->map(fn ($g) => (string) $g)->all();
+        $reached = OccupancyGrid::nearestDeclared($categories, $declared);
+
         if ($tab === OccupancyGrid::OTHER) {
             return $query->where(fn (Builder $q) => $q->whereNull('catalogue_category_id')
-                ->orWhereNotIn('catalogue_category_id', DB::table('board_group_categories')->select('catalogue_category_id')));
+                ->orWhereNotIn('catalogue_category_id', array_keys($reached)));
         }
 
-        return $query->whereIn('catalogue_category_id', DB::table('board_group_categories')->select('catalogue_category_id')->where('board_group_id', (int) $tab));
+        return $query->whereIn('catalogue_category_id', array_keys(array_filter($reached, fn (string $group) => $group === (string) (int) $tab)));
     }
 
     public static function form(Schema $schema): Schema
@@ -112,7 +120,9 @@ class BoardGroupResource extends Resource
                 ->relationship('categories', 'id')
                 ->multiple()
                 ->options(fn (?BoardGroup $record) => static::freeCategories($record?->id))
-                ->helperText('Категорія може бути лише в одній вкладці. Підкатегорії треба обирати окремо. Товар від цього не змінює категорії.')
+                ->helperText('Категорія може бути лише в одній вкладці. Вкладка бере й усі підкатегорії обраної категорії; якщо підкатегорія обрана в іншій вкладці, її товари йдуть туди. Товар від цього не змінює категорії.')
+                ->optionsLimit(500)
+                ->extraFieldWrapperAttributes(['class' => 'rental-board-group-categories'])
                 ->rules([fn (?BoardGroup $record) => function (string $attribute, mixed $value, \Closure $fail) use ($record): void {
                     $taken = array_diff(array_map('intval', (array) $value), array_keys(static::freeCategories($record?->id)));
                     if ($taken !== []) {
