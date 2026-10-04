@@ -18,6 +18,14 @@
 # commit with no ID in that place is invisible by design. Dates are YYYY-MM-DD
 # (author date).
 #
+# docs/tasks/COMMITS.tsv names the commits that convention missed: `<hash> <ID>`, one
+# per line, `#` for comments, several IDs joined by commas. It exists because five
+# commits of 2026-10-04 were written without the ID and are already in origin/main, so
+# correcting them in place would mean force-pushing published history. An entry wins
+# over the message, which also settles a commit whose body OPENS with a neighbour's ID
+# and would otherwise be filed under that neighbour. The file is for history only: a
+# commit written to the convention needs no entry, so the list has an end.
+#
 # The last field is docs/tasks/M-08-agent-trailers.md: what the commits SAY about
 # who did the work and for how long, one entry per code commit, in the same order
 # as the hashes, entries joined by ";", parts of an entry joined by "|":
@@ -82,9 +90,21 @@ trailer_entry() {
 # made the data older. TASK_DATES_TZ overrides it.
 printf '# built %s HEAD %s\n' "$(TZ="${TASK_DATES_TZ:-Europe/Kyiv}" date +%Y-%m-%dT%H:%M:%S%:z)" "$(git rev-parse --short HEAD)"
 
+# Hash -> IDs, from COMMITS.tsv (see the header). Keyed by the first 7 characters, so
+# an entry may carry a short hash or a full one.
+declare -A overrides=()
+if [ -f "$tasks/COMMITS.tsv" ]; then
+    while read -r ohash oids _; do
+        case "$ohash" in ''|'#'*) continue ;; esac
+        [ -n "$oids" ] || continue
+        overrides["${ohash:0:7}"]="$oids"
+    done < "$tasks/COMMITS.tsv"
+fi
+
 while read -r hash; do
     first="$(git show -s --format=%b "$hash" | grep -m1 -v '^[[:space:]]*$' || true)"
-    lead="$(printf '%s' "$first" | grep -oE '^[A-Z]-[0-9]{2,}([[:space:]]*,[[:space:]]*[A-Z]-[0-9]{2,})*([^0-9]|$)' || true)"
+    lead="${overrides[${hash:0:7}]:-}"
+    [ -n "$lead" ] || lead="$(printf '%s' "$first" | grep -oE '^[A-Z]-[0-9]{2,}([[:space:]]*,[[:space:]]*[A-Z]-[0-9]{2,})*([^0-9]|$)' || true)"
     [ -n "$lead" ] || continue
     if git show --no-renames --name-only --format= "$hash" | grep -qv '^docs/'; then
         entry="$(trailer_entry "$hash")"
