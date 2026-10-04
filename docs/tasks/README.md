@@ -157,8 +157,8 @@
 | P-107 | [Одиниці або число](P-107-tracked-or-counted.md) | porter | done |
 | P-108 | [Назва прокату двома мовами](P-108-settings-two-languages.md) | porter | done |
 | M-15 | [Міграція на dev лише за шляхом](M-15-migrate-path-only.md) | сесія на сервері | done |
-| P-109 | [Вкладки дошки](P-109-board-tabs.md) | porter | todo |
-| P-110 | [Коротка назва моделі](P-110-short-model-name.md) | porter | todo |
+| P-109 | [Вкладки дошки](P-109-board-tabs.md) | porter | done |
+| P-110 | [Коротка назва моделі](P-110-short-model-name.md) | porter | done |
 
 ## Порядок роботи
 
