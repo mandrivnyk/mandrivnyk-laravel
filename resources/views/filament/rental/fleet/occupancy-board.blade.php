@@ -35,6 +35,16 @@
         <span class="occ-mark">УБ</span> усна бронь
     </div>
 
+    @if ($grid['tabs'] === [])
+        <div class="occ-notice occ-notice-warn" data-occ="no-tabs">{{ B::NO_TABS }}</div>
+    @else
+        <div class="occ-tabs" data-occ="tabs">
+            @foreach ($grid['tabs'] as $tab)
+                <button type="button" class="occ-tab @if ($tab['key'] === $grid['tab']) occ-tab-on @endif" data-occ="tab" data-tab="{{ $tab['key'] }}" wire:click="$set('group', '{{ $tab['key'] }}')">{{ $tab['name'] }}</button>
+            @endforeach
+        </div>
+    @endif
+
     <div class="occ-filters">
         <label>Місяць <input type="month" wire:model.live="month" value="{{ $month->format('Y-m') }}"></label>
         <label>Категорія
@@ -149,7 +159,7 @@
                             </tr>
                         @endforeach
                 @else
-                    <tr><td>Моделей, що мають бронювання в цьому місяці або одиниці, немає.</td></tr>
+                    <tr><td data-occ="empty">@if ($grid['tab'] !== null) На цій вкладці @else На дошці @endif моделей, що мають бронювання в цьому місяці або одиниці, немає (з урахуванням фільтрів).</td></tr>
                 @endif
             </tbody>
         </table>

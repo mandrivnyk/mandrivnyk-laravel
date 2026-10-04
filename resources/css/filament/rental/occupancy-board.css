@@ -225,3 +225,27 @@ th.occ-wk {
     color: var(--gray-400);
     font-weight: 400;
 }
+
+/* P-109: the tabs of the board, one per declared group and "Все інше" last. */
+.occ-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-bottom: 0.75rem;
+    border-bottom: 1px solid var(--gray-300);
+}
+
+.occ-tab {
+    padding: 0.4rem 0.9rem;
+    border: 1px solid var(--gray-300);
+    border-bottom: 0;
+    border-radius: 0.4rem 0.4rem 0 0;
+    background: var(--gray-100);
+    cursor: pointer;
+}
+
+.occ-tab-on {
+    background: #fff;
+    font-weight: 700;
+    box-shadow: inset 0 -2px 0 var(--gray-900);
+}

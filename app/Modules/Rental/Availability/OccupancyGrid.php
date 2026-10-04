@@ -15,6 +15,7 @@ use App\Modules\Rental\Models\Occupancy;
 use App\Modules\Rental\Models\RentalBooking;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * P-105 (on top of P-102) / ADR 0010 / ADR 0011: the board as the manager's sheet reads. A column
@@ -44,13 +45,22 @@ use Illuminate\Support\Collection;
  * `units === null`: unknown, never 0. A day with more taken than there are units is a fact for the
  * manager, not a data error: the lane cell is outlined and clicking it lists the bookings.
  *
- * Queries do not depend on the number of days, columns or models: categories, their names, units,
- * unit events, the bookings of the window, the issued units of those bookings, products and their
- * names (8 in all).
+ * P-109: tabs. The owner declares groups of categories (`board_groups`); the board shows one group at
+ * a time, and "Все інше" last, derived: the products whose category no group names (also those with no
+ * category). A category is in at most one group (UNIQUE), so the tabs divide the board. With no group
+ * declared there are no tabs and the board shows everything, and says so. The category filter narrows
+ * inside the tab. A group only selects what the board shows; it is read here and nowhere else.
+ *
+ * Queries do not depend on the number of days, columns, models or groups: groups with their categories
+ * (one query), categories, their names, units, unit events, the bookings of the window, the issued
+ * units of those bookings, products and their names (9 in all).
  */
 final class OccupancyGrid
 {
     public const PALETTE = 6;
+
+    /** The key of the derived last tab; declared groups are keyed by their id. */
+    public const OTHER = 'other';
 
     /** Short word in the cell and the long word in the tooltip, per unit state that is not `ready`. */
     public const STATES = [
@@ -65,10 +75,12 @@ final class OccupancyGrid
      *   dates: list<string>,
      *   has_units: bool,
      *   categories: array<int, string>,
+     *   tabs: list<array{key: string, name: string, declared: bool}>,
+     *   tab: string|null,
      *   groups: list<array{category_id: int|null, name: string, models: list<array<string, mixed>>}>
      * }
      */
-    public function build(CarbonImmutable $month, ?int $categoryId = null, bool $onlyBusy = false): array
+    public function build(CarbonImmutable $month, ?int $categoryId = null, bool $onlyBusy = false, ?string $tab = null): array
     {
         $from = $month->startOfMonth();
         $to = $from->endOfMonth()->startOfDay();
@@ -77,6 +89,9 @@ final class OccupancyGrid
             $dates[] = $d->toDateString();
         }
         $today = CarbonImmutable::today()->toDateString();
+
+        [$tabs, $tabOf] = $this->tabs();
+        $tab = $tabs === [] ? null : (collect($tabs)->contains('key', (string) $tab) ? (string) $tab : $tabs[0]['key']);
 
         $categories = CatalogueCategory::query()->orderBy('sort')->orderBy('id')->get(['id', 'parent_id', 'sort']);
         $categoryNames = $this->categoryNames($categories);
@@ -113,6 +128,9 @@ final class OccupancyGrid
         foreach ($productIds as $id) {
             $product = $products[$id] ?? null;
             $catId = $product?->catalogue_category_id;
+            if ($tab !== null && ($tabOf[$catId] ?? self::OTHER) !== $tab) {
+                continue;
+            }
             if ($wanted !== null && ! in_array($catId, $wanted, true)) {
                 continue;
             }
@@ -146,7 +164,37 @@ final class OccupancyGrid
         }
         usort($result, fn (array $a, array $b) => [$a['sort'], mb_strtolower($a['name'])] <=> [$b['sort'], mb_strtolower($b['name'])]);
 
-        return ['dates' => $dates, 'has_units' => $units->isNotEmpty(), 'categories' => $options, 'groups' => $result];
+        return ['dates' => $dates, 'has_units' => $units->isNotEmpty(), 'categories' => $options, 'tabs' => $tabs, 'tab' => $tab, 'groups' => $result];
+    }
+
+    /**
+     * The declared groups in order and "Все інше" last, and which tab each declared category is in.
+     * One query for all groups. Without a declared group: no tabs.
+     *
+     * @return array{0: list<array{key: string, name: string, declared: bool}>, 1: array<int, string>}
+     */
+    private function tabs(): array
+    {
+        $rows = DB::table('board_groups as g')
+            ->leftJoin('board_group_categories as l', 'l.board_group_id', '=', 'g.id')
+            ->orderBy('g.sort')->orderBy('g.id')
+            ->get(['g.id', 'g.name', 'l.catalogue_category_id']);
+        if ($rows->isEmpty()) {
+            return [[], []];
+        }
+
+        $tabs = [];
+        $tabOf = [];
+        foreach ($rows as $row) {
+            $tabs[(string) $row->id] = ['key' => (string) $row->id, 'name' => $row->name, 'declared' => true];
+            if ($row->catalogue_category_id !== null) {
+                $tabOf[(int) $row->catalogue_category_id] = (string) $row->id;
+            }
+        }
+        $tabs = array_values($tabs);
+        $tabs[] = ['key' => self::OTHER, 'name' => 'Все інше', 'declared' => false];
+
+        return [$tabs, $tabOf];
     }
 
     /**

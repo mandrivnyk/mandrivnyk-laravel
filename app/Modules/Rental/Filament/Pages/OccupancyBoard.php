@@ -26,6 +26,9 @@ class OccupancyBoard extends Page
     /** Said on the board itself: without it the board looks complete and it is not. */
     public const NOT_SHOWN = 'Дошка показує лише бронювання й стани одиниць (чистка, доукомплектація, ремонт, списано). Транзит Новою Поштою (туди й назад), обслуговування поза станами одиниць і переміщення між пунктами прокату сюди ще не входять: таблиця зайнятості містить лише видані одиниці (їх пише видача), а транзит і обслуговування її не наповнюють. Клітинка, що виглядає вільною, може бути недоступною.';
 
+    /** P-109: said when no group is declared, so the board is not mistaken for broken or for complete. */
+    public const NO_TABS = 'Вкладок ще не оголошено, тому дошка показує всі моделі разом. Оголосіть вкладки (наприклад, «Намети», «Спальники») на екрані «Вкладки дошки»: категорія може бути лише в одній, а все нерозкладене стане вкладкою «Все інше».';
+
     /** Said when the fleet register is empty: there are no unit columns, and an empty grid would pass for "all free". */
     public const NO_UNITS = 'Одиниць парку ще не заведено, тому стовпців-одиниць немає. Увімкніть «стежимо поштучно» на картці моделі й заведіть її одиниці на екрані «Парк»: тоді кожна річ стане окремим стовпцем. Моделі без поштучного обліку показані безіменними місцями за введеним числом, а без числа — лише смугою «невідомо».';
 
@@ -46,6 +49,10 @@ class OccupancyBoard extends Page
     /** A category id, or empty for all; a category brings its subcategories. */
     #[Url(as: 'category', except: '')]
     public string $category = '';
+
+    /** P-109: the key of the open tab (a group id or `other`); empty or unknown means the first tab. */
+    #[Url(as: 'group', except: '')]
+    public string $group = '';
 
     #[Url(as: 'busy', except: false)]
     public bool $busy = false;
@@ -95,6 +102,7 @@ class OccupancyBoard extends Page
             $this->monthStart(),
             ctype_digit($this->category) ? (int) $this->category : null,
             $this->busy,
+            $this->group,
         );
     }
 
@@ -134,6 +142,6 @@ class OccupancyBoard extends Page
     {
         $month = $shift === null ? null : $this->monthStart()->addMonthsNoOverflow($shift)->format('Y-m');
 
-        return static::getUrl(['month' => $month, 'category' => $this->category !== '' ? $this->category : null, 'busy' => $this->busy ? 1 : null]);
+        return static::getUrl(['month' => $month, 'category' => $this->category !== '' ? $this->category : null, 'busy' => $this->busy ? 1 : null, 'group' => $this->group !== '' ? $this->group : null]);
     }
 }

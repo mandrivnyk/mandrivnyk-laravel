@@ -312,7 +312,7 @@ class IssueAndReturnTest extends TestCase
             ->assertSeeHtml('<td data-occ="detail-units">ще не видано</td>');
     }
 
-    public function test_the_board_costs_the_same_eight_queries_with_units_assigned(): void
+    public function test_the_board_costs_the_same_nine_queries_with_units_assigned(): void
     {
         for ($i = 1; $i <= 6; $i++) {
             $p = CatalogueProduct::create(['slug' => "m-{$i}", 'servicing_days' => 1, 'tracks_units' => true]);
@@ -325,7 +325,7 @@ class IssueAndReturnTest extends TestCase
         });
         app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-04'));
 
-        $this->assertSame(8, $n);
+        $this->assertSame(9, $n, 'eight before P-109, plus the one query that reads the board groups');
     }
 
     public function test_an_empty_fleet_says_there_is_nothing_to_issue(): void

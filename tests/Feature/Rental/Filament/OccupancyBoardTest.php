@@ -486,7 +486,7 @@ class OccupancyBoardTest extends TestCase
         $large = $count(fn () => app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-01')));
 
         $this->assertSame($small, $large);
-        $this->assertSame(8, $large);
+        $this->assertSame(9, $large, '8 before P-109, plus the one query that reads the board groups');
 
         $page = fn (string $month) => $count(fn () => $this->board($month));
         $this->assertSame($page('2026-02'), $page('2026-10'), 'the page too: 28 days with one column and 31 days with fifty cost the same');
