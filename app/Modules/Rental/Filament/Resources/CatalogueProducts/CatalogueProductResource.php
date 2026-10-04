@@ -302,7 +302,7 @@ class CatalogueProductResource extends Resource
         return [
             TextInput::make("translations.{$locale}.name")
                 ->label('Назва')
-                ->rule("required_with:translations.{$locale}.summary,translations.{$locale}.description,translations.{$locale}.extra_info,translations.{$locale}.seo_title,translations.{$locale}.seo_description")
+                ->rule("required_with:data.translations.{$locale}.summary,data.translations.{$locale}.description,data.translations.{$locale}.extra_info,data.translations.{$locale}.seo_title,data.translations.{$locale}.seo_description")
                 ->maxLength(255),
             Textarea::make("translations.{$locale}.summary")
                 ->label('Анонс'),
