@@ -152,6 +152,7 @@
 | P-103 | [Видача й повернення одиниці](P-103-issue-and-return.md) | porter | done |
 | P-104 | [Видача групується за замовленням](P-104-group-by-order.md) | porter | todo |
 | P-105 | [Дошка як аркуш](P-105-board-as-the-sheet.md) | porter | todo |
+| M-14 | [Кнопка оновлення дошки](M-14-refresh-button.md) | сесія на сервері | todo |
 
 ## Порядок роботи
 
