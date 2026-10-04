@@ -160,6 +160,9 @@
 | P-109 | [Вкладки дошки](P-109-board-tabs.md) | porter | done |
 | P-110 | [Коротка назва моделі](P-110-short-model-name.md) | porter | done |
 | P-111 | [Перетягування порядку](P-111-drag-to-reorder.md) | porter | todo |
+| P-112 | [Тексти категорій](P-112-category-texts.md) | porter | todo |
+| P-113 | [Порядок блоків категорії](P-113-category-form-layout.md) | porter | todo |
+| P-114 | [Бліді рядки вимкнених](P-114-dim-unpublished-rows.md) | porter | todo |
 
 ## Порядок роботи
 
