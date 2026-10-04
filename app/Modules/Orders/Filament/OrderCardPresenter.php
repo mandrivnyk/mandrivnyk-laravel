@@ -31,6 +31,15 @@ final class OrderCardPresenter
 {
     public const DEPOSIT_UNKNOWN = 'невідомо';
 
+    /** P-100: short form for the list cell, where there is no room for the reason. */
+    public const NUMBER_NONE = 'без номера';
+
+    /**
+     * P-100: why an order of ours has no number, and when it will. Same kind of
+     * text as "лише перегляд до перемикання" (P-79): the reason, the limit in time.
+     */
+    public const NUMBER_NONE_REASON = 'Номера ще немає: до перемикання номери замовлень видає стара система, а номер — це обіцянка клієнтові, яку ми поки не можемо виконати. Номер зʼявиться після перемикання.';
+
     public const DEPOSIT_UNKNOWN_HINT = 'Легасі не зберегло суму застави. Це не означає, що застави не брали.';
 
     /**

@@ -131,39 +131,11 @@ class OrderNumberTest extends TestCase
         $this->assertSame([1002050, 20000, 1000, 999, 5], Order::query()->orderByDesc('number')->pluck('number')->all());
     }
 
-    public function test_the_first_own_order_gets_2048_and_the_numbers_never_repeat(): void
-    {
-        // Legacy-like rows: ids far from numbers, the largest number 2047.
-        $this->order(2047, id: 5);
-        $this->order(1500, id: 6);
-
-        $client = Client::create(['name' => 'Наш Клієнт', 'phone' => '+38 (050) 000-00-01', 'phone_key' => '500000001', 'source_site' => 'prokat']);
-        $make = fn (): Order => Order::create([
-            'site' => 'prokat', 'customer_id' => $client->id, 'status' => OrderStatus::Processing, 'channel' => OrderChannel::Phone,
-            'currency' => 'UAH', 'total_amount' => 0, 'discount_amount' => 0, 'shipping_amount' => 0,
-        ]);
-
-        $first = $make();
-        $second = $make();
-        $third = $make();
-
-        $this->assertSame(2048, $first->number);
-        $this->assertSame([2048, 2049, 2050], [$first->number, $second->number, $third->number]);
-        $this->assertNotSame($first->id, $first->number, 'id and number are different things');
-        $this->assertNull($first->legacy_id);
-        $this->assertSame(Order::count(), DB::table('orders')->distinct()->count('number'));
-    }
-
     public function test_the_number_column_is_unique(): void
     {
         $this->order(2047, id: 5);
 
         $this->expectException(QueryException::class);
         $this->order(2047, id: 6);
-    }
-
-    public function test_the_empty_database_starts_at_2048_not_at_one(): void
-    {
-        $this->assertSame(2048, Order::nextNumber());
     }
 }

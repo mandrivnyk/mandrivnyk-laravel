@@ -236,7 +236,7 @@ class OrderResource extends Resource
                 TextColumn::make('number')
                     ->label('№')
                     ->state(fn (Order $record): ?string => OrderNumber::format($record->number))
-                    ->placeholder('—'),
+                    ->placeholder(OrderCardPresenter::NUMBER_NONE),
                 // P-71: short date, no time and a two-digit year, to leave the
                 // width to the name and the sum. The sort still uses the full value.
                 TextColumn::make('created_at')

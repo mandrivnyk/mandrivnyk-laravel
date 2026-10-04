@@ -111,7 +111,7 @@ class OrderSchemaTest extends TestCase
     {
         $nullable = [
             'orders' => ['pickup_location_id', 'return_location_id', 'discount_reason', 'comment', 'legacy_id',
-                'delivery_method', 'delivery_city', 'delivery_branch_name', 'delivery_branch_address', 'delivery_address'],
+                'delivery_method', 'delivery_city', 'delivery_branch_name', 'delivery_branch_address', 'delivery_address', 'number'],
             'order_items' => ['catalogue_product_id', 'catalogue_product_variant_id', 'rental_booking_id', 'legacy_id'],
             'order_events' => ['legacy_actor_id', 'actor_id', 'from_status', 'to_status', 'note', 'legacy_id'],
         ];

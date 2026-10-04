@@ -23,6 +23,9 @@ class OrderNumberMigrationTest extends TestCase
 
     private const MIGRATION = '2026_10_04_000010_add_number_to_orders_table';
 
+    /** P-100: makes the column nullable; tied to the file above, so it goes down with it. */
+    private const NULLABLE = '2026_10_04_000011_make_order_number_nullable';
+
     protected function tearDown(): void
     {
         Artisan::call('migrate');
@@ -42,7 +45,7 @@ class OrderNumberMigrationTest extends TestCase
 
     public function test_the_migration_copies_legacy_id_into_number_and_continues_for_ours_and_rolls_back(): void
     {
-        $this->rollBackMigrationFiles([self::MIGRATION]);
+        $this->rollBackMigrationFiles([self::NULLABLE, self::MIGRATION]);
         $this->assertFalse(Schema::hasColumn('orders', 'number'));
 
         // Their ids are small, their legacy ids large: the two never coincide.
@@ -67,7 +70,7 @@ class OrderNumberMigrationTest extends TestCase
             $this->addToAssertionCount(1);
         }
 
-        $this->rollBackMigrationFiles([self::MIGRATION]);
+        $this->rollBackMigrationFiles([self::NULLABLE, self::MIGRATION]);
         $this->assertFalse(Schema::hasColumn('orders', 'number'));
         $this->assertSame($before, DB::table('orders')->whereIn('id', [$a, $b, $ours])->orderBy('id')->get(['id', 'legacy_id'])->map(fn ($r) => (array) $r)->all());
     }
@@ -89,7 +92,7 @@ class OrderNumberMigrationTest extends TestCase
         $this->assertStringNotContainsString('App\\', $code);
         $this->assertStringNotContainsString('FIRST_OWN_NUMBER', $code);
         $this->assertDoesNotMatchRegularExpression('/\bOrder\s*::/', $code);
-        $this->assertStringContainsString('2048', $code, 'the first own number is a literal in the migration');
+        $this->assertStringContainsString('2048', $code, 'the first own number is a literal in the migration (a record of what happened, P-99)');
     }
 
     /**
@@ -101,10 +104,38 @@ class OrderNumberMigrationTest extends TestCase
         $this->deleteFixtureOrders();
         $this->assertSame(0, DB::table('orders')->count(), 'precondition: no other orders in the test database');
 
-        $this->rollBackMigrationFiles([self::MIGRATION]);
+        $this->rollBackMigrationFiles([self::NULLABLE, self::MIGRATION]);
         $ours = $this->bareOrder(null);
         $this->assertSame(0, Artisan::call('migrate'), Artisan::output());
 
         $this->assertSame(2048, (int) DB::table('orders')->where('id', $ours)->value('number'));
+    }
+
+    /**
+     * P-100: the column turns nullable, the unique index stays, and the file is
+     * rolled back by `--path`. The rollback restores NOT NULL, so it needs the
+     * orders without a number gone first (it does not invent numbers).
+     */
+    public function test_the_nullable_migration_keeps_the_unique_index_and_rolls_back(): void
+    {
+        Artisan::call('migrate');
+        $nullable = fn (): bool => collect(Schema::getColumns('orders'))->firstWhere('name', 'number')['nullable'];
+        $unique = fn (): bool => collect(Schema::getIndexes('orders'))->contains(fn ($i) => $i['columns'] === ['number'] && $i['unique']);
+
+        $this->assertTrue($nullable());
+        $this->assertTrue($unique());
+
+        $one = $this->bareOrder(null);
+        $two = $this->bareOrder(null);
+        $this->assertSame(2, DB::table('orders')->whereIn('id', [$one, $two])->whereNull('number')->count(), 'two orders without a number both stored');
+
+        $this->deleteFixtureOrders();
+        $this->rollBackMigrationFiles([self::NULLABLE]);
+        $this->assertFalse($nullable());
+        $this->assertTrue($unique());
+
+        $this->assertSame(0, Artisan::call('migrate'), Artisan::output());
+        $this->assertTrue($nullable());
+        $this->assertTrue($unique());
     }
 }

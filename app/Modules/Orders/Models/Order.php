@@ -23,6 +23,11 @@ use LogicException;
  * P-98: `number` is what the client reads (shown through the format of P-93);
  * `id` is a surrogate key and `legacy_id` is the name in legacy. Three numbers.
  *
+ * P-100: an order of ours has no `number` until the cutover. Legacy is still
+ * the system of record and issues numbers now (ADR 0029); a number is a
+ * promise to the client, and two issuers cannot keep it. `number` is null
+ * (unique still holds: many NULLs are allowed), and nothing here invents one.
+ *
  * P-83: `status` is set when an order is created (ETL, fixtures) and changed
  * only by {@see TransitionOrder}, which writes the event in the same
  * transaction. Saving an existing order with a dirty `status` from anywhere
@@ -37,29 +42,13 @@ use LogicException;
 ])]
 class Order extends Model
 {
-    /**
-     * P-98: legacy numbers end at 2047 (measured 2026-10-04); our own orders
-     * carry the same numbering on, from here.
-     */
-    public const FIRST_OWN_NUMBER = 2048;
-
     protected static function booted(): void
     {
-        static::creating(function (Order $order): void {
-            $order->number ??= self::nextNumber();
-        });
-
         static::updating(function (Order $order): void {
             if ($order->isDirty('status') && ! TransitionOrder::isOpenFor($order)) {
                 throw new LogicException('Order status changes only through '.TransitionOrder::class.' (P-83).');
             }
         });
-    }
-
-    /** The next free number: after the largest present, never below {@see FIRST_OWN_NUMBER}. */
-    public static function nextNumber(): int
-    {
-        return max(self::FIRST_OWN_NUMBER, (int) static::query()->lockForUpdate()->max('number') + 1);
     }
 
     protected function casts(): array
