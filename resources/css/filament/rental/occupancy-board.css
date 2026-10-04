@@ -1,0 +1,108 @@
+/*
+ * docs/tasks/P-102-occupancy-board.md / docs/decisions/0019-admin-css-without-tailwind-build.md
+ *
+ * Plain CSS for the occupancy board (resources/views/filament/rental/fleet/occupancy-board.blade.php).
+ * Own `occ-` prefix and its own file. No Tailwind utilities: the panel loads only Filament's
+ * compiled CSS plus the files named in ADMIN_STYLESHEETS. An over-booked cell is outlined, not
+ * painted as an error: it is a decision for the manager (ADR 0010), not a fault.
+ */
+
+.occ-notice {
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--gray-300);
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    margin-bottom: 1rem;
+}
+
+.occ-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+    font-size: 0.875rem;
+}
+
+.occ-filters label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.occ-filters .occ-check {
+    flex-direction: row;
+    align-items: center;
+}
+
+.occ-link {
+    color: var(--primary-600);
+    text-decoration: underline;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    font-size: 0.875rem;
+}
+
+.occ-scroll {
+    overflow-x: auto;
+}
+
+.occ-board,
+.occ-detail-table {
+    border-collapse: collapse;
+    font-size: 0.8125rem;
+}
+
+.occ-board th,
+.occ-board td,
+.occ-detail-table th,
+.occ-detail-table td {
+    border: 1px solid var(--gray-200);
+    padding: 0.25rem 0.5rem;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.occ-board th.occ-model {
+    text-align: left;
+    position: sticky;
+    left: 0;
+    background: var(--gray-50);
+    max-width: 22rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.occ-cell {
+    min-width: 3rem;
+}
+
+.occ-cell .occ-btn {
+    background: none;
+    border: 0;
+    cursor: pointer;
+    font: inherit;
+}
+
+.occ-cell:not(:empty) {
+    background: var(--gray-100);
+}
+
+.occ-over {
+    outline: 2px solid var(--gray-900);
+    outline-offset: -2px;
+    font-weight: 700;
+}
+
+.occ-detail {
+    border: 1px solid var(--gray-300);
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+}
+
+.occ-detail-title {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}

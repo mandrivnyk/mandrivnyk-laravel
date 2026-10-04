@@ -206,6 +206,8 @@ class AppServiceProvider extends ServiceProvider
         'customers-client-card' => 'css/filament/customers/client-card.css',
         // P-81: the Розробка screen. Own file and `dev-` prefix; it is not a business screen.
         'development' => 'css/filament/development.css',
+        // P-102: the occupancy board. Own file and `occ-` prefix.
+        'rental-occupancy-board' => 'css/filament/rental/occupancy-board.css',
     ];
 
     /**

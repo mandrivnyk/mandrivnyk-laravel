@@ -44,7 +44,7 @@ class AdminStylesheetVersionTest extends TestCase
         // the gallery-editing controls' own file, P-60 the order card's, and a
         // file outside this list would carry a version that never moves.
         $this->assertSame(
-            ['admin-base', 'customers-client-card', 'development', 'orders-order-card', 'rental-catalogue-gallery-editing', 'rental-catalogue-tree', 'rental-catalogue-variants'],
+            ['admin-base', 'customers-client-card', 'development', 'orders-order-card', 'rental-catalogue-gallery-editing', 'rental-catalogue-tree', 'rental-catalogue-variants', 'rental-occupancy-board'],
             $ours->map(fn ($style) => $style->getId())->sort()->values()->all(),
         );
 
@@ -75,7 +75,7 @@ class AdminStylesheetVersionTest extends TestCase
         $ours = collect(FilamentAsset::getStyles())
             ->filter(fn ($style) => $style->getPackage() === 'app');
 
-        $this->assertCount(7, $ours, 'expected our seven registered admin stylesheets');
+        $this->assertCount(8, $ours, 'expected our eight registered admin stylesheets');
 
         $missing = $ours
             ->reject(fn ($style) => is_file($style->getPublicPath()))
@@ -86,7 +86,7 @@ class AdminStylesheetVersionTest extends TestCase
         $this->assertSame(
             [],
             $missing,
-            "Registered admin stylesheets are not published, so the admin would render without them. "
+            'Registered admin stylesheets are not published, so the admin would render without them. '
             ."Run: php artisan filament:assets (public/css/app/ is gitignored and generated). Missing:\n"
             .implode("\n", $missing)
         );
