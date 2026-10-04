@@ -124,7 +124,7 @@
 | `price_next` | `rental_tariffs.price_next` | перенесено |
 | `deposit_price` | `deposit_amount` | перенесено, `ADR 0014` (`NULL` замість `0`). **Заповнено у 0 рядках** |
 | `minimum_rental_days_override` | `min_rental_days` | перенесено. **Заповнено у 0 рядках** |
-| `maximum_quantity` | `max_quantity` | перенесено. **Заповнено у 0 рядках** |
+| `maximum_quantity` | — | було `max_quantity`, **заповнено у 0 рядках**; колонку прибрано в P-107 (вона означала ліміт на одного клієнта, а не кількість у парку) |
 | `buffer_days` | `servicing_days` | перенесено. **Заповнено у 0 рядках** |
 | `weekend_mode` | `rental_tariffs.weekend_mode` | перенесено. **Не задано в жодному рядку** (усі `-1`) |
 | `weight` | — | **прогалина, 176 товарів** |

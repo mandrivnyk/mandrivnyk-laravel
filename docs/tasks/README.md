@@ -155,6 +155,7 @@
 | M-14 | [Кнопка оновлення дошки](M-14-refresh-button.md) | сесія на сервері | done |
 | P-106 | [Заголовок групи рахує показане](P-106-header-count.md) | porter | done |
 | P-107 | [Одиниці або число](P-107-tracked-or-counted.md) | porter | todo |
+| P-108 | [Назва прокату двома мовами](P-108-settings-two-languages.md) | porter | todo |
 
 ## Порядок роботи
 

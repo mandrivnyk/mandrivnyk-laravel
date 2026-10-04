@@ -60,8 +60,14 @@
 
 **`catalogue_products`** — `id`, `catalogue_category_id` (**nullable**), `slug`,
 `is_rentable`, `is_published`,
-`min_rental_days` (nullable, перекриває глобальне), `max_quantity`,
+`min_rental_days` (nullable, перекриває глобальне),
 `servicing_days` (планова оцінка обслуговування, спадкоємець `buffer_days`),
+`tracks_units` (boolean, типово 0) і `fleet_capacity` (nullable) — P-107: модель або стежить за
+кожною річчю (`tracks_units = 1`: кількість похідна від одиниць, що не списані, `fleet_capacity`
+лишається NULL), або рахується числом (`tracks_units = 0`: `fleet_capacity` вводить людина,
+одиниць у моделі немає); NULL — «невідомо», не 0 (усі 190 перенесених починають із нього,
+виміряно 2026-10-04). Колонку `max_quantity` («скільки може взяти один клієнт», 0 у всіх 190,
+ніхто не читав) прибрано у P-107,
 `deposit_amount` (**nullable**), `legacy_id`.
 
 **Дві осі, а не один `status` (P-44, ADR 0024).** Колонка `status` (`'enabled'|'disabled'`)
