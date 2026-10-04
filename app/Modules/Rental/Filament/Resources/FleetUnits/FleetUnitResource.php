@@ -3,6 +3,7 @@
 namespace App\Modules\Rental\Filament\Resources\FleetUnits;
 
 use App\Modules\Rental\Actions\InspectUnit;
+use App\Modules\Rental\Actions\TransitionUnit;
 use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Filament\Resources\FleetUnits\Pages\CreateFleetUnit;
 use App\Modules\Rental\Filament\Resources\FleetUnits\Pages\EditFleetUnit;
@@ -126,7 +127,7 @@ class FleetUnitResource extends Resource
             ->modalDescription('Статус стане «списано». Повернути його з цього екрана не можна.')
             ->visible(fn (FleetUnit $record): bool => $record->status !== FleetUnitStatus::WrittenOff)
             ->authorize('update')
-            ->action(fn (FleetUnit $record) => $record->update(['status' => FleetUnitStatus::WrittenOff]));
+            ->action(fn (FleetUnit $record) => app(TransitionUnit::class)($record, FleetUnitStatus::WrittenOff, auth()->user()));
     }
 
     /**
