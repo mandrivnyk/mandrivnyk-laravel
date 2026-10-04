@@ -145,15 +145,16 @@
 | P-98 | [Номер замовлення](P-98-order-number.md) | porter | done |
 | P-99 | [Міграція не читає живого коду](P-99-migration-literal.md) | porter | done |
 | M-12 | [Тризначні номери карток](M-12-three-digit-ids.md) | porter | done |
-| M-13 | [Стан одиниці лише подією](M-13-unit-status-event.md) | porter | todo |
+| M-13 | [Стан одиниці лише подією](M-13-unit-status-event.md) | porter | done |
 | P-100 | [Номер до перемикання не видається](P-100-provisional-numbers.md) | porter | done |
 | P-101 | [Парк одиниць](P-101-fleet-register.md) | porter | done |
 | P-102 | [Дошка зайнятості](P-102-occupancy-board.md) | porter | done |
 | P-103 | [Видача й повернення одиниці](P-103-issue-and-return.md) | porter | done |
 | P-104 | [Видача групується за замовленням](P-104-group-by-order.md) | porter | done |
 | P-105 | [Дошка як аркуш](P-105-board-as-the-sheet.md) | porter | done |
-| M-14 | [Кнопка оновлення дошки](M-14-refresh-button.md) | сесія на сервері | todo |
-| P-106 | [Заголовок групи рахує показане](P-106-header-count.md) | porter | todo |
+| M-14 | [Кнопка оновлення дошки](M-14-refresh-button.md) | сесія на сервері | done |
+| P-106 | [Заголовок групи рахує показане](P-106-header-count.md) | porter | done |
+| P-107 | [Одиниці або число](P-107-tracked-or-counted.md) | porter | todo |
 
 ## Порядок роботи
 
