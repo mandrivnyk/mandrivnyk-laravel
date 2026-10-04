@@ -106,3 +106,11 @@
     font-weight: 600;
     margin-bottom: 0.5rem;
 }
+
+/* P-103: the inventory numbers of the units issued under the bookings of the cell. */
+.occ-names {
+    display: block;
+    font-size: 0.75rem;
+    line-height: 1.1;
+    opacity: 0.85;
+}

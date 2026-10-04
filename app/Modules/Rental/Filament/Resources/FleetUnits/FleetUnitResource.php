@@ -2,10 +2,12 @@
 
 namespace App\Modules\Rental\Filament\Resources\FleetUnits;
 
+use App\Modules\Rental\Actions\InspectUnit;
 use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Filament\Resources\FleetUnits\Pages\CreateFleetUnit;
 use App\Modules\Rental\Filament\Resources\FleetUnits\Pages\EditFleetUnit;
 use App\Modules\Rental\Filament\Resources\FleetUnits\Pages\ListFleetUnits;
+use App\Modules\Rental\Filament\Resources\FleetUnits\RelationManagers\EventsRelationManager;
 use App\Modules\Rental\Fleet\HistoricalPeak;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\FleetUnit;
@@ -15,7 +17,9 @@ use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
@@ -125,10 +129,43 @@ class FleetUnitResource extends Resource
             ->action(fn (FleetUnit $record) => $record->update(['status' => FleetUnitStatus::WrittenOff]));
     }
 
+    /**
+     * P-103 / ADR 0011: the inspection. A person picks the result; only `ready` puts the unit back
+     * into circulation. Hidden on a written-off unit: that status does not come back from here.
+     */
+    public static function inspectAction(): Action
+    {
+        return Action::make('inspect')
+            ->label('Оглянути')
+            ->visible(fn (FleetUnit $record): bool => $record->status !== FleetUnitStatus::WrittenOff)
+            ->authorize('inspect')
+            ->modalHeading('Огляд одиниці')
+            ->modalDescription('Лише «готово» повертає одиницю в обіг. Решта лишає її поза видачею.')
+            ->schema([
+                Select::make('result')
+                    ->label('Результат огляду')
+                    ->options(collect(FleetUnitStatus::cases())->mapWithKeys(fn (FleetUnitStatus $s) => [$s->value => $s->value])->all())
+                    ->required(),
+                Textarea::make('note')->label('Примітка')->maxLength(255),
+            ])
+            ->action(function (FleetUnit $record, array $data): void {
+                app(InspectUnit::class)($record, FleetUnitStatus::from($data['result']), auth()->user(), filled($data['note'] ?? null) ? $data['note'] : null);
+
+                Notification::make()->title('Огляд записано')->success()->send();
+            });
+    }
+
+    public static function getRelations(): array
+    {
+        return [EventsRelationManager::class];
+    }
+
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->with(['product.translations', 'currentLocation']))
+            ->modifyQueryUsing(fn ($query) => $query->with(['product.translations', 'currentLocation'])->withExists([
+                'occupancies as is_out' => fn ($q) => $q->where('cause', 'booking')->whereNotNull('actual_from')->whereNull('actual_to'),
+            ]))
             ->defaultSort('id')
             ->columns([
                 TextColumn::make('product')
@@ -153,6 +190,10 @@ class FleetUnitResource extends Resource
                     ->toggleable()
                     ->label('Статус')
                     ->badge(),
+                TextColumn::make('is_out')
+                    ->toggleable()
+                    ->label('На руках')
+                    ->formatStateUsing(fn ($state): string => $state ? 'так, ще не оглянута' : 'ні'),
                 TextColumn::make('acquired_at')
                     ->toggleable()
                     ->label('Придбано')
@@ -160,6 +201,7 @@ class FleetUnitResource extends Resource
             ])
             ->recordActions([
                 EditAction::make(),
+                static::inspectAction(),
                 static::writeOffAction(),
             ]);
     }

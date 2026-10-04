@@ -169,7 +169,7 @@ class OccupancyBoardTest extends TestCase
             ->assertSee('Транзит Новою Поштою')
             ->assertSee('обслуговування')
             ->assertSee('переміщення')
-            ->assertSee('таблиця зайнятості порожня');
+            ->assertSee('таблиця зайнятості містить лише видані одиниці');
     }
 
     public function test_a_model_without_units_shows_taken_and_an_empty_denominator_not_zero(): void

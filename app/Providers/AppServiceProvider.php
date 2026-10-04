@@ -54,7 +54,9 @@ use App\Modules\Rental\Etl\LegacyVariantSource;
 use App\Modules\Rental\Fleet\HistoricalPeak;
 use App\Modules\Rental\Models\CurrentShopSetting;
 use App\Modules\Rental\Models\FleetUnit;
+use App\Modules\Rental\Models\RentalBooking;
 use App\Modules\Rental\Policies\FleetUnitPolicy;
+use App\Modules\Rental\Policies\RentalBookingPolicy;
 use App\Modules\Seo\Console\Commands\SeoBaselineCommand;
 use App\Modules\Seo\Console\Commands\SeoBaselineCompareCommand;
 use Filament\Support\Assets\Css;
@@ -118,6 +120,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(OrderStatusLabel::class, OrderStatusLabelPolicy::class);
         // P-101: the fleet register.
         Gate::policy(FleetUnit::class, FleetUnitPolicy::class);
+        Gate::policy(RentalBooking::class, RentalBookingPolicy::class);
 
         if ($this->app->runningInConsole()) {
             $this->commands([

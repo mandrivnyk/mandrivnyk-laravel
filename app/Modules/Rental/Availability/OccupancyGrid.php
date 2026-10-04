@@ -5,7 +5,9 @@ namespace App\Modules\Rental\Availability;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Enums\OccupancyCause;
 use App\Modules\Rental\Models\FleetUnit;
+use App\Modules\Rental\Models\Occupancy;
 use App\Modules\Rental\Models\RentalBooking;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -19,9 +21,10 @@ use Illuminate\Support\Collection;
  * of 3 788), so leaving them out would make the board empty; this is the same
  * reading `HistoricalPeak` takes. Both ends of a period are inclusive.
  *
- * What does not count: transit, servicing and transfer (`OccupancyCause`). The
- * `occupancies` table is empty and nothing fills it, so the board is bookings
- * only, and the page says so.
+ * What does not count: transit, servicing and transfer (`OccupancyCause`). The only rows
+ * in `occupancies` are the ones P-103 writes at issue, so the board is bookings only, and
+ * the page says so. Where a unit has been issued, its inventory number is shown beside
+ * the count (the number is how the register names a unit).
  *
  * The denominator is the model's units that are not written off. A model with no
  * unit rows has `units === null`: unknown, never 0. A cell with more taken than
@@ -34,7 +37,7 @@ use Illuminate\Support\Collection;
 final class OccupancyGrid
 {
     /**
-     * @return list<array{product_id: int, name: string, units: int|null, cells: array<string, array{load: int, over: bool, booking_ids: list<int>}>}>
+     * @return list<array{product_id: int, name: string, units: int|null, cells: array<string, array{load: int, over: bool, booking_ids: list<int>, unit_names: list<string>}>}>
      */
     public function build(CarbonImmutable $from, int $days, bool $onlyBusy = false): array
     {
@@ -47,7 +50,9 @@ final class OccupancyGrid
         $bookings = $this->liveBookings()
             ->whereDate('date_from', '<=', $to->toDateString())
             ->whereDate('date_to', '>=', $from->toDateString())
-            ->get(['id', 'catalogue_product_id', 'quantity', 'date_from', 'date_to'])
+            ->select(['rental_bookings.id', 'rental_bookings.catalogue_product_id', 'rental_bookings.quantity', 'rental_bookings.date_from', 'rental_bookings.date_to'])
+            ->selectSub($this->assignedUnits(), 'unit_names')
+            ->get()
             ->groupBy('catalogue_product_id');
 
         $units = FleetUnit::query()
@@ -75,6 +80,7 @@ final class OccupancyGrid
                     'load' => $load,
                     'over' => $available !== null && $load > $available,
                     'booking_ids' => $covering->pluck('id')->all(),
+                    'unit_names' => $covering->flatMap(fn (RentalBooking $b) => self::unitNames($b->unit_names))->unique()->sort()->values()->all(),
                 ];
             }
             if ($onlyBusy && ! $busy) {
@@ -102,7 +108,29 @@ final class OccupancyGrid
             ->leftJoin('orders', 'orders.id', '=', 'rental_bookings.order_id')
             ->orderBy('rental_bookings.date_from')
             ->orderBy('rental_bookings.id')
-            ->get(['rental_bookings.id', 'rental_bookings.order_id', 'rental_bookings.quantity', 'rental_bookings.date_from', 'rental_bookings.date_to', 'rental_bookings.status', 'orders.number as order_number']);
+            ->select(['rental_bookings.id', 'rental_bookings.order_id', 'rental_bookings.quantity', 'rental_bookings.date_from', 'rental_bookings.date_to', 'rental_bookings.status', 'orders.number as order_number'])
+            ->selectSub($this->assignedUnits(), 'unit_names')
+            ->get();
+    }
+
+    /**
+     * P-103: the units issued under a booking, as a JSON array of inventory numbers, in the same
+     * query as the booking (a correlated subquery): the name costs no query of its own. A booking
+     * nobody issued has no row in `occupancies` and the subquery gives NULL.
+     */
+    private function assignedUnits()
+    {
+        return Occupancy::query()
+            ->join('fleet_units', 'fleet_units.id', '=', 'occupancies.fleet_unit_id')
+            ->whereColumn('occupancies.booking_id', 'rental_bookings.id')
+            ->where('occupancies.cause', OccupancyCause::Booking->value)
+            ->selectRaw('JSON_ARRAYAGG(fleet_units.inventory_no)');
+    }
+
+    /** @return list<string> */
+    public static function unitNames(?string $json): array
+    {
+        return $json === null ? [] : array_values(array_map('strval', json_decode($json, true) ?: []));
     }
 
     private function liveBookings()

@@ -31,6 +31,11 @@ class FleetUnitPolicy
         return $user->hasFullAccess();
     }
 
+    public function inspect(User $user, FleetUnit $unit): bool
+    {
+        return $user->hasFullAccess();
+    }
+
     public function delete(User $user, FleetUnit $unit): bool
     {
         return false;

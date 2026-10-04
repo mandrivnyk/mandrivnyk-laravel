@@ -3,6 +3,7 @@
 namespace App\Modules\Rental\Models;
 
 use App\Models\User;
+use App\Modules\Rental\Enums\FleetUnitEventType;
 use App\Modules\Rental\Enums\FleetUnitStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -18,6 +19,7 @@ class FleetUnitEvent extends Model
     protected function casts(): array
     {
         return [
+            'type' => FleetUnitEventType::class,
             'occurred_at' => 'datetime',
             'from_status' => FleetUnitStatus::class,
             'to_status' => FleetUnitStatus::class,

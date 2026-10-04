@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Models;
 
+use App\Modules\Orders\Models\Order;
 use App\Modules\Rental\Enums\BookingStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -32,6 +33,11 @@ class RentalBooking extends Model
             'deposit_amount' => 'decimal:2',
             'status' => BookingStatus::class,
         ];
+    }
+
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(Order::class);
     }
 
     public function product(): BelongsTo

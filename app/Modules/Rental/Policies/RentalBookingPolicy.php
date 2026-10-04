@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Modules\Rental\Policies;
+
+use App\Models\User;
+use App\Modules\Rental\Models\RentalBooking;
+
+/**
+ * P-103 / ADR 0028: issue and return are for the full-access role. A booking is
+ * not created, edited or deleted from this screen.
+ */
+class RentalBookingPolicy
+{
+    public function viewAny(User $user): bool
+    {
+        return $user->hasFullAccess();
+    }
+
+    public function view(User $user, RentalBooking $booking): bool
+    {
+        return $user->hasFullAccess();
+    }
+
+    public function create(User $user): bool
+    {
+        return false;
+    }
+
+    public function update(User $user, RentalBooking $booking): bool
+    {
+        return false;
+    }
+
+    public function delete(User $user, RentalBooking $booking): bool
+    {
+        return false;
+    }
+
+    public function issue(User $user, RentalBooking $booking): bool
+    {
+        return $user->hasFullAccess();
+    }
+
+    public function receive(User $user, RentalBooking $booking): bool
+    {
+        return $user->hasFullAccess();
+    }
+}

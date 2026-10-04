@@ -44,7 +44,7 @@
                 @if ($open['units'] === null) <em>(одиниць не заведено)</em> @endif
             </p>
             <table class="occ-detail-table">
-                <thead><tr><th>Бронь</th><th>Замовлення</th><th>Кількість</th><th>Період</th><th>Статус</th></tr></thead>
+                <thead><tr><th>Бронь</th><th>Замовлення</th><th>Кількість</th><th>Період</th><th>Статус</th><th>Видані одиниці</th></tr></thead>
                 <tbody>
                     @foreach ($open['bookings'] as $b)
                         <tr>
@@ -53,6 +53,7 @@
                             <td>{{ $b->quantity }}</td>
                             <td>{{ \Carbon\Carbon::parse($b->date_from)->format('d.m.Y') }} – {{ \Carbon\Carbon::parse($b->date_to)->format('d.m.Y') }}</td>
                             <td>{{ $b->status->value }}</td>
+                            <td data-occ="detail-units">{{ implode(', ', \App\Modules\Rental\Availability\OccupancyGrid::unitNames($b->unit_names)) ?: 'ще не видано' }}</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -82,6 +83,9 @@
                             @if ($cell['load'] > 0)
                                 <td class="occ-cell @if ($cell['over']) occ-over @endif" data-over="{{ $cell['over'] ? 1 : 0 }}">
                                     <button type="button" class="occ-btn" wire:click="select({{ $row['product_id'] }}, '{{ $d->toDateString() }}')" title="Брони: {{ implode(', ', $cell['booking_ids']) }}"><span class="occ-load">{{ $cell['load'] }}</span>/<span class="occ-den" data-denominator="{{ $row['units'] }}">{{ $row['units'] }}</span></button>
+                                    @if ($cell['unit_names'] !== [])
+                                        <span class="occ-names" data-occ="unit-names">{{ implode(', ', $cell['unit_names']) }}</span>
+                                    @endif
                                 </td>
                             @else
                                 <td class="occ-cell"></td>
