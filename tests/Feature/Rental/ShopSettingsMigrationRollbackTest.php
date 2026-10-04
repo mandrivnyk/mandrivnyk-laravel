@@ -17,7 +17,11 @@ class ShopSettingsMigrationRollbackTest extends TestCase
 {
     use RollsBackMigrationFiles;
 
-    private const MIGRATIONS = ['2026_10_04_000009_create_rental_shop_settings_table'];
+    /** The translations table has a foreign key to the settings table, so both are named. */
+    private const MIGRATIONS = [
+        '2026_10_04_000009_create_rental_shop_settings_table',
+        '2026_10_04_000016_move_shop_setting_name_to_translations',
+    ];
 
     protected function tearDown(): void
     {
@@ -39,5 +43,38 @@ class ShopSettingsMigrationRollbackTest extends TestCase
         $this->assertTrue(Schema::hasTable('rental_shop_settings'));
         $this->assertSame(1, DB::table('rental_shop_settings')->count());
         $this->assertSame('#100{$order.id}', DB::table('rental_shop_settings')->value('order_number_format'));
+    }
+
+    public function test_the_name_round_trips_through_the_translations_and_ukrainian_is_not_invented(): void
+    {
+        Artisan::call('migrate');
+        DB::table('rental_shop_setting_translations')->insert([
+            'rental_shop_setting_id' => DB::table('rental_shop_settings')->value('id'),
+            'locale' => 'uk', 'name' => 'Українська назва', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $this->rollBackMigrationFiles(['2026_10_04_000016_move_shop_setting_name_to_translations']);
+        $this->assertFalse(Schema::hasTable('rental_shop_setting_translations'));
+        $this->assertSame('Туристический прокат Mandrivnyk', DB::table('rental_shop_settings')->value('name'), 'the single name comes back from ru');
+
+        $this->assertSame(0, Artisan::call('migrate'), Artisan::output());
+        $names = DB::table('rental_shop_setting_translations')->pluck('name', 'locale')->all();
+        $this->assertSame(['ru' => 'Туристический прокат Mandrivnyk'], $names, 'the old name lands in ru; uk is not made up');
+        $this->assertFalse(Schema::hasColumn('rental_shop_settings', 'name'));
+    }
+
+    public function test_the_migration_refers_to_no_class_of_the_application(): void
+    {
+        $code = '';
+        foreach (token_get_all(file_get_contents(database_path('migrations/'.self::MIGRATIONS[1].'.php'))) as $token) {
+            if (is_array($token) && in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true)) {
+                continue;
+            }
+            $code .= is_array($token) ? $token[1] : $token;
+        }
+
+        $this->assertStringNotContainsString('App\\', $code);
+        $this->assertStringNotContainsString('config(', $code);
+        $this->assertStringNotContainsString('RentalShopSetting', $code);
     }
 }

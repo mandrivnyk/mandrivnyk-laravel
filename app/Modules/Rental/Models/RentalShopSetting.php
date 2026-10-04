@@ -4,14 +4,18 @@ namespace App\Modules\Rental\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * docs/tasks/P-93-shop-settings.md: name, phone, working hours, sender e-mail
  * and order number format of the rental shop. One row. The price rules are
  * {@see RentalSetting}'s and are not here.
+ *
+ * P-108: the name is kept per locale in `rental_shop_setting_translations`
+ * ({@see nameIn()}); the other four settings are one value each, on purpose.
  */
 #[Fillable([
-    'name', 'phone', 'sender_email', 'hours_mode', 'hours_days', 'hours_from', 'hours_to', 'order_number_format',
+    'phone', 'sender_email', 'hours_mode', 'hours_days', 'hours_from', 'hours_to', 'order_number_format',
 ])]
 class RentalShopSetting extends Model
 {
@@ -25,9 +29,11 @@ class RentalShopSetting extends Model
     /** ISO weekdays as the legacy settings stored them. */
     public const WEEKDAYS = [1 => 'Пн', 2 => 'Вт', 3 => 'Ср', 4 => 'Чт', 5 => 'Пт', 6 => 'Сб', 7 => 'Нд'];
 
+    /** Legacy name (measured 2026-10-03): Russian, so it is the `ru` one. */
+    public const DEFAULT_NAME_RU = 'Туристический прокат Mandrivnyk';
+
     /** Legacy values (measured 2026-10-03), used when the row is missing. */
     public const DEFAULTS = [
-        'name' => 'Туристический прокат Mandrivnyk',
         'phone' => 'тел. 093 662 49 36',
         'sender_email' => 'shop@mandrivnyk.kiev.ua',
         'hours_mode' => self::HOURS_DAYS,
@@ -59,7 +65,44 @@ class RentalShopSetting extends Model
 
     public static function fetch(): self
     {
-        return static::query()->orderBy('id')->first() ?? static::create(self::DEFAULTS);
+        $row = static::query()->orderBy('id')->first();
+
+        if ($row === null) {
+            $row = static::create(self::DEFAULTS);
+            $row->translations()->create(['locale' => 'ru', 'name' => self::DEFAULT_NAME_RU]);
+        }
+
+        return $row->load('translations');
+    }
+
+    public function translations(): HasMany
+    {
+        return $this->hasMany(RentalShopSettingTranslation::class);
+    }
+
+    /**
+     * The name in one locale, or null when nobody has typed it. No fallback to
+     * another locale: an empty name must look empty, not like a translation.
+     */
+    public function nameIn(string $locale): ?string
+    {
+        $name = $this->translations->firstWhere('locale', $locale)?->name;
+
+        return $name === null || $name === '' ? null : $name;
+    }
+
+    /** Sets or clears (null or blank) the name in one locale and drops the request cache. */
+    public function setNameIn(string $locale, ?string $name): void
+    {
+        $name = $name === null ? null : trim($name);
+
+        if ($name === null || $name === '') {
+            $this->translations()->where('locale', $locale)->delete();
+        } else {
+            $this->translations()->updateOrCreate(['locale' => $locale], ['name' => $name]);
+        }
+
+        app(CurrentShopSetting::class)->forget();
     }
 
     public function isAlwaysOpen(): bool

@@ -21,7 +21,8 @@ class ShopSettingsTest extends TestCase
     private function valid(array $over = []): array
     {
         return array_merge([
-            'name' => 'Туристический прокат Mandrivnyk',
+            'name_uk' => null,
+            'name_ru' => 'Туристический прокат Mandrivnyk',
             'phone' => 'тел. 093 662 49 36',
             'sender_email' => 'shop@mandrivnyk.kiev.ua',
             'hours_mode' => 'days',
@@ -37,7 +38,7 @@ class ShopSettingsTest extends TestCase
         $this->assertSame(1, RentalShopSetting::count());
         $row = RentalShopSetting::current();
 
-        $this->assertSame('Туристический прокат Mandrivnyk', $row->name);
+        $this->assertSame('Туристический прокат Mandrivnyk', $row->nameIn('ru'));
         $this->assertSame('тел. 093 662 49 36', $row->phone);
         $this->assertSame('shop@mandrivnyk.kiev.ua', $row->sender_email);
         $this->assertSame('days', $row->hours_mode);
@@ -52,6 +53,8 @@ class ShopSettingsTest extends TestCase
 
         $row = RentalShopSetting::current();
         $this->assertSame(RentalShopSetting::DEFAULTS['order_number_format'], $row->order_number_format);
+        $this->assertSame(RentalShopSetting::DEFAULT_NAME_RU, $row->nameIn('ru'));
+        $this->assertNull($row->nameIn('uk'));
         $this->assertSame([1, 2, 3, 4, 5], $row->hours_days);
         $this->assertSame(1, RentalShopSetting::count());
     }
@@ -63,7 +66,7 @@ class ShopSettingsTest extends TestCase
 
         Livewire::test(ShopSettings::class)
             ->fillForm($this->valid([
-                'name' => 'Новий прокат', 'phone' => '050 111 22 33', 'sender_email' => 'info@example.com',
+                'name_ru' => 'Новий прокат', 'phone' => '050 111 22 33', 'sender_email' => 'info@example.com',
                 'hours_days' => ['6', '1'], 'hours_from' => '09:30', 'hours_to' => '17:00',
                 'order_number_format' => 'M-{$order.id}',
             ]))
@@ -71,7 +74,7 @@ class ShopSettingsTest extends TestCase
             ->assertHasNoFormErrors();
 
         $row = RentalShopSetting::current();
-        $this->assertSame('Новий прокат', $row->name);
+        $this->assertSame('Новий прокат', $row->nameIn('ru'));
         $this->assertSame('050 111 22 33', $row->phone);
         $this->assertSame('info@example.com', $row->sender_email);
         $this->assertSame([1, 6], $row->hours_days);
@@ -136,10 +139,11 @@ class ShopSettingsTest extends TestCase
         $this->actingAs(User::factory()->fullAccess()->create());
         $before = DB::table('rental_settings')->get()->toJson();
 
-        Livewire::test(ShopSettings::class)->fillForm($this->valid(['name' => 'Інша']))->call('save');
+        Livewire::test(ShopSettings::class)->fillForm($this->valid(['name_ru' => 'Інша']))->call('save');
 
         $this->assertSame($before, DB::table('rental_settings')->get()->toJson());
         $this->assertFalse(Schema::hasColumn('rental_settings', 'name'));
+        $this->assertFalse(Schema::hasColumn('rental_shop_settings', 'name'), 'the name lives in the translations');
     }
 
     public function test_with_the_role_the_page_opens_and_without_it_it_does_not_and_does_not_save(): void
@@ -157,7 +161,7 @@ class ShopSettingsTest extends TestCase
             Livewire::test(ShopSettings::class)->assertForbidden();
         }
 
-        $this->assertSame('Туристический прокат Mandrivnyk', RentalShopSetting::current()->name);
+        $this->assertSame('Туристический прокат Mandrivnyk', RentalShopSetting::current()->nameIn('ru'));
     }
 
     public function test_a_save_call_without_the_role_changes_nothing(): void
@@ -166,12 +170,12 @@ class ShopSettingsTest extends TestCase
         $other = User::factory()->staff()->create();
 
         $this->actingAs($manager);
-        $component = Livewire::test(ShopSettings::class)->fillForm($this->valid(['name' => 'Підміна']));
+        $component = Livewire::test(ShopSettings::class)->fillForm($this->valid(['name_ru' => 'Підміна']));
 
         // The role is withdrawn between mount and save.
         $this->actingAs($other);
         $component->call('save');
 
-        $this->assertSame('Туристический прокат Mandrivnyk', RentalShopSetting::current()->name);
+        $this->assertSame('Туристический прокат Mandrivnyk', RentalShopSetting::current()->nameIn('ru'));
     }
 }

@@ -19,7 +19,7 @@ use Filament\Support\Icons\Heroicon;
 
 /**
  * docs/tasks/P-93-shop-settings.md: the five general settings of the rental
- * shop. Nothing else lives here; the price rules are not editable on this page.
+ * shop (the name in two locales, P-108). Nothing else lives here; the price rules are not editable on this page.
  *
  * Who edits: full access (ADR 0028), the same trust as orders, because the
  * order number format changes what every order reads as. No role, no page
@@ -47,9 +47,11 @@ class ShopSettings extends Page
 
     public function mount(): void
     {
-        $this->form->fill(RentalShopSetting::current()->only([
-            'name', 'phone', 'sender_email', 'hours_mode', 'hours_days', 'hours_from', 'hours_to', 'order_number_format',
-        ]));
+        $row = RentalShopSetting::current();
+
+        $this->form->fill($row->only([
+            'phone', 'sender_email', 'hours_mode', 'hours_days', 'hours_from', 'hours_to', 'order_number_format',
+        ]) + ['name_uk' => $row->nameIn('uk'), 'name_ru' => $row->nameIn('ru')]);
     }
 
     public function defaultForm(Schema $schema): Schema
@@ -67,7 +69,9 @@ class ShopSettings extends Page
             ->maxLength(5);
 
         return $schema->components([
-            TextInput::make('name')->label('Назва')->required()->maxLength(255),
+            TextInput::make('name_uk')->label('Назва (українською)')->maxLength(255)
+                ->helperText('Порожня, доки не введена: з російської не підставляється.'),
+            TextInput::make('name_ru')->label('Назва (російською)')->required()->maxLength(255),
             TextInput::make('phone')->label('Телефон')->required()->maxLength(64)
                 ->helperText('Показується на вітрині і в тексті листів так, як записано.'),
             TextInput::make('sender_email')->label('Пошта відправника')->email()->required()->maxLength(255)
@@ -135,7 +139,14 @@ class ShopSettings extends Page
             $data['hours_days'] = $days;
         }
 
-        RentalShopSetting::current()->update($data);
+        $row = RentalShopSetting::current();
+
+        // The name is two translations, not a column: the rest is one value each.
+        $row->setNameIn('uk', $data['name_uk'] ?? null);
+        $row->setNameIn('ru', $data['name_ru'] ?? null);
+        unset($data['name_uk'], $data['name_ru']);
+
+        $row->update($data);
 
         Notification::make()->success()->title('Збережено')->send();
     }
