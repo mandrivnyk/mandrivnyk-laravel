@@ -75,7 +75,12 @@ trailer_entry() {
 }
 # First line: when and on which commit the file was built. The screen prints it, so
 # stale data carries its own date (ADR 0030); readers skip lines starting with "#".
-printf '# built %s HEAD %s\n' "$(date +%Y-%m-%dT%H:%M:%S%:z)" "$(git rev-parse --short HEAD)"
+#
+# M-14: the stamp is written in one zone whoever built the file. Since the button exists
+# this script runs both on the host and inside the container, and the container is on UTC:
+# the same instant would read two hours apart, and pressing the button would look like it
+# made the data older. TASK_DATES_TZ overrides it.
+printf '# built %s HEAD %s\n' "$(TZ="${TASK_DATES_TZ:-Europe/Kyiv}" date +%Y-%m-%dT%H:%M:%S%:z)" "$(git rev-parse --short HEAD)"
 
 while read -r hash; do
     first="$(git show -s --format=%b "$hash" | grep -m1 -v '^[[:space:]]*$' || true)"

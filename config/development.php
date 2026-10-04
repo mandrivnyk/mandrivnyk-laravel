@@ -7,6 +7,18 @@
 return [
     'tasks_dir' => base_path('docs/tasks'),
     'dates_file' => base_path('docs/tasks/DATES.tsv'),
+    // M-14: what the button on the screen writes. A second file on purpose: DATES.tsv is a
+    // committed artefact, needed on a fresh machine where nobody has pressed anything yet,
+    // and writing to it from the panel would leave the tree dirty after every press. The
+    // screen reads whichever of the two is newer and says which one it is.
+    //
+    // Scoped to the environment on purpose: a file a person pressed into existence must not
+    // reach a test run. Without that, pressing the button once makes the fixtures of the
+    // screen's own tests lose to the real repository data, and six of them go red for a
+    // reason nothing on screen explains.
+    'dates_file_fresh' => storage_path('app/task-dates'.(env('APP_ENV') === 'testing' ? '-testing' : '').'.tsv'),
+    // M-14: the script the button runs. It needs git and the repository, and is read-only.
+    'dates_script' => base_path('tools/task-dates.sh'),
     // P-82: the declared module list, written by hand and only read by the screen.
     'milestones_file' => base_path('docs/tasks/MILESTONES.md'),
     // P-88: where hashes and file paths on the screen lead. A ready HTTPS address with no

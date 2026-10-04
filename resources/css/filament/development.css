@@ -174,3 +174,33 @@
     padding-left: 1.25rem;
     list-style: disc;
 }
+
+/*
+ * M-14: the button that rebuilds the commit data. Its own rules, with the `dev-`
+ * prefix, because the panel loads only this file and Tailwind utilities are not
+ * there (ADR 0019).
+ */
+.dev-refresh {
+    margin-left: 0.5rem;
+    padding: 0.125rem 0.5rem;
+    border: 1px solid var(--gray-300);
+    border-radius: 0.375rem;
+    background: var(--gray-50);
+    font-size: 0.8125rem;
+    cursor: pointer;
+}
+
+.dev-refresh:hover {
+    background: var(--gray-100);
+}
+
+.dev-refresh[disabled] {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.dev-refresh-busy {
+    margin-left: 0.375rem;
+    font-size: 0.8125rem;
+    opacity: 0.7;
+}

@@ -4,7 +4,10 @@ namespace App\Filament\Pages;
 
 use App\Support\Docs\ProjectStanding;
 use App\Support\Docs\TaskCatalogue;
+use App\Support\Docs\TaskDatesChoice;
+use App\Support\Docs\TaskDatesRefresh;
 use BackedEnum;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\HtmlString;
@@ -67,7 +70,39 @@ class Development extends Page
     #[Computed]
     public function catalogue(): TaskCatalogue
     {
-        return TaskCatalogue::build((string) config('development.tasks_dir'), (string) config('development.dates_file'));
+        return TaskCatalogue::build((string) config('development.tasks_dir'), $this->datesChoice()->path);
+    }
+
+    /**
+     * M-14: the newer of the committed file and the one the button writes. Computed, so
+     * the choice and the catalogue agree within a request and the screen can name the
+     * file it actually read.
+     */
+    #[Computed]
+    public function datesChoice(): TaskDatesChoice
+    {
+        return TaskDatesChoice::newer(
+            (string) config('development.dates_file'),
+            (string) config('development.dates_file_fresh'),
+        );
+    }
+
+    /**
+     * M-14: rebuild the commit data without leaving the screen. It writes to
+     * `storage/app`, never to the repository, and the result replaces nothing that is
+     * committed. A failure is said in words — an absent git included — rather than
+     * swallowed.
+     */
+    public function refreshDates(): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $result = TaskDatesRefresh::run();
+
+        unset($this->datesChoice, $this->catalogue, $this->standing);
+
+        $notification = Notification::make()->body($result->message);
+        $result->ok ? $notification->success()->send() : $notification->danger()->persistent()->send();
     }
 
     /** P-82: waiting, modules and returns; independent of the filters of the card list. */

@@ -10,6 +10,7 @@
     use App\Support\Docs\RepoLinks;
     $catalogue = $this->catalogue;
     $dates = $catalogue->dates;
+    $datesChoice = $this->datesChoice();
     $card = $this->openCard();
     $fmt = fn ($d) => $d?->format('d.m.Y');
 @endphp
@@ -20,20 +21,25 @@
             Каталог карток <code>docs/tasks</code> не знайдено ({{ $catalogue->dir }}). Це не означає, що карток нуль: екран просто не має звідки їх прочитати.
         </div>
     @else
+        {{-- M-14: the button rebuilds the commit data into storage/app and never into the repository. --}}
         @if ($dates === null)
             <div class="dev-notice">
                 Комітів і дат не видно: файлу <code>docs/tasks/DATES.tsv</code> немає або він не читається.
-                Зібрати його треба на хості, бо в контейнері немає git: <code>tools/task-dates.sh &gt; docs/tasks/DATES.tsv</code>.
+                Зібрати його можна кнопкою нижче або на хості: <code>tools/task-dates.sh &gt; docs/tasks/DATES.tsv</code>.
+                <button type="button" class="dev-refresh" wire:click="refreshDates" wire:loading.attr="disabled" wire:target="refreshDates">Оновити дані про коміти</button>
+                <span class="dev-refresh-busy" wire:loading wire:target="refreshDates">збираю…</span>
             </div>
         @else
             <div class="dev-notice">
-                Коміти, дати, агенти й тривалість — із <code>docs/tasks/DATES.tsv</code>,
+                Коміти, дати, агенти й тривалість — із <code>{{ $datesChoice->label }}</code>,
                 @if ($dates->builtAt)
                     зібрано {{ $dates->builtAt->format('d.m.Y H:i') }}@if ($dates->builtOn) на коміті <code>{{ $dates->builtOn }}</code>@endif.
                 @else
                     час збирання у файлі не вказано.
                 @endif
                 Новіші коміти тут не видно, доки файл не зібрано знову.
+                <button type="button" class="dev-refresh" wire:click="refreshDates" wire:loading.attr="disabled" wire:target="refreshDates">Оновити дані про коміти</button>
+                <span class="dev-refresh-busy" wire:loading wire:target="refreshDates">збираю…</span>
             </div>
         @endif
 
