@@ -24,7 +24,7 @@
     @endif
     <div class="occ-notice">
         Рахуються всі бронювання, крім скасованих, зокрема повернені: усі 3 788 перенесених мають статус «повернено» (виміряно 2026-10-04).
-        Бронювання стоїть у стовпці речі, лише коли ту річ уже видано під нього; решта — у смузі «не призначено», бо бронь на моделі, а річ призначається при видачі (ADR 0011).
+        Бронювання стоїть у стовпці речі, коли ту річ видано під нього або закріплено за ним наперед (закріплене — пунктирне, з позначкою П); решта — у смузі «не призначено», бо бронь на моделі, а річ призначається при видачі (ADR 0011).
         Стан одиниці (чистка, ремонт тощо) не має власних дат: його зафарбовано від дня останньої події, що привела одиницю до цього стану, а без події — від сьогодні й до кінця місяця.
         Списана одиниця лишається стовпцем, приглушеним. «Кол-во» — одиниці моделі, крім списаних, або число, введене для моделі без поштучного обліку (у підказці стовпця — «число»); «невідомо» означає, що кількості ще нема, а не що її нуль. Модель без поштучного обліку має безіменні місця (·): за кожним місцем немає речі, і стан чи ремонт на ньому не записати.
         Вихідні (сб, нд) виділені. Клітинка смуги «не призначено» з рамкою — зайнято більше, ніж є одиниць: це не помилка даних, менеджер вирішує; натисніть на клітинку, щоб побачити бронювання.
@@ -33,6 +33,7 @@
         <span class="occ-mark">З</span> видано (перший день броні)
         <span class="occ-mark">С</span> здано (останній день броні)
         <span class="occ-mark">УБ</span> усна бронь
+        <span class="occ-mark">П</span> річ закріплено за бронню, але ще не видано (пунктирна рамка)
     </div>
 
     @if ($grid['tabs'] === [])
@@ -70,7 +71,7 @@
                 @if ($open['units'] === null) <em>(кількість невідома)</em> @endif
             </p>
             <table class="occ-detail-table">
-                <thead><tr><th>Бронь</th><th>Замовлення</th><th>Кількість</th><th>Період</th><th>Статус</th><th>Видані одиниці</th></tr></thead>
+                <thead><tr><th>Бронь</th><th>Замовлення</th><th>Кількість</th><th>Період</th><th>Статус</th><th>Видані одиниці</th><th>Закріплені одиниці</th></tr></thead>
                 <tbody>
                     @foreach ($open['bookings'] as $b)
                         <tr>
@@ -80,6 +81,7 @@
                             <td>{{ \Carbon\Carbon::parse($b->date_from)->format('d.m.Y') }} – {{ \Carbon\Carbon::parse($b->date_to)->format('d.m.Y') }}</td>
                             <td>{{ $b->status->value }}</td>
                             <td data-occ="detail-units">{{ implode(', ', \App\Modules\Rental\Availability\OccupancyGrid::unitNames($b->unit_names)) ?: 'ще не видано' }}</td>
+                            <td data-occ="detail-pinned">{{ implode(', ', \App\Modules\Rental\Availability\OccupancyGrid::unitNames($b->pinned_names)) ?: '—' }}</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -139,8 +141,8 @@
                                             @if ($c === null)
                                                 <td class="{{ $base }}"></td>
                                             @elseif ($c['kind'] === 'booking')
-                                                <td class="{{ $base }} occ-bk occ-c{{ $c['colour'] }} @if ($c['verbal']) occ-verbal @endif @if ($c['start']) occ-start @endif @if ($c['end']) occ-end @endif" data-booking="{{ $c['booking_id'] }}" title="{{ $c['title'] }}" wire:click="select({{ $m['product_id'] }}, '{{ $date }}')">
-                                                    @if ($c['start'])<span class="occ-mark" data-occ="start">З</span>@endif
+                                                <td class="{{ $base }} occ-bk occ-c{{ $c['colour'] }} @if ($c['verbal']) occ-verbal @endif @if ($c['start']) occ-start @endif @if ($c['end']) occ-end @endif @if ($c['pinned']) occ-pinned @endif" data-pinned="{{ $c['pinned'] ? 1 : 0 }}" data-booking="{{ $c['booking_id'] }}" title="{{ $c['title'] }}" wire:click="select({{ $m['product_id'] }}, '{{ $date }}')">
+                                                    @if ($c['start'] && $c['pinned'])<span class="occ-mark" data-occ="pin">П</span>@elseif ($c['start'])<span class="occ-mark" data-occ="start">З</span>@endif
                                                     @if ($c['verbal'])<span class="occ-mark" data-occ="verbal">УБ</span>@endif
                                                     @if ($c['end'])<span class="occ-mark" data-occ="end">С</span>@endif
                                                 </td>

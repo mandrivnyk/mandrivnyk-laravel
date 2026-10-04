@@ -54,7 +54,7 @@ final class IssueUnit
             }
 
             $open = Occupancy::query()->where('booking_id', $currentBooking->getKey())
-                ->where('fleet_unit_id', $currentUnit->getKey())->whereNull('actual_to')->exists();
+                ->where('fleet_unit_id', $currentUnit->getKey())->whereNotNull('actual_from')->whereNull('actual_to')->exists();
             if ($open) {
                 throw new InvalidArgumentException('This unit is already issued under this booking.');
             }
@@ -62,7 +62,12 @@ final class IssueUnit
             $note = $this->note($currentUnit, $insistReason);
 
             $now = now();
-            Occupancy::create([
+            // P-118: a unit pinned to this booking beforehand is issued on its own row, never on a second one.
+            $pinned = Occupancy::query()->where('booking_id', $currentBooking->getKey())
+                ->where('fleet_unit_id', $currentUnit->getKey())
+                ->where('cause', OccupancyCause::Booking->value)
+                ->whereNull('actual_from')->whereNull('actual_to')->orderBy('id')->lockForUpdate()->first();
+            $row = [
                 'catalogue_product_id' => $currentUnit->catalogue_product_id,
                 'fleet_unit_id' => $currentUnit->getKey(),
                 'location_id' => $currentUnit->current_location_id,
@@ -71,7 +76,12 @@ final class IssueUnit
                 'planned_from' => $currentBooking->date_from,
                 'planned_to' => $currentBooking->date_to,
                 'actual_from' => $now,
-            ]);
+            ];
+            if ($pinned !== null) {
+                $pinned->update($row);
+            } else {
+                Occupancy::create($row);
+            }
 
             $event = FleetUnitEvent::create([
                 'fleet_unit_id' => $currentUnit->getKey(),

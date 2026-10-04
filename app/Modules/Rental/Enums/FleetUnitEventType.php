@@ -12,4 +12,7 @@ enum FleetUnitEventType: string
     case Returned = 'returned';
     case Inspected = 'inspected';
     case StatusChanged = 'status_changed';
+    /** P-118: a unit set aside for a booking before issue, and taken back. */
+    case Pinned = 'pinned';
+    case Unpinned = 'unpinned';
 }

@@ -44,7 +44,7 @@ final class ReceiveBooking
             $events = [];
             $held = Occupancy::query()->where('booking_id', $current->getKey())
                 ->where('cause', OccupancyCause::Booking->value)
-                ->whereNotNull('fleet_unit_id')->whereNull('actual_to')->orderBy('id')->get();
+                ->whereNotNull('fleet_unit_id')->whereNotNull('actual_from')->whereNull('actual_to')->orderBy('id')->get();
 
             foreach ($held as $occupancy) {
                 $unit = FleetUnit::query()->lockForUpdate()->findOrFail($occupancy->fleet_unit_id);

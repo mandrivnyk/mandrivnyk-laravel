@@ -63,6 +63,10 @@ use Illuminate\Support\Facades\DB;
  * appended last here, so no drag can move it. A model nobody placed goes after the placed ones, by name.
  * The categories (bands) inside a tab keep the order of the category tree.
  *
+ * P-118: a unit pinned to a booking before issue is an `occupancies` row with an empty `actual_from`. It holds
+ * its column like an issued one, but its cells are `pinned` (dashed, marked П instead of З), so a set-aside
+ * thing is not read as one that has left. The pin adds a column to a query that was there, not a query.
+ *
  * Queries do not depend on the number of days, columns, models or groups: groups with their categories
  * (one query), categories, their names, units, unit events, the bookings of the window, the issued
  * units of those bookings, products and their names (9 in all).
@@ -127,7 +131,7 @@ final class OccupancyGrid
             ->where('cause', OccupancyCause::Booking->value)
             ->whereNotNull('fleet_unit_id')
             ->whereIn('booking_id', $bookings->pluck('id')->all())
-            ->get(['booking_id', 'fleet_unit_id'])
+            ->get(['booking_id', 'fleet_unit_id', 'actual_from'])
             ->groupBy('booking_id');
 
         $knownIds = $bookings->pluck('catalogue_product_id')->merge($units->pluck('catalogue_product_id'))->unique()->values();
@@ -263,12 +267,16 @@ final class OccupancyGrid
             : $capacity;
 
         // Which booking is in which unit's column, and how many of its units are still without a thing.
+        // P-118: a row with an empty `actual_from` is a unit set aside, not issued; it holds the column too.
         $perUnit = [];
+        $pinned = [];
         $lane = [];
         foreach ($bookings as $b) {
-            $held = $issued->get($b->id, collect())->pluck('fleet_unit_id')->unique()->values();
+            $rows = $issued->get($b->id, collect());
+            $held = $rows->pluck('fleet_unit_id')->unique()->values();
             foreach ($held as $unitId) {
                 $perUnit[$unitId][] = $b;
+                $pinned[$unitId][$b->id] = $rows->where('fleet_unit_id', $unitId)->every(fn ($o) => $o->actual_from === null);
             }
             $lane[$b->id] = max(0, (int) $b->quantity - $held->count());
         }
@@ -313,7 +321,7 @@ final class OccupancyGrid
         foreach ($units as $unit) {
             $paintedFrom = $since[$unit->id]['day'] ?? $today;
             $state = $unit->status === FleetUnitStatus::Ready ? null : $unit->status;
-            $cells = $this->paint($perUnit[$unit->id] ?? [], $dates, $colour);
+            $cells = $this->paint($perUnit[$unit->id] ?? [], $dates, $colour, $pinned[$unit->id] ?? []);
             $reason = null;
             if ($state !== null) {
                 $reason = self::STATES[$state->value][1].($unit->condition_note ? ': '.$unit->condition_note : '').($since[$unit->id]['note'] ?? '');
@@ -386,9 +394,10 @@ final class OccupancyGrid
      * @param  iterable<int, RentalBooking>  $bookings
      * @param  list<string>  $dates
      * @param  array<int, int>  $colour
+     * @param  array<int, bool>  $pinned  booking id => its row in this column is a pin (not issued)
      * @return array<string, array<string, mixed>>
      */
-    private function paint(iterable $bookings, array $dates, array $colour): array
+    private function paint(iterable $bookings, array $dates, array $colour, array $pinned = []): array
     {
         $cells = [];
         $previous = null;
@@ -412,7 +421,8 @@ final class OccupancyGrid
                     'colour' => $c,
                     'start' => $date === $first,
                     'end' => $date === $last,
-                    'title' => "Бронь #{$b->id}, {$b->status->value}, {$first} – {$last}",
+                    'pinned' => $pinned[$b->id] ?? false,
+                    'title' => (($pinned[$b->id] ?? false) ? 'Закріплено, ще не видано: ' : '')."Бронь #{$b->id}, {$b->status->value}, {$first} – {$last}",
                 ];
             }
         }
@@ -436,7 +446,8 @@ final class OccupancyGrid
             ->orderBy('rental_bookings.date_from')
             ->orderBy('rental_bookings.id')
             ->select(['rental_bookings.id', 'rental_bookings.order_id', 'rental_bookings.quantity', 'rental_bookings.date_from', 'rental_bookings.date_to', 'rental_bookings.status', 'orders.number as order_number'])
-            ->selectSub($this->assignedUnits(), 'unit_names')
+            ->selectSub($this->assignedUnits(true), 'unit_names')
+            ->selectSub($this->assignedUnits(false), 'pinned_names')
             ->get();
     }
 
@@ -458,12 +469,13 @@ final class OccupancyGrid
     }
 
     /**
-     * P-103: the units issued under a booking, as a JSON array of inventory numbers, in the same
+     * P-103 / P-118: the units issued under a booking (`$issued`), or pinned to it and not issued yet, as a JSON array of inventory numbers, in the same
      * query as the booking (a correlated subquery). A booking nobody issued gives NULL.
      */
-    private function assignedUnits()
+    private function assignedUnits(bool $issued)
     {
         return Occupancy::query()
+            ->when($issued, fn ($q) => $q->whereNotNull('occupancies.actual_from'), fn ($q) => $q->whereNull('occupancies.actual_from'))
             ->join('fleet_units', 'fleet_units.id', '=', 'occupancies.fleet_unit_id')
             ->whereColumn('occupancies.booking_id', 'rental_bookings.id')
             ->where('occupancies.cause', OccupancyCause::Booking->value)
