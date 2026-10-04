@@ -13,7 +13,11 @@
 # docs/tasks/M-06-check-against-repo.md: a "code commit about the card" is a
 # commit that (a) STARTS the first non-empty line of its body with the card's ID
 # (one or several IDs joined by commas: "P-52, P-53."), and (b) touches at least
-# one file outside docs/. An ID further along that line ("P-53. P-48 told ...")
+# one file outside docs/ **other than CLAUDE.md**. That exception is here because a
+# docs commit that also records a lesson in CLAUDE.md would otherwise count as the
+# card's code — it happened to P-115 on 2026-10-04, which then showed two code
+# commits for one piece of work. A commit that changes nothing but CLAUDE.md and
+# docs/ wrote no code, whatever its message opens with. An ID further along that line ("P-53. P-48 told ...")
 # or deeper in the body is a mention of a neighbour, not a commit about it. A
 # commit with no ID in that place is invisible by design. Dates are YYYY-MM-DD
 # (author date).
@@ -106,7 +110,7 @@ while read -r hash; do
     lead="${overrides[${hash:0:7}]:-}"
     [ -n "$lead" ] || lead="$(printf '%s' "$first" | grep -oE '^[A-Z]-[0-9]{2,}([[:space:]]*,[[:space:]]*[A-Z]-[0-9]{2,})*([^0-9]|$)' || true)"
     [ -n "$lead" ] || continue
-    if git show --no-renames --name-only --format= "$hash" | grep -qv '^docs/'; then
+    if git show --no-renames --name-only --format= "$hash" | grep -qvE '^docs/|^CLAUDE\.md$'; then
         entry="$(trailer_entry "$hash")"
         for cid in $(printf '%s' "$lead" | grep -oE '[A-Z]-[0-9]{2,}'); do
             case ",${code_commits[$cid]:-}," in *",${hash:0:7},"*) ;; *)
