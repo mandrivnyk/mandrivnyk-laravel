@@ -189,4 +189,66 @@ class TrackedOrCountedTest extends TestCase
         $empty->update(['tracks_units' => false, 'fleet_capacity' => 4]);
         $this->assertSame(4, $empty->fresh()->capacity());
     }
+
+    public function test_a_model_with_entered_capacity_switches_to_tracked_in_one_save_after_clearing_the_field(): void
+    {
+        $bag = $this->product('p120', false, 2);
+
+        Livewire::test(EditCatalogueProduct::class, ['record' => $bag->getRouteKey()])
+            ->fillForm(['fleet_capacity' => null, 'tracks_units' => true])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $fresh = $bag->fresh();
+        $this->assertTrue($fresh->tracks_units);
+        $this->assertNull($fresh->fleet_capacity, 'the stored number does not linger unseen');
+    }
+
+    public function test_an_uncleared_capacity_still_blocks_the_switch_with_the_same_message(): void
+    {
+        $bag = $this->product('p120-kept', false, 2);
+
+        Livewire::test(EditCatalogueProduct::class, ['record' => $bag->getRouteKey()])
+            ->fillForm(['tracks_units' => true])
+            ->call('save')
+            ->assertHasFormErrors(['tracks_units'])
+            ->assertSee('Спершу очистіть введену місткість: у режимі «стежимо» кількість береться з одиниць.');
+
+        $this->assertFalse($bag->fresh()->tracks_units);
+        $this->assertSame(2, $bag->fresh()->fleet_capacity);
+    }
+
+    public function test_a_zero_capacity_is_an_entered_number_and_blocks_the_switch_too(): void
+    {
+        $bag = $this->product('p120-zero', false, 0);
+
+        Livewire::test(EditCatalogueProduct::class, ['record' => $bag->getRouteKey()])
+            ->fillForm(['fleet_capacity' => 0, 'tracks_units' => true])
+            ->call('save')
+            ->assertHasFormErrors(['tracks_units'])
+            ->assertSee('Спершу очистіть введену місткість: у режимі «стежимо» кількість береться з одиниць.');
+
+        $this->assertFalse($bag->fresh()->tracks_units);
+        $this->assertSame(0, $bag->fresh()->fleet_capacity);
+    }
+
+    public function test_the_hint_with_no_units_says_so_and_does_not_quote_the_stored_capacity(): void
+    {
+        $bag = $this->product('p120-hint', false, 2);
+
+        Livewire::test(EditCatalogueProduct::class, ['record' => $bag->getRouteKey()])
+            ->fillForm(['tracks_units' => true])
+            ->assertSeeHtml('placeholder="рахується з одиниць: їх ще не заведено, невідомо"')
+            ->assertDontSeeHtml('placeholder="рахується з одиниць: 2"');
+    }
+
+    public function test_the_hint_of_a_tracked_model_with_units_counts_them(): void
+    {
+        $tent = $this->product('p120-units', true);
+        $this->unit($tent, 'U-1');
+        $this->unit($tent, 'U-2');
+
+        Livewire::test(EditCatalogueProduct::class, ['record' => $tent->getRouteKey()])
+            ->assertSeeHtml('placeholder="рахується з одиниць: 2"');
+    }
 }

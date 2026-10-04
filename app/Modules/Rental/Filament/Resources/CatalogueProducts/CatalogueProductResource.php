@@ -118,11 +118,17 @@ class CatalogueProductResource extends Resource
                             ->default(false)
                             ->live()
                             ->rules([
-                                fn (?CatalogueProduct $record): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($record): void {
+                                fn (?CatalogueProduct $record, Get $get): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($record, $get): void {
                                     if ($record === null) {
                                         return;
                                     }
-                                    if ($value && $record->fleet_capacity !== null) {
+                                    // P-120: the capacity is read from the form, not the record. Clearing
+                                    // the field is what lets the switch through; `0` is an entered number
+                                    // and still blocks, only empty means "unknown" (P-107). Only a switch
+                                    // is policed: on an already tracked model the field is disabled and
+                                    // whatever it carries is dropped on save.
+                                    $entered = $get('fleet_capacity');
+                                    if ($value && ! $record->tracks_units && $entered !== null && $entered !== '') {
                                         $fail('Спершу очистіть введену місткість: у режимі «стежимо» кількість береться з одиниць.');
                                     }
                                     if (! $value && $record->tracks_units && $record->fleetUnits()->exists()) {
@@ -133,13 +139,25 @@ class CatalogueProductResource extends Resource
                         TextInput::make('fleet_capacity')
                             ->label('Скільки є, од.')
                             ->helperText('Лише коли за кожною річчю не стежимо. Порожньо означає «невідомо», а не нуль.')
-                            ->placeholder(fn (Get $get, ?CatalogueProduct $record): string => $get('tracks_units')
-                                ? ($record?->capacity() === null ? 'рахується з одиниць: їх ще не заведено, невідомо' : 'рахується з одиниць: '.$record->capacity())
-                                : 'невідомо')
+                            ->placeholder(function (Get $get, ?CatalogueProduct $record): string {
+                                if (! $get('tracks_units')) {
+                                    return 'невідомо';
+                                }
+                                // P-120: mode and number from one source. Units can only exist on a
+                                // model saved as tracked; before the switch is saved there are none,
+                                // whatever capacity is stored (that number is not derived from units).
+                                $units = $record?->tracks_units ? $record->capacity() : null;
+
+                                return $units === null ? 'рахується з одиниць: їх ще не заведено, невідомо' : 'рахується з одиниць: '.$units;
+                            })
                             ->numeric()
                             ->minValue(0)
                             ->disabled(fn (Get $get): bool => (bool) $get('tracks_units'))
-                            ->dehydrated(fn (Get $get): bool => ! $get('tracks_units')),
+                            // P-120: always saved, as NULL while tracking — otherwise a cleared
+                            // field would never reach the database and the stored number would
+                            // linger unseen, breaking "exactly one of the two is filled" (P-107).
+                            ->dehydrated()
+                            ->dehydrateStateUsing(fn (Get $get, mixed $state): mixed => $get('tracks_units') || $state === '' ? null : $state),
                         TextInput::make('servicing_days')
                             ->label('Днів на обслуговування')
                             ->required()
