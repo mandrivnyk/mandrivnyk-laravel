@@ -3,8 +3,10 @@
 namespace App\Modules\Rental\Filament\Resources\BoardGroups\Pages;
 
 use App\Modules\Rental\Filament\Resources\BoardGroups\BoardGroupResource;
+use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Support\Icons\Heroicon;
 
 class ListBoardGroups extends ListRecords
 {
@@ -12,6 +14,10 @@ class ListBoardGroups extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()];
+        return [
+            Action::make('models')->label('Порядок моделей')->icon(Heroicon::OutlinedArrowsUpDown)->color('gray')
+                ->url(BoardGroupResource::getUrl('models')),
+            CreateAction::make(),
+        ];
     }
 }

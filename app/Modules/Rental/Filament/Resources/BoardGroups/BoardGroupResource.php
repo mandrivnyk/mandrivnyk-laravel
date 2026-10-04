@@ -2,6 +2,8 @@
 
 namespace App\Modules\Rental\Filament\Resources\BoardGroups;
 
+use App\Modules\Rental\Availability\OccupancyGrid;
+use App\Modules\Rental\Filament\Resources\BoardGroups\Pages\BoardModelOrder;
 use App\Modules\Rental\Filament\Resources\BoardGroups\Pages\CreateBoardGroup;
 use App\Modules\Rental\Filament\Resources\BoardGroups\Pages\EditBoardGroup;
 use App\Modules\Rental\Filament\Resources\BoardGroups\Pages\ListBoardGroups;
@@ -18,6 +20,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -25,6 +28,9 @@ use Illuminate\Support\Facades\DB;
  * One form is one group: a name and the categories it gathers, so "Намети" from five categories is
  * one submit, not five edits. A category already in another group is not offered, and the database
  * refuses it anyway (UNIQUE). "Все інше" is not declared here: the board derives it.
+ * P-111: the order of the tabs is set by dragging the rows (the table's reorder mode), not typed: `sort` is
+ * not a field. Dragging moves a row among rows and touches no category, so a category cannot change group
+ * that way; the `models` page orders the models inside a tab the same way.
  * A group is a view of the board; nothing here touches the category tree or a product.
  */
 class BoardGroupResource extends Resource
@@ -74,12 +80,34 @@ class BoardGroupResource extends Resource
         return $out;
     }
 
+    /**
+     * P-111: the tabs as the board shows them, `key => name`: the declared groups in their order and "Все інше"
+     * last. The last one is appended here and is not a row, so it can never be dragged.
+     *
+     * @return array<string, string>
+     */
+    public static function tabOptions(): array
+    {
+        $tabs = BoardGroup::query()->orderBy('sort')->orderBy('id')->pluck('name', 'id')->mapWithKeys(fn ($name, $id) => [(string) $id => $name])->all();
+
+        return $tabs + [OccupancyGrid::OTHER => 'Все інше'];
+    }
+
+    /** P-111: narrows a products query to the models of one tab; "Все інше" is the products no group names. */
+    public static function scopeToTab(Builder $query, string $tab): Builder
+    {
+        if ($tab === OccupancyGrid::OTHER) {
+            return $query->where(fn (Builder $q) => $q->whereNull('catalogue_category_id')
+                ->orWhereNotIn('catalogue_category_id', DB::table('board_group_categories')->select('catalogue_category_id')));
+        }
+
+        return $query->whereIn('catalogue_category_id', DB::table('board_group_categories')->select('catalogue_category_id')->where('board_group_id', (int) $tab));
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
             TextInput::make('name')->label('Назва вкладки')->required()->maxLength(64),
-            TextInput::make('sort')->label('Порядок')->numeric()->minValue(0)->maxValue(65535)->default(0)->required()
-                ->helperText('Менше число — вкладка лівіше. «Все інше» завжди остання.'),
             Select::make('categories')->label('Категорії')
                 ->relationship('categories', 'id')
                 ->multiple()
@@ -98,9 +126,9 @@ class BoardGroupResource extends Resource
     {
         return $table
             ->defaultSort('sort')
+            ->reorderable('sort')
             ->columns([
                 TextColumn::make('name')->label('Назва'),
-                TextColumn::make('sort')->label('Порядок')->toggleable(),
                 TextColumn::make('categories_count')->counts('categories')->label('Категорій')->toggleable(),
             ])
             ->recordActions([EditAction::make()])
@@ -111,6 +139,7 @@ class BoardGroupResource extends Resource
     {
         return [
             'index' => ListBoardGroups::route('/'),
+            'models' => BoardModelOrder::route('/models'),
             'create' => CreateBoardGroup::route('/create'),
             'edit' => EditBoardGroup::route('/{record}/edit'),
         ];

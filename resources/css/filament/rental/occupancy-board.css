@@ -249,3 +249,11 @@ th.occ-wk {
     font-weight: 700;
     box-shadow: inset 0 -2px 0 var(--gray-900);
 }
+
+/* P-111: the tab picker of the screen that orders the models. */
+.occ-order-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-bottom: 0.75rem;
+}

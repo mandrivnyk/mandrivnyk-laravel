@@ -51,6 +51,11 @@ use Illuminate\Support\Facades\DB;
  * declared there are no tabs and the board shows everything, and says so. The category filter narrows
  * inside the tab. A group only selects what the board shows; it is read here and nowhere else.
  *
+ * P-111: the order of the tabs is `board_groups.sort` and the order of the models inside a tab is
+ * `catalogue_products.board_sort`, both written by dragging, never typed. "Все інше" has no `sort`: it is
+ * appended last here, so no drag can move it. A model nobody placed goes after the placed ones, by name.
+ * The categories (bands) inside a tab keep the order of the category tree.
+ *
  * Queries do not depend on the number of days, columns, models or groups: groups with their categories
  * (one query), categories, their names, units, unit events, the bookings of the window, the issued
  * units of those bookings, products and their names (9 in all).
@@ -120,7 +125,7 @@ final class OccupancyGrid
         $knownIds = $bookings->pluck('catalogue_product_id')->merge($units->pluck('catalogue_product_id'))->unique()->values();
         // P-107: a counted model with an entered capacity is on the board even without a booking in the month.
         $products = CatalogueProduct::query()->whereIn('id', $knownIds->all())->orWhereNotNull('fleet_capacity')
-            ->get(['id', 'slug', 'short_name', 'catalogue_category_id', 'tracks_units', 'fleet_capacity'])->keyBy('id');
+            ->get(['id', 'slug', 'short_name', 'board_sort', 'catalogue_category_id', 'tracks_units', 'fleet_capacity'])->keyBy('id');
         $productIds = $knownIds->merge($products->keys())->unique()->values();
         $productNames = CatalogueProductTranslation::query()->whereIn('catalogue_product_id', $productIds->all())->get(['catalogue_product_id', 'locale', 'name'])->groupBy('catalogue_product_id');
 
@@ -154,7 +159,8 @@ final class OccupancyGrid
         $order = $categories->pluck('sort', 'id')->all();
         $result = [];
         foreach ($groups as $catId => $group) {
-            usort($group['models'], fn (array $a, array $b) => [mb_strtolower($a['name']), $a['product_id']] <=> [mb_strtolower($b['name']), $b['product_id']]);
+            // P-111: placed models first in the order a person gave, then the unplaced ones by name.
+            usort($group['models'], fn (array $a, array $b) => [$a['board_sort'] ?? PHP_INT_MAX, mb_strtolower($a['name']), $a['product_id']] <=> [$b['board_sort'] ?? PHP_INT_MAX, mb_strtolower($b['name']), $b['product_id']]);
             $result[] = [
                 'category_id' => $catId === 0 ? null : $catId,
                 'name' => $catId === 0 ? 'Без категорії' : ($categoryNames[$catId] ?? "#{$catId}"),
@@ -322,6 +328,8 @@ final class OccupancyGrid
             'name' => $name,
             // P-110: the working name a person entered, or null; the header shows it, else `name`.
             'short_name' => $product?->short_name,
+            // P-111: the place a person gave the model among its tab's models, or null (after the placed, by name).
+            'board_sort' => $product?->board_sort === null ? null : (int) $product->board_sort,
             'units' => $available,
             'mode' => $tracked ? 'tracked' : 'counted',
             'lane_label' => $tracked ? 'не призн.' : ($capacity === null ? 'невідомо' : 'понад'),
