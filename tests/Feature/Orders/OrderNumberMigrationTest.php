@@ -71,4 +71,40 @@ class OrderNumberMigrationTest extends TestCase
         $this->assertFalse(Schema::hasColumn('orders', 'number'));
         $this->assertSame($before, DB::table('orders')->whereIn('id', [$a, $b, $ours])->orderBy('id')->get(['id', 'legacy_id'])->map(fn ($r) => (array) $r)->all());
     }
+
+    /**
+     * P-99: a migration is a record of what happened and does not read live
+     * code. Comments are stripped by the tokenizer, so the docblock may explain.
+     */
+    public function test_the_migration_refers_to_no_class_of_the_application(): void
+    {
+        $code = '';
+        foreach (token_get_all(file_get_contents(database_path('migrations/'.self::MIGRATION.'.php'))) as $token) {
+            if (is_array($token) && in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true)) {
+                continue;
+            }
+            $code .= is_array($token) ? $token[1] : $token;
+        }
+
+        $this->assertStringNotContainsString('App\\', $code);
+        $this->assertStringNotContainsString('FIRST_OWN_NUMBER', $code);
+        $this->assertDoesNotMatchRegularExpression('/\bOrder\s*::/', $code);
+        $this->assertStringContainsString('2048', $code, 'the first own number is a literal in the migration');
+    }
+
+    /**
+     * P-99: on a table with no legacy numbers the first order of ours gets 2048
+     * from the migration itself, whatever `Order::FIRST_OWN_NUMBER` says today.
+     */
+    public function test_the_migration_alone_starts_our_numbering_at_2048(): void
+    {
+        $this->deleteFixtureOrders();
+        $this->assertSame(0, DB::table('orders')->count(), 'precondition: no other orders in the test database');
+
+        $this->rollBackMigrationFiles([self::MIGRATION]);
+        $ours = $this->bareOrder(null);
+        $this->assertSame(0, Artisan::call('migrate'), Artisan::output());
+
+        $this->assertSame(2048, (int) DB::table('orders')->where('id', $ours)->value('number'));
+    }
 }

@@ -1,6 +1,5 @@
 <?php
 
-use App\Modules\Orders\Models\Order;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -14,8 +13,13 @@ return new class extends Migration
      *
      * A migrated order gets the number it had in legacy (`legacy_id`, the same
      * figure as in the letter). An order of ours, if any exists, continues the
-     * numbering after the largest number present, never below
-     * {@see Order::FIRST_OWN_NUMBER}. `id` and `legacy_id` are not touched.
+     * numbering after the largest number present, never below 2048.
+     * `id` and `legacy_id` are not touched.
+     *
+     * 2048 is a literal on purpose (P-99): the largest `legacy_id` in legacy is
+     * 2047 (measured 2026-10-04) and our numbering starts right after it. A
+     * migration is a record of what happened, so it must not read live code;
+     * `Order::FIRST_OWN_NUMBER` may change for new orders without rewriting it.
      */
     public function up(): void
     {
@@ -25,7 +29,7 @@ return new class extends Migration
 
         DB::table('orders')->whereNotNull('legacy_id')->update(['number' => DB::raw('legacy_id')]);
 
-        $next = max(Order::FIRST_OWN_NUMBER, (int) DB::table('orders')->max('number') + 1);
+        $next = max(2048, (int) DB::table('orders')->max('number') + 1);
         foreach (DB::table('orders')->whereNull('number')->orderBy('id')->pluck('id') as $id) {
             DB::table('orders')->where('id', $id)->update(['number' => $next++]);
         }
