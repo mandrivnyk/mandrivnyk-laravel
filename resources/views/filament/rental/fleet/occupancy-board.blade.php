@@ -90,7 +90,7 @@
                 <tr class="occ-h2">
                     @foreach ($grid['groups'] as $group)
                         @foreach ($group['models'] as $m)
-                            <th class="occ-model" colspan="{{ count($m['columns']) + 1 }}" title="{{ $m['name'] }}">{{ $m['name'] }}</th>
+                            <th class="occ-model" colspan="{{ count($m['columns']) + 1 }}" title="{{ $m['name'] }}" data-short="{{ $m['short_name'] === null ? 0 : 1 }}">{{ $m['short_name'] ?? $m['name'] }}</th>
                         @endforeach
                     @endforeach
                 </tr>

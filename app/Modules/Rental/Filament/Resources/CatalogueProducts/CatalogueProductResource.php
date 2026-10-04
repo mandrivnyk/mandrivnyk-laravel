@@ -78,6 +78,11 @@ class CatalogueProductResource extends Resource
                             ->required()
                             ->maxLength(255)
                             ->unique(ignoreRecord: true),
+                        TextInput::make('short_name')
+                            ->label('Коротка назва для дошки')
+                            ->helperText('Як модель називає менеджер: «Alfa 2+1», «Bravo 2 Alu». Одна для всіх мов. Видно лише в заголовку стовпця дошки зайнятості; порожньо — дошка показує повну назву каталогу. Нічим не заповнюється автоматично.')
+                            ->maxLength(64)
+                            ->dehydrateStateUsing(fn (?string $state): ?string => ($state = trim((string) $state)) === '' ? null : $state),
                         TextInput::make('article')
                             ->label('Артикул')
                             ->helperText('Похідне: артикул головного варіанта (як у легасі; без головного — першого за порядком). Він може бути не з того варіанта, що ціна. Змінюється на варіанті, не тут.')

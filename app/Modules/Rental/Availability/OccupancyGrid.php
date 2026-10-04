@@ -105,7 +105,7 @@ final class OccupancyGrid
         $knownIds = $bookings->pluck('catalogue_product_id')->merge($units->pluck('catalogue_product_id'))->unique()->values();
         // P-107: a counted model with an entered capacity is on the board even without a booking in the month.
         $products = CatalogueProduct::query()->whereIn('id', $knownIds->all())->orWhereNotNull('fleet_capacity')
-            ->get(['id', 'slug', 'catalogue_category_id', 'tracks_units', 'fleet_capacity'])->keyBy('id');
+            ->get(['id', 'slug', 'short_name', 'catalogue_category_id', 'tracks_units', 'fleet_capacity'])->keyBy('id');
         $productIds = $knownIds->merge($products->keys())->unique()->values();
         $productNames = CatalogueProductTranslation::query()->whereIn('catalogue_product_id', $productIds->all())->get(['catalogue_product_id', 'locale', 'name'])->groupBy('catalogue_product_id');
 
@@ -272,6 +272,8 @@ final class OccupancyGrid
         return [
             'product_id' => $id,
             'name' => $name,
+            // P-110: the working name a person entered, or null; the header shows it, else `name`.
+            'short_name' => $product?->short_name,
             'units' => $available,
             'mode' => $tracked ? 'tracked' : 'counted',
             'lane_label' => $tracked ? 'не призн.' : ($capacity === null ? 'невідомо' : 'понад'),
