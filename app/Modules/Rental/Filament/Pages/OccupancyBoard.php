@@ -12,10 +12,10 @@ use Illuminate\Support\Collection;
 use Livewire\Attributes\Url;
 
 /**
- * docs/tasks/P-102-occupancy-board.md, ADR 0010 / ADR 0011: models down, days across, in each
- * cell how many units are taken out of how many there are. Read-only: the only things that
- * change here are the window in the URL and which cell is open for a look. No route and no
- * Livewire method on this page writes anything.
+ * docs/tasks/P-105-board-as-the-sheet.md (on top of P-102), ADR 0010 / ADR 0011: a column is one
+ * physical unit, a row is one day, a month at a time, like the manager's sheet. Read-only: the
+ * only things that change here are the month, the category and the busy filter in the URL, and
+ * which cell is open for a look. No route and no Livewire method on this page writes anything.
  *
  * Access is the full-access role like the fleet register (ADR 0028); the board shows the size
  * of the fleet, which is exactly what ADR 0010 keeps behind the admin. It never reaches a
@@ -23,12 +23,11 @@ use Livewire\Attributes\Url;
  */
 class OccupancyBoard extends Page
 {
-    public const DEFAULT_DAYS = 14;
-
-    public const MAX_DAYS = 62;
-
     /** Said on the board itself: without it the board looks complete and it is not. */
-    public const NOT_SHOWN = 'Дошка показує лише бронювання. Транзит Новою Поштою (туди й назад), обслуговування (чистка, доукомплектація, ремонт) і переміщення між пунктами прокату сюди ще не входять: таблиця зайнятості містить лише видані одиниці (їх пише видача), а транзит і обслуговування її не наповнюють. Клітинка, що виглядає вільною, може бути недоступною.';
+    public const NOT_SHOWN = 'Дошка показує лише бронювання й стани одиниць (чистка, доукомплектація, ремонт, списано). Транзит Новою Поштою (туди й назад), обслуговування поза станами одиниць і переміщення між пунктами прокату сюди ще не входять: таблиця зайнятості містить лише видані одиниці (їх пише видача), а транзит і обслуговування її не наповнюють. Клітинка, що виглядає вільною, може бути недоступною.';
+
+    /** Said when the fleet register is empty: there are no unit columns, and an empty grid would pass for "all free". */
+    public const NO_UNITS = 'Одиниць парку ще не заведено, тому стовпців-одиниць немає. Заведіть їх на екрані «Парк»: тоді кожна річ стане окремим стовпцем. Поки що видно лише смугу «не призначено»: бронювання моделей, які ще не мають своєї речі.';
 
     protected string $view = 'filament.rental.fleet.occupancy-board';
 
@@ -40,17 +39,22 @@ class OccupancyBoard extends Page
 
     protected static ?string $slug = 'occupancy-board';
 
-    #[Url(as: 'from', except: '')]
-    public string $from = '';
+    /** `Y-m`, or empty for the current month. */
+    #[Url(as: 'month', except: '')]
+    public string $month = '';
 
-    #[Url(as: 'days', except: 14)]
-    public int $days = self::DEFAULT_DAYS;
+    /** A category id, or empty for all; a category brings its subcategories. */
+    #[Url(as: 'category', except: '')]
+    public string $category = '';
 
     #[Url(as: 'busy', except: false)]
     public bool $busy = false;
 
     /** "productId|YYYY-MM-DD" of the cell that is open, or empty. */
     public string $selected = '';
+
+    /** @var array<string, mixed>|null */
+    private ?array $built = null;
 
     public static function canAccess(): bool
     {
@@ -59,12 +63,16 @@ class OccupancyBoard extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Лише читання. Скільки одиниць моделі зайнято бронюваннями з тих, що є.';
+        return 'Лише читання. Стовпець — одна річ, рядок — один день.';
     }
 
-    public function windowStart(): CarbonImmutable
+    public function monthStart(): CarbonImmutable
     {
-        return self::parseDay($this->from) ?? CarbonImmutable::today();
+        if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $this->month)) {
+            return CarbonImmutable::createFromFormat('!Y-m', $this->month);
+        }
+
+        return CarbonImmutable::today()->startOfMonth();
     }
 
     /** A strict `Y-m-d`, or null: an empty or malformed date falls back instead of throwing. */
@@ -78,25 +86,16 @@ class OccupancyBoard extends Page
         return $day !== false && $day->toDateString() === $value ? $day : null;
     }
 
-    public function windowDays(): int
-    {
-        return max(1, min(self::MAX_DAYS, $this->days));
-    }
-
     /**
-     * @return list<array<string, mixed>>
+     * @return array<string, mixed>
      */
-    public function rows(): array
+    public function grid(): array
     {
-        return app(OccupancyGrid::class)->build($this->windowStart(), $this->windowDays(), $this->busy);
-    }
-
-    /** @return list<CarbonImmutable> */
-    public function dates(): array
-    {
-        $start = $this->windowStart();
-
-        return array_map(fn (int $i) => $start->addDays($i), range(0, $this->windowDays() - 1));
+        return $this->built ??= app(OccupancyGrid::class)->build(
+            $this->monthStart(),
+            ctype_digit($this->category) ? (int) $this->category : null,
+            $this->busy,
+        );
     }
 
     /** Opening a cell only remembers which one; nothing is written. */
@@ -120,10 +119,10 @@ class OccupancyBoard extends Page
         }
         [$productId, $date] = explode('|', $this->selected);
         $day = CarbonImmutable::createFromFormat('!Y-m-d', $date);
-        $bookings = app(OccupancyGrid::class)->bookingsOn((int) $productId, $day);
-        $row = collect($this->rows())->firstWhere('product_id', (int) $productId);
+        $grid = app(OccupancyGrid::class);
+        $name = collect($this->grid()['groups'])->flatMap(fn ($g) => $g['models'])->firstWhere('product_id', (int) $productId)['name'] ?? "#{$productId}";
 
-        return ['name' => $row['name'] ?? "#{$productId}", 'date' => $day, 'units' => $row['units'] ?? null, 'bookings' => $bookings];
+        return ['name' => $name, 'date' => $day, 'units' => $grid->unitsOf((int) $productId), 'bookings' => $grid->bookingsOn((int) $productId, $day)];
     }
 
     public static function orderNumber(?int $number): string
@@ -131,8 +130,10 @@ class OccupancyBoard extends Page
         return OrderNumber::format($number) ?? 'без номера';
     }
 
-    public function shiftUrl(int $days): string
+    public function monthUrl(?int $shift): string
     {
-        return static::getUrl(['from' => $this->windowStart()->addDays($days)->toDateString(), 'days' => $this->windowDays(), 'busy' => $this->busy ? 1 : null]);
+        $month = $shift === null ? null : $this->monthStart()->addMonthsNoOverflow($shift)->format('Y-m');
+
+        return static::getUrl(['month' => $month, 'category' => $this->category !== '' ? $this->category : null, 'busy' => $this->busy ? 1 : null]);
     }
 }

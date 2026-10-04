@@ -44,13 +44,21 @@
     font-size: 0.875rem;
 }
 
+/*
+ * P-105: the grid. A column is a unit, a row is a day. The scroll box scrolls both ways, so the
+ * header rows can stick to its top and the date column to its left: the sheet repeats its header
+ * at the bottom because it cannot stick; this one does. Each header row has a fixed height so the
+ * `top` offsets below add up (4 rows of 1.75rem).
+ */
 .occ-scroll {
-    overflow-x: auto;
+    overflow: auto;
+    max-height: calc(100vh - 11rem);
 }
 
 .occ-board,
 .occ-detail-table {
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: 0;
     font-size: 0.8125rem;
 }
 
@@ -58,37 +66,134 @@
 .occ-board td,
 .occ-detail-table th,
 .occ-detail-table td {
-    border: 1px solid var(--gray-200);
-    padding: 0.25rem 0.5rem;
+    border-right: 1px solid var(--gray-200);
+    border-bottom: 1px solid var(--gray-200);
+    padding: 0 0.25rem;
     text-align: center;
     white-space: nowrap;
 }
 
-.occ-board th.occ-model {
-    text-align: left;
+.occ-board thead th {
     position: sticky;
-    left: 0;
     background: var(--gray-50);
-    max-width: 22rem;
+    height: 1.75rem;
+    z-index: 2;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
+.occ-board .occ-h1 th { top: 0; }
+.occ-board .occ-h2 th { top: 1.75rem; }
+.occ-board .occ-h3 th { top: 3.5rem; }
+.occ-board .occ-h4 th { top: 5.25rem; }
+
+.occ-band {
+    background: var(--gray-200) !important;
+    font-weight: 700;
+    text-align: left !important;
+}
+
+.occ-model {
+    font-weight: 600;
+    max-width: 0;
+}
+
+.occ-qty {
+    font-weight: 400;
+    font-size: 0.75rem;
+}
+
+.occ-date {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    min-width: 5.5rem;
+    background: var(--gray-50);
+    text-align: left !important;
+}
+
+.occ-board thead .occ-corner {
+    z-index: 3;
+    top: 0;
+}
+
+.occ-unit {
+    min-width: 3.25rem;
+    max-width: 3.25rem;
+    font-weight: 500;
+}
+
+.occ-lane-head {
+    font-style: italic;
+    border-right: 2px solid var(--gray-400) !important;
+}
+
 .occ-cell {
-    min-width: 3rem;
+    min-width: 3.25rem;
+    max-width: 3.25rem;
+    height: 1.5rem;
+    font-size: 0.75rem;
 }
 
-.occ-cell .occ-btn {
-    background: none;
-    border: 0;
-    cursor: pointer;
-    font: inherit;
+.occ-lane {
+    border-right: 2px solid var(--gray-400) !important;
 }
 
-.occ-cell:not(:empty) {
-    background: var(--gray-100);
+/* Weekends (sat, sun): a tint on the day and on every empty cell of the row. */
+.occ-wk {
+    background: #fde9d4;
 }
 
+th.occ-wk {
+    background: #f8d3a8;
+    font-weight: 700;
+}
+
+/* A booking is a strip with its own colour; neighbours in one column never share one. */
+.occ-bk { cursor: pointer; font-weight: 600; }
+.occ-c0 { background: #bfdbfe; }
+.occ-c1 { background: #bbf7d0; }
+.occ-c2 { background: #fecaca; }
+.occ-c3 { background: #e9d5ff; }
+.occ-c4 { background: #fef08a; }
+.occ-c5 { background: #a5f3fc; }
+
+/* Verbal booking (УБ): same colour, dashed and lighter, so it is never taken for a paid one. */
+.occ-verbal {
+    outline: 2px dashed var(--gray-600);
+    outline-offset: -3px;
+    font-style: italic;
+}
+
+.occ-start { border-top: 2px solid var(--gray-700) !important; }
+.occ-end { border-bottom: 2px solid var(--gray-700) !important; }
+
+.occ-mark {
+    display: inline-block;
+    margin: 0 0.125rem;
+    font-weight: 700;
+}
+
+/* A unit state that is not a booking takes the column too: "can this thing be given?" */
+.occ-state {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+.occ-s-repair { background: #fca5a5; }
+.occ-s-cleaning { background: #fde68a; }
+.occ-s-recompleting { background: #fdba74; }
+.occ-s-written_off { background: #d1d5db; }
+
+/* A written-off unit keeps its column, muted, so the neighbours do not shift. */
+.occ-muted { opacity: 0.55; background-image: repeating-linear-gradient(135deg, transparent 0 4px, rgba(0, 0, 0, 0.06) 4px 8px); }
+
+.occ-legend { font-size: 0.8125rem; margin-bottom: 0.75rem; }
+.occ-legend .occ-mark { border: 1px solid var(--gray-400); padding: 0 0.25rem; border-radius: 0.25rem; margin-left: 0.75rem; }
+.occ-notice-warn { border-color: var(--gray-900); font-weight: 600; }
+.occ-month { font-size: 1rem; text-transform: capitalize; }
+
+/* A day with more taken than there are units is outlined, not painted as an error (ADR 0010). */
 .occ-over {
     outline: 2px solid var(--gray-900);
     outline-offset: -2px;

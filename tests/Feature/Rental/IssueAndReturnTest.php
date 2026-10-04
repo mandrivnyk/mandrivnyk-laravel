@@ -295,20 +295,24 @@ class IssueAndReturnTest extends TestCase
         $this->booking('2026-10-06', '2026-10-06');
         $this->issue($booking, $unit);
 
-        $row = collect(app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-04'), 4))->firstWhere('product_id', $this->tent->id);
-        $this->assertSame([], $row['cells']['2026-10-04']['unit_names']);
-        $this->assertSame(['T-77'], $row['cells']['2026-10-05']['unit_names']);
-        $this->assertSame(['T-77'], $row['cells']['2026-10-06']['unit_names']);
-        $this->assertSame(2, $row['cells']['2026-10-06']['load'], 'the count is still there beside the name');
+        $grid = app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-04'));
+        $model = collect($grid['groups'])->flatMap(fn ($g) => $g['models'])->firstWhere('product_id', $this->tent->id);
+        $columns = collect($model['columns'])->keyBy('inventory_no');
+        $this->assertArrayNotHasKey('2026-10-04', $columns['T-77']['cells']);
+        $this->assertSame($booking->id, $columns['T-77']['cells']['2026-10-05']['booking_id']);
+        $this->assertSame($booking->id, $columns['T-77']['cells']['2026-10-06']['booking_id']);
+        $this->assertSame([], $columns['T-2']['cells'], 'the other unit has nothing issued');
+        $this->assertSame(1, $model['lane']['2026-10-06']['count'], 'the booking nobody issued is in the lane');
+        $this->assertArrayNotHasKey('2026-10-05', $model['lane']);
 
-        Livewire::test(OccupancyBoard::class)->set('from', '2026-10-04')->set('days', 4)
-            ->assertSeeHtml('<span class="occ-names" data-occ="unit-names">T-77</span>')
+        Livewire::test(OccupancyBoard::class)->set('month', '2026-10')
+            ->assertSeeHtml('data-booking="'.$booking->id.'"')
             ->call('select', $this->tent->id, '2026-10-06')
             ->assertSeeHtml('<td data-occ="detail-units">T-77</td>')
             ->assertSeeHtml('<td data-occ="detail-units">ще не видано</td>');
     }
 
-    public function test_the_board_costs_the_same_five_queries_with_units_assigned(): void
+    public function test_the_board_costs_the_same_eight_queries_with_units_assigned(): void
     {
         for ($i = 1; $i <= 6; $i++) {
             $p = CatalogueProduct::create(['slug' => "m-{$i}", 'max_quantity' => 3, 'servicing_days' => 1]);
@@ -319,9 +323,9 @@ class IssueAndReturnTest extends TestCase
         DB::listen(function () use (&$n) {
             $n++;
         });
-        app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-04'), 31);
+        app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-04'));
 
-        $this->assertSame(5, $n);
+        $this->assertSame(8, $n);
     }
 
     public function test_an_empty_fleet_says_there_is_nothing_to_issue(): void

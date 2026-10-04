@@ -5,12 +5,18 @@ namespace Tests\Feature\Rental\Filament;
 use App\Models\User;
 use App\Modules\Rental\Availability\OccupancyGrid;
 use App\Modules\Rental\Enums\BookingStatus;
+use App\Modules\Rental\Enums\FleetUnitEventType;
 use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Enums\LocationRole;
+use App\Modules\Rental\Enums\OccupancyCause;
 use App\Modules\Rental\Filament\Pages\OccupancyBoard;
+use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Rental\Models\CatalogueCategoryTranslation;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\FleetUnit;
+use App\Modules\Rental\Models\FleetUnitEvent;
 use App\Modules\Rental\Models\Location;
+use App\Modules\Rental\Models\Occupancy;
 use App\Modules\Rental\Models\RentalBooking;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -21,8 +27,8 @@ use Tests\Concerns\CreatesRealOrder;
 use Tests\TestCase;
 
 /**
- * P-102: the occupancy board. Models by days, taken out of available, from bookings only.
- * It shows a conflict and never refuses; it writes nothing.
+ * P-105 (P-102 before it): the occupancy board as the sheet reads. A column is a unit, a row a day,
+ * a month at a time. It shows a conflict and never refuses; it writes nothing.
  */
 class OccupancyBoardTest extends TestCase
 {
@@ -58,92 +64,318 @@ class OccupancyBoardTest extends TestCase
         ]);
     }
 
-    private function unit(CatalogueProduct $product, string $inventoryNo, FleetUnitStatus $status = FleetUnitStatus::Ready): FleetUnit
+    private function unit(CatalogueProduct $product, string $inventoryNo, FleetUnitStatus $status = FleetUnitStatus::Ready, ?string $note = null): FleetUnit
     {
         return FleetUnit::create([
-            'catalogue_product_id' => $product->id, 'inventory_no' => $inventoryNo, 'size' => null,
+            'catalogue_product_id' => $product->id, 'inventory_no' => $inventoryNo, 'size' => null, 'condition_note' => $note,
             'current_location_id' => $this->location->id, 'status' => $status, 'acquired_at' => '2024-05-01',
         ]);
     }
 
-    private function board(string $from = '2026-10-04', int $days = 7)
+    /** What the manager does at issue: the booking gets a thing. */
+    private function issue(RentalBooking $booking, FleetUnit $unit): void
     {
-        return Livewire::test(OccupancyBoard::class)->set('from', $from)->set('days', $days);
+        Occupancy::create([
+            'catalogue_product_id' => $unit->catalogue_product_id, 'fleet_unit_id' => $unit->id,
+            'location_id' => $this->location->id, 'cause' => OccupancyCause::Booking, 'booking_id' => $booking->id,
+            'planned_from' => $booking->date_from, 'planned_to' => $booking->date_to, 'actual_from' => now(),
+        ]);
     }
 
-    public function test_a_known_booking_shows_taken_out_of_available_on_its_days_only(): void
+    private function category(string $name, ?CatalogueCategory $parent = null): CatalogueCategory
+    {
+        $c = CatalogueCategory::create(['parent_id' => $parent?->id, 'sort' => 1, 'is_active' => true, 'slug' => str($name)->slug()->toString() ?: 'c'.random_int(1, 99999)]);
+        CatalogueCategoryTranslation::create(['catalogue_category_id' => $c->id, 'locale' => 'ru', 'name' => $name]);
+
+        return $c;
+    }
+
+    private function inCategory(CatalogueProduct $product, CatalogueCategory $category): void
+    {
+        $product->categories()->attach($category->id);
+        $product->update(['catalogue_category_id' => $category->id]);
+    }
+
+    private function board(string $month = '2026-10')
+    {
+        return Livewire::test(OccupancyBoard::class)->set('month', $month);
+    }
+
+    private function model(string $month, CatalogueProduct $product, ?int $category = null): array
+    {
+        $grid = app(OccupancyGrid::class)->build(CarbonImmutable::parse($month.'-01'), $category);
+
+        return collect($grid['groups'])->flatMap(fn ($g) => $g['models'])->firstWhere('product_id', $product->id);
+    }
+
+    public function test_the_month_is_whole_one_unit_per_column_one_day_per_row_and_you_can_move_between_months(): void
     {
         $tent = $this->product();
-        $this->unit($tent, 'T-1');
+        $a = $this->unit($tent, 'T-1');
         $this->unit($tent, 'T-2');
-        $this->unit($tent, 'T-3');
-        $this->booking($tent, '2026-10-05', '2026-10-07', 2);
+        $b = $this->booking($tent, '2026-10-05', '2026-10-07', 1);
+        $this->issue($b, $a);
 
-        $row = collect(app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-04'), 7))->firstWhere('product_id', $tent->id);
+        $grid = app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-17'));
+        $this->assertCount(31, $grid['dates']);
+        $this->assertSame('2026-10-01', $grid['dates'][0]);
+        $this->assertSame('2026-10-31', $grid['dates'][30]);
 
-        $this->assertSame(3, $row['units']);
-        $loads = array_map(fn ($c) => $c['load'], $row['cells']);
-        $this->assertSame(
-            ['2026-10-04' => 0, '2026-10-05' => 2, '2026-10-06' => 2, '2026-10-07' => 2, '2026-10-08' => 0, '2026-10-09' => 0, '2026-10-10' => 0],
-            $loads,
-            'both ends of the period are inclusive, the days around it are empty'
-        );
+        $model = $this->model('2026-10', $tent);
+        $this->assertSame(['T-1', 'T-2'], array_column($model['columns'], 'inventory_no'), 'one column per unit');
+        $t1 = $model['columns'][0]['cells'];
+        $this->assertSame(['2026-10-05', '2026-10-06', '2026-10-07'], array_keys($t1), 'both ends inclusive');
+        $this->assertSame([], $model['columns'][1]['cells']);
 
-        $this->board()->assertSeeHtml('<span class="occ-load">2</span>/<span class="occ-den" data-denominator="3">3</span>');
+        $page = $this->board();
+        $page->assertSeeHtml('data-date="2026-10-01"')->assertSeeHtml('data-date="2026-10-31"')->assertDontSeeHtml('data-date="2026-11-01"');
+        $page->assertSee('жовтень 2026');
+        $this->board('2026-11')->assertSeeHtml('data-date="2026-11-30"')->assertDontSeeHtml('data-date="2026-10-31"')->assertSee('листопад 2026');
+        $this->assertStringContainsString('month=2026-11', $page->instance()->monthUrl(1));
+        $this->assertStringContainsString('month=2026-09', $page->instance()->monthUrl(-1));
+        $this->assertStringContainsString('month=2027-01', $this->board('2026-12')->instance()->monthUrl(1), 'December rolls into the next year');
     }
 
-    public function test_cancelled_and_written_off_do_not_count_and_returned_does(): void
+    public function test_columns_are_grouped_by_category_and_the_count_of_units_is_over_the_model(): void
+    {
+        $tents = $this->category('3-местные');
+        $bags = $this->category('Спальники');
+        $a = $this->product('tent-a');
+        $this->inCategory($a, $tents);
+        $b = $this->product('bag-b');
+        $this->inCategory($b, $bags);
+        $this->unit($a, 'T-1');
+        $this->unit($a, 'T-2');
+        $this->unit($a, 'T-3');
+        $this->unit($a, 'T-4', FleetUnitStatus::WrittenOff);
+        $this->unit($b, 'S-1');
+
+        $grid = app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-01'));
+        $this->assertSame(['3-местные', 'Спальники'], array_column($grid['groups'], 'name'));
+        $model = $this->model('2026-10', $a);
+        $this->assertSame(3, $model['units'], 'the written-off unit is not in the count');
+        $this->assertCount(4, $model['columns'], 'but it keeps its column');
+
+        $this->board()
+            ->assertSeeHtml('data-occ="band">3-местные</th>')
+            ->assertSeeHtml('data-occ="band">Спальники</th>')
+            ->assertSeeHtml('data-units="3">Кол-во: 3</th>')
+            ->assertSeeHtml('data-units="1">Кол-во: 1</th>');
+    }
+
+    public function test_the_category_filter_brings_the_subcategories(): void
+    {
+        $parent = $this->category('Палатки');
+        $child = $this->category('Кемпинговые', $parent);
+        $other = $this->category('Рюкзаки');
+        $a = $this->product('a');
+        $this->inCategory($a, $child);
+        $b = $this->product('b');
+        $this->inCategory($b, $other);
+        $this->unit($a, 'A-1');
+        $this->unit($b, 'B-1');
+
+        $ids = fn (?int $c) => collect(app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-01'), $c)['groups'])->flatMap(fn ($g) => $g['models'])->pluck('product_id')->all();
+        $this->assertEqualsCanonicalizing([$a->id, $b->id], $ids(null));
+        $this->assertSame([$a->id], $ids($parent->id), 'the parent includes the child');
+        $this->assertSame([$b->id], $ids($other->id));
+
+        $this->board()->set('category', (string) $parent->id)->assertSeeHtml('data-occ="band">Кемпинговые</th>')->assertDontSeeHtml('data-occ="band">Рюкзаки</th>');
+    }
+
+    public function test_the_weekend_is_marked_on_a_known_date(): void
+    {
+        $this->unit($this->product(), 'T-1');
+        $html = $this->board()->html();
+
+        $this->assertMatchesRegularExpression('/<th class="occ-date[^"]*occ-wk[^"]*" data-weekend="1">\s*03\.10 сб/', $html, '2026-10-03 is a saturday');
+        $this->assertMatchesRegularExpression('/<th class="occ-date[^"]*occ-wk[^"]*" data-weekend="1">\s*04\.10 нд/', $html, '2026-10-04 is a sunday');
+        $this->assertMatchesRegularExpression('/<th class="occ-date\s*" data-weekend="0">\s*05\.10 пн/', $html, 'monday is not');
+        $this->assertMatchesRegularExpression('/<tr data-date="2026-10-03">.*?<td class="occ-cell occ-wk/s', $html, 'the empty cells of the row are tinted too');
+    }
+
+    public function test_a_booking_is_a_strip_with_z_and_s_on_its_ends_and_neighbours_differ_in_colour(): void
     {
         $tent = $this->product();
-        $this->unit($tent, 'T-1');
-        $this->unit($tent, 'T-2', FleetUnitStatus::WrittenOff);
-        $this->booking($tent, '2026-10-05', '2026-10-05', 1, BookingStatus::Cancelled);
-        $this->booking($tent, '2026-10-05', '2026-10-05', 1, BookingStatus::Returned);
+        $a = $this->unit($tent, 'T-1');
+        $b1 = $this->booking($tent, '2026-10-05', '2026-10-07', 1);
+        $b2 = $this->booking($tent, '2026-10-08', '2026-10-10', 1);
+        $b3 = $this->booking($tent, '2026-10-12', '2026-10-12', 1);
+        foreach ([$b1, $b2, $b3] as $b) {
+            $this->issue($b, $a);
+        }
 
-        $row = collect(app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-05'), 1))->firstWhere('product_id', $tent->id);
+        $cells = $this->model('2026-10', $tent)['columns'][0]['cells'];
+        $this->assertTrue($cells['2026-10-05']['start']);
+        $this->assertFalse($cells['2026-10-05']['end']);
+        $this->assertFalse($cells['2026-10-06']['start'] || $cells['2026-10-06']['end'], 'the middle has no letter');
+        $this->assertTrue($cells['2026-10-07']['end']);
+        $this->assertTrue($cells['2026-10-12']['start'] && $cells['2026-10-12']['end'], 'a one-day booking has both');
+        $this->assertNotSame($cells['2026-10-07']['colour'], $cells['2026-10-08']['colour'], 'touching bookings never share a colour');
+        $this->assertNotSame($cells['2026-10-10']['colour'], $cells['2026-10-12']['colour']);
 
-        $this->assertSame(1, $row['units'], 'the written-off unit is not available');
-        $this->assertSame(1, $row['cells']['2026-10-05']['load'], 'cancelled is not counted, returned is');
+        $html = $this->board()->html();
+        $this->assertSame(3, substr_count($html, 'data-occ="start"'));
+        $this->assertSame(3, substr_count($html, 'data-occ="end"'));
+        $this->assertMatchesRegularExpression('/<td class="[^"]*occ-bk occ-c'.$cells['2026-10-07']['colour'].'[^"]* occ-end[^>]*data-booking="'.$b1->id.'"/', $html);
+        $this->assertMatchesRegularExpression('/<td class="[^"]*occ-bk occ-c'.$cells['2026-10-08']['colour'].'[^"]* occ-start[^>]*data-booking="'.$b2->id.'"/', $html);
     }
 
-    public function test_an_overbooked_cell_is_visible_and_names_its_bookings(): void
+    public function test_neighbours_in_a_column_differ_even_when_the_palette_wraps_onto_the_same_colour(): void
+    {
+        $tent = $this->product();
+        $a = $this->unit($tent, 'T-1');
+        $first = $this->booking($tent, '2026-10-01', '2026-10-01', 1);
+        for ($d = 2; $d <= 6; $d++) {
+            $this->booking($tent, "2026-10-0{$d}", "2026-10-0{$d}", 1);
+        }
+        $seventh = $this->booking($tent, '2026-10-20', '2026-10-20', 1);
+        $this->issue($first, $a);
+        $this->issue($seventh, $a);
+
+        $cells = $this->model('2026-10', $tent)['columns'][0]['cells'];
+        $this->assertNotSame($cells['2026-10-01']['colour'], $cells['2026-10-20']['colour'], 'the seventh booking would wrap onto the first one colour; the column still tells them apart');
+    }
+
+    public function test_a_verbal_booking_is_marked_uz_and_a_paid_one_is_not(): void
+    {
+        $tent = $this->product();
+        $a = $this->unit($tent, 'T-1');
+        $b = $this->unit($tent, 'T-2');
+        $this->issue($this->booking($tent, '2026-10-05', '2026-10-06', 1, BookingStatus::Verbal), $a);
+        $this->issue($this->booking($tent, '2026-10-05', '2026-10-06', 1, BookingStatus::Paid), $b);
+
+        $cells = $this->model('2026-10', $tent)['columns'];
+        $this->assertTrue($cells[0]['cells']['2026-10-05']['verbal']);
+        $this->assertFalse($cells[1]['cells']['2026-10-05']['verbal']);
+
+        $html = $this->board()->html();
+        $this->assertSame(2, substr_count($html, 'data-occ="verbal"'), 'УБ on the two days of the verbal booking, nowhere on the paid one');
+        $this->assertSame(2, preg_match_all('/<td class="[^"]*occ-verbal[^"]*"/', $html));
+        $this->assertStringContainsString('УБ', $html);
+    }
+
+    public function test_every_unit_state_takes_its_column_and_shows_its_reason(): void
+    {
+        $this->travelTo('2026-10-15');
+        $tent = $this->product();
+        $states = [
+            'cleaning' => [FleetUnitStatus::Cleaning, 'ЧИСТ', 'чистка', 'після походу'],
+            'recompleting' => [FleetUnitStatus::Recompleting, 'ДОУК', 'доукомплектація', 'немає кілочків'],
+            'repair' => [FleetUnitStatus::Repair, 'РЕМОНТ', 'ремонт', 'порвана тента'],
+            'written_off' => [FleetUnitStatus::WrittenOff, 'СПИС', 'списано', 'продано'],
+        ];
+        foreach ($states as $key => [$status, , , $note]) {
+            $this->unit($tent, strtoupper($key), $status, $note);
+        }
+        $this->unit($tent, 'READY');
+
+        $model = $this->model('2026-10', $tent);
+        $this->assertCount(5, $model['columns'], 'every unit keeps a column, the written-off one too');
+        $by = collect($model['columns'])->keyBy('inventory_no');
+        foreach ($states as $key => [, $word, $label, $note]) {
+            $cells = $by[strtoupper($key)]['cells'];
+            $this->assertArrayNotHasKey('2026-10-14', $cells, 'with no event the state is painted from today');
+            $this->assertSame('state', $cells['2026-10-15']['kind'], $key);
+            $this->assertSame($key, $cells['2026-10-31']['state']);
+            $this->assertStringContainsString($label, $cells['2026-10-20']['title']);
+            $this->assertStringContainsString($note, $cells['2026-10-20']['title'], 'the reason is in the tooltip');
+        }
+        $this->assertSame([], $by['READY']['cells']);
+        $this->assertTrue($by['WRITTEN_OFF']['muted']);
+        $this->assertFalse($by['REPAIR']['muted']);
+
+        $html = $this->board()->html();
+        foreach ($states as $key => [, $word]) {
+            $this->assertStringContainsString('data-state="'.$key.'"', $html);
+            $this->assertStringContainsString($word, $html);
+        }
+        $this->assertSame(1, substr_count($html, 'data-unit-status="written_off"'), 'the written-off column is still in the header');
+        $this->assertStringContainsString('occ-muted', $html);
+    }
+
+    public function test_a_state_is_painted_from_the_day_of_the_event_that_brought_the_unit_there(): void
+    {
+        $tent = $this->product();
+        $unit = $this->unit($tent, 'T-1', FleetUnitStatus::Repair);
+        FleetUnitEvent::create(['fleet_unit_id' => $unit->id, 'actor_id' => null, 'location_id' => $this->location->id, 'type' => FleetUnitEventType::Inspected, 'occurred_at' => '2026-10-10 12:00:00', 'from_status' => FleetUnitStatus::Ready, 'to_status' => FleetUnitStatus::Repair, 'note' => 'стійка зламана']);
+        $b = $this->booking($tent, '2026-10-12', '2026-10-13', 1);
+        $this->issue($b, $unit);
+
+        $cells = $this->model('2026-10', $tent)['columns'][0]['cells'];
+        $this->assertArrayNotHasKey('2026-10-09', $cells);
+        $this->assertSame('state', $cells['2026-10-10']['kind']);
+        $this->assertStringContainsString('стійка зламана', $cells['2026-10-10']['title']);
+        $this->assertSame('booking', $cells['2026-10-12']['kind'], 'a booking wins the day over the state');
+        $this->assertStringContainsString('ремонт', $cells['2026-10-12']['title'], 'and the state is still in its tooltip');
+        $this->assertSame('state', $cells['2026-10-14']['kind']);
+    }
+
+    public function test_the_not_assigned_lane_shows_bookings_that_have_no_unit_yet(): void
+    {
+        $tent = $this->product();
+        $a = $this->unit($tent, 'T-1');
+        $this->unit($tent, 'T-2');
+        $issued = $this->booking($tent, '2026-10-05', '2026-10-06', 1);
+        $this->issue($issued, $a);
+        $loose = $this->booking($tent, '2026-10-06', '2026-10-08', 1, BookingStatus::Verbal);
+        $pair = $this->booking($tent, '2026-10-06', '2026-10-06', 2);
+        $this->issue($pair, $a);
+
+        $model = $this->model('2026-10', $tent);
+        $this->assertArrayNotHasKey('2026-10-05', $model['lane'], 'the issued booking stands in its column, not in the lane');
+        $this->assertSame(2, $model['lane']['2026-10-06']['count'], 'the loose booking and the one still short of a unit');
+        $this->assertSame([$loose->id, $pair->id], $model['lane']['2026-10-06']['booking_ids']);
+        $this->assertTrue($model['lane']['2026-10-06']['verbal']);
+        $this->assertSame(1, $model['lane']['2026-10-08']['count']);
+
+        $this->board()->assertSeeHtml('data-lane="2"')->assertSeeHtml('data-occ="lane-head"')->assertSee('не призн.');
+
+        $none = $this->product('no-units');
+        $this->booking($none, '2026-10-02', '2026-10-02', 3);
+        $this->assertSame(3, $this->model('2026-10', $none)['lane']['2026-10-02']['count'], 'a model with no units is only its lane');
+    }
+
+    public function test_an_overbooked_day_is_visible_and_names_its_bookings(): void
     {
         $tent = $this->product();
         $this->unit($tent, 'T-1');
         $a = $this->booking($tent, '2026-10-05', '2026-10-06', 1);
         $b = $this->booking($tent, '2026-10-06', '2026-10-08', 1, BookingStatus::Verbal);
         $other = $this->product('other');
-        $this->booking($other, '2026-10-06', '2026-10-06', 1);
+        $o = $this->booking($other, '2026-10-06', '2026-10-06', 1);
+
+        $model = $this->model('2026-10', $tent);
+        $this->assertTrue($model['lane']['2026-10-06']['over']);
+        $this->assertFalse($model['lane']['2026-10-05']['over'], 'one booking of one unit is not over');
 
         $page = $this->board();
         $page->assertSeeHtml('data-over="1"');
-
-        $row = collect(app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-04'), 7))->firstWhere('product_id', $tent->id);
-        $this->assertTrue($row['cells']['2026-10-06']['over']);
-        $this->assertFalse($row['cells']['2026-10-05']['over'], 'one booking of one unit is not over');
-        $this->assertSame([$a->id, $b->id], $row['cells']['2026-10-06']['booking_ids']);
-
         $page->call('select', $tent->id, '2026-10-06')
             ->assertSeeHtml('data-occ="detail"')
             ->assertSeeHtml('<td>#'.$a->id.'</td>')
             ->assertSeeHtml('<td>#'.$b->id.'</td>')
-            ->assertDontSeeHtml('<td>#'.collect(RentalBooking::where('catalogue_product_id', $other->id)->pluck('id'))->first().'</td>');
+            ->assertDontSeeHtml('<td>#'.$o->id.'</td>')
+            ->assertSeeHtml('data-denominator="1"');
     }
 
     public function test_the_board_writes_nothing_and_has_no_route_that_does(): void
     {
         $tent = $this->product();
-        $this->unit($tent, 'T-1');
-        $this->booking($tent, '2026-10-05', '2026-10-06', 2);
+        $a = $this->unit($tent, 'T-1');
+        $b = $this->booking($tent, '2026-10-05', '2026-10-06', 2);
+        $this->issue($b, $a);
+        $this->unit($tent, 'T-2', FleetUnitStatus::Repair);
         $snapshot = fn () => [
             DB::table('rental_bookings')->get()->toJson(),
             DB::table('fleet_units')->get()->toJson(),
-            DB::table('occupancies')->count(),
+            DB::table('fleet_unit_events')->count(),
+            DB::table('occupancies')->get()->toJson(),
             DB::table('orders')->get()->toJson(),
         ];
         $before = $snapshot();
 
-        $this->board()->call('select', $tent->id, '2026-10-05')->call('close')->set('busy', true);
+        $this->board()->call('select', $tent->id, '2026-10-05')->call('close')->set('busy', true)->set('month', '2026-11');
         $this->get(OccupancyBoard::getUrl())->assertOk();
 
         $this->assertSame($before, $snapshot());
@@ -157,53 +389,68 @@ class OccupancyBoardTest extends TestCase
         $methods = collect((new \ReflectionClass(OccupancyBoard::class))->getMethods(\ReflectionMethod::IS_PUBLIC))
             ->filter(fn ($m) => $m->class === OccupancyBoard::class)->map->getName()->all();
         foreach ($methods as $name) {
-            $this->assertDoesNotMatchRegularExpression('/^(save|create|update|delete|store|assign|cancel)/i', $name);
+            $this->assertDoesNotMatchRegularExpression('/^(save|create|update|delete|store|assign|cancel|issue|receive)/i', $name);
         }
     }
 
-    public function test_the_board_says_in_words_that_only_bookings_are_shown(): void
+    public function test_the_board_says_in_words_what_is_not_on_it(): void
     {
+        $this->unit($this->product(), 'T-1');
         $this->board()
             ->assertSee(OccupancyBoard::NOT_SHOWN)
-            ->assertSee('лише бронювання')
+            ->assertSee('лише бронювання й стани одиниць')
             ->assertSee('Транзит Новою Поштою')
-            ->assertSee('обслуговування')
+            ->assertSee('обслуговування поза станами одиниць')
             ->assertSee('переміщення')
             ->assertSee('таблиця зайнятості містить лише видані одиниці');
     }
 
-    public function test_a_model_without_units_shows_taken_and_an_empty_denominator_not_zero(): void
+    public function test_with_no_unit_at_all_the_board_says_so_instead_of_showing_emptiness(): void
     {
         $tent = $this->product();
         $this->booking($tent, '2026-10-05', '2026-10-05', 2);
 
-        $row = collect(app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-05'), 1))->firstWhere('product_id', $tent->id);
-        $this->assertNull($row['units']);
-        $this->assertFalse($row['cells']['2026-10-05']['over'], 'with no known fleet there is nothing to exceed');
+        $page = $this->board();
+        $page->assertSeeHtml('data-occ="no-units"')->assertSee(OccupancyBoard::NO_UNITS)->assertSee('Одиниць парку ще не заведено');
+        $page->assertDontSeeHtml('data-unit-status');
+        $page->assertSeeHtml('data-units="">Кол-во: </th>')->assertDontSeeHtml('data-units="0"');
+        $this->assertNull($this->model('2026-10', $tent)['units'], 'unknown, never 0');
+        $this->assertFalse(app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-01'))['has_units']);
 
-        $this->board('2026-10-05', 7)
-            ->assertSeeHtml('<span class="occ-load">2</span>/<span class="occ-den" data-denominator=""></span>')
-            ->assertSeeHtml('data-units=""')
-            ->assertDontSeeHtml('data-denominator="0"')
-            ->assertDontSeeHtml('data-units="0"');
+        $this->unit($tent, 'T-1');
+        $this->board()->assertDontSeeHtml('data-occ="no-units"')->assertSeeHtml('data-unit-status="ready"');
     }
 
-    public function test_only_models_with_bookings_or_units_are_on_the_board(): void
+    public function test_only_models_with_a_booking_in_the_month_or_with_units_are_on_the_board(): void
     {
-        $withBooking = $this->product('a');
+        $inWindow = $this->product('a');
         $withUnit = $this->product('b');
         $this->product('c');
-        $this->booking($withBooking, '2026-01-01', '2026-01-02', 1);
+        $old = $this->product('d');
+        $this->booking($inWindow, '2026-10-01', '2026-10-02', 1);
+        $this->booking($old, '2026-01-01', '2026-01-02', 1);
         $this->unit($withUnit, 'B-1');
 
-        $rows = app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-04'), 7);
-        $this->assertEqualsCanonicalizing([$withBooking->id, $withUnit->id], array_column($rows, 'product_id'));
+        $rows = collect(app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-04'))['groups'])->flatMap(fn ($g) => $g['models']);
+        $this->assertEqualsCanonicalizing([$inWindow->id, $withUnit->id], $rows->pluck('product_id')->all());
 
-        $busy = app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-04'), 7, onlyBusy: true);
-        $this->assertSame([], $busy);
+        $busy = collect(app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-04'), null, true)['groups'])->flatMap(fn ($g) => $g['models']);
+        $this->assertSame([$inWindow->id], $busy->pluck('product_id')->all(), 'busy leaves the model with nothing going on this month out');
     }
 
-    public function test_the_number_of_queries_does_not_depend_on_days_or_models(): void
+    public function test_cancelled_does_not_count_and_returned_does(): void
+    {
+        $tent = $this->product();
+        $this->unit($tent, 'T-1');
+        $this->booking($tent, '2026-10-05', '2026-10-05', 1, BookingStatus::Cancelled);
+        $this->booking($tent, '2026-10-06', '2026-10-06', 1, BookingStatus::Returned);
+
+        $lane = $this->model('2026-10', $tent)['lane'];
+        $this->assertArrayNotHasKey('2026-10-05', $lane);
+        $this->assertSame(1, $lane['2026-10-06']['count']);
+    }
+
+    public function test_the_number_of_queries_does_not_depend_on_days_columns_or_models(): void
     {
         $count = function (callable $run): int {
             $n = 0;
@@ -215,25 +462,28 @@ class OccupancyBoardTest extends TestCase
             return $n;
         };
 
+        $cat = $this->category('K');
         $one = $this->product('m-0');
+        $this->inCategory($one, $cat);
         $this->unit($one, 'M-0');
-        $this->booking($one, '2026-10-05', '2026-10-06', 1);
-        $small = $count(fn () => app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-04'), 1));
+        $this->booking($one, '2026-02-05', '2026-02-06', 1);
+        $small = $count(fn () => app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-02-01')));
 
         for ($i = 1; $i <= 25; $i++) {
             $p = $this->product("m-{$i}");
-            if ($i % 2) {
-                $this->unit($p, "M-{$i}");
-            }
-            $this->booking($p, '2026-10-0'.(1 + $i % 8), '2026-10-1'.($i % 9), 1 + $i % 3);
+            $this->inCategory($p, $cat);
+            $u = $this->unit($p, "M-{$i}", $i % 3 === 0 ? FleetUnitStatus::Repair : FleetUnitStatus::Ready);
+            $this->unit($p, "N-{$i}");
+            $b = $this->booking($p, '2026-10-0'.(1 + $i % 8), '2026-10-1'.($i % 9), 1 + $i % 3);
+            $this->issue($b, $u);
         }
-        $large = $count(fn () => app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-01'), 62));
+        $large = $count(fn () => app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-01')));
 
         $this->assertSame($small, $large);
-        $this->assertSame(5, $large);
+        $this->assertSame(8, $large);
 
-        $page = fn (int $days) => $count(fn () => $this->board('2026-10-01', $days));
-        $this->assertSame($page(7), $page(62), 'the page too: 7 days and 62 days cost the same');
+        $page = fn (string $month) => $count(fn () => $this->board($month));
+        $this->assertSame($page('2026-02'), $page('2026-10'), 'the page too: 28 days with one column and 31 days with fifty cost the same');
     }
 
     public function test_a_cell_detail_joins_orders_without_ambiguity(): void

@@ -1,39 +1,55 @@
 {{--
-    docs/tasks/P-102-occupancy-board.md. Read-only: nothing here posts, and no cell is an error.
-    A cell with more taken than there are units is shown plainly and opened to see which
-    bookings make it up (ADR 0010: the system shows, the manager decides). An unknown number
-    of units is an empty denominator, never 0. No comments inside HTML attributes, and no
-    Tailwind utilities: the panel loads only `occ-` rules from resources/css/filament/rental/occupancy-board.css.
+    docs/tasks/P-105-board-as-the-sheet.md. Read-only: nothing here posts, and no cell is an error.
+    A column is one unit, a row is one day. The lane "не призначено" of each model shows the
+    bookings that have no unit yet. A day with more taken than there are units is outlined in
+    the lane and opened to see which bookings make it up (ADR 0010: the system shows, the manager
+    decides). No comments inside HTML attributes, and no Tailwind utilities: the panel loads only
+    `occ-` rules from resources/css/filament/rental/occupancy-board.css.
 --}}
 @php
     use App\Modules\Rental\Filament\Pages\OccupancyBoard as B;
-    $dates = $this->dates();
-    $rows = $this->rows();
+    $grid = $this->grid();
+    $dates = $grid['dates'];
+    $month = $this->monthStart();
     $open = $this->openCell();
     $weekdays = ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+    $months = [1 => 'січень', 'лютий', 'березень', 'квітень', 'травень', 'червень', 'липень', 'серпень', 'вересень', 'жовтень', 'листопад', 'грудень'];
+    $weekend = fn (string $date): bool => in_array(\Carbon\Carbon::parse($date)->dayOfWeek, [0, 6], true);
 @endphp
 
 <x-filament-panels::page>
     <div class="occ-notice" data-occ="not-shown">{{ B::NOT_SHOWN }}</div>
+    @if (! $grid['has_units'])
+        <div class="occ-notice occ-notice-warn" data-occ="no-units">{{ B::NO_UNITS }}</div>
+    @endif
     <div class="occ-notice">
         Рахуються всі бронювання, крім скасованих, зокрема повернені: усі 3 788 перенесених мають статус «повернено» (виміряно 2026-10-04).
-        Знаменник — одиниці моделі з парку, крім списаних. Порожній знаменник означає, що одиниць цієї моделі ще не заведено, а не що їх нуль.
-        Клітинка з рамкою — зайнято більше, ніж є одиниць: це не помилка даних, менеджер вирішує; натисніть на неї, щоб побачити бронювання.
+        Бронювання стоїть у стовпці речі, лише коли ту річ уже видано під нього; решта — у смузі «не призначено», бо бронь на моделі, а річ призначається при видачі (ADR 0011).
+        Стан одиниці (чистка, ремонт тощо) не має власних дат: його зафарбовано від дня останньої події, що привела одиницю до цього стану, а без події — від сьогодні й до кінця місяця.
+        Списана одиниця лишається стовпцем, приглушеним. «Кол-во» — одиниці моделі, крім списаних; порожнє означає, що одиниць не заведено, а не що їх нуль.
+        Вихідні (сб, нд) виділені. Клітинка смуги «не призначено» з рамкою — зайнято більше, ніж є одиниць: це не помилка даних, менеджер вирішує; натисніть на клітинку, щоб побачити бронювання.
+    </div>
+    <div class="occ-legend" data-occ="legend">
+        <span class="occ-mark">З</span> видано (перший день броні)
+        <span class="occ-mark">С</span> здано (останній день броні)
+        <span class="occ-mark">УБ</span> усна бронь
     </div>
 
     <div class="occ-filters">
-        <label>З дати <input type="date" wire:model.live="from" value="{{ $this->windowStart()->toDateString() }}"></label>
-        <label>Днів
-            <select wire:model.live="days">
-                @foreach ([7, 14, 31, 62] as $n)
-                    <option value="{{ $n }}">{{ $n }}</option>
+        <label>Місяць <input type="month" wire:model.live="month" value="{{ $month->format('Y-m') }}"></label>
+        <label>Категорія
+            <select wire:model.live="category">
+                <option value="">Усі</option>
+                @foreach ($grid['categories'] as $id => $label)
+                    <option value="{{ $id }}">{{ $label }}</option>
                 @endforeach
             </select>
         </label>
-        <label class="occ-check"><input type="checkbox" wire:model.live="busy"> лише моделі із зайнятістю в цьому періоді</label>
-        <a class="occ-link" href="{{ $this->shiftUrl(-$this->windowDays()) }}">&larr; раніше</a>
-        <a class="occ-link" href="{{ B::getUrl() }}">сьогодні</a>
-        <a class="occ-link" href="{{ $this->shiftUrl($this->windowDays()) }}">пізніше &rarr;</a>
+        <label class="occ-check"><input type="checkbox" wire:model.live="busy"> лише моделі, де в цьому місяці щось відбувається</label>
+        <a class="occ-link" href="{{ $this->monthUrl(-1) }}">&larr; раніше</a>
+        <a class="occ-link" href="{{ $this->monthUrl(null) }}">сьогодні</a>
+        <a class="occ-link" href="{{ $this->monthUrl(1) }}">пізніше &rarr;</a>
+        <strong class="occ-month" data-occ="month">{{ $months[$month->month] }} {{ $month->year }}</strong>
     </div>
 
     @if ($open !== null)
@@ -65,36 +81,72 @@
     <div class="occ-scroll">
         <table class="occ-board">
             <thead>
-                <tr>
-                    <th class="occ-model">Модель</th>
-                    <th class="occ-units">Одиниць</th>
-                    @foreach ($dates as $d)
-                        <th class="occ-day">{{ $d->format('d.m') }}<br>{{ $weekdays[$d->dayOfWeek] }}</th>
+                <tr class="occ-h1">
+                    <th class="occ-date occ-corner" rowspan="4">День</th>
+                    @foreach ($grid['groups'] as $group)
+                        <th class="occ-band" colspan="{{ collect($group['models'])->sum(fn ($m) => count($m['columns']) + 1) }}" data-occ="band">{{ $group['name'] }}</th>
+                    @endforeach
+                </tr>
+                <tr class="occ-h2">
+                    @foreach ($grid['groups'] as $group)
+                        @foreach ($group['models'] as $m)
+                            <th class="occ-model" colspan="{{ count($m['columns']) + 1 }}" title="{{ $m['name'] }}">{{ $m['name'] }}</th>
+                        @endforeach
+                    @endforeach
+                </tr>
+                <tr class="occ-h3">
+                    @foreach ($grid['groups'] as $group)
+                        @foreach ($group['models'] as $m)
+                            <th class="occ-qty" colspan="{{ count($m['columns']) + 1 }}" data-units="{{ $m['units'] }}">Кол-во: {{ $m['units'] }}</th>
+                        @endforeach
+                    @endforeach
+                </tr>
+                <tr class="occ-h4">
+                    @foreach ($grid['groups'] as $group)
+                        @foreach ($group['models'] as $m)
+                            @foreach ($m['columns'] as $col)
+                                <th class="occ-unit @if ($col['muted']) occ-muted @endif" data-unit-status="{{ $col['status'] }}" title="{{ $col['reason'] ?? $col['inventory_no'] }}">{{ $col['inventory_no'] }}</th>
+                            @endforeach
+                            <th class="occ-unit occ-lane-head" data-occ="lane-head" title="Бронювання, під які ще не видано жодної речі">не призн.</th>
+                        @endforeach
                     @endforeach
                 </tr>
             </thead>
             <tbody>
-                @forelse ($rows as $row)
-                    <tr>
-                        <th class="occ-model">{{ $row['name'] }}</th>
-                        <td class="occ-units" data-units="{{ $row['units'] }}">{{ $row['units'] }}</td>
-                        @foreach ($dates as $d)
-                            @php $cell = $row['cells'][$d->toDateString()]; @endphp
-                            @if ($cell['load'] > 0)
-                                <td class="occ-cell @if ($cell['over']) occ-over @endif" data-over="{{ $cell['over'] ? 1 : 0 }}">
-                                    <button type="button" class="occ-btn" wire:click="select({{ $row['product_id'] }}, '{{ $d->toDateString() }}')" title="Брони: {{ implode(', ', $cell['booking_ids']) }}"><span class="occ-load">{{ $cell['load'] }}</span>/<span class="occ-den" data-denominator="{{ $row['units'] }}">{{ $row['units'] }}</span></button>
-                                    @if ($cell['unit_names'] !== [])
-                                        <span class="occ-names" data-occ="unit-names">{{ implode(', ', $cell['unit_names']) }}</span>
-                                    @endif
-                                </td>
-                            @else
-                                <td class="occ-cell"></td>
-                            @endif
+                @if ($grid['groups'] !== [])
+                        @foreach ($dates as $date)
+                            @php $wk = $weekend($date); $dt = \Carbon\Carbon::parse($date); @endphp
+                            <tr data-date="{{ $date }}">
+                                <th class="occ-date @if ($wk) occ-wk @endif" data-weekend="{{ $wk ? 1 : 0 }}">{{ $dt->format('d.m') }} {{ $weekdays[$dt->dayOfWeek] }}</th>
+                                @foreach ($grid['groups'] as $g)
+                                    @foreach ($g['models'] as $m)
+                                        @foreach ($m['columns'] as $col)
+                                            @php $c = $col['cells'][$date] ?? null; $base = 'occ-cell'.($wk ? ' occ-wk' : '').($col['muted'] ? ' occ-muted' : ''); @endphp
+                                            @if ($c === null)
+                                                <td class="{{ $base }}"></td>
+                                            @elseif ($c['kind'] === 'booking')
+                                                <td class="{{ $base }} occ-bk occ-c{{ $c['colour'] }} @if ($c['verbal']) occ-verbal @endif @if ($c['start']) occ-start @endif @if ($c['end']) occ-end @endif" data-booking="{{ $c['booking_id'] }}" title="{{ $c['title'] }}" wire:click="select({{ $m['product_id'] }}, '{{ $date }}')">
+                                                    @if ($c['start'])<span class="occ-mark" data-occ="start">З</span>@endif
+                                                    @if ($c['verbal'])<span class="occ-mark" data-occ="verbal">УБ</span>@endif
+                                                    @if ($c['end'])<span class="occ-mark" data-occ="end">С</span>@endif
+                                                </td>
+                                            @else
+                                                <td class="{{ $base }} occ-state occ-s-{{ $c['state'] }}" data-state="{{ $c['state'] }}" title="{{ $c['title'] }}">{{ $c['word'] }}</td>
+                                            @endif
+                                        @endforeach
+                                        @php $l = $m['lane'][$date] ?? null; @endphp
+                                        @if ($l === null)
+                                            <td class="occ-cell occ-lane @if ($wk) occ-wk @endif"></td>
+                                        @else
+                                            <td class="occ-cell occ-lane occ-bk occ-c{{ $l['colour'] }} @if ($l['verbal']) occ-verbal @endif @if ($l['over']) occ-over @endif" data-lane="{{ $l['count'] }}" data-over="{{ $l['over'] ? 1 : 0 }}" title="Без речі, брони: {{ implode(', ', $l['booking_ids']) }}" wire:click="select({{ $m['product_id'] }}, '{{ $date }}')">{{ $l['count'] }}@if ($l['verbal'])<span class="occ-mark" data-occ="verbal">УБ</span>@endif</td>
+                                        @endif
+                                    @endforeach
+                                @endforeach
+                            </tr>
                         @endforeach
-                    </tr>
-                @empty
-                    <tr><td colspan="{{ count($dates) + 2 }}">Моделей, що мають бронювання або одиниці, немає.</td></tr>
-                @endforelse
+                @else
+                    <tr><td>Моделей, що мають бронювання в цьому місяці або одиниці, немає.</td></tr>
+                @endif
             </tbody>
         </table>
     </div>

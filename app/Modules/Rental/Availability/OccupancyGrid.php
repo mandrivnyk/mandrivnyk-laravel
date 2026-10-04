@@ -4,105 +4,272 @@ namespace App\Modules\Rental\Availability;
 
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\FleetUnitStatus;
-use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Enums\OccupancyCause;
+use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Rental\Models\CatalogueCategoryTranslation;
+use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CatalogueProductTranslation;
 use App\Modules\Rental\Models\FleetUnit;
+use App\Modules\Rental\Models\FleetUnitEvent;
 use App\Modules\Rental\Models\Occupancy;
 use App\Modules\Rental\Models\RentalBooking;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
- * P-102 / ADR 0010 / ADR 0011: models by days, in each cell how many units of
- * the model are taken by bookings. Only reads; nothing here refuses anything.
+ * P-105 (on top of P-102) / ADR 0010 / ADR 0011: the board as the manager's sheet reads. A column
+ * is one physical unit, a row is one day, a month at a time. It answers "which thing is taken",
+ * not only "how many of N". Only reads; nothing here refuses anything.
  *
- * What counts: every booking with a model that is not cancelled, returned ones
- * included. The migrated bookings are all `returned` (measured 2026-10-04: 3 788
- * of 3 788), so leaving them out would make the board empty; this is the same
- * reading `HistoricalPeak` takes. Both ends of a period are inclusive.
+ * Per model the board has one column per unit and one extra lane, "not assigned". ADR 0011 puts
+ * a booking on the model and the unit at issue, and the owner has not yet decided whether a unit
+ * is bound at booking time. So a booking with `quantity` q and k units issued under it draws a
+ * strip in k unit columns and q - k in the lane. The board is true whichever answer comes.
  *
- * What does not count: transit, servicing and transfer (`OccupancyCause`). The only rows
- * in `occupancies` are the ones P-103 writes at issue, so the board is bookings only, and
- * the page says so. Where a unit has been issued, its inventory number is shown beside
- * the count (the number is how the register names a unit).
+ * What takes a column, in this order of precedence on one day:
+ *  - a booking the unit is issued under (cause `booking` in `occupancies`), drawn over the days of
+ *    the booking, both ends inclusive; З on the first day, С on the last;
+ *  - a state of the unit that is not `ready` (cleaning, recompleting, repair, written off). The
+ *    state has no dates of its own, so it is painted from the day of the last event that brought
+ *    the unit to it (else from today) to the end of the window. A written-off unit keeps its column,
+ *    muted, so the neighbours do not shift mid-season.
+ * Booking wins over state on the same day; the state is then shown in the tooltip.
  *
- * The denominator is the model's units that are not written off. A model with no
- * unit rows has `units === null`: unknown, never 0. A cell with more taken than
- * there are units is a fact for the manager, not a data error.
+ * What counts as a booking: every booking with a model that is not cancelled, returned ones
+ * included. The migrated bookings are all `returned` (measured 2026-10-04: 3 788 of 3 788), so
+ * leaving them out would make the board empty; this is the reading `HistoricalPeak` takes.
  *
- * Queries do not depend on the number of days or models: the bookings of the
- * window, the units grouped by model, the models that ever had a booking, and
- * the products with their translations (5 in all).
+ * What does not count: transit, servicing and transfer (`OccupancyCause`); nothing writes them.
+ * The denominator is the model's units that are not written off; no unit rows at all means
+ * `units === null`: unknown, never 0. A day with more taken than there are units is a fact for the
+ * manager, not a data error: the lane cell is outlined and clicking it lists the bookings.
+ *
+ * Queries do not depend on the number of days, columns or models: categories, their names, units,
+ * unit events, the bookings of the window, the issued units of those bookings, products and their
+ * names (8 in all).
  */
 final class OccupancyGrid
 {
-    /**
-     * @return list<array{product_id: int, name: string, units: int|null, cells: array<string, array{load: int, over: bool, booking_ids: list<int>, unit_names: list<string>}>}>
-     */
-    public function build(CarbonImmutable $from, int $days, bool $onlyBusy = false): array
-    {
-        $to = $from->addDays($days - 1);
-        $dates = [];
-        for ($i = 0; $i < $days; $i++) {
-            $dates[] = $from->addDays($i)->toDateString();
-        }
+    public const PALETTE = 6;
 
-        $bookings = $this->liveBookings()
+    /** Short word in the cell and the long word in the tooltip, per unit state that is not `ready`. */
+    public const STATES = [
+        'cleaning' => ['ЧИСТ', 'чистка'],
+        'recompleting' => ['ДОУК', 'доукомплектація'],
+        'repair' => ['РЕМОНТ', 'ремонт'],
+        'written_off' => ['СПИС', 'списано'],
+    ];
+
+    /**
+     * @return array{
+     *   dates: list<string>,
+     *   has_units: bool,
+     *   categories: array<int, string>,
+     *   groups: list<array{category_id: int|null, name: string, models: list<array<string, mixed>>}>
+     * }
+     */
+    public function build(CarbonImmutable $month, ?int $categoryId = null, bool $onlyBusy = false): array
+    {
+        $from = $month->startOfMonth();
+        $to = $from->endOfMonth()->startOfDay();
+        $dates = [];
+        for ($d = $from; $d <= $to; $d = $d->addDay()) {
+            $dates[] = $d->toDateString();
+        }
+        $today = CarbonImmutable::today()->toDateString();
+
+        $categories = CatalogueCategory::query()->orderBy('sort')->orderBy('id')->get(['id', 'parent_id', 'sort']);
+        $categoryNames = $this->categoryNames($categories);
+        $options = $this->categoryOptions($categories, $categoryNames);
+        $wanted = $categoryId === null ? null : $this->withDescendants($categories, $categoryId);
+
+        $units = FleetUnit::query()->orderBy('inventory_no')->orderBy('id')->get();
+        $unitsByProduct = $units->groupBy('catalogue_product_id');
+        $since = $this->stateSince($units);
+
+        $bookings = RentalBooking::query()
+            ->whereNotNull('catalogue_product_id')
+            ->where('status', '!=', BookingStatus::Cancelled->value)
             ->whereDate('date_from', '<=', $to->toDateString())
             ->whereDate('date_to', '>=', $from->toDateString())
-            ->select(['rental_bookings.id', 'rental_bookings.catalogue_product_id', 'rental_bookings.quantity', 'rental_bookings.date_from', 'rental_bookings.date_to'])
-            ->selectSub($this->assignedUnits(), 'unit_names')
-            ->get()
-            ->groupBy('catalogue_product_id');
+            ->orderBy('date_from')->orderBy('id')
+            ->get(['id', 'order_id', 'catalogue_product_id', 'quantity', 'date_from', 'date_to', 'status']);
 
-        $units = FleetUnit::query()
-            ->groupBy('catalogue_product_id')
-            ->selectRaw('catalogue_product_id, sum(status != ?) as available', [FleetUnitStatus::WrittenOff->value])
-            ->pluck('available', 'catalogue_product_id');
+        $issued = Occupancy::query()
+            ->where('cause', OccupancyCause::Booking->value)
+            ->whereNotNull('fleet_unit_id')
+            ->whereIn('booking_id', $bookings->pluck('id')->all())
+            ->get(['booking_id', 'fleet_unit_id'])
+            ->groupBy('booking_id');
 
-        $productIds = RentalBooking::query()->whereNotNull('catalogue_product_id')->distinct()->pluck('catalogue_product_id')
-            ->merge($units->keys())->unique()->values();
+        $productIds = $bookings->pluck('catalogue_product_id')->merge($units->pluck('catalogue_product_id'))->unique()->values();
+        $products = CatalogueProduct::query()->whereIn('id', $productIds->all())->get(['id', 'slug', 'catalogue_category_id'])->keyBy('id');
+        $productNames = CatalogueProductTranslation::query()->whereIn('catalogue_product_id', $productIds->all())->get(['catalogue_product_id', 'locale', 'name'])->groupBy('catalogue_product_id');
 
-        $products = CatalogueProduct::query()->whereIn('id', $productIds)->with('translations')->get()->keyBy('id');
-
-        $rows = [];
+        $groups = [];
         foreach ($productIds as $id) {
-            $available = $units->has($id) ? (int) $units[$id] : null;
-            $cells = [];
-            $busy = false;
-            foreach ($dates as $date) {
-                $covering = ($bookings[$id] ?? collect())->filter(
-                    fn (RentalBooking $b) => $b->date_from->toDateString() <= $date && $b->date_to->toDateString() >= $date
-                );
-                $load = (int) $covering->sum('quantity');
-                $busy = $busy || $load > 0;
-                $cells[$date] = [
-                    'load' => $load,
-                    'over' => $available !== null && $load > $available,
-                    'booking_ids' => $covering->pluck('id')->all(),
-                    'unit_names' => $covering->flatMap(fn (RentalBooking $b) => self::unitNames($b->unit_names))->unique()->sort()->values()->all(),
-                ];
-            }
-            if ($onlyBusy && ! $busy) {
+            $product = $products[$id] ?? null;
+            $catId = $product?->catalogue_category_id;
+            if ($wanted !== null && ! in_array($catId, $wanted, true)) {
                 continue;
             }
-            $rows[] = ['product_id' => (int) $id, 'name' => $this->name($products[$id] ?? null, (int) $id), 'units' => $available, 'cells' => $cells];
+            $model = $this->model(
+                (int) $id,
+                $this->productName($product, $productNames[$id] ?? collect(), (int) $id),
+                $unitsByProduct[$id] ?? collect(),
+                $bookings->where('catalogue_product_id', $id)->values(),
+                $issued,
+                $since,
+                $dates,
+                $today,
+            );
+            if ($onlyBusy && ! $model['busy']) {
+                continue;
+            }
+            $groups[$catId ?? 0]['models'][] = $model;
         }
 
-        usort($rows, fn (array $a, array $b) => [mb_strtolower($a['name']), $a['product_id']] <=> [mb_strtolower($b['name']), $b['product_id']]);
+        $order = $categories->pluck('sort', 'id')->all();
+        $result = [];
+        foreach ($groups as $catId => $group) {
+            usort($group['models'], fn (array $a, array $b) => [mb_strtolower($a['name']), $a['product_id']] <=> [mb_strtolower($b['name']), $b['product_id']]);
+            $result[] = [
+                'category_id' => $catId === 0 ? null : $catId,
+                'name' => $catId === 0 ? 'Без категорії' : ($categoryNames[$catId] ?? "#{$catId}"),
+                'sort' => $catId === 0 ? PHP_INT_MAX : (int) ($order[$catId] ?? 0),
+                'models' => $group['models'],
+            ];
+        }
+        usort($result, fn (array $a, array $b) => [$a['sort'], mb_strtolower($a['name'])] <=> [$b['sort'], mb_strtolower($b['name'])]);
 
-        return $rows;
+        return ['dates' => $dates, 'has_units' => $units->isNotEmpty(), 'categories' => $options, 'groups' => $result];
     }
 
     /**
-     * The bookings that make up one cell, with their orders.
+     * @param  Collection<int, FleetUnit>  $units
+     * @param  Collection<int, RentalBooking>  $bookings
+     * @param  Collection<int|string, Collection<int, Occupancy>>  $issued
+     * @param  array<int, array{day: string, note: string}>  $since
+     * @param  list<string>  $dates
+     * @return array<string, mixed>
+     */
+    private function model(int $id, string $name, Collection $units, Collection $bookings, Collection $issued, array $since, array $dates, string $today): array
+    {
+        $available = $units->isEmpty() ? null : $units->where('status', '!=', FleetUnitStatus::WrittenOff)->count();
+
+        // Which booking is in which unit's column, and how many of its units are still without a thing.
+        $perUnit = [];
+        $lane = [];
+        foreach ($bookings as $b) {
+            $held = $issued->get($b->id, collect())->pluck('fleet_unit_id')->unique()->values();
+            foreach ($held as $unitId) {
+                $perUnit[$unitId][] = $b;
+            }
+            $lane[$b->id] = max(0, (int) $b->quantity - $held->count());
+        }
+
+        $colour = [];
+        foreach ($bookings->values() as $i => $b) {
+            $colour[$b->id] = $i % self::PALETTE;
+        }
+
+        $busy = false;
+        $columns = [];
+        foreach ($units as $unit) {
+            $cells = [];
+            $previous = null;
+            $paintedFrom = $since[$unit->id]['day'] ?? $today;
+            $state = $unit->status === FleetUnitStatus::Ready ? null : $unit->status;
+            foreach ($perUnit[$unit->id] ?? [] as $b) {
+                $c = $colour[$b->id];
+                if ($previous !== null && $previous === $c) {
+                    $c = ($c + 1) % self::PALETTE;
+                }
+                $previous = $c;
+                $first = $b->date_from->toDateString();
+                $last = $b->date_to->toDateString();
+                foreach ($dates as $date) {
+                    if ($date < $first || $date > $last) {
+                        continue;
+                    }
+                    $cells[$date] = [
+                        'kind' => 'booking',
+                        'booking_id' => (int) $b->id,
+                        'status' => $b->status->value,
+                        'verbal' => $b->status === BookingStatus::Verbal,
+                        'colour' => $c,
+                        'start' => $date === $first,
+                        'end' => $date === $last,
+                        'title' => "Бронь #{$b->id}, {$b->status->value}, {$first} – {$last}",
+                    ];
+                }
+            }
+            $reason = null;
+            if ($state !== null) {
+                $reason = self::STATES[$state->value][1].($unit->condition_note ? ': '.$unit->condition_note : '').($since[$unit->id]['note'] ?? '');
+                foreach ($dates as $date) {
+                    if ($date < $paintedFrom) {
+                        continue;
+                    }
+                    if (isset($cells[$date])) {
+                        $cells[$date]['title'] .= '; також: '.$reason;
+                    } else {
+                        $cells[$date] = [
+                            'kind' => 'state', 'state' => $state->value, 'word' => self::STATES[$state->value][0],
+                            'title' => $unit->inventory_no.': '.$reason.' (з '.$paintedFrom.')',
+                        ];
+                    }
+                }
+            }
+            $busy = $busy || $cells !== [];
+            $columns[] = [
+                'unit_id' => (int) $unit->id,
+                'inventory_no' => $unit->inventory_no,
+                'status' => $unit->status->value,
+                'muted' => $unit->status === FleetUnitStatus::WrittenOff,
+                'reason' => $reason,
+                'cells' => $cells,
+            ];
+        }
+
+        $laneCells = [];
+        foreach ($dates as $date) {
+            $covering = $bookings->filter(fn (RentalBooking $b) => $b->date_from->toDateString() <= $date && $b->date_to->toDateString() >= $date);
+            $count = (int) $covering->sum(fn (RentalBooking $b) => $lane[$b->id]);
+            $load = (int) $covering->sum('quantity');
+            $loose = $covering->filter(fn (RentalBooking $b) => $lane[$b->id] > 0);
+            if ($count > 0) {
+                $busy = true;
+                $laneCells[$date] = [
+                    'count' => $count,
+                    'over' => $available !== null && $load > $available,
+                    'verbal' => $loose->contains(fn (RentalBooking $b) => $b->status === BookingStatus::Verbal),
+                    'colour' => $colour[$loose->first()->id],
+                    'booking_ids' => $loose->pluck('id')->map(fn ($i) => (int) $i)->all(),
+                ];
+            }
+        }
+
+        return [
+            'product_id' => $id,
+            'name' => $name,
+            'units' => $available,
+            'columns' => $columns,
+            'lane' => $laneCells,
+            'busy' => $busy,
+        ];
+    }
+
+    /**
+     * The bookings that make up one cell of a model, with their orders.
      *
      * @return Collection<int, object>
      */
     public function bookingsOn(int $productId, CarbonImmutable $day): Collection
     {
-        return $this->liveBookings()
+        return RentalBooking::query()
             ->where('rental_bookings.catalogue_product_id', $productId)
+            ->where('rental_bookings.status', '!=', BookingStatus::Cancelled->value)
             ->whereDate('rental_bookings.date_from', '<=', $day->toDateString())
             ->whereDate('rental_bookings.date_to', '>=', $day->toDateString())
             ->leftJoin('orders', 'orders.id', '=', 'rental_bookings.order_id')
@@ -113,10 +280,18 @@ final class OccupancyGrid
             ->get();
     }
 
+    /** The denominator of a model for the detail: units that are not written off, or null when none are registered. */
+    public function unitsOf(int $productId): ?int
+    {
+        $row = FleetUnit::query()->where('catalogue_product_id', $productId)
+            ->selectRaw('count(*) as total, coalesce(sum(status != ?), 0) as available', [FleetUnitStatus::WrittenOff->value])->first();
+
+        return (int) $row->total === 0 ? null : (int) $row->available;
+    }
+
     /**
      * P-103: the units issued under a booking, as a JSON array of inventory numbers, in the same
-     * query as the booking (a correlated subquery): the name costs no query of its own. A booking
-     * nobody issued has no row in `occupancies` and the subquery gives NULL.
+     * query as the booking (a correlated subquery). A booking nobody issued gives NULL.
      */
     private function assignedUnits()
     {
@@ -133,21 +308,97 @@ final class OccupancyGrid
         return $json === null ? [] : array_values(array_map('strval', json_decode($json, true) ?: []));
     }
 
-    private function liveBookings()
+    /**
+     * The day each non-ready unit got its current state: the last event that brought it there.
+     * One query for all units. No such event (the state was set by hand) means "from today".
+     *
+     * @param  Collection<int, FleetUnit>  $units
+     * @return array<int, array{day: string, note: string}>
+     */
+    private function stateSince(Collection $units): array
     {
-        return RentalBooking::query()
-            ->whereNotNull('rental_bookings.catalogue_product_id')
-            ->where('rental_bookings.status', '!=', BookingStatus::Cancelled->value);
+        $notReady = $units->filter(fn (FleetUnit $u) => $u->status !== FleetUnitStatus::Ready);
+        $events = FleetUnitEvent::query()->whereIn('fleet_unit_id', $notReady->pluck('id')->all())->orderBy('occurred_at')->orderBy('id')->get(['fleet_unit_id', 'to_status', 'occurred_at', 'note']);
+        $since = [];
+        foreach ($notReady as $unit) {
+            $event = $events->where('fleet_unit_id', $unit->id)->filter(fn ($e) => $e->to_status === $unit->status)->last();
+            if ($event !== null) {
+                $since[$unit->id] = ['day' => $event->occurred_at->toDateString(), 'note' => $event->note ? ' ('.$event->note.')' : ''];
+            }
+        }
+
+        return $since;
     }
 
-    private function name(?CatalogueProduct $product, int $id): string
+    /**
+     * @param  Collection<int, CatalogueCategory>  $categories
+     * @return array<int, string>
+     */
+    private function categoryNames(Collection $categories): array
+    {
+        $names = CatalogueCategoryTranslation::query()->whereIn('catalogue_category_id', $categories->pluck('id')->all())->get(['catalogue_category_id', 'locale', 'name'])->groupBy('catalogue_category_id');
+        $out = [];
+        foreach ($categories as $c) {
+            $t = $names[$c->id] ?? collect();
+            $out[$c->id] = $t->firstWhere('locale', 'ru')?->name ?? $t->firstWhere('locale', 'uk')?->name ?? "#{$c->id}";
+        }
+
+        return $out;
+    }
+
+    /**
+     * The tree flattened for a select: children right after their parent, indented by depth.
+     *
+     * @param  Collection<int, CatalogueCategory>  $categories
+     * @param  array<int, string>  $names
+     * @return array<int, string>
+     */
+    private function categoryOptions(Collection $categories, array $names): array
+    {
+        $children = $categories->groupBy(fn ($c) => $c->parent_id ?? 0);
+        $out = [];
+        $walk = function (int $parent, int $depth) use (&$walk, $children, $names, &$out): void {
+            foreach ($children[$parent] ?? [] as $c) {
+                if (isset($out[$c->id])) {
+                    continue;
+                }
+                $out[$c->id] = str_repeat('— ', $depth).$names[$c->id];
+                $walk((int) $c->id, $depth + 1);
+            }
+        };
+        $walk(0, 0);
+
+        return $out;
+    }
+
+    /**
+     * @param  Collection<int, CatalogueCategory>  $categories
+     * @return list<int>
+     */
+    private function withDescendants(Collection $categories, int $id): array
+    {
+        $children = $categories->groupBy('parent_id');
+        $ids = [$id];
+        for ($i = 0; $i < count($ids); $i++) {
+            foreach ($children[$ids[$i]] ?? [] as $c) {
+                if (! in_array((int) $c->id, $ids, true)) {
+                    $ids[] = (int) $c->id;
+                }
+            }
+        }
+
+        return $ids;
+    }
+
+    /** @param Collection<int, CatalogueProductTranslation> $translations */
+    private function productName(?CatalogueProduct $product, Collection $translations, int $id): string
     {
         if ($product === null) {
             return "#{$id}";
         }
 
-        return $product->translations->firstWhere('locale', 'ru')?->name
-            ?? $product->translations->firstWhere('locale', 'uk')?->name
+        return $translations->firstWhere('locale', 'ru')?->name
+            ?? $translations->firstWhere('locale', 'uk')?->name
             ?? $product->slug;
     }
 }
