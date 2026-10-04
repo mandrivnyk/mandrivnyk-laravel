@@ -318,4 +318,65 @@ class FleetUnitResourceTest extends TestCase
 
         $this->assertSame(1, FleetUnit::count(), 'the hint of 6 created no unit');
     }
+
+    /**
+     * P-117: the messages of the open list travel in the select's JS config, so they are read
+     * from the rendered component, not from the helper text under the field.
+     */
+    private function renderedCreateForm(): string
+    {
+        return Livewire::test(CreateFleetUnit::class)->html();
+    }
+
+    public function test_with_no_tracked_model_at_all_the_open_list_says_so_and_names_the_card(): void
+    {
+        CatalogueProduct::create(['slug' => 'kestrel', 'servicing_days' => 1, 'tracks_units' => false]);
+
+        $html = $this->renderedCreateForm();
+
+        $this->assertSame(2, substr_count($html, $this->js(FleetUnitResource::NO_TRACKED_MODELS)), 'both the no-options and the no-search-results message');
+        $this->assertStringContainsString('на картці товару', FleetUnitResource::NO_TRACKED_MODELS);
+        $this->assertStringContainsString('стежимо поштучно', FleetUnitResource::NO_TRACKED_MODELS);
+        $this->assertStringNotContainsString($this->js(__('filament-forms::components.select.no_search_results_message')), $html);
+        $this->assertStringContainsString('Лише моделі, за якими стежимо поштучно', $html, 'the hint under the field stays');
+    }
+
+    public function test_with_tracked_models_a_query_that_matches_none_keeps_the_plain_no_results_message(): void
+    {
+        $this->product('kestrel');
+
+        $html = $this->renderedCreateForm();
+
+        $this->assertStringContainsString($this->js(__('filament-forms::components.select.no_search_results_message')), $html);
+        $this->assertStringNotContainsString($this->js(FleetUnitResource::NO_TRACKED_MODELS), $html);
+    }
+
+    public function test_with_tracked_models_the_list_offers_them_and_the_label_carries_the_name(): void
+    {
+        $product = $this->product('kestrel');
+        CatalogueProduct::create(['slug' => 'counted', 'servicing_days' => 1, 'tracks_units' => false]);
+
+        $form = Livewire::test(CreateFleetUnit::class)->assertFormExists()->instance()->form;
+        $field = $form->getComponent('catalogue_product_id');
+
+        $this->assertSame([$product->id], array_keys($field->getOptions()));
+        $this->assertStringContainsString('kestrel', $field->getOptions()[$product->id], 'static options are filtered by the browser by label, so the typed text matches this one');
+    }
+
+    public function test_an_untracked_model_is_refused_on_save_by_a_forged_request(): void
+    {
+        $counted = CatalogueProduct::create(['slug' => 'counted', 'servicing_days' => 1, 'tracks_units' => false]);
+
+        Livewire::test(CreateFleetUnit::class)
+            ->fillForm($this->formData($counted))
+            ->call('create')
+            ->assertHasFormErrors(['catalogue_product_id']);
+
+        $this->assertSame(0, FleetUnit::count());
+    }
+
+    private function js(string $text): string
+    {
+        return trim(json_encode($text, JSON_UNESCAPED_UNICODE), '"');
+    }
 }

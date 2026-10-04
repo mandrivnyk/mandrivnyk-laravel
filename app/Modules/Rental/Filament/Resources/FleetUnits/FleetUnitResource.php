@@ -58,6 +58,17 @@ class FleetUnitResource extends Resource
             ?? $product->slug;
     }
 
+    /** P-117: said inside the open list when no model is tracked at all: a first start, not a broken search. */
+    public const NO_TRACKED_MODELS = 'Моделей, за якими стежимо поштучно, ще немає, тому вибирати нічого. Увімкніть «стежимо поштучно» на картці товару в каталозі, потім повертайтеся сюди й заводьте одиниці.';
+
+    /** The message the open list of models shows when it has nothing to offer. */
+    public static function emptyModelListMessage(): string
+    {
+        return CatalogueProduct::query()->where('tracks_units', true)->exists()
+            ? __('filament-forms::components.select.no_search_results_message')
+            : self::NO_TRACKED_MODELS;
+    }
+
     public static function peakHint(?int $peak): string
     {
         return $peak === null
@@ -81,6 +92,8 @@ class FleetUnitResource extends Resource
                 })
                 ->helperText('Лише моделі, за якими стежимо поштучно (прапорець на картці товару). Решті одиниці не заводяться: там кількість вводять числом.')
                 ->searchable()
+                ->noOptionsMessage(fn (): string => static::emptyModelListMessage())
+                ->noSearchResultsMessage(fn (): string => static::emptyModelListMessage())
                 ->required()
                 ->rule(Rule::exists('catalogue_products', 'id')->where('tracks_units', 1))
                 ->live()
