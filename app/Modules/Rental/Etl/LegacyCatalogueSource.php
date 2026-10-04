@@ -43,6 +43,17 @@ interface LegacyCatalogueSource
     public function categoryUkNames(): array;
 
     /**
+     * uk_UA category texts (P-112) keyed by subtype (description,
+     * meta_title, meta_description) then legacy shop_category.id; blank
+     * values absent. Covers all 118 categories, like `categoryUkNames()`.
+     * The ru side of the same texts is on `categories()` rows
+     * (`description`, `meta_title`, `meta_description`).
+     *
+     * @return array<string, array<int, string>>
+     */
+    public function categoryUkTexts(): array;
+
+    /**
      * Rows: prokat_id, product_id, enabled, prokat_name, prokat_description,
      * prokat_extra_info, deposit_price, minimum_rental_days_override,
      * weekend_mode, maximum_quantity, buffer_days, price_1..price_14,

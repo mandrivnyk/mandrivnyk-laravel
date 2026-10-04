@@ -18,6 +18,9 @@ class FakeLegacyCatalogueSource implements LegacyCatalogueSource
     /** @var array<int, string> */
     private array $categoryUkNames = [];
 
+    /** @var array<string, array<int, string>> */
+    private array $categoryUkTexts = ['description' => [], 'meta_title' => [], 'meta_description' => []];
+
     /** @var array<int, object> */
     private array $products = [];
 
@@ -56,10 +59,35 @@ class FakeLegacyCatalogueSource implements LegacyCatalogueSource
             'name' => $name,
             'status' => $status ? 1 : 0,
             'url' => $url ?? "category-{$id}",
+            'description' => null,
+            'meta_title' => null,
+            'meta_description' => null,
         ];
         if ($ukName !== null) {
             $this->categoryUkNames[$id] = $ukName;
         }
+
+        return $this;
+    }
+
+    /** P-112: ru texts of an already added category (the base columns). */
+    public function setCategoryTexts(int $id, ?string $description = null, ?string $metaTitle = null, ?string $metaDescription = null): static
+    {
+        foreach ($this->categories as $row) {
+            if ($row->id === $id) {
+                $row->description = $description;
+                $row->meta_title = $metaTitle;
+                $row->meta_description = $metaDescription;
+            }
+        }
+
+        return $this;
+    }
+
+    /** P-112: a uk_UA `mylang` text; subtype is description, meta_title or meta_description. */
+    public function addCategoryUkText(string $subtype, int $categoryId, string $text): static
+    {
+        $this->categoryUkTexts[$subtype][$categoryId] = $text;
 
         return $this;
     }
@@ -222,6 +250,11 @@ class FakeLegacyCatalogueSource implements LegacyCatalogueSource
     public function categoryUkNames(): array
     {
         return $this->categoryUkNames;
+    }
+
+    public function categoryUkTexts(): array
+    {
+        return $this->categoryUkTexts;
     }
 
     public function products(): Collection

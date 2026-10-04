@@ -76,12 +76,13 @@ class CatalogueImporter
 
     /**
      * @param  Collection<int, object>  $categories  the rental branches only
-     *                                                — LegacyCatalogueSource::categories()
+     *                                               — LegacyCatalogueSource::categories()
      * @return array<int, int> legacy shop_category.id => catalogue_categories.id
      */
     private function importCategories(ImportSummary $summary, Collection $categories): array
     {
         $ukNames = $this->legacy->categoryUkNames();
+        $ukTexts = $this->legacy->categoryUkTexts();
 
         $idMap = [];
 
@@ -121,7 +122,15 @@ class CatalogueImporter
 
             CatalogueCategoryTranslation::updateOrCreate(
                 ['catalogue_category_id' => $categoryId, 'locale' => 'ru'],
-                ['name' => $row->name],
+                [
+                    'name' => $row->name,
+                    // P-112: description and SEO, 1:1 (HTML untouched), blank
+                    // -> NULL. `summary` is deliberately never written: legacy
+                    // has one category text, no announcement.
+                    'description' => $this->filled($row->description) ? $row->description : null,
+                    'seo_title' => $this->filled($row->meta_title) ? $row->meta_title : null,
+                    'seo_description' => $this->filled($row->meta_description) ? $row->meta_description : null,
+                ],
             );
             $summary->categoryTranslationsRu++;
 
@@ -129,7 +138,12 @@ class CatalogueImporter
             if ($ukName !== null) {
                 CatalogueCategoryTranslation::updateOrCreate(
                     ['catalogue_category_id' => $categoryId, 'locale' => 'uk'],
-                    ['name' => $ukName],
+                    [
+                        'name' => $ukName,
+                        'description' => $ukTexts['description'][(int) $row->id] ?? null,
+                        'seo_title' => $ukTexts['meta_title'][(int) $row->id] ?? null,
+                        'seo_description' => $ukTexts['meta_description'][(int) $row->id] ?? null,
+                    ],
                 );
                 $summary->categoryTranslationsUk++;
             }

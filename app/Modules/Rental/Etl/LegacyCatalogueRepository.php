@@ -64,7 +64,8 @@ class LegacyCatalogueRepository implements LegacyCatalogueSource
                 FROM shop_category c
                 INNER JOIN rental_tree t ON c.parent_id = t.id
             )
-            SELECT sc.id, sc.parent_id, sc.name, sc.status, sc.url
+            SELECT sc.id, sc.parent_id, sc.name, sc.status, sc.url,
+                   sc.description, sc.meta_title, sc.meta_description
             FROM shop_category sc
             INNER JOIN rental_tree t ON t.id = sc.id
             ORDER BY sc.id
@@ -90,6 +91,36 @@ class LegacyCatalogueRepository implements LegacyCatalogueSource
             ->pluck('text', 'type_id')
             ->mapWithKeys(fn (string $text, string $typeId) => [(int) $typeId => $text])
             ->all();
+    }
+
+    /**
+     * uk_UA category texts (P-112), `mylang` (type=category), keyed by
+     * subtype then `shop_category.id`. Subtypes: description, meta_title,
+     * meta_description. Blank values are left out. Like `categoryUkNames()`
+     * it covers all 118 legacy categories; callers filter to their scope.
+     * There is no `summary` subtype in legacy for categories.
+     *
+     * @return array<string, array<int, string>>
+     */
+    public function categoryUkTexts(): array
+    {
+        $subtypes = ['description', 'meta_title', 'meta_description'];
+
+        $rows = $this->connection()->table('mylang')
+            ->where('locale', 'uk_UA')
+            ->where('type', 'category')
+            ->whereIn('subtype', $subtypes)
+            ->whereNotNull('text')
+            ->whereRaw("TRIM(text) <> ''")
+            ->select(['subtype', 'type_id', 'text'])
+            ->get();
+
+        $byType = array_fill_keys($subtypes, []);
+        foreach ($rows as $row) {
+            $byType[$row->subtype][(int) $row->type_id] = $row->text;
+        }
+
+        return $byType;
     }
 
     /**

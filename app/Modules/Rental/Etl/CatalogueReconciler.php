@@ -39,11 +39,12 @@ class CatalogueReconciler
 
         $categories = $this->legacy->categories();
         $ukCategoryNames = $this->legacy->categoryUkNames();
+        $ukCategoryTexts = $this->legacy->categoryUkTexts();
         $products = $this->legacy->products();
         $ukTexts = $this->legacy->productUkTexts();
         $categoryLinks = $this->legacy->productCategoryLinks();
 
-        $this->checkCategories($report, $categories, $ukCategoryNames);
+        $this->checkCategories($report, $categories, $ukCategoryNames, $ukCategoryTexts);
         $this->checkProducts($report, $products, $categories);
         $this->checkMainVariant($report, $products);
         $this->checkCategoryLinks($report, $categories, $products, $categoryLinks);
@@ -54,7 +55,10 @@ class CatalogueReconciler
         return $report;
     }
 
-    private function checkCategories(ReconciliationReport $report, Collection $categories, array $ukNames): void
+    /**
+     * @param  array<string, array<int, string>>  $ukTexts
+     */
+    private function checkCategories(ReconciliationReport $report, Collection $categories, array $ukNames, array $ukTexts): void
     {
         $report->info('-- Категорії --');
         // Only rows this ETL owns (legacy_id IS NOT NULL) are compared. A
@@ -145,6 +149,75 @@ class CatalogueReconciler
                 DB::table('catalogue_category_translations as t')->where('t.locale', $locale),
             );
         }
+
+        $this->checkCategoryTexts($report, $categories, $ukNamesInScope, $ukTexts);
+    }
+
+    /**
+     * P-112: description / seo_title / seo_description of the category, per
+     * language. The expectation is derived from legacy only: ru from the
+     * `shop_category` columns, uk from `mylang`, narrowed to the categories
+     * in scope and — for uk — to those that have a uk name (no name, no uk
+     * row; the rest is reported, not carried). `summary` has no legacy source
+     * and must stay NULL everywhere.
+     *
+     * @param  Collection<int, object>  $categories
+     * @param  array<int, string>  $ukNamesInScope
+     * @param  array<string, array<int, string>>  $ukTexts
+     */
+    private function checkCategoryTexts(ReconciliationReport $report, Collection $categories, array $ukNamesInScope, array $ukTexts): void
+    {
+        $columns = ['description' => 'description', 'meta_title' => 'seo_title', 'meta_description' => 'seo_description'];
+        $expected = ['ru' => [], 'uk' => []];
+
+        foreach ($columns as $legacyField => $column) {
+            foreach ($categories as $row) {
+                $id = (int) $row->id;
+                $value = $row->{$legacyField};
+                $expected['ru'][$column][$id] = $this->filled($value) ? $value : null;
+                if (array_key_exists($id, $ukNamesInScope)) {
+                    $expected['uk'][$column][$id] = $ukTexts[$legacyField][$id] ?? null;
+                }
+            }
+
+            $inScope = $categories->pluck('id')->map(fn ($id) => (int) $id)->flip();
+            $all = $ukTexts[$legacyField] ?? [];
+            $report->info(sprintf(
+                'uk %s категорій: у легасі %d, поза зоною імпорту %d, без українського імені (не перенесено) %d',
+                $legacyField,
+                count($all),
+                count(array_diff_key($all, $inScope->all())),
+                count(array_diff_key(array_intersect_key($all, $inScope->all()), $ukNamesInScope)),
+            ));
+        }
+
+        foreach ($expected as $locale => $byColumn) {
+            foreach ($byColumn as $column => $values) {
+                $report->check(
+                    "категорія, {$column}, {$locale}: має приїхати (COUNT)",
+                    count(array_filter($values, fn ($v) => $v !== null)),
+                    DB::table('catalogue_category_translations')->where('locale', $locale)->whereNotNull($column)->count(),
+                );
+                $report->check(
+                    "категорія, {$column}, {$locale}: порожніх рядків (мають бути 0)",
+                    0,
+                    DB::table('catalogue_category_translations')->where('locale', $locale)->where($column, '')->count(),
+                );
+                $this->checkText(
+                    $report,
+                    "категорія, {$column}, {$locale}",
+                    $values,
+                    fn (int $legacyId) => DB::table('catalogue_category_translations as t')
+                        ->join('catalogue_categories as c', 'c.id', '=', 't.catalogue_category_id')
+                        ->where('c.legacy_id', $legacyId)
+                        ->where('t.locale', $locale),
+                    "t.{$column}",
+                    DB::table('catalogue_category_translations as t')->where('t.locale', $locale),
+                );
+            }
+        }
+
+        $report->check('категорія, summary заповнено (немає джерела; має бути 0)', 0, DB::table('catalogue_category_translations')->whereNotNull('summary')->count());
     }
 
     /**
