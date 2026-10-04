@@ -815,4 +815,72 @@ class DocsTasksCheckTest extends TestCase
         $this->assertFalse(TaskBoardWriter::isProtected($this->dir, self::FIXTURES));
         $this->assertFalse(TaskBoardWriter::isProtected($this->dir.'/missing', $this->dir));
     }
+
+    /** A fourth card with a three-digit number, wired into the board and OVERVIEW.md. */
+    private function addHundredCard(): void
+    {
+        $card = str_replace('A-04', 'A-100', file_get_contents($this->dir.'/A-04-fourth.md'));
+        file_put_contents($this->dir.'/A-100-hundredth.md', str_replace('Fourth card', 'Hundredth card', $card));
+        file_put_contents($this->dir.'/README.md', rtrim(file_get_contents($this->dir.'/README.md'))."\n| A-100 | [Hundredth card](A-100-hundredth.md) | porter | todo |\n");
+        file_put_contents($this->dir.'/OVERVIEW.md', rtrim(file_get_contents($this->dir.'/OVERVIEW.md'))."\n\n### A-100 — Hundredth card · todo\nText.\n");
+    }
+
+    public function test_m12_a_three_digit_card_is_read_and_checked_like_any_other(): void
+    {
+        $this->addHundredCard();
+        $dates = $this->datesFile([['A-100', 0]]);
+
+        [$code, $out] = $this->run_(['--dates' => $dates]);
+        unlink($dates);
+        $this->assertSame(0, $code, $out);
+        $this->assertStringContainsString('прочитано 5 карток; блокувальних розбіжностей 0; попереджень 0', $out);
+
+        // Read means checked: break it and the rules see it (rule 3, the board row).
+        $this->mutate('README.md', '| A-100 |', '| A-101 |');
+        $this->assertBlocked('card A-100 has no row on the board');
+    }
+
+    public function test_m12_rule_19_names_a_three_digit_todo_card_with_code(): void
+    {
+        $this->addHundredCard();
+        $dates = $this->datesFile([['A-100', 1, 'abc1234']]);
+        [$code, $out] = $this->run_(['--dates' => $dates]);
+        unlink($dates);
+
+        $this->assertSame(1, $code, $out);
+        $this->assertStringContainsString('A-100 is [todo], but main already has 1 commit(s)', $out);
+        $this->assertStringContainsString('abc1234', $out);
+    }
+
+    public function test_m12_a_file_that_looks_like_a_card_but_is_not_recognised_is_named(): void
+    {
+        file_put_contents($this->dir.'/A-5-one-digit.md', "# A-5: odd\n");
+        file_put_contents($this->dir.'/notes.md', "# Notes\n");
+
+        [$code, $out] = $this->run_();
+
+        $this->assertSame(1, $code, $out);
+        $this->assertStringContainsString('A-5-one-digit.md:1', $out);
+        $this->assertStringContainsString('notes.md:1', $out);
+        $this->assertStringContainsString('блокувальних розбіжностей 2', $out);
+    }
+
+    public function test_m12_the_known_non_cards_are_not_mentioned(): void
+    {
+        foreach (['MILESTONES', 'REPORT', 'BACKLOG', 'DATES'] as $name) {
+            file_put_contents($this->dir.'/'.$name.'.md', "# {$name}\n");
+        }
+        file_put_contents($this->dir.'/DATES.tsv', "# built\n");
+        $dates = $this->datesFile([['A-01', 0]]);
+
+        [$code, $out] = $this->run_(['--dates' => $dates]);
+        unlink($dates);
+
+        $this->assertSame(0, $code, $out);
+        foreach (['README', 'TEMPLATE', 'OVERVIEW', 'MILESTONES', 'REPORT', 'BACKLOG', 'DATES'] as $name) {
+            $this->assertStringNotContainsString($name.'.md:', $out);
+            $this->assertStringNotContainsString("[{$name}.md]", $out);
+        }
+        $this->assertStringContainsString('прочитано 4 карток; блокувальних розбіжностей 0; попереджень 0', $out);
+    }
 }

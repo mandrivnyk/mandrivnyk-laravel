@@ -5,6 +5,9 @@ namespace App\Support\Docs;
 /** Everything `docs:tasks:check` reads from one tasks directory. */
 final class TaskCorpus
 {
+    /** Files in the cards directory that are known not to be cards (docs/tasks/M-12). */
+    public const NOT_CARDS = ['README', 'TEMPLATE', 'OVERVIEW', 'MILESTONES', 'REPORT', 'BACKLOG', 'DATES'];
+
     /**
      * @param  array<string, TaskCard>  $cards  keyed by file name, sorted
      * @param  array<string, list<int>>  $overview  ID => line numbers of its `### ID` entries
@@ -39,6 +42,11 @@ final class TaskCorpus
         $files = is_dir($dir) ? scandir($dir) : [];
         foreach ($files as $file) {
             if (TaskCardParser::idFromFileName($file) === null) {
+                // M-12: a `.md` that is neither a known non-card nor a card is named, never passed over.
+                if (str_ends_with($file, '.md') && is_file($dir.'/'.$file) && ! in_array(substr($file, 0, -3), self::NOT_CARDS, true)) {
+                    $findings[] = new Finding('input', Finding::BLOCK, self::displayPath($dir.'/'.$file), 1, "[{$file}] is not a known non-card file and its name is not `<letter>-<two or more digits>-<slug>.md`: the check does not read it as a card");
+                }
+
                 continue;
             }
             $cards[$file] = $parser->parse($file, $dir.'/'.$file, self::displayPath($dir.'/'.$file));
@@ -76,7 +84,7 @@ final class TaskCorpus
             $findings[] = new Finding('input', Finding::BLOCK, self::displayPath($overviewPath), 1, 'OVERVIEW.md not found');
         } else {
             foreach (preg_split('/\r\n|\n/', (string) file_get_contents($overviewPath)) as $i => $line) {
-                if (preg_match('/^###\s+([A-Z]-\d\d)\b/', $line, $m)) {
+                if (preg_match('/^###\s+([A-Z]-\d{2,})\b/', $line, $m)) {
                     $overview[$m[1]][] = $i + 1;
                     $headings[$m[1]][] = ['line' => $i + 1] + self::splitHeading($line);
                 }
@@ -94,7 +102,7 @@ final class TaskCorpus
      */
     public static function splitHeading(string $line): array
     {
-        if (! preg_match('/^###\s+[A-Z]-\d\d\s+—\s+(.*)$/u', $line, $m)) {
+        if (! preg_match('/^###\s+[A-Z]-\d{2,}\s+—\s+(.*)$/u', $line, $m)) {
             return ['label' => null, 'status' => null];
         }
         $rest = trim($m[1]);

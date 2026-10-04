@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Filament\Pages\Development;
 use App\Models\User;
 use App\Support\Docs\ProjectStanding;
+use App\Support\Docs\TaskCatalogue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -100,7 +100,7 @@ MD);
         $section = explode('## 4.', explode('## 3.', Artisan::output())[1])[0];
         $ids = [];
         foreach (explode("\n", $section) as $line) {
-            if (preg_match('/^\| [A-Z]-\d\d .*\| \d+ \| (.+) \|$/', $line, $m)) {
+            if (preg_match('/^\| [A-Z]-\d{2,} .*\| \d+ \| (.+) \|$/', $line, $m)) {
                 foreach (explode(', ', $m[1]) as $id) {
                     $ids[$id] = $id;
                 }
@@ -115,7 +115,7 @@ MD);
     private function screenReturning(): array
     {
         $ids = [];
-        foreach (ProjectStanding::build(\App\Support\Docs\TaskCatalogue::build(config('development.tasks_dir'), null), config('development.milestones_file'))->returns as $row) {
+        foreach (ProjectStanding::build(TaskCatalogue::build(config('development.tasks_dir'), null), config('development.milestones_file'))->returns as $row) {
             foreach ($row['cards'] as $c) {
                 $ids[$c['id']] = $c['id'];
             }
@@ -232,7 +232,7 @@ MD);
 
     public function test_returns_are_counted_per_milestone_with_the_rule_of_the_report(): void
     {
-        $standing = ProjectStanding::build(\App\Support\Docs\TaskCatalogue::build($this->dir, null), $this->milestones);
+        $standing = ProjectStanding::build(TaskCatalogue::build($this->dir, null), $this->milestones);
         $rows = array_column($standing->returns, null, 'milestone');
 
         $this->assertSame(1, $rows['прокат']['count']);
@@ -288,7 +288,7 @@ MD);
     {
         $this->mutate('A-04-fourth.md', 'Статус:       todo', 'Статус:       review');
 
-        $standing = ProjectStanding::build(\App\Support\Docs\TaskCatalogue::build($this->dir, null), $this->milestones);
+        $standing = ProjectStanding::build(TaskCatalogue::build($this->dir, null), $this->milestones);
         $this->assertSame(['A-04'], array_column($standing->waitingReview, 'id'));
         $this->assertSame([], $standing->blocked);
         $this->assertSame(['A-03'], array_column($standing->ready, 'id'));
@@ -303,7 +303,7 @@ MD);
     {
         $this->mutate('A-02-second.md', 'Статус:       done (частину винесено в A-03)', 'Статус:       todo');
 
-        $standing = ProjectStanding::build(\App\Support\Docs\TaskCatalogue::build($this->dir, null), $this->milestones);
+        $standing = ProjectStanding::build(TaskCatalogue::build($this->dir, null), $this->milestones);
         $this->assertSame(['A-03'], array_column($standing->blocked, 'id'));
         $this->assertSame(['A-02'], array_column($standing->blocked[0]['openDependencies'], 'id'));
         $this->assertSame(['A-02', 'A-04'], array_column($standing->ready, 'id'));
@@ -315,14 +315,14 @@ MD);
     public function test_a_card_moves_from_blocked_to_ready_when_its_dependency_closes(): void
     {
         $this->mutate('A-02-second.md', 'Статус:       done (частину винесено в A-03)', 'Статус:       in progress');
-        $before = ProjectStanding::build(\App\Support\Docs\TaskCatalogue::build($this->dir, null), $this->milestones);
+        $before = ProjectStanding::build(TaskCatalogue::build($this->dir, null), $this->milestones);
         $this->assertContains('A-03', array_column($before->blocked, 'id'));
         $this->assertNotContains('A-03', array_column($before->ready, 'id'));
         $this->assertMatchesRegularExpression('/Готові до запуску[^<]*<span[^>]*>1<\/span>/u', $this->html());
 
         $this->mutate('A-02-second.md', 'Статус:       in progress', 'Статус:       done');
 
-        $after = ProjectStanding::build(\App\Support\Docs\TaskCatalogue::build($this->dir, null), $this->milestones);
+        $after = ProjectStanding::build(TaskCatalogue::build($this->dir, null), $this->milestones);
         $this->assertNotContains('A-03', array_column($after->blocked, 'id'));
         $this->assertContains('A-03', array_column($after->ready, 'id'));
         $this->assertMatchesRegularExpression('/Заблоковано залежністю \(todo\)[^<]*<span[^>]*>0<\/span>/u', $this->html());
@@ -332,7 +332,7 @@ MD);
     {
         $this->mutate('A-04-fourth.md', 'Залежності:   немає', 'Залежності:   A-99');
 
-        $standing = ProjectStanding::build(\App\Support\Docs\TaskCatalogue::build($this->dir, null), $this->milestones);
+        $standing = ProjectStanding::build(TaskCatalogue::build($this->dir, null), $this->milestones);
         $this->assertContains('A-04', array_column($standing->blocked, 'id'));
         $this->assertStringContainsString('картки немає', $this->text($this->standing($this->html())));
     }

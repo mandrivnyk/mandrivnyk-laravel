@@ -63,7 +63,7 @@ final class TaskCard
     /** @return list<string> card IDs mentioned in the free-text "Залежності" field */
     public function dependencyIds(): array
     {
-        preg_match_all('/(?<![A-Za-z0-9])[A-Z]-\d\d(?!\d)/', $this->value('Залежності'), $m);
+        preg_match_all('/(?<![A-Za-z0-9])[A-Z]-\d{2,}(?!\d)/', $this->value('Залежності'), $m);
 
         return array_values(array_unique($m[0]));
     }

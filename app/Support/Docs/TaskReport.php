@@ -277,7 +277,7 @@ final class TaskReport
                 if ($f->rule !== $rule) {
                     continue;
                 }
-                $id = TaskCardParser::idFromFileName(basename($f->path)) ?? (preg_match('/^([A-Z]-\d\d)/', $f->message, $m) ? $m[1] : '?');
+                $id = TaskCardParser::idFromFileName(basename($f->path)) ?? (preg_match('/^([A-Z]-\d{2,})/', $f->message, $m) ? $m[1] : '?');
                 $ids[$id.($rule === '12b' ? ' (записів: '.count($corpus->overview[$id] ?? []).')' : '')] = true;
             }
             $ids = array_keys($ids);

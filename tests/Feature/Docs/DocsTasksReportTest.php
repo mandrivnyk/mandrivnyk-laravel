@@ -30,7 +30,7 @@ class DocsTasksReportTest extends TestCase
         [$code, $out] = $this->report(['--dates' => self::DIR.'/dates.tsv']);
 
         $this->assertSame(0, $code);
-        $this->assertSame(file_get_contents(self::DIR.'/expected.md'), $out);
+        $this->assertSame(file_get_contents(self::DIR.'/../report-expected.md'), $out);
         foreach (['## 1. Віхи', '## 2. Види', '## 3. Куди повертаємось', '## 4. Час', '## 5. Чекає на людину', '## 6. Проблеми'] as $heading) {
             $this->assertStringContainsString($heading, $out);
         }
@@ -118,7 +118,7 @@ class DocsTasksReportTest extends TestCase
             $this->assertSame(0, $code);
             $this->assertStringContainsString('Report written', $out);
             $this->assertStringNotContainsString('## 1.', $out);
-            $this->assertSame(file_get_contents(self::DIR.'/expected.md'), file_get_contents($file));
+            $this->assertSame(file_get_contents(self::DIR.'/../report-expected.md'), file_get_contents($file));
         } finally {
             @unlink($file);
         }

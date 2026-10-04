@@ -79,11 +79,11 @@ printf '# built %s HEAD %s\n' "$(date +%Y-%m-%dT%H:%M:%S%:z)" "$(git rev-parse -
 
 while read -r hash; do
     first="$(git show -s --format=%b "$hash" | grep -m1 -v '^[[:space:]]*$' || true)"
-    lead="$(printf '%s' "$first" | grep -oE '^[A-Z]-[0-9]{2}([[:space:]]*,[[:space:]]*[A-Z]-[0-9]{2})*([^0-9]|$)' || true)"
+    lead="$(printf '%s' "$first" | grep -oE '^[A-Z]-[0-9]{2,}([[:space:]]*,[[:space:]]*[A-Z]-[0-9]{2,})*([^0-9]|$)' || true)"
     [ -n "$lead" ] || continue
     if git show --no-renames --name-only --format= "$hash" | grep -qv '^docs/'; then
         entry="$(trailer_entry "$hash")"
-        for cid in $(printf '%s' "$lead" | grep -oE '[A-Z]-[0-9]{2}'); do
+        for cid in $(printf '%s' "$lead" | grep -oE '[A-Z]-[0-9]{2,}'); do
             case ",${code_commits[$cid]:-}," in *",${hash:0:7},"*) ;; *)
                 code_commits[$cid]="${code_commits[$cid]:+${code_commits[$cid]},}${hash:0:7}"
                 code_trailers[$cid]="${code_trailers[$cid]:+${code_trailers[$cid]};}$entry" ;;
@@ -92,9 +92,10 @@ while read -r hash; do
     fi
 done < <(git log --no-merges --format=%H)
 
-for path in "$tasks"/[A-Z]-[0-9][0-9]-*.md; do
+for path in "$tasks"/[A-Z]-[0-9][0-9]*-*.md; do
     file="$(basename "$path")"
-    id="${file:0:4}"
+    [[ "$file" =~ ^([A-Z]-[0-9]{2,})-.+\.md$ ]] || continue
+    id="${BASH_REMATCH[1]}"
 
     created="$(git log --diff-filter=A --format=%as -- "$path" | tail -n 1)"
     commits="$(git log --format=%H -- "$path" | wc -l | tr -d ' ')"

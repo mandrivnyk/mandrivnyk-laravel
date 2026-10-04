@@ -9,10 +9,10 @@ final class TaskCardParser
         'Готово, коли', 'Виконавець', 'Залежності', 'Статус', 'Після картки',
     ];
 
-    /** A card file is `<ID>-<slug>.md`, ID being a letter, a hyphen and two digits. */
+    /** A card file is `<ID>-<slug>.md`, ID being a letter, a hyphen and two or more digits. */
     public static function idFromFileName(string $file): ?string
     {
-        return preg_match('/^([A-Z]-\d\d)-.+\.md$/', $file, $m) ? $m[1] : null;
+        return preg_match('/^([A-Z]-\d{2,})-.+\.md$/', $file, $m) ? $m[1] : null;
     }
 
     public function parse(string $file, string $absolutePath, string $displayPath): TaskCard
@@ -36,7 +36,7 @@ final class TaskCardParser
             if (! $headingSeen && ! $inBlock && preg_match('/^#\s+(.*)$/', $text, $h)) {
                 $headingSeen = true;
                 $headingLine = $n;
-                $headingId = preg_match('/^([A-Z]-\d\d)\b/', $h[1], $hm) ? $hm[1] : null;
+                $headingId = preg_match('/^([A-Z]-\d{2,})\b/', $h[1], $hm) ? $hm[1] : null;
             }
 
             if (preg_match('/^\s*```/', $text)) {

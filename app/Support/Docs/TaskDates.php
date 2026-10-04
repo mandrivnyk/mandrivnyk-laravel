@@ -83,7 +83,7 @@ final class TaskDates
             $created = $shaped ? self::date($cols[1]) : null;
             $closed = $shaped && $cols[2] !== '' ? self::date($cols[2]) : null;
             if ($created === null || ($cols[2] !== '' && $closed === null)
-                || ! preg_match('/^[A-Z]-\d\d$/', $cols[0]) || ! ctype_digit($cols[3])
+                || ! preg_match('/^[A-Z]-\d{2,}$/', $cols[0]) || ! ctype_digit($cols[3])
                 || (count($cols) >= 6 && ! ctype_digit($cols[4]))) {
                 $skipped[] = $i + 1;
 
