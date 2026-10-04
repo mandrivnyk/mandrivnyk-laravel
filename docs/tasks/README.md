@@ -167,6 +167,7 @@
 | P-116 | [Назва товару при заповненій мові](P-116-product-required-with.md) | porter | done |
 | M-16 | [Залишки прогонів](M-16-leftovers-of-a-run.md) | porter | todo |
 | P-117 | [Порожній перелік моделей](P-117-empty-model-list.md) | porter | todo |
+| P-118 | [Закріплення речі наперед](P-118-pin-unit-early.md) | porter | todo |
 
 ## Порядок роботи
 
