@@ -61,6 +61,8 @@ use App\Modules\Seo\Console\Commands\SeoBaselineCommand;
 use App\Modules\Seo\Console\Commands\SeoBaselineCompareCommand;
 use Filament\Support\Assets\Css;
 use Filament\Support\Facades\FilamentAsset;
+use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Database\Console\Migrations\MigrateCommand;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -71,6 +73,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // M-15: on dev `migrate` runs only with --path. Replacing the binding rather
+        // than adding a command keeps every option of the original and leaves no second
+        // `migrate` to pick the wrong one from.
+        $this->app->extend(
+            MigrateCommand::class,
+            fn ($command, $app) => new DevGuardedMigrateCommand($app['migrator'], $app[Dispatcher::class])
+        );
+
         // Bound to an interface so E-01's ETL tests can swap in fixture
         // data instead of the real legacy_prokat connection.
         $this->app->bind(LegacyCatalogueSource::class, LegacyCatalogueRepository::class);
