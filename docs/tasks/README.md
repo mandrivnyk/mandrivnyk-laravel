@@ -159,6 +159,7 @@
 | M-15 | [Міграція на dev лише за шляхом](M-15-migrate-path-only.md) | сесія на сервері | done |
 | P-109 | [Вкладки дошки](P-109-board-tabs.md) | porter | done |
 | P-110 | [Коротка назва моделі](P-110-short-model-name.md) | porter | done |
+| P-111 | [Перетягування порядку](P-111-drag-to-reorder.md) | porter | todo |
 
 ## Порядок роботи
 
