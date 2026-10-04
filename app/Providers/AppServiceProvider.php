@@ -51,7 +51,10 @@ use App\Modules\Rental\Etl\LegacyTagRepository;
 use App\Modules\Rental\Etl\LegacyTagSource;
 use App\Modules\Rental\Etl\LegacyVariantRepository;
 use App\Modules\Rental\Etl\LegacyVariantSource;
+use App\Modules\Rental\Fleet\HistoricalPeak;
 use App\Modules\Rental\Models\CurrentShopSetting;
+use App\Modules\Rental\Models\FleetUnit;
+use App\Modules\Rental\Policies\FleetUnitPolicy;
 use App\Modules\Seo\Console\Commands\SeoBaselineCommand;
 use App\Modules\Seo\Console\Commands\SeoBaselineCompareCommand;
 use Filament\Support\Assets\Css;
@@ -100,6 +103,7 @@ class AppServiceProvider extends ServiceProvider
         // P-91: status captions, read once per request.
         $this->app->scoped(OrderStatusLabels::class);
         $this->app->scoped(CurrentShopSetting::class);
+        $this->app->scoped(HistoricalPeak::class);
         $this->app->bind(LegacyCategoryImageFiles::class, fn () => new LegacyCategoryImageFiles(config('legacy.wa_data_path')));
     }
 
@@ -112,6 +116,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Client::class, ClientPolicy::class);
         Gate::policy(Order::class, OrderPolicy::class);
         Gate::policy(OrderStatusLabel::class, OrderStatusLabelPolicy::class);
+        // P-101: the fleet register.
+        Gate::policy(FleetUnit::class, FleetUnitPolicy::class);
 
         if ($this->app->runningInConsole()) {
             $this->commands([

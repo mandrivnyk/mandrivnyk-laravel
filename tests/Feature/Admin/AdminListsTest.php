@@ -17,6 +17,7 @@ use App\Modules\Rental\Filament\Pages\RentalCatalogue;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages\ListCatalogueCategories;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\ListCatalogueProducts;
+use App\Modules\Rental\Filament\Resources\FleetUnits\Pages\ListFleetUnits;
 use App\Modules\Rental\Filament\Resources\Locations\Pages\ListLocations;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
@@ -224,6 +225,7 @@ class AdminListsTest extends TestCase
         ListCatalogueCategories::class => ['keeps' => 'name', 'visible' => 5],
         ListLocations::class => ['keeps' => 'name', 'visible' => 6],
         ListOrderStatusLabels::class => ['keeps' => 'code', 'visible' => 6],
+        ListFleetUnits::class => ['keeps' => 'inventory_no', 'visible' => 7],
     ];
 
     public function test_every_column_of_every_list_can_be_switched_off_except_the_one_that_names_the_row(): void
