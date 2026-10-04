@@ -45,4 +45,15 @@ class RentalBookingPolicy
     {
         return $user->hasFullAccess();
     }
+
+    /** P-121: pinning a unit to a booking and taking the pin off are the same people's acts as issuing. */
+    public function pin(User $user, RentalBooking $booking): bool
+    {
+        return $user->hasFullAccess();
+    }
+
+    public function unpin(User $user, RentalBooking $booking): bool
+    {
+        return $user->hasFullAccess();
+    }
 }

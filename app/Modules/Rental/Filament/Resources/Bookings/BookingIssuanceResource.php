@@ -4,10 +4,14 @@ namespace App\Modules\Rental\Filament\Resources\Bookings;
 
 use App\Modules\Orders\Numbering\OrderNumber;
 use App\Modules\Rental\Actions\IssueUnit;
+use App\Modules\Rental\Actions\PinUnit;
 use App\Modules\Rental\Actions\ReceiveBooking;
+use App\Modules\Rental\Actions\UnpinUnit;
 use App\Modules\Rental\Enums\BookingStatus;
+use App\Modules\Rental\Exceptions\UnitNotPinnable;
 use App\Modules\Rental\Filament\Resources\Bookings\Pages\ListBookingIssuance;
 use App\Modules\Rental\Filament\Resources\FleetUnits\FleetUnitResource;
+use App\Modules\Rental\Fleet\PinReasons;
 use App\Modules\Rental\Fleet\UnitAvailability;
 use App\Modules\Rental\Labels\BookingStatusLabel;
 use App\Modules\Rental\Models\FleetUnit;
@@ -30,6 +34,7 @@ use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -162,6 +167,123 @@ class BookingIssuanceResource extends Resource
             });
     }
 
+    /** P-121: the open rows of a booking that are pinned, not issued, with their units loaded by the list query. */
+    private static function pinnedUnits(RentalBooking $booking): Collection
+    {
+        return $booking->occupancies->filter(fn ($o) => $o->actual_from === null && $o->actual_to === null && $o->fleet_unit_id !== null)
+            ->map(fn ($o) => $o->fleetUnit)->filter()->sortBy('inventory_no')->values();
+    }
+
+    /** P-121: the units issued under the booking and not yet closed by an inspection. */
+    private static function issuedUnits(RentalBooking $booking): Collection
+    {
+        return $booking->occupancies->filter(fn ($o) => $o->actual_from !== null && $o->actual_to === null)
+            ->map(fn ($o) => $o->fleetUnit)->filter()->sortBy('inventory_no')->values();
+    }
+
+    /**
+     * P-121: set a concrete unit aside for the booking before issue. The button is there for every booking
+     * that has a model; when nothing can be pinned the modal says why, in words, and has no submit.
+     */
+    public static function pinAction(): Action
+    {
+        return Action::make('pin')
+            ->label('Закріпити річ')
+            ->color('gray')
+            ->visible(fn (RentalBooking $record): bool => $record->catalogue_product_id !== null)
+            ->authorize('pin')
+            ->modalHeading('Закріпити річ за бронню')
+            ->modalSubmitAction(fn (RentalBooking $record) => app(PinReasons::class)->whyBookingTakesNone($record) !== null ? false : null)
+            ->schema(function (RentalBooking $record): array {
+                $reasons = app(PinReasons::class);
+                if (($none = $reasons->whyBookingTakesNone($record)) !== null) {
+                    return [Text::make($none)];
+                }
+                $found = $reasons->forBooking($record);
+                $period = $record->date_from->format('d.m.Y').' – '.$record->date_to->format('d.m.Y');
+
+                $fields = [Text::make($found['free']->isEmpty()
+                    ? "Закріпити нічого: на {$period} немає готових вільних речей."
+                    : "Вільних речей на {$period}: {$found['free']->count()}. Закріплена річ не видана: її тримають для цієї броні, а видають окремо.")];
+                if ($found['free']->isNotEmpty()) {
+                    $fields[] = Select::make('unit_id')
+                        ->label('Річ')
+                        ->options($found['free']->mapWithKeys(fn (FleetUnit $u) => [$u->id => static::unitLabel($u)])->all())
+                        ->required();
+                }
+                foreach ($found['refused'] as $sentence) {
+                    $fields[] = Text::make($sentence);
+                }
+
+                return $fields;
+            })
+            ->action(function (RentalBooking $record, array $data): void {
+                if (($none = app(PinReasons::class)->whyBookingTakesNone($record)) !== null || ! isset($data['unit_id'])) {
+                    Notification::make()->title('Не закріплено')->body($none ?? 'Не обрано річ.')->danger()->send();
+
+                    return;
+                }
+
+                try {
+                    $unit = FleetUnit::query()->findOrFail($data['unit_id']);
+                    $event = app(PinUnit::class)($record, $unit, auth()->user());
+                } catch (UnitNotPinnable $e) {
+                    Notification::make()->title('Не закріплено')->body($e->getMessage())->danger()->send();
+
+                    return;
+                }
+
+                Notification::make()->title($event === null ? "{$unit->inventory_no} уже закріплена за цією бронню" : "Закріплено: {$unit->inventory_no}")->success()->send();
+            });
+    }
+
+    /** P-121: take a pin off. Only a pin: an issued unit is named in the modal with why it cannot be taken off here. */
+    public static function unpinAction(): Action
+    {
+        return Action::make('unpin')
+            ->label('Зняти закріплення')
+            ->color('gray')
+            ->visible(fn (RentalBooking $record): bool => $record->occupancies->contains(fn ($o) => $o->actual_to === null && $o->fleet_unit_id !== null))
+            ->authorize('unpin')
+            ->modalHeading('Зняти закріплення')
+            ->modalSubmitAction(fn (RentalBooking $record) => static::pinnedUnits($record)->isEmpty() ? false : null)
+            ->schema(function (RentalBooking $record): array {
+                $pinned = static::pinnedUnits($record);
+                $fields = [];
+                if ($pinned->isEmpty()) {
+                    $fields[] = Text::make('Закріплених речей немає: зняти нічого.');
+                } else {
+                    $fields[] = Select::make('unit_id')
+                        ->label('Закріплена річ')
+                        ->options($pinned->mapWithKeys(fn (FleetUnit $u) => [$u->id => static::unitLabel($u)])->all())
+                        ->required();
+                }
+                foreach (static::issuedUnits($record) as $unit) {
+                    $fields[] = Text::make("{$unit->inventory_no}: видана, а не закріплена. Її не знімають, а приймають назад поверненням.");
+                }
+
+                return $fields;
+            })
+            ->action(function (RentalBooking $record, array $data): void {
+                if (! isset($data['unit_id'])) {
+                    Notification::make()->title('Не знято')->body('Закріплених речей немає: зняти нічого.')->danger()->send();
+
+                    return;
+                }
+
+                try {
+                    $unit = FleetUnit::query()->findOrFail($data['unit_id']);
+                    app(UnpinUnit::class)($record, $unit, auth()->user());
+                } catch (UnitNotPinnable $e) {
+                    Notification::make()->title('Не знято')->body($e->getMessage())->danger()->send();
+
+                    return;
+                }
+
+                Notification::make()->title("Закріплення знято: {$unit->inventory_no}")->success()->send();
+            });
+    }
+
     /**
      * P-104: the period every position of an order shares, as the earliest start and
      * the latest end among them. Carried by the query itself, together with the order's
@@ -282,11 +404,18 @@ class BookingIssuanceResource extends Resource
                     ->toggleable()
                     ->label('Видані одиниці')
                     ->placeholder('ще не видано')
-                    ->state(fn (RentalBooking $record): ?string => $record->occupancies->pluck('fleetUnit.inventory_no')->filter()->sort()->implode(', ') ?: null),
+                    ->state(fn (RentalBooking $record): ?string => $record->occupancies->filter(fn ($o) => $o->actual_from !== null)->pluck('fleetUnit.inventory_no')->filter()->sort()->implode(', ') ?: null),
+                TextColumn::make('pinned')
+                    ->toggleable()
+                    ->label('Закріплено, не видано')
+                    ->placeholder('нічого не закріплено')
+                    ->state(fn (RentalBooking $record): ?string => static::pinnedUnits($record)->map(fn (FleetUnit $u) => 'П '.$u->inventory_no)->implode(', ') ?: null),
             ])
             ->recordActions([
                 static::issueAction(),
                 static::receiveAction(),
+                static::pinAction(),
+                static::unpinAction(),
             ]);
     }
 
