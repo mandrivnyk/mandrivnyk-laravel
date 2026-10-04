@@ -166,11 +166,11 @@
 | P-115 | [Вкладка з підкатегоріями](P-115-tabs-follow-the-subtree.md) | porter | done |
 | P-116 | [Назва товару при заповненій мові](P-116-product-required-with.md) | porter | done |
 | M-16 | [Залишки прогонів](M-16-leftovers-of-a-run.md) | porter | todo |
-| P-117 | [Порожній перелік моделей](P-117-empty-model-list.md) | porter | todo |
-| P-118 | [Закріплення речі наперед](P-118-pin-unit-early.md) | porter | todo |
-| P-119 | [«Кол-во» в шапці дошки](P-119-kolvo-label.md) | porter | todo |
-| P-120 | [Перемикання в поштучний облік](P-120-switch-to-tracked.md) | porter | todo |
-| P-121 | [Кнопки закріплення](P-121-pin-buttons.md) | porter | todo |
+| P-117 | [Порожній перелік моделей](P-117-empty-model-list.md) | porter | done |
+| P-118 | [Закріплення речі наперед](P-118-pin-unit-early.md) | porter | done |
+| P-119 | [«Кол-во» в шапці дошки](P-119-kolvo-label.md) | porter | done |
+| P-120 | [Перемикання в поштучний облік](P-120-switch-to-tracked.md) | porter | done |
+| P-121 | [Кнопки закріплення](P-121-pin-buttons.md) | porter | done |
 
 ## Порядок роботи
 
