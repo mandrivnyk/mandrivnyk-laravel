@@ -5,6 +5,7 @@ namespace App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\CatalogueCategoryResource;
 use App\Modules\Rental\Filament\Support\SyncsBilingualTranslations;
 use Filament\Resources\Pages\CreateRecord;
+use Illuminate\Contracts\Support\Htmlable;
 
 class CreateCatalogueCategory extends CreateRecord
 {
@@ -16,6 +17,19 @@ class CreateCatalogueCategory extends CreateRecord
      * @var array<string, array<string, mixed>>
      */
     private array $pendingTranslations = [];
+
+    /**
+     * @return array<int, string>
+     */
+    protected function translationFields(): array
+    {
+        return ['name', 'summary', 'description', 'seo_title', 'seo_description', 'seo_keywords'];
+    }
+
+    public function getTitle(): string|Htmlable
+    {
+        return 'Створити категорію';
+    }
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {

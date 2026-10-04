@@ -10,6 +10,7 @@ use App\Modules\Rental\Models\CatalogueCategory;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Contracts\Support\Htmlable;
 
 class EditCatalogueCategory extends EditRecord
 {
@@ -24,6 +25,23 @@ class EditCatalogueCategory extends EditRecord
     private array $pendingTranslations = [];
 
     /**
+     * @return array<int, string>
+     */
+    protected function translationFields(): array
+    {
+        return ['name', 'summary', 'description', 'seo_title', 'seo_description', 'seo_keywords'];
+    }
+
+    /**
+     * P-113: the name of the category, so the page says which one it is;
+     * `getRecordTitle()` of the resource is the same name.
+     */
+    public function getTitle(): string|Htmlable
+    {
+        return CatalogueCategoryResource::getRecordTitle($this->getRecord());
+    }
+
+    /**
      * docs/tasks/P-24-delete-guards.md, "Категорія", updated by
      * docs/tasks/P-27-category-children.md: `catalogue_products.catalogue_category_id`
      * and, since P-27, `catalogue_categories.parent_id` are both RESTRICT
@@ -35,6 +53,7 @@ class EditCatalogueCategory extends EditRecord
     {
         return [
             DeleteAction::make()
+                ->modalHeading('Видалити категорію')
                 ->modalDescription(fn (CatalogueCategory $record): ?string => static::deletionModalDescription($record))
                 ->before(function (CatalogueCategory $record, DeleteAction $action): void {
                     $check = DeletionGuard::forCategory($record);

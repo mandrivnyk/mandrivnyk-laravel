@@ -27,8 +27,10 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Database\Eloquent\Model;
 
 class CatalogueCategoryResource extends Resource
 {
@@ -53,6 +55,23 @@ class CatalogueCategoryResource extends Resource
     {
         return $schema
             ->components([
+                // P-113: the name is what says which category this is, so the
+                // language tabs come first; the picture, a thing of the edit page
+                // only, comes last.
+                Tabs::make('Переклади')
+                    ->tabs([
+                        Tab::make('uk')
+                            ->label('Українська')
+                            ->badge(fn (?CatalogueCategory $record) => ($record && ! $record->translations->firstWhere('locale', 'uk')) ? 'немає' : null)
+                            ->badgeColor('warning')
+                            ->schema(static::translationFieldset('uk')),
+                        Tab::make('ru')
+                            ->label('Русский')
+                            ->badge(fn (?CatalogueCategory $record) => ($record && ! $record->translations->firstWhere('locale', 'ru')) ? 'немає' : null)
+                            ->badgeColor('warning')
+                            ->schema(static::translationFieldset('ru')),
+                    ]),
+
                 Section::make('Основне')
                     ->schema([
                         Select::make('parent_id')
@@ -107,20 +126,6 @@ class CatalogueCategoryResource extends Resource
                                 'alt' => $record ? static::categoryLabel($record) : '',
                             ]),
                     ]),
-
-                Tabs::make('Переклади')
-                    ->tabs([
-                        Tab::make('uk')
-                            ->label('Українська')
-                            ->badge(fn (?CatalogueCategory $record) => ($record && ! $record->translations->firstWhere('locale', 'uk')) ? 'немає' : null)
-                            ->badgeColor('warning')
-                            ->schema(static::translationFieldset('uk')),
-                        Tab::make('ru')
-                            ->label('Русский')
-                            ->badge(fn (?CatalogueCategory $record) => ($record && ! $record->translations->firstWhere('locale', 'ru')) ? 'немає' : null)
-                            ->badgeColor('warning')
-                            ->schema(static::translationFieldset('ru')),
-                    ]),
             ]);
     }
 
@@ -132,7 +137,7 @@ class CatalogueCategoryResource extends Resource
         return [
             TextInput::make("translations.{$locale}.name")
                 ->label('Назва')
-                ->rule("required_with:translations.{$locale}.summary,translations.{$locale}.description,translations.{$locale}.seo_title,translations.{$locale}.seo_description")
+                ->rule("required_with:data.translations.{$locale}.summary,data.translations.{$locale}.description,data.translations.{$locale}.seo_title,data.translations.{$locale}.seo_description,data.translations.{$locale}.seo_keywords")
                 ->maxLength(255),
             Textarea::make("translations.{$locale}.summary")
                 ->label('Анонс'),
@@ -141,9 +146,26 @@ class CatalogueCategoryResource extends Resource
             TextInput::make("translations.{$locale}.seo_title")
                 ->label('SEO-заголовок')
                 ->maxLength(255),
-            Textarea::make("translations.{$locale}.seo_description")
+            Textarea::make("translations.{$locale}.seo_description,translations.{$locale}.seo_keywords")
                 ->label('SEO-опис'),
+            Textarea::make("translations.{$locale}.seo_keywords")
+                ->label('SEO-ключові слова'),
         ];
+    }
+
+    /**
+     * P-113: the page title and the breadcrumb of an existing category are
+     * its name, not the model label.
+     */
+    public static function getRecordTitle(?Model $record): string|Htmlable|null
+    {
+        if (! $record instanceof CatalogueCategory) {
+            return null;
+        }
+
+        $record->loadMissing('translations');
+
+        return static::categoryLabel($record);
     }
 
     public static function categoryLabel(CatalogueCategory $category): string
