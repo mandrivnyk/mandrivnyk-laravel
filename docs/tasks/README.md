@@ -154,8 +154,9 @@
 | P-105 | [Дошка як аркуш](P-105-board-as-the-sheet.md) | porter | done |
 | M-14 | [Кнопка оновлення дошки](M-14-refresh-button.md) | сесія на сервері | done |
 | P-106 | [Заголовок групи рахує показане](P-106-header-count.md) | porter | done |
-| P-107 | [Одиниці або число](P-107-tracked-or-counted.md) | porter | todo |
-| P-108 | [Назва прокату двома мовами](P-108-settings-two-languages.md) | porter | todo |
+| P-107 | [Одиниці або число](P-107-tracked-or-counted.md) | porter | done |
+| P-108 | [Назва прокату двома мовами](P-108-settings-two-languages.md) | porter | done |
+| M-15 | [Міграція на dev лише за шляхом](M-15-migrate-path-only.md) | сесія на сервері | todo |
 
 ## Порядок роботи
 
