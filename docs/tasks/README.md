@@ -144,6 +144,12 @@
 | P-97 | [Мова адмінки](P-97-admin-locale.md) | porter | done |
 | P-98 | [Номер замовлення](P-98-order-number.md) | porter | done |
 | P-99 | [Міграція не читає живого коду](P-99-migration-literal.md) | porter | done |
+| M-12 | [Тризначні номери карток](M-12-three-digit-ids.md) | porter | done |
+| M-13 | [Стан одиниці лише подією](M-13-unit-status-event.md) | porter | todo |
+| P-100 | [Номер до перемикання не видається](P-100-provisional-numbers.md) | porter | done |
+| P-101 | [Парк одиниць](P-101-fleet-register.md) | porter | done |
+| P-102 | [Дошка зайнятості](P-102-occupancy-board.md) | porter | done |
+| P-103 | [Видача й повернення одиниці](P-103-issue-and-return.md) | porter | done |
 
 ## Порядок роботи
 
