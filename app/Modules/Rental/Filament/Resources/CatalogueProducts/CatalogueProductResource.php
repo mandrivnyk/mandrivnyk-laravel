@@ -328,6 +328,11 @@ class CatalogueProductResource extends Resource
             // rendering the list would issue one extra query per row
             // instead of one for the whole page.
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['translations', 'category.translations', 'variants']))
+            // P-114: an unpublished product is a pale row. Read off the
+            // record, not off the "Опублікований" column (which is
+            // toggleable), and off `is_published` alone: `is_rentable` is a
+            // different axis (ADR 0024) and must not look the same.
+            ->recordClasses(fn (CatalogueProduct $record): ?string => $record->is_published ? null : 'adm-row-dimmed')
             ->columns([
                 TextColumn::make('name')
                     ->label('Назва')

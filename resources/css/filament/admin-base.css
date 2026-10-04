@@ -21,3 +21,23 @@
 [x-cloak] {
     display: none !important;
 }
+
+/*
+ * docs/tasks/P-114-dim-unpublished-rows.md: a table row that is switched off
+ * is drawn pale. The class is put on the <tr> by the resource's
+ * `recordClasses()` from the record itself, never from a column, so hiding
+ * the column that carries the same fact does not take the signal away. The
+ * rule is on the cells (opacity), not on the text colour: it needs no
+ * Tailwind utility (ADR 0019) and it pales icons and badges along with text.
+ * 0.6 keeps black text above 4.5:1 on white. Hover and a ticked row go back
+ * towards full strength, so the row being pointed at is easy to read.
+ * Panel-wide and screen-agnostic on purpose: other lists can reuse it.
+ */
+.adm-row-dimmed > .fi-ta-cell {
+    opacity: 0.6;
+}
+
+.adm-row-dimmed:hover > .fi-ta-cell,
+.adm-row-dimmed.fi-selected > .fi-ta-cell {
+    opacity: 0.9;
+}

@@ -4,6 +4,7 @@ namespace Tests\Feature\Rental\Filament;
 
 use App\Models\User;
 use App\Modules\Rental\Enums\VariantCondition;
+use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\CreateCatalogueProduct;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\EditCatalogueProduct;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\ListCatalogueProducts;
@@ -15,6 +16,7 @@ use App\Modules\Rental\Models\RentalTariff;
 use App\Modules\Rental\Models\RentalTariffTier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -575,12 +577,12 @@ class CatalogueProductResourceTest extends TestCase
             ->assertTableColumnStateSet('price', null, $p['unpricedUsed']);
     }
 
-    private function listComponent(): \Livewire\Features\SupportTesting\Testable
+    private function listComponent(): Testable
     {
         return Livewire::test(ListCatalogueProducts::class);
     }
 
-    private function sortedList(string $direction): \Livewire\Features\SupportTesting\Testable
+    private function sortedList(string $direction): Testable
     {
         return $this->listComponent()->sortTable('price', $direction);
     }
@@ -598,11 +600,116 @@ class CatalogueProductResourceTest extends TestCase
         ]);
 
         $response = $this->actingAs(User::factory()->staff()->create())
-            ->get(\App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource::getUrl('index'));
+            ->get(CatalogueProductResource::getUrl('index'));
 
         $response->assertOk();
         $this->assertMatchesRegularExpression('/endif\]-->\s*Ціна\s*$/m', $response->getContent(), 'the "Ціна" column header');
         $this->assertMatchesRegularExpression('/7 654 грн/u', $response->getContent(), 'the price of the new-only product');
+    }
+
+    /**
+     * P-114: the class of every body row of the rendered list, by record id.
+     * Real markup (`Testable::html()`), not component state: the point is
+     * what reaches the page.
+     *
+     * @return array<int, string>
+     */
+    private function rowClasses(Testable $list): array
+    {
+        $dom = new \DOMDocument;
+        @$dom->loadHTML('<?xml encoding="utf-8"?>'.$list->html());
+        $rows = [];
+        foreach ((new \DOMXPath($dom))->query('//tr') as $tr) {
+            $key = $tr->getAttribute('wire:key');
+            if (! str_contains($key, 'table.records.')) {
+                continue;
+            }
+            $id = (int) substr($key, strrpos($key, '.') + 1);
+            $rows[$id] = $tr->getAttribute('class');
+        }
+
+        return $rows;
+    }
+
+    private function hideColumn(Testable $list, string $name): Testable
+    {
+        $state = collect($list->instance()->getDefaultTableColumnState())
+            ->map(fn (array $column) => $column['name'] === $name ? [...$column, 'isToggled' => false] : $column)
+            ->all();
+
+        return $list->call('applyTableColumnManager', $state);
+    }
+
+    public function test_an_unpublished_product_row_is_dimmed_and_a_published_one_is_not(): void
+    {
+        $off = $this->makeProduct(['is_published' => false]);
+        $on = $this->makeProduct(['is_published' => true]);
+
+        $rows = $this->rowClasses(Livewire::test(ListCatalogueProducts::class));
+
+        $this->assertStringContainsString('adm-row-dimmed', $rows[$off->id]);
+        $this->assertStringNotContainsString('adm-row-dimmed', $rows[$on->id]);
+    }
+
+    public function test_the_row_stays_dimmed_when_the_published_column_is_hidden(): void
+    {
+        $off = $this->makeProduct(['is_published' => false]);
+        $on = $this->makeProduct(['is_published' => true]);
+
+        $list = $this->hideColumn(Livewire::test(ListCatalogueProducts::class), 'is_published');
+
+        $this->assertTrue($list->instance()->isTableColumnToggledHidden('is_published'));
+        $rows = $this->rowClasses($list);
+        $this->assertStringContainsString('adm-row-dimmed', $rows[$off->id]);
+        $this->assertStringNotContainsString('adm-row-dimmed', $rows[$on->id]);
+    }
+
+    public function test_a_published_product_that_is_not_rentable_is_not_dimmed_and_an_unpublished_rentable_one_is(): void
+    {
+        $notRentable = $this->makeProduct(['is_published' => true, 'is_rentable' => false]);
+        $unpublishedRentable = $this->makeProduct(['is_published' => false, 'is_rentable' => true]);
+        $unpublishedNotRentable = $this->makeProduct(['is_published' => false, 'is_rentable' => false]);
+
+        $rows = $this->rowClasses(Livewire::test(ListCatalogueProducts::class));
+
+        $this->assertStringNotContainsString('adm-row-dimmed', $rows[$notRentable->id], 'ADR 0024: is_rentable is another axis');
+        $this->assertStringContainsString('adm-row-dimmed', $rows[$unpublishedRentable->id]);
+        $this->assertStringContainsString('adm-row-dimmed', $rows[$unpublishedNotRentable->id]);
+    }
+
+    public function test_the_cross_in_the_published_column_is_still_there_on_a_dimmed_row(): void
+    {
+        $off = $this->makeProduct(['is_published' => false]);
+        $on = $this->makeProduct(['is_published' => true]);
+
+        Livewire::test(ListCatalogueProducts::class)
+            ->assertTableColumnStateSet('is_published', false, $off)
+            ->assertTableColumnStateSet('is_published', true, $on)
+            ->assertSeeHtml('fi-color-danger');
+    }
+
+    public function test_dimming_changes_neither_the_query_count_nor_order_nor_filter_nor_search(): void
+    {
+        $a = $this->makeProduct(['slug' => 'dim-a', 'is_published' => false, 'legacy_id' => 3]);
+        $b = $this->makeProduct(['slug' => 'dim-b', 'is_published' => true, 'legacy_id' => 1]);
+        $c = $this->makeProduct(['slug' => 'dim-c', 'is_published' => false, 'legacy_id' => 2]);
+
+        $this->listComponent()->sortTable('legacy_id', 'asc')->assertCanSeeTableRecords([$b, $c, $a], inOrder: true);
+        $this->listComponent()->sortTable('legacy_id', 'desc')->assertCanSeeTableRecords([$a, $c, $b], inOrder: true);
+        $this->listComponent()->filterTable('is_published', false)
+            ->assertCanSeeTableRecords([$a, $c])->assertCanNotSeeTableRecords([$b]);
+        $this->listComponent()->filterTable('is_published', true)
+            ->assertCanSeeTableRecords([$b])->assertCanNotSeeTableRecords([$a, $c]);
+        $this->listComponent()->searchTable('dim-a')
+            ->assertCanSeeTableRecords([$a])->assertCanNotSeeTableRecords([$b, $c]);
+
+        // Same count with all published and with all unpublished: the row class reads
+        // the loaded record, it asks the database for nothing.
+        DB::table('catalogue_products')->update(['is_published' => true]);
+        $published = $this->countQueriesFor(fn () => Livewire::test(ListCatalogueProducts::class));
+        DB::table('catalogue_products')->update(['is_published' => false]);
+        $unpublished = $this->countQueriesFor(fn () => Livewire::test(ListCatalogueProducts::class));
+        $this->assertSame($published, $unpublished);
     }
 
     private function makeProductWithVariants(): CatalogueProduct
