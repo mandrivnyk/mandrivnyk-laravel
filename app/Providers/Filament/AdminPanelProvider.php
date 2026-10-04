@@ -29,13 +29,23 @@ class AdminPanelProvider extends PanelProvider
 
     public const DEFAULT_PAGE_SIZE = 50;
 
+    /**
+     * P-104: the one date format of every admin table. Filament's own is `M j, Y`,
+     * American order with Ukrainian month words ("вер 23, 2026"); ours is day first.
+     */
+    public const DATE_FORMAT = 'j M Y';
+
+    public const DATE_TIME_FORMAT = 'j M Y H:i:s';
+
     public function boot(): void
     {
         // P-77: every table in the panel, module ones included, is born with these
         // settings; a screen that sets its own overrides them, none needs to.
         Table::configureUsing(fn (Table $table): Table => $table
             ->paginationPageOptions(self::PAGE_OPTIONS)
-            ->defaultPaginationPageOption(self::DEFAULT_PAGE_SIZE));
+            ->defaultPaginationPageOption(self::DEFAULT_PAGE_SIZE)
+            ->defaultDateDisplayFormat(self::DATE_FORMAT)
+            ->defaultDateTimeDisplayFormat(self::DATE_TIME_FORMAT));
     }
 
     public function panel(Panel $panel): Panel

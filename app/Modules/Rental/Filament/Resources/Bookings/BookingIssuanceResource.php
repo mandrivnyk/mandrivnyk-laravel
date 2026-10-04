@@ -9,9 +9,12 @@ use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Filament\Resources\Bookings\Pages\ListBookingIssuance;
 use App\Modules\Rental\Filament\Resources\FleetUnits\FleetUnitResource;
 use App\Modules\Rental\Fleet\UnitAvailability;
+use App\Modules\Rental\Labels\BookingStatusLabel;
 use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\RentalBooking;
+use App\Providers\Filament\AdminPanelProvider;
 use BackedEnum;
+use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -23,8 +26,11 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 /**
  * docs/tasks/P-103-issue-and-return.md: the bookings of the rental with two
@@ -86,7 +92,7 @@ class BookingIssuanceResource extends Resource
         $period = $booking->date_from->format('d.m.Y').' – '.$booking->date_to->format('d.m.Y');
 
         if ($all === 0) {
-            return "Одиниць цієї моделі в парку ще немає (парк заводить людина на екрані «Парк одиниць»). Видати нічого, доки вони не заведені.";
+            return 'Одиниць цієї моделі в парку ще немає (парк заводить людина на екрані «Парк одиниць»). Видати нічого, доки вони не заведені.';
         }
         if ($free === 0) {
             return "Вільних одиниць на {$period} немає: готових і не зайнятих. Можна видати іншу, але лише наполягши й вказавши причину.";
@@ -156,15 +162,75 @@ class BookingIssuanceResource extends Resource
             });
     }
 
+    /**
+     * P-104: the period every position of an order shares, as the earliest start and
+     * the latest end among them. Carried by the query itself, together with the order's
+     * number, so the group header and the "is this position different" test cost no query
+     * per row, and the order is not loaded as a model at all.
+     */
+    private static function withOrderPeriod(Builder $query): Builder
+    {
+        $period = fn (string $function, string $column) => DB::table('rental_bookings as sibling')
+            ->selectRaw("{$function}(sibling.{$column})")
+            ->whereColumn('sibling.order_id', 'rental_bookings.order_id');
+
+        return $query->select('rental_bookings.*')
+            ->selectSub($period('min', 'date_from'), 'order_date_from')
+            ->selectSub($period('max', 'date_to'), 'order_date_to')
+            ->selectSub(
+                DB::table('rental_bookings as sibling')->selectRaw('count(*)')->whereColumn('sibling.order_id', 'rental_bookings.order_id'),
+                'order_positions',
+            )
+            ->selectSub(DB::table('orders')->select('number')->whereColumn('orders.id', 'rental_bookings.order_id'), 'order_number');
+    }
+
+    public static function formatDate(mixed $date): string
+    {
+        return Carbon::parse($date)->translatedFormat(AdminPanelProvider::DATE_FORMAT);
+    }
+
+    /** True when the position's own period is not the one the group header states. */
+    public static function hasOwnPeriod(RentalBooking $booking): bool
+    {
+        return $booking->date_from->toDateString() !== Carbon::parse($booking->order_date_from)->toDateString()
+            || $booking->date_to->toDateString() !== Carbon::parse($booking->order_date_to)->toDateString();
+    }
+
+    /** Read by the list query itself (`order_number`), so showing it costs no query for the order. */
+    public static function orderNumber(RentalBooking $booking): string
+    {
+        return OrderNumber::format($booking->order_number !== null ? (int) $booking->order_number : null) ?? "id {$booking->order_id}";
+    }
+
+    public static function groupTitle(RentalBooking $booking): string
+    {
+        $number = static::orderNumber($booking);
+        $from = static::formatDate($booking->order_date_from);
+        $to = static::formatDate($booking->order_date_to);
+
+        return "{$number} · ".($from === $to ? $from : "{$from} – {$to}")." · позицій у замовленні: {$booking->order_positions}";
+    }
+
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->with(['product.translations', 'order', 'occupancies.fleetUnit']))
+            ->modifyQueryUsing(fn (Builder $query) => static::withOrderPeriod($query)->with(['product.translations', 'occupancies.fleetUnit']))
+            ->groups([
+                Group::make('order_id')
+                    ->label('Замовлення')
+                    ->getTitleFromRecordUsing(fn (RentalBooking $record): string => static::groupTitle($record))
+                    ->orderQueryUsing(fn (Builder $query, string $direction) => $query
+                        ->orderBy('order_date_from', $direction)
+                        ->orderBy('rental_bookings.order_id', $direction))
+                    ->collapsible(),
+            ])
+            ->defaultGroup('order_id', 'desc')
+            ->groupingSettingsHidden()
             ->defaultSort('date_from', 'desc')
             ->filters([
                 SelectFilter::make('status')
                     ->label('Статус')
-                    ->options(collect(BookingStatus::cases())->mapWithKeys(fn (BookingStatus $s) => [$s->value => $s->value])->all())
+                    ->options(BookingStatusLabel::options())
                     ->default(BookingStatus::Issued->value),
             ])
             ->columns([
@@ -172,7 +238,7 @@ class BookingIssuanceResource extends Resource
                 TextColumn::make('order')
                     ->toggleable()
                     ->label('Замовлення')
-                    ->state(fn (RentalBooking $record): string => OrderNumber::format($record->order?->number) ?? "id {$record->order_id}"),
+                    ->state(fn (RentalBooking $record): string => static::orderNumber($record) ?? "id {$record->order_id}"),
                 TextColumn::make('product')
                     ->toggleable()
                     ->label('Модель')
@@ -180,11 +246,18 @@ class BookingIssuanceResource extends Resource
                 TextColumn::make('quantity')
                     ->toggleable()->label('Кількість'),
                 TextColumn::make('date_from')
-                    ->toggleable()->label('Від')->date()->sortable(),
+                    ->toggleable()->label('Від')->sortable()
+                    ->placeholder('як у замовлення')
+                    ->state(fn (RentalBooking $record): ?string => static::hasOwnPeriod($record) ? static::formatDate($record->date_from) : null),
                 TextColumn::make('date_to')
-                    ->toggleable()->label('До')->date()->sortable(),
+                    ->toggleable()->label('До')->sortable()
+                    ->placeholder('як у замовлення')
+                    ->state(fn (RentalBooking $record): ?string => static::hasOwnPeriod($record) ? static::formatDate($record->date_to) : null),
                 TextColumn::make('status')
-                    ->toggleable()->label('Статус')->badge(),
+                    ->toggleable()->label('Статус')->badge()
+                    ->formatStateUsing(fn (BookingStatus $state): string => BookingStatusLabel::label($state))
+                    ->color(fn (BookingStatus $state): ?string => BookingStatusLabel::color($state))
+                    ->icon(fn (BookingStatus $state): ?string => BookingStatusLabel::icon($state)),
                 TextColumn::make('units')
                     ->toggleable()
                     ->label('Видані одиниці')
