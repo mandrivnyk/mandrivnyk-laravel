@@ -26,7 +26,7 @@ class BookingDepositUnknownTest extends TestCase
     private function booking(array $attributes): RentalBooking
     {
         $location = Location::first() ?? Location::create(['code' => 'p58-loc', 'name' => 'P58', 'role' => LocationRole::Customer, 'address' => 'P58', 'is_active' => true]);
-        $product = CatalogueProduct::first() ?? CatalogueProduct::create(['slug' => 'p58-'.uniqid(), 'max_quantity' => 5, 'servicing_days' => 1]);
+        $product = CatalogueProduct::first() ?? CatalogueProduct::create(['slug' => 'p58-'.uniqid(), 'servicing_days' => 1]);
 
         return RentalBooking::create($attributes + [
             'order_id' => $this->realOrderId(),

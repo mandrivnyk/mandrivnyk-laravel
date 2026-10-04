@@ -50,7 +50,7 @@ class IssuanceGroupedByOrderTest extends TestCase
     private function position(int $orderId, string $from = '2026-10-05', string $to = '2026-10-07', BookingStatus $status = BookingStatus::Issued): RentalBooking
     {
         static $n = 0;
-        $product = CatalogueProduct::create(['slug' => 'g-'.++$n, 'max_quantity' => 5, 'servicing_days' => 1]);
+        $product = CatalogueProduct::create(['slug' => 'g-'.++$n, 'servicing_days' => 1]);
 
         return RentalBooking::create([
             'order_id' => $orderId, 'catalogue_product_id' => $product->id, 'quantity' => 1,

@@ -36,7 +36,7 @@ class ProductPriceColumnTest extends TestCase
     private function product(string $slug, ?string $price, VariantCondition $condition = VariantCondition::New): CatalogueProduct
     {
         $product = CatalogueProduct::create([
-            'slug' => $slug, 'is_rentable' => true, 'max_quantity' => 1, 'servicing_days' => 1,
+            'slug' => $slug, 'is_rentable' => true, 'servicing_days' => 1,
         ]);
         CatalogueProductVariant::create([
             'catalogue_product_id' => $product->id, 'condition' => $condition, 'price' => $price,

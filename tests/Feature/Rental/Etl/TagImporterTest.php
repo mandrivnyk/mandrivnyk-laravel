@@ -27,7 +27,7 @@ class TagImporterTest extends TestCase
         $category = CatalogueCategory::create(['sort' => $legacyId, 'is_active' => true]);
         $product = CatalogueProduct::create([
             'catalogue_category_id' => $category->id, 'slug' => "product-{$legacyId}", 'is_rentable' => true,
-            'max_quantity' => 1, 'servicing_days' => 0, 'deposit_amount' => 1500, 'legacy_id' => $legacyId,
+            'servicing_days' => 0, 'deposit_amount' => 1500, 'legacy_id' => $legacyId,
         ]);
         CatalogueProductTranslation::create(['catalogue_product_id' => $product->id, 'locale' => 'ru', 'name' => "Товар {$legacyId}", 'description' => 'Опис']);
         CatalogueProductVariant::create([

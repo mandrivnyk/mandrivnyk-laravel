@@ -27,6 +27,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Validation\Rule;
 
 /**
  * docs/tasks/P-101-fleet-register.md: the register of physical units, filled
@@ -72,14 +73,16 @@ class FleetUnitResource extends Resource
                 ->options(function (): array {
                     $peaks = app(HistoricalPeak::class)->all();
 
-                    return CatalogueProduct::query()->with('translations')->orderBy('id')->get()
+                    return CatalogueProduct::query()->where('tracks_units', true)->with('translations')->orderBy('id')->get()
                         ->mapWithKeys(fn (CatalogueProduct $p) => [
                             $p->id => static::productName($p).(isset($peaks[$p->id]) ? " — в історії до {$peaks[$p->id]} од." : ''),
                         ])
                         ->all();
                 })
+                ->helperText('Лише моделі, за якими стежимо поштучно (прапорець на картці товару). Решті одиниці не заводяться: там кількість вводять числом.')
                 ->searchable()
                 ->required()
+                ->rule(Rule::exists('catalogue_products', 'id')->where('tracks_units', 1))
                 ->live()
                 ->disabledOn('edit'),
             Text::make(fn ($get): string => $get('catalogue_product_id')

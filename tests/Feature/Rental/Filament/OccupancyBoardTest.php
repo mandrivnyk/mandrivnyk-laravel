@@ -50,7 +50,13 @@ class OccupancyBoardTest extends TestCase
 
     private function product(string $slug = 'tent-a'): CatalogueProduct
     {
-        return CatalogueProduct::firstOrCreate(['slug' => $slug], ['max_quantity' => 5, 'servicing_days' => 1]);
+        return CatalogueProduct::firstOrCreate(['slug' => $slug], ['servicing_days' => 1, 'tracks_units' => true]);
+    }
+
+    /** P-107: a model that is counted, not tracked unit by unit; `$capacity` null means unknown. */
+    private function counted(string $slug, ?int $capacity): CatalogueProduct
+    {
+        return CatalogueProduct::create(['slug' => $slug, 'servicing_days' => 1, 'tracks_units' => false, 'fleet_capacity' => $capacity]);
     }
 
     private function booking(CatalogueProduct $product, string $from, string $to, int $quantity, BookingStatus $status = BookingStatus::Paid): RentalBooking
@@ -159,8 +165,8 @@ class OccupancyBoardTest extends TestCase
         $this->board()
             ->assertSeeHtml('data-occ="band">3-местные</th>')
             ->assertSeeHtml('data-occ="band">Спальники</th>')
-            ->assertSeeHtml('data-units="3">Кол-во: 3</th>')
-            ->assertSeeHtml('data-units="1">Кол-во: 1</th>');
+            ->assertSeeHtml('data-units="3" data-mode="tracked" title="Одиниці моделі, крім списаних">Кол-во: 3</th>')
+            ->assertSeeHtml('data-units="1" data-mode="tracked" title="Одиниці моделі, крім списаних">Кол-во: 1</th>');
     }
 
     public function test_the_category_filter_brings_the_subcategories(): void
@@ -413,7 +419,7 @@ class OccupancyBoardTest extends TestCase
         $page = $this->board();
         $page->assertSeeHtml('data-occ="no-units"')->assertSee(OccupancyBoard::NO_UNITS)->assertSee('Одиниць парку ще не заведено');
         $page->assertDontSeeHtml('data-unit-status');
-        $page->assertSeeHtml('data-units="">Кол-во: </th>')->assertDontSeeHtml('data-units="0"');
+        $page->assertSeeHtml('data-units="" data-mode="tracked" title="Одиниці моделі, крім списаних">Кол-во: невідомо</th>')->assertDontSeeHtml('data-units="0"');
         $this->assertNull($this->model('2026-10', $tent)['units'], 'unknown, never 0');
         $this->assertFalse(app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-01'))['has_units']);
 
@@ -509,5 +515,65 @@ class OccupancyBoardTest extends TestCase
             $this->get(OccupancyBoard::getUrl())->assertForbidden();
             Livewire::test(OccupancyBoard::class)->assertForbidden();
         }
+    }
+
+    public function test_a_tracked_model_draws_named_columns_and_a_counted_one_nameless_seats(): void
+    {
+        $tracked = $this->product('tracked');
+        $this->unit($tracked, 'T-1');
+        $this->unit($tracked, 'T-2');
+        $bag = $this->counted('counted', 3);
+        $this->booking($bag, '2026-10-05', '2026-10-07', 2);
+
+        $t = $this->model('2026-10', $tracked);
+        $this->assertSame('tracked', $t['mode']);
+        $this->assertSame(['T-1', 'T-2'], array_column($t['columns'], 'inventory_no'));
+        $this->assertSame([true, true], array_column($t['columns'], 'named'));
+
+        $c = $this->model('2026-10', $bag);
+        $this->assertSame('counted', $c['mode']);
+        $this->assertSame(3, $c['units']);
+        $this->assertSame([false, false, false], array_column($c['columns'], 'named'), 'three seats, none of them a thing with a name');
+        $this->assertSame([null, null, null], array_column($c['columns'], 'inventory_no'));
+        $this->assertArrayHasKey('2026-10-06', $c['columns'][0]['cells'], 'a booking of 2 fills the first two seats');
+        $this->assertArrayHasKey('2026-10-06', $c['columns'][1]['cells']);
+        $this->assertSame([], $c['columns'][2]['cells']);
+        $this->assertSame([], $c['lane'], 'it fits the capacity, so nothing overflows');
+
+        $this->board()
+            ->assertSeeHtml('data-mode="tracked"')->assertSeeHtml('data-mode="counted"')
+            ->assertSeeHtml('data-units="3" data-mode="counted" title="Число, введене для моделі без поштучного обліку">Кол-во: 3')
+            ->assertSeeHtml('data-occ="seat"')
+            ->assertSeeHtml('data-unit-status="ready"');
+        $this->assertSame(3, substr_count($this->board()->html(), 'data-occ="seat"'), 'exactly the three seats of the counted model');
+    }
+
+    public function test_a_counted_model_with_unknown_capacity_says_unknown_and_has_no_seats(): void
+    {
+        $bag = $this->counted('unknown', null);
+        $this->booking($bag, '2026-10-05', '2026-10-06', 2);
+
+        $model = $this->model('2026-10', $bag);
+        $this->assertNull($model['units'], 'unknown, never 0');
+        $this->assertSame([], $model['columns']);
+        $this->assertSame(2, $model['lane']['2026-10-05']['count']);
+        $this->assertFalse($model['lane']['2026-10-05']['over'], 'with no number there is nothing to exceed');
+
+        $this->board()
+            ->assertSeeHtml('data-units="" data-mode="counted" title="Число, введене для моделі без поштучного обліку">Кол-во: невідомо')
+            ->assertDontSeeHtml('data-units="0"')
+            ->assertDontSeeHtml('data-occ="seat"');
+    }
+
+    public function test_a_counted_model_with_a_capacity_is_on_the_board_without_a_booking_and_overflow_goes_to_the_lane(): void
+    {
+        $idle = $this->counted('idle', 2);
+        $this->assertSame(2, $this->model('2026-10', $idle)['units']);
+        $this->assertCount(2, $this->model('2026-10', $idle)['columns']);
+
+        $this->booking($idle, '2026-10-10', '2026-10-12', 3);
+        $model = $this->model('2026-10', $idle);
+        $this->assertSame(1, $model['lane']['2026-10-11']['count'], 'two seats taken, the third piece has no seat');
+        $this->assertTrue($model['lane']['2026-10-11']['over']);
     }
 }

@@ -46,8 +46,7 @@ class CatalogueProductDeletionGuardTest extends TestCase
             'catalogue_category_id' => $category->id,
             'slug' => "product-{$n}",
             'is_rentable' => true,
-            'max_quantity' => 5,
-            'servicing_days' => 1,
+            'servicing_days' => 1, 'tracks_units' => true,
         ], $overrides));
     }
 

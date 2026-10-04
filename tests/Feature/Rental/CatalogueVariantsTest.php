@@ -36,7 +36,6 @@ class CatalogueVariantsTest extends TestCase
             'catalogue_category_id' => $category->id,
             'slug' => "product-{$n}",
             'is_rentable' => true,
-            'max_quantity' => 1,
             'servicing_days' => 1,
         ]);
     }

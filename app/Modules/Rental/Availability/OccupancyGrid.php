@@ -102,8 +102,11 @@ final class OccupancyGrid
             ->get(['booking_id', 'fleet_unit_id'])
             ->groupBy('booking_id');
 
-        $productIds = $bookings->pluck('catalogue_product_id')->merge($units->pluck('catalogue_product_id'))->unique()->values();
-        $products = CatalogueProduct::query()->whereIn('id', $productIds->all())->get(['id', 'slug', 'catalogue_category_id'])->keyBy('id');
+        $knownIds = $bookings->pluck('catalogue_product_id')->merge($units->pluck('catalogue_product_id'))->unique()->values();
+        // P-107: a counted model with an entered capacity is on the board even without a booking in the month.
+        $products = CatalogueProduct::query()->whereIn('id', $knownIds->all())->orWhereNotNull('fleet_capacity')
+            ->get(['id', 'slug', 'catalogue_category_id', 'tracks_units', 'fleet_capacity'])->keyBy('id');
+        $productIds = $knownIds->merge($products->keys())->unique()->values();
         $productNames = CatalogueProductTranslation::query()->whereIn('catalogue_product_id', $productIds->all())->get(['catalogue_product_id', 'locale', 'name'])->groupBy('catalogue_product_id');
 
         $groups = [];
@@ -116,6 +119,7 @@ final class OccupancyGrid
             $model = $this->model(
                 (int) $id,
                 $this->productName($product, $productNames[$id] ?? collect(), (int) $id),
+                $product,
                 $unitsByProduct[$id] ?? collect(),
                 $bookings->where('catalogue_product_id', $id)->values(),
                 $issued,
@@ -153,9 +157,18 @@ final class OccupancyGrid
      * @param  list<string>  $dates
      * @return array<string, mixed>
      */
-    private function model(int $id, string $name, Collection $units, Collection $bookings, Collection $issued, array $since, array $dates, string $today): array
+    private function model(int $id, string $name, ?CatalogueProduct $product, Collection $units, Collection $bookings, Collection $issued, array $since, array $dates, string $today): array
     {
-        $available = $units->isEmpty() ? null : $units->where('status', '!=', FleetUnitStatus::WrittenOff)->count();
+        // P-107: a tracked model draws one named column per unit; a counted one draws nameless seats,
+        // as many as the capacity a person entered. Units of a counted model cannot exist (the model refuses them).
+        $tracked = (bool) $product?->tracks_units;
+        if (! $tracked) {
+            $units = collect();
+        }
+        $capacity = $tracked ? null : ($product?->fleet_capacity === null ? null : (int) $product->fleet_capacity);
+        $available = $tracked
+            ? ($units->isEmpty() ? null : $units->where('status', '!=', FleetUnitStatus::WrittenOff)->count())
+            : $capacity;
 
         // Which booking is in which unit's column, and how many of its units are still without a thing.
         $perUnit = [];
@@ -175,35 +188,40 @@ final class OccupancyGrid
 
         $busy = false;
         $columns = [];
-        foreach ($units as $unit) {
-            $cells = [];
-            $previous = null;
-            $paintedFrom = $since[$unit->id]['day'] ?? $today;
-            $state = $unit->status === FleetUnitStatus::Ready ? null : $unit->status;
-            foreach ($perUnit[$unit->id] ?? [] as $b) {
-                $c = $colour[$b->id];
-                if ($previous !== null && $previous === $c) {
-                    $c = ($c + 1) % self::PALETTE;
-                }
-                $previous = $c;
-                $first = $b->date_from->toDateString();
-                $last = $b->date_to->toDateString();
-                foreach ($dates as $date) {
-                    if ($date < $first || $date > $last) {
+
+        // Nameless seats of a counted model: a booking takes the lowest seats that are free on all its days,
+        // the rest of its quantity goes to the lane. A seat is not a thing: nothing is issued under it.
+        if (! $tracked && $capacity !== null) {
+            $taken = [];
+            foreach ($bookings as $b) {
+                $span = array_values(array_filter($dates, fn (string $d) => $d >= $b->date_from->toDateString() && $d <= $b->date_to->toDateString()));
+                $need = (int) $b->quantity;
+                for ($seat = 0; $seat < $capacity && $need > 0; $seat++) {
+                    if (array_filter($span, fn (string $d) => isset($taken[$seat][$d])) !== []) {
                         continue;
                     }
-                    $cells[$date] = [
-                        'kind' => 'booking',
-                        'booking_id' => (int) $b->id,
-                        'status' => $b->status->value,
-                        'verbal' => $b->status === BookingStatus::Verbal,
-                        'colour' => $c,
-                        'start' => $date === $first,
-                        'end' => $date === $last,
-                        'title' => "Бронь #{$b->id}, {$b->status->value}, {$first} – {$last}",
-                    ];
+                    foreach ($span as $d) {
+                        $taken[$seat][$d] = true;
+                    }
+                    $perUnit['seat'.$seat][] = $b;
+                    $lane[$b->id]--;
+                    $need--;
                 }
             }
+        }
+        for ($seat = 0; $seat < ($tracked ? 0 : (int) $capacity); $seat++) {
+            $cells = $this->paint($perUnit['seat'.$seat] ?? [], $dates, $colour);
+            $busy = $busy || $cells !== [];
+            $columns[] = [
+                'named' => false, 'seat' => $seat + 1, 'unit_id' => null, 'inventory_no' => null,
+                'status' => 'seat', 'muted' => false, 'reason' => 'Безіменне місце '.($seat + 1).': річ не обліковується поштучно', 'cells' => $cells,
+            ];
+        }
+
+        foreach ($units as $unit) {
+            $paintedFrom = $since[$unit->id]['day'] ?? $today;
+            $state = $unit->status === FleetUnitStatus::Ready ? null : $unit->status;
+            $cells = $this->paint($perUnit[$unit->id] ?? [], $dates, $colour);
             $reason = null;
             if ($state !== null) {
                 $reason = self::STATES[$state->value][1].($unit->condition_note ? ': '.$unit->condition_note : '').($since[$unit->id]['note'] ?? '');
@@ -223,6 +241,7 @@ final class OccupancyGrid
             }
             $busy = $busy || $cells !== [];
             $columns[] = [
+                'named' => true, 'seat' => null,
                 'unit_id' => (int) $unit->id,
                 'inventory_no' => $unit->inventory_no,
                 'status' => $unit->status->value,
@@ -254,10 +273,55 @@ final class OccupancyGrid
             'product_id' => $id,
             'name' => $name,
             'units' => $available,
+            'mode' => $tracked ? 'tracked' : 'counted',
+            'lane_label' => $tracked ? 'не призн.' : ($capacity === null ? 'невідомо' : 'понад'),
+            'lane_title' => $tracked
+                ? 'Бронювання, під які ще не видано жодної речі'
+                : ($capacity === null ? 'Кількість моделі невідома: усі бронювання тут, бо місць немає' : 'Бронювання понад місткість моделі: безіменних місць на них не вистачило'),
             'columns' => $columns,
             'lane' => $laneCells,
             'busy' => $busy,
         ];
+    }
+
+    /**
+     * The booking strips of one column. Neighbours in a column never share a colour.
+     *
+     * @param  iterable<int, RentalBooking>  $bookings
+     * @param  list<string>  $dates
+     * @param  array<int, int>  $colour
+     * @return array<string, array<string, mixed>>
+     */
+    private function paint(iterable $bookings, array $dates, array $colour): array
+    {
+        $cells = [];
+        $previous = null;
+        foreach ($bookings as $b) {
+            $c = $colour[$b->id];
+            if ($previous !== null && $previous === $c) {
+                $c = ($c + 1) % self::PALETTE;
+            }
+            $previous = $c;
+            $first = $b->date_from->toDateString();
+            $last = $b->date_to->toDateString();
+            foreach ($dates as $date) {
+                if ($date < $first || $date > $last) {
+                    continue;
+                }
+                $cells[$date] = [
+                    'kind' => 'booking',
+                    'booking_id' => (int) $b->id,
+                    'status' => $b->status->value,
+                    'verbal' => $b->status === BookingStatus::Verbal,
+                    'colour' => $c,
+                    'start' => $date === $first,
+                    'end' => $date === $last,
+                    'title' => "Бронь #{$b->id}, {$b->status->value}, {$first} – {$last}",
+                ];
+            }
+        }
+
+        return $cells;
     }
 
     /**
@@ -280,9 +344,17 @@ final class OccupancyGrid
             ->get();
     }
 
-    /** The denominator of a model for the detail: units that are not written off, or null when none are registered. */
+    /**
+     * The denominator of a model for the detail. Tracked: units that are not written off, null when none
+     * are registered. Counted: the entered capacity, null while unknown (P-107).
+     */
     public function unitsOf(int $productId): ?int
     {
+        $product = CatalogueProduct::query()->find($productId, ['id', 'tracks_units', 'fleet_capacity']);
+        if ($product === null || ! $product->tracks_units) {
+            return $product?->fleet_capacity === null ? null : (int) $product->fleet_capacity;
+        }
+
         $row = FleetUnit::query()->where('catalogue_product_id', $productId)
             ->selectRaw('count(*) as total, coalesce(sum(status != ?), 0) as available', [FleetUnitStatus::WrittenOff->value])->first();
 

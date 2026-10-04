@@ -46,7 +46,7 @@ class FleetUnitSizeNullableMigrationRollbackTest extends TestCase
     private function insertUnit(string $inventoryNo, ?string $size): void
     {
         $location = Location::firstOrCreate(['code' => 'p101-loc'], ['name' => 'P101', 'role' => LocationRole::Customer, 'address' => 'P101', 'is_active' => true]);
-        $product = CatalogueProduct::firstOrCreate(['slug' => 'p101-rollback'], ['max_quantity' => 5, 'servicing_days' => 1]);
+        $product = CatalogueProduct::firstOrCreate(['slug' => 'p101-rollback'], ['servicing_days' => 1]);
 
         DB::table('fleet_units')->insert([
             'catalogue_product_id' => $product->id, 'inventory_no' => $inventoryNo, 'size' => $size,

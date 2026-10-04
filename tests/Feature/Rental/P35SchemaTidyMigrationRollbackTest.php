@@ -162,7 +162,6 @@ class P35SchemaTidyMigrationRollbackTest extends TestCase
                 'catalogue_category_id' => $category->id,
                 'slug' => 'p35-test-product-'.$unique,
                 'is_rentable' => true,
-                'max_quantity' => 1,
                 'servicing_days' => 0,
             ]);
 

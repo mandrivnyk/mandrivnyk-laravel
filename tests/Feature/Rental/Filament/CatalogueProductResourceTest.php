@@ -43,7 +43,6 @@ class CatalogueProductResourceTest extends TestCase
         return CatalogueProduct::create(array_merge([
             'slug' => "product-{$sequence}",
             'is_rentable' => true,
-            'max_quantity' => 5,
             'servicing_days' => 1,
         ], $overrides));
     }
@@ -53,7 +52,6 @@ class CatalogueProductResourceTest extends TestCase
         return array_merge([
             'slug' => 'tent-4',
             'is_rentable' => true,
-            'max_quantity' => 5,
             'servicing_days' => 1,
             'translations' => [
                 'ru' => ['name' => 'Палатка на 4 места'],
@@ -101,11 +99,11 @@ class CatalogueProductResourceTest extends TestCase
         RentalTariffTier::create(['tariff_id' => $tariff->id, 'day' => 2, 'price' => 180]);
 
         Livewire::test(EditCatalogueProduct::class, ['record' => $product->getRouteKey()])
-            ->fillForm(['max_quantity' => 9])
+            ->fillForm(['servicing_days' => 9])
             ->call('save')
             ->assertHasNoFormErrors();
 
-        $this->assertSame(9, $product->fresh()->max_quantity);
+        $this->assertSame(9, $product->fresh()->servicing_days);
         $this->assertSame('Палатка', CatalogueProductTranslation::where('catalogue_product_id', $product->id)->where('locale', 'ru')->value('name'));
         $this->assertSame('Намет', CatalogueProductTranslation::where('catalogue_product_id', $product->id)->where('locale', 'uk')->value('name'));
         $this->assertSame(2, RentalTariffTier::where('tariff_id', $tariff->id)->count());
@@ -211,7 +209,7 @@ class CatalogueProductResourceTest extends TestCase
         CatalogueProductTranslation::create(['catalogue_product_id' => $product->id, 'locale' => 'ru', 'name' => 'Палатка']);
 
         Livewire::test(EditCatalogueProduct::class, ['record' => $product->getRouteKey()])
-            ->fillForm(['max_quantity' => 3])
+            ->fillForm(['servicing_days' => 3])
             ->call('save')
             ->assertHasNoFormErrors();
 

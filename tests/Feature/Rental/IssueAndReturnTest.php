@@ -60,7 +60,7 @@ class IssueAndReturnTest extends TestCase
         $this->orderId = $this->realOrderId();
         $this->manager = User::factory()->fullAccess()->create();
         $this->actingAs($this->manager);
-        $this->tent = CatalogueProduct::create(['slug' => 'tent-a', 'max_quantity' => 5, 'servicing_days' => 1]);
+        $this->tent = CatalogueProduct::create(['slug' => 'tent-a', 'servicing_days' => 1, 'tracks_units' => true]);
     }
 
     private function booking(string $from = '2026-10-05', string $to = '2026-10-07', BookingStatus $status = BookingStatus::Paid, ?CatalogueProduct $product = null): RentalBooking
@@ -136,7 +136,7 @@ class IssueAndReturnTest extends TestCase
         $this->unit('T-4', FleetUnitStatus::Repair);
         $this->unit('T-5', FleetUnitStatus::WrittenOff);
         $this->unit('T-6');
-        $other = CatalogueProduct::create(['slug' => 'other', 'max_quantity' => 1, 'servicing_days' => 1]);
+        $other = CatalogueProduct::create(['slug' => 'other', 'servicing_days' => 1, 'tracks_units' => true]);
         $this->unit('X-1', FleetUnitStatus::Ready, $other);
         $this->issue($this->booking('2026-10-06', '2026-10-06'), FleetUnit::where('inventory_no', 'T-6')->first());
 
@@ -264,7 +264,7 @@ class IssueAndReturnTest extends TestCase
 
     public function test_a_unit_of_another_model_is_not_issued(): void
     {
-        $other = CatalogueProduct::create(['slug' => 'other', 'max_quantity' => 1, 'servicing_days' => 1]);
+        $other = CatalogueProduct::create(['slug' => 'other', 'servicing_days' => 1, 'tracks_units' => true]);
         $this->expectException(\InvalidArgumentException::class);
         $this->issue($this->booking(), $this->unit('X-1', FleetUnitStatus::Ready, $other));
     }
@@ -315,7 +315,7 @@ class IssueAndReturnTest extends TestCase
     public function test_the_board_costs_the_same_eight_queries_with_units_assigned(): void
     {
         for ($i = 1; $i <= 6; $i++) {
-            $p = CatalogueProduct::create(['slug' => "m-{$i}", 'max_quantity' => 3, 'servicing_days' => 1]);
+            $p = CatalogueProduct::create(['slug' => "m-{$i}", 'servicing_days' => 1, 'tracks_units' => true]);
             $u = $this->unit("U-{$i}", FleetUnitStatus::Ready, $p);
             $this->issue($this->booking('2026-10-05', '2026-10-06', BookingStatus::Paid, $p), $u);
         }

@@ -219,3 +219,9 @@ th.occ-wk {
     line-height: 1.1;
     opacity: 0.85;
 }
+
+/* P-107: a nameless seat of a model that is counted, not tracked unit by unit. */
+.occ-seat {
+    color: var(--gray-400);
+    font-weight: 400;
+}

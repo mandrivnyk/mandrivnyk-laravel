@@ -72,7 +72,7 @@ use RuntimeException;
 #[Fillable([
     'catalogue_category_id', 'catalogue_product_type_id', 'slug', 'video_url',
     'is_rentable', 'is_published',
-    'min_rental_days', 'max_quantity', 'servicing_days', 'deposit_amount',
+    'min_rental_days', 'servicing_days', 'tracks_units', 'fleet_capacity', 'deposit_amount',
     'main_variant_id', 'legacy_id',
 ])]
 class CatalogueProduct extends Model
@@ -95,6 +95,7 @@ class CatalogueProduct extends Model
             'deposit_amount' => 'decimal:2',
             'is_rentable' => 'boolean',
             'is_published' => 'boolean',
+            'tracks_units' => 'boolean',
         ];
     }
 
@@ -221,8 +222,46 @@ class CatalogueProduct extends Model
         );
     }
 
+    /**
+     * P-107: how many of the model the shop has, from the one source the mode names.
+     * Tracked: the units that are not written off, `null` when no unit is entered yet.
+     * Counted: the capacity a person entered, `null` while it is unknown. `null` is
+     * "unknown", never 0: zero would say "we have none".
+     */
+    public function capacity(): ?int
+    {
+        if ($this->tracks_units) {
+            $row = $this->fleetUnits()
+                ->selectRaw('count(*) as total, coalesce(sum(status != ?), 0) as available', ['written_off'])->first();
+
+            return (int) $row->total === 0 ? null : (int) $row->available;
+        }
+
+        return $this->fleet_capacity === null ? null : (int) $this->fleet_capacity;
+    }
+
     protected static function booted(): void
     {
+        // P-107: exactly one of "units" and "capacity" is filled. A tracked model keeps
+        // `fleet_capacity` NULL (it is derived), and a counted model has no units.
+        // A mode change that would leave both filled is refused, not resolved: what
+        // happens to the entered capacity or the entered units is the owner's call.
+        static::saving(function (CatalogueProduct $product) {
+            if ($product->tracks_units && $product->fleet_capacity !== null) {
+                throw new RuntimeException(
+                    "CatalogueProduct {$product->id}: a model tracked unit by unit has no entered capacity (P-107); "
+                    .'clear fleet_capacity before switching to tracking.'
+                );
+            }
+
+            if ($product->exists && ! $product->tracks_units && $product->isDirty('tracks_units')
+                && $product->fleetUnits()->exists()) {
+                throw new RuntimeException(
+                    "CatalogueProduct {$product->id}: cannot stop tracking while units exist (P-107); what happens to them is the owner's decision."
+                );
+            }
+        });
+
         static::saving(function (CatalogueProduct $product) {
             if ($product->catalogue_category_id === null || ! $product->exists) {
                 // Nothing to police yet: a brand new row cannot have pivot

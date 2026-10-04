@@ -24,7 +24,7 @@ class OrdersCommandTest extends TestCase
     {
         parent::setUp();
         Location::create(['code' => 'shop', 'name' => 'Магазин', 'role' => LocationRole::Customer, 'address' => 'Тест', 'is_active' => true]);
-        $product = CatalogueProduct::create(['slug' => 'p59c', 'max_quantity' => 5, 'servicing_days' => 1, 'legacy_id' => 10]);
+        $product = CatalogueProduct::create(['slug' => 'p59c', 'servicing_days' => 1, 'legacy_id' => 10]);
         CatalogueProductVariant::create(['catalogue_product_id' => $product->id, 'condition' => 'new', 'is_available' => true, 'sort' => 0, 'legacy_id' => 100]);
         $client = Client::create(['name' => 'Вигадане Ім’я', 'source_site' => ClientSource::Prokat]);
         ClientLegacyLink::create(['client_id' => $client->id, 'source' => ClientSource::Prokat, 'legacy_contact_id' => 501]);

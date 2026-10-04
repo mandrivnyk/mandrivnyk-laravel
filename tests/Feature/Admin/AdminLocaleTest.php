@@ -30,7 +30,7 @@ class AdminLocaleTest extends TestCase
 
     private function productList(): string
     {
-        CatalogueProduct::create(['slug' => 'p97-product', 'is_rentable' => true, 'max_quantity' => 5, 'servicing_days' => 1]);
+        CatalogueProduct::create(['slug' => 'p97-product', 'is_rentable' => true, 'servicing_days' => 1]);
 
         return $this->actingAs($this->staff())->get(CatalogueProductResource::getUrl('index'))->assertOk()->getContent();
     }

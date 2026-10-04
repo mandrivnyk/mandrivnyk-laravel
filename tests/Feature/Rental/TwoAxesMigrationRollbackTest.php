@@ -68,7 +68,7 @@ class TwoAxesMigrationRollbackTest extends TestCase
     {
         $this->migrateTheFileAfresh();
 
-        $product = CatalogueProduct::create(['slug' => 'p44-new', 'max_quantity' => 1, 'servicing_days' => 0]);
+        $product = CatalogueProduct::create(['slug' => 'p44-new', 'servicing_days' => 0]);
 
         $this->assertTrue($product->fresh()->is_rentable);
         $this->assertFalse($product->fresh()->is_published);
@@ -82,7 +82,7 @@ class TwoAxesMigrationRollbackTest extends TestCase
         $this->assertFalse(Schema::hasColumn('catalogue_products', 'is_rentable'));
         $this->assertFalse(Schema::hasColumn('catalogue_products', 'is_published'));
 
-        $base = ['max_quantity' => 1, 'servicing_days' => 0, 'created_at' => now(), 'updated_at' => now()];
+        $base = ['servicing_days' => 0, 'created_at' => now(), 'updated_at' => now()];
         DB::table('catalogue_products')->insert([
             ['slug' => 'p44-enabled', 'status' => 'enabled'] + $base,
             ['slug' => 'p44-disabled', 'status' => 'disabled'] + $base,
@@ -100,8 +100,8 @@ class TwoAxesMigrationRollbackTest extends TestCase
     public function test_rolling_back_restores_status_from_is_rentable(): void
     {
         Artisan::call('migrate');
-        CatalogueProduct::create(['slug' => 'p44-on', 'is_rentable' => true, 'max_quantity' => 1, 'servicing_days' => 0]);
-        CatalogueProduct::create(['slug' => 'p44-off', 'is_rentable' => false, 'max_quantity' => 1, 'servicing_days' => 0]);
+        CatalogueProduct::create(['slug' => 'p44-on', 'is_rentable' => true, 'servicing_days' => 0]);
+        CatalogueProduct::create(['slug' => 'p44-off', 'is_rentable' => false, 'servicing_days' => 0]);
 
         $this->rollBackMigrationFiles([self::MIGRATION]);
 

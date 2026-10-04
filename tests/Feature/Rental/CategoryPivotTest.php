@@ -38,7 +38,6 @@ class CategoryPivotTest extends TestCase
             'catalogue_category_id' => $categoryId,
             'slug' => "product-{$n}",
             'is_rentable' => true,
-            'max_quantity' => 1,
             'servicing_days' => 1,
         ]);
     }

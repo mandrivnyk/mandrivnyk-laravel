@@ -26,7 +26,7 @@
         Рахуються всі бронювання, крім скасованих, зокрема повернені: усі 3 788 перенесених мають статус «повернено» (виміряно 2026-10-04).
         Бронювання стоїть у стовпці речі, лише коли ту річ уже видано під нього; решта — у смузі «не призначено», бо бронь на моделі, а річ призначається при видачі (ADR 0011).
         Стан одиниці (чистка, ремонт тощо) не має власних дат: його зафарбовано від дня останньої події, що привела одиницю до цього стану, а без події — від сьогодні й до кінця місяця.
-        Списана одиниця лишається стовпцем, приглушеним. «Кол-во» — одиниці моделі, крім списаних; порожнє означає, що одиниць не заведено, а не що їх нуль.
+        Списана одиниця лишається стовпцем, приглушеним. «Кол-во» — одиниці моделі, крім списаних, або число, введене для моделі без поштучного обліку (у підказці стовпця — «число»); «невідомо» означає, що кількості ще нема, а не що її нуль. Модель без поштучного обліку має безіменні місця (·): за кожним місцем немає речі, і стан чи ремонт на ньому не записати.
         Вихідні (сб, нд) виділені. Клітинка смуги «не призначено» з рамкою — зайнято більше, ніж є одиниць: це не помилка даних, менеджер вирішує; натисніть на клітинку, щоб побачити бронювання.
     </div>
     <div class="occ-legend" data-occ="legend">
@@ -57,7 +57,7 @@
             <p class="occ-detail-title">
                 {{ $open['name'] }}, {{ $open['date']->format('d.m.Y') }}:
                 зайнято {{ $open['bookings']->sum('quantity') }} з <span data-denominator="{{ $open['units'] }}">{{ $open['units'] }}</span>
-                @if ($open['units'] === null) <em>(одиниць не заведено)</em> @endif
+                @if ($open['units'] === null) <em>(кількість невідома)</em> @endif
             </p>
             <table class="occ-detail-table">
                 <thead><tr><th>Бронь</th><th>Замовлення</th><th>Кількість</th><th>Період</th><th>Статус</th><th>Видані одиниці</th></tr></thead>
@@ -97,7 +97,7 @@
                 <tr class="occ-h3">
                     @foreach ($grid['groups'] as $group)
                         @foreach ($group['models'] as $m)
-                            <th class="occ-qty" colspan="{{ count($m['columns']) + 1 }}" data-units="{{ $m['units'] }}">Кол-во: {{ $m['units'] }}</th>
+                            <th class="occ-qty" colspan="{{ count($m['columns']) + 1 }}" data-units="{{ $m['units'] }}" data-mode="{{ $m['mode'] }}" title="{{ $m['mode'] === 'counted' ? 'Число, введене для моделі без поштучного обліку' : 'Одиниці моделі, крім списаних' }}">Кол-во: {{ $m['units'] ?? 'невідомо' }}</th>
                         @endforeach
                     @endforeach
                 </tr>
@@ -105,9 +105,13 @@
                     @foreach ($grid['groups'] as $group)
                         @foreach ($group['models'] as $m)
                             @foreach ($m['columns'] as $col)
-                                <th class="occ-unit @if ($col['muted']) occ-muted @endif" data-unit-status="{{ $col['status'] }}" title="{{ $col['reason'] ?? $col['inventory_no'] }}">{{ $col['inventory_no'] }}</th>
+                                @if ($col['named'])
+                                    <th class="occ-unit @if ($col['muted']) occ-muted @endif" data-unit-status="{{ $col['status'] }}" title="{{ $col['reason'] ?? $col['inventory_no'] }}">{{ $col['inventory_no'] }}</th>
+                                @else
+                                    <th class="occ-unit occ-seat" data-occ="seat" title="{{ $col['reason'] }}">&middot;</th>
+                                @endif
                             @endforeach
-                            <th class="occ-unit occ-lane-head" data-occ="lane-head" title="Бронювання, під які ще не видано жодної речі">не призн.</th>
+                            <th class="occ-unit occ-lane-head" data-occ="lane-head" title="{{ $m['lane_title'] }}">{{ $m['lane_label'] }}</th>
                         @endforeach
                     @endforeach
                 </tr>

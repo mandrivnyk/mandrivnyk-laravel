@@ -18,6 +18,14 @@ class FleetUnit extends Model
 {
     protected static function booted(): void
     {
+        // P-107: units exist only for a model tracked unit by unit; a counted model has
+        // a capacity and no units. Enforced here so a forged request cannot get around the form.
+        static::creating(function (FleetUnit $unit): void {
+            if (! CatalogueProduct::query()->whereKey($unit->catalogue_product_id)->where('tracks_units', true)->exists()) {
+                throw new LogicException('A unit can only be added to a model that is tracked unit by unit (P-107).');
+            }
+        });
+
         static::updating(function (FleetUnit $unit): void {
             if ($unit->isDirty('status') && ! TransitionUnit::isOpenFor($unit)) {
                 throw new LogicException('Unit status changes only through '.TransitionUnit::class.' (M-13).');

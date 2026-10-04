@@ -275,7 +275,6 @@ class CatalogueAttributeSchemaTest extends TestCase
             'catalogue_product_type_id' => $type->id,
             'slug' => 'tent-blocked',
             'status' => 'published',
-            'max_quantity' => 1,
             'servicing_days' => 1,
         ]);
 
@@ -294,7 +293,6 @@ class CatalogueAttributeSchemaTest extends TestCase
             'catalogue_category_id' => $category->id,
             'slug' => 'multi-valued-product',
             'status' => 'published',
-            'max_quantity' => 1,
             'servicing_days' => 1,
         ]);
         $attribute = CatalogueAttribute::create([
@@ -339,7 +337,6 @@ class CatalogueAttributeSchemaTest extends TestCase
             'catalogue_category_id' => $category->id,
             'slug' => 'variant-scoped-product',
             'status' => 'published',
-            'max_quantity' => 1,
             'servicing_days' => 1,
         ]);
         $variant = CatalogueProductVariant::create([
@@ -398,7 +395,6 @@ class CatalogueAttributeSchemaTest extends TestCase
             'catalogue_category_id' => $category->id,
             'slug' => 'boolean-attribute-product',
             'status' => 'published',
-            'max_quantity' => 1,
             'servicing_days' => 1,
         ]);
         $attribute = CatalogueAttribute::create([
@@ -459,7 +455,6 @@ class CatalogueAttributeSchemaTest extends TestCase
             'catalogue_product_type_id' => $type->id,
             'slug' => 'backpack-70',
             'status' => 'published',
-            'max_quantity' => 1,
             'servicing_days' => 1,
         ]);
         $variant = CatalogueProductVariant::create([

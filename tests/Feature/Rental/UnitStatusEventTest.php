@@ -45,7 +45,7 @@ class UnitStatusEventTest extends TestCase
         $this->location = Location::create(['code' => 'main', 'name' => 'Магазин', 'role' => LocationRole::Customer, 'address' => 'Kyiv', 'is_active' => true]);
         $this->manager = User::factory()->fullAccess()->create();
         $this->actingAs($this->manager);
-        $this->tent = CatalogueProduct::create(['slug' => 'tent-a', 'max_quantity' => 5, 'servicing_days' => 1]);
+        $this->tent = CatalogueProduct::create(['slug' => 'tent-a', 'servicing_days' => 1, 'tracks_units' => true]);
     }
 
     private function unit(string $no = 'T-1', FleetUnitStatus $status = FleetUnitStatus::Ready): FleetUnit

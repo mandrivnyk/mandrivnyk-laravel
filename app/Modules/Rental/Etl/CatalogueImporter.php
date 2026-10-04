@@ -204,7 +204,6 @@ class CatalogueImporter
                     'min_rental_days' => $row->minimum_rental_days_override > 0
                         ? (int) $row->minimum_rental_days_override
                         : null,
-                    'max_quantity' => (int) $row->maximum_quantity,
                     'servicing_days' => (int) $row->buffer_days,
                     'deposit_amount' => $row->deposit_price > 0 ? $row->deposit_price : null,
                 ],

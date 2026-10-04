@@ -28,7 +28,6 @@ class CataloguePictureComponentTest extends TestCase
             'catalogue_category_id' => $category->id,
             'slug' => 'tent-4',
             'is_rentable' => true,
-            'max_quantity' => 1,
             'servicing_days' => 1,
         ]);
 

@@ -53,7 +53,6 @@ class CatalogueCategoryDeletionGuardTest extends TestCase
         return CatalogueProduct::create(array_merge([
             'slug' => 'product-'.self::$sequence,
             'is_rentable' => true,
-            'max_quantity' => 5,
             'servicing_days' => 1,
         ], $overrides));
     }

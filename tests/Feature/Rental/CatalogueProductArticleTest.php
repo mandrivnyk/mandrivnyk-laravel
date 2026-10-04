@@ -24,7 +24,7 @@ class CatalogueProductArticleTest extends TestCase
         static $n = 0;
         $n++;
 
-        return CatalogueProduct::create(['slug' => "article-product-{$n}", 'is_rentable' => true, 'max_quantity' => 1, 'servicing_days' => 1]);
+        return CatalogueProduct::create(['slug' => "article-product-{$n}", 'is_rentable' => true, 'servicing_days' => 1]);
     }
 
     private function variant(CatalogueProduct $p, VariantCondition $c, array $o = []): CatalogueProductVariant

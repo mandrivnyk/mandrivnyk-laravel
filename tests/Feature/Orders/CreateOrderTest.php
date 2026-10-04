@@ -62,7 +62,7 @@ class CreateOrderTest extends TestCase
 
     private function product(string $slug = 'tent'): CatalogueProduct
     {
-        $product = CatalogueProduct::create(['slug' => $slug, 'is_rentable' => true, 'max_quantity' => 5, 'servicing_days' => 1]);
+        $product = CatalogueProduct::create(['slug' => $slug, 'is_rentable' => true, 'servicing_days' => 1]);
         CatalogueProductTranslation::create(['catalogue_product_id' => $product->id, 'locale' => 'uk', 'name' => "Намет {$slug}"]);
         $tariff = RentalTariff::create([
             'catalogue_product_id' => $product->id, 'currency' => 'UAH',

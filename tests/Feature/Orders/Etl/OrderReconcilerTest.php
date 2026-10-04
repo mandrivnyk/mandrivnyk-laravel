@@ -32,7 +32,7 @@ class OrderReconcilerTest extends TestCase
         parent::setUp();
         Location::create(['code' => 'shop', 'name' => 'Магазин', 'role' => LocationRole::Customer, 'address' => 'Тест', 'is_active' => true]);
         foreach ([[10, 100], [11, 110]] as [$productLegacy, $skuLegacy]) {
-            $product = CatalogueProduct::create(['slug' => "p59r-{$productLegacy}", 'max_quantity' => 5, 'servicing_days' => 1, 'legacy_id' => $productLegacy]);
+            $product = CatalogueProduct::create(['slug' => "p59r-{$productLegacy}", 'servicing_days' => 1, 'legacy_id' => $productLegacy]);
             CatalogueProductVariant::create(['catalogue_product_id' => $product->id, 'condition' => 'new', 'is_available' => true, 'sort' => 0, 'legacy_id' => $skuLegacy]);
         }
         foreach ([501, 502] as $contact) {

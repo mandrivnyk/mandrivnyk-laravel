@@ -166,7 +166,6 @@ class ImageReconcilerTest extends TestCase
             'catalogue_category_id' => $category->id,
             'slug' => "product-{$legacyId}",
             'is_rentable' => true,
-            'max_quantity' => 1,
             'servicing_days' => 0,
             'legacy_id' => $legacyId,
         ]);

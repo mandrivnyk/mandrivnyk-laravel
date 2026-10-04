@@ -41,7 +41,6 @@ class CatalogueProductVariantEditingTest extends TestCase
         return CatalogueProduct::create(array_merge([
             'slug' => "variant-edit-product-{$n}",
             'is_rentable' => true,
-            'max_quantity' => 5,
             'servicing_days' => 1,
         ], $overrides));
     }
@@ -411,7 +410,6 @@ class CatalogueProductVariantEditingTest extends TestCase
             ->fillForm([
                 'slug' => 'from-nothing',
                 'is_rentable' => true,
-                'max_quantity' => 2,
                 'servicing_days' => 1,
                 'translations' => ['ru' => ['name' => 'Палатка с нуля']],
                 'tariff' => ['currency' => 'UAH', 'price_next' => 60, 'tier_count' => 14],

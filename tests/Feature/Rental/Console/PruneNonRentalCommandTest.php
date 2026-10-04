@@ -34,8 +34,7 @@ class PruneNonRentalCommandTest extends TestCase
             'slug' => "prune-{$n}",
             'is_rentable' => $rentable,
             'is_published' => $published,
-            'max_quantity' => 1,
-            'servicing_days' => 0,
+            'servicing_days' => 1, 'tracks_units' => true,
         ]);
     }
 

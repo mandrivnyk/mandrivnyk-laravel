@@ -37,7 +37,7 @@ class DepositSchemaTest extends TestCase
         $category = CatalogueCategory::create(['sort' => 1, 'is_active' => true]);
         $product = CatalogueProduct::create([
             'catalogue_category_id' => $category->id, 'slug' => 'tent-4', 'status' => 'published',
-            'max_quantity' => 5, 'servicing_days' => 1,
+            'servicing_days' => 1, 'tracks_units' => true,
         ]);
 
         return FleetUnit::create([

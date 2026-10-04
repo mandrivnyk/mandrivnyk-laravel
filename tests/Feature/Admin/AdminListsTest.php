@@ -46,7 +46,7 @@ class AdminListsTest extends TestCase
             $this->seq++;
             $product = CatalogueProduct::create([
                 'slug' => "p77-product-{$this->seq}", 'is_rentable' => true,
-                'max_quantity' => 5, 'servicing_days' => 1,
+                'servicing_days' => 1,
             ]);
             foreach ([VariantCondition::New, VariantCondition::Used] as $condition) {
                 CatalogueProductVariant::create([

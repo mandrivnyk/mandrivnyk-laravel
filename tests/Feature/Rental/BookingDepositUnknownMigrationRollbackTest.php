@@ -58,7 +58,7 @@ class BookingDepositUnknownMigrationRollbackTest extends TestCase
     private function insertBooking(?string $deposit): void
     {
         $location = Location::firstOrCreate(['code' => 'p58-loc'], ['name' => 'P58', 'role' => LocationRole::Customer, 'address' => 'P58', 'is_active' => true]);
-        $product = CatalogueProduct::firstOrCreate(['slug' => 'p58-rollback'], ['max_quantity' => 5, 'servicing_days' => 1]);
+        $product = CatalogueProduct::firstOrCreate(['slug' => 'p58-rollback'], ['servicing_days' => 1]);
 
         RentalBooking::create([
             'order_id' => $this->fixtureOrderId(),

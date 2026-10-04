@@ -39,7 +39,7 @@ class ImagesMarkRemovedCommandTest extends TestCase
     {
         $category = CatalogueCategory::create(['sort' => 1, 'is_active' => true]);
         $product = CatalogueProduct::create([
-            'catalogue_category_id' => $category->id, 'slug' => 'p52', 'is_rentable' => true, 'max_quantity' => 1, 'servicing_days' => 0,
+            'catalogue_category_id' => $category->id, 'slug' => 'p52', 'is_rentable' => true, 'servicing_days' => 0,
         ]);
         CatalogueImage::create([
             'catalogue_product_id' => $product->id, 'path' => 'x.jpg', 'original_filename' => 'x.jpg', 'ext' => 'jpg',

@@ -268,7 +268,6 @@ class CatalogueReconciler
 
         $deposit = '0';
         $minDays = 0;
-        $maxQuantity = 0;
         $servicingDays = 0;
         foreach ($products as $row) {
             if ($row->deposit_price > 0) {
@@ -277,13 +276,11 @@ class CatalogueReconciler
             if ($row->minimum_rental_days_override > 0) {
                 $minDays += (int) $row->minimum_rental_days_override;
             }
-            $maxQuantity += (int) $row->maximum_quantity;
             $servicingDays += (int) $row->buffer_days;
         }
 
         $report->check('сума застав, грн', bcadd($deposit, '0', 2), bcadd((string) DB::table('catalogue_products')->sum('deposit_amount'), '0', 2));
         $report->check('сума min_rental_days', $minDays, (int) DB::table('catalogue_products')->sum('min_rental_days'));
-        $report->check('сума max_quantity', $maxQuantity, (int) DB::table('catalogue_products')->sum('max_quantity'));
         $report->check('сума servicing_days', $servicingDays, (int) DB::table('catalogue_products')->sum('servicing_days'));
     }
 
@@ -396,8 +393,7 @@ class CatalogueReconciler
         foreach (
             DB::table('catalogue_products as p')
                 ->join('catalogue_product_variants as v', 'v.id', '=', 'p.main_variant_id')
-                ->get(['p.id as product_id', 'p.legacy_id', 'v.price as main_price'])
-            as $row
+                ->get(['p.id as product_id', 'p.legacy_id', 'v.price as main_price']) as $row
         ) {
             $derived = $derivedPrices[$row->product_id] ?? null;
             $derivedStr = $derived !== null ? bcadd((string) $derived, '0', 2) : null;
@@ -498,8 +494,7 @@ class CatalogueReconciler
             DB::table('catalogue_category_product as cp')
                 ->join('catalogue_products as p', 'p.id', '=', 'cp.catalogue_product_id')
                 ->join('catalogue_categories as c', 'c.id', '=', 'cp.catalogue_category_id')
-                ->get(['p.legacy_id as product_legacy_id', 'c.legacy_id as category_legacy_id', 'cp.sort'])
-            as $pair
+                ->get(['p.legacy_id as product_legacy_id', 'c.legacy_id as category_legacy_id', 'cp.sort']) as $pair
         ) {
             if ($pair->product_legacy_id === null || $pair->category_legacy_id === null) {
                 continue; // counted as $unownedPairs above, not compared

@@ -46,7 +46,7 @@ class OrderWithoutNumberTest extends TestCase
         Location::create(['code' => 'shop', 'name' => 'Магазин', 'role' => LocationRole::Customer, 'address' => 'м.Буча', 'is_active' => true]);
         $this->manager = User::factory()->fullAccess()->create();
 
-        $this->product = CatalogueProduct::create(['slug' => 'tent', 'is_rentable' => true, 'max_quantity' => 5, 'servicing_days' => 1]);
+        $this->product = CatalogueProduct::create(['slug' => 'tent', 'is_rentable' => true, 'servicing_days' => 1]);
         CatalogueProductTranslation::create(['catalogue_product_id' => $this->product->id, 'locale' => 'uk', 'name' => 'Намет tent']);
         $tariff = RentalTariff::create(['catalogue_product_id' => $this->product->id, 'currency' => 'UAH', 'price_next' => 150, 'tier_count' => 3, 'weekend_mode' => null]);
         foreach ([1 => 500, 2 => 900, 3 => 1250] as $day => $price) {

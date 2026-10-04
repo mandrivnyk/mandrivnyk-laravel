@@ -89,7 +89,6 @@ class OrderResourceTest extends TestCase
             'catalogue_category_id' => $category->id,
             'slug' => "order-product-{$n}",
             'is_rentable' => true,
-            'max_quantity' => 5,
             'servicing_days' => 1,
         ]);
     }

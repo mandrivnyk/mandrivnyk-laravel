@@ -46,7 +46,7 @@ class FleetUnitResourceTest extends TestCase
 
     private function product(string $slug = 'tent-a'): CatalogueProduct
     {
-        return CatalogueProduct::firstOrCreate(['slug' => $slug], ['max_quantity' => 5, 'servicing_days' => 1]);
+        return CatalogueProduct::firstOrCreate(['slug' => $slug], ['servicing_days' => 1, 'tracks_units' => true]);
     }
 
     private function booking(?CatalogueProduct $product, string $from, string $to, int $quantity, BookingStatus $status = BookingStatus::Returned): void

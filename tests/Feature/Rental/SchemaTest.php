@@ -281,8 +281,7 @@ class SchemaTest extends TestCase
             'catalogue_category_id' => $category->id,
             'slug' => 'tent-4',
             'status' => 'published',
-            'max_quantity' => 5,
-            'servicing_days' => 1,
+            'servicing_days' => 1, 'tracks_units' => true,
         ]);
 
         CatalogueProductTranslation::create([

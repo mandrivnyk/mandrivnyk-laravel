@@ -70,7 +70,7 @@ class ClientResourceTest extends TestCase
             $category = CatalogueCategory::create(['sort' => $n, 'is_active' => true]);
             $product = CatalogueProduct::create([
                 'catalogue_category_id' => $category->id, 'slug' => "client-product-{$n}",
-                'is_rentable' => true, 'max_quantity' => 5, 'servicing_days' => 1,
+                'is_rentable' => true, 'servicing_days' => 1,
             ]);
             RentalBooking::create([
                 'pickup_location_id' => $location->id, 'return_location_id' => $location->id,

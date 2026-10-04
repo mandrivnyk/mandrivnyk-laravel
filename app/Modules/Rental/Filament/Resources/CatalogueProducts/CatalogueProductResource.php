@@ -18,9 +18,9 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Component;
@@ -107,11 +107,34 @@ class CatalogueProductResource extends Resource
                             ->helperText('Порожньо — діє загальне налаштування')
                             ->numeric()
                             ->minValue(1),
-                        TextInput::make('max_quantity')
-                            ->label('Макс. кількість')
-                            ->required()
+                        Toggle::make('tracks_units')
+                            ->label('Стежимо за кожною річчю окремо')
+                            ->helperText('Увімкнено: кожна річ — одиниця в парку, і кількість рахується з них. Вимкнено: кількість вводите тут, одиниць немає. Змінити режим, коли вже щось введено, система не дає: спершу прибріть введене.')
+                            ->default(false)
+                            ->live()
+                            ->rules([
+                                fn (?CatalogueProduct $record): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($record): void {
+                                    if ($record === null) {
+                                        return;
+                                    }
+                                    if ($value && $record->fleet_capacity !== null) {
+                                        $fail('Спершу очистіть введену місткість: у режимі «стежимо» кількість береться з одиниць.');
+                                    }
+                                    if (! $value && $record->tracks_units && $record->fleetUnits()->exists()) {
+                                        $fail('У моделі є заведені одиниці: з режиму «стежимо» перемкнути не можна.');
+                                    }
+                                },
+                            ]),
+                        TextInput::make('fleet_capacity')
+                            ->label('Скільки є, од.')
+                            ->helperText('Лише коли за кожною річчю не стежимо. Порожньо означає «невідомо», а не нуль.')
+                            ->placeholder(fn (Get $get, ?CatalogueProduct $record): string => $get('tracks_units')
+                                ? ($record?->capacity() === null ? 'рахується з одиниць: їх ще не заведено, невідомо' : 'рахується з одиниць: '.$record->capacity())
+                                : 'невідомо')
                             ->numeric()
-                            ->minValue(0),
+                            ->minValue(0)
+                            ->disabled(fn (Get $get): bool => (bool) $get('tracks_units'))
+                            ->dehydrated(fn (Get $get): bool => ! $get('tracks_units')),
                         TextInput::make('servicing_days')
                             ->label('Днів на обслуговування')
                             ->required()
