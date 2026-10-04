@@ -12,6 +12,7 @@ use App\Modules\Orders\Filament\OrderCardPresenter as P;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\ListOrders;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\ViewOrder;
+use App\Modules\Orders\Labels\OrderStatusLabels;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
@@ -21,6 +22,7 @@ use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueImage;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductTranslation;
+use App\Modules\Rental\Models\CurrentShopSetting;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalBooking;
 use Filament\Support\Enums\Width;
@@ -67,6 +69,7 @@ class OrderResourceTest extends TestCase
             'discount_amount' => 0,
             'shipping_amount' => 0,
             'legacy_id' => 1000 + $n,
+            'number' => 1000 + $n,
         ], $overrides));
 
         if ($createdAt !== null) {
@@ -181,7 +184,7 @@ class OrderResourceTest extends TestCase
         $response->assertDontSee('+38 (050)');
         $response->assertSee('2 500 грн');
         $response->assertSee('Здано');
-        $response->assertSee((string) $order->legacy_id);
+        $response->assertSee((string) $order->number);
     }
 
     public function test_the_panel_menu_links_to_orders(): void
@@ -281,7 +284,7 @@ class OrderResourceTest extends TestCase
         $html = $this->card($order);
 
         $this->assertStringContainsString('Замовлення', $html);
-        $this->assertStringContainsString((string) $order->legacy_id, $html);
+        $this->assertStringContainsString((string) $order->number, $html);
         $this->assertStringContainsString('13.04.2020 15:24', $html);
         $this->assertStringContainsString('Оплачена бронь', $html);
         $this->assertStringContainsString('Телефон', $html);
@@ -565,8 +568,8 @@ class OrderResourceTest extends TestCase
 
         $count = function (): int {
             DB::flushQueryLog();
-            app(\App\Modules\Orders\Labels\OrderStatusLabels::class)->forget(); // P-91: a request reads the captions once, a test reuses one app
-            app(\App\Modules\Rental\Models\CurrentShopSetting::class)->forget(); // P-93: same for the number format
+            app(OrderStatusLabels::class)->forget(); // P-91: a request reads the captions once, a test reuses one app
+            app(CurrentShopSetting::class)->forget(); // P-93: same for the number format
             DB::enableQueryLog();
             Livewire::test(ListOrders::class)->assertSuccessful();
             $n = count(DB::getQueryLog());
@@ -614,8 +617,8 @@ class OrderResourceTest extends TestCase
 
         $count = function (Order $order): int {
             DB::flushQueryLog();
-            app(\App\Modules\Orders\Labels\OrderStatusLabels::class)->forget(); // P-91: a request reads the captions once, a test reuses one app
-            app(\App\Modules\Rental\Models\CurrentShopSetting::class)->forget(); // P-93: same for the number format
+            app(OrderStatusLabels::class)->forget(); // P-91: a request reads the captions once, a test reuses one app
+            app(CurrentShopSetting::class)->forget(); // P-93: same for the number format
             DB::enableQueryLog();
             $this->get(OrderResource::getUrl('view', ['record' => $order]))->assertOk();
             $n = count(DB::getQueryLog());
@@ -842,9 +845,9 @@ class OrderResourceTest extends TestCase
 
         $this->assertNotEmpty($columns);
         foreach ($columns as $name => $column) {
-            $this->assertSame($name !== 'legacy_id', $column->isToggleable(), "column {$name}");
+            $this->assertSame($name !== 'number', $column->isToggleable(), "column {$name}");
         }
-        $this->assertArrayHasKey('legacy_id', $columns);
+        $this->assertArrayHasKey('number', $columns);
     }
 
     public function test_the_phone_in_the_list_has_no_country_prefix(): void
@@ -951,8 +954,8 @@ class OrderResourceTest extends TestCase
 
         $count = function (Order $order): int {
             DB::flushQueryLog();
-            app(\App\Modules\Orders\Labels\OrderStatusLabels::class)->forget(); // P-91: a request reads the captions once, a test reuses one app
-            app(\App\Modules\Rental\Models\CurrentShopSetting::class)->forget(); // P-93: same for the number format
+            app(OrderStatusLabels::class)->forget(); // P-91: a request reads the captions once, a test reuses one app
+            app(CurrentShopSetting::class)->forget(); // P-93: same for the number format
             DB::enableQueryLog();
             $this->get(OrderResource::getUrl('index').'?order='.$order->id)->assertOk();
             $n = count(DB::getQueryLog());

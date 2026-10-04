@@ -6,7 +6,7 @@ use App\Modules\Rental\Models\RentalShopSetting;
 
 /**
  * docs/tasks/P-93-shop-settings.md: the number of an order is a number in
- * `orders.legacy_id`; what the client reads (`#1002050`) is that number put
+ * `orders.number` (P-98: not `id`, not `legacy_id`); what the client reads (`#1002050`) is that number put
  * through the format from the settings. The prefix is never written to data.
  *
  * Search goes the other way: `2050`, `#1002050` and `1002050` all name the

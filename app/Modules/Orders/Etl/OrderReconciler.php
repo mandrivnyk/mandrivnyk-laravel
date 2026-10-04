@@ -72,6 +72,8 @@ class OrderReconciler
         }
         $report->check('виключених, що трапилися в застосунку', 0, $present);
 
+        $report->check('перенесених, де number ≠ legacy_id (P-98)', 0, DB::table('orders')->whereNotNull('legacy_id')->whereColumn('number', '<>', 'legacy_id')->count());
+
         $report->info('-- Гроші --');
         $report->check('сума total_amount', $a['total'], $this->sum('orders', 'total_amount'));
         $report->check('сума discount_amount', $a['discount'], $this->sum('orders', 'discount_amount'));

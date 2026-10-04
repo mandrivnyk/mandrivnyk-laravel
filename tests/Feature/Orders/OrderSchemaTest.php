@@ -51,7 +51,7 @@ class OrderSchemaTest extends TestCase
     public function test_each_table_has_exactly_the_documented_columns(): void
     {
         $expected = [
-            'orders' => ['id', 'site', 'customer_id', 'status', 'channel', 'pickup_location_id', 'return_location_id',
+            'orders' => ['id', 'number', 'site', 'customer_id', 'status', 'channel', 'pickup_location_id', 'return_location_id',
                 'currency', 'total_amount', 'discount_amount', 'discount_reason', 'shipping_amount', 'comment',
                 'delivery_method', 'delivery_city', 'delivery_branch_name', 'delivery_branch_address', 'delivery_address',
                 'legacy_id', 'created_at', 'updated_at'],

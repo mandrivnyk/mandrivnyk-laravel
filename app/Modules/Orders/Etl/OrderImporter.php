@@ -112,6 +112,7 @@ class OrderImporter
                     'shipping_amount' => $row->shipping,
                     'comment' => $row->comment,
                     'legacy_id' => (int) $row->id,
+                    'number' => (int) $row->id,
                     'created_at' => $row->created_at,
                     'updated_at' => $row->updated_at ?? $row->created_at,
                 ]);

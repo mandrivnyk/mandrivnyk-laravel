@@ -224,7 +224,7 @@ class OrderResource extends Resource
                     $match->whereHas('customer', fn (Builder $client) => ClientSearch::apply($client, $search));
 
                     if ($numbers !== []) {
-                        $match->orWhereIn('legacy_id', $numbers);
+                        $match->orWhereIn('number', $numbers);
                     }
                 });
             })
@@ -232,10 +232,10 @@ class OrderResource extends Resource
                 // The only column that cannot be hidden: the list is the left half
                 // of the list-and-card pair and a row in it is what gets selected,
                 // so with every column hidden there would be nothing to click (P-71).
-                // P-93: stored as the number, shown through the format from the settings.
-                TextColumn::make('legacy_id')
+                // P-93/P-98: stored as `number`, shown through the format from the settings.
+                TextColumn::make('number')
                     ->label('№')
-                    ->state(fn (Order $record): ?string => OrderNumber::format($record->legacy_id))
+                    ->state(fn (Order $record): ?string => OrderNumber::format($record->number))
                     ->placeholder('—'),
                 // P-71: short date, no time and a two-digit year, to leave the
                 // width to the name and the sum. The sort still uses the full value.

@@ -45,7 +45,12 @@ Shop-Script `new → processing → paid → shipped → completed`, і прок
 `id`, `site`, `customer_id`, `status`, `channel`, `pickup_location_id`, `return_location_id`,
 `currency`, `total_amount`, `discount_amount`, `shipping_amount`, `delivery_method`,
 `delivery_city`, `delivery_branch_name`, `delivery_branch_address`, `delivery_address`, `comment`,
-`legacy_id`, часові позначки. Поля доставки додані `P-70`, див. розділ «Доставка належить замовленню».
+`legacy_id`, `number`, часові позначки. Поля доставки додані `P-70`, див. розділ «Доставка належить замовленню».
+
+- **`number`** (`P-98`) — `bigint unsigned`, **unique**, не null: номер, який клієнт читає у своєму
+  листі. Це не `id` (сурогатний ключ) і не `legacy_id` («як рядок звався в легасі»). Перенесеним
+  дорівнює `legacy_id`; наші продовжують нумерацію з **2048** (найбільший легасі-номер — 2 047,
+  виміряно 2026-10-04). Префікс `#100` у даних не живе: він накладається показом (`P-93`).
 
 - **`site`** — `varchar(16)`, код сайту (`prokat`, `shop`). За `ADR 0002` бекенд один на дві
   вітрини, тож замовлення без сайту стає двозначним у день, коли зʼявиться друга. Код, не

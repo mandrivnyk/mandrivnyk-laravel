@@ -23,6 +23,8 @@ class OrdersMigrationRollbackTest extends TestCase
         '2026_10_01_000005_create_order_events_table',
         '2026_10_02_000004_add_forward_foreign_keys',
         '2026_10_02_000005_extend_order_events',
+        // P-98: adds a column to `orders`, so it goes down with the table.
+        '2026_10_04_000010_add_number_to_orders_table',
     ];
 
     private const TABLES = ['orders', 'order_items', 'order_events'];

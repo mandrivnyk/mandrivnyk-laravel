@@ -2,6 +2,7 @@
 
 namespace Tests\Concerns;
 
+use App\Modules\Orders\Models\Order;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -29,7 +30,7 @@ trait CreatesRealOrder
         $clientId = $this->realClientId();
 
         return DB::table('orders')->insertGetId([
-            'site' => 'prokat', 'customer_id' => $clientId, 'status' => 'request', 'channel' => 'site',
+            'site' => 'prokat', 'number' => Order::nextNumber(), 'customer_id' => $clientId, 'status' => 'request', 'channel' => 'site',
             'currency' => 'UAH', 'total_amount' => 1, 'discount_amount' => 0, 'shipping_amount' => 0,
             'created_at' => now(), 'updated_at' => now(),
         ]);
