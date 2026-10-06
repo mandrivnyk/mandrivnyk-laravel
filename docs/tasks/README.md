@@ -175,6 +175,7 @@
 | P-123 | [Пропозиція стає парком](P-123-fleet-from-sheet-apply.md) | etl-builder | todo |
 | P-124 | [Назви з решти вкладок](P-124-sheet-names-and-anomalies.md) | etl-builder | done |
 | P-125 | [Нуль і порожнє в переліку](P-125-nought-is-not-empty.md) | etl-builder | done |
+| M-17 | [ID не на своєму місці](M-17-id-in-the-wrong-place.md) | сесія на сервері | todo |
 
 ## Порядок роботи
 
