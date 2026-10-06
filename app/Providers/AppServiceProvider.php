@@ -34,6 +34,7 @@ use App\Modules\Rental\Console\Commands\RentalCatalogueVariantsImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueVariantsVerifyCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueVerifyAllCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueVerifyCommand;
+use App\Modules\Rental\Console\Commands\RentalFleetReadSheetCommand;
 use App\Modules\Rental\Etl\LegacyCatalogueRepository;
 use App\Modules\Rental\Etl\LegacyCatalogueSource;
 use App\Modules\Rental\Etl\LegacyCategoryFieldsRepository;
@@ -153,6 +154,7 @@ class AppServiceProvider extends ServiceProvider
                 RentalCatalogueCategoryFieldsVerifyCommand::class,
                 RentalCatalogueVerifyAllCommand::class,
                 RentalCataloguePruneNonRentalCommand::class,
+                RentalFleetReadSheetCommand::class,
                 ClientsImportCommand::class,
                 ClientsVerifyCommand::class,
                 OrdersImportCommand::class,
