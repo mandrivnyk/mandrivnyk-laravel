@@ -81,7 +81,7 @@ class TaskDatesUnboundTest extends TestCase
 
     /**
      * One commit with a chosen subject and body, touching the given areas:
-     * `docs` the cards, `code` a PHP file, `claude` an agent definition.
+     * `docs` the cards, `code` a PHP file, `claude` an agent definition, `rules` CLAUDE.md.
      *
      * @param  list<string>  $areas
      */
@@ -93,6 +93,7 @@ class TaskDatesUnboundTest extends TestCase
                 'docs' => file_put_contents($this->repo.'/docs/tasks/A-01-a-card.md', "# A-01: First card\n\n```\nID:           A-01\nСтатус:       todo\n```\n{$stamp}\n"),
                 'code' => file_put_contents($this->repo.'/thing.php', "<?php // {$stamp}\n"),
                 'claude' => file_put_contents($this->repo.'/.claude/agents/porter.md', "porter {$stamp}\n"),
+                'rules' => file_put_contents($this->repo.'/CLAUDE.md', "# rules\n{$stamp}\n"),
             };
         }
         $this->git('add -A');
@@ -182,6 +183,26 @@ class TaskDatesUnboundTest extends TestCase
         $this->commit('docs: card A-02, what it is for', ['docs']);
 
         $this->assertSame([], $this->unbound($this->dates()), 'the card itself is written by commits naming it');
+    }
+
+    public function test_a_commit_naming_a_card_only_in_body_prose_is_not_reported(): void
+    {
+        // The 49 commits of the current history are this shape: the body refers to a
+        // neighbouring card in a sentence, which M-06 decided is a mention, not a claim.
+        $this->commit(
+            'fix(x): the block shows whole hryvnias',
+            ['code'],
+            "The owner's rule is that money never shows kopecks. A-02 made that visible\nrather than harmless.\n",
+        );
+
+        $this->assertSame([], $this->unbound($this->dates()), 'prose in the body is a reference, not a failed attribution');
+    }
+
+    public function test_a_commit_touching_only_the_rules_file_is_not_reported(): void
+    {
+        $this->commit('docs: write down what A-02 taught us', ['rules']);
+
+        $this->assertSame([], $this->unbound($this->dates()), 'CLAUDE.md is process, not a card\'s code');
     }
 
     public function test_a_commit_touching_only_an_agent_definition_is_not_reported(): void

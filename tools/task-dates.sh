@@ -58,7 +58,8 @@
 # when its SUBJECT names an existing card, nothing binds it (neither the body rule above
 # nor COMMITS.tsv), and it wrote code. The subject, not the whole message: a body that
 # mentions a neighbour is a mention by design (M-06), and over the whole message the
-# current history gives 49 such commits against 0 for the subject (measured 2026-10-06):
+# current history gives 49 such commits against 0 for the subject (measured 2026-10-06; the
+# card says 51, which is the same count taken before `.claude/` stopped being code):
 # "see docs/tasks/P-01-pricing-service.md" and "P-64 made that visible" are references,
 # not attributions that failed.
 # A `!unbound-scan` line is written every time, findings or none, so a reader can tell
