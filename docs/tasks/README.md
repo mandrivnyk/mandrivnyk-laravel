@@ -173,6 +173,7 @@
 | P-121 | [Кнопки закріплення](P-121-pin-buttons.md) | porter | done |
 | P-122 | [Читання аркуша в пропозицію](P-122-fleet-from-sheet-read.md) | etl-builder | todo |
 | P-123 | [Пропозиція стає парком](P-123-fleet-from-sheet-apply.md) | etl-builder | todo |
+| P-124 | [Назви з решти вкладок](P-124-sheet-names-and-anomalies.md) | etl-builder | todo |
 
 ## Порядок роботи
 
