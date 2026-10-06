@@ -35,15 +35,19 @@ class RentalFleetReadSheetCommand extends Command
 
         $this->line("Wrote {$output}");
         foreach ($result->sheets as $name => $s) {
-            $this->line(sprintf('%s: %d models, %d units, %d blocks read, %d unread', $name, $s['models'], $s['units'], $s['blocksRead'], $s['blocksUnread']));
+            $this->line(sprintf('%s: %d models, %s, %d blocks read, %d unread', $name, $s['models'],
+                $s['units'] === null ? 'units unknown' : $s['units'].' units', $s['blocksRead'], $s['blocksUnread']));
         }
-        $this->line(sprintf('TOTAL: %d models/rows, %d units', count($result->rows), array_sum(array_column($result->rows, 'units'))));
+        $known = array_filter(array_column($result->rows, 'units'), fn ($u) => $u !== null);
+        $this->line(sprintf('TOTAL: %d models/rows, %d units (rows with a known quantity: %d; quantity unknown: %d)',
+            count($result->rows), array_sum($known), count($known), count($result->rows) - count($known)));
         foreach ([
             'UNREAD SHEET' => $result->unreadSheets,
             'UNREAD BLOCK' => $result->unreadBlocks,
             'DROPPED MONTH IN MODEL ROW' => $result->droppedMonths,
             'NOT A CALENDAR (skipped)' => $result->notCalendar,
             'MODEL WITHOUT NUMBERS (kept out of the list)' => $result->unnumbered,
+            'ANONYMOUS NUMBERED COLUMNS (no name above, given to nobody)' => $result->anonymous,
             'WARNING' => $result->warnings,
         ] as $label => $items) {
             foreach ($items as $item) {

@@ -281,6 +281,158 @@ class FleetReadSheetCommandTest extends TestCase
         $this->assertStringContainsString("Alfa 3\t2\t1", $tsv);
     }
 
+    /** P-124: a calendar sheet with no "Кол-во" row: year row, filler, month row of names, then days. */
+    private function unnumbered(array $names, array $days = [], int $year = 2023, string $month = 'Май'): array
+    {
+        return array_merge([[$year, 'Мягкие'], [null, 1, 2], [$month, ...$names]], $days);
+    }
+
+    public function test_sheets_without_a_quantity_row_give_names_with_an_empty_quantity_not_zero(): void
+    {
+        $file = $this->xlsx([
+            'Палатки' => $this->block('Май', 'g', ['Alfa 3' => 2]),
+            'Рюкзаки' => $this->unnumbered(['Scout 65', null, ' Aether  85 ', 'Scout 65']),
+        ]);
+
+        $this->artisan('rental:fleet:read-sheet', ['file' => $file, '--output' => $this->dir.'/o.tsv'])
+            ->expectsOutputToContain('Рюкзаки: 2 models, units unknown, 1 blocks read, 0 unread')
+            ->expectsOutputToContain('Палатки: 1 models, 2 units, 1 blocks read, 0 unread')
+            ->doesntExpectOutputToContain('UNREAD SHEET')
+            ->assertSuccessful();
+
+        $lines = explode("\n", trim(file_get_contents($this->dir.'/o.tsv')));
+        $this->assertContains("Рюкзаки\t\tAether 85\t\t1\t#1 Май 2023\t#1 Май 2023", $lines);
+        $this->assertContains("Рюкзаки\t\tScout 65\t\t1\t#1 Май 2023\t#1 Май 2023", $lines, 'a repeated name is one model');
+        $this->assertContains("Палатки\tg\tAlfa 3\t2\t1\t#1 Май\t#1 Май", $lines);
+    }
+
+    public function test_an_empty_quantity_is_distinguishable_from_zero(): void
+    {
+        $file = $this->xlsx(['Рюкзаки' => $this->unnumbered(['Scout 65'])]);
+        $result = (new FleetSheetReader)->read($file);
+
+        $this->assertNull($result->rows[0]['units']);
+        $this->assertNotSame(0, $result->rows[0]['units']);
+        $this->assertNull($result->sheets['Рюкзаки']['units']);
+        $tsv = $result->toTsv();
+        $this->assertStringContainsString("Scout 65\t\t1", $tsv);
+        $this->assertStringNotContainsString("Scout 65\t0", $tsv);
+
+        $zero = new \App\Modules\Rental\Fleet\Sheet\FleetSheetResult(
+            [['sheet' => 's', 'group' => '', 'model' => 'm', 'units' => 0, 'blocks' => 1, 'first' => 'a', 'last' => 'a']], [], [], [], [], [], [],
+        );
+        $this->assertStringContainsString("s\t\tm\t0\t1", $zero->toTsv(), 'a real zero is written as 0');
+        $this->assertNotSame($tsv, str_replace("\t\t1\t", "\t0\t1\t", $tsv));
+    }
+
+    public function test_a_sheet_without_a_quantity_row_whose_model_row_holds_numbers_stays_unread(): void
+    {
+        $file = $this->xlsx([
+            'Коврики' => $this->unnumbered([1, '=2', 3.5], [], 2023, 'Июнь'),
+            'Рюкзаки' => $this->unnumbered(['Scout 65']),
+        ]);
+
+        $this->artisan('rental:fleet:read-sheet', ['file' => $file, '--output' => $this->dir.'/o.tsv'])
+            ->expectsOutputToContain('UNREAD SHEET: Коврики')
+            ->expectsOutputToContain('UNREAD BLOCK: Коврики / row 3: model row holds numbers instead of names')
+            ->expectsOutputToContain('Коврики: 0 models, 0 units, 0 blocks read, 1 unread')
+            ->assertSuccessful();
+        $this->assertStringNotContainsString('Коврики', file_get_contents($this->dir.'/o.tsv'));
+    }
+
+    public function test_the_boundary_holds_for_sheets_without_a_quantity_row(): void
+    {
+        $days = [['1', '+380501112233', 'ПЕРСОНАЛЬНІ ДАНІ'], ['2', 'Май', 'ПЕРСОНАЛЬНІ ДАНІ']];
+        $file = $this->xlsx(['Рюкзаки' => array_merge($this->unnumbered(['Scout 65'], $days), $this->unnumbered(['Scout 65'], $days, 2024, 'Июнь'))]);
+
+        $reader = new FleetSheetReader;
+        $tsv = $reader->read($file)->toTsv();
+        $this->assertStringNotContainsString('ПЕРСОНАЛЬНІ', $tsv);
+        $this->assertStringNotContainsString('+380', $tsv);
+        foreach ($reader->accessLog() as [, $row, $col, $phase]) {
+            if (! in_array($row, [3, 8], true)) { // the two month rows
+                $this->assertSame(0, $col, "row {$row}: column {$col} was read");
+                $this->assertSame('scan', $phase);
+            }
+        }
+    }
+
+    public function test_a_sheet_that_is_not_a_known_calendar_is_not_read_for_month_names(): void
+    {
+        $file = $this->xlsx(['Ремонт' => [['Май', 'Секрет Клієнта', '+380501112233']]]);
+        $reader = new FleetSheetReader;
+        $result = $reader->read($file);
+
+        $this->assertSame(['Ремонт'], $result->notCalendar);
+        $this->assertSame([], $result->rows);
+        $this->assertSame([[ 'Ремонт', 1, 0, 'scan']], $reader->accessLog());
+    }
+
+    public function test_a_numbered_column_without_a_name_is_reported_with_coordinates_and_given_to_nobody(): void
+    {
+        // Alfa 3 = B..D (1,2,3); then a column E with 1 and no name; F continues it (2); G starts Omega 2.
+        $rows = [['Общее кол-во'], ['', 'g'], ['Кол-во', 1, 2, 3, 1, 2, 1, 2], ['Июнь', 'Alfa 3', null, null, null, null, 'Omega 2']];
+        $file = $this->xlsx(['Палатки' => $rows]);
+        $reader = new FleetSheetReader;
+        $result = $reader->read($file);
+
+        $byModel = array_column($result->rows, 'units', 'model');
+        $this->assertSame(['Alfa 3' => 3, 'Omega 2' => 2], $byModel, 'the nameless column is not added to Alfa 3');
+        $this->assertSame(['Палатки / #1 Июнь / column E-F (number 1-2, 2 numbered columns)'], $result->anonymous);
+
+        $this->artisan('rental:fleet:read-sheet', ['file' => $file, '--output' => $this->dir.'/o.tsv'])
+            ->expectsOutputToContain('ANONYMOUS NUMBERED COLUMNS (no name above, given to nobody): Палатки / #1 Июнь / column E-F')
+            ->expectsOutputToContain('Палатки: 2 models, 5 units, 1 blocks read, 0 unread')
+            ->assertSuccessful();
+    }
+
+    public function test_a_nameless_column_at_the_start_of_a_row_and_a_single_one_are_reported_too(): void
+    {
+        $rows = [['Общее кол-во'], ['', 'g'], ['Кол-во', 1, 2, 1, 2, 1], ['Июнь', null, null, 'Alfa 3', null, null]];
+        $result = (new FleetSheetReader)->read($this->xlsx(['Палатки' => $rows]));
+
+        $this->assertSame(['Alfa 3' => 2], array_column($result->rows, 'units', 'model'));
+        $this->assertSame([
+            'Палатки / #1 Июнь / column B-C (number 1-2, 2 numbered columns)',
+            'Палатки / #1 Июнь / column F (number 1, 1 numbered columns)',
+        ], $result->anonymous);
+    }
+
+    public function test_growing_numbers_and_a_name_shifted_left_of_its_number_are_not_anonymous(): void
+    {
+        // "Hunter 2" has no number under its own column; its 1 sits one column to the right.
+        $rows = [['Общее кол-во'], ['', 'g'], ['Кол-во', 1, 2, null, 1, 3], ['Июнь', 'Alfa 3', null, 'Hunter 2']];
+        $result = (new FleetSheetReader)->read($this->xlsx(['Палатки' => $rows]));
+
+        $this->assertSame([], $result->anonymous);
+        $this->assertSame(['Alfa 3' => 2, 'Hunter 2' => 2], array_column($result->rows, 'units', 'model'));
+    }
+
+    public function test_reading_twice_gives_the_same_list_including_names_without_quantity_and_anonymous_columns(): void
+    {
+        $rows = [['Общее кол-во'], ['', 'g'], ['Кол-во', 1, 2, 1], ['Июнь', 'Alfa 3']];
+        $file = $this->xlsx(['Палатки' => $rows, 'Рюкзаки' => $this->unnumbered(['B 1', 'A 2', 'B 1'])]);
+
+        [, $a] = $this->readOut($file, $this->dir.'/a.tsv');
+        [, $b] = $this->readOut($file, $this->dir.'/b.tsv');
+        $this->assertSame($a, $b);
+        $this->assertSame(hash('sha256', $a), hash('sha256', file_get_contents($this->dir.'/b.tsv')));
+        $this->assertSame((new FleetSheetReader)->read($file)->anonymous, (new FleetSheetReader)->read($file)->anonymous);
+    }
+
+    public function test_reading_runs_no_database_queries(): void
+    {
+        $queries = [];
+        \Illuminate\Support\Facades\DB::listen(function ($q) use (&$queries) {
+            $queries[] = $q->sql;
+        });
+        $file = $this->xlsx(['Палатки' => $this->block('Май', 'g', ['Alfa 3' => 2]), 'Рюкзаки' => $this->unnumbered(['Scout 65'])]);
+
+        $this->artisan('rental:fleet:read-sheet', ['file' => $file, '--output' => $this->dir.'/o.tsv'])->assertSuccessful();
+
+        $this->assertSame([], $queries, 'the command touched the database');
+    }
+
     public function test_the_command_is_registered(): void
     {
         $this->assertArrayHasKey('rental:fleet:read-sheet', \Illuminate\Support\Facades\Artisan::all());

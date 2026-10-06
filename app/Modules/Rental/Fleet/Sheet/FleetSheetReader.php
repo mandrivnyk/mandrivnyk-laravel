@@ -19,6 +19,12 @@ use RuntimeException;
  * reader looks ONLY at column A, and only to compare it with the block marker. Every cell
  * access goes through {@see self::cell()}, which logs it in {@see self::accessLog()}; the
  * test suite asserts that no row after a block's month row is ever accessed beyond column 0.
+ *
+ * P-124. Sheets with no "Кол-во" row (backpacks, sleeping bags ...) give model NAMES with an
+ * UNKNOWN quantity (null, written as an empty TSV field; never 0, which would claim "none").
+ * Their month row is found by a month name in column A, and only on known calendar sheets.
+ * A numbered column with no name above it is never given to a neighbour: it is reported as an
+ * anonymous run. Unit counts are never derived from the width of a name's band.
  */
 final class FleetSheetReader
 {
@@ -74,11 +80,12 @@ final class FleetSheetReader
         $dropped = [];
         $notCalendar = [];
         $warnings = [];
+        $anonymous = [];
 
         try {
             foreach ($reader->getSheetIterator() as $sheet) {
                 $name = $this->clean((string) $sheet->getName());
-                $s = $this->readSheet($name, $sheet->getRowIterator(), $agg, $unreadBlocks, $dropped, $warnings);
+                $s = $this->readSheet($name, $sheet->getRowIterator(), $agg, $unreadBlocks, $dropped, $warnings, $anonymous, in_array($name, self::KNOWN_CALENDARS, true));
                 $known = in_array($name, self::KNOWN_CALENDARS, true);
                 if ($s['markers'] === 0 && $s['qtyRows'] === 0 && ! $known) {
                     $notCalendar[] = $name;
@@ -101,12 +108,12 @@ final class FleetSheetReader
         $rows = [];
         $unnumbered = [];
         foreach ($agg as $a) {
-            if ($a['units'] > $a['highest'] && $a['units'] > 0) {
+            if ($a['units'] !== null && $a['units'] > $a['highest'] && $a['units'] > 0) {
                 $warnings[] = "FINAL COUNT OVER NUMBER: {$a['sheet']} / {$a['model']}: units {$a['units']}, highest 'Кол-во' number in that block {$a['highest']}";
             }
         }
         foreach ($agg as $a) {
-            if ($a['units'] === 0) {
+            if ($a['units'] === 0) { // named, but the sheet numbers none of its columns
                 $unnumbered[] = "{$a['sheet']} / {$a['model']} ({$a['blocks']} blocks)";
 
                 continue;
@@ -114,14 +121,18 @@ final class FleetSheetReader
             $rows[] = ['sheet' => $a['sheet'], 'group' => $a['group'], 'model' => $a['model'], 'units' => $a['units'],
                 'blocks' => $a['blocks'], 'first' => $a['first'], 'last' => $a['last']];
             $sheets[$a['sheet']]['models']++;
-            $sheets[$a['sheet']]['units'] += $a['units'];
+            if ($a['units'] === null) {
+                $sheets[$a['sheet']]['units'] = null; // the sheet does not state quantities
+            } elseif ($sheets[$a['sheet']]['units'] !== null) {
+                $sheets[$a['sheet']]['units'] += $a['units'];
+            }
         }
         usort($rows, fn ($x, $y) => strcmp($x['sheet'], $y['sheet']) ?: strcmp($x['group'], $y['group']) ?: strcmp($x['model'], $y['model']));
         sort($unreadSheets, SORT_STRING);
         sort($notCalendar, SORT_STRING);
         ksort($sheets, SORT_STRING);
 
-        return new FleetSheetResult($rows, $sheets, $unreadSheets, $unreadBlocks, $dropped, $notCalendar, $warnings, $unnumbered);
+        return new FleetSheetResult($rows, $sheets, $unreadSheets, $unreadBlocks, $dropped, $notCalendar, $warnings, $unnumbered, $anonymous);
     }
 
     /**
@@ -132,9 +143,11 @@ final class FleetSheetReader
      * @param  iterable<Row>  $rowIterator
      * @return array{read:int,unread:int,qtyRows:int,markers:int}
      */
-    private function readSheet(string $sheet, iterable $rowIterator, array &$agg, array &$unreadBlocks, array &$dropped, array &$warnings): array
+    private function readSheet(string $sheet, iterable $rowIterator, array &$agg, array &$unreadBlocks, array &$dropped, array &$warnings, array &$anonymous, bool $known): array
     {
         $read = 0;
+        $candidates = []; // month rows met outside a "Кол-во" block: used only when the sheet has no such row
+        $lastYear = '';
         $unread = 0;
         $qtyRows = 0;
         $markers = 0;
@@ -171,7 +184,13 @@ final class FleetSheetReader
 
         while (($item = $next()) !== null) {
             [$n, $row] = $item;
-            $a = $this->norm($this->cell($sheet, $n, $row, 0, 'scan'));
+            $rawA = $this->cell($sheet, $n, $row, 0, 'scan');
+            $a = $this->norm($rawA);
+            if (preg_match('/^\d{4}(\.0)?$/', trim((string) ($rawA instanceof \DateTimeInterface ? '' : $rawA)))) {
+                $lastYear = substr(trim((string) $rawA), 0, 4);
+            } elseif ($a !== '' && $this->isMonth($a)) {
+                $candidates[] = [$n, $row, $lastYear];
+            }
             if ($markerRow !== null && $n - $markerRow > self::HEADER_WINDOW) {
                 $flushMarker("marker 'Общее кол-во' without a 'Кол-во' row below it");
             }
@@ -218,7 +237,7 @@ final class FleetSheetReader
             $year = $groupRow ? $this->yearOf($this->cell($sheet, $groupRow[0], $groupRow[1], 0, 'header')) : '';
             $month = $this->labelOf($this->cell($sheet, $monthRow[0], $monthRow[1], 0, 'header'));
             $label = '#'.($read + 1).' '.$month.($year !== '' ? ' '.$year : '');
-            $block = $this->readHeader($sheet, $label, $groupRow, $item, $monthRow, $unreadBlocks, $dropped, $warnings);
+            $block = $this->readHeader($sheet, $label, $groupRow, $item, $monthRow, $dropped, $warnings, $anonymous);
             $prev = $monthRow;
             if ($block === null) {
                 $unreadBlocks[] = "{$sheet} / row {$n}: model row holds numbers instead of names";
@@ -227,26 +246,80 @@ final class FleetSheetReader
                 continue;
             }
             $read++;
-            foreach ($block as $model => $b) {
-                $key = $sheet."\0".$model;
-                if (! isset($agg[$key])) {
-                    $agg[$key] = ['sheet' => $sheet, 'group' => $b['group'], 'model' => $model, 'units' => $b['units'], 'highest' => $b['highest'],
-                        'blocks' => 1, 'first' => $label, 'last' => $label];
-
-                    continue;
-                }
-                $agg[$key]['blocks']++;
-                $agg[$key]['last'] = $label;
-                if ($b['units'] > $agg[$key]['units']) { // maximum over blocks, not the last block
-                    $agg[$key]['units'] = $b['units'];
-                    $agg[$key]['group'] = $b['group'];
-                    $agg[$key]['highest'] = $b['highest'];
-                }
-            }
+            $this->merge($agg, $sheet, $label, $block);
         }
         $flushMarker("marker 'Общее кол-во' without a 'Кол-во' row below it");
 
+        if ($known && $markers === 0 && $qtyRows === 0) {
+            foreach ($candidates as [$n, $row, $year]) {
+                $month = $this->labelOf($this->cell($sheet, $n, $row, 0, 'header'));
+                $label = '#'.($read + 1).' '.$month.($year !== '' ? ' '.$year : '');
+                $block = $this->readNames($sheet, $label, [$n, $row], $dropped);
+                if ($block === null) {
+                    $unreadBlocks[] = "{$sheet} / row {$n}: model row holds numbers instead of names";
+                    $unread++;
+
+                    continue;
+                }
+                $read++;
+                $this->merge($agg, $sheet, $label, $block);
+            }
+        }
+
         return ['read' => $read, 'unread' => $unread, 'qtyRows' => $qtyRows, 'markers' => $markers];
+    }
+
+    /** @param array<string,array{group:string,units:?int,highest:int}> $block */
+    private function merge(array &$agg, string $sheet, string $label, array $block): void
+    {
+        foreach ($block as $model => $b) {
+            $key = $sheet."\0".$model;
+            if (! isset($agg[$key])) {
+                $agg[$key] = ['sheet' => $sheet, 'group' => $b['group'], 'model' => $model, 'units' => $b['units'], 'highest' => $b['highest'],
+                    'blocks' => 1, 'first' => $label, 'last' => $label];
+
+                continue;
+            }
+            $agg[$key]['blocks']++;
+            $agg[$key]['last'] = $label;
+            if ($b['units'] !== null && $b['units'] > ($agg[$key]['units'] ?? -1)) { // maximum over blocks, not the last block
+                $agg[$key]['units'] = $b['units'];
+                $agg[$key]['group'] = $b['group'];
+                $agg[$key]['highest'] = $b['highest'];
+            }
+        }
+    }
+
+    /**
+     * Names from a month row of a sheet that has no "Кол-во" row. Quantity is unknown (null).
+     *
+     * @param  array{int,Row}  $monthRow
+     * @return array<string,array{group:string,units:?int,highest:int}>|null  null when the row holds numbers
+     */
+    private function readNames(string $sheet, string $label, array $monthRow, array &$dropped): ?array
+    {
+        $models = $this->cells($sheet, $monthRow, 'header');
+        unset($models[0]);
+        foreach ($models as $v) {
+            if (is_int($v) || is_float($v) || $v instanceof \DateTimeInterface) {
+                return null;
+            }
+        }
+        $out = [];
+        foreach ($models as $v) {
+            $m = $this->clean((string) $v);
+            if ($m === '') {
+                continue;
+            }
+            if ($this->isMonth($m)) {
+                $dropped[] = "{$sheet} / {$label}: {$m}";
+
+                continue;
+            }
+            $out[$m] ??= ['group' => '', 'units' => null, 'highest' => 0];
+        }
+
+        return $out;
     }
 
     private function yearOf(mixed $v): string
@@ -265,7 +338,7 @@ final class FleetSheetReader
      * @param  array{int,Row}  $monthRow
      * @return array<string,array{group:string,units:int,highest:int}>|null  null when the model row is not names
      */
-    private function readHeader(string $sheet, string $label, ?array $groupRow, array $qtyRow, array $monthRow, array &$unreadBlocks, array &$dropped, array &$warnings): ?array
+    private function readHeader(string $sheet, string $label, ?array $groupRow, array $qtyRow, array $monthRow, array &$dropped, array &$warnings, array &$anonymous): ?array
     {
         $models = $this->cells($sheet, $monthRow, 'header');
         $groups = $groupRow ? $this->cells($sheet, $groupRow, 'header') : [];
@@ -279,33 +352,65 @@ final class FleetSheetReader
         }
 
         $out = [];
-        $curModel = null;
+        $active = null; // the run a numbered column may continue: ['model' => name|null, 'last' => int]
         $curGroup = '';
         $lastCol = max(array_merge([0], array_keys($models), array_keys($qty), array_keys($groups)));
         $groupAt = '';
         $max = [];
+        $anon = null; // the anonymous run being collected
+        $closeAnon = function () use (&$anon, &$anonymous, $sheet, $label): void {
+            if ($anon !== null) {
+                $cols = $anon['from'] === $anon['to'] ? $anon['from'] : $anon['from'].'-'.$anon['to'];
+                $nums = $anon['first'] === $anon['last'] ? (string) $anon['first'] : $anon['first'].'-'.$anon['last'];
+                $anonymous[] = "{$sheet} / {$label} / column {$cols} (number {$nums}, {$anon['count']} numbered columns)";
+                $anon = null;
+            }
+        };
         for ($c = 1; $c <= $lastCol; $c++) {
             if (isset($groups[$c]) && $this->clean((string) $groups[$c]) !== '') {
                 $groupAt = $this->clean((string) $groups[$c]);
             }
             $m = isset($models[$c]) ? $this->clean((string) $models[$c]) : '';
+            $named = false;
             if ($m !== '') {
+                $closeAnon();
                 if ($this->isMonth($m)) {
                     $dropped[] = "{$sheet} / {$label}: {$m}";
-                    $curModel = null;
+                    $active = null;
                 } else {
-                    $curModel = $m;
+                    $named = true;
                     $curGroup = $groupAt;
                     $out[$m] ??= ['group' => $curGroup, 'units' => 0, 'highest' => 0];
+                    $active = ['model' => $m, 'last' => 0];
                 }
             }
             $q = isset($qty[$c]) ? trim((string) $qty[$c]) : '';
             // A unit is a positive number in 'Кол-во'; a formula that cached nothing reads as 0 or empty and is no unit.
-            if ($curModel !== null && is_numeric($q) && (float) $q > 0) {
-                $out[$curModel]['units']++;
-                $max[$curModel] = max($max[$curModel] ?? 0, (int) $q);
+            if (! is_numeric($q) || (float) $q <= 0) {
+                continue;
+            }
+            $num = (int) $q;
+            if ($named) {
+                $out[$active['model']]['units']++;
+                $max[$active['model']] = max($max[$active['model']] ?? 0, $num);
+                $active['last'] = $num;
+            } elseif ($active !== null && $num > $active['last']) { // numbering keeps growing: same run
+                if ($active['model'] !== null) {
+                    $out[$active['model']]['units']++;
+                    $max[$active['model']] = max($max[$active['model']] ?? 0, $num);
+                } else {
+                    $anon['to'] = $this->letter($c);
+                    $anon['last'] = $num;
+                    $anon['count']++;
+                }
+                $active['last'] = $num;
+            } else { // numbering restarted and there is no name above: nobody's column
+                $closeAnon();
+                $anon = ['from' => $this->letter($c), 'to' => $this->letter($c), 'first' => $num, 'last' => $num, 'count' => 1];
+                $active = ['model' => null, 'last' => $num];
             }
         }
+        $closeAnon();
         foreach ($max as $m => $mx) {
             $out[$m]['highest'] = $mx;
             if ($mx !== $out[$m]['units']) {
@@ -339,6 +444,18 @@ final class FleetSheetReader
         $v = $c?->getValue();
 
         return is_string($v) && str_starts_with(trim($v), '=') ? null : $v;
+    }
+
+    /** Spreadsheet column letters for a 0-based index: 0 = A, 26 = AA. */
+    private function letter(int $i): string
+    {
+        $s = '';
+        for ($i++; $i > 0; $i = intdiv($i - $m - 1, 26)) {
+            $m = ($i - 1) % 26;
+            $s = chr(65 + $m).$s;
+        }
+
+        return $s;
     }
 
     private function labelOf(mixed $v): string
