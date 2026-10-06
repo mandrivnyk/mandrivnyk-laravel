@@ -53,6 +53,7 @@ final class TaskChecker
         $this->ruleOverviewMatchesCards($corpus, $f);
         $this->warnOverviewMissing($corpus, $f);
         $this->ruleTodoHasCode($corpus, $dates, $f);
+        $this->ruleUnboundNamesCard($corpus, $dates, $f);
 
         return $f;
     }
@@ -393,6 +394,47 @@ final class TaskChecker
             $f[] = new Finding('19', Finding::BLOCK, $card->path, $card->line('Статус'),
                 "{$card->id} is [todo], but main already has {$row['codeCommits']} commit(s) with code that open with its ID: ".implode(', ', $row['codeHashes']).'. Either the card is done, or the work was partly done: a person decides, the check changes nothing');
         }
+    }
+
+    /**
+     * Rule 20 (M-17): a commit named a card in its SUBJECT, wrote code, and nothing bound
+     * it to a card — neither the body rule of M-06 nor COMMITS.tsv. Rule 19 cannot catch
+     * this: it counts the commits the same binding found, so a binding that did not happen
+     * leaves it looking at zero and saying nothing, and a card can sit `todo` over finished
+     * work with the board green. The naming is the evidence of intent; the intent that did
+     * not land is what has to be shown.
+     *
+     * The subject and not the whole message, because a body that mentions a neighbour is a
+     * mention by design (M-06): over the whole message the history of 2026-10-06 holds 49
+     * such commits, none of which meant to attribute anything, against 0 for the subject.
+     * The finding points at COMMITS.tsv, because that is where a commit already pushed is
+     * settled; one still unpushed is better rewritten to open its body with the ID.
+     */
+    private function ruleUnboundNamesCard(TaskCorpus $corpus, ?TaskDates $dates, array &$f): void
+    {
+        if (self::unboundRuleSkipReason($dates, null) !== null) {
+            return;
+        }
+        $path = TaskCorpus::displayPath($corpus->dir.'/COMMITS.tsv');
+        foreach ($dates->unbound as $commit) {
+            $ids = implode(', ', $commit['ids']);
+            $first = $commit['ids'][0];
+            $f[] = new Finding('20', Finding::BLOCK, $path, 1,
+                "{$commit['hash']} names {$ids} in its subject [{$commit['subject']}] and is bound to no card: the link is the ID at the START of the first body line ({$first}. ...), not the subject. Rewrite the body if the commit is not pushed yet, or name it here as `{$commit['hash']}\t{$first}`");
+        }
+    }
+
+    /** Why rule 20 cannot run, or null when it can. A file built before M-17 carries no marker. */
+    public static function unboundRuleSkipReason(?TaskDates $dates, ?string $reason): ?string
+    {
+        if ($dates === null) {
+            return $reason ?? 'файл дат не передано';
+        }
+        if (! $dates->unboundScanned) {
+            return 'файл дат зібраний до M-17 (немає рядка `!unbound-scan`), тож нуль знахідок і відсутність пошуку не відрізнити; перезбери його: tools/task-dates.sh';
+        }
+
+        return null;
     }
 
     /** Why rule 19 cannot run, or null when it can. $reason is the one from TaskDates::resolve(). */

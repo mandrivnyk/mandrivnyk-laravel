@@ -42,6 +42,7 @@ class DocsTasksCheckCommand extends Command
         '16' => [Finding::BLOCK, 'Кожен огороджений блок ``` закритий (парна кількість фенсів)'],
         '17' => [Finding::BLOCK, 'Заголовок запису в OVERVIEW.md = Ярлик і Статус картки'],
         '19' => [Finding::BLOCK, 'Картка todo без коміта з кодом, що відкривається її ID'],
+        '20' => [Finding::BLOCK, 'Коміт назвав картку в заголовку й не навʼязався до жодної'],
         '10' => [Finding::WARN, 'Картка done, залежність не done'],
         '11a' => [Finding::WARN, 'Вид: невизначено'],
         '11b' => [Finding::WARN, 'Віха: невизначено'],
@@ -65,7 +66,10 @@ class DocsTasksCheckCommand extends Command
         }
 
         [$dates, $datesReason] = TaskDates::resolve($this->option('dates') === null ? null : (string) $this->option('dates'));
-        $skipped = ['19' => TaskChecker::todoRuleSkipReason($dates, $datesReason)];
+        $skipped = [
+            '19' => TaskChecker::todoRuleSkipReason($dates, $datesReason),
+            '20' => TaskChecker::unboundRuleSkipReason($dates, $datesReason),
+        ];
 
         if ($this->option('write')) {
             if ($this->option('board') && $skipped['19'] !== null) {

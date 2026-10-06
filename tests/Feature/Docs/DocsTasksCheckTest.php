@@ -368,11 +368,18 @@ class DocsTasksCheckTest extends TestCase
         $this->assertStringContainsString('[18] Картка не done без запису в OVERVIEW.md (попередження): 0', $out);
     }
 
-    /** @param  list<array{0: string, 1: int, 2?: string}>  $rows  [ID, code commits, hashes] */
-    private function datesFile(array $rows, bool $oldFormat = false): string
+    /**
+     * @param  list<array{0: string, 1: int, 2?: string}>  $rows  [ID, code commits, hashes]
+     * @param  list<array{0: string, 1: string, 2?: string}>  $unbound  M-17: [hash, IDs, subject]
+     * @param  bool  $scan  whether the file carries `!unbound-scan`; false is a file built before M-17
+     */
+    private function datesFile(array $rows, bool $oldFormat = false, array $unbound = [], bool $scan = true): string
     {
         $path = $this->dir.'.tsv';
-        $lines = '';
+        $lines = $scan ? "!unbound-scan\n" : '';
+        foreach ($unbound as $u) {
+            $lines .= implode("\t", ['!unbound', $u[0], $u[1], $u[2] ?? 'a subject'])."\n";
+        }
         foreach ($rows as $r) {
             $base = [$r[0], '2026-09-01', '', '3'];
             $lines .= implode("\t", $oldFormat ? $base : [...$base, (string) $r[1], $r[2] ?? ''])."\n";
@@ -380,6 +387,66 @@ class DocsTasksCheckTest extends TestCase
         file_put_contents($path, $lines);
 
         return $path;
+    }
+
+    public function test_rule_20_a_commit_naming_a_card_in_its_subject_and_bound_to_none_is_blocking(): void
+    {
+        $dates = $this->datesFile(
+            [['A-01', 1, 'abc1234']],
+            unbound: [['def5678', 'A-03', 'feat(x): something about the thing (A-03)']],
+        );
+        [$code, $out] = $this->run_(['--dates' => $dates]);
+        unlink($dates);
+
+        $this->assertSame(1, $code, $out);
+        $this->assertStringContainsString('[20] Коміт назвав картку в заголовку й не навʼязався до жодної (блокувальне): 1', $out);
+        $this->assertStringContainsString('COMMITS.tsv:1', $out);
+        $this->assertStringContainsString('def5678', $out);
+        $this->assertStringContainsString('A-03', $out);
+        $this->assertStringContainsString('feat(x): something about the thing (A-03)', $out);
+        // The text has to say how to sign it, or the finding is a riddle.
+        $this->assertStringContainsString('START of the first body line', $out);
+        $this->assertStringContainsString('A-03. ...', $out);
+        $this->assertStringContainsString('блокувальних розбіжностей 1;', $out);
+    }
+
+    public function test_rule_20_with_the_marker_and_nothing_found_is_a_green_zero(): void
+    {
+        $dates = $this->datesFile([['A-01', 1, 'abc1234']]);
+        [$code, $out] = $this->run_(['--dates' => $dates]);
+        unlink($dates);
+
+        $this->assertSame(0, $code, $out);
+        $this->assertStringContainsString('[20] Коміт назвав картку в заголовку й не навʼязався до жодної (блокувальне): 0', $out);
+    }
+
+    public function test_rule_20_a_dates_file_built_before_the_scan_is_skipped_not_read_as_zero(): void
+    {
+        $dates = $this->datesFile([['A-01', 1, 'abc1234']], scan: false);
+        [$code, $out] = $this->run_(['--dates' => $dates]);
+        unlink($dates);
+
+        $this->assertSame(0, $code, $out);
+        $this->assertStringContainsString('[20] Коміт назвав картку в заголовку й не навʼязався до жодної (блокувальне): пропущено — файл дат зібраний до M-17', $out);
+    }
+
+    public function test_rule_20_without_a_dates_file_is_skipped_with_the_reason(): void
+    {
+        [$code, $out] = $this->run_();
+
+        $this->assertSame(0, $code, $out);
+        $this->assertStringContainsString('[20] Коміт назвав картку в заголовку й не навʼязався до жодної (блокувальне): пропущено — файл дат не передано', $out);
+    }
+
+    public function test_rule_20_a_malformed_unbound_line_is_counted_as_a_skipped_line_not_a_finding(): void
+    {
+        $path = $this->dir.'.tsv';
+        file_put_contents($path, "!unbound-scan\n!unbound\tnot-a-hash\tA-03\tsubject\nA-01\t2026-09-01\t\t3\t0\t\n");
+        [$code, $out] = $this->run_(['--dates' => $path]);
+        unlink($path);
+
+        $this->assertSame(0, $code, $out);
+        $this->assertStringContainsString('[20] Коміт назвав картку в заголовку й не навʼязався до жодної (блокувальне): 0', $out);
     }
 
     public function test_rule_19_a_todo_card_with_a_code_commit_fails_naming_the_commit(): void
@@ -645,7 +712,7 @@ class DocsTasksCheckTest extends TestCase
     {
         [, $out] = $this->run_();
 
-        $this->assertStringContainsString('прочитано 4 карток; блокувальних розбіжностей 0 із 19 правил; 1 пропущено (перевірка неповна); попереджень 0', $out);
+        $this->assertStringContainsString('прочитано 4 карток; блокувальних розбіжностей 0 із 20 правил; 2 пропущено (перевірка неповна); попереджень 0', $out);
     }
 
     public function test_m07_the_summary_does_not_mention_skipping_when_nothing_is_skipped(): void

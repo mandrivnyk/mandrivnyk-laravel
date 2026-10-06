@@ -17,7 +17,10 @@
 # docs commit that also records a lesson in CLAUDE.md would otherwise count as the
 # card's code — it happened to P-115 on 2026-10-04, which then showed two code
 # commits for one piece of work. A commit that changes nothing but CLAUDE.md and
-# docs/ wrote no code, whatever its message opens with. An ID further along that line ("P-53. P-48 told ...")
+# docs/ wrote no code, whatever its message opens with. `.claude/` counts as not-code
+# for the same reason (M-17): an agent definition is configuration, not the card's work,
+# and no commit bound to a card touches only `.claude/` (measured 2026-10-06, 0 of them).
+# An ID further along that line ("P-53. P-48 told ...")
 # or deeper in the body is a mention of a neighbour, not a commit about it. A
 # commit with no ID in that place is invisible by design. Dates are YYYY-MM-DD
 # (author date).
@@ -50,6 +53,20 @@
 # the executor's own claim, not a measurement git can repeat; they are a separate
 # field from the dates on purpose (a card's age comes from git and can be checked,
 # the duration cannot: ADR 0030). A "|", ";" or tab inside a value becomes a space.
+# M-17: besides the card lines the file carries the commits that NAMED a card and were
+# not bound to one, as `!unbound <short hash> <ID>,<ID>... <subject>`. A commit qualifies
+# when its SUBJECT names an existing card, nothing binds it (neither the body rule above
+# nor COMMITS.tsv), and it wrote code. The subject, not the whole message: a body that
+# mentions a neighbour is a mention by design (M-06), and over the whole message the
+# current history gives 49 such commits against 0 for the subject (measured 2026-10-06):
+# "see docs/tasks/P-01-pricing-service.md" and "P-64 made that visible" are references,
+# not attributions that failed.
+# A `!unbound-scan` line is written every time, findings or none, so a reader can tell
+# "this file was built by a script that looks" from "this file is older than M-17" —
+# without it zero findings and no scan at all would look the same, and the rule would
+# pass in silence, which is the very failure M-17 exists to end.
+# Readers that only want the card rows skip any line whose first field is not an ID.
+#
 # Before the card lines comes one comment line, `# built <ISO time> HEAD <short hash>`:
 # when the file was made (P-81: the Розробка screen prints it). Readers skip lines
 # that start with "#".
@@ -68,6 +85,14 @@ repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 tasks="docs/tasks"
 
 cd "$repo"
+
+# The IDs that exist as cards. M-17 reports only mentions of a real card, so that
+# "ADR-0014" or "UTF-8" in a subject is not read as one.
+declare -A known=()
+for path in "$tasks"/[A-Z]-[0-9][0-9]*-*.md; do
+    file="$(basename "$path")"
+    [[ "$file" =~ ^([A-Z]-[0-9]{2,})-.+\.md$ ]] && known["${BASH_REMATCH[1]}"]=1
+done
 
 # ID -> short hashes of the code commits about it (see the header)
 declare -A code_commits=()
@@ -94,6 +119,10 @@ trailer_entry() {
 # made the data older. TASK_DATES_TZ overrides it.
 printf '# built %s HEAD %s\n' "$(TZ="${TASK_DATES_TZ:-Europe/Kyiv}" date +%Y-%m-%dT%H:%M:%S%:z)" "$(git rev-parse --short HEAD)"
 
+# M-17: this file was built by a script that scans for commits naming a card without
+# being bound to one. The line is here even when it finds none.
+printf '!unbound-scan\n'
+
 # Hash -> IDs, from COMMITS.tsv (see the header). Keyed by the first 7 characters, so
 # an entry may carry a short hash or a full one.
 declare -A overrides=()
@@ -109,8 +138,27 @@ while read -r hash; do
     first="$(git show -s --format=%b "$hash" | grep -m1 -v '^[[:space:]]*$' || true)"
     lead="${overrides[${hash:0:7}]:-}"
     [ -n "$lead" ] || lead="$(printf '%s' "$first" | grep -oE '^[A-Z]-[0-9]{2,}([[:space:]]*,[[:space:]]*[A-Z]-[0-9]{2,})*([^0-9]|$)' || true)"
-    [ -n "$lead" ] || continue
-    if git show --no-renames --name-only --format= "$hash" | grep -qvE '^docs/|^CLAUDE\.md$'; then
+    # The file list is taken once and matched from a here-string, not piped into `grep -q`:
+    # `-q` exits on the first match, the writer upstream dies of SIGPIPE, and `pipefail`
+    # reports the pipeline as failed, so the test answers "no code" for a commit that wrote
+    # some. That is how a measurement for M-17 came out 0 where the truth was 1 (2026-10-06).
+    files="$(git show --no-renames --name-only --format= "$hash")"
+    wrote_code=no
+    grep -qvE '^docs/|^CLAUDE\.md$|^\.claude/' <<<"$files" && wrote_code=yes
+    if [ -z "$lead" ]; then
+        # M-17: the commit named a card in its subject and nothing bound it to one.
+        [ "$wrote_code" = yes ] || continue
+        named=""
+        while read -r mention; do
+            [ -n "${known[$mention]:-}" ] || continue
+            case ",$named," in *",$mention,"*) ;; *) named="${named:+$named,}$mention" ;; esac
+        done < <(git show -s --format=%s "$hash" | grep -oE '(^|[^A-Za-z0-9-])[A-Z]-[0-9]{2,}' | grep -oE '[A-Z]-[0-9]{2,}')
+        [ -n "$named" ] || continue
+        printf '!unbound\t%s\t%s\t%s\n' "${hash:0:7}" "$named" \
+            "$(git show -s --format=%s "$hash" | tr '\t' ' ')"
+        continue
+    fi
+    if [ "$wrote_code" = yes ]; then
         entry="$(trailer_entry "$hash")"
         for cid in $(printf '%s' "$lead" | grep -oE '[A-Z]-[0-9]{2,}'); do
             case ",${code_commits[$cid]:-}," in *",${hash:0:7},"*) ;; *)

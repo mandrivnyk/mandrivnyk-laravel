@@ -15,6 +15,11 @@ use RuntimeException;
  * those commits (docs/tasks/M-08-agent-trailers.md; the format is in the header of
  * tools/task-dates.sh), parsed by {@see self::parseTrailers()}. Older rows carry no
  * trailer data at all, which is `null`, not an empty list.
+ * Besides the card rows the file carries M-17's lines: `!unbound-scan`, written whenever
+ * the script looked at all, and one `!unbound <hash> <ID>,<ID>... <subject>` per commit
+ * that named a card in its subject and was bound to none. The marker is what tells "none
+ * found" from "built before M-17": without it the rule says it is skipped instead of
+ * printing a green zero.
  * The PHP side never calls git: it only reads this file.
  *
  * Age and duration are kept apart on purpose (ADR 0030): `created` and `closed` come
@@ -34,6 +39,14 @@ final class TaskDates
         public readonly ?DateTimeImmutable $builtAt = null,
         /** The short hash of HEAD the file was built on, from the same stamp. */
         public readonly ?string $builtOn = null,
+        /**
+         * M-17: commits that named a card in the subject and are bound to none.
+         *
+         * @var list<array{hash: string, ids: list<string>, subject: string}>
+         */
+        public readonly array $unbound = [],
+        /** Whether the file carries the `!unbound-scan` marker, i.e. the script looked. */
+        public readonly bool $unboundScanned = false,
     ) {}
 
     /**
@@ -64,6 +77,8 @@ final class TaskDates
         $skipped = [];
         $builtAt = null;
         $builtOn = null;
+        $unbound = [];
+        $unboundScanned = false;
         foreach (preg_split('/\r\n|\n/', (string) file_get_contents($path)) as $i => $line) {
             if (trim($line) === '') {
                 continue;
@@ -75,6 +90,23 @@ final class TaskDates
                     $builtAt = $time !== false ? $time : null;
                     $builtOn = $m[2] ?? null;
                 }
+
+                continue;
+            }
+            if ($line === '!unbound-scan') {
+                $unboundScanned = true;
+
+                continue;
+            }
+            if (str_starts_with($line, "!unbound\t")) {
+                $parts = explode("\t", $line);
+                $ids = array_values(array_filter(explode(',', $parts[2] ?? '')));
+                if (! preg_match('/^[0-9a-f]{7,40}$/', $parts[1] ?? '') || $ids === []) {
+                    $skipped[] = $i + 1;
+
+                    continue;
+                }
+                $unbound[] = ['hash' => $parts[1], 'ids' => $ids, 'subject' => $parts[3] ?? ''];
 
                 continue;
             }
@@ -99,7 +131,7 @@ final class TaskDates
             ];
         }
 
-        return new self($rows, $skipped, $builtAt, $builtOn);
+        return new self($rows, $skipped, $builtAt, $builtOn, $unbound, $unboundScanned);
     }
 
     /**
