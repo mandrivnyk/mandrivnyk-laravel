@@ -254,19 +254,91 @@ class FleetReadSheetCommandTest extends TestCase
             ->assertSuccessful();
     }
 
-    public function test_a_model_with_no_number_at_all_is_named_and_kept_out_of_the_list(): void
+    /** P-125: Bell 3 on a sheet with a "Кол-во" row, no numbered column of its own. */
+    private function bellSheets(): array
     {
-        $rows = [['Общее кол-во'], ['', 'g'], ['Кол-во', 1, null, 1], ['Май', 'Bell 3', 'Bell 4', 'Alfa 2']];
-        // Bell 3 sits over an empty Кол-во cell, Bell 4 over an empty one too; only Alfa 2 has a number.
-        $rows[2] = ['Кол-во', null, 1, 2];
-        $file = $this->xlsx(['Палатки' => $rows]);
+        return [
+            'Палатки' => [['Общее кол-во'], ['', 'g'], ['Кол-во', null, 1, 2], ['Май', 'Bell 3', 'Alfa 2']],
+            'Рюкзаки' => $this->unnumbered(['Scout 65']),
+        ];
+    }
+
+    public function test_a_named_model_with_no_number_on_a_sheet_with_a_quantity_row_has_zero(): void
+    {
+        $result = (new FleetSheetReader)->read($this->xlsx($this->bellSheets()));
+        $units = array_column($result->rows, 'units', 'model');
+
+        $this->assertSame(0, $units['Bell 3']);
+        $this->assertSame(2, $units['Alfa 2']);
+        $this->assertSame(2, $result->sheets['Палатки']['units']);
+        $this->assertSame(2, $result->sheets['Палатки']['models']);
+    }
+
+    public function test_a_model_on_a_sheet_without_a_quantity_row_is_empty_and_never_zero(): void
+    {
+        $result = (new FleetSheetReader)->read($this->xlsx($this->bellSheets()));
+        $scout = array_values(array_filter($result->rows, fn ($r) => $r['model'] === 'Scout 65'))[0];
+
+        $this->assertNull($scout['units']);
+        $this->assertNotSame(0, $scout['units']);
+    }
+
+    public function test_zero_and_empty_differ_in_the_bytes_of_the_file(): void
+    {
+        [, $tsv] = $this->readOut($this->xlsx($this->bellSheets()));
+        $lines = explode("\n", $tsv);
+
+        $this->assertContains("Палатки\tg\tBell 3\t0\t1\t#1 Май\t#1 Май", $lines);
+        $this->assertContains("Рюкзаки\t\tScout 65\t\t1\t#1 Май 2023\t#1 Май 2023", $lines);
+        $bell = array_values(array_filter($lines, fn ($l) => str_contains($l, 'Bell 3')))[0];
+        $scout = array_values(array_filter($lines, fn ($l) => str_contains($l, 'Scout 65')))[0];
+        $this->assertSame('30', bin2hex(explode("\t", $bell)[3]), 'zero is the single byte 0x30');
+        $this->assertSame('', explode("\t", $scout)[3], 'empty is no byte at all');
+    }
+
+    public function test_there_is_no_separate_line_for_a_model_without_numbers(): void
+    {
+        $file = $this->xlsx($this->bellSheets());
 
         $this->artisan('rental:fleet:read-sheet', ['file' => $file, '--output' => $this->dir.'/o.tsv'])
-            ->expectsOutputToContain('MODEL WITHOUT NUMBERS (kept out of the list): Палатки / Bell 3 (1 blocks)')
+            ->doesntExpectOutputToContain('MODEL WITHOUT NUMBERS')
+            ->expectsOutputToContain('of them zero: 1')
             ->assertSuccessful();
-        $tsv = file_get_contents($this->dir.'/o.tsv');
-        $this->assertStringNotContainsString('Bell 3', $tsv);
-        $this->assertStringContainsString("Bell 4\t1", $tsv);
+    }
+
+    public function test_the_helmets_sheet_is_named_as_item_descriptions_and_gives_no_rows(): void
+    {
+        $file = $this->xlsx([
+            'Палатки' => $this->block('Май', 'g', ['Alfa 3' => 2]),
+            'шлемы' => $this->unnumbered(['черный М', 'серый 55-56', 'BOLLE 56-58']),
+        ]);
+        $reader = new FleetSheetReader;
+        $result = $reader->read($file);
+
+        $this->assertCount(1, $result->itemSheets);
+        $this->assertStringStartsWith('шлемы: ', $result->itemSheets[0]);
+        $this->assertSame([], $result->unreadSheets);
+        $this->assertArrayNotHasKey('шлемы', $result->sheets);
+        $this->assertStringNotContainsString('BOLLE', $result->toTsv());
+        $this->assertStringNotContainsString('шлемы', $result->toTsv());
+        $this->assertSame([], array_filter($reader->accessLog(), fn ($a) => $a[0] === 'шлемы'), 'the sheet is not read at all');
+
+        $this->artisan('rental:fleet:read-sheet', ['file' => $file, '--output' => $this->dir.'/o.tsv'])
+            ->expectsOutputToContain('SHEET OF ITEM DESCRIPTIONS, NOT MODELS (not read, no rows): шлемы: ')
+            ->assertSuccessful();
+    }
+
+    public function test_names_are_not_filtered_by_content_on_backpacks_and_sleeping_bags(): void
+    {
+        $file = $this->xlsx([
+            'Рюкзаки' => $this->unnumbered(['Walrus', 'Камуфляж', 'велобагажник', 'Баул', 'Aether 85']),
+            'Спальники' => $this->unnumbered(['Alaska 450', 'Камуфляж']),
+        ]);
+        $models = array_map(fn ($r) => $r['sheet'].'/'.$r['model'], (new FleetSheetReader)->read($file)->rows);
+
+        foreach (['Рюкзаки/Walrus', 'Рюкзаки/Камуфляж', 'Рюкзаки/велобагажник', 'Рюкзаки/Баул', 'Рюкзаки/Aether 85', 'Спальники/Alaska 450', 'Спальники/Камуфляж'] as $m) {
+            $this->assertContains($m, $models);
+        }
     }
 
     public function test_formula_text_never_counts_as_a_unit(): void

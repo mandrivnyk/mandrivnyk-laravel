@@ -18,8 +18,8 @@ final class FleetSheetResult
      * @param  list<string>  $droppedMonths  "sheet / block: month name"
      * @param  list<string>  $notCalendar  sheets without a block marker, not read
      * @param  list<string>  $warnings
-     * @param  list<string>  $unnumbered  models named in a header but without a single number in 'Кол-во' (kept out of rows)
      * @param  list<string>  $anonymous  numbered columns with no name above them (belong to nobody, in no row)
+     * @param  list<string>  $itemSheets  "sheet: reason" for sheets whose header describes single items, not models (P-125); not read, no rows
      */
     public function __construct(
         public readonly array $rows,
@@ -29,11 +29,11 @@ final class FleetSheetResult
         public readonly array $droppedMonths,
         public readonly array $notCalendar,
         public readonly array $warnings,
-        public readonly array $unnumbered = [],
         public readonly array $anonymous = [],
+        public readonly array $itemSheets = [],
     ) {}
 
-    /** Empty `units` means the sheet does not know (P-124); 0 would claim "none". Deterministic: LF, trailing newline, byte order (= code point order for UTF-8). */
+    /** Empty `units` means the sheet cannot count (P-124); 0 means it counted and allotted no places (P-125). Deterministic: LF, trailing newline, byte order (= code point order for UTF-8). */
     public function toTsv(): string
     {
         $out = "sheet\tgroup\tmodel\tunits\tblocks\tfirst_block\tlast_block\n";

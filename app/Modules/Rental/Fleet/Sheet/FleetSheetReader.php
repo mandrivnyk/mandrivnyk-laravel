@@ -25,6 +25,11 @@ use RuntimeException;
  * Their month row is found by a month name in column A, and only on known calendar sheets.
  * A numbered column with no name above it is never given to a neighbour: it is reported as an
  * anonymous run. Unit counts are never derived from the width of a name's band.
+ *
+ * P-125. Zero and empty are different statements. On a sheet WITH a "Кол-во" row a named model
+ * with no numbered column has quantity 0: the sheet can count and allotted no places. On a sheet
+ * without that row the quantity stays empty (null): the sheet cannot say. Zero is never put on
+ * a sheet that cannot count. Names are not filtered by content: that is done downstream (P-123).
  */
 final class FleetSheetReader
 {
@@ -43,6 +48,15 @@ final class FleetSheetReader
     /** Sheets that are known calendars even when their markers are not found. */
     private const KNOWN_CALENDARS = [
         'Палатки', 'Рюкзаки', 'Спальники', 'Коврики', 'Остальное', 'Снегоступы лыжи', 'лыжи беговые', 'шлемы',
+    ];
+
+    /**
+     * Calendar sheets whose header row describes single items, not models. Owner's decision
+     * (P-125), made for these sheets one by one; NOT derived from what the cells look like.
+     * Such a sheet is named in the output and gives no rows; its cells are not read at all.
+     */
+    private const ITEM_DESCRIPTION_SHEETS = [
+        'шлемы' => 'header row describes single items (colour, size, sometimes a brand), not models; owner decision P-125',
     ];
 
     /** @var list<array{string,int,int,string}> */
@@ -81,10 +95,16 @@ final class FleetSheetReader
         $notCalendar = [];
         $warnings = [];
         $anonymous = [];
+        $itemSheets = [];
 
         try {
             foreach ($reader->getSheetIterator() as $sheet) {
                 $name = $this->clean((string) $sheet->getName());
+                if (isset(self::ITEM_DESCRIPTION_SHEETS[$name])) {
+                    $itemSheets[] = "{$name}: ".self::ITEM_DESCRIPTION_SHEETS[$name];
+
+                    continue;
+                }
                 $s = $this->readSheet($name, $sheet->getRowIterator(), $agg, $unreadBlocks, $dropped, $warnings, $anonymous, in_array($name, self::KNOWN_CALENDARS, true));
                 $known = in_array($name, self::KNOWN_CALENDARS, true);
                 if ($s['markers'] === 0 && $s['qtyRows'] === 0 && ! $known) {
@@ -106,18 +126,12 @@ final class FleetSheetReader
         }
 
         $rows = [];
-        $unnumbered = [];
         foreach ($agg as $a) {
             if ($a['units'] !== null && $a['units'] > $a['highest'] && $a['units'] > 0) {
                 $warnings[] = "FINAL COUNT OVER NUMBER: {$a['sheet']} / {$a['model']}: units {$a['units']}, highest 'Кол-во' number in that block {$a['highest']}";
             }
         }
         foreach ($agg as $a) {
-            if ($a['units'] === 0) { // named, but the sheet numbers none of its columns
-                $unnumbered[] = "{$a['sheet']} / {$a['model']} ({$a['blocks']} blocks)";
-
-                continue;
-            }
             $rows[] = ['sheet' => $a['sheet'], 'group' => $a['group'], 'model' => $a['model'], 'units' => $a['units'],
                 'blocks' => $a['blocks'], 'first' => $a['first'], 'last' => $a['last']];
             $sheets[$a['sheet']]['models']++;
@@ -130,9 +144,10 @@ final class FleetSheetReader
         usort($rows, fn ($x, $y) => strcmp($x['sheet'], $y['sheet']) ?: strcmp($x['group'], $y['group']) ?: strcmp($x['model'], $y['model']));
         sort($unreadSheets, SORT_STRING);
         sort($notCalendar, SORT_STRING);
+        sort($itemSheets, SORT_STRING);
         ksort($sheets, SORT_STRING);
 
-        return new FleetSheetResult($rows, $sheets, $unreadSheets, $unreadBlocks, $dropped, $notCalendar, $warnings, $unnumbered, $anonymous);
+        return new FleetSheetResult($rows, $sheets, $unreadSheets, $unreadBlocks, $dropped, $notCalendar, $warnings, $anonymous, $itemSheets);
     }
 
     /**
