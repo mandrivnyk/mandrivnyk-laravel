@@ -135,8 +135,11 @@ class ShortModelNameTest extends TestCase
     {
         $allowed = [
             'app/Modules/Rental/Availability/OccupancyGrid.php',
+            // P-123: the sheet import writes the name, and only from the owner-confirmed list.
+            'app/Modules/Rental/Console/Commands/RentalFleetApplySheetCommand.php',
             'app/Modules/Rental/Filament/Resources/BoardGroups/Pages/BoardModelOrder.php',
             'app/Modules/Rental/Filament/Resources/CatalogueProducts/CatalogueProductResource.php',
+            'app/Modules/Rental/Fleet/Sheet/FleetSheetApplier.php',
             'app/Modules/Rental/Models/CatalogueProduct.php',
             'resources/views/filament/rental/fleet/occupancy-board.blade.php',
         ];
