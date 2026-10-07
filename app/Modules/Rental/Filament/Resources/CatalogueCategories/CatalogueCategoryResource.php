@@ -146,7 +146,7 @@ class CatalogueCategoryResource extends Resource
             TextInput::make("translations.{$locale}.seo_title")
                 ->label('SEO-заголовок')
                 ->maxLength(255),
-            Textarea::make("translations.{$locale}.seo_description,translations.{$locale}.seo_keywords")
+            Textarea::make("translations.{$locale}.seo_description")
                 ->label('SEO-опис'),
             Textarea::make("translations.{$locale}.seo_keywords")
                 ->label('SEO-ключові слова'),
