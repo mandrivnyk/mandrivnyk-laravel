@@ -141,40 +141,103 @@ class OwnProductWithoutLegacyIdTest extends TestCase
         $this->assertStringContainsString('рядків поза ETL (legacy_id IS NULL), не звіряються: 2', $text);
     }
 
+    /** @return list<string> the labels of every red check, the numbers cut off. */
+    private function mismatchLabels(): array
+    {
+        $report = (new CatalogueReconciler($this->legacyFixture()))->run();
+
+        return collect(preg_grep('/^\[MISMATCH\]/', $report->lines))
+            ->map(fn (string $l) => preg_replace('/: legacy=.*$/u', '', $l))->sort()->values()->all();
+    }
+
     /**
-     * FINDING, P-127 criterion 2 is NOT met by the code as it stands. The card promises "the
-     * reconciliation does not see it: the number of discrepancies is unchanged". Measured: one hand-made
-     * rentable product with a tariff (the product screen always makes one) turns the report red in nine
-     * checks, because most product-level queries are not scoped by `legacy_id IS NOT NULL` (only the
-     * COUNT and a few others are). This test PINS the current nine so the gap is visible and cannot
-     * pass unnoticed; when the reconciler is scoped, this must flip to "no MISMATCH" and be rewritten.
-     * The card forbids touching CatalogueReconciler, so it is left as is.
+     * P-128 (was `test_2_known_gap_one_own_product_makes_nine_checks_red`, which pinned nine red checks):
+     * one hand-made product, rentable, with the tariff row the screen always makes, and no category,
+     * adds nothing to the discrepancies. Its rows sit on the app side only, and the reconciler compares
+     * only rows the ETL owns.
      */
-    public function test_2_known_gap_one_own_product_makes_nine_checks_red(): void
+    public function test_2_one_own_product_makes_no_check_red(): void
     {
         (new CatalogueImporter($this->legacyFixture()))->import();
         $this->assertTrue((new CatalogueReconciler($this->legacyFixture()))->run()->ok);
 
         $this->createOnScreen('probe', 'Probe', null, ['translations' => ['ru' => ['name' => 'Probe']]]);
+        $this->assertSame(1, DB::table('rental_tariffs')->whereIn('catalogue_product_id', DB::table('catalogue_products')->whereNull('legacy_id')->select('id'))->count(), 'the premise: our product does carry a tariff row');
 
-        $report = (new CatalogueReconciler($this->legacyFixture()))->run();
-        $labels = collect(preg_grep('/^\[MISMATCH\]/', $report->lines))
-            ->map(fn (string $l) => preg_replace('/: legacy=.*$/u', '', $l))->sort()->values()->all();
+        $this->assertSame([], $this->mismatchLabels());
+        $this->assertTrue((new CatalogueReconciler($this->legacyFixture()))->run()->ok);
+    }
 
-        $this->assertFalse($report->ok);
-        $expected = [
-            '[MISMATCH] catalogue_product_translations, locale=ru (COUNT)',
-            '[MISMATCH] is_rentable=enabled (COUNT)',
-            '[MISMATCH] name, ru: сума довжин',
-            '[MISMATCH] rental_tariffs (COUNT)',
-            '[MISMATCH] slug: сума довжин',
-            '[MISMATCH] weekend_mode=null (COUNT)',
-            '[MISMATCH] категорій на товар=0 (COUNT)',
-            '[MISMATCH] сума servicing_days',
-            '[MISMATCH] тарифи в товарів, вимкнених у легасі (мають бути 0)',
+    /** P-128: two own products in an ETL-owned category (plus a third without one) were twelve reds before P-128. */
+    public function test_2c_two_own_products_in_one_category_make_no_check_red(): void
+    {
+        (new CatalogueImporter($this->legacyFixture()))->import();
+        $imported = CatalogueCategory::where('legacy_id', 1)->firstOrFail();
+
+        $this->createOnScreen('hunter', 'Hunter', $imported);
+        $this->createOnScreen('hunter-3', 'Hunter 3', $imported);
+        $this->createOnScreen('probe', 'Probe', null, ['translations' => ['ru' => ['name' => 'Probe']]]);
+
+        $this->assertSame([], $this->mismatchLabels());
+    }
+
+    /**
+     * P-128: the product screen does not write the category pivot today, but the pivot is where a hand-made
+     * product will land the moment someone links it. Its pivot rows must not count against legacy either:
+     * pairs, products-with-a-category, categories-with-products, categories-per-product, ADR 0016.
+     */
+    public function test_2e_pivot_rows_of_own_products_make_no_check_red(): void
+    {
+        (new CatalogueImporter($this->legacyFixture()))->import();
+        $imported = CatalogueCategory::where('legacy_id', 1)->firstOrFail();
+        $mine = $this->category('hand-made');
+
+        $a = $this->createOnScreen('hunter', 'Hunter', $imported);
+        $b = $this->createOnScreen('hunter-3', 'Hunter 3', $mine);
+        foreach ([[$a, $imported], [$a, $mine], [$b, $mine]] as [$product, $category]) {
+            DB::table('catalogue_category_product')->insert(['catalogue_product_id' => $product->id, 'catalogue_category_id' => $category->id, 'sort' => 0]);
+        }
+
+        $this->assertSame([], $this->mismatchLabels());
+    }
+
+    /**
+     * P-128, the proof that the narrowing did not switch the checks off: our own product is present AND a
+     * legacy-owned value is changed by hand in our database. Each change must still turn its check red.
+     *
+     * @return array<string, array{0: \Closure, 1: string}>
+     */
+    public static function legacyDivergences(): array
+    {
+        $legacyProduct = fn () => DB::table('catalogue_products')->where('legacy_id', 100);
+
+        return [
+            'deposit sum' => [fn () => $legacyProduct()->update(['deposit_amount' => 777]), '[MISMATCH] сума застав, грн'],
+            'min_rental_days sum' => [fn () => $legacyProduct()->update(['min_rental_days' => 9]), '[MISMATCH] сума min_rental_days'],
+            'servicing_days sum' => [fn () => $legacyProduct()->update(['servicing_days' => 9]), '[MISMATCH] сума servicing_days'],
+            'is_rentable' => [fn () => $legacyProduct()->update(['is_rentable' => false]), '[MISMATCH] is_rentable=disabled (COUNT)'],
+            'slug length' => [fn () => $legacyProduct()->update(['slug' => 'tent-aa']), '[MISMATCH] slug: сума довжин'],
+            'translation deleted' => [fn () => DB::table('catalogue_product_translations')->where('locale', 'ru')->whereIn('catalogue_product_id', $legacyProduct()->select('id'))->delete(), '[MISMATCH] catalogue_product_translations, locale=ru (COUNT)'],
+            'translation text' => [fn () => DB::table('catalogue_product_translations')->where('locale', 'ru')->whereIn('catalogue_product_id', $legacyProduct()->select('id'))->update(['name' => 'Другое']), '[MISMATCH] name, ru: значень збігається'],
+            'tariff deleted' => [fn () => DB::table('rental_tariffs')->whereIn('catalogue_product_id', $legacyProduct()->select('id'))->delete(), '[MISMATCH] rental_tariffs (COUNT)'],
+            'price_next' => [fn () => DB::table('rental_tariffs')->whereIn('catalogue_product_id', $legacyProduct()->select('id'))->update(['price_next' => 61]), '[MISMATCH] сума price_next, грн'],
+            'tier price' => [fn () => DB::table('rental_tariff_tiers')->update(['price' => 101]), '[MISMATCH] сума price_1..price_14, грн'],
+            'category link deleted' => [fn () => DB::table('catalogue_category_product')->whereIn('catalogue_product_id', $legacyProduct()->select('id'))->delete(), '[MISMATCH] catalogue_category_product (COUNT)'],
         ];
-        sort($expected);
-        $this->assertSame($expected, $labels);
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('legacyDivergences')]
+    public function test_2d_a_divergence_from_legacy_still_turns_the_report_red_with_own_products_present(\Closure $break, string $label): void
+    {
+        (new CatalogueImporter($this->legacyFixture()))->import();
+        $imported = CatalogueCategory::where('legacy_id', 1)->firstOrFail();
+        $this->createOnScreen('hunter', 'Hunter', $imported);
+        $this->createOnScreen('probe', 'Probe', null, ['translations' => ['ru' => ['name' => 'Probe']]]);
+        $this->assertSame([], $this->mismatchLabels(), 'green before the change');
+
+        $break();
+
+        $this->assertContains($label, $this->mismatchLabels());
     }
 
     public function test_3_a_repeated_import_neither_touches_nor_deletes_it(): void

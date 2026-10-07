@@ -267,7 +267,7 @@ class CatalogueReconciler
         // Invariant from docs/architecture/rental-schema.md, "Інваріант
         // канонічної категорії" — checked over the *whole* table, not a
         // sample, exactly as CLAUDE.md and the card require.
-        $invariantViolations = DB::table('catalogue_products as p')
+        $invariantViolations = $this->ownedProducts('p')
             ->whereNotNull('p.catalogue_category_id')
             ->whereNotExists(function ($query) {
                 $query->select(DB::raw(1))
@@ -279,7 +279,7 @@ class CatalogueReconciler
         $report->check('інваріант ADR 0016 (канонічна ∈ звʼязки), порушень', 0, $invariantViolations);
 
         $productRow = fn (int $legacyId) => DB::table('catalogue_products as p')->where('p.legacy_id', $legacyId);
-        $this->checkText($report, 'slug', $slugs, $productRow, 'p.slug', DB::table('catalogue_products as p'));
+        $this->checkText($report, 'slug', $slugs, $productRow, 'p.slug', $this->ownedProducts('p'));
 
         // P-33, docs/tasks/P-33-product-video.md: `video_url` is nullable on
         // both sides — `checkText()`'s null branch (`whereNull`) covers the
@@ -295,7 +295,7 @@ class CatalogueReconciler
             $expectedVideoCount,
             DB::table('catalogue_products')->whereNotNull('legacy_id')->whereNotNull('video_url')->count(),
         );
-        $this->checkText($report, 'video_url', $videoUrls, $productRow, 'p.video_url', DB::table('catalogue_products as p'));
+        $this->checkText($report, 'video_url', $videoUrls, $productRow, 'p.video_url', $this->ownedProducts('p'));
 
         // P-44, ADR 0024: the rental axis. Labels kept as enabled/disabled so
         // the distribution lines read as before; the app side is the boolean.
@@ -303,7 +303,7 @@ class CatalogueReconciler
             $report,
             'is_rentable',
             $products->map(fn ($row) => $row->enabled ? 'enabled' : 'disabled'),
-            DB::table('catalogue_products')->pluck('is_rentable')->map(fn ($v) => $v ? 'enabled' : 'disabled'),
+            $this->ownedProducts()->pluck('is_rentable')->map(fn ($v) => $v ? 'enabled' : 'disabled'),
         );
 
         // P-45, ADR 0024: the publication axis, from shop_product.status.
@@ -352,9 +352,9 @@ class CatalogueReconciler
             $servicingDays += (int) $row->buffer_days;
         }
 
-        $report->check('сума застав, грн', bcadd($deposit, '0', 2), bcadd((string) DB::table('catalogue_products')->sum('deposit_amount'), '0', 2));
-        $report->check('сума min_rental_days', $minDays, (int) DB::table('catalogue_products')->sum('min_rental_days'));
-        $report->check('сума servicing_days', $servicingDays, (int) DB::table('catalogue_products')->sum('servicing_days'));
+        $report->check('сума застав, грн', bcadd($deposit, '0', 2), bcadd((string) $this->ownedProducts()->sum('deposit_amount'), '0', 2));
+        $report->check('сума min_rental_days', $minDays, (int) $this->ownedProducts()->sum('min_rental_days'));
+        $report->check('сума servicing_days', $servicingDays, (int) $this->ownedProducts()->sum('servicing_days'));
     }
 
     /**
@@ -591,14 +591,14 @@ class CatalogueReconciler
         }
 
         $expectedProductsWithCategory = count(array_filter($expected, fn (array $cats) => $cats !== []));
-        $appProductsWithCategory = DB::table('catalogue_category_product')->distinct()->count('catalogue_product_id');
+        $appProductsWithCategory = $this->ownedPairs()->distinct()->count('cp.catalogue_product_id');
         $report->check('товарів із категорією (COUNT)', $expectedProductsWithCategory, $appProductsWithCategory);
 
         $expectedCategoriesWithProducts = collect($expected)
             ->flatMap(fn (array $cats) => array_keys($cats))
             ->unique()
             ->count();
-        $appCategoriesWithProducts = DB::table('catalogue_category_product')->distinct()->count('catalogue_category_id');
+        $appCategoriesWithProducts = $this->ownedPairs()->distinct()->count('cp.catalogue_category_id');
         $report->check('категорій із товарами (COUNT)', $expectedCategoriesWithProducts, $appCategoriesWithProducts);
 
         // Distribution of "categories per product" — every one of the 201
@@ -612,7 +612,7 @@ class CatalogueReconciler
             ->select('catalogue_product_id', DB::raw('COUNT(*) as c'))
             ->groupBy('catalogue_product_id')
             ->pluck('c', 'catalogue_product_id');
-        $appProductLegacyIds = DB::table('catalogue_products')->pluck('id', 'legacy_id');
+        $appProductLegacyIds = $this->ownedProducts()->pluck('id', 'legacy_id');
         $appCountsByLegacyId = $appProductLegacyIds->map(
             fn ($appId) => (int) ($appCountsByProductId[$appId] ?? 0)
         );
@@ -623,6 +623,16 @@ class CatalogueReconciler
             $expectedCountsByProduct->values(),
             $appCountsByLegacyId->values(),
         );
+    }
+
+    /** Pivot rows whose product AND category are both ETL-owned (the same set `$unownedPairs` leaves, P-128). */
+    private function ownedPairs(): Builder
+    {
+        return DB::table('catalogue_category_product as cp')
+            ->join('catalogue_products as p', 'p.id', '=', 'cp.catalogue_product_id')
+            ->join('catalogue_categories as c', 'c.id', '=', 'cp.catalogue_category_id')
+            ->whereNotNull('p.legacy_id')
+            ->whereNotNull('c.legacy_id');
     }
 
     /**
@@ -662,7 +672,7 @@ class CatalogueReconciler
             $report->check(
                 "catalogue_product_translations, locale={$locale} (COUNT)",
                 count($rows),
-                DB::table('catalogue_product_translations')->where('locale', $locale)->count(),
+                $this->ownedProductTranslations($locale)->count(),
             );
 
             foreach (self::PRODUCT_TEXT_FIELDS as $field) {
@@ -675,10 +685,27 @@ class CatalogueReconciler
                         ->where('p.legacy_id', $legacyId)
                         ->where('t.locale', $locale),
                     "t.{$field}",
-                    DB::table('catalogue_product_translations as t')->where('t.locale', $locale),
+                    $this->ownedProductTranslations($locale),
                 );
             }
         }
+    }
+
+    /** Tariffs of ETL-owned products only (P-128); the screen gives every hand-made product one. */
+    private function ownedTariffs(): Builder
+    {
+        return DB::table('rental_tariffs as t')
+            ->join('catalogue_products as p', 'p.id', '=', 't.catalogue_product_id')
+            ->whereNotNull('p.legacy_id');
+    }
+
+    /** Tiers of ETL-owned products' tariffs only (P-128). */
+    private function ownedTiers(): Builder
+    {
+        return DB::table('rental_tariff_tiers as t')
+            ->join('rental_tariffs as rt', 'rt.id', '=', 't.tariff_id')
+            ->join('catalogue_products as p', 'p.id', '=', 'rt.catalogue_product_id')
+            ->whereNotNull('p.legacy_id');
     }
 
     private function checkTariffs(ReconciliationReport $report, Collection $products): void
@@ -712,6 +739,7 @@ class CatalogueReconciler
 
         $appTariffIds = DB::table('rental_tariffs as t')
             ->join('catalogue_products as p', 'p.id', '=', 't.catalogue_product_id')
+            ->whereNotNull('p.legacy_id')
             ->select('p.legacy_id as product_legacy_id')
             ->pluck('product_legacy_id')
             ->map(fn ($id) => (int) $id)
@@ -720,7 +748,7 @@ class CatalogueReconciler
         $report->check(
             'rental_tariffs (COUNT)',
             count($expectedIds),
-            DB::table('rental_tariffs')->count(),
+            $this->ownedTariffs()->count(),
         );
 
         $missing = array_values(array_diff($expectedIds, $appTariffIds));
@@ -735,16 +763,16 @@ class CatalogueReconciler
             $report->info('  розбіжність, legacy_id: '.implode(', ', $extra));
         }
 
-        $report->check('rental_tariff_tiers (COUNT)', $tiers, DB::table('rental_tariff_tiers')->count());
+        $report->check('rental_tariff_tiers (COUNT)', $tiers, $this->ownedTiers()->count());
         $report->check(
             'сума price_1..price_14, грн',
             bcadd((string) $tierSum, '0', 2),
-            bcadd((string) DB::table('rental_tariff_tiers')->sum('price'), '0', 2),
+            bcadd((string) $this->ownedTiers()->sum('t.price'), '0', 2),
         );
         $report->check(
             'сума price_next, грн',
             bcadd((string) $priceNextSum, '0', 2),
-            bcadd((string) DB::table('rental_tariffs')->sum('price_next'), '0', 2),
+            bcadd((string) $this->ownedTariffs()->sum('t.price_next'), '0', 2),
         );
 
         $this->checkDistribution(
@@ -755,7 +783,7 @@ class CatalogueReconciler
                 0 => 'disabled',
                 default => 'null',
             }),
-            DB::table('rental_tariffs')->pluck('weekend_mode')->map(fn ($value) => $value ?? 'null'),
+            $this->ownedTariffs()->pluck('t.weekend_mode')->map(fn ($value) => $value ?? 'null'),
         );
     }
 
@@ -835,6 +863,28 @@ class CatalogueReconciler
         foreach (array_unique([...array_keys($expectedCounts), ...array_keys($actualCounts)]) as $value) {
             $report->check("{$label}={$value} (COUNT)", $expectedCounts[$value] ?? 0, $actualCounts[$value] ?? 0);
         }
+    }
+
+    /**
+     * P-128: the app side of every product-level check. A product with an empty `legacy_id` was made by
+     * hand (ADR 0029, "Звуження") and has no legacy counterpart, so it must not be summed or counted
+     * against an expectation built from legacy alone. The expected side is NOT touched: adding our own
+     * rows to it would compare our state with our state (P-47).
+     */
+    private function ownedProducts(string $alias = ''): Builder
+    {
+        return $alias === ''
+            ? DB::table('catalogue_products')->whereNotNull('legacy_id')
+            : DB::table("catalogue_products as {$alias}")->whereNotNull("{$alias}.legacy_id");
+    }
+
+    /** Translations of ETL-owned products only (P-128). */
+    private function ownedProductTranslations(string $locale): Builder
+    {
+        return DB::table('catalogue_product_translations as t')
+            ->join('catalogue_products as p', 'p.id', '=', 't.catalogue_product_id')
+            ->whereNotNull('p.legacy_id')
+            ->where('t.locale', $locale);
     }
 
     private function escapeLike(string $value): string
