@@ -267,7 +267,11 @@ class CatalogueReconciler
         // Invariant from docs/architecture/rental-schema.md, "Інваріант
         // канонічної категорії" — checked over the *whole* table, not a
         // sample, exactly as CLAUDE.md and the card require.
-        $invariantViolations = $this->ownedProducts('p')
+        //
+        // P-129: NOT narrowed to ETL-owned products (unlike everything else here since P-128).
+        // The product screen now writes the pivot row for the canonical category, so a hand-made
+        // product that lost its link is a real fault and has to be caught.
+        $invariantViolations = DB::table('catalogue_products as p')
             ->whereNotNull('p.catalogue_category_id')
             ->whereNotExists(function ($query) {
                 $query->select(DB::raw(1))

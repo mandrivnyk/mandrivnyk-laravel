@@ -182,8 +182,8 @@ class OwnProductWithoutLegacyIdTest extends TestCase
     }
 
     /**
-     * P-128: the product screen does not write the category pivot today, but the pivot is where a hand-made
-     * product will land the moment someone links it. Its pivot rows must not count against legacy either:
+     * P-128: the pivot is where a hand-made product lands (since P-129 the screen writes the canonical pair
+     * itself; an extra pair comes from the mass action). Its pivot rows must not count against legacy either:
      * pairs, products-with-a-category, categories-with-products, categories-per-product, ADR 0016.
      */
     public function test_2e_pivot_rows_of_own_products_make_no_check_red(): void
@@ -194,9 +194,10 @@ class OwnProductWithoutLegacyIdTest extends TestCase
 
         $a = $this->createOnScreen('hunter', 'Hunter', $imported);
         $b = $this->createOnScreen('hunter-3', 'Hunter 3', $mine);
-        foreach ([[$a, $imported], [$a, $mine], [$b, $mine]] as [$product, $category]) {
-            DB::table('catalogue_category_product')->insert(['catalogue_product_id' => $product->id, 'catalogue_category_id' => $category->id, 'sort' => 0]);
-        }
+        // P-129: the screen now writes the canonical pairs itself ([a, imported], [b, mine]); only the extra pair is added by hand.
+        $this->assertSame(1, DB::table('catalogue_category_product')->where('catalogue_product_id', $a->id)->count());
+        $this->assertSame(1, DB::table('catalogue_category_product')->where('catalogue_product_id', $b->id)->count());
+        DB::table('catalogue_category_product')->insert(['catalogue_product_id' => $a->id, 'catalogue_category_id' => $mine->id, 'sort' => 0]);
 
         $this->assertSame([], $this->mismatchLabels());
     }

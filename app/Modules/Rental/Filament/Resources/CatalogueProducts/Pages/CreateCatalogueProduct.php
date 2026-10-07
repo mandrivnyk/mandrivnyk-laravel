@@ -3,12 +3,14 @@
 namespace App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages;
 
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
+use App\Modules\Rental\Filament\Support\KeepsCanonicalCategoryLinked;
 use App\Modules\Rental\Filament\Support\SyncsBilingualTranslations;
 use App\Modules\Rental\Filament\Support\SyncsTariffAndTiers;
 use Filament\Resources\Pages\CreateRecord;
 
 class CreateCatalogueProduct extends CreateRecord
 {
+    use KeepsCanonicalCategoryLinked;
     use SyncsBilingualTranslations;
     use SyncsTariffAndTiers;
 

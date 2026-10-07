@@ -6,6 +6,7 @@ use App\Modules\Rental\Deletion\DeletionGuard;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
 use App\Modules\Rental\Filament\Support\ManagesProductGallery;
 use App\Modules\Rental\Filament\Support\ManagesProductVariants;
+use App\Modules\Rental\Filament\Support\KeepsCanonicalCategoryLinked;
 use App\Modules\Rental\Filament\Support\SyncsBilingualTranslations;
 use App\Modules\Rental\Filament\Support\SyncsTariffAndTiers;
 use App\Modules\Rental\Models\CatalogueProduct;
@@ -17,6 +18,7 @@ class EditCatalogueProduct extends EditRecord
 {
     use ManagesProductGallery;
     use ManagesProductVariants;
+    use KeepsCanonicalCategoryLinked;
     use SyncsBilingualTranslations;
     use SyncsTariffAndTiers;
 
