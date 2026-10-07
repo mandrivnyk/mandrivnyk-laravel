@@ -184,8 +184,10 @@
 | P-131 | [Склеєне імʼя поля](P-131-glued-field-name.md) | porter | done |
 | P-132 | [Редагування замовлення](P-132-edit-order.md) | porter | review |
 | P-133 | [Екран відповідності моделей](P-133-model-map-screen.md) | porter | review |
-| P-134 | [Перетягування категорій](P-134-category-tree-drag.md) | porter | todo |
+| P-134 | [Перетягування категорій](P-134-category-tree-drag.md) | porter | review |
 | P-135 | [Зміна зіставлення](P-135-map-decision-is-final.md) | porter | todo |
+| P-136 | [Чужий префікс у наших класах](P-136-our-class-foreign-prefix.md) | porter | todo |
+| P-137 | [Порядок і `updated_at`](P-137-reorder-touches-updated-at.md) | porter | todo |
 
 ## Порядок роботи
 
