@@ -5,7 +5,66 @@
 {{-- docs/tasks/P-10-catalogue-tree-styles.md: styling lives in
      resources/css/filament/rental/catalogue-tree.css, registered as a
      Filament asset — no Tailwind, no Filament's own fi-* classes. --}}
-<div class="fi-rental-catalogue-tree">
+{{-- docs/tasks/P-134-category-tree-drag.md: drag-to-reorder with plain Alpine
+     and HTML5 drag events, no library. Only the handle starts a drag (a
+     <button> does not in Firefox). `over` calls preventDefault, which is what
+     makes a spot a drop target, only inside the list the dragged row already
+     lives in, so a foreign list shows "not allowed" and never fires `drop`.
+     That is the courtesy; the guard is RentalCatalogue::reorderCategories(),
+     which refuses any id set that is not exactly the children of the parent
+     it was sent for. A drag cancelled with Esc puts the rows back.
+     No comments inside the attribute below: a double quote there would end
+     it (P-28). --}}
+<div
+    class="fi-rental-catalogue-tree"
+    x-data="{
+        dragged: null,
+        before: [],
+        dropped: false,
+        start(event) {
+            const row = event.target.closest('li[data-category-id]');
+            if (! row) { return; }
+            this.dragged = row;
+            this.dropped = false;
+            this.before = Array.from(row.parentElement.children);
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('text/plain', row.dataset.categoryId);
+            event.dataTransfer.setDragImage(row.firstElementChild, 0, 0);
+        },
+        over(event) {
+            if (! this.dragged) { return; }
+            const target = event.target.closest('li[data-category-id]');
+            if (! target || target.parentElement !== this.dragged.parentElement) { return; }
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'move';
+            if (target === this.dragged) { return; }
+            const box = target.firstElementChild.getBoundingClientRect();
+            const after = event.clientY > box.top + box.height / 2;
+            target.parentElement.insertBefore(this.dragged, after ? target.nextElementSibling : target);
+        },
+        drop(event) {
+            if (! this.dragged) { return; }
+            event.preventDefault();
+            this.dropped = true;
+            const list = this.dragged.parentElement;
+            const ids = Array.from(list.children).map((row) => Number(row.dataset.categoryId));
+            const was = this.before.map((row) => Number(row.dataset.categoryId));
+            if (ids.join(',') === was.join(',')) { return; }
+            const parent = list.dataset.parentId === '' ? null : Number(list.dataset.parentId);
+            $wire.reorderCategories(parent, ids);
+        },
+        end() {
+            if (this.dragged && ! this.dropped) {
+                this.before.forEach((row) => this.dragged.parentElement.appendChild(row));
+            }
+            this.dragged = null;
+        }
+    }"
+    x-on:dragstart="start($event)"
+    x-on:dragover="over($event)"
+    x-on:drop="drop($event)"
+    x-on:dragend="end()"
+>
     <div class="fi-rental-catalogue-tree__toolbar">
         <button
             type="button"
@@ -38,7 +97,7 @@
         </p>
     </details>
 
-    <ul class="fi-rental-catalogue-tree__list">
+    <ul class="fi-rental-catalogue-tree__list" data-parent-id="">
         @foreach ($roots as $root)
             @include('filament.rental.catalogue.tree-node', ['node' => $root, 'selectedCategoryId' => $selectedCategoryId, 'expandedCategoryIds' => $expandedCategoryIds])
         @endforeach

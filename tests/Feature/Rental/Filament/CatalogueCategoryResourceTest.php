@@ -8,8 +8,8 @@ use App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages\CreateCatalo
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages\EditCatalogueCategory;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages\ListCatalogueCategories;
 use App\Modules\Rental\Models\CatalogueCategory;
-use App\Modules\Rental\Models\CatalogueCategoryTranslation;
 use App\Modules\Rental\Models\CatalogueCategoryImage;
+use App\Modules\Rental\Models\CatalogueCategoryTranslation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -42,7 +42,6 @@ class CatalogueCategoryResourceTest extends TestCase
         Livewire::test(CreateCatalogueCategory::class)
             ->fillForm([
                 'slug' => 'namety',
-                'sort' => 3,
                 'is_active' => true,
                 'translations' => [
                     'uk' => ['name' => 'Намети'],
@@ -52,7 +51,7 @@ class CatalogueCategoryResourceTest extends TestCase
             ->call('create')
             ->assertHasNoFormErrors();
 
-        $category = CatalogueCategory::where('sort', 3)->firstOrFail();
+        $category = CatalogueCategory::where('slug', 'namety')->firstOrFail();
         $this->assertSame('Намети', CatalogueCategoryTranslation::where('catalogue_category_id', $category->id)->where('locale', 'uk')->value('name'));
         $this->assertSame('Палатки', CatalogueCategoryTranslation::where('catalogue_category_id', $category->id)->where('locale', 'ru')->value('name'));
     }
@@ -62,7 +61,6 @@ class CatalogueCategoryResourceTest extends TestCase
         Livewire::test(CreateCatalogueCategory::class)
             ->fillForm([
                 'slug' => 'ryukzaky',
-                'sort' => 4,
                 'is_active' => true,
                 'translations' => [
                     'ru' => ['name' => 'Рюкзаки'],
@@ -71,22 +69,22 @@ class CatalogueCategoryResourceTest extends TestCase
             ->call('create')
             ->assertHasNoFormErrors();
 
-        $category = CatalogueCategory::where('sort', 4)->firstOrFail();
+        $category = CatalogueCategory::where('slug', 'ryukzaky')->firstOrFail();
         $this->assertNull(CatalogueCategoryTranslation::where('catalogue_category_id', $category->id)->where('locale', 'uk')->first());
     }
 
     public function test_editing_a_category_does_not_lose_its_existing_translations(): void
     {
-        $category = CatalogueCategory::create(['sort' => 1, 'is_active' => true, 'slug' => 'palatki']);
+        $category = CatalogueCategory::create(['sort' => 7, 'is_active' => true, 'slug' => 'palatki']);
         CatalogueCategoryTranslation::create(['catalogue_category_id' => $category->id, 'locale' => 'ru', 'name' => 'Палатки']);
         CatalogueCategoryTranslation::create(['catalogue_category_id' => $category->id, 'locale' => 'uk', 'name' => 'Намети']);
 
         Livewire::test(EditCatalogueCategory::class, ['record' => $category->getRouteKey()])
-            ->fillForm(['sort' => 7])
+            ->fillForm(['is_active' => false])
             ->call('save')
             ->assertHasNoFormErrors();
 
-        $this->assertSame(7, $category->fresh()->sort);
+        $this->assertSame(7, $category->fresh()->sort, 'saving the form must leave the drag-set order alone');
         $this->assertSame('Палатки', CatalogueCategoryTranslation::where('catalogue_category_id', $category->id)->where('locale', 'ru')->value('name'));
         $this->assertSame('Намети', CatalogueCategoryTranslation::where('catalogue_category_id', $category->id)->where('locale', 'uk')->value('name'));
     }
@@ -129,7 +127,7 @@ class CatalogueCategoryResourceTest extends TestCase
     public function test_creating_a_category_with_an_empty_slug_fails_and_says_why_in_words(): void
     {
         Livewire::test(CreateCatalogueCategory::class)
-            ->fillForm(['slug' => '', 'sort' => 5, 'is_active' => true])
+            ->fillForm(['slug' => '', 'is_active' => true])
             ->call('create')
             ->assertHasFormErrors(['slug' => 'required'])
             ->assertSee('Вкажіть адресу категорії: без неї категорія не матиме сторінки на сайті.');
@@ -140,11 +138,11 @@ class CatalogueCategoryResourceTest extends TestCase
     public function test_creating_a_category_saves_the_slug_as_typed(): void
     {
         Livewire::test(CreateCatalogueCategory::class)
-            ->fillForm(['slug' => 'novyi-rozdil', 'sort' => 5, 'is_active' => true])
+            ->fillForm(['slug' => 'novyi-rozdil', 'is_active' => true])
             ->call('create')
             ->assertHasNoFormErrors();
 
-        $this->assertSame('novyi-rozdil', CatalogueCategory::where('sort', 5)->value('slug'));
+        $this->assertSame('novyi-rozdil', CatalogueCategory::where('slug', 'novyi-rozdil')->value('slug'));
     }
 
     public function test_a_slug_already_used_by_another_category_is_refused_globally(): void
@@ -152,7 +150,7 @@ class CatalogueCategoryResourceTest extends TestCase
         $parent = CatalogueCategory::create(['sort' => 1, 'is_active' => true, 'slug' => 'zainiato']);
 
         Livewire::test(CreateCatalogueCategory::class)
-            ->fillForm(['slug' => 'zainiato', 'parent_id' => $parent->id, 'sort' => 6, 'is_active' => true])
+            ->fillForm(['slug' => 'zainiato', 'parent_id' => $parent->id, 'is_active' => true])
             ->call('create')
             ->assertHasFormErrors(['slug' => 'unique'])
             ->assertSee('Така адреса вже є в іншої категорії');
@@ -160,10 +158,10 @@ class CatalogueCategoryResourceTest extends TestCase
 
     public function test_saving_an_existing_category_without_touching_slug_keeps_it_byte_for_byte(): void
     {
-        $category = CatalogueCategory::create(['sort' => 1, 'is_active' => true, 'slug' => 'Palatki_Old-1']);
+        $category = CatalogueCategory::create(['sort' => 9, 'is_active' => true, 'slug' => 'Palatki_Old-1']);
 
         Livewire::test(EditCatalogueCategory::class, ['record' => $category->getRouteKey()])
-            ->fillForm(['sort' => 9])
+            ->fillForm(['is_active' => false])
             ->call('save')
             ->assertHasNoFormErrors();
 

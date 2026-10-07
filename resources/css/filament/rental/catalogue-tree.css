@@ -234,3 +234,27 @@
     background-color: color-mix(in srgb, var(--warning-500) 10%, transparent);
     color: var(--warning-400);
 }
+
+/* docs/tasks/P-134-category-tree-drag.md: the handle a row is dragged by. */
+.fi-rental-catalogue-tree-node__handle {
+    cursor: grab;
+    user-select: none;
+    flex: none;
+    padding: 0 0.25rem;
+    font-size: 0.875rem;
+    line-height: 1;
+    letter-spacing: -0.15em;
+    color: var(--gray-400);
+}
+
+.fi-rental-catalogue-tree-node__handle:hover {
+    color: var(--gray-700);
+}
+
+.dark .fi-rental-catalogue-tree-node__handle:hover {
+    color: var(--gray-200);
+}
+
+.fi-rental-catalogue-tree-node__handle:active {
+    cursor: grabbing;
+}

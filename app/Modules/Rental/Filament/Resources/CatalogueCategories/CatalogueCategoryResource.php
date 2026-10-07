@@ -98,11 +98,6 @@ class CatalogueCategoryResource extends Resource
                                 'unique' => 'Така адреса вже є в іншої категорії: адреса має бути унікальною серед усіх категорій.',
                                 'max' => 'Адреса задовга: не більше 255 символів.',
                             ]),
-                        TextInput::make('sort')
-                            ->label('Порядок сортування')
-                            ->required()
-                            ->numeric()
-                            ->default(0),
                         Toggle::make('is_active')
                             ->label('Активна')
                             ->default(true),

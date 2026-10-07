@@ -140,6 +140,86 @@ class RentalCatalogue extends Page implements HasTable
         $this->selectCategory(null);
     }
 
+    /**
+     * docs/tasks/P-134-category-tree-drag.md: the order of one `<ul>` of the
+     * tree (the children of one parent, or the roots when `$parentId` is
+     * null), as the browser now shows it. Writes `sort = 1..n` for exactly
+     * those rows and nothing else.
+     *
+     * Nothing in the schema stops a row from being given another parent, so
+     * the guard is here: the submitted ids must be *exactly* the current
+     * children of `$parentId`. A row dropped into a foreign list arrives as
+     * a foreign id in this list (or a missing one in its own), the sets
+     * differ, and nothing is written — the user is told why. `parent_id` is
+     * never an input and never part of the UPDATE's SET.
+     *
+     * Two queries: one SELECT of the sibling ids, one UPDATE with CASE.
+     * Both are plain `DB::table` queries with no `ORDER BY`: the tree's
+     * read order (`sort`, `id`) must not be inherited by the write (the
+     * `1, 1, 1` finding of P-111).
+     *
+     * @param  array<int, mixed>  $orderedIds
+     */
+    public function reorderCategories(?int $parentId, array $orderedIds): void
+    {
+        $ids = [];
+
+        foreach ($orderedIds as $id) {
+            if (! is_int($id) && ! (is_string($id) && ctype_digit($id))) {
+                $this->rejectReorder();
+
+                return;
+            }
+
+            $ids[] = (int) $id;
+        }
+
+        $siblings = DB::table('catalogue_categories')
+            ->when(
+                $parentId === null,
+                fn ($query) => $query->whereNull('parent_id'),
+                fn ($query) => $query->where('parent_id', $parentId)
+            )
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+
+        $sortedIds = $ids;
+        sort($sortedIds);
+        sort($siblings);
+
+        if ($sortedIds !== $siblings || count(array_unique($ids)) !== count($ids)) {
+            $this->rejectReorder();
+
+            return;
+        }
+
+        if ($ids === []) {
+            return;
+        }
+
+        $cases = '';
+
+        foreach ($ids as $position => $id) {
+            $cases .= ' WHEN '.$id.' THEN '.($position + 1);
+        }
+
+        DB::table('catalogue_categories')
+            ->whereIn('id', $ids)
+            ->update(['sort' => DB::raw('CASE id'.$cases.' END')]);
+
+        $this->treeCache = null;
+    }
+
+    private function rejectReorder(): void
+    {
+        Notification::make()
+            ->title('Порядок не змінено')
+            ->body('Категорію можна переставляти лише серед сестер одного батька, або список за цей час змінився. Щоб перенести категорію до іншого батька, змініть поле «Батьківська категорія» у її формі.')
+            ->warning()
+            ->send();
+    }
+
     public function updatedIncludeDescendants(): void
     {
         $this->resetPage();

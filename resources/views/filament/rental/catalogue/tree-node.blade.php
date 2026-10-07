@@ -22,6 +22,14 @@
      не зашивай"). --}}
 <li class="fi-rental-catalogue-tree-node" x-data="{ open: {{ $isExpanded ? 'true' : 'false' }} }" data-category-id="{{ $node->category->id }}">
     <div class="fi-rental-catalogue-tree-node__row">
+        {{-- docs/tasks/P-134: the drag handle; the row moves among its siblings only. --}}
+        <span
+            class="fi-rental-catalogue-tree-node__handle"
+            draggable="true"
+            title="Потягніть, щоб змінити порядок серед сестер"
+            aria-label="Змінити порядок"
+        >&#8942;&#8942;</span>
+
         @if (count($node->children))
             <button type="button" x-on:click="open = ! open" class="fi-rental-catalogue-tree-node__toggle">
                 <span x-show="open">&#9662;</span>
@@ -81,7 +89,7 @@
     </div>
 
     @if (count($node->children))
-        <ul x-show="open" class="fi-rental-catalogue-tree__list fi-rental-catalogue-tree-node__children">
+        <ul x-show="open" class="fi-rental-catalogue-tree__list fi-rental-catalogue-tree-node__children" data-parent-id="{{ $node->category->id }}">
             @foreach ($node->children as $child)
                 @include('filament.rental.catalogue.tree-node', ['node' => $child, 'selectedCategoryId' => $selectedCategoryId, 'expandedCategoryIds' => $expandedCategoryIds])
             @endforeach
