@@ -29,6 +29,7 @@ class FleetApplySheetCommandTest extends TestCase
         parent::setUp();
         $this->dir = sys_get_temp_dir().'/p123-'.bin2hex(random_bytes(4));
         mkdir($this->dir);
+        config(['fleet.model_map' => $this->dir.'/no-map.tsv']);
         $this->location = Location::create(['code' => 'main', 'name' => 'Магазин', 'role' => LocationRole::Customer, 'address' => 'Kyiv', 'is_active' => true]);
     }
 

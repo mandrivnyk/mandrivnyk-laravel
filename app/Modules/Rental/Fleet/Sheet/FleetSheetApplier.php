@@ -91,10 +91,11 @@ class FleetSheetApplier
      * Read-only. One entry per proposal row.
      *
      * @param  list<array{sheet:string,model:string,units:?int}>  $rows
-     * @param  array<string,int>  $assignments
-     * @return array{rows:list<array<string,mixed>>,summary:array<string,int>}
+     * @param  array<string,int>  $assignments  one-off `--assign`, keyed by model; wins over the map
+     * @param  array<string,int>  $map  the committed model map (P-126), keyed by "sheet\tmodel"
+     * @return array{rows:list<array<string,mixed>>,summary:array<string,int>,groups:array<int,list<string>>}
      */
-    public function plan(array $rows, array $assignments = []): array
+    public function plan(array $rows, array $assignments = [], array $map = []): array
     {
         $names = [];
         foreach (CatalogueProductTranslation::query()->get(['catalogue_product_id', 'name']) as $t) {
@@ -105,30 +106,43 @@ class FleetSheetApplier
 
         $planned = [];
         foreach ($rows as $row) {
-            $planned[] = $this->guess($row, $names, $products, $assignments);
+            $planned[] = $this->guess($row, $names, $products, $assignments, $map);
         }
 
-        // Two rows claiming one product: neither is believed.
+        // Two rows claiming one product by guess: neither is believed. A row the owner assigned
+        // (flag or map) is a decision and stands; several models of one product add up (P-126).
         $claims = [];
         foreach ($planned as $i => $p) {
             if ($p['product_id'] !== null) {
                 $claims[$p['product_id']][] = $i;
             }
         }
-        foreach ($claims as $idx) {
+        $groups = [];
+        foreach ($claims as $productId => $idx) {
             if (count($idx) > 1) {
                 foreach ($idx as $i) {
-                    $planned[$i]['confidence'] = self::AMBIGUOUS;
-                    $planned[$i]['note'] = 'several rows claim the same product';
-                    $planned[$i]['product_id'] = null;
+                    if ($planned[$i]['confidence'] !== self::ASSIGNED) {
+                        $planned[$i]['confidence'] = self::AMBIGUOUS;
+                        $planned[$i]['note'] = 'several rows claim the same product';
+                        $planned[$i]['product_id'] = null;
+                    }
                 }
             }
         }
+        foreach ($planned as $p) {
+            if ($p['product_id'] !== null) {
+                $groups[$p['product_id']][] = $p['model'];
+            }
+        }
+        $groups = array_filter($groups, fn ($models) => count($models) > 1);
 
         $summary = ['rows' => count($planned), 'rows_with_units' => 0, 'units_to_create' => 0, 'rows_creating' => 0,
             'confident' => 0, 'unassigned' => 0, 'unmatched_rows' => 0, 'rows_skipped' => 0, 'name_overwrites_skipped' => 0,
-            'names_to_set' => 0, 'tracking_to_enable' => 0, 'quantity_empty' => 0, 'quantity_zero' => 0];
+            'names_to_set' => 0, 'tracking_to_enable' => 0, 'name_conflicts' => 0, 'products_creating' => 0, 'quantity_empty' => 0, 'quantity_zero' => 0];
 
+        $conflictSeen = [];
+        $trackingSeen = [];
+        $creatingSeen = [];
         foreach ($planned as &$p) {
             $product = $p['product_id'] === null ? null : $products->get($p['product_id']);
             $p['create'] = 0;
@@ -160,7 +174,16 @@ class FleetSheetApplier
             }
 
             $current = trim((string) $product->short_name);
-            if ($current === '') {
+            $p['shared'] = isset($groups[$p['product_id']]);
+            if ($current === '' && $p['shared']) {
+                // Several models, several different names: choosing one would be inventing.
+                $p['name'] = 'conflict';
+                $base = $p['model'];
+                if (! isset($conflictSeen[$p['product_id']])) {
+                    $conflictSeen[$p['product_id']] = true;
+                    $summary['name_conflicts']++;
+                }
+            } elseif ($current === '') {
                 $p['name'] = 'set';
                 $summary['names_to_set']++;
                 $base = $p['model'];
@@ -183,24 +206,30 @@ class FleetSheetApplier
             } else {
                 $p['create'] = $p['units'];
                 $p['base'] = $base;
-                $p['enable_tracking'] = ! $product->tracks_units;
+                $p['enable_tracking'] = ! $product->tracks_units && ! isset($trackingSeen[$p['product_id']]);
+                $trackingSeen[$p['product_id']] = true;
             }
             if ($p['skip'] !== null) {
                 $summary['rows_skipped']++;
             } else {
                 $summary['rows_creating']++;
+                if (! isset($creatingSeen[$p['product_id']])) {
+                    $creatingSeen[$p['product_id']] = true;
+                    $summary['products_creating']++;
+                }
                 $summary['units_to_create'] += $p['create'];
                 $summary['tracking_to_enable'] += $p['enable_tracking'] ? 1 : 0;
             }
         }
         unset($p);
 
-        return ['rows' => $planned, 'summary' => $summary];
+        return ['rows' => $planned, 'summary' => $summary, 'groups' => $groups];
     }
 
     /**
-     * Writes. Each row is its own transaction and is re-checked under a lock, so a unit entered
-     * between the plan and the write is not duplicated and nothing existing is renumbered.
+     * Writes. Each product is its own transaction and is re-checked under a lock, so a unit
+     * entered between the plan and the write is not duplicated and nothing existing is
+     * renumbered. Several sheet models of one product are written together: their units add up.
      *
      * @param  array{rows:list<array<string,mixed>>,summary:array<string,int>}  $plan
      * @return array{created:int,names_set:int,tracking_enabled:int,skipped:list<string>}
@@ -209,33 +238,46 @@ class FleetSheetApplier
     {
         $out = ['created' => 0, 'names_set' => 0, 'tracking_enabled' => 0, 'skipped' => []];
 
+        $byProduct = [];
         foreach ($plan['rows'] as $p) {
             if ($p['product_id'] === null || ($p['name'] !== 'set' && $p['create'] === 0)) {
                 continue;
             }
-            DB::transaction(function () use ($p, $locationId, &$out) {
-                $product = CatalogueProduct::query()->lockForUpdate()->findOrFail($p['product_id']);
+            $byProduct[$p['product_id']][] = $p;
+        }
 
-                if (trim((string) $product->short_name) === '') {
-                    $product->short_name = $p['model'];
-                    $product->save();
-                    $out['names_set']++;
+        foreach ($byProduct as $productId => $rows) {
+            DB::transaction(function () use ($productId, $rows, $locationId, &$out) {
+                $product = CatalogueProduct::query()->lockForUpdate()->findOrFail($productId);
+
+                foreach ($rows as $p) {
+                    if ($p['name'] === 'set' && trim((string) $product->short_name) === '') {
+                        $product->short_name = $p['model'];
+                        $product->save();
+                        $out['names_set']++;
+                    }
                 }
-                if ($p['create'] === 0) {
+                $creating = array_values(array_filter($rows, fn ($p) => $p['create'] > 0));
+                if ($creating === []) {
                     return;
                 }
-                $base = trim((string) $product->short_name);
+                $label = implode(' + ', array_column($creating, 'model'));
                 if ($product->fleetUnits()->exists() || $product->fleet_capacity !== null) {
-                    $out['skipped'][] = "{$p['model']}: changed since the plan";
+                    $out['skipped'][] = "{$label}: changed since the plan";
 
                     return;
                 }
                 $numbers = [];
-                for ($i = 1; $i <= $p['create']; $i++) {
-                    $numbers[] = "{$base} №{$i}";
+                $counter = [];
+                foreach ($creating as $p) {
+                    $base = trim((string) $product->short_name) ?: $p['model'];
+                    for ($i = 1; $i <= $p['create']; $i++) {
+                        $counter[$base] = ($counter[$base] ?? 0) + 1;
+                        $numbers[] = "{$base} №{$counter[$base]}";
+                    }
                 }
                 if (FleetUnit::query()->whereIn('inventory_no', $numbers)->exists()) {
-                    $out['skipped'][] = "{$p['model']}: an inventory number is already taken by another model";
+                    $out['skipped'][] = "{$label}: an inventory number is already taken by another model";
 
                     return;
                 }
@@ -262,19 +304,20 @@ class FleetSheetApplier
     }
 
     /** @return array<string,mixed> */
-    private function guess(array $row, array $names, $products, array $assignments): array
+    private function guess(array $row, array $names, $products, array $assignments, array $map = []): array
     {
         $base = $row + ['product_id' => null, 'confidence' => self::NONE, 'note' => '', 'candidates' => 0, 'candidate_ids' => []];
         $model = $row['model'];
 
-        if (isset($assignments[$model])) {
-            if (! $products->has($assignments[$model])) {
+        $decided = $assignments[$model] ?? $map[$row['sheet']."\t".$model] ?? null;
+        if ($decided !== null) {
+            if (! $products->has($decided)) {
                 $base['note'] = 'assigned product does not exist';
 
                 return $base;
             }
 
-            return ['product_id' => $assignments[$model], 'confidence' => self::ASSIGNED] + $base;
+            return ['product_id' => $decided, 'confidence' => self::ASSIGNED] + $base;
         }
 
         $want = $this->tokens($model);
