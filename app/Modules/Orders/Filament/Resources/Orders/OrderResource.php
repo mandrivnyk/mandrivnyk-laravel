@@ -8,6 +8,7 @@ use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\OrderFormPresenter;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\CreateOrder;
+use App\Modules\Orders\Filament\Resources\Orders\Pages\EditOrder;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\ListOrders;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Modules\Orders\Labels\OrderStatusLabels;
@@ -34,7 +35,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * docs/tasks/P-60-orders-admin.md: the list and card of orders, read-only.
- * No edit or delete page. Status moves only through the card's buttons
+ * No delete page; the edit page (P-132) opens for orders of ours only. Status moves only through the card's buttons
  * (P-84, {@see Concerns\TransitionsOrder}), any status into any other, and not
  * on imported orders (P-85). P-86 adds the one way in: an order taken by
  * phone ({@see CreateOrder}); `OrderPolicy::create` gates it.
@@ -50,11 +51,6 @@ class OrderResource extends Resource
     protected static ?string $modelLabel = 'замовлення';
 
     protected static ?string $pluralModelLabel = 'замовлення';
-
-    public static function canEdit(Model $record): bool
-    {
-        return false;
-    }
 
     public static function canDelete(Model $record): bool
     {
@@ -294,6 +290,7 @@ class OrderResource extends Resource
             'index' => ListOrders::route('/'),
             'create' => CreateOrder::route('/create'),
             'view' => ViewOrder::route('/{record}'),
+            'edit' => EditOrder::route('/{record}/edit'),
         ];
     }
 }

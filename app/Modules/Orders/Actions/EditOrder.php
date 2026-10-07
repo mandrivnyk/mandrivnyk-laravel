@@ -1,0 +1,347 @@
+<?php
+
+namespace App\Modules\Orders\Actions;
+
+use App\Models\User;
+use App\Modules\Customers\Etl\PhoneKey;
+use App\Modules\Customers\Models\Client;
+use App\Modules\Orders\Enums\DiscountReason;
+use App\Modules\Orders\Enums\OrderEventType;
+use App\Modules\Orders\Enums\OrderItemKind;
+use App\Modules\Orders\Exceptions\ImportedOrderIsReadOnly;
+use App\Modules\Orders\Models\Order;
+use App\Modules\Orders\Models\OrderEvent;
+use App\Modules\Orders\Models\OrderItem;
+use App\Modules\Rental\Availability\BookingConflicts;
+use App\Modules\Rental\Models\RentalBooking;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+
+/**
+ * P-132: a manager corrects an order of ours (no `legacy_id`) instead of
+ * creating a new one beside it. One operation, one transaction: lines, client,
+ * discount and the `edit` event with the actor, or nothing.
+ *
+ * Money is never typed in: a line that is new or whose product, dates or
+ * quantity changed is priced again by {@see OrderLineParser} (that is
+ * {@see \App\Modules\Rental\Pricing\RentalQuote}, the one {@see CreateOrder}
+ * uses). A line left as it was keeps the price it was stored with: a tariff
+ * changed since then must not move the sum of an order nobody touched.
+ * `orders.total_amount` is rewritten as the sum of the items' `total_price`
+ * (the discount is its own column, as at creation).
+ *
+ * Lines are the whole list: `['item_id' => ?int, product_id, date_from,
+ * date_to, quantity]`. A line with `item_id` is that existing rental item; one
+ * without is new; an existing rental item not named is removed together with
+ * its booking. At least one line must remain. Nothing is refused for
+ * availability (ADR 0010): conflicts of every added or changed line are looked
+ * up after the write and returned.
+ *
+ * Client: `$replaceClientId` points the order at another existing client;
+ * `$correctClient` (`['name', 'phone']`) fixes the current one in place, and
+ * is refused for a client that came from legacy (ADR 0029, the next client
+ * import would put the old values back). Not both.
+ *
+ * Discount: an amount above zero needs a {@see DiscountReason}; a zero amount
+ * stores no reason. Refused here, not only by the form.
+ *
+ * A booking with fleet history is refused, not edited (see refuseIfInFleet).
+ *
+ * Never touched: `orders.status` (that is {@see TransitionOrder}; `Order`
+ * would throw), `deposits`, fleet units and occupancies, delivery, the
+ * booking's `deposit_amount`, the bookings' statuses. A save that changes
+ * nothing writes nothing, not even an event.
+ */
+final class EditOrder
+{
+    public function __construct(private readonly BookingConflicts $conflicts = new BookingConflicts) {}
+
+    /**
+     * @param  list<array<string, mixed>>  $lines
+     * @param  array{name?: ?string, phone?: ?string}|null  $correctClient
+     */
+    public function __invoke(
+        User $actor,
+        Order $order,
+        array $lines,
+        ?int $replaceClientId = null,
+        ?array $correctClient = null,
+        null|string|int|float $discountAmount = null,
+        null|string|DiscountReason $discountReason = null,
+    ): EditedOrder {
+        if (! $actor->exists) {
+            throw new InvalidArgumentException('Editing an order needs a stored actor.');
+        }
+        if (! $order->exists) {
+            throw new InvalidArgumentException('Only a stored order can be edited.');
+        }
+
+        return DB::transaction(function () use ($actor, $order, $lines, $replaceClientId, $correctClient, $discountAmount, $discountReason): EditedOrder {
+            // Read from the locked row, not from the caller's model (as TransitionOrder does).
+            $current = Order::query()->lockForUpdate()->findOrFail($order->getKey());
+
+            if ($current->legacy_id !== null) {
+                throw ImportedOrderIsReadOnly::forEdit();
+            }
+            if ($lines === []) {
+                throw OrderEditRefused::noLines();
+            }
+            if ($replaceClientId !== null && $correctClient !== null) {
+                throw OrderEditRefused::clientChoice();
+            }
+
+            [$amount, $reason] = $this->discount($discountAmount, $discountReason);
+
+            $changes = [];
+            if ($this->writeClient($current, $replaceClientId, $correctClient)) {
+                $changes[] = 'client';
+            }
+            [$linesChanged, $touched] = $this->writeLines($current, array_values($lines));
+            if ($linesChanged) {
+                $changes[] = 'lines';
+            }
+            if (bccomp((string) $current->discount_amount, $amount, 4) !== 0 || $current->discount_reason !== $reason) {
+                $current->discount_amount = $amount;
+                $current->discount_reason = $reason;
+                $changes[] = 'discount';
+            }
+
+            if ($changes === []) {
+                $order->setRawAttributes($current->getAttributes(), true);
+
+                return new EditedOrder($order, [], []);
+            }
+
+            $total = '0';
+            foreach (OrderItem::query()->where('order_id', $current->id)->get() as $item) {
+                $total = bcadd($total, (string) $item->total_price, 4);
+            }
+            $current->total_amount = $total;
+            $current->save();
+
+            OrderEvent::create([
+                'order_id' => $current->id,
+                'type' => OrderEventType::Edit,
+                'actor_id' => $actor->id,
+                'from_status' => null,
+                'to_status' => null,
+                'occurred_at' => now(),
+                'note' => implode('; ', array_map(fn (string $c): string => self::CHANGE_WORDS[$c], $changes)),
+            ]);
+
+            $found = array_map(
+                fn (array $line): Collection => $this->conflicts->find($line['product']->id, $line['from'], $line['to'], $current->id),
+                $touched,
+            );
+
+            $order->setRawAttributes($current->fresh()->getAttributes(), true);
+
+            return new EditedOrder($order, $changes, array_values($found));
+        });
+    }
+
+    /** What the journal's note says; the screen reads the same words. */
+    public const CHANGE_WORDS = [
+        'client' => 'клієнт',
+        'lines' => 'позиції',
+        'discount' => 'знижка',
+    ];
+
+    /** @return array{0: string, 1: ?DiscountReason} */
+    private function discount(null|string|int|float $amount, null|string|DiscountReason $reason): array
+    {
+        $amount = trim((string) ($amount ?? ''));
+        $amount = $amount === '' ? '0' : $amount;
+        if (! preg_match('/^\d+(\.\d{1,4})?$/', $amount)) {
+            throw OrderEditRefused::badDiscount();
+        }
+        $amount = bcadd($amount, '0', 4);
+
+        if (bccomp($amount, '0', 4) === 0) {
+            return [$amount, null];
+        }
+
+        if ($reason === null || $reason === '') {
+            throw OrderEditRefused::discountWithoutReason();
+        }
+        $reason = $reason instanceof DiscountReason ? $reason : DiscountReason::tryFrom($reason);
+        if ($reason === null) {
+            throw OrderEditRefused::unknownReason();
+        }
+
+        return [$amount, $reason];
+    }
+
+    private function writeClient(Order $order, ?int $replaceClientId, ?array $correct): bool
+    {
+        if ($replaceClientId !== null) {
+            $client = Client::query()->findOrFail($replaceClientId);
+            if ($client->id === $order->customer_id) {
+                return false;
+            }
+            $order->customer_id = $client->id;
+
+            return true;
+        }
+
+        if ($correct === null) {
+            return false;
+        }
+
+        $name = trim((string) ($correct['name'] ?? ''));
+        $phone = trim((string) ($correct['phone'] ?? ''));
+        if ($name === '' || $phone === '') {
+            throw OrderEditRefused::clientNeedsNameAndPhone();
+        }
+
+        $client = Client::query()->findOrFail($order->customer_id);
+        if ($client->name === $name && $client->phone === $phone) {
+            return false;
+        }
+        if ($client->legacyLinks()->exists()) {
+            throw OrderEditRefused::importedClient();
+        }
+
+        $client->update(['name' => $name, 'phone' => $phone, 'phone_key' => PhoneKey::of($phone)]);
+
+        return true;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $lines
+     * @return array{0: bool, 1: list<array{product: \App\Modules\Rental\Models\CatalogueProduct, from: \Carbon\CarbonImmutable, to: \Carbon\CarbonInterface, quantity: int, quote: \App\Modules\Rental\Pricing\RentalQuote}>}
+     */
+    private function writeLines(Order $order, array $lines): array
+    {
+        /** @var Collection<int, OrderItem> $existing */
+        $existing = OrderItem::query()->where('order_id', $order->id)->where('kind', OrderItemKind::Rental->value)
+            ->with('rentalBooking')->get()->keyBy('id');
+
+        $seen = [];
+        $parsed = [];
+        foreach ($lines as $line) {
+            $itemId = isset($line['item_id']) && $line['item_id'] !== '' ? (int) $line['item_id'] : null;
+            if ($itemId !== null && (! $existing->has($itemId) || isset($seen[$itemId]))) {
+                throw OrderEditRefused::foreignLine();
+            }
+            if ($itemId !== null) {
+                $seen[$itemId] = true;
+            }
+            $parsed[] = ['item' => $itemId === null ? null : $existing->get($itemId)] + OrderLineParser::parse($line);
+        }
+
+        $changed = false;
+        $touched = [];
+        $locationId = null;
+
+        foreach ($existing as $id => $item) {
+            if (! isset($seen[$id])) {
+                $booking = $item->rentalBooking;
+                $this->refuseIfInFleet($booking);
+                $item->delete();
+                $booking?->delete();
+                $changed = true;
+            }
+        }
+
+        foreach ($parsed as $line) {
+            $item = $line['item'];
+            $quote = $line['quote'];
+            $unit = number_format($quote->unitPrice, 4, '.', '');
+            $lineTotal = number_format($quote->totalPrice, 4, '.', '');
+
+            if ($item !== null) {
+                $booking = $item->rentalBooking;
+                $same = $booking !== null
+                    && (int) $item->catalogue_product_id === $line['product']->id
+                    && (int) $item->quantity === $line['quantity']
+                    && $booking->date_from->toDateString() === $line['from']->toDateString()
+                    && $booking->date_to->toDateString() === $line['to']->toDateString();
+                if ($same) {
+                    continue;
+                }
+            }
+
+            $bookingValues = [
+                'catalogue_product_id' => $line['product']->id,
+                'quantity' => $line['quantity'],
+                'date_from' => $line['from']->toDateString(),
+                'date_to' => $line['to']->toDateString(),
+                'billed_days' => $quote->billedDays,
+                'is_weekend' => $quote->weekend,
+                'unit_price' => $unit,
+                'total_price' => $lineTotal,
+            ];
+
+            $this->refuseIfInFleet($item?->rentalBooking);
+
+            if ($item === null || $item->rentalBooking === null) {
+                $locationId ??= $this->soleCustomerLocationId();
+                $booking = RentalBooking::create($bookingValues + [
+                    'order_id' => $order->id,
+                    'deposit_amount' => null,
+                    'status' => CreateOrder::bookingStatus($order->status),
+                    'channel' => $order->channel->value,
+                    'pickup_location_id' => $locationId,
+                    'return_location_id' => $locationId,
+                ]);
+            } else {
+                $booking = $item->rentalBooking;
+                $booking->update($bookingValues);
+            }
+
+            $itemValues = [
+                'catalogue_product_id' => $line['product']->id,
+                'rental_booking_id' => $booking->id,
+                'unit_price' => $unit,
+                'quantity' => $line['quantity'],
+                'total_price' => $lineTotal,
+            ];
+            if ($item === null) {
+                OrderItem::create($itemValues + [
+                    'order_id' => $order->id,
+                    'catalogue_product_variant_id' => null,
+                    'kind' => OrderItemKind::Rental,
+                    'name_snapshot' => OrderLineParser::nameSnapshot($line['product']),
+                ]);
+            } else {
+                if ((int) $item->catalogue_product_id !== $line['product']->id) {
+                    $itemValues['name_snapshot'] = OrderLineParser::nameSnapshot($line['product']);
+                }
+                $item->update($itemValues);
+            }
+
+            $changed = true;
+            $touched[] = $line;
+        }
+
+        return [$changed, $touched];
+    }
+
+    /**
+     * A booking that already has fleet history (an issue or receipt event, a unit's
+     * occupancy) is the fleet's fact, and this operation does not touch the fleet:
+     * deleting it would cascade the events away, re-dating it would leave the
+     * occupancy on the old dates.
+     */
+    private function refuseIfInFleet(?RentalBooking $booking): void
+    {
+        if ($booking !== null && ($booking->events()->exists() || $booking->occupancies()->exists())) {
+            throw OrderEditRefused::bookingInFleet();
+        }
+    }
+
+    /** One location exists (P-59); with several, the choice is not ours to make. */
+    private function soleCustomerLocationId(): int
+    {
+        $ids = \App\Modules\Rental\Models\Location::query()
+            ->where('role', \App\Modules\Rental\Enums\LocationRole::Customer->value)->where('is_active', true)->pluck('id');
+
+        if ($ids->count() !== 1) {
+            throw new InvalidArgumentException("Expected exactly one active customer location, found {$ids->count()}.");
+        }
+
+        return (int) $ids->first();
+    }
+}

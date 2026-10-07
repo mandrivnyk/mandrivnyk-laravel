@@ -36,4 +36,14 @@ class OrderPolicy
     {
         return $user->hasFullAccess();
     }
+
+    /**
+     * P-132: correcting an order is the same trust as taking one. Whether this
+     * order may be corrected (imported ones may not, P-85/ADR 0029) is
+     * {@see \App\Modules\Orders\Actions\EditOrder}'s rule, not the role's.
+     */
+    public function update(User $user, Order $order): bool
+    {
+        return $user->hasFullAccess();
+    }
 }

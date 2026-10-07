@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Modules\Orders\Actions;
+
+use InvalidArgumentException;
+
+/**
+ * P-132: an edit {@see EditOrder} will not write. The screen's form stops most
+ * of these first; they are here for a request that skipped the form.
+ */
+final class OrderEditRefused extends InvalidArgumentException
+{
+    public static function noLines(): self
+    {
+        return new self('У замовленні має лишитися хоча б одна позиція: останню прибрати не можна.');
+    }
+
+    public static function discountWithoutReason(): self
+    {
+        return new self('Знижка без причини не зберігається: вкажіть причину (студент, військовий, постійний клієнт, інше).');
+    }
+
+    public static function badDiscount(): self
+    {
+        return new self('Сума знижки — число від нуля, не більше чотирьох знаків після коми.');
+    }
+
+    public static function unknownReason(): self
+    {
+        return new self('Невідома причина знижки.');
+    }
+
+    public static function foreignLine(): self
+    {
+        return new self('Позиція не належить цьому замовленню.');
+    }
+
+    public static function clientChoice(): self
+    {
+        return new self('Клієнта або замінюють іншим, або виправляють на місці — не обидва способи разом.');
+    }
+
+    public static function clientNeedsNameAndPhone(): self
+    {
+        return new self('У клієнта мають лишитися імʼя й телефон.');
+    }
+
+    public static function bookingInFleet(): self
+    {
+        return new self('Позицію з видачею чи поверненням у парку тут змінити або прибрати не можна: це дані парку, а не замовлення.');
+    }
+
+    public static function importedClient(): self
+    {
+        return new self(
+            'Цього клієнта тут виправити не можна: він перенесений зі старої адмінки, яка до перемикання '
+            .'лишається системою обліку, і наступний імпорт клієнтів поверне старі імʼя й телефон. '
+            .'Виправити зараз — у старій адмінці (Webasyst) прокату; або виберіть у замовленні іншого клієнта.'
+        );
+    }
+}

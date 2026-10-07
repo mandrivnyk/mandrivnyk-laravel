@@ -10,18 +10,15 @@ use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Enums\OrderStatus;
-use App\Modules\Orders\Filament\OrderFormPresenter;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Rental\Availability\BookingConflicts;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\LocationRole;
-use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalBooking;
 use App\Modules\Rental\Pricing\RentalQuote;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -72,7 +69,7 @@ final class CreateOrder
             throw new InvalidArgumentException('An order needs at least one line.');
         }
 
-        $parsed = array_map(fn (array $line): array => $this->parseLine($line), array_values($lines));
+        $parsed = array_map(fn (array $line): array => OrderLineParser::parse($line), array_values($lines));
 
         return DB::transaction(function () use ($actor, $clientId, $newClient, $parsed, $status): CreatedOrder {
             $client = $clientId !== null ? Client::query()->findOrFail($clientId) : $this->newClient($newClient);
@@ -121,7 +118,7 @@ final class CreateOrder
                     'catalogue_product_variant_id' => null,
                     'rental_booking_id' => $booking->id,
                     'kind' => OrderItemKind::Rental,
-                    'name_snapshot' => $this->nameSnapshot($line['product']),
+                    'name_snapshot' => OrderLineParser::nameSnapshot($line['product']),
                     'unit_price' => $unit,
                     'quantity' => $line['quantity'],
                     'total_price' => $lineTotal,
@@ -144,33 +141,6 @@ final class CreateOrder
 
             return new CreatedOrder($order, $found->values()->all());
         });
-    }
-
-    /** @return array{product: CatalogueProduct, from: CarbonImmutable, to: CarbonImmutable, quantity: int, quote: RentalQuote} */
-    private function parseLine(array $line): array
-    {
-        $product = CatalogueProduct::query()->with('tariff')->findOrFail((int) $line['product_id']);
-        $from = CarbonImmutable::parse($line['date_from'])->startOfDay();
-        $to = CarbonImmutable::parse($line['date_to'])->startOfDay();
-        $quantity = (int) $line['quantity'];
-
-        if ($to->lt($from)) {
-            throw new InvalidArgumentException('The return date is before the pickup date.');
-        }
-        if ($quantity < 1) {
-            throw new InvalidArgumentException('Quantity is at least 1.');
-        }
-
-        // P-87: refused before anything is written; no zero-priced line is ever stored.
-        if (! $product->is_rentable) {
-            throw OrderLineRefused::notRentable(OrderFormPresenter::productName($product));
-        }
-        $quote = RentalQuote::for($product, $from, $to, (float) $quantity);
-        if (! $quote->isPriced()) {
-            throw OrderLineRefused::noTariff(OrderFormPresenter::productName($product));
-        }
-
-        return ['product' => $product, 'from' => $from, 'to' => $to, 'quantity' => $quantity, 'quote' => $quote];
     }
 
     private function newClient(array $data): Client
@@ -200,19 +170,6 @@ final class CreateOrder
         }
 
         return (int) $ids->first();
-    }
-
-    /**
-     * Same order as the card's "current name" (ru, then uk), so a fresh order
-     * never shows a name that "differs" from its own snapshot.
-     */
-    private function nameSnapshot(CatalogueProduct $product): string
-    {
-        $product->loadMissing('translations');
-
-        return $product->translations->firstWhere('locale', 'ru')?->name
-            ?? $product->translations->firstWhere('locale', 'uk')?->name
-            ?? $product->slug;
     }
 
     /**

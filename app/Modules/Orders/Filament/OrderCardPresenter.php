@@ -191,6 +191,15 @@ final class OrderCardPresenter
         return $order->legacy_id === null ? null : ImportedOrderIsReadOnly::make()->getMessage();
     }
 
+    /**
+     * P-132: why an imported order has no "edit" (the same three things P-79
+     * asks for: the reason, until when, where to fix it now). Null for our own.
+     */
+    public static function editRefusal(Order $order): ?string
+    {
+        return $order->legacy_id === null ? null : ImportedOrderIsReadOnly::forEdit()->getMessage();
+    }
+
     public static function channelLabel(?OrderChannel $channel): string
     {
         return $channel === null ? '—' : self::CHANNEL[$channel->value];

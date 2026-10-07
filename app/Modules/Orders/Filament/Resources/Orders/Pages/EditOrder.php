@@ -1,0 +1,256 @@
+<?php
+
+namespace App\Modules\Orders\Filament\Resources\Orders\Pages;
+
+use App\Modules\Customers\Models\Client;
+use App\Modules\Orders\Actions\EditOrder as EditOrderAction;
+use App\Modules\Orders\Actions\EditedOrder;
+use App\Modules\Orders\Actions\OrderEditRefused;
+use App\Modules\Orders\Actions\OrderLineRefused;
+use App\Modules\Orders\Enums\DiscountReason;
+use App\Modules\Orders\Enums\OrderItemKind;
+use App\Modules\Orders\Exceptions\ImportedOrderIsReadOnly;
+use App\Modules\Orders\Filament\OrderCardPresenter;
+use App\Modules\Orders\Filament\OrderFormPresenter;
+use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
+use App\Modules\Orders\Models\Order;
+use App\Modules\Rental\Models\CatalogueProduct;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
+use Filament\Resources\Pages\EditRecord;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\View;
+use Filament\Schemas\Schema;
+use Filament\Support\Exceptions\Halt;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Support\Facades\Gate;
+
+/**
+ * docs/tasks/P-132-edit-order.md: the screen collects the form and calls
+ * {@see EditOrderAction}; prices, bookings, the event and the actor are its work.
+ *
+ * There is no price field anywhere on it: a line's price is shown under the
+ * line, read from `RentalQuote` through {@see OrderFormPresenter}. Status,
+ * deposit, delivery and the fleet are not here (other actions own them).
+ *
+ * An imported order (`legacy_id`, ADR 0029) never gets the form: the page
+ * sends the manager back to the card with the reason and where to fix it now.
+ */
+class EditOrder extends EditRecord
+{
+    protected static string $resource = OrderResource::class;
+
+    private ?EditedOrder $edited = null;
+
+    public function mount(int|string $record): void
+    {
+        $order = Order::query()->findOrFail($record);
+
+        // The role is checked before the border: someone without access learns nothing about the order.
+        Gate::authorize('update', $order);
+
+        if ($order->legacy_id !== null) {
+            Notification::make()->title('Перенесене замовлення не редагується')
+                ->body(ImportedOrderIsReadOnly::forEdit()->getMessage())->danger()->persistent()->send();
+
+            throw new HttpResponseException(redirect()->to(OrderResource::getUrl('view', ['record' => $order])));
+        }
+
+        parent::mount($record);
+    }
+
+    public function getTitle(): string
+    {
+        return 'Редагування замовлення';
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            Section::make('Клієнт')->columnSpanFull()->schema([
+                Radio::make('client_mode')
+                    ->label('Клієнт')
+                    ->options(fn (?Order $record): array => self::clientModes($record))
+                    ->helperText(fn (?Order $record): ?string => $record !== null && self::clientIsImported($record) ? OrderEditRefused::importedClient()->getMessage() : null)
+                    ->default('keep')
+                    ->live()
+                    ->required(),
+                TextInput::make('client_name')
+                    ->label('Імʼя')
+                    ->maxLength(255)
+                    ->visible(fn (Get $get): bool => $get('client_mode') === 'correct')
+                    ->required(fn (Get $get): bool => $get('client_mode') === 'correct'),
+                TextInput::make('client_phone')
+                    ->label('Телефон')
+                    ->extraInputAttributes(['inputmode' => 'tel'])
+                    ->maxLength(255)
+                    ->visible(fn (Get $get): bool => $get('client_mode') === 'correct')
+                    ->required(fn (Get $get): bool => $get('client_mode') === 'correct'),
+                Select::make('client_id')
+                    ->label('Знайти за телефоном або імʼям')
+                    ->searchable()
+                    ->getSearchResultsUsing(fn (string $search): array => OrderFormPresenter::clientOptions($search))
+                    ->getOptionLabelUsing(fn ($value): ?string => ($c = Client::query()->find($value)) ? OrderFormPresenter::clientLabel($c) : null)
+                    ->visible(fn (Get $get): bool => $get('client_mode') === 'replace')
+                    ->required(fn (Get $get): bool => $get('client_mode') === 'replace'),
+            ]),
+            Section::make('Позиції')->columnSpanFull()->schema([
+                Repeater::make('items')
+                    ->label('Позиції прокату')
+                    ->addActionLabel('Додати позицію')
+                    ->minItems(1)
+                    ->deletable(fn (Get $get): bool => count($get('items') ?? []) > 1)
+                    ->required()
+                    ->schema([
+                        Hidden::make('item_id'),
+                        Select::make('product_id')
+                            ->label('Товар')
+                            ->searchable()
+                            ->getSearchResultsUsing(fn (string $search): array => OrderFormPresenter::productOptions($search))
+                            ->getOptionLabelUsing(fn ($value): ?string => ($p = CatalogueProduct::query()->find($value)) ? OrderFormPresenter::productName($p) : null)
+                            ->live()
+                            ->required(),
+                        DatePicker::make('date_from')->label('Видача')->live()->required(),
+                        DatePicker::make('date_to')->label('Повернення')->live()->required()->afterOrEqual('date_from'),
+                        TextInput::make('quantity')->label('Кількість')->numeric()->integer()->minValue(1)->default(1)->live(onBlur: true)->required(),
+                        View::make('filament.orders.create-line')->viewData(fn (Get $get, ?Order $record): array => [
+                            'line' => OrderFormPresenter::line($get('product_id'), $get('date_from'), $get('date_to'), $get('quantity'), $record?->id),
+                            'notPriced' => OrderFormPresenter::NOT_PRICED,
+                            'hint' => OrderFormPresenter::CONFLICT_HINT,
+                        ]),
+                    ]),
+                View::make('filament.orders.create-total')->viewData(fn (Get $get, ?Order $record): array => [
+                    'total' => OrderFormPresenter::orderTotal($get('items') ?? [], $record?->id),
+                ]),
+            ]),
+            Section::make('Знижка')->columnSpanFull()->schema([
+                TextInput::make('discount_amount')
+                    ->label('Сума знижки, грн')
+                    ->numeric()
+                    ->minValue(0)
+                    ->default(0)
+                    ->live(onBlur: true),
+                Select::make('discount_reason')
+                    ->label('Причина знижки')
+                    ->options(self::reasonOptions())
+                    ->placeholder('— без знижки —')
+                    ->live()
+                    ->required(fn (Get $get): bool => is_numeric($get('discount_amount')) && (float) $get('discount_amount') > 0)
+                    ->helperText('Без причини знижка не зберігається.'),
+            ]),
+        ]);
+    }
+
+    /** @return array<string, string> */
+    public static function reasonOptions(): array
+    {
+        return [
+            DiscountReason::Student->value => 'Студент',
+            DiscountReason::Military->value => 'Військовий',
+            DiscountReason::Regular->value => 'Постійний клієнт',
+            DiscountReason::Manual->value => 'Інше (вручну)',
+        ];
+    }
+
+    /** @return array<string, string> */
+    private static function clientModes(?Order $order): array
+    {
+        $modes = ['keep' => 'Лишити поточного'];
+        if ($order === null || ! self::clientIsImported($order)) {
+            $modes['correct'] = 'Виправити імʼя й телефон поточного';
+        }
+        $modes['replace'] = 'Замінити іншим клієнтом';
+
+        return $modes;
+    }
+
+    private static function clientIsImported(Order $order): bool
+    {
+        return $order->customer !== null && $order->customer->legacyLinks()->exists();
+    }
+
+    /** @param  array<string, mixed>  $data */
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        /** @var Order $order */
+        $order = $this->getRecord();
+        $order->load(['customer', 'items' => fn ($q) => $q->orderBy('id'), 'items.rentalBooking']);
+
+        return [
+            'client_mode' => 'keep',
+            'client_name' => $order->customer?->name,
+            'client_phone' => $order->customer?->phone,
+            'client_id' => null,
+            'items' => $order->items->where('kind', OrderItemKind::Rental)->map(fn ($item): array => [
+                'item_id' => $item->id,
+                'product_id' => $item->catalogue_product_id,
+                'date_from' => $item->rentalBooking?->date_from?->toDateString(),
+                'date_to' => $item->rentalBooking?->date_to?->toDateString(),
+                'quantity' => (int) $item->quantity,
+            ])->values()->all(),
+            'discount_amount' => (float) $order->discount_amount,
+            'discount_reason' => $order->discount_reason?->value,
+        ];
+    }
+
+    protected function handleRecordUpdate(Model $record, array $data): Model
+    {
+        $mode = $data['client_mode'] ?? 'keep';
+
+        try {
+            $this->edited = (new EditOrderAction)(
+                auth()->user(),
+                $record,
+                array_values($data['items']),
+                $mode === 'replace' ? (int) $data['client_id'] : null,
+                $mode === 'correct' ? ['name' => $data['client_name'] ?? null, 'phone' => $data['client_phone'] ?? null] : null,
+                $data['discount_amount'] ?? null,
+                filled($data['discount_reason'] ?? null) ? $data['discount_reason'] : null,
+            );
+        } catch (OrderLineRefused|OrderEditRefused|ImportedOrderIsReadOnly $e) {
+            Notification::make()->title('Замовлення не збережено')->body($e->getMessage())->danger()->persistent()->send();
+
+            throw new Halt;
+        }
+
+        return $this->edited->order;
+    }
+
+    protected function getSavedNotification(): ?Notification
+    {
+        $order = $this->edited?->order;
+
+        if ($this->edited !== null && ! $this->edited->changed()) {
+            return Notification::make()->title('Змін немає: нічого не записано')->warning();
+        }
+
+        $notification = Notification::make()
+            ->title('Замовлення збережено')
+            ->body('Сума: '.OrderCardPresenter::money($order?->total_amount))
+            ->success();
+
+        if ($this->edited?->hasConflicts()) {
+            $lines = collect($this->edited->conflictsByLine)
+                ->flatMap(fn ($bookings) => OrderFormPresenter::conflictLines($bookings))
+                ->implode('; ');
+            $notification
+                ->warning()
+                ->persistent()
+                ->body('Сума: '.OrderCardPresenter::money($order->total_amount).'. Є накладки з іншими бронюваннями: '.$lines.'. Замовлення збережено; рішення за вами.');
+        }
+
+        return $notification;
+    }
+
+    protected function getRedirectUrl(): string
+    {
+        return OrderResource::getUrl('index', ['order' => $this->getRecord()->getKey()]);
+    }
+}

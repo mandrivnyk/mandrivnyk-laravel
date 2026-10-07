@@ -254,17 +254,17 @@ class OrderResourceTest extends TestCase
         Livewire::test(ListOrders::class)->assertCanSeeTableRecords([$new, $mid, $old], inOrder: true);
     }
 
-    public function test_the_list_has_no_edit_or_delete_and_create_is_the_phone_order_form(): void
+    public function test_the_list_has_no_delete_edit_opens_for_ours_only_and_create_is_the_phone_order_form(): void
     {
         $order = $this->order();
         $this->actingAs(User::factory()->fullAccess()->create());
 
         $this->assertTrue(OrderResource::canCreate());
-        $this->assertFalse(OrderResource::canEdit($order));
         $this->assertFalse(OrderResource::canDelete($order));
         $this->assertArrayHasKey('create', OrderResource::getPages());
-        $this->assertArrayNotHasKey('edit', OrderResource::getPages());
-        $this->get('/admin/orders/'.$order->id.'/edit')->assertNotFound();
+        // P-132 turned the edit page on (was: no edit page, 404); an imported order is sent back to its card, never to a form.
+        $this->assertArrayHasKey('edit', OrderResource::getPages());
+        $this->get('/admin/orders/'.$order->id.'/edit')->assertRedirect('/admin/orders/'.$order->id);
         $this->get('/admin/orders/create')->assertOk();
     }
 

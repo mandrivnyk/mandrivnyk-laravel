@@ -42,3 +42,18 @@
         </div>
     @endcan
 @endif
+
+{{--
+    P-132: edit is a different button from the transitions. Ours: a link to the
+    edit page. Imported (P-85, ADR 0029): the reason, the horizon and where to fix
+    it now, in words, visible without a hover (the pattern of P-79).
+--}}
+@if (($editRefusal = P::editRefusal($order)) !== null)
+    <p class="fi-orders-transition-refusal fi-orders-edit-refusal">{{ $editRefusal }}</p>
+@else
+    @can('update', $order)
+        <p class="fi-orders-edit">
+            <a class="fi-orders-transition__button" data-order-edit href="{{ \App\Modules\Orders\Filament\Resources\Orders\OrderResource::getUrl('edit', ['record' => $order]) }}">Редагувати замовлення</a>
+        </p>
+    @endcan
+@endif

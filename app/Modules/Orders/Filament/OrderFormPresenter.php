@@ -89,7 +89,7 @@ final class OrderFormPresenter
      *
      * @return array{billed_days: int, weekend: bool, unit: string, total: string, not_priced: bool, conflicts: list<string>, total_raw: float}|null
      */
-    public static function line(mixed $productId, mixed $from, mixed $to, mixed $quantity): ?array
+    public static function line(mixed $productId, mixed $from, mixed $to, mixed $quantity, ?int $exceptOrderId = null): ?array
     {
         $quantity = (int) $quantity;
         if (! $productId || ! $from || ! $to || $quantity < 1) {
@@ -112,7 +112,7 @@ final class OrderFormPresenter
         }
 
         $quote = RentalQuote::for($product, $fromDate, $toDate, (float) $quantity);
-        $conflicts = (new BookingConflicts)->find($product->id, $fromDate, $toDate);
+        $conflicts = (new BookingConflicts)->find($product->id, $fromDate, $toDate, $exceptOrderId);
 
         return [
             'billed_days' => $quote->billedDays,
@@ -139,11 +139,11 @@ final class OrderFormPresenter
     }
 
     /** @param  iterable<array<string, mixed>>  $items */
-    public static function orderTotal(iterable $items): string
+    public static function orderTotal(iterable $items, ?int $exceptOrderId = null): string
     {
         $sum = 0.0;
         foreach ($items as $item) {
-            $line = self::line($item['product_id'] ?? null, $item['date_from'] ?? null, $item['date_to'] ?? null, $item['quantity'] ?? null);
+            $line = self::line($item['product_id'] ?? null, $item['date_from'] ?? null, $item['date_to'] ?? null, $item['quantity'] ?? null, $exceptOrderId);
             $sum += $line['total_raw'] ?? 0.0;
         }
 
