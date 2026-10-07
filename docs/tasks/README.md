@@ -185,6 +185,7 @@
 | P-132 | [Редагування замовлення](P-132-edit-order.md) | porter | review |
 | P-133 | [Екран відповідності моделей](P-133-model-map-screen.md) | porter | review |
 | P-134 | [Перетягування категорій](P-134-category-tree-drag.md) | porter | todo |
+| P-135 | [Зміна зіставлення](P-135-map-decision-is-final.md) | porter | todo |
 
 ## Порядок роботи
 
