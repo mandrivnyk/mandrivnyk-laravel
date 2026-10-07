@@ -96,6 +96,86 @@ class FleetModelMap
         return count($missing);
     }
 
+    /**
+     * P-133: writes the owner's decisions from the screen into the same file.
+     *
+     * Only the `product_id` cell of a row that is still empty is touched; every other byte of
+     * the file (the comment header, the order, the candidates, rows already decided) stays as it
+     * was. A row that is filled by now is not overwritten, whoever filled it. A model the file
+     * does not have yet is appended with an empty candidate.
+     *
+     * @param  array<string,int>  $decisions  "sheet\tmodel" => product_id
+     * @return array{written:list<string>,kept:list<string>,appended:list<string>} keys of "sheet\tmodel"
+     */
+    public function assign(string $path, array $decisions): array
+    {
+        $out = ['written' => [], 'kept' => [], 'appended' => []];
+        if ($decisions === []) {
+            return $out;
+        }
+        $fh = fopen($path, 'c+');
+        if ($fh === false || ! flock($fh, LOCK_EX)) {
+            throw new RuntimeException("Model map not writable: {$path}");
+        }
+        try {
+            $text = (string) stream_get_contents($fh);
+            $lines = explode("\n", $text);
+            $header = null;
+            $pending = $decisions;
+            foreach ($lines as $i => $line) {
+                if (trim($line) === '' || str_starts_with($line, '#')) {
+                    continue;
+                }
+                if ($header === null) {
+                    $header = explode("\t", rtrim($line, "\r"));
+                    if (array_diff(['sheet', 'model', 'product_id', 'candidate'], $header) !== []) {
+                        throw new RuntimeException('Not a model map: a column is missing.');
+                    }
+
+                    continue;
+                }
+                $cr = str_ends_with($line, "\r") ? "\r" : '';
+                $cells = explode("\t", $cr === '' ? $line : substr($line, 0, -1));
+                $cells = array_pad($cells, count($header), '');
+                $key = $cells[array_search('sheet', $header, true)]."\t".trim($cells[array_search('model', $header, true)]);
+                if (! isset($pending[$key])) {
+                    continue;
+                }
+                $col = array_search('product_id', $header, true);
+                if (trim($cells[$col]) !== '') {
+                    $out['kept'][] = $key;
+                } else {
+                    $cells[$col] = (string) $pending[$key];
+                    $lines[$i] = implode("\t", $cells).$cr;
+                    $out['written'][] = $key;
+                }
+                unset($pending[$key]);
+            }
+            if ($header === null) {
+                throw new RuntimeException('Not a model map: no header row.');
+            }
+            $text = implode("\n", $lines);
+            if ($pending !== []) {
+                $text .= ($text !== '' && ! str_ends_with($text, "\n") ? "\n" : '');
+                foreach ($pending as $key => $id) {
+                    [$sheet, $model] = explode("\t", $key, 2);
+                    $text .= "{$sheet}\t{$model}\t{$id}\t\n";
+                    $out['appended'][] = $key;
+                }
+            }
+            if ($out['written'] !== [] || $out['appended'] !== []) {
+                ftruncate($fh, 0);
+                rewind($fh);
+                fwrite($fh, $text);
+            }
+        } finally {
+            flock($fh, LOCK_UN);
+            fclose($fh);
+        }
+
+        return $out;
+    }
+
     private function hasHeader(string $text): bool
     {
         foreach (preg_split('/\r\n|\n|\r/', $text) as $line) {
