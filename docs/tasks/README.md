@@ -181,8 +181,9 @@
 | P-128 | [Звірка й власні рядки](P-128-reconciler-own-rows.md) | porter | done |
 | P-129 | [Екран пише півот](P-129-screen-writes-the-pivot.md) | porter | review |
 | P-130 | [Звірка й власні категорії](P-130-reconciler-own-categories.md) | porter | done |
-| P-131 | [Склеєне імʼя поля](P-131-glued-field-name.md) | porter | todo |
+| P-131 | [Склеєне імʼя поля](P-131-glued-field-name.md) | porter | done |
 | P-132 | [Редагування замовлення](P-132-edit-order.md) | porter | todo |
+| P-133 | [Екран відповідності моделей](P-133-model-map-screen.md) | porter | todo |
 
 ## Порядок роботи
 
