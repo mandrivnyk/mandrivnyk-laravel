@@ -177,6 +177,7 @@
 | P-125 | [Нуль і порожнє в переліку](P-125-nought-is-not-empty.md) | etl-builder | done |
 | M-17 | [ID не на своєму місці](M-17-id-in-the-wrong-place.md) | сесія на сервері | done |
 | P-126 | [Файл відповідності моделей](P-126-model-map-file.md) | etl-builder | todo |
+| P-127 | [Бракує товарів прокату](P-127-missing-rental-products.md) | porter | todo |
 
 ## Порядок роботи
 
