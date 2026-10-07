@@ -135,7 +135,7 @@ class CatalogueReconciler
             $report->check(
                 "catalogue_category_translations, locale={$locale} (COUNT)",
                 count($names),
-                DB::table('catalogue_category_translations')->where('locale', $locale)->count(),
+                $this->ownedCategoryTranslations($locale)->count(),
             );
             $this->checkText(
                 $report,
@@ -146,7 +146,7 @@ class CatalogueReconciler
                     ->where('c.legacy_id', $legacyId)
                     ->where('t.locale', $locale),
                 't.name',
-                DB::table('catalogue_category_translations as t')->where('t.locale', $locale),
+                $this->ownedCategoryTranslations($locale),
             );
         }
 
@@ -196,8 +196,12 @@ class CatalogueReconciler
                 $report->check(
                     "категорія, {$column}, {$locale}: має приїхати (COUNT)",
                     count(array_filter($values, fn ($v) => $v !== null)),
-                    DB::table('catalogue_category_translations')->where('locale', $locale)->whereNotNull($column)->count(),
+                    $this->ownedCategoryTranslations($locale)->whereNotNull("t.{$column}")->count(),
                 );
+                // P-130: deliberately NOT narrowed. "No '' in a text column" is a rule of the table, not a
+                // comparison with legacy: the category screen stores a blank field as NULL (proven in
+                // OwnCategoryReconciliationTest, a name-only own category), so a '' from our own row would
+                // be a real fault to catch, not a legacy mismatch.
                 $report->check(
                     "категорія, {$column}, {$locale}: порожніх рядків (мають бути 0)",
                     0,
@@ -212,12 +216,14 @@ class CatalogueReconciler
                         ->where('c.legacy_id', $legacyId)
                         ->where('t.locale', $locale),
                     "t.{$column}",
-                    DB::table('catalogue_category_translations as t')->where('t.locale', $locale),
+                    $this->ownedCategoryTranslations($locale),
                 );
             }
         }
 
-        $report->check('категорія, summary заповнено (немає джерела; має бути 0)', 0, DB::table('catalogue_category_translations')->whereNotNull('summary')->count());
+        // P-130: ETL-owned categories only. `summary` has no legacy source, so the ETL must never fill it,
+        // but the category screen has a summary field: a hand-made category's summary is ours, not a fault.
+        $report->check('категорія, summary заповнено (немає джерела; має бути 0)', 0, $this->ownedCategoryTranslations()->whereNotNull('t.summary')->count());
     }
 
     /**
@@ -612,9 +618,11 @@ class CatalogueReconciler
 
             return [$id => count($expected[$id] ?? [])];
         });
-        $appCountsByProductId = DB::table('catalogue_category_product')
-            ->select('catalogue_product_id', DB::raw('COUNT(*) as c'))
-            ->groupBy('catalogue_product_id')
+        // P-130: owned pairs only (as the COUNT above) — a legacy product linked by hand to our own
+        // category has a pair legacy knows nothing of.
+        $appCountsByProductId = $this->ownedPairs()
+            ->select('cp.catalogue_product_id', DB::raw('COUNT(*) as c'))
+            ->groupBy('cp.catalogue_product_id')
             ->pluck('c', 'catalogue_product_id');
         $appProductLegacyIds = $this->ownedProducts()->pluck('id', 'legacy_id');
         $appCountsByLegacyId = $appProductLegacyIds->map(
@@ -889,6 +897,21 @@ class CatalogueReconciler
             ->join('catalogue_products as p', 'p.id', '=', 't.catalogue_product_id')
             ->whereNotNull('p.legacy_id')
             ->where('t.locale', $locale);
+    }
+
+    /**
+     * P-130: translations of ETL-owned categories only (the same narrowing P-128 did for products). A
+     * category with an empty `legacy_id` was made by hand and has no legacy counterpart; its translations
+     * must not be counted or summed against an expectation built from legacy alone. The expected side is
+     * NOT touched (P-47). Null `$locale` = both languages.
+     */
+    private function ownedCategoryTranslations(?string $locale = null): Builder
+    {
+        $query = DB::table('catalogue_category_translations as t')
+            ->join('catalogue_categories as c', 'c.id', '=', 't.catalogue_category_id')
+            ->whereNotNull('c.legacy_id');
+
+        return $locale === null ? $query : $query->where('t.locale', $locale);
     }
 
     private function escapeLike(string $value): string
