@@ -184,6 +184,7 @@
 | P-131 | [Склеєне імʼя поля](P-131-glued-field-name.md) | porter | done |
 | P-132 | [Редагування замовлення](P-132-edit-order.md) | porter | todo |
 | P-133 | [Екран відповідності моделей](P-133-model-map-screen.md) | porter | todo |
+| P-134 | [Перетягування категорій](P-134-category-tree-drag.md) | porter | todo |
 
 ## Порядок роботи
 
