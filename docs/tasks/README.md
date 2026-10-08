@@ -191,7 +191,7 @@
 | P-138 | [HTTP-тести чотирьох екранів](P-138-http-tests-for-four-screens.md) | porter | done |
 | P-139 | [Відмова називає можливе](P-139-read-only-says-what-works.md) | porter | review |
 | P-140 | [Вертикальні заголовки одиниць](P-140-vertical-unit-headers.md) | porter | todo |
-| P-141 | [Порожнє поле місяця](P-141-month-field-blank.md) | porter | todo |
+| P-141 | [Порожнє поле місяця](P-141-month-field-blank.md) | porter | review |
 | P-142 | [Вибір категорій на дошці](P-142-board-category-buttons.md) | сесія на сервері | done |
 
 ## Порядок роботи
