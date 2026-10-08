@@ -185,11 +185,14 @@
 | P-132 | [Редагування замовлення](P-132-edit-order.md) | porter | review |
 | P-133 | [Екран відповідності моделей](P-133-model-map-screen.md) | porter | review |
 | P-134 | [Перетягування категорій](P-134-category-tree-drag.md) | porter | done |
-| P-135 | [Зміна зіставлення](P-135-map-decision-is-final.md) | porter | todo |
-| P-136 | [Чужий префікс у наших класах](P-136-our-class-foreign-prefix.md) | porter | todo |
-| P-137 | [Порядок і `updated_at`](P-137-reorder-touches-updated-at.md) | porter | todo |
-| P-138 | [HTTP-тести чотирьох екранів](P-138-http-tests-for-four-screens.md) | porter | todo |
-| P-139 | [Відмова називає можливе](P-139-read-only-says-what-works.md) | porter | todo |
+| P-135 | [Зміна зіставлення](P-135-map-decision-is-final.md) | porter | review |
+| P-136 | [Чужий префікс у наших класах](P-136-our-class-foreign-prefix.md) | porter | done |
+| P-137 | [Порядок і `updated_at`](P-137-reorder-touches-updated-at.md) | porter | done |
+| P-138 | [HTTP-тести чотирьох екранів](P-138-http-tests-for-four-screens.md) | porter | done |
+| P-139 | [Відмова називає можливе](P-139-read-only-says-what-works.md) | porter | review |
+| P-140 | [Вертикальні заголовки одиниць](P-140-vertical-unit-headers.md) | porter | todo |
+| P-141 | [Порожнє поле місяця](P-141-month-field-blank.md) | porter | todo |
+| P-142 | [Вибір категорій на дошці](P-142-board-category-buttons.md) | сесія на сервері | done |
 
 ## Порядок роботи
 
