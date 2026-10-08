@@ -166,7 +166,7 @@ class OrderResource extends Resource
     }
 
     /**
-     * Four read-only blocks. Everything below is `View` components over data
+     * Six read-only blocks, in the order the owner reads them (P-158): who, what, the deposit, the delivery, the journal. Everything below is `View` components over data
      * the page already loaded (see `with()` below): no template fires a query.
      */
     public static function infolist(Schema $schema): Schema
@@ -176,18 +176,6 @@ class OrderResource extends Resource
                 ->columnSpanFull()
                 ->schema([
                     View::make('filament.orders.order')->viewData(fn (?Order $record): array => ['order' => $record]),
-                ]),
-            Section::make('Застава')
-                ->columnSpanFull()
-                ->schema([
-                    View::make('filament.orders.deposit')->viewData(fn (?Order $record): array => [
-                        'deposit' => $record ? OrderDepositPresenter::card($record) : null,
-                    ]),
-                ]),
-            Section::make('Доставка')
-                ->columnSpanFull()
-                ->schema([
-                    View::make('filament.orders.delivery')->viewData(fn (?Order $record): array => ['order' => $record]),
                 ]),
             Section::make('Клієнт')
                 ->columnSpanFull()
@@ -200,6 +188,18 @@ class OrderResource extends Resource
                     View::make('filament.orders.items')->viewData(fn (?Order $record): array => [
                         'groups' => $record ? OrderCardPresenter::itemGroups($record) : null,
                     ]),
+                ]),
+            Section::make('Застава')
+                ->columnSpanFull()
+                ->schema([
+                    View::make('filament.orders.deposit')->viewData(fn (?Order $record): array => [
+                        'deposit' => $record ? OrderDepositPresenter::card($record) : null,
+                    ]),
+                ]),
+            Section::make('Доставка')
+                ->columnSpanFull()
+                ->schema([
+                    View::make('filament.orders.delivery')->viewData(fn (?Order $record): array => ['order' => $record]),
                 ]),
             Section::make('Події')
                 ->columnSpanFull()

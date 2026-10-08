@@ -745,17 +745,23 @@ class OrderResourceTest extends TestCase
     }
 
     /**
-     * P-65 set the width on this page; P-77 moved it to the panel, so the page
-     * must not carry a width of its own any more, and still renders full width.
+     * P-65 set the width on this page; P-77 moved it to the panel; P-158 made it the
+     * user's own choice. The page still has no `$maxContentWidth` of its own: it asks
+     * the user. A user who chose the full width gets the panel's width.
      */
-    public function test_the_order_card_takes_the_full_width_from_the_panel_not_from_itself(): void
+    public function test_the_order_card_takes_the_full_width_when_the_user_chose_it(): void
     {
         $this->assertFalse(
             (new \ReflectionProperty(ViewOrder::class, 'maxContentWidth'))->getDeclaringClass()->getName() === ViewOrder::class,
-            'ViewOrder must not override the panel width'
+            'ViewOrder must not hold a width of its own'
         );
 
-        $this->assertStringContainsString('fi-width-'.Width::Full->value, $this->card($this->order()));
+        $user = User::factory()->fullAccess()->create();
+        $user->order_card_width = \App\Enums\OrderCardWidth::Full;
+        $user->save();
+        $response = $this->actingAs($user)->get(OrderResource::getUrl('view', ['record' => $this->order()]))->assertOk();
+
+        $this->assertStringContainsString('fi-width-'.Width::Full->value, $response->getContent());
     }
 
     /**

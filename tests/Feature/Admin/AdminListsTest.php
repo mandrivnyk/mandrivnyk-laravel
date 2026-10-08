@@ -88,6 +88,10 @@ class AdminListsTest extends TestCase
 
     public function test_the_panel_sets_the_width_and_no_screen_overrides_it(): void
     {
+        // P-158: the order card is the one screen whose width is the user's own choice
+        // (users.order_card_width), so it is the one named exception. Any other file is
+        // still an offender; the list below only ever names this one.
+        $exceptions = [base_path('app/Modules/Orders/Filament/Resources/Orders/Pages/ViewOrder.php')];
         $offenders = [];
         foreach (['app/Modules', 'app/Filament'] as $dir) {
             if (! is_dir(base_path($dir))) {
@@ -95,7 +99,7 @@ class AdminListsTest extends TestCase
             }
             $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path($dir)));
             foreach ($files as $file) {
-                if ($file->getExtension() === 'php' && preg_match('/\$maxContentWidth|function\s+getMaxContentWidth/', file_get_contents($file->getPathname()))) {
+                if ($file->getExtension() === 'php' && ! in_array($file->getPathname(), $exceptions, true) && preg_match('/\$maxContentWidth|function\s+getMaxContentWidth/', file_get_contents($file->getPathname()))) {
                     $offenders[] = $file->getPathname();
                 }
             }

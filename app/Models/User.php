@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\OrderCardWidth;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
@@ -32,7 +33,17 @@ class User extends Authenticatable implements FilamentUser
             'password' => 'hashed',
             'is_staff' => 'boolean',
             'role' => UserRole::class,
+            'order_card_width' => OrderCardWidth::class,
         ];
+    }
+
+    /**
+     * P-158: the width this user chose for the order card; 'narrow' until chosen.
+     * Not mass-assignable on purpose: only the card's own switch writes it.
+     */
+    public function orderCardWidth(): OrderCardWidth
+    {
+        return $this->order_card_width ?? OrderCardWidth::Narrow;
     }
 
     /**

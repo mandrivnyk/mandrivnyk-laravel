@@ -2,15 +2,22 @@
 
 namespace App\Modules\Orders\Filament\Resources\Orders\Pages;
 
+use App\Enums\OrderCardWidth;
 use App\Modules\Orders\Filament\Concerns\TransitionsOrder;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Models\Order;
+use Filament\Actions\Action;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Support\Enums\Width;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Read-only by construction (P-60): no header actions at all. The one thing
- * written from here is a status transition (P-84), through the card's buttons.
+ * Read-only by construction (P-60): the order is not written from the header.
+ * The one thing written to an order from here is a status transition (P-84),
+ * through the card's buttons. The header's only button (P-158) writes to the
+ * user, not the order: it switches the card between narrow and full width, and
+ * the choice is remembered in `users.order_card_width`.
  */
 class ViewOrder extends ViewRecord
 {
@@ -20,7 +27,26 @@ class ViewOrder extends ViewRecord
 
     protected function getHeaderActions(): array
     {
-        return [];
+        return [
+            Action::make('cardWidth')
+                ->label(fn (): string => $this->cardWidth()->switchLabel())
+                ->color('gray')
+                ->action(function (): void {
+                    $user = Auth::user();
+                    $user->order_card_width = $this->cardWidth()->other();
+                    $user->save();
+                }),
+        ];
+    }
+
+    private function cardWidth(): OrderCardWidth
+    {
+        return Auth::user()->orderCardWidth();
+    }
+
+    public function getMaxContentWidth(): Width|string|null
+    {
+        return $this->cardWidth()->contentWidth();
     }
 
     /**
