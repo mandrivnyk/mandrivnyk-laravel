@@ -116,7 +116,7 @@ class CreateOrderTest extends TestCase
                 'client_mode' => 'new',
                 'new_client_name' => 'Олена Нова',
                 'new_client_phone' => '+38 (050) 777-88-99',
-                'items' => [['product_id' => $product->id, 'date_from' => '2030-02-05', 'date_to' => '2030-02-08', 'quantity' => 2]],
+                'shared_from' => '2030-02-05', 'shared_to' => '2030-02-08', 'items' => [['product_id' => $product->id, 'quantity' => 2]],
             ])
             ->call('create')
             ->assertHasNoFormErrors();
@@ -139,7 +139,7 @@ class CreateOrderTest extends TestCase
             ->fillForm([
                 'client_mode' => 'existing',
                 'client_id' => $client->id,
-                'items' => [['product_id' => $product->id, 'date_from' => '2030-02-05', 'date_to' => '2030-02-08', 'quantity' => 1]],
+                'shared_from' => '2030-02-05', 'shared_to' => '2030-02-08', 'items' => [['product_id' => $product->id, 'quantity' => 1]],
             ])
             ->call('create')
             ->assertHasNoFormErrors();
@@ -289,7 +289,7 @@ class CreateOrderTest extends TestCase
         $this->assertNotSame((float) round($unit), $unit, 'the fixture must have kopecks');
 
         Livewire::test(CreateOrderPage::class)
-            ->fillForm(['items' => [['product_id' => $product->id, 'date_from' => '2030-02-05', 'date_to' => '2030-02-08', 'quantity' => 1]]])
+            ->fillForm(['shared_from' => '2030-02-05', 'shared_to' => '2030-02-08', 'items' => [['product_id' => $product->id, 'quantity' => 1]]])
             ->assertSee('1 251 грн')
             ->assertDontSee('1250.60')
             ->assertDontSee('1 250,60');
@@ -327,7 +327,7 @@ class CreateOrderTest extends TestCase
         Livewire::test(CreateOrderPage::class)
             ->fillForm([
                 'client_mode' => 'new', 'new_client_name' => 'Сквозний', 'new_client_phone' => '+38 (063) 111-22-33',
-                'items' => [['product_id' => $product->id, 'date_from' => '2030-02-05', 'date_to' => '2030-02-08', 'quantity' => 1]],
+                'shared_from' => '2030-02-05', 'shared_to' => '2030-02-08', 'items' => [['product_id' => $product->id, 'quantity' => 1]],
             ])
             ->call('create')
             ->assertHasNoFormErrors();
@@ -369,7 +369,7 @@ class CreateOrderTest extends TestCase
         $form = Livewire::test(CreateOrderPage::class)
             ->fillForm([
                 'client_id' => $this->client('+38 (050) 000-00-02')->id,
-                'items' => [['product_id' => $product->id, 'date_from' => '2030-02-06', 'date_to' => '2030-02-07', 'quantity' => 1]],
+                'shared_from' => '2030-02-06', 'shared_to' => '2030-02-07', 'items' => [['product_id' => $product->id, 'quantity' => 1]],
             ])
             ->assertSee('На ці дати цей товар уже зайнятий')
             ->assertSee('замовлення №'.$first->order->id);
@@ -445,7 +445,7 @@ class CreateOrderTest extends TestCase
         Livewire::test(CreateOrderPage::class)
             ->fillForm([
                 'client_id' => $this->client('+38 (050) 000-00-09')->id,
-                'items' => [['product_id' => $product->id, 'date_from' => '2030-02-05', 'date_to' => '2030-02-08', 'quantity' => 1]],
+                'shared_from' => '2030-02-05', 'shared_to' => '2030-02-08', 'items' => [['product_id' => $product->id, 'quantity' => 1]],
             ])
             ->call('create');
 
@@ -481,7 +481,7 @@ class CreateOrderTest extends TestCase
         Livewire::test(CreateOrderPage::class)
             ->fillForm([
                 'client_id' => $this->client()->id,
-                'items' => [['product_id' => $product->id, 'date_from' => '2030-02-05', 'date_to' => '2030-02-08', 'quantity' => 1]],
+                'shared_from' => '2030-02-05', 'shared_to' => '2030-02-08', 'items' => [['product_id' => $product->id, 'quantity' => 1]],
             ])
             ->call('create')
             ->assertNotified('Замовлення не збережено');

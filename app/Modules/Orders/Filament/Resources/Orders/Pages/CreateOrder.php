@@ -7,6 +7,7 @@ use App\Modules\Orders\Actions\OrderLineRefused;
 use App\Modules\Orders\Actions\CreateOrder as CreateOrderAction;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Filament\OrderCardPresenter;
+use App\Modules\Orders\Filament\OrderFormDates;
 use App\Modules\Orders\Filament\OrderFormPresenter;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use Filament\Notifications\Notification;
@@ -33,7 +34,7 @@ class CreateOrder extends CreateRecord
                 auth()->user(),
                 $new ? null : (int) $data['client_id'],
                 $new ? ['name' => $data['new_client_name'] ?? null, 'phone' => $data['new_client_phone'] ?? null] : null,
-                array_values($data['items']),
+                array_values(OrderFormDates::expand($data['items'], $data)),
                 OrderStatus::from($data['status']),
             );
         } catch (OrderLineRefused $e) {

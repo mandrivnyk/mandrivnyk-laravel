@@ -130,7 +130,7 @@ class ListOrdersCreateButtonTest extends TestCase
                 'client_mode' => 'new',
                 'new_client_name' => 'Із Кнопки',
                 'new_client_phone' => '+38 (050) 777-88-99',
-                'items' => [['product_id' => $product->id, 'date_from' => '2030-02-05', 'date_to' => '2030-02-08', 'quantity' => 1]],
+                'shared_from' => '2030-02-05', 'shared_to' => '2030-02-08', 'items' => [['product_id' => $product->id, 'quantity' => 1]],
             ])
             ->call('create')
             ->assertHasNoFormErrors();

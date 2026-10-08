@@ -6,6 +6,7 @@ use App\Modules\Customers\Filament\ClientSearch;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Filament\OrderCardPresenter;
+use App\Modules\Orders\Filament\OrderFormDates;
 use App\Modules\Orders\Filament\OrderFormPresenter;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\CreateOrder;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\EditOrder;
@@ -17,12 +18,12 @@ use App\Modules\Orders\Numbering\OrderNumber;
 use App\Modules\Rental\Models\CatalogueProduct;
 use BackedEnum;
 use Filament\Actions\Action;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\View;
@@ -98,8 +99,10 @@ class OrderResource extends Resource
                     ->visible(fn (Get $get): bool => $get('client_mode') === 'new')
                     ->required(fn (Get $get): bool => $get('client_mode') === 'new'),
             ]),
-            Section::make('Позиції')->columnSpanFull()->schema([
+            Section::make('Позиції')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-lines'])->schema([
+                Grid::make(['default' => 1, 'sm' => 2])->schema(OrderFormDates::sharedFields(todayByDefault: true)),
                 Repeater::make('items')
+                    ->columns(['default' => 1, 'sm' => 4])
                     ->label('Позиції прокату')
                     ->addActionLabel('Додати позицію')
                     ->minItems(1)
@@ -112,18 +115,18 @@ class OrderResource extends Resource
                             ->getSearchResultsUsing(fn (string $search): array => OrderFormPresenter::productOptions($search))
                             ->getOptionLabelUsing(fn ($value): ?string => ($p = CatalogueProduct::query()->find($value)) ? OrderFormPresenter::productName($p) : null)
                             ->live()
-                            ->required(),
-                        DatePicker::make('date_from')->label('Видача')->live()->required(),
-                        DatePicker::make('date_to')->label('Повернення')->live()->required()->afterOrEqual('date_from'),
+                            ->required()
+                            ->columnSpan(['sm' => 3]),
                         TextInput::make('quantity')->label('Кількість')->numeric()->integer()->minValue(1)->default(1)->live(onBlur: true)->required(),
-                        View::make('filament.orders.create-line')->viewData(fn (Get $get): array => [
-                            'line' => OrderFormPresenter::line($get('product_id'), $get('date_from'), $get('date_to'), $get('quantity')),
+                        ...OrderFormDates::lineFields(),
+                        View::make('filament.orders.create-line')->columnSpanFull()->viewData(fn (Get $get): array => [
+                            'line' => OrderFormDates::previewOf($get),
                             'notPriced' => OrderFormPresenter::NOT_PRICED,
                             'hint' => OrderFormPresenter::CONFLICT_HINT,
                         ]),
                     ]),
                 View::make('filament.orders.create-total')->viewData(fn (Get $get): array => [
-                    'total' => OrderFormPresenter::orderTotal($get('items') ?? []),
+                    'total' => OrderFormPresenter::orderTotal(OrderFormDates::linesOf($get)),
                 ]),
             ]),
             Section::make('Статус')->columnSpanFull()->schema([

@@ -1,0 +1,16 @@
+/*
+ * docs/tasks/P-148-order-lines-dates.md
+ *
+ * The lines block of the order forms (create and edit). Own `adm-ord-` prefix
+ * and no Tailwind utilities: the panel loads only Filament's compiled CSS plus
+ * the files named in ADMIN_STYLESHEETS (ADR 0019).
+ */
+
+/*
+ * The block is narrower than the page: a product name, a quantity and two
+ * dates need no more, and a line read across the whole screen is a line the
+ * eye loses.
+ */
+.adm-ord-lines {
+    max-width: 48rem;
+}

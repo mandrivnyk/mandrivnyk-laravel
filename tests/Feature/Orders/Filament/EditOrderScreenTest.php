@@ -222,7 +222,7 @@ class EditOrderScreenTest extends TestCase
         $page = Livewire::test(EditOrderPage::class, ['record' => $order->id]);
         $key = array_key_first($page->get('data.items'));
 
-        $page->fillForm(['items' => [$key => ['item_id' => $item->id, 'product_id' => $item->catalogue_product_id, 'date_from' => '2030-02-05', 'date_to' => '2030-02-13', 'quantity' => 2]]])
+        $page->fillForm(['shared_from' => '2030-02-05', 'shared_to' => '2030-02-13', 'items' => [$key => ['item_id' => $item->id, 'product_id' => $item->catalogue_product_id, 'quantity' => 2]]])
             ->call('save')
             ->assertHasNoFormErrors();
 
@@ -251,7 +251,7 @@ class EditOrderScreenTest extends TestCase
         $items = $page->get('data.items');
         $key = array_key_first($items);
         $items['new'] = ['item_id' => null, 'product_id' => $b->id, 'date_from' => '2030-05-01', 'date_to' => '2030-05-02', 'quantity' => 1];
-        $page->fillForm(['items' => $items])->call('save')->assertHasNoFormErrors();
+        $page->fillForm(['individual_dates' => true, 'items' => $items])->call('save')->assertHasNoFormErrors();
         $this->assertSame(2, OrderItem::where('order_id', $order->id)->count());
 
         $page = Livewire::test(EditOrderPage::class, ['record' => $order->id]);
@@ -305,7 +305,7 @@ class EditOrderScreenTest extends TestCase
 
         $page = Livewire::test(EditOrderPage::class, ['record' => $mine->id]);
         $key = array_key_first($page->get('data.items'));
-        $page->fillForm(['items' => [$key => ['item_id' => $item->id, 'product_id' => $product->id, 'date_from' => '2030-02-06', 'date_to' => '2030-02-09', 'quantity' => 1]]])
+        $page->fillForm(['shared_from' => '2030-02-06', 'shared_to' => '2030-02-09', 'items' => [$key => ['item_id' => $item->id, 'product_id' => $product->id, 'quantity' => 1]]])
             ->call('save')
             ->assertHasNoFormErrors()
             ->assertNotified();

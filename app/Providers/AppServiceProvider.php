@@ -221,6 +221,8 @@ class AppServiceProvider extends ServiceProvider
         // card. Its own file for the same reason the gallery has one — this
         // registry is per file, and an orders screen is not a rental one.
         'orders-order-card' => 'css/filament/orders/order-card.css',
+        // P-148: the lines block of the order forms. Own file and `adm-ord-` prefix.
+        'orders-order-form' => 'css/filament/orders/order-form.css',
         // P-61: the read-only client card. Own file, same reason as the order card.
         'customers-client-card' => 'css/filament/customers/client-card.css',
         // P-81: the Розробка screen. Own file and `dev-` prefix; it is not a business screen.

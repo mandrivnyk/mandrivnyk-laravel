@@ -11,11 +11,11 @@ use App\Modules\Orders\Enums\DiscountReason;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Exceptions\ImportedOrderIsReadOnly;
 use App\Modules\Orders\Filament\OrderCardPresenter;
+use App\Modules\Orders\Filament\OrderFormDates;
 use App\Modules\Orders\Filament\OrderFormPresenter;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Rental\Models\CatalogueProduct;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
@@ -23,6 +23,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\View;
@@ -101,8 +102,10 @@ class EditOrder extends EditRecord
                     ->visible(fn (Get $get): bool => $get('client_mode') === 'replace')
                     ->required(fn (Get $get): bool => $get('client_mode') === 'replace'),
             ]),
-            Section::make('Позиції')->columnSpanFull()->schema([
+            Section::make('Позиції')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-lines'])->schema([
+                Grid::make(['default' => 1, 'sm' => 2])->schema(OrderFormDates::sharedFields(todayByDefault: false)),
                 Repeater::make('items')
+                    ->columns(['default' => 1, 'sm' => 4])
                     ->label('Позиції прокату')
                     ->addActionLabel('Додати позицію')
                     ->minItems(1)
@@ -116,18 +119,18 @@ class EditOrder extends EditRecord
                             ->getSearchResultsUsing(fn (string $search): array => OrderFormPresenter::productOptions($search))
                             ->getOptionLabelUsing(fn ($value): ?string => ($p = CatalogueProduct::query()->find($value)) ? OrderFormPresenter::productName($p) : null)
                             ->live()
-                            ->required(),
-                        DatePicker::make('date_from')->label('Видача')->live()->required(),
-                        DatePicker::make('date_to')->label('Повернення')->live()->required()->afterOrEqual('date_from'),
+                            ->required()
+                            ->columnSpan(['sm' => 3]),
                         TextInput::make('quantity')->label('Кількість')->numeric()->integer()->minValue(1)->default(1)->live(onBlur: true)->required(),
-                        View::make('filament.orders.create-line')->viewData(fn (Get $get, ?Order $record): array => [
-                            'line' => OrderFormPresenter::line($get('product_id'), $get('date_from'), $get('date_to'), $get('quantity'), $record?->id),
+                        ...OrderFormDates::lineFields(),
+                        View::make('filament.orders.create-line')->columnSpanFull()->viewData(fn (Get $get, ?Order $record): array => [
+                            'line' => OrderFormDates::previewOf($get, $record?->id),
                             'notPriced' => OrderFormPresenter::NOT_PRICED,
                             'hint' => OrderFormPresenter::CONFLICT_HINT,
                         ]),
                     ]),
                 View::make('filament.orders.create-total')->viewData(fn (Get $get, ?Order $record): array => [
-                    'total' => OrderFormPresenter::orderTotal($get('items') ?? [], $record?->id),
+                    'total' => OrderFormPresenter::orderTotal(OrderFormDates::linesOf($get), $record?->id),
                 ]),
             ]),
             Section::make('Знижка')->columnSpanFull()->schema([
@@ -183,18 +186,21 @@ class EditOrder extends EditRecord
         $order = $this->getRecord();
         $order->load(['customer', 'items' => fn ($q) => $q->orderBy('id'), 'items.rentalBooking']);
 
+        $lines = $order->items->where('kind', OrderItemKind::Rental)->map(fn ($item): array => [
+            'item_id' => $item->id,
+            'product_id' => $item->catalogue_product_id,
+            'date_from' => $item->rentalBooking?->date_from?->toDateString(),
+            'date_to' => $item->rentalBooking?->date_to?->toDateString(),
+            'quantity' => (int) $item->quantity,
+        ])->values()->all();
+
         return [
+            ...OrderFormDates::fillFor($lines),
             'client_mode' => 'keep',
             'client_name' => $order->customer?->name,
             'client_phone' => $order->customer?->phone,
             'client_id' => null,
-            'items' => $order->items->where('kind', OrderItemKind::Rental)->map(fn ($item): array => [
-                'item_id' => $item->id,
-                'product_id' => $item->catalogue_product_id,
-                'date_from' => $item->rentalBooking?->date_from?->toDateString(),
-                'date_to' => $item->rentalBooking?->date_to?->toDateString(),
-                'quantity' => (int) $item->quantity,
-            ])->values()->all(),
+            'items' => $lines,
             'discount_amount' => (float) $order->discount_amount,
             'discount_reason' => $order->discount_reason?->value,
         ];
@@ -208,7 +214,7 @@ class EditOrder extends EditRecord
             $this->edited = (new EditOrderAction)(
                 auth()->user(),
                 $record,
-                array_values($data['items']),
+                array_values(OrderFormDates::expand($data['items'], $data)),
                 $mode === 'replace' ? (int) $data['client_id'] : null,
                 $mode === 'correct' ? ['name' => $data['client_name'] ?? null, 'phone' => $data['client_phone'] ?? null] : null,
                 $data['discount_amount'] ?? null,
