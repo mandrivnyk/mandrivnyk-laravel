@@ -96,7 +96,7 @@ class FleetModelMapScreenTest extends TestCase
             ->assertSee('бронювань: 0')
             ->assertDontSee('Quiet')
             ->assertDontSee('Zero')
-            ->assertDontSee('Done')
+            ->assertSee('Вже зіставлено: 1')
             ->assertSee('закомітити')
             ->assertSee('Перенести у вибір')
             ->assertSee('Зберегти у файл');
@@ -254,7 +254,8 @@ class FleetModelMapScreenTest extends TestCase
         file_put_contents($this->map, self::HEAD."Палатки\tAlfa 3\t{$a->id}\t\nПалатки\tQuiet\t\t\n");
 
         $this->get(FleetModelMapScreen::getUrl())->assertOk()
-            ->assertSee('вже мають товар')->assertSee('кінець цієї роботи', false)->assertDontSee('Зберегти у файл');
+            ->assertSee('вже мають товар')->assertSee('кінець цієї роботи', false)
+            ->assertSee('Вже зіставлено: 1')->assertSee('Зберегти у файл');
 
         $this->proposal([['Quiet', null]]);
         $this->get(FleetModelMapScreen::getUrl())->assertOk()->assertSee('немає жодної моделі з кількістю');

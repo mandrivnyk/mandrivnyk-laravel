@@ -53,6 +53,15 @@ class FleetModelMapScreen extends Page
     /** @var array<string, mixed>|null */
     public ?array $data = [];
 
+    /**
+     * What each row held when the person was shown it: "sheet\tmodel" => product_id, null for an
+     * empty row. A save is judged against this, not against the file as it is at save time, so a
+     * decision made in the meantime is a conflict and is not overwritten unseen.
+     *
+     * @var array<string,int|null>
+     */
+    public array $baseline = [];
+
     public static function canAccess(): bool
     {
         return (bool) auth()->user()?->hasFullAccess();
@@ -60,7 +69,9 @@ class FleetModelMapScreen extends Page
 
     public function mount(): void
     {
-        $this->form->fill([]);
+        $screen = $this->screen();
+        $this->baseline = $this->baselineOf($screen);
+        $this->form->fill($this->initial($screen));
     }
 
     public function defaultForm(Schema $schema): Schema
@@ -73,13 +84,38 @@ class FleetModelMapScreen extends Page
         return 'm'.md5($key);
     }
 
-    /** @return array{rows:list<array<string,mixed>>,withUnits:int,error:?string} */
+    /** @return array<string,int|null> */
+    protected function baselineOf(array $screen): array
+    {
+        $out = [];
+        foreach ($screen['rows'] as $row) {
+            $out[$row['key']] = null;
+        }
+        foreach ($screen['decided'] as $row) {
+            $out[$row['key']] = $row['product_id'];
+        }
+
+        return $out;
+    }
+
+    /** P-135: the select of a decided row starts on its decision; a pending row starts empty. @return array<string,int> */
+    protected function initial(array $screen): array
+    {
+        $out = [];
+        foreach ($screen['decided'] as $d) {
+            $out[static::field($d['key'])] = $d['product_id'];
+        }
+
+        return $out;
+    }
+
+    /** @return array{rows:list<array<string,mixed>>,decided:list<array<string,mixed>>,withUnits:int,error:?string} */
     protected function screen(): array
     {
         try {
             return app(FleetModelMapRows::class)->build((string) config('fleet.proposal'), (string) config('fleet.model_map')) + ['error' => null];
         } catch (RuntimeException $e) {
-            return ['rows' => [], 'withUnits' => 0, 'error' => $e->getMessage()];
+            return ['rows' => [], 'decided' => [], 'withUnits' => 0, 'error' => $e->getMessage()];
         }
     }
 
@@ -87,7 +123,7 @@ class FleetModelMapScreen extends Page
     {
         $screen = $this->screen();
         $parts = [];
-        foreach ($screen['rows'] as $row) {
+        foreach ([...$screen['rows'], ...array_map(fn (array $d) => $d + ['decided' => true], $screen['decided'])] as $row) {
             $field = static::field($row['key']);
             $parts[] = Section::make([
                 View::make('filament.rental.fleet.model-map-row')->viewData(['row' => $row, 'field' => $field]),
@@ -95,7 +131,7 @@ class FleetModelMapScreen extends Page
                     ->label('Товар')
                     ->searchable()
                     ->preload()
-                    ->placeholder('Не вибрано: рядок лишається порожнім')
+                    ->placeholder('Не вибрано: рядок порожній, рішення немає')
                     ->getSearchResultsUsing(fn (string $search): array => static::search($search))
                     ->getOptionLabelUsing(fn ($value): ?string => static::label((int) $value)),
             ]);
@@ -138,10 +174,17 @@ class FleetModelMapScreen extends Page
         ];
         if ($screen['error'] !== null) {
             $components[] = Text::make('Файл не прочитано: '.$screen['error'].' Створити його можна командою rental:fleet:apply-sheet --sync-map.');
-        } elseif ($screen['rows'] === []) {
-            $components[] = Text::make($screen['withUnits'] === 0 ? self::NO_QUANTITIES : self::DONE);
         } else {
-            $components[] = Text::make('Моделей без товару: '.count($screen['rows']).'. Кандидат лише підказка: перевірте три числа біля нього, особливо бронювання. Одиниць цей екран не створює.');
+            if ($screen['rows'] === []) {
+                $components[] = Text::make($screen['withUnits'] === 0 ? self::NO_QUANTITIES : self::DONE);
+            } else {
+                $components[] = Text::make('Моделей без товару: '.count($screen['rows']).'. Кандидат лише підказка: перевірте три числа біля нього, особливо бронювання. Одиниць цей екран не створює.');
+            }
+            if ($screen['decided'] !== []) {
+                $components[] = Text::make('Вже зіставлено: '.count($screen['decided']).' (нижче, після моделей без товару). Рішення можна змінити або зняти: очистьте вибір, і рядок у файлі стане порожнім. Одиниць, що вже заведені, ні зміна, ні зняття не видаляє.');
+            }
+        }
+        if ($screen['error'] === null && ($screen['rows'] !== [] || $screen['decided'] !== [])) {
             $components[] = Form::make([EmbeddedSchema::make('form')])
                 ->id('form')
                 ->livewireSubmitHandler('save')
@@ -161,34 +204,83 @@ class FleetModelMapScreen extends Page
         $this->data[$field] = $productId;
     }
 
+    /**
+     * P-135: every shown row is compared with what it showed. A pending row may be filled; a decided
+     * row may be changed or cleared (an emptied select is "no decision"; the candidate is never put
+     * in its place). Nothing is dropped silently: whatever was not done is named, with the reason.
+     */
     public function save(): void
     {
         $screen = $this->screen();
+        $changes = [];
         $shown = [];
-        foreach ($screen['rows'] as $row) {
-            $shown[static::field($row['key'])] = $row['key'];
-        }
-        $decisions = [];
-        foreach ((array) $this->data as $field => $value) {
-            if (isset($shown[$field]) && is_numeric($value) && (int) $value > 0) {
-                $decisions[$shown[$field]] = (int) $value;
+        foreach ([...$screen['rows'], ...$screen['decided']] as $row) {
+            if (array_key_exists($row['key'], $this->baseline)) {
+                $shown[$row['key']] = $row;
             }
         }
-        $decisions = array_filter($decisions, fn (int $id) => CatalogueProduct::query()->whereKey($id)->exists());
-        if ($decisions === []) {
-            Notification::make()->warning()->title('Нічого не вибрано')->send();
+        $before = array_intersect_key($this->baseline, $shown);
+        $refused = [];
+        foreach ($shown as $key => $row) {
+            $value = ((array) $this->data)[static::field($key)] ?? null;
+            $to = is_numeric($value) && (int) $value > 0 ? (int) $value : null;
+            if ($to !== null && ! CatalogueProduct::query()->whereKey($to)->exists()) {
+                $refused[] = $row['model'].' (товару '.$to.' у каталозі немає)';
+
+                continue;
+            }
+            if ($to !== $before[$key]) {
+                $changes[$key] = ['from' => $before[$key], 'to' => $to];
+            }
+        }
+
+        $notes = [];
+        if ($refused !== []) {
+            $notes[] = 'Не прийнято, рядок лишився як був: '.implode('; ', $refused).'.';
+        }
+        if ($changes === []) {
+            Notification::make()->warning()->title('Нічого не змінено')
+                ->body(trim('Жоден рядок не відрізняється від файлу, тому файл не чіпали. '.implode(' ', $notes)))->persistent()->send();
+            $this->baseline = $this->baselineOf($screen);
+            $this->data = $this->initial($screen);
 
             return;
         }
 
-        $result = app(FleetModelMap::class)->assign((string) config('fleet.model_map'), $decisions);
-        $this->data = [];
+        $result = app(FleetModelMap::class)->change((string) config('fleet.model_map'), $changes);
+        $fresh = $this->screen();
+        $this->baseline = $this->baselineOf($fresh);
+        $this->data = $this->initial($fresh);
 
-        $n = count($result['written']) + count($result['appended']);
-        $body = 'Файл docs/migration/fleet-model-map.tsv змінено: його треба закомітити.';
-        if ($result['kept'] !== []) {
-            $body .= ' Не перезаписано, бо вже заповнені: '.count($result['kept']).'.';
+        $done = count($result['written']) + count($result['cleared']) + count($result['appended']);
+        $units = [];
+        foreach ([...$result['written'], ...$result['cleared']] as $key) {
+            $row = $shown[$key];
+            if (($row['existing_units'] ?? 0) > 0) {
+                $units[] = $row['model'].': за товаром '.$before[$key].' уже заведено одиниць '.$row['existing_units'];
+            }
         }
-        Notification::make()->success()->title("Записано рядків: {$n}")->body($body)->persistent()->send();
+        if ($units !== []) {
+            $notes[] = 'Одиниці вже створені й лишилися на місці: '.implode('; ', $units).'. Якщо вони хибні, видаліть їх руками.';
+        }
+        if ($result['conflict'] !== []) {
+            $notes[] = 'Не записано, бо файл за цей час змінили: '.implode(', ', array_map(fn ($k) => $shown[$k]['model'], array_keys($result['conflict']))).'. Рядки перечитано, перевірте й повторіть.';
+        }
+        if ($result['missing'] !== []) {
+            $notes[] = 'Нема що знімати, рядка немає у файлі: '.implode(', ', array_map(fn ($k) => $shown[$k]['model'], $result['missing'])).'.';
+        }
+        if ($result['unchanged'] !== []) {
+            $notes[] = 'Вже було так у файлі: '.implode(', ', array_map(fn ($k) => $shown[$k]['model'], $result['unchanged'])).'.';
+        }
+
+        if ($done === 0) {
+            Notification::make()->danger()->title('Файл не змінено')->body(implode(' ', $notes))->persistent()->send();
+
+            return;
+        }
+        $head = 'Записано: '.count($result['written']).', знято: '.count($result['cleared']).', додано рядків: '.count($result['appended']).'.';
+        $n = Notification::make()->title("Змінено рядків: {$done}")
+            ->body($head.' Файл docs/migration/fleet-model-map.tsv змінено: його треба закомітити. '.implode(' ', $notes))->persistent();
+        ($notes === [] ? $n->success() : $n->warning())->send();
     }
 }

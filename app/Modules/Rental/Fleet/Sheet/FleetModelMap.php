@@ -176,6 +176,101 @@ class FleetModelMap
         return $out;
     }
 
+    /**
+     * P-135: changes or clears a decision that is already in the file, and says what it did.
+     *
+     * Same writer discipline as assign(): only the `product_id` cell of the named row is replaced;
+     * the comment header, the order of the rows, the candidates and the line endings stay as they
+     * were, and nothing is written when nothing changed. A change names what the person saw
+     * (`from`): if the file holds something else by now the row is a conflict and is left alone,
+     * so that a decision made in the meantime is never overwritten unseen. `to = null` clears the
+     * cell: "no decision". The candidate is never put in its place.
+     *
+     * @param  array<string,array{from:?int,to:?int}>  $changes  "sheet\tmodel" => change
+     * @return array{written:list<string>,cleared:list<string>,appended:list<string>,unchanged:list<string>,conflict:array<string,?int>,missing:list<string>}
+     *                                                                                                                                                        `conflict` maps the key to the value the file holds now (null: the row is empty now)
+     */
+    public function change(string $path, array $changes): array
+    {
+        $out = ['written' => [], 'cleared' => [], 'appended' => [], 'unchanged' => [], 'conflict' => [], 'missing' => []];
+        if ($changes === []) {
+            return $out;
+        }
+        $fh = fopen($path, 'c+');
+        if ($fh === false || ! flock($fh, LOCK_EX)) {
+            throw new RuntimeException("Model map not writable: {$path}");
+        }
+        try {
+            $lines = explode("\n", (string) stream_get_contents($fh));
+            $header = null;
+            $pending = $changes;
+            $dirty = false;
+            foreach ($lines as $i => $line) {
+                if (trim($line) === '' || str_starts_with($line, '#')) {
+                    continue;
+                }
+                if ($header === null) {
+                    $header = explode("\t", rtrim($line, "\r"));
+                    if (array_diff(['sheet', 'model', 'product_id', 'candidate'], $header) !== []) {
+                        throw new RuntimeException('Not a model map: a column is missing.');
+                    }
+
+                    continue;
+                }
+                $cr = str_ends_with($line, "\r") ? "\r" : '';
+                $cells = array_pad(explode("\t", $cr === '' ? $line : substr($line, 0, -1)), count($header), '');
+                $key = $cells[array_search('sheet', $header, true)]."\t".trim($cells[array_search('model', $header, true)]);
+                if (! isset($pending[$key])) {
+                    continue;
+                }
+                $col = array_search('product_id', $header, true);
+                $now = trim($cells[$col]) === '' ? null : (int) trim($cells[$col]);
+                ['from' => $from, 'to' => $to] = $pending[$key];
+                unset($pending[$key]);
+                if ($now === $to) {
+                    $out['unchanged'][] = $key;
+                } elseif ($now !== $from) {
+                    $out['conflict'][$key] = $now;
+                } else {
+                    $cells[$col] = $to === null ? '' : (string) $to;
+                    $lines[$i] = implode("\t", $cells).$cr;
+                    $out[$to === null ? 'cleared' : 'written'][] = $key;
+                    $dirty = true;
+                }
+            }
+            if ($header === null) {
+                throw new RuntimeException('Not a model map: no header row.');
+            }
+            $text = implode("\n", $lines);
+            foreach ($pending as $key => ['from' => $from, 'to' => $to]) {
+                if ($to === null) {
+                    $out['missing'][] = $key;
+
+                    continue;
+                }
+                if ($from !== null) {
+                    $out['conflict'][$key] = null;
+
+                    continue;
+                }
+                [$sheet, $model] = explode("\t", $key, 2);
+                $text .= ($text !== '' && ! str_ends_with($text, "\n") ? "\n" : '')."{$sheet}\t{$model}\t{$to}\t\n";
+                $out['appended'][] = $key;
+                $dirty = true;
+            }
+            if ($dirty) {
+                ftruncate($fh, 0);
+                rewind($fh);
+                fwrite($fh, $text);
+            }
+        } finally {
+            flock($fh, LOCK_UN);
+            fclose($fh);
+        }
+
+        return $out;
+    }
+
     private function hasHeader(string $text): bool
     {
         foreach (preg_split('/\r\n|\n|\r/', $text) as $line) {

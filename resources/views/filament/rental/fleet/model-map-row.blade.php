@@ -7,7 +7,23 @@
 <div style="margin-bottom: 0.5rem;">
     <strong>{{ $row['sheet'] }} / {{ $row['model'] }}</strong>
     <span> — дасть одиниць: {{ $row['units'] }}</span>
-    @forelse ($row['candidates'] as $c)
+    @if (! empty($row['decided']))
+        <div style="margin-top: 0.25rem; font-size: 0.875rem;">
+            @if (! empty($row['product']['missing']))
+                Зараз у файлі: товар {{ $row['product_id'] }} — у каталозі такого товару немає.
+            @else
+                Зараз у файлі: товар {{ $row['product']['id'] }} «{{ $row['product']['name'] }}» —
+                {{ $row['product']['published'] ? 'опублікований' : 'НЕ опублікований' }},
+                варіантів: {{ $row['product']['variants'] }},
+                бронювань: {{ $row['product']['bookings'] }}.
+            @endif
+            <strong>За цим товаром уже заведено одиниць парку: {{ $row['existing_units'] }}.</strong>
+            @if ($row['existing_units'] > 0)
+                Зміна чи зняття зіставлення їх не видаляє: їх видаляють руками.
+            @endif
+        </div>
+    @endif
+    @forelse ($row['candidates'] ?? [] as $c)
         <div style="margin-top: 0.25rem; font-size: 0.875rem;">
             @if (! empty($c['missing']))
                 Кандидат машини: товар {{ $c['id'] }} — у каталозі такого товару немає.
@@ -21,6 +37,8 @@
             @endif
         </div>
     @empty
-        <div style="margin-top: 0.25rem; font-size: 0.875rem;">Кандидата машина не знайшла.</div>
+        @if (empty($row['decided']))
+            <div style="margin-top: 0.25rem; font-size: 0.875rem;">Кандидата машина не знайшла.</div>
+        @endif
     @endforelse
 </div>

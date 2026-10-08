@@ -3,6 +3,7 @@
 namespace App\Modules\Rental\Fleet\Sheet;
 
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\FleetUnit;
 
 /**
  * P-133: the rows of the model-map screen. Read only.
@@ -16,7 +17,7 @@ class FleetModelMapRows
     public function __construct(private FleetSheetApplier $applier, private FleetModelMap $map) {}
 
     /**
-     * @return array{rows:list<array<string,mixed>>,withUnits:int}
+     * @return array{rows:list<array<string,mixed>>,decided:list<array<string,mixed>>,withUnits:int}
      */
     public function build(string $proposalPath, string $mapPath): array
     {
@@ -24,6 +25,7 @@ class FleetModelMapRows
         $mapRows = $this->map->read($mapPath);
 
         $rows = [];
+        $decided = [];
         $withUnits = 0;
         foreach ($proposal as $p) {
             if ($p['units'] === null || $p['units'] <= 0) {
@@ -32,6 +34,8 @@ class FleetModelMapRows
             $withUnits++;
             $key = $p['sheet']."\t".$p['model'];
             if (($mapRows[$key]['product_id'] ?? null) !== null) {
+                $decided[$key] = ['key' => $key, 'sheet' => $p['sheet'], 'model' => $p['model'], 'units' => $p['units'], 'product_id' => $mapRows[$key]['product_id']];
+
                 continue;
             }
             $ids = [];
@@ -49,7 +53,19 @@ class FleetModelMapRows
         }
         unset($r);
 
-        return ['rows' => array_values($rows), 'withUnits' => $withUnits];
+        // P-135: a decision is not final. Its rows are listed too, with what the product is and how
+        // many units it already has, so a wrong pairing can be seen and corrected.
+        $ids = array_values(array_unique(array_column($decided, 'product_id')));
+        $about = $this->describe($ids);
+        $have = $ids === [] ? [] : FleetUnit::query()->whereIn('catalogue_product_id', $ids)
+            ->selectRaw('catalogue_product_id, count(*) as n')->groupBy('catalogue_product_id')->pluck('n', 'catalogue_product_id')->all();
+        foreach ($decided as &$d) {
+            $d['product'] = $about[$d['product_id']] ?? ['id' => $d['product_id'], 'missing' => true];
+            $d['existing_units'] = (int) ($have[$d['product_id']] ?? 0);
+        }
+        unset($d);
+
+        return ['rows' => array_values($rows), 'decided' => array_values($decided), 'withUnits' => $withUnits];
     }
 
     /**
