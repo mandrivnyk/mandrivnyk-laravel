@@ -177,7 +177,7 @@
 | P-125 | [Нуль і порожнє в переліку](P-125-nought-is-not-empty.md) | etl-builder | done |
 | M-17 | [ID не на своєму місці](M-17-id-in-the-wrong-place.md) | сесія на сервері | done |
 | P-126 | [Файл відповідності моделей](P-126-model-map-file.md) | etl-builder | done |
-| P-127 | [Бракує товарів прокату](P-127-missing-rental-products.md) | porter | review |
+| P-127 | [Бракує товарів прокату](P-127-missing-rental-products.md) | porter | done |
 | P-128 | [Звірка й власні рядки](P-128-reconciler-own-rows.md) | porter | done |
 | P-129 | [Екран пише півот](P-129-screen-writes-the-pivot.md) | porter | review |
 | P-130 | [Звірка й власні категорії](P-130-reconciler-own-categories.md) | porter | done |
