@@ -589,4 +589,81 @@ class OccupancyBoardTest extends TestCase
         $this->assertSame(1, $model['lane']['2026-10-11']['count'], 'two seats taken, the third piece has no seat');
         $this->assertTrue($model['lane']['2026-10-11']['over']);
     }
+
+    /** The declarations of the one rule whose selector is exactly `$selector`, as property => value. */
+    private function cssRule(string $selector): array
+    {
+        $css = file_get_contents(resource_path('css/filament/rental/occupancy-board.css'));
+        $css = preg_replace('~/\*.*?\*/~s', '', $css);
+        $this->assertGreaterThan(0, preg_match_all('~(?:^|(?<=\}))\s*'.preg_quote($selector, '~').'\s*\{([^}]*)\}~', $css, $found), "the rule `$selector` must exist");
+
+        $rule = [];
+        foreach ($found[1] as $body) {
+            foreach (array_filter(array_map('trim', explode(';', $body))) as $declaration) {
+                [$property, $value] = array_map('trim', explode(':', $declaration, 2));
+                $rule[$property] = $value;
+            }
+        }
+
+        return $rule;
+    }
+
+    /** P-140: what a manager gets over HTTP, the header row of the units with its full text. */
+    public function test_the_unit_headers_carry_the_whole_inventory_number_and_the_lane_label_over_http(): void
+    {
+        $longest = 'Skyline 2 Lite №1';
+        $tent = $this->product('skyline');
+        $this->unit($tent, $longest);
+        $this->counted('bag', 2);
+
+        $html = $this->get(OccupancyBoard::getUrl())->assertOk()->getContent();
+        $this->assertSame(1, preg_match('~<tr class="occ-h4">(.*?)</tr>~s', $html, $row));
+        $cells = [];
+        preg_match_all('~<th class="([^"]*)"([^>]*)>(.*?)</th>~s', $row[1], $cells, PREG_SET_ORDER);
+
+        $texts = array_map(fn ($c) => trim(html_entity_decode($c[3])), $cells);
+        sort($texts);
+        $this->assertSame(
+            collect([$longest, 'не призн.', '·', '·', 'понад'])->sort()->values()->all(),
+            $texts,
+            'every header in the row holds its whole text, in the markup itself and not only in a title',
+        );
+        $this->assertStringContainsString('title="'.$longest.'"', $row[1], 'the title stays, as a second signal');
+        $this->assertStringContainsString('data-occ="lane-head" title="', $row[1]);
+        $this->assertSame(2, substr_count($row[1], 'data-occ="seat" title="'), 'the nameless seats keep their title');
+        $this->assertStringNotContainsString('…', $row[1]);
+    }
+
+    /** P-140: the model name and the "Одиниць: N" rows are exactly what they were. */
+    public function test_the_model_name_and_count_rows_are_unchanged(): void
+    {
+        $tent = $this->product('skyline');
+        $this->unit($tent, 'Skyline 2 Lite №1');
+
+        $html = $this->get(OccupancyBoard::getUrl())->assertOk()->getContent();
+        $this->assertStringContainsString('<th class="occ-model" colspan="2" title="skyline" data-short="0">skyline</th>', $html);
+        $this->assertStringContainsString('<th class="occ-qty" colspan="2" data-units="1" data-mode="tracked" title="Одиниці моделі, крім списаних">Одиниць: 1</th>', $html);
+
+        $this->assertSame('1.75rem', $this->cssRule('.occ-board .occ-h2 th')['top']);
+        $this->assertSame('3.5rem', $this->cssRule('.occ-board .occ-h3 th')['top']);
+        $this->assertSame('1.75rem', $this->cssRule('.occ-board thead th')['height'], 'the other header rows keep their fixed height');
+        $this->assertSame('hidden', $this->cssRule('.occ-board thead th')['overflow']);
+    }
+
+    /** P-140: the CSS that turns the row; what it looks like in a browser is not provable here. */
+    public function test_the_unit_row_is_vertical_uncut_and_the_column_is_still_3_25rem(): void
+    {
+        $row = $this->cssRule('.occ-board .occ-h4 th');
+        $this->assertSame('vertical-rl', $row['writing-mode'], 'one direction for the whole row');
+        $this->assertSame('visible', $row['overflow'], 'no clipping of the vertical text');
+        $this->assertSame('clip', $row['text-overflow'], 'no ellipsis');
+        $this->assertSame('auto', $row['height'], 'the row takes the height of its longest header, no number baked in');
+
+        $unit = $this->cssRule('.occ-unit');
+        $this->assertSame('3.25rem', $unit['min-width']);
+        $this->assertSame('3.25rem', $unit['max-width']);
+
+        $css = file_get_contents(resource_path('css/filament/rental/occupancy-board.css'));
+        $this->assertSame(1, substr_count($css, 'writing-mode'), 'the direction is declared once, so no header can turn the other way');
+    }
 }
