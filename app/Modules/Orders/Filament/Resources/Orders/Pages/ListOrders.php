@@ -6,6 +6,7 @@ use App\Modules\Orders\Filament\Concerns\TransitionsOrder;
 use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Models\Order;
+use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\EmbeddedTable;
 use Filament\Schemas\Components\Group;
@@ -44,6 +45,16 @@ class ListOrders extends ListRecords
      * the options; only the starting size differs. Owner's decision, 2026-10-03.
      */
     public const DEFAULT_PAGE_SIZE = 25;
+
+    /**
+     * P-146: the way into the create page (P-86). The header slot is drawn by the
+     * page layout, not by `content()`, so the two-column screen keeps it. Whether
+     * the button shows is the policy's `create()`; nothing is decided here.
+     */
+    protected function getHeaderActions(): array
+    {
+        return [CreateAction::make()];
+    }
 
     public function table(Table $table): Table
     {
