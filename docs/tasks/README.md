@@ -202,7 +202,7 @@
 | P-148 | [Спільні дати замовлення](P-148-order-lines-dates.md) | porter | review |
 | P-149 | [Правила застави](P-149-deposit-rules.md) | porter | todo |
 | M-19 | [Опублікований стиль = джерело](M-19-published-style-matches-source.md) | сесія на сервері | todo |
-| P-150 | [Підказка один раз](P-150-hint-once.md) | porter | todo |
+| P-150 | [Ширина форми замовлення](P-150-hint-once.md) | porter | todo |
 
 ## Порядок роботи
 
