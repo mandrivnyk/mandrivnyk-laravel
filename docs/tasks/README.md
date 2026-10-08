@@ -185,7 +185,7 @@
 | P-132 | [Редагування замовлення](P-132-edit-order.md) | porter | review |
 | P-133 | [Екран відповідності моделей](P-133-model-map-screen.md) | porter | done |
 | P-134 | [Перетягування категорій](P-134-category-tree-drag.md) | porter | done |
-| P-135 | [Зміна зіставлення](P-135-map-decision-is-final.md) | porter | review |
+| P-135 | [Зміна зіставлення](P-135-map-decision-is-final.md) | porter | done |
 | P-136 | [Чужий префікс у наших класах](P-136-our-class-foreign-prefix.md) | porter | done |
 | P-137 | [Порядок і `updated_at`](P-137-reorder-touches-updated-at.md) | porter | done |
 | P-138 | [HTTP-тести чотирьох екранів](P-138-http-tests-for-four-screens.md) | porter | done |
