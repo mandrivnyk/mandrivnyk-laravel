@@ -212,6 +212,7 @@
 | P-157 | [Витік обробника в тестах](P-157-flaky-not-neighbours.md) | porter | todo |
 | P-158 | [Блоки картки замовлення](P-158-order-card-blocks.md) | porter | todo |
 | P-159 | [Перетягування блоків картки](P-159-block-order-preference.md) | porter | todo |
+| P-160 | [Парк за моделями](P-160-fleet-grouped-by-model.md) | porter | todo |
 
 ## Порядок роботи
 
