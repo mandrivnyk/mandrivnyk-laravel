@@ -193,8 +193,8 @@
 | P-140 | [Вертикальні заголовки одиниць](P-140-vertical-unit-headers.md) | porter | todo |
 | P-141 | [Порожнє поле місяця](P-141-month-field-blank.md) | porter | review |
 | P-142 | [Вибір категорій на дошці](P-142-board-category-buttons.md) | сесія на сервері | done |
-| P-143 | [Рядки коротких назв](P-143-map-screen-short-name-rows.md) | porter | todo |
-| M-18 | [Перевідкрита картка](M-18-reopened-card.md) | сесія на сервері | todo |
+| P-143 | [Рядки коротких назв](P-143-map-screen-short-name-rows.md) | porter | review |
+| M-18 | [Перевідкрита картка](M-18-reopened-card.md) | сесія на сервері | done |
 
 ## Порядок роботи
 
