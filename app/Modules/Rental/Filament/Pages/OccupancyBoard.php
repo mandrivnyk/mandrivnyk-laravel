@@ -14,8 +14,9 @@ use Livewire\Attributes\Url;
 /**
  * docs/tasks/P-105-board-as-the-sheet.md (on top of P-102), ADR 0010 / ADR 0011: a column is one
  * physical unit, a row is one day, a month at a time, like the manager's sheet. Read-only: the
- * only things that change here are the month, the category and the busy filter in the URL, and
- * which cell is open for a look. No route and no Livewire method on this page writes anything.
+ * only things that change here are the month, the chosen categories and the busy filter in the
+ * URL, and which cell is open for a look. No route and no Livewire method on this page writes
+ * anything.
  *
  * Access is the full-access role like the fleet register (ADR 0028); the board shows the size
  * of the fleet, which is exactly what ADR 0010 keeps behind the admin. It never reaches a
@@ -46,9 +47,14 @@ class OccupancyBoard extends Page
     #[Url(as: 'month', except: '')]
     public string $month = '';
 
-    /** A category id, or empty for all; a category brings its subcategories. */
-    #[Url(as: 'category', except: '')]
-    public string $category = '';
+    /**
+     * Category ids chosen as buttons, scoped to the open tab's subcategories; empty means all of
+     * the tab. Several at once union their subtrees into one custom list.
+     *
+     * @var list<string>
+     */
+    #[Url(as: 'category', except: [])]
+    public array $categories = [];
 
     /** P-109: the key of the open tab (a group id or `other`); empty or unknown means the first tab. */
     #[Url(as: 'group', except: '')]
@@ -100,10 +106,25 @@ class OccupancyBoard extends Page
     {
         return $this->built ??= app(OccupancyGrid::class)->build(
             $this->monthStart(),
-            ctype_digit($this->category) ? (int) $this->category : null,
+            array_values(array_filter(array_map(fn (string $c) => ctype_digit($c) ? (int) $c : null, $this->categories))),
             $this->busy,
             $this->group,
         );
+    }
+
+    /** Toggles one category button on or off, building the custom list. */
+    public function toggleCategory(string $id): void
+    {
+        $this->categories = in_array($id, $this->categories, true)
+            ? array_values(array_diff($this->categories, [$id]))
+            : [...$this->categories, $id];
+    }
+
+    /** P-109: picking a tab starts its subcategory buttons fresh; the previous tab's picks do not carry over. */
+    public function openTab(string $key): void
+    {
+        $this->group = $key;
+        $this->categories = [];
     }
 
     /** Opening a cell only remembers which one; nothing is written. */
@@ -142,6 +163,6 @@ class OccupancyBoard extends Page
     {
         $month = $shift === null ? null : $this->monthStart()->addMonthsNoOverflow($shift)->format('Y-m');
 
-        return static::getUrl(['month' => $month, 'category' => $this->category !== '' ? $this->category : null, 'busy' => $this->busy ? 1 : null, 'group' => $this->group !== '' ? $this->group : null]);
+        return static::getUrl(['month' => $month, 'category' => $this->categories !== [] ? $this->categories : null, 'busy' => $this->busy ? 1 : null, 'group' => $this->group !== '' ? $this->group : null]);
     }
 }

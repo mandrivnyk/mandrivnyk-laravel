@@ -87,7 +87,7 @@ class BoardOrderTest extends TestCase
     /** @return list<int> product ids in the order the board draws them in a tab */
     private function boardOrder(string $tab): array
     {
-        $grid = app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-01'), null, false, $tab);
+        $grid = app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-01'), [], false, $tab);
 
         return collect($grid['groups'])->flatMap(fn ($g) => $g['models'])->pluck('product_id')->all();
     }
@@ -229,7 +229,7 @@ class BoardOrderTest extends TestCase
         $this->assertStringContainsString('catalogue_products', $updates[0]);
 
         $log = [];
-        app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-01'), null, false, null);
+        app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-01'), [], false, null);
         $this->assertCount(9, $log, 'the board did not get dearer for the order');
     }
 

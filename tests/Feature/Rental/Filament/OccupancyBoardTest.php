@@ -109,7 +109,7 @@ class OccupancyBoardTest extends TestCase
 
     private function model(string $month, CatalogueProduct $product, ?int $category = null): array
     {
-        $grid = app(OccupancyGrid::class)->build(CarbonImmutable::parse($month.'-01'), $category);
+        $grid = app(OccupancyGrid::class)->build(CarbonImmutable::parse($month.'-01'), $category === null ? [] : [$category]);
 
         return collect($grid['groups'])->flatMap(fn ($g) => $g['models'])->firstWhere('product_id', $product->id);
     }
@@ -194,12 +194,12 @@ class OccupancyBoardTest extends TestCase
         $this->unit($a, 'A-1');
         $this->unit($b, 'B-1');
 
-        $ids = fn (?int $c) => collect(app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-01'), $c)['groups'])->flatMap(fn ($g) => $g['models'])->pluck('product_id')->all();
+        $ids = fn (?int $c) => collect(app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-01'), $c === null ? [] : [$c])['groups'])->flatMap(fn ($g) => $g['models'])->pluck('product_id')->all();
         $this->assertEqualsCanonicalizing([$a->id, $b->id], $ids(null));
         $this->assertSame([$a->id], $ids($parent->id), 'the parent includes the child');
         $this->assertSame([$b->id], $ids($other->id));
 
-        $this->board()->set('category', (string) $parent->id)->assertSeeHtml('data-occ="band">Кемпинговые</th>')->assertDontSeeHtml('data-occ="band">Рюкзаки</th>');
+        $this->board()->set('categories', [(string) $parent->id])->assertSeeHtml('data-occ="band">Кемпинговые</th>')->assertDontSeeHtml('data-occ="band">Рюкзаки</th>');
     }
 
     public function test_the_weekend_is_marked_on_a_known_date(): void
@@ -453,7 +453,7 @@ class OccupancyBoardTest extends TestCase
         $rows = collect(app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-04'))['groups'])->flatMap(fn ($g) => $g['models']);
         $this->assertEqualsCanonicalizing([$inWindow->id, $withUnit->id], $rows->pluck('product_id')->all());
 
-        $busy = collect(app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-04'), null, true)['groups'])->flatMap(fn ($g) => $g['models']);
+        $busy = collect(app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-04'), [], true)['groups'])->flatMap(fn ($g) => $g['models']);
         $this->assertSame([$inWindow->id], $busy->pluck('product_id')->all(), 'busy leaves the model with nothing going on this month out');
     }
 

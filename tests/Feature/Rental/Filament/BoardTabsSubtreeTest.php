@@ -76,7 +76,7 @@ class BoardTabsSubtreeTest extends TestCase
     /** @return list<int> */
     private function ids(string $tab, ?int $category = null): array
     {
-        $grid = app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-01'), $category, false, $tab);
+        $grid = app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-01'), $category === null ? [] : [$category], false, $tab);
 
         return collect($grid['groups'])->flatMap(fn ($g) => $g['models'])->pluck('product_id')->sort()->values()->all();
     }
@@ -253,7 +253,7 @@ class BoardTabsSubtreeTest extends TestCase
             DB::listen(function () use (&$n) {
                 $n++;
             });
-            app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-01'), null, false, null);
+            app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-01'), [], false, null);
 
             return $n;
         };

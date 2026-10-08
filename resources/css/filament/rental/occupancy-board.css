@@ -258,6 +258,37 @@ th.occ-wk {
     margin-bottom: 0.75rem;
 }
 
+/* The category buttons of the open tab: toggle chips, indented by depth with --occ-depth (set inline per button, since depth is data, not a fixed set of classes). */
+.occ-cats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+    margin-bottom: 0.75rem;
+    font-size: 0.8125rem;
+}
+
+.occ-cats-label {
+    font-weight: 600;
+    margin-right: 0.25rem;
+}
+
+.occ-cat-btn {
+    padding: 0.25rem 0.6rem;
+    margin-left: calc(var(--occ-depth, 0) * 0.85rem);
+    border: 1px solid var(--gray-300);
+    border-radius: 999px;
+    background: var(--gray-100);
+    cursor: pointer;
+}
+
+.occ-cat-on {
+    background: var(--primary-600);
+    border-color: var(--primary-600);
+    color: #fff;
+    font-weight: 600;
+}
+
 /* P-118: a unit pinned to a booking and not yet issued: dashed frame and a lighter fill, so it is not read as issued. */
 .occ-pinned {
     outline: 2px dashed var(--gray-700);

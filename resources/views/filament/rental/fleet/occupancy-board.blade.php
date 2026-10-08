@@ -41,27 +41,29 @@
     @else
         <div class="occ-tabs" data-occ="tabs">
             @foreach ($grid['tabs'] as $tab)
-                <button type="button" class="occ-tab @if ($tab['key'] === $grid['tab']) occ-tab-on @endif" data-occ="tab" data-tab="{{ $tab['key'] }}" wire:click="$set('group', '{{ $tab['key'] }}')">{{ $tab['name'] }}</button>
+                <button type="button" class="occ-tab @if ($tab['key'] === $grid['tab']) occ-tab-on @endif" data-occ="tab" data-tab="{{ $tab['key'] }}" wire:click="openTab('{{ $tab['key'] }}')">{{ $tab['name'] }}</button>
             @endforeach
         </div>
     @endif
 
     <div class="occ-filters">
         <label>Місяць <input type="month" wire:model.live="month" value="{{ $month->format('Y-m') }}"></label>
-        <label>Категорія
-            <select wire:model.live="category">
-                <option value="">Усі</option>
-                @foreach ($grid['categories'] as $id => $label)
-                    <option value="{{ $id }}">{{ $label }}</option>
-                @endforeach
-            </select>
-        </label>
         <label class="occ-check"><input type="checkbox" wire:model.live="busy"> лише моделі, де в цьому місяці щось відбувається</label>
         <a class="occ-link" href="{{ $this->monthUrl(-1) }}">&larr; раніше</a>
         <a class="occ-link" href="{{ $this->monthUrl(null) }}">сьогодні</a>
         <a class="occ-link" href="{{ $this->monthUrl(1) }}">пізніше &rarr;</a>
         <strong class="occ-month" data-occ="month">{{ $months[$month->month] }} {{ $month->year }}</strong>
     </div>
+
+    @if ($grid['categories'] !== [])
+        <div class="occ-cats" data-occ="categories">
+            <span class="occ-cats-label">Категорія</span>
+            <button type="button" class="occ-cat-btn @if ($this->categories === []) occ-cat-on @endif" data-occ="cat-all" wire:click="$set('categories', [])">Усі</button>
+            @foreach ($grid['categories'] as $id => $cat)
+                <button type="button" class="occ-cat-btn @if (in_array((string) $id, $this->categories, true)) occ-cat-on @endif" data-occ="cat" data-id="{{ $id }}" style="--occ-depth: {{ $cat['depth'] }}" wire:click="toggleCategory('{{ $id }}')">{{ $cat['name'] }}</button>
+            @endforeach
+        </div>
+    @endif
 
     @if ($open !== null)
         <div class="occ-detail" data-occ="detail">

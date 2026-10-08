@@ -87,16 +87,17 @@ final class OccupancyGrid
     ];
 
     /**
+     * @param  list<int>  $categoryIds  buttons chosen on the board; each brings its subtree, several union together
      * @return array{
      *   dates: list<string>,
      *   has_units: bool,
-     *   categories: array<int, string>,
+     *   categories: array<int, array{name: string, depth: int}>,
      *   tabs: list<array{key: string, name: string, declared: bool}>,
      *   tab: string|null,
      *   groups: list<array{category_id: int|null, name: string, models: list<array<string, mixed>>}>
      * }
      */
-    public function build(CarbonImmutable $month, ?int $categoryId = null, bool $onlyBusy = false, ?string $tab = null): array
+    public function build(CarbonImmutable $month, array $categoryIds = [], bool $onlyBusy = false, ?string $tab = null): array
     {
         $from = $month->startOfMonth();
         $to = $from->endOfMonth()->startOfDay();
@@ -112,8 +113,8 @@ final class OccupancyGrid
         $tab = $tabs === [] ? null : (collect($tabs)->contains('key', (string) $tab) ? (string) $tab : $tabs[0]['key']);
 
         $categoryNames = $this->categoryNames($categories);
-        $options = $this->categoryOptions($categories, $categoryNames);
-        $wanted = $categoryId === null ? null : $this->withDescendants($categories, $categoryId);
+        $options = $this->categoryOptionsForTab($categories, $categoryNames, $tabOf, $tab);
+        $wanted = $categoryIds === [] ? null : collect($categoryIds)->flatMap(fn (int $id) => $this->withDescendants($categories, $id))->unique()->values()->all();
 
         $units = FleetUnit::query()->orderBy('inventory_no')->orderBy('id')->get();
         $unitsByProduct = $units->groupBy('catalogue_product_id');
@@ -527,23 +528,34 @@ final class OccupancyGrid
     }
 
     /**
-     * The tree flattened for a select: children right after their parent, indented by depth.
+     * The category buttons of the open tab: only categories whose nearest declared ancestor is
+     * this tab (P-115 — the same cut the board itself filters by), flattened in tree order with
+     * their depth *within that cut*, not the absolute depth, so a tab whose declared category
+     * sits deep in the tree still starts its own buttons at depth 0. With no tabs declared the
+     * whole tree qualifies, same as before tabs existed.
      *
      * @param  Collection<int, CatalogueCategory>  $categories
      * @param  array<int, string>  $names
-     * @return array<int, string>
+     * @param  array<int, string>  $tabOf  category id => tab key, every category that has one
+     * @return array<int, array{name: string, depth: int}>
      */
-    private function categoryOptions(Collection $categories, array $names): array
+    private function categoryOptionsForTab(Collection $categories, array $names, array $tabOf, ?string $tab): array
     {
         $children = $categories->groupBy(fn ($c) => $c->parent_id ?? 0);
+        $inTab = fn (int $id): bool => $tab === null || (($tabOf[$id] ?? self::OTHER) === $tab);
         $out = [];
-        $walk = function (int $parent, int $depth) use (&$walk, $children, $names, &$out): void {
+        $walk = function (int $parent, int $depth) use (&$walk, $children, $names, $inTab, &$out): void {
             foreach ($children[$parent] ?? [] as $c) {
-                if (isset($out[$c->id])) {
+                $id = (int) $c->id;
+                if (isset($out[$id])) {
                     continue;
                 }
-                $out[$c->id] = str_repeat('— ', $depth).$names[$c->id];
-                $walk((int) $c->id, $depth + 1);
+                if ($inTab($id)) {
+                    $out[$id] = ['name' => $names[$id], 'depth' => $depth];
+                    $walk($id, $depth + 1);
+                } else {
+                    $walk($id, $depth);
+                }
             }
         };
         $walk(0, 0);

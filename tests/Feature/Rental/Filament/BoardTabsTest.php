@@ -77,7 +77,7 @@ class BoardTabsTest extends TestCase
     /** @return list<int> */
     private function ids(?string $tab, ?int $category = null): array
     {
-        $grid = app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-01'), $category, false, $tab);
+        $grid = app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-01'), $category === null ? [] : [$category], false, $tab);
 
         return collect($grid['groups'])->flatMap(fn ($g) => $g['models'])->pluck('product_id')->all();
     }
@@ -217,7 +217,7 @@ class BoardTabsTest extends TestCase
         $this->assertSame([], $this->ids($key, $bags->id), 'a category of another tab gives nothing here, it does not pull the other tab in');
         $this->assertSame([$c->id], $this->ids('other', $bags->id));
 
-        Livewire::test(OccupancyBoard::class)->set('month', '2026-10')->set('group', $key)->set('category', (string) $kemp->id)
+        Livewire::test(OccupancyBoard::class)->set('month', '2026-10')->set('group', $key)->set('categories', [(string) $kemp->id])
             ->assertSeeHtml('data-occ="band">Кемпинг</th>')
             ->assertDontSeeHtml('data-occ="band">Палатки</th>')
             ->assertDontSeeHtml('data-occ="band">Спальники</th>');
@@ -229,7 +229,7 @@ class BoardTabsTest extends TestCase
         $this->model('a', $tents);
         $g = $this->group('Намети', 1, $tents);
 
-        $grid = app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-01'), null, false, '999');
+        $grid = app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-01'), [], false, '999');
         $this->assertSame((string) $g->id, $grid['tab']);
 
         $page = Livewire::test(OccupancyBoard::class)->set('month', '2026-10')->set('group', 'other');
@@ -243,7 +243,7 @@ class BoardTabsTest extends TestCase
             DB::listen(function () use (&$n) {
                 $n++;
             });
-            app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-01'), null, false, null);
+            app(OccupancyGrid::class)->build(CarbonImmutable::parse('2026-10-01'), [], false, null);
 
             return $n;
         };
