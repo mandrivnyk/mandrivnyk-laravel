@@ -140,7 +140,6 @@ class SetupMenuGroupTest extends TestCase
             'hours_mode' => 'days', 'hours_days' => ['3', '5'],
             'hours_from' => '07:05', 'hours_to' => '22:40',
             'order_number_format' => 'Q-{$order.id}-Q',
-            'deposit_base' => array_key_last(\App\Modules\Rental\Deposit\DepositRule::BASES),
             'deposit_document_percent' => 41,
             'deposit_documents' => ['посвідчення'], 'deposit_forms' => ['переказ'],
         ];
@@ -153,8 +152,8 @@ class SetupMenuGroupTest extends TestCase
         $this->assertSame(['days', [3, 5], '07:05', '22:40'], [$row->hours_mode, $row->hours_days, $row->hours_from, $row->hours_to]);
         $this->assertSame('Q-{$order.id}-Q', $row->order_number_format);
         $this->assertSame(
-            [$values['deposit_base'], 41, ['посвідчення'], ['переказ']],
-            [$row->deposit_base, (int) $row->deposit_document_percent, $row->deposit_documents, $row->deposit_forms]
+            [41, ['посвідчення'], ['переказ']],
+            [(int) $row->deposit_document_percent, $row->deposit_documents, $row->deposit_forms]
         );
     }
 

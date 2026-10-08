@@ -23,7 +23,8 @@ use App\Modules\Rental\Pricing\DepositResolver;
  *    says so, so the manager is told what was taken instead;
  *  - nothing priced at all is {@see self::SOURCE_NONE} with a `null` amount:
  *    unknown, never 0 (rental-schema.md, P-58). Legacy would write 0 there.
- * The base (used or new first) comes from the rule's settings.
+ * The base is always the used variant (P-152): it is the legacy rule, not a setting.
+ * The new variant is only the fallback, and the note says so.
  */
 final class ProductDeposit
 {
@@ -50,15 +51,11 @@ final class ProductDeposit
         $used = self::price($product, VariantCondition::Used, lowest: true);
         $new = self::price($product, VariantCondition::New, lowest: false);
 
-        [$first, $firstSource, $second, $secondSource] = $rule->base === DepositRule::BASE_NEW
-            ? [$new, self::SOURCE_NEW, $used, self::SOURCE_USED]
-            : [$used, self::SOURCE_USED, $new, self::SOURCE_NEW];
-
-        if ($first !== null) {
-            return new self((new DepositResolver)->resolve(null, $first), $firstSource, false);
+        if ($used !== null) {
+            return new self((new DepositResolver)->resolve(null, $used), self::SOURCE_USED, false);
         }
-        if ($second !== null) {
-            return new self((new DepositResolver)->resolve(null, $second), $secondSource, true);
+        if ($new !== null) {
+            return new self((new DepositResolver)->resolve(null, $new), self::SOURCE_NEW, true);
         }
 
         return new self(null, self::SOURCE_NONE, false);
@@ -71,14 +68,12 @@ final class ProductDeposit
     }
 
     /** What the manager reads under the line; null when the rule was followed plainly. */
-    public function note(DepositRule $rule): ?string
+    public function note(): ?string
     {
         return match (true) {
             $this->source === self::SOURCE_NONE => 'Застава не розрахована: у товару немає варіанта з ціною. Сума лишиться невідомою.',
             $this->source === self::SOURCE_OWN => 'Застава товару задана на самому товарі.',
-            $this->fellBack => $rule->base === DepositRule::BASE_NEW
-                ? 'Нового варіанта з ціною немає: застава береться від ціни б/в-варіанта.'
-                : 'Б/в-варіанта з ціною немає: застава береться від ціни нового варіанта.',
+            $this->fellBack => 'Б/в-варіанта з ціною немає: застава береться від ціни нового варіанта.',
             default => null,
         };
     }

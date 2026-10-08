@@ -4,6 +4,8 @@ namespace App\Modules\Orders\Filament;
 
 use App\Modules\Customers\Filament\ClientSearch;
 use App\Modules\Customers\Models\Client;
+use App\Modules\Orders\Enums\OrderItemKind;
+use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Rental\Availability\BookingConflicts;
 use App\Modules\Rental\Deposit\ProductDeposit;
 use App\Modules\Rental\Models\CatalogueProduct;
@@ -92,9 +94,16 @@ final class OrderFormPresenter
      * P-149: `deposit` is the line's deposit by today's rule (unit times quantity) and
      * `deposit_note` says what was taken when the base variant has no price.
      *
-     * @return array{billed_days: int, weekend: bool, unit: string, total: string, not_priced: bool, conflicts: list<string>, total_raw: float, deposit: ?string, deposit_raw: ?float, deposit_note: ?string}|null
+     * P-152: a line that is already saved (`$itemId` of the order `$exceptOrderId`) and is
+     * still as saved (same product, quantity and dates) shows the deposit WRITTEN in its
+     * booking, not today's rule; saving such a line leaves its deposit alone
+     * (`EditOrder::writeLines`). `deposit_stored` says so, and `deposit_today` carries
+     * what today's rule would give, only when it differs. A new or changed line shows
+     * today's rule, which is what saving will write.
+     *
+     * @return array{billed_days: int, weekend: bool, unit: string, total: string, not_priced: bool, conflicts: list<string>, total_raw: float, deposit: ?string, deposit_raw: ?float, deposit_note: ?string, deposit_stored: bool, deposit_today: ?string, deposit_today_raw: ?float}|null
      */
-    public static function line(mixed $productId, mixed $from, mixed $to, mixed $quantity, ?int $exceptOrderId = null): ?array
+    public static function line(mixed $productId, mixed $from, mixed $to, mixed $quantity, ?int $exceptOrderId = null, mixed $itemId = null): ?array
     {
         $quantity = (int) $quantity;
         if (! $productId || ! $from || ! $to || $quantity < 1) {
@@ -121,6 +130,18 @@ final class OrderFormPresenter
         $rule = RentalShopSetting::current()->depositRule();
         $deposit = ProductDeposit::for($product, $rule);
         $depositRaw = $deposit->forQuantity($quantity);
+        $todayRaw = $depositRaw;
+        $note = $deposit->note();
+        $stored = false;
+        $differs = false;
+
+        $saved = self::savedLine($exceptOrderId, $itemId, $product->id, $quantity, $fromDate, $toDate);
+        if ($saved !== null) {
+            $stored = true;
+            $depositRaw = $saved->deposit_amount === null ? null : round((float) $saved->deposit_amount, 2);
+            $differs = $depositRaw !== $todayRaw;
+            $note = 'Застава позиції збережена: це число записане в замовленні.';
+        }
 
         return [
             'billed_days' => $quote->billedDays,
@@ -132,8 +153,33 @@ final class OrderFormPresenter
             'total_raw' => $quote->totalPrice,
             'deposit' => OrderCardPresenter::money($depositRaw),
             'deposit_raw' => $depositRaw,
-            'deposit_note' => $deposit->note($rule),
+            'deposit_note' => $note,
+            'deposit_stored' => $stored,
+            'deposit_today' => $differs ? (OrderCardPresenter::money($todayRaw) ?? 'невідомо') : null,
+            'deposit_today_raw' => $todayRaw,
         ];
+    }
+
+    /** The booking of a saved line of the order, when the form still has it exactly as saved; null otherwise. */
+    private static function savedLine(?int $orderId, mixed $itemId, int $productId, int $quantity, CarbonImmutable $from, CarbonImmutable $to): ?\App\Modules\Rental\Models\RentalBooking
+    {
+        if ($orderId === null || $itemId === null || $itemId === '') {
+            return null;
+        }
+
+        $item = OrderItem::query()->with('rentalBooking')
+            ->where('order_id', $orderId)->where('kind', OrderItemKind::Rental->value)->find((int) $itemId);
+        $booking = $item?->rentalBooking;
+
+        if ($item === null || $booking === null
+            || (int) $item->catalogue_product_id !== $productId
+            || (int) $item->quantity !== $quantity
+            || $booking->date_from->toDateString() !== $from->toDateString()
+            || $booking->date_to->toDateString() !== $to->toDateString()) {
+            return null;
+        }
+
+        return $booking;
     }
 
     /** @return list<string> */
@@ -171,7 +217,7 @@ final class OrderFormPresenter
     {
         $out = [];
         foreach ($items as $item) {
-            $line = self::line($item['product_id'] ?? null, $item['date_from'] ?? null, $item['date_to'] ?? null, $item['quantity'] ?? null, $exceptOrderId);
+            $line = self::line($item['product_id'] ?? null, $item['date_from'] ?? null, $item['date_to'] ?? null, $item['quantity'] ?? null, $exceptOrderId, $item['item_id'] ?? null);
             if ($line !== null) {
                 $out[] = $line;
             }

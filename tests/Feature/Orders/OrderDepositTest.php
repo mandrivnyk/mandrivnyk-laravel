@@ -90,7 +90,7 @@ class OrderDepositTest extends TestCase
         $before = $this->card($order);
 
         $row = RentalShopSetting::current();
-        $row->update(['deposit_base' => 'new', 'deposit_document_percent' => 30, 'deposit_documents' => ['Паспорт'], 'deposit_forms' => ['Готівка']]);
+        $row->update(['deposit_document_percent' => 30, 'deposit_documents' => ['Паспорт'], 'deposit_forms' => ['Готівка']]);
 
         $this->assertSame($before, $this->card($order), 'the card reads the order, not the settings');
         // saving the order with nothing changed rewrites nothing either
@@ -105,8 +105,8 @@ class OrderDepositTest extends TestCase
         // and a NEW order does take the new rule
         $new = (new CreateOrder)($this->manager, $this->client()->id, null, [$this->line($this->depositProduct('z', ['used' => 100, 'new' => 900]))])->order->fresh();
         $card = $this->card($new);
-        $this->assertSame('900 грн', $card['full']);
-        $this->assertSame('270 грн', $card['with_document']);
+        $this->assertSame('100 грн', $card['full'], 'the base is the used variant (P-152), not a setting');
+        $this->assertSame('30 грн', $card['with_document']);
         $this->assertSame(['Паспорт'], $card['documents']);
     }
 

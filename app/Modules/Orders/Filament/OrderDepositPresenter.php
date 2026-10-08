@@ -76,24 +76,38 @@ final class OrderDepositPresenter
     }
 
     /**
-     * The form's block: today's rule applied to the lines as typed.
+     * The form's block. On the create form: today's rule applied to the lines as
+     * typed. On the edit form (P-152, `$orderId`): saved lines count at the deposit
+     * WRITTEN in their bookings, new and changed lines at today's rule, and the
+     * percent, documents and forms are the order's own copied terms when it has
+     * them. `today_full` is what today's rule would give for the same lines; it is
+     * present only when it differs from `full`, so a divergence is seen, not merged.
      *
-     * @param  list<array{deposit_raw?: ?float}>  $lines  results of {@see OrderFormPresenter::line()}
-     * @return array{full: ?string, with_document: ?string, percent: int, documents: list<string>, forms: list<string>}
+     * @param  list<array{deposit_raw?: ?float, deposit_today_raw?: ?float}>  $lines  results of {@see OrderFormPresenter::line()}
+     * @return array{full: ?string, with_document: ?string, today_full: ?string, percent: int, documents: list<string>, forms: list<string>, own_terms: bool}
      */
-    public static function preview(array $lines): array
+    public static function preview(array $lines, ?int $orderId = null): array
     {
         $rule = RentalShopSetting::current()->depositRule();
+        $order = $orderId === null ? null : Order::query()->find($orderId);
+        $own = $order !== null && $order->deposit_document_percent !== null;
 
         $amounts = array_filter(array_map(fn (array $l): ?float => $l['deposit_raw'] ?? null, $lines), fn ($a) => $a !== null);
         $full = $amounts === [] ? null : round(array_sum($amounts), 2);
 
+        $todays = array_filter(array_map(fn (array $l): ?float => $l['deposit_today_raw'] ?? ($l['deposit_raw'] ?? null), $lines), fn ($a) => $a !== null);
+        $todayFull = $todays === [] ? null : round(array_sum($todays), 2);
+
+        $percent = $own ? (int) $order->deposit_document_percent : $rule->documentPercent;
+
         return [
             'full' => $full === null ? null : OrderCardPresenter::money($full),
-            'with_document' => $full === null ? null : OrderCardPresenter::money($rule->withDocument($full)),
-            'percent' => $rule->documentPercent,
-            'documents' => $rule->documents,
-            'forms' => $rule->forms,
+            'with_document' => $full === null ? null : OrderCardPresenter::money(DepositRule::moneyWithDocument($full, $percent)),
+            'today_full' => ($orderId !== null && $todayFull !== $full) ? (OrderCardPresenter::money($todayFull) ?? 'невідомо') : null,
+            'percent' => $percent,
+            'documents' => $own ? array_values((array) $order->deposit_documents) : $rule->documents,
+            'forms' => $own ? array_values((array) $order->deposit_forms) : $rule->forms,
+            'own_terms' => $own,
         ];
     }
 }

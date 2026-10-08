@@ -2,13 +2,11 @@
 
 namespace App\Modules\Rental\Filament\Pages;
 
-use App\Modules\Rental\Deposit\DepositRule;
 use App\Modules\Rental\Models\RentalShopSetting;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Radio;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -64,7 +62,7 @@ class ShopSettings extends Page
 
         $this->form->fill($row->only([
             'phone', 'sender_email', 'hours_mode', 'hours_days', 'hours_from', 'hours_to', 'order_number_format',
-            'deposit_base', 'deposit_document_percent', 'deposit_documents', 'deposit_forms',
+            'deposit_document_percent', 'deposit_documents', 'deposit_forms',
         ]) + ['name_uk' => $row->nameIn('uk'), 'name_ru' => $row->nameIn('ru')]);
     }
 
@@ -143,11 +141,6 @@ class ShopSettings extends Page
                 ]),
                 Tab::make('Застава')->schema([
                     // P-149: the deposit rule. New orders copy it; orders already made keep what they copied.
-                    Select::make('deposit_base')
-                        ->label('Застава: від чого рахується')
-                        ->options(DepositRule::BASES)
-                        ->required()
-                        ->helperText('Береться ціна варіанта одиниці товару. Якщо такого варіанта з ціною немає, береться інший, і менеджеру про це сказано.'),
                     TextInput::make('deposit_document_percent')
                         ->label('Застава: частка грішми, коли залишено документ, %')
                         ->extraFieldWrapperAttributes(['class' => 'adm-set-narrow'])

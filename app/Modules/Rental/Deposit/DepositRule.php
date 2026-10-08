@@ -7,28 +7,18 @@ namespace App\Modules\Rental\Deposit;
  * values read from `rental_shop_settings` (never constants of the code).
  *
  * Legacy states it in `Calculator.html`: "full OR licence + half OR passport +
- * half". The half is the {@see self::$documentPercent} (50): leaving a document
+ * half". The base is not a setting: it is the price of the used variant, the
+ * rule of legacy (P-152 removed the choice that P-149 had added). The half is the {@see self::$documentPercent} (50): leaving a document
  * lowers the money part, the document is not a form of payment. Confirmed by
  * the owner on 2026-10-08.
  */
 final class DepositRule
 {
-    public const BASE_USED = 'used';
-
-    public const BASE_NEW = 'new';
-
-    /** @var array<string, string> */
-    public const BASES = [
-        self::BASE_USED => 'Ціна б/в-варіанта (правило легасі)',
-        self::BASE_NEW => 'Ціна нового варіанта',
-    ];
-
     /**
      * @param  list<string>  $documents  documents accepted to lower the money part
      * @param  list<string>  $forms  forms of the money part (cash, transfer)
      */
     public function __construct(
-        public readonly string $base,
         public readonly int $documentPercent,
         public readonly array $documents,
         public readonly array $forms,

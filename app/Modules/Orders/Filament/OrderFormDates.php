@@ -220,7 +220,7 @@ final class OrderFormDates
     {
         [$from, $to] = self::lineDates($get);
 
-        return OrderFormPresenter::line($get('product_id'), $from, $to, $get('quantity'), $exceptOrderId);
+        return OrderFormPresenter::line($get('product_id'), $from, $to, $get('quantity'), $exceptOrderId, $get('item_id'));
     }
 
     /**

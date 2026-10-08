@@ -13,7 +13,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * docs/tasks/P-151-settings-layout.md: the thirteen fields are grouped in five
+ * docs/tasks/P-151-settings-layout.md: the thirteen fields (twelve since P-152) are grouped in five
  * blocks and not stretched across the page. Only placement and width: the fields,
  * their labels and the notes under them are the ones P-93, P-108 and P-149 wrote.
  */
@@ -32,7 +32,6 @@ class ShopSettingsLayoutTest extends TestCase
         'hours_from' => ['З', null],
         'hours_to' => ['До', null],
         'order_number_format' => ['Формат номера замовлення', 'Лише показ: у базі номер лишається числом. Пошук знаходить і число, і номер із префіксом.'],
-        'deposit_base' => ['Застава: від чого рахується', 'Береться ціна варіанта одиниці товару. Якщо такого варіанта з ціною немає, береться інший, і менеджеру про це сказано.'],
         'deposit_document_percent' => ['Застава: частка грішми, коли залишено документ, %', '50 — половина (чинне правило). Зміна діє на нові замовлення; створені лишаються, як були.'],
         'deposit_documents' => ['Застава: прийнятні документи', 'Кожен документ — окремий запис (Enter).'],
         'deposit_forms' => ['Застава: форми внеску', 'Готівка, переказ на рахунок тощо. Документ — не форма внеску, а те, що зменшує суму.'],
@@ -80,7 +79,7 @@ class ShopSettingsLayoutTest extends TestCase
             'Контакти' => ['phone', 'sender_email'],
             'Години роботи' => ['hours_mode', 'hours_days', 'hours_from', 'hours_to'],
             'Замовлення' => ['order_number_format'],
-            'Застава' => ['deposit_base', 'deposit_document_percent', 'deposit_documents', 'deposit_forms'],
+            'Застава' => ['deposit_document_percent', 'deposit_documents', 'deposit_forms'],
         ], array_map(fn ($b) => $this->fieldNames($b), $blocks));
     }
 
@@ -97,12 +96,13 @@ class ShopSettingsLayoutTest extends TestCase
         $this->assertSame(['hours_from', 'hours_to'], $this->fieldNames($grids->first()), 'З and До are the pair');
     }
 
-    public function test_the_page_opens_over_http_with_the_blocks_and_all_thirteen_fields_as_before(): void
+    public function test_the_page_opens_over_http_with_the_blocks_and_all_twelve_fields_as_before(): void
     {
         $html = $this->actingAs(User::factory()->fullAccess()->create())
             ->get(ShopSettings::getUrl())->assertOk()->getContent();
 
-        $this->assertCount(13, self::FIELDS);
+        $this->assertCount(12, self::FIELDS); // P-152: thirteen minus the base of the deposit, which is not a setting
+        $this->assertStringNotContainsString('deposit_base', $html);
         foreach (['Назва', 'Контакти'] as $heading) {
             $this->assertMatchesRegularExpression('/<h2[^>]*>\s*'.preg_quote($heading, '/').'\s*<\/h2>/u', $html, "block heading {$heading}");
         }
@@ -154,7 +154,6 @@ class ShopSettingsLayoutTest extends TestCase
                 'hours_mode' => 'days', 'hours_days' => ['2', '4', '7'],
                 'hours_from' => '08:15', 'hours_to' => '21:45',
                 'order_number_format' => 'Z-{$order.id}-X',
-                'deposit_base' => array_key_last(\App\Modules\Rental\Deposit\DepositRule::BASES),
                 'deposit_document_percent' => 37,
                 'deposit_documents' => ['паспорт', 'права'],
                 'deposit_forms' => ['готівка', 'картка'],
@@ -172,7 +171,6 @@ class ShopSettingsLayoutTest extends TestCase
         $this->assertSame('08:15', $row->hours_from);
         $this->assertSame('21:45', $row->hours_to);
         $this->assertSame('Z-{$order.id}-X', $row->order_number_format);
-        $this->assertSame(array_key_last(\App\Modules\Rental\Deposit\DepositRule::BASES), $row->deposit_base);
         $this->assertSame(37, (int) $row->deposit_document_percent);
         $this->assertSame(['паспорт', 'права'], $row->deposit_documents);
         $this->assertSame(['готівка', 'картка'], $row->deposit_forms);

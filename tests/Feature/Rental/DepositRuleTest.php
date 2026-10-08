@@ -9,6 +9,7 @@ use App\Modules\Rental\Filament\Pages\ShopSettings;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\RentalShopSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Tests\Concerns\MakesDepositFixtures;
 use Tests\TestCase;
@@ -31,7 +32,6 @@ class DepositRuleTest extends TestCase
     {
         $rule = $this->rule();
 
-        $this->assertSame('used', $rule->base);
         $this->assertSame(50, $rule->documentPercent);
         $this->assertSame(['Водійські права', 'Закордонний паспорт (біометричний)'], $rule->documents);
         $this->assertSame(['Готівка', 'Переказ на рахунок'], $rule->forms);
@@ -62,7 +62,7 @@ class DepositRuleTest extends TestCase
 
         $this->assertSame(5420.0, $deposit->unit);
         $this->assertTrue($deposit->fellBack);
-        $this->assertNotNull($deposit->note($this->rule()));
+        $this->assertNotNull($deposit->note());
     }
 
     public function test_an_unpriced_used_variant_falls_back_like_legacy_does(): void
@@ -91,14 +91,16 @@ class DepositRuleTest extends TestCase
         $this->assertSame(0.0, $zero->unit, 'ADR 0014, deviation 2: an explicit zero is not "inherit"');
     }
 
-    public function test_the_base_and_the_share_are_values_from_the_settings(): void
+    public function test_the_share_is_a_value_from_the_settings_and_the_base_is_not_one(): void
     {
         $product = $this->depositProduct('s', ['used' => 3800, 'new' => 5420]);
-        RentalShopSetting::current()->update(['deposit_base' => 'new', 'deposit_document_percent' => 25]);
+        RentalShopSetting::current()->update(['deposit_document_percent' => 25]);
 
         $rule = $this->rule();
-        $this->assertSame(5420.0, ProductDeposit::for($product, $rule)->unit);
+        $this->assertSame(3800.0, ProductDeposit::for($product, $rule)->unit, 'P-152: the base is the used variant, whatever the settings');
         $this->assertSame(1355.0, $rule->withDocument(5420.0));
+        $this->assertFalse(property_exists($rule, 'base'));
+        $this->assertFalse(Schema::hasColumn('rental_shop_settings', 'deposit_base'), 'the setting is gone, not hidden');
     }
 
     public function test_the_rule_is_edited_in_the_settings_over_http_and_validated(): void
@@ -107,17 +109,18 @@ class DepositRuleTest extends TestCase
         $this->actingAs($user)->get(ShopSettings::getUrl())->assertOk()->assertSee('Застава: прийнятні документи');
 
         Livewire::test(ShopSettings::class)
-            ->fillForm(['deposit_base' => 'new', 'deposit_document_percent' => 40, 'deposit_documents' => ['Паспорт', 'Посвідчення'], 'deposit_forms' => ['Готівка']])
+            ->fillForm(['deposit_document_percent' => 40, 'deposit_documents' => ['Паспорт', 'Посвідчення'], 'deposit_forms' => ['Готівка']])
             ->call('save')->assertHasNoFormErrors();
 
         $rule = $this->rule();
-        $this->assertSame(['new', 40, ['Паспорт', 'Посвідчення'], ['Готівка']], [$rule->base, $rule->documentPercent, $rule->documents, $rule->forms]);
+        $this->assertSame([40, ['Паспорт', 'Посвідчення'], ['Готівка']], [$rule->documentPercent, $rule->documents, $rule->forms]);
 
         Livewire::test(ShopSettings::class)
-            ->fillForm(['deposit_document_percent' => 101, 'deposit_documents' => [], 'deposit_base' => 'bogus'])
+            ->fillForm(['deposit_document_percent' => 101, 'deposit_documents' => []])
             ->call('save')
-            ->assertHasFormErrors(['deposit_document_percent', 'deposit_documents', 'deposit_base']);
+            ->assertHasFormErrors(['deposit_document_percent', 'deposit_documents']);
         $this->assertSame(40, $this->rule()->documentPercent, 'a refused save writes nothing');
+        Livewire::test(ShopSettings::class)->assertFormFieldDoesNotExist('deposit_base');
     }
 
     public function test_a_catalogue_product_is_the_only_thing_the_rule_reads(): void

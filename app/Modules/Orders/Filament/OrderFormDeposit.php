@@ -15,8 +15,9 @@ use Filament\Schemas\Components\View;
  * docs/tasks/P-149-deposit-rules.md: the deposit block of the order form, shared
  * by the create page and the edit page.
  *
- * The rule's sums are shown (today's rule on the lines as typed); nothing is
- * filled in from them. The individual deposit is two fields a person fills in
+ * The create form shows today's rule on the lines as typed; the edit form (P-152)
+ * shows the deposit written in the order for the lines still as saved, and
+ * today's rule only for new and changed lines. Nothing is filled in from the sums. The individual deposit is two fields a person fills in
  * by hand, a figure and a text, and both are required once the switch is on.
  */
 final class OrderFormDeposit
@@ -27,6 +28,7 @@ final class OrderFormDeposit
             View::make('filament.orders.create-deposit')->viewData(fn (Get $get): array => [
                 'deposit' => OrderDepositPresenter::preview(
                     OrderFormPresenter::depositLines(OrderFormDates::linesOf($get), $exceptOrderId ? $exceptOrderId() : null),
+                    $exceptOrderId ? $exceptOrderId() : null,
                 ),
                 'edit' => $edit,
             ]),

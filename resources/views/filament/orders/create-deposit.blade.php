@@ -1,18 +1,24 @@
 {{--
-    P-149: the deposit under the lines of the form. Today's rule applied to the
-    lines as typed; the template computes nothing. What was taken when the base
-    variant has no price is said under each line (create-line), not repeated here.
+    P-149: the deposit under the lines of the form. The template computes nothing.
+    P-152: on the create form it is today's rule on the lines as typed; on the edit
+    form a saved line counts at the deposit written in the order, a new or changed
+    one at today's rule, and where today's rule would give another total it is said
+    beside, not merged. What was taken when the base variant has no price is said
+    under each line (create-line), not repeated here.
 --}}
 @if ($deposit['full'] === null)
     <p class="fi-orders-muted">Оберіть товар і дати: тут зʼявиться застава за правилом.</p>
 @else
     <dl class="fi-orders-facts" data-order-deposit-preview>
-        <div><dt>Застава за правилом {{ $edit ? 'зараз' : '' }}</dt><dd>{{ $deposit['full'] }}</dd></div>
+        <div><dt>{{ $edit ? 'Застава замовлення' : 'Застава за правилом' }}</dt><dd data-deposit-full>{{ $deposit['full'] }}</dd></div>
+        @if ($deposit['today_full'] !== null)
+            <div><dt>За правилом сьогодні вийшло б</dt><dd data-deposit-today>{{ $deposit['today_full'] }}</dd></div>
+        @endif
         <div><dt>З документом ({{ $deposit['percent'] }}%)</dt><dd>{{ $deposit['with_document'] }}</dd></div>
         <div><dt>Документи</dt><dd>{{ implode(', ', $deposit['documents']) }}</dd></div>
         <div><dt>Форми внеску</dt><dd>{{ implode(', ', $deposit['forms']) }}</dd></div>
     </dl>
 @endif
 @if ($edit)
-    <p class="fi-orders-muted">Це правило на сьогодні. У вже збереженого замовлення лишається застава, з якою його створено; перерахунок зачіпає лише нові й змінені позиції.</p>
+    <p class="fi-orders-muted" data-deposit-edit-note>Збережені позиції показують заставу, записану в замовленні, і зберігання її не міняє. Нові й змінені позиції рахуються за правилом на сьогодні: саме їх буде записано.{{ $deposit['own_terms'] ? ' Частка й переліки документів та форм — ті, з якими замовлення створено.' : ' Для цього замовлення умови не записані, тому частка й переліки — за правилом на сьогодні.' }}</p>
 @endif
