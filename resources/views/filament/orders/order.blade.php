@@ -7,6 +7,22 @@
     use App\Modules\Orders\Filament\OrderCardPresenter as P;
 @endphp
 
+{{--
+    P-132 / P-155: edit is not a status. It stands above the facts, away from the
+    transition buttons below, and is a different link from them. Ours: a link to the
+    edit page. Imported (P-85, ADR 0029): the reason, the horizon and where to fix
+    it now, in words, visible without a hover (the pattern of P-79).
+--}}
+@if (($editRefusal = P::editRefusal($order)) !== null)
+    <p class="fi-orders-transition-refusal fi-orders-edit-refusal">{{ $editRefusal }}</p>
+@else
+    @can('update', $order)
+        <p class="adm-ord-edit">
+            <a class="adm-ord-edit__button" data-order-edit href="{{ \App\Modules\Orders\Filament\Resources\Orders\OrderResource::getUrl('edit', ['record' => $order]) }}">Редагувати замовлення</a>
+        </p>
+    @endcan
+@endif
+
 <dl class="fi-orders-facts">
     <div><dt>Номер</dt><dd>{{ \App\Modules\Orders\Numbering\OrderNumber::format($order->number) ?? P::NUMBER_NONE_REASON }}</dd></div>
     <div><dt>Дата</dt><dd>{{ $order->created_at?->format('d.m.Y H:i') ?? '—' }}</dd></div>
@@ -40,20 +56,5 @@
                 @endforeach
             </div>
         </div>
-    @endcan
-@endif
-
-{{--
-    P-132: edit is a different button from the transitions. Ours: a link to the
-    edit page. Imported (P-85, ADR 0029): the reason, the horizon and where to fix
-    it now, in words, visible without a hover (the pattern of P-79).
---}}
-@if (($editRefusal = P::editRefusal($order)) !== null)
-    <p class="fi-orders-transition-refusal fi-orders-edit-refusal">{{ $editRefusal }}</p>
-@else
-    @can('update', $order)
-        <p class="fi-orders-edit">
-            <a class="fi-orders-transition__button" data-order-edit href="{{ \App\Modules\Orders\Filament\Resources\Orders\OrderResource::getUrl('edit', ['record' => $order]) }}">Редагувати замовлення</a>
-        </p>
     @endcan
 @endif

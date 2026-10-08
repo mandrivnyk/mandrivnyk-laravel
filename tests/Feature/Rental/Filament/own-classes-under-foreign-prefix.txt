@@ -33,7 +33,6 @@ fi-orders-current-label
 fi-orders-delivery
 fi-orders-delivery-unknown
 fi-orders-deposit
-fi-orders-edit
 fi-orders-edit-refusal
 fi-orders-facts
 fi-orders-gone

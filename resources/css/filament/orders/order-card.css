@@ -287,3 +287,37 @@
 .fi-orders-status--success { background: var(--success-50); color: var(--success-700); }
 .fi-orders-status--warning { background: var(--warning-50); color: var(--warning-700); }
 .fi-orders-status--danger { background: var(--danger-50); color: var(--danger-700); }
+
+/*
+ * docs/tasks/P-155-edit-is-not-a-state.md. Own `adm-ord-` prefix (ADR 0019).
+ *
+ * The edit link of the card: a plain action over the order, not one of the
+ * status buttons, so it is a solid primary button standing above the facts.
+ */
+.adm-ord-edit {
+    margin: 0 0 1rem;
+}
+
+.adm-ord-edit__button {
+    display: inline-block;
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25;
+    color: #fff;
+    background: var(--primary-600);
+    border-radius: 0.5rem;
+    text-decoration: none;
+}
+
+/*
+ * The sum in the narrow list column never wraps: the cell rule above lets cells
+ * break at a space, and "4 000 грн" has two. The name and the status keep
+ * wrapping, so they give up the width, not the sum; if the column is still too
+ * narrow, the list scrolls sideways (.fi-orders-col-list) instead of cutting.
+ */
+.fi-orders-col-list .fi-ta-cell.adm-ord-sum,
+.fi-orders-col-list .adm-ord-sum .fi-ta-text,
+.fi-orders-col-list .adm-ord-sum .fi-ta-text-item {
+    white-space: nowrap;
+}

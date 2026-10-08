@@ -272,6 +272,8 @@ class OrderResource extends Resource
                     ->label('Сума')
                     ->state(fn (Order $record): ?string => OrderCardPresenter::money($record->total_amount))
                     ->alignEnd()
+                    // P-155: a sum is read whole or not at all; "4 0" is 40, 400 or 4000.
+                    ->extraCellAttributes(['class' => 'adm-ord-sum'])
                     ->toggleable(),
                 TextColumn::make('items_count')
                     ->label('Позицій')
