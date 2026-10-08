@@ -172,7 +172,7 @@
 | P-120 | [Перемикання в поштучний облік](P-120-switch-to-tracked.md) | porter | done |
 | P-121 | [Кнопки закріплення](P-121-pin-buttons.md) | porter | done |
 | P-122 | [Читання аркуша в пропозицію](P-122-fleet-from-sheet-read.md) | etl-builder | done |
-| P-123 | [Пропозиція стає парком](P-123-fleet-from-sheet-apply.md) | etl-builder | review |
+| P-123 | [Пропозиція стає парком](P-123-fleet-from-sheet-apply.md) | etl-builder | done |
 | P-124 | [Назви з решти вкладок](P-124-sheet-names-and-anomalies.md) | etl-builder | done |
 | P-125 | [Нуль і порожнє в переліку](P-125-nought-is-not-empty.md) | etl-builder | done |
 | M-17 | [ID не на своєму місці](M-17-id-in-the-wrong-place.md) | сесія на сервері | done |
