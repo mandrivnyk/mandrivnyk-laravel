@@ -191,9 +191,9 @@
 | P-138 | [HTTP-тести чотирьох екранів](P-138-http-tests-for-four-screens.md) | porter | done |
 | P-139 | [Відмова називає можливе](P-139-read-only-says-what-works.md) | porter | done |
 | P-140 | [Вертикальні заголовки одиниць](P-140-vertical-unit-headers.md) | porter | todo |
-| P-141 | [Порожнє поле місяця](P-141-month-field-blank.md) | porter | review |
+| P-141 | [Порожнє поле місяця](P-141-month-field-blank.md) | porter | done |
 | P-142 | [Вибір категорій на дошці](P-142-board-category-buttons.md) | сесія на сервері | done |
-| P-143 | [Рядки коротких назв](P-143-map-screen-short-name-rows.md) | porter | review |
+| P-143 | [Рядки коротких назв](P-143-map-screen-short-name-rows.md) | porter | done |
 | M-18 | [Перевідкрита картка](M-18-reopened-card.md) | сесія на сервері | done |
 | P-144 | [Броні з аркуша: замір](P-144-sheet-future-bookings-read.md) | etl-builder | todo |
 | P-145 | [Місткість переліком](P-145-bulk-capacity.md) | porter | todo |
