@@ -208,6 +208,8 @@
 | P-153 | [Розділ наладки](P-153-settings-section.md) | porter | done |
 | P-154 | [Календар по кліку](P-154-date-click-opens.md) | porter | review |
 | P-155 | [Редагування не стан](P-155-edit-is-not-a-state.md) | porter | review |
+| P-156 | [Згорнуті застереження дошки](P-156-board-notes-collapsed.md) | porter | todo |
+| P-157 | [Витік обробника в тестах](P-157-flaky-not-neighbours.md) | porter | todo |
 
 ## Порядок роботи
 
