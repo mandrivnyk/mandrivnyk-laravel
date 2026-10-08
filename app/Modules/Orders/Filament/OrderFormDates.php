@@ -28,10 +28,21 @@ final class OrderFormDates
      * The date fields of this panel are the browser's own `<input type="date">`
      * (Filament's default), and Chrome opens its calendar only from the little
      * icon at the right edge. `showPicker()` opens it from a click anywhere on
-     * the field. It throws outside a user gesture and where it is unsupported,
-     * hence the guard: the worst case is the old behaviour (icon only).
+     * the field.
+     *
+     * P-154: this must be an Alpine *expression* or an `if (...)` statement.
+     * Alpine compiles an `x-on` value as `__self.result = <value>` unless it
+     * starts with `if (`/`let`/`const`, so the first version, `try { ... } catch
+     * (e) {}`, was a SyntaxError at compile time: the handler never existed, and
+     * the `catch` never ran (it could not have caught a compile error anyway).
+     * Checked in node against Alpine's own wrapper: the old value fails with
+     * "Unexpected token 'try'", this one compiles.
+     *
+     * A browser without `showPicker` is left alone (icon only, no error). Anything
+     * else that `showPicker()` throws is not swallowed: Alpine reports it in the
+     * console, which is where a handler on the wrong element would show up.
      */
-    public const OPEN_ON_CLICK = 'try { $el.showPicker() } catch (e) {}';
+    public const OPEN_ON_CLICK = "if (typeof \$el.showPicker === 'function') { \$el.showPicker() }";
 
     /** @return array<int, \Filament\Schemas\Components\Component> the shared pair and the switch, above the lines */
     public static function sharedFields(bool $todayByDefault): array
@@ -79,7 +90,7 @@ final class OrderFormDates
 
     private static function picker(string $name, string $label): DatePicker
     {
-        return DatePicker::make($name)->label($label)->extraAlpineAttributes(['x-on:click' => self::OPEN_ON_CLICK]);
+        return DatePicker::make($name)->label($label)->extraInputAttributes(['x-on:click' => self::OPEN_ON_CLICK]);
     }
 
     /**

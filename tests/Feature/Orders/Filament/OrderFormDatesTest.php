@@ -336,14 +336,46 @@ class OrderFormDatesTest extends TestCase
         $this->assertSame(1, substr_count($page->html(), self::HINT));
     }
 
-    public function test_every_date_field_opens_its_calendar_on_a_click_anywhere_in_the_markup(): void
+    /**
+     * P-154. The click handler is read off the element, not searched for in the
+     * page: it has to sit on the `<input type="date">` itself (the one that has
+     * `showPicker`), and Alpine has to be able to compile it. Alpine builds
+     * `__self.result = <value>` unless the value starts with `if (`/`let`/`const`,
+     * so a value starting with `try` is a SyntaxError and the handler never exists.
+     *
+     * @return list<array{string, string}> tag name, handler of each date input in the html
+     */
+    private function dateInputs(string $html): array
+    {
+        $dom = new \DOMDocument;
+        @$dom->loadHTML('<?xml encoding="utf-8"?>'.$html);
+        $found = [];
+        foreach ((new \DOMXPath($dom))->query('//*[@*[name()="x-on:click"]]') as $el) {
+            if (str_contains($el->getAttribute('x-on:click'), 'showPicker')) {
+                $found[] = [$el->nodeName.':'.$el->getAttribute('type'), $el->getAttribute('x-on:click')];
+            }
+        }
+
+        return $found;
+    }
+
+    private function assertAlpineCanCompile(string $expression): void
+    {
+        $wrapped = (bool) preg_match('/^[\n\s]*if.*\(.*\)/', trim($expression)) || (bool) preg_match('/^(let|const)\s/', trim($expression));
+        if (! $wrapped) {
+            $this->assertDoesNotMatchRegularExpression('/^\s*(try|for|while|switch|do|var|function|class|throw|return)\b|^\s*\{/', $expression, 'Alpine would compile this as `__self.result = '.$expression.'`, a SyntaxError');
+        }
+    }
+
+    public function test_every_date_field_opens_its_calendar_from_a_handler_on_the_input_itself(): void
     {
         $html = $this->get(OrderResource::getUrl('create'))->assertOk()->getContent();
 
-        preg_match_all('/<input\b[^>]*type="date"[^>]*>/s', $html, $m);
-        $this->assertCount(2, $m[0]);
-        foreach ($m[0] as $input) {
-            $this->assertStringContainsString('x-on:click="'.OrderFormDates::OPEN_ON_CLICK.'"', $input);
+        $handlers = $this->dateInputs($html);
+        $this->assertSame(['input:date', 'input:date'], array_column($handlers, 0), 'the showPicker handler must sit on the date inputs and nowhere else');
+        foreach ($handlers as [, $expression]) {
+            $this->assertSame(OrderFormDates::OPEN_ON_CLICK, $expression);
+            $this->assertAlpineCanCompile($expression);
         }
 
         // The individual mode draws the lines' fields, and they open the same way.
@@ -351,11 +383,22 @@ class OrderFormDatesTest extends TestCase
         $page = Livewire::test(CreateOrderPage::class)
             ->fillForm(['items' => [['product_id' => $a->id, 'quantity' => 1]]])
             ->set('data.individual_dates', true);
-        preg_match_all('/<input\b[^>]*type="date"[^>]*>/s', $page->html(), $lines);
-        $this->assertCount(2, $lines[0]);
-        foreach ($lines[0] as $input) {
-            $this->assertStringContainsString('x-on:click="'.e(OrderFormDates::OPEN_ON_CLICK).'"', $input);
+        $handlers = $this->dateInputs($page->html());
+        $this->assertSame(['input:date', 'input:date'], array_column($handlers, 0));
+        foreach ($handlers as [, $expression]) {
+            $this->assertSame(OrderFormDates::OPEN_ON_CLICK, $expression);
         }
+    }
+
+    public function test_the_click_handler_leaves_a_browser_without_show_picker_alone_and_does_not_swallow_errors(): void
+    {
+        $expression = OrderFormDates::OPEN_ON_CLICK;
+
+        $this->assertAlpineCanCompile($expression);
+        // A missing showPicker is checked for, so the old browser keeps its icon and raises nothing...
+        $this->assertStringContainsString("typeof \$el.showPicker === 'function'", $expression);
+        // ...and nothing else is caught: a TypeError on the wrong element has to reach the console.
+        $this->assertStringNotContainsString('catch', $expression);
     }
 
     public function test_edit_opens_a_shared_order_with_the_switch_off_and_the_pair_filled(): void
