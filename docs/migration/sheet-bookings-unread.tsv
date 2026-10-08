@@ -1,0 +1,2476 @@
+sheet	block	reason	column	day_from	day_to	cells	detail
+Коврики	2023-06	block-header-unrecognised				1	legend-codes-in-day-cells=7
+Коврики	2023-07	block-header-unrecognised				1	legend-codes-in-day-cells=71
+Коврики	2023-08	block-header-unrecognised				1	legend-codes-in-day-cells=55
+Коврики	2023-09	block-header-unrecognised				1	legend-codes-in-day-cells=18
+Коврики	2023-10	block-header-unrecognised				1	legend-codes-in-day-cells=4
+Коврики	2023-11	block-header-unrecognised				1	legend-codes-in-day-cells=0
+Коврики	2023-12	block-header-unrecognised				1	legend-codes-in-day-cells=5
+Коврики	2024-04	block-header-unrecognised				1	legend-codes-in-day-cells=2
+Коврики	2024-05	block-header-unrecognised				1	legend-codes-in-day-cells=2
+Коврики	2024-06	block-header-unrecognised				1	legend-codes-in-day-cells=1
+Остальное	2023-06	block-header-unrecognised				1	legend-codes-in-day-cells=41
+Остальное	2023-07	block-header-unrecognised				1	legend-codes-in-day-cells=196
+Остальное	2023-08	block-header-unrecognised				1	legend-codes-in-day-cells=210
+Остальное	2023-09	block-header-unrecognised				1	legend-codes-in-day-cells=26
+Остальное	2023-10	block-header-unrecognised				1	legend-codes-in-day-cells=25
+Остальное	2024-04	block-header-unrecognised				1	legend-codes-in-day-cells=3
+Остальное	2024-05	block-header-unrecognised				1	legend-codes-in-day-cells=19
+Остальное	2024-06	block-header-unrecognised				1	legend-codes-in-day-cells=8
+Остальное	2024-07	block-header-unrecognised				1	legend-codes-in-day-cells=24
+Остальное	2024-08	block-header-unrecognised				1	legend-codes-in-day-cells=3
+Палатки	2023-05	colour-without-code	L	30	31	2	FFE6B8AF
+Палатки	2023-05	colour-without-code	W	26	29	4	FF999999
+Палатки	2023-05	colour-without-code	CF	31	31	1	FFFFFF00
+Палатки	2023-05	latin-lookalike-of-a-code	W	29	29	1	
+Палатки	2023-05	month-name-in-model-row	CL			1	
+Палатки	2023-05	number-not-a-code	V	26	26	1	
+Палатки	2023-05	number-not-a-code	AF	27	27	1	
+Палатки	2023-06	closer-without-opener	CG	26	26	1	
+Палатки	2023-06	colour-without-code	L	1	5	5	FFE6B8AF
+Палатки	2023-06	colour-without-code	O	3	12	10	FFFF9900
+Палатки	2023-06	colour-without-code	V	1	5	5	FF00FFFF
+Палатки	2023-06	colour-without-code	Y	2	5	4	FF93C47D
+Палатки	2023-06	colour-without-code	AG	30	30	1	FFCCFF33
+Палатки	2023-06	colour-without-code	AG	2	12	11	FFFF9900
+Палатки	2023-06	colour-without-code	AN	30	30	1	FFFF00FF
+Палатки	2023-06	colour-without-code	CF	1	5	5	FFFFFF00
+Палатки	2023-06	colour-without-code	CG	22	26	5	FF969696
+Палатки	2023-06	duplicate-unit-number	BM			1	
+Палатки	2023-06	latin-lookalike-of-a-code	L	5	5	1	
+Палатки	2023-06	latin-lookalike-of-a-code	V	5	5	1	
+Палатки	2023-06	latin-lookalike-of-a-code	Y	5	5	1	
+Палатки	2023-06	month-name-in-model-row	CL			1	
+Палатки	2023-06	number-not-a-code	N	3	3	1	
+Палатки	2023-06	number-not-a-code	O	3	3	1	
+Палатки	2023-06	number-not-a-code	V	16	16	1	
+Палатки	2023-06	number-not-a-code	V	28	28	1	
+Палатки	2023-06	number-not-a-code	Y	2	2	1	
+Палатки	2023-06	number-not-a-code	AF	3	3	1	
+Палатки	2023-06	number-not-a-code	AF	23	23	1	
+Палатки	2023-06	number-not-a-code	AM	21	21	1	
+Палатки	2023-06	number-not-a-code	AN	30	30	1	
+Палатки	2023-06	number-not-a-code	AR	23	23	1	
+Палатки	2023-07	closer-without-opener	F	24	24	1	
+Палатки	2023-07	closer-without-opener	V	30	31	2	
+Палатки	2023-07	closer-without-opener	AG	3	3	1	
+Палатки	2023-07	closer-without-opener	AG	25	25	1	
+Палатки	2023-07	closer-without-opener	AP	3	3	1	
+Палатки	2023-07	closer-without-opener	BQ	31	31	1	
+Палатки	2023-07	colour-without-code	E	25	26	2	FF00FF00
+Палатки	2023-07	colour-without-code	F	20	20	1	FF00FF00
+Палатки	2023-07	colour-without-code	F	15	17	3	FF66FFFF
+Палатки	2023-07	colour-without-code	F	21	24	4	FFE6B8AF
+Палатки	2023-07	colour-without-code	I	27	31	5	FF969696
+Палатки	2023-07	colour-without-code	I	7	11	5	FFAAAAAA
+Палатки	2023-07	colour-without-code	I	14	25	12	FFFF9900
+Палатки	2023-07	colour-without-code	J	28	28	1	FFFF0000
+Палатки	2023-07	colour-without-code	M	8	10	3	FF00B0F0
+Палатки	2023-07	colour-without-code	N	22	25	4	FFD5A6BD
+Палатки	2023-07	colour-without-code	Q	8	9	2	FFD99594
+Палатки	2023-07	colour-without-code	Q	28	28	1	FFFF0000
+Палатки	2023-07	colour-without-code	R	22	24	3	FF76923C
+Палатки	2023-07	colour-without-code	R	28	31	4	FFFF0000
+Палатки	2023-07	colour-without-code	S	28	31	4	FFFF0000
+Палатки	2023-07	colour-without-code	T	28	31	4	FFFF0000
+Палатки	2023-07	colour-without-code	U	23	31	9	FFFABF8F
+Палатки	2023-07	colour-without-code	V	30	31	2	FF92CDDC
+Палатки	2023-07	colour-without-code	W	15	18	4	FF7F6000
+Палатки	2023-07	colour-without-code	AC	8	17	10	FF274E13
+Палатки	2023-07	colour-without-code	AG	1	3	3	FFCCFF33
+Палатки	2023-07	colour-without-code	AG	27	27	1	FFFF0000
+Палатки	2023-07	colour-without-code	AG	15	25	11	FFFF9900
+Палатки	2023-07	colour-without-code	AH	15	17	3	FFCCCC00
+Палатки	2023-07	colour-without-code	AJ	22	28	7	FF63D297
+Палатки	2023-07	colour-without-code	AP	1	3	3	FFB6DDE8
+Палатки	2023-07	colour-without-code	AQ	5	14	10	theme4
+Палатки	2023-07	colour-without-code	AQ	25	25	1	theme4
+Палатки	2023-07	colour-without-code	AR	25	26	2	FF00FF00
+Палатки	2023-07	colour-without-code	AR	7	10	4	FFC27BA0
+Палатки	2023-07	colour-without-code	BQ	28	31	4	FFFF8080
+Палатки	2023-07	colour-without-code	BY	14	15	2	FFFF3300
+Палатки	2023-07	colour-without-code	BZ	22	24	3	FFAAAAAA
+Палатки	2023-07	colour-without-code	CF	15	17	3	FF66FFFF
+Палатки	2023-07	colour-without-code	CG	15	17	3	FFCCCC00
+Палатки	2023-07	duplicate-unit-number	AH			1	
+Палатки	2023-07	latin-lookalike-of-a-code	E	26	26	1	
+Палатки	2023-07	latin-lookalike-of-a-code	N	25	25	1	
+Палатки	2023-07	latin-lookalike-of-a-code	R	24	24	1	
+Палатки	2023-07	latin-lookalike-of-a-code	AC	17	17	1	
+Палатки	2023-07	latin-lookalike-of-a-code	AH	17	17	1	
+Палатки	2023-07	latin-lookalike-of-a-code	AH	25	25	1	
+Палатки	2023-07	latin-lookalike-of-a-code	AJ	28	28	1	
+Палатки	2023-07	latin-lookalike-of-a-code	AQ	25	25	1	
+Палатки	2023-07	latin-lookalike-of-a-code	BZ	24	24	1	
+Палатки	2023-07	latin-lookalike-of-a-code	CF	17	17	1	
+Палатки	2023-07	latin-lookalike-of-a-code	CG	17	17	1	
+Палатки	2023-07	month-name-in-model-row	CL			1	
+Палатки	2023-07	number-not-a-code	E	28	28	1	
+Палатки	2023-07	number-not-a-code	F	21	21	1	
+Палатки	2023-07	number-not-a-code	H	15	15	1	
+Палатки	2023-07	number-not-a-code	J	6	6	1	
+Палатки	2023-07	number-not-a-code	J	30	30	1	
+Палатки	2023-07	number-not-a-code	Q	30	30	1	
+Палатки	2023-07	number-not-a-code	V	11	11	1	
+Палатки	2023-07	number-not-a-code	V	22	22	1	
+Палатки	2023-07	number-not-a-code	W	27	27	1	
+Палатки	2023-07	number-not-a-code	Y	1	1	1	
+Палатки	2023-07	number-not-a-code	Y	19	19	1	
+Палатки	2023-07	number-not-a-code	AB	22	22	1	
+Палатки	2023-07	number-not-a-code	AF	1	1	1	
+Палатки	2023-07	number-not-a-code	AF	16	16	1	
+Палатки	2023-07	number-not-a-code	AF	29	29	1	
+Палатки	2023-07	number-not-a-code	AG	29	29	1	
+Палатки	2023-07	number-not-a-code	AJ	22	22	1	
+Палатки	2023-07	number-not-a-code	AM	12	12	1	
+Палатки	2023-07	number-not-a-code	BM	26	26	1	
+Палатки	2023-07	number-not-a-code	BY	15	15	1	
+Палатки	2023-07	number-not-a-code	CF	6	6	1	
+Палатки	2023-07	number-not-a-code	CF	15	15	1	
+Палатки	2023-07	short-token-outside-legend	F	20	20	1	
+Палатки	2023-07	text-not-a-code	J	28	28	1	
+Палатки	2023-07	text-not-a-code	Q	28	28	1	
+Палатки	2023-07	text-not-a-code	AG	27	27	1	
+Палатки	2023-07	text-not-a-code	BY	14	14	1	
+Палатки	2023-08	closer-without-opener	AR	25	25	1	
+Палатки	2023-08	colour-without-code	F	12	16	5	FF969696
+Палатки	2023-08	colour-without-code	H	24	24	1	FFB7E1CD
+Палатки	2023-08	colour-without-code	H	19	22	4	FFDE5C9D
+Палатки	2023-08	colour-without-code	H	5	7	3	FFFF8080
+Палатки	2023-08	colour-without-code	I	23	24	2	FFB7E1CD
+Палатки	2023-08	colour-without-code	I	25	28	4	FFD99594
+Палатки	2023-08	colour-without-code	I	11	14	4	FFDE5C9D
+Палатки	2023-08	colour-without-code	I	18	22	5	FFDE5C9D
+Палатки	2023-08	colour-without-code	I	4	7	4	FFFF8080
+Палатки	2023-08	colour-without-code	L	12	14	3	FFCC99FF
+Палатки	2023-08	colour-without-code	R	1	31	31	FFFF0000
+Палатки	2023-08	colour-without-code	S	1	31	31	FFFF0000
+Палатки	2023-08	colour-without-code	T	1	31	31	FFFF0000
+Палатки	2023-08	colour-without-code	AR	23	25	3	FF4A86E8
+Палатки	2023-08	colour-without-code	AT	12	14	3	FFCCFF33
+Палатки	2023-08	colour-without-code	BM	8	17	10	FFFF6699
+Палатки	2023-08	colour-without-code	BW	8	9	2	FF99CC00
+Палатки	2023-08	colour-without-code	BX	15	16	2	FFFF0000
+Палатки	2023-08	colour-without-code	BZ	15	18	4	FFFF3300
+Палатки	2023-08	colour-without-code	CF	24	29	6	FF45818E
+Палатки	2023-08	duplicate-unit-number	AH			1	
+Палатки	2023-08	latin-lookalike-of-a-code	H	22	22	1	
+Палатки	2023-08	month-name-in-model-row	CL			1	
+Палатки	2023-08	number-not-a-code	E	24	24	1	
+Палатки	2023-08	number-not-a-code	F	26	26	1	
+Палатки	2023-08	number-not-a-code	K	15	15	1	
+Палатки	2023-08	number-not-a-code	L	24	24	1	
+Палатки	2023-08	number-not-a-code	N	19	19	1	
+Палатки	2023-08	number-not-a-code	U	12	12	1	
+Палатки	2023-08	number-not-a-code	U	31	31	1	
+Палатки	2023-08	number-not-a-code	V	10	10	1	
+Палатки	2023-08	number-not-a-code	V	18	18	1	
+Палатки	2023-08	number-not-a-code	W	10	10	1	
+Палатки	2023-08	number-not-a-code	W	19	19	1	
+Палатки	2023-08	number-not-a-code	AB	3	3	1	
+Палатки	2023-08	number-not-a-code	AG	18	18	1	
+Палатки	2023-08	number-not-a-code	AP	20	20	1	
+Палатки	2023-08	number-not-a-code	AQ	19	19	1	
+Палатки	2023-08	number-not-a-code	AR	19	19	1	
+Палатки	2023-08	number-not-a-code	AS	19	19	1	
+Палатки	2023-08	number-not-a-code	BN	27	27	1	
+Палатки	2023-08	number-not-a-code	BO	11	11	1	
+Палатки	2023-08	number-not-a-code	BV	4	4	1	
+Палатки	2023-08	number-not-a-code	BV	11	11	1	
+Палатки	2023-08	number-not-a-code	BV	19	19	1	
+Палатки	2023-08	number-not-a-code	BW	19	19	1	
+Палатки	2023-08	number-not-a-code	BX	11	11	1	
+Палатки	2023-08	number-not-a-code	BX	26	26	1	
+Палатки	2023-08	number-not-a-code	CA	26	26	1	
+Палатки	2023-08	number-not-a-code	CB	26	26	1	
+Палатки	2023-08	number-not-a-code	CF	11	11	1	
+Палатки	2023-08	number-not-a-code	CI	19	19	1	
+Палатки	2023-08	short-token-outside-legend	AB	18	18	1	
+Палатки	2023-08	short-token-outside-legend	AP	19	19	1	
+Палатки	2023-08	short-token-outside-legend	BN	26	26	1	
+Палатки	2023-08	short-token-outside-legend	BO	12	12	1	
+Палатки	2023-09	colour-without-code	E	9	11	3	FF99CCFF
+Палатки	2023-09	colour-without-code	K	23	25	3	FFE36C09
+Палатки	2023-09	colour-without-code	M	30	30	1	theme6
+Палатки	2023-09	colour-without-code	AF	1	1	1	FFFFFF00
+Палатки	2023-09	colour-without-code	AP	9	11	3	FFFF6D01
+Палатки	2023-09	colour-without-code	AQ	1	4	4	FFFFD966
+Палатки	2023-09	colour-without-code	AR	1	4	4	FFFFD966
+Палатки	2023-09	colour-without-code	AS	1	4	4	FFFFD966
+Палатки	2023-09	colour-without-code	BZ	8	11	4	theme7
+Палатки	2023-09	duplicate-unit-number	AH			1	
+Палатки	2023-09	latin-lookalike-of-a-code	E	11	11	1	
+Палатки	2023-09	latin-lookalike-of-a-code	K	25	25	1	
+Палатки	2023-09	latin-lookalike-of-a-code	AF	1	1	1	
+Палатки	2023-09	latin-lookalike-of-a-code	AP	11	11	1	
+Палатки	2023-09	latin-lookalike-of-a-code	BZ	11	11	1	
+Палатки	2023-09	month-name-in-model-row	CL			1	
+Палатки	2023-09	number-not-a-code	K	23	23	1	
+Палатки	2023-09	number-not-a-code	V	19	19	1	
+Палатки	2023-09	number-not-a-code	BN	23	23	1	
+Палатки	2023-09	number-not-a-code	CF	23	23	1	
+Палатки	2023-10	colour-without-code	E	14	17	4	FF00CC00
+Палатки	2023-10	colour-without-code	M	1	2	2	theme6
+Палатки	2023-10	colour-without-code	AP	3	5	3	FF36ED17
+Палатки	2023-10	duplicate-unit-number	AH			1	
+Палатки	2023-10	month-name-in-model-row	CL			1	
+Палатки	2024-04	colour-without-code	E	1	1	1	FFFFD966
+Палатки	2024-04	colour-without-code	G	1	1	1	FFBFBFBF
+Палатки	2024-04	colour-without-code	H	1	1	1	FFEA4335
+Палатки	2024-04	colour-without-code	K	1	1	1	FFCCCC00
+Палатки	2024-04	colour-without-code	L	1	1	1	FFFFF2CC
+Палатки	2024-04	colour-without-code	N	1	1	1	FFF4CCCC
+Палатки	2024-04	colour-without-code	O	1	1	1	FFEA4335
+Палатки	2024-04	colour-without-code	P	1	1	1	FFEA4335
+Палатки	2024-04	colour-without-code	Q	1	1	1	FFFFFF00
+Палатки	2024-04	colour-without-code	U	1	1	1	FFCCFF33
+Палатки	2024-04	colour-without-code	V	27	30	4	FFCCCC00
+Палатки	2024-04	colour-without-code	V	1	1	1	FFFF9900
+Палатки	2024-04	colour-without-code	Y	1	1	1	FF92CDDC
+Палатки	2024-04	colour-without-code	AB	1	1	1	FFF1C232
+Палатки	2024-04	colour-without-code	AD	1	1	1	FFFFFF99
+Палатки	2024-04	colour-without-code	AF	1	1	1	FFFF99FF
+Палатки	2024-04	colour-without-code	AI	1	1	1	FFFABF8F
+Палатки	2024-04	colour-without-code	AJ	1	1	1	FFFF9900
+Палатки	2024-04	colour-without-code	AM	1	1	1	FF00FFFF
+Палатки	2024-04	colour-without-code	AN	1	1	1	FFBFBFBF
+Палатки	2024-04	colour-without-code	AP	1	1	1	FFFFC000
+Палатки	2024-04	colour-without-code	BH	1	1	1	FFB7E1CD
+Палатки	2024-04	colour-without-code	BI	1	1	1	FFFFFF00
+Палатки	2024-04	colour-without-code	BJ	1	1	1	FF00FF00
+Палатки	2024-04	colour-without-code	BK	1	1	1	FFCC99FF
+Палатки	2024-04	colour-without-code	BL	1	1	1	FFBFBFBF
+Палатки	2024-04	colour-without-code	BM	1	1	1	FFFF99FF
+Палатки	2024-04	colour-without-code	BN	1	1	1	FFBFBFBF
+Палатки	2024-04	colour-without-code	BO	1	1	1	FFFBBC04
+Палатки	2024-04	colour-without-code	BV	1	1	1	FFCCCC00
+Палатки	2024-04	colour-without-code	BY	1	1	1	FF99CCFF
+Палатки	2024-04	colour-without-code	BZ	1	1	1	FFE06666
+Палатки	2024-04	colour-without-code	CB	1	1	1	FFE06666
+Палатки	2024-04	colour-without-code	CC	1	1	1	FF8DB3E2
+Палатки	2024-04	colour-without-code	CF	1	1	1	FFFABF8F
+Палатки	2024-04	colour-without-code	CG	1	1	1	FFFF0000
+Палатки	2024-04	colour-without-code	CH	1	1	1	FFF6B26B
+Палатки	2024-04	colour-without-code	CI	1	1	1	FF36ED17
+Палатки	2024-04	colour-without-code	CJ	1	1	1	FF00CCFF
+Палатки	2024-04	merged-cells-in-day-rows	E	1	1	1	width=2
+Палатки	2024-04	merged-cells-in-day-rows	H	1	1	1	width=3
+Палатки	2024-04	merged-cells-in-day-rows	L	1	1	1	width=2
+Палатки	2024-04	merged-cells-in-day-rows	Q	1	1	1	width=4
+Палатки	2024-04	merged-cells-in-day-rows	V	1	1	1	width=3
+Палатки	2024-04	merged-cells-in-day-rows	Y	1	1	1	width=3
+Палатки	2024-04	merged-cells-in-day-rows	AB	1	1	1	width=2
+Палатки	2024-04	merged-cells-in-day-rows	AD	1	1	1	width=2
+Палатки	2024-04	merged-cells-in-day-rows	AF	1	1	1	width=3
+Палатки	2024-04	merged-cells-in-day-rows	AJ	1	1	1	width=3
+Палатки	2024-04	merged-cells-in-day-rows	AN	1	1	1	width=2
+Палатки	2024-04	merged-cells-in-day-rows	AP	1	1	1	width=4
+Палатки	2024-04	merged-cells-in-day-rows	BO	1	1	1	width=7
+Палатки	2024-04	merged-cells-in-day-rows	BV	1	1	1	width=3
+Палатки	2024-04	merged-cells-in-day-rows	BZ	1	1	1	width=2
+Палатки	2024-04	merged-cells-in-day-rows	CC	1	1	1	width=3
+Палатки	2024-04	merged-cells-in-day-rows	CJ	1	1	1	width=2
+Палатки	2024-04	month-name-in-model-row	CL			1	
+Палатки	2024-05	block-shorter-than-month		31	31	1	
+Палатки	2024-05	colour-without-code	E	1	1	1	FF92D050
+Палатки	2024-05	colour-without-code	E	2	2	1	FFFFD966
+Палатки	2024-05	colour-without-code	G	1	1	1	FF92D050
+Палатки	2024-05	colour-without-code	G	2	2	1	FFBFBFBF
+Палатки	2024-05	colour-without-code	H	1	1	1	FF92D050
+Палатки	2024-05	colour-without-code	H	2	2	1	FFEA4335
+Палатки	2024-05	colour-without-code	K	2	2	1	FFCCCC00
+Палатки	2024-05	colour-without-code	K	1	1	1	FFCCFF33
+Палатки	2024-05	colour-without-code	L	1	1	1	FFCCFF33
+Палатки	2024-05	colour-without-code	L	2	2	1	FFFFF2CC
+Палатки	2024-05	colour-without-code	N	1	1	1	FFE0F7FA
+Палатки	2024-05	colour-without-code	N	2	2	1	FFF4CCCC
+Палатки	2024-05	colour-without-code	O	1	1	1	FFE0F7FA
+Палатки	2024-05	colour-without-code	O	2	2	1	FFEA4335
+Палатки	2024-05	colour-without-code	P	1	1	1	FFE0F7FA
+Палатки	2024-05	colour-without-code	P	2	2	1	FFEA4335
+Палатки	2024-05	colour-without-code	Q	1	1	1	FFCCCCFF
+Палатки	2024-05	colour-without-code	Q	2	2	1	FFFFFF00
+Палатки	2024-05	colour-without-code	R	1	1	1	FFCCCCFF
+Палатки	2024-05	colour-without-code	S	1	1	1	FFCCCCFF
+Палатки	2024-05	colour-without-code	T	1	1	1	FFCCCCFF
+Палатки	2024-05	colour-without-code	U	1	1	1	FFB6DDE8
+Палатки	2024-05	colour-without-code	U	2	2	1	FFCCFF33
+Палатки	2024-05	colour-without-code	V	1	1	1	FF99CC00
+Палатки	2024-05	colour-without-code	V	2	2	1	FFFF9900
+Палатки	2024-05	colour-without-code	W	1	1	1	FF36ED17
+Палатки	2024-05	colour-without-code	X	1	1	1	FF36ED17
+Палатки	2024-05	colour-without-code	Y	2	2	1	FF92CDDC
+Палатки	2024-05	colour-without-code	Y	1	1	1	FFFF8080
+Палатки	2024-05	colour-without-code	Z	1	1	1	FFFF8080
+Палатки	2024-05	colour-without-code	AA	1	1	1	FFFF8080
+Палатки	2024-05	colour-without-code	AB	1	1	1	FF99CC00
+Палатки	2024-05	colour-without-code	AB	2	2	1	FFF1C232
+Палатки	2024-05	colour-without-code	AC	1	1	1	FF99CC00
+Палатки	2024-05	colour-without-code	AD	1	1	1	FFFF6699
+Палатки	2024-05	colour-without-code	AD	2	2	1	FFFFFF99
+Палатки	2024-05	colour-without-code	AE	1	1	1	FFFF6699
+Палатки	2024-05	colour-without-code	AF	2	2	1	FFFF99FF
+Палатки	2024-05	colour-without-code	AF	1	1	1	FFFFCC00
+Палатки	2024-05	colour-without-code	AG	1	1	1	FFFFCC00
+Палатки	2024-05	colour-without-code	AI	1	1	1	FFCCCCFF
+Палатки	2024-05	colour-without-code	AI	2	2	1	FFFABF8F
+Палатки	2024-05	colour-without-code	AJ	1	1	1	FF99CC00
+Палатки	2024-05	colour-without-code	AJ	2	2	1	FFFF9900
+Палатки	2024-05	colour-without-code	AK	1	1	1	FF99CC00
+Палатки	2024-05	colour-without-code	AL	1	1	1	FF99CC00
+Палатки	2024-05	colour-without-code	AM	2	2	1	FF00FFFF
+Палатки	2024-05	colour-without-code	AM	1	1	1	FFFF99FF
+Палатки	2024-05	colour-without-code	AN	2	2	1	FFBFBFBF
+Палатки	2024-05	colour-without-code	AN	1	1	1	FFFF99FF
+Палатки	2024-05	colour-without-code	AO	1	1	1	FFFF99FF
+Палатки	2024-05	colour-without-code	AP	1	1	1	FFFF99FF
+Палатки	2024-05	colour-without-code	AP	2	2	1	FFFFC000
+Палатки	2024-05	colour-without-code	AQ	1	1	1	FFFF99FF
+Палатки	2024-05	colour-without-code	AR	1	1	1	FFFF99FF
+Палатки	2024-05	colour-without-code	AS	1	1	1	FFFF99FF
+Палатки	2024-05	colour-without-code	BH	2	2	1	FFB7E1CD
+Палатки	2024-05	colour-without-code	BH	1	1	1	FFFF99FF
+Палатки	2024-05	colour-without-code	BI	1	1	1	FFFF99FF
+Палатки	2024-05	colour-without-code	BI	2	2	1	FFFFFF00
+Палатки	2024-05	colour-without-code	BJ	2	2	1	FF00FF00
+Палатки	2024-05	colour-without-code	BJ	1	1	1	FFFF99FF
+Палатки	2024-05	colour-without-code	BK	2	2	1	FFCC99FF
+Палатки	2024-05	colour-without-code	BK	1	1	1	FFFF99FF
+Палатки	2024-05	colour-without-code	BL	2	2	1	FFBFBFBF
+Палатки	2024-05	colour-without-code	BL	1	1	1	FFFF99FF
+Палатки	2024-05	colour-without-code	BM	1	2	2	FFFF99FF
+Палатки	2024-05	colour-without-code	BN	2	2	1	FFBFBFBF
+Палатки	2024-05	colour-without-code	BN	1	1	1	FFFF99FF
+Палатки	2024-05	colour-without-code	BO	2	2	1	FFFBBC04
+Палатки	2024-05	colour-without-code	BO	1	1	1	FFFF99FF
+Палатки	2024-05	colour-without-code	BQ	1	1	1	FFFF99FF
+Палатки	2024-05	colour-without-code	BR	1	1	1	FFFF99FF
+Палатки	2024-05	colour-without-code	BS	1	1	1	FFFF99FF
+Палатки	2024-05	colour-without-code	BT	1	1	1	FFFF99FF
+Палатки	2024-05	colour-without-code	BU	1	1	1	FFFF99FF
+Палатки	2024-05	colour-without-code	BV	2	2	1	FFCCCC00
+Палатки	2024-05	colour-without-code	BV	1	1	1	FFFF9900
+Палатки	2024-05	colour-without-code	BW	1	1	1	FFFF9900
+Палатки	2024-05	colour-without-code	BX	1	1	1	FFFF9900
+Палатки	2024-05	colour-without-code	BY	2	2	1	FF99CCFF
+Палатки	2024-05	colour-without-code	BY	1	1	1	FFFF9900
+Палатки	2024-05	colour-without-code	BZ	2	2	1	FFE06666
+Палатки	2024-05	colour-without-code	BZ	1	1	1	FFFF9900
+Палатки	2024-05	colour-without-code	CA	1	1	1	FFFF9900
+Палатки	2024-05	colour-without-code	CB	2	2	1	FFE06666
+Палатки	2024-05	colour-without-code	CB	1	1	1	FFFF9900
+Палатки	2024-05	colour-without-code	CC	1	1	1	FF4285F4
+Палатки	2024-05	colour-without-code	CC	2	2	1	FF8DB3E2
+Палатки	2024-05	colour-without-code	CD	1	1	1	FF4285F4
+Палатки	2024-05	colour-without-code	CE	1	1	1	FF4285F4
+Палатки	2024-05	colour-without-code	CF	1	1	1	FF4285F4
+Палатки	2024-05	colour-without-code	CF	2	2	1	FFFABF8F
+Палатки	2024-05	colour-without-code	CG	1	1	1	FF4285F4
+Палатки	2024-05	colour-without-code	CG	2	2	1	FFFF0000
+Палатки	2024-05	colour-without-code	CH	1	1	1	FF4285F4
+Палатки	2024-05	colour-without-code	CH	2	2	1	FFF6B26B
+Палатки	2024-05	colour-without-code	CI	2	2	1	FF36ED17
+Палатки	2024-05	colour-without-code	CI	1	1	1	FF4285F4
+Палатки	2024-05	colour-without-code	CJ	2	2	1	FF00CCFF
+Палатки	2024-05	colour-without-code	CJ	1	1	1	FF00FF00
+Палатки	2024-05	colour-without-code	CK	1	1	1	FF00FF00
+Палатки	2024-05	merged-cells-in-day-rows	E	2	2	1	width=2
+Палатки	2024-05	merged-cells-in-day-rows	H	2	2	1	width=3
+Палатки	2024-05	merged-cells-in-day-rows	L	2	2	1	width=2
+Палатки	2024-05	merged-cells-in-day-rows	Q	2	2	1	width=4
+Палатки	2024-05	merged-cells-in-day-rows	V	2	2	1	width=3
+Палатки	2024-05	merged-cells-in-day-rows	Y	2	2	1	width=3
+Палатки	2024-05	merged-cells-in-day-rows	AB	2	2	1	width=2
+Палатки	2024-05	merged-cells-in-day-rows	AD	2	2	1	width=2
+Палатки	2024-05	merged-cells-in-day-rows	AF	2	2	1	width=3
+Палатки	2024-05	merged-cells-in-day-rows	AJ	2	2	1	width=3
+Палатки	2024-05	merged-cells-in-day-rows	AN	2	2	1	width=2
+Палатки	2024-05	merged-cells-in-day-rows	AP	2	2	1	width=4
+Палатки	2024-05	merged-cells-in-day-rows	BO	2	2	1	width=7
+Палатки	2024-05	merged-cells-in-day-rows	BV	2	2	1	width=3
+Палатки	2024-05	merged-cells-in-day-rows	BZ	2	2	1	width=2
+Палатки	2024-05	merged-cells-in-day-rows	CC	2	2	1	width=3
+Палатки	2024-05	merged-cells-in-day-rows	CJ	2	2	1	width=2
+Палатки	2024-05	month-name-in-model-row	CL			1	
+Палатки	2024-06	colour-without-code	E	2	2	1	FF92D050
+Палатки	2024-06	colour-without-code	E	20	30	11	FFFF3300
+Палатки	2024-06	colour-without-code	E	3	3	1	FFFFD966
+Палатки	2024-06	colour-without-code	G	2	2	1	FF92D050
+Палатки	2024-06	colour-without-code	G	3	3	1	FFBFBFBF
+Палатки	2024-06	colour-without-code	H	2	2	1	FF92D050
+Палатки	2024-06	colour-without-code	H	3	3	1	FFEA4335
+Палатки	2024-06	colour-without-code	K	3	3	1	FFCCCC00
+Палатки	2024-06	colour-without-code	K	2	2	1	FFCCFF33
+Палатки	2024-06	colour-without-code	L	26	28	3	FF63D297
+Палатки	2024-06	colour-without-code	L	2	2	1	FFCCFF33
+Палатки	2024-06	colour-without-code	L	3	3	1	FFFFF2CC
+Палатки	2024-06	colour-without-code	N	2	2	1	FFE0F7FA
+Палатки	2024-06	colour-without-code	N	3	3	1	FFF4CCCC
+Палатки	2024-06	colour-without-code	O	2	2	1	FFE0F7FA
+Палатки	2024-06	colour-without-code	O	3	3	1	FFEA4335
+Палатки	2024-06	colour-without-code	P	2	2	1	FFE0F7FA
+Палатки	2024-06	colour-without-code	P	3	3	1	FFEA4335
+Палатки	2024-06	colour-without-code	Q	2	2	1	FFCCCCFF
+Палатки	2024-06	colour-without-code	Q	3	3	1	FFFFFF00
+Палатки	2024-06	colour-without-code	R	2	2	1	FFCCCCFF
+Палатки	2024-06	colour-without-code	S	2	2	1	FFCCCCFF
+Палатки	2024-06	colour-without-code	T	2	2	1	FFCCCCFF
+Палатки	2024-06	colour-without-code	U	2	2	1	FFB6DDE8
+Палатки	2024-06	colour-without-code	U	3	3	1	FFCCFF33
+Палатки	2024-06	colour-without-code	V	2	2	1	FF99CC00
+Палатки	2024-06	colour-without-code	V	3	3	1	FFFF9900
+Палатки	2024-06	colour-without-code	W	2	2	1	FF36ED17
+Палатки	2024-06	colour-without-code	X	2	2	1	FF36ED17
+Палатки	2024-06	colour-without-code	Y	3	3	1	FF92CDDC
+Палатки	2024-06	colour-without-code	Y	2	2	1	FFFF8080
+Палатки	2024-06	colour-without-code	Z	2	2	1	FFFF8080
+Палатки	2024-06	colour-without-code	AA	2	2	1	FFFF8080
+Палатки	2024-06	colour-without-code	AB	2	2	1	FF99CC00
+Палатки	2024-06	colour-without-code	AB	3	3	1	FFF1C232
+Палатки	2024-06	colour-without-code	AC	2	2	1	FF99CC00
+Палатки	2024-06	colour-without-code	AD	2	2	1	FFFF6699
+Палатки	2024-06	colour-without-code	AD	3	3	1	FFFFFF99
+Палатки	2024-06	colour-without-code	AE	2	2	1	FFFF6699
+Палатки	2024-06	colour-without-code	AF	25	27	3	FF99CCFF
+Палатки	2024-06	colour-without-code	AF	3	3	1	FFFF99FF
+Палатки	2024-06	colour-without-code	AF	2	2	1	FFFFCC00
+Палатки	2024-06	colour-without-code	AG	25	27	3	FFCCCC00
+Палатки	2024-06	colour-without-code	AG	2	2	1	FFFFCC00
+Палатки	2024-06	colour-without-code	AI	2	2	1	FFCCCCFF
+Палатки	2024-06	colour-without-code	AI	3	3	1	FFFABF8F
+Палатки	2024-06	colour-without-code	AJ	2	2	1	FF99CC00
+Палатки	2024-06	colour-without-code	AJ	1	1	1	FF99CCFF
+Палатки	2024-06	colour-without-code	AJ	3	3	1	FFFF9900
+Палатки	2024-06	colour-without-code	AK	2	2	1	FF99CC00
+Палатки	2024-06	colour-without-code	AL	2	2	1	FF99CC00
+Палатки	2024-06	colour-without-code	AM	3	3	1	FF00FFFF
+Палатки	2024-06	colour-without-code	AM	1	1	1	FFCCC0D9
+Палатки	2024-06	colour-without-code	AM	2	2	1	FFFF99FF
+Палатки	2024-06	colour-without-code	AN	3	3	1	FFBFBFBF
+Палатки	2024-06	colour-without-code	AN	2	2	1	FFFF99FF
+Палатки	2024-06	colour-without-code	AO	2	2	1	FFFF99FF
+Палатки	2024-06	colour-without-code	AP	25	27	3	FF99CCFF
+Палатки	2024-06	colour-without-code	AP	2	2	1	FFFF99FF
+Палатки	2024-06	colour-without-code	AP	3	3	1	FFFFC000
+Палатки	2024-06	colour-without-code	AQ	2	2	1	FFFF99FF
+Палатки	2024-06	colour-without-code	AR	2	2	1	FFFF99FF
+Палатки	2024-06	colour-without-code	AS	2	2	1	FFFF99FF
+Палатки	2024-06	colour-without-code	BH	3	3	1	FFB7E1CD
+Палатки	2024-06	colour-without-code	BH	2	2	1	FFFF99FF
+Палатки	2024-06	colour-without-code	BI	2	2	1	FFFF99FF
+Палатки	2024-06	colour-without-code	BI	3	3	1	FFFFFF00
+Палатки	2024-06	colour-without-code	BJ	3	3	1	FF00FF00
+Палатки	2024-06	colour-without-code	BJ	2	2	1	FFFF99FF
+Палатки	2024-06	colour-without-code	BK	3	3	1	FFCC99FF
+Палатки	2024-06	colour-without-code	BK	2	2	1	FFFF99FF
+Палатки	2024-06	colour-without-code	BL	3	3	1	FFBFBFBF
+Палатки	2024-06	colour-without-code	BL	2	2	1	FFFF99FF
+Палатки	2024-06	colour-without-code	BM	2	3	2	FFFF99FF
+Палатки	2024-06	colour-without-code	BN	3	3	1	FFBFBFBF
+Палатки	2024-06	colour-without-code	BN	2	2	1	FFFF99FF
+Палатки	2024-06	colour-without-code	BO	3	3	1	FFFBBC04
+Палатки	2024-06	colour-without-code	BO	2	2	1	FFFF99FF
+Палатки	2024-06	colour-without-code	BQ	2	2	1	FFFF99FF
+Палатки	2024-06	colour-without-code	BR	2	2	1	FFFF99FF
+Палатки	2024-06	colour-without-code	BS	2	2	1	FFFF99FF
+Палатки	2024-06	colour-without-code	BT	2	2	1	FFFF99FF
+Палатки	2024-06	colour-without-code	BU	1	1	1	FFCCC0D9
+Палатки	2024-06	colour-without-code	BU	2	2	1	FFFF99FF
+Палатки	2024-06	colour-without-code	BV	3	3	1	FFCCCC00
+Палатки	2024-06	colour-without-code	BV	1	2	2	FFFF9900
+Палатки	2024-06	colour-without-code	BW	2	2	1	FFFF9900
+Палатки	2024-06	colour-without-code	BX	2	2	1	FFFF9900
+Палатки	2024-06	colour-without-code	BY	3	3	1	FF99CCFF
+Палатки	2024-06	colour-without-code	BY	2	2	1	FFFF9900
+Палатки	2024-06	colour-without-code	BZ	3	3	1	FFE06666
+Палатки	2024-06	colour-without-code	BZ	2	2	1	FFFF9900
+Палатки	2024-06	colour-without-code	CA	2	2	1	FFFF9900
+Палатки	2024-06	colour-without-code	CB	3	3	1	FFE06666
+Палатки	2024-06	colour-without-code	CB	2	2	1	FFFF9900
+Палатки	2024-06	colour-without-code	CC	2	2	1	FF4285F4
+Палатки	2024-06	colour-without-code	CC	1	1	1	FF6D9EEB
+Палатки	2024-06	colour-without-code	CC	3	3	1	FF8DB3E2
+Палатки	2024-06	colour-without-code	CD	2	2	1	FF4285F4
+Палатки	2024-06	colour-without-code	CE	2	2	1	FF4285F4
+Палатки	2024-06	colour-without-code	CF	2	2	1	FF4285F4
+Палатки	2024-06	colour-without-code	CF	3	3	1	FFFABF8F
+Палатки	2024-06	colour-without-code	CG	2	2	1	FF4285F4
+Палатки	2024-06	colour-without-code	CG	3	3	1	FFFF0000
+Палатки	2024-06	colour-without-code	CH	2	2	1	FF4285F4
+Палатки	2024-06	colour-without-code	CH	3	3	1	FFF6B26B
+Палатки	2024-06	colour-without-code	CI	3	3	1	FF36ED17
+Палатки	2024-06	colour-without-code	CI	2	2	1	FF4285F4
+Палатки	2024-06	colour-without-code	CJ	3	3	1	FF00CCFF
+Палатки	2024-06	colour-without-code	CJ	1	2	2	FF00FF00
+Палатки	2024-06	colour-without-code	CK	2	2	1	FF00FF00
+Палатки	2024-06	merged-cells-in-day-rows	B	1	1	1	width=34
+Палатки	2024-06	merged-cells-in-day-rows	E	3	3	1	width=2
+Палатки	2024-06	merged-cells-in-day-rows	H	3	3	1	width=3
+Палатки	2024-06	merged-cells-in-day-rows	L	3	3	1	width=2
+Палатки	2024-06	merged-cells-in-day-rows	Q	3	3	1	width=4
+Палатки	2024-06	merged-cells-in-day-rows	V	3	3	1	width=3
+Палатки	2024-06	merged-cells-in-day-rows	Y	3	3	1	width=3
+Палатки	2024-06	merged-cells-in-day-rows	AB	3	3	1	width=2
+Палатки	2024-06	merged-cells-in-day-rows	AD	3	3	1	width=2
+Палатки	2024-06	merged-cells-in-day-rows	AF	3	3	1	width=3
+Палатки	2024-06	merged-cells-in-day-rows	AJ	1	1	1	width=3
+Палатки	2024-06	merged-cells-in-day-rows	AJ	3	3	1	width=3
+Палатки	2024-06	merged-cells-in-day-rows	AM	1	1	1	width=34
+Палатки	2024-06	merged-cells-in-day-rows	AN	3	3	1	width=2
+Палатки	2024-06	merged-cells-in-day-rows	AP	3	3	1	width=4
+Палатки	2024-06	merged-cells-in-day-rows	BO	3	3	1	width=7
+Палатки	2024-06	merged-cells-in-day-rows	BV	3	3	1	width=3
+Палатки	2024-06	merged-cells-in-day-rows	BV	1	1	1	width=7
+Палатки	2024-06	merged-cells-in-day-rows	BZ	3	3	1	width=2
+Палатки	2024-06	merged-cells-in-day-rows	CC	3	3	1	width=3
+Палатки	2024-06	merged-cells-in-day-rows	CC	1	1	1	width=7
+Палатки	2024-06	merged-cells-in-day-rows	CJ	1	1	1	width=2
+Палатки	2024-06	merged-cells-in-day-rows	CJ	3	3	1	width=2
+Палатки	2024-06	month-name-in-model-row	CL			1	
+Палатки	2024-06	number-not-a-code	AF	22	22	1	
+Палатки	2024-06	number-not-a-code	AP	22	22	1	
+Палатки	2024-06	number-not-a-code	AP	29	29	1	
+Палатки	2024-06	short-token-outside-legend	E	17	23	7	
+Палатки	2024-07	closer-without-opener	AG	22	22	1	
+Палатки	2024-07	closer-without-opener	AQ	8	8	1	
+Палатки	2024-07	closer-without-opener	AQ	22	22	1	
+Палатки	2024-07	closer-without-opener	AR	22	22	1	
+Палатки	2024-07	code-column-without-model	AH	26	26	1	
+Палатки	2024-07	code-column-without-model	AH	29	29	1	
+Палатки	2024-07	code-column-without-model	BP	19	19	1	
+Палатки	2024-07	code-column-without-model	BP	22	22	1	
+Палатки	2024-07	colour-without-code	E	23	26	4	FF34A853
+Палатки	2024-07	colour-without-code	E	9	10	2	FF4DD0E1
+Палатки	2024-07	colour-without-code	E	16	18	3	FF76F657
+Палатки	2024-07	colour-without-code	E	3	3	1	FF92D050
+Палатки	2024-07	colour-without-code	E	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	E	4	4	1	FFFFD966
+Палатки	2024-07	colour-without-code	F	3	3	1	FF92D050
+Палатки	2024-07	colour-without-code	F	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	G	3	3	1	FF92D050
+Палатки	2024-07	colour-without-code	G	4	4	1	FFBFBFBF
+Палатки	2024-07	colour-without-code	G	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	H	3	3	1	FF92D050
+Палатки	2024-07	colour-without-code	H	4	4	1	FFEA4335
+Палатки	2024-07	colour-without-code	H	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	K	23	26	4	FF99CC00
+Палатки	2024-07	colour-without-code	K	4	4	1	FFCCCC00
+Палатки	2024-07	colour-without-code	K	3	3	1	FFCCFF33
+Палатки	2024-07	colour-without-code	K	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	L	3	3	1	FFCCFF33
+Палатки	2024-07	colour-without-code	L	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	L	4	4	1	FFFFF2CC
+Палатки	2024-07	colour-without-code	M	3	3	1	FFE0F7FA
+Палатки	2024-07	colour-without-code	M	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	N	20	23	4	FFCCC0D9
+Палатки	2024-07	colour-without-code	O	23	26	4	FF00CCFF
+Палатки	2024-07	colour-without-code	O	4	4	1	FF66FFFF
+Палатки	2024-07	colour-without-code	O	3	3	1	FFE0F7FA
+Палатки	2024-07	colour-without-code	O	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	P	3	3	1	FFE0F7FA
+Палатки	2024-07	colour-without-code	P	4	4	1	FFEA4335
+Палатки	2024-07	colour-without-code	P	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	Q	3	3	1	FFCCCCFF
+Палатки	2024-07	colour-without-code	Q	16	19	4	FFFF6699
+Палатки	2024-07	colour-without-code	Q	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	Q	4	4	1	FFFFFF00
+Палатки	2024-07	colour-without-code	R	3	3	1	FFCCCCFF
+Палатки	2024-07	colour-without-code	R	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	S	3	3	1	FFCCCCFF
+Палатки	2024-07	colour-without-code	S	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	T	3	3	1	FFCCCCFF
+Палатки	2024-07	colour-without-code	T	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	U	3	3	1	FFB6DDE8
+Палатки	2024-07	colour-without-code	U	4	4	1	FFCCFF33
+Палатки	2024-07	colour-without-code	U	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	V	24	27	4	FF66FFFF
+Палатки	2024-07	colour-without-code	V	3	3	1	FF99CC00
+Палатки	2024-07	colour-without-code	V	4	4	1	FFFF9900
+Палатки	2024-07	colour-without-code	V	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	W	3	3	1	FF36ED17
+Палатки	2024-07	colour-without-code	W	24	27	4	FFFF99FF
+Палатки	2024-07	colour-without-code	W	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	X	3	3	1	FF36ED17
+Палатки	2024-07	colour-without-code	X	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	Y	4	4	1	FF92CDDC
+Палатки	2024-07	colour-without-code	Y	3	3	1	FFFF8080
+Палатки	2024-07	colour-without-code	Y	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	Z	3	3	1	FFFF8080
+Палатки	2024-07	colour-without-code	Z	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	AA	3	3	1	FFFF8080
+Палатки	2024-07	colour-without-code	AA	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	AB	3	3	1	FF99CC00
+Палатки	2024-07	colour-without-code	AB	30	31	2	FFCCCC00
+Палатки	2024-07	colour-without-code	AB	4	4	1	FFF1C232
+Палатки	2024-07	colour-without-code	AB	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	AC	3	3	1	FF99CC00
+Палатки	2024-07	colour-without-code	AC	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	AD	3	3	1	FFFF6699
+Палатки	2024-07	colour-without-code	AD	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	AD	4	4	1	FFFFFF99
+Палатки	2024-07	colour-without-code	AE	3	3	1	FFFF6699
+Палатки	2024-07	colour-without-code	AE	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	AF	23	26	4	FF00CCFF
+Палатки	2024-07	colour-without-code	AF	5	5	1	FFCC99FF
+Палатки	2024-07	colour-without-code	AF	16	18	3	FFFF8080
+Палатки	2024-07	colour-without-code	AF	4	4	1	FFFF99FF
+Палатки	2024-07	colour-without-code	AF	3	3	1	FFFFCC00
+Палатки	2024-07	colour-without-code	AG	23	26	4	FF00CCFF
+Палатки	2024-07	colour-without-code	AG	1	1	1	FFFF3300
+Палатки	2024-07	colour-without-code	AG	3	3	1	FFFFCC00
+Палатки	2024-07	colour-without-code	AI	3	3	1	FFCCCCFF
+Палатки	2024-07	colour-without-code	AI	4	4	1	FFFABF8F
+Палатки	2024-07	colour-without-code	AI	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	AJ	3	3	1	FF99CC00
+Палатки	2024-07	colour-without-code	AJ	2	2	1	FF99CCFF
+Палатки	2024-07	colour-without-code	AJ	4	4	1	FFFF9900
+Палатки	2024-07	colour-without-code	AJ	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	AK	3	3	1	FF99CC00
+Палатки	2024-07	colour-without-code	AK	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	AL	3	3	1	FF99CC00
+Палатки	2024-07	colour-without-code	AL	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	AM	4	4	1	FF00FFFF
+Палатки	2024-07	colour-without-code	AM	2	2	1	FFCCC0D9
+Палатки	2024-07	colour-without-code	AM	3	3	1	FFFF99FF
+Палатки	2024-07	colour-without-code	AM	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	AN	4	4	1	FFBFBFBF
+Палатки	2024-07	colour-without-code	AN	3	3	1	FFFF99FF
+Палатки	2024-07	colour-without-code	AN	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	AO	3	3	1	FFFF99FF
+Палатки	2024-07	colour-without-code	AO	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	AP	16	18	3	FF00CCFF
+Палатки	2024-07	colour-without-code	AP	27	30	4	FF36ED17
+Палатки	2024-07	colour-without-code	AP	3	3	1	FFFF99FF
+Палатки	2024-07	colour-without-code	AP	9	11	3	FFFF99FF
+Палатки	2024-07	colour-without-code	AP	4	4	1	FFFFC000
+Палатки	2024-07	colour-without-code	AQ	23	26	4	FFCC99FF
+Палатки	2024-07	colour-without-code	AQ	3	3	1	FFFF99FF
+Палатки	2024-07	colour-without-code	AQ	9	12	4	FFFF99FF
+Палатки	2024-07	colour-without-code	AQ	5	5	1	FFFFCC00
+Палатки	2024-07	colour-without-code	AR	23	26	4	FFCC99FF
+Палатки	2024-07	colour-without-code	AR	3	3	1	FFFF99FF
+Палатки	2024-07	colour-without-code	AR	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	AS	3	3	1	FFFF99FF
+Палатки	2024-07	colour-without-code	AS	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	BH	4	4	1	FFB7E1CD
+Палатки	2024-07	colour-without-code	BH	3	3	1	FFFF99FF
+Палатки	2024-07	colour-without-code	BH	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	BI	3	3	1	FFFF99FF
+Палатки	2024-07	colour-without-code	BI	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	BI	4	4	1	FFFFFF00
+Палатки	2024-07	colour-without-code	BJ	4	4	1	FF00FF00
+Палатки	2024-07	colour-without-code	BJ	3	3	1	FFFF99FF
+Палатки	2024-07	colour-without-code	BJ	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	BK	4	4	1	FFCC99FF
+Палатки	2024-07	colour-without-code	BK	3	3	1	FFFF99FF
+Палатки	2024-07	colour-without-code	BK	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	BL	4	4	1	FFBFBFBF
+Палатки	2024-07	colour-without-code	BL	3	3	1	FFFF99FF
+Палатки	2024-07	colour-without-code	BL	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	BM	3	4	2	FFFF99FF
+Палатки	2024-07	colour-without-code	BM	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	BN	4	4	1	FFBFBFBF
+Палатки	2024-07	colour-without-code	BN	3	3	1	FFFF99FF
+Палатки	2024-07	colour-without-code	BN	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	BO	23	26	4	FF4285F4
+Палатки	2024-07	colour-without-code	BO	4	4	1	FFFBBC04
+Палатки	2024-07	colour-without-code	BO	3	3	1	FFFF99FF
+Палатки	2024-07	colour-without-code	BO	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	BQ	23	26	4	FFDE5C9D
+Палатки	2024-07	colour-without-code	BQ	3	3	1	FFFF99FF
+Палатки	2024-07	colour-without-code	BQ	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	BR	3	3	1	FFFF99FF
+Палатки	2024-07	colour-without-code	BR	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	BS	3	3	1	FFFF99FF
+Палатки	2024-07	colour-without-code	BS	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	BT	3	3	1	FFFF99FF
+Палатки	2024-07	colour-without-code	BT	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	BU	2	2	1	FFCCC0D9
+Палатки	2024-07	colour-without-code	BU	3	3	1	FFFF99FF
+Палатки	2024-07	colour-without-code	BU	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	BV	4	4	1	FFCCCC00
+Палатки	2024-07	colour-without-code	BV	2	3	2	FFFF9900
+Палатки	2024-07	colour-without-code	BV	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	BW	23	26	4	FF92D050
+Палатки	2024-07	colour-without-code	BW	3	3	1	FFFF9900
+Палатки	2024-07	colour-without-code	BW	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	BX	3	3	1	FFFF9900
+Палатки	2024-07	colour-without-code	BX	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	BY	4	4	1	FF99CCFF
+Палатки	2024-07	colour-without-code	BY	3	3	1	FFFF9900
+Палатки	2024-07	colour-without-code	BY	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	BZ	4	4	1	FFE06666
+Палатки	2024-07	colour-without-code	BZ	3	3	1	FFFF9900
+Палатки	2024-07	colour-without-code	BZ	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	CA	3	3	1	FFFF9900
+Палатки	2024-07	colour-without-code	CA	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	CB	4	4	1	FFE06666
+Палатки	2024-07	colour-without-code	CB	3	3	1	FFFF9900
+Палатки	2024-07	colour-without-code	CB	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	CC	3	3	1	FF4285F4
+Палатки	2024-07	colour-without-code	CC	2	2	1	FF6D9EEB
+Палатки	2024-07	colour-without-code	CC	4	4	1	FF8DB3E2
+Палатки	2024-07	colour-without-code	CC	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	CD	3	3	1	FF4285F4
+Палатки	2024-07	colour-without-code	CD	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	CE	3	3	1	FF4285F4
+Палатки	2024-07	colour-without-code	CE	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	CH	3	3	1	FF4285F4
+Палатки	2024-07	colour-without-code	CH	4	4	1	FFF6B26B
+Палатки	2024-07	colour-without-code	CH	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	CI	4	4	1	FF36ED17
+Палатки	2024-07	colour-without-code	CI	3	3	1	FF4285F4
+Палатки	2024-07	colour-without-code	CI	23	26	4	FFCCFF33
+Палатки	2024-07	colour-without-code	CI	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	CI	5	12	8	theme8
+Палатки	2024-07	colour-without-code	CJ	4	4	1	FF00CCFF
+Палатки	2024-07	colour-without-code	CJ	2	3	2	FF00FF00
+Палатки	2024-07	colour-without-code	CJ	1	1	1	FFFFCC99
+Палатки	2024-07	colour-without-code	CK	3	3	1	FF00FF00
+Палатки	2024-07	colour-without-code	CK	1	1	1	FFFFCC99
+Палатки	2024-07	merged-cells-in-day-rows	B	2	2	1	width=34
+Палатки	2024-07	merged-cells-in-day-rows	E	4	4	1	width=2
+Палатки	2024-07	merged-cells-in-day-rows	H	4	4	1	width=3
+Палатки	2024-07	merged-cells-in-day-rows	L	4	4	1	width=2
+Палатки	2024-07	merged-cells-in-day-rows	Q	4	4	1	width=4
+Палатки	2024-07	merged-cells-in-day-rows	V	4	4	1	width=3
+Палатки	2024-07	merged-cells-in-day-rows	Y	4	4	1	width=3
+Палатки	2024-07	merged-cells-in-day-rows	AB	4	4	1	width=2
+Палатки	2024-07	merged-cells-in-day-rows	AD	4	4	1	width=2
+Палатки	2024-07	merged-cells-in-day-rows	AF	4	4	1	width=3
+Палатки	2024-07	merged-cells-in-day-rows	AJ	2	2	1	width=3
+Палатки	2024-07	merged-cells-in-day-rows	AJ	4	4	1	width=3
+Палатки	2024-07	merged-cells-in-day-rows	AM	2	2	1	width=34
+Палатки	2024-07	merged-cells-in-day-rows	AN	4	4	1	width=2
+Палатки	2024-07	merged-cells-in-day-rows	AP	4	4	1	width=4
+Палатки	2024-07	merged-cells-in-day-rows	BO	4	4	1	width=7
+Палатки	2024-07	merged-cells-in-day-rows	BV	4	4	1	width=3
+Палатки	2024-07	merged-cells-in-day-rows	BV	2	2	1	width=7
+Палатки	2024-07	merged-cells-in-day-rows	BZ	4	4	1	width=2
+Палатки	2024-07	merged-cells-in-day-rows	CC	4	4	1	width=3
+Палатки	2024-07	merged-cells-in-day-rows	CC	2	2	1	width=7
+Палатки	2024-07	merged-cells-in-day-rows	CJ	2	2	1	width=2
+Палатки	2024-07	merged-cells-in-day-rows	CJ	4	4	1	width=2
+Палатки	2024-07	month-name-in-model-row	CL			1	
+Палатки	2024-07	number-not-a-code	O	20	20	1	
+Палатки	2024-07	number-not-a-code	V	19	19	1	
+Палатки	2024-07	number-not-a-code	AF	20	20	1	
+Палатки	2024-08	block-shorter-than-month		30	31	1	
+Палатки	2024-08	code-column-without-model	AR	16	16	1	
+Палатки	2024-08	code-column-without-model	AR	19	19	1	
+Палатки	2024-08	code-column-without-model	BP	22	22	1	
+Палатки	2024-08	colour-without-code	E	13	14	2	FF4DD0E1
+Палатки	2024-08	colour-without-code	E	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	E	20	22	3	FFFF99FF
+Палатки	2024-08	colour-without-code	E	24	24	1	FFFF99FF
+Палатки	2024-08	colour-without-code	E	28	29	2	theme8
+Палатки	2024-08	colour-without-code	G	15	19	5	FF00B0F0
+Палатки	2024-08	colour-without-code	G	4	4	1	FF92D050
+Палатки	2024-08	colour-without-code	G	5	5	1	FFBFBFBF
+Палатки	2024-08	colour-without-code	G	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	G	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	H	4	4	1	FF92D050
+Палатки	2024-08	colour-without-code	H	5	5	1	FFEA4335
+Палатки	2024-08	colour-without-code	H	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	H	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	K	5	5	1	FFCCCC00
+Палатки	2024-08	colour-without-code	K	4	4	1	FFCCFF33
+Палатки	2024-08	colour-without-code	K	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	K	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	L	4	4	1	FFCCFF33
+Палатки	2024-08	colour-without-code	L	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	L	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	L	5	5	1	FFFFF2CC
+Палатки	2024-08	colour-without-code	L	28	29	2	theme9
+Палатки	2024-08	colour-without-code	M	4	4	1	FFE0F7FA
+Палатки	2024-08	colour-without-code	M	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	M	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	M	28	29	2	theme9
+Палатки	2024-08	colour-without-code	N	21	22	2	FF36ED17
+Палатки	2024-08	colour-without-code	N	24	24	1	FF36ED17
+Палатки	2024-08	colour-without-code	N	13	15	3	FF4DD0E1
+Палатки	2024-08	colour-without-code	N	28	29	2	FF66FFFF
+Палатки	2024-08	colour-without-code	N	4	4	1	FFE0F7FA
+Палатки	2024-08	colour-without-code	N	5	5	1	FFF4CCCC
+Палатки	2024-08	colour-without-code	N	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	N	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	O	5	5	1	FF36ED17
+Палатки	2024-08	colour-without-code	O	4	4	1	FFE0F7FA
+Палатки	2024-08	colour-without-code	O	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	O	28	29	2	FFFF6699
+Палатки	2024-08	colour-without-code	O	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	Q	4	4	1	FFCCCCFF
+Палатки	2024-08	colour-without-code	Q	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	Q	21	22	2	FFFF3300
+Палатки	2024-08	colour-without-code	Q	24	24	1	FFFF3300
+Палатки	2024-08	colour-without-code	Q	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	Q	5	5	1	FFFFFF00
+Палатки	2024-08	colour-without-code	Q	28	29	2	theme9
+Палатки	2024-08	colour-without-code	U	4	4	1	FFB6DDE8
+Палатки	2024-08	colour-without-code	U	5	5	1	FFCCFF33
+Палатки	2024-08	colour-without-code	U	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	U	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	V	4	4	1	FF99CC00
+Палатки	2024-08	colour-without-code	V	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	V	5	5	1	FFFF9900
+Палатки	2024-08	colour-without-code	V	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	W	4	4	1	FF36ED17
+Палатки	2024-08	colour-without-code	W	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	W	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	X	4	4	1	FF36ED17
+Палатки	2024-08	colour-without-code	X	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	X	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	Y	5	5	1	FF92CDDC
+Палатки	2024-08	colour-without-code	Y	28	29	2	FFA5A5A5
+Палатки	2024-08	colour-without-code	Y	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	Y	4	4	1	FFFF8080
+Палатки	2024-08	colour-without-code	Y	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	Z	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	Z	4	4	1	FFFF8080
+Палатки	2024-08	colour-without-code	Z	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	AA	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	AA	4	4	1	FFFF8080
+Палатки	2024-08	colour-without-code	AA	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	AB	4	4	1	FF99CC00
+Палатки	2024-08	colour-without-code	AB	5	5	1	FFF1C232
+Палатки	2024-08	colour-without-code	AB	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	AB	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	AC	4	4	1	FF99CC00
+Палатки	2024-08	colour-without-code	AC	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	AC	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	AD	13	17	5	FF4DD0E1
+Палатки	2024-08	colour-without-code	AD	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	AD	4	4	1	FFFF6699
+Палатки	2024-08	colour-without-code	AD	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	AD	5	5	1	FFFFFF99
+Палатки	2024-08	colour-without-code	AD	28	29	2	theme9
+Палатки	2024-08	colour-without-code	AE	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	AE	4	4	1	FFFF6699
+Палатки	2024-08	colour-without-code	AE	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	AF	14	15	2	FF00CC00
+Палатки	2024-08	colour-without-code	AF	21	21	1	FFCCCC00
+Палатки	2024-08	colour-without-code	AF	23	24	2	FFCCCC00
+Палатки	2024-08	colour-without-code	AF	6	8	3	FFF9CB9C
+Палатки	2024-08	colour-without-code	AF	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	AF	5	5	1	FFFF99FF
+Палатки	2024-08	colour-without-code	AF	4	4	1	FFFFCC00
+Палатки	2024-08	colour-without-code	AF	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	AF	27	29	3	theme8
+Палатки	2024-08	colour-without-code	AG	1	2	2	FFFF3300
+Палатки	2024-08	colour-without-code	AG	21	22	2	FFFF3300
+Палатки	2024-08	colour-without-code	AG	4	4	1	FFFFCC00
+Палатки	2024-08	colour-without-code	AH	28	29	2	FFCC99FF
+Палатки	2024-08	colour-without-code	AH	4	4	1	FFFBBC04
+Палатки	2024-08	colour-without-code	AH	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	AH	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	AI	4	4	1	FFCCCCFF
+Палатки	2024-08	colour-without-code	AI	5	5	1	FFFABF8F
+Палатки	2024-08	colour-without-code	AI	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	AI	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	AJ	4	4	1	FF99CC00
+Палатки	2024-08	colour-without-code	AJ	3	3	1	FF99CCFF
+Палатки	2024-08	colour-without-code	AJ	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	AJ	5	5	1	FFFF9900
+Палатки	2024-08	colour-without-code	AJ	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	AK	4	4	1	FF99CC00
+Палатки	2024-08	colour-without-code	AK	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	AK	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	AL	4	4	1	FF99CC00
+Палатки	2024-08	colour-without-code	AL	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	AL	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	AM	5	5	1	FF00FFFF
+Палатки	2024-08	colour-without-code	AM	3	3	1	FFCCC0D9
+Палатки	2024-08	colour-without-code	AM	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	AM	14	17	4	FFFF6D01
+Палатки	2024-08	colour-without-code	AM	4	4	1	FFFF99FF
+Палатки	2024-08	colour-without-code	AM	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	AN	28	29	2	FF99CCFF
+Палатки	2024-08	colour-without-code	AN	5	5	1	FFBFBFBF
+Палатки	2024-08	colour-without-code	AN	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	AN	4	4	1	FFFF99FF
+Палатки	2024-08	colour-without-code	AN	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	AP	13	14	2	FF4DD0E1
+Палатки	2024-08	colour-without-code	AP	17	17	1	FF4DD0E1
+Палатки	2024-08	colour-without-code	AP	20	21	2	FFCC99FF
+Палатки	2024-08	colour-without-code	AP	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	AP	4	4	1	FFFF99FF
+Палатки	2024-08	colour-without-code	AP	5	5	1	FFFFC000
+Палатки	2024-08	colour-without-code	AP	28	29	2	FFFFC000
+Палатки	2024-08	colour-without-code	AQ	28	29	2	FF00FF00
+Палатки	2024-08	colour-without-code	AQ	10	13	4	FF36ED17
+Палатки	2024-08	colour-without-code	AQ	21	22	2	FF99CCFF
+Палатки	2024-08	colour-without-code	AQ	24	24	1	FF99CCFF
+Палатки	2024-08	colour-without-code	AQ	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	AQ	4	4	1	FFFF99FF
+Палатки	2024-08	colour-without-code	AQ	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	BG	5	5	1	FF66FFFF
+Палатки	2024-08	colour-without-code	BG	20	21	2	FF66FFFF
+Палатки	2024-08	colour-without-code	BG	23	23	1	FF66FFFF
+Палатки	2024-08	colour-without-code	BG	27	29	3	FFCCFF33
+Палатки	2024-08	colour-without-code	BG	4	4	1	FFDBE5F1
+Палатки	2024-08	colour-without-code	BG	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	BG	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	BH	5	5	1	FFB7E1CD
+Палатки	2024-08	colour-without-code	BH	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	BH	4	4	1	FFFF99FF
+Палатки	2024-08	colour-without-code	BH	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	BI	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	BI	4	4	1	FFFF99FF
+Палатки	2024-08	colour-without-code	BI	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	BI	5	5	1	FFFFFF00
+Палатки	2024-08	colour-without-code	BJ	5	5	1	FF00FF00
+Палатки	2024-08	colour-without-code	BJ	21	24	4	FFCCFF33
+Палатки	2024-08	colour-without-code	BJ	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	BJ	4	4	1	FFFF99FF
+Палатки	2024-08	colour-without-code	BJ	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	BK	5	5	1	FFCC99FF
+Палатки	2024-08	colour-without-code	BK	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	BK	4	4	1	FFFF99FF
+Палатки	2024-08	colour-without-code	BK	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	BL	5	5	1	FFBFBFBF
+Палатки	2024-08	colour-without-code	BL	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	BL	4	4	1	FFFF99FF
+Палатки	2024-08	colour-without-code	BL	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	BM	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	BM	4	5	2	FFFF99FF
+Палатки	2024-08	colour-without-code	BM	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	BN	5	5	1	FFBFBFBF
+Палатки	2024-08	colour-without-code	BN	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	BN	4	4	1	FFFF99FF
+Палатки	2024-08	colour-without-code	BN	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	BO	5	5	1	FFFBBC04
+Палатки	2024-08	colour-without-code	BO	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	BO	4	4	1	FFFF99FF
+Палатки	2024-08	colour-without-code	BO	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	BQ	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	BQ	4	4	1	FFFF99FF
+Палатки	2024-08	colour-without-code	BQ	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	BR	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	BR	4	4	1	FFFF99FF
+Палатки	2024-08	colour-without-code	BR	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	BS	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	BS	4	4	1	FFFF99FF
+Палатки	2024-08	colour-without-code	BS	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	BT	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	BT	4	4	1	FFFF99FF
+Палатки	2024-08	colour-without-code	BT	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	BU	3	3	1	FFCCC0D9
+Палатки	2024-08	colour-without-code	BU	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	BU	4	4	1	FFFF99FF
+Палатки	2024-08	colour-without-code	BU	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	BU	28	29	2	theme9
+Палатки	2024-08	colour-without-code	BV	15	19	5	FF00B0F0
+Палатки	2024-08	colour-without-code	BV	5	5	1	FFCCCC00
+Палатки	2024-08	colour-without-code	BV	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	BV	3	4	2	FFFF9900
+Палатки	2024-08	colour-without-code	BV	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	BW	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	BW	4	4	1	FFFF9900
+Палатки	2024-08	colour-without-code	BW	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	BX	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	BX	4	4	1	FFFF9900
+Палатки	2024-08	colour-without-code	BX	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	BY	5	5	1	FF99CCFF
+Палатки	2024-08	colour-without-code	BY	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	BY	4	4	1	FFFF9900
+Палатки	2024-08	colour-without-code	BY	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	BZ	5	5	1	FFE06666
+Палатки	2024-08	colour-without-code	BZ	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	BZ	4	4	1	FFFF9900
+Палатки	2024-08	colour-without-code	BZ	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	CA	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	CA	4	4	1	FFFF9900
+Палатки	2024-08	colour-without-code	CA	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	CB	28	29	2	FF00B0F0
+Палатки	2024-08	colour-without-code	CB	5	5	1	FFE06666
+Палатки	2024-08	colour-without-code	CB	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	CB	27	27	1	FFFF3300
+Палатки	2024-08	colour-without-code	CB	4	4	1	FFFF9900
+Палатки	2024-08	colour-without-code	CB	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	CC	4	4	1	FF4285F4
+Палатки	2024-08	colour-without-code	CC	21	22	2	FF63D297
+Палатки	2024-08	colour-without-code	CC	3	3	1	FF6D9EEB
+Палатки	2024-08	colour-without-code	CC	5	5	1	FF8DB3E2
+Палатки	2024-08	colour-without-code	CC	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	CC	14	15	2	FFFF6D01
+Палатки	2024-08	colour-without-code	CC	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	CD	4	4	1	FF4285F4
+Палатки	2024-08	colour-without-code	CD	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	CD	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	CD	28	29	2	theme9
+Палатки	2024-08	colour-without-code	CE	4	4	1	FF4285F4
+Палатки	2024-08	colour-without-code	CE	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	CE	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	CF	4	4	1	FF4285F4
+Палатки	2024-08	colour-without-code	CF	5	5	1	FFFABF8F
+Палатки	2024-08	colour-without-code	CF	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	CF	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	CG	4	4	1	FF4285F4
+Палатки	2024-08	colour-without-code	CG	5	5	1	FFFF0000
+Палатки	2024-08	colour-without-code	CG	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	CG	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	CH	4	4	1	FF4285F4
+Палатки	2024-08	colour-without-code	CH	5	5	1	FFF6B26B
+Палатки	2024-08	colour-without-code	CH	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	CH	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	CI	5	5	1	FF36ED17
+Палатки	2024-08	colour-without-code	CI	4	4	1	FF4285F4
+Палатки	2024-08	colour-without-code	CI	28	29	2	FF66FFFF
+Палатки	2024-08	colour-without-code	CI	21	22	2	FF92D050
+Палатки	2024-08	colour-without-code	CI	24	25	2	FF92D050
+Палатки	2024-08	colour-without-code	CI	14	15	2	FF99CCFF
+Палатки	2024-08	colour-without-code	CI	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	CI	2	2	1	FFFFCC99
+Палатки	2024-08	colour-without-code	CJ	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	CJ	13	17	5	FFFF99FF
+Палатки	2024-08	colour-without-code	CK	14	18	5	FF00B0F0
+Палатки	2024-08	colour-without-code	CK	4	4	1	FF00FF00
+Палатки	2024-08	colour-without-code	CK	1	1	1	FFFF3300
+Палатки	2024-08	colour-without-code	CK	2	2	1	FFFFCC99
+Палатки	2024-08	latin-lookalike-of-a-code	AP	5	5	1	
+Палатки	2024-08	merged-cells-in-day-rows	B	3	3	1	width=34
+Палатки	2024-08	merged-cells-in-day-rows	E	5	5	1	width=2,top-left-is-legend-code
+Палатки	2024-08	merged-cells-in-day-rows	H	5	5	1	width=3
+Палатки	2024-08	merged-cells-in-day-rows	L	5	5	1	width=2
+Палатки	2024-08	merged-cells-in-day-rows	Q	5	5	1	width=4
+Палатки	2024-08	merged-cells-in-day-rows	V	5	5	1	width=3
+Палатки	2024-08	merged-cells-in-day-rows	Y	5	5	1	width=3
+Палатки	2024-08	merged-cells-in-day-rows	AB	5	5	1	width=2
+Палатки	2024-08	merged-cells-in-day-rows	AD	5	5	1	width=2
+Палатки	2024-08	merged-cells-in-day-rows	AF	5	5	1	width=3
+Палатки	2024-08	merged-cells-in-day-rows	AJ	3	3	1	width=3
+Палатки	2024-08	merged-cells-in-day-rows	AJ	5	5	1	width=3
+Палатки	2024-08	merged-cells-in-day-rows	AM	3	3	1	width=34
+Палатки	2024-08	merged-cells-in-day-rows	AN	5	5	1	width=2
+Палатки	2024-08	merged-cells-in-day-rows	AP	5	5	1	width=4
+Палатки	2024-08	merged-cells-in-day-rows	BO	5	5	1	width=7
+Палатки	2024-08	merged-cells-in-day-rows	BV	5	5	1	width=3
+Палатки	2024-08	merged-cells-in-day-rows	BV	3	3	1	width=7
+Палатки	2024-08	merged-cells-in-day-rows	BZ	5	5	1	width=2
+Палатки	2024-08	merged-cells-in-day-rows	CC	5	5	1	width=3
+Палатки	2024-08	merged-cells-in-day-rows	CC	3	3	1	width=7
+Палатки	2024-08	merged-cells-in-day-rows	CJ	3	3	1	width=2
+Палатки	2024-08	merged-cells-in-day-rows	CJ	5	5	1	width=2
+Палатки	2024-08	month-name-in-model-row	CL			1	
+Палатки	2024-08	number-not-a-code	Y	25	25	1	
+Палатки	2024-08	number-not-a-code	AP	24	24	1	
+Палатки	2024-08	number-not-a-code	CJ	3	3	1	
+Палатки	2024-09	code-column-without-model	P	11	11	1	
+Палатки	2024-09	code-column-without-model	BP	6	6	1	
+Палатки	2024-09	code-column-without-model	BP	9	9	1	
+Палатки	2024-09	colour-without-code	E	14	17	4	FF00B0F0
+Палатки	2024-09	colour-without-code	E	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	E	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	F	7	7	1	FF92D050
+Палатки	2024-09	colour-without-code	F	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	F	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	G	7	7	1	FF92D050
+Палатки	2024-09	colour-without-code	G	8	8	1	FFBFBFBF
+Палатки	2024-09	colour-without-code	G	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	G	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	H	7	7	1	FF92D050
+Палатки	2024-09	colour-without-code	H	8	8	1	FFEA4335
+Палатки	2024-09	colour-without-code	H	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	H	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	K	8	8	1	FFCCCC00
+Палатки	2024-09	colour-without-code	K	7	7	1	FFCCFF33
+Палатки	2024-09	colour-without-code	K	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	K	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	L	7	7	1	FFCCFF33
+Палатки	2024-09	colour-without-code	L	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	L	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	L	8	8	1	FFFFF2CC
+Палатки	2024-09	colour-without-code	M	7	7	1	FFE0F7FA
+Палатки	2024-09	colour-without-code	M	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	M	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	N	7	7	1	FFE0F7FA
+Палатки	2024-09	colour-without-code	N	8	8	1	FFF4CCCC
+Палатки	2024-09	colour-without-code	N	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	N	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	O	8	8	1	FF36ED17
+Палатки	2024-09	colour-without-code	O	7	7	1	FFE0F7FA
+Палатки	2024-09	colour-without-code	O	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	O	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	Q	7	7	1	FFCCCCFF
+Палатки	2024-09	colour-without-code	Q	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	Q	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	Q	8	8	1	FFFFFF00
+Палатки	2024-09	colour-without-code	U	7	7	1	FFB6DDE8
+Палатки	2024-09	colour-without-code	U	8	8	1	FFCCFF33
+Палатки	2024-09	colour-without-code	U	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	U	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	V	7	7	1	FF99CC00
+Палатки	2024-09	colour-without-code	V	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	V	8	8	1	FFFF9900
+Палатки	2024-09	colour-without-code	V	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	W	7	7	1	FF36ED17
+Палатки	2024-09	colour-without-code	W	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	W	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	X	7	7	1	FF36ED17
+Палатки	2024-09	colour-without-code	X	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	X	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	Y	8	8	1	FF92CDDC
+Палатки	2024-09	colour-without-code	Y	1	1	1	FFA5A5A5
+Палатки	2024-09	colour-without-code	Y	3	4	2	FFA5A5A5
+Палатки	2024-09	colour-without-code	Y	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	Y	7	7	1	FFFF8080
+Палатки	2024-09	colour-without-code	Y	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	Z	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	Z	7	7	1	FFFF8080
+Палатки	2024-09	colour-without-code	Z	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	AA	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	AA	7	7	1	FFFF8080
+Палатки	2024-09	colour-without-code	AA	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	AB	7	7	1	FF99CC00
+Палатки	2024-09	colour-without-code	AB	8	8	1	FFF1C232
+Палатки	2024-09	colour-without-code	AB	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	AB	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	AC	7	7	1	FF99CC00
+Палатки	2024-09	colour-without-code	AC	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	AC	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	AD	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	AD	7	7	1	FFFF6699
+Палатки	2024-09	colour-without-code	AD	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	AD	8	8	1	FFFFFF99
+Палатки	2024-09	colour-without-code	AE	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	AE	7	7	1	FFFF6699
+Палатки	2024-09	colour-without-code	AE	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	AF	13	16	4	FF63D297
+Палатки	2024-09	colour-without-code	AF	25	25	1	FFFF3300
+Палатки	2024-09	colour-without-code	AF	26	28	3	FFFF6D01
+Палатки	2024-09	colour-without-code	AF	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	AG	21	24	4	FFCCCC00
+Палатки	2024-09	colour-without-code	AI	7	7	1	FFCCCCFF
+Палатки	2024-09	colour-without-code	AI	8	8	1	FFFABF8F
+Палатки	2024-09	colour-without-code	AI	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	AI	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	AJ	7	7	1	FF99CC00
+Палатки	2024-09	colour-without-code	AJ	6	6	1	FF99CCFF
+Палатки	2024-09	colour-without-code	AJ	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	AJ	8	8	1	FFFF9900
+Палатки	2024-09	colour-without-code	AJ	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	AK	7	7	1	FF99CC00
+Палатки	2024-09	colour-without-code	AK	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	AK	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	AL	7	7	1	FF99CC00
+Палатки	2024-09	colour-without-code	AL	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	AL	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	AM	8	8	1	FF00FFFF
+Палатки	2024-09	colour-without-code	AM	6	6	1	FFCCC0D9
+Палатки	2024-09	colour-without-code	AM	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	AM	7	7	1	FFFF99FF
+Палатки	2024-09	colour-without-code	AM	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	AN	8	8	1	FFBFBFBF
+Палатки	2024-09	colour-without-code	AN	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	AN	7	7	1	FFFF99FF
+Палатки	2024-09	colour-without-code	AN	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	AO	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	AO	7	7	1	FFFF99FF
+Палатки	2024-09	colour-without-code	AO	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	AP	17	17	1	FF00CC00
+Палатки	2024-09	colour-without-code	AP	20	24	5	FFF58223
+Палатки	2024-09	colour-without-code	AP	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	AP	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	AQ	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	AQ	17	17	1	FFFF3300
+Палатки	2024-09	colour-without-code	AQ	21	24	4	FFFF6699
+Палатки	2024-09	colour-without-code	AQ	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	BG	14	17	4	FF00CC00
+Палатки	2024-09	colour-without-code	BG	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	BG	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	BH	8	8	1	FFB7E1CD
+Палатки	2024-09	colour-without-code	BH	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	BH	7	7	1	FFFF99FF
+Палатки	2024-09	colour-without-code	BH	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	BI	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	BI	7	7	1	FFFF99FF
+Палатки	2024-09	colour-without-code	BI	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	BI	8	8	1	FFFFFF00
+Палатки	2024-09	colour-without-code	BJ	8	8	1	FF00FF00
+Палатки	2024-09	colour-without-code	BJ	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	BJ	7	7	1	FFFF99FF
+Палатки	2024-09	colour-without-code	BJ	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	BK	14	17	4	FF00B0F0
+Палатки	2024-09	colour-without-code	BK	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	BK	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	BL	14	17	4	FF00CC00
+Палатки	2024-09	colour-without-code	BM	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	BM	7	8	2	FFFF99FF
+Палатки	2024-09	colour-without-code	BM	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	BN	8	8	1	FFBFBFBF
+Палатки	2024-09	colour-without-code	BN	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	BN	7	7	1	FFFF99FF
+Палатки	2024-09	colour-without-code	BN	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	BO	14	17	4	FF00CC00
+Палатки	2024-09	colour-without-code	BO	20	21	2	FFFF6699
+Палатки	2024-09	colour-without-code	BQ	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	BQ	7	7	1	FFFF99FF
+Палатки	2024-09	colour-without-code	BQ	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	BR	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	BR	7	7	1	FFFF99FF
+Палатки	2024-09	colour-without-code	BR	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	BS	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	BS	7	7	1	FFFF99FF
+Палатки	2024-09	colour-without-code	BS	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	BT	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	BT	7	7	1	FFFF99FF
+Палатки	2024-09	colour-without-code	BT	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	BU	6	6	1	FFCCC0D9
+Палатки	2024-09	colour-without-code	BU	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	BU	7	7	1	FFFF99FF
+Палатки	2024-09	colour-without-code	BU	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	BV	14	17	4	FF00CC00
+Палатки	2024-09	colour-without-code	BV	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	BV	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	BW	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	BW	7	7	1	FFFF9900
+Палатки	2024-09	colour-without-code	BW	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	BX	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	BX	7	7	1	FFFF9900
+Палатки	2024-09	colour-without-code	BX	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	BY	8	8	1	FF99CCFF
+Палатки	2024-09	colour-without-code	BY	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	BY	7	7	1	FFFF9900
+Палатки	2024-09	colour-without-code	BY	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	BZ	8	8	1	FFE06666
+Палатки	2024-09	colour-without-code	BZ	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	BZ	7	7	1	FFFF9900
+Палатки	2024-09	colour-without-code	BZ	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	CA	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	CA	7	7	1	FFFF9900
+Палатки	2024-09	colour-without-code	CA	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	CB	19	27	9	FF00B0F0
+Палатки	2024-09	colour-without-code	CB	8	8	1	FFE06666
+Палатки	2024-09	colour-without-code	CB	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	CB	7	7	1	FFFF9900
+Палатки	2024-09	colour-without-code	CB	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	CC	28	30	3	FFCCCC00
+Палатки	2024-09	colour-without-code	CC	14	17	4	FFFFC000
+Палатки	2024-09	colour-without-code	CD	7	7	1	FF4285F4
+Палатки	2024-09	colour-without-code	CD	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	CD	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	CE	7	7	1	FF4285F4
+Палатки	2024-09	colour-without-code	CE	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	CE	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	CF	7	7	1	FF4285F4
+Палатки	2024-09	colour-without-code	CF	8	8	1	FFFABF8F
+Палатки	2024-09	colour-without-code	CF	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	CF	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	CG	7	7	1	FF4285F4
+Палатки	2024-09	colour-without-code	CG	8	8	1	FFFF0000
+Палатки	2024-09	colour-without-code	CG	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	CG	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	CH	7	7	1	FF4285F4
+Палатки	2024-09	colour-without-code	CH	8	8	1	FFF6B26B
+Палатки	2024-09	colour-without-code	CH	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	CH	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	CI	14	17	4	FF00CC00
+Палатки	2024-09	colour-without-code	CI	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	CI	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	CJ	8	8	1	FF00CCFF
+Палатки	2024-09	colour-without-code	CJ	6	7	2	FF00FF00
+Палатки	2024-09	colour-without-code	CJ	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	CJ	2	2	1	FFFFCC99
+Палатки	2024-09	colour-without-code	CK	7	7	1	FF00FF00
+Палатки	2024-09	colour-without-code	CK	5	5	1	FFFF3300
+Палатки	2024-09	colour-without-code	CK	2	2	1	FFFFCC99
+Палатки	2024-09	merged-cells-in-day-rows	B	6	6	1	width=34
+Палатки	2024-09	merged-cells-in-day-rows	E	8	8	1	width=2
+Палатки	2024-09	merged-cells-in-day-rows	H	8	8	1	width=3
+Палатки	2024-09	merged-cells-in-day-rows	L	8	8	1	width=2
+Палатки	2024-09	merged-cells-in-day-rows	Q	8	8	1	width=4
+Палатки	2024-09	merged-cells-in-day-rows	V	8	8	1	width=3
+Палатки	2024-09	merged-cells-in-day-rows	Y	8	8	1	width=3
+Палатки	2024-09	merged-cells-in-day-rows	AB	8	8	1	width=2
+Палатки	2024-09	merged-cells-in-day-rows	AD	8	8	1	width=2
+Палатки	2024-09	merged-cells-in-day-rows	AF	8	8	1	width=3
+Палатки	2024-09	merged-cells-in-day-rows	AJ	6	6	1	width=3
+Палатки	2024-09	merged-cells-in-day-rows	AJ	8	8	1	width=3
+Палатки	2024-09	merged-cells-in-day-rows	AM	6	6	1	width=34
+Палатки	2024-09	merged-cells-in-day-rows	AN	8	8	1	width=2
+Палатки	2024-09	merged-cells-in-day-rows	AP	8	8	1	width=4
+Палатки	2024-09	merged-cells-in-day-rows	BO	8	8	1	width=7
+Палатки	2024-09	merged-cells-in-day-rows	BV	8	8	1	width=3
+Палатки	2024-09	merged-cells-in-day-rows	BV	6	6	1	width=7,top-left-is-legend-code
+Палатки	2024-09	merged-cells-in-day-rows	BZ	8	8	1	width=2
+Палатки	2024-09	merged-cells-in-day-rows	CC	8	8	1	width=3
+Палатки	2024-09	merged-cells-in-day-rows	CC	6	6	1	width=7,top-left-is-legend-code
+Палатки	2024-09	merged-cells-in-day-rows	CJ	6	6	1	width=2
+Палатки	2024-09	merged-cells-in-day-rows	CJ	8	8	1	width=2
+Палатки	2024-09	month-name-in-model-row	CL			1	
+Палатки	2026-07	colour-without-code	E	7	7	1	FF92D050
+Палатки	2026-07	colour-without-code	E	8	8	1	FFFFD966
+Палатки	2026-07	colour-without-code	G	7	7	1	FF92D050
+Палатки	2026-07	colour-without-code	G	8	8	1	FFBFBFBF
+Палатки	2026-07	colour-without-code	I	7	7	1	FF92D050
+Палатки	2026-07	colour-without-code	I	8	8	1	FFEA4335
+Палатки	2026-07	colour-without-code	J	7	7	1	FF92D050
+Палатки	2026-07	colour-without-code	J	8	8	1	FFEA4335
+Палатки	2026-07	colour-without-code	K	8	8	1	FFCCCC00
+Палатки	2026-07	colour-without-code	K	7	7	1	FFCCFF33
+Палатки	2026-07	colour-without-code	L	11	14	4	FF63D297
+Палатки	2026-07	colour-without-code	L	7	7	1	FFCCFF33
+Палатки	2026-07	colour-without-code	L	8	8	1	FFFFF2CC
+Палатки	2026-07	colour-without-code	M	7	7	1	FFE0F7FA
+Палатки	2026-07	colour-without-code	N	7	7	1	FFE0F7FA
+Палатки	2026-07	colour-without-code	N	8	8	1	FFF4CCCC
+Палатки	2026-07	colour-without-code	O	8	8	1	FF36ED17
+Палатки	2026-07	colour-without-code	O	7	7	1	FFE0F7FA
+Палатки	2026-07	colour-without-code	Q	7	7	1	FFCCCCFF
+Палатки	2026-07	colour-without-code	Q	8	8	1	FFFFFF00
+Палатки	2026-07	colour-without-code	U	7	7	1	FFB6DDE8
+Палатки	2026-07	colour-without-code	U	8	8	1	FFCCFF33
+Палатки	2026-07	colour-without-code	V	7	7	1	FF99CC00
+Палатки	2026-07	colour-without-code	V	8	8	1	FFFF9900
+Палатки	2026-07	colour-without-code	W	7	7	1	FF36ED17
+Палатки	2026-07	colour-without-code	X	7	7	1	FF36ED17
+Палатки	2026-07	colour-without-code	Y	8	8	1	FF92CDDC
+Палатки	2026-07	colour-without-code	Y	7	7	1	FFFF8080
+Палатки	2026-07	colour-without-code	Z	7	7	1	FFFF8080
+Палатки	2026-07	colour-without-code	AA	7	7	1	FFFF8080
+Палатки	2026-07	colour-without-code	AB	7	7	1	FF99CC00
+Палатки	2026-07	colour-without-code	AB	8	8	1	FFF1C232
+Палатки	2026-07	colour-without-code	AC	7	7	1	FF99CC00
+Палатки	2026-07	colour-without-code	AD	7	7	1	FFFF6699
+Палатки	2026-07	colour-without-code	AD	8	8	1	FFFFFF99
+Палатки	2026-07	colour-without-code	AE	7	7	1	FFFF6699
+Палатки	2026-07	colour-without-code	AF	8	8	1	FFFF99FF
+Палатки	2026-07	colour-without-code	AF	7	7	1	FFFFCC00
+Палатки	2026-07	colour-without-code	AG	7	7	1	FFFFCC00
+Палатки	2026-07	colour-without-code	AI	7	7	1	FFCCCCFF
+Палатки	2026-07	colour-without-code	AI	8	8	1	FFFABF8F
+Палатки	2026-07	colour-without-code	AJ	7	7	1	FF99CC00
+Палатки	2026-07	colour-without-code	AJ	6	6	1	FF99CCFF
+Палатки	2026-07	colour-without-code	AJ	8	8	1	FFFF9900
+Палатки	2026-07	colour-without-code	AK	7	7	1	FF99CC00
+Палатки	2026-07	colour-without-code	AL	7	7	1	FF99CC00
+Палатки	2026-07	colour-without-code	AM	8	8	1	FF00FFFF
+Палатки	2026-07	colour-without-code	AM	6	6	1	FFCCC0D9
+Палатки	2026-07	colour-without-code	AM	7	7	1	FFFF99FF
+Палатки	2026-07	colour-without-code	AN	8	8	1	FFBFBFBF
+Палатки	2026-07	colour-without-code	AN	7	7	1	FFFF99FF
+Палатки	2026-07	colour-without-code	AO	7	7	1	FFFF99FF
+Палатки	2026-07	colour-without-code	AP	7	7	1	FFFF99FF
+Палатки	2026-07	colour-without-code	AP	8	8	1	FFFFC000
+Палатки	2026-07	colour-without-code	AQ	7	7	1	FFFF99FF
+Палатки	2026-07	colour-without-code	BG	8	8	1	FF66FFFF
+Палатки	2026-07	colour-without-code	BG	7	7	1	FFDBE5F1
+Палатки	2026-07	colour-without-code	BH	8	8	1	FFB7E1CD
+Палатки	2026-07	colour-without-code	BH	7	7	1	FFFF99FF
+Палатки	2026-07	colour-without-code	BI	7	7	1	FFFF99FF
+Палатки	2026-07	colour-without-code	BI	8	8	1	FFFFFF00
+Палатки	2026-07	colour-without-code	BJ	8	8	1	FF00FF00
+Палатки	2026-07	colour-without-code	BJ	7	7	1	FFFF99FF
+Палатки	2026-07	colour-without-code	BK	8	8	1	FFCC99FF
+Палатки	2026-07	colour-without-code	BK	7	7	1	FFFF99FF
+Палатки	2026-07	colour-without-code	BL	8	8	1	FFBFBFBF
+Палатки	2026-07	colour-without-code	BL	7	7	1	FFFF99FF
+Палатки	2026-07	colour-without-code	BM	7	8	2	FFFF99FF
+Палатки	2026-07	colour-without-code	BN	8	8	1	FFBFBFBF
+Палатки	2026-07	colour-without-code	BN	7	7	1	FFFF99FF
+Палатки	2026-07	colour-without-code	BO	8	8	1	FFFBBC04
+Палатки	2026-07	colour-without-code	BO	7	7	1	FFFF99FF
+Палатки	2026-07	colour-without-code	BQ	7	7	1	FFFF99FF
+Палатки	2026-07	colour-without-code	BR	7	7	1	FFFF99FF
+Палатки	2026-07	colour-without-code	BS	7	7	1	FFFF99FF
+Палатки	2026-07	colour-without-code	BT	7	7	1	FFFF99FF
+Палатки	2026-07	colour-without-code	BU	6	6	1	FFCCC0D9
+Палатки	2026-07	colour-without-code	BU	7	7	1	FFFF99FF
+Палатки	2026-07	colour-without-code	BV	8	8	1	FFCCCC00
+Палатки	2026-07	colour-without-code	BV	6	7	2	FFFF9900
+Палатки	2026-07	colour-without-code	BW	7	7	1	FFFF9900
+Палатки	2026-07	colour-without-code	BX	7	7	1	FFFF9900
+Палатки	2026-07	colour-without-code	BY	8	8	1	FF99CCFF
+Палатки	2026-07	colour-without-code	BY	7	7	1	FFFF9900
+Палатки	2026-07	colour-without-code	BZ	8	8	1	FFE06666
+Палатки	2026-07	colour-without-code	BZ	7	7	1	FFFF9900
+Палатки	2026-07	colour-without-code	CA	7	7	1	FFFF9900
+Палатки	2026-07	colour-without-code	CB	8	8	1	FFE06666
+Палатки	2026-07	colour-without-code	CB	7	7	1	FFFF9900
+Палатки	2026-07	colour-without-code	CC	7	7	1	FF4285F4
+Палатки	2026-07	colour-without-code	CC	6	6	1	FF6D9EEB
+Палатки	2026-07	colour-without-code	CC	8	8	1	FF8DB3E2
+Палатки	2026-07	colour-without-code	CD	7	7	1	FF4285F4
+Палатки	2026-07	colour-without-code	CE	7	7	1	FF4285F4
+Палатки	2026-07	colour-without-code	CF	7	7	1	FF4285F4
+Палатки	2026-07	colour-without-code	CF	8	8	1	FFFABF8F
+Палатки	2026-07	colour-without-code	CG	7	7	1	FF4285F4
+Палатки	2026-07	colour-without-code	CG	8	8	1	FFFF0000
+Палатки	2026-07	colour-without-code	CH	7	7	1	FF4285F4
+Палатки	2026-07	colour-without-code	CH	8	8	1	FFF6B26B
+Палатки	2026-07	colour-without-code	CI	8	8	1	FF36ED17
+Палатки	2026-07	colour-without-code	CI	7	7	1	FF4285F4
+Палатки	2026-07	colour-without-code	CJ	8	8	1	FF00CCFF
+Палатки	2026-07	colour-without-code	CJ	6	7	2	FF00FF00
+Палатки	2026-07	colour-without-code	CK	7	7	1	FF00FF00
+Палатки	2026-07	merged-cells-in-day-rows	B	6	6	1	width=34
+Палатки	2026-07	merged-cells-in-day-rows	E	8	8	1	width=2
+Палатки	2026-07	merged-cells-in-day-rows	G	8	8	1	width=2
+Палатки	2026-07	merged-cells-in-day-rows	L	8	8	1	width=2
+Палатки	2026-07	merged-cells-in-day-rows	Q	8	8	1	width=4
+Палатки	2026-07	merged-cells-in-day-rows	V	8	8	1	width=3
+Палатки	2026-07	merged-cells-in-day-rows	Y	8	8	1	width=3
+Палатки	2026-07	merged-cells-in-day-rows	AB	8	8	1	width=2
+Палатки	2026-07	merged-cells-in-day-rows	AD	8	8	1	width=2
+Палатки	2026-07	merged-cells-in-day-rows	AF	8	8	1	width=3
+Палатки	2026-07	merged-cells-in-day-rows	AJ	6	6	1	width=3
+Палатки	2026-07	merged-cells-in-day-rows	AJ	8	8	1	width=3
+Палатки	2026-07	merged-cells-in-day-rows	AM	6	6	1	width=34
+Палатки	2026-07	merged-cells-in-day-rows	AN	8	8	1	width=2
+Палатки	2026-07	merged-cells-in-day-rows	AP	8	8	1	width=4
+Палатки	2026-07	merged-cells-in-day-rows	BO	8	8	1	width=7
+Палатки	2026-07	merged-cells-in-day-rows	BV	8	8	1	width=3
+Палатки	2026-07	merged-cells-in-day-rows	BV	6	6	1	width=7
+Палатки	2026-07	merged-cells-in-day-rows	BZ	8	8	1	width=2
+Палатки	2026-07	merged-cells-in-day-rows	CC	8	8	1	width=3
+Палатки	2026-07	merged-cells-in-day-rows	CC	6	6	1	width=7
+Палатки	2026-07	merged-cells-in-day-rows	CJ	6	6	1	width=2
+Палатки	2026-07	merged-cells-in-day-rows	CJ	8	8	1	width=2
+Палатки	2026-07	month-name-in-model-row	CL			1	
+Рюкзаки	2023-05	code-column-without-model	BC	30	30	1	
+Рюкзаки	2023-05	colour-without-code	O	31	31	1	FFFFFF00
+Рюкзаки	2023-05	colour-without-code	AQ	30	31	2	FFE6B8AF
+Рюкзаки	2023-05	colour-without-code	AR	30	31	2	FFE6B8AF
+Рюкзаки	2023-05	colour-without-code	AV	30	31	2	FF9FC5E8
+Рюкзаки	2023-05	colour-without-code	AY	31	31	1	FFFFFF00
+Рюкзаки	2023-05	colour-without-code	BA	30	31	2	FF00FF00
+Рюкзаки	2023-05	month-name-in-model-row	CH			1	
+Рюкзаки	2023-05	number-not-a-code	BB	26	26	1	
+Рюкзаки	2023-05	number-not-a-code	BG	27	27	1	
+Рюкзаки	2023-05	number-not-a-code	BH	27	27	1	
+Рюкзаки	2023-05	number-not-a-code	BI	26	26	1	
+Рюкзаки	2023-06	closer-without-opener	Y	20	20	1	
+Рюкзаки	2023-06	closer-without-opener	AM	19	19	1	
+Рюкзаки	2023-06	closer-without-opener	AN	19	19	1	
+Рюкзаки	2023-06	closer-without-opener	AO	19	19	1	
+Рюкзаки	2023-06	closer-without-opener	AP	19	19	1	
+Рюкзаки	2023-06	code-column-without-model	K	22	22	1	
+Рюкзаки	2023-06	code-column-without-model	K	27	27	1	
+Рюкзаки	2023-06	colour-without-code	D	2	12	11	FFFF9900
+Рюкзаки	2023-06	colour-without-code	E	2	12	11	FFFF9900
+Рюкзаки	2023-06	colour-without-code	F	2	12	11	FFFF9900
+Рюкзаки	2023-06	colour-without-code	O	1	5	5	FFFFFF00
+Рюкзаки	2023-06	colour-without-code	X	30	30	1	FFCCFF33
+Рюкзаки	2023-06	colour-without-code	Y	15	20	6	FF6D9EEB
+Рюкзаки	2023-06	colour-without-code	Y	2	12	11	FFFF9900
+Рюкзаки	2023-06	colour-without-code	Y	30	30	1	FFFF9900
+Рюкзаки	2023-06	colour-without-code	Z	14	19	6	FFB7B7B7
+Рюкзаки	2023-06	colour-without-code	Z	29	30	2	FFFF9900
+Рюкзаки	2023-06	colour-without-code	AD	2	5	4	FF93C47D
+Рюкзаки	2023-06	colour-without-code	AL	2	12	11	FFFF9900
+Рюкзаки	2023-06	colour-without-code	AM	15	19	5	FFFF00FF
+Рюкзаки	2023-06	colour-without-code	AN	15	19	5	FFFF00FF
+Рюкзаки	2023-06	colour-without-code	AO	15	19	5	FFFF00FF
+Рюкзаки	2023-06	colour-without-code	AP	15	19	5	FFFF00FF
+Рюкзаки	2023-06	colour-without-code	AQ	1	3	3	FFE6B8AF
+Рюкзаки	2023-06	colour-without-code	AQ	16	20	5	FFFFFF00
+Рюкзаки	2023-06	colour-without-code	AR	1	3	3	FFE6B8AF
+Рюкзаки	2023-06	colour-without-code	AV	27	30	4	FF00B0F0
+Рюкзаки	2023-06	colour-without-code	AV	1	5	5	FF6FA8DC
+Рюкзаки	2023-06	colour-without-code	AY	1	5	5	FFFFFF00
+Рюкзаки	2023-06	colour-without-code	BA	1	6	6	FF00FF00
+Рюкзаки	2023-06	colour-without-code	BB	1	5	5	FF00FFFF
+Рюкзаки	2023-06	colour-without-code	BB	29	30	2	theme9
+Рюкзаки	2023-06	colour-without-code	BC	1	5	5	FFFFFF00
+Рюкзаки	2023-06	colour-without-code	BE	14	20	7	FF00FFFF
+Рюкзаки	2023-06	colour-without-code	BM	15	21	7	FF00FF00
+Рюкзаки	2023-06	latin-lookalike-of-a-code	O	5	5	1	
+Рюкзаки	2023-06	latin-lookalike-of-a-code	AD	5	5	1	
+Рюкзаки	2023-06	latin-lookalike-of-a-code	AQ	3	3	1	
+Рюкзаки	2023-06	latin-lookalike-of-a-code	AR	3	3	1	
+Рюкзаки	2023-06	latin-lookalike-of-a-code	AV	5	5	1	
+Рюкзаки	2023-06	latin-lookalike-of-a-code	AY	5	5	1	
+Рюкзаки	2023-06	latin-lookalike-of-a-code	BA	6	6	1	
+Рюкзаки	2023-06	latin-lookalike-of-a-code	BB	5	5	1	
+Рюкзаки	2023-06	latin-lookalike-of-a-code	BC	5	5	1	
+Рюкзаки	2023-06	month-name-in-model-row	CH			1	
+Рюкзаки	2023-06	number-not-a-code	C	3	3	1	
+Рюкзаки	2023-06	number-not-a-code	U	16	16	1	
+Рюкзаки	2023-06	number-not-a-code	X	3	3	1	
+Рюкзаки	2023-06	number-not-a-code	X	16	16	1	
+Рюкзаки	2023-06	number-not-a-code	X	30	30	1	
+Рюкзаки	2023-06	number-not-a-code	Z	3	3	1	
+Рюкзаки	2023-06	number-not-a-code	AD	2	2	1	
+Рюкзаки	2023-06	number-not-a-code	AD	23	23	1	
+Рюкзаки	2023-06	number-not-a-code	AK	3	3	1	
+Рюкзаки	2023-06	number-not-a-code	AK	23	23	1	
+Рюкзаки	2023-06	number-not-a-code	AL	23	23	1	
+Рюкзаки	2023-06	number-not-a-code	AM	30	30	1	
+Рюкзаки	2023-06	number-not-a-code	AQ	22	22	1	
+Рюкзаки	2023-06	number-not-a-code	BA	28	28	1	
+Рюкзаки	2023-06	number-not-a-code	BD	28	28	1	
+Рюкзаки	2023-06	number-not-a-code	BE	14	14	1	
+Рюкзаки	2023-06	number-not-a-code	BI	24	24	1	
+Рюкзаки	2023-07	closer-without-opener	P	25	25	1	
+Рюкзаки	2023-07	closer-without-opener	R	25	25	1	
+Рюкзаки	2023-07	closer-without-opener	X	5	5	1	
+Рюкзаки	2023-07	closer-without-opener	Y	4	4	1	
+Рюкзаки	2023-07	closer-without-opener	AP	7	7	1	
+Рюкзаки	2023-07	closer-without-opener	BH	29	29	1	
+Рюкзаки	2023-07	code-column-without-model	V	14	15	2	
+Рюкзаки	2023-07	code-column-without-model	V	25	25	1	
+Рюкзаки	2023-07	colour-without-code	O	28	31	4	FFE6B8AF
+Рюкзаки	2023-07	colour-without-code	P	15	25	11	FFFF9900
+Рюкзаки	2023-07	colour-without-code	P	29	31	3	theme4
+Рюкзаки	2023-07	colour-without-code	R	15	25	11	FFFF9900
+Рюкзаки	2023-07	colour-without-code	X	29	31	3	FF00CC00
+Рюкзаки	2023-07	colour-without-code	X	22	27	6	FF00CCFF
+Рюкзаки	2023-07	colour-without-code	X	1	5	5	FFCCFF33
+Рюкзаки	2023-07	colour-without-code	Y	1	4	4	FFFF9900
+Рюкзаки	2023-07	colour-without-code	Y	29	31	3	theme4
+Рюкзаки	2023-07	colour-without-code	Z	29	31	3	FFCCCCFF
+Рюкзаки	2023-07	colour-without-code	Z	5	23	19	FFFF0000
+Рюкзаки	2023-07	colour-without-code	Z	1	4	4	FFFF9900
+Рюкзаки	2023-07	colour-without-code	AK	20	28	9	FFFF6D01
+Рюкзаки	2023-07	colour-without-code	AM	22	29	8	FF00CCFF
+Рюкзаки	2023-07	colour-without-code	AN	25	31	7	FFFF99FF
+Рюкзаки	2023-07	colour-without-code	AO	29	31	3	FF548DD4
+Рюкзаки	2023-07	colour-without-code	AP	3	7	5	FFCCCC00
+Рюкзаки	2023-07	colour-without-code	AP	13	31	19	FFFF0000
+Рюкзаки	2023-07	colour-without-code	AV	1	4	4	FF00B0F0
+Рюкзаки	2023-07	colour-without-code	AY	26	31	6	FFFF3300
+Рюкзаки	2023-07	colour-without-code	BB	1	3	3	theme9
+Рюкзаки	2023-07	colour-without-code	BC	12	17	6	theme7
+Рюкзаки	2023-07	colour-without-code	BE	28	31	4	FFCCCC00
+Рюкзаки	2023-07	colour-without-code	BH	25	29	5	FF4285F4
+Рюкзаки	2023-07	colour-without-code	BI	26	31	6	FFFF6699
+Рюкзаки	2023-07	colour-without-code	BK	25	31	7	FFFF6D01
+Рюкзаки	2023-07	colour-without-code	BM	16	20	5	FF999999
+Рюкзаки	2023-07	colour-without-code	BY	23	25	3	FF92D050
+Рюкзаки	2023-07	colour-without-code	BZ	29	31	3	FFCC99FF
+Рюкзаки	2023-07	colour-without-code	CB	28	31	4	FF00CCFF
+Рюкзаки	2023-07	colour-without-code	CC	28	31	4	FF00CCFF
+Рюкзаки	2023-07	colour-without-code	CD	28	31	4	FF00CCFF
+Рюкзаки	2023-07	colour-without-code	CE	28	31	4	FF00CCFF
+Рюкзаки	2023-07	colour-without-code	CF	28	31	4	FF00CCFF
+Рюкзаки	2023-07	latin-lookalike-of-a-code	BB	3	3	1	
+Рюкзаки	2023-07	month-name-in-model-row	CH			1	
+Рюкзаки	2023-07	number-not-a-code	J	12	12	1	
+Рюкзаки	2023-07	number-not-a-code	O	5	5	1	
+Рюкзаки	2023-07	number-not-a-code	O	16	16	1	
+Рюкзаки	2023-07	number-not-a-code	O	28	28	1	
+Рюкзаки	2023-07	number-not-a-code	P	29	29	1	
+Рюкзаки	2023-07	number-not-a-code	Q	16	16	1	
+Рюкзаки	2023-07	number-not-a-code	S	16	16	1	
+Рюкзаки	2023-07	number-not-a-code	X	22	22	1	
+Рюкзаки	2023-07	number-not-a-code	Y	29	29	1	
+Рюкзаки	2023-07	number-not-a-code	AD	26	26	1	
+Рюкзаки	2023-07	number-not-a-code	AK	20	20	1	
+Рюкзаки	2023-07	number-not-a-code	AM	14	14	1	
+Рюкзаки	2023-07	number-not-a-code	AM	22	22	1	
+Рюкзаки	2023-07	number-not-a-code	AQ	14	14	1	
+Рюкзаки	2023-07	number-not-a-code	AQ	29	29	1	
+Рюкзаки	2023-07	number-not-a-code	AR	19	19	1	
+Рюкзаки	2023-07	number-not-a-code	AR	28	28	1	
+Рюкзаки	2023-07	number-not-a-code	AV	12	12	1	
+Рюкзаки	2023-07	number-not-a-code	AY	6	6	1	
+Рюкзаки	2023-07	number-not-a-code	AY	20	20	1	
+Рюкзаки	2023-07	number-not-a-code	BA	11	11	1	
+Рюкзаки	2023-07	number-not-a-code	BA	22	22	1	
+Рюкзаки	2023-07	number-not-a-code	BB	12	12	1	
+Рюкзаки	2023-07	number-not-a-code	BB	27	27	1	
+Рюкзаки	2023-07	number-not-a-code	BC	12	12	1	
+Рюкзаки	2023-07	number-not-a-code	BH	23	23	1	
+Рюкзаки	2023-07	number-not-a-code	BI	14	14	1	
+Рюкзаки	2023-07	number-not-a-code	BI	26	26	1	
+Рюкзаки	2023-07	number-not-a-code	BY	29	29	1	
+Рюкзаки	2023-07	number-not-a-code	BZ	29	29	1	
+Рюкзаки	2023-07	short-token-outside-legend	Z	5	10	6	
+Рюкзаки	2023-07	short-token-outside-legend	AP	13	18	6	
+Рюкзаки	2023-07	short-token-outside-legend	AY	26	31	6	
+Рюкзаки	2023-07	short-token-outside-legend	BG	16	21	6	
+Рюкзаки	2023-07	short-token-outside-legend	BH	25	28	4	
+Рюкзаки	2023-08	closer-without-opener	O	3	3	1	
+Рюкзаки	2023-08	closer-without-opener	P	10	10	1	
+Рюкзаки	2023-08	closer-without-opener	X	2	2	1	
+Рюкзаки	2023-08	closer-without-opener	Y	10	10	1	
+Рюкзаки	2023-08	colour-without-code	J	18	23	6	FF00B0F0
+Рюкзаки	2023-08	colour-without-code	L	17	21	5	FF674EA7
+Рюкзаки	2023-08	colour-without-code	M	22	28	7	FF4DD0E1
+Рюкзаки	2023-08	colour-without-code	M	10	14	5	FFFBBC04
+Рюкзаки	2023-08	colour-without-code	N	11	14	4	FFFBBC04
+Рюкзаки	2023-08	colour-without-code	O	1	3	3	FFE6B8AF
+Рюкзаки	2023-08	colour-without-code	P	1	10	10	theme4
+Рюкзаки	2023-08	colour-without-code	U	22	22	1	FFFF3300
+Рюкзаки	2023-08	colour-without-code	X	1	2	2	FF00CC00
+Рюкзаки	2023-08	colour-without-code	X	11	31	21	FFFF0000
+Рюкзаки	2023-08	colour-without-code	Y	11	31	21	FFFF0000
+Рюкзаки	2023-08	colour-without-code	Y	1	10	10	theme4
+Рюкзаки	2023-08	colour-without-code	Z	1	2	2	FFCCCCFF
+Рюкзаки	2023-08	colour-without-code	AB	18	23	6	FF92CDDC
+Рюкзаки	2023-08	colour-without-code	AB	31	31	1	FFDD7E6B
+Рюкзаки	2023-08	colour-without-code	AG	17	21	5	FF674EA7
+Рюкзаки	2023-08	colour-without-code	AN	1	3	3	FFFF99FF
+Рюкзаки	2023-08	colour-without-code	AX	17	21	5	FF674EA7
+Рюкзаки	2023-08	colour-without-code	AZ	10	13	4	FF00FF00
+Рюкзаки	2023-08	colour-without-code	BA	24	31	8	FFCC99FF
+Рюкзаки	2023-08	colour-without-code	BD	10	10	1	FFFF0000
+Рюкзаки	2023-08	colour-without-code	BE	1	1	1	FFCCCC00
+Рюкзаки	2023-08	colour-without-code	BI	1	1	1	FFFF6699
+Рюкзаки	2023-08	latin-lookalike-of-a-code	L	21	21	1	
+Рюкзаки	2023-08	latin-lookalike-of-a-code	Z	2	2	1	
+Рюкзаки	2023-08	latin-lookalike-of-a-code	AB	23	23	1	
+Рюкзаки	2023-08	latin-lookalike-of-a-code	AG	21	21	1	
+Рюкзаки	2023-08	latin-lookalike-of-a-code	AX	21	21	1	
+Рюкзаки	2023-08	month-name-in-model-row	CH			1	
+Рюкзаки	2023-08	number-not-a-code	J	3	3	1	
+Рюкзаки	2023-08	number-not-a-code	O	18	18	1	
+Рюкзаки	2023-08	number-not-a-code	O	26	26	1	
+Рюкзаки	2023-08	number-not-a-code	R	8	8	1	
+Рюкзаки	2023-08	number-not-a-code	R	19	19	1	
+Рюкзаки	2023-08	number-not-a-code	S	17	17	1	
+Рюкзаки	2023-08	number-not-a-code	T	2	2	1	
+Рюкзаки	2023-08	number-not-a-code	T	24	24	1	
+Рюкзаки	2023-08	number-not-a-code	U	11	11	1	
+Рюкзаки	2023-08	number-not-a-code	U	24	24	1	
+Рюкзаки	2023-08	number-not-a-code	V	26	26	1	
+Рюкзаки	2023-08	number-not-a-code	Z	9	9	1	
+Рюкзаки	2023-08	number-not-a-code	AA	19	19	1	
+Рюкзаки	2023-08	number-not-a-code	AL	19	19	1	
+Рюкзаки	2023-08	number-not-a-code	AM	15	15	1	
+Рюкзаки	2023-08	number-not-a-code	AM	24	24	1	
+Рюкзаки	2023-08	number-not-a-code	AN	17	17	1	
+Рюкзаки	2023-08	number-not-a-code	AO	24	24	1	
+Рюкзаки	2023-08	number-not-a-code	AQ	10	10	1	
+Рюкзаки	2023-08	number-not-a-code	AV	13	13	1	
+Рюкзаки	2023-08	number-not-a-code	AX	26	26	1	
+Рюкзаки	2023-08	number-not-a-code	AZ	10	10	1	
+Рюкзаки	2023-08	number-not-a-code	AZ	25	25	1	
+Рюкзаки	2023-08	number-not-a-code	BA	3	3	1	
+Рюкзаки	2023-08	number-not-a-code	BA	13	13	1	
+Рюкзаки	2023-08	number-not-a-code	BA	24	24	1	
+Рюкзаки	2023-08	number-not-a-code	BB	10	10	1	
+Рюкзаки	2023-08	number-not-a-code	BD	13	13	1	
+Рюкзаки	2023-08	number-not-a-code	BE	10	10	1	
+Рюкзаки	2023-08	number-not-a-code	BE	24	24	1	
+Рюкзаки	2023-08	number-not-a-code	BF	22	22	1	
+Рюкзаки	2023-08	number-not-a-code	BG	10	10	1	
+Рюкзаки	2023-08	number-not-a-code	BG	26	26	1	
+Рюкзаки	2023-08	number-not-a-code	BH	24	24	1	
+Рюкзаки	2023-08	number-not-a-code	BI	10	10	1	
+Рюкзаки	2023-08	number-not-a-code	BI	18	18	1	
+Рюкзаки	2023-08	number-not-a-code	BK	12	12	1	
+Рюкзаки	2023-08	number-not-a-code	BL	12	12	1	
+Рюкзаки	2023-08	number-not-a-code	BL	17	17	1	
+Рюкзаки	2023-08	number-not-a-code	BM	18	18	1	
+Рюкзаки	2023-08	number-not-a-code	BM	25	25	1	
+Рюкзаки	2023-08	number-not-a-code	BO	4	4	1	
+Рюкзаки	2023-08	short-token-outside-legend	X	11	16	6	
+Рюкзаки	2023-08	short-token-outside-legend	AL	20	20	1	
+Рюкзаки	2023-08	short-token-outside-legend	AS	9	9	1	
+Рюкзаки	2023-08	short-token-outside-legend	AZ	11	11	1	
+Рюкзаки	2023-08	short-token-outside-legend	BA	14	14	1	
+Рюкзаки	2023-08	short-token-outside-legend	BD	10	10	1	
+Рюкзаки	2023-09	closer-without-opener	AN	12	12	1	
+Рюкзаки	2023-09	closer-without-opener	AO	12	12	1	
+Рюкзаки	2023-09	colour-without-code	J	16	20	5	FFCCFF33
+Рюкзаки	2023-09	colour-without-code	O	19	22	4	FF4285F4
+Рюкзаки	2023-09	colour-without-code	O	9	11	3	FF99CCFF
+Рюкзаки	2023-09	colour-without-code	P	23	25	3	FFE36C09
+Рюкзаки	2023-09	colour-without-code	R	6	11	6	FFE36C09
+Рюкзаки	2023-09	colour-without-code	S	6	11	6	FFE36C09
+Рюкзаки	2023-09	colour-without-code	AB	1	4	4	FFDD7E6B
+Рюкзаки	2023-09	colour-without-code	AM	2	4	3	FF7F6000
+Рюкзаки	2023-09	colour-without-code	AN	8	12	5	FFE6B8AF
+Рюкзаки	2023-09	colour-without-code	AO	8	12	5	FFE6B8AF
+Рюкзаки	2023-09	colour-without-code	BF	23	25	3	FFE36C09
+Рюкзаки	2023-09	colour-without-code	BI	19	22	4	theme9
+Рюкзаки	2023-09	latin-lookalike-of-a-code	J	20	20	1	
+Рюкзаки	2023-09	latin-lookalike-of-a-code	O	11	11	1	
+Рюкзаки	2023-09	latin-lookalike-of-a-code	O	22	22	1	
+Рюкзаки	2023-09	latin-lookalike-of-a-code	P	25	25	1	
+Рюкзаки	2023-09	latin-lookalike-of-a-code	BF	25	25	1	
+Рюкзаки	2023-09	month-name-in-model-row	CH			1	
+Рюкзаки	2023-09	number-not-a-code	P	23	23	1	
+Рюкзаки	2023-09	number-not-a-code	AA	3	3	1	
+Рюкзаки	2023-09	number-not-a-code	BF	23	23	1	
+Рюкзаки	2023-09	number-not-a-code	BI	3	3	1	
+Рюкзаки	2023-09	number-not-a-code	BI	19	19	1	
+Рюкзаки	2023-09	number-not-a-code	BK	27	27	1	
+Рюкзаки	2023-10	colour-without-code	BU	5	12	8	FFCC99FF
+Рюкзаки	2023-10	colour-without-code	BU	24	30	7	FFCCFF33
+Рюкзаки	2023-10	latin-lookalike-of-a-code	BU	12	12	1	
+Рюкзаки	2023-10	merged-cells-in-day-rows	C	1	1	1	width=3
+Рюкзаки	2023-10	merged-cells-in-day-rows	F	1	1	1	width=2
+Рюкзаки	2023-10	merged-cells-in-day-rows	L	1	1	1	width=3
+Рюкзаки	2023-10	merged-cells-in-day-rows	AI	1	1	1	width=2
+Рюкзаки	2023-10	merged-cells-in-day-rows	AK	1	1	1	width=2
+Рюкзаки	2023-10	merged-cells-in-day-rows	AO	1	1	1	width=2
+Рюкзаки	2023-10	merged-cells-in-day-rows	AQ	1	1	1	width=4
+Рюкзаки	2023-10	merged-cells-in-day-rows	BY	1	1	1	width=8
+Рюкзаки	2023-10	month-name-in-model-row	CH			1	
+Рюкзаки	2024-04	code-column-without-model	AM	26	26	1	
+Рюкзаки	2024-04	colour-without-code	B	1	2	2	FF76923C
+Рюкзаки	2024-04	colour-without-code	C	1	2	2	FFCCCC00
+Рюкзаки	2024-04	colour-without-code	J	2	2	1	FFE91D63
+Рюкзаки	2024-04	colour-without-code	J	1	1	1	theme7
+Рюкзаки	2024-04	colour-without-code	K	1	1	1	FFBFBFBF
+Рюкзаки	2024-04	colour-without-code	K	2	2	1	FFE91D63
+Рюкзаки	2024-04	colour-without-code	L	2	2	1	FFFF6699
+Рюкзаки	2024-04	colour-without-code	L	1	1	1	theme7
+Рюкзаки	2024-04	colour-without-code	O	2	2	1	FF6AA84F
+Рюкзаки	2024-04	colour-without-code	O	1	1	1	theme7
+Рюкзаки	2024-04	colour-without-code	AA	2	2	1	FFFF9900
+Рюкзаки	2024-04	colour-without-code	AA	1	1	1	theme7
+Рюкзаки	2024-04	colour-without-code	AD	1	2	2	FFC9DAF8
+Рюкзаки	2024-04	colour-without-code	AG	1	2	2	FFFFFF99
+Рюкзаки	2024-04	colour-without-code	AK	1	2	2	FFFFC000
+Рюкзаки	2024-04	colour-without-code	AQ	2	2	1	FF4A86E8
+Рюкзаки	2024-04	colour-without-code	AQ	1	1	1	FFFF0000
+Рюкзаки	2024-04	colour-without-code	AU	1	1	1	FFB7B7B7
+Рюкзаки	2024-04	colour-without-code	AU	2	2	1	FFBFBFBF
+Рюкзаки	2024-04	colour-without-code	AV	1	2	2	FF66FFFF
+Рюкзаки	2024-04	colour-without-code	AW	1	2	2	FFDE5C9D
+Рюкзаки	2024-04	colour-without-code	AY	2	2	1	FFB7E1CD
+Рюкзаки	2024-04	colour-without-code	AZ	1	1	1	FF99CCFF
+Рюкзаки	2024-04	colour-without-code	AZ	2	2	1	FFFF9900
+Рюкзаки	2024-04	colour-without-code	BA	1	2	2	FFDE5C9D
+Рюкзаки	2024-04	colour-without-code	BB	1	2	2	FFDBE5F1
+Рюкзаки	2024-04	colour-without-code	BC	2	2	1	FFDBE5F1
+Рюкзаки	2024-04	colour-without-code	BC	1	1	1	FFFF99FF
+Рюкзаки	2024-04	colour-without-code	BD	1	2	2	FFFF99FF
+Рюкзаки	2024-04	colour-without-code	BE	1	2	2	FF93C47D
+Рюкзаки	2024-04	colour-without-code	BF	1	1	1	FFA5A5A5
+Рюкзаки	2024-04	colour-without-code	BF	2	2	1	FFFF9900
+Рюкзаки	2024-04	colour-without-code	BG	1	2	2	FFFFD966
+Рюкзаки	2024-04	colour-without-code	BH	1	2	2	FFFFD966
+Рюкзаки	2024-04	colour-without-code	BI	2	2	1	FF66FFFF
+Рюкзаки	2024-04	colour-without-code	BJ	1	2	2	FF66FFFF
+Рюкзаки	2024-04	colour-without-code	BK	2	2	1	FFCCCCFF
+Рюкзаки	2024-04	colour-without-code	BK	1	1	1	FFE69138
+Рюкзаки	2024-04	colour-without-code	BL	1	2	2	FFE69138
+Рюкзаки	2024-04	colour-without-code	BM	2	2	1	FF99CC00
+Рюкзаки	2024-04	colour-without-code	BM	1	1	1	FFCCFF33
+Рюкзаки	2024-04	colour-without-code	BO	1	2	2	FFCCFF33
+Рюкзаки	2024-04	colour-without-code	BP	1	2	2	FF8DB3E2
+Рюкзаки	2024-04	colour-without-code	BQ	1	1	1	FFFCE5CD
+Рюкзаки	2024-04	colour-without-code	BQ	2	2	1	FFFF8080
+Рюкзаки	2024-04	colour-without-code	BR	1	2	2	FFFCE5CD
+Рюкзаки	2024-04	colour-without-code	BT	1	2	2	FFFF99FF
+Рюкзаки	2024-04	colour-without-code	BU	1	2	2	FFFF99FF
+Рюкзаки	2024-04	colour-without-code	BV	1	2	2	FF00CC00
+Рюкзаки	2024-04	colour-without-code	BW	1	2	2	FFFFFF00
+Рюкзаки	2024-04	colour-without-code	BX	1	2	2	FFFFFF00
+Рюкзаки	2024-04	colour-without-code	BY	1	2	2	FFFFFF00
+Рюкзаки	2024-04	colour-without-code	CG	2	2	1	FFCCCCFF
+Рюкзаки	2024-04	colour-without-code	CG	1	1	1	FFFFFF00
+Рюкзаки	2024-04	merged-cells-in-day-rows	C	2	2	1	width=4
+Рюкзаки	2024-04	merged-cells-in-day-rows	L	2	2	1	width=3
+Рюкзаки	2024-04	merged-cells-in-day-rows	O	2	2	1	width=8
+Рюкзаки	2024-04	merged-cells-in-day-rows	AA	2	2	1	width=2
+Рюкзаки	2024-04	merged-cells-in-day-rows	AK	2	2	1	width=2
+Рюкзаки	2024-04	merged-cells-in-day-rows	AM	2	2	1	width=3
+Рюкзаки	2024-04	merged-cells-in-day-rows	AQ	2	2	1	width=3
+Рюкзаки	2024-04	merged-cells-in-day-rows	BY	2	2	1	width=8
+Рюкзаки	2024-04	month-name-in-model-row	CH			1	
+Рюкзаки	2024-04	text-not-a-code	N	17	17	1	
+Рюкзаки	2024-06	colour-without-code	B	1	2	2	FF76923C
+Рюкзаки	2024-06	colour-without-code	C	1	2	2	FFCCCC00
+Рюкзаки	2024-06	colour-without-code	G	1	2	2	FF63D297
+Рюкзаки	2024-06	colour-without-code	J	2	2	1	FFE91D63
+Рюкзаки	2024-06	colour-without-code	J	30	30	1	FFFF3300
+Рюкзаки	2024-06	colour-without-code	J	1	1	1	theme7
+Рюкзаки	2024-06	colour-without-code	K	1	1	1	FFBFBFBF
+Рюкзаки	2024-06	colour-without-code	K	2	2	1	FFE91D63
+Рюкзаки	2024-06	colour-without-code	L	2	2	1	FFFF6699
+Рюкзаки	2024-06	colour-without-code	L	1	1	1	theme7
+Рюкзаки	2024-06	colour-without-code	O	2	2	1	FF6AA84F
+Рюкзаки	2024-06	colour-without-code	O	1	1	1	theme7
+Рюкзаки	2024-06	colour-without-code	AA	2	2	1	FFFF9900
+Рюкзаки	2024-06	colour-without-code	AA	1	1	1	theme7
+Рюкзаки	2024-06	colour-without-code	AD	1	2	2	FFC9DAF8
+Рюкзаки	2024-06	colour-without-code	AG	20	30	11	FFFF3300
+Рюкзаки	2024-06	colour-without-code	AG	1	2	2	FFFFFF99
+Рюкзаки	2024-06	colour-without-code	AK	1	2	2	FFFFC000
+Рюкзаки	2024-06	colour-without-code	AM	2	2	1	FFCCFF33
+Рюкзаки	2024-06	colour-without-code	AM	1	1	1	theme7
+Рюкзаки	2024-06	colour-without-code	AQ	2	2	1	FF4A86E8
+Рюкзаки	2024-06	colour-without-code	AQ	1	1	1	FFFF0000
+Рюкзаки	2024-06	colour-without-code	AV	1	2	2	FF66FFFF
+Рюкзаки	2024-06	colour-without-code	AW	1	2	2	FFDE5C9D
+Рюкзаки	2024-06	colour-without-code	AY	2	2	1	FFB7E1CD
+Рюкзаки	2024-06	colour-without-code	AZ	1	1	1	FF99CCFF
+Рюкзаки	2024-06	colour-without-code	AZ	2	2	1	FFFF9900
+Рюкзаки	2024-06	colour-without-code	BA	1	2	2	FFDE5C9D
+Рюкзаки	2024-06	colour-without-code	BB	1	2	2	FFDBE5F1
+Рюкзаки	2024-06	colour-without-code	BC	2	2	1	FFDBE5F1
+Рюкзаки	2024-06	colour-without-code	BC	1	1	1	FFFF99FF
+Рюкзаки	2024-06	colour-without-code	BD	1	2	2	FFFF99FF
+Рюкзаки	2024-06	colour-without-code	BE	1	2	2	FF93C47D
+Рюкзаки	2024-06	colour-without-code	BF	1	1	1	FFA5A5A5
+Рюкзаки	2024-06	colour-without-code	BF	2	2	1	FFFF9900
+Рюкзаки	2024-06	colour-without-code	BG	1	2	2	FFFFD966
+Рюкзаки	2024-06	colour-without-code	BH	1	2	2	FFFFD966
+Рюкзаки	2024-06	colour-without-code	BI	2	2	1	FF66FFFF
+Рюкзаки	2024-06	colour-without-code	BJ	1	2	2	FF66FFFF
+Рюкзаки	2024-06	colour-without-code	BK	2	2	1	FFCCCCFF
+Рюкзаки	2024-06	colour-without-code	BK	1	1	1	FFE69138
+Рюкзаки	2024-06	colour-without-code	BL	1	2	2	FFE69138
+Рюкзаки	2024-06	colour-without-code	BM	2	2	1	FF99CC00
+Рюкзаки	2024-06	colour-without-code	BM	1	1	1	FFCCFF33
+Рюкзаки	2024-06	colour-without-code	BO	1	2	2	FFCCFF33
+Рюкзаки	2024-06	colour-without-code	BP	1	2	2	FF8DB3E2
+Рюкзаки	2024-06	colour-without-code	BQ	1	1	1	FFFCE5CD
+Рюкзаки	2024-06	colour-without-code	BQ	2	2	1	FFFF8080
+Рюкзаки	2024-06	colour-without-code	BR	1	2	2	FFFCE5CD
+Рюкзаки	2024-06	colour-without-code	BT	1	2	2	FFFF99FF
+Рюкзаки	2024-06	colour-without-code	BU	1	2	2	FFFF99FF
+Рюкзаки	2024-06	colour-without-code	BV	1	2	2	FF00CC00
+Рюкзаки	2024-06	colour-without-code	BW	1	2	2	FFFFFF00
+Рюкзаки	2024-06	colour-without-code	BX	1	2	2	FFFFFF00
+Рюкзаки	2024-06	colour-without-code	BY	1	2	2	FFFFFF00
+Рюкзаки	2024-06	colour-without-code	CG	2	2	1	FFCCCCFF
+Рюкзаки	2024-06	colour-without-code	CG	1	1	1	FFFFFF00
+Рюкзаки	2024-06	merged-cells-in-day-rows	C	2	2	1	width=4
+Рюкзаки	2024-06	merged-cells-in-day-rows	L	2	2	1	width=3
+Рюкзаки	2024-06	merged-cells-in-day-rows	O	2	2	1	width=8
+Рюкзаки	2024-06	merged-cells-in-day-rows	AA	2	2	1	width=2
+Рюкзаки	2024-06	merged-cells-in-day-rows	AK	2	2	1	width=2
+Рюкзаки	2024-06	merged-cells-in-day-rows	AM	2	2	1	width=3
+Рюкзаки	2024-06	merged-cells-in-day-rows	AQ	2	2	1	width=3
+Рюкзаки	2024-06	merged-cells-in-day-rows	BY	2	2	1	width=8
+Рюкзаки	2024-06	month-name-in-model-row	CH			1	
+Рюкзаки	2024-06	number-not-a-code	AM	26	26	1	
+Рюкзаки	2024-06	short-token-outside-legend	AG	18	23	6	
+Рюкзаки	2024-07	code-column-without-model	D	9	9	1	
+Рюкзаки	2024-07	code-column-without-model	P	4	4	1	
+Рюкзаки	2024-07	code-column-without-model	P	22	22	1	
+Рюкзаки	2024-07	code-column-without-model	P	29	29	1	
+Рюкзаки	2024-07	code-column-without-model	Q	8	8	1	
+Рюкзаки	2024-07	colour-without-code	B	1	2	2	FF76923C
+Рюкзаки	2024-07	colour-without-code	C	1	2	2	FFCCCC00
+Рюкзаки	2024-07	colour-without-code	C	10	11	2	FFD99594
+Рюкзаки	2024-07	colour-without-code	G	1	2	2	FF63D297
+Рюкзаки	2024-07	colour-without-code	J	2	2	1	FFE91D63
+Рюкзаки	2024-07	colour-without-code	J	3	8	6	FFFF3300
+Рюкзаки	2024-07	colour-without-code	J	1	1	1	theme7
+Рюкзаки	2024-07	colour-without-code	K	13	14	2	FF99CCFF
+Рюкзаки	2024-07	colour-without-code	K	1	1	1	FFBFBFBF
+Рюкзаки	2024-07	colour-without-code	K	2	2	1	FFE91D63
+Рюкзаки	2024-07	colour-without-code	L	2	2	1	FFFF6699
+Рюкзаки	2024-07	colour-without-code	L	1	1	1	theme7
+Рюкзаки	2024-07	colour-without-code	O	26	31	6	FF4DD0E1
+Рюкзаки	2024-07	colour-without-code	O	2	2	1	FF6AA84F
+Рюкзаки	2024-07	colour-without-code	O	13	14	2	FF99CCFF
+Рюкзаки	2024-07	colour-without-code	O	1	1	1	theme7
+Рюкзаки	2024-07	colour-without-code	AA	9	10	2	FF00B0F0
+Рюкзаки	2024-07	colour-without-code	AA	1	1	1	theme7
+Рюкзаки	2024-07	colour-without-code	AD	1	2	2	FFC9DAF8
+Рюкзаки	2024-07	colour-without-code	AK	3	3	1	FF66FFFF
+Рюкзаки	2024-07	colour-without-code	AK	2	2	1	FFFFC000
+Рюкзаки	2024-07	colour-without-code	AM	3	4	2	FFCC99FF
+Рюкзаки	2024-07	colour-without-code	AQ	2	2	1	FF4A86E8
+Рюкзаки	2024-07	colour-without-code	AQ	1	1	1	FFFF0000
+Рюкзаки	2024-07	colour-without-code	AV	1	2	2	FF66FFFF
+Рюкзаки	2024-07	colour-without-code	AW	1	2	2	FFDE5C9D
+Рюкзаки	2024-07	colour-without-code	AX	16	17	2	FFDE5C9D
+Рюкзаки	2024-07	colour-without-code	AY	2	2	1	FFB7E1CD
+Рюкзаки	2024-07	colour-without-code	AZ	1	1	1	FF99CCFF
+Рюкзаки	2024-07	colour-without-code	AZ	2	2	1	FFFF9900
+Рюкзаки	2024-07	colour-without-code	BA	11	18	8	FFCC99FF
+Рюкзаки	2024-07	colour-without-code	BA	1	2	2	FFDE5C9D
+Рюкзаки	2024-07	colour-without-code	BA	24	25	2	FFEA4335
+Рюкзаки	2024-07	colour-without-code	BB	1	2	2	FFDBE5F1
+Рюкзаки	2024-07	colour-without-code	BB	12	13	2	FFFF6D01
+Рюкзаки	2024-07	colour-without-code	BC	16	17	2	FF99CC00
+Рюкзаки	2024-07	colour-without-code	BC	2	2	1	FFDBE5F1
+Рюкзаки	2024-07	colour-without-code	BC	1	1	1	FFFF99FF
+Рюкзаки	2024-07	colour-without-code	BD	1	2	2	FFFF99FF
+Рюкзаки	2024-07	colour-without-code	BE	1	2	2	FF93C47D
+Рюкзаки	2024-07	colour-without-code	BE	16	17	2	FFCCFF33
+Рюкзаки	2024-07	colour-without-code	BF	1	1	1	FFA5A5A5
+Рюкзаки	2024-07	colour-without-code	BF	11	19	9	FFCC99FF
+Рюкзаки	2024-07	colour-without-code	BF	2	2	1	FFFF9900
+Рюкзаки	2024-07	colour-without-code	BG	1	2	2	FFFFD966
+Рюкзаки	2024-07	colour-without-code	BH	1	2	2	FFFFD966
+Рюкзаки	2024-07	colour-without-code	BI	2	2	1	FF66FFFF
+Рюкзаки	2024-07	colour-without-code	BJ	1	2	2	FF66FFFF
+Рюкзаки	2024-07	colour-without-code	BK	20	25	6	FF66FFFF
+Рюкзаки	2024-07	colour-without-code	BK	2	2	1	FFCCCCFF
+Рюкзаки	2024-07	colour-without-code	BK	1	1	1	FFE69138
+Рюкзаки	2024-07	colour-without-code	BK	19	19	1	FFFF3300
+Рюкзаки	2024-07	colour-without-code	BL	20	25	6	FF66FFFF
+Рюкзаки	2024-07	colour-without-code	BL	1	2	2	FFE69138
+Рюкзаки	2024-07	colour-without-code	BL	19	19	1	FFFF3300
+Рюкзаки	2024-07	colour-without-code	BM	2	2	1	FF99CC00
+Рюкзаки	2024-07	colour-without-code	BM	1	1	1	FFCCFF33
+Рюкзаки	2024-07	colour-without-code	BO	16	17	2	FFFF6699
+Рюкзаки	2024-07	colour-without-code	BP	1	2	2	FF8DB3E2
+Рюкзаки	2024-07	colour-without-code	BQ	1	1	1	FFFCE5CD
+Рюкзаки	2024-07	colour-without-code	BQ	2	2	1	FFFF8080
+Рюкзаки	2024-07	colour-without-code	BR	1	2	2	FFFCE5CD
+Рюкзаки	2024-07	colour-without-code	BT	7	7	1	FFFF3300
+Рюкзаки	2024-07	colour-without-code	BT	1	2	2	FFFF99FF
+Рюкзаки	2024-07	colour-without-code	BT	8	16	9	FFFF99FF
+Рюкзаки	2024-07	colour-without-code	BU	12	13	2	FFCCCC00
+Рюкзаки	2024-07	colour-without-code	BU	1	2	2	FFFF99FF
+Рюкзаки	2024-07	colour-without-code	BV	1	2	2	FF00CC00
+Рюкзаки	2024-07	colour-without-code	BW	1	2	2	FFFFFF00
+Рюкзаки	2024-07	colour-without-code	BX	1	2	2	FFFFFF00
+Рюкзаки	2024-07	colour-without-code	BY	1	2	2	FFFFFF00
+Рюкзаки	2024-07	colour-without-code	CG	2	2	1	FFCCCCFF
+Рюкзаки	2024-07	colour-without-code	CG	1	1	1	FFFFFF00
+Рюкзаки	2024-07	merged-cells-in-day-rows	C	2	2	1	width=4
+Рюкзаки	2024-07	merged-cells-in-day-rows	L	2	2	1	width=3
+Рюкзаки	2024-07	merged-cells-in-day-rows	O	2	2	1	width=8
+Рюкзаки	2024-07	merged-cells-in-day-rows	AA	2	2	1	width=2,top-left-is-legend-code
+Рюкзаки	2024-07	merged-cells-in-day-rows	AK	2	2	1	width=2
+Рюкзаки	2024-07	merged-cells-in-day-rows	AM	2	2	1	width=3,top-left-is-legend-code
+Рюкзаки	2024-07	merged-cells-in-day-rows	AQ	2	2	1	width=3
+Рюкзаки	2024-07	merged-cells-in-day-rows	BY	2	2	1	width=8
+Рюкзаки	2024-07	merged-cells-in-day-rows	BY	29	29	1	width=8
+Рюкзаки	2024-07	month-name-in-model-row	CH			1	
+Рюкзаки	2024-07	number-not-a-code	BE	5	5	1	
+Рюкзаки	2024-07	number-not-a-code	BK	19	19	1	
+Рюкзаки	2024-07	number-not-a-code	BL	19	19	1	
+Рюкзаки	2024-07	number-not-a-code	BT	7	7	1	
+Рюкзаки	2024-07	short-token-outside-legend	J	1	6	6	
+Рюкзаки	2024-07	short-token-outside-legend	V	10	14	5	
+Рюкзаки	2024-07	short-token-outside-legend	BK	18	18	1	
+Рюкзаки	2024-07	short-token-outside-legend	BL	18	18	1	
+Рюкзаки	2024-07	short-token-outside-legend	BT	6	6	1	
+Рюкзаки	2024-08	code-column-without-model	AL	24	24	1	
+Рюкзаки	2024-08	code-column-without-model	AR	2	3	2	
+Рюкзаки	2024-08	code-column-without-model	AR	10	10	1	
+Рюкзаки	2024-08	code-column-without-model	AR	24	24	1	
+Рюкзаки	2024-08	colour-without-code	B	1	2	2	FF76923C
+Рюкзаки	2024-08	colour-without-code	C	1	2	2	FFCCCC00
+Рюкзаки	2024-08	colour-without-code	G	1	2	2	FF63D297
+Рюкзаки	2024-08	colour-without-code	J	2	2	1	FFE91D63
+Рюкзаки	2024-08	colour-without-code	J	1	1	1	theme7
+Рюкзаки	2024-08	colour-without-code	K	1	1	1	FFBFBFBF
+Рюкзаки	2024-08	colour-without-code	K	2	2	1	FFE91D63
+Рюкзаки	2024-08	colour-without-code	L	2	2	1	FFFF6699
+Рюкзаки	2024-08	colour-without-code	L	1	1	1	theme7
+Рюкзаки	2024-08	colour-without-code	O	2	2	1	FF6AA84F
+Рюкзаки	2024-08	colour-without-code	O	13	14	2	FFDE5C9D
+Рюкзаки	2024-08	colour-without-code	O	1	1	1	theme7
+Рюкзаки	2024-08	colour-without-code	AA	2	2	1	FFFF9900
+Рюкзаки	2024-08	colour-without-code	AA	1	1	1	theme7
+Рюкзаки	2024-08	colour-without-code	AD	1	2	2	FFC9DAF8
+Рюкзаки	2024-08	colour-without-code	AD	10	14	5	theme7
+Рюкзаки	2024-08	colour-without-code	AK	26	31	6	FF63D297
+Рюкзаки	2024-08	colour-without-code	AK	1	2	2	FFFFC000
+Рюкзаки	2024-08	colour-without-code	AM	22	28	7	FF00B0F0
+Рюкзаки	2024-08	colour-without-code	AM	13	14	2	FFCCCCFF
+Рюкзаки	2024-08	colour-without-code	AQ	22	28	7	FF00B0F0
+Рюкзаки	2024-08	colour-without-code	AQ	5	6	2	FFF9CB9C
+Рюкзаки	2024-08	colour-without-code	AV	1	2	2	FF66FFFF
+Рюкзаки	2024-08	colour-without-code	AW	1	2	2	FFDE5C9D
+Рюкзаки	2024-08	colour-without-code	AX	22	28	7	FF4DD0E1
+Рюкзаки	2024-08	colour-without-code	AX	7	8	2	FF99CC00
+Рюкзаки	2024-08	colour-without-code	AY	2	2	1	FFB7E1CD
+Рюкзаки	2024-08	colour-without-code	AZ	1	1	1	FF99CCFF
+Рюкзаки	2024-08	colour-without-code	AZ	19	20	2	FFBF9000
+Рюкзаки	2024-08	colour-without-code	AZ	2	2	1	FFFF9900
+Рюкзаки	2024-08	colour-without-code	BA	1	2	2	FFDE5C9D
+Рюкзаки	2024-08	colour-without-code	BA	20	21	2	FFFFCC00
+Рюкзаки	2024-08	colour-without-code	BB	2	2	1	FFA5A5A5
+Рюкзаки	2024-08	colour-without-code	BB	19	20	2	FFBF9000
+Рюкзаки	2024-08	colour-without-code	BB	1	1	1	FFDBE5F1
+Рюкзаки	2024-08	colour-without-code	BC	19	20	2	FFBF9000
+Рюкзаки	2024-08	colour-without-code	BC	2	2	1	FFFF3300
+Рюкзаки	2024-08	colour-without-code	BC	1	1	1	FFFF99FF
+Рюкзаки	2024-08	colour-without-code	BD	22	23	2	FFCCFF33
+Рюкзаки	2024-08	colour-without-code	BD	1	2	2	FFFF99FF
+Рюкзаки	2024-08	colour-without-code	BE	21	22	2	FF00CCFF
+Рюкзаки	2024-08	colour-without-code	BE	13	14	2	FF66FFFF
+Рюкзаки	2024-08	colour-without-code	BE	1	2	2	FF93C47D
+Рюкзаки	2024-08	colour-without-code	BF	1	1	1	FFA5A5A5
+Рюкзаки	2024-08	colour-without-code	BF	2	2	1	FFFF9900
+Рюкзаки	2024-08	colour-without-code	BF	20	21	2	FFFFCC00
+Рюкзаки	2024-08	colour-without-code	BG	9	10	2	FFFF6699
+Рюкзаки	2024-08	colour-without-code	BG	1	1	1	FFFFD966
+Рюкзаки	2024-08	colour-without-code	BG	21	22	2	theme8
+Рюкзаки	2024-08	colour-without-code	BH	1	2	2	FFFFD966
+Рюкзаки	2024-08	colour-without-code	BI	13	14	2	FF66FFFF
+Рюкзаки	2024-08	colour-without-code	BI	5	5	1	FFFF6D01
+Рюкзаки	2024-08	colour-without-code	BI	23	24	2	FFFFFF00
+Рюкзаки	2024-08	colour-without-code	BJ	1	2	2	FF66FFFF
+Рюкзаки	2024-08	colour-without-code	BK	14	15	2	FF00FF00
+Рюкзаки	2024-08	colour-without-code	BK	2	2	1	FFCCCCFF
+Рюкзаки	2024-08	colour-without-code	BK	1	1	1	FFE69138
+Рюкзаки	2024-08	colour-without-code	BL	25	31	7	FFA5A5A5
+Рюкзаки	2024-08	colour-without-code	BL	1	2	2	FFE69138
+Рюкзаки	2024-08	colour-without-code	BM	2	2	1	FF99CC00
+Рюкзаки	2024-08	colour-without-code	BM	1	1	1	FFCCFF33
+Рюкзаки	2024-08	colour-without-code	BO	1	2	2	FFCCFF33
+Рюкзаки	2024-08	colour-without-code	BO	20	21	2	FFFFCC00
+Рюкзаки	2024-08	colour-without-code	BP	1	2	2	FF8DB3E2
+Рюкзаки	2024-08	colour-without-code	BQ	1	1	1	FFFCE5CD
+Рюкзаки	2024-08	colour-without-code	BQ	2	2	1	FFFF8080
+Рюкзаки	2024-08	colour-without-code	BR	1	2	2	FFFCE5CD
+Рюкзаки	2024-08	colour-without-code	BT	1	2	2	FFFF99FF
+Рюкзаки	2024-08	colour-without-code	BU	1	2	2	FFFF99FF
+Рюкзаки	2024-08	colour-without-code	BV	1	2	2	FF00CC00
+Рюкзаки	2024-08	colour-without-code	BW	1	2	2	FFFFFF00
+Рюкзаки	2024-08	colour-without-code	BX	1	2	2	FFFFFF00
+Рюкзаки	2024-08	colour-without-code	BY	1	2	2	FFFFFF00
+Рюкзаки	2024-08	colour-without-code	CG	2	2	1	FFCCCCFF
+Рюкзаки	2024-08	colour-without-code	CG	1	1	1	FFFFFF00
+Рюкзаки	2024-08	latin-lookalike-of-a-code	AD	12	12	1	
+Рюкзаки	2024-08	merged-cells-in-day-rows	C	2	2	1	width=4
+Рюкзаки	2024-08	merged-cells-in-day-rows	L	2	2	1	width=3
+Рюкзаки	2024-08	merged-cells-in-day-rows	O	2	2	1	width=8
+Рюкзаки	2024-08	merged-cells-in-day-rows	AA	2	2	1	width=2
+Рюкзаки	2024-08	merged-cells-in-day-rows	AK	2	2	1	width=2
+Рюкзаки	2024-08	merged-cells-in-day-rows	AM	2	2	1	width=3
+Рюкзаки	2024-08	merged-cells-in-day-rows	AQ	2	2	1	width=3
+Рюкзаки	2024-08	merged-cells-in-day-rows	BY	2	2	1	width=8
+Рюкзаки	2024-08	merged-cells-in-day-rows	BY	29	29	1	width=8
+Рюкзаки	2024-08	month-name-in-model-row	CH			1	
+Рюкзаки	2024-08	number-not-a-code	AD	9	9	1	
+Рюкзаки	2024-08	number-not-a-code	AM	21	21	1	
+Рюкзаки	2024-08	number-not-a-code	BA	14	14	1	
+Рюкзаки	2024-08	number-not-a-code	BF	14	14	1	
+Рюкзаки	2024-08	number-not-a-code	BJ	25	25	1	
+Рюкзаки	2024-08	number-not-a-code	BK	7	7	1	
+Рюкзаки	2024-08	number-not-a-code	BL	25	25	1	
+Рюкзаки	2024-08	number-not-a-code	BO	14	14	1	
+Рюкзаки	2024-09	colour-without-code	B	1	2	2	FF76923C
+Рюкзаки	2024-09	colour-without-code	C	1	2	2	FFCCCC00
+Рюкзаки	2024-09	colour-without-code	G	1	2	2	FF63D297
+Рюкзаки	2024-09	colour-without-code	J	2	2	1	FFE91D63
+Рюкзаки	2024-09	colour-without-code	J	1	1	1	theme7
+Рюкзаки	2024-09	colour-without-code	K	1	1	1	FFBFBFBF
+Рюкзаки	2024-09	colour-without-code	K	2	2	1	FFE91D63
+Рюкзаки	2024-09	colour-without-code	L	2	2	1	FFFF6699
+Рюкзаки	2024-09	colour-without-code	L	1	1	1	theme7
+Рюкзаки	2024-09	colour-without-code	O	2	2	1	FF6AA84F
+Рюкзаки	2024-09	colour-without-code	O	1	1	1	theme7
+Рюкзаки	2024-09	colour-without-code	O	18	25	8	theme8
+Рюкзаки	2024-09	colour-without-code	AA	2	2	1	FFFF9900
+Рюкзаки	2024-09	colour-without-code	AA	1	1	1	theme7
+Рюкзаки	2024-09	colour-without-code	AD	1	2	2	FFC9DAF8
+Рюкзаки	2024-09	colour-without-code	AK	1	2	2	FFFFC000
+Рюкзаки	2024-09	colour-without-code	AM	2	2	1	FFCCFF33
+Рюкзаки	2024-09	colour-without-code	AM	1	1	1	theme7
+Рюкзаки	2024-09	colour-without-code	AM	18	25	8	theme8
+Рюкзаки	2024-09	colour-without-code	AQ	2	2	1	FF4A86E8
+Рюкзаки	2024-09	colour-without-code	AQ	1	1	1	FFFF0000
+Рюкзаки	2024-09	colour-without-code	AV	1	2	2	FF66FFFF
+Рюкзаки	2024-09	colour-without-code	AW	1	2	2	FFDE5C9D
+Рюкзаки	2024-09	colour-without-code	AY	2	2	1	FFB7E1CD
+Рюкзаки	2024-09	colour-without-code	AZ	1	1	1	FF99CCFF
+Рюкзаки	2024-09	colour-without-code	AZ	2	2	1	FFFF9900
+Рюкзаки	2024-09	colour-without-code	BA	3	10	8	FF36ED17
+Рюкзаки	2024-09	colour-without-code	BA	1	2	2	FFDE5C9D
+Рюкзаки	2024-09	colour-without-code	BA	11	28	18	FFFF3300
+Рюкзаки	2024-09	colour-without-code	BA	30	30	1	FFFF3300
+Рюкзаки	2024-09	colour-without-code	BB	2	2	1	FFA5A5A5
+Рюкзаки	2024-09	colour-without-code	BB	1	1	1	FFDBE5F1
+Рюкзаки	2024-09	colour-without-code	BC	2	2	1	FFFF3300
+Рюкзаки	2024-09	colour-without-code	BC	1	1	1	FFFF99FF
+Рюкзаки	2024-09	colour-without-code	BD	1	2	2	FFFF99FF
+Рюкзаки	2024-09	colour-without-code	BE	1	2	2	FF93C47D
+Рюкзаки	2024-09	colour-without-code	BF	27	30	4	FF66FFFF
+Рюкзаки	2024-09	colour-without-code	BF	1	1	1	FFA5A5A5
+Рюкзаки	2024-09	colour-without-code	BF	21	24	4	FFCC99FF
+Рюкзаки	2024-09	colour-without-code	BF	2	2	1	FFFF9900
+Рюкзаки	2024-09	colour-without-code	BG	21	25	5	FFCC99FF
+Рюкзаки	2024-09	colour-without-code	BG	1	2	2	FFFFD966
+Рюкзаки	2024-09	colour-without-code	BH	11	12	2	FFFF99FF
+Рюкзаки	2024-09	colour-without-code	BH	1	2	2	FFFFD966
+Рюкзаки	2024-09	colour-without-code	BI	2	2	1	FF66FFFF
+Рюкзаки	2024-09	colour-without-code	BJ	10	11	2	FF63D297
+Рюкзаки	2024-09	colour-without-code	BK	2	2	1	FFCCCCFF
+Рюкзаки	2024-09	colour-without-code	BK	1	1	1	FFE69138
+Рюкзаки	2024-09	colour-without-code	BK	3	4	2	FFFF99FF
+Рюкзаки	2024-09	colour-without-code	BL	3	3	1	FFA5A5A5
+Рюкзаки	2024-09	colour-without-code	BL	1	2	2	FFE69138
+Рюкзаки	2024-09	colour-without-code	BM	2	2	1	FF99CC00
+Рюкзаки	2024-09	colour-without-code	BM	1	1	1	FFCCFF33
+Рюкзаки	2024-09	colour-without-code	BO	1	2	2	FFCCFF33
+Рюкзаки	2024-09	colour-without-code	BP	1	2	2	FF8DB3E2
+Рюкзаки	2024-09	colour-without-code	BQ	1	1	1	FFFCE5CD
+Рюкзаки	2024-09	colour-without-code	BQ	2	2	1	FFFF8080
+Рюкзаки	2024-09	colour-without-code	BR	1	2	2	FFFCE5CD
+Рюкзаки	2024-09	colour-without-code	BS	1	2	2	FFFF99FF
+Рюкзаки	2024-09	colour-without-code	BS	22	30	9	FFFFFF00
+Рюкзаки	2024-09	colour-without-code	BT	7	23	17	FF00CC00
+Рюкзаки	2024-09	colour-without-code	BT	1	2	2	FFFF99FF
+Рюкзаки	2024-09	colour-without-code	BU	18	19	2	FF4DD0E1
+Рюкзаки	2024-09	colour-without-code	BU	1	2	2	FFFF99FF
+Рюкзаки	2024-09	colour-without-code	BV	1	2	2	FF00CC00
+Рюкзаки	2024-09	colour-without-code	BW	1	2	2	FFFFFF00
+Рюкзаки	2024-09	colour-without-code	BX	1	2	2	FFFFFF00
+Рюкзаки	2024-09	colour-without-code	BY	1	2	2	FFFFFF00
+Рюкзаки	2024-09	colour-without-code	CG	2	2	1	FFCCCCFF
+Рюкзаки	2024-09	colour-without-code	CG	1	1	1	FFFFFF00
+Рюкзаки	2024-09	merged-cells-in-day-rows	C	2	2	1	width=4
+Рюкзаки	2024-09	merged-cells-in-day-rows	L	2	2	1	width=3
+Рюкзаки	2024-09	merged-cells-in-day-rows	O	2	2	1	width=8
+Рюкзаки	2024-09	merged-cells-in-day-rows	AA	2	2	1	width=2
+Рюкзаки	2024-09	merged-cells-in-day-rows	AK	2	2	1	width=2
+Рюкзаки	2024-09	merged-cells-in-day-rows	AM	2	2	1	width=3
+Рюкзаки	2024-09	merged-cells-in-day-rows	AQ	2	2	1	width=3
+Рюкзаки	2024-09	merged-cells-in-day-rows	BY	2	2	1	width=8
+Рюкзаки	2024-09	merged-cells-in-day-rows	BY	29	29	1	width=8
+Рюкзаки	2024-09	month-name-in-model-row	CH			1	
+Рюкзаки	2024-09	number-not-a-code	BF	26	26	1	
+Рюкзаки	2024-09	short-token-outside-legend	BA	9	14	6	
+Рюкзаки	2024-10	code-column-without-model	BN	11	11	1	
+Рюкзаки	2024-10	colour-without-code	B	1	2	2	FF76923C
+Рюкзаки	2024-10	colour-without-code	C	1	2	2	FFCCCC00
+Рюкзаки	2024-10	colour-without-code	G	1	2	2	FF63D297
+Рюкзаки	2024-10	colour-without-code	J	2	2	1	FFE91D63
+Рюкзаки	2024-10	colour-without-code	J	1	1	1	theme7
+Рюкзаки	2024-10	colour-without-code	K	1	1	1	FFBFBFBF
+Рюкзаки	2024-10	colour-without-code	K	2	2	1	FFE91D63
+Рюкзаки	2024-10	colour-without-code	L	2	2	1	FFFF6699
+Рюкзаки	2024-10	colour-without-code	L	1	1	1	theme7
+Рюкзаки	2024-10	colour-without-code	O	8	9	2	FFCCCC00
+Рюкзаки	2024-10	colour-without-code	AA	2	2	1	FFFF9900
+Рюкзаки	2024-10	colour-without-code	AA	1	1	1	theme7
+Рюкзаки	2024-10	colour-without-code	AD	1	2	2	FFC9DAF8
+Рюкзаки	2024-10	colour-without-code	AD	9	17	9	FFFF99FF
+Рюкзаки	2024-10	colour-without-code	AK	1	2	2	FFFFC000
+Рюкзаки	2024-10	colour-without-code	AM	2	2	1	FFCCFF33
+Рюкзаки	2024-10	colour-without-code	AM	1	1	1	theme7
+Рюкзаки	2024-10	colour-without-code	AQ	2	2	1	FF4A86E8
+Рюкзаки	2024-10	colour-without-code	AQ	1	1	1	FFFF0000
+Рюкзаки	2024-10	colour-without-code	AV	1	2	2	FF66FFFF
+Рюкзаки	2024-10	colour-without-code	AY	2	2	1	FFB7E1CD
+Рюкзаки	2024-10	colour-without-code	AZ	1	1	1	FF99CCFF
+Рюкзаки	2024-10	colour-without-code	AZ	2	2	1	FFFF9900
+Рюкзаки	2024-10	colour-without-code	BB	2	2	1	FFA5A5A5
+Рюкзаки	2024-10	colour-without-code	BB	1	1	1	FFDBE5F1
+Рюкзаки	2024-10	colour-without-code	BC	2	2	1	FFFF3300
+Рюкзаки	2024-10	colour-without-code	BC	1	1	1	FFFF99FF
+Рюкзаки	2024-10	colour-without-code	BD	1	2	2	FFFF99FF
+Рюкзаки	2024-10	colour-without-code	BE	1	2	2	FF93C47D
+Рюкзаки	2024-10	colour-without-code	BF	1	1	1	FFA5A5A5
+Рюкзаки	2024-10	colour-without-code	BF	2	2	1	FFFF9900
+Рюкзаки	2024-10	colour-without-code	BG	1	2	2	FFFFD966
+Рюкзаки	2024-10	colour-without-code	BH	1	2	2	FFFFD966
+Рюкзаки	2024-10	colour-without-code	BI	2	2	1	FF66FFFF
+Рюкзаки	2024-10	colour-without-code	BJ	1	2	2	FF66FFFF
+Рюкзаки	2024-10	colour-without-code	BJ	6	13	8	FF8DB3E2
+Рюкзаки	2024-10	colour-without-code	BL	1	2	2	FFE69138
+Рюкзаки	2024-10	colour-without-code	BM	2	2	1	FF99CC00
+Рюкзаки	2024-10	colour-without-code	BM	1	1	1	FFCCFF33
+Рюкзаки	2024-10	colour-without-code	BO	1	2	2	FFCCFF33
+Рюкзаки	2024-10	colour-without-code	BP	1	2	2	FF8DB3E2
+Рюкзаки	2024-10	colour-without-code	BQ	1	1	1	FFFCE5CD
+Рюкзаки	2024-10	colour-without-code	BQ	2	2	1	FFFF8080
+Рюкзаки	2024-10	colour-without-code	BR	1	2	2	FFFCE5CD
+Рюкзаки	2024-10	colour-without-code	BS	1	2	2	FFFF99FF
+Рюкзаки	2024-10	colour-without-code	BT	1	2	2	FFFF99FF
+Рюкзаки	2024-10	colour-without-code	BU	1	2	2	FFFF99FF
+Рюкзаки	2024-10	colour-without-code	BV	1	2	2	FF00CC00
+Рюкзаки	2024-10	colour-without-code	BW	1	2	2	FFFFFF00
+Рюкзаки	2024-10	colour-without-code	BX	1	2	2	FFFFFF00
+Рюкзаки	2024-10	colour-without-code	BY	1	2	2	FFFFFF00
+Рюкзаки	2024-10	colour-without-code	CG	2	2	1	FFCCCCFF
+Рюкзаки	2024-10	colour-without-code	CG	1	1	1	FFFFFF00
+Рюкзаки	2024-10	merged-cells-in-day-rows	C	2	2	1	width=4
+Рюкзаки	2024-10	merged-cells-in-day-rows	E	29	29	1	width=63
+Рюкзаки	2024-10	merged-cells-in-day-rows	L	2	2	1	width=3
+Рюкзаки	2024-10	merged-cells-in-day-rows	O	2	2	1	width=8
+Рюкзаки	2024-10	merged-cells-in-day-rows	AA	2	2	1	width=2
+Рюкзаки	2024-10	merged-cells-in-day-rows	AK	2	2	1	width=2
+Рюкзаки	2024-10	merged-cells-in-day-rows	AM	2	2	1	width=3
+Рюкзаки	2024-10	merged-cells-in-day-rows	AQ	2	2	1	width=3
+Рюкзаки	2024-10	merged-cells-in-day-rows	BY	2	2	1	width=8
+Рюкзаки	2024-10	merged-cells-in-day-rows	BY	29	29	1	width=8
+Рюкзаки	2024-10	month-name-in-model-row	CH			1	
+Рюкзаки	2026-07	colour-without-code	C	4	5	2	FFCCCC00
+Рюкзаки	2026-07	colour-without-code	C	3	3	1	theme7
+Рюкзаки	2026-07	colour-without-code	G	4	5	2	FF63D297
+Рюкзаки	2026-07	colour-without-code	G	3	3	1	theme7
+Рюкзаки	2026-07	colour-without-code	J	3	3	1	FF00B0F0
+Рюкзаки	2026-07	colour-without-code	J	5	5	1	FFE91D63
+Рюкзаки	2026-07	colour-without-code	J	4	4	1	theme7
+Рюкзаки	2026-07	colour-without-code	K	3	3	1	FF00CC00
+Рюкзаки	2026-07	colour-without-code	K	4	4	1	FFBFBFBF
+Рюкзаки	2026-07	colour-without-code	K	5	5	1	FFE91D63
+Рюкзаки	2026-07	colour-without-code	L	3	3	1	FF000000
+Рюкзаки	2026-07	colour-without-code	L	5	5	1	FFFF6699
+Рюкзаки	2026-07	colour-without-code	L	4	4	1	theme7
+Рюкзаки	2026-07	colour-without-code	O	5	5	1	FF6AA84F
+Рюкзаки	2026-07	colour-without-code	O	3	3	1	FF92D050
+Рюкзаки	2026-07	colour-without-code	O	4	4	1	theme7
+Рюкзаки	2026-07	colour-without-code	AA	5	5	1	FFFF9900
+Рюкзаки	2026-07	colour-without-code	AA	3	4	2	theme7
+Рюкзаки	2026-07	colour-without-code	AD	3	3	1	FF4A86E8
+Рюкзаки	2026-07	colour-without-code	AD	4	5	2	FFC9DAF8
+Рюкзаки	2026-07	colour-without-code	AK	3	3	1	FFFF9900
+Рюкзаки	2026-07	colour-without-code	AK	4	5	2	FFFFC000
+Рюкзаки	2026-07	colour-without-code	AM	5	5	1	FFCCFF33
+Рюкзаки	2026-07	colour-without-code	AM	3	4	2	theme7
+Рюкзаки	2026-07	colour-without-code	AQ	5	5	1	FF4A86E8
+Рюкзаки	2026-07	colour-without-code	AQ	3	4	2	FFFF0000
+Рюкзаки	2026-07	colour-without-code	AV	4	5	2	FF66FFFF
+Рюкзаки	2026-07	colour-without-code	AV	6	10	5	FFCCFF33
+Рюкзаки	2026-07	colour-without-code	AX	3	3	1	FF000000
+Рюкзаки	2026-07	colour-without-code	AZ	3	3	1	FF4A86E8
+Рюкзаки	2026-07	colour-without-code	AZ	4	4	1	FF99CCFF
+Рюкзаки	2026-07	colour-without-code	AZ	5	5	1	FFFF9900
+Рюкзаки	2026-07	colour-without-code	BB	3	3	1	FF999999
+Рюкзаки	2026-07	colour-without-code	BB	5	5	1	FFA5A5A5
+Рюкзаки	2026-07	colour-without-code	BB	4	4	1	FFDBE5F1
+Рюкзаки	2026-07	colour-without-code	BC	3	3	1	FF000000
+Рюкзаки	2026-07	colour-without-code	BC	5	5	1	FFFF3300
+Рюкзаки	2026-07	colour-without-code	BC	4	4	1	FFFF99FF
+Рюкзаки	2026-07	colour-without-code	BD	3	3	1	FF000000
+Рюкзаки	2026-07	colour-without-code	BD	12	14	3	FFCCCC00
+Рюкзаки	2026-07	colour-without-code	BD	4	5	2	FFFF99FF
+Рюкзаки	2026-07	colour-without-code	BE	4	5	2	FF93C47D
+Рюкзаки	2026-07	colour-without-code	BE	3	3	1	theme7
+Рюкзаки	2026-07	colour-without-code	BF	3	3	1	FF666666
+Рюкзаки	2026-07	colour-without-code	BF	4	4	1	FFA5A5A5
+Рюкзаки	2026-07	colour-without-code	BF	5	5	1	FFFF9900
+Рюкзаки	2026-07	colour-without-code	BG	3	3	1	FF000000
+Рюкзаки	2026-07	colour-without-code	BG	4	5	2	FFFFD966
+Рюкзаки	2026-07	colour-without-code	BH	3	3	1	FF666666
+Рюкзаки	2026-07	colour-without-code	BH	4	5	2	FFFFD966
+Рюкзаки	2026-07	colour-without-code	BI	5	5	1	FF66FFFF
+Рюкзаки	2026-07	colour-without-code	BJ	3	3	1	FF666666
+Рюкзаки	2026-07	colour-without-code	BJ	4	5	2	FF66FFFF
+Рюкзаки	2026-07	colour-without-code	BL	3	3	1	FF6D9EEB
+Рюкзаки	2026-07	colour-without-code	BL	4	5	2	FFE69138
+Рюкзаки	2026-07	colour-without-code	BM	3	3	1	FF4A86E8
+Рюкзаки	2026-07	colour-without-code	BM	5	5	1	FF99CC00
+Рюкзаки	2026-07	colour-without-code	BM	4	4	1	FFCCFF33
+Рюкзаки	2026-07	colour-without-code	BO	4	5	2	FFCCFF33
+Рюкзаки	2026-07	colour-without-code	BO	3	3	1	theme7
+Рюкзаки	2026-07	colour-without-code	BR	3	3	1	FF00B0F0
+Рюкзаки	2026-07	colour-without-code	BR	4	5	2	FFFCE5CD
+Рюкзаки	2026-07	colour-without-code	BS	3	3	1	FF66FFFF
+Рюкзаки	2026-07	colour-without-code	BS	4	5	2	FFFF99FF
+Рюкзаки	2026-07	colour-without-code	BT	3	3	1	FF66FFFF
+Рюкзаки	2026-07	colour-without-code	BT	4	5	2	FFFF99FF
+Рюкзаки	2026-07	colour-without-code	BU	3	3	1	FF66FFFF
+Рюкзаки	2026-07	colour-without-code	BU	9	19	11	FF66FFFF
+Рюкзаки	2026-07	colour-without-code	BU	4	5	2	FFFF99FF
+Рюкзаки	2026-07	colour-without-code	BY	3	3	1	FF548DD4
+Рюкзаки	2026-07	colour-without-code	BY	4	5	2	FFFFFF00
+Рюкзаки	2026-07	colour-without-code	BZ	3	3	1	FF6D9EEB
+Рюкзаки	2026-07	colour-without-code	BZ	4	4	1	FFFFFF00
+Рюкзаки	2026-07	colour-without-code	CA	3	3	1	FF6D9EEB
+Рюкзаки	2026-07	colour-without-code	CA	4	4	1	FFFFFF00
+Рюкзаки	2026-07	colour-without-code	CB	3	3	1	FF6D9EEB
+Рюкзаки	2026-07	colour-without-code	CB	4	4	1	FFFFFF00
+Рюкзаки	2026-07	colour-without-code	CC	3	3	1	FF6D9EEB
+Рюкзаки	2026-07	colour-without-code	CC	4	4	1	FFFFFF00
+Рюкзаки	2026-07	colour-without-code	CD	3	3	1	FF6D9EEB
+Рюкзаки	2026-07	colour-without-code	CD	4	4	1	FFFFFF00
+Рюкзаки	2026-07	colour-without-code	CE	3	3	1	FF6D9EEB
+Рюкзаки	2026-07	colour-without-code	CE	4	4	1	FFFFFF00
+Рюкзаки	2026-07	colour-without-code	CF	3	3	1	FF6D9EEB
+Рюкзаки	2026-07	colour-without-code	CF	4	4	1	FFFFFF00
+Рюкзаки	2026-07	colour-without-code	CG	3	3	1	FF6D9EEB
+Рюкзаки	2026-07	colour-without-code	CG	5	5	1	FFCCCCFF
+Рюкзаки	2026-07	colour-without-code	CG	4	4	1	FFFFFF00
+Рюкзаки	2026-07	days-missing-before-first-row		1	2	1	
+Рюкзаки	2026-07	merged-cells-in-day-rows	C	5	5	1	width=4
+Рюкзаки	2026-07	merged-cells-in-day-rows	L	5	5	1	width=3
+Рюкзаки	2026-07	merged-cells-in-day-rows	O	5	5	1	width=8
+Рюкзаки	2026-07	merged-cells-in-day-rows	AA	5	5	1	width=2
+Рюкзаки	2026-07	merged-cells-in-day-rows	AK	5	5	1	width=2
+Рюкзаки	2026-07	merged-cells-in-day-rows	AM	5	5	1	width=3
+Рюкзаки	2026-07	merged-cells-in-day-rows	AQ	5	5	1	width=3
+Рюкзаки	2026-07	merged-cells-in-day-rows	BY	5	5	1	width=8
+Рюкзаки	2026-07	month-name-in-model-row	CH			1	
+Снегоступы лыжи	2021-01	block-header-unrecognised				1	legend-codes-in-day-cells=9
+Снегоступы лыжи	2021-02	block-header-unrecognised				1	legend-codes-in-day-cells=48
+Снегоступы лыжи	2021-03	block-header-unrecognised				1	legend-codes-in-day-cells=13
+Снегоступы лыжи	2021-04	block-header-unrecognised				1	legend-codes-in-day-cells=2
+Снегоступы лыжи	2021-12	block-header-unrecognised				1	legend-codes-in-day-cells=25
+Снегоступы лыжи	2022-01	block-header-unrecognised				1	legend-codes-in-day-cells=36
+Снегоступы лыжи	2022-02	block-header-unrecognised				1	legend-codes-in-day-cells=21
+Снегоступы лыжи	2022-12	block-header-unrecognised				1	legend-codes-in-day-cells=2
+Спальники	2023-05	colour-without-code	J	19	22	4	FF00FFFF
+Спальники	2023-05	colour-without-code	T	25	29	5	FFFF9900
+Спальники	2023-05	colour-without-code	EA	27	31	5	FFB6D7A8
+Спальники	2023-05	month-name-in-model-row	FA			1	
+Спальники	2023-05	number-not-a-code	EA	27	27	1	
+Спальники	2023-06	closer-without-opener	K	8	8	1	
+Спальники	2023-06	code-column-without-model	AH	20	20	1	
+Спальники	2023-06	colour-without-code	K	1	8	8	FF00FF00
+Спальники	2023-06	colour-without-code	DE	16	20	5	FFFFFF00
+Спальники	2023-06	colour-without-code	EB	2	12	11	FFFF9900
+Спальники	2023-06	colour-without-code	EC	2	12	11	FFFF9900
+Спальники	2023-06	colour-without-code	ED	2	12	11	FFFF9900
+Спальники	2023-06	colour-without-code	EE	3	12	10	FFFF9900
+Спальники	2023-06	colour-without-code	EF	2	12	11	FFFF9900
+Спальники	2023-06	colour-without-code	EG	2	12	11	FFFF9900
+Спальники	2023-06	month-name-in-model-row	FA			1	
+Спальники	2023-06	number-not-a-code	AE	22	22	1	
+Спальники	2023-06	number-not-a-code	CX	3	3	1	
+Спальники	2023-06	number-not-a-code	EA	3	3	1	
+Спальники	2023-06	number-not-a-code	EE	3	3	1	
+Спальники	2023-07	closer-without-opener	W	3	3	1	
+Спальники	2023-07	closer-without-opener	CY	7	7	1	
+Спальники	2023-07	code-column-without-model	AH	3	3	1	
+Спальники	2023-07	code-column-without-model	AJ	24	24	1	
+Спальники	2023-07	colour-without-code	M	29	31	3	FFEAD1DC
+Спальники	2023-07	colour-without-code	N	21	31	11	FF980000
+Спальники	2023-07	colour-without-code	P	26	31	6	FF00FF00
+Спальники	2023-07	colour-without-code	T	27	30	4	FF8DB3E2
+Спальники	2023-07	colour-without-code	U	1	2	2	FFCCFF33
+Спальники	2023-07	colour-without-code	W	8	17	10	FF274E13
+Спальники	2023-07	colour-without-code	W	1	3	3	FFCCFF33
+Спальники	2023-07	colour-without-code	W	28	31	4	FFDE5C9D
+Спальники	2023-07	colour-without-code	Z	21	31	11	FF980000
+Спальники	2023-07	colour-without-code	AA	11	14	4	FF4DD0E1
+Спальники	2023-07	colour-without-code	AE	1	10	10	FFE6B8AF
+Спальники	2023-07	colour-without-code	AK	25	26	2	FF00FF00
+Спальники	2023-07	colour-without-code	AK	15	17	3	FF66FFFF
+Спальники	2023-07	colour-without-code	AL	25	26	2	FF00FF00
+Спальники	2023-07	colour-without-code	AL	14	17	4	FF66FFFF
+Спальники	2023-07	colour-without-code	AM	14	17	4	FF66FFFF
+Спальники	2023-07	colour-without-code	AM	2	8	7	FF99CCFF
+Спальники	2023-07	colour-without-code	CY	3	7	5	FFCCCC00
+Спальники	2023-07	colour-without-code	CZ	23	31	9	FFFABF8F
+Спальники	2023-07	colour-without-code	DF	9	10	2	FFFDDCE8
+Спальники	2023-07	colour-without-code	DL	5	11	7	FFCC99FF
+Спальники	2023-07	colour-without-code	DM	5	11	7	FFCC99FF
+Спальники	2023-07	colour-without-code	DN	5	11	7	FFCC99FF
+Спальники	2023-07	colour-without-code	DO	5	11	7	FFCC99FF
+Спальники	2023-07	colour-without-code	EB	27	27	1	FFFF0000
+Спальники	2023-07	colour-without-code	EC	28	31	4	FF66FFFF
+Спальники	2023-07	colour-without-code	EC	27	27	1	FFFF0000
+Спальники	2023-07	colour-without-code	ED	28	31	4	FF66FFFF
+Спальники	2023-07	colour-without-code	ED	27	27	1	FFFF0000
+Спальники	2023-07	colour-without-code	EE	28	31	4	FF66FFFF
+Спальники	2023-07	colour-without-code	EE	27	27	1	FFFF0000
+Спальники	2023-07	colour-without-code	EF	28	31	4	FF66FFFF
+Спальники	2023-07	colour-without-code	EF	27	27	1	FFFF0000
+Спальники	2023-07	latin-lookalike-of-a-code	W	17	17	1	
+Спальники	2023-07	latin-lookalike-of-a-code	AK	17	17	1	
+Спальники	2023-07	month-name-in-model-row	FA			1	
+Спальники	2023-07	number-not-a-code	K	20	20	1	
+Спальники	2023-07	number-not-a-code	N	21	21	1	
+Спальники	2023-07	number-not-a-code	O	27	27	1	
+Спальники	2023-07	number-not-a-code	Q	26	26	1	
+Спальники	2023-07	number-not-a-code	T	1	1	1	
+Спальники	2023-07	number-not-a-code	V	22	22	1	
+Спальники	2023-07	number-not-a-code	W	28	28	1	
+Спальники	2023-07	number-not-a-code	Z	6	6	1	
+Спальники	2023-07	number-not-a-code	AA	11	11	1	
+Спальники	2023-07	number-not-a-code	AE	12	12	1	
+Спальники	2023-07	number-not-a-code	AF	12	12	1	
+Спальники	2023-07	number-not-a-code	AG	12	12	1	
+Спальники	2023-07	number-not-a-code	AK	15	15	1	
+Спальники	2023-07	number-not-a-code	AL	15	15	1	
+Спальники	2023-07	number-not-a-code	AM	15	15	1	
+Спальники	2023-07	number-not-a-code	CX	16	16	1	
+Спальники	2023-07	number-not-a-code	CY	16	16	1	
+Спальники	2023-07	number-not-a-code	CY	29	29	1	
+Спальники	2023-07	number-not-a-code	DK	6	6	1	
+Спальники	2023-07	number-not-a-code	EA	16	16	1	
+Спальники	2023-07	number-not-a-code	EB	29	29	1	
+Спальники	2023-07	number-not-a-code	EG	26	26	1	
+Спальники	2023-07	short-token-outside-legend	O	28	28	1	
+Спальники	2023-07	short-token-outside-legend	Z	22	28	7	
+Спальники	2023-07	short-token-outside-legend	AA	12	12	1	
+Спальники	2023-07	text-not-a-code	EB	27	27	1	
+Спальники	2023-08	closer-without-opener	EG	28	28	1	
+Спальники	2023-08	colour-without-code	M	1	2	2	FFEAD1DC
+Спальники	2023-08	colour-without-code	M	17	27	11	FFFF99FF
+Спальники	2023-08	colour-without-code	N	1	1	1	FF980000
+Спальники	2023-08	colour-without-code	P	1	1	1	FF00FF00
+Спальники	2023-08	colour-without-code	U	23	25	3	FFE36C09
+Спальники	2023-08	colour-without-code	V	5	10	6	FF99CC00
+Спальники	2023-08	colour-without-code	W	1	2	2	FFDE5C9D
+Спальники	2023-08	colour-without-code	X	23	25	3	FFE36C09
+Спальники	2023-08	colour-without-code	Y	4	8	5	FF66FFFF
+Спальники	2023-08	colour-without-code	Z	1	1	1	FF980000
+Спальники	2023-08	colour-without-code	AE	25	28	4	FFCC99FF
+Спальники	2023-08	colour-without-code	AF	10	13	4	FF63D297
+Спальники	2023-08	colour-without-code	AG	10	13	4	FF63D297
+Спальники	2023-08	colour-without-code	AG	25	28	4	FFCC99FF
+Спальники	2023-08	colour-without-code	AK	12	14	3	FFFF00FF
+Спальники	2023-08	colour-without-code	CX	12	14	3	FF4DD0E1
+Спальники	2023-08	colour-without-code	CY	12	14	3	FF4DD0E1
+Спальники	2023-08	colour-without-code	CY	19	21	3	FFB7E1CD
+Спальники	2023-08	colour-without-code	DE	12	18	7	FF969696
+Спальники	2023-08	colour-without-code	DG	18	21	4	FFFFC000
+Спальники	2023-08	colour-without-code	EA	5	7	3	theme7
+Спальники	2023-08	colour-without-code	EB	11	14	4	FF36ED17
+Спальники	2023-08	colour-without-code	EC	23	28	6	FF4DD0E1
+Спальники	2023-08	colour-without-code	ED	23	28	6	FF4DD0E1
+Спальники	2023-08	colour-without-code	ED	8	10	3	FF99CCFF
+Спальники	2023-08	colour-without-code	EE	8	10	3	FF99CCFF
+Спальники	2023-08	colour-without-code	EG	25	28	4	FF34A853
+Спальники	2023-08	colour-without-code	EI	8	10	3	FFC4BD97
+Спальники	2023-08	month-name-in-model-row	FA			1	
+Спальники	2023-08	number-not-a-code	M	17	17	1	
+Спальники	2023-08	number-not-a-code	U	23	23	1	
+Спальники	2023-08	number-not-a-code	X	4	4	1	
+Спальники	2023-08	number-not-a-code	X	23	23	1	
+Спальники	2023-08	number-not-a-code	Y	4	4	1	
+Спальники	2023-08	number-not-a-code	Y	10	10	1	
+Спальники	2023-08	number-not-a-code	AE	18	18	1	
+Спальники	2023-08	number-not-a-code	AF	10	10	1	
+Спальники	2023-08	number-not-a-code	AF	22	22	1	
+Спальники	2023-08	number-not-a-code	CX	19	19	1	
+Спальники	2023-08	number-not-a-code	EA	24	24	1	
+Спальники	2023-08	number-not-a-code	EB	24	24	1	
+Спальники	2023-08	number-not-a-code	EE	26	26	1	
+Спальники	2023-08	number-not-a-code	EF	10	10	1	
+Спальники	2023-08	short-token-outside-legend	EF	11	11	1	
+Спальники	2023-09	colour-without-code	K	2	6	5	FF4DD0E1
+Спальники	2023-09	colour-without-code	N	17	21	5	FFCCFF33
+Спальники	2023-09	colour-without-code	O	9	12	4	FFE6B8AF
+Спальники	2023-09	colour-without-code	U	9	11	3	FFFF6D01
+Спальники	2023-09	colour-without-code	U	23	25	3	theme4
+Спальники	2023-09	colour-without-code	V	9	12	4	FFE6B8AF
+Спальники	2023-09	colour-without-code	W	9	11	3	FFFF6D01
+Спальники	2023-09	colour-without-code	W	23	25	3	theme4
+Спальники	2023-09	colour-without-code	X	23	25	3	theme4
+Спальники	2023-09	colour-without-code	AC	9	12	4	FFE6B8AF
+Спальники	2023-09	colour-without-code	EF	30	30	1	theme6
+Спальники	2023-09	latin-lookalike-of-a-code	U	11	11	1	
+Спальники	2023-09	latin-lookalike-of-a-code	W	11	11	1	
+Спальники	2023-09	month-name-in-model-row	FA			1	
+Спальники	2023-09	number-not-a-code	J	3	3	1	
+Спальники	2023-09	number-not-a-code	N	23	23	1	
+Спальники	2023-09	number-not-a-code	U	14	14	1	
+Спальники	2023-09	number-not-a-code	U	23	23	1	
+Спальники	2023-09	number-not-a-code	W	14	14	1	
+Спальники	2023-09	number-not-a-code	W	23	23	1	
+Спальники	2023-09	number-not-a-code	X	23	23	1	
+Спальники	2023-10	colour-without-code	EF	1	2	2	theme6
+Спальники	2023-10	month-name-in-model-row	FA			1	
+Спальники	2024-04	code-column-without-model	I	26	26	1	
+Спальники	2024-04	colour-without-code	M	27	29	3	FFCCCC00
+Спальники	2024-04	colour-without-code	W	27	29	3	FFCCCC00
+Спальники	2024-04	colour-without-code	X	26	29	4	FFCCCC00
+Спальники	2024-04	month-name-in-model-row	FA			1	
+Спальники	2024-05	month-name-in-model-row	FA			1	
+Спальники	2024-06	colour-without-code	L	22	30	9	FFCCFF33
+Спальники	2024-06	colour-without-code	AG	22	24	3	FF63D297
+Спальники	2024-06	colour-without-code	CX	29	30	2	FF4DD0E1
+Спальники	2024-06	colour-without-code	CY	29	30	2	FF4DD0E1
+Спальники	2024-06	month-name-in-model-row	FA			1	
+Спальники	2024-06	number-not-a-code	AE	22	22	1	
+Спальники	2024-06	number-not-a-code	CX	29	29	1	
+Спальники	2024-06	number-not-a-code	CY	29	29	1	
+Спальники	2024-07	colour-without-code	L	1	7	7	FFCCFF33
+Спальники	2024-07	colour-without-code	AE	27	29	3	FF66FFFF
+Спальники	2024-07	colour-without-code	AF	18	23	6	FF66FFFF
+Спальники	2024-07	colour-without-code	AF	27	29	3	FF66FFFF
+Спальники	2024-07	colour-without-code	CX	1	1	1	FF4DD0E1
+Спальники	2024-07	colour-without-code	CY	1	1	1	FF4DD0E1
+Спальники	2024-07	colour-without-code	CY	6	12	7	FF99CCFF
+Спальники	2024-07	month-name-in-model-row	FA			1	
+Спальники	2024-07	number-not-a-code	AE	19	19	1	
+Спальники	2024-07	number-not-a-code	EA	5	5	1	
+Спальники	2024-08	colour-without-code	M	1	4	4	FFF9CB9C
+Спальники	2024-08	colour-without-code	M	10	12	3	FFFF6D01
+Спальники	2024-08	colour-without-code	N	10	12	3	FFFF6D01
+Спальники	2024-08	colour-without-code	O	10	12	3	FFFF6D01
+Спальники	2024-08	colour-without-code	W	10	12	3	FFFF6D01
+Спальники	2024-08	colour-without-code	X	10	12	3	FFFF6D01
+Спальники	2024-08	colour-without-code	AI	7	12	6	FF4DD0E1
+Спальники	2024-08	colour-without-code	AJ	7	12	6	FF4DD0E1
+Спальники	2024-08	colour-without-code	AK	7	12	6	FF4DD0E1
+Спальники	2024-08	colour-without-code	AL	7	12	6	FF4DD0E1
+Спальники	2024-08	month-name-in-model-row	FA			1	
+Спальники	2024-08#2	block-not-after-previous				1	
+Спальники	2024-08#2	duplicate-month-block				1	
+Спальники	2024-08#2	month-name-in-model-row	FA			1	
+лыжи беговые	2021-02	block-header-unrecognised				1	legend-codes-in-day-cells=10
+шлемы		item-sheet-not-read				1	
