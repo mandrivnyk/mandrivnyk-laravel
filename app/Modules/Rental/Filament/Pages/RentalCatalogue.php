@@ -206,7 +206,10 @@ class RentalCatalogue extends Page implements HasTable
 
         DB::table('catalogue_categories')
             ->whereIn('id', $ids)
-            ->update(['sort' => DB::raw('CASE id'.$cases.' END')]);
+            ->update([
+                'sort' => DB::raw('CASE id'.$cases.' END'),
+                'updated_at' => now(),
+            ]);
 
         $this->treeCache = null;
     }

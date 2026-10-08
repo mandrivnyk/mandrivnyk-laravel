@@ -196,6 +196,63 @@ class CategoryTreeDragTest extends TestCase
         $this->assertSame(range(1, 19), DB::table('catalogue_categories')->orderBy('id', 'desc')->pluck('sort')->all());
     }
 
+    private const OLD_STAMP = '2020-01-01 00:00:00';
+
+    /**
+     * @param  list<CatalogueCategory>  $categories
+     * @return list<string>
+     */
+    private function stampsOf(array $categories): array
+    {
+        return array_map(fn (CatalogueCategory $c): string => (string) DB::table('catalogue_categories')->where('id', $c->id)->value('updated_at'), $categories);
+    }
+
+    private function ageEverything(): void
+    {
+        DB::table('catalogue_categories')->update(['updated_at' => self::OLD_STAMP]);
+    }
+
+    public function test_a_reorder_moves_updated_at_of_the_reordered_rows_and_only_of_them(): void
+    {
+        $p1 = $this->makeCategory('Перший', null, 1);
+        $p2 = $this->makeCategory('Другий', null, 2);
+        $x = $this->makeCategory('X', $p1->id, 1);
+        $y = $this->makeCategory('Y', $p1->id, 2);
+        $z = $this->makeCategory('Z', $p2->id, 1);
+        $this->ageEverything();
+
+        Livewire::test(RentalCatalogue::class)->call('reorderCategories', $p1->id, [$y->id, $x->id]);
+
+        foreach ($this->stampsOf([$x, $y]) as $stamp) {
+            $this->assertGreaterThan(self::OLD_STAMP, $stamp, 'reordered row must carry a new updated_at');
+        }
+        $this->assertSame(
+            array_fill(0, 3, self::OLD_STAMP),
+            $this->stampsOf([$p1, $p2, $z]),
+            'roots and the other parent\'s child are not touched'
+        );
+    }
+
+    public function test_a_refused_drag_writes_nothing_at_all_so_updated_at_stays(): void
+    {
+        $p1 = $this->makeCategory('Перший', null, 1);
+        $p2 = $this->makeCategory('Другий', null, 2);
+        $x = $this->makeCategory('X', $p1->id, 1);
+        $y = $this->makeCategory('Y', $p1->id, 2);
+        $z = $this->makeCategory('Z', $p2->id, 1);
+        $all = [$p1, $p2, $x, $y, $z];
+        $this->ageEverything();
+
+        $component = Livewire::test(RentalCatalogue::class);
+        $component->call('reorderCategories', $p2->id, [$x->id, $z->id]);
+        $component->call('reorderCategories', $p1->id, [$y->id]);
+        $component->call('reorderCategories', null, [$p1->id, $p2->id, $x->id]);
+        $component->call('reorderCategories', null, [$p2->id, 'drop table', $p1->id]);
+        $component->call('reorderCategories', null, [$p2->id, $p2->id, $p1->id]);
+
+        $this->assertSame(array_fill(0, 5, self::OLD_STAMP), $this->stampsOf($all));
+    }
+
     public function test_the_page_marks_every_list_with_its_parent_and_gives_each_row_a_handle(): void
     {
         $root = $this->makeCategory('Корінь', null, 1);
