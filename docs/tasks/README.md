@@ -200,9 +200,10 @@
 | P-146 | [Кнопка створення замовлення](P-146-orders-create-button.md) | porter | review |
 | P-147 | [Інструкція прокату](P-147-how-rental-works.md) | porter | review |
 | P-148 | [Спільні дати замовлення](P-148-order-lines-dates.md) | porter | review |
-| P-149 | [Правила застави](P-149-deposit-rules.md) | porter | todo |
+| P-149 | [Правила застави](P-149-deposit-rules.md) | porter | review |
 | M-19 | [Опублікований стиль = джерело](M-19-published-style-matches-source.md) | сесія на сервері | todo |
 | P-150 | [Ширина форми замовлення](P-150-hint-once.md) | porter | todo |
+| P-151 | [Верстка налаштувань](P-151-settings-layout.md) | porter | todo |
 
 ## Порядок роботи
 
