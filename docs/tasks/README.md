@@ -204,7 +204,7 @@
 | M-19 | [Опублікований стиль = джерело](M-19-published-style-matches-source.md) | сесія на сервері | done |
 | P-150 | [Ширина форми замовлення](P-150-hint-once.md) | porter | done |
 | P-151 | [Верстка налаштувань](P-151-settings-layout.md) | porter | done |
-| P-152 | [Застава показує збережене](P-152-deposit-shows-what-is.md) | porter | todo |
+| P-152 | [Застава показує збережене](P-152-deposit-shows-what-is.md) | porter | review |
 | P-153 | [Розділ наладки](P-153-settings-section.md) | porter | done |
 | P-154 | [Календар по кліку](P-154-date-click-opens.md) | porter | review |
 | P-155 | [Редагування не стан](P-155-edit-is-not-a-state.md) | porter | review |
