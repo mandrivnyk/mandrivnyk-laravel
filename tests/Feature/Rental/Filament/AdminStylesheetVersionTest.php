@@ -70,6 +70,55 @@ class AdminStylesheetVersionTest extends TestCase
      * `app`; Filament's own styles live in `public/css/filament/<package>/`
      * and are not this test's business. Checked by name, one by one.
      */
+    /**
+     * M-19: the published copy is there, and it is not the file we wrote. Three times in
+     * one day — P-134, P-140, P-148 — `filament:assets` had been run, but before the last
+     * edit to the CSS, so the browser kept serving the previous version while the report
+     * said the step was done. On P-148 the source was d5fdc93b… and the published copy
+     * ba68c202…. The defect is silent: no error, nothing red, and the assertion above
+     * stays green because the file *is* on disk — it never asked whether it is the same
+     * file. Every time it was caught by comparing contents at review, and every time by
+     * luck.
+     *
+     * Both paths are asked of the asset itself — `getPath()` is what `Css::make()` was
+     * given, `getPublicPath()` is where `filament:assets` copies it — so nothing here is
+     * hard-coded and no stylesheet can be exempt.
+     */
+    public function test_every_published_stylesheet_of_ours_matches_its_source(): void
+    {
+        $ours = collect(FilamentAsset::getStyles())
+            ->filter(fn ($style) => $style->getPackage() === 'app');
+
+        $this->assertCount(11, $ours, 'expected our eleven registered admin stylesheets');
+
+        $stale = $ours
+            ->map(function ($style) {
+                $source = (string) $style->getPath();
+                $published = $style->getPublicPath();
+                if (! is_file($source)) {
+                    return "{$style->getId()}: the source is missing ({$source})";
+                }
+                if (! is_file($published)) {
+                    return null; // the assertion above says this, and says it better
+                }
+
+                return md5_file($source) === md5_file($published)
+                    ? null
+                    : "{$style->getId()}: published copy differs from its source ({$published} != {$source})";
+            })
+            ->filter()
+            ->values()
+            ->all();
+
+        $this->assertSame(
+            [],
+            $stale,
+            'A published stylesheet is not the file we wrote, so the browser serves the previous version '
+            ."while everything else looks done. Run: php artisan filament:assets (public/css/app/ is gitignored). Stale:\n"
+            .implode("\n", $stale)
+        );
+    }
+
     public function test_every_registered_stylesheet_of_ours_is_published_on_disk(): void
     {
         $ours = collect(FilamentAsset::getStyles())
