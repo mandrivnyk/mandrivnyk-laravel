@@ -73,7 +73,7 @@ class OrderResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Клієнт')->columnSpanFull()->schema([
+            Section::make('Клієнт')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
                 Radio::make('client_mode')
                     ->label('Клієнт')
                     ->options(['existing' => 'Наявний', 'new' => 'Новий'])
@@ -134,7 +134,7 @@ class OrderResource extends Resource
                 ]),
             ]),
             OrderFormDeposit::section(edit: false),
-            Section::make('Статус')->columnSpanFull()->schema([
+            Section::make('Статус')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
                 Select::make('status')
                     ->label('Статус на початку')
                     ->options(collect(app(OrderStatusLabels::class)->ordered())->mapWithKeys(fn (OrderStatus $s): array => [$s->value => OrderCardPresenter::statusLabel($s)])->all())

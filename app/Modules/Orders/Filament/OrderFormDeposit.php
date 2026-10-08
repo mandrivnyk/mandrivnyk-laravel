@@ -23,7 +23,7 @@ final class OrderFormDeposit
 {
     public static function section(bool $edit, ?\Closure $exceptOrderId = null): Section
     {
-        return Section::make('Застава')->columnSpanFull()->schema([
+        return Section::make('Застава')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
             View::make('filament.orders.create-deposit')->viewData(fn (Get $get): array => [
                 'deposit' => OrderDepositPresenter::preview(
                     OrderFormPresenter::depositLines(OrderFormDates::linesOf($get), $exceptOrderId ? $exceptOrderId() : null),

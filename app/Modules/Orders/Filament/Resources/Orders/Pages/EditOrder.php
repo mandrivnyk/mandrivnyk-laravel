@@ -77,7 +77,7 @@ class EditOrder extends EditRecord
     public function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Клієнт')->columnSpanFull()->schema([
+            Section::make('Клієнт')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
                 Radio::make('client_mode')
                     ->label('Клієнт')
                     ->options(fn (?Order $record): array => self::clientModes($record))
@@ -137,7 +137,7 @@ class EditOrder extends EditRecord
                 ]),
             ]),
             OrderFormDeposit::section(edit: true, exceptOrderId: fn (): ?int => $this->getRecord()?->getKey()),
-            Section::make('Знижка')->columnSpanFull()->schema([
+            Section::make('Знижка')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
                 TextInput::make('discount_amount')
                     ->label('Сума знижки, грн')
                     ->numeric()

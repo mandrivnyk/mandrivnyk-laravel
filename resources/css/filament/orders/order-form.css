@@ -14,3 +14,12 @@
 .adm-ord-lines {
     max-width: 48rem;
 }
+
+/*
+ * P-150: the other blocks of the form (client, deposit, discount, status) are
+ * as wide as the lines block above, so the form reads as one column. The width
+ * is the same 48rem; `OrderFormWidthTest` keeps the two rules equal.
+ */
+.adm-ord-block {
+    max-width: 48rem;
+}
