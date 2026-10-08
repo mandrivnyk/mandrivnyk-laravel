@@ -24,11 +24,24 @@ class LegacyImageDerivativeLocatorTest extends TestCase
         mkdir($this->root, 0777, true);
     }
 
+    /**
+     * P-157: `$this->root` is assigned only after `parent::setUp()`, and
+     * parent::setUp() boots the application (which installs Laravel's error and
+     * exception handlers) and then talks to the database. When that fails,
+     * PHPUnit still calls tearDown(); reading the never-assigned `$root` threw
+     * there, `parent::tearDown()` was skipped, and the handlers Laravel removes
+     * in it stayed installed ("did not remove its own exception handlers").
+     * The parent teardown therefore runs in `finally`, and `$root` is guarded.
+     */
     protected function tearDown(): void
     {
-        $this->removeDirectory($this->root);
-
-        parent::tearDown();
+        try {
+            if (isset($this->root)) {
+                $this->removeDirectory($this->root);
+            }
+        } finally {
+            parent::tearDown();
+        }
     }
 
     private function removeDirectory(string $dir): void
