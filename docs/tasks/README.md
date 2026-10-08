@@ -199,6 +199,7 @@
 | P-145 | [Місткість переліком](P-145-bulk-capacity.md) | porter | review |
 | P-146 | [Кнопка створення замовлення](P-146-orders-create-button.md) | porter | review |
 | P-147 | [Інструкція прокату](P-147-how-rental-works.md) | porter | todo |
+| P-148 | [Спільні дати замовлення](P-148-order-lines-dates.md) | porter | todo |
 
 ## Порядок роботи
 
