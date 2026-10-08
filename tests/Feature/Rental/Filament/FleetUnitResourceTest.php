@@ -306,7 +306,7 @@ class FleetUnitResourceTest extends TestCase
     {
         $product = $this->product();
         $this->booking($product, '2024-07-01', '2024-07-03', 6);
-        $unit = $this->unit($product);
+        $this->unit($product);
 
         Livewire::test(CreateFleetUnit::class)
             ->fillForm(['catalogue_product_id' => $product->id])
@@ -314,9 +314,148 @@ class FleetUnitResourceTest extends TestCase
             ->assertSee('Це підказка, а не наявність');
 
         Livewire::test(ListFleetUnits::class)
-            ->assertTableColumnStateSet('peak', 6, $unit);
+            ->assertSee('В історії до 6 од.');
 
         $this->assertSame(1, FleetUnit::count(), 'the hint of 6 created no unit');
+    }
+
+    /** P-160: translations for the heading and the order by name. */
+    private function named(string $slug, string $name, string $locale = 'ru'): CatalogueProduct
+    {
+        $product = $this->product($slug);
+        $product->translations()->create(['locale' => $locale, 'name' => $name]);
+
+        return $product;
+    }
+
+    private function listHtml(): string
+    {
+        return Livewire::test(ListFleetUnits::class)->html();
+    }
+
+    public function test_the_list_is_grouped_by_model_and_the_heading_carries_the_unit_count(): void
+    {
+        $tent = $this->named('tent-a', 'Палатка Омега');
+        $this->unit($tent, 'T-1');
+        $this->unit($tent, 'T-2');
+        $this->unit($tent, 'T-3');
+        $this->unit($this->named('lair', 'Лайр'), 'L-1');
+
+        $html = $this->listHtml();
+
+        $this->assertStringContainsString('Палатка Омега — 3 од.', $html);
+        $this->assertStringContainsString('Лайр — 1 од.', $html);
+        $this->assertSame(1, substr_count($html, 'Палатка Омега'), 'the model name stands once, in the heading, not in every row');
+    }
+
+    public function test_a_model_with_one_unit_gets_a_heading_like_any_other(): void
+    {
+        $this->unit($this->named('lair', 'Лайр'), 'L-1');
+
+        $html = $this->listHtml();
+
+        $this->assertStringContainsString('Лайр — 1 од.', $html);
+        $this->assertStringContainsString('L-1', $html);
+    }
+
+    public function test_the_values_of_the_model_are_not_columns_of_the_row_and_stand_once_in_the_heading(): void
+    {
+        $tent = $this->named('tent-a', 'Палатка Омега');
+        $this->booking($tent, '2024-07-01', '2024-07-03', 6);
+        $this->unit($tent, 'T-1');
+        $this->unit($tent, 'T-2');
+
+        $component = Livewire::test(ListFleetUnits::class);
+        $table = $component->instance()->getTable();
+
+        $this->assertNull($table->getColumn('product'));
+        $this->assertNull($table->getColumn('peak'));
+        $this->assertNotNull($table->getColumn('inventory_no'));
+        $this->assertSame(1, substr_count($component->html(), 'В історії до 6 од.'), 'once for two units, not once per row');
+    }
+
+    public function test_the_rows_are_visible_without_expanding_anything(): void
+    {
+        $tent = $this->named('tent-a', 'Палатка Омега');
+        $this->unit($tent, 'T-1');
+        $this->unit($this->named('lair', 'Лайр'), 'L-1');
+
+        $group = FleetUnitResource::modelGroup();
+        $this->assertFalse($group->isCollapsible(), 'nothing is hidden behind a click');
+
+        $this->get(FleetUnitResource::getUrl('index'))
+            ->assertOk()
+            ->assertSee('T-1')
+            ->assertSee('L-1')
+            ->assertSee('Палатка Омега — 1 од.');
+    }
+
+    public function test_the_groups_stand_in_the_order_of_the_model_name_not_of_the_id(): void
+    {
+        $this->unit($this->named('z', 'Яр'), 'Z-1');
+        $this->unit($this->named('a', 'Арка'), 'A-1');
+        $this->unit($this->product('no-name'), 'N-1');
+
+        $html = $this->listHtml();
+        $this->assertLessThan(strpos($html, 'Яр'), strpos($html, 'Арка'));
+        $this->assertLessThan(strpos($html, 'Яр'), strpos($html, 'no-name'), 'a model without a name falls back to its slug in the same order');
+    }
+
+    public function test_the_search_by_inventory_number_still_finds_the_unit(): void
+    {
+        $tent = $this->named('tent-a', 'Палатка Омега');
+        $one = $this->unit($tent, 'T-1');
+        $two = $this->unit($tent, 'T-2');
+        $other = $this->unit($this->named('lair', 'Лайр'), 'L-77');
+
+        Livewire::test(ListFleetUnits::class)
+            ->searchTable('L-77')
+            ->assertCanSeeTableRecords([$other])
+            ->assertCanNotSeeTableRecords([$one, $two]);
+    }
+
+    public function test_the_row_actions_are_still_in_the_row_and_work(): void
+    {
+        $unit = $this->unit($this->named('tent-a', 'Палатка Омега'));
+
+        Livewire::test(ListFleetUnits::class)
+            ->assertTableActionVisible('edit', $unit)
+            ->assertTableActionVisible('inspect', $unit)
+            ->assertTableActionVisible('writeOff', $unit)
+            ->callAction(TestAction::make('inspect')->table($unit), ['result' => 'repair', 'note' => 'шов'])
+            ->assertHasNoActionErrors();
+
+        $this->assertSame(FleetUnitStatus::Repair, $unit->refresh()->status);
+    }
+
+    /**
+     * P-160: the number of queries does not depend on the number of groups. The first
+     * number is the list with 2 models, the second with 9; both are printed to stderr.
+     */
+    public function test_the_query_count_does_not_grow_with_the_number_of_models(): void
+    {
+        $measure = function (): int {
+            app()->forgetInstance(HistoricalPeak::class);
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            Livewire::test(ListFleetUnits::class);
+            $n = count(DB::getQueryLog());
+            DB::disableQueryLog();
+
+            return $n;
+        };
+
+        $this->unit($this->named('m0', 'Модель 0'), 'U-0');
+        $this->unit($this->named('m1', 'Модель 1'), 'U-1');
+        $few = $measure();
+
+        foreach (range(2, 9) as $i) {
+            $this->unit($this->named("m{$i}", "Модель {$i}"), "U-{$i}");
+        }
+        $many = $measure();
+
+        fwrite(STDERR, "\nP160 queries: 2 models={$few}, 9 models={$many}\n");
+        $this->assertSame($few, $many, 'no query per group');
     }
 
     /**

@@ -26,7 +26,10 @@ use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
@@ -178,22 +181,51 @@ class FleetUnitResource extends Resource
         return [EventsRelationManager::class];
     }
 
+    /**
+     * P-160: the model and its historical peak are values of the model, not of the thing, so they
+     * stand once in the group heading instead of in every row. The group is not collapsible: the
+     * rows are what people work by. The count is the units of the model in the register, written
+     * off ones included, whatever the search or the filters narrow the rows to; it is read in one
+     * query for the whole screen, not one per group.
+     */
+    public static function modelGroup(): Group
+    {
+        $counts = null;
+        $count = function (int $productId) use (&$counts): int {
+            $counts ??= FleetUnit::query()->selectRaw('catalogue_product_id, count(*) as units')->groupBy('catalogue_product_id')->pluck('units', 'catalogue_product_id')->all();
+
+            return (int) ($counts[$productId] ?? 0);
+        };
+
+        return Group::make('catalogue_product_id')
+            ->label('Модель')
+            ->getTitleFromRecordUsing(fn (FleetUnit $record): string => static::productName($record->product).' — '.$count($record->catalogue_product_id).' од.')
+            ->getDescriptionFromRecordUsing(function (FleetUnit $record): string {
+                $peak = app(HistoricalPeak::class)->all()[$record->catalogue_product_id] ?? null;
+
+                return $peak === null ? 'В історії бронювань не було' : "В історії до {$peak} од.";
+            })
+            ->orderQueryUsing(fn (Builder $query, string $direction) => $query
+                ->orderBy(
+                    DB::table('catalogue_product_translations as t')
+                        ->selectRaw("coalesce(max(case when t.locale = 'ru' then t.name end), max(case when t.locale = 'uk' then t.name end), (select slug from catalogue_products p where p.id = fleet_units.catalogue_product_id))")
+                        ->whereColumn('t.catalogue_product_id', 'fleet_units.catalogue_product_id'),
+                    $direction,
+                )
+                ->orderBy('fleet_units.catalogue_product_id', $direction));
+    }
+
     public static function table(Table $table): Table
     {
         return $table
             ->modifyQueryUsing(fn ($query) => $query->with(['product.translations', 'currentLocation'])->withExists([
                 'occupancies as is_out' => fn ($q) => $q->where('cause', 'booking')->whereNotNull('actual_from')->whereNull('actual_to'),
             ]))
+            ->groups([static::modelGroup()])
+            ->defaultGroup('catalogue_product_id')
+            ->groupingSettingsHidden()
             ->defaultSort('id')
             ->columns([
-                TextColumn::make('product')
-                    ->toggleable()
-                    ->label('Модель')
-                    ->state(fn (FleetUnit $record): string => static::productName($record->product)),
-                TextColumn::make('peak')
-                    ->toggleable()
-                    ->label('В історії до, од.')
-                    ->state(fn (FleetUnit $record): ?int => app(HistoricalPeak::class)->all()[$record->catalogue_product_id] ?? null),
                 TextColumn::make('inventory_no')
                     ->label('Інв. номер')
                     ->searchable(),
