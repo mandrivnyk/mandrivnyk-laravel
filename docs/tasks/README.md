@@ -195,6 +195,8 @@
 | P-142 | [Вибір категорій на дошці](P-142-board-category-buttons.md) | сесія на сервері | done |
 | P-143 | [Рядки коротких назв](P-143-map-screen-short-name-rows.md) | porter | review |
 | M-18 | [Перевідкрита картка](M-18-reopened-card.md) | сесія на сервері | done |
+| P-144 | [Броні з аркуша: замір](P-144-sheet-future-bookings-read.md) | etl-builder | todo |
+| P-145 | [Місткість переліком](P-145-bulk-capacity.md) | porter | todo |
 
 ## Порядок роботи
 
