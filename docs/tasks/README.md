@@ -183,7 +183,7 @@
 | P-130 | [Звірка й власні категорії](P-130-reconciler-own-categories.md) | porter | done |
 | P-131 | [Склеєне імʼя поля](P-131-glued-field-name.md) | porter | done |
 | P-132 | [Редагування замовлення](P-132-edit-order.md) | porter | review |
-| P-133 | [Екран відповідності моделей](P-133-model-map-screen.md) | porter | review |
+| P-133 | [Екран відповідності моделей](P-133-model-map-screen.md) | porter | done |
 | P-134 | [Перетягування категорій](P-134-category-tree-drag.md) | porter | done |
 | P-135 | [Зміна зіставлення](P-135-map-decision-is-final.md) | porter | review |
 | P-136 | [Чужий префікс у наших класах](P-136-our-class-foreign-prefix.md) | porter | done |
@@ -197,6 +197,7 @@
 | M-18 | [Перевідкрита картка](M-18-reopened-card.md) | сесія на сервері | done |
 | P-144 | [Броні з аркуша: замір](P-144-sheet-future-bookings-read.md) | etl-builder | todo |
 | P-145 | [Місткість переліком](P-145-bulk-capacity.md) | porter | todo |
+| P-146 | [Кнопка створення замовлення](P-146-orders-create-button.md) | porter | todo |
 
 ## Порядок роботи
 
