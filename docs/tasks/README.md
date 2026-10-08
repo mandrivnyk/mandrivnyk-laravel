@@ -165,7 +165,7 @@
 | P-114 | [Бліді рядки вимкнених](P-114-dim-unpublished-rows.md) | porter | done |
 | P-115 | [Вкладка з підкатегоріями](P-115-tabs-follow-the-subtree.md) | porter | done |
 | P-116 | [Назва товару при заповненій мові](P-116-product-required-with.md) | porter | done |
-| M-16 | [Залишки прогонів](M-16-leftovers-of-a-run.md) | porter | todo |
+| M-16 | [Залишки прогонів](M-16-leftovers-of-a-run.md) | porter | review |
 | P-117 | [Порожній перелік моделей](P-117-empty-model-list.md) | porter | done |
 | P-118 | [Закріплення речі наперед](P-118-pin-unit-early.md) | porter | done |
 | P-119 | [«Кол-во» в шапці дошки](P-119-kolvo-label.md) | porter | done |
@@ -206,8 +206,8 @@
 | P-151 | [Верстка налаштувань](P-151-settings-layout.md) | porter | done |
 | P-152 | [Застава показує збережене](P-152-deposit-shows-what-is.md) | porter | todo |
 | P-153 | [Розділ наладки](P-153-settings-section.md) | porter | done |
-| P-154 | [Календар по кліку](P-154-date-click-opens.md) | porter | todo |
-| P-155 | [Редагування не стан](P-155-edit-is-not-a-state.md) | porter | todo |
+| P-154 | [Календар по кліку](P-154-date-click-opens.md) | porter | review |
+| P-155 | [Редагування не стан](P-155-edit-is-not-a-state.md) | porter | review |
 
 ## Порядок роботи
 
