@@ -203,7 +203,7 @@
 | P-149 | [Правила застави](P-149-deposit-rules.md) | porter | review |
 | M-19 | [Опублікований стиль = джерело](M-19-published-style-matches-source.md) | сесія на сервері | done |
 | P-150 | [Ширина форми замовлення](P-150-hint-once.md) | porter | review |
-| P-151 | [Верстка налаштувань](P-151-settings-layout.md) | porter | review |
+| P-151 | [Верстка налаштувань](P-151-settings-layout.md) | porter | done |
 | P-152 | [Застава показує збережене](P-152-deposit-shows-what-is.md) | porter | todo |
 | P-153 | [Розділ наладки](P-153-settings-section.md) | porter | done |
 
