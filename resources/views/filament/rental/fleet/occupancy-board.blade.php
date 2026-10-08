@@ -47,7 +47,7 @@
     @endif
 
     <div class="occ-filters">
-        <label>Місяць <input type="month" wire:model.live="month" value="{{ $month->format('Y-m') }}"></label>
+        <label>Місяць <input type="month" data-occ="month-input" value="{{ $month->format('Y-m') }}" wire:change="$set('month', $event.target.value)"></label>
         <label class="occ-check"><input type="checkbox" wire:model.live="busy"> лише моделі, де в цьому місяці щось відбувається</label>
         <a class="occ-link" href="{{ $this->monthUrl(-1) }}">&larr; раніше</a>
         <a class="occ-link" href="{{ $this->monthUrl(null) }}">сьогодні</a>
