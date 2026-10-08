@@ -32,6 +32,11 @@ class LocationResource extends Resource
 
     protected static ?string $navigationLabel = 'Локації';
 
+    /** P-153: the setup group of the menu; the address and the access are unchanged. */
+    protected static string|\UnitEnum|null $navigationGroup = 'Наладка';
+
+    protected static ?int $navigationSort = 891;
+
     protected static ?string $modelLabel = 'локація';
 
     protected static ?string $pluralModelLabel = 'локації';

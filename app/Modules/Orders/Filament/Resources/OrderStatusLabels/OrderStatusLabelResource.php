@@ -31,6 +31,11 @@ class OrderStatusLabelResource extends Resource
 
     protected static ?string $navigationLabel = 'Статуси замовлень';
 
+    /** P-153: the setup group of the menu; the address and the access are unchanged. */
+    protected static string|\UnitEnum|null $navigationGroup = 'Наладка';
+
+    protected static ?int $navigationSort = 893;
+
     protected static ?string $modelLabel = 'статус замовлення';
 
     protected static ?string $pluralModelLabel = 'статуси замовлень';

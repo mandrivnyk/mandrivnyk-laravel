@@ -41,7 +41,9 @@ class FleetModelMapScreen extends Page
 
     protected static ?string $slug = 'fleet-model-map';
 
-    /** No group of its own: the Development screen must stay alone in the last one (P-81). */
+    /** P-153: the setup group; it sorts before the instruction (999) and the project (1000), so Development stays alone last (P-81). */
+    protected static string|\UnitEnum|null $navigationGroup = 'Наладка';
+
     protected static ?int $navigationSort = 900;
 
     public const DONE = 'Усі моделі аркуша з кількістю вже мають товар у файлі відповідності. Це кінець цієї роботи, а не поломка: лишилося запустити rental:fleet:apply-sheet (спершу сухий прогін).';

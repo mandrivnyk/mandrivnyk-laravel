@@ -41,6 +41,11 @@ class BoardGroupResource extends Resource
 
     protected static ?string $navigationLabel = 'Вкладки дошки';
 
+    /** P-153: the setup group of the menu; the address and the access are unchanged. */
+    protected static string|\UnitEnum|null $navigationGroup = 'Наладка';
+
+    protected static ?int $navigationSort = 892;
+
     protected static ?string $modelLabel = 'вкладку дошки';
 
     protected static ?string $pluralModelLabel = 'вкладки дошки';

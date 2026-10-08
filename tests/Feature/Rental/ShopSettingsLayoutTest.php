@@ -7,6 +7,7 @@ use App\Modules\Rental\Filament\Pages\ShopSettings;
 use App\Modules\Rental\Models\RentalShopSetting;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -37,15 +38,26 @@ class ShopSettingsLayoutTest extends TestCase
         'deposit_forms' => ['Застава: форми внеску', 'Готівка, переказ на рахунок тощо. Документ — не форма внеску, а те, що зменшує суму.'],
     ];
 
+    /** P-153: the blocks of P-151 are the four tabs; a tab holds its block(s) or, alone, the fields of its block. */
     private function blocks(): array
     {
         $this->actingAs(User::factory()->fullAccess()->create());
         $form = Livewire::test(ShopSettings::class)->instance()->form;
 
+        $top = $form->getComponents();
+        $this->assertCount(1, $top);
+        $this->assertInstanceOf(Tabs::class, $top[0]);
+
         $blocks = [];
-        foreach ($form->getComponents() as $component) {
-            $this->assertInstanceOf(Section::class, $component, 'every top-level piece of the form is a block');
-            $blocks[$component->getHeading()] = $component;
+        foreach ($top[0]->getChildComponents() as $tab) {
+            $inner = $tab->getChildComponents();
+            if ($inner !== [] && $inner[0] instanceof Section) {
+                foreach ($inner as $section) {
+                    $blocks[$section->getHeading()] = $section;
+                }
+            } else {
+                $blocks[$tab->getLabel()] = $tab;
+            }
         }
 
         return $blocks;
@@ -58,7 +70,7 @@ class ShopSettingsLayoutTest extends TestCase
             ->all();
     }
 
-    public function test_the_fields_sit_in_five_blocks_in_this_order(): void
+    public function test_the_fields_sit_in_the_same_five_blocks_inside_four_tabs(): void
     {
         $blocks = $this->blocks();
 
@@ -91,8 +103,11 @@ class ShopSettingsLayoutTest extends TestCase
             ->get(ShopSettings::getUrl())->assertOk()->getContent();
 
         $this->assertCount(13, self::FIELDS);
-        foreach (['Назва', 'Контакти', 'Години роботи', 'Замовлення', 'Застава'] as $heading) {
+        foreach (['Назва', 'Контакти'] as $heading) {
             $this->assertMatchesRegularExpression('/<h2[^>]*>\s*'.preg_quote($heading, '/').'\s*<\/h2>/u', $html, "block heading {$heading}");
+        }
+        foreach (['Назва й контакти', 'Години роботи', 'Замовлення', 'Застава'] as $tab) {
+            $this->assertStringContainsString($tab, $html, "tab {$tab}");
         }
         foreach (self::FIELDS as $name => [$label, $note]) {
             $this->assertStringContainsString('data.'.$name, $html, "{$name} is on the page");
