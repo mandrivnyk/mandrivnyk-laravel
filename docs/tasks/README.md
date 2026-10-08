@@ -198,6 +198,7 @@
 | P-144 | [Броні з аркуша: замір](P-144-sheet-future-bookings-read.md) | etl-builder | todo |
 | P-145 | [Місткість переліком](P-145-bulk-capacity.md) | porter | todo |
 | P-146 | [Кнопка створення замовлення](P-146-orders-create-button.md) | porter | todo |
+| P-147 | [Інструкція прокату](P-147-how-rental-works.md) | porter | todo |
 
 ## Порядок роботи
 
