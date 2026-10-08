@@ -380,6 +380,11 @@ final class TaskChecker
      * run, and the command prints that as a skip with the reason (see
      * {@see self::todoRuleSkipReason()}). A card with no row in the file has no
      * commits yet and is passed over. One that never names its ID is invisible.
+     *
+     * M-18: a card may be reopened on purpose after part of its code landed, and then its
+     * status carries the note `todo (перевідкрито після <хеш>)`. The note silences this rule
+     * only when the hash is one of the commits the rule found itself — see
+     * {@see TaskCard::reopenedAfter()} — so it cannot be used to hide a real gap.
      */
     private function ruleTodoHasCode(TaskCorpus $corpus, ?TaskDates $dates, array &$f): void
     {
@@ -391,8 +396,28 @@ final class TaskChecker
             if ($card->status() !== 'todo' || $row === null || ($row['codeCommits'] ?? 0) === 0) {
                 continue;
             }
+            $found = implode(', ', $row['codeHashes']);
+
+            // M-18: a card reopened on purpose says so in its own status, naming the commit
+            // it was reopened after. The note is believed only when that commit is among the
+            // ones this rule itself found: otherwise anything in brackets would hide the
+            // finding, and the note has to prove the intent rather than be present (M-17).
+            $reopened = $card->reopenedAfter();
+            if ($reopened !== null) {
+                foreach ($row['codeHashes'] as $hash) {
+                    if (str_starts_with(mb_strtolower($hash), mb_substr($reopened, 0, 7))
+                        || str_starts_with($reopened, mb_strtolower(mb_substr($hash, 0, 7)))) {
+                        continue 2;
+                    }
+                }
+                $f[] = new Finding('19', Finding::BLOCK, $card->path, $card->line('Статус'),
+                    "{$card->id} is [todo] and says it was reopened after [{$reopened}], but that is not one of the commits with code found for it: {$found}. A note that names a commit nobody can see is not evidence of intent — name one of these, or the card is simply open over finished work");
+
+                continue;
+            }
+
             $f[] = new Finding('19', Finding::BLOCK, $card->path, $card->line('Статус'),
-                "{$card->id} is [todo], but main already has {$row['codeCommits']} commit(s) with code that open with its ID: ".implode(', ', $row['codeHashes']).'. Either the card is done, or the work was partly done: a person decides, the check changes nothing');
+                "{$card->id} is [todo], but main already has {$row['codeCommits']} commit(s) with code that open with its ID: {$found}. Either the card is done, or the work was partly done: a person decides, the check changes nothing. If it was reopened on purpose, say so in the status: `todo (перевідкрито після <хеш одного з них>)`");
         }
     }
 

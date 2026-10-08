@@ -463,6 +463,67 @@ class DocsTasksCheckTest extends TestCase
         $this->assertStringContainsString('блокувальних розбіжностей 1;', $out);
     }
 
+    public function test_rule_19_a_card_reopened_after_a_commit_it_names_is_not_a_finding(): void
+    {
+        // M-18: P-140 was reopened on purpose after a761626 landed, and the board went red by
+        // design. The note is believed because the hash is one of the commits the rule found.
+        $this->mutate('A-03-third.md', 'Статус:       todo', 'Статус:       todo (перевідкрито після abc1234)');
+        $dates = $this->datesFile([['A-03', 1, 'abc1234']]);
+        [$code, $out] = $this->run_(['--dates' => $dates]);
+        unlink($dates);
+
+        $this->assertSame(0, $code, $out);
+        $this->assertStringContainsString('[19] Картка todo без коміта з кодом, що відкривається її ID (блокувальне): 0', $out);
+    }
+
+    public function test_rule_19_a_reopen_note_naming_a_commit_nobody_found_is_a_finding(): void
+    {
+        $this->mutate('A-03-third.md', 'Статус:       todo', 'Статус:       todo (перевідкрито після 9999999)');
+        $dates = $this->datesFile([['A-03', 1, 'abc1234']]);
+        [$code, $out] = $this->run_(['--dates' => $dates]);
+        unlink($dates);
+
+        $this->assertSame(1, $code, $out);
+        $this->assertStringContainsString('[19] Картка todo без коміта з кодом, що відкривається її ID (блокувальне): 1', $out);
+        $this->assertStringContainsString('reopened after [9999999]', $out);
+        // The text has to name what was actually found, or the note cannot be corrected.
+        $this->assertStringContainsString('abc1234', $out);
+    }
+
+    public function test_rule_19_a_parenthesised_comment_that_is_not_a_reopen_note_still_finds(): void
+    {
+        $this->mutate('A-03-third.md', 'Статус:       todo', 'Статус:       todo (половину винесено в A-04)');
+        $dates = $this->datesFile([['A-03', 1, 'abc1234']]);
+        [$code, $out] = $this->run_(['--dates' => $dates]);
+        unlink($dates);
+
+        $this->assertSame(1, $code, $out);
+        $this->assertStringContainsString('A-03 is [todo], but main already has 1 commit(s)', $out);
+        $this->assertStringContainsString('перевідкрито після', $out, 'the finding says how to mark a deliberate reopen');
+    }
+
+    public function test_rule_19_a_reopen_note_without_a_hash_is_not_believed(): void
+    {
+        $this->mutate('A-03-third.md', 'Статус:       todo', 'Статус:       todo (перевідкрито після ревʼю)');
+        $dates = $this->datesFile([['A-03', 1, 'abc1234']]);
+        [$code, $out] = $this->run_(['--dates' => $dates]);
+        unlink($dates);
+
+        $this->assertSame(1, $code, $out);
+        $this->assertStringContainsString('A-03 is [todo], but main already has 1 commit(s)', $out);
+    }
+
+    public function test_rule_19_a_done_card_with_a_comment_behaves_as_before(): void
+    {
+        $this->mutate('A-01-base.md', 'Статус:       done', 'Статус:       done (пункт 3 винесено в A-04)');
+        $dates = $this->datesFile([['A-01', 4, 'a,b,c,d']]);
+        [$code, $out] = $this->run_(['--dates' => $dates]);
+        unlink($dates);
+
+        $this->assertSame(0, $code, $out);
+        $this->assertStringContainsString('[19] Картка todo без коміта з кодом, що відкривається її ID (блокувальне): 0', $out);
+    }
+
     public function test_rule_19_a_todo_card_known_only_from_docs_commits_passes(): void
     {
         $dates = $this->datesFile([['A-03', 0], ['A-04', 0], ['A-01', 0]]);

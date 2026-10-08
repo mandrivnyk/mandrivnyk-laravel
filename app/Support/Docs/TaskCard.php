@@ -51,6 +51,25 @@ final class TaskCard
         return self::beforeParen($this->value('Статус'));
     }
 
+    /**
+     * M-18: the commit a card was deliberately reopened after, from the note in its own
+     * status — `todo (перевідкрито після a761626)`. TEMPLATE.md reserved this syntax and
+     * left it unimplemented until the first real case, which P-140 became.
+     *
+     * Only this wording counts, and only with a hash of at least seven hex characters:
+     * any other parenthesised note (`done (пункт 3 винесено в P-10)`) is a comment and
+     * must not silence a rule. Rule 19 then checks the hash against the commits it found
+     * itself, so the note has to prove the intent rather than merely be present (M-17).
+     */
+    public function reopenedAfter(): ?string
+    {
+        if (preg_match('/\(\s*перевідкрито\s+після\s+([0-9a-fA-F]{7,40})\s*\)/u', $this->value('Статус'), $m) !== 1) {
+            return null;
+        }
+
+        return mb_strtolower($m[1]);
+    }
+
     /** Executor as the board shows it: up to the first comma and the first parenthesis. */
     public function executor(): string
     {
