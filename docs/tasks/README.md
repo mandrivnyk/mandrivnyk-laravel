@@ -189,6 +189,7 @@
 | P-136 | [Чужий префікс у наших класах](P-136-our-class-foreign-prefix.md) | porter | todo |
 | P-137 | [Порядок і `updated_at`](P-137-reorder-touches-updated-at.md) | porter | todo |
 | P-138 | [HTTP-тести чотирьох екранів](P-138-http-tests-for-four-screens.md) | porter | todo |
+| P-139 | [Відмова називає можливе](P-139-read-only-says-what-works.md) | porter | todo |
 
 ## Порядок роботи
 
