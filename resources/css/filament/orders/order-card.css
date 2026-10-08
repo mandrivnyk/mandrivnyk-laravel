@@ -321,3 +321,27 @@
 .fi-orders-col-list .adm-ord-sum .fi-ta-text-item {
     white-space: nowrap;
 }
+
+/*
+ * docs/tasks/P-159-block-order-preference.md. Own `adm-ord-` prefix (ADR 0019).
+ *
+ * A block of the card is dragged by its header: the grip glyph before the title and
+ * the grab cursor say so, and the block being dragged is dimmed.
+ */
+.adm-ord-draggable .fi-section-header {
+    cursor: grab;
+}
+
+.adm-ord-draggable .fi-section-header-heading::before {
+    content: "\2807";
+    margin-right: 0.5rem;
+    opacity: 0.5;
+}
+
+.adm-ord-draggable.sortable-chosen .fi-section-header {
+    cursor: grabbing;
+}
+
+.fi-grid-col.sortable-ghost {
+    opacity: 0.4;
+}

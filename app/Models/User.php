@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\OrderCardBlock;
 use App\Enums\OrderCardWidth;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
@@ -44,6 +45,17 @@ class User extends Authenticatable implements FilamentUser
     public function orderCardWidth(): OrderCardWidth
     {
         return $this->order_card_width ?? OrderCardWidth::Narrow;
+    }
+
+    /**
+     * P-159: the order of the order card's blocks for this user, always all six.
+     * Not mass-assignable on purpose: only the card's own drag and reset write it.
+     *
+     * @return list<OrderCardBlock>
+     */
+    public function orderCardBlocks(): array
+    {
+        return OrderCardBlock::parse($this->order_card_blocks);
     }
 
     /**

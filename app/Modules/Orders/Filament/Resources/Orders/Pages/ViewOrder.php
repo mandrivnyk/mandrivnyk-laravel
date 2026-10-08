@@ -2,15 +2,18 @@
 
 namespace App\Modules\Orders\Filament\Resources\Orders\Pages;
 
+use App\Enums\OrderCardBlock;
 use App\Enums\OrderCardWidth;
 use App\Modules\Orders\Filament\Concerns\TransitionsOrder;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Models\Order;
 use Filament\Actions\Action;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Support\Enums\Width;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\Model;
+use Throwable;
 
 /**
  * Read-only by construction (P-60): the order is not written from the header.
@@ -36,7 +39,53 @@ class ViewOrder extends ViewRecord
                     $user->order_card_width = $this->cardWidth()->other();
                     $user->save();
                 }),
+            Action::make('resetCardBlocks')
+                ->label('Типовий порядок блоків')
+                ->color('gray')
+                ->action(fn () => $this->storeCardBlocks(OrderCardBlock::defaultOrder())),
         ];
+    }
+
+    /**
+     * P-159: the drop of a block. `$order` is the keys of the blocks as the screen now
+     * shows them. Answers `true` only when the order is stored; anything else (a list
+     * that is not exactly the six blocks, a failed write) is refused out loud and the
+     * screen puts the blocks back (P-134, P-135).
+     *
+     * @param  array<int, mixed>  $order
+     */
+    public function reorderCardBlocks(array $order): bool
+    {
+        $blocks = OrderCardBlock::strict($order);
+
+        if ($blocks === null) {
+            Notification::make()->title('Порядок не збережено')->body('Блоки повернуто на місце: список не збігається з блоками картки.')->danger()->send();
+
+            return false;
+        }
+
+        return $this->storeCardBlocks($blocks);
+    }
+
+    /** @param  list<OrderCardBlock>  $blocks */
+    private function storeCardBlocks(array $blocks): bool
+    {
+        $user = Auth::user();
+        $previous = $user->getRawOriginal('order_card_blocks');
+
+        try {
+            $user->order_card_blocks = OrderCardBlock::implode($blocks);
+            $user->save();
+        } catch (Throwable $e) {
+            report($e);
+            $user->order_card_blocks = $previous;
+            $user->syncOriginal();
+            Notification::make()->title('Порядок не збережено')->body('Блоки повернуто на місце. Спробуйте ще раз.')->danger()->send();
+
+            return false;
+        }
+
+        return true;
     }
 
     private function cardWidth(): OrderCardWidth

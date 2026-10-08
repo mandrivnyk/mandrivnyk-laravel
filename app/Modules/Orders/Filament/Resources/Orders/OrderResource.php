@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Filament\Resources\Orders;
 
+use App\Enums\OrderCardBlock;
 use App\Modules\Customers\Filament\ClientSearch;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Enums\OrderStatus;
@@ -27,6 +28,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\View;
@@ -36,6 +38,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * docs/tasks/P-60-orders-admin.md: the list and card of orders, read-only.
@@ -166,45 +169,58 @@ class OrderResource extends Resource
     }
 
     /**
-     * Six read-only blocks, in the order the owner reads them (P-158): who, what, the deposit, the delivery, the journal. Everything below is `View` components over data
-     * the page already loaded (see `with()` below): no template fires a query.
+     * Six read-only blocks. Their order is the viewer's own (P-159, the default is the
+     * one the owner named in P-158: who, what, the deposit, the delivery, the journal),
+     * read from the user the request already holds: no query. All six are always drawn;
+     * the order never hides a block. Everything below is `View` components over data
+     * the page already loaded (see `loadCard()`): no template fires a query.
+     *
+     * The wrapper carries the drag (SortableJS, loaded panel-wide by `filament/support`,
+     * as in the gallery of P-28), gripped by the header of a block. The drop is sent to
+     * `ViewOrder::reorderCardBlocks()`; when it answers anything but `true` the blocks
+     * jump back to where they stood (P-134), and the page says why (P-135).
      */
     public static function infolist(Schema $schema): Schema
     {
+        $blocks = [
+            OrderCardBlock::Order->value => fn (): Section => Section::make('Замовлення')->schema([
+                View::make('filament.orders.order')->viewData(fn (?Order $record): array => ['order' => $record]),
+            ]),
+            OrderCardBlock::Client->value => fn (): Section => Section::make('Клієнт')->schema([
+                View::make('filament.orders.client')->viewData(fn (?Order $record): array => ['order' => $record]),
+            ]),
+            OrderCardBlock::Items->value => fn (): Section => Section::make('Позиції')->schema([
+                View::make('filament.orders.items')->viewData(fn (?Order $record): array => [
+                    'groups' => $record ? OrderCardPresenter::itemGroups($record) : null,
+                ]),
+            ]),
+            OrderCardBlock::Deposit->value => fn (): Section => Section::make('Застава')->schema([
+                View::make('filament.orders.deposit')->viewData(fn (?Order $record): array => [
+                    'deposit' => $record ? OrderDepositPresenter::card($record) : null,
+                ]),
+            ]),
+            OrderCardBlock::Delivery->value => fn (): Section => Section::make('Доставка')->schema([
+                View::make('filament.orders.delivery')->viewData(fn (?Order $record): array => ['order' => $record]),
+            ]),
+            OrderCardBlock::Events->value => fn (): Section => Section::make('Події')->schema([
+                View::make('filament.orders.events')->viewData(fn (?Order $record): array => ['order' => $record]),
+            ]),
+        ];
+
+        $order = Auth::user()?->orderCardBlocks() ?? OrderCardBlock::defaultOrder();
+
         return $schema->components([
-            Section::make('Замовлення')
+            Group::make(array_map(
+                fn (OrderCardBlock $block): Section => $blocks[$block->value]()
+                    ->columnSpanFull()
+                    ->extraAttributes(['data-card-block' => $block->value, 'class' => 'adm-ord-draggable']),
+                $order,
+            ))
                 ->columnSpanFull()
-                ->schema([
-                    View::make('filament.orders.order')->viewData(fn (?Order $record): array => ['order' => $record]),
-                ]),
-            Section::make('Клієнт')
-                ->columnSpanFull()
-                ->schema([
-                    View::make('filament.orders.client')->viewData(fn (?Order $record): array => ['order' => $record]),
-                ]),
-            Section::make('Позиції')
-                ->columnSpanFull()
-                ->schema([
-                    View::make('filament.orders.items')->viewData(fn (?Order $record): array => [
-                        'groups' => $record ? OrderCardPresenter::itemGroups($record) : null,
-                    ]),
-                ]),
-            Section::make('Застава')
-                ->columnSpanFull()
-                ->schema([
-                    View::make('filament.orders.deposit')->viewData(fn (?Order $record): array => [
-                        'deposit' => $record ? OrderDepositPresenter::card($record) : null,
-                    ]),
-                ]),
-            Section::make('Доставка')
-                ->columnSpanFull()
-                ->schema([
-                    View::make('filament.orders.delivery')->viewData(fn (?Order $record): array => ['order' => $record]),
-                ]),
-            Section::make('Події')
-                ->columnSpanFull()
-                ->schema([
-                    View::make('filament.orders.events')->viewData(fn (?Order $record): array => ['order' => $record]),
+                ->extraAttributes([
+                    'data-card-blocks' => '',
+                    'x-data' => "{ before: [], list() { return this.\$el.querySelector('.fi-grid') }, keys() { return Array.from(this.list().children).map((c) => c.querySelector('[data-card-block]').dataset.cardBlock) } }",
+                    'x-init' => "Sortable.create(list(), { handle: '.fi-section-header', draggable: '.fi-grid-col', animation: 150, onStart: () => { before = keys() }, onEnd: async () => { let saved = false; try { saved = (await \$wire.reorderCardBlocks(keys())) === true } catch (e) {} if (! saved) { before.forEach((k) => list().appendChild(list().querySelector('[data-card-block=' + k + ']').closest('.fi-grid-col'))) } } })",
                 ]),
         ]);
     }
