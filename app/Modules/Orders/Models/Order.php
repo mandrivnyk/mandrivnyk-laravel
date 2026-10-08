@@ -28,6 +28,11 @@ use LogicException;
  * promise to the client, and two issuers cannot keep it. `number` is null
  * (unique still holds: many NULLs are allowed), and nothing here invents one.
  *
+ * P-149: the deposit terms the order was made under (`deposit_document_percent`,
+ * `deposit_documents`, `deposit_forms`) are copies, so a later change of the
+ * rule in the settings does not reach an order that exists. NULL = not recorded.
+ * `deposit_custom_*` is the individual deposit a person typed.
+ *
  * P-83: `status` is set when an order is created (ETL, fixtures) and changed
  * only by {@see TransitionOrder}, which writes the event in the same
  * transaction. Saving an existing order with a dirty `status` from anywhere
@@ -39,6 +44,7 @@ use LogicException;
     'currency', 'total_amount', 'discount_amount', 'discount_reason', 'shipping_amount',
     'delivery_method', 'delivery_city', 'delivery_branch_name', 'delivery_branch_address', 'delivery_address',
     'comment', 'legacy_id', 'number',
+    'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'deposit_custom_amount', 'deposit_custom_note',
 ])]
 class Order extends Model
 {
@@ -62,6 +68,10 @@ class Order extends Model
             'total_amount' => 'decimal:4',
             'discount_amount' => 'decimal:4',
             'shipping_amount' => 'decimal:4',
+            'deposit_document_percent' => 'integer',
+            'deposit_documents' => 'array',
+            'deposit_forms' => 'array',
+            'deposit_custom_amount' => 'decimal:2',
         ];
     }
 

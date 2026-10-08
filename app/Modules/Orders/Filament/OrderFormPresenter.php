@@ -5,7 +5,9 @@ namespace App\Modules\Orders\Filament;
 use App\Modules\Customers\Filament\ClientSearch;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Rental\Availability\BookingConflicts;
+use App\Modules\Rental\Deposit\ProductDeposit;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Rental\Pricing\RentalQuote;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -87,7 +89,10 @@ final class OrderFormPresenter
     /**
      * One form line, or null while it is incomplete or its dates are not dates.
      *
-     * @return array{billed_days: int, weekend: bool, unit: string, total: string, not_priced: bool, conflicts: list<string>, total_raw: float}|null
+     * P-149: `deposit` is the line's deposit by today's rule (unit times quantity) and
+     * `deposit_note` says what was taken when the base variant has no price.
+     *
+     * @return array{billed_days: int, weekend: bool, unit: string, total: string, not_priced: bool, conflicts: list<string>, total_raw: float, deposit: ?string, deposit_raw: ?float, deposit_note: ?string}|null
      */
     public static function line(mixed $productId, mixed $from, mixed $to, mixed $quantity, ?int $exceptOrderId = null): ?array
     {
@@ -106,13 +111,16 @@ final class OrderFormPresenter
             return null;
         }
 
-        $product = CatalogueProduct::query()->with('tariff')->find((int) $productId);
+        $product = CatalogueProduct::query()->with(['tariff', 'variants'])->find((int) $productId);
         if ($product === null) {
             return null;
         }
 
         $quote = RentalQuote::for($product, $fromDate, $toDate, (float) $quantity);
         $conflicts = (new BookingConflicts)->find($product->id, $fromDate, $toDate, $exceptOrderId);
+        $rule = RentalShopSetting::current()->depositRule();
+        $deposit = ProductDeposit::for($product, $rule);
+        $depositRaw = $deposit->forQuantity($quantity);
 
         return [
             'billed_days' => $quote->billedDays,
@@ -122,6 +130,9 @@ final class OrderFormPresenter
             'not_priced' => ! $quote->isPriced(),
             'conflicts' => self::conflictLines($conflicts),
             'total_raw' => $quote->totalPrice,
+            'deposit' => OrderCardPresenter::money($depositRaw),
+            'deposit_raw' => $depositRaw,
+            'deposit_note' => $deposit->note($rule),
         ];
     }
 
@@ -148,5 +159,24 @@ final class OrderFormPresenter
         }
 
         return (string) OrderCardPresenter::money($sum);
+    }
+
+    /**
+     * P-149: the lines of the form as the deposit block reads them.
+     *
+     * @param  iterable<array<string, mixed>>  $items
+     * @return list<array<string, mixed>>
+     */
+    public static function depositLines(iterable $items, ?int $exceptOrderId = null): array
+    {
+        $out = [];
+        foreach ($items as $item) {
+            $line = self::line($item['product_id'] ?? null, $item['date_from'] ?? null, $item['date_to'] ?? null, $item['quantity'] ?? null, $exceptOrderId);
+            if ($line !== null) {
+                $out[] = $line;
+            }
+        }
+
+        return $out;
     }
 }

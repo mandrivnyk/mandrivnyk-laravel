@@ -12,6 +12,7 @@ use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Exceptions\ImportedOrderIsReadOnly;
 use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\OrderFormDates;
+use App\Modules\Orders\Filament\OrderFormDeposit;
 use App\Modules\Orders\Filament\OrderFormPresenter;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Models\Order;
@@ -133,6 +134,7 @@ class EditOrder extends EditRecord
                     'total' => OrderFormPresenter::orderTotal(OrderFormDates::linesOf($get), $record?->id),
                 ]),
             ]),
+            OrderFormDeposit::section(edit: true, exceptOrderId: fn (): ?int => $this->getRecord()?->getKey()),
             Section::make('Знижка')->columnSpanFull()->schema([
                 TextInput::make('discount_amount')
                     ->label('Сума знижки, грн')
@@ -203,6 +205,7 @@ class EditOrder extends EditRecord
             'items' => $lines,
             'discount_amount' => (float) $order->discount_amount,
             'discount_reason' => $order->discount_reason?->value,
+            ...OrderFormDeposit::fillFor($order),
         ];
     }
 
@@ -219,6 +222,7 @@ class EditOrder extends EditRecord
                 $mode === 'correct' ? ['name' => $data['client_name'] ?? null, 'phone' => $data['client_phone'] ?? null] : null,
                 $data['discount_amount'] ?? null,
                 filled($data['discount_reason'] ?? null) ? $data['discount_reason'] : null,
+                OrderFormDeposit::customOf($data),
             );
         } catch (OrderLineRefused|OrderEditRefused|ImportedOrderIsReadOnly $e) {
             Notification::make()->title('Замовлення не збережено')->body($e->getMessage())->danger()->persistent()->send();

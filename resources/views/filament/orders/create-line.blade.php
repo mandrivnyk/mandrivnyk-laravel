@@ -10,7 +10,11 @@
         <div><dt>Оплачувані дні</dt><dd>{{ $line['billed_days'] }}@if ($line['weekend']) (вихідні)@endif</dd></div>
         <div><dt>Ціна за одиницю</dt><dd>{{ $line['unit'] }}</dd></div>
         <div><dt>Сума позиції</dt><dd>{{ $line['total'] }}</dd></div>
+        <div><dt>Застава за позицію</dt><dd data-line-deposit>{{ $line['deposit'] ?? 'невідомо' }}</dd></div>
     </dl>
+    @if ($line['deposit_note'])
+        <p class="fi-orders-muted" data-line-deposit-note>{{ $line['deposit_note'] }}</p>
+    @endif
     @if ($line['not_priced'])
         <p class="fi-orders-create-warning">{{ $notPriced }}</p>
     @endif

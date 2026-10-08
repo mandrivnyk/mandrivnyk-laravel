@@ -6,7 +6,9 @@ use App\Modules\Customers\Filament\ClientSearch;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Filament\OrderCardPresenter;
+use App\Modules\Orders\Filament\OrderDepositPresenter;
 use App\Modules\Orders\Filament\OrderFormDates;
+use App\Modules\Orders\Filament\OrderFormDeposit;
 use App\Modules\Orders\Filament\OrderFormPresenter;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\CreateOrder;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\EditOrder;
@@ -129,6 +131,7 @@ class OrderResource extends Resource
                     'total' => OrderFormPresenter::orderTotal(OrderFormDates::linesOf($get)),
                 ]),
             ]),
+            OrderFormDeposit::section(edit: false),
             Section::make('Статус')->columnSpanFull()->schema([
                 Select::make('status')
                     ->label('Статус на початку')
@@ -171,6 +174,13 @@ class OrderResource extends Resource
                 ->columnSpanFull()
                 ->schema([
                     View::make('filament.orders.order')->viewData(fn (?Order $record): array => ['order' => $record]),
+                ]),
+            Section::make('Застава')
+                ->columnSpanFull()
+                ->schema([
+                    View::make('filament.orders.deposit')->viewData(fn (?Order $record): array => [
+                        'deposit' => $record ? OrderDepositPresenter::card($record) : null,
+                    ]),
                 ]),
             Section::make('Доставка')
                 ->columnSpanFull()
@@ -268,6 +278,13 @@ class OrderResource extends Resource
                     ->label('Канал')
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->state(fn (Order $record): string => OrderCardPresenter::channelLabel($record->channel)),
+                // P-149: only an order that departs from the deposit rule gets a word here.
+                TextColumn::make('deposit_custom_note')
+                    ->label('Умови')
+                    ->badge()
+                    ->color('warning')
+                    ->state(fn (Order $record): ?string => OrderDepositPresenter::listMark($record))
+                    ->toggleable(),
                 TextColumn::make('status')
                     ->label('Статус')
                     ->badge()

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Models;
 
+use App\Modules\Rental\Deposit\DepositRule;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 #[Fillable([
     'phone', 'sender_email', 'hours_mode', 'hours_days', 'hours_from', 'hours_to', 'order_number_format',
+    'deposit_base', 'deposit_document_percent', 'deposit_documents', 'deposit_forms',
 ])]
 class RentalShopSetting extends Model
 {
@@ -41,11 +43,16 @@ class RentalShopSetting extends Model
         'hours_from' => '10:00',
         'hours_to' => '19:00',
         'order_number_format' => '#100'.self::ORDER_ID_PLACEHOLDER,
+        // P-149: the deposit rule of legacy (Calculator.html); the half is confirmed by the owner, 2026-10-08.
+        'deposit_base' => DepositRule::BASE_USED,
+        'deposit_document_percent' => 50,
+        'deposit_documents' => ['Водійські права', 'Закордонний паспорт (біометричний)'],
+        'deposit_forms' => ['Готівка', 'Переказ на рахунок'],
     ];
 
     protected function casts(): array
     {
-        return ['hours_days' => 'array'];
+        return ['hours_days' => 'array', 'deposit_documents' => 'array', 'deposit_forms' => 'array', 'deposit_document_percent' => 'integer'];
     }
 
     protected static function booted(): void
@@ -103,6 +110,17 @@ class RentalShopSetting extends Model
         }
 
         app(CurrentShopSetting::class)->forget();
+    }
+
+    /** P-149: the deposit rule as a value, read from the one settings row. */
+    public function depositRule(): DepositRule
+    {
+        return new DepositRule(
+            (string) $this->deposit_base,
+            (int) $this->deposit_document_percent,
+            array_values((array) $this->deposit_documents),
+            array_values((array) $this->deposit_forms),
+        );
     }
 
     public function isAlwaysOpen(): bool

@@ -2,11 +2,14 @@
 
 namespace App\Modules\Rental\Filament\Pages;
 
+use App\Modules\Rental\Deposit\DepositRule;
 use App\Modules\Rental\Models\RentalShopSetting;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -19,7 +22,7 @@ use Filament\Support\Icons\Heroicon;
 
 /**
  * docs/tasks/P-93-shop-settings.md: the five general settings of the rental
- * shop (the name in two locales, P-108). Nothing else lives here; the price rules are not editable on this page.
+ * shop (the name in two locales, P-108) and, since P-149, the deposit rule. The price rules are not editable on this page.
  *
  * Who edits: full access (ADR 0028), the same trust as orders, because the
  * order number format changes what every order reads as. No role, no page
@@ -51,6 +54,7 @@ class ShopSettings extends Page
 
         $this->form->fill($row->only([
             'phone', 'sender_email', 'hours_mode', 'hours_days', 'hours_from', 'hours_to', 'order_number_format',
+            'deposit_base', 'deposit_document_percent', 'deposit_documents', 'deposit_forms',
         ]) + ['name_uk' => $row->nameIn('uk'), 'name_ru' => $row->nameIn('ru')]);
     }
 
@@ -109,6 +113,25 @@ class ShopSettings extends Page
                     }
                 })
                 ->helperText('Лише показ: у базі номер лишається числом. Пошук знаходить і число, і номер із префіксом.'),
+            // P-149: the deposit rule. New orders copy it; orders already made keep what they copied.
+            Select::make('deposit_base')
+                ->label('Застава: від чого рахується')
+                ->options(DepositRule::BASES)
+                ->required()
+                ->helperText('Береться ціна варіанта одиниці товару. Якщо такого варіанта з ціною немає, береться інший, і менеджеру про це сказано.'),
+            TextInput::make('deposit_document_percent')
+                ->label('Застава: частка грішми, коли залишено документ, %')
+                ->numeric()->integer()->minValue(0)->maxValue(100)
+                ->required()
+                ->helperText('50 — половина (чинне правило). Зміна діє на нові замовлення; створені лишаються, як були.'),
+            TagsInput::make('deposit_documents')
+                ->label('Застава: прийнятні документи')
+                ->required()
+                ->helperText('Кожен документ — окремий запис (Enter).'),
+            TagsInput::make('deposit_forms')
+                ->label('Застава: форми внеску')
+                ->required()
+                ->helperText('Готівка, переказ на рахунок тощо. Документ — не форма внеску, а те, що зменшує суму.'),
         ]);
     }
 

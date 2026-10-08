@@ -14,10 +14,13 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Rental\Availability\BookingConflicts;
+use App\Modules\Rental\Deposit\DepositRule;
+use App\Modules\Rental\Deposit\ProductDeposit;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalBooking;
+use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Rental\Pricing\RentalQuote;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -34,8 +37,11 @@ use InvalidArgumentException;
  *
  * Nothing is refused for availability (ADR 0010): any product, any dates, any
  * quantity. Conflicts are looked up after the write and returned for the
- * screen to show. Left empty on purpose: the deposit (taken at issue, ADR
- * 0015), the fleet unit (assigned at issue, ADR 0011), delivery, discount.
+ * screen to show. P-149: each line's booking carries the deposit the rule gives
+ * it (`ProductDeposit`, `null` when nothing is priced), and the order copies the
+ * rule's terms, so a later change of the settings does not move it. Left empty
+ * on purpose: what the client really left (`deposits`, ADR 0015), the fleet
+ * unit (assigned at issue, ADR 0011), delivery, discount.
  *
  * The status is set at creation only; later it moves through
  * {@see TransitionOrder} (P-83). The order has no `legacy_id`, so it is "ours"
@@ -58,6 +64,7 @@ final class CreateOrder
         ?array $newClient,
         array $lines,
         OrderStatus $status = OrderStatus::Processing,
+        ?CustomDeposit $customDeposit = null,
     ): CreatedOrder {
         if (! $actor->exists) {
             throw new InvalidArgumentException('Creating an order needs a stored actor.');
@@ -71,7 +78,9 @@ final class CreateOrder
 
         $parsed = array_map(fn (array $line): array => OrderLineParser::parse($line), array_values($lines));
 
-        return DB::transaction(function () use ($actor, $clientId, $newClient, $parsed, $status): CreatedOrder {
+        $rule = RentalShopSetting::current()->depositRule();
+
+        return DB::transaction(function () use ($actor, $clientId, $newClient, $parsed, $status, $rule, $customDeposit): CreatedOrder {
             $client = $clientId !== null ? Client::query()->findOrFail($clientId) : $this->newClient($newClient);
             $locationId = $this->soleCustomerLocationId();
 
@@ -84,7 +93,7 @@ final class CreateOrder
                 'total_amount' => '0',
                 'discount_amount' => '0',
                 'shipping_amount' => '0',
-            ]);
+            ] + CustomDeposit::termsOf($rule) + CustomDeposit::columns($customDeposit));
 
             $total = '0';
             /** @var Collection<int, Collection> $found */
@@ -105,7 +114,7 @@ final class CreateOrder
                     'is_weekend' => $quote->weekend,
                     'unit_price' => $unit,
                     'total_price' => $lineTotal,
-                    'deposit_amount' => null,
+                    'deposit_amount' => self::lineDeposit($line, $rule),
                     'status' => self::bookingStatus($status),
                     'channel' => OrderChannel::Phone->value,
                     'pickup_location_id' => $locationId,
@@ -141,6 +150,15 @@ final class CreateOrder
 
             return new CreatedOrder($order, $found->values()->all());
         });
+    }
+
+    /** P-149: the deposit of a line by the rule: unit deposit times quantity, `null` when no price is known. */
+    public static function lineDeposit(array $line, DepositRule $rule): ?string
+    {
+        $line['product']->loadMissing('variants');
+        $amount = ProductDeposit::for($line['product'], $rule)->forQuantity($line['quantity']);
+
+        return $amount === null ? null : number_format($amount, 2, '.', '');
     }
 
     private function newClient(array $data): Client

@@ -30,6 +30,16 @@ final class OrderEditRefused extends InvalidArgumentException
         return new self('Невідома причина знижки.');
     }
 
+    public static function badCustomDeposit(): self
+    {
+        return new self('Індивідуальна застава — число від нуля, не більше двох знаків після коми.');
+    }
+
+    public static function customDepositNote(): self
+    {
+        return new self('Індивідуальна застава без пояснення не зберігається: напишіть, що саме погоджено (не довше 2000 знаків).');
+    }
+
     public static function foreignLine(): self
     {
         return new self('Позиція не належить цьому замовленню.');

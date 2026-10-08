@@ -1,0 +1,102 @@
+<?php
+
+namespace Tests\Feature\Orders;
+
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\RollsBackMigrationFiles;
+use Tests\TestCase;
+
+/**
+ * P-149: `down()` of the two deposit migrations on the test database, by file
+ * name. No `RefreshDatabase` (DDL commits in MariaDB); the schema is restored
+ * in tearDown.
+ *
+ * Predecessors, named: the rule columns sit on the table made by
+ * `2026_10_04_000009_create_rental_shop_settings_table` and reshaped by
+ * `2026_10_04_000016_move_shop_setting_name_to_translations`; the order columns
+ * sit on `orders` (`2026_10_01_000003_create_orders_table`). Neither new
+ * `down()` leans on their state, and the third test rolls the chain back
+ * together to prove it, oldest included.
+ */
+class DepositTermsMigrationRollbackTest extends TestCase
+{
+    use RollsBackMigrationFiles;
+
+    private const RULE = '2026_10_08_000001_add_deposit_rule_to_rental_shop_settings';
+
+    private const TERMS = '2026_10_08_000002_add_deposit_snapshot_to_orders';
+
+    private const RULE_COLUMNS = ['deposit_base', 'deposit_document_percent', 'deposit_documents', 'deposit_forms'];
+
+    private const TERMS_COLUMNS = ['deposit_document_percent', 'deposit_documents', 'deposit_forms', 'deposit_custom_amount', 'deposit_custom_note'];
+
+    protected function tearDown(): void
+    {
+        Artisan::call('migrate');
+
+        parent::tearDown();
+    }
+
+    public function test_the_rule_columns_go_and_come_back_with_the_starting_values(): void
+    {
+        Artisan::call('migrate');
+        $this->rollBackMigrationFiles([self::RULE]);
+
+        foreach (self::RULE_COLUMNS as $column) {
+            $this->assertFalse(Schema::hasColumn('rental_shop_settings', $column), $column);
+        }
+        $this->assertSame(1, DB::table('rental_shop_settings')->count(), 'the row survives');
+
+        $this->assertSame(0, Artisan::call('migrate'), Artisan::output());
+        $row = DB::table('rental_shop_settings')->first();
+        $this->assertSame(['used', 50], [$row->deposit_base, (int) $row->deposit_document_percent]);
+        $this->assertSame(['Готівка', 'Переказ на рахунок'], json_decode($row->deposit_forms, true));
+    }
+
+    public function test_the_order_columns_go_and_come_back_empty(): void
+    {
+        Artisan::call('migrate');
+        $this->rollBackMigrationFiles([self::TERMS]);
+
+        foreach (self::TERMS_COLUMNS as $column) {
+            $this->assertFalse(Schema::hasColumn('orders', $column), $column);
+        }
+
+        $this->assertSame(0, Artisan::call('migrate'), Artisan::output());
+        foreach (self::TERMS_COLUMNS as $column) {
+            $this->assertTrue(Schema::hasColumn('orders', $column), $column);
+        }
+    }
+
+    public function test_the_rule_rolls_back_together_with_its_predecessors_and_the_chain_comes_back(): void
+    {
+        Artisan::call('migrate');
+        $this->rollBackMigrationFiles([
+            self::RULE,
+            '2026_10_04_000016_move_shop_setting_name_to_translations',
+            '2026_10_04_000009_create_rental_shop_settings_table',
+        ]);
+        $this->assertFalse(Schema::hasTable('rental_shop_settings'));
+
+        $this->assertSame(0, Artisan::call('migrate'), Artisan::output());
+        $this->assertTrue(Schema::hasColumn('rental_shop_settings', 'deposit_base'));
+        $this->assertSame(1, DB::table('rental_shop_settings')->count());
+    }
+
+    public function test_the_migrations_refer_to_no_class_of_the_application(): void
+    {
+        foreach ([self::RULE, self::TERMS] as $name) {
+            $code = '';
+            foreach (token_get_all(file_get_contents(database_path("migrations/{$name}.php"))) as $token) {
+                if (is_array($token) && in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true)) {
+                    continue;
+                }
+                $code .= is_array($token) ? $token[1] : $token;
+            }
+            $this->assertStringNotContainsString('App\\', $code, $name);
+            $this->assertStringNotContainsString('RentalShopSetting', $code, $name);
+        }
+    }
+}

@@ -3,11 +3,13 @@
 namespace App\Modules\Orders\Filament\Resources\Orders\Pages;
 
 use App\Modules\Orders\Actions\CreatedOrder;
+use App\Modules\Orders\Actions\OrderEditRefused;
 use App\Modules\Orders\Actions\OrderLineRefused;
 use App\Modules\Orders\Actions\CreateOrder as CreateOrderAction;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\OrderFormDates;
+use App\Modules\Orders\Filament\OrderFormDeposit;
 use App\Modules\Orders\Filament\OrderFormPresenter;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use Filament\Notifications\Notification;
@@ -36,8 +38,9 @@ class CreateOrder extends CreateRecord
                 $new ? ['name' => $data['new_client_name'] ?? null, 'phone' => $data['new_client_phone'] ?? null] : null,
                 array_values(OrderFormDates::expand($data['items'], $data)),
                 OrderStatus::from($data['status']),
+                OrderFormDeposit::customOf($data),
             );
-        } catch (OrderLineRefused $e) {
+        } catch (OrderLineRefused|OrderEditRefused $e) {
             Notification::make()->title('Замовлення не збережено')->body($e->getMessage())->danger()->persistent()->send();
 
             throw new Halt;

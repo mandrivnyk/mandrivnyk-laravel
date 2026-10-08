@@ -13,7 +13,9 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Rental\Availability\BookingConflicts;
+use App\Modules\Rental\Deposit\DepositRule;
 use App\Modules\Rental\Models\RentalBooking;
+use App\Modules\Rental\Models\RentalShopSetting;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -48,9 +50,17 @@ use InvalidArgumentException;
  *
  * A booking with fleet history is refused, not edited (see refuseIfInFleet).
  *
+ * P-149, the deposit: a line left as it was keeps its `deposit_amount` (as it
+ * keeps its price); a new or changed line gets the one the rule gives today. The
+ * order's copied terms are never rewritten from the settings, except when the
+ * order has none yet (made before P-149) and a line is being priced: then it
+ * takes today's, once. `$customDeposit` is the individual deposit as the form
+ * holds it: `null` means "none", so an existing one is cleared; a different
+ * figure or text is a change named `deposit` in the journal.
+ *
  * Never touched: `orders.status` (that is {@see TransitionOrder}; `Order`
  * would throw), `deposits`, fleet units and occupancies, delivery, the
- * booking's `deposit_amount`, the bookings' statuses. A save that changes
+ * bookings' statuses. A save that changes
  * nothing writes nothing, not even an event.
  */
 final class EditOrder
@@ -69,6 +79,7 @@ final class EditOrder
         ?array $correctClient = null,
         null|string|int|float $discountAmount = null,
         null|string|DiscountReason $discountReason = null,
+        ?CustomDeposit $customDeposit = null,
     ): EditedOrder {
         if (! $actor->exists) {
             throw new InvalidArgumentException('Editing an order needs a stored actor.');
@@ -77,7 +88,9 @@ final class EditOrder
             throw new InvalidArgumentException('Only a stored order can be edited.');
         }
 
-        return DB::transaction(function () use ($actor, $order, $lines, $replaceClientId, $correctClient, $discountAmount, $discountReason): EditedOrder {
+        $rule = RentalShopSetting::current()->depositRule();
+
+        return DB::transaction(function () use ($actor, $order, $lines, $replaceClientId, $correctClient, $discountAmount, $discountReason, $customDeposit, $rule): EditedOrder {
             // Read from the locked row, not from the caller's model (as TransitionOrder does).
             $current = Order::query()->lockForUpdate()->findOrFail($order->getKey());
 
@@ -97,7 +110,7 @@ final class EditOrder
             if ($this->writeClient($current, $replaceClientId, $correctClient)) {
                 $changes[] = 'client';
             }
-            [$linesChanged, $touched] = $this->writeLines($current, array_values($lines));
+            [$linesChanged, $touched] = $this->writeLines($current, array_values($lines), $rule);
             if ($linesChanged) {
                 $changes[] = 'lines';
             }
@@ -105,6 +118,10 @@ final class EditOrder
                 $current->discount_amount = $amount;
                 $current->discount_reason = $reason;
                 $changes[] = 'discount';
+            }
+
+            if ($this->writeCustomDeposit($current, $customDeposit)) {
+                $changes[] = 'deposit';
             }
 
             if ($changes === []) {
@@ -146,6 +163,7 @@ final class EditOrder
         'client' => 'клієнт',
         'lines' => 'позиції',
         'discount' => 'знижка',
+        'deposit' => 'застава',
     ];
 
     /** @return array{0: string, 1: ?DiscountReason} */
@@ -171,6 +189,23 @@ final class EditOrder
         }
 
         return [$amount, $reason];
+    }
+
+    private function writeCustomDeposit(Order $order, ?CustomDeposit $custom): bool
+    {
+        $amount = $order->deposit_custom_amount;
+        $same = $custom === null
+            ? ($amount === null && $order->deposit_custom_note === null)
+            : ($amount !== null && bccomp((string) $amount, $custom->amount, 2) === 0 && $order->deposit_custom_note === $custom->note);
+        if ($same) {
+            return false;
+        }
+
+        foreach (CustomDeposit::columns($custom) as $column => $value) {
+            $order->{$column} = $value;
+        }
+
+        return true;
     }
 
     private function writeClient(Order $order, ?int $replaceClientId, ?array $correct): bool
@@ -212,7 +247,7 @@ final class EditOrder
      * @param  list<array<string, mixed>>  $lines
      * @return array{0: bool, 1: list<array{product: \App\Modules\Rental\Models\CatalogueProduct, from: \Carbon\CarbonImmutable, to: \Carbon\CarbonInterface, quantity: int, quote: \App\Modules\Rental\Pricing\RentalQuote}>}
      */
-    private function writeLines(Order $order, array $lines): array
+    private function writeLines(Order $order, array $lines, DepositRule $rule): array
     {
         /** @var Collection<int, OrderItem> $existing */
         $existing = OrderItem::query()->where('order_id', $order->id)->where('kind', OrderItemKind::Rental->value)
@@ -272,6 +307,7 @@ final class EditOrder
                 'is_weekend' => $quote->weekend,
                 'unit_price' => $unit,
                 'total_price' => $lineTotal,
+                'deposit_amount' => CreateOrder::lineDeposit($line, $rule),
             ];
 
             $this->refuseIfInFleet($item?->rentalBooking);
@@ -280,7 +316,6 @@ final class EditOrder
                 $locationId ??= $this->soleCustomerLocationId();
                 $booking = RentalBooking::create($bookingValues + [
                     'order_id' => $order->id,
-                    'deposit_amount' => null,
                     'status' => CreateOrder::bookingStatus($order->status),
                     'channel' => $order->channel->value,
                     'pickup_location_id' => $locationId,
@@ -310,6 +345,12 @@ final class EditOrder
                     $itemValues['name_snapshot'] = OrderLineParser::nameSnapshot($line['product']);
                 }
                 $item->update($itemValues);
+            }
+
+            if ($order->deposit_document_percent === null) {
+                foreach (CustomDeposit::termsOf($rule) as $column => $value) {
+                    $order->{$column} = $value;
+                }
             }
 
             $changed = true;
