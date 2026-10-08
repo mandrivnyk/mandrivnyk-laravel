@@ -16,7 +16,7 @@
      No comments inside the attribute below: a double quote there would end
      it (P-28). --}}
 <div
-    class="fi-rental-catalogue-tree"
+    class="adm-rental-catalogue-tree"
     x-data="{
         dragged: null,
         before: [],
@@ -65,11 +65,11 @@
     x-on:drop="drop($event)"
     x-on:dragend="end()"
 >
-    <div class="fi-rental-catalogue-tree__toolbar">
+    <div class="adm-rental-catalogue-tree__toolbar">
         <button
             type="button"
             wire:click="resetCategory"
-            class="fi-rental-catalogue-tree__reset {{ $selectedCategoryId === null ? 'fi-rental-catalogue-tree__reset--active' : '' }}"
+            class="adm-rental-catalogue-tree__reset {{ $selectedCategoryId === null ? 'adm-rental-catalogue-tree__reset--active' : '' }}"
         >
             Усі товари
         </button>
@@ -77,8 +77,8 @@
         {{-- docs/tasks/P-11-catalogue-polish.md item 4 / ADR 0019 (uточнення
              2026-09-24): a checkbox is a form field that would exist without
              this screen, so it takes Filament's own `fi-checkbox-input`. --}}
-        <label class="fi-rental-catalogue-tree__toggle-descendants">
-            <input type="checkbox" wire:model.live="includeDescendants" class="fi-checkbox-input fi-rental-catalogue-tree__checkbox" />
+        <label class="adm-rental-catalogue-tree__toggle-descendants">
+            <input type="checkbox" wire:model.live="includeDescendants" class="fi-checkbox-input adm-rental-catalogue-tree__checkbox" />
             включно з підкатегоріями
         </label>
     </div>
@@ -88,16 +88,16 @@
          paragraph — it stays reachable in the markup without pushing the
          tree itself down by six lines of text. The counters also carry this
          text (shortened) as a `title` tooltip — see tree-node.blade.php. --}}
-    <details class="fi-rental-catalogue-tree__legend">
-        <summary class="fi-rental-catalogue-tree__legend-summary">Про лічильники</summary>
-        <p class="fi-rental-catalogue-tree__legend-body">
+    <details class="adm-rental-catalogue-tree__legend">
+        <summary class="adm-rental-catalogue-tree__legend-summary">Про лічильники</summary>
+        <p class="adm-rental-catalogue-tree__legend-body">
             Лічильники — «власних» / «з підкатегоріями» — рахують різні товари, не суму зв'язків:
             те саме дерево в старій адмінці Webasyst показувало більше, бо додавало товар стільки
             разів, у скількох категоріях піддерева він лежить.
         </p>
     </details>
 
-    <ul class="fi-rental-catalogue-tree__list" data-parent-id="">
+    <ul class="adm-rental-catalogue-tree__list" data-parent-id="">
         @foreach ($roots as $root)
             @include('filament.rental.catalogue.tree-node', ['node' => $root, 'selectedCategoryId' => $selectedCategoryId, 'expandedCategoryIds' => $expandedCategoryIds])
         @endforeach

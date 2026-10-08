@@ -517,10 +517,10 @@ class RentalCataloguePageTest extends TestCase
 
         $html = Livewire::test(RentalCatalogue::class)->html();
 
-        $this->assertStringContainsString('fi-rental-catalogue-tree-node', $html);
-        $this->assertStringContainsString('fi-rental-catalogue-tree-node__children', $html);
+        $this->assertStringContainsString('adm-rental-catalogue-tree-node', $html);
+        $this->assertStringContainsString('adm-rental-catalogue-tree-node__children', $html);
         $this->assertMatchesRegularExpression(
-            '/data-category-id="'.$root->id.'".*?fi-rental-catalogue-tree-node__children.*?data-category-id="'.$child->id.'"/s',
+            '/data-category-id="'.$root->id.'".*?adm-rental-catalogue-tree-node__children.*?data-category-id="'.$child->id.'"/s',
             $html
         );
     }

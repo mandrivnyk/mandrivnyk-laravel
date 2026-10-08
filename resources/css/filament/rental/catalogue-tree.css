@@ -10,13 +10,13 @@
  * scheme and dark mode (`.dark` on <html>) without us hardcoding either palette.
  */
 
-.fi-rental-catalogue-tree {
+.adm-rental-catalogue-tree {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
 }
 
-.fi-rental-catalogue-tree__toolbar {
+.adm-rental-catalogue-tree__toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -24,7 +24,7 @@
     gap: 0.5rem;
 }
 
-.fi-rental-catalogue-tree__reset {
+.adm-rental-catalogue-tree__reset {
     font-size: 0.875rem;
     line-height: 1.25rem;
     font-weight: 500;
@@ -35,16 +35,16 @@
     cursor: pointer;
 }
 
-.dark .fi-rental-catalogue-tree__reset {
+.dark .adm-rental-catalogue-tree__reset {
     color: var(--gray-300);
 }
 
-.fi-rental-catalogue-tree__reset--active,
-.dark .fi-rental-catalogue-tree__reset--active {
+.adm-rental-catalogue-tree__reset--active,
+.dark .adm-rental-catalogue-tree__reset--active {
     color: var(--primary-600);
 }
 
-.fi-rental-catalogue-tree__toggle-descendants {
+.adm-rental-catalogue-tree__toggle-descendants {
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -53,7 +53,7 @@
     color: var(--gray-600);
 }
 
-.dark .fi-rental-catalogue-tree__toggle-descendants {
+.dark .adm-rental-catalogue-tree__toggle-descendants {
     color: var(--gray-300);
 }
 
@@ -63,27 +63,27 @@
  * Filament's `fi-checkbox-input`, which replaces the native control with
  * `appearance: none` and its own checked-state background image; a browser
  * ignores `accent-color` on an element styled that way, so the rule no
- * longer had any visible effect and was dead weight. `.fi-rental-catalogue-tree__checkbox`
+ * longer had any visible effect and was dead weight. `.adm-rental-catalogue-tree__checkbox`
  * stays on the input in the markup as a stable hook, it just carries no CSS
  * of its own now.
  */
 
-.fi-rental-catalogue-tree__legend {
+.adm-rental-catalogue-tree__legend {
     font-size: 0.75rem;
     line-height: 1rem;
     color: var(--gray-500);
 }
 
-.dark .fi-rental-catalogue-tree__legend {
+.dark .adm-rental-catalogue-tree__legend {
     color: var(--gray-400);
 }
 
-.fi-rental-catalogue-tree__legend-summary {
+.adm-rental-catalogue-tree__legend-summary {
     cursor: pointer;
     user-select: none;
 }
 
-.fi-rental-catalogue-tree__legend-body {
+.adm-rental-catalogue-tree__legend-body {
     margin-top: 0.25rem;
 }
 
@@ -94,7 +94,7 @@
  * this one class, repeated once per recursion, that gives the vertical
  * spacing at every depth, not a set of numbered per-level classes.
  */
-.fi-rental-catalogue-tree__list {
+.adm-rental-catalogue-tree__list {
     display: flex;
     flex-direction: column;
     gap: 0.125rem;
@@ -105,35 +105,35 @@
 
 /*
  * The per-level indent. Every recursive include of tree-node.blade.php
- * wraps its children in a <ul class="fi-rental-catalogue-tree__list
- * fi-rental-catalogue-tree-node__children">, so the indent accumulates
+ * wraps its children in a <ul class="adm-rental-catalogue-tree__list
+ * adm-rental-catalogue-tree-node__children">, so the indent accumulates
  * with DOM nesting — depth is not capped by the CSS, only by the data
  * (docs/tasks/P-06-rental-catalogue-page.md: "Глибину не зашивай").
  */
-.fi-rental-catalogue-tree-node__children {
+.adm-rental-catalogue-tree-node__children {
     margin-left: 1rem;
     padding-left: 0.5rem;
     border-left: 1px solid var(--gray-100);
 }
 
-.dark .fi-rental-catalogue-tree-node__children {
+.dark .adm-rental-catalogue-tree-node__children {
     border-left-color: var(--gray-700);
 }
 
-.fi-rental-catalogue-tree-node__row {
+.adm-rental-catalogue-tree-node__row {
     display: flex;
     align-items: center;
     gap: 0.25rem;
     padding-block: 0.125rem;
 }
 
-.fi-rental-catalogue-tree-node__toggle,
-.fi-rental-catalogue-tree-node__spacer {
+.adm-rental-catalogue-tree-node__toggle,
+.adm-rental-catalogue-tree-node__spacer {
     width: 1rem;
     flex-shrink: 0;
 }
 
-.fi-rental-catalogue-tree-node__toggle {
+.adm-rental-catalogue-tree-node__toggle {
     font-size: 0.75rem;
     line-height: 1rem;
     color: var(--gray-400);
@@ -148,7 +148,7 @@
  * inside the flex row so `text-overflow: ellipsis` can actually engage —
  * without it the row would just grow wider instead of truncating.
  */
-.fi-rental-catalogue-tree-node__label {
+.adm-rental-catalogue-tree-node__label {
     min-width: 0;
     flex: 1 1 0%;
     overflow: hidden;
@@ -164,26 +164,26 @@
     cursor: pointer;
 }
 
-.dark .fi-rental-catalogue-tree-node__label {
+.dark .adm-rental-catalogue-tree-node__label {
     color: var(--gray-200);
 }
 
-.fi-rental-catalogue-tree-node__label--selected,
-.dark .fi-rental-catalogue-tree-node__label--selected {
+.adm-rental-catalogue-tree-node__label--selected,
+.dark .adm-rental-catalogue-tree-node__label--selected {
     font-weight: 600;
     color: var(--primary-600);
 }
 
-.fi-rental-catalogue-tree-node__label--hidden {
+.adm-rental-catalogue-tree-node__label--hidden {
     color: var(--gray-400);
     font-style: italic;
 }
 
-.dark .fi-rental-catalogue-tree-node__label--hidden {
+.dark .adm-rental-catalogue-tree-node__label--hidden {
     color: var(--gray-500);
 }
 
-.fi-rental-catalogue-tree-node__counters {
+.adm-rental-catalogue-tree-node__counters {
     flex-shrink: 0;
     white-space: nowrap;
     font-size: 0.75rem;
@@ -202,7 +202,7 @@
  * `flex-shrink` and `text-transform` stay — `fi-badge` sets neither, so
  * these two are the only properties still doing anything from this rule.
  */
-.fi-rental-catalogue-tree-node__badge {
+.adm-rental-catalogue-tree-node__badge {
     flex-shrink: 0;
     text-transform: uppercase;
 }
@@ -215,28 +215,28 @@
  * exist for. The `.dark` variant below already outranks `fi-badge` (two
  * classes vs one) without this — see the class-level comment above.
  */
-.fi-rental-catalogue-tree-node__badge.fi-rental-catalogue-tree-node__badge--hidden {
+.adm-rental-catalogue-tree-node__badge.adm-rental-catalogue-tree-node__badge--hidden {
     background-color: var(--gray-100);
     color: var(--gray-500);
 }
 
-.dark .fi-rental-catalogue-tree-node__badge--hidden {
+.dark .adm-rental-catalogue-tree-node__badge--hidden {
     background-color: var(--gray-700);
     color: var(--gray-300);
 }
 
-.fi-rental-catalogue-tree-node__badge.fi-rental-catalogue-tree-node__badge--warning {
+.adm-rental-catalogue-tree-node__badge.adm-rental-catalogue-tree-node__badge--warning {
     background-color: var(--warning-100);
     color: var(--warning-700);
 }
 
-.dark .fi-rental-catalogue-tree-node__badge--warning {
+.dark .adm-rental-catalogue-tree-node__badge--warning {
     background-color: color-mix(in srgb, var(--warning-500) 10%, transparent);
     color: var(--warning-400);
 }
 
 /* docs/tasks/P-134-category-tree-drag.md: the handle a row is dragged by. */
-.fi-rental-catalogue-tree-node__handle {
+.adm-rental-catalogue-tree-node__handle {
     cursor: grab;
     user-select: none;
     flex: none;
@@ -247,14 +247,14 @@
     color: var(--gray-400);
 }
 
-.fi-rental-catalogue-tree-node__handle:hover {
+.adm-rental-catalogue-tree-node__handle:hover {
     color: var(--gray-700);
 }
 
-.dark .fi-rental-catalogue-tree-node__handle:hover {
+.dark .adm-rental-catalogue-tree-node__handle:hover {
     color: var(--gray-200);
 }
 
-.fi-rental-catalogue-tree-node__handle:active {
+.adm-rental-catalogue-tree-node__handle:active {
     cursor: grabbing;
 }
