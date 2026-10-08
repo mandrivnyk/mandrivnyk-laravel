@@ -233,6 +233,8 @@ class AppServiceProvider extends ServiceProvider
         'rental-occupancy-board' => 'css/filament/rental/occupancy-board.css',
         // P-115: the height of the category list on the board-tab form. Own file, one screen.
         'rental-board-groups' => 'css/filament/rental/board-groups.css',
+        // P-151: the rental settings page. Own file and `adm-set-` prefix.
+        'rental-shop-settings' => 'css/filament/rental/shop-settings.css',
     ];
 
     /**

@@ -1,0 +1,33 @@
+/*
+ * docs/tasks/P-151-settings-layout.md
+ *
+ * The "Налаштування прокату" page: blocks that are not stretched across the page.
+ * Own `adm-set-` prefix and no Tailwind utilities: the panel loads only Filament's
+ * compiled CSS plus the files named in ADMIN_STYLESHEETS (ADR 0019).
+ */
+
+/*
+ * The same width as the lines block of the order forms (.adm-ord-lines in
+ * css/filament/orders/order-form.css, P-148): screens of one section read alike.
+ * A test holds the two numbers equal.
+ */
+.adm-set {
+    max-width: 48rem;
+}
+
+/* The weekdays sit in a row one after another instead of seven equal columns. */
+.adm-set-days .fi-fo-checkbox-list .fi-fo-checkbox-list-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
+}
+
+/* "З" and "До": a pair no wider than the two times need. */
+.adm-set-pair {
+    max-width: 20rem;
+}
+
+/* The deposit share is a number of up to three digits. */
+.adm-set-narrow {
+    max-width: 10rem;
+}

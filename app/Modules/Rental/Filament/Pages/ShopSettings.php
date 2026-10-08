@@ -16,6 +16,8 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Form;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -73,65 +75,80 @@ class ShopSettings extends Page
             ->maxLength(5);
 
         return $schema->components([
-            TextInput::make('name_uk')->label('Назва (українською)')->maxLength(255)
-                ->helperText('Порожня, доки не введена: з російської не підставляється.'),
-            TextInput::make('name_ru')->label('Назва (російською)')->required()->maxLength(255),
-            TextInput::make('phone')->label('Телефон')->required()->maxLength(64)
-                ->helperText('Показується на вітрині і в тексті листів так, як записано.'),
-            TextInput::make('sender_email')->label('Пошта відправника')->email()->required()->maxLength(255)
-                ->helperText('Лише налаштування: самі по собі листи від цього не розсилаються.'),
-            Radio::make('hours_mode')
-                ->label('Години роботи')
-                ->options([
-                    RentalShopSetting::HOURS_ALWAYS => 'Цілодобово',
-                    RentalShopSetting::HOURS_DAYS => 'За днями',
-                ])
-                ->required()
-                ->live(),
-            CheckboxList::make('hours_days')
-                ->label('Дні')
-                ->options(RentalShopSetting::WEEKDAYS)
-                ->columns(7)
-                ->required()
-                ->visible(fn (Get $get): bool => $get('hours_mode') === RentalShopSetting::HOURS_DAYS),
-            $time('hours_from', 'З')
-                ->visible(fn (Get $get): bool => $get('hours_mode') === RentalShopSetting::HOURS_DAYS),
-            $time('hours_to', 'До')
-                ->visible(fn (Get $get): bool => $get('hours_mode') === RentalShopSetting::HOURS_DAYS)
-                ->rule(fn (Get $get): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($get): void {
-                    if (is_string($value) && is_string($get('hours_from')) && $value <= $get('hours_from')) {
-                        $fail('Кінець має бути пізніше за початок.');
-                    }
-                }),
-            TextInput::make('order_number_format')
-                ->label('Формат номера замовлення')
-                ->required()
-                ->maxLength(64)
-                ->rule(fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail): void {
-                    if (! is_string($value) || substr_count($value, RentalShopSetting::ORDER_ID_PLACEHOLDER) !== 1) {
-                        $fail('Формат має містити '.RentalShopSetting::ORDER_ID_PLACEHOLDER.' рівно один раз.');
-                    }
-                })
-                ->helperText('Лише показ: у базі номер лишається числом. Пошук знаходить і число, і номер із префіксом.'),
-            // P-149: the deposit rule. New orders copy it; orders already made keep what they copied.
-            Select::make('deposit_base')
-                ->label('Застава: від чого рахується')
-                ->options(DepositRule::BASES)
-                ->required()
-                ->helperText('Береться ціна варіанта одиниці товару. Якщо такого варіанта з ціною немає, береться інший, і менеджеру про це сказано.'),
-            TextInput::make('deposit_document_percent')
-                ->label('Застава: частка грішми, коли залишено документ, %')
-                ->numeric()->integer()->minValue(0)->maxValue(100)
-                ->required()
-                ->helperText('50 — половина (чинне правило). Зміна діє на нові замовлення; створені лишаються, як були.'),
-            TagsInput::make('deposit_documents')
-                ->label('Застава: прийнятні документи')
-                ->required()
-                ->helperText('Кожен документ — окремий запис (Enter).'),
-            TagsInput::make('deposit_forms')
-                ->label('Застава: форми внеску')
-                ->required()
-                ->helperText('Готівка, переказ на рахунок тощо. Документ — не форма внеску, а те, що зменшує суму.'),
+            Section::make('Назва')->compact()->columns(2)->schema([
+                TextInput::make('name_uk')->label('Назва (українською)')->maxLength(255)
+                    ->helperText('Порожня, доки не введена: з російської не підставляється.'),
+                TextInput::make('name_ru')->label('Назва (російською)')->required()->maxLength(255),
+            ]),
+            Section::make('Контакти')->compact()->columns(2)->schema([
+                TextInput::make('phone')->label('Телефон')->required()->maxLength(64)
+                    ->helperText('Показується на вітрині і в тексті листів так, як записано.'),
+                TextInput::make('sender_email')->label('Пошта відправника')->email()->required()->maxLength(255)
+                    ->helperText('Лише налаштування: самі по собі листи від цього не розсилаються.'),
+            ]),
+            Section::make('Години роботи')->compact()->schema([
+                Radio::make('hours_mode')
+                    ->label('Години роботи')
+                    ->options([
+                        RentalShopSetting::HOURS_ALWAYS => 'Цілодобово',
+                        RentalShopSetting::HOURS_DAYS => 'За днями',
+                    ])
+                    ->required()
+                    ->live(),
+                CheckboxList::make('hours_days')
+                    ->label('Дні')
+                    ->options(RentalShopSetting::WEEKDAYS)
+                    ->extraFieldWrapperAttributes(['class' => 'adm-set-days'])
+                    ->required()
+                    ->visible(fn (Get $get): bool => $get('hours_mode') === RentalShopSetting::HOURS_DAYS),
+                Grid::make(2)->extraAttributes(['class' => 'adm-set-pair'])
+                    ->visible(fn (Get $get): bool => $get('hours_mode') === RentalShopSetting::HOURS_DAYS)
+                    ->schema([
+                        $time('hours_from', 'З')
+                            ->visible(fn (Get $get): bool => $get('hours_mode') === RentalShopSetting::HOURS_DAYS),
+                        $time('hours_to', 'До')
+                            ->visible(fn (Get $get): bool => $get('hours_mode') === RentalShopSetting::HOURS_DAYS)
+                            ->rule(fn (Get $get): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($get): void {
+                                if (is_string($value) && is_string($get('hours_from')) && $value <= $get('hours_from')) {
+                                    $fail('Кінець має бути пізніше за початок.');
+                                }
+                            }),
+                    ]),
+            ]),
+            Section::make('Замовлення')->compact()->schema([
+                TextInput::make('order_number_format')
+                    ->label('Формат номера замовлення')
+                    ->required()
+                    ->maxLength(64)
+                    ->rule(fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail): void {
+                        if (! is_string($value) || substr_count($value, RentalShopSetting::ORDER_ID_PLACEHOLDER) !== 1) {
+                            $fail('Формат має містити '.RentalShopSetting::ORDER_ID_PLACEHOLDER.' рівно один раз.');
+                        }
+                    })
+                    ->helperText('Лише показ: у базі номер лишається числом. Пошук знаходить і число, і номер із префіксом.'),
+            ]),
+            Section::make('Застава')->compact()->schema([
+                // P-149: the deposit rule. New orders copy it; orders already made keep what they copied.
+                Select::make('deposit_base')
+                    ->label('Застава: від чого рахується')
+                    ->options(DepositRule::BASES)
+                    ->required()
+                    ->helperText('Береться ціна варіанта одиниці товару. Якщо такого варіанта з ціною немає, береться інший, і менеджеру про це сказано.'),
+                TextInput::make('deposit_document_percent')
+                    ->label('Застава: частка грішми, коли залишено документ, %')
+                    ->extraFieldWrapperAttributes(['class' => 'adm-set-narrow'])
+                    ->numeric()->integer()->minValue(0)->maxValue(100)
+                    ->required()
+                    ->helperText('50 — половина (чинне правило). Зміна діє на нові замовлення; створені лишаються, як були.'),
+                TagsInput::make('deposit_documents')
+                    ->label('Застава: прийнятні документи')
+                    ->required()
+                    ->helperText('Кожен документ — окремий запис (Enter).'),
+                TagsInput::make('deposit_forms')
+                    ->label('Застава: форми внеску')
+                    ->required()
+                    ->helperText('Готівка, переказ на рахунок тощо. Документ — не форма внеску, а те, що зменшує суму.'),
+            ]),
         ]);
     }
 
@@ -140,6 +157,7 @@ class ShopSettings extends Page
         return $schema->components([
             Form::make([EmbeddedSchema::make('form')])
                 ->id('form')
+                ->extraAttributes(['class' => 'adm-set'])
                 ->livewireSubmitHandler('save')
                 ->footer([
                     Actions::make([

@@ -44,7 +44,7 @@ class AdminStylesheetVersionTest extends TestCase
         // the gallery-editing controls' own file, P-60 the order card's, and a
         // file outside this list would carry a version that never moves.
         $this->assertSame(
-            ['admin-base', 'customers-client-card', 'development', 'how-rental-works', 'orders-order-card', 'orders-order-form', 'rental-board-groups', 'rental-catalogue-gallery-editing', 'rental-catalogue-tree', 'rental-catalogue-variants', 'rental-occupancy-board'],
+            ['admin-base', 'customers-client-card', 'development', 'how-rental-works', 'orders-order-card', 'orders-order-form', 'rental-board-groups', 'rental-catalogue-gallery-editing', 'rental-catalogue-tree', 'rental-catalogue-variants', 'rental-occupancy-board', 'rental-shop-settings'],
             $ours->map(fn ($style) => $style->getId())->sort()->values()->all(),
         );
 
@@ -89,7 +89,7 @@ class AdminStylesheetVersionTest extends TestCase
         $ours = collect(FilamentAsset::getStyles())
             ->filter(fn ($style) => $style->getPackage() === 'app');
 
-        $this->assertCount(11, $ours, 'expected our eleven registered admin stylesheets');
+        $this->assertCount(12, $ours, 'expected our twelve registered admin stylesheets');
 
         $stale = $ours
             ->map(function ($style) {
@@ -124,7 +124,7 @@ class AdminStylesheetVersionTest extends TestCase
         $ours = collect(FilamentAsset::getStyles())
             ->filter(fn ($style) => $style->getPackage() === 'app');
 
-        $this->assertCount(11, $ours, 'expected our eleven registered admin stylesheets');
+        $this->assertCount(12, $ours, 'expected our twelve registered admin stylesheets');
 
         $missing = $ours
             ->reject(fn ($style) => is_file($style->getPublicPath()))
