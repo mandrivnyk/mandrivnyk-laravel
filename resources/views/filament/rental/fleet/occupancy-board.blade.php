@@ -120,12 +120,12 @@
                         @foreach ($group['models'] as $m)
                             @foreach ($m['columns'] as $col)
                                 @if ($col['named'])
-                                    <th class="occ-unit @if ($col['muted']) occ-muted @endif" data-unit-status="{{ $col['status'] }}" title="{{ $col['reason'] ?? $col['inventory_no'] }}">{{ $col['inventory_no'] }}</th>
+                                    <th class="occ-unit @if ($col['muted']) occ-muted @endif" data-unit-status="{{ $col['status'] }}" title="{{ $col['reason'] ?? $col['inventory_no'] }}"><span class="occ-vt">{{ $col['inventory_no'] }}</span></th>
                                 @else
-                                    <th class="occ-unit occ-seat" data-occ="seat" title="{{ $col['reason'] }}">&middot;</th>
+                                    <th class="occ-unit occ-seat" data-occ="seat" title="{{ $col['reason'] }}"><span class="occ-vt">&middot;</span></th>
                                 @endif
                             @endforeach
-                            <th class="occ-unit occ-lane-head" data-occ="lane-head" title="{{ $m['lane_title'] }}">{{ $m['lane_label'] }}</th>
+                            <th class="occ-unit occ-lane-head" data-occ="lane-head" title="{{ $m['lane_title'] }}"><span class="occ-vt">{{ $m['lane_label'] }}</span></th>
                         @endforeach
                     @endforeach
                 </tr>

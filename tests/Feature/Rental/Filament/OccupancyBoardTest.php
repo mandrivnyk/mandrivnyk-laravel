@@ -621,7 +621,7 @@ class OccupancyBoardTest extends TestCase
         $cells = [];
         preg_match_all('~<th class="([^"]*)"([^>]*)>(.*?)</th>~s', $row[1], $cells, PREG_SET_ORDER);
 
-        $texts = array_map(fn ($c) => trim(html_entity_decode($c[3])), $cells);
+        $texts = array_map(fn ($c) => trim(html_entity_decode(strip_tags($c[3]))), $cells);
         sort($texts);
         $this->assertSame(
             collect([$longest, 'не призн.', '·', '·', 'понад'])->sort()->values()->all(),
@@ -632,6 +632,7 @@ class OccupancyBoardTest extends TestCase
         $this->assertStringContainsString('data-occ="lane-head" title="', $row[1]);
         $this->assertSame(2, substr_count($row[1], 'data-occ="seat" title="'), 'the nameless seats keep their title');
         $this->assertStringNotContainsString('…', $row[1]);
+        $this->assertSame(5, substr_count($row[1], '<span class="occ-vt">'), 'every header of the row, seats and lane included, carries the turned text');
     }
 
     /** P-140: the model name and the "Одиниць: N" rows are exactly what they were. */
@@ -655,6 +656,10 @@ class OccupancyBoardTest extends TestCase
     {
         $row = $this->cssRule('.occ-board .occ-h4 th');
         $this->assertSame('vertical-rl', $row['writing-mode'], 'one direction for the whole row');
+        $this->assertSame('end', $row['text-align'], 'the turned text sits at the bottom of the cell, where it begins');
+        $this->assertArrayNotHasKey('transform', $row, 'the th itself is never turned: its borders and sticky would turn with it');
+        $this->assertSame('rotate(180deg)', $this->cssRule('.occ-board .occ-h4 .occ-vt')['transform'], 'the text is turned to read bottom to top');
+        $this->assertSame('inline-block', $this->cssRule('.occ-board .occ-h4 .occ-vt')['display'], 'a transform does nothing to an inline box');
         $this->assertSame('visible', $row['overflow'], 'no clipping of the vertical text');
         $this->assertSame('clip', $row['text-overflow'], 'no ellipsis');
         $this->assertSame('auto', $row['height'], 'the row takes the height of its longest header, no number baked in');
@@ -665,5 +670,7 @@ class OccupancyBoardTest extends TestCase
 
         $css = file_get_contents(resource_path('css/filament/rental/occupancy-board.css'));
         $this->assertSame(1, substr_count($css, 'writing-mode'), 'the direction is declared once, so no header can turn the other way');
+        $this->assertStringNotContainsString('sideways-lr', $css, 'Chrome does not support it');
+        $this->assertSame(1, substr_count($css, 'rotate('), 'one turn only: a second would turn the text back');
     }
 }
