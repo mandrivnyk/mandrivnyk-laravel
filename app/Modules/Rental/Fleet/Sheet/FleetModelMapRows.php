@@ -8,16 +8,20 @@ use App\Modules\Rental\Models\FleetUnit;
 /**
  * P-133: the rows of the model-map screen. Read only.
  *
- * A row is a sheet model that has a positive quantity in the proposal and no `product_id` in the
- * map (or is not in the map at all). The candidate column is shown as it is; it never becomes a
- * decision here.
+ * A row is a sheet model that has a positive quantity in the proposal, or no quantity at all
+ * (P-143), and no `product_id` in the map (or is not in the map at all). The candidate column is
+ * shown as it is; it never becomes a decision here.
+ *
+ * A model with an empty quantity ("the sheet cannot count it", P-125) gives only its short name,
+ * never units: it is flagged `short_name_only`. A model with quantity 0 ("zero places") is not
+ * listed: nothing is known to name or to count there.
  */
 class FleetModelMapRows
 {
     public function __construct(private FleetSheetApplier $applier, private FleetModelMap $map) {}
 
     /**
-     * @return array{rows:list<array<string,mixed>>,decided:list<array<string,mixed>>,withUnits:int}
+     * @return array{rows:list<array<string,mixed>>,decided:list<array<string,mixed>>,withUnits:int,shortOnly:int}
      */
     public function build(string $proposalPath, string $mapPath): array
     {
@@ -27,14 +31,16 @@ class FleetModelMapRows
         $rows = [];
         $decided = [];
         $withUnits = 0;
+        $shortOnly = 0;
         foreach ($proposal as $p) {
-            if ($p['units'] === null || $p['units'] <= 0) {
+            if ($p['units'] !== null && $p['units'] <= 0) {
                 continue;
             }
-            $withUnits++;
+            $noQuantity = $p['units'] === null;
+            $noQuantity ? $shortOnly++ : $withUnits++;
             $key = $p['sheet']."\t".$p['model'];
             if (($mapRows[$key]['product_id'] ?? null) !== null) {
-                $decided[$key] = ['key' => $key, 'sheet' => $p['sheet'], 'model' => $p['model'], 'units' => $p['units'], 'product_id' => $mapRows[$key]['product_id']];
+                $decided[$key] = ['key' => $key, 'sheet' => $p['sheet'], 'model' => $p['model'], 'units' => $p['units'], 'short_name_only' => $noQuantity, 'product_id' => $mapRows[$key]['product_id']];
 
                 continue;
             }
@@ -44,7 +50,7 @@ class FleetModelMapRows
                     $ids[] = (int) trim($c);
                 }
             }
-            $rows[$key] = ['key' => $key, 'sheet' => $p['sheet'], 'model' => $p['model'], 'units' => $p['units'], 'candidate_ids' => $ids];
+            $rows[$key] = ['key' => $key, 'sheet' => $p['sheet'], 'model' => $p['model'], 'units' => $p['units'], 'short_name_only' => $noQuantity, 'candidate_ids' => $ids];
         }
 
         $stats = $this->describe(array_merge(...array_column($rows, 'candidate_ids') ?: [[]]));
@@ -65,7 +71,13 @@ class FleetModelMapRows
         }
         unset($d);
 
-        return ['rows' => array_values($rows), 'decided' => array_values($decided), 'withUnits' => $withUnits];
+        // Rows that give units come first: the work that creates the park is not buried under names.
+        $first = fn (array $list): array => array_values(array_merge(
+            array_filter($list, fn ($r) => ! $r['short_name_only']),
+            array_filter($list, fn ($r) => $r['short_name_only']),
+        ));
+
+        return ['rows' => $first($rows), 'decided' => $first($decided), 'withUnits' => $withUnits, 'shortOnly' => $shortOnly];
     }
 
     /**

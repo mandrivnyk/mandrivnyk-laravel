@@ -145,7 +145,10 @@ class ShortModelNameTest extends TestCase
         ];
         $found = [];
         foreach ((new Finder)->files()->in([base_path('app'), base_path('resources'), base_path('routes')])->name(['*.php', '*.js']) as $file) {
-            if (str_contains($file->getContents(), 'short_name')) {
+            // P-143: `short_name_only` is an array flag of the map screen, not the column.
+            // Matching the bare substring reported three files that never read `short_name`,
+            // and widening the allow-list would have blinded the guard for them for good.
+            if (preg_match('/short_name(?![_a-zA-Z0-9])/', $file->getContents()) === 1) {
                 $found[] = str_replace(base_path().'/', '', $file->getPathname());
             }
         }

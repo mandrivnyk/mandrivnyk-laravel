@@ -6,7 +6,11 @@
 --}}
 <div style="margin-bottom: 0.5rem;">
     <strong>{{ $row['sheet'] }} / {{ $row['model'] }}</strong>
-    <span> — дасть одиниць: {{ $row['units'] }}</span>
+    @if (! empty($row['short_name_only']))
+        <span> — без кількості в аркуші: дасть лише коротку назву, одиниць не створить</span>
+    @else
+        <span> — дасть одиниць: {{ $row['units'] }}</span>
+    @endif
     @if (! empty($row['decided']))
         <div style="margin-top: 0.25rem; font-size: 0.875rem;">
             @if (! empty($row['product']['missing']))

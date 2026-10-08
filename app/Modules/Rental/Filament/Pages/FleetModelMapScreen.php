@@ -109,13 +109,13 @@ class FleetModelMapScreen extends Page
         return $out;
     }
 
-    /** @return array{rows:list<array<string,mixed>>,decided:list<array<string,mixed>>,withUnits:int,error:?string} */
+    /** @return array{rows:list<array<string,mixed>>,decided:list<array<string,mixed>>,withUnits:int,shortOnly:int,error:?string} */
     protected function screen(): array
     {
         try {
             return app(FleetModelMapRows::class)->build((string) config('fleet.proposal'), (string) config('fleet.model_map')) + ['error' => null];
         } catch (RuntimeException $e) {
-            return ['rows' => [], 'decided' => [], 'withUnits' => 0, 'error' => $e->getMessage()];
+            return ['rows' => [], 'decided' => [], 'withUnits' => 0, 'shortOnly' => 0, 'error' => $e->getMessage()];
         }
     }
 
@@ -176,9 +176,10 @@ class FleetModelMapScreen extends Page
             $components[] = Text::make('Файл не прочитано: '.$screen['error'].' Створити його можна командою rental:fleet:apply-sheet --sync-map.');
         } else {
             if ($screen['rows'] === []) {
-                $components[] = Text::make($screen['withUnits'] === 0 ? self::NO_QUANTITIES : self::DONE);
+                $components[] = Text::make($screen['withUnits'] === 0 && $screen['shortOnly'] === 0 ? self::NO_QUANTITIES : self::DONE);
             } else {
-                $components[] = Text::make('Моделей без товару: '.count($screen['rows']).'. Кандидат лише підказка: перевірте три числа біля нього, особливо бронювання. Одиниць цей екран не створює.');
+                $short = count(array_filter($screen['rows'], fn ($r) => $r['short_name_only']));
+                $components[] = Text::make('Моделей без товару: '.count($screen['rows']).($short > 0 ? ", з них {$short} без кількості: вони дають лише коротку назву моделі, а не одиниці" : '').'. Кандидат лише підказка: перевірте три числа біля нього, особливо бронювання. Одиниць цей екран не створює.');
             }
             if ($screen['decided'] !== []) {
                 $components[] = Text::make('Вже зіставлено: '.count($screen['decided']).' (нижче, після моделей без товару). Рішення можна змінити або зняти: очистьте вибір, і рядок у файлі стане порожнім. Одиниць, що вже заведені, ні зміна, ні зняття не видаляє.');
