@@ -25,6 +25,7 @@ use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
@@ -121,8 +122,9 @@ class OrderResource extends Resource
                             ->columnSpan(['sm' => 3]),
                         TextInput::make('quantity')->label('Кількість')->numeric()->integer()->minValue(1)->default(1)->live(onBlur: true)->required(),
                         ...OrderFormDates::lineFields(),
-                        View::make('filament.orders.create-line')->columnSpanFull()->viewData(fn (Get $get): array => [
+                        View::make('filament.orders.create-line')->columnSpanFull()->viewData(fn (Get $get, Component $component): array => [
                             'line' => OrderFormDates::previewOf($get),
+                            'first' => OrderFormDates::isFirstLine($get, $component),
                             'notPriced' => OrderFormPresenter::NOT_PRICED,
                             'hint' => OrderFormPresenter::CONFLICT_HINT,
                         ]),

@@ -297,6 +297,45 @@ class OrderFormDatesTest extends TestCase
         $this->assertStringContainsString('adm-ord-lines', $html);
     }
 
+    private const HINT = 'Оберіть товар і дати: тут зʼявиться ціна.';
+
+    public function test_the_create_screen_over_http_shows_the_hint_in_the_one_empty_line(): void
+    {
+        $html = $this->get(OrderResource::getUrl('create'))->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, self::HINT));
+    }
+
+    public function test_the_hint_is_said_by_the_first_empty_line_only(): void
+    {
+        $empty = ['product_id' => null, 'quantity' => 1];
+        $page = Livewire::test(CreateOrderPage::class)->fillForm(['items' => [$empty, $empty, $empty]]);
+
+        $this->assertCount(3, $page->get('data.items'));
+        $this->assertSame(1, substr_count($page->html(), self::HINT));
+    }
+
+    public function test_a_filled_line_shows_its_price_in_any_position_and_the_hint_stays_with_the_first_line(): void
+    {
+        $a = $this->product('a');
+        $dates = ['shared_from' => '2030-02-05', 'shared_to' => '2030-02-08'];
+
+        // first filled, second empty: two prices' worth of block is one, and no hint is needed in the first
+        $page = Livewire::test(CreateOrderPage::class)->fillForm([...$dates, 'items' => [['product_id' => $a->id, 'quantity' => 1], ['product_id' => null, 'quantity' => 1]]]);
+        $this->assertSame(1, substr_count($page->html(), 'Сума позиції'));
+        $this->assertSame(0, substr_count($page->html(), self::HINT));
+
+        // first empty, second filled: the hint is in the first, the price in the second
+        $page = Livewire::test(CreateOrderPage::class)->fillForm([...$dates, 'items' => [['product_id' => null, 'quantity' => 1], ['product_id' => $a->id, 'quantity' => 1]]]);
+        $this->assertSame(1, substr_count($page->html(), 'Сума позиції'));
+        $this->assertSame(1, substr_count($page->html(), self::HINT));
+
+        // third filled behind two empty lines: its price is shown, the hint still once
+        $page = Livewire::test(CreateOrderPage::class)->fillForm([...$dates, 'items' => [['product_id' => null, 'quantity' => 1], ['product_id' => null, 'quantity' => 1], ['product_id' => $a->id, 'quantity' => 1]]]);
+        $this->assertSame(1, substr_count($page->html(), 'Сума позиції'));
+        $this->assertSame(1, substr_count($page->html(), self::HINT));
+    }
+
     public function test_every_date_field_opens_its_calendar_on_a_click_anywhere_in_the_markup(): void
     {
         $html = $this->get(OrderResource::getUrl('create'))->assertOk()->getContent();

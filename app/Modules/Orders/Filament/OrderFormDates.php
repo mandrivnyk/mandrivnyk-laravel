@@ -5,6 +5,7 @@ namespace App\Modules\Orders\Filament;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 
@@ -188,6 +189,19 @@ final class OrderFormDates
         return $get('../../individual_dates')
             ? [$get('date_from'), $get('date_to')]
             : [$get('../../shared_from'), $get('../../shared_to')];
+    }
+
+    /**
+     * P-150: whether the component sits in the first line of the form. The empty
+     * line's hint ("pick a product and dates") is said once, in that line; it
+     * explains the empty space for every line after it.
+     */
+    public static function isFirstLine(Get $get, Component $component): bool
+    {
+        $key = last(explode('.', (string) $component->getContainer()->getStatePath()));
+        $first = array_key_first(array_filter($get('../../items') ?? [], 'is_array'));
+
+        return (string) $key === (string) $first;
     }
 
     /** The preview of one line, priced on the dates the line has in the form's current mode. */

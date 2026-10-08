@@ -1,10 +1,12 @@
 {{--
     P-86: the preview under one line of the order-creation form. Everything here
     is read from the presenter (RentalQuote, BookingConflicts); the template
-    computes nothing. A conflict is shown, never a reason to refuse (ADR 0010).
+    computes nothing. P-150: the empty-line hint is said by the first line only. A conflict is shown, never a reason to refuse (ADR 0010).
 --}}
 @if ($line === null)
-    <p class="fi-orders-muted">Оберіть товар і дати: тут зʼявиться ціна.</p>
+    @if ($first)
+        <p class="fi-orders-muted">Оберіть товар і дати: тут зʼявиться ціна.</p>
+    @endif
 @else
     <dl class="fi-orders-facts">
         <div><dt>Оплачувані дні</dt><dd>{{ $line['billed_days'] }}@if ($line['weekend']) (вихідні)@endif</dd></div>
