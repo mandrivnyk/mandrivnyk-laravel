@@ -214,7 +214,7 @@
 | P-159 | [Перетягування блоків картки](P-159-block-order-preference.md) | porter | review |
 | P-160 | [Парк за моделями](P-160-fleet-grouped-by-model.md) | porter | review |
 | P-161 | [Над чим порахована група](P-161-group-count-says-over-what.md) | porter | review |
-| P-162 | [Пройти ланцюг наскрізь](P-162-walk-the-chain.md) | porter | todo |
+| P-162 | [Пройти ланцюг наскрізь](P-162-walk-the-chain.md) | porter | review |
 | P-163 | [Ціна й доступність варіанта](P-163-price-ignores-availability.md) | porter | done |
 | P-164 | [Непрочитані блоки 2026](P-164-sheet-2026-unread-blocks.md) | porter | review |
 | P-165 | [Звірка ціла](P-165-verify-all-today.md) | porter | done |
@@ -222,7 +222,7 @@
 | P-167 | [Звірка власних рядків](P-167-verify-own-rows-orders.md) | porter | done |
 | P-168 | [Застава як дія](P-168-deposit-is-never-taken.md) | porter | todo |
 | P-169 | [Скасування броні](P-169-cancel-a-booking.md) | porter | todo |
-| P-170 | [Згорнутий рядок і константа](P-170-folded-line-follows-the-constant.md) | porter | todo |
+| P-170 | [Згорнутий рядок і константа](P-170-folded-line-follows-the-constant.md) | porter | review |
 | P-171 | [Місткість виправна](P-171-capacity-editable.md) | porter | done |
 | P-172 | [Означення «в парку»](P-172-in-the-park-means.md) | porter | done |
 | P-173 | [Позиція веде на товар](P-173-item-name-links-to-product.md) | porter | review |
@@ -233,7 +233,7 @@
 | P-178 | [Позначки дошки](P-178-board-marks-are-editable.md) | porter | review |
 | P-179 | [Звʼязок клієнта на боці імпортера](P-179-importer-guards-its-own-link.md) | porter | review |
 | P-180 | [Де перевіряти](P-180-where-to-check.md) | porter | review |
-| P-181 | [Згорнуті розділи Розробки](P-181-development-sections-fold.md) | porter | todo |
+| P-181 | [Згорнуті розділи Розробки](P-181-development-sections-fold.md) | porter | review |
 
 ## Порядок роботи
 
