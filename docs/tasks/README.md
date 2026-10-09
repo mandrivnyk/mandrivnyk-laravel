@@ -225,7 +225,7 @@
 | P-170 | [Згорнутий рядок і константа](P-170-folded-line-follows-the-constant.md) | porter | todo |
 | P-171 | [Місткість виправна](P-171-capacity-editable.md) | porter | todo |
 | P-172 | [Означення «в парку»](P-172-in-the-park-means.md) | porter | todo |
-| P-173 | [Позиція веде на товар](P-173-item-name-links-to-product.md) | porter | todo |
+| P-173 | [Позиція веде на товар](P-173-item-name-links-to-product.md) | porter | review |
 
 ## Порядок роботи
 
