@@ -218,6 +218,7 @@
 | P-163 | [Ціна й доступність варіанта](P-163-price-ignores-availability.md) | porter | review |
 | P-164 | [Непрочитані блоки 2026](P-164-sheet-2026-unread-blocks.md) | porter | review |
 | P-165 | [Звірка ціла](P-165-verify-all-today.md) | porter | review |
+| P-166 | [Календарний тест доступності](P-166-test-depends-on-today.md) | porter | todo |
 
 ## Порядок роботи
 
