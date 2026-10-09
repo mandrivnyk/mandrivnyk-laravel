@@ -464,6 +464,35 @@ class FleetUnitResourceTest extends TestCase
     }
 
     /**
+     * P-172: "in the park" is everything owned except the written off. Each state is pinned on its
+     * own, so that dropping one from the count reddens exactly its case. The model holds a single
+     * unit, so no other state can mask the one under test; the row keeps the heading alive even
+     * when the number is 0.
+     *
+     * @return array<string, array{string, int}>
+     */
+    public static function parkStates(): array
+    {
+        return [
+            'ready counts' => ['ready', 1],
+            'cleaning counts' => ['cleaning', 1],
+            'recompleting counts' => ['recompleting', 1],
+            'repair counts' => ['repair', 1],
+            'written_off does not count' => ['written_off', 0],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('parkStates')]
+    public function test_the_park_number_counts_a_unit_by_its_state(string $status, int $expected): void
+    {
+        $tent = $this->named('tent-a', 'Палатка Омега');
+        $unit = $this->unit($tent, 'T-1');
+        DB::table('fleet_units')->where('id', $unit->id)->update(['status' => $status]);
+
+        $this->assertStringContainsString("Палатка Омега — в парку {$expected} од.", $this->listHtml());
+    }
+
+    /**
      * P-161: a group that crosses the page boundary prints its heading on both pages, each over
      * its own part of the rows, and both say the model's number. This names the behaviour; it
      * does not call it right.

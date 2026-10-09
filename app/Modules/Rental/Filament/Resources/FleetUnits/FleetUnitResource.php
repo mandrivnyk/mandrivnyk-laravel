@@ -197,6 +197,11 @@ class FleetUnitResource extends Resource
     public static function modelGroup(): Group
     {
         $counts = null;
+        // P-172: "in the park" (owner's decision 2026-10-09) is every unit we own EXCEPT the
+        // written off. Ready, cleaning, recompleting and repair all count: they are temporary
+        // states, the thing has not gone anywhere, it is only not issued today. "How many can be
+        // issued now" is another question and is not asked on this screen. Each state is pinned
+        // by its own case in FleetUnitResourceTest::test_the_park_number_counts_a_unit_by_its_state.
         $count = function (int $productId) use (&$counts): int {
             $counts ??= FleetUnit::query()->where('status', '!=', FleetUnitStatus::WrittenOff->value)->selectRaw('catalogue_product_id, count(*) as units')->groupBy('catalogue_product_id')->pluck('units', 'catalogue_product_id')->all();
 
