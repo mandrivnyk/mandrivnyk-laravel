@@ -57,6 +57,8 @@ final class SheetBookingStripsReader
     /** Latin letters that look like a Cyrillic legend letter. Reported apart, never counted as a code. */
     private const LOOKALIKE = ['C' => 'С', 'c' => 'с', 'H' => 'Н', 'O' => 'О', 'o' => 'о'];
 
+    private bool $colourStrips = false;
+
     /** @var list<array{string,int,int,string}> */
     private array $log = [];
 
@@ -79,6 +81,18 @@ final class SheetBookingStripsReader
     public function accessLog(): array
     {
         return $this->log;
+    }
+
+    /**
+     * P-164 (owner's rule, 2026-10-09): a coloured day cell IS occupancy, the code only says which kind.
+     * With this on, coloured cells that no code strip covers become strips with EMPTY `codes` ("kind
+     * unknown"), instead of being listed as unread. Off by default: the 2023-25 file keeps its 785 strips.
+     */
+    public function withColourStrips(bool $on = true): self
+    {
+        $this->colourStrips = $on;
+
+        return $this;
     }
 
     public function read(string $path): SheetStripsResult
@@ -137,7 +151,9 @@ final class SheetBookingStripsReader
         usort($strips, fn ($a, $b) => strcmp($a['sheet'], $b['sheet']) ?: strcmp($a['model'], $b['model'])
             ?: strcmp($a['unit_key'], $b['unit_key']) ?: strcmp($a['from'], $b['from']) ?: strcmp($a['to'], $b['to']));
 
-        $this->colourPass($path, $strips);
+        $strips = array_merge($strips, $this->colourPass($path, $strips));
+        usort($strips, fn ($a, $b) => strcmp($a['sheet'], $b['sheet']) ?: strcmp($a['model'], $b['model'])
+            ?: strcmp($a['unit_key'], $b['unit_key']) ?: strcmp($a['from'], $b['from']) ?: strcmp($a['to'], $b['to']));
 
         sort($this->skipped, SORT_STRING);
 
@@ -631,25 +647,29 @@ final class SheetBookingStripsReader
      * Coloured day cells that no strip explains. Reads only the `r` and `s` attributes of the
      * cells in the day rows of unit columns; the cell values are not touched.
      *
+     * With {@see self::withColourStrips()} the uncovered ones come back as strips with empty codes.
+     *
      * @param  list<array<string,mixed>>  $strips
+     * @return list<array<string,mixed>>
      */
-    private function colourPass(string $path, array $strips): void
+    private function colourPass(string $path, array $strips): array
     {
         if ($this->areas === []) {
-            return;
+            return [];
         }
         $zip = new ZipArchive;
         if ($zip->open($path) !== true) {
-            return;
+            return [];
         }
         $styles = $zip->getFromName('xl/styles.xml');
         $workbook = $zip->getFromName('xl/workbook.xml');
         $rels = $zip->getFromName('xl/_rels/workbook.xml.rels');
         $zip->close();
         if ($styles === false || $workbook === false || $rels === false) {
-            return;
+            return [];
         }
 
+        $found = [];
         $coloured = $this->colouredStyles($styles);
         $files = $this->sheetFiles($workbook, $rels);
         $covered = [];
@@ -700,11 +720,61 @@ final class SheetBookingStripsReader
                             continue 2;
                         }
                     }
-                    $this->note($sheet, $a['label'], 'colour-without-code', $col, $day, $day, $coloured[(int) $s]);
+                    if ($this->colourStrips) {
+                        $found[$sheet][$a['cols'][$col]][$date] = ['colour' => $coloured[(int) $s], 'col' => $col, 'block' => $a['label']];
+                    } else {
+                        $this->note($sheet, $a['label'], 'colour-without-code', $col, $day, $day, $coloured[(int) $s]);
+                    }
                 }
             }
             $xml->close();
         }
+
+        return $this->colourRuns($found);
+    }
+
+    /**
+     * Consecutive coloured days of one unit and one colour are one strip. Its kind is unknown, so
+     * `codes` is empty and it is not closed; nothing is guessed. Another colour starts another strip.
+     *
+     * @param  array<string,array<string,array<string,array{colour:string,col:int,block:string}>>>  $found
+     * @return list<array<string,mixed>>
+     */
+    private function colourRuns(array $found): array
+    {
+        $out = [];
+        foreach ($found as $sheet => $units) {
+            foreach ($units as $unitKey => $days) {
+                ksort($days, SORT_STRING);
+                [$model, $key] = explode("\0", $unitKey, 2);
+                $num = preg_match('/^n(\d+)$/', $key, $m) ? (string) (int) $m[1] : '?';
+                $run = null;
+                foreach ($days as $date => $d) {
+                    if ($run !== null && $run['colour'] === $d['colour']
+                        && (new DateTimeImmutable($run['to']))->modify('+1 day')->format('Y-m-d') === $date) {
+                        $run['to'] = $date;
+
+                        continue;
+                    }
+                    if ($run !== null) {
+                        $out[] = $this->colourStrip($sheet, $model, $num, $unitKey, $run);
+                    }
+                    $run = ['colour' => $d['colour'], 'from' => $date, 'to' => $date, 'col' => $d['col'], 'block' => $d['block']];
+                }
+                if ($run !== null) {
+                    $out[] = $this->colourStrip($sheet, $model, $num, $unitKey, $run);
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /** @param array{colour:string,from:string,to:string,col:int,block:string} $run */
+    private function colourStrip(string $sheet, string $model, string $num, string $unitKey, array $run): array
+    {
+        return ['sheet' => $sheet, 'block' => $run['block'], 'model' => $model, 'unit' => $num, 'unit_key' => $unitKey,
+            'column' => $this->letter($run['col']), 'from' => $run['from'], 'to' => $run['to'], 'codes' => '', 'closed' => false, 'colour' => $run['colour']];
     }
 
     /** @return array<int,string> xf index => colour, only for xfs with a real fill */

@@ -1,21 +1,10 @@
 sheet	block	reason	column	day_from	day_to	cells	detail
 Коврики	2024-06	block-header-unrecognised				1	legend-codes-in-day-cells=1
 Остальное	2024-08	block-header-unrecognised				1	legend-codes-in-day-cells=3
-Палатки	2026-07	colour-without-code	B	21	26	6	FFFF3300
-Палатки	2026-07	colour-without-code	AD	9	18	10	theme5
-Палатки	2026-07	colour-without-code	AH	25	27	3	FFCC99FF
 Палатки	2026-07	latin-lookalike-of-a-code	AH	27	27	1	
 Палатки	2026-07	month-name-in-model-row	BD			1	
 Палатки	2026-07	short-token-outside-legend	B	21	26	6	
 Палатки	2026-07	short-token-outside-legend	AD	9	15	7	
-Палатки	2026-08	colour-without-code	I	6	15	10	FFFF0000
-Палатки	2026-08	colour-without-code	M	15	31	17	FFB7B7B7
-Палатки	2026-08	colour-without-code	N	26	31	6	FFCCFF33
-Палатки	2026-08	colour-without-code	U	12	13	2	FF9900FF
-Палатки	2026-08	colour-without-code	U	19	20	2	theme9
-Палатки	2026-08	colour-without-code	AO	7	10	4	FF63D297
-Палатки	2026-08	colour-without-code	BA	20	24	5	FF00CCFF
-Палатки	2026-08	colour-without-code	BA	7	10	4	FF63D297
 Палатки	2026-08	duplicate-unit-number	AC			1	
 Палатки	2026-08	duplicate-unit-number	AD			1	
 Палатки	2026-08	latin-lookalike-of-a-code	U	13	13	1	
@@ -26,61 +15,6 @@ sheet	block	reason	column	day_from	day_to	cells	detail
 Палатки	2026-08	short-token-outside-legend	I	6	11	6	
 Палатки	2026-08	short-token-outside-legend	U	7	9	3	
 Палатки	2026-08	text-not-a-code	P	27	27	1	
-Палатки	2026-09	colour-without-code	B	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	C	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	D	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	E	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	F	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	G	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	H	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	I	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	J	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	K	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	L	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	M	1	2	2	FFBFBFBF
-Палатки	2026-09	colour-without-code	M	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	N	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	O	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	P	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	Q	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	R	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	S	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	T	1	5	5	FF4DD0E1
-Палатки	2026-09	colour-without-code	U	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	V	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	W	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	X	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	Y	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	Z	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	AA	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	AB	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	AC	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	AD	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	AE	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	AF	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	AG	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	AH	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	AI	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	AJ	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	AK	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	AL	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	AM	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	AN	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	AO	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	AP	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	AQ	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	AR	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	AS	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	AT	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	AU	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	AV	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	AW	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	AX	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	AY	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	AZ	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	BA	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	BB	5	5	1	FFCCFF33
-Палатки	2026-09	colour-without-code	BC	5	5	1	FFCCFF33
 Палатки	2026-09	day-column-off-in-empty-rows		26	30	1	rows-without-day-cells=5
 Палатки	2026-09	duplicate-unit-number	G			1	
 Палатки	2026-09	duplicate-unit-number	AC			1	
@@ -92,13 +26,6 @@ sheet	block	reason	column	day_from	day_to	cells	detail
 Рюкзаки	2026-07	cell-beyond-the-month	AT			1	
 Рюкзаки	2026-07	cell-beyond-the-month	AW			1	
 Рюкзаки	2026-07	cell-beyond-the-month	BF			1	
-Рюкзаки	2026-07	colour-without-code	P	8	13	6	FFE36C09
-Рюкзаки	2026-07	colour-without-code	R	9	13	5	FF4DD0E1
-Рюкзаки	2026-07	colour-without-code	U	8	13	6	FFFBBC04
-Рюкзаки	2026-07	colour-without-code	V	3	12	10	FFEA4335
-Рюкзаки	2026-07	colour-without-code	AA	8	13	6	FF92D050
-Рюкзаки	2026-07	colour-without-code	AH	17	20	4	FFFFC000
-Рюкзаки	2026-07	colour-without-code	AM	3	13	11	theme8
 Рюкзаки	2026-07	days-missing-before-first-row		1	2	1	
 Рюкзаки	2026-07	latin-lookalike-of-a-code	P	13	13	1	
 Рюкзаки	2026-07	latin-lookalike-of-a-code	R	13	13	1	
@@ -111,16 +38,6 @@ sheet	block	reason	column	day_from	day_to	cells	detail
 Рюкзаки	2026-07	short-token-outside-legend	V	3	8	6	
 Рюкзаки	2026-07	short-token-outside-legend	AH	17	17	1	
 Рюкзаки	2026-07	text-not-a-code	AC	24	24	1	
-Рюкзаки	2026-08	colour-without-code	G	29	31	3	theme8
-Рюкзаки	2026-08	colour-without-code	N	13	20	8	FFFF8080
-Рюкзаки	2026-08	colour-without-code	O	12	20	9	FFFF8080
-Рюкзаки	2026-08	colour-without-code	U	13	16	4	FFBF9000
-Рюкзаки	2026-08	colour-without-code	AH	29	31	3	theme8
-Рюкзаки	2026-08	colour-without-code	AK	26	31	6	FFCCFF33
-Рюкзаки	2026-08	colour-without-code	AO	18	25	8	FF8DB3E2
-Рюкзаки	2026-08	colour-without-code	AO	26	31	6	FFFF0000
-Рюкзаки	2026-08	colour-without-code	AQ	11	20	10	theme5
-Рюкзаки	2026-08	colour-without-code	BF	5	31	27	FF99CC00
 Рюкзаки	2026-08	latin-lookalike-of-a-code	AO	25	25	1	
 Рюкзаки	2026-08	number-not-a-code	L	16	16	1	
 Рюкзаки	2026-08	short-token-outside-legend	AO	26	31	6	
@@ -129,62 +46,6 @@ sheet	block	reason	column	day_from	day_to	cells	detail
 Рюкзаки	2026-08	text-not-a-code	N	13	13	1	
 Рюкзаки	2026-08	text-not-a-code	U	25	25	1	
 Рюкзаки	2026-08	text-not-a-code	AB	27	27	1	
-Рюкзаки	2026-09	colour-without-code	C	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	D	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	E	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	F	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	G	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	G	1	3	3	theme8
-Рюкзаки	2026-09	colour-without-code	G	5	19	15	theme8
-Рюкзаки	2026-09	colour-without-code	H	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	I	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	J	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	K	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	L	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	M	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	N	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	O	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	P	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	Q	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	R	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	S	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	T	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	U	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	W	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	X	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	Y	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	Z	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	AA	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	AB	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	AC	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	AD	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	AE	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	AF	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	AG	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	AH	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	AH	1	3	3	theme8
-Рюкзаки	2026-09	colour-without-code	AH	5	19	15	theme8
-Рюкзаки	2026-09	colour-without-code	AI	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	AJ	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	AK	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	AL	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	AM	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	AN	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	AO	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	AP	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	AQ	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	AR	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	AS	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	AW	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	AX	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	AY	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	AZ	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	BA	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	BB	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	BC	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	BD	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	BE	4	4	1	FFCCFF33
-Рюкзаки	2026-09	colour-without-code	BF	1	30	30	FF99CC00
 Снегоступы лыжи	2021-01	block-header-unrecognised				1	legend-codes-in-day-cells=9
 Снегоступы лыжи	2021-02	block-header-unrecognised				1	legend-codes-in-day-cells=48
 Снегоступы лыжи	2021-03	block-header-unrecognised				1	legend-codes-in-day-cells=13

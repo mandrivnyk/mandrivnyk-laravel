@@ -22,6 +22,7 @@ class RentalFleetReadSheetBookingsCommand extends Command
     protected $signature = 'rental:fleet:read-sheet-bookings {file : Path to the owner\'s xlsx}
         {--output= : strips TSV (default storage/app/private/sheet-bookings.tsv); the unread list goes next to it as *-unread.tsv}
         {--map= : model map (default config fleet.model_map, docs/migration/fleet-model-map.tsv)}
+        {--colour-strips : a coloured day cell no code explains is a strip of unknown kind (empty codes), not an unread cell (P-164)}
         {--today= : Y-m-d, the day that splits past from future (default: today)}';
 
     protected $description = 'Read the day cells of the rental spreadsheet into a list of strips and compare it with rental_bookings; writes nothing to the database';
@@ -36,7 +37,7 @@ class RentalFleetReadSheetBookingsCommand extends Command
         }
 
         try {
-            $result = $reader->read((string) $this->argument('file'));
+            $result = $reader->withColourStrips((bool) $this->option('colour-strips'))->read((string) $this->argument('file'));
             $mapPath = (string) ($this->option('map') ?: config('fleet.model_map'));
             $decisions = $maps->decisions($maps->read($mapPath));
         } catch (RuntimeException $e) {
@@ -85,7 +86,7 @@ class RentalFleetReadSheetBookingsCommand extends Command
 
         $codes = [];
         foreach ($result->strips as $s) {
-            $first = explode('>', $s['codes'])[0];
+            $first = $s['codes'] === '' ? 'unknown (colour only)' : explode('>', $s['codes'])[0];
             $codes[$first] = ($codes[$first] ?? 0) + 1;
         }
         ksort($codes, SORT_STRING);
@@ -104,6 +105,10 @@ class RentalFleetReadSheetBookingsCommand extends Command
         $spans = array_filter($result->strips, fn ($s) => $s['from'] <= $today && $s['to'] >= $today);
         $this->line(sprintf('STRIPS AFTER %s: %d start later, %d span the day (to >= day); %d of the latter not closed', $today, count($after), count($spans),
             count(array_filter($spans, fn ($s) => ! $s['closed']))));
+        $latest = $result->strips === [] ? '-' : max(array_column($result->strips, 'to'));
+        $this->line(sprintf('LATEST STRIP DATE: %s; STRIPS CROSSING %s: %d (of them with unknown kind: %d)', $latest, $today, count($spans),
+            count(array_filter($spans, fn ($s) => $s['codes'] === ''))));
+        $this->markerWarnings($result);
         $months = [];
         foreach (array_merge($after, $spans) as $s) {
             $months[substr($s['from'], 0, 7)] = ($months[substr($s['from'], 0, 7)] ?? 0) + 1;
@@ -128,6 +133,32 @@ class RentalFleetReadSheetBookingsCommand extends Command
         foreach ($result->blocks as $b) {
             if (! $b['read']) {
                 $this->line("BLOCK NOT READ: {$b['sheet']} / {$b['block']}");
+            }
+        }
+    }
+
+    /**
+     * A colour with no code that fills (nearly) every unit column of a block on the same days is more
+     * likely a row marker than occupancy. Nothing is dropped; the doubt is named, for the owner to settle.
+     */
+    private function markerWarnings($result): void
+    {
+        $units = [];
+        foreach ($result->blocks as $b) {
+            $units[$b['sheet']."\t".$b['block']] = $b['units'];
+        }
+        $groups = [];
+        foreach ($result->strips as $s) {
+            if ($s['codes'] === '' && isset($s['colour'])) {
+                $groups[$s['sheet']."\t".$s['block']."\t".$s['from']."\t".$s['to']."\t".$s['colour']][] = 1;
+            }
+        }
+        ksort($groups, SORT_STRING);
+        foreach ($groups as $key => $list) {
+            [$sheet, $block, $from, $to, $colour] = explode("\t", $key);
+            $all = $units[$sheet."\t".$block] ?? 0;
+            if ($all > 0 && count($list) >= 0.8 * $all) {
+                $this->line(sprintf('COLOUR LIKELY A ROW MARKER, NOT OCCUPANCY? %s / %s %s..%s: %d of %d unit columns, one colour (%s)', $sheet, $block, $from, $to, count($list), $all, $colour));
             }
         }
     }

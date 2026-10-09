@@ -271,6 +271,55 @@ class FleetReadSheetBookingsCommandTest extends TestCase
         );
     }
 
+    /**
+     * P-164: the owner's rule, "a coloured cell means the item is not offered that day". The kind is
+     * unknown without a code, so `codes` stays empty; nothing is guessed.
+     */
+    public function test_with_colour_strips_a_coloured_run_without_code_is_a_strip_of_unknown_kind(): void
+    {
+        $rows = $this->block(2024, 'Май', ['Alfa 3' => 1, 'Bravo 2' => 1], [
+            2 => [1 => 'З'],
+            3 => [1 => ['v' => null, 'fill' => 'FF9900']],   // inside the code strip: explained, no second strip
+            4 => [1 => 'С'],
+            9 => [2 => ['v' => null, 'fill' => 'FF3300']],
+            10 => [2 => ['v' => null, 'fill' => 'FF3300']],
+            11 => [2 => ['v' => null, 'fill' => '00AA00']],  // another colour: another strip
+            12 => [2 => ['v' => null, 'fill' => 'FFFFFF']],  // white is no colour
+        ]);
+
+        [, $strips, $unread] = $this->readOut($this->xlsx(['Палатки' => $rows]), ['--colour-strips' => true]);
+
+        $this->assertSame([
+            "Палатки\t2024-05\tAlfa 3\t1\tB\t2024-05-02\t2024-05-04\tЗ>С\tyes\tunmapped",
+            "Палатки\t2024-05\tBravo 2\t1\tC\t2024-05-09\t2024-05-10\t\tno\tunmapped",
+            "Палатки\t2024-05\tBravo 2\t1\tC\t2024-05-11\t2024-05-11\t\tno\tunmapped",
+        ], $this->stripLines($strips));
+        $this->assertStringNotContainsString('colour-without-code', $unread);
+    }
+
+    public function test_without_the_switch_the_same_colour_stays_unread_and_adds_no_strip(): void
+    {
+        $rows = $this->block(2024, 'Май', ['Alfa 3' => 1], [9 => [1 => ['v' => null, 'fill' => 'FF3300']]]);
+
+        [, $strips, $unread] = $this->readOut($this->xlsx(['Палатки' => $rows]));
+
+        $this->assertSame([], array_filter($this->stripLines($strips)));
+        $this->assertStringContainsString('colour-without-code', $unread);
+    }
+
+    public function test_a_colour_filling_nearly_every_unit_column_is_flagged_as_a_possible_row_marker(): void
+    {
+        $fill = ['v' => null, 'fill' => 'CCFF33'];
+        $rows = $this->block(2024, 'Май', ['Alfa 3' => 5], [5 => [1 => $fill, 2 => $fill, 3 => $fill, 4 => $fill, 5 => $fill], 9 => [1 => ['v' => null, 'fill' => 'FF3300']]]);
+
+        [, $strips, , $console] = $this->readOut($this->xlsx(['Палатки' => $rows]), ['--colour-strips' => true]);
+
+        $this->assertCount(6, $this->stripLines($strips), 'nothing is dropped: the doubt is only named');
+        $this->assertStringContainsString('COLOUR LIKELY A ROW MARKER, NOT OCCUPANCY? Палатки / 2024-05 2024-05-05..2024-05-05: 5 of 5 unit columns', $console);
+        $this->assertStringNotContainsString('2024-05-09..2024-05-09', $console);
+        $this->assertStringContainsString('unknown (colour only): 6', $console);
+    }
+
     public function test_merged_cells_in_day_rows_are_named_and_say_whether_they_hold_a_code(): void
     {
         $rows = $this->block(2024, 'Май', ['Alfa 3' => 2], [3 => [1 => 'З'], 8 => [1 => 'С']]);

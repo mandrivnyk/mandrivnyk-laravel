@@ -1,11 +1,18 @@
 sheet	block	model	unit	column	from	to	codes	closed	db
 Палатки	2026-08	ANDY IV	1	BA	2026-08-06	2026-08-06	З	no	sheet-only
+Палатки	2026-08	ANDY IV	1	BA	2026-08-07	2026-08-10		no	sheet-only
 Палатки	2026-08	ANDY IV	1	BA	2026-08-12	2026-08-14	З>С	yes	sheet-only
 Палатки	2026-08	ANDY IV	1	BA	2026-08-19	2026-08-19	З	no	match
+Палатки	2026-08	ANDY IV	1	BA	2026-08-20	2026-08-24		no	match
 Палатки	2026-08	ANDY IV	1	BA	2026-08-28	2026-08-31	ОБ>С	yes	sheet-only
+Палатки	2026-09	ANDY IV	1	BA	2026-09-05	2026-09-05		no	sheet-only
 Палатки	2026-07	Alfa 2	1	B	2026-07-17	2026-07-20	З>С	yes	sheet-only
+Палатки	2026-07	Alfa 2	1	B	2026-07-21	2026-07-26		no	sheet-only
+Палатки	2026-09	Alfa 2	1	B	2026-09-05	2026-09-05		no	sheet-only
 Палатки	2026-08	Alfa 3	1	AC	2026-08-14	2026-08-17	З>С	yes	sheet-only
 Палатки	2026-08	Alfa 3	1	AC	2026-08-25	2026-08-28	З>С	yes	match
+Палатки	2026-09	Alfa 3	?	AC	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	Alfa 3	?	AD	2026-09-05	2026-09-05		no	sheet-only
 Палатки	2026-07	Alfa 3	1	AB	2026-07-10	2026-07-13	З>С	yes	sheet-only
 Палатки	2026-07	Alfa 3	1	AB	2026-07-16	2026-07-20	З>С	yes	match
 Палатки	2026-07	Alfa 3	1	AB	2026-07-22	2026-07-27	З>С	yes	match
@@ -14,36 +21,72 @@ sheet	block	model	unit	column	from	to	codes	closed	db
 Палатки	2026-08	Alfa 3	1	AB	2026-08-12	2026-08-17	З>С	yes	sheet-only
 Палатки	2026-08	Alfa 3	1	AB	2026-08-21	2026-08-25	З>С	yes	sheet-only
 Палатки	2026-08	Alfa 3	1	AB	2026-08-28	2026-08-31	З>С	yes	match
+Палатки	2026-09	Alfa 3	1	AB	2026-09-05	2026-09-05		no	sheet-only
 Палатки	2026-07	Alfa 3	2	AC	2026-07-17	2026-07-20	З>С	yes	match
 Палатки	2026-07	Alfa 3	2	AC	2026-07-24	2026-07-27	З>С	yes	match
 Палатки	2026-07	Alfa 3	2	AC	2026-07-30	2026-07-31	З>С	yes	sheet-only
+Палатки	2026-09	Alfa 3	?	AE	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	Bell 3	?	AR	2026-09-05	2026-09-05		no	unmapped
 Палатки	2026-08	Bell 4	1	AS	2026-08-21	2026-08-24	З>С	yes	match
+Палатки	2026-09	Bell 4	1	AS	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	Bell 4	2	AT	2026-09-05	2026-09-05		no	sheet-only
 Палатки	2026-07	Bike 2	1	N	2026-07-16	2026-07-20	З>С	yes	sheet-only
 Палатки	2026-07	Bike 2	1	N	2026-07-22	2026-07-30	З>С	yes	sheet-only
 Палатки	2026-08	Bike 2	1	N	2026-08-25	2026-08-25	НП	no	sheet-only
+Палатки	2026-08	Bike 2	1	N	2026-08-26	2026-08-31		no	sheet-only
+Палатки	2026-09	Bike 2	1	N	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	Bike 2	2	O	2026-09-05	2026-09-05		no	sheet-only
 Палатки	2026-07	Bravo 2 Alu	1	H	2026-07-17	2026-07-23	З>С	yes	sheet-only
 Палатки	2026-07	Bravo 2 Alu	1	H	2026-07-31	2026-08-03	З>С	yes	sheet-only
 Палатки	2026-08	Bravo 2 Alu	1	H	2026-08-12	2026-08-14	З>С	yes	sheet-only
 Палатки	2026-08	Bravo 2 Alu	1	H	2026-08-21	2026-08-31	З>С	yes	match
+Палатки	2026-09	Bravo 2 Alu	1	H	2026-09-05	2026-09-05		no	sheet-only
 Палатки	2026-07	Bravo 3 ALU	1	AL	2026-07-17	2026-07-20	З>С	yes	sheet-only
 Палатки	2026-08	Bravo 3 ALU	1	AL	2026-08-07	2026-08-10	З>С	yes	sheet-only
+Палатки	2026-09	Bravo 3 ALU	1	AL	2026-09-05	2026-09-05		no	sheet-only
 Палатки	2026-08	Bravo 3 ALU	2	AM	2026-08-28	2026-08-31	ОБ>С	yes	sheet-only
+Палатки	2026-09	Bravo 3 ALU	2	AM	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	Bravo 3 ALU	3	AN	2026-09-05	2026-09-05		no	sheet-only
 Палатки	2026-07	Camp 4	1	AO	2026-07-13	2026-07-17	З>С	yes	match
 Палатки	2026-07	Camp 4	1	AO	2026-07-31	2026-08-04	З>С	yes	match
 Палатки	2026-08	Camp 4	1	AO	2026-08-06	2026-08-06	З	no	sheet-only
+Палатки	2026-08	Camp 4	1	AO	2026-08-07	2026-08-10		no	sheet-only
 Палатки	2026-08	Camp 4	1	AO	2026-08-13	2026-08-17	З>С	yes	sheet-only
+Палатки	2026-09	Camp 4	1	AO	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	Camp 4	?	AP	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	Camp 4	?	AQ	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	Cave 3	1	AF	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	Cloud 2	1	K	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	Cloud 3	1	AJ	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	DRIFTER	?	G	2026-09-05	2026-09-05		no	sheet-only
 Палатки	2026-07	DRIFTER	1	F	2026-07-03	2026-07-06	З>С	yes	sheet-only
 Палатки	2026-07	DRIFTER	1	F	2026-07-31	2026-08-10	УБ>З>С	yes	sheet-only
 Палатки	2026-08	DRIFTER	1	F	2026-08-14	2026-08-17	З>С	yes	sheet-only
 Палатки	2026-08	DRIFTER	1	F	2026-08-21	2026-08-24	З>С	yes	sheet-only
+Палатки	2026-09	DRIFTER	1	F	2026-09-05	2026-09-05		no	sheet-only
 Палатки	2026-08	DRIFTER	2	G	2026-08-14	2026-08-17	З>С	yes	sheet-only
 Палатки	2026-08	DRIFTER	2	G	2026-08-21	2026-08-24	З>С	yes	sheet-only
 Палатки	2026-07	FLY 3	1	AH	2026-07-24	2026-07-24	З	no	sheet-only
+Палатки	2026-07	FLY 3	1	AH	2026-07-25	2026-07-27		no	sheet-only
 Палатки	2026-07	FLY 3	1	AH	2026-07-31	2026-08-03	З>С	yes	sheet-only
 Палатки	2026-08	FLY 3	1	AH	2026-08-12	2026-08-17	З>С	yes	sheet-only
+Палатки	2026-09	FLY 3	1	AH	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	Fisher 1	1	C	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	Grot 3	?	AK	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	Hunter 2	1	D	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-07	Hunter 3	?	AD	2026-07-09	2026-07-18		no	sheet-only
+Палатки	2026-09	Lair 4	1	AV	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	Lair 4	2	AW	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	Lair 4	3	AX	2026-09-05	2026-09-05		no	sheet-only
 Палатки	2026-08	MALAGA	1	AU	2026-08-28	2026-08-31	З>С	yes	sheet-only
+Палатки	2026-09	MALAGA	1	AU	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	Minima 3	?	Y	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	Mosquito LUX	1	BB	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	Mosquito LUX	2	BC	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	Nishe 2	?	J	2026-09-05	2026-09-05		no	sheet-only
 Палатки	2026-08	Nordway	1	V	2026-08-12	2026-08-17	З>С	yes	sheet-only
 Палатки	2026-08	Nordway	1	V	2026-08-20	2026-08-25	З>С	yes	sheet-only
+Палатки	2026-09	Nordway	1	V	2026-09-05	2026-09-05		no	sheet-only
 Палатки	2026-07	Omega 2	1	T	2026-07-10	2026-07-13	З>С	yes	sheet-only
 Палатки	2026-07	Omega 2	1	T	2026-07-17	2026-07-20	З>С	yes	sheet-only
 Палатки	2026-07	Omega 2	1	T	2026-07-31	2026-08-03	З>С	yes	sheet-only
@@ -51,86 +94,179 @@ sheet	block	model	unit	column	from	to	codes	closed	db
 Палатки	2026-08	Omega 2	1	T	2026-08-13	2026-08-19	З>С	yes	sheet-only
 Палатки	2026-08	Omega 2	1	T	2026-08-21	2026-08-24	З>С	yes	sheet-only
 Палатки	2026-08	Omega 2	1	T	2026-08-31	2026-08-31	З	no	match
+Палатки	2026-09	Omega 2	1	T	2026-09-01	2026-09-05		no	match
 Палатки	2026-07	Omega 2	2	U	2026-07-17	2026-07-20	З>С	yes	sheet-only
 Палатки	2026-07	Omega 2	2	U	2026-07-31	2026-08-03	З>С	yes	sheet-only
 Палатки	2026-08	Omega 2	2	U	2026-08-06	2026-08-10	З>С	yes	sheet-only
 Палатки	2026-08	Omega 2	2	U	2026-08-11	2026-08-11	З	no	sheet-only
+Палатки	2026-08	Omega 2	2	U	2026-08-12	2026-08-13		no	sheet-only
 Палатки	2026-08	Omega 2	2	U	2026-08-14	2026-08-17	З>С	yes	sheet-only
 Палатки	2026-08	Omega 2	2	U	2026-08-18	2026-08-18	З	no	sheet-only
+Палатки	2026-08	Omega 2	2	U	2026-08-19	2026-08-20		no	sheet-only
 Палатки	2026-08	Omega 2	2	U	2026-08-21	2026-08-24	З>С	yes	sheet-only
+Палатки	2026-09	Omega 2	2	U	2026-09-05	2026-09-05		no	match
 Палатки	2026-08	Peak 2	1	E	2026-08-03	2026-08-24	З>С	yes	sheet-only
+Палатки	2026-09	Peak 2	1	E	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	Platou 3	1	AI	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	Platou 3 ALU	1	Z	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	Platou 3 ALU	2	AA	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	ROCK 4	3	AZ	2026-09-05	2026-09-05		no	sheet-only
 Палатки	2026-08	Sarma 2	1	P	2026-08-06	2026-08-24	З>С	yes	match
 Палатки	2026-08	Sarma 2	1	P	2026-08-26	2026-08-31	З>С	yes	match
+Палатки	2026-09	Sarma 2	1	P	2026-09-05	2026-09-05		no	sheet-only
 Палатки	2026-08	Sarma 2	2	Q	2026-08-19	2026-08-19	НП	no	match
 Палатки	2026-08	Sarma 2	2	Q	2026-08-20	2026-08-26	З>С	yes	match
 Палатки	2026-08	Sarma 2	2	Q	2026-08-27	2026-08-31	З>С	yes	match
+Палатки	2026-09	Sarma 2	2	Q	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	Scout 2	?	R	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	Scout 2	?	S	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	Scout 3	1	AG	2026-09-05	2026-09-05		no	sheet-only
 Палатки	2026-08	Skyline 2 Lite	1	L	2026-08-14	2026-08-31	УБ>З>С	yes	sheet-only
+Палатки	2026-09	Skyline 2 Lite	1	L	2026-09-05	2026-09-05		no	sheet-only
 Палатки	2026-08	Skyline 2 Lite	2	M	2026-08-14	2026-08-14	З	no	sheet-only
+Палатки	2026-08	Skyline 2 Lite	2	M	2026-08-15	2026-08-31		no	sheet-only
+Палатки	2026-09	Skyline 2 Lite	2	M	2026-09-01	2026-09-02		no	sheet-only
+Палатки	2026-09	Skyline 2 Lite	2	M	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	Sputnik	1	W	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	Sputnik	2	X	2026-09-05	2026-09-05		no	sheet-only
 Палатки	2026-07	Tourist 2	1	I	2026-07-30	2026-07-30	З	no	sheet-only
 Палатки	2026-07	Tourist 2	1	I	2026-07-31	2026-08-03	З>С	yes	sheet-only
+Палатки	2026-08	Tourist 2	1	I	2026-08-06	2026-08-15		no	sheet-only
+Палатки	2026-09	Tourist 2	1	I	2026-09-05	2026-09-05		no	sheet-only
+Палатки	2026-09	Zeta 4	1	AY	2026-09-05	2026-09-05		no	sheet-only
 Рюкзаки	2026-07	Aether 85	?	Z	2026-07-03	2026-07-07	З>С	yes	sheet-only
 Рюкзаки	2026-07	Aether 85	?	Z	2026-07-16	2026-07-20	З>С	yes	sheet-only
 Рюкзаки	2026-08	Aether 85	?	Z	2026-08-07	2026-08-24	З>С	yes	match
+Рюкзаки	2026-09	Aether 85	?	Z	2026-09-04	2026-09-04		no	sheet-only
 Рюкзаки	2026-08	Ariel 55 ЖЕН	?	AG	2026-08-14	2026-08-24	З>С	yes	sheet-only
+Рюкзаки	2026-09	Ariel 55 ЖЕН	?	AG	2026-09-04	2026-09-04		no	sheet-only
 Рюкзаки	2026-07	Atmos 65	?	AC	2026-07-23	2026-07-29	З>С	yes	sheet-only
 Рюкзаки	2026-08	Atmos 65	?	AC	2026-08-04	2026-08-10	З>С	yes	sheet-only
 Рюкзаки	2026-08	Atmos 65	?	AC	2026-08-19	2026-08-24	З>С	yes	sheet-only
+Рюкзаки	2026-09	Atmos 65	?	AC	2026-09-04	2026-09-04		no	sheet-only
 Рюкзаки	2026-08	Atmos 65	?	AD	2026-08-04	2026-08-10	З>С	yes	sheet-only
 Рюкзаки	2026-08	Atmos 65	?	AD	2026-08-19	2026-08-24	З>С	yes	sheet-only
+Рюкзаки	2026-09	Atmos 65	?	AD	2026-09-04	2026-09-04		no	sheet-only
 Рюкзаки	2026-07	Baby Carrier	?	AR	2026-07-17	2026-07-17	НП	no	sheet-only
 Рюкзаки	2026-07	Baby Carrier	?	AR	2026-07-18	2026-08-07	З>С	yes	match
+Рюкзаки	2026-09	Baby Carrier	?	AR	2026-09-04	2026-09-04		no	sheet-only
 Рюкзаки	2026-08	Bizon 100	?	G	2026-08-28	2026-08-28	З	no	unmapped
+Рюкзаки	2026-08	Bizon 100	?	G	2026-08-29	2026-09-03		no	unmapped
+Рюкзаки	2026-09	Bizon 100	?	G	2026-09-04	2026-09-04		no	unmapped
+Рюкзаки	2026-09	Bizon 100	?	G	2026-09-05	2026-09-19		no	unmapped
 Рюкзаки	2026-08	Caravan 90	?	H	2026-08-19	2026-08-24	З>С	yes	sheet-only
+Рюкзаки	2026-09	Caravan 90	?	H	2026-09-04	2026-09-04		no	sheet-only
 Рюкзаки	2026-08	Concept Pro Lite 60	?	S	2026-08-14	2026-08-20	З>С	yes	sheet-only
+Рюкзаки	2026-09	Concept Pro Lite 60	?	S	2026-09-04	2026-09-04		no	sheet-only
+Рюкзаки	2026-09	Concept Pro Lite 60	?	T	2026-09-04	2026-09-04		no	sheet-only
+Рюкзаки	2026-08	Cерпень	?	BF	2026-08-05	2026-09-30		no	unmapped
 Рюкзаки	2026-07	Denali 70	?	P	2026-07-07	2026-07-07	З	no	sheet-only
+Рюкзаки	2026-07	Denali 70	?	P	2026-07-08	2026-07-13		no	sheet-only
 Рюкзаки	2026-08	Denali 70	?	P	2026-08-12	2026-08-17	З>С	yes	match
 Рюкзаки	2026-08	Denali 70	?	P	2026-08-19	2026-08-24	З>С	yes	sheet-only
+Рюкзаки	2026-09	Denali 70	?	P	2026-09-04	2026-09-04		no	sheet-only
 Рюкзаки	2026-08	Denali 70	?	Q	2026-08-19	2026-08-24	З>С	yes	sheet-only
+Рюкзаки	2026-09	Denali 70	?	Q	2026-09-04	2026-09-04		no	sheet-only
 Рюкзаки	2026-07	Deuter 60+10	?	AA	2026-07-07	2026-07-07	З	no	unmapped
+Рюкзаки	2026-07	Deuter 60+10	?	AA	2026-07-08	2026-07-13		no	unmapped
 Рюкзаки	2026-08	Deuter 60+10	?	AA	2026-08-19	2026-08-24	З>С	yes	unmapped
+Рюкзаки	2026-09	Deuter 60+10	?	AA	2026-09-04	2026-09-04		no	unmapped
 Рюкзаки	2026-08	Expidition 75	?	L	2026-08-14	2026-08-24	З>С	yes	unmapped
 Рюкзаки	2026-08	Expidition 75	?	L	2026-08-26	2026-08-31	З>С	yes	unmapped
+Рюкзаки	2026-09	Expidition 75	?	L	2026-09-04	2026-09-04		no	unmapped
 Рюкзаки	2026-08	Expidition 75	?	M	2026-08-19	2026-08-24	З>С	yes	unmapped
 Рюкзаки	2026-08	Expidition 75	?	M	2026-08-28	2026-08-31	З>С	yes	unmapped
+Рюкзаки	2026-09	Expidition 75	?	M	2026-09-04	2026-09-04		no	unmapped
 Рюкзаки	2026-08	Expidition 75	?	N	2026-08-12	2026-08-12	З	no	unmapped
+Рюкзаки	2026-08	Expidition 75	?	N	2026-08-13	2026-08-20		no	unmapped
+Рюкзаки	2026-09	Expidition 75	?	N	2026-09-04	2026-09-04		no	unmapped
+Рюкзаки	2026-08	Expidition 75	?	O	2026-08-12	2026-08-20		no	unmapped
 Рюкзаки	2026-08	Expidition 75	?	O	2026-08-25	2026-08-31	З>С	yes	unmapped
+Рюкзаки	2026-09	Expidition 75	?	O	2026-09-04	2026-09-04		no	unmapped
+Рюкзаки	2026-09	Flight Barrel	?	AP	2026-09-04	2026-09-04		no	unmapped
 Рюкзаки	2026-08	HIMIL 60+10	?	J	2026-08-19	2026-08-28	З>С	yes	unmapped
+Рюкзаки	2026-09	HIMIL 60+10	?	J	2026-09-04	2026-09-04		no	unmapped
 Рюкзаки	2026-08	HIMIL 70+10	?	I	2026-08-19	2026-08-24	З>С	yes	unmapped
+Рюкзаки	2026-09	HIMIL 70+10	?	I	2026-09-04	2026-09-04		no	unmapped
 Рюкзаки	2026-07	Kestrel 48	?	AH	2026-07-16	2026-07-16	НП	no	sheet-only
+Рюкзаки	2026-07	Kestrel 48	?	AH	2026-07-17	2026-07-20		no	match
 Рюкзаки	2026-08	Kestrel 48	?	AH	2026-08-20	2026-08-25	З>С	yes	sheet-only
 Рюкзаки	2026-08	Kestrel 48	?	AH	2026-08-28	2026-08-28	З	no	sheet-only
+Рюкзаки	2026-08	Kestrel 48	?	AH	2026-08-29	2026-09-03		no	sheet-only
+Рюкзаки	2026-09	Kestrel 48	?	AH	2026-09-04	2026-09-04		no	sheet-only
+Рюкзаки	2026-09	Kestrel 48	?	AH	2026-09-05	2026-09-19		no	sheet-only
 Рюкзаки	2026-08	Kestrel 48	?	AI	2026-08-27	2026-08-31	З>С	yes	sheet-only
+Рюкзаки	2026-09	Kestrel 48	?	AI	2026-09-04	2026-09-04		no	sheet-only
 Рюкзаки	2026-07	Kestrel 58	?	AE	2026-07-09	2026-07-11	НП>С	yes	sheet-only
 Рюкзаки	2026-07	Kestrel 58	?	AE	2026-07-29	2026-08-03	З>С	yes	sheet-only
 Рюкзаки	2026-08	Kestrel 58	?	AE	2026-08-07	2026-08-10	З>С	yes	match
 Рюкзаки	2026-08	Kestrel 58	?	AE	2026-08-20	2026-08-25	З>С	yes	sheet-only
+Рюкзаки	2026-09	Kestrel 58	?	AE	2026-09-04	2026-09-04		no	sheet-only
 Рюкзаки	2026-08	Kestrel 58	?	AF	2026-08-21	2026-08-28	З>С	yes	sheet-only
+Рюкзаки	2026-09	Kestrel 58	?	AF	2026-09-04	2026-09-04		no	sheet-only
 Рюкзаки	2026-07	Kyte 66 женс	?	AB	2026-07-14	2026-07-21	З>С	yes	unmapped
 Рюкзаки	2026-08	Kyte 66 женс	?	AB	2026-08-14	2026-08-18	З>С	yes	unmapped
 Рюкзаки	2026-08	Kyte 66 женс	?	AB	2026-08-26	2026-08-31	З>С	yes	unmapped
+Рюкзаки	2026-09	Kyte 66 женс	?	AB	2026-09-04	2026-09-04		no	unmapped
 Рюкзаки	2026-07	Mountain 65	?	R	2026-07-08	2026-07-08	З	no	sheet-only
+Рюкзаки	2026-07	Mountain 65	?	R	2026-07-09	2026-07-13		no	match
 Рюкзаки	2026-08	Mountain 65	?	R	2026-08-04	2026-08-10	З>С	yes	match
 Рюкзаки	2026-08	Mountain 65	?	R	2026-08-12	2026-08-17	З>С	yes	sheet-only
 Рюкзаки	2026-08	Mountain 65	?	R	2026-08-20	2026-08-25	З>С	yes	sheet-only
 Рюкзаки	2026-08	Mountain 65	?	R	2026-08-28	2026-08-31	З>С	yes	match
+Рюкзаки	2026-09	Mountain 65	?	R	2026-09-04	2026-09-04		no	sheet-only
 Рюкзаки	2026-07	Osprey Poco	?	AS	2026-07-06	2026-07-16	З>С	yes	sheet-only
 Рюкзаки	2026-07	Osprey Poco	?	AS	2026-07-24	2026-07-24	З	no	sheet-only
 Рюкзаки	2026-07	Osprey Poco	?	AS	2026-07-25	2026-08-03	НП>С	yes	match
 Рюкзаки	2026-08	Osprey Poco	?	AS	2026-08-14	2026-08-25	З>С	yes	match
+Рюкзаки	2026-09	Osprey Poco	?	AS	2026-09-04	2026-09-04		no	sheet-only
 Рюкзаки	2026-08	Ragnar 75+10	?	K	2026-08-03	2026-08-24	З>С	yes	sheet-only
+Рюкзаки	2026-09	Ragnar 75+10	?	K	2026-09-04	2026-09-04		no	sheet-only
 Рюкзаки	2026-08	Sigurd 60	?	U	2026-08-05	2026-08-11	З>С	yes	sheet-only
 Рюкзаки	2026-08	Sigurd 60	?	U	2026-08-12	2026-08-12	З	no	sheet-only
+Рюкзаки	2026-08	Sigurd 60	?	U	2026-08-13	2026-08-16		no	sheet-only
 Рюкзаки	2026-08	Sigurd 60	?	U	2026-08-17	2026-08-31	З>С	yes	match
+Рюкзаки	2026-09	Sigurd 60	?	U	2026-09-04	2026-09-04		no	sheet-only
 Рюкзаки	2026-07	Sigurd 60	?	U	2026-07-07	2026-07-07	З	no	sheet-only
+Рюкзаки	2026-07	Sigurd 60	?	U	2026-07-08	2026-07-13		no	sheet-only
 Рюкзаки	2026-07	Sigurd 60	?	U	2026-07-22	2026-07-30	З>С	yes	sheet-only
+Рюкзаки	2026-07	Sigurd 60	?	V	2026-07-03	2026-07-12		no	sheet-only
 Рюкзаки	2026-08	Spur 33	?	AO	2026-08-17	2026-08-17	З	no	sheet-only
+Рюкзаки	2026-08	Spur 33	?	AO	2026-08-18	2026-08-25		no	sheet-only
+Рюкзаки	2026-08	Spur 33	?	AO	2026-08-26	2026-08-31		no	sheet-only
+Рюкзаки	2026-09	Spur 33	?	AO	2026-09-04	2026-09-04		no	sheet-only
+Рюкзаки	2026-07	Spur 44	?	AM	2026-07-03	2026-07-13		no	sheet-only
 Рюкзаки	2026-07	Spur 44	?	AM	2026-07-30	2026-08-03	З>С	yes	sheet-only
 Рюкзаки	2026-08	Spur 44	?	AM	2026-08-21	2026-08-25	З>С	yes	sheet-only
+Рюкзаки	2026-09	Spur 44	?	AM	2026-09-04	2026-09-04		no	sheet-only
+Рюкзаки	2026-09	Spur 44	?	AN	2026-09-04	2026-09-04		no	sheet-only
+Рюкзаки	2026-09	Tactical 65	?	C	2026-09-04	2026-09-04		no	unmapped
+Рюкзаки	2026-09	Tactical 65	?	D	2026-09-04	2026-09-04		no	unmapped
+Рюкзаки	2026-09	Tactical 65	?	E	2026-09-04	2026-09-04		no	unmapped
+Рюкзаки	2026-09	Tactical 65	?	F	2026-09-04	2026-09-04		no	unmapped
 Рюкзаки	2026-07	Talon 33	?	AL	2026-07-24	2026-07-30	З>С	yes	sheet-only
 Рюкзаки	2026-08	Talon 33	?	AL	2026-08-14	2026-08-21	З>С	yes	sheet-only
+Рюкзаки	2026-09	Talon 33	?	AL	2026-09-04	2026-09-04		no	sheet-only
 Рюкзаки	2026-07	Talon 44	?	AK	2026-07-17	2026-07-20	З>С	yes	match
 Рюкзаки	2026-08	Talon 44	?	AK	2026-08-14	2026-08-24	З>С	yes	sheet-only
 Рюкзаки	2026-08	Talon 44	?	AK	2026-08-25	2026-08-25	НП	no	sheet-only
+Рюкзаки	2026-08	Talon 44	?	AK	2026-08-26	2026-08-31		no	match
+Рюкзаки	2026-09	Talon 44	?	AK	2026-09-04	2026-09-04		no	sheet-only
 Рюкзаки	2026-08	Talon 55	?	AJ	2026-08-19	2026-08-24	З>С	yes	match
+Рюкзаки	2026-09	Talon 55	?	AJ	2026-09-04	2026-09-04		no	sheet-only
 Рюкзаки	2026-07	Tatonka	?	AQ	2026-07-29	2026-08-10	З>С	yes	unmapped
+Рюкзаки	2026-08	Tatonka	?	AQ	2026-08-11	2026-08-20		no	unmapped
+Рюкзаки	2026-09	Tatonka	?	AQ	2026-09-04	2026-09-04		no	unmapped
+Рюкзаки	2026-09	Tornado 50	?	W	2026-09-04	2026-09-04		no	sheet-only
 Рюкзаки	2026-07	Tornado 50	?	X	2026-07-24	2026-07-30	З>С	yes	match
+Рюкзаки	2026-09	Tornado 50	?	X	2026-09-04	2026-09-04		no	sheet-only
+Рюкзаки	2026-09	Tornado 50	?	Y	2026-09-04	2026-09-04		no	sheet-only
+Рюкзаки	2026-09	Баул	?	BE	2026-09-04	2026-09-04		no	unmapped
+Рюкзаки	2026-09	Гермомешок 75	?	AW	2026-09-04	2026-09-04		no	sheet-only
+Рюкзаки	2026-09	Гермомешок 75	?	AX	2026-09-04	2026-09-04		no	sheet-only
+Рюкзаки	2026-09	Гермомешок 75	?	AY	2026-09-04	2026-09-04		no	sheet-only
+Рюкзаки	2026-09	Гермомешок 75	?	AZ	2026-09-04	2026-09-04		no	sheet-only
+Рюкзаки	2026-09	Гермомешок 75	?	BA	2026-09-04	2026-09-04		no	sheet-only
+Рюкзаки	2026-09	Гермомешок 75	?	BB	2026-09-04	2026-09-04		no	sheet-only
+Рюкзаки	2026-09	Гермомешок 75	?	BC	2026-09-04	2026-09-04		no	sheet-only
+Рюкзаки	2026-09	Гермомешок 75	?	BD	2026-09-04	2026-09-04		no	sheet-only
