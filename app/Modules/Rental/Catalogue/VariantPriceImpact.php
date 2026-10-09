@@ -68,6 +68,10 @@ class VariantPriceImpact
             'article' => self::blank($values['article'] ?? null),
             'price' => ($price === null || $price === '') ? null : $price,
             'sort' => (int) ($values['sort'] ?? 0),
+            // P-163: the form has no availability field, so the variant keeps what it had;
+            // a new one gets the column's default (true). Left unset it would count as
+            // unavailable and drop out of the price it is about to set.
+            'is_available' => $editing?->is_available ?? true,
         ]);
         $hypothetical->id = $editing?->id ?? PHP_INT_MAX;
 

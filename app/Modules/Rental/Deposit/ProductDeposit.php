@@ -78,10 +78,11 @@ final class ProductDeposit
         };
     }
 
+    /** P-163: an unavailable variant is no base for the deposit, the same rule as the product's price. */
     private static function price(CatalogueProduct $product, VariantCondition $condition, bool $lowest): ?float
     {
         $prices = $product->variants
-            ->filter(fn (CatalogueProductVariant $v): bool => $v->condition === $condition && $v->price !== null && (float) $v->price > 0)
+            ->filter(fn (CatalogueProductVariant $v): bool => $v->is_available && $v->condition === $condition && $v->price !== null && (float) $v->price > 0)
             ->map(fn (CatalogueProductVariant $v): float => (float) $v->price);
 
         if ($prices->isEmpty()) {

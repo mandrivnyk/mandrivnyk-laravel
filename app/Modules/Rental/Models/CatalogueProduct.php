@@ -124,6 +124,18 @@ class CatalogueProduct extends Model
     }
 
     /**
+     * P-163: an unavailable variant gives no price. Legacy skipped such SKUs
+     * when picking a price (`shopProkatPurchaseOfferPolicy::usedPriceFromSkus`,
+     * line 35: `empty($sku['available']) -> continue`), and the ETL carries
+     * the same filter (`LegacyUsedPricePolicy::usedCandidates()`). It is a
+     * rule about *price selection* only; whether a variant is б/в
+     * (`condition`) does not depend on availability. The filter lives in
+     * four places that must agree, and `PriceVariantAvailabilityTest` fails
+     * when any one of them drifts: `usedVariant()`, `firstNewVariant()`,
+     * `priceSortSubquery()` and `ProductDeposit::price()`. An unavailable
+     * б/в variant is skipped, so the product falls back to its first
+     * available new variant, exactly as legacy fell back to the product price.
+     *
      * P-64: the variant ADR 0023 takes the product's price from — the б/в
      * one, else the first new one by `sort`/id; `null` when there is
      * neither. `price()` reads it, and so does the admin's note on what a
@@ -153,6 +165,7 @@ class CatalogueProduct extends Model
         return CatalogueProductVariant::query()
             ->select('price')
             ->whereColumn('catalogue_product_variants.catalogue_product_id', 'catalogue_products.id')
+            ->where('is_available', true)
             ->whereIn('condition', [VariantCondition::Used->value, VariantCondition::New->value])
             ->orderByRaw('(`condition` = ?) desc', [VariantCondition::Used->value])
             ->orderBy('sort')
@@ -205,7 +218,7 @@ class CatalogueProduct extends Model
     private function usedVariant(): ?CatalogueProductVariant
     {
         return $this->variants->first(
-            fn (CatalogueProductVariant $variant) => $variant->condition === VariantCondition::Used
+            fn (CatalogueProductVariant $variant) => $variant->is_available && $variant->condition === VariantCondition::Used
         );
     }
 
@@ -218,7 +231,7 @@ class CatalogueProduct extends Model
     private function firstNewVariant(): ?CatalogueProductVariant
     {
         return $this->variants->first(
-            fn (CatalogueProductVariant $variant) => $variant->condition === VariantCondition::New
+            fn (CatalogueProductVariant $variant) => $variant->is_available && $variant->condition === VariantCondition::New
         );
     }
 
