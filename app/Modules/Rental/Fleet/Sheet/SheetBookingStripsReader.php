@@ -445,8 +445,22 @@ final class SheetBookingStripsReader
 
         // The day column says which day each row is. One constant shift is read as it stands
         // (a block that starts on the 3rd); anything else means the rows cannot be trusted.
+        // P-164: a row that holds no day cell at all decides nothing, so the column is judged by the
+        // rows that carry data; the empty rows that disagree with it are named below (an owner
+        // who stops filling a month leaves the template's own day column running past it). A block
+        // with no day cell at all has nothing the column could misplace: it is read, and empty.
+        $withData = [];
+        foreach ($block['cells'] as $byOff) {
+            foreach (array_keys($byOff) as $off) {
+                $withData[$off] = true;
+            }
+        }
+        $judged = array_intersect_key($block['a'] ?? [], $withData);
+        if ($judged === [] && $withData !== []) {
+            $judged = $block['a'] ?? [];
+        }
         $shifts = [];
-        foreach ($block['a'] ?? [] as $off => $day) {
+        foreach ($judged as $off => $day) {
             $shifts[$day === -1 ? 'x' : $day - $off] = true;
         }
         if (count($shifts) > 1 || isset($shifts['x']) || (count($shifts) === 1 && array_key_first($shifts) < 0)) {
@@ -458,6 +472,15 @@ final class SheetBookingStripsReader
         $k = count($shifts) === 1 ? (int) array_key_first($shifts) : 0;
         if ($k > 0) {
             $this->note($sheet, $label, 'days-missing-before-first-row', 0, 1, $k);
+        }
+        $offDays = [];
+        foreach (array_diff_key($block['a'] ?? [], $judged) as $off => $day) {
+            if ($day !== $off + $k) {
+                $offDays[] = $off + $k;
+            }
+        }
+        if ($offDays !== []) {
+            $this->note($sheet, $label, 'day-column-off-in-empty-rows', 0, min($offDays), max($offDays), 'rows-without-day-cells='.count($offDays));
         }
         $lastDay = ($stoppedAtOff > 0 ? $stoppedAtOff - 1 : ($block['last'] ?? 0)) + $k;
         if ($stoppedAtOff > 0 && $lastDay < $block['days']) {

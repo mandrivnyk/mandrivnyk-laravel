@@ -26,7 +26,62 @@ sheet	block	reason	column	day_from	day_to	cells	detail
 Палатки	2026-08	short-token-outside-legend	I	6	11	6	
 Палатки	2026-08	short-token-outside-legend	U	7	9	3	
 Палатки	2026-08	text-not-a-code	P	27	27	1	
-Палатки	2026-09	day-column-does-not-match-month		1	30	1	
+Палатки	2026-09	colour-without-code	B	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	C	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	D	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	E	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	F	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	G	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	H	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	I	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	J	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	K	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	L	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	M	1	2	2	FFBFBFBF
+Палатки	2026-09	colour-without-code	M	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	N	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	O	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	P	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	Q	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	R	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	S	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	T	1	5	5	FF4DD0E1
+Палатки	2026-09	colour-without-code	U	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	V	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	W	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	X	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	Y	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	Z	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	AA	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	AB	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	AC	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	AD	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	AE	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	AF	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	AG	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	AH	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	AI	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	AJ	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	AK	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	AL	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	AM	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	AN	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	AO	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	AP	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	AQ	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	AR	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	AS	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	AT	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	AU	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	AV	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	AW	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	AX	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	AY	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	AZ	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	BA	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	BB	5	5	1	FFCCFF33
+Палатки	2026-09	colour-without-code	BC	5	5	1	FFCCFF33
+Палатки	2026-09	day-column-off-in-empty-rows		26	30	1	rows-without-day-cells=5
 Палатки	2026-09	duplicate-unit-number	G			1	
 Палатки	2026-09	duplicate-unit-number	AC			1	
 Палатки	2026-09	duplicate-unit-number	AD			1	

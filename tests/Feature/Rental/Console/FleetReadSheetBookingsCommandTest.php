@@ -304,6 +304,47 @@ class FleetReadSheetBookingsCommandTest extends TestCase
         $this->assertStringContainsString('BLOCK NOT READ: Палатки / 2024-05', $console);
     }
 
+    public function test_template_day_numbers_running_past_the_filled_days_do_not_unread_the_block(): void
+    {
+        $rows = $this->block(2024, 'Май', ['Alfa 3' => 1], [3 => [1 => 'З'], 5 => [1 => 'С']]);
+        for ($i = 4 + 25; $i < 4 + 31; $i++) { // days 26..31: the template's day column starts over, no day cell in the rows
+            $rows[$i][0] = 1;
+        }
+
+        [, $strips, $unread, $console] = $this->readOut($this->xlsx(['Палатки' => $rows]));
+
+        $this->assertSame(["Палатки\t2024-05\tAlfa 3\t1\tB\t2024-05-03\t2024-05-05\tЗ>С\tyes\tunmapped"], $this->stripLines($strips));
+        $this->assertStringContainsString("Палатки\t2024-05\tday-column-off-in-empty-rows\t\t26\t31\t1\trows-without-day-cells=6\n", $unread);
+        $this->assertStringNotContainsString('day-column-does-not-match-month', $unread);
+        $this->assertStringNotContainsString('BLOCK NOT READ', $console);
+    }
+
+    public function test_a_wrong_day_number_on_a_row_that_holds_a_day_cell_still_leaves_the_block_unread(): void
+    {
+        $rows = $this->block(2024, 'Май', ['Alfa 3' => 1], [3 => [1 => 'З'], 28 => [1 => 'С']]);
+        $rows[4 + 27][0] = 1; // the closing row's own day number is wrong
+
+        [, $strips, $unread, $console] = $this->readOut($this->xlsx(['Палатки' => $rows]));
+
+        $this->assertSame([], $this->stripLines($strips));
+        $this->assertStringContainsString("day-column-does-not-match-month", $unread);
+        $this->assertStringContainsString('BLOCK NOT READ: Палатки / 2024-05', $console);
+    }
+
+    public function test_a_block_with_no_day_cell_at_all_is_read_and_empty_whatever_its_day_column_says(): void
+    {
+        $rows = $this->block(2024, 'Май', ['Alfa 3' => 1]);
+        for ($i = 4 + 5; $i < 4 + 31; $i++) {
+            $rows[$i][0] = 1;
+        }
+
+        [, $strips, $unread, $console] = $this->readOut($this->xlsx(['Палатки' => $rows]));
+
+        $this->assertSame([], $this->stripLines($strips));
+        $this->assertStringContainsString("Палатки\t2024-05\tday-column-off-in-empty-rows\t\t6\t31\t1\trows-without-day-cells=26\n", $unread);
+        $this->assertStringContainsString('BLOCKS: 1 read, 0 not read', $console);
+    }
+
     public function test_a_block_whose_header_is_not_recognised_gives_a_count_not_strips(): void
     {
         $rows = [['Общее кол-во'], [2023], ['Кол-во', 1, 2], ['Июнь', 1.0, 10]];
