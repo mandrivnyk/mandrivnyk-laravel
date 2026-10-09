@@ -218,7 +218,7 @@
 | P-163 | [Ціна й доступність варіанта](P-163-price-ignores-availability.md) | porter | review |
 | P-164 | [Непрочитані блоки 2026](P-164-sheet-2026-unread-blocks.md) | porter | review |
 | P-165 | [Звірка ціла](P-165-verify-all-today.md) | porter | review |
-| P-166 | [Календарний тест доступності](P-166-test-depends-on-today.md) | porter | todo |
+| P-166 | [Календарний тест доступності](P-166-test-depends-on-today.md) | porter | review |
 | P-167 | [Звірка власних рядків](P-167-verify-own-rows-orders.md) | porter | todo |
 | P-168 | [Застава як дія](P-168-deposit-is-never-taken.md) | porter | todo |
 | P-169 | [Скасування броні](P-169-cancel-a-booking.md) | porter | todo |
