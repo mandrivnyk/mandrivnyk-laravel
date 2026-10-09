@@ -236,7 +236,7 @@
 | P-181 | [Згорнуті розділи Розробки](P-181-development-sections-fold.md) | porter | review |
 | P-182 | [Сторожі меж ланцюга](P-182-boundary-tests-must-redden.md) | porter | review |
 | P-184 | [Відкот лишає схему](P-184-rollback-leaves-the-schema-changed.md) | porter | review |
-| P-183 | [Форсмажор і повернення](P-183-force-majeure.md) | porter | todo |
+| P-183 | [Форсмажор і повернення](P-183-force-majeure.md) | porter | review |
 
 ## Порядок роботи
 
