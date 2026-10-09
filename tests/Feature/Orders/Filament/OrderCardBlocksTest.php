@@ -85,34 +85,76 @@ class OrderCardBlocksTest extends TestCase
         $this->assertLessThan(strpos($html, 'fi-orders-transition__title'), strpos($html, 'data-order-edit'));
     }
 
+    private function snapshotOf(string $html): string
+    {
+        preg_match_all('/wire:snapshot="([^"]*)"/', $html, $m);
+        foreach ($m[1] as $raw) {
+            $snapshot = html_entity_decode($raw, ENT_QUOTES);
+            if (str_ends_with(json_decode($snapshot, true)['memo']['name'], 'ViewOrder')) {
+                return $snapshot;
+            }
+        }
+        $this->fail('no Livewire snapshot of ViewOrder on the page');
+    }
+
+    /** One real POST to Livewire's update endpoint, as the browser sends it; the answer is all the browser gets. */
+    private function press(string $snapshot): array
+    {
+        $response = $this->withHeaders(['X-Livewire' => 'true'])->postJson(
+            app('livewire')->getUpdateUri(),
+            ['components' => [['snapshot' => $snapshot, 'updates' => [], 'calls' => [['path' => '', 'method' => 'mountAction', 'params' => ['cardWidth', [], []]]]]]],
+        )->assertOk();
+        $component = $response->json('components.0');
+
+        return ['snapshot' => $component['snapshot'], 'html' => $component['effects']['html'] ?? ''];
+    }
+
+    private function cardClass(string $html): string
+    {
+        preg_match_all('/class="[^"]*\badm-ord-card--(narrow|full)\b[^"]*"/', $html, $m);
+        $this->assertCount(1, $m[1], 'exactly one width class on the card');
+
+        return $m[1][0];
+    }
+
     public function test_a_new_user_reads_the_narrow_card(): void
     {
-        $user = User::factory()->fullAccess()->create();
+        $html = $this->page(User::factory()->fullAccess()->create(), $this->order());
 
-        $html = $this->page($user, $this->order());
-
-        $this->assertStringContainsString('fi-width-'.OrderCardWidth::Narrow->contentWidth()->value, $html);
-        $this->assertStringNotContainsString('fi-width-full', $html);
+        $this->assertSame('narrow', $this->cardClass($html));
         $this->assertStringContainsString('На всю ширину', $html);
     }
 
-    public function test_the_switch_changes_the_width_and_the_choice_is_remembered(): void
+    /**
+     * The proof of P-158 reopened: the browser sends one POST and receives only the
+     * component (no layout, no `fi-main`). The width has to be in that answer, both ways.
+     */
+    public function test_the_switch_changes_the_width_in_the_answer_to_the_press_without_a_new_page(): void
     {
         $order = $this->order();
         $user = User::factory()->fullAccess()->create();
-        $this->actingAs($user);
+        $page = $this->page($user, $order);
+        $this->assertSame('narrow', $this->cardClass($page));
 
-        Livewire::test(ViewOrder::class, ['record' => $order->getKey()])->callAction('cardWidth');
-
+        $first = $this->press($this->snapshotOf($page));
+        $this->assertStringNotContainsString('fi-main', $first['html'], 'the answer carries no layout: the class cannot live there');
+        $this->assertSame('full', $this->cardClass($first['html']));
+        $this->assertStringContainsString('Вузько', $first['html']);
         $this->assertSame('full', $user->fresh()->getRawOriginal('order_card_width'));
-        $html = $this->page($user->fresh(), $order);
-        $this->assertStringContainsString('fi-width-full', $html);
-        $this->assertStringContainsString('Вузько', $html);
 
-        Livewire::test(ViewOrder::class, ['record' => $order->getKey()])->callAction('cardWidth');
-
+        $second = $this->press($first['snapshot']);
+        $this->assertSame('narrow', $this->cardClass($second['html']));
+        $this->assertStringContainsString('На всю ширину', $second['html']);
         $this->assertSame('narrow', $user->fresh()->getRawOriginal('order_card_width'));
-        $this->assertStringNotContainsString('fi-width-full', $this->page($user->fresh(), $order));
+    }
+
+    public function test_the_switch_is_remembered_between_openings(): void
+    {
+        $order = $this->order();
+        $user = User::factory()->fullAccess()->create();
+        $this->press($this->snapshotOf($this->page($user, $order)));
+
+        $this->assertSame('full', $this->cardClass($this->page($user->fresh(), $order)));
     }
 
     public function test_the_width_belongs_to_one_user(): void
@@ -121,12 +163,31 @@ class OrderCardBlocksTest extends TestCase
         $mine = User::factory()->fullAccess()->create();
         $other = User::factory()->fullAccess()->create();
 
-        $this->actingAs($mine);
-        Livewire::test(ViewOrder::class, ['record' => $order->getKey()])->callAction('cardWidth');
+        $this->press($this->snapshotOf($this->page($mine, $order)));
 
-        $this->assertStringContainsString('fi-width-full', $this->page($mine->fresh(), $order));
-        $this->assertStringNotContainsString('fi-width-full', $this->page($other->fresh(), $order));
+        $this->assertSame('full', $this->cardClass($this->page($mine->fresh(), $order)));
+        $this->assertSame('narrow', $this->cardClass($this->page($other->fresh(), $order)));
         $this->assertSame('narrow', $other->fresh()->getRawOriginal('order_card_width'));
+    }
+
+    public function test_the_page_itself_always_stays_at_the_panels_width(): void
+    {
+        $html = $this->page(User::factory()->fullAccess()->create(), $this->order());
+
+        $this->assertStringContainsString('fi-width-full', $html);
+        $this->assertStringNotContainsString('fi-width-5xl', $html);
+    }
+
+    public function test_narrow_stands_at_the_left_edge_and_full_adds_nothing(): void
+    {
+        $css = file_get_contents(public_path('css/app/orders-order-card.css'));
+
+        preg_match('/\.adm-ord-card--narrow\s*\{([^}]*)\}/', $css, $m);
+        $this->assertNotEmpty($m, 'narrow has a rule');
+        $this->assertStringContainsString('max-width: 64rem', $m[1]);
+        $this->assertMatchesRegularExpression('/margin-inline:\s*0\s+auto/', $m[1], 'left edge, not centred');
+        $this->assertStringNotContainsString('.adm-ord-card--full', $css, 'full is the panel as it was');
+        $this->assertSame(md5_file(resource_path('css/filament/orders/order-card.css')), md5_file(public_path('css/app/orders-order-card.css')), 'published copy is current (M-19)');
     }
 
     public function test_the_value_is_a_named_column_and_not_a_bag(): void
@@ -136,15 +197,6 @@ class OrderCardBlocksTest extends TestCase
             $this->assertFalse(Schema::hasColumn('users', $bag), $bag);
         }
         $this->assertNotContains('order_card_width', (new User)->getFillable(), 'only the card\'s own switch writes it');
-    }
-
-    public function test_the_narrow_width_is_filaments_own_class_and_the_wide_one_is_the_panels(): void
-    {
-        $css = file_get_contents(public_path('css/filament/filament/app.css'));
-
-        foreach ([OrderCardWidth::Narrow, OrderCardWidth::Full] as $width) {
-            $this->assertStringContainsString('.fi-width-'.$width->contentWidth()->value, $css, 'the class exists in the panel stylesheet');
-        }
     }
 
     /**

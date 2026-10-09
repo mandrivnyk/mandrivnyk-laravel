@@ -10,7 +10,6 @@ use App\Modules\Orders\Models\Order;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
-use Filament\Support\Enums\Width;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\Model;
 use Throwable;
@@ -20,7 +19,10 @@ use Throwable;
  * The one thing written to an order from here is a status transition (P-84),
  * through the card's buttons. The header's only button (P-158) writes to the
  * user, not the order: it switches the card between narrow and full width, and
- * the choice is remembered in `users.order_card_width`.
+ * the choice is remembered in `users.order_card_width`. The width is drawn by the card
+ * itself (OrderResource::infolist), not by the page layout: the layout is rendered
+ * only on a full page load, so a class set there never changes on a button press.
+ * The page stays at the panel's width.
  */
 class ViewOrder extends ViewRecord
 {
@@ -38,6 +40,8 @@ class ViewOrder extends ViewRecord
                     $user = Auth::user();
                     $user->order_card_width = $this->cardWidth()->other();
                     $user->save();
+                    // The infolist may already be built with the old width in this request.
+                    unset($this->cachedSchemas['infolist']);
                 }),
             Action::make('resetCardBlocks')
                 ->label('Типовий порядок блоків')
@@ -91,11 +95,6 @@ class ViewOrder extends ViewRecord
     private function cardWidth(): OrderCardWidth
     {
         return Auth::user()->orderCardWidth();
-    }
-
-    public function getMaxContentWidth(): Width|string|null
-    {
-        return $this->cardWidth()->contentWidth();
     }
 
     /**

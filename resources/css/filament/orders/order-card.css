@@ -345,3 +345,14 @@
 .fi-grid-col.sortable-ghost {
     opacity: 0.4;
 }
+
+/*
+ * P-158: the width of the order card, drawn by the card itself (see
+ * OrderResource::infolist). Narrow is Filament's 5xl (64rem) and stands at the
+ * LEFT edge, not centred: on a wide monitor the reading starts where the eye is.
+ * Full draws nothing of its own: the panel's width, as it was.
+ */
+.adm-ord-card--narrow {
+    max-width: 64rem;
+    margin-inline: 0 auto;
+}

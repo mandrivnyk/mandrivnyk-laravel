@@ -3,6 +3,7 @@
 namespace App\Modules\Orders\Filament\Resources\Orders;
 
 use App\Enums\OrderCardBlock;
+use App\Enums\OrderCardWidth;
 use App\Modules\Customers\Filament\ClientSearch;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Enums\OrderStatus;
@@ -208,6 +209,7 @@ class OrderResource extends Resource
         ];
 
         $order = Auth::user()?->orderCardBlocks() ?? OrderCardBlock::defaultOrder();
+        $width = Auth::user()?->orderCardWidth() ?? OrderCardWidth::Narrow;
 
         return $schema->components([
             Group::make(array_map(
@@ -218,6 +220,9 @@ class OrderResource extends Resource
             ))
                 ->columnSpanFull()
                 ->extraAttributes([
+                    // P-158: the width lives here, inside the component, because the layout's
+                    // own width class is drawn only on a full page load and never on an action.
+                    'class' => 'adm-ord-card adm-ord-card--'.$width->value,
                     'data-card-blocks' => '',
                     'x-data' => "{ before: [], list() { return this.\$el.querySelector('.fi-grid') }, keys() { return Array.from(this.list().children).map((c) => c.querySelector('[data-card-block]').dataset.cardBlock) } }",
                     'x-init' => "Sortable.create(list(), { handle: '.fi-section-header', draggable: '.fi-grid-col', animation: 150, onStart: () => { before = keys() }, onEnd: async () => { let saved = false; try { saved = (await \$wire.reorderCardBlocks(keys())) === true } catch (e) {} if (! saved) { before.forEach((k) => list().appendChild(list().querySelector('[data-card-block=' + k + ']').closest('.fi-grid-col'))) } } })",

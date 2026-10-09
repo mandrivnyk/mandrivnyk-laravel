@@ -746,22 +746,20 @@ class OrderResourceTest extends TestCase
 
     /**
      * P-65 set the width on this page; P-77 moved it to the panel; P-158 made it the
-     * user's own choice. The page still has no `$maxContentWidth` of its own: it asks
-     * the user. A user who chose the full width gets the panel's width.
+     * user's own choice, drawn by the card itself. The page has no width of its own.
      */
-    public function test_the_order_card_takes_the_full_width_when_the_user_chose_it(): void
+    public function test_the_order_card_page_holds_no_width_of_its_own(): void
     {
-        $this->assertFalse(
-            (new \ReflectionProperty(ViewOrder::class, 'maxContentWidth'))->getDeclaringClass()->getName() === ViewOrder::class,
-            'ViewOrder must not hold a width of its own'
-        );
+        $this->assertFalse((new \ReflectionClass(ViewOrder::class))->hasMethod('getMaxContentWidth') && (new \ReflectionMethod(ViewOrder::class, 'getMaxContentWidth'))->getDeclaringClass()->getName() === ViewOrder::class);
+        $this->assertFalse((new \ReflectionProperty(ViewOrder::class, 'maxContentWidth'))->getDeclaringClass()->getName() === ViewOrder::class);
 
         $user = User::factory()->fullAccess()->create();
         $user->order_card_width = \App\Enums\OrderCardWidth::Full;
         $user->save();
-        $response = $this->actingAs($user)->get(OrderResource::getUrl('view', ['record' => $this->order()]))->assertOk();
+        $html = $this->actingAs($user)->get(OrderResource::getUrl('view', ['record' => $this->order()]))->assertOk()->getContent();
 
-        $this->assertStringContainsString('fi-width-'.Width::Full->value, $response->getContent());
+        $this->assertStringContainsString('fi-width-'.Width::Full->value, $html);
+        $this->assertStringContainsString('adm-ord-card--full', $html);
     }
 
     /**

@@ -88,10 +88,9 @@ class AdminListsTest extends TestCase
 
     public function test_the_panel_sets_the_width_and_no_screen_overrides_it(): void
     {
-        // P-158: the order card is the one screen whose width is the user's own choice
-        // (users.order_card_width), so it is the one named exception. Any other file is
-        // still an offender; the list below only ever names this one.
-        $exceptions = [base_path('app/Modules/Orders/Filament/Resources/Orders/Pages/ViewOrder.php')];
+        // P-158: the order card's width is the user's own choice, but it is drawn by the card
+        // inside the component, not by the page, so no screen is an exception any more.
+        $exceptions = [];
         $offenders = [];
         foreach (['app/Modules', 'app/Filament'] as $dir) {
             if (! is_dir(base_path($dir))) {
