@@ -220,7 +220,7 @@
 | P-165 | [Звірка ціла](P-165-verify-all-today.md) | porter | done |
 | P-166 | [Календарний тест доступності](P-166-test-depends-on-today.md) | porter | done |
 | P-167 | [Звірка власних рядків](P-167-verify-own-rows-orders.md) | porter | done |
-| P-168 | [Застава як дія](P-168-deposit-is-never-taken.md) | porter | todo |
+| P-168 | [Застава як дія](P-168-deposit-is-never-taken.md) | porter | review |
 | P-169 | [Скасування броні](P-169-cancel-a-booking.md) | porter | review |
 | P-170 | [Згорнутий рядок і константа](P-170-folded-line-follows-the-constant.md) | porter | review |
 | P-171 | [Місткість виправна](P-171-capacity-editable.md) | porter | done |
@@ -234,6 +234,8 @@
 | P-179 | [Звʼязок клієнта на боці імпортера](P-179-importer-guards-its-own-link.md) | porter | review |
 | P-180 | [Де перевіряти](P-180-where-to-check.md) | porter | review |
 | P-181 | [Згорнуті розділи Розробки](P-181-development-sections-fold.md) | porter | review |
+| P-182 | [Сторожі меж ланцюга](P-182-boundary-tests-must-redden.md) | porter | todo |
+| P-184 | [Відкот лишає схему](P-184-rollback-leaves-the-schema-changed.md) | porter | todo |
 
 ## Порядок роботи
 
