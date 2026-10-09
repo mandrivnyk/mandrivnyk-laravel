@@ -30,6 +30,8 @@ trait RollsBackMigrationFiles
     {
         Artisan::call('migrate');
 
+        $this->guardSchemaIsLeftAsFound();
+
         $ran = DB::table('migrations')->whereIn('migration', $migrations)->count();
         $this->assertSame(count($migrations), $ran, 'every named migration must have run before it is rolled back');
 
@@ -45,4 +47,75 @@ trait RollsBackMigrationFiles
 
         return $exit;
     }
+
+    /**
+     * P-184: a rollback test must leave the schema as it found it. The test
+     * that did not (it re-created `order_items` from the first migration and
+     * left a later one marked as run) stayed green itself and broke whichever
+     * test ran after it in the same process.
+     *
+     * The snapshot is taken here, before the first rollback, and compared when
+     * the application is destroyed, which is after the test's own tearDown has
+     * run `migrate`. The comparison is a snapshot, not a list of columns, so
+     * there is no second home for what "the schema" means.
+     */
+    protected function guardSchemaIsLeftAsFound(): void
+    {
+        if ($this->schemaBeforeRollback !== null) {
+            return;
+        }
+
+        $this->schemaBeforeRollback = static::schemaSnapshot();
+
+        $this->beforeApplicationDestroyed(function () {
+            Artisan::call('migrate');
+
+            $this->assertSame(
+                $this->schemaBeforeRollback,
+                static::schemaSnapshot(),
+                'P-184: the rollback test left the schema different from the one it found; '
+                .'a test that runs after it in the same process will fail instead of this one',
+            );
+        });
+    }
+
+    /**
+     * Columns, indexes, foreign keys and the list of run migrations of the
+     * current database, sorted so that the order of creation does not matter.
+     *
+     * @return list<string>
+     */
+    public static function schemaSnapshot(): array
+    {
+        $db = DB::getDatabaseName();
+
+        $columns = DB::select(
+            'select table_name t, column_name c, column_type ty, is_nullable n, column_default d, extra e
+             from information_schema.columns where table_schema = ?', [$db]);
+        $indexes = DB::select(
+            'select table_name t, index_name i, group_concat(column_name order by seq_in_index) c, max(non_unique) u
+             from information_schema.statistics where table_schema = ? group by table_name, index_name', [$db]);
+        $keys = DB::select(
+            'select k.table_name t, k.constraint_name n, group_concat(k.column_name order by k.ordinal_position) c,
+                    k.referenced_table_name rt, r.delete_rule dr, r.update_rule ur
+             from information_schema.key_column_usage k
+             join information_schema.referential_constraints r
+               on r.constraint_schema = k.constraint_schema and r.constraint_name = k.constraint_name and r.table_name = k.table_name
+             where k.table_schema = ? group by k.table_name, k.constraint_name, k.referenced_table_name, r.delete_rule, r.update_rule', [$db]);
+
+        $lines = fn (string $kind, array $rows) => array_map(
+            fn ($row) => $kind.' '.implode(' | ', array_map(fn ($v) => (string) $v, array_values((array) $row))), $rows);
+
+        $snapshot = [
+            ...$lines('column', $columns),
+            ...$lines('index', $indexes),
+            ...$lines('foreign key', $keys),
+            ...array_map(fn ($m) => 'migration '.$m, DB::table('migrations')->orderBy('migration')->pluck('migration')->all()),
+        ];
+        sort($snapshot);
+
+        return $snapshot;
+    }
+
+    private ?array $schemaBeforeRollback = null;
 }

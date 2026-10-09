@@ -50,6 +50,9 @@ class CatalogueVariantMigrationRollbackTest extends TestCase
         '2026_09_27_000015_make_catalogue_variant_image_key_composite',
         '2026_09_28_000001_add_main_variant_id_to_catalogue_products_table',
         '2026_10_01_000004_create_order_items_table',
+        // P-184: changes `order_items` after it is created, so it goes down with it
+        // (left out, the re-created table stayed NOT NULL while this was marked as run).
+        '2026_10_02_000001_make_order_catalogue_keys_nullable',
     ];
 
     private const TABLES = [

@@ -21,6 +21,10 @@ class ShopSettingsMigrationRollbackTest extends TestCase
     private const MIGRATIONS = [
         '2026_10_04_000009_create_rental_shop_settings_table',
         '2026_10_04_000016_move_shop_setting_name_to_translations',
+        // P-184: these two change the table after it is created, so they go down with it
+        // (left out, they stayed marked as run and the re-created table lacked their columns).
+        '2026_10_08_000001_add_deposit_rule_to_rental_shop_settings',
+        '2026_10_08_000003_drop_deposit_base_from_rental_shop_settings',
     ];
 
     protected function tearDown(): void
