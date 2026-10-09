@@ -227,6 +227,50 @@ class ClientImporterTest extends TestCase
         $this->assertSame(1, $summary->staleLinks);
     }
 
+    /** P-179: a unit that would create a client with no member is a run failure, rolled back whole. */
+    public function test_a_client_that_would_be_left_without_a_link_aborts_and_rolls_the_run_back(): void
+    {
+        $source = (new FakeLegacyContactSource)
+            ->addContact(ClientSource::Prokat, 1, phone: '0501112233')
+            ->addContact(ClientSource::Prokat, 2, phone: '0679998877');
+        $planner = new class extends ClientPlanner
+        {
+            public function plan(\Illuminate\Support\Collection $prokat, \Illuminate\Support\Collection $shop, array $prokatPopulation, array $shopPopulation): \App\Modules\Customers\Etl\ClientPlan
+            {
+                $plan = parent::plan($prokat, $shop, $prokatPopulation, $shopPopulation);
+                $plan->units[count($plan->units) - 1]['members'] = [];
+
+                return $plan;
+            }
+        };
+
+        try {
+            (new ClientImporter($source, $planner))->import();
+            $this->fail('The import must abort when a client is left without a link.');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('without a legacy link', $e->getMessage());
+        }
+
+        $this->assertSame(0, Client::count());
+        $this->assertSame(0, ClientLegacyLink::count());
+    }
+
+    /** P-179: a client we created ourselves (ADR 0029) has no link and neither trips nor is touched by the guard. */
+    public function test_an_own_client_without_a_link_does_not_trip_the_guard_and_is_left_alone(): void
+    {
+        $own = Client::create(['name' => 'Власний Тест', 'phone' => '0931234567', 'phone_key' => '931234567', 'source_site' => ClientSource::Prokat]);
+        $source = (new FakeLegacyContactSource)->addContact(ClientSource::Prokat, 1, phone: '0501112233');
+
+        $summary = $this->run_($source);
+        $again = $this->run_($source);
+
+        $this->assertSame(1, $summary->created);
+        $this->assertSame(0, $again->created);
+        $this->assertSame(2, Client::count());
+        $this->assertSame(0, ClientLegacyLink::where('client_id', $own->id)->count());
+        $this->assertSame('Власний Тест', $own->fresh()->name);
+    }
+
     /** @param array<string, int> $a */
     private function sorted(array $a): array
     {

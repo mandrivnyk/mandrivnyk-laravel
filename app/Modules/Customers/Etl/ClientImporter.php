@@ -28,6 +28,15 @@ use Illuminate\Support\Facades\DB;
  * step, not a side effect of a re-run; the re-run only guarantees they are
  * not created again. Store clients are never touched on this ground.
  * Orders are not imported here.
+ *
+ * P-179. The importer vouches for its own rows: before the transaction
+ * commits, every client this run created or kept must have a link, else the
+ * run throws and the whole transaction rolls back (nothing half-written
+ * survives). The reconciler no longer sees a link-less client with no
+ * transferred order (P-167, ADR 0029: a client we created ourselves has no
+ * link by definition), so this is where "client created, link not" is caught.
+ * Clients created outside the import are not in the check: it covers only
+ * the ids this run touched.
  */
 class ClientImporter
 {
@@ -100,6 +109,8 @@ class ClientImporter
                 }
             }
 
+            $this->assertEveryTouchedClientIsLinked(array_keys($claimed));
+
             $planned = [];
             foreach ($plan->units as $unit) {
                 foreach ($unit['members'] as $source => $contactId) {
@@ -110,5 +121,23 @@ class ClientImporter
         });
 
         return $summary;
+    }
+
+    /** @param list<int> $clientIds */
+    private function assertEveryTouchedClientIsLinked(array $clientIds): void
+    {
+        $linked = [];
+        foreach (array_chunk($clientIds, 500) as $chunk) {
+            foreach (ClientLegacyLink::whereIn('client_id', $chunk)->distinct()->pluck('client_id') as $id) {
+                $linked[(int) $id] = true;
+            }
+        }
+        $bare = array_values(array_filter($clientIds, fn ($id) => ! isset($linked[$id])));
+        if ($bare !== []) {
+            throw new \RuntimeException(sprintf(
+                'Client import aborted and rolled back: %d client(s) would be left without a legacy link (client ids: %s).',
+                count($bare), implode(', ', array_slice($bare, 0, 20)),
+            ));
+        }
     }
 }

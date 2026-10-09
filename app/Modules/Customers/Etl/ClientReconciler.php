@@ -102,6 +102,10 @@ class ClientReconciler
         // without a link" would turn red the day the owner creates a client,
         // and narrowing it to linked clients would be vacuous. What stays
         // meaningful: no MIGRATED order may point at a client without a link.
+        // NOT caught here any more: an importer-made client with no link and
+        // no migrated order looks exactly like one of ours. That defect is
+        // caught by the importer itself (P-179): ClientImporter throws and
+        // rolls the run back if a client it touched ends without a link.
         $own = Client::whereDoesntHave('legacyLinks')->count();
         $report->info("  власних клієнтів (без походження, ADR 0029): {$own} — не рахуються в перевірках нижче");
         $report->check(
