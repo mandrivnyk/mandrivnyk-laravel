@@ -54,6 +54,36 @@
     font-weight: 600;
 }
 
+.dev-fold {
+    display: inline-flex;
+    gap: 0.4rem;
+    align-items: baseline;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.dev-fold:disabled {
+    cursor: default;
+}
+
+.dev-fold::before {
+    content: "\25B8";
+    color: var(--gray-500);
+}
+
+.dev-fold[aria-expanded="true"]::before {
+    content: "\25BE";
+}
+
+.dev-fold:focus-visible {
+    outline: 2px solid var(--primary-600);
+    outline-offset: 2px;
+}
+
 .dev-sub {
     margin: 1.25rem 0 0.5rem;
     font-size: 0.9375rem;

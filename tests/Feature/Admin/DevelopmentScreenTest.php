@@ -75,6 +75,14 @@ class DevelopmentScreenTest extends TestCase
         return $this->actingAs($this->owner())->get($url);
     }
 
+    /** P-181: the list starts folded, so tests that read rows ask for every milestone open. */
+    private function openAll(): \Illuminate\Testing\TestResponse
+    {
+        $keys = array_map(fn (string $m) => Development::sectionKey($m), \App\Support\Docs\TaskCatalogue::build(config('development.tasks_dir'), null)->milestones);
+
+        return $this->open('/admin/development?'.http_build_query(['open' => [...$keys, '~']]));
+    }
+
     public function test_a_user_without_the_role_is_refused_and_does_not_see_the_menu_entry(): void
     {
         $staff = User::factory()->staff()->create();
@@ -88,7 +96,7 @@ class DevelopmentScreenTest extends TestCase
 
     public function test_the_owner_sees_every_card_grouped_by_milestone(): void
     {
-        $html = $this->open()->assertOk()->getContent();
+        $html = $this->openAll()->assertOk()->getContent();
 
         foreach (['A-01', 'A-02', 'A-03', 'A-04', 'Base card', 'Fourth card'] as $needle) {
             $this->assertStringContainsString($needle, $html);
@@ -164,18 +172,18 @@ class DevelopmentScreenTest extends TestCase
 
     public function test_text_changed_on_disk_is_visible_on_the_next_request_with_no_restart(): void
     {
-        $this->assertStringNotContainsString('Brand new label', $this->open()->getContent());
+        $this->assertStringNotContainsString('Brand new label', $this->openAll()->getContent());
 
         $this->mutate('A-01-base.md', 'Ярлик:        Base card', 'Ярлик:        Brand new label');
 
-        $this->assertStringContainsString('Brand new label', $this->open()->getContent());
+        $this->assertStringContainsString('Brand new label', $this->openAll()->getContent());
     }
 
     public function test_without_the_dates_file_the_screen_works_and_says_commits_are_not_visible(): void
     {
         $this->assertFileDoesNotExist($this->datesFile);
 
-        $html = $this->open()->assertOk()->getContent();
+        $html = $this->openAll()->assertOk()->getContent();
         $this->assertStringContainsString('Комітів і дат не видно', $html);
         $this->assertStringContainsString('tools/task-dates.sh', $html);
         $this->assertStringContainsString('A-01', $html);
@@ -277,7 +285,7 @@ class DevelopmentScreenTest extends TestCase
         $corpus = TaskCorpus::load($real);
         $this->assertNotEmpty($corpus->cards);
 
-        $html = html_entity_decode($this->open()->assertOk()->getContent(), ENT_QUOTES);
+        $html = html_entity_decode($this->openAll()->assertOk()->getContent(), ENT_QUOTES);
         $this->assertStringContainsString('Показано карток: '.count($corpus->cards).' із '.count($corpus->cards), $html);
         foreach ($corpus->cards as $card) {
             $this->assertStringContainsString($card->label(), $html, $card->id);
@@ -291,12 +299,12 @@ class DevelopmentScreenTest extends TestCase
     public function test_breaking_the_shared_parsing_turns_both_the_command_and_the_screen_red(): void
     {
         $this->assertSame(0, Artisan::call('docs:tasks:check', ['--path' => $this->dir]), Artisan::output());
-        $this->assertStringNotContainsString('ярлика не розібрано', $this->open()->getContent());
+        $this->assertStringNotContainsString('ярлика не розібрано', $this->openAll()->getContent());
 
         $this->mutate('A-01-base.md', 'Ярлик:', 'Ярлык:');
 
         $this->assertSame(1, Artisan::call('docs:tasks:check', ['--path' => $this->dir]));
-        $this->assertStringContainsString('ярлика не розібрано', $this->open()->getContent());
+        $this->assertStringContainsString('ярлика не розібрано', $this->openAll()->getContent());
     }
 
     public function test_a_status_changed_in_a_card_is_read_the_same_by_the_command_and_the_screen(): void

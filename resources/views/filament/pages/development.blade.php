@@ -49,7 +49,7 @@
 
         @if ($card !== null)
             @php $h = $card['history']; @endphp
-            <p><a class="dev-link" href="{{ D::getUrl() }}">&larr; усі картки</a></p>
+            <p><a class="dev-link" href="{{ $this->backUrl($card) }}">&larr; усі картки</a></p>
             <h2 class="dev-title">{{ $card['id'] }}: {{ $card['label'] }}</h2>
             <dl class="dev-facts">
                 <div><dt>Статус</dt><dd>{{ $card['status'] }}</dd></div>
@@ -258,9 +258,14 @@
             @php $groups = $this->groups(); @endphp
             <p class="dev-muted">Показано карток: {{ array_sum(array_map('count', $groups)) }} із {{ count($catalogue->cards) }}.</p>
 
+            {{-- P-181: the heading is a button, not an Alpine or details state: the open set lives in the address, so the server draws it. A folded section keeps its heading and its count. --}}
             @foreach ($groups as $milestone => $cards)
-                <h2 class="dev-title">{{ $milestone === '' ? 'без віхи' : $milestone }} <span class="dev-muted">{{ count($cards) }}</span></h2>
-                <table class="dev-table">
+                @php $isOpen = $this->sectionIsOpen($milestone); @endphp
+                <h2 class="dev-title dev-section-title" data-section="{{ D::sectionKey($milestone) }}">
+                    <button type="button" class="dev-fold" wire:click="toggleSection('{{ D::sectionKey($milestone) }}')" aria-expanded="{{ $isOpen ? 'true' : 'false' }}" data-section-toggle @disabled($this->filtering())>{{ $milestone === '' ? 'без віхи' : $milestone }} <span class="dev-muted">{{ count($cards) }}</span></button>
+                </h2>
+                @if ($isOpen)
+                <table class="dev-table" data-section-rows="{{ D::sectionKey($milestone) }}">
                     <thead><tr><th>Картка</th><th>Ярлик</th><th>Вид</th><th>Статус</th><th>Виконавець</th><th>Закрито</th></tr></thead>
                     <tbody>
                         @foreach ($cards as $c)
@@ -276,6 +281,7 @@
                         @endforeach
                     </tbody>
                 </table>
+                @endif
             @endforeach
         @endif
     @endif

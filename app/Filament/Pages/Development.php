@@ -56,6 +56,24 @@ class Development extends Page
     #[Url(as: 'card', except: '')]
     public string $cardId = '';
 
+    /**
+     * P-181: the default of a milestone section in the list "Усі картки". Named here, not left
+     * to fall out of how the view was written: the open cards are already gathered at the top
+     * ("Чекає на людину"), so the list is a table of contents of milestones and starts folded.
+     */
+    public const SECTIONS_OPEN_BY_DEFAULT = false;
+
+    /**
+     * P-181: the milestones the person opened, in the address (`?open[]=процес`) so the link
+     * reproduces the view. A fifth address-bound value next to kind, status, q and card; it is
+     * not a user setting, which is why it is not in `users` (P-158). Keys come from
+     * sectionKey(). It only matters while no filter is active: see sectionIsOpen().
+     *
+     * @var list<string>
+     */
+    #[Url(as: 'open', except: [])]
+    public array $open = [];
+
     /** ADR 0028: no role, no screen — and no menu entry, which Filament derives from this. */
     public static function canAccess(): bool
     {
@@ -147,6 +165,46 @@ class Development extends Page
         }
 
         return array_filter($groups, fn (array $cards) => $cards !== []);
+    }
+
+    /** P-181: the milestone as it travels in the address; the empty one ("без віхи") needs a token. */
+    public static function sectionKey(string $milestone): string
+    {
+        return $milestone === '' ? '~' : $milestone;
+    }
+
+    /** P-181: a search or a filter is in force, so every section shown holds a match. */
+    public function filtering(): bool
+    {
+        return trim($this->search) !== '' || $this->kind !== '' || $this->status !== '';
+    }
+
+    /**
+     * P-181: folding never hides what was found. Under a search or a filter groups() already
+     * keeps only sections with matches, and all of them are open; otherwise the address decides.
+     * The open card needs no rule of its own: with ?card= the card is shown instead of the
+     * list, and its way back (backUrl) opens the milestone it lies in.
+     */
+    public function sectionIsOpen(string $milestone): bool
+    {
+        if ($this->filtering()) {
+            return true;
+        }
+
+        return in_array(static::sectionKey($milestone), $this->open, true) !== static::SECTIONS_OPEN_BY_DEFAULT;
+    }
+
+    public function toggleSection(string $key): void
+    {
+        $this->open = in_array($key, $this->open, true)
+            ? array_values(array_diff($this->open, [$key]))
+            : [...$this->open, $key];
+    }
+
+    /** P-181: from the card back to the list with the card's own milestone open. */
+    public function backUrl(?array $card): string
+    {
+        return $card === null ? static::getUrl() : static::getUrl(['open' => [static::sectionKey($card['milestone'])]]);
     }
 
     /** @return array<string, mixed>|null */
