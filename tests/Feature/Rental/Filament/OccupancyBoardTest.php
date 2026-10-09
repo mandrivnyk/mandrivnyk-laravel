@@ -173,6 +173,8 @@ class OccupancyBoardTest extends TestCase
     {
         $tent = $this->product();
         $this->unit($tent, 'T-1');
+        // P-156: the explanation is folded by default; this test is about its words.
+        auth()->user()->forceFill(['board_notes_open' => true])->save();
 
         $page = $this->board();
         $page->assertSeeHtml('>Одиниць: 1</th>')
@@ -415,6 +417,8 @@ class OccupancyBoardTest extends TestCase
     public function test_the_board_says_in_words_what_is_not_on_it(): void
     {
         $this->unit($this->product(), 'T-1');
+        // P-156: the caveats are folded by default; this test is about their words, so the user unfolds them.
+        auth()->user()->forceFill(['board_notes_open' => true])->save();
         $this->board()
             ->assertSee(OccupancyBoard::NOT_SHOWN)
             ->assertSee('лише бронювання й стани одиниць')

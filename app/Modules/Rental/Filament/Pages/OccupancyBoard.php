@@ -127,6 +127,20 @@ class OccupancyBoard extends Page
         $this->categories = [];
     }
 
+    /** P-156: whether the caveats are unfolded; remembered per user in `users.board_notes_open`. */
+    public function notesOpen(): bool
+    {
+        return (bool) auth()->user()?->boardNotesOpen();
+    }
+
+    /** P-156: unfolds or folds the caveats and remembers the choice. Writes the user, never the board's data. */
+    public function toggleNotes(): void
+    {
+        $user = auth()->user();
+        $user->board_notes_open = ! $user->boardNotesOpen();
+        $user->save();
+    }
+
     /** Opening a cell only remembers which one; nothing is written. */
     public function select(int $productId, string $date): void
     {

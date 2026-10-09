@@ -35,7 +35,17 @@ class User extends Authenticatable implements FilamentUser
             'is_staff' => 'boolean',
             'role' => UserRole::class,
             'order_card_width' => OrderCardWidth::class,
+            'board_notes_open' => 'boolean',
         ];
+    }
+
+    /**
+     * P-156: whether the occupancy board's caveats are unfolded for this user; folded until chosen.
+     * Not mass-assignable on purpose: only the board's own toggle writes it.
+     */
+    public function boardNotesOpen(): bool
+    {
+        return (bool) ($this->board_notes_open ?? false);
     }
 
     /**

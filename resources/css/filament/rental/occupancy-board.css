@@ -322,3 +322,41 @@ th.occ-wk {
     outline-offset: -3px;
     opacity: 0.7;
 }
+
+/*
+ * P-156: the two caveat paragraphs are folded behind one line that says in words what is folded.
+ * The line is a button; the caret is only a mark next to the words, never instead of them.
+ */
+.occ-notes {
+    margin-bottom: 1rem;
+}
+
+.occ-notes .occ-notice {
+    margin-top: 0.5rem;
+    margin-bottom: 0;
+}
+
+.occ-notes-toggle {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+    width: 100%;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--gray-300);
+    border-radius: 0.5rem;
+    background: var(--gray-50);
+    font-size: 0.875rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.occ-notes-hint {
+    color: var(--gray-600);
+}
+
+.occ-notes-act {
+    margin-left: auto;
+    color: var(--primary-600);
+    text-decoration: underline;
+}
