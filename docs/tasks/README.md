@@ -215,7 +215,7 @@
 | P-160 | [Парк за моделями](P-160-fleet-grouped-by-model.md) | porter | review |
 | P-161 | [Над чим порахована група](P-161-group-count-says-over-what.md) | porter | review |
 | P-162 | [Пройти ланцюг наскрізь](P-162-walk-the-chain.md) | porter | review |
-| P-163 | [Ціна й доступність варіанта](P-163-price-ignores-availability.md) | porter | todo |
+| P-163 | [Ціна й доступність варіанта](P-163-price-ignores-availability.md) | porter | review |
 | P-164 | [Непрочитані блоки 2026](P-164-sheet-2026-unread-blocks.md) | porter | todo |
 | P-165 | [Звірка ціла](P-165-verify-all-today.md) | porter | review |
 
