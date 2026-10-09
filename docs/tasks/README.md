@@ -221,7 +221,7 @@
 | P-166 | [Календарний тест доступності](P-166-test-depends-on-today.md) | porter | done |
 | P-167 | [Звірка власних рядків](P-167-verify-own-rows-orders.md) | porter | done |
 | P-168 | [Застава як дія](P-168-deposit-is-never-taken.md) | porter | todo |
-| P-169 | [Скасування броні](P-169-cancel-a-booking.md) | porter | todo |
+| P-169 | [Скасування броні](P-169-cancel-a-booking.md) | porter | review |
 | P-170 | [Згорнутий рядок і константа](P-170-folded-line-follows-the-constant.md) | porter | review |
 | P-171 | [Місткість виправна](P-171-capacity-editable.md) | porter | done |
 | P-172 | [Означення «в парку»](P-172-in-the-park-means.md) | porter | done |
