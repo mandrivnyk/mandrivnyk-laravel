@@ -22,7 +22,7 @@ class RentalFleetReadSheetBookingsCommand extends Command
     protected $signature = 'rental:fleet:read-sheet-bookings {file : Path to the owner\'s xlsx}
         {--output= : strips TSV (default storage/app/private/sheet-bookings.tsv); the unread list goes next to it as *-unread.tsv}
         {--map= : model map (default config fleet.model_map, docs/migration/fleet-model-map.tsv)}
-        {--colour-strips : a coloured day cell no code explains is a strip of unknown kind (empty codes), not an unread cell (P-164)}
+        {--colour-strips : a coloured day cell no code explains is a strip of unknown kind (empty codes), not an unread cell (P-164). Use it for the 2026 file only: it would add 1766 strips of unknown kind to the 2023-25 file, whose 785 strips are a finished record nothing reads. A one-day fill across (at least 10 and 80% of) the units of a block is the manager mark of the day the Kyiv point closed, not occupancy, and is dropped and named}
         {--today= : Y-m-d, the day that splits past from future (default: today)}';
 
     protected $description = 'Read the day cells of the rental spreadsheet into a list of strips and compare it with rental_bookings; writes nothing to the database';

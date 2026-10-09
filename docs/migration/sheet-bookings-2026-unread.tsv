@@ -15,6 +15,7 @@ sheet	block	reason	column	day_from	day_to	cells	detail
 Палатки	2026-08	short-token-outside-legend	I	6	11	6	
 Палатки	2026-08	short-token-outside-legend	U	7	9	3	
 Палатки	2026-08	text-not-a-code	P	27	27	1	
+Палатки	2026-09	colour-marks-the-sheet-edge		5	5	1	one-day strips=53 of units=54
 Палатки	2026-09	day-column-off-in-empty-rows		26	30	1	rows-without-day-cells=5
 Палатки	2026-09	duplicate-unit-number	G			1	
 Палатки	2026-09	duplicate-unit-number	AC			1	
@@ -46,6 +47,7 @@ sheet	block	reason	column	day_from	day_to	cells	detail
 Рюкзаки	2026-08	text-not-a-code	N	13	13	1	
 Рюкзаки	2026-08	text-not-a-code	U	25	25	1	
 Рюкзаки	2026-08	text-not-a-code	AB	27	27	1	
+Рюкзаки	2026-09	colour-marks-the-sheet-edge		4	4	1	one-day strips=51 of units=52
 Снегоступы лыжи	2021-01	block-header-unrecognised				1	legend-codes-in-day-cells=9
 Снегоступы лыжи	2021-02	block-header-unrecognised				1	legend-codes-in-day-cells=48
 Снегоступы лыжи	2021-03	block-header-unrecognised				1	legend-codes-in-day-cells=13

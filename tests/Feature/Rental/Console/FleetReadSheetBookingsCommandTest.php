@@ -307,6 +307,62 @@ class FleetReadSheetBookingsCommandTest extends TestCase
         $this->assertStringContainsString('colour-without-code', $unread);
     }
 
+    private function column(int $day, int $from, int $to, string $fill): array
+    {
+        $out = [];
+        for ($c = $from; $c <= $to; $c++) {
+            $out[$c] = ['v' => null, 'fill' => $fill];
+        }
+
+        return [$day => $out];
+    }
+
+    /**
+     * P-164 (owner, 2026-10-09): one day filled across the sheet is the manager's mark of the day the
+     * point stopped working. Threshold: >= 10 one-day strips of unknown kind in one block on one day AND
+     * >= 80% of its unit columns. A real run next to it, and a run of another colour that merely touches
+     * the day, stay strips; the mark is named by coordinate.
+     */
+    public function test_a_whole_sheet_filled_on_one_day_is_an_edge_mark_not_occupancy(): void
+    {
+        $cells = $this->column(5, 1, 11, 'CCFF33');                                  // 11 of 12 units on the 5th
+        $cells[9] = [12 => ['v' => null, 'fill' => 'FF3300']];                         // a real run in the 12th unit
+        $cells[10] = [12 => ['v' => null, 'fill' => 'FF3300']];
+        $cells[4] = [12 => ['v' => null, 'fill' => '00AA00']];                         // touches the marked day, other colour
+        $cells[5][12] = ['v' => null, 'fill' => '00AA00'];
+        $rows = $this->block(2024, 'Май', ['Alfa 3' => 12], $cells);
+
+        [, $strips, $unread, $console] = $this->readOut($this->xlsx(['Палатки' => $rows]), ['--colour-strips' => true]);
+
+        $this->assertSame([
+            "Палатки\t2024-05\tAlfa 3\t12\tM\t2024-05-04\t2024-05-05\t\tno\tunmapped",
+            "Палатки\t2024-05\tAlfa 3\t12\tM\t2024-05-09\t2024-05-10\t\tno\tunmapped",
+        ], $this->stripLines($strips));
+        $this->assertStringContainsString("Палатки\t2024-05\tcolour-marks-the-sheet-edge\t\t5\t5\t1\tone-day strips=11 of units=12", $unread);
+        $this->assertStringContainsString('unknown (colour only): 2', $console);
+    }
+
+    public function test_a_one_day_fill_below_the_threshold_stays_occupancy(): void
+    {
+        // 9 of 12 units = 75% < 80%
+        [, $few] = $this->readOut($this->xlsx(['Палатки' => $this->block(2024, 'Май', ['Alfa 3' => 12], $this->column(5, 1, 9, 'CCFF33'))]), ['--colour-strips' => true], 'few');
+        $this->assertCount(9, array_filter($this->stripLines($few)));
+
+        // 9 of 9 units = 100%, but under the absolute minimum of 10
+        [, $small, $unread] = $this->readOut($this->xlsx(['Палатки' => $this->block(2024, 'Май', ['Alfa 3' => 9], $this->column(5, 1, 9, 'CCFF33'))]), ['--colour-strips' => true], 'small');
+        $this->assertCount(9, array_filter($this->stripLines($small)));
+        $this->assertStringNotContainsString('colour-marks-the-sheet-edge', $unread);
+    }
+
+    public function test_a_one_day_fill_with_a_code_is_never_dropped_as_a_mark(): void
+    {
+        $cells = $this->column(5, 1, 11, 'CCFF33');
+        $cells[5][1] = 'З';
+        [, $strips] = $this->readOut($this->xlsx(['Палатки' => $this->block(2024, 'Май', ['Alfa 3' => 12], $cells)]), ['--colour-strips' => true]);
+
+        $this->assertContains("Палатки\t2024-05\tAlfa 3\t1\tB\t2024-05-05\t2024-05-05\tЗ\tno\tunmapped", $this->stripLines($strips));
+    }
+
     public function test_a_colour_filling_nearly_every_unit_column_is_flagged_as_a_possible_row_marker(): void
     {
         $fill = ['v' => null, 'fill' => 'CCFF33'];

@@ -57,6 +57,11 @@ final class SheetBookingStripsReader
     /** Latin letters that look like a Cyrillic legend letter. Reported apart, never counted as a code. */
     private const LOOKALIKE = ['C' => 'С', 'c' => 'с', 'H' => 'Н', 'O' => 'О', 'o' => 'о'];
 
+    /** P-164: see {@see self::dropEdgeMarks()}. */
+    private const EDGE_MARK_MIN = 10;
+
+    private const EDGE_MARK_SHARE = 0.8;
+
     private bool $colourStrips = false;
 
     /** @var list<array{string,int,int,string}> */
@@ -730,7 +735,47 @@ final class SheetBookingStripsReader
             $xml->close();
         }
 
-        return $this->colourRuns($found);
+        return $this->dropEdgeMarks($this->colourRuns($found));
+    }
+
+    /**
+     * P-164 (owner, 2026-10-09): a whole sheet filled on ONE day is the manager's mark of the day the Kyiv
+     * point stopped working, not occupancy. The threshold is a number, not an impression: a one-day
+     * strip of unknown kind is dropped when, in the same block on the same day, one-day strips of
+     * unknown kind stand in at least EDGE_MARK_MIN units AND at least EDGE_MARK_SHARE of the block's
+     * unit columns. Real rentals never reach it (the real unknown-kind strips of 2026 are 2 to 56
+     * days long, none a single day). A dropped mark is named by coordinate (reason
+     * `colour-marks-the-sheet-edge`), never silently lost. Strips with a code, longer runs and runs
+     * that merely touch the day stay as they are.
+     *
+     * @param  list<array<string,mixed>>  $strips
+     * @return list<array<string,mixed>>
+     */
+    private function dropEdgeMarks(array $strips): array
+    {
+        $units = [];
+        foreach ($this->blocks as $b) {
+            $units[$b['sheet']."\0".$b['block']] = $b['units'];
+        }
+        $perDay = [];
+        foreach ($strips as $s) {
+            if ($s['codes'] === '' && $s['from'] === $s['to']) {
+                $k = $s['sheet']."\0".$s['block']."\0".$s['from'];
+                $perDay[$k] = ($perDay[$k] ?? 0) + 1;
+            }
+        }
+        $marks = [];
+        foreach ($perDay as $key => $n) {
+            [$sheet, $block, $date] = explode("\0", $key);
+            $all = $units[$sheet."\0".$block] ?? 0;
+            if ($n >= self::EDGE_MARK_MIN && $all > 0 && $n >= self::EDGE_MARK_SHARE * $all) {
+                $marks[$key] = true;
+                $this->note($sheet, $block, 'colour-marks-the-sheet-edge', 0, (int) substr($date, 8, 2), (int) substr($date, 8, 2), "one-day strips={$n} of units={$all}");
+            }
+        }
+
+        return array_values(array_filter($strips, fn ($s) => ! ($s['codes'] === '' && $s['from'] === $s['to']
+            && isset($marks[$s['sheet']."\0".$s['block']."\0".$s['from']]))));
     }
 
     /**
