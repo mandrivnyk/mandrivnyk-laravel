@@ -120,5 +120,5 @@ ID:           P-158
 ## Промпт для запуску
 
 ```
-Запусти субагента porter. Повна постановка у docs/tasks/P-158-order-card-blocks.md — прочитай її, потім docs/tasks/P-155-edit-is-not-a-state.md і resources/views/filament/orders/order.blade.php, і лише тоді берись до коду. Після правки CSS опублікуй стилі й звір вміст — M-19.
+Запусти субагента porter. Картку перевідкрито: читай у docs/tasks/P-158-order-card-blocks.md насамперед розділ «Перевідкрито 2026-10-09» і доповнення про лівий край, потім усю постановку, потім ViewOrder.php, app/Enums/OrderCardWidth.php і vendor/filament/filament/resources/views/components/layout/index.blade.php:114, і лише тоді берись до коду. Доказ — зміна ширини на намальованій сторінці без перезавантаження, а не значення, яке повертає метод. Після правки CSS опублікуй стилі й звір вміст — M-19.
 ```
