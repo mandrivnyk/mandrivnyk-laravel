@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Filament;
 
+use App\Modules\Customers\Etl\PhoneKey;
 use App\Modules\Customers\Filament\ClientSearch;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Enums\OrderItemKind;
@@ -35,7 +36,12 @@ final class OrderFormPresenter
         'cancelled' => 'скасовано',
     ];
 
-    public const NEW_CLIENT_TWIN = 'Клієнт із таким телефоном уже є: %s. Можливо, варто вибрати його, а не заводити нового.';
+    public const NEW_CLIENT_TWIN = 'Клієнт зі схожим телефоном уже є: %s. Можливо, варто вибрати його, а не заводити нового.';
+
+    /** P-175: what the match was, said per twin. */
+    public const TWIN_BY_KEY = 'збіг за останніми дев’ятьма цифрами';
+
+    public const TWIN_BY_TEXT = 'збіг за записом номера';
 
     /** @return array<int, string> id => "Name, phone" */
     public static function clientOptions(string $search): array
@@ -85,7 +91,15 @@ final class OrderFormPresenter
 
         return $twins->isEmpty()
             ? null
-            : sprintf(self::NEW_CLIENT_TWIN, $twins->map(fn (Client $c) => self::clientLabel($c))->implode('; '));
+            : sprintf(self::NEW_CLIENT_TWIN, $twins->map(fn (Client $c) => self::clientLabel($c).' ('.self::twinReason($c, $phone).')')->implode('; '));
+    }
+
+    /** P-175: by the key when the last nine digits agree, else by the written number. */
+    private static function twinReason(Client $twin, string $phone): string
+    {
+        $key = PhoneKey::of($phone);
+
+        return $key !== null && $twin->phone_key === $key ? self::TWIN_BY_KEY : self::TWIN_BY_TEXT;
     }
 
     /**

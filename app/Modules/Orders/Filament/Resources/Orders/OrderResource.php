@@ -5,6 +5,7 @@ namespace App\Modules\Orders\Filament\Resources\Orders;
 use App\Enums\OrderCardBlock;
 use App\Enums\OrderCardWidth;
 use App\Modules\Customers\Filament\ClientSearch;
+use App\Modules\Customers\Filament\PhoneShape;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Filament\OrderCardPresenter;
@@ -98,12 +99,11 @@ class OrderResource extends Resource
                     ->maxLength(255)
                     ->visible(fn (Get $get): bool => $get('client_mode') === 'new')
                     ->required(fn (Get $get): bool => $get('client_mode') === 'new'),
-                TextInput::make('new_client_phone')
+                PhoneShape::field(TextInput::make('new_client_phone'))
                     ->label('Телефон')
-                    ->extraInputAttributes(['inputmode' => 'tel'])
                     ->maxLength(255)
                     ->live(onBlur: true)
-                    ->helperText(fn (Get $get): ?string => OrderFormPresenter::twinNote($get('new_client_phone')))
+                    ->helperText(fn (Get $get): ?string => OrderFormPresenter::twinNote($get('new_client_phone')) ?? PhoneShape::HINT)
                     ->visible(fn (Get $get): bool => $get('client_mode') === 'new')
                     ->required(fn (Get $get): bool => $get('client_mode') === 'new'),
             ]),

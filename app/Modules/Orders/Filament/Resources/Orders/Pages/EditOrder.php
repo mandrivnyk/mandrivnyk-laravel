@@ -3,6 +3,7 @@
 namespace App\Modules\Orders\Filament\Resources\Orders\Pages;
 
 use App\Modules\Customers\Models\Client;
+use App\Modules\Customers\Filament\PhoneShape;
 use App\Modules\Orders\Actions\EditOrder as EditOrderAction;
 use App\Modules\Orders\Actions\EditedOrder;
 use App\Modules\Orders\Actions\OrderEditRefused;
@@ -90,9 +91,9 @@ class EditOrder extends EditRecord
                     ->maxLength(255)
                     ->visible(fn (Get $get): bool => $get('client_mode') === 'correct')
                     ->required(fn (Get $get): bool => $get('client_mode') === 'correct'),
-                TextInput::make('client_phone')
+                PhoneShape::field(TextInput::make('client_phone'), fn (): ?string => $this->getRecord()->customer?->phone)
                     ->label('Телефон')
-                    ->extraInputAttributes(['inputmode' => 'tel'])
+                    ->helperText(PhoneShape::HINT)
                     ->maxLength(255)
                     ->visible(fn (Get $get): bool => $get('client_mode') === 'correct')
                     ->required(fn (Get $get): bool => $get('client_mode') === 'correct'),
