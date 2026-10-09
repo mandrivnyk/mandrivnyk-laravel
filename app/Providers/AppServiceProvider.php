@@ -235,6 +235,8 @@ class AppServiceProvider extends ServiceProvider
         'rental-board-groups' => 'css/filament/rental/board-groups.css',
         // P-151: the rental settings page. Own file and `adm-set-` prefix.
         'rental-shop-settings' => 'css/filament/rental/shop-settings.css',
+        // P-171: the capacity list, readable across a row. Own file and `adm-cap-` prefix.
+        'rental-model-capacity' => 'css/filament/rental/model-capacity.css',
     ];
 
     /**

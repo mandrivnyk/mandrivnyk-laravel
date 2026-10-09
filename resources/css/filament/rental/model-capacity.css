@@ -1,0 +1,53 @@
+/*
+ * P-171 (docs/tasks/P-171-capacity-editable.md), ADR 0019.
+ *
+ * The capacity list holds 147 rows. The name sat at the left edge and the input at the right with a
+ * screen of nothing between, next to another number (the peak), so a right number could land on
+ * the wrong model. Here the table is narrow enough for the eye to cross it, every row has a rule
+ * under it, every second row a tint, and the row under the pointer or holding the focused input is
+ * lit. Colours are translucent grey so they work on the light and the dark panel alike.
+ * Own prefix `adm-cap-`; nothing else is touched.
+ */
+.adm-cap-table {
+    width: 100%;
+    max-width: 60rem;
+    border-collapse: collapse;
+}
+
+.adm-cap-table th,
+.adm-cap-table td {
+    padding: 0.375rem 0.75rem;
+    text-align: left;
+    vertical-align: middle;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.35);
+}
+
+.adm-cap-table thead th {
+    border-bottom-width: 2px;
+}
+
+.adm-cap-table tbody tr:nth-child(even) {
+    background: rgba(128, 128, 128, 0.1);
+}
+
+.adm-cap-table tbody tr:hover,
+.adm-cap-table tbody tr:focus-within {
+    background: rgba(59, 130, 246, 0.16);
+}
+
+.adm-cap-name {
+    font-weight: 500;
+    word-break: break-word;
+}
+
+.adm-cap-name label {
+    cursor: pointer;
+}
+
+.adm-cap-input {
+    width: 10rem;
+}
+
+.adm-cap-peak {
+    color: rgba(128, 128, 128, 1);
+}

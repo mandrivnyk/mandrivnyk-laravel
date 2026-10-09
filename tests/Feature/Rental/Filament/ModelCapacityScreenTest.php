@@ -16,6 +16,7 @@ use App\Modules\Rental\Models\RentalBooking;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Filament\Livewire\Notifications;
 use Livewire\Livewire;
 use RuntimeException;
 use Tests\Concerns\CreatesRealOrder;
@@ -67,28 +68,38 @@ class ModelCapacityScreenTest extends TestCase
         ]);
     }
 
+    /** @return array{title:string,body:string} */
+    private function lastNotification($page): array
+    {
+        $component = new Notifications;
+        $component->mount();
+        $n = $component->notifications->last();
+
+        return ['title' => (string) $n?->getTitle(), 'body' => (string) $n?->getBody()];
+    }
+
     /** @return list<int> */
     private function listed(): array
     {
         return array_column((new ModelCapacityScreen)->rows(), 'id');
     }
 
-    public function test_the_list_holds_exactly_the_counted_models_without_units_and_without_capacity_and_counts_them(): void
+    public function test_the_list_holds_every_counted_model_without_units_empty_ones_first_and_counts_only_the_empty(): void
     {
+        $filled = $this->product('has-capacity', false, 4);
         $a = $this->product('bag-a');
+        $zero = $this->product('has-zero', false, 0);
         $b = $this->product('bag-b');
-        $this->product('has-capacity', false, 4);
-        $this->product('has-zero', false, 0);
         $tracked = $this->product('tent', true);
         $this->unit($tracked, 'T-1');
         $this->product('tracked-no-units-yet', true);
 
-        $this->assertSame([$a->id, $b->id], $this->listed());
-        Livewire::test(ModelCapacityScreen::class)->assertSeeHtml('Моделей без місткості: <strong>2</strong>')
+        $this->assertSame([$a->id, $b->id, $filled->id, $zero->id], $this->listed(), 'empty first, no filter hides the rest');
+        Livewire::test(ModelCapacityScreen::class)->assertSeeHtml('Моделей без місткості: <strong>2</strong> з 4')
             ->assertSeeHtml('data-cap-row="'.$a->id.'"')->assertDontSeeHtml('data-cap-row="'.$tracked->id.'"');
     }
 
-    public function test_a_number_is_saved_the_row_leaves_the_list_and_the_product_card_shows_it(): void
+    public function test_a_number_is_saved_the_row_stays_with_its_number_and_the_product_card_shows_it(): void
     {
         $a = $this->product('bag-a');
         $b = $this->product('bag-b');
@@ -100,7 +111,7 @@ class ModelCapacityScreenTest extends TestCase
         $this->assertSame(7, $a->fresh()->fleet_capacity);
         $this->assertSame(12, $b->fresh()->fleet_capacity);
         $this->assertFalse($a->fresh()->tracks_units, 'the way of tracking is not touched');
-        $this->assertSame([], $this->listed());
+        $this->assertSame([$a->id, $b->id], $this->listed(), 'P-171: a saved row does not vanish');
         Livewire::test(EditCatalogueProduct::class, ['record' => $a->getRouteKey()])->assertFormSet(['fleet_capacity' => 7]);
     }
 
@@ -138,7 +149,8 @@ class ModelCapacityScreenTest extends TestCase
         $this->assertNull($empty->fresh()->fleet_capacity, 'unknown');
         $this->assertSame(0, $zero->fresh()->capacity());
         $this->assertNull($empty->fresh()->capacity());
-        $this->assertSame([$empty->id], $this->listed());
+        $this->assertSame([$empty->id, $zero->id], $this->listed());
+        Livewire::test(ModelCapacityScreen::class)->assertSet('values.'.$zero->id, '0')->assertSeeHtml('Моделей без місткості: <strong>1</strong> з 2');
     }
 
     public function test_the_peak_is_shown_beside_the_row_and_is_never_put_in_the_field_or_saved(): void
@@ -196,15 +208,120 @@ class ModelCapacityScreenTest extends TestCase
         $tent->update(['fleet_capacity' => 3]);
     }
 
-    public function test_a_model_that_got_a_capacity_meanwhile_is_not_overwritten(): void
+    public function test_a_saved_capacity_is_in_the_field_after_reload_over_real_http(): void
     {
-        $a = $this->product('bag-a');
-        $page = Livewire::test(ModelCapacityScreen::class)->set('values.'.$a->id, '7');
-        $a->update(['fleet_capacity' => 3]);
+        $a = $this->product('bag-a', false, 7);
+        $zero = $this->product('zero', false, 0);
+        $empty = $this->product('empty');
+
+        $html = $this->get(ModelCapacityScreen::getUrl())->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<input[^>]*id="cap-input-'.$a->id.'"[^>]*value="7"|<input[^>]*value="7"[^>]*id="cap-input-'.$a->id.'"/', $html);
+        $this->assertMatchesRegularExpression('/<input[^>]*value="0"[^>]*>/', $html, 'zero is shown as zero');
+        $this->assertDoesNotMatchRegularExpression('/<input[^>]*id="cap-input-'.$empty->id.'"[^>]*value=|<input[^>]*value=[^>]*id="cap-input-'.$empty->id.'"/', $html);
+        Livewire::test(ModelCapacityScreen::class)->assertSet('values.'.$a->id, '7')->assertSet('values.'.$zero->id, '0')->assertSet('values', [$a->id => '7', $zero->id => '0']);
+    }
+
+    public function test_a_saved_capacity_can_be_corrected_and_the_correction_is_stored(): void
+    {
+        $a = $this->product('bag-a', false, 5);
+        $other = $this->product('bag-b', false, 9);
+
+        Livewire::test(ModelCapacityScreen::class)->set('values.'.$a->id, '8')->call('save');
+
+        $this->assertSame(8, $a->fresh()->fleet_capacity);
+        $this->assertSame(9, $other->fresh()->fleet_capacity, 'the untouched filled row is not rewritten');
+        $this->assertContains($a->id, $this->listed());
+        Livewire::test(ModelCapacityScreen::class)->assertSet('values.'.$a->id, '8');
+    }
+
+    public function test_a_correction_to_zero_is_stored_as_zero(): void
+    {
+        $a = $this->product('bag-a', false, 5);
+
+        Livewire::test(ModelCapacityScreen::class)->set('values.'.$a->id, '0')->call('save');
+
+        $this->assertSame(0, $a->fresh()->fleet_capacity);
+    }
+
+    public function test_clearing_a_filled_field_does_not_erase_the_saved_number_and_says_so(): void
+    {
+        $a = $this->product('bag-a', false, 5);
+        $b = $this->product('bag-b');
+        $writes = 0;
+        DB::listen(function ($q) use (&$writes) {
+            if (str_starts_with(strtolower($q->sql), 'update `catalogue_products`')) {
+                $writes++;
+            }
+        });
+
+        $page = Livewire::test(ModelCapacityScreen::class)
+            ->set('values.'.$a->id, '')->set('values.'.$b->id, '3')
+            ->call('save');
+        $note = $this->lastNotification($page);
+        $this->assertSame('Збережено моделей: 1', $note['title']);
+        $this->assertStringContainsString('збережене число лишилося без змін: '.$a->id, $note['body']);
+
+        $this->assertSame(5, $a->fresh()->fleet_capacity, 'empty never erases');
+        $this->assertSame(3, $b->fresh()->fleet_capacity);
+        $this->assertSame(1, $writes);
+    }
+
+    public function test_a_change_made_by_another_session_while_typing_is_refused_and_named(): void
+    {
+        $filled = $this->product('bag-a', false, 5);
+        $empty = $this->product('bag-b');
+        $page = Livewire::test(ModelCapacityScreen::class)
+            ->set('values.'.$filled->id, '8')->set('values.'.$empty->id, '7');
+        $filled->update(['fleet_capacity' => 6]);
+        $empty->update(['fleet_capacity' => 3]);
 
         $page->call('save');
 
-        $this->assertSame(3, $a->fresh()->fleet_capacity);
+        $note = $this->lastNotification($page);
+        $this->assertSame('Збережено моделей: 0', $note['title']);
+        $this->assertStringContainsString("товар {$filled->id}: число змінив хтось інший, поки ви набирали (було 5, стало 6, ваше 8 не записано)", $note['body']);
+        $this->assertStringContainsString("товар {$empty->id}: число змінив хтось інший, поки ви набирали (було порожньо, стало 3, ваше 7 не записано)", $note['body']);
+
+        $this->assertSame(6, $filled->fresh()->fleet_capacity, 'their number, not ours');
+        $this->assertSame(3, $empty->fresh()->fleet_capacity);
+    }
+
+    public function test_the_baseline_of_the_conflict_check_cannot_be_forged_from_the_browser(): void
+    {
+        $a = $this->product('bag-a', false, 5);
+        $page = Livewire::test(ModelCapacityScreen::class);
+
+        $this->expectException(\Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException::class);
+        $page->set('loaded.'.$a->id, 99);
+    }
+
+    public function test_a_model_that_became_tracked_while_typing_is_not_written(): void
+    {
+        $a = $this->product('bag-a');
+        $page = Livewire::test(ModelCapacityScreen::class)->set('values.'.$a->id, '7');
+        $a->update(['tracks_units' => true]);
+
+        $page->call('save');
+
+        $this->assertNull($a->fresh()->fleet_capacity);
+    }
+
+    public function test_each_row_is_read_across_name_and_field_are_tied_in_the_markup(): void
+    {
+        $a = $this->product('bag-a');
+
+        $html = Livewire::test(ModelCapacityScreen::class)->html();
+
+        $this->assertStringContainsString('class="adm-cap-table"', $html);
+        $this->assertStringContainsString('id="cap-name-'.$a->id.'"', $html);
+        $this->assertMatchesRegularExpression('/<label for="cap-input-'.$a->id.'">/', $html, 'the name is the label of its own input');
+        $this->assertStringContainsString('id="cap-input-'.$a->id.'"', $html);
+        $this->assertStringContainsString('aria-labelledby="cap-name-'.$a->id.'"', $html);
+        $this->assertMatchesRegularExpression('/<tr[^>]*data-cap-row="'.$a->id.'"[^>]*>\s*<td>[^<]*<\/td>\s*<th scope="row"[^>]*id="cap-name-'.$a->id.'">.*cap-input-'.$a->id.'.*data-cap-peak/s', $html, 'name, field and peak sit in one row, the field right after the name');
+        $this->assertStringContainsString('rental-model-capacity', file_get_contents(app_path('Providers/AppServiceProvider.php')));
+        $css = file_get_contents(resource_path('css/filament/rental/model-capacity.css'));
+        $this->assertStringContainsString('nth-child(even)', $css);
+        $this->assertStringContainsString('border-bottom', $css);
     }
 
     public function test_a_bad_value_saves_nothing_at_all(): void
