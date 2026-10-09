@@ -34,21 +34,22 @@ class OrderReconciler
         $items = $this->legacy->items();
 
         $report->info('-- Кількості --');
-        $report->check('замовлень (COUNT)', $a['orders'], DB::table('orders')->where('site', 'prokat')->count());
-        $report->check('замовлень з орендними позиціями', $a['rental_orders'], DB::table('order_items')->where('kind', 'rental')->distinct()->count('order_id'));
+        $report->info('  (P-167) усі перевірки таблиць orders, order_items і order_events беруть лише рядки ETL: замовлення з legacy_id, їхні позиції й події; власні рядки (ADR 0029) не рахуються');
+        $report->check('замовлень (COUNT)', $a['orders'], $this->migratedOrders()->where('site', 'prokat')->count());
+        $report->check('замовлень з орендними позиціями', $a['rental_orders'], $this->migratedItems()->where('kind', 'rental')->distinct()->count('order_id'));
         $report->check(
             'замовлень без орендних позицій (з легасі: перенесені − з орендою)',
             (int) $a['orders'] - (int) $a['rental_orders'],
-            DB::table('orders')->where('site', 'prokat')->whereNotExists(
+            $this->migratedOrders()->where('site', 'prokat')->whereNotExists(
                 fn ($q) => $q->selectRaw('1')->from('order_items as i')->whereColumn('i.order_id', 'orders.id')->where('i.kind', 'rental')
             )->count(),
         );
-        $report->check('позицій замовлень (COUNT)', $a['items'], DB::table('order_items')->count());
-        $report->check('  з них орендних', $a['rental_items'], DB::table('order_items')->where('kind', 'rental')->count());
-        $report->check('  з них продажу', $a['sale_items'], DB::table('order_items')->where('kind', 'sale')->count());
+        $report->check('позицій замовлень (COUNT)', $a['items'], $this->migratedItems()->count());
+        $report->check('  з них орендних', $a['rental_items'], $this->migratedItems()->where('kind', 'rental')->count());
+        $report->check('  з них продажу', $a['sale_items'], $this->migratedItems()->where('kind', 'sale')->count());
         $report->check('бронювань (COUNT)', $a['rental_items'], DB::table('rental_bookings')->whereNotNull('legacy_id')->count());
-        $report->check('орендних позицій без бронювання', 0, DB::table('order_items')->where('kind', 'rental')->whereNull('rental_booking_id')->count());
-        $report->check('позицій продажу з бронюванням', 0, DB::table('order_items')->where('kind', 'sale')->whereNotNull('rental_booking_id')->count());
+        $report->check('орендних позицій без бронювання', 0, $this->migratedItems()->where('kind', 'rental')->whereNull('rental_booking_id')->count());
+        $report->check('позицій продажу з бронюванням', 0, $this->migratedItems()->where('kind', 'sale')->whereNotNull('rental_booking_id')->count());
         $report->check(
             'бронювань, на які не посилається жодна позиція',
             0,
@@ -56,7 +57,7 @@ class OrderReconciler
                 fn ($q) => $q->selectRaw('1')->from('order_items as i')->whereColumn('i.rental_booking_id', 'b.id')
             )->count(),
         );
-        $report->check('замовлень без позицій', 0, DB::table('orders')->whereNotExists(
+        $report->check('замовлень без позицій', 0, $this->migratedOrders()->whereNotExists(
             fn ($q) => $q->selectRaw('1')->from('order_items as i')->whereColumn('i.order_id', 'orders.id')
         )->count());
 
@@ -72,17 +73,17 @@ class OrderReconciler
         }
         $report->check('виключених, що трапилися в застосунку', 0, $present);
 
-        $report->check('перенесених, де number ≠ legacy_id (P-98)', 0, DB::table('orders')->whereNotNull('legacy_id')->whereColumn('number', '<>', 'legacy_id')->count());
+        $report->check('перенесених, де number ≠ legacy_id (P-98)', 0, $this->migratedOrders()->whereColumn('number', '<>', 'legacy_id')->count());
 
         $report->info('-- Гроші --');
         $report->check('сума total_amount', $a['total'], $this->sum('orders', 'total_amount'));
         $report->check('сума discount_amount', $a['discount'], $this->sum('orders', 'discount_amount'));
-        $report->check('замовлень зі знижкою', $a['discounted_orders'], DB::table('orders')->where('discount_amount', '<>', 0)->count());
+        $report->check('замовлень зі знижкою', $a['discounted_orders'], $this->migratedOrders()->where('discount_amount', '<>', 0)->count());
         $report->check('сума shipping_amount', $a['shipping'], $this->sum('orders', 'shipping_amount'));
         $report->check('сума позицій (price × quantity)', $a['items_sum'], $this->sum('order_items', 'total_price'));
         $report->check('сума total_price бронювань (rental_price × quantity)', $a['bookings_sum'], $this->sum('rental_bookings', 'total_price'));
         $report->check('сума unit_price бронювань (rental_price)', $a['unit_sum'], $this->sum('rental_bookings', 'unit_price'));
-        $report->check('валюта: замовлень не в UAH, якщо в легасі всі UAH', 0, DB::table('orders')->where('currency', '<>', 'UAH')->count());
+        $report->check('валюта: замовлень не в UAH, якщо в легасі всі UAH', 0, $this->migratedOrders()->where('currency', '<>', 'UAH')->count());
 
         $report->info('-- Застава: невідома, а не нульова --');
         $report->check('бронювань із відомою заставою (число)', $a['deposit_known'], DB::table('rental_bookings')->whereNotNull('legacy_id')->whereNotNull('deposit_amount')->count());
@@ -92,13 +93,13 @@ class OrderReconciler
         $report->check('сума відомих застав', $a['deposit_known_sum'], $this->sum('rental_bookings', 'deposit_amount'));
 
         $report->info('-- Статус, знижка, події --');
-        $report->check('замовлень не в статусі returned', 0, DB::table('orders')->where('status', '<>', OrderStatus::Returned->value)->count());
+        $report->check('замовлень не в статусі returned', 0, $this->migratedOrders()->where('status', '<>', OrderStatus::Returned->value)->count());
         $report->check('бронювань не в статусі returned', 0, DB::table('rental_bookings')->whereNotNull('legacy_id')->where('status', '<>', 'returned')->count());
-        $report->check('замовлень із discount_reason (має бути порожнім)', 0, DB::table('orders')->whereNotNull('discount_reason')->count());
-        $report->check('замовлень без події створення', 0, DB::table('orders')->whereNotExists(
+        $report->check('замовлень із discount_reason (має бути порожнім)', 0, $this->migratedOrders()->whereNotNull('discount_reason')->count());
+        $report->check('замовлень без події створення', 0, $this->migratedOrders()->whereNotExists(
             fn ($q) => $q->selectRaw('1')->from('order_events as e')->whereColumn('e.order_id', 'orders.id')->where('e.type', OrderEventType::Create->value)
         )->count());
-        $report->check('подій з актором', 0, DB::table('order_events')->whereNotNull('actor_id')->count());
+        $report->check('подій з актором', 0, $this->migratedEvents()->whereNotNull('actor_id')->count());
         $this->checkEvents($report, $a);
 
         $report->info('-- Локація --');
@@ -121,7 +122,7 @@ class OrderReconciler
             $report->info('  замовлення без клієнта, legacy_id: '.implode(', ', $noLink));
         }
         $expectedClients = $orders->map(fn ($o) => $links[(int) $o->contact_id] ?? null)->filter()->unique()->count();
-        $report->check('різних клієнтів у замовленнях (з легасі через походження)', $expectedClients, DB::table('orders')->distinct()->count('customer_id'));
+        $report->check('різних клієнтів у замовленнях (з легасі через походження)', $expectedClients, $this->migratedOrders()->distinct()->count('customer_id'));
         $report->check('різних контактів у замовленнях (легасі COUNT DISTINCT)', $a['contacts'], $orders->pluck('contact_id')->unique()->count());
         $report->check(
             'замовлень, де клієнт не той, що за походженням контакта',
@@ -131,7 +132,7 @@ class OrderReconciler
         $report->check(
             'замовлень, чий customer_id не існує в clients',
             0,
-            DB::table('orders')->whereNotExists(fn ($q) => $q->selectRaw('1')->from('clients')->whereColumn('clients.id', 'orders.customer_id'))->count(),
+            $this->migratedOrders()->whereNotExists(fn ($q) => $q->selectRaw('1')->from('clients')->whereColumn('clients.id', 'orders.customer_id'))->count(),
         );
 
         $report->info('-- Значення, позиція за позицією --');
@@ -160,7 +161,7 @@ class OrderReconciler
     {
         $e = $this->legacy->eventAggregates();
         $events = $this->legacy->events();
-        $ours = fn () => DB::table('order_events');
+        $ours = fn () => $this->migratedEvents();
 
         $report->info('-- Події (shop_order_log) --');
         $report->info(sprintf('  рядків журналу в межах: %d; листів (action_id порожній, не переносяться): %d; подій (action_id непорожній): %d', $e['log_rows'], $e['mail_rows'], $e['events']));
@@ -269,10 +270,42 @@ class OrderReconciler
         return count($ids) - $present;
     }
 
+    /**
+     * P-167. Own rows (ADR 0029: `legacy_id IS NULL` means "ours") are not
+     * what legacy is asked about: an expectation read from legacy cannot
+     * contain them, so counting them on the app side turns every check red
+     * the day the owner creates an order. Only the app side is narrowed;
+     * expectations stay legacy's own (P-47). Items and events are scoped
+     * through their ORDER, not through their own `legacy_id`: a row without
+     * `legacy_id` inside a migrated order stays visible (the importer
+     * always sets it), while a whole own order drops out.
+     */
+    private function migratedOrders(): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('orders')->whereNotNull('orders.legacy_id');
+    }
+
+    private function migratedOrderIds(): \Closure
+    {
+        return fn ($q) => $q->select('mo.id')->from('orders as mo')->whereNotNull('mo.legacy_id');
+    }
+
+    private function migratedItems(): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('order_items')->whereIn('order_items.order_id', $this->migratedOrderIds());
+    }
+
+    private function migratedEvents(): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('order_events')->whereIn('order_events.order_id', $this->migratedOrderIds());
+    }
+
     private function sum(string $table, string $column): string
     {
         $value = DB::table($table)
             ->when($table === 'rental_bookings', fn ($q) => $q->whereNotNull('legacy_id'))
+            ->when($table === 'orders', fn ($q) => $q->whereNotNull('legacy_id'))
+            ->when($table === 'order_items', fn ($q) => $q->whereIn('order_id', $this->migratedOrderIds()))
             ->selectRaw("CAST(COALESCE(SUM({$column}), 0) AS CHAR) as s")
             ->value('s');
 
@@ -334,7 +367,7 @@ class OrderReconciler
         $mismatched = array_values(array_unique($mismatched));
 
         $report->check('замовлень: суми, валюта, дата створення, коментар (побайтово) і дата події збігаються', count($orders), count($orders) - count($mismatched));
-        $report->check('сума довжин коментарів', $legacyLength, (int) DB::table('orders')->sum(DB::raw('CHAR_LENGTH(comment)')));
+        $report->check('сума довжин коментарів', $legacyLength, (int) $this->migratedOrders()->sum(DB::raw('CHAR_LENGTH(comment)')));
         $report->info("  коментарів із текстом: {$comments}");
         if ($mismatched !== []) {
             $report->info('  розбіжність, legacy_id замовлень: '.implode(', ', $mismatched));
@@ -385,7 +418,7 @@ class OrderReconciler
         }
 
         $report->check('позицій: назва (побайтово), ціна, кількість, вид, товар, варіант, бронювання (дати, дні, вихідні, застава)', count($items), count($items) - count($mismatched));
-        $report->check('сума довжин назв позицій', $legacyLength, (int) DB::table('order_items')->sum(DB::raw('CHAR_LENGTH(name_snapshot)')));
+        $report->check('сума довжин назв позицій', $legacyLength, (int) $this->migratedItems()->sum(DB::raw('CHAR_LENGTH(name_snapshot)')));
         if ($mismatched !== []) {
             $report->info('  розбіжність, shop_order_items.id: '.implode(', ', $mismatched));
         }
@@ -436,7 +469,7 @@ class OrderReconciler
         $expectedOrders = $unlinked->pluck('order_id')->unique()->count();
         $expectedSum = $unlinked->reduce(fn ($c, $i) => bcadd($c, bcmul((string) $i->price, (string) $i->quantity, 4), 4), '0.0000');
 
-        $emptyItems = fn () => DB::table('order_items')->where(fn ($q) => $q->whereNull('catalogue_product_id')->orWhereNull('catalogue_product_variant_id'));
+        $emptyItems = fn () => $this->migratedItems()->where(fn ($q) => $q->whereNull('catalogue_product_id')->orWhereNull('catalogue_product_variant_id'));
 
         $report->check('позицій без відповідника в каталозі (з легасі: sku_id чи товару в нашому каталозі немає)', $expectedAll, $emptyItems()->count());
         $report->check('  з них орендних', $expectedRental, $emptyItems()->where('kind', 'rental')->count());
@@ -451,7 +484,7 @@ class OrderReconciler
         $report->check(
             'позицій, де порожній лише один із двох ключів',
             0,
-            DB::table('order_items')->where(fn ($q) => $q->whereNull('catalogue_product_id')->whereNotNull('catalogue_product_variant_id')
+            $this->migratedItems()->where(fn ($q) => $q->whereNull('catalogue_product_id')->whereNotNull('catalogue_product_variant_id')
                 ->orWhere(fn ($q) => $q->whereNotNull('catalogue_product_id')->whereNull('catalogue_product_variant_id')))->count(),
         );
         // Owner's call of 2026-10-02: a line whose name legacy never stored

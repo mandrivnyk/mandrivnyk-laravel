@@ -78,14 +78,97 @@ class ClientReconcilerTest extends TestCase
         $this->assertStringContainsString('prokat: контактів із замовленням без походження', $lines);
     }
 
-    public function test_a_duplicated_client_fails_the_client_count(): void
+    /**
+     * P-167: this test used a client WITHOUT a link as "the duplicate". A client without a link is ours
+     * (ADR 0029), so that fixture is now the own-row case (below); the duplicate the importer could make
+     * is a client that carries a link, and it still turns the count red.
+     */
+    public function test_a_duplicated_linked_client_fails_the_client_count(): void
     {
         $reconciler = $this->imported();
-        Client::create(['source_site' => 'shop', 'name' => 'Зайвий']);
+        $extra = Client::create(['source_site' => 'shop', 'name' => 'Зайвий']);
+        ClientLegacyLink::create(['client_id' => $extra->id, 'source' => ClientSource::Shop, 'legacy_contact_id' => 999]);
 
         $lines = implode("\n", $this->mismatches($reconciler));
         $this->assertStringContainsString('клієнтів = контакти із замовленням − склеєні', $lines);
-        $this->assertStringContainsString('клієнтів без жодного походження', $lines);
+    }
+
+    /** P-167: a client the owner made by hand (no link) turns nothing red, and the report counts it aloud. */
+    public function test_an_own_client_without_a_link_makes_no_check_red(): void
+    {
+        $reconciler = $this->imported();
+        $this->assertTrue($reconciler->run()->ok, 'the premise: green before');
+
+        Client::create(['source_site' => 'prokat', 'name' => 'Власний Ñ', 'phone' => '0990000000', 'phone_key' => '990000000', 'email' => 'own@example.test', 'comment' => 'довгий коментар']);
+
+        $report = $reconciler->run();
+        $this->assertSame([], $this->mismatches($reconciler), implode("\n", $report->lines));
+        $this->assertTrue($report->ok);
+        $this->assertStringContainsString('власних клієнтів (без походження, ADR 0029): 1', implode("\n", $report->lines));
+    }
+
+    /**
+     * P-167, the other half: with an own client present, divergences in migrated clients are still red.
+     * One per family of checks that was narrowed.
+     *
+     * @return array<string, array{0: \Closure, 1: string}>
+     */
+    public static function divergences(): array
+    {
+        $ours = fn () => DB::table('clients')->where('name', 'Другий');
+
+        return [
+            'field text' => [fn () => $ours()->update(['name' => 'Другиї']), 'клієнтів: усі поля збігаються побайтово'],
+            'text length' => [fn () => $ours()->update(['city' => 'зайве']), 'сума довжин усіх текстових полів'],
+            'phone_key' => [fn () => $ours()->update(['phone_key' => '000000000']), 'phone_key = останні дев'],
+            'phone_key lost' => [fn () => $ours()->update(['phone_key' => null]), 'клієнтів із phone_key'],
+            'source_site' => [fn () => $ours()->update(['source_site' => 'shop']), 'source_site: склеєні й прокатні = prokat'],
+            'email lost' => [fn () => $ours()->update(['email' => null]), 'клієнтів із поштою'],
+            'email empty string' => [fn () => DB::table('clients')->where('name', 'Третій')->update(['email' => '']), 'клієнтів із порожнім рядком замість пошти'],
+            'client lost' => [function () {
+                $id = DB::table('clients')->where('name', 'Четвертий')->value('id');
+                DB::table('client_legacy_links')->where('client_id', $id)->delete();
+                DB::table('clients')->where('id', $id)->delete();
+            }, 'клієнтів = контакти із замовленням'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('divergences')]
+    public function test_a_divergence_in_a_migrated_client_is_still_red_with_an_own_client_present(\Closure $break, string $label): void
+    {
+        $reconciler = $this->imported();
+        Client::create(['source_site' => 'prokat', 'name' => 'Власний', 'phone' => '0990000000', 'phone_key' => '990000000', 'email' => 'own@example.test']);
+        $this->assertSame([], $this->mismatches($reconciler), 'the premise: green with the own client before the break');
+
+        $break();
+
+        $this->assertTrue(
+            collect($this->mismatches($reconciler))->contains(fn (string $l) => str_starts_with($l, "[MISMATCH] {$label}")),
+            "expected a red check starting with '{$label}', got: ".implode(' | ', $this->mismatches($reconciler)),
+        );
+    }
+
+    /** P-167: the narrowed "client without a link" check: a MIGRATED order pointing at a client with no link is red. */
+    public function test_a_migrated_order_pointing_at_a_client_without_a_link_is_red(): void
+    {
+        $reconciler = $this->imported();
+        $orphan = Client::create(['source_site' => 'prokat', 'name' => 'Без походження']);
+        $this->assertSame([], $this->mismatches($reconciler), 'the premise: an own client alone is not red');
+
+        $this->insertOrder(['customer_id' => $orphan->id, 'legacy_id' => 777]);
+        $lines = implode("\n", $this->mismatches($reconciler));
+        $this->assertStringContainsString('клієнтів без походження, на яких посилається перенесене замовлення', $lines);
+
+        DB::table('orders')->where('legacy_id', 777)->update(['legacy_id' => null]);
+        $this->assertSame([], $this->mismatches($reconciler), 'the same order made by hand (no legacy_id) is ours and not red');
+    }
+
+    private function insertOrder(array $attrs): void
+    {
+        DB::table('orders')->insert($attrs + [
+            'site' => 'prokat', 'status' => 'processing', 'channel' => 'phone', 'currency' => 'UAH',
+            'total_amount' => 1, 'discount_amount' => 0, 'shipping_amount' => 0, 'created_at' => now(), 'updated_at' => now(),
+        ]);
     }
 
     public function test_a_within_site_merge_is_caught(): void

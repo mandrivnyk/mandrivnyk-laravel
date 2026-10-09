@@ -95,9 +95,23 @@ class ClientReconciler
 
         $report->info('-- Склеювання --');
         $selected = $plan->selected['prokat'] + $plan->selected['shop'];
-        $report->check('клієнтів = контакти із замовленням − склеєні ('.$selected.' − '.$plan->merged.')', $selected - $plan->merged, Client::count());
+        $report->check('клієнтів = контакти із замовленням − склеєні ('.$selected.' − '.$plan->merged.')', $selected - $plan->merged, $this->migrated()->count());
         $report->check('склеєних (клієнтів із двома походженнями)', $plan->merged, $this->clientsWithLinks(2));
-        $report->check('клієнтів без жодного походження', 0, Client::whereDoesntHave('legacyLinks')->count());
+        // P-167. A client without a legacy link is OURS (ADR 0029): clients
+        // have no `legacy_id`, the link table is the only mark. "Zero clients
+        // without a link" would turn red the day the owner creates a client,
+        // and narrowing it to linked clients would be vacuous. What stays
+        // meaningful: no MIGRATED order may point at a client without a link.
+        $own = Client::whereDoesntHave('legacyLinks')->count();
+        $report->info("  власних клієнтів (без походження, ADR 0029): {$own} — не рахуються в перевірках нижче");
+        $report->check(
+            'клієнтів без походження, на яких посилається перенесене замовлення',
+            0,
+            DB::table('clients')
+                ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('client_legacy_links as l')->whereColumn('l.client_id', 'clients.id'))
+                ->whereExists(fn ($q) => $q->selectRaw('1')->from('orders as o')->whereColumn('o.customer_id', 'clients.id')->whereNotNull('o.legacy_id'))
+                ->count(),
+        );
         $report->check('клієнтів із трьома й більше походженнями', 0, $this->clientsWithLinksAtLeast(3));
         $report->check(
             'склеєних усередині одного сайту (клієнтів з двома походженнями одного джерела)',
@@ -107,9 +121,9 @@ class ClientReconciler
         $report->check(
             'source_site: склеєні й прокатні = prokat',
             $plan->selected['prokat'],
-            Client::where('source_site', 'prokat')->count(),
+            $this->migrated()->where('source_site', 'prokat')->count(),
         );
-        $report->check('source_site: лише магазин = shop', $plan->selected['shop'] - $plan->merged, Client::where('source_site', 'shop')->count());
+        $report->check('source_site: лише магазин = shop', $plan->selected['shop'] - $plan->merged, $this->migrated()->where('source_site', 'shop')->count());
         $report->info(sprintf(
             '  не склеєно через неоднозначність: ключів %d (контактів: прокат %d, магазин %d); спільний ключ усередині сайту: прокат %d, магазин %d контактів',
             $plan->ambiguousKeys, $plan->ambiguousContacts['prokat'], $plan->ambiguousContacts['shop'],
@@ -122,13 +136,13 @@ class ClientReconciler
         ));
 
         $report->info('-- Телефон --');
-        $withKey = Client::whereNotNull('phone_key')->count();
+        $withKey = $this->migrated()->whereNotNull('phone_key')->count();
         $expectedKeys = count(array_filter($plan->units, fn ($u) => $u['phone_key'] !== null));
         $report->check('клієнтів із phone_key', $expectedKeys, $withKey);
         $report->check(
             'phone_key = останні дев\'ять цифр phone (незалежний SQL), розбіжностей',
             0,
-            DB::table('clients')->whereRaw(
+            $this->migratedTable()->whereRaw(
                 "NOT (phone_key <=> IF(CHAR_LENGTH(REGEXP_REPLACE(phone, '[^0-9]', '')) >= 9, RIGHT(REGEXP_REPLACE(phone, '[^0-9]', ''), 9), NULL))"
             )->count(),
         );
@@ -140,13 +154,13 @@ class ClientReconciler
         $report->info('-- Пошта (P-94, wa_contact_emails; лише прокат, магазинна — з магазинною віхою) --');
         $legacyWithEmail = $this->legacy->orderedContactsWithEmailCount(ClientSource::Prokat);
         $expectedWithEmail = count(array_filter($plan->units, fn ($u) => $u['fields']['email'] !== null));
-        $report->check('прокат: контактів із поштою й перенесеним замовленням (незалежний COUNT) = клієнтів із поштою', $legacyWithEmail, Client::whereNotNull('email')->count());
-        $report->check('клієнтів із поштою: очікування з легасі (планувальник) = у базі', $expectedWithEmail, Client::whereNotNull('email')->count());
-        $report->check('клієнтів із порожнім рядком замість пошти (мають бути NULL)', 0, Client::where('email', '')->count());
+        $report->check('прокат: контактів із поштою й перенесеним замовленням (незалежний COUNT) = клієнтів із поштою', $legacyWithEmail, $this->migrated()->whereNotNull('email')->count());
+        $report->check('клієнтів із поштою: очікування з легасі (планувальник) = у базі', $expectedWithEmail, $this->migrated()->whereNotNull('email')->count());
+        $report->check('клієнтів із порожнім рядком замість пошти (мають бути NULL)', 0, $this->migrated()->where('email', '')->count());
         $report->check(
             'клієнтів із поштою, що мають лише магазинне походження (пошта магазину ще не переноситься)',
             0,
-            DB::table('clients')->whereNotNull('email')
+            $this->migratedTable()->whereNotNull('email')
                 ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('client_legacy_links as l')->whereColumn('l.client_id', 'clients.id')->where('l.source', 'prokat'))
                 ->count(),
         );
@@ -193,7 +207,7 @@ class ClientReconciler
 
         $appLength = 0;
         foreach (ClientPlanner::COLUMNS as $column) {
-            $appLength += (int) DB::table('clients')->sum(DB::raw("CHAR_LENGTH({$column})"));
+            $appLength += (int) $this->migratedTable()->sum(DB::raw("CHAR_LENGTH({$column})"));
         }
 
         $report->check('клієнтів: усі поля збігаються побайтово', count($plan->units), count($plan->units) - count($mismatched));
@@ -201,6 +215,19 @@ class ClientReconciler
         if ($mismatched !== []) {
             $report->info('  розбіжність, legacy_contact_id (перше джерело клієнта): '.implode(', ', $mismatched));
         }
+    }
+
+    /** P-167. Clients with at least one legacy link: the ones the importer owns. */
+    private function migrated(): \Illuminate\Database\Eloquent\Builder
+    {
+        return Client::whereHas('legacyLinks');
+    }
+
+    private function migratedTable(): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('clients')->whereExists(
+            fn ($q) => $q->selectRaw('1')->from('client_legacy_links as ml')->whereColumn('ml.client_id', 'clients.id')
+        );
     }
 
     private function clientsWithLinks(int $n): int
