@@ -208,7 +208,7 @@
 | P-153 | [Розділ наладки](P-153-settings-section.md) | porter | done |
 | P-154 | [Календар по кліку](P-154-date-click-opens.md) | porter | review |
 | P-155 | [Редагування не стан](P-155-edit-is-not-a-state.md) | porter | review |
-| P-156 | [Згорнуті застереження дошки](P-156-board-notes-collapsed.md) | porter | todo |
+| P-156 | [Згорнуті застереження дошки](P-156-board-notes-collapsed.md) | porter | review |
 | P-157 | [Витік обробника в тестах](P-157-flaky-not-neighbours.md) | porter | review |
 | P-158 | [Блоки картки замовлення](P-158-order-card-blocks.md) | porter | review |
 | P-159 | [Перетягування блоків картки](P-159-block-order-preference.md) | porter | review |
