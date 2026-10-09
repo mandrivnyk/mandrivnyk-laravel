@@ -433,13 +433,14 @@ class OrderResourceTest extends TestCase
             'create' => 'Створення', 'process' => 'Взято в роботу', 'pay' => 'Оплата', 'complete' => 'Завершення',
             'ship' => 'Відправлення', 'edit' => 'Редагування', 'comment' => 'Коментар', 'delete' => 'Видалення',
             'restore' => 'Відновлення', 'transition' => 'Зміна статусу',
+            'deposit_held' => 'Заставу взято', 'deposit_returned' => 'Заставу повернуто', 'deposit_withheld' => 'Заставу утримано',
         ];
         $this->assertSame(array_map(fn ($c) => $c->value, OrderEventType::cases()), array_keys($expected), 'a new type needs a word');
 
         foreach (array_keys($expected) as $i => $type) {
             OrderEvent::create([
                 'order_id' => $order->id, 'type' => $type, 'from_status' => null, 'to_status' => null,
-                'actor_id' => $type === 'transition' ? User::factory()->create()->id : null,
+                'actor_id' => ($type === 'transition' || str_starts_with($type, 'deposit_')) ? User::factory()->create()->id : null,
                 'occurred_at' => '2024-05-01 10:'.sprintf('%02d', $i).':00', 'note' => null,
             ]);
         }

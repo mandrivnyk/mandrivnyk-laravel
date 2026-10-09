@@ -95,6 +95,9 @@ final class OrderCardPresenter
         'delete' => 'Видалення',
         'restore' => 'Відновлення',
         'transition' => 'Зміна статусу',
+        'deposit_held' => 'Заставу взято',
+        'deposit_returned' => 'Заставу повернуто',
+        'deposit_withheld' => 'Заставу утримано',
     ];
 
     private const CHANNEL = [

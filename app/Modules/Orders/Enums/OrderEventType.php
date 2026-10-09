@@ -22,4 +22,18 @@ enum OrderEventType: string
 
     /** P-83: written by the application only; always has an actor (see OrderEvent). */
     case Transition = 'transition';
+
+    /**
+     * P-168 (ADR 0015, ADR 0013): the deposit of the order changed hands. Written by the application
+     * only, so each always has an actor (see OrderEvent). The values fit `varchar(16)` exactly.
+     */
+    case DepositHeld = 'deposit_held';
+    case DepositReturned = 'deposit_returned';
+    case DepositWithheld = 'deposit_withheld';
+
+    /** @return list<self> events of the deposit's life */
+    public static function deposit(): array
+    {
+        return [self::DepositHeld, self::DepositReturned, self::DepositWithheld];
+    }
 }

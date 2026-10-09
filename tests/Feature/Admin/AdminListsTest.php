@@ -235,6 +235,7 @@ class AdminListsTest extends TestCase
         ListBookingIssuance::class => ['keeps' => 'id', 'visible' => 9],
         ListBoardGroups::class => ['keeps' => 'name', 'visible' => 2],
         ListBoardMarks::class => ['keeps' => 'code', 'visible' => 4],
+        \App\Modules\Rental\Filament\Resources\Deposits\Pages\ListDeposits::class => ['keeps' => 'order.number', 'visible' => 7],
     ];
 
     public function test_every_column_of_every_list_can_be_switched_off_except_the_one_that_names_the_row(): void

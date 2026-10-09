@@ -44,9 +44,9 @@ class SetupMenuGroupTest extends TestCase
         $menu = $this->menu(User::factory()->fullAccess()->create());
 
         $main = collect($menu[''] ?? [])->reject(fn ($l) => $l === 'Dashboard')->sort()->values()->all();
-        $expected = ['Каталог', 'Товари', 'Категорії', 'Парк одиниць', 'Видача й повернення', 'Дошка зайнятості', 'Замовлення', 'Клієнти'];
+        $expected = ['Каталог', 'Товари', 'Категорії', 'Парк одиниць', 'Видача й повернення', 'Дошка зайнятості', 'Замовлення', 'Застави', 'Клієнти'];
         sort($expected);
-        $this->assertSame($expected, $main, 'the main menu: 8 items besides the dashboard, was 14');
+        $this->assertSame($expected, $main, 'the main menu: 9 items besides the dashboard (P-168 added the open deposits), was 14');
         $this->assertSame(
             ['Налаштування прокату', 'Локації', 'Вкладки дошки', 'Статуси замовлень', 'Позначки дошки', 'Відповідність моделей', 'Місткість моделей'],
             $menu['Наладка']

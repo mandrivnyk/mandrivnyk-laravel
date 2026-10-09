@@ -32,6 +32,10 @@ class OrderEvent extends Model
             if ($event->type === OrderEventType::Transition && $event->actor_id === null) {
                 throw new LogicException('A transition event written by the application needs an actor (P-83).');
             }
+            // P-168: a deposit is only ever taken, returned or withheld by a person.
+            if (in_array($event->type, OrderEventType::deposit(), true) && $event->actor_id === null) {
+                throw new LogicException('A deposit event needs an actor (P-168, ADR 0013).');
+            }
         });
     }
 

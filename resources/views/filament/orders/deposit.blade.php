@@ -42,3 +42,48 @@
         </p>
     @endif
 @endif
+
+{{--
+    P-168 (ADR 0015): what the client actually left, apart from what the rule expects above.
+    Buttons only for our own orders and a role that may write; the actions refuse the rest anyway.
+--}}
+<div data-order-deposits-taken>
+    <p class="fi-orders-muted">Що лишив клієнт:</p>
+    @if ($deposit['taken'] === [])
+        <p class="fi-orders-muted" data-deposit-none-taken>Заставу ще не взято.</p>
+    @else
+        <table class="fi-orders-table">
+            <thead>
+                <tr><th>Що</th><th>Стан</th><th>Хто взяв і коли</th><th>Чим закрито</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach ($deposit['taken'] as $row)
+                    <tr data-deposit-row="{{ $row['id'] }}">
+                        <td>{{ $row['what'] }}@if ($row['expected']) <span class="fi-orders-muted">(очікувалось {{ $row['expected'] }})</span>@endif</td>
+                        <td>{{ $row['status'] }}</td>
+                        <td>{{ $row['by'] ?? '—' }}, {{ $row['at'] }}</td>
+                        <td>
+                            {{ $row['outcome'] ?? '—' }}
+                            @if ($row['reason'])<br><span class="fi-orders-muted">{{ $row['reason'] }} ({{ $row['unit'] }})</span>@endif
+                        </td>
+                        <td>
+                            @if ($row['held'] && $deposit['can_act'])
+                                <div class="adm-ord-deposit__buttons">
+                                    <button type="button" class="adm-ord-deposit__button" data-deposit-return wire:click="mountAction('returnDeposit', { deposit: {{ $row['id'] }} })">Повернути</button>
+                                    @if (! $row['document'])
+                                        <button type="button" class="adm-ord-deposit__button" data-deposit-withhold wire:click="mountAction('withholdDeposit', { deposit: {{ $row['id'] }} })">Утримати</button>
+                                    @endif
+                                </div>
+                            @endif
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
+    @if ($deposit['can_act'])
+        <div class="adm-ord-deposit__buttons">
+            <button type="button" class="adm-ord-deposit__button" data-deposit-take wire:click="mountAction('takeDeposit')">Узяти заставу</button>
+        </div>
+    @endif
+</div>

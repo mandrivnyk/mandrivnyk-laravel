@@ -16,6 +16,8 @@ use App\Modules\Orders\Labels\OrderStatusLabels;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderStatusLabel;
 use App\Modules\Orders\Policies\OrderPolicy;
+use App\Modules\Rental\Models\Deposit;
+use App\Modules\Rental\Policies\DepositPolicy;
 use App\Modules\Orders\Policies\OrderStatusLabelPolicy;
 use App\Modules\Rental\Console\Commands\RentalCatalogueCategoryFieldsImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueCategoryFieldsVerifyCommand;
@@ -136,6 +138,8 @@ class AppServiceProvider extends ServiceProvider
         // P-101: the fleet register.
         Gate::policy(FleetUnit::class, FleetUnitPolicy::class);
         Gate::policy(RentalBooking::class, RentalBookingPolicy::class);
+        // P-168: the deposits of clients.
+        Gate::policy(Deposit::class, DepositPolicy::class);
 
         if ($this->app->runningInConsole()) {
             $this->commands([

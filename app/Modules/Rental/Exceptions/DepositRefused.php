@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Modules\Rental\Exceptions;
+
+use DomainException;
+
+/**
+ * P-168: what the deposit actions refuse. Every message names the cause in words the
+ * screen can show as it is.
+ */
+final class DepositRefused extends DomainException
+{
+    public static function importedOrder(): self
+    {
+        return new self('Заставу перенесеного замовлення тут не беруть і не повертають. Це копія зі старої адмінки, яка до перемикання лишається системою обліку (ADR 0029).');
+    }
+
+    public static function notHeld(): self
+    {
+        return new self('Заставу вже закрито або ще не взято: повернути чи утримати можна лише ту, що на руках.');
+    }
+
+    public static function amountMissing(): self
+    {
+        return new self('Скільки взято — сума обовʼязкова й більша за нуль.');
+    }
+
+    public static function documentKindMissing(): self
+    {
+        return new self('Який документ узято — вид обовʼязковий (номер документа не зберігається).');
+    }
+
+    public static function documentHasNoAmount(): self
+    {
+        return new self('У документа немає суми.');
+    }
+
+    public static function documentCannotBeWithheld(): self
+    {
+        return new self('Документ утримати не можна, навіть частково: він або в нас, або повернутий (ADR 0015).');
+    }
+
+    public static function returnedOutOfRange(): self
+    {
+        return new self('Повернути можна від нуля до взятої суми, а не більше.');
+    }
+
+    public static function reasonMissing(): self
+    {
+        return new self('Утримання без причини не буває: скажіть, за що утримано.');
+    }
+
+    public static function reasonTooLong(int $max): self
+    {
+        return new self("Причина довша за {$max} знаків.");
+    }
+
+    public static function unitMissing(): self
+    {
+        return new self('Утримання без одиниці не буває: вкажіть, за якою річчю утримано.');
+    }
+
+    public static function nothingWithheld(): self
+    {
+        return new self('Утримувати нічого: повернуто стільки, скільки взято. Це повне повернення.');
+    }
+}

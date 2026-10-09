@@ -5,6 +5,11 @@ namespace App\Modules\Orders\Filament;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Rental\Deposit\DepositRule;
+use App\Modules\Rental\Deposit\DepositWords;
+use App\Modules\Rental\Enums\DepositKind;
+use App\Modules\Rental\Enums\DepositStatus;
+use App\Modules\Rental\Models\Deposit;
+use Illuminate\Support\Facades\Gate;
 use App\Modules\Rental\Models\RentalShopSetting;
 
 /**
@@ -35,7 +40,9 @@ final class OrderDepositPresenter
      * @return array{
      *   has_lines: bool, recorded: bool, custom: ?array{amount: string, note: string},
      *   full: ?string, with_document: ?string, percent: ?int, documents: list<string>, forms: list<string>,
-     *   unknown_lines: int, partial: bool
+     *   unknown_lines: int, partial: bool,
+     *   taken: list<array{id: int, what: string, status: string, held: bool, document: bool, by: ?string, at: ?string, outcome: ?string, reason: ?string, unit: ?string, expected: ?string}>,
+     *   can_act: bool
      * }
      */
     public static function card(Order $order): array
@@ -66,6 +73,21 @@ final class OrderDepositPresenter
             'forms' => $recorded ? array_values((array) $order->deposit_forms) : [],
             'unknown_lines' => $unknown,
             'partial' => $unknown > 0 && $full !== null,
+            // P-168: what the client actually left, apart from what the rule expects.
+            'taken' => $order->deposits->sortBy('id')->map(fn (Deposit $d): array => [
+                'id' => $d->id,
+                'what' => DepositWords::what($d),
+                'status' => DepositWords::status($d->status),
+                'held' => $d->status === DepositStatus::Held,
+                'document' => $d->kind === DepositKind::Document,
+                'by' => $d->heldBy?->name,
+                'at' => $d->held_at?->format('d.m.Y H:i'),
+                'outcome' => DepositWords::outcome($d),
+                'reason' => $d->withheld_reason,
+                'unit' => $d->withheldFleetUnit?->inventory_no,
+                'expected' => OrderCardPresenter::money($d->expected_amount),
+            ])->values()->all(),
+            'can_act' => $order->legacy_id === null && Gate::allows('update', $order),
         ];
     }
 

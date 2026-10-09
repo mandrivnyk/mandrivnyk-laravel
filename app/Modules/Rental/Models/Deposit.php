@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Rental\Enums\DepositKind;
 use App\Modules\Rental\Enums\DepositStatus;
 use DomainException;
+use App\Modules\Orders\Models\Order;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,8 +14,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * docs/architecture/rental-schema.md, "Застава: життєвий цикл" (ADR 0015).
  *
- * `order_id` has no relation: the Orders module does not exist yet. There
- * is no full card number and no document number anywhere on this model.
+ * P-168: rows are written only by {@see \App\Modules\Rental\Actions\TakeDeposit},
+ * {@see \App\Modules\Rental\Actions\ReturnDeposit} and
+ * {@see \App\Modules\Rental\Actions\WithholdDeposit}, each with an order event of an
+ * actor (ADR 0013). There is no full card number and no document number anywhere on this model.
  *
  * The one rule enforced here: a document deposit cannot be partly withheld
  * (ADR 0015, point 4). A column constraint cannot say "withheld_* must be
@@ -60,6 +63,11 @@ class Deposit extends Model
             'held_at' => 'datetime',
             'returned_at' => 'datetime',
         ];
+    }
+
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(Order::class);
     }
 
     public function heldBy(): BelongsTo

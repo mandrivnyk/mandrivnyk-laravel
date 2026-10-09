@@ -8,6 +8,7 @@ use App\Modules\Orders\Enums\DeliveryMethod;
 use App\Modules\Orders\Enums\DiscountReason;
 use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderStatus;
+use App\Modules\Rental\Models\Deposit;
 use App\Modules\Rental\Models\Location;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -83,6 +84,12 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    /** P-168: what the client left for this order, one row per thing left (ADR 0015). */
+    public function deposits(): HasMany
+    {
+        return $this->hasMany(Deposit::class);
     }
 
     public function events(): HasMany

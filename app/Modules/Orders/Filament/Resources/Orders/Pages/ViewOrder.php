@@ -7,6 +7,7 @@ use App\Enums\OrderCardWidth;
 use App\Modules\Orders\Filament\Concerns\TransitionsOrder;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Models\Order;
+use App\Modules\Rental\Filament\DepositActions;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
@@ -48,6 +49,26 @@ class ViewOrder extends ViewRecord
                 ->color('gray')
                 ->action(fn () => $this->storeCardBlocks(OrderCardBlock::defaultOrder())),
         ];
+    }
+
+    /**
+     * P-168: the deposit of this order is taken, returned or withheld from its card. The wiring is
+     * {@see DepositActions}; the card's buttons call `mountAction('takeDeposit')` and
+     * `mountAction('returnDeposit', { deposit: id })`.
+     */
+    public function takeDepositAction(): Action
+    {
+        return DepositActions::take(fn (): ?Order => Order::query()->find($this->record->getKey()), fn () => $this->refreshOrderCard());
+    }
+
+    public function returnDepositAction(): Action
+    {
+        return DepositActions::return(fn () => $this->refreshOrderCard());
+    }
+
+    public function withholdDepositAction(): Action
+    {
+        return DepositActions::withhold(fn () => $this->refreshOrderCard());
     }
 
     /**
@@ -103,7 +124,7 @@ class ViewOrder extends ViewRecord
      */
     protected function resolveRecord(int|string $key): Model
     {
-        return OrderResource::loadCard(parent::resolveRecord($key));
+        return OrderResource::loadCard(parent::resolveRecord($key))->load('deposits.heldBy', 'deposits.returnedBy', 'deposits.withheldFleetUnit');
     }
 
     protected function transitionOrder(): ?Order
@@ -113,7 +134,7 @@ class ViewOrder extends ViewRecord
 
     protected function refreshOrderCard(): void
     {
-        $this->record = OrderResource::loadCard(Order::query()->findOrFail($this->record->getKey()));
+        $this->record = OrderResource::loadCard(Order::query()->findOrFail($this->record->getKey()))->load('deposits.heldBy', 'deposits.returnedBy', 'deposits.withheldFleetUnit');
 
         // The infolist was built with the record the request started with
         // (the action's own lookup builds it): drop it so it is rebuilt around
