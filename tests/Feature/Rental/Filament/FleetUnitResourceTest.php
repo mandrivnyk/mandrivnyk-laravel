@@ -343,8 +343,8 @@ class FleetUnitResourceTest extends TestCase
 
         $html = $this->listHtml();
 
-        $this->assertStringContainsString('Палатка Омега — 3 од.', $html);
-        $this->assertStringContainsString('Лайр — 1 од.', $html);
+        $this->assertStringContainsString('Палатка Омега — в парку 3 од.', $html);
+        $this->assertStringContainsString('Лайр — в парку 1 од.', $html);
         $this->assertSame(1, substr_count($html, 'Палатка Омега'), 'the model name stands once, in the heading, not in every row');
     }
 
@@ -354,7 +354,7 @@ class FleetUnitResourceTest extends TestCase
 
         $html = $this->listHtml();
 
-        $this->assertStringContainsString('Лайр — 1 од.', $html);
+        $this->assertStringContainsString('Лайр — в парку 1 од.', $html);
         $this->assertStringContainsString('L-1', $html);
     }
 
@@ -387,7 +387,7 @@ class FleetUnitResourceTest extends TestCase
             ->assertOk()
             ->assertSee('T-1')
             ->assertSee('L-1')
-            ->assertSee('Палатка Омега — 1 од.');
+            ->assertSee('Палатка Омега — в парку 1 од.');
     }
 
     public function test_the_groups_stand_in_the_order_of_the_model_name_not_of_the_id(): void
@@ -426,6 +426,89 @@ class FleetUnitResourceTest extends TestCase
             ->assertHasNoActionErrors();
 
         $this->assertSame(FleetUnitStatus::Repair, $unit->refresh()->status);
+    }
+
+    /**
+     * P-161: under a search the number stays the model's, so the heading must say what it is
+     * counted over. The old form "— N од." with nothing between reads as "found N".
+     */
+    public function test_under_a_search_the_heading_says_the_number_is_of_the_park_not_of_the_found(): void
+    {
+        $tent = $this->named('tent-a', 'Палатка Омега');
+        foreach (range(1, 5) as $i) {
+            $this->unit($tent, "T-{$i}");
+        }
+
+        $component = Livewire::test(ListFleetUnits::class)->searchTable('T-3');
+        $html = $component->html();
+
+        $this->assertStringContainsString('Палатка Омега — в парку 5 од.', $html);
+        $this->assertStringNotContainsString('Палатка Омега — 5 од.', $html);
+        $this->assertDoesNotMatchRegularExpression('/Омега\s*—\s*\d+\s*од\./u', $html, 'a bare "— N од." reads as a count of the found');
+        $this->assertSame(1, substr_count($html, 'Палатка Омега'), 'one row, one heading');
+    }
+
+    /** P-161: a written-off unit is not in the park, so it is not in the heading number. */
+    public function test_a_written_off_unit_is_not_counted_in_the_park(): void
+    {
+        $tent = $this->named('tent-a', 'Палатка Омега');
+        $this->unit($tent, 'T-1');
+        $this->unit($tent, 'T-2');
+        app(\App\Modules\Rental\Actions\TransitionUnit::class)($this->unit($tent, 'T-3'), FleetUnitStatus::WrittenOff, auth()->user());
+
+        $html = $this->listHtml();
+
+        $this->assertStringContainsString('Палатка Омега — в парку 2 од.', $html);
+        $this->assertStringNotContainsString('в парку 3 од.', $html);
+        $this->assertStringContainsString('T-3', $html, 'the written-off row itself is still listed');
+    }
+
+    /**
+     * P-161: a group that crosses the page boundary prints its heading on both pages, each over
+     * its own part of the rows, and both say the model's number. This names the behaviour; it
+     * does not call it right.
+     */
+    public function test_a_group_cut_by_the_page_boundary_has_a_heading_on_each_page_with_the_same_park_number(): void
+    {
+        $tent = $this->named('tent-a', 'Палатка Омега');
+        $rows = [];
+        foreach (range(1, 55) as $i) {
+            $rows[] = [
+                'catalogue_product_id' => $tent->id, 'inventory_no' => sprintf('T-%03d', $i), 'size' => null,
+                'current_location_id' => $this->location->id, 'status' => 'ready', 'acquired_at' => '2024-05-01',
+                'created_at' => now(), 'updated_at' => now(),
+            ];
+        }
+        FleetUnit::insert($rows);
+
+        $first = Livewire::test(ListFleetUnits::class);
+        $this->assertSame(1, substr_count($first->html(), 'Палатка Омега — в парку 55 од.'));
+        $this->assertStringContainsString('T-050', $first->html());
+        $this->assertStringNotContainsString('T-051', $first->html());
+
+        $second = $first->call('gotoPage', 2, 'page');
+        $this->assertSame(1, substr_count($second->html(), 'Палатка Омега — в парку 55 од.'), 'the heading is repeated on page 2 with the same number');
+        $this->assertStringContainsString('T-055', $second->html());
+        $this->assertStringNotContainsString('T-050', $second->html());
+    }
+
+    /**
+     * P-161: the queries of the open list, with the new filter in the count. Printed to stderr:
+     * 7 with grouping before and after the card (the filter rides the same single aggregate).
+     */
+    public function test_the_open_list_keeps_its_query_count_with_the_park_count(): void
+    {
+        $this->unit($this->named('m0', 'Модель 0'), 'U-0');
+        $this->unit($this->named('m1', 'Модель 1'), 'U-1');
+        app()->forgetInstance(HistoricalPeak::class);
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        Livewire::test(ListFleetUnits::class);
+        $n = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        fwrite(STDERR, "\nP161 queries: {$n}\n");
+        $this->assertLessThanOrEqual(7, $n);
     }
 
     /**

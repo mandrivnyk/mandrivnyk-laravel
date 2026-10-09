@@ -184,22 +184,28 @@ class FleetUnitResource extends Resource
     /**
      * P-160: the model and its historical peak are values of the model, not of the thing, so they
      * stand once in the group heading instead of in every row. The group is not collapsible: the
-     * rows are what people work by. The count is the units of the model in the register, written
-     * off ones included, whatever the search or the filters narrow the rows to; it is read in one
+     * rows are what people work by. The count is the units of the model in the park, written
+     * off ones excluded (P-161), whatever the search or the filters narrow the rows to; it is read in one
      * query for the whole screen, not one per group.
+     *
+     * P-161: the heading names what the number is counted over, "в парку", so that under a search
+     * "Omega — в парку 5 од." over one row reads as "the model has five", not "five were found".
+     * A written-off unit is not in the park, so it is not counted (a decision, pinned by a test).
+     * A group that crosses a page boundary prints its heading on both pages, each time with the
+     * whole-register number: the count is of the model, not of the rows on the page.
      */
     public static function modelGroup(): Group
     {
         $counts = null;
         $count = function (int $productId) use (&$counts): int {
-            $counts ??= FleetUnit::query()->selectRaw('catalogue_product_id, count(*) as units')->groupBy('catalogue_product_id')->pluck('units', 'catalogue_product_id')->all();
+            $counts ??= FleetUnit::query()->where('status', '!=', FleetUnitStatus::WrittenOff->value)->selectRaw('catalogue_product_id, count(*) as units')->groupBy('catalogue_product_id')->pluck('units', 'catalogue_product_id')->all();
 
             return (int) ($counts[$productId] ?? 0);
         };
 
         return Group::make('catalogue_product_id')
             ->label('Модель')
-            ->getTitleFromRecordUsing(fn (FleetUnit $record): string => static::productName($record->product).' — '.$count($record->catalogue_product_id).' од.')
+            ->getTitleFromRecordUsing(fn (FleetUnit $record): string => static::productName($record->product).' — в парку '.$count($record->catalogue_product_id).' од.')
             ->getDescriptionFromRecordUsing(function (FleetUnit $record): string {
                 $peak = app(HistoricalPeak::class)->all()[$record->catalogue_product_id] ?? null;
 
