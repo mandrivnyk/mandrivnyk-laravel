@@ -216,7 +216,7 @@
 | P-161 | [Над чим порахована група](P-161-group-count-says-over-what.md) | porter | review |
 | P-162 | [Пройти ланцюг наскрізь](P-162-walk-the-chain.md) | porter | review |
 | P-163 | [Ціна й доступність варіанта](P-163-price-ignores-availability.md) | porter | review |
-| P-164 | [Непрочитані блоки 2026](P-164-sheet-2026-unread-blocks.md) | porter | review |
+| P-164 | [Непрочитані блоки 2026](P-164-sheet-2026-unread-blocks.md) | porter | todo |
 | P-165 | [Звірка ціла](P-165-verify-all-today.md) | porter | review |
 | P-166 | [Календарний тест доступності](P-166-test-depends-on-today.md) | porter | review |
 | P-167 | [Звірка власних рядків](P-167-verify-own-rows-orders.md) | porter | todo |
@@ -224,6 +224,8 @@
 | P-169 | [Скасування броні](P-169-cancel-a-booking.md) | porter | todo |
 | P-170 | [Згорнутий рядок і константа](P-170-folded-line-follows-the-constant.md) | porter | todo |
 | P-171 | [Місткість виправна](P-171-capacity-editable.md) | porter | todo |
+| P-172 | [Означення «в парку»](P-172-in-the-park-means.md) | porter | todo |
+| P-173 | [Позиція веде на товар](P-173-item-name-links-to-product.md) | porter | todo |
 
 ## Порядок роботи
 
