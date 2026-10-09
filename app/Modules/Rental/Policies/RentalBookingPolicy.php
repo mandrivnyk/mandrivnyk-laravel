@@ -56,4 +56,16 @@ class RentalBookingPolicy
     {
         return $user->hasFullAccess();
     }
+
+    /** P-169: cancelling is the same people's act as issuing and returning. */
+    public function cancel(User $user, RentalBooking $booking): bool
+    {
+        return $user->hasFullAccess();
+    }
+
+    /** P-176: prolonging a rental is the same people's act as issuing and returning. */
+    public function extend(User $user, RentalBooking $booking): bool
+    {
+        return $user->hasFullAccess();
+    }
 }

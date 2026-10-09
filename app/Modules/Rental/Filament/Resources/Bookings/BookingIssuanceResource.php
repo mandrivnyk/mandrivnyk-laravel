@@ -3,11 +3,16 @@
 namespace App\Modules\Rental\Filament\Resources\Bookings;
 
 use App\Modules\Orders\Numbering\OrderNumber;
+use App\Modules\Rental\Actions\CancelBooking;
+use App\Modules\Rental\Actions\ExtendBooking;
+use App\Modules\Rental\Actions\ExtendedBooking;
 use App\Modules\Rental\Actions\IssueUnit;
 use App\Modules\Rental\Actions\PinUnit;
 use App\Modules\Rental\Actions\ReceiveBooking;
 use App\Modules\Rental\Actions\UnpinUnit;
 use App\Modules\Rental\Enums\BookingStatus;
+use App\Modules\Rental\Exceptions\BookingNotCancellable;
+use App\Modules\Rental\Exceptions\BookingNotExtendable;
 use App\Modules\Rental\Exceptions\UnitNotPinnable;
 use App\Modules\Rental\Filament\Resources\Bookings\Pages\ListBookingIssuance;
 use App\Modules\Rental\Filament\Resources\FleetUnits\FleetUnitResource;
@@ -20,6 +25,7 @@ use App\Providers\Filament\AdminPanelProvider;
 use BackedEnum;
 use Carbon\Carbon;
 use Filament\Actions\Action;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
@@ -167,6 +173,88 @@ class BookingIssuanceResource extends Resource
             });
     }
 
+    /**
+     * P-176: the client rings that he hands the thing back later. Not "receive and issue again": the unit stays
+     * out under the same booking. A clash with another booking is said in the notification, never refused (ADR 0010).
+     */
+    public static function extendAction(): Action
+    {
+        return Action::make('extend')
+            ->label('Продовжити')
+            ->color('gray')
+            ->visible(fn (RentalBooking $record): bool => $record->status === BookingStatus::Issued)
+            ->authorize('extend')
+            ->modalHeading('Продовжити прокат')
+            ->modalDescription(fn (RentalBooking $record): string => 'Зараз до '.$record->date_to->format('d.m.Y').'. Річ лишається на руках, сума перерахується за тарифом, застава не зміниться.')
+            ->schema(fn (RentalBooking $record): array => [
+                DatePicker::make('date_to')
+                    ->label('Нова дата повернення')
+                    ->native(false)
+                    ->minDate($record->date_to->copy()->addDay())
+                    ->required(),
+                Textarea::make('reason')->label('Чому')->maxLength(ExtendBooking::MAX_REASON)->required(),
+            ])
+            ->action(function (RentalBooking $record, array $data): void {
+                try {
+                    $done = app(ExtendBooking::class)($record, $data['date_to'], auth()->user(), $data['reason']);
+                } catch (BookingNotExtendable $e) {
+                    Notification::make()->title('Не продовжено')->body($e->getMessage())->danger()->send();
+
+                    return;
+                }
+
+                $note = Notification::make()->title('Продовжено до '.$done->booking->date_to->format('d.m.Y'))->body(static::extensionSentence($done));
+                ($done->conflicts->isEmpty() ? $note->success() : $note->warning())->send();
+            });
+    }
+
+    /** P-176: the sum before and after, and the other bookings that now overlap, by name. */
+    public static function extensionSentence(ExtendedBooking $done): string
+    {
+        $money = fn (string $v): string => number_format((float) $v, 0, '.', ' ').' грн';
+        $text = 'Сума: '.$money($done->wasTotal).' → '.$money($done->nowTotal).'.';
+
+        if ($done->conflicts->isEmpty()) {
+            return $text.' Інших броней на ці дні немає.';
+        }
+        $named = $done->conflicts->map(function (RentalBooking $other) use ($done): string {
+            $held = $done->unitConflicts->contains(fn ($o) => $o->booking_id === $other->id) ? ', за нею закріплена ця ж річ' : '';
+
+            return 'бронь '.$other->id.' ('.$other->date_from->format('d.m.Y').' – '.$other->date_to->format('d.m.Y').$held.')';
+        })->implode('; ');
+
+        return $text.' Ці дні вже обіцяні іншим, їх не чіпали, вирішує менеджер: '.$named.'.';
+    }
+
+    /**
+     * P-169: the client backed out. Offered where {@see CancelBooking} allows it (not issued, returned or cancelled);
+     * the reason is required and shown in its own column afterwards.
+     */
+    public static function cancelAction(): Action
+    {
+        return Action::make('cancel')
+            ->label('Скасувати бронь')
+            ->color('danger')
+            ->visible(fn (RentalBooking $record): bool => in_array($record->status, [BookingStatus::Request, BookingStatus::Verbal, BookingStatus::Paid], true))
+            ->authorize('cancel')
+            ->modalHeading('Скасувати бронь?')
+            ->modalDescription('Бронь лишиться в історії зі статусом «скасовано», а закріплені за нею речі стануть вільні.')
+            ->schema([
+                Textarea::make('reason')->label('Причина')->maxLength(CancelBooking::MAX_REASON)->required(),
+            ])
+            ->action(function (RentalBooking $record, array $data): void {
+                try {
+                    app(CancelBooking::class)($record, auth()->user(), $data['reason']);
+                } catch (BookingNotCancellable $e) {
+                    Notification::make()->title('Не скасовано')->body($e->getMessage())->danger()->send();
+
+                    return;
+                }
+
+                Notification::make()->title('Бронь скасовано')->success()->send();
+            });
+    }
+
     /** P-121: the open rows of a booking that are pinned, not issued, with their units loaded by the list query. */
     private static function pinnedUnits(RentalBooking $booking): Collection
     {
@@ -309,6 +397,14 @@ class BookingIssuanceResource extends Resource
                     ->when($status !== null && $status !== '', fn ($q) => $q->where('sibling.status', $status)),
                 'order_positions_shown',
             )
+            // P-169: the reason of the latest cancellation rides on the list query, not on a query per row.
+            ->selectSub(
+                DB::table('rental_booking_events as cancelled_event')->select('cancelled_event.note')
+                    ->whereColumn('cancelled_event.booking_id', 'rental_bookings.id')
+                    ->where('cancelled_event.to_status', BookingStatus::Cancelled->value)
+                    ->orderByDesc('cancelled_event.id')->limit(1),
+                'cancel_reason',
+            )
             ->selectSub(DB::table('orders')->select('number')->whereColumn('orders.id', 'rental_bookings.order_id'), 'order_number');
     }
 
@@ -400,6 +496,13 @@ class BookingIssuanceResource extends Resource
                     ->formatStateUsing(fn (BookingStatus $state): string => BookingStatusLabel::label($state))
                     ->color(fn (BookingStatus $state): ?string => BookingStatusLabel::color($state))
                     ->icon(fn (BookingStatus $state): ?string => BookingStatusLabel::icon($state)),
+                TextColumn::make('cancel_reason')
+                    ->toggleable()
+                    ->label('Причина скасування')
+                    ->placeholder('—')
+                    ->state(fn (RentalBooking $record): ?string => $record->status === BookingStatus::Cancelled
+                        ? $record->cancel_reason
+                        : null),
                 TextColumn::make('units')
                     ->toggleable()
                     ->label('Видані одиниці')
@@ -414,8 +517,10 @@ class BookingIssuanceResource extends Resource
             ->recordActions([
                 static::issueAction(),
                 static::receiveAction(),
+                static::extendAction(),
                 static::pinAction(),
                 static::unpinAction(),
+                static::cancelAction(),
             ]);
     }
 
