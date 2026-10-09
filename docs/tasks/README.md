@@ -227,6 +227,7 @@
 | P-172 | [Означення «в парку»](P-172-in-the-park-means.md) | porter | todo |
 | P-173 | [Позиція веде на товар](P-173-item-name-links-to-product.md) | porter | review |
 | P-174 | [Стан кнопками](P-174-status-as-buttons.md) | porter | todo |
+| P-175 | [Зразок телефона](P-175-phone-has-no-shape.md) | porter | todo |
 
 ## Порядок роботи
 
