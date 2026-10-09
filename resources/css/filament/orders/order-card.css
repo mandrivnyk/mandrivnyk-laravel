@@ -356,3 +356,21 @@
     max-width: 64rem;
     margin-inline: 0 auto;
 }
+
+/*
+ * docs/tasks/P-173-item-name-links-to-product.md. Own `adm-ord-` prefix (ADR 0019).
+ * A link must look like one without hovering: underlined, in the panel's primary colour.
+ */
+.adm-ord-product-link {
+    color: var(--primary-600);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.adm-ord-product-link:hover {
+    text-decoration-thickness: 2px;
+}
+
+.dark .adm-ord-product-link {
+    color: var(--primary-400);
+}

@@ -17,6 +17,7 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Rental\Enums\BookingStatus;
+use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
 use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueImage;
@@ -998,5 +999,83 @@ class OrderResourceTest extends TestCase
         preg_match_all('/<td class="'.$class.'">(.*?)<\/td>/s', $html, $m);
 
         return $m[1];
+    }
+
+    /** P-173: the anchors of the "Назва" cells, as [href, target, rel, inner text]. */
+    private function nameLinks(string $html): array
+    {
+        $html = preg_replace('/<!--.*?-->/s', '', $html);
+        preg_match_all('/<a class="adm-ord-product-link" href="([^"]*)" target="([^"]*)" rel="([^"]*)">(.*?)<\/a>/s', $html, $m, PREG_SET_ORDER);
+
+        return array_map(fn ($x) => [html_entity_decode($x[1]), $x[2], $x[3], trim(preg_replace('/\s+/', ' ', strip_tags($x[4])))], $m);
+    }
+
+    public function test_a_line_with_a_product_links_to_its_card_in_a_new_tab(): void
+    {
+        $order = $this->order();
+        $product = $this->named('Намет Denali 2');
+        $this->rentalItem($order, $product, null, 'Намет Denali 2');
+
+        $links = $this->nameLinks($this->card($order));
+
+        $this->assertCount(1, $links);
+        $this->assertSame(CatalogueProductResource::getUrl('edit', ['record' => $product->id]), $links[0][0]);
+        $this->assertStringEndsWith('/'.$product->id.'/edit', $links[0][0]);
+        $this->assertSame('_blank', $links[0][1]);
+        $this->assertStringContainsString('noopener', $links[0][2]);
+    }
+
+    public function test_the_link_text_is_the_snapshot_not_the_current_product_name(): void
+    {
+        $order = $this->order();
+        $this->rentalItem($order, $this->named('Нова назва товару'), null, 'Назва під час продажу');
+        $this->saleItem($order, 'Шапка без товару');
+
+        $links = $this->nameLinks($this->card($order));
+
+        $this->assertSame(['Назва під час продажу'], array_column($links, 3));
+    }
+
+    public function test_a_line_without_a_product_stays_plain_text(): void
+    {
+        $order = $this->order();
+        $this->rentalItem($order, null, null, 'Рюкзак без товару');
+        $this->saleItem($order, 'Шапка без товару');
+        $this->saleItem($order, '');
+
+        $html = preg_replace('/<!--.*?-->/s', '', $this->card($order));
+
+        $this->assertSame([], $this->nameLinks($html));
+        $this->assertStringNotContainsString('<a class="adm-ord-product-link"', $html);
+        $this->assertStringContainsString('Рюкзак без товару', $html);
+        $this->assertStringContainsString('Шапка без товару', $html);
+        $this->assertStringContainsString(P::NO_NAME, $html);
+    }
+
+    public function test_the_card_query_count_of_linked_lines_does_not_grow_with_their_number(): void
+    {
+        $this->actingAs(User::factory()->fullAccess()->create());
+        $count = function (Order $order): int {
+            DB::flushQueryLog();
+            app(OrderStatusLabels::class)->forget();
+            app(CurrentShopSetting::class)->forget();
+            DB::enableQueryLog();
+            $this->get(OrderResource::getUrl('view', ['record' => $order]))->assertOk();
+            $n = count(DB::getQueryLog());
+            DB::disableQueryLog();
+
+            return $n;
+        };
+
+        $one = $this->order();
+        $this->rentalItem($one, $this->named('Товар 0'), null, 'Знімок 0');
+        $six = $this->order();
+        foreach (range(1, 6) as $i) {
+            $this->rentalItem($six, $this->named("Товар {$i}"), null, "Знімок {$i}");
+        }
+
+        $oneCount = $count($one);
+        $sixCount = $count($six);
+        $this->assertSame($oneCount, $sixCount, 'a link per line must not cost a query per line');
     }
 }

@@ -45,7 +45,16 @@
                                     @endif
                                 </td>
                                 <td>
-                                    @if (filled($item->name_snapshot))
+                                    {{-- P-173: the snapshot is the link text; the target is the product by its key, no query per row. --}}
+                                    @if ($item->catalogue_product_id !== null)
+                                        <a class="adm-ord-product-link" href="{{ \App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource::getUrl('edit', ['record' => $item->catalogue_product_id]) }}" target="_blank" rel="noopener">
+                                            @if (filled($item->name_snapshot))
+                                                {{ $item->name_snapshot }}
+                                            @else
+                                                <span class="fi-orders-muted">{{ P::NO_NAME }}</span>
+                                            @endif
+                                        </a>
+                                    @elseif (filled($item->name_snapshot))
                                         {{ $item->name_snapshot }}
                                     @else
                                         <span class="fi-orders-muted">{{ P::NO_NAME }}</span>
