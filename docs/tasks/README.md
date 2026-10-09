@@ -228,7 +228,7 @@
 | P-173 | [Позиція веде на товар](P-173-item-name-links-to-product.md) | porter | review |
 | P-174 | [Стан кнопками](P-174-status-as-buttons.md) | porter | review |
 | P-175 | [Зразок телефона](P-175-phone-has-no-shape.md) | porter | review |
-| P-176 | [Продовження прокату](P-176-extend-a-rental.md) | porter | todo |
+| P-176 | [Продовження прокату](P-176-extend-a-rental.md) | porter | review |
 | P-177 | [Замовлення з дошки](P-177-board-cell-opens-the-order.md) | porter | review |
 | P-178 | [Позначки дошки](P-178-board-marks-are-editable.md) | porter | review |
 | P-179 | [Звʼязок клієнта на боці імпортера](P-179-importer-guards-its-own-link.md) | porter | review |
