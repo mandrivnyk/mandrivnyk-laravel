@@ -196,7 +196,7 @@
 | P-143 | [Рядки коротких назв](P-143-map-screen-short-name-rows.md) | porter | done |
 | M-18 | [Перевідкрита картка](M-18-reopened-card.md) | сесія на сервері | done |
 | P-144 | [Броні з аркуша: замір](P-144-sheet-future-bookings-read.md) | etl-builder | done |
-| P-145 | [Місткість переліком](P-145-bulk-capacity.md) | porter | review |
+| P-145 | [Місткість переліком](P-145-bulk-capacity.md) | porter | done |
 | P-146 | [Кнопка створення замовлення](P-146-orders-create-button.md) | porter | done |
 | P-147 | [Інструкція прокату](P-147-how-rental-works.md) | porter | review |
 | P-148 | [Спільні дати замовлення](P-148-order-lines-dates.md) | porter | done |
@@ -223,7 +223,7 @@
 | P-168 | [Застава як дія](P-168-deposit-is-never-taken.md) | porter | todo |
 | P-169 | [Скасування броні](P-169-cancel-a-booking.md) | porter | todo |
 | P-170 | [Згорнутий рядок і константа](P-170-folded-line-follows-the-constant.md) | porter | todo |
-| P-171 | [Місткість виправна](P-171-capacity-editable.md) | porter | review |
+| P-171 | [Місткість виправна](P-171-capacity-editable.md) | porter | done |
 | P-172 | [Означення «в парку»](P-172-in-the-park-means.md) | porter | done |
 | P-173 | [Позиція веде на товар](P-173-item-name-links-to-product.md) | porter | review |
 | P-174 | [Стан кнопками](P-174-status-as-buttons.md) | porter | todo |
