@@ -234,7 +234,7 @@
 | P-179 | [Звʼязок клієнта на боці імпортера](P-179-importer-guards-its-own-link.md) | porter | review |
 | P-180 | [Де перевіряти](P-180-where-to-check.md) | porter | review |
 | P-181 | [Згорнуті розділи Розробки](P-181-development-sections-fold.md) | porter | review |
-| P-182 | [Сторожі меж ланцюга](P-182-boundary-tests-must-redden.md) | porter | todo |
+| P-182 | [Сторожі меж ланцюга](P-182-boundary-tests-must-redden.md) | porter | review |
 | P-184 | [Відкот лишає схему](P-184-rollback-leaves-the-schema-changed.md) | porter | review |
 | P-183 | [Форсмажор і повернення](P-183-force-majeure.md) | porter | todo |
 
