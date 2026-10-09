@@ -3,7 +3,10 @@
 namespace App\Modules\Rental\Filament\Resources\Bookings;
 
 use App\Modules\Orders\Numbering\OrderNumber;
+use App\Modules\Rental\Actions\AnswerReplacement;
 use App\Modules\Rental\Actions\CancelBooking;
+use App\Modules\Rental\Actions\OfferReplacement;
+use App\Modules\Rental\Actions\RefundBooking;
 use App\Modules\Rental\Actions\ExtendBooking;
 use App\Modules\Rental\Actions\ExtendedBooking;
 use App\Modules\Rental\Actions\IssueUnit;
@@ -11,8 +14,11 @@ use App\Modules\Rental\Actions\PinUnit;
 use App\Modules\Rental\Actions\ReceiveBooking;
 use App\Modules\Rental\Actions\UnpinUnit;
 use App\Modules\Rental\Enums\BookingStatus;
+use App\Modules\Rental\Enums\CancellationKind;
+use App\Modules\Rental\Enums\OfferAnswer;
 use App\Modules\Rental\Exceptions\BookingNotCancellable;
 use App\Modules\Rental\Exceptions\BookingNotExtendable;
+use App\Modules\Rental\Exceptions\RefundRefused;
 use App\Modules\Rental\Exceptions\UnitNotPinnable;
 use App\Modules\Rental\Filament\Resources\Bookings\Pages\ListBookingIssuance;
 use App\Modules\Rental\Filament\Resources\FleetUnits\FleetUnitResource;
@@ -28,6 +34,7 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -240,11 +247,16 @@ class BookingIssuanceResource extends Resource
             ->modalHeading('Скасувати бронь?')
             ->modalDescription('Бронь лишиться в історії зі статусом «скасовано», а закріплені за нею речі стануть вільні.')
             ->schema([
+                Select::make('kind')
+                    ->label('Чия відмова')
+                    ->options(collect(CancellationKind::cases())->mapWithKeys(fn (CancellationKind $k) => [$k->value => $k->label()])->all())
+                    ->helperText('Клієнт відмовився: гроші не повертаються. Форсмажор: ми не змогли видати, гроші за бронь можна повернути.')
+                    ->required(),
                 Textarea::make('reason')->label('Причина')->maxLength(CancelBooking::MAX_REASON)->required(),
             ])
             ->action(function (RentalBooking $record, array $data): void {
                 try {
-                    app(CancelBooking::class)($record, auth()->user(), $data['reason']);
+                    app(CancelBooking::class)($record, auth()->user(), CancellationKind::from($data['kind']), $data['reason']);
                 } catch (BookingNotCancellable $e) {
                     Notification::make()->title('Не скасовано')->body($e->getMessage())->danger()->send();
 
@@ -253,6 +265,122 @@ class BookingIssuanceResource extends Resource
 
                 Notification::make()->title('Бронь скасовано')->success()->send();
             });
+    }
+
+    /** The unanswered offer of a booking: one query, made only when an action asks for it, never per row of the list. */
+    private static function openOffer(RentalBooking $booking): ?\App\Modules\Rental\Models\RentalBookingOffer
+    {
+        return $booking->offers()->whereNull('answer')->orderByDesc('id')->first();
+    }
+
+    /**
+     * P-183: we cannot issue what was booked; other gear is offered and the offer is written down. The booking is untouched.
+     */
+    public static function offerAction(): Action
+    {
+        return Action::make('offer')
+            ->label('Запропонувати заміну')
+            ->color('gray')
+            ->visible(fn (RentalBooking $record): bool => in_array($record->status, [BookingStatus::Request, BookingStatus::Verbal, BookingStatus::Paid], true)
+                && (int) $record->offers_open === 0)
+            ->authorize('offer')
+            ->modalHeading('Запропонувати інше спорядження')
+            ->modalDescription('Скажіть клієнтові, що це форсмажор і від нас це не залежало. Бронь не зміниться, доки клієнт не відповість.')
+            ->schema([
+                Textarea::make('offered')->label('Що пропонуємо замість')->maxLength(OfferReplacement::MAX_OFFERED)->required(),
+            ])
+            ->action(function (RentalBooking $record, array $data): void {
+                try {
+                    app(OfferReplacement::class)($record, auth()->user(), $data['offered']);
+                } catch (RefundRefused $e) {
+                    Notification::make()->title('Не записано')->body($e->getMessage())->danger()->send();
+
+                    return;
+                }
+
+                Notification::make()->title('Заміну запропоновано')->success()->send();
+            });
+    }
+
+    /**
+     * P-183: what the client said. A refusal cancels the booking as force majeure; the money is a separate act.
+     */
+    public static function answerAction(): Action
+    {
+        return Action::make('answer')
+            ->label('Відповідь клієнта')
+            ->color('warning')
+            ->visible(fn (RentalBooking $record): bool => (int) $record->offers_open > 0
+                && in_array($record->status, [BookingStatus::Request, BookingStatus::Verbal, BookingStatus::Paid], true))
+            ->authorize('offer')
+            ->modalHeading('Що відповів клієнт?')
+            ->modalDescription(fn (RentalBooking $record): string => 'Запропоновано: '.static::openOffer($record)?->offered.'. Відмова скасує бронь як форсмажор; гроші повертаються окремою дією.')
+            ->schema([
+                Select::make('answer')
+                    ->label('Відповідь')
+                    ->options([OfferAnswer::Accepted->value => 'Погодився', OfferAnswer::Declined->value => 'Відмовився'])
+                    ->required(),
+            ])
+            ->action(function (RentalBooking $record, array $data): void {
+                $offer = static::openOffer($record);
+                try {
+                    app(AnswerReplacement::class)($offer, OfferAnswer::from($data['answer']), auth()->user());
+                } catch (RefundRefused|BookingNotCancellable $e) {
+                    Notification::make()->title('Не записано')->body($e->getMessage())->danger()->send();
+
+                    return;
+                }
+
+                Notification::make()->title('Відповідь записано')->success()->send();
+            });
+    }
+
+    /**
+     * P-183: money for a force majeure cancellation was given back. The amount is the manager's word;
+     * this records a fact, it moves nothing.
+     */
+    public static function refundAction(): Action
+    {
+        return Action::make('refund')
+            ->label('Гроші повернуто')
+            ->color('gray')
+            ->visible(fn (RentalBooking $record): bool => $record->status === BookingStatus::Cancelled && $record->cancellation_kind?->allowsRefund() === true)
+            ->authorize('refund')
+            ->modalHeading('Записати повернення грошей')
+            ->modalDescription('Система нічого не повертає сама: тут записується, що гроші віддано клієнтові.')
+            ->schema([
+                TextInput::make('amount')->label('Скільки повернуто, грн')->numeric()->minValue(1)->step(1)->required(),
+                Textarea::make('note')->label('Примітка')->maxLength(RefundBooking::MAX_NOTE),
+            ])
+            ->action(function (RentalBooking $record, array $data): void {
+                try {
+                    app(RefundBooking::class)($record, auth()->user(), (float) $data['amount'], $data['note'] ?? null);
+                } catch (RefundRefused $e) {
+                    Notification::make()->title('Не записано')->body($e->getMessage())->danger()->send();
+
+                    return;
+                }
+
+                Notification::make()->title('Повернення записано')->success()->send();
+            });
+    }
+
+    /** P-183: what happened to the booking in words: the latest offer with the answer, the money returned. Needs the list query's columns. */
+    public static function forceMajeureSentence(RentalBooking $booking): ?string
+    {
+        $parts = [];
+        if ($booking->offer_text !== null) {
+            $parts[] = 'Запропоновано: '.$booking->offer_text.match ($booking->offer_answer) {
+                null => ' (без відповіді)',
+                OfferAnswer::Accepted->value => ' (погодився)',
+                default => ' (відмовився)',
+            };
+        }
+        if ($booking->refunded_total !== null) {
+            $parts[] = 'Повернуто: '.number_format((float) $booking->refunded_total, 0, '.', ' ').' грн';
+        }
+
+        return $parts === [] ? null : implode('. ', $parts);
     }
 
     /** P-121: the open rows of a booking that are pinned, not issued, with their units loaded by the list query. */
@@ -405,6 +533,15 @@ class BookingIssuanceResource extends Resource
                     ->orderByDesc('cancelled_event.id')->limit(1),
                 'cancel_reason',
             )
+            // P-183: the latest offer, whether any is unanswered, and the money returned, on the list query too.
+            ->selectSub(DB::table('rental_booking_offers as latest_offer')->select('latest_offer.offered')
+                ->whereColumn('latest_offer.booking_id', 'rental_bookings.id')->orderByDesc('latest_offer.id')->limit(1), 'offer_text')
+            ->selectSub(DB::table('rental_booking_offers as latest_offer')->select('latest_offer.answer')
+                ->whereColumn('latest_offer.booking_id', 'rental_bookings.id')->orderByDesc('latest_offer.id')->limit(1), 'offer_answer')
+            ->selectSub(DB::table('rental_booking_offers as open_offer')->selectRaw('count(*)')
+                ->whereColumn('open_offer.booking_id', 'rental_bookings.id')->whereNull('open_offer.answer'), 'offers_open')
+            ->selectSub(DB::table('rental_booking_refunds as refunded')->selectRaw('sum(refunded.amount)')
+                ->whereColumn('refunded.booking_id', 'rental_bookings.id'), 'refunded_total')
             ->selectSub(DB::table('orders')->select('number')->whereColumn('orders.id', 'rental_bookings.order_id'), 'order_number');
     }
 
@@ -501,8 +638,13 @@ class BookingIssuanceResource extends Resource
                     ->label('Причина скасування')
                     ->placeholder('—')
                     ->state(fn (RentalBooking $record): ?string => $record->status === BookingStatus::Cancelled
-                        ? $record->cancel_reason
+                        ? trim(($record->cancellation_kind === null ? '' : $record->cancellation_kind->label().'. ').$record->cancel_reason)
                         : null),
+                TextColumn::make('replacement')
+                    ->toggleable()
+                    ->label('Заміна й гроші')
+                    ->placeholder('—')
+                    ->state(fn (RentalBooking $record): ?string => static::forceMajeureSentence($record)),
                 TextColumn::make('units')
                     ->toggleable()
                     ->label('Видані одиниці')
@@ -520,7 +662,10 @@ class BookingIssuanceResource extends Resource
                 static::extendAction(),
                 static::pinAction(),
                 static::unpinAction(),
+                static::offerAction(),
+                static::answerAction(),
                 static::cancelAction(),
+                static::refundAction(),
             ]);
     }
 

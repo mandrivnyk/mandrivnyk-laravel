@@ -4,6 +4,7 @@ namespace App\Modules\Rental\Actions;
 
 use App\Models\User;
 use App\Modules\Rental\Enums\BookingStatus;
+use App\Modules\Rental\Enums\CancellationKind;
 use App\Modules\Rental\Enums\FleetUnitEventType;
 use App\Modules\Rental\Enums\OccupancyCause;
 use App\Modules\Rental\Exceptions\BookingNotCancellable;
@@ -28,6 +29,14 @@ use InvalidArgumentException;
  * `note`), and the pins of the booking deleted so the units are free again, each with an `unpinned`
  * event of the unit. The booking row stays: a cancelled booking is history, and what was demanded
  * stays visible. Nothing here touches the order or its status (P-84: two ladders).
+ *
+ * P-183: the cancellation has a KIND ({@see CancellationKind}), stored on the booking, because the money
+ * rule depends on it and the free text cannot be read by code. The reason stays beside it. Nothing here
+ * touches money: a refund is {@see RefundBooking}, and only after a `force_majeure` cancellation. The
+ * kind of a booking already cancelled is not rewritten by a second call.
+ *
+ * Deposit: none is possible here by construction. A deposit comes with the issue, and this refuses
+ * everything that is or was issued; CancelBookingDepositInvariantTest guards the two rules together.
  */
 final class CancelBooking
 {
@@ -35,7 +44,7 @@ final class CancelBooking
     public const MAX_REASON = 255;
 
     /** @return RentalBookingEvent|null the event written, null when the booking was already cancelled */
-    public function __invoke(RentalBooking $booking, User $actor, string $reason): ?RentalBookingEvent
+    public function __invoke(RentalBooking $booking, User $actor, CancellationKind $kind, string $reason): ?RentalBookingEvent
     {
         if (! $booking->exists || ! $actor->exists) {
             throw new InvalidArgumentException('Cancelling needs a stored booking and actor.');
@@ -48,7 +57,7 @@ final class CancelBooking
             throw BookingNotCancellable::reasonTooLong(self::MAX_REASON);
         }
 
-        return DB::transaction(function () use ($booking, $actor, $reason): ?RentalBookingEvent {
+        return DB::transaction(function () use ($booking, $actor, $kind, $reason): ?RentalBookingEvent {
             $current = RentalBooking::query()->lockForUpdate()->findOrFail($booking->getKey());
 
             if ($current->status === BookingStatus::Cancelled) {
@@ -93,6 +102,7 @@ final class CancelBooking
                 'note' => $reason,
             ]);
             $current->status = BookingStatus::Cancelled;
+            $current->cancellation_kind = $kind;
             $current->save();
 
             $booking->setRawAttributes($current->getAttributes(), true);

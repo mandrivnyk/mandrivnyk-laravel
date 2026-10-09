@@ -98,6 +98,10 @@ final class OrderCardPresenter
         'deposit_held' => 'Заставу взято',
         'deposit_returned' => 'Заставу повернуто',
         'deposit_withheld' => 'Заставу утримано',
+        'offer_made' => 'Запропоновано заміну',
+        'offer_accepted' => 'Клієнт погодився на заміну',
+        'offer_declined' => 'Клієнт відмовився від заміни',
+        'money_refunded' => 'Гроші за бронь повернуто',
     ];
 
     private const CHANNEL = [

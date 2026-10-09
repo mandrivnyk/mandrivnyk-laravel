@@ -16,6 +16,7 @@ use App\Modules\Rental\Actions\ReceiveBooking;
 use App\Modules\Rental\Actions\ReturnDeposit;
 use App\Modules\Rental\Actions\TakeDeposit;
 use App\Modules\Rental\Enums\BookingStatus;
+use App\Modules\Rental\Enums\CancellationKind;
 use App\Modules\Rental\Enums\DepositKind;
 use App\Modules\Rental\Enums\DepositStatus;
 use App\Modules\Rental\Enums\FleetUnitStatus;
@@ -211,7 +212,7 @@ class OrderChainWalkTest extends TestCase
     /** Cancelling is a step of ITS OWN booking: the walk above ends at "returned", which a cancel would contradict. */
     public function test_chain_a_booking_still_at_request_is_cancelled_with_a_reason_and_an_actor_and_the_order_is_left_alone(): void
     {
-        app(CancelBooking::class)($this->booking, $this->manager, 'Client backed out');
+        app(CancelBooking::class)($this->booking, $this->manager, CancellationKind::Client, 'Client backed out');
 
         $this->assertSame(BookingStatus::Cancelled, $this->booking->fresh()->status);
         $event = DB::table('rental_booking_events')->where('booking_id', $this->booking->id)->sole();
@@ -228,7 +229,7 @@ class OrderChainWalkTest extends TestCase
         app(IssueUnit::class)($this->booking, $this->unit, $this->manager);
 
         try {
-            app(CancelBooking::class)($this->booking, $this->manager, 'Too late');
+            app(CancelBooking::class)($this->booking, $this->manager, CancellationKind::Client, 'Too late');
             $this->fail('An issued booking was cancelled.');
         } catch (BookingNotCancellable) {
             $this->assertSame(BookingStatus::Issued, $this->booking->fresh()->status);

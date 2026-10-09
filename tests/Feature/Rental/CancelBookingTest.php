@@ -10,6 +10,7 @@ use App\Modules\Rental\Actions\ReceiveBooking;
 use App\Modules\Rental\Availability\BookingConflicts;
 use App\Modules\Rental\Availability\OccupancyGrid;
 use App\Modules\Rental\Enums\BookingStatus;
+use App\Modules\Rental\Enums\CancellationKind;
 use App\Modules\Rental\Enums\FleetUnitEventType;
 use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Enums\LocationRole;
@@ -82,7 +83,7 @@ class CancelBookingTest extends TestCase
 
     private function cancel(RentalBooking $booking, string $reason = 'Клієнт відмовився'): mixed
     {
-        return app(CancelBooking::class)($booking, $this->manager, $reason);
+        return app(CancelBooking::class)($booking, $this->manager, CancellationKind::Client, $reason);
     }
 
     private function freeIds(string $from = '2026-10-05', string $to = '2026-10-07'): array
@@ -122,7 +123,7 @@ class CancelBookingTest extends TestCase
         app(PinUnit::class)($booking, $unit, $this->manager);
         $canceller = User::factory()->fullAccess()->create();
 
-        app(CancelBooking::class)($booking, $canceller, 'Передумав');
+        app(CancelBooking::class)($booking, $canceller, CancellationKind::Client, 'Передумав');
 
         $event = $unit->events()->where('type', FleetUnitEventType::Unpinned->value)->sole();
         $this->assertSame($canceller->id, $event->actor_id);
@@ -135,7 +136,7 @@ class CancelBookingTest extends TestCase
         $canceller = User::factory()->fullAccess()->create();
         $this->travelTo('2026-10-09 12:00:00');
 
-        app(CancelBooking::class)($booking, $canceller, '  Клієнт відмовився  ');
+        app(CancelBooking::class)($booking, $canceller, CancellationKind::Client, '  Клієнт відмовився  ');
 
         $event = $booking->events()->sole();
         $this->assertSame($canceller->id, $event->actor_id);
@@ -277,11 +278,11 @@ class CancelBookingTest extends TestCase
         app(PinUnit::class)($booking, $unit, $this->manager);
 
         $page = Livewire::test(ListBookingIssuance::class)->filterTable('status', 'paid');
-        $page->callAction(TestAction::make('cancel')->table($booking), ['reason' => ''])->assertHasActionErrors(['reason' => 'required']);
+        $page->callAction(TestAction::make('cancel')->table($booking), ['kind' => 'client', 'reason' => ''])->assertHasActionErrors(['reason' => 'required']);
         $this->assertSame(BookingStatus::Paid, $booking->fresh()->status);
 
         $page = Livewire::test(ListBookingIssuance::class)->filterTable('status', 'paid');
-        $page->callAction(TestAction::make('cancel')->table($booking), ['reason' => 'Поїздка скасована'])->assertHasNoActionErrors();
+        $page->callAction(TestAction::make('cancel')->table($booking), ['kind' => 'client', 'reason' => 'Поїздка скасована'])->assertHasNoActionErrors();
 
         $this->assertSame(BookingStatus::Cancelled, $booking->fresh()->status);
         $this->assertSame([$unit->id], $this->freeIds());

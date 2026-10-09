@@ -31,6 +31,24 @@ enum OrderEventType: string
     case DepositReturned = 'deposit_returned';
     case DepositWithheld = 'deposit_withheld';
 
+    /**
+     * P-183 (ADR 0013): the force majeure of a booking, each a person's act. The values fit `varchar(16)`.
+     * `money_refunded` is a fact a person recorded, not a posting: the system has no payments.
+     */
+    case OfferMade = 'offer_made';
+    case OfferAccepted = 'offer_accepted';
+    case OfferDeclined = 'offer_declined';
+    case MoneyRefunded = 'money_refunded';
+
+    /** @return list<self> events only a person writes, so each needs an actor (see OrderEvent) */
+    public static function byPerson(): array
+    {
+        return [
+            self::Transition, self::DepositHeld, self::DepositReturned, self::DepositWithheld,
+            self::OfferMade, self::OfferAccepted, self::OfferDeclined, self::MoneyRefunded,
+        ];
+    }
+
     /** @return list<self> events of the deposit's life */
     public static function deposit(): array
     {

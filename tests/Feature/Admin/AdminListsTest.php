@@ -232,7 +232,7 @@ class AdminListsTest extends TestCase
         ListLocations::class => ['keeps' => 'name', 'visible' => 6],
         ListOrderStatusLabels::class => ['keeps' => 'code', 'visible' => 6],
         ListFleetUnits::class => ['keeps' => 'inventory_no', 'visible' => 6],
-        ListBookingIssuance::class => ['keeps' => 'id', 'visible' => 10],
+        ListBookingIssuance::class => ['keeps' => 'id', 'visible' => 11],
         ListBoardGroups::class => ['keeps' => 'name', 'visible' => 2],
         ListBoardMarks::class => ['keeps' => 'code', 'visible' => 4],
         \App\Modules\Rental\Filament\Resources\Deposits\Pages\ListDeposits::class => ['keeps' => 'order.number', 'visible' => 7],

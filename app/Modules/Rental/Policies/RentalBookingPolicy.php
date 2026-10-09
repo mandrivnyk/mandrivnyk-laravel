@@ -68,4 +68,16 @@ class RentalBookingPolicy
     {
         return $user->hasFullAccess();
     }
+
+    /** P-183: offering other gear and recording the answer are the same people's act as cancelling. */
+    public function offer(User $user, RentalBooking $booking): bool
+    {
+        return $user->hasFullAccess();
+    }
+
+    /** P-183: recording that money was given back. */
+    public function refund(User $user, RentalBooking $booking): bool
+    {
+        return $user->hasFullAccess();
+    }
 }
