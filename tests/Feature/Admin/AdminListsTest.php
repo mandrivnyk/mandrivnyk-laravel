@@ -15,6 +15,7 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Filament\Pages\RentalCatalogue;
 use App\Modules\Rental\Filament\Resources\BoardGroups\Pages\ListBoardGroups;
+use App\Modules\Rental\Filament\Resources\BoardMarks\Pages\ListBoardMarks;
 use App\Modules\Rental\Filament\Resources\Bookings\Pages\ListBookingIssuance;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages\ListCatalogueCategories;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
@@ -233,6 +234,7 @@ class AdminListsTest extends TestCase
         ListFleetUnits::class => ['keeps' => 'inventory_no', 'visible' => 6],
         ListBookingIssuance::class => ['keeps' => 'id', 'visible' => 9],
         ListBoardGroups::class => ['keeps' => 'name', 'visible' => 2],
+        ListBoardMarks::class => ['keeps' => 'code', 'visible' => 4],
     ];
 
     public function test_every_column_of_every_list_can_be_switched_off_except_the_one_that_names_the_row(): void

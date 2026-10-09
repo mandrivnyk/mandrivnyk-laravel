@@ -7,7 +7,13 @@
     `occ-` rules from resources/css/filament/rental/occupancy-board.css.
 --}}
 @php
+    use App\Modules\Rental\Enums\BoardMarkKind as K;
     use App\Modules\Rental\Filament\Pages\OccupancyBoard as B;
+    $marks = app(\App\Modules\Rental\Fleet\BoardMarks::class);
+    $mStart = $marks->mark(K::Start);
+    $mEnd = $marks->mark(K::End);
+    $mVerbal = $marks->mark(K::Verbal);
+    $mPinned = $marks->mark(K::Pinned);
     $grid = $this->grid();
     $dates = $grid['dates'];
     $month = $this->monthStart();
@@ -31,7 +37,7 @@
             <div class="occ-notice" data-occ="not-shown">{{ B::NOT_SHOWN }}</div>
             <div class="occ-notice" data-occ="how-to-read">
                 Рахуються всі бронювання, крім скасованих, зокрема повернені: усі 3 788 перенесених мають статус «повернено» (виміряно 2026-10-04).
-                Бронювання стоїть у стовпці речі, коли ту річ видано під нього або закріплено за ним наперед (закріплене — пунктирне, з позначкою П); решта — у смузі «не призначено», бо бронь на моделі, а річ призначається при видачі (ADR 0011).
+                Бронювання стоїть у стовпці речі, коли ту річ видано під нього або закріплено за ним наперед (закріплене — пунктирне, з позначкою {{ $mPinned }}); решта — у смузі «не призначено», бо бронь на моделі, а річ призначається при видачі (ADR 0011).
                 Стан одиниці (чистка, ремонт тощо) не має власних дат: його зафарбовано від дня останньої події, що привела одиницю до цього стану, а без події — від сьогодні й до кінця місяця.
                 Списана одиниця лишається стовпцем, приглушеним. «Одиниць» — одиниці моделі, крім списаних, або число, введене для моделі без поштучного обліку (у підказці стовпця — «число»); «невідомо» означає, що кількості ще нема, а не що її нуль. Модель без поштучного обліку має безіменні місця (·): за кожним місцем немає речі, і стан чи ремонт на ньому не записати.
                 Вихідні (сб, нд) виділені. Клітинка смуги «не призначено» з рамкою — зайнято більше, ніж є одиниць: це не помилка даних, менеджер вирішує; натисніть на клітинку, щоб побачити бронювання.
@@ -42,10 +48,9 @@
         <div class="occ-notice occ-notice-warn" data-occ="no-units">{{ B::NO_UNITS }}</div>
     @endif
     <div class="occ-legend" data-occ="legend">
-        <span class="occ-mark">З</span> видано (перший день броні)
-        <span class="occ-mark">С</span> здано (останній день броні)
-        <span class="occ-mark">УБ</span> усна бронь
-        <span class="occ-mark">П</span> річ закріплено за бронню, але ще не видано (пунктирна рамка)
+        @foreach (K::cases() as $kind)
+            <span class="occ-mark" data-occ="legend-{{ $kind->value }}">{{ $marks->mark($kind) }}</span> {{ $marks->meaning($kind) }}
+        @endforeach
     </div>
 
     @if ($grid['tabs'] === [])
@@ -156,9 +161,9 @@
                                                 <td class="{{ $base }}"></td>
                                             @elseif ($c['kind'] === 'booking')
                                                 <td class="{{ $base }} occ-bk occ-c{{ $c['colour'] }} @if ($c['verbal']) occ-verbal @endif @if ($c['start']) occ-start @endif @if ($c['end']) occ-end @endif @if ($c['pinned']) occ-pinned @endif" data-pinned="{{ $c['pinned'] ? 1 : 0 }}" data-booking="{{ $c['booking_id'] }}" title="{{ $c['title'] }}" wire:click="select({{ $m['product_id'] }}, '{{ $date }}')">
-                                                    @if ($c['start'] && $c['pinned'])<span class="occ-mark" data-occ="pin">П</span>@elseif ($c['start'])<span class="occ-mark" data-occ="start">З</span>@endif
-                                                    @if ($c['verbal'])<span class="occ-mark" data-occ="verbal">УБ</span>@endif
-                                                    @if ($c['end'])<span class="occ-mark" data-occ="end">С</span>@endif
+                                                    @if ($c['start'] && $c['pinned'])<span class="occ-mark" data-occ="pin">{{ $mPinned }}</span>@elseif ($c['start'])<span class="occ-mark" data-occ="start">{{ $mStart }}</span>@endif
+                                                    @if ($c['verbal'])<span class="occ-mark" data-occ="verbal">{{ $mVerbal }}</span>@endif
+                                                    @if ($c['end'])<span class="occ-mark" data-occ="end">{{ $mEnd }}</span>@endif
                                                 </td>
                                             @else
                                                 <td class="{{ $base }} occ-state occ-s-{{ $c['state'] }}" data-state="{{ $c['state'] }}" title="{{ $c['title'] }}">{{ $c['word'] }}</td>
@@ -168,7 +173,7 @@
                                         @if ($l === null)
                                             <td class="occ-cell occ-lane @if ($wk) occ-wk @endif"></td>
                                         @else
-                                            <td class="occ-cell occ-lane occ-bk occ-c{{ $l['colour'] }} @if ($l['verbal']) occ-verbal @endif @if ($l['over']) occ-over @endif" data-lane="{{ $l['count'] }}" data-over="{{ $l['over'] ? 1 : 0 }}" title="Без речі, брони: {{ implode(', ', $l['booking_ids']) }}" wire:click="select({{ $m['product_id'] }}, '{{ $date }}')">{{ $l['count'] }}@if ($l['verbal'])<span class="occ-mark" data-occ="verbal">УБ</span>@endif</td>
+                                            <td class="occ-cell occ-lane occ-bk occ-c{{ $l['colour'] }} @if ($l['verbal']) occ-verbal @endif @if ($l['over']) occ-over @endif" data-lane="{{ $l['count'] }}" data-over="{{ $l['over'] ? 1 : 0 }}" title="Без речі, брони: {{ implode(', ', $l['booking_ids']) }}" wire:click="select({{ $m['product_id'] }}, '{{ $date }}')">{{ $l['count'] }}@if ($l['verbal'])<span class="occ-mark" data-occ="verbal">{{ $mVerbal }}</span>@endif</td>
                                         @endif
                                     @endforeach
                                 @endforeach

@@ -117,6 +117,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(LegacyOrderSource::class, LegacyOrderRepository::class);
         // P-91: status captions, read once per request.
         $this->app->scoped(OrderStatusLabels::class);
+        // P-178: the board's letters and legend words, read once per request.
+        $this->app->scoped(\App\Modules\Rental\Fleet\BoardMarks::class);
         $this->app->scoped(CurrentShopSetting::class);
         $this->app->scoped(HistoricalPeak::class);
         $this->app->bind(LegacyCategoryImageFiles::class, fn () => new LegacyCategoryImageFiles(config('legacy.wa_data_path')));

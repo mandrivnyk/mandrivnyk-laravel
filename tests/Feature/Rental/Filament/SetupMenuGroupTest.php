@@ -48,7 +48,7 @@ class SetupMenuGroupTest extends TestCase
         sort($expected);
         $this->assertSame($expected, $main, 'the main menu: 8 items besides the dashboard, was 14');
         $this->assertSame(
-            ['Налаштування прокату', 'Локації', 'Вкладки дошки', 'Статуси замовлень', 'Відповідність моделей', 'Місткість моделей'],
+            ['Налаштування прокату', 'Локації', 'Вкладки дошки', 'Статуси замовлень', 'Позначки дошки', 'Відповідність моделей', 'Місткість моделей'],
             $menu['Наладка']
         );
         $this->assertSame(['', 'Наладка', 'Інструкція', 'Проєкт'], array_keys($menu), 'the group sits before the instruction and the project');

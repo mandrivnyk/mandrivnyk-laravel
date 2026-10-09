@@ -505,7 +505,11 @@ class OccupancyBoardTest extends TestCase
         $this->assertSame($small, $large);
         $this->assertSame(9, $large, '8 before P-109, plus the one query that reads the board groups');
 
-        $page = fn (string $month) => $count(fn () => $this->board($month));
+        // P-178: the board's marks are read once per request; the test app lives across requests, so the first page would pay the read and the second would not.
+        $page = fn (string $month) => $count(function () use ($month) {
+            app(\App\Modules\Rental\Fleet\BoardMarks::class)->forget();
+            $this->board($month);
+        });
         $this->assertSame($page('2026-02'), $page('2026-10'), 'the page too: 28 days with one column and 31 days with fifty cost the same');
     }
 
