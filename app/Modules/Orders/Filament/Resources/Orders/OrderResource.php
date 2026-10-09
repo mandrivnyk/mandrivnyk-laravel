@@ -26,6 +26,7 @@ use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
@@ -139,9 +140,15 @@ class OrderResource extends Resource
             ]),
             OrderFormDeposit::section(edit: false),
             Section::make('Статус')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
-                Select::make('status')
+                // P-174: buttons, not a list. Every part comes from the statuses' settings
+                // (P-91): the words, the order (`sort_order`), the colour and the icon. A
+                // status with no colour is drawn gray, Filament's neutral, never an invented one.
+                ToggleButtons::make('status')
                     ->label('Статус на початку')
-                    ->options(collect(app(OrderStatusLabels::class)->ordered())->mapWithKeys(fn (OrderStatus $s): array => [$s->value => OrderCardPresenter::statusLabel($s)])->all())
+                    ->inline()
+                    ->options(fn (): array => collect(app(OrderStatusLabels::class)->ordered())->mapWithKeys(fn (OrderStatus $s): array => [$s->value => OrderCardPresenter::statusLabel($s)])->all())
+                    ->colors(fn (): array => collect(app(OrderStatusLabels::class)->ordered())->mapWithKeys(fn (OrderStatus $s): array => [$s->value => OrderCardPresenter::statusColor($s) ?? 'gray'])->all())
+                    ->icons(fn (): array => collect(app(OrderStatusLabels::class)->ordered())->filter(fn (OrderStatus $s): bool => OrderCardPresenter::statusIcon($s) !== null)->mapWithKeys(fn (OrderStatus $s): array => [$s->value => OrderCardPresenter::statusIcon($s)])->all())
                     ->default(OrderStatus::Processing->value)
                     ->required(),
             ]),
