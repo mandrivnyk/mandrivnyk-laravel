@@ -43,6 +43,7 @@ class DocsTasksCheckCommand extends Command
         '17' => [Finding::BLOCK, 'Заголовок запису в OVERVIEW.md = Ярлик і Статус картки'],
         '19' => [Finding::BLOCK, 'Картка todo без коміта з кодом, що відкривається її ID'],
         '20' => [Finding::BLOCK, 'Коміт назвав картку в заголовку й не навʼязався до жодної'],
+        '21' => [Finding::BLOCK, 'Картка review без непорожнього розділу «Перевірка власником»'],
         '10' => [Finding::WARN, 'Картка done, залежність не done'],
         '11a' => [Finding::WARN, 'Вид: невизначено'],
         '11b' => [Finding::WARN, 'Віха: невизначено'],

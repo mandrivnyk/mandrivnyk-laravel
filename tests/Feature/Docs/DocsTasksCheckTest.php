@@ -53,6 +53,17 @@ class DocsTasksCheckTest extends TestCase
         file_put_contents($path, str_replace($search, $replace, $text));
     }
 
+    /** Moves A-04 to review on the card, the board and OVERVIEW.md, so that only rule 21 can have a say. */
+    private function makeFourthReview(bool $withOwnerCheck, string $section = "## Перевірка власником\n\nДе: `/admin/x`. Що: чи видно кнопку?\n"): void
+    {
+        $this->mutate('A-04-fourth.md', 'Статус:       todo', 'Статус:       review');
+        $this->mutate('README.md', '[Fourth card](A-04-fourth.md) | porter | todo', '[Fourth card](A-04-fourth.md) | porter | review');
+        $this->mutate('OVERVIEW.md', '### A-04 — Fourth card · todo', '### A-04 — Fourth card · review');
+        if ($withOwnerCheck) {
+            file_put_contents($this->dir.'/A-04-fourth.md', "\n".$section, FILE_APPEND);
+        }
+    }
+
     /** @return array{0: int, 1: string} */
     private function run_(array $options = []): array
     {
@@ -583,16 +594,89 @@ class DocsTasksCheckTest extends TestCase
 
     public function test_rule_13_cards_in_review_and_in_progress_are_listed_without_failing(): void
     {
-        $this->mutate('A-04-fourth.md', 'Статус:       todo', 'Статус:       review');
-        $this->mutate('README.md', '[Fourth card](A-04-fourth.md) | porter | todo', '[Fourth card](A-04-fourth.md) | porter | review');
+        $this->makeFourthReview(withOwnerCheck: true);
         $this->mutate('A-03-third.md', 'Статус:       todo', 'Статус:       in progress (half)');
         $this->mutate('README.md', 'сесія на сервері | todo', 'сесія на сервері | in progress');
-        $this->mutate('OVERVIEW.md', '### A-04 — Fourth card · todo', '### A-04 — Fourth card · review');
         $this->mutate('OVERVIEW.md', '### A-03 — Third card · todo', '### A-03 — Third card · in progress');
 
         $out = $this->assertNotBlocked('[13] Чекає на людину (review, in progress) (попередження): 2');
         $this->assertStringContainsString('A-04 is [review]', $out);
         $this->assertStringContainsString('A-03 is [in progress]', $out);
+    }
+
+    public function test_rule_21_a_review_card_without_the_owner_check_section_blocks(): void
+    {
+        $this->makeFourthReview(withOwnerCheck: false);
+
+        $out = $this->assertBlocked('A-04 is [review] and has no [## Перевірка власником] section');
+        $this->assertStringContainsString('A-04-fourth.md:', $out);
+        $this->assertStringContainsString('[21] Картка review без непорожнього розділу', $out);
+    }
+
+    public function test_rule_21_a_review_card_with_the_section_passes(): void
+    {
+        $this->makeFourthReview(withOwnerCheck: true);
+
+        $this->assertNotBlocked('[21] Картка review без непорожнього розділу «Перевірка власником» (блокувальне): 0');
+    }
+
+    public function test_rule_21_a_note_in_the_status_does_not_exempt_a_review_card(): void
+    {
+        $this->makeFourthReview(withOwnerCheck: false);
+        $this->mutate('A-04-fourth.md', 'Статус:       review', 'Статус:       review (чекає на погляд)');
+
+        $this->assertBlocked('A-04 is [review] and has no');
+    }
+
+    /** @return array<string, array{0: string}> */
+    public static function emptySections(): array
+    {
+        return [
+            'heading and nothing' => ["## Перевірка власником\n"],
+            'heading and blank lines' => ["## Перевірка власником\n\n   \n\n"],
+            'heading and an html comment' => ["## Перевірка власником\n\n<!-- де й що -->\n"],
+            'heading then the next section' => ["## Перевірка власником\n\n## Промпт для запуску\n\nтекст\n"],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('emptySections')]
+    public function test_rule_21_an_empty_section_is_the_same_defect_as_a_missing_one(string $section): void
+    {
+        $this->makeFourthReview(withOwnerCheck: true, section: $section);
+
+        $this->assertBlocked('A-04 is [review] and its [## Перевірка власником] section is empty');
+    }
+
+    /** @return array<string, array{0: string}> */
+    public static function notASection(): array
+    {
+        return [
+            'a deeper heading' => ["### Перевірка власником\n\nтекст\n"],
+            'inside a code fence' => ["```\n## Перевірка власником\n\nтекст\n```\n"],
+            'a mention in prose' => ["Перевірка власником у браузері — той самий пункт.\n"],
+            'another title' => ["## Перевірка власником картки\n\nтекст\n"],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('notASection')]
+    public function test_rule_21_only_the_second_level_heading_counts(string $section): void
+    {
+        $this->makeFourthReview(withOwnerCheck: true, section: $section);
+
+        $this->assertBlocked('A-04 is [review] and has no [## Перевірка власником] section');
+    }
+
+    public function test_rule_21_a_subheading_inside_the_section_is_part_of_it(): void
+    {
+        $this->makeFourthReview(withOwnerCheck: true, section: "## Перевірка власником\n\n### Де\n\n`/admin/x`\n");
+
+        $this->assertNotBlocked('[21] Картка review без непорожнього розділу «Перевірка власником» (блокувальне): 0');
+    }
+
+    public function test_rule_21_asks_nothing_of_todo_and_done_cards(): void
+    {
+        // A-01 and A-02 are done, A-03 and A-04 are todo: none has the section, and the set is green.
+        $this->assertNotBlocked('[21] Картка review без непорожнього розділу «Перевірка власником» (блокувальне): 0');
     }
 
     public function test_rule_14_a_return_card_without_a_card_in_dependencies_is_counted_without_failing(): void
@@ -773,7 +857,7 @@ class DocsTasksCheckTest extends TestCase
     {
         [, $out] = $this->run_();
 
-        $this->assertStringContainsString('прочитано 4 карток; блокувальних розбіжностей 0 із 20 правил; 2 пропущено (перевірка неповна); попереджень 0', $out);
+        $this->assertStringContainsString('прочитано 4 карток; блокувальних розбіжностей 0 із 21 правил; 2 пропущено (перевірка неповна); попереджень 0', $out);
     }
 
     public function test_m07_the_summary_does_not_mention_skipping_when_nothing_is_skipped(): void

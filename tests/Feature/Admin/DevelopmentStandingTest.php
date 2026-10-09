@@ -125,6 +125,76 @@ MD);
         return array_values($ids);
     }
 
+    private function reviewA04(string $section): void
+    {
+        $this->mutate('A-04-fourth.md', 'Статус:       todo', 'Статус:       review');
+        file_put_contents($this->dir.'/A-04-fourth.md', "\n".$section, FILE_APPEND);
+    }
+
+    /** The review row of one card, cut from the real HTTP answer. */
+    private function reviewRow(string $id): string
+    {
+        $this->assertSame(1, preg_match('#<li[^>]*data-review-card="'.$id.'".*?</li>#s', $this->html(), $m), "no review row for {$id}");
+
+        return $m[0];
+    }
+
+    public function test_p180_the_review_label_is_a_switch_and_the_id_stays_a_link(): void
+    {
+        $this->reviewA04("## Перевірка власником\n\nДе: `/admin/orders`. Що: чи видно **кнопку**?\n");
+
+        $row = $this->reviewRow('A-04');
+
+        // the ID is still the link to the whole card
+        $this->assertMatchesRegularExpression('#<a class="dev-link" href="[^"]*card=A-04">A-04</a>#', $row);
+        // the label is the summary of a native details element, not a second link: it opens from the
+        // keyboard and carries its own open/closed state, which a hand-made aria-expanded would only imitate
+        $this->assertSame(1, substr_count($row, '<a '), 'the row must hold exactly one link: the ID');
+        $this->assertMatchesRegularExpression('#<details class="dev-review-details" data-review-details>\s*<summary class="dev-toggle" data-review-toggle>Fourth card</summary>#', $row);
+        $this->assertDoesNotMatchRegularExpression('#<details[^>]*\sopen[\s>=]#', $row, 'closed on arrival');
+        // the ID link stands outside the summary: a link inside it would fight the toggle
+        $this->assertDoesNotMatchRegularExpression('#<summary[^>]*>[^<]*<a #', $row);
+        $this->assertMatchesRegularExpression('#</summary>\s*<div class="dev-check dev-text" data-review-check>#', $row);
+        // the text is already on the page: showing it is the browser's, not a server round-trip
+        $this->assertStringContainsString('Де: <code>/admin/orders</code>', $row);
+        $this->assertStringContainsString('<strong>кнопку</strong>', $row);
+        $this->assertDoesNotMatchRegularExpression('#wire:click|wire:model|\$wire#', $row);
+    }
+
+    public function test_p180_the_hidden_text_is_the_cards_own_section_and_nothing_else(): void
+    {
+        $this->reviewA04("## Перевірка власником\n\nУнікальний текст перевірки.\n\n## Промпт для запуску\n\nІнший розділ.\n");
+
+        $row = $this->reviewRow('A-04');
+
+        $this->assertStringContainsString('Унікальний текст перевірки.', $row);
+        $this->assertStringNotContainsString('Інший розділ', $row);
+        // a card that is not in review carries no row at all
+        $this->assertStringNotContainsString('data-review-card="A-02"', $this->html());
+    }
+
+    public function test_p180_a_review_card_without_the_section_says_so_instead_of_opening_onto_nothing(): void
+    {
+        $this->reviewA04("Просто абзац.\n");
+
+        $row = $this->reviewRow('A-04');
+
+        $this->assertStringContainsString('У картці немає розділу «Перевірка власником»', $row);
+    }
+
+    public function test_p180_raw_html_in_the_section_is_escaped(): void
+    {
+        $this->reviewA04("## Перевірка власником\n\n<script>alert(1)</script> текст\n");
+
+        // the raw answer, not html(): that helper decodes entities, which would undo the escaping under test
+        $owner = User::factory()->fullAccess()->create();
+        $raw = $this->actingAs($owner)->get('/admin/development')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('<script>alert(1)', $raw);
+        $this->assertStringContainsString('&lt;script&gt;alert(1)', $raw);
+        $this->assertStringContainsString('текст', $raw);
+    }
+
     public function test_every_declared_module_is_shown_including_empty_and_milestoneless_ones(): void
     {
         $text = $this->text($this->standing($this->html()));

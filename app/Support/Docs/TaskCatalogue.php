@@ -75,6 +75,7 @@ final class TaskCatalogue
                 'executor' => $card->executor(),
                 'path' => $card->path,
                 'summary' => $summaries[$id] ?? null,
+                'ownerCheck' => $card->ownerCheck,
                 'dependsOn' => array_map($ref, $card->dependencyIds()),
                 'blocks' => array_map($ref, $blocks[$id] ?? []),
                 'decisions' => $numbers,

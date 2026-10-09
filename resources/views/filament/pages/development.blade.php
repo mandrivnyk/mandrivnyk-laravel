@@ -137,7 +137,22 @@
                 <h3 class="dev-sub">На погляд власника (review) <span class="dev-muted">{{ count($st->waitingReview) }}</span></h3>
                 <ul class="dev-list">
                     @forelse ($st->waitingReview as $c)
-                        <li><a class="dev-link" href="{{ $this->cardUrl($c['id']) }}">{{ $c['id'] }}</a> {{ $c['label'] }}</li>
+                        {{-- P-180: the label is a switch, the ID stays a link to the whole card. A native details/summary: it opens from the keyboard and tells assistive technology its state by itself, needs no script (the P-81 guard keeps Alpine state out of this view) and the text is already on the page, so showing it asks the server for nothing. --}}
+                        <li data-review-card="{{ $c['id'] }}">
+                            <div class="dev-review">
+                                <a class="dev-link" href="{{ $this->cardUrl($c['id']) }}">{{ $c['id'] }}</a>
+                                <details class="dev-review-details" data-review-details>
+                                    <summary class="dev-toggle" data-review-toggle>{{ $c['label'] }}</summary>
+                                    <div class="dev-check dev-text" data-review-check>
+                                        @if (($c['ownerCheck'] ?? null) !== null && $c['ownerCheck'] !== '')
+                                            {{ $this->ownerCheckHtml($c['ownerCheck']) }}
+                                        @else
+                                            <p class="dev-bad">У картці немає розділу «Перевірка власником».</p>
+                                        @endif
+                                    </div>
+                                </details>
+                            </div>
+                        </li>
                     @empty
                         <li class="dev-muted">таких карток немає</li>
                     @endforelse

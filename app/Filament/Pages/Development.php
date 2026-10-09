@@ -162,6 +162,12 @@ class Development extends Page
         return $text === null ? null : new HtmlString(Str::markdown($text, ['html_input' => 'escape', 'allow_unsafe_links' => false]));
     }
 
+    /** P-180: the owner-check section of a card, as the markdown of the card itself is shown. */
+    public function ownerCheckHtml(string $text): HtmlString
+    {
+        return new HtmlString(Str::markdown($text, ['html_input' => 'escape', 'allow_unsafe_links' => false]));
+    }
+
     public function cardUrl(string $id): string
     {
         return static::getUrl(['card' => $id]);

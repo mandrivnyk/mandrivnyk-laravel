@@ -3,7 +3,7 @@
 namespace App\Support\Docs;
 
 /**
- * docs/tasks/M-01-tasks-check-command.md, "Правила перевірки". Rules 1-9, 16, 17 and 19 are
+ * docs/tasks/M-01-tasks-check-command.md, "Правила перевірки". Rules 1-9, 16, 17, 19 and 21 are
  * blocking, 10-15 are warnings. Rule numbers are labels, not a priority.
  *
  * A defect is reported by exactly one rule, so one broken thing is one
@@ -36,6 +36,7 @@ final class TaskChecker
             $this->ruleKindAndMilestone($card, $corpus, $f);
             $this->ruleDependenciesExist($card, $byId, $f);
             $this->ruleFencesClosed($card, $f);
+            $this->ruleReviewHasOwnerCheck($card, $f);
         }
 
         $this->ruleBoardRows($corpus, $f);
@@ -210,6 +211,28 @@ final class TaskChecker
         $f[] = new Finding('16', Finding::BLOCK, $card->path, $lines[0],
             'odd number of ``` lines ('.count($lines).'), a fenced block is not closed: '
             .implode(', ', array_map(fn ($l) => "{$card->path}:{$l}", $lines)));
+    }
+
+    /**
+     * Rule 21 (P-180): a card waiting for the owner says where to look and what to check.
+     * "Waiting" is the status `review` (the part before a parenthesis, like everywhere);
+     * `done` cards are not asked, they were accepted without it. Missing heading and a
+     * heading with nothing under it are the same defect: the owner's list would open onto
+     * an empty line. What counts as nothing: whitespace and HTML comments only.
+     */
+    private function ruleReviewHasOwnerCheck(TaskCard $card, array &$f): void
+    {
+        if ($card->status() !== 'review') {
+            return;
+        }
+        $heading = '## '.TaskCardParser::OWNER_CHECK_HEADING;
+        if ($card->ownerCheck === null) {
+            $f[] = new Finding('21', Finding::BLOCK, $card->path, $card->line('Статус'),
+                "{$card->id} is [review] and has no [{$heading}] section: say where the owner goes and what to check");
+        } elseif ($card->ownerCheck === '') {
+            $f[] = new Finding('21', Finding::BLOCK, $card->path, $card->ownerCheckLine,
+                "{$card->id} is [review] and its [{$heading}] section is empty");
+        }
     }
 
     /** Rule 9: the dependency graph has no cycle. */

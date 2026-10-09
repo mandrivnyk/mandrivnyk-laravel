@@ -22,6 +22,9 @@ final class TaskCard
         public readonly int $headingLine,
         /** @var list<int> line numbers of every ``` line in the file, inside and outside the field block */
         public readonly array $fenceLines = [],
+        /** P-180: body of `## Перевірка власником`; null = no such heading, '' = heading with nothing under it */
+        public readonly ?string $ownerCheck = null,
+        public readonly int $ownerCheckLine = 0,
     ) {}
 
     public function has(string $key): bool

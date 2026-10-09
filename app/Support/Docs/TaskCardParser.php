@@ -9,6 +9,9 @@ final class TaskCardParser
         'Готово, коли', 'Виконавець', 'Залежності', 'Статус', 'Після картки',
     ];
 
+    /** The body section the owner reads when a card waits for review (P-180). */
+    public const OWNER_CHECK_HEADING = 'Перевірка власником';
+
     /** A card file is `<ID>-<slug>.md`, ID being a letter, a hyphen and two or more digits. */
     public static function idFromFileName(string $file): ?string
     {
@@ -69,6 +72,8 @@ final class TaskCardParser
             }
         }
 
+        $owner = $this->ownerCheckSection($lines);
+
         return new TaskCard(
             id: (string) self::idFromFileName($file),
             file: $file,
@@ -79,6 +84,51 @@ final class TaskCardParser
             headingId: $headingId,
             headingLine: $headingLine,
             fenceLines: $fenceLines,
+            ownerCheck: $owner['text'],
+            ownerCheckLine: $owner['line'],
         );
+    }
+
+    /**
+     * P-180: the body of the `## Перевірка власником` section, or null when the card has no
+     * such heading. The section ends at the next `#` or `##` heading; headings inside a
+     * fenced block do not count, either as the start or as the end. HTML comments are
+     * dropped before the body is judged, so a placeholder left in a comment is not text.
+     *
+     * @param  list<string>  $lines
+     * @return array{text: ?string, line: int}
+     */
+    private function ownerCheckSection(array $lines): array
+    {
+        $fenced = false;
+        $start = null;
+        $body = [];
+
+        foreach ($lines as $index => $text) {
+            if (preg_match('/^\s*```/', $text)) {
+                $fenced = ! $fenced;
+            }
+            if (! $fenced && preg_match('/^#{1,2}\s+(.*?)\s*$/u', $text, $h)) {
+                if ($start !== null) {
+                    break;
+                }
+                if ($h[1] === self::OWNER_CHECK_HEADING && str_starts_with($text, '## ')) {
+                    $start = $index + 1;
+                }
+
+                continue;
+            }
+            if ($start !== null) {
+                $body[] = $text;
+            }
+        }
+
+        if ($start === null) {
+            return ['text' => null, 'line' => 0];
+        }
+
+        $clean = preg_replace('/<!--.*?-->/su', '', implode("\n", $body));
+
+        return ['text' => trim((string) $clean), 'line' => $start];
     }
 }
