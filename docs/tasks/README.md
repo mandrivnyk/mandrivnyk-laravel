@@ -210,14 +210,14 @@
 | P-155 | [Редагування не стан](P-155-edit-is-not-a-state.md) | porter | review |
 | P-156 | [Згорнуті застереження дошки](P-156-board-notes-collapsed.md) | porter | todo |
 | P-157 | [Витік обробника в тестах](P-157-flaky-not-neighbours.md) | porter | review |
-| P-158 | [Блоки картки замовлення](P-158-order-card-blocks.md) | porter | todo |
+| P-158 | [Блоки картки замовлення](P-158-order-card-blocks.md) | porter | review |
 | P-159 | [Перетягування блоків картки](P-159-block-order-preference.md) | porter | review |
 | P-160 | [Парк за моделями](P-160-fleet-grouped-by-model.md) | porter | review |
 | P-161 | [Над чим порахована група](P-161-group-count-says-over-what.md) | porter | todo |
-| P-162 | [Пройти ланцюг наскрізь](P-162-walk-the-chain.md) | porter | todo |
+| P-162 | [Пройти ланцюг наскрізь](P-162-walk-the-chain.md) | porter | review |
 | P-163 | [Ціна й доступність варіанта](P-163-price-ignores-availability.md) | porter | todo |
 | P-164 | [Непрочитані блоки 2026](P-164-sheet-2026-unread-blocks.md) | porter | todo |
-| P-165 | [Звірка ціла](P-165-verify-all-today.md) | porter | todo |
+| P-165 | [Звірка ціла](P-165-verify-all-today.md) | porter | review |
 
 ## Порядок роботи
 
