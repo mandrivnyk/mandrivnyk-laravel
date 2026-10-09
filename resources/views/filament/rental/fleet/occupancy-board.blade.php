@@ -31,7 +31,7 @@
         <button type="button" class="occ-notes-toggle" data-occ="notes-toggle" aria-expanded="{{ $notesOpen ? 'true' : 'false' }}" wire:click="toggleNotes">
             <span class="occ-notes-caret">{{ $notesOpen ? '▾' : '▸' }}</span>
             <strong>Чого дошка не показує і як її читати</strong>
-            <span class="occ-notes-hint">Клітинка, що виглядає вільною, може бути недоступною.</span>
+            <span class="occ-notes-hint">{{ B::NOT_SHOWN_HINT }}</span>
             <span class="occ-notes-act">{{ $notesOpen ? 'згорнути' : 'розгорнути' }}</span>
         </button>
         @if ($notesOpen)
