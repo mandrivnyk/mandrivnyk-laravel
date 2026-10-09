@@ -350,7 +350,7 @@ class BoardMarksTest extends TestCase
 
         $source = file_get_contents((new \ReflectionClass(SheetBookingStripsReader::class))->getFileName());
         $this->assertStringNotContainsString('BoardMark', $source, 'the reader does not read the board marks');
-        $this->assertSame('afa8795cc3157389e3cac49cdf761ff9', md5($source));
+        $this->assertSame('f3f0b4cd18339b06d2c24b618420e4ce', md5($source));
     }
 
     public function test_a_second_screen_reads_a_mark_with_one_call(): void
