@@ -223,12 +223,14 @@
 | P-168 | [Застава як дія](P-168-deposit-is-never-taken.md) | porter | todo |
 | P-169 | [Скасування броні](P-169-cancel-a-booking.md) | porter | todo |
 | P-170 | [Згорнутий рядок і константа](P-170-folded-line-follows-the-constant.md) | porter | todo |
-| P-171 | [Місткість виправна](P-171-capacity-editable.md) | porter | todo |
+| P-171 | [Місткість виправна](P-171-capacity-editable.md) | porter | review |
 | P-172 | [Означення «в парку»](P-172-in-the-park-means.md) | porter | review |
 | P-173 | [Позиція веде на товар](P-173-item-name-links-to-product.md) | porter | review |
 | P-174 | [Стан кнопками](P-174-status-as-buttons.md) | porter | todo |
 | P-175 | [Зразок телефона](P-175-phone-has-no-shape.md) | porter | todo |
 | P-176 | [Продовження прокату](P-176-extend-a-rental.md) | porter | todo |
+| P-177 | [Замовлення з дошки](P-177-board-cell-opens-the-order.md) | porter | todo |
+| P-178 | [Позначки дошки](P-178-board-marks-are-editable.md) | porter | todo |
 
 ## Порядок роботи
 
