@@ -6,14 +6,21 @@ use App\Models\User;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Actions\CreateOrder;
 use App\Modules\Orders\Actions\TransitionOrder;
+use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Models\Order;
+use App\Modules\Rental\Actions\CancelBooking;
 use App\Modules\Rental\Actions\InspectUnit;
 use App\Modules\Rental\Actions\IssueUnit;
 use App\Modules\Rental\Actions\ReceiveBooking;
+use App\Modules\Rental\Actions\ReturnDeposit;
+use App\Modules\Rental\Actions\TakeDeposit;
 use App\Modules\Rental\Enums\BookingStatus;
+use App\Modules\Rental\Enums\DepositKind;
+use App\Modules\Rental\Enums\DepositStatus;
 use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Enums\LocationRole;
+use App\Modules\Rental\Exceptions\BookingNotCancellable;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductTranslation;
 use App\Modules\Rental\Models\FleetUnit;
@@ -31,16 +38,23 @@ use Tests\TestCase;
  *
  * HOW TO READ THIS FILE. Two kinds of test, told apart by name:
  *
- *  - `test_chain_*`   states CORRECT behaviour of the links that exist. If one
- *                     of these goes red, a link broke.
- *  - `test_BOUNDARY_*` states a GAP, not a design. Each asserts that two links
- *                     are NOT connected today. They are expected to go red the
- *                     day someone connects them (P-168 deposit, P-169
- *                     cancellation, P-176 prolongation, or a sync between the
- *                     order ladder and the booking ladder). That is the point:
- *                     the failing test names the gap that just closed. Then
- *                     flip the assertion into a `test_chain_*` one; do not
- *                     "fix" it back to keep the gap.
+ *  - `test_chain_*`   states CORRECT behaviour of links that exist. If one goes red,
+ *                     a link broke. A gap that has been closed lives here too (deposit
+ *                     P-168, cancellation P-169): it was flipped, not deleted (P-182).
+ *  - `test_BOUNDARY_*` states that two links are NOT connected today.
+ *
+ * A BOUNDARY test is a guard only if it can go red, and that depends on what it does:
+ *
+ *  - It WALKS the step it says is disconnected (orderTo, IssueUnit, ReceiveBooking,
+ *    InspectUnit, CreateOrder all run in the test). Then connecting the links changes
+ *    what it sees and it goes red. Each such test names its tripwire in its docblock.
+ *  - Or it asserts that a CAPABILITY is absent (no code anywhere in app/ can do the step).
+ *    A row count after a walk that never performs the step proves nothing: it stays zero
+ *    whether or not the system can do it. That mistake made the P-168 and P-169 guards
+ *    green after both gaps were closed (P-182).
+ *
+ * When a BOUNDARY test goes red, the gap just closed: flip it into a `test_chain_*`
+ * test that walks the step; do not "fix" it back to keep the gap.
  */
 class OrderChainWalkTest extends TestCase
 {
@@ -167,15 +181,63 @@ class OrderChainWalkTest extends TestCase
         $this->assertSame(BookingStatus::Returned, $this->booking->fresh()->status);
     }
 
-    // ---- BOUNDARY: today's gaps, NOT design. Expected to go red when a gap is closed ------
+    // ---- the two gaps that were closed, walked now (P-182) -------------------------------
 
-    public function test_BOUNDARY_no_deposit_row_is_ever_created_P168(): void
+    public function test_chain_a_deposit_is_taken_before_the_issue_and_returned_after_the_inspection_each_with_the_actor(): void
     {
-        $this->walkToTheEnd();
+        $this->orderTo(OrderStatus::Paid);
+        $deposit = app(TakeDeposit::class)($this->order, DepositKind::Cash, $this->manager, 1500.0);
 
-        $this->assertSame(0, $this->rows('deposits'), 'nothing creates a Deposit (app/ has no Deposit::create); P-168');
+        $this->assertSame(1, $this->rows('deposits'));
+        $this->assertSame(DepositStatus::Held, $deposit->fresh()->status);
+        $this->assertSame($this->manager->id, $deposit->fresh()->held_by);
+        $this->assertSame(1, DB::table('order_events')->where('type', OrderEventType::DepositHeld->value)->count());
+
+        app(IssueUnit::class)($this->booking, $this->unit, $this->manager);
+        app(ReceiveBooking::class)($this->booking, $this->manager);
+        app(InspectUnit::class)($this->unit, FleetUnitStatus::Ready, $this->manager);
+        app(ReturnDeposit::class)($deposit, $this->manager);
+
+        $this->assertSame(DepositStatus::Returned, $deposit->fresh()->status);
+        $this->assertSame($this->manager->id, $deposit->fresh()->returned_by);
+        $this->assertSame(
+            [OrderEventType::DepositHeld->value, OrderEventType::DepositReturned->value],
+            DB::table('order_events')->whereIn('type', [OrderEventType::DepositHeld->value, OrderEventType::DepositReturned->value])->orderBy('id')->pluck('type')->all(),
+        );
+        $this->assertSame(0, DB::table('order_events')->whereNull('actor_id')->count());
+        $this->assertSame(BookingStatus::Returned, $this->booking->fresh()->status, 'the deposit does not touch the booking');
     }
 
+    /** Cancelling is a step of ITS OWN booking: the walk above ends at "returned", which a cancel would contradict. */
+    public function test_chain_a_booking_still_at_request_is_cancelled_with_a_reason_and_an_actor_and_the_order_is_left_alone(): void
+    {
+        app(CancelBooking::class)($this->booking, $this->manager, 'Client backed out');
+
+        $this->assertSame(BookingStatus::Cancelled, $this->booking->fresh()->status);
+        $event = DB::table('rental_booking_events')->where('booking_id', $this->booking->id)->sole();
+        $this->assertSame('request', $event->from_status);
+        $this->assertSame('cancelled', $event->to_status);
+        $this->assertSame($this->manager->id, $event->actor_id);
+        $this->assertSame('Client backed out', $event->note);
+        $this->assertSame(OrderStatus::Processing, $this->order->fresh()->status, 'P-84: cancelling the booking does not move the order');
+    }
+
+    public function test_chain_a_booking_that_was_issued_cannot_be_cancelled(): void
+    {
+        $this->orderTo(OrderStatus::Paid);
+        app(IssueUnit::class)($this->booking, $this->unit, $this->manager);
+
+        try {
+            app(CancelBooking::class)($this->booking, $this->manager, 'Too late');
+            $this->fail('An issued booking was cancelled.');
+        } catch (BookingNotCancellable) {
+            $this->assertSame(BookingStatus::Issued, $this->booking->fresh()->status);
+            $this->assertSame(0, DB::table('rental_booking_events')->where('to_status', 'cancelled')->count());
+        }
+    }
+    // ---- BOUNDARY: today's gaps, NOT design. Guards, see the header ------------------------
+
+    /** GUARD (walks orderTo twice). Red when: TransitionOrder starts moving the booking or writing its events. */
     public function test_BOUNDARY_order_status_does_not_move_the_booking(): void
     {
         $this->orderTo(OrderStatus::Verbal);
@@ -186,6 +248,7 @@ class OrderChainWalkTest extends TestCase
         $this->assertSame(0, $this->rows('rental_booking_events'));
     }
 
+    /** GUARD (walks issue, return, inspect). Red when: IssueUnit/ReceiveBooking/InspectUnit start moving orders.status. */
     public function test_BOUNDARY_issue_and_return_do_not_move_the_order(): void
     {
         $this->orderTo(OrderStatus::Paid);
@@ -197,25 +260,40 @@ class OrderChainWalkTest extends TestCase
         $this->assertSame(OrderStatus::Paid, $this->order->fresh()->status, 'after issue and return the order is still paid');
     }
 
+    /** GUARD (setUp runs CreateOrder). Red when: CreateOrder starts writing a booking event or an occupancy. */
     public function test_BOUNDARY_creating_the_order_gives_its_booking_no_event(): void
     {
         $this->assertSame(0, DB::table('rental_booking_events')->where('booking_id', $this->booking->id)->count());
         $this->assertSame(0, $this->rows('occupancies'));
     }
 
-    public function test_BOUNDARY_nothing_cancels_a_booking_P169(): void
-    {
-        $this->walkToTheEnd();
-
-        $this->assertSame(0, DB::table('rental_booking_events')->where('to_status', BookingStatus::Cancelled->value)->count());
-        $this->assertSame(0, DB::table('rental_bookings')->where('status', BookingStatus::Cancelled->value)->count());
-    }
-
-    public function test_BOUNDARY_only_the_booking_cause_of_occupancy_is_ever_written(): void
+    /**
+     * GUARD for the part the walk performs: issue, return and inspection write only `booking`
+     * (red when one of them starts a servicing/transit row). The walk has no transit, transfer or
+     * servicing step, so that part is a CAPABILITY check below.
+     */
+    public function test_BOUNDARY_only_the_booking_cause_of_occupancy_is_ever_written_by_the_walk(): void
     {
         $this->walkToTheEnd();
 
         $this->assertSame(['booking'], DB::table('occupancies')->pluck('cause')->unique()->values()->all(),
-            'transit_out, transit_back, servicing, transfer (ADR 0011/0012) are never created; inspection does not start servicing');
+            'inspection does not start servicing; return does not start transit_back');
+    }
+
+    /** CAPABILITY: no code in app/ names the other four causes, so nothing can write them. Red when one appears. */
+    public function test_BOUNDARY_no_code_can_write_transit_servicing_or_transfer_occupancy(): void
+    {
+        $hits = [];
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(app_path(), \FilesystemIterator::SKIP_DOTS));
+        foreach ($files as $file) {
+            if ($file->getExtension() !== 'php' || $file->getFilename() === 'OccupancyCause.php') {
+                continue;
+            }
+            if (preg_match('/OccupancyCause::(TransitOut|TransitBack|Servicing|Transfer)\b|[\'"](transit_out|transit_back|servicing|transfer)[\'"]\s*=>\s*[^,]*cause|[\'"]cause[\'"]\s*=>\s*[\'"](transit_out|transit_back|servicing|transfer)/', file_get_contents($file->getPathname()))) {
+                $hits[] = $file->getPathname();
+            }
+        }
+
+        $this->assertSame([], $hits, 'ADR 0011/0012: a non-booking occupancy cause is now referenced by app code (P-182)');
     }
 }
