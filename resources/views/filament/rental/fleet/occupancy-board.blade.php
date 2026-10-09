@@ -9,6 +9,7 @@
 @php
     use App\Modules\Rental\Enums\BoardMarkKind as K;
     use App\Modules\Rental\Filament\Pages\OccupancyBoard as B;
+    use App\Modules\Orders\Filament\OrderCardPresenter as P;
     $marks = app(\App\Modules\Rental\Fleet\BoardMarks::class);
     $mStart = $marks->mark(K::Start);
     $mEnd = $marks->mark(K::End);
@@ -82,34 +83,73 @@
         </div>
     @endif
 
+    {{--
+        P-177: the panel replaces the table that used to stand above the board. It is fixed to the right edge,
+        so it lies over the page and the grid underneath is neither pushed nor rebuilt. One panel: the order
+        and the client of each booking of the open cell, with a real link to the order.
+    --}}
     @if ($open !== null)
-        <div class="occ-detail" data-occ="detail">
-            <p class="occ-detail-title">
-                {{ $open['name'] }}, {{ $open['date']->format('d.m.Y') }}:
-                зайнято {{ $open['bookings']->sum('quantity') }} з <span data-denominator="{{ $open['units'] }}">{{ $open['units'] }}</span>
-                @if ($open['units'] === null) <em>(кількість невідома)</em> @endif
-            </p>
-            <table class="occ-detail-table">
-                <thead><tr><th>Бронь</th><th>Замовлення</th><th>Кількість</th><th>Період</th><th>Статус</th><th>Видані одиниці</th><th>Закріплені одиниці</th></tr></thead>
-                <tbody>
-                    @foreach ($open['bookings'] as $b)
-                        <tr>
-                            <td>#{{ $b->id }}</td>
-                            <td>{{ $b->order_id }} ({{ B::orderNumber($b->order_number) }})</td>
-                            <td>{{ $b->quantity }}</td>
-                            <td>{{ \Carbon\Carbon::parse($b->date_from)->format('d.m.Y') }} – {{ \Carbon\Carbon::parse($b->date_to)->format('d.m.Y') }}</td>
-                            <td>{{ $b->status->value }}</td>
-                            <td data-occ="detail-units">{{ implode(', ', \App\Modules\Rental\Availability\OccupancyGrid::unitNames($b->unit_names)) ?: 'ще не видано' }}</td>
-                            <td data-occ="detail-pinned">{{ implode(', ', \App\Modules\Rental\Availability\OccupancyGrid::unitNames($b->pinned_names)) ?: '—' }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-            <button type="button" class="occ-link" wire:click="close">закрити</button>
-        </div>
+        <aside class="occ-panel" data-occ="detail">
+            <div class="occ-panel-head">
+                <p class="occ-detail-title">
+                    {{ $open['name'] }}, {{ $open['date']->format('d.m.Y') }}:
+                    зайнято {{ $open['bookings']->sum('quantity') }} з <span data-denominator="{{ $open['units'] }}">{{ $open['units'] }}</span>
+                    @if ($open['units'] === null) <em>(кількість невідома)</em> @endif
+                </p>
+                <button type="button" class="occ-link" data-occ="detail-close" wire:click="close">закрити</button>
+            </div>
+            @foreach ($open['bookings'] as $b)
+                <section class="occ-panel-booking" data-occ="detail-booking" data-booking-card="{{ $b->id }}">
+                    @if ($b->order_id !== null)
+                        <a class="occ-link occ-panel-order" data-occ="order-link" href="{{ B::orderUrl((int) $b->order_id) }}">Відкрити замовлення {{ B::orderNumber($b->order_number) }}</a>
+                    @else
+                        <span class="occ-panel-order">Замовлення не вказано</span>
+                    @endif
+                    <dl class="occ-panel-facts">
+                        <div><dt>Клієнт</dt><dd data-occ="detail-client">{{ $b->client_name ?: '—' }}</dd></div>
+                        <div><dt>Телефон</dt><dd data-occ="detail-phone">{{ P::shortPhone($b->client_phone) ?: '—' }}</dd></div>
+                        <div><dt>Стан замовлення</dt><dd>{{ P::statusLabel(\App\Modules\Orders\Enums\OrderStatus::tryFrom((string) $b->order_status)) }}</dd></div>
+                        <div><dt>Канал</dt><dd>{{ P::channelLabel(\App\Modules\Orders\Enums\OrderChannel::tryFrom((string) $b->order_channel)) }}</dd></div>
+                        <div><dt>Разом</dt><dd>{{ P::money($b->order_total) ?? '—' }}</dd></div>
+                        <div><dt>Бронь</dt><dd>#{{ $b->id }}, {{ $b->status->value }}</dd></div>
+                        <div><dt>Кількість</dt><dd>{{ $b->quantity }}</dd></div>
+                        <div><dt>Період</dt><dd>{{ \Carbon\Carbon::parse($b->date_from)->format('d.m.Y') }} – {{ \Carbon\Carbon::parse($b->date_to)->format('d.m.Y') }}</dd></div>
+                        <div><dt>Видані одиниці</dt><dd data-occ="detail-units">{{ implode(', ', \App\Modules\Rental\Availability\OccupancyGrid::unitNames($b->unit_names)) ?: 'ще не видано' }}</dd></div>
+                        <div><dt>Закріплені одиниці</dt><dd data-occ="detail-pinned">{{ implode(', ', \App\Modules\Rental\Availability\OccupancyGrid::unitNames($b->pinned_names)) ?: '—' }}</dd></div>
+                    </dl>
+                </section>
+            @endforeach
+        </aside>
     @endif
 
-    <div class="occ-scroll">
+    {{--
+        P-177: the hover card. A cell names the bookings it is made of (data-tip); the card is cut from the hidden
+        sources below by this component and drawn outside the scroll box with position: fixed, so the edge of the
+        scroll does not clip it. The link in it is a real href (middle button and Ctrl-click open the order); a plain
+        click is taken over to open the panel on the right instead. No comments inside the attribute.
+    --}}
+    <div class="occ-root" x-data="{ shown: false, pos: '', product: 0, date: '', timer: null, cancel() { clearTimeout(this.timer); }, leave() { this.cancel(); this.timer = setTimeout(() => { this.shown = false; }, 250); }, over(e) { const el = e.target.closest('[data-tip]'); if (! el) { return; } this.cancel(); this.show(el); }, show(el) { const box = this.$refs.tip; const ids = el.dataset.tip.split(',').filter(Boolean); const sources = [...this.$root.querySelectorAll('[data-tip-src]')]; box.replaceChildren(); ids.slice(0, 5).forEach((id) => { const src = sources.find((n) => n.dataset.tipSrc === id); if (src) { box.appendChild(src.cloneNode(true)); } }); if (ids.length > 5) { const more = document.createElement('div'); more.textContent = 'ще ' + (ids.length - 5); box.appendChild(more); } const unit = document.createElement('div'); unit.className = 'occ-tip-unit'; unit.textContent = el.dataset.tipUnit + (el.dataset.tipNote ? ' (' + el.dataset.tipNote + ')' : ''); box.appendChild(unit); box.dataset.many = ids.length > 1 ? '1' : '0'; this.product = Number(el.dataset.product); this.date = el.dataset.date; this.shown = true; this.$nextTick(() => { const r = el.getBoundingClientRect(); const b = box.getBoundingClientRect(); let left = r.right + 6; if (left + b.width > window.innerWidth - 8) { left = Math.max(8, r.left - b.width - 6); } const top = Math.max(8, Math.min(r.top, window.innerHeight - b.height - 8)); this.pos = 'left:' + left + 'px;top:' + top + 'px'; }); }, open(e) { const a = e.target.closest('[data-occ-open]'); if (! a || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) { return; } e.preventDefault(); this.shown = false; this.$wire.select(this.product, this.date); } }">
+    <div class="occ-tip" data-occ="tip" x-ref="tip" x-show="shown" x-cloak :style="pos" wire:ignore @mouseenter="cancel()" @mouseleave="leave()" @click="open($event)"></div>
+    <div hidden data-occ="tip-sources">
+        @foreach ($grid['groups'] as $g)
+            @foreach ($g['models'] as $m)
+                @foreach ($m['booking_facts'] as $bid => $f)
+                    <div class="occ-tip-row" data-tip-src="{{ $bid }}">
+                        @if ($f['order_id'] !== null)
+                            <a class="occ-tip-link" data-occ-open href="{{ B::orderUrl($f['order_id']) }}">Замовлення {{ B::orderNumber($f['order_number']) }}</a>
+                        @else
+                            <span class="occ-tip-link">Замовлення не вказано</span>
+                        @endif
+                        <span class="occ-tip-client">{{ $f['client'] ?: 'клієнт не вказаний' }}</span>
+                        <span class="occ-tip-dates">{{ \Carbon\Carbon::parse($f['from'])->format('d.m') }} – {{ \Carbon\Carbon::parse($f['to'])->format('d.m') }}</span>
+                        <span class="occ-tip-status">{{ $f['status'] }}</span>
+                        <span class="occ-tip-qty">{{ $f['quantity'] }} шт</span>
+                    </div>
+                @endforeach
+            @endforeach
+        @endforeach
+    </div>
+    <div class="occ-scroll" @mouseover="over($event)" @mouseout="leave()" @scroll.passive="shown = false">
         <table class="occ-board">
             <thead>
                 <tr class="occ-h1">
@@ -160,7 +200,7 @@
                                             @if ($c === null)
                                                 <td class="{{ $base }}"></td>
                                             @elseif ($c['kind'] === 'booking')
-                                                <td class="{{ $base }} occ-bk occ-c{{ $c['colour'] }} @if ($c['verbal']) occ-verbal @endif @if ($c['start']) occ-start @endif @if ($c['end']) occ-end @endif @if ($c['pinned']) occ-pinned @endif" data-pinned="{{ $c['pinned'] ? 1 : 0 }}" data-booking="{{ $c['booking_id'] }}" title="{{ $c['title'] }}" wire:click="select({{ $m['product_id'] }}, '{{ $date }}')">
+                                                <td class="{{ $base }} occ-bk occ-c{{ $c['colour'] }} @if ($c['verbal']) occ-verbal @endif @if ($c['start']) occ-start @endif @if ($c['end']) occ-end @endif @if ($c['pinned']) occ-pinned @endif" data-pinned="{{ $c['pinned'] ? 1 : 0 }}" data-booking="{{ $c['booking_id'] }}" aria-label="{{ $c['title'] }}" data-tip="{{ $c['booking_id'] }}" data-tip-unit="{{ $col['named'] ? $col['inventory_no'] : 'безіменне місце' }}" data-tip-note="{{ $c['pinned'] ? 'закріплено, ще не видано' : '' }}" data-product="{{ $m['product_id'] }}" data-date="{{ $date }}" wire:click="select({{ $m['product_id'] }}, '{{ $date }}')">
                                                     @if ($c['start'] && $c['pinned'])<span class="occ-mark" data-occ="pin">{{ $mPinned }}</span>@elseif ($c['start'])<span class="occ-mark" data-occ="start">{{ $mStart }}</span>@endif
                                                     @if ($c['verbal'])<span class="occ-mark" data-occ="verbal">{{ $mVerbal }}</span>@endif
                                                     @if ($c['end'])<span class="occ-mark" data-occ="end">{{ $mEnd }}</span>@endif
@@ -173,7 +213,7 @@
                                         @if ($l === null)
                                             <td class="occ-cell occ-lane @if ($wk) occ-wk @endif"></td>
                                         @else
-                                            <td class="occ-cell occ-lane occ-bk occ-c{{ $l['colour'] }} @if ($l['verbal']) occ-verbal @endif @if ($l['over']) occ-over @endif" data-lane="{{ $l['count'] }}" data-over="{{ $l['over'] ? 1 : 0 }}" title="Без речі, брони: {{ implode(', ', $l['booking_ids']) }}" wire:click="select({{ $m['product_id'] }}, '{{ $date }}')">{{ $l['count'] }}@if ($l['verbal'])<span class="occ-mark" data-occ="verbal">{{ $mVerbal }}</span>@endif</td>
+                                            <td class="occ-cell occ-lane occ-bk occ-c{{ $l['colour'] }} @if ($l['verbal']) occ-verbal @endif @if ($l['over']) occ-over @endif" data-lane="{{ $l['count'] }}" data-over="{{ $l['over'] ? 1 : 0 }}" aria-label="Без речі, брони: {{ implode(', ', $l['booking_ids']) }}" data-tip="{{ implode(',', $l['booking_ids']) }}" data-tip-unit="без речі" data-tip-note="" data-product="{{ $m['product_id'] }}" data-date="{{ $date }}" wire:click="select({{ $m['product_id'] }}, '{{ $date }}')">{{ $l['count'] }}@if ($l['verbal'])<span class="occ-mark" data-occ="verbal">{{ $mVerbal }}</span>@endif</td>
                                         @endif
                                     @endforeach
                                 @endforeach
@@ -184,5 +224,6 @@
                 @endif
             </tbody>
         </table>
+    </div>
     </div>
 </x-filament-panels::page>

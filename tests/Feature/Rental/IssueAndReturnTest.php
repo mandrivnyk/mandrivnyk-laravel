@@ -331,8 +331,8 @@ class IssueAndReturnTest extends TestCase
         Livewire::test(OccupancyBoard::class)->set('month', '2026-10')
             ->assertSeeHtml('data-booking="'.$booking->id.'"')
             ->call('select', $this->tent->id, '2026-10-06')
-            ->assertSeeHtml('<td data-occ="detail-units">T-77</td>')
-            ->assertSeeHtml('<td data-occ="detail-units">ще не видано</td>');
+            ->assertSeeHtml('<dd data-occ="detail-units">T-77</dd>')
+            ->assertSeeHtml('<dd data-occ="detail-units">ще не видано</dd>');
     }
 
     public function test_the_board_costs_the_same_nine_queries_with_units_assigned(): void

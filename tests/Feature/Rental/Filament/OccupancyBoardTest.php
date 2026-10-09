@@ -374,9 +374,9 @@ class OccupancyBoardTest extends TestCase
         $page->assertSeeHtml('data-over="1"');
         $page->call('select', $tent->id, '2026-10-06')
             ->assertSeeHtml('data-occ="detail"')
-            ->assertSeeHtml('<td>#'.$a->id.'</td>')
-            ->assertSeeHtml('<td>#'.$b->id.'</td>')
-            ->assertDontSeeHtml('<td>#'.$o->id.'</td>')
+            ->assertSeeHtml('data-booking-card="'.$a->id.'"')
+            ->assertSeeHtml('data-booking-card="'.$b->id.'"')
+            ->assertDontSeeHtml('data-booking-card="'.$o->id.'"')
             ->assertSeeHtml('data-denominator="1"');
     }
 

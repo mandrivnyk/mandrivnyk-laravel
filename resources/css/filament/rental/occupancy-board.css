@@ -227,12 +227,54 @@ th.occ-wk {
     font-weight: 700;
 }
 
-.occ-detail {
+/*
+ * P-177: the side panel of an open cell. Fixed to the right edge, so it lies OVER the page: the grid
+ * is neither pushed nor rebuilt, and the column the person was looking at stays where it was.
+ */
+.occ-panel {
+    position: fixed;
+    top: 4rem;
+    right: 0;
+    bottom: 0;
+    width: 26rem;
+    max-width: 100vw;
+    overflow-y: auto;
+    z-index: 40;
+    padding: 0.75rem 1rem;
+    background: #fff;
+    border-left: 1px solid var(--gray-300);
+    box-shadow: -4px 0 16px rgba(0, 0, 0, 0.12);
+    font-size: 0.8125rem;
+}
+.dark .occ-panel { background: var(--gray-900); }
+.occ-panel-head { display: flex; justify-content: space-between; gap: 0.75rem; align-items: flex-start; }
+.occ-panel-booking { border-top: 1px solid var(--gray-200); padding: 0.5rem 0; }
+.occ-panel-order { display: inline-block; font-weight: 600; margin-bottom: 0.25rem; }
+.occ-panel-facts > div { display: flex; gap: 0.5rem; padding: 0.125rem 0; }
+.occ-panel-facts dt { flex: 0 0 8rem; color: var(--gray-500); }
+.occ-panel-facts dd { margin: 0; word-break: break-word; }
+
+/*
+ * P-177: the hover card. position: fixed and drawn outside .occ-scroll, because a scroll box clips
+ * whatever is drawn inside it. x-cloak hides it before Alpine starts.
+ */
+.occ-tip {
+    position: fixed;
+    z-index: 50;
+    max-width: 24rem;
+    padding: 0.5rem 0.75rem;
+    background: #fff;
     border: 1px solid var(--gray-300);
     border-radius: 0.5rem;
-    padding: 0.75rem 1rem;
-    margin-bottom: 1rem;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+    font-size: 0.8125rem;
 }
+.dark .occ-tip { background: var(--gray-800); }
+.occ-tip[x-cloak] { display: none; }
+.occ-tip-row { display: flex; flex-wrap: wrap; gap: 0 0.5rem; padding: 0.125rem 0; }
+.occ-tip-link { color: var(--primary-600); text-decoration: underline; font-weight: 600; }
+.occ-tip-client { font-weight: 600; }
+.occ-tip-unit { margin-top: 0.25rem; padding-top: 0.25rem; border-top: 1px solid var(--gray-200); color: var(--gray-500); }
 
 .occ-detail-title {
     font-weight: 600;

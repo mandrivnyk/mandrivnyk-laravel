@@ -120,13 +120,17 @@ final class OccupancyGrid
         $unitsByProduct = $units->groupBy('catalogue_product_id');
         $since = $this->stateSince($units);
 
+        // P-177: the order number and the client's NAME ride on this one query (two left joins), so the hover card of a
+        // cell costs no query of its own. The phone is deliberately not selected: a tooltip appears by itself.
         $bookings = RentalBooking::query()
-            ->whereNotNull('catalogue_product_id')
-            ->where('status', '!=', BookingStatus::Cancelled->value)
-            ->whereDate('date_from', '<=', $to->toDateString())
-            ->whereDate('date_to', '>=', $from->toDateString())
-            ->orderBy('date_from')->orderBy('id')
-            ->get(['id', 'order_id', 'catalogue_product_id', 'quantity', 'date_from', 'date_to', 'status']);
+            ->whereNotNull('rental_bookings.catalogue_product_id')
+            ->where('rental_bookings.status', '!=', BookingStatus::Cancelled->value)
+            ->whereDate('rental_bookings.date_from', '<=', $to->toDateString())
+            ->whereDate('rental_bookings.date_to', '>=', $from->toDateString())
+            ->leftJoin('orders', 'orders.id', '=', 'rental_bookings.order_id')
+            ->leftJoin('clients', 'clients.id', '=', 'orders.customer_id')
+            ->orderBy('rental_bookings.date_from')->orderBy('rental_bookings.id')
+            ->get(['rental_bookings.id', 'rental_bookings.order_id', 'rental_bookings.catalogue_product_id', 'rental_bookings.quantity', 'rental_bookings.date_from', 'rental_bookings.date_to', 'rental_bookings.status', 'orders.number as order_number', 'clients.name as client_name']);
 
         $issued = Occupancy::query()
             ->where('cause', OccupancyCause::Booking->value)
@@ -386,6 +390,16 @@ final class OccupancyGrid
             'columns' => $columns,
             'lane' => $laneCells,
             'busy' => $busy,
+            // P-177: what the hover card says of each booking of the model; no phone (see build()).
+            'booking_facts' => $bookings->mapWithKeys(fn (RentalBooking $b) => [(int) $b->id => [
+                'order_id' => $b->order_id === null ? null : (int) $b->order_id,
+                'order_number' => $b->order_number === null ? null : (int) $b->order_number,
+                'client' => $b->client_name,
+                'from' => $b->date_from->toDateString(),
+                'to' => $b->date_to->toDateString(),
+                'status' => $b->status->value,
+                'quantity' => (int) $b->quantity,
+            ]])->all(),
         ];
     }
 
@@ -444,9 +458,11 @@ final class OccupancyGrid
             ->whereDate('rental_bookings.date_from', '<=', $day->toDateString())
             ->whereDate('rental_bookings.date_to', '>=', $day->toDateString())
             ->leftJoin('orders', 'orders.id', '=', 'rental_bookings.order_id')
+            ->leftJoin('clients', 'clients.id', '=', 'orders.customer_id')
             ->orderBy('rental_bookings.date_from')
             ->orderBy('rental_bookings.id')
-            ->select(['rental_bookings.id', 'rental_bookings.order_id', 'rental_bookings.quantity', 'rental_bookings.date_from', 'rental_bookings.date_to', 'rental_bookings.status', 'orders.number as order_number'])
+            // P-177: the panel is opened on purpose, so it may carry the phone; still ONE query for the order and the client.
+            ->select(['rental_bookings.id', 'rental_bookings.order_id', 'rental_bookings.quantity', 'rental_bookings.date_from', 'rental_bookings.date_to', 'rental_bookings.status', 'orders.number as order_number', 'orders.status as order_status', 'orders.channel as order_channel', 'orders.total_amount as order_total', 'clients.id as client_id', 'clients.name as client_name', 'clients.phone as client_phone'])
             ->selectSub($this->assignedUnits(true), 'unit_names')
             ->selectSub($this->assignedUnits(false), 'pinned_names')
             ->get();

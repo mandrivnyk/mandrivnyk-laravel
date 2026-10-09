@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Filament\Pages;
 
+use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Numbering\OrderNumber;
 use App\Modules\Rental\Availability\OccupancyGrid;
 use BackedEnum;
@@ -153,6 +154,9 @@ class OccupancyBoard extends Page
     }
 
     /**
+     * P-177: the panel's data. The name and the denominator come from the grid already built (no
+     * query), so opening a cell costs exactly one query: `bookingsOn()` with the order and the client joined.
+     *
      * @return array{name: string, date: CarbonImmutable, units: int|null, bookings: Collection<int, object>}|null
      */
     public function openCell(): ?array
@@ -163,9 +167,20 @@ class OccupancyBoard extends Page
         [$productId, $date] = explode('|', $this->selected);
         $day = CarbonImmutable::createFromFormat('!Y-m-d', $date);
         $grid = app(OccupancyGrid::class);
-        $name = collect($this->grid()['groups'])->flatMap(fn ($g) => $g['models'])->firstWhere('product_id', (int) $productId)['name'] ?? "#{$productId}";
+        $model = collect($this->grid()['groups'])->flatMap(fn ($g) => $g['models'])->firstWhere('product_id', (int) $productId);
 
-        return ['name' => $name, 'date' => $day, 'units' => $grid->unitsOf((int) $productId), 'bookings' => $grid->bookingsOn((int) $productId, $day)];
+        return [
+            'name' => $model['name'] ?? "#{$productId}",
+            'date' => $day,
+            'units' => $model !== null ? $model['units'] : $grid->unitsOf((int) $productId),
+            'bookings' => $grid->bookingsOn((int) $productId, $day),
+        ];
+    }
+
+    /** P-177: the real address of an order, so the middle button and Ctrl-click work. */
+    public static function orderUrl(int $orderId): string
+    {
+        return OrderResource::getUrl('view', ['record' => $orderId]);
     }
 
     public static function orderNumber(?int $number): string
