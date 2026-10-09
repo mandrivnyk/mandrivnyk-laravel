@@ -41,6 +41,15 @@ use Tests\TestCase;
  */
 class IssueAndReturnTest extends TestCase
 {
+    /**
+     * P-166: the day this file runs on. An open occupancy (issued, not inspected)
+     * whose planned end is before today is held for every later period too
+     * (UnitAvailability, ADR 0011), so the answer to "is the unit free on the 9th"
+     * depends on the clock. The bookings here end on 2026-10-08, the last day on
+     * which they are not yet overdue; the clock stands there for the whole file.
+     */
+    private const TODAY = '2026-10-08';
+
     use CreatesRealOrder;
     use RefreshDatabase;
 
@@ -56,6 +65,7 @@ class IssueAndReturnTest extends TestCase
     {
         parent::setUp();
 
+        $this->travelTo(self::TODAY);
         $this->location = Location::create(['code' => 'main', 'name' => 'Магазин', 'role' => LocationRole::Customer, 'address' => 'Kyiv', 'is_active' => true]);
         $this->orderId = $this->realOrderId();
         $this->manager = User::factory()->fullAccess()->create();
@@ -156,6 +166,19 @@ class IssueAndReturnTest extends TestCase
         $this->assertSame(['T-1', 'T-2'], $this->freeNos('2026-10-01', '2026-10-04'));
     }
 
+    public function test_a_unit_not_returned_after_its_booking_ended_stays_held_for_every_later_period(): void
+    {
+        $this->unit('T-1');
+        $this->unit('T-2');
+        $this->issue($this->booking('2026-10-05', '2026-10-08'), FleetUnit::where('inventory_no', 'T-1')->first());
+
+        $this->assertSame(['T-1', 'T-2'], $this->freeNos('2026-10-09', '2026-10-10'), 'on the last day the booking is not overdue yet');
+
+        $this->travelTo('2026-10-09');
+        $this->assertSame(['T-2'], $this->freeNos('2026-10-09', '2026-10-10'), 'P-166: overdue and not returned, the unit is held on later dates too');
+        $this->assertSame(['T-2'], $this->freeNos('2026-11-20', '2026-11-21'), 'held until it is returned and inspected, not until today');
+    }
+
     public function test_return_makes_the_booking_returned_and_the_unit_stays_held(): void
     {
         $unit = $this->unit('T-1');
@@ -173,7 +196,7 @@ class IssueAndReturnTest extends TestCase
         $this->assertSame([], $this->freeNos('2026-10-05', '2026-10-07'), 'returned but not inspected: not offered');
         $this->travelTo('2026-10-15');
         $this->assertSame([], $this->freeNos('2026-10-20', '2026-10-21'), 'the dates passed: still held until inspected');
-        $this->travelBack();
+        $this->travelTo(self::TODAY);
         $this->assertTrue(app(UnitAvailability::class)->isOut($unit));
 
         app(ReceiveBooking::class)($booking, $this->manager);
@@ -211,7 +234,7 @@ class IssueAndReturnTest extends TestCase
         $this->assertSame($back ? ['T-1'] : [], $this->freeNos('2026-10-05', '2026-10-07'));
         $this->travelTo('2026-10-15');
         $this->assertSame($back ? ['T-1'] : [], $this->freeNos('2026-10-20', '2026-10-21'));
-        $this->travelBack();
+        $this->travelTo(self::TODAY);
     }
 
     public function test_inspection_does_not_close_the_hold_of_a_booking_that_is_still_issued(): void
