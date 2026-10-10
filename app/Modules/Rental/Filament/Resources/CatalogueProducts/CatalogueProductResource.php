@@ -11,6 +11,7 @@ use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\CreateCatalogu
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\EditCatalogueProduct;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\ListCatalogueProducts;
 use App\Modules\Rental\Filament\Support\ProductPriceColumn;
+use App\Modules\Rental\Filament\Support\ProductReadinessColumn;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
 use BackedEnum;
@@ -345,7 +346,7 @@ class CatalogueProductResource extends Resource
             // (P-15, rule updated by P-36/ADR 0023) — without this,
             // rendering the list would issue one extra query per row
             // instead of one for the whole page.
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['translations', 'category.translations', 'variants']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['translations', 'category.translations', 'variants', 'tariff']))
             // P-114: an unpublished product is a pale row. Read off the
             // record, not off the "Опублікований" column (which is
             // toggleable), and off `is_published` alone: `is_rentable` is a
@@ -385,6 +386,7 @@ class CatalogueProductResource extends Resource
                     ->boolean()
                     ->toggleable(),
                 ProductPriceColumn::make(),
+                ProductReadinessColumn::make(),
                 TextColumn::make('article')
                     ->label('Артикул')
                     // P-76: `article` is the main variant's (main_variant_id,
@@ -423,6 +425,7 @@ class CatalogueProductResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
+                ProductReadinessColumn::filter(),
                 TernaryFilter::make('is_rentable')
                     ->label('Здається в прокат'),
                 TernaryFilter::make('is_published')

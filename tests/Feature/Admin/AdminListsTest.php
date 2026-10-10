@@ -225,8 +225,8 @@ class AdminListsTest extends TestCase
      */
     private const COLUMN_RULES = [
         ListOrders::class => ['keeps' => 'number', 'visible' => 7],
-        ListCatalogueProducts::class => ['keeps' => 'name', 'visible' => 9],
-        RentalCatalogue::class => ['keeps' => 'name', 'visible' => 6],
+        ListCatalogueProducts::class => ['keeps' => 'name', 'visible' => 10],
+        RentalCatalogue::class => ['keeps' => 'name', 'visible' => 7],
         ListClients::class => ['keeps' => 'name', 'visible' => 5],
         ListCatalogueCategories::class => ['keeps' => 'name', 'visible' => 5],
         ListLocations::class => ['keeps' => 'name', 'visible' => 6],

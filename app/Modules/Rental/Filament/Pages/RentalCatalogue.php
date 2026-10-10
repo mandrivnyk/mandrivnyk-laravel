@@ -8,6 +8,7 @@ use App\Modules\Rental\Catalogue\CategoryTree;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\CatalogueCategoryResource;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
 use App\Modules\Rental\Filament\Support\ProductPriceColumn;
+use App\Modules\Rental\Filament\Support\ProductReadinessColumn;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
 use BackedEnum;
@@ -320,7 +321,7 @@ class RentalCatalogue extends Page implements HasTable
             // the class docblock and the port report.
             ->query(fn (): ?Builder => $this->canReorder() ? null : $this->productsQuery())
             ->relationship(fn (): ?BelongsToMany => $this->canReorder()
-                ? $this->selectedNode()->category->products()->with(['translations', 'category.translations', 'variants'])
+                ? $this->selectedNode()->category->products()->with(['translations', 'category.translations', 'variants', 'tariff'])
                 : null)
             ->reorderable('sort', fn (): bool => $this->canReorder())
             // P-11 item 2 dropped `10` from the options; P-77 made 50 the
@@ -350,6 +351,7 @@ class RentalCatalogue extends Page implements HasTable
                     ->boolean()
                     ->toggleable(),
                 ProductPriceColumn::make(),
+                ProductReadinessColumn::make(),
                 TextColumn::make('slug')
                     ->label('Slug')
                     ->limit(30)
@@ -506,7 +508,7 @@ class RentalCatalogue extends Page implements HasTable
         // accessors derived from it (P-15, rule updated by P-36/ADR 0023),
         // and this query backs the list that P-15's constant-query-count
         // test exercises.
-        $query = CatalogueProduct::query()->with(['translations', 'category.translations', 'variants']);
+        $query = CatalogueProduct::query()->with(['translations', 'category.translations', 'variants', 'tariff']);
 
         if ($this->categoryId === null) {
             return $query;
