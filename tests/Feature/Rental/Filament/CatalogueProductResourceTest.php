@@ -712,6 +712,70 @@ class CatalogueProductResourceTest extends TestCase
         $this->assertSame($published, $unpublished);
     }
 
+    /**
+     * P-193: the four states of the two axes (ADR 0024), in the proportions of
+     * the real catalogue scaled down: 47 rentable-and-unpublished, 4 published
+     * and not rentable (measured 2026-10-10) become 5 and 2.
+     *
+     * @return array<string, list<CatalogueProduct>>
+     */
+    private function makeAxisStates(): array
+    {
+        $states = [];
+        foreach ([
+            'rentable_unpublished' => [true, false, 5],
+            'rentable_published' => [true, true, 3],
+            'published_not_rentable' => [false, true, 2],
+            'neither' => [false, false, 1],
+        ] as $name => [$rentable, $published, $count]) {
+            for ($i = 0; $i < $count; $i++) {
+                $states[$name][] = $this->makeProduct(['is_rentable' => $rentable, 'is_published' => $published]);
+            }
+        }
+
+        return $states;
+    }
+
+    public function test_both_filters_together_show_exactly_the_rentable_products_that_are_not_on_the_site(): void
+    {
+        $s = $this->makeAxisStates();
+
+        $list = Livewire::test(ListCatalogueProducts::class)
+            ->filterTable('is_rentable', true)
+            ->filterTable('is_published', false);
+
+        $list->assertCanSeeTableRecords($s['rentable_unpublished'])
+            ->assertCountTableRecords(5)
+            ->assertCanNotSeeTableRecords([...$s['rentable_published'], ...$s['published_not_rentable'], ...$s['neither']]);
+    }
+
+    public function test_each_axis_filter_is_independent_of_the_other(): void
+    {
+        $s = $this->makeAxisStates();
+
+        Livewire::test(ListCatalogueProducts::class)->filterTable('is_published', false)->assertCountTableRecords(6);
+        Livewire::test(ListCatalogueProducts::class)->filterTable('is_rentable', true)->assertCountTableRecords(8);
+        Livewire::test(ListCatalogueProducts::class)
+            ->filterTable('is_rentable', false)->filterTable('is_published', true)
+            ->assertCanSeeTableRecords($s['published_not_rentable'])->assertCountTableRecords(2);
+    }
+
+    public function test_the_list_shows_both_axes_by_default_and_an_unpublished_rentable_row_is_dimmed_over_http(): void
+    {
+        $s = $this->makeAxisStates();
+
+        $list = Livewire::test(ListCatalogueProducts::class);
+        $this->assertFalse($list->instance()->isTableColumnToggledHidden('is_rentable'));
+        $this->assertFalse($list->instance()->isTableColumnToggledHidden('is_published'));
+
+        $html = $this->actingAs(User::factory()->staff()->create())
+            ->get(CatalogueProductResource::getUrl('index'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/>\s*Прокат\s*</u', $html);
+        $this->assertMatchesRegularExpression('/>\s*Опублікований\s*</u', $html);
+        // 5 + 1 unpublished rows are dimmed, 5 published ones are not.
+        $this->assertSame(6, preg_match_all('/<tr[^>]*adm-row-dimmed/', $html));
+    }
+
     private function makeProductWithVariants(): CatalogueProduct
     {
         $product = $this->makeProduct();
