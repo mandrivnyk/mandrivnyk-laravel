@@ -250,7 +250,7 @@
 | P-195 | [Транзит як зайнятість](P-195-transit-is-occupancy.md) | porter | review |
 | P-196 | [Повернення без скасування](P-196-refund-is-not-only-for-cancellation.md) | porter | done |
 | P-197 | [Незакріплена відмова заміни](P-197-refusal-without-a-test.md) | porter | done |
-| P-198 | [Сторож на фільтр причини](P-198-cause-filter-has-no-guard.md) | porter | todo |
+| P-198 | [Сторож на фільтр причини](P-198-cause-filter-has-no-guard.md) | porter | review |
 | P-199 | [Знижка в сумі замовлення](P-199-discount-not-in-the-total.md) | porter | todo |
 | P-200 | [Нестача без числа](P-200-shortfall-zero-means-what.md) | porter | todo |
 | P-201 | [Де збірка витрачає час](P-201-the-build-is-the-bottleneck.md) | porter | todo |
