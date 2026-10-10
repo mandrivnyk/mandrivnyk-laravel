@@ -239,7 +239,7 @@
 | P-185 | [Обрізана назва моделі](P-185-model-row-is-cut.md) | porter | todo |
 | P-183 | [Форсмажор і повернення](P-183-force-majeure.md) | porter | review |
 | P-186 | [Повернення без подвоєння](P-186-refund-pressed-twice.md) | porter | review |
-| P-187 | [Заміна доведена до кінця](P-187-accepted-replacement.md) | porter | todo |
+| P-187 | [Заміна доведена до кінця](P-187-accepted-replacement.md) | porter | review |
 | P-188 | [Застава не раніше видачі](P-188-no-deposit-before-issue.md) | porter | review |
 | P-189 | [Рядок видачі в екран](P-189-issuance-row-does-not-fit.md) | porter | todo |
 | P-190 | [Повернення зі списання](P-190-write-off-is-not-forever.md) | porter | todo |
