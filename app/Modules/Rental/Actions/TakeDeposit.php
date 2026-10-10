@@ -8,10 +8,12 @@ use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Rental\Deposit\DepositRule;
+use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\DepositKind;
 use App\Modules\Rental\Enums\DepositStatus;
 use App\Modules\Rental\Exceptions\DepositRefused;
 use App\Modules\Rental\Models\Deposit;
+use App\Modules\Rental\Models\RentalBooking;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -32,7 +34,15 @@ use InvalidArgumentException;
  * The amount of the rule (P-149, {@see DepositRule}) is not computed here: the lines' stored
  * `deposit_amount` is only summed.
  *
- * Taking is not a condition of issuing: nothing here is called by {@see IssueUnit}.
+ * P-188, one rule with two sides, and both are meant:
+ *  - Taking is not a condition of issuing: nothing here is called by {@see IssueUnit}, and an order
+ *    is issued, returned and closed with no deposit at all (P-168).
+ *  - Issuing is a condition of taking: a deposit is refused while no booking of the order has been
+ *    issued ({@see DepositRefused::beforeIssue()}). The client hands it over when the first thing
+ *    leaves the shop, so a row of `deposits` means money (or a document) that is really there.
+ *    "Issued" is the first issue of the ORDER: one booking at `issued` or `returned` is enough,
+ *    because the deposit is taken on the order and the issue happens per booking (a partial issue
+ *    must stay coverable). Never "all issued".
  */
 final class TakeDeposit
 {
@@ -61,6 +71,12 @@ final class TakeDeposit
             $current = Order::query()->lockForUpdate()->with('items.rentalBooking', 'deposits')->findOrFail($order->getKey());
             if ($current->legacy_id !== null) {
                 throw DepositRefused::importedOrder();
+            }
+
+            $issued = RentalBooking::query()->where('order_id', $current->getKey())
+                ->whereIn('status', [BookingStatus::Issued->value, BookingStatus::Returned->value])->exists();
+            if (! $issued) {
+                throw DepositRefused::beforeIssue();
             }
 
             $now = now();

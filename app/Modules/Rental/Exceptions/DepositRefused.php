@@ -15,6 +15,11 @@ final class DepositRefused extends DomainException
         return new self('Заставу перенесеного замовлення тут не беруть і не повертають. Це копія зі старої адмінки, яка до перемикання лишається системою обліку (ADR 0029).');
     }
 
+    public static function beforeIssue(): self
+    {
+        return new self('Заставу беруть при видачі, а не раніше: з цього замовлення ще нічого не видано. Видайте першу річ — тоді беріть заставу.');
+    }
+
     public static function notHeld(): self
     {
         return new self('Заставу вже закрито або ще не взято: повернути чи утримати можна лише ту, що на руках.');

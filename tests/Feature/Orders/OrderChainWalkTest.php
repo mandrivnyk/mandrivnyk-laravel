@@ -184,9 +184,10 @@ class OrderChainWalkTest extends TestCase
 
     // ---- the two gaps that were closed, walked now (P-182) -------------------------------
 
-    public function test_chain_a_deposit_is_taken_before_the_issue_and_returned_after_the_inspection_each_with_the_actor(): void
+    public function test_chain_a_deposit_is_taken_at_the_issue_and_returned_after_the_inspection_each_with_the_actor(): void
     {
         $this->orderTo(OrderStatus::Paid);
+        app(IssueUnit::class)($this->booking, $this->unit, $this->manager);
         $deposit = app(TakeDeposit::class)($this->order, DepositKind::Cash, $this->manager, 1500.0);
 
         $this->assertSame(1, $this->rows('deposits'));
@@ -194,7 +195,6 @@ class OrderChainWalkTest extends TestCase
         $this->assertSame($this->manager->id, $deposit->fresh()->held_by);
         $this->assertSame(1, DB::table('order_events')->where('type', OrderEventType::DepositHeld->value)->count());
 
-        app(IssueUnit::class)($this->booking, $this->unit, $this->manager);
         app(ReceiveBooking::class)($this->booking, $this->manager);
         app(InspectUnit::class)($this->unit, FleetUnitStatus::Ready, $this->manager);
         app(ReturnDeposit::class)($deposit, $this->manager);

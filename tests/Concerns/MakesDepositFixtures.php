@@ -19,6 +19,20 @@ trait MakesDepositFixtures
     }
 
     /**
+     * P-188: a deposit is taken after the first issue of the order. This is the fixture's shortcut
+     * (the booking's status), not the issue itself; the tests of the rule issue for real.
+     */
+    protected function markIssued(\App\Modules\Orders\Models\Order $order): \App\Modules\Orders\Models\Order
+    {
+        $changed = \Illuminate\Support\Facades\DB::table('rental_bookings')->where('order_id', $order->id)->update(['status' => 'issued']);
+        if ($changed === 0) {
+            throw new \LogicException('The fixture order has no booking to issue.');
+        }
+
+        return $order;
+    }
+
+    /**
      * @param  array<string, ?float>  $prices  e.g. ['used' => 3800, 'new' => 5420]; a list value adds several of that condition
      */
     protected function depositProduct(string $slug, array $prices = [], array $attrs = []): CatalogueProduct

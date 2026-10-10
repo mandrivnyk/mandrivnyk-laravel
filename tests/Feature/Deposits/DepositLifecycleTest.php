@@ -46,7 +46,7 @@ class DepositLifecycleTest extends TestCase
     }
 
     /** Three lines: 3800 + 2 x 1000 + 500 = 6300 (the P-149 fixture). */
-    private function order(): Order
+    private function order(bool $issued = true): Order
     {
         static $n = 0;
         $n++;
@@ -57,7 +57,9 @@ class DepositLifecycleTest extends TestCase
             ['product_id' => $this->depositProduct("c{$n}", ['new' => 500])->id, 'date_from' => '2030-02-05', 'date_to' => '2030-02-08', 'quantity' => 1],
         ];
 
-        return (new CreateOrder)($this->manager, $client->id, null, $lines)->order->fresh();
+        $order = (new CreateOrder)($this->manager, $client->id, null, $lines)->order->fresh();
+
+        return $issued ? $this->markIssued($order) : $order;
     }
 
     private function unit(): FleetUnit
@@ -164,6 +166,90 @@ class DepositLifecycleTest extends TestCase
         }
         $this->assertSame(0, Deposit::count());
         $this->assertSame([], $this->depositEvents($order));
+    }
+
+    // ---- P-188: not before the first issue of the order -----------------------------------
+
+    /** A unit of the model the booking holds, so that the real IssueUnit can issue it. */
+    private function unitOf(\App\Modules\Rental\Models\RentalBooking $booking): FleetUnit
+    {
+        static $n = 0;
+        $n++;
+        \App\Modules\Rental\Models\CatalogueProduct::whereKey($booking->catalogue_product_id)->update(['tracks_units' => true]);
+
+        return FleetUnit::create([
+            'catalogue_product_id' => $booking->catalogue_product_id, 'inventory_no' => "P188-{$n}", 'size' => 'M',
+            'current_location_id' => $this->depositLocation()->id, 'status' => FleetUnitStatus::Ready, 'acquired_at' => now()->toDateString(),
+        ]);
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Collection<int, \App\Modules\Rental\Models\RentalBooking> */
+    private function bookingsOf(Order $order)
+    {
+        return \App\Modules\Rental\Models\RentalBooking::where('order_id', $order->id)->orderBy('id')->get();
+    }
+
+    private function issue(\App\Modules\Rental\Models\RentalBooking $booking): void
+    {
+        (new \App\Modules\Rental\Actions\IssueUnit(app(\App\Modules\Rental\Fleet\UnitAvailability::class)))($booking, $this->unitOf($booking), $this->manager);
+    }
+
+    public function test_a_deposit_is_refused_on_an_order_with_nothing_issued_and_the_refusal_says_why(): void
+    {
+        $order = $this->order(issued: false);
+        $this->assertSame(3, $this->bookingsOf($order)->count());
+
+        foreach (['request', 'verbal', 'paid', 'cancelled'] as $status) {
+            \Illuminate\Support\Facades\DB::table('rental_bookings')->where('order_id', $order->id)->update(['status' => $status]);
+            try {
+                $this->take($order->fresh());
+                $this->fail("a deposit was taken while every booking is {$status}");
+            } catch (DepositRefused $e) {
+                $this->assertSame(DepositRefused::beforeIssue()->getMessage(), $e->getMessage());
+                $this->assertStringContainsString('при видачі, а не раніше', $e->getMessage());
+            }
+        }
+        $this->assertSame(0, Deposit::count());
+        $this->assertSame([], $this->depositEvents($order));
+        foreach ([DepositKind::Transfer, DepositKind::Document] as $kind) {
+            try {
+                (new TakeDeposit)($order->fresh(), $kind, $this->manager, $kind === DepositKind::Document ? null : 100, $kind === DepositKind::Document ? 'Паспорт' : null);
+                $this->fail('refused for every kind');
+            } catch (DepositRefused) {
+            }
+        }
+        $this->assertSame(0, Deposit::count());
+    }
+
+    public function test_after_the_first_real_issue_of_one_booking_the_deposit_is_taken_though_two_are_still_not_out(): void
+    {
+        $order = $this->order(issued: false);
+        $this->issue($this->bookingsOf($order)->first());
+
+        $this->assertSame(['issued', 'request', 'request'], $this->bookingsOf($order)->map(fn ($b) => $b->status->value)->all());
+        $deposit = $this->take($order->fresh());
+
+        $this->assertSame(DepositStatus::Held, $deposit->fresh()->status);
+        $this->assertCount(1, $this->depositEvents($order));
+    }
+
+    public function test_a_booking_already_returned_counts_as_issued(): void
+    {
+        $order = $this->order(issued: false);
+        \Illuminate\Support\Facades\DB::table('rental_bookings')->where('order_id', $order->id)->limit(1)->update(['status' => 'returned']);
+
+        $this->assertSame(DepositStatus::Held, $this->take($order->fresh())->status);
+    }
+
+    public function test_issuing_without_a_deposit_stays_possible_and_leaves_none(): void
+    {
+        $order = $this->order(issued: false);
+        foreach ($this->bookingsOf($order) as $booking) {
+            $this->issue($booking);
+        }
+
+        $this->assertSame(['issued', 'issued', 'issued'], $this->bookingsOf($order)->map(fn ($b) => $b->status->value)->all());
+        $this->assertSame(0, Deposit::count(), 'issuing neither needs a deposit nor makes one: the rule is one-sided');
     }
 
     public function test_an_imported_order_takes_no_deposit_here(): void

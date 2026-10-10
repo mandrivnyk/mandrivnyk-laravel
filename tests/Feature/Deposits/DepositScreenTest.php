@@ -41,14 +41,16 @@ class DepositScreenTest extends TestCase
         $this->manager = User::factory()->fullAccess()->create();
     }
 
-    private function order(string $name = 'Іван Петренко', int $price = 3800): Order
+    private function order(string $name = 'Іван Петренко', int $price = 3800, bool $issued = true): Order
     {
         static $n = 0;
         $n++;
         $client = Client::create(['name' => $name, 'phone' => sprintf('+38 (067) 123-%04d', $n), 'phone_key' => sprintf('67123%04d', $n), 'source_site' => 'prokat']);
         $line = ['product_id' => $this->depositProduct("s{$n}", ['used' => $price])->id, 'date_from' => '2030-02-05', 'date_to' => '2030-02-08', 'quantity' => 1];
 
-        return (new CreateOrder)($this->manager, $client->id, null, [$line])->order->fresh();
+        $order = (new CreateOrder)($this->manager, $client->id, null, [$line])->order->fresh();
+
+        return $issued ? $this->markIssued($order) : $order;
     }
 
     private function snapshotOf(string $html, string $component): string
@@ -111,6 +113,30 @@ class DepositScreenTest extends TestCase
         $this->assertStringContainsString($this->manager->name, $text);
         $this->assertStringContainsString('Заставу взято', $text, 'the journal block has the event in the same response');
         $this->assertStringNotContainsString('Заставу ще не взято', $text);
+    }
+
+    public function test_the_card_refuses_a_deposit_before_the_issue_over_http_and_says_why(): void
+    {
+        $order = $this->order(issued: false);
+        $this->actingAs($this->manager);
+
+        $page = $this->get($this->viewUrl($order))->assertOk()->getContent();
+        $mounted = $this->lw($this->snapshotOf($page, 'ViewOrder'), [['path' => '', 'method' => 'mountAction', 'params' => ['takeDeposit', [], []]]]);
+        $response = $this->withHeaders(['X-Livewire' => 'true'])->postJson(app('livewire')->getUpdateUri(), ['components' => [[
+            'snapshot' => $mounted['snapshot'],
+            'updates' => ['mountedActions.0.data.kind' => 'cash', 'mountedActions.0.data.amount' => '3800'],
+            'calls' => [['path' => '', 'method' => 'callMountedAction', 'params' => [[]]]],
+        ]]])->assertOk();
+
+        $this->assertSame(0, Deposit::count());
+        $this->assertContains('notificationsSent', array_column($response->json('components.0.effects.dispatches'), 'name'));
+
+        // The wording itself: the HTTP response carries only the event, the text is in the session.
+        \Livewire\Livewire::test(\App\Modules\Orders\Filament\Resources\Orders\Pages\ViewOrder::class, ['record' => $order->id])
+            ->callAction('takeDeposit', ['kind' => 'cash', 'amount' => 3800])
+            ->assertNotified(\Filament\Notifications\Notification::make()->danger()->title('Заставу не взято')
+                ->body(\App\Modules\Rental\Exceptions\DepositRefused::beforeIssue()->getMessage())->persistent());
+        $this->assertSame(0, Deposit::count());
     }
 
     public function test_the_card_returns_a_deposit_over_http(): void

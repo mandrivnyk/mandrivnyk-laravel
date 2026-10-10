@@ -351,20 +351,34 @@ class ForceMajeureTest extends TestCase
     }
 
     /**
-     * BOUNDARY, not design. The card assumed a cancelled booking has no deposit "by construction", because
-     * the deposit comes with the issue. In the code it does not: TakeDeposit does not look at the booking
-     * (P-168: taking is not a condition of issuing and issuing does not take), so a deposit can be held on
-     * an order whose booking is still `paid` and then be cancelled. Tripwire: a rule that stops either
-     * step turns this red; flip it into a test of that rule.
+     * P-188 (was a BOUNDARY tripwire, P-183): the card assumed a cancelled booking has no deposit "by
+     * construction", and the code first disproved it, because TakeDeposit did not look at the booking.
+     * Now it does: a deposit is refused until a booking of the order has been issued, and cancelling
+     * is refused for an issued booking, so a cancellable booking cannot have a deposit behind it.
+     * This states the absence of the capability (P-182 style): both ways to the old state are shut.
+     * A rule that opens either step turns this red.
      */
-    public function test_BOUNDARY_a_deposit_taken_before_issue_survives_the_cancellation(): void
+    public function test_a_cancellable_booking_cannot_have_a_deposit_behind_it_by_construction(): void
     {
         $booking = $this->booking();
         $order = \App\Modules\Orders\Models\Order::findOrFail($this->orderId);
+
+        try {
+            app(TakeDeposit::class)($order, DepositKind::Cash, $this->manager, 1000);
+            $this->fail('a deposit was taken before the issue');
+        } catch (\App\Modules\Rental\Exceptions\DepositRefused) {
+        }
+        $this->assertSame(0, DB::table('deposits')->count());
+
+        // the other way round: once it is issued and a deposit is taken, the booking can no longer be cancelled
+        app(IssueUnit::class)($booking, $this->unit('T-188'), $this->manager);
         app(TakeDeposit::class)($order, DepositKind::Cash, $this->manager, 1000);
-
-        $this->cancel($booking, CancellationKind::ForceMajeure);
-
+        try {
+            $this->cancel($booking->fresh(), CancellationKind::ForceMajeure);
+            $this->fail('an issued booking was cancelled');
+        } catch (BookingNotCancellable) {
+        }
+        $this->assertSame(BookingStatus::Issued, $booking->fresh()->status);
         $this->assertSame('held', DB::table('deposits')->where('order_id', $this->orderId)->sole()->status);
     }
 
