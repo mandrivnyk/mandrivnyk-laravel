@@ -306,6 +306,54 @@ class ReplaceBookedGearTest extends TestCase
         $this->assertSame(['pinned'], DB::table('fleet_unit_events')->pluck('type')->all());
     }
 
+    /** P-197: P-187 lets the new end move both ways; this refusal alone tells "moved back" from "swapped places". */
+    public function test_an_end_earlier_than_the_start_refuses_by_name_and_leaves_everything(): void
+    {
+        $booking = $this->booking('2030-02-10', '2030-02-13');
+        $before = DB::table('rental_bookings')->where('id', $booking->id)->first();
+        $offer = app(OfferReplacement::class)($booking, $this->manager, 'Намет');
+
+        try {
+            app(AnswerReplacement::class)($offer, OfferAnswer::Accepted, $this->manager, $this->big, CarbonImmutable::parse('2030-02-09'));
+            $this->fail('replaced with an end before the start');
+        } catch (ReplacementRefused $e) {
+            $this->assertSame('Нова дата повернення 2030-02-09 раніше за початок прокату 2030-02-10.', $e->getMessage());
+        }
+
+        $this->assertNull($offer->fresh()->answer, 'the offer stays open');
+        $this->assertEquals($before, DB::table('rental_bookings')->where('id', $booking->id)->first());
+        $this->assertSame(0, DB::table('order_events')->where('type', 'offer_accepted')->count());
+    }
+
+    public function test_the_end_on_the_start_day_and_an_end_moved_back_are_not_refused(): void
+    {
+        $this->accept($this->booking('2030-02-10', '2030-02-13'), null, '2030-02-10');
+        $this->assertSame('2030-02-10', RentalBooking::query()->sole()->date_to->toDateString());
+
+        $other = $this->booking('2030-03-10', '2030-03-15');
+        $this->accept($other, null, '2030-03-12');
+        $this->assertSame('2030-03-12', $other->fresh()->date_to->toDateString());
+    }
+
+    /** P-197: a booking without a model (the column is nullable) is refused by name, not by a failed lookup. */
+    public function test_a_booking_without_a_model_refuses_by_name_and_leaves_everything(): void
+    {
+        $booking = $this->booking();
+        $offer = app(OfferReplacement::class)($booking, $this->manager, 'Намет');
+        DB::table('rental_bookings')->where('id', $booking->id)->update(['catalogue_product_id' => null]);
+        $before = DB::table('rental_bookings')->where('id', $booking->id)->first();
+
+        try {
+            app(AnswerReplacement::class)($offer, OfferAnswer::Accepted, $this->manager, $this->big);
+            $this->fail('replaced a booking without a model');
+        } catch (ReplacementRefused $e) {
+            $this->assertSame('Бронь без товару не переводиться на інший.', $e->getMessage());
+        }
+
+        $this->assertNull($offer->fresh()->answer);
+        $this->assertEquals($before, DB::table('rental_bookings')->where('id', $booking->id)->first());
+    }
+
     public function test_the_answer_without_a_model_still_records_only_the_answer(): void
     {
         $booking = $this->booking();
