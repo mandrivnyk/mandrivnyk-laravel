@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# P-202: a parallel test run under its own prefix, with the databases made first.
+#
+#   tools/test-parallel.sh <prefix> [artisan test args…]
+#   tools/test-parallel.sh <prefix> --check        # verify only, create nothing
+#
+# Runs on the HOST (docker compose). Step 1 creates `<prefix>` and
+# `<prefix>_test_1…4` one after another and opens each (tools/test-databases.php);
+# if any cannot be opened the run does NOT start and the name is printed.
+# Step 2 is `artisan test --parallel --processes=4` (4 is the measured floor,
+# CLAUDE.md). The run has a ceiling, TEST_RUN_TIMEOUT seconds (default 1200):
+# past it the run is killed with a named message instead of hanging for hours.
+#
+# This does not check that the container is quiet — that stays a separate command.
+set -uo pipefail
+
+prefix="${1:-}"
+if [[ -z "$prefix" || "$prefix" == --* ]]; then
+  echo "usage: $0 <prefix, e.g. mandrivnyk_app_test_p202> [--check | artisan test args…]" >&2
+  exit 2
+fi
+shift
+
+cd "$(dirname "$0")/.."
+
+if [[ "${1:-}" == "--check" ]]; then
+  exec docker compose exec -T -e "DB_DATABASE=$prefix" app php tools/test-databases.php --check 4 </dev/null
+fi
+
+docker compose exec -T -e "DB_DATABASE=$prefix" app php tools/test-databases.php 4 </dev/null || {
+  echo "[test-parallel] databases are not ready — the run was NOT started." >&2
+  exit 1
+}
+
+limit="${TEST_RUN_TIMEOUT:-1200}"
+docker compose exec -T -e "DB_DATABASE=$prefix" app timeout "$limit" php artisan test --parallel --processes=4 "$@" </dev/null
+code=$?
+if [[ $code -eq 124 ]]; then
+  echo "[test-parallel] KILLED after ${limit}s: the run hung. Stop the processes, list the databases of '$prefix', run again with the same prefix (CLAUDE.md)." >&2
+fi
+exit $code
