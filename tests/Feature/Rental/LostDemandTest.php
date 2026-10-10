@@ -340,6 +340,67 @@ class LostDemandTest extends TestCase
         $this->assertSame([], $screen->rows(), 'the period selects');
     }
 
+    public function test_p200_zero_and_unmeasured_read_as_not_measured_never_as_a_number_zero(): void
+    {
+        $room = $this->product('room', 10);
+        $unknown = $this->product('unknown', null);
+        $this->press($room, '2030-03-02', '2030-03-03', 1);
+        $this->press($unknown, '2030-03-02', '2030-03-03', 1);
+
+        $rows = collect($this->screen()->rows())->keyBy('id');
+        $this->assertFalse($rows[$room->id]['measured']);
+        $this->assertFalse($rows[$unknown->id]['measured']);
+
+        $html = $this->get('/admin/lost-demand')->assertOk()->getContent();
+        foreach ([$room, $unknown] as $p) {
+            $this->assertMatchesRegularExpression('/data-lost-short="'.$p->id.'"[^>]*>\s*не виміряно\s*</u', $html);
+        }
+    }
+
+    public function test_p200_the_screen_shows_both_how_many_times_and_how_many_units(): void
+    {
+        $a = $this->product('a', 1);
+        $this->booking($a, '2030-03-01', '2030-03-31', 1);
+        $this->press($a, '2030-03-02', '2030-03-03', 3);
+        $this->press($a, '2030-03-10', '2030-03-11', 3);
+
+        $html = $this->get('/admin/lost-demand')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/data-lost-times="'.$a->id.'"[^>]*>\s*2\s*</u', $html);
+        $this->assertMatchesRegularExpression('/data-lost-short="'.$a->id.'"[^>]*>\s*3\s*</u', $html);
+    }
+
+    public function test_p200_a_claimed_but_unmeasured_model_never_stands_below_a_model_with_shortfall_one(): void
+    {
+        $one = $this->product('one', 1);
+        $this->booking($one, '2030-03-01', '2030-03-31', 1);
+        $this->press($one, '2030-03-02', '2030-03-03', 1);
+        $zero = $this->product('zero', 10);
+        $unknown = $this->product('unknown', null);
+        for ($i = 0; $i < 3; $i++) {
+            $this->press($zero, '2030-03-02', '2030-03-03', 1);
+            $this->press($unknown, '2030-03-02', '2030-03-03', 1);
+        }
+
+        $ids = array_column($this->screen()->rows(), 'id');
+        $this->assertSame([$zero->id, $unknown->id, $one->id], $ids, 'three claims outrank one unit; they are not at the bottom');
+    }
+
+    public function test_p200_order_is_units_then_times_then_id(): void
+    {
+        $big = $this->product('big', 1);
+        $this->booking($big, '2030-03-01', '2030-03-31', 1);
+        $this->press($big, '2030-03-02', '2030-03-03', 5);
+        $many = $this->product('many', null);
+        $this->press($many, '2030-03-02', '2030-03-03', 1);
+        $this->press($many, '2030-03-02', '2030-03-03', 1);
+        $first = $this->product('first', null);
+        $this->press($first, '2030-03-02', '2030-03-03', 1);
+        $second = $this->product('second', null);
+        $this->press($second, '2030-03-02', '2030-03-03', 1);
+
+        $this->assertSame([$big->id, $many->id, $first->id, $second->id], array_column($this->screen()->rows(), 'id'));
+    }
+
     public function test_the_screen_opens_over_http_for_full_access_and_not_for_staff(): void
     {
         $p = $this->product(capacity: 1);

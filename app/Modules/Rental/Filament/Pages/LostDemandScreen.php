@@ -21,7 +21,20 @@ use Throwable;
  * sum would overstate what to buy. The shortfall is a snapshot of the screen at the press, not
  * measured occupancy; it is null (shown as "невідомо") for rows of a model with no entered
  * capacity, and a model whose every row is such still appears with its count. The period selects
- * by the day of the press. Full-access role like the capacity screen (ADR 0028): the list reveals
+ * by the day of the press.
+ *
+ * P-200: ZERO IS NOT "NOTHING LACKED". The press is the manager's claim that the thing was missing;
+ * the numbers are only what the screen showed, and the manager presses precisely where they lie
+ * (stale capacity, a broken or lost item). So a model whose largest shown shortfall is null (no
+ * capacity) or 0 (the screen showed room) is "not measured" (`measured` = false): the claim stands,
+ * the size is unknown. Two quantities are shown: `times` (how many times it was said) and the
+ * measured shortfall in units.
+ *
+ * ORDER, in words: most units lacking first, where a model that was claimed but not measured counts
+ * as lacking one unit (the least a claim means) and so never stands below a model with shortfall 1;
+ * ties go to the model claimed more times; the rest by id, oldest first.
+ *
+ * Full-access role like the capacity screen (ADR 0028): the list reveals
  * the size of the fleet.
  */
 class LostDemandScreen extends Page
@@ -53,7 +66,7 @@ class LostDemandScreen extends Page
         return (bool) auth()->user()?->hasFullAccess();
     }
 
-    /** @return list<array{id:int,legacy_id:?int,name:string,times:int,shortfall:?int,capacity:?int}> */
+    /** @return list<array{id:int,legacy_id:?int,name:string,times:int,shortfall:?int,capacity:?int,measured:bool}> */
     public function rows(): array
     {
         try {
@@ -78,6 +91,13 @@ class LostDemandScreen extends Page
             'times' => (int) $r->times,
             'shortfall' => $r->shortfall === null ? null : (int) $r->shortfall,
             'capacity' => $r->capacity === null ? null : (int) $r->capacity,
-        ])->sort(fn (array $x, array $y): int => [$y['shortfall'] ?? -1, $y['times'], $x['id']] <=> [$x['shortfall'] ?? -1, $x['times'], $y['id']])->values()->all();
+            'measured' => $r->shortfall !== null && (int) $r->shortfall > 0,
+        ])->sort(fn (array $x, array $y): int => [self::weight($y), $y['times'], $x['id']] <=> [self::weight($x), $x['times'], $y['id']])->values()->all();
+    }
+
+    /** Units lacking for ordering only: a claim without a measured shortfall counts as one unit. */
+    private static function weight(array $row): int
+    {
+        return $row['measured'] ? (int) $row['shortfall'] : 1;
     }
 }
