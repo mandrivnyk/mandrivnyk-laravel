@@ -206,7 +206,7 @@
 | P-151 | [Верстка налаштувань](P-151-settings-layout.md) | porter | done |
 | P-152 | [Застава показує збережене](P-152-deposit-shows-what-is.md) | porter | review |
 | P-153 | [Розділ наладки](P-153-settings-section.md) | porter | done |
-| P-154 | [Календар по кліку](P-154-date-click-opens.md) | porter | review |
+| P-154 | [Календар по кліку](P-154-date-click-opens.md) | porter | done |
 | P-155 | [Редагування не стан](P-155-edit-is-not-a-state.md) | porter | review |
 | P-156 | [Згорнуті застереження дошки](P-156-board-notes-collapsed.md) | porter | review |
 | P-157 | [Витік обробника в тестах](P-157-flaky-not-neighbours.md) | porter | done |
