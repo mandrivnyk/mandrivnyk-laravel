@@ -23,8 +23,14 @@ use InvalidArgumentException;
  * kind (made before P-183) is unknown, so it gets nothing recorded either. Never called by anything but
  * a person: no rule in the system returns money by itself.
  *
- * Several refunds against one booking are allowed (a partial one, then the rest); no ceiling is applied,
- * because the card names none. One transaction: the row and the event of the order with the actor (ADR 0013).
+ * P-186, both rules live HERE, inside the transaction after the booking row is locked, never in the
+ * visibility of the button (a hidden button comes back with a reload, and the action stays open):
+ *  - One booking, one refund. A second is refused with the first one named (when, how much, by whom).
+ *    A partial refund is allowed and is still the one: the rest is not recorded as a second row.
+ *  - The ceiling is the booking's own `total_price`, compared in kopecks. A booking whose price is not
+ *    above zero has no known cost, and that refuses (never "anything goes"). The amount stays the
+ *    manager's word: nothing is derived, only the impossible is refused.
+ * One transaction: the row and the event of the order with the actor (ADR 0013).
  */
 final class RefundBooking
 {
@@ -52,6 +58,23 @@ final class RefundBooking
             }
             if ($current->cancellation_kind === null || ! $current->cancellation_kind->allowsRefund()) {
                 throw RefundRefused::kindDoesNotAllow($current->cancellation_kind?->value);
+            }
+
+            $first = RentalBookingRefund::query()->where('booking_id', $current->getKey())->with('refundedBy')->orderBy('id')->first();
+            if ($first !== null) {
+                throw RefundRefused::alreadyRefunded(
+                    $first->refunded_at->format('d.m.Y H:i'),
+                    number_format((float) $first->amount, 0, '.', ' '),
+                    $first->refundedBy?->name,
+                );
+            }
+
+            $costCents = (int) round((float) $current->total_price * 100);
+            if ($current->total_price === null || $costCents <= 0) {
+                throw RefundRefused::costUnknown();
+            }
+            if ((int) round(round($amount, 2) * 100) > $costCents) {
+                throw RefundRefused::aboveCost(number_format($amount, 0, '.', ' '), number_format($costCents / 100, 0, '.', ' '));
             }
 
             $now = now();
