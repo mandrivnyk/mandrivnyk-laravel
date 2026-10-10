@@ -249,7 +249,7 @@
 | P-194 | [Втрачений попит](P-194-lost-demand.md) | porter | todo |
 | P-195 | [Транзит як зайнятість](P-195-transit-is-occupancy.md) | porter | todo |
 | P-196 | [Повернення без скасування](P-196-refund-is-not-only-for-cancellation.md) | porter | todo |
-| P-197 | [Незакріплена відмова заміни](P-197-refusal-without-a-test.md) | porter | todo |
+| P-197 | [Незакріплена відмова заміни](P-197-refusal-without-a-test.md) | porter | review |
 
 ## Порядок роботи
 
