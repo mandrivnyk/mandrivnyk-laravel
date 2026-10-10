@@ -135,6 +135,7 @@ final class EditOrder
             foreach (OrderItem::query()->where('order_id', $current->id)->get() as $item) {
                 $total = bcadd($total, (string) $item->total_price, 4);
             }
+            OrderDiscountLimit::assertWithin($total, (string) $current->discount_amount);
             $current->total_amount = OrderTotal::payable($total, (string) $current->discount_amount);
             $current->save();
 

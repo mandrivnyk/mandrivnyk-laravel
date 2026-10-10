@@ -90,6 +90,27 @@ class CreateOrderTest extends TestCase
         return ['product_id' => $p->id, 'date_from' => $from, 'date_to' => $to, 'quantity' => $qty];
     }
 
+    /**
+     * P-204: the form gives creation no discount, so the only way to drive the rule on this
+     * entrance is to put one on the row as it is being created. The same rule as the edit.
+     */
+    public function test_creation_refuses_a_discount_above_the_items_through_the_same_rule(): void
+    {
+        $product = $this->product();
+        Order::creating(function (Order $order): void {
+            $order->discount_amount = '99999';
+        });
+
+        try {
+            (new CreateOrder)($this->manager, $this->client()->id, null, [$this->line($product, '2030-02-05', '2030-02-08')]);
+            $this->fail('expected the discount above the items to be refused');
+        } catch (\App\Modules\Orders\Actions\OrderEditRefused $e) {
+            $this->assertStringContainsString('99999', $e->getMessage());
+        }
+
+        $this->assertSame(0, Order::count(), 'the transaction is rolled back');
+    }
+
     public function test_an_order_is_created_for_an_existing_client(): void
     {
         $client = $this->client();

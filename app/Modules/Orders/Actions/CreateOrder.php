@@ -138,6 +138,7 @@ final class CreateOrder
                 $found->push($this->conflicts->find($line['product']->id, $line['from'], $line['to'], $order->id));
             }
 
+            OrderDiscountLimit::assertWithin($total, (string) $order->discount_amount);
             $order->forceFill(['total_amount' => OrderTotal::payable($total, (string) $order->discount_amount)])->save();
 
             OrderEvent::create([

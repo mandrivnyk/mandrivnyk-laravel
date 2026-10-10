@@ -25,6 +25,11 @@ final class OrderEditRefused extends InvalidArgumentException
         return new self('Сума знижки — число від нуля, не більше чотирьох знаків після коми.');
     }
 
+    public static function discountAboveSum(string $itemsSum, string $discount): self
+    {
+        return new self("Знижка {$discount} грн більша за суму позицій {$itemsSum} грн: замовлення не може коштувати менше за нуль. Знижка не зберігається — зменште її (рівна сумі — можна).");
+    }
+
     public static function unknownReason(): self
     {
         return new self('Невідома причина знижки.');

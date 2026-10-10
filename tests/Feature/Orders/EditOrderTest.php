@@ -337,6 +337,59 @@ class EditOrderTest extends TestCase
         $this->assertEqualsWithDelta($this->calc(3) - 150.5, (float) $fresh->total_amount, 0.00001, 'P-199: the total is what the client pays, the discount is off');
     }
 
+    /** P-204: 3 days of the fixture product cost 1250.60. Above that the discount is refused, both figures named. */
+    public function test_a_discount_above_the_sum_of_the_items_is_refused_naming_both_figures_and_nothing_is_written(): void
+    {
+        $order = $this->ours($this->product());
+
+        try {
+            $this->edit($order, $this->same($order), ['amount' => '1250.61', 'reason' => 'manual']);
+            $this->fail('a discount above the items must be refused');
+        } catch (OrderEditRefused $e) {
+            $this->assertSame('Знижка 1250.61 грн більша за суму позицій 1250.6 грн: замовлення не може коштувати менше за нуль. Знижка не зберігається — зменште її (рівна сумі — можна).', $e->getMessage());
+        }
+
+        $fresh = $order->fresh();
+        $this->assertSame('0.0000', $fresh->discount_amount);
+        $this->assertEqualsWithDelta($this->calc(3), (float) $fresh->total_amount, 0.00001, 'refused, not cut to the sum');
+        $this->assertSame(0, OrderEvent::where('order_id', $order->id)->where('type', OrderEventType::Edit->value)->count());
+    }
+
+    public function test_a_discount_equal_to_the_sum_of_the_items_passes_and_the_total_is_zero(): void
+    {
+        $order = $this->ours($this->product());
+
+        $this->edit($order, $this->same($order), ['amount' => '1250.60', 'reason' => 'manual']);
+
+        $fresh = $order->fresh();
+        $this->assertSame('1250.6000', $fresh->discount_amount);
+        $this->assertSame('0.0000', $fresh->total_amount, 'a hundred percent costs nothing, not less');
+    }
+
+    public function test_removing_a_line_under_a_standing_discount_that_now_exceeds_the_items_is_refused(): void
+    {
+        $order = $this->ours($this->product('a'), $this->product('b'));
+        $this->edit($order, $this->same($order), ['amount' => '2000', 'reason' => 'manual']);
+        $lines = $this->same($order);
+
+        try {
+            $this->edit($order, [$lines[0]], ['amount' => '2000', 'reason' => 'manual']);
+            $this->fail('the discount now exceeds the single remaining line');
+        } catch (OrderEditRefused) {
+        }
+
+        $this->assertCount(2, OrderItem::where('order_id', $order->id)->get());
+        $this->assertEqualsWithDelta($this->calc(3, 2) - 2000, (float) $order->fresh()->total_amount, 0.00001);
+    }
+
+    public function test_the_limit_is_one_rule_with_an_exact_boundary(): void
+    {
+        \App\Modules\Orders\Actions\OrderDiscountLimit::assertWithin('100.0000', '100.0000');
+        \App\Modules\Orders\Actions\OrderDiscountLimit::assertWithin('100.0000', '0.0000');
+        $this->expectException(OrderEditRefused::class);
+        \App\Modules\Orders\Actions\OrderDiscountLimit::assertWithin('100.0000', '100.0001');
+    }
+
     public function test_the_total_is_items_minus_discount_when_the_discount_is_set_changed_and_cleared(): void
     {
         $a = $this->product();
