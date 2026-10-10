@@ -226,7 +226,7 @@
 | P-171 | [Місткість виправна](P-171-capacity-editable.md) | porter | done |
 | P-172 | [Означення «в парку»](P-172-in-the-park-means.md) | porter | done |
 | P-173 | [Позиція веде на товар](P-173-item-name-links-to-product.md) | porter | review |
-| P-174 | [Стан кнопками](P-174-status-as-buttons.md) | porter | review |
+| P-174 | [Стан кнопками](P-174-status-as-buttons.md) | porter | done |
 | P-175 | [Зразок телефона](P-175-phone-has-no-shape.md) | porter | done |
 | P-176 | [Продовження прокату](P-176-extend-a-rental.md) | porter | review |
 | P-177 | [Замовлення з дошки](P-177-board-cell-opens-the-order.md) | porter | review |
@@ -246,7 +246,7 @@
 | P-191 | [Слова станів одиниці](P-191-unit-states-have-words.md) | porter | review |
 | P-192 | [Товар із рук придатний](P-192-hand-made-product-has-no-price.md) | porter | review |
 | P-193 | [Вісь публікації](P-193-publication-axis.md) | porter | review |
-| P-194 | [Втрачений попит](P-194-lost-demand.md) | porter | todo |
+| P-194 | [Втрачений попит](P-194-lost-demand.md) | porter | review |
 | P-195 | [Транзит як зайнятість](P-195-transit-is-occupancy.md) | porter | review |
 | P-196 | [Повернення без скасування](P-196-refund-is-not-only-for-cancellation.md) | porter | review |
 | P-197 | [Незакріплена відмова заміни](P-197-refusal-without-a-test.md) | porter | review |
