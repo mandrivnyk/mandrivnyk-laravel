@@ -153,6 +153,12 @@ class OrderResourceTest extends TestCase
         ]);
     }
 
+    /** The text a person reads: tags off, a space where a label meets its value. */
+    private function readable(string $html): string
+    {
+        return preg_replace('/\s+/u', ' ', strip_tags(str_replace('</dt>', '</dt> ', $html)));
+    }
+
     private function card(Order $order): string
     {
         $response = $this->actingAs(User::factory()->fullAccess()->create())
@@ -290,8 +296,25 @@ class OrderResourceTest extends TestCase
         $this->assertStringContainsString('Телефон', $html);
         $this->assertStringContainsString('3 100 грн', $html);
         $this->assertStringContainsString('150 грн', $html);
-        $this->assertStringContainsString('70 грн', $html);
+        $this->assertStringNotContainsString('70 грн', $html, 'shipping_amount is not shown as our money (P-199)');
         $this->assertStringContainsString('Відділення 2, наложка', $html);
+    }
+
+    /** P-199: the reader must see that the total is after the discount, and that shipping is not ours. */
+    public function test_the_card_says_the_total_is_after_the_discount_and_who_pays_for_delivery(): void
+    {
+        $order = $this->order(null, ['total_amount' => 900, 'discount_amount' => 100, 'shipping_amount' => 0]);
+
+        $text = $this->readable($this->card($order));
+
+        $this->assertStringContainsString('Разом до сплати 900 грн (знижку вже віднято)', $text);
+        $this->assertStringContainsString('Знижка 100 грн (входить у «Разом до сплати», окремо не додається)', $text);
+        $this->assertStringContainsString('Оплата доставки Одержувач платить перевізникові; у суму не входить', $text);
+        $this->assertStringNotContainsString('Вартість доставки', $text);
+        $this->assertDoesNotMatchRegularExpression('/доставки\s*0\s*грн/u', $text, 'a zero here would read as free delivery');
+
+        $plain = $this->readable($this->card($this->order(null, ['total_amount' => 900, 'discount_amount' => 0])));
+        $this->assertStringNotContainsString('знижку вже віднято', $plain, 'no discount, nothing to explain');
     }
 
     public function test_the_card_shows_the_client_block_and_nothing_of_the_address(): void
@@ -359,7 +382,7 @@ class OrderResourceTest extends TestCase
             $this->assertDoesNotMatchRegularExpression('/\b0([,.]0+)?\b/', $cell);
         }
         $this->assertStringNotContainsString('Застава: 0', $html);
-        $this->assertDoesNotMatchRegularExpression('/(?<!\d)0 грн/u', preg_replace('/(Знижка|Вартість доставки).*?<\/dd>/s', '', $html), 'no zero amount outside the genuinely zero discount and shipping');
+        $this->assertDoesNotMatchRegularExpression('/(?<!\d)0 грн/u', preg_replace('/(Знижка|Оплата доставки).*?<\/dd>/s', '', $html), 'no zero amount outside the genuinely zero discount and shipping');
 
         $list = $this->actingAs(User::factory()->fullAccess()->create())->get(OrderResource::getUrl('index'))->getContent();
         $this->assertStringNotContainsString('Застава', $list);
@@ -928,7 +951,7 @@ class OrderResourceTest extends TestCase
             $this->assertNotEmpty($titles, "{$name}: section titles found");
             $this->assertSame($titles, array_values(array_unique($titles)), "{$name}: duplicate block titles");
             $this->assertContains('Доставка', $titles);
-            $this->assertStringContainsString('Вартість доставки', $html);
+            $this->assertStringContainsString('Оплата доставки', $html);
         }
     }
 

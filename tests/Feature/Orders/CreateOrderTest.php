@@ -278,6 +278,11 @@ class CreateOrderTest extends TestCase
         $this->assertSame('0.0000', $order->discount_amount);
         $this->assertSame('0.0000', $order->shipping_amount);
         $this->assertNull($order->delivery_method);
+        // P-199: the total is items less discount (none at creation), and shipping never enters it.
+        $this->assertSame(
+            \App\Modules\Orders\Actions\OrderTotal::payable((string) OrderItem::where('order_id', $order->id)->sum('total_price'), $order->discount_amount),
+            $order->total_amount,
+        );
     }
 
     public function test_money_on_the_form_is_whole_hryvnias(): void

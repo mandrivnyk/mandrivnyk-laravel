@@ -70,7 +70,7 @@ class OrderCardBlocksTest extends TestCase
     {
         $html = preg_replace('/\s+/u', ' ', strip_tags($this->page(User::factory()->fullAccess()->create(), $this->order())));
 
-        foreach (['Блок Клієнт', 'Вартість доставки', 'Знижка', 'Коментар', 'Перевести в стан'] as $text) {
+        foreach (['Блок Клієнт', 'Оплата доставки', 'Знижка', 'Коментар', 'Перевести в стан'] as $text) {
             $this->assertStringContainsString($text, $html);
         }
     }

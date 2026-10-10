@@ -31,7 +31,8 @@ use InvalidArgumentException;
  * uses). A line left as it was keeps the price it was stored with: a tariff
  * changed since then must not move the sum of an order nobody touched.
  * `orders.total_amount` is rewritten as the sum of the items' `total_price`
- * (the discount is its own column, as at creation).
+ * less the discount ({@see OrderTotal}, P-199: what the client pays, as in the
+ * imported orders); the discount stays its own column too. Shipping is not in it.
  *
  * Lines are the whole list: `['item_id' => ?int, product_id, date_from,
  * date_to, quantity]`. A line with `item_id` is that existing rental item; one
@@ -134,7 +135,7 @@ final class EditOrder
             foreach (OrderItem::query()->where('order_id', $current->id)->get() as $item) {
                 $total = bcadd($total, (string) $item->total_price, 4);
             }
-            $current->total_amount = $total;
+            $current->total_amount = OrderTotal::payable($total, (string) $current->discount_amount);
             $current->save();
 
             OrderEvent::create([

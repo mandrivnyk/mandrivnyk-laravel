@@ -334,7 +334,61 @@ class EditOrderTest extends TestCase
         $fresh = $order->fresh();
         $this->assertSame('150.5000', $fresh->discount_amount);
         $this->assertSame(DiscountReason::Student, $fresh->discount_reason);
-        $this->assertEqualsWithDelta($this->calc(3), (float) $fresh->total_amount, 0.00001, 'the discount is its own column, not taken off the total');
+        $this->assertEqualsWithDelta($this->calc(3) - 150.5, (float) $fresh->total_amount, 0.00001, 'P-199: the total is what the client pays, the discount is off');
+    }
+
+    public function test_the_total_is_items_minus_discount_when_the_discount_is_set_changed_and_cleared(): void
+    {
+        $a = $this->product();
+        $order = $this->ours($a);
+        $item = OrderItem::where('order_id', $order->id)->sole();
+
+        $this->edit($order, $this->same($order), ['amount' => '100', 'reason' => 'student']);
+        $this->assertEqualsWithDelta($this->calc(3) - 100, (float) $order->fresh()->total_amount, 0.00001, 'the discount alone moves the total');
+
+        // lines change while the discount stays: the new items less the same discount
+        $this->edit($order, [$this->line($a, '2030-02-05', '2030-02-13', 2, $item->id)], ['amount' => '100', 'reason' => 'student']);
+        $this->assertEqualsWithDelta($this->calc(8, 2) - 100, (float) $order->fresh()->total_amount, 0.00001, 'the lines change, the discount stays off');
+
+        $this->edit($order, $this->same($order), ['amount' => '250', 'reason' => 'student']);
+        $this->assertEqualsWithDelta($this->calc(8, 2) - 250, (float) $order->fresh()->total_amount, 0.00001);
+
+        $this->edit($order, $this->same($order), []);
+        $this->assertEqualsWithDelta($this->calc(8, 2), (float) $order->fresh()->total_amount, 0.00001, 'no discount, back to the items');
+    }
+
+    /** P-199: the imported orders (14 of 14 with a discount) satisfy total = items - discount and never total = items. */
+    public function test_the_rule_matches_the_imported_ratio_on_a_set_of_orders_with_a_discount(): void
+    {
+        $p = $this->product();
+        $discounts = ['10', '50', '100', '150.5', '200', '300', '25', '75', '120', '90', '5', '60', '33', '400'];
+        $this->assertCount(14, $discounts);
+
+        $equalToItemsLessDiscount = $equalToItems = 0;
+        foreach ($discounts as $discount) {
+            $order = $this->ours($p);
+            $this->edit($order, $this->same($order), ['amount' => $discount, 'reason' => 'manual']);
+            $order = $order->fresh();
+            $items = $this->sumOfItems($order);
+            $equalToItemsLessDiscount += abs((float) $order->total_amount - ($items - (float) $discount)) < 0.00001 ? 1 : 0;
+            $equalToItems += abs((float) $order->total_amount - $items) < 0.00001 ? 1 : 0;
+        }
+
+        $this->assertSame(14, $equalToItemsLessDiscount);
+        $this->assertSame(0, $equalToItems);
+    }
+
+    /** P-199: shipping is paid by the recipient to the carrier on receipt (owner, 2026-10-10); it is never in the total. */
+    public function test_shipping_is_not_in_the_total(): void
+    {
+        $order = $this->ours($this->product());
+        DB::table('orders')->where('id', $order->id)->update(['shipping_amount' => 70]);
+
+        $this->edit($order->fresh(), $this->same($order), ['amount' => '100', 'reason' => 'student']);
+
+        $fresh = $order->fresh();
+        $this->assertSame('70.0000', $fresh->shipping_amount, 'the column is left as it was');
+        $this->assertEqualsWithDelta($this->calc(3) - 100, (float) $fresh->total_amount, 0.00001, 'items - discount, no shipping');
     }
 
     public function test_a_zero_discount_clears_the_reason(): void

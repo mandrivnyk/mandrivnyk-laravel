@@ -33,7 +33,8 @@ use InvalidArgumentException;
  *
  * Money is never computed here: each line is priced by {@see RentalQuote},
  * which hands the numbers to `PriceCalculator`. The order total is the sum of
- * those line totals (no discount, no shipping: no rule for either exists).
+ * those line totals less the discount ({@see OrderTotal}, P-199); a new order has
+ * none, and shipping never enters the total (the recipient pays the carrier).
  *
  * Nothing is refused for availability (ADR 0010): any product, any dates, any
  * quantity. Conflicts are looked up after the write and returned for the
@@ -137,7 +138,7 @@ final class CreateOrder
                 $found->push($this->conflicts->find($line['product']->id, $line['from'], $line['to'], $order->id));
             }
 
-            $order->forceFill(['total_amount' => $total])->save();
+            $order->forceFill(['total_amount' => OrderTotal::payable($total, (string) $order->discount_amount)])->save();
 
             OrderEvent::create([
                 'order_id' => $order->id,

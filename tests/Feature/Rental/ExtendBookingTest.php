@@ -182,6 +182,29 @@ class ExtendBookingTest extends TestCase
         $this->assertEqualsWithDelta($this->calc(4) + 40, (float) Order::find($booking->order_id)->total_amount, 0.0001);
     }
 
+
+    /** P-199: a real discount on the order, put there the way a manager does (EditOrder, lines untouched). */
+    private function discount(RentalBooking $booking, string $amount): void
+    {
+        $item = OrderItem::where('rental_booking_id', $booking->id)->sole();
+        (new \App\Modules\Orders\Actions\EditOrder)($this->manager, Order::find($booking->order_id), [[
+            'item_id' => $item->id, 'product_id' => $booking->catalogue_product_id,
+            'date_from' => $booking->date_from->toDateString(), 'date_to' => $booking->date_to->toDateString(), 'quantity' => $booking->quantity,
+        ]], null, null, $amount, 'student');
+    }
+
+    public function test_a_real_discount_stays_off_the_total_after_an_extension(): void
+    {
+        [$booking] = $this->issued();
+        $this->discount($booking, '100');
+        $this->assertEqualsWithDelta($this->calc(3) - 100, (float) Order::find($booking->order_id)->total_amount, 0.0001);
+
+        $this->extend($booking, '2030-02-09');
+
+        $this->assertEqualsWithDelta($this->calc(4) - 100, (float) Order::find($booking->order_id)->total_amount, 0.0001, 'items less the same discount (P-199)');
+        $this->assertSame('100.0000', Order::find($booking->order_id)->discount_amount);
+    }
+
     public function test_the_deposit_stays_the_same(): void
     {
         [$booking] = $this->issued();

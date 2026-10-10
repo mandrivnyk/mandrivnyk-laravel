@@ -28,9 +28,11 @@
     <div><dt>Дата</dt><dd>{{ $order->created_at?->format('d.m.Y H:i') ?? '—' }}</dd></div>
     <div><dt>Статус</dt><dd><span class="fi-orders-status{{ ($statusColor = P::statusColor($order->status)) ? ' fi-orders-status--'.$statusColor : '' }}">{{ P::statusLabel($order->status) }}</span></dd></div>
     <div><dt>Канал</dt><dd>{{ P::channelLabel($order->channel) }}</dd></div>
-    <div><dt>Разом</dt><dd>{{ P::money($order->total_amount) }}</dd></div>
-    <div><dt>Знижка</dt><dd>{{ P::money($order->discount_amount) }}</dd></div>
-    <div><dt>Вартість доставки</dt><dd>{{ P::money($order->shipping_amount) }}</dd></div>
+    {{-- P-199: the total is what the client pays, the discount already taken off; the card says so. --}}
+    <div><dt>Разом до сплати</dt><dd>{{ P::money($order->total_amount) }}{{ P::discountIsOff($order) ? ' (знижку вже віднято)' : '' }}</dd></div>
+    <div><dt>Знижка</dt><dd>{{ P::money($order->discount_amount) }}{{ P::discountIsOff($order) ? ' (входить у «Разом до сплати», окремо не додається)' : '' }}</dd></div>
+    {{-- P-199: the recipient pays the carrier; "0 грн" here would read as free delivery. --}}
+    <div><dt>Оплата доставки</dt><dd>Одержувач платить перевізникові; у суму не входить</dd></div>
     <div><dt>Коментар</dt><dd>{{ $order->comment ?: '—' }}</dd></div>
 </dl>
 

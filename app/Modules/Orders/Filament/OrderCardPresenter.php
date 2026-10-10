@@ -276,6 +276,12 @@ final class OrderCardPresenter
         return substr($d, 0, 3).' '.substr($d, 3, 3).'-'.substr($d, 6, 2).'-'.substr($d, 8, 2);
     }
 
+    /** P-199: whether the card has to say that the discount is already off the total. */
+    public static function discountIsOff(\App\Modules\Orders\Models\Order $order): bool
+    {
+        return (float) $order->discount_amount > 0;
+    }
+
     /** Whole hryvnias only: display rounding, the stored decimal(15,4) is untouched. */
     public static function money(null|string|float $amount): ?string
     {

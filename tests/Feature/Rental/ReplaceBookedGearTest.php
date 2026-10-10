@@ -4,6 +4,8 @@ namespace Tests\Feature\Rental;
 
 use App\Models\User;
 use App\Modules\Orders\Actions\CreateOrder;
+use App\Modules\Orders\Models\Order;
+use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Rental\Actions\AnswerReplacement;
 use App\Modules\Rental\Actions\CancelBooking;
@@ -169,6 +171,31 @@ class ReplaceBookedGearTest extends TestCase
 
         $this->assertEqualsWithDelta(200.0, (float) $booking->fresh()->total_price, 0.001);
         $this->assertEqualsWithDelta($before - (float) $booking->total_price + 200.0, (float) DB::table('orders')->where('id', $orderId)->value('total_amount'), 0.001, 'moved by the difference, the extra 70 stays');
+    }
+
+
+    /** P-199: a real discount on the order, put there the way a manager does (EditOrder, lines untouched). */
+    private function discount(RentalBooking $booking, string $amount): void
+    {
+        $item = OrderItem::where('rental_booking_id', $booking->id)->sole();
+        (new \App\Modules\Orders\Actions\EditOrder)($this->manager, Order::find($booking->order_id), [[
+            'item_id' => $item->id, 'product_id' => $booking->catalogue_product_id,
+            'date_from' => $booking->date_from->toDateString(), 'date_to' => $booking->date_to->toDateString(), 'quantity' => $booking->quantity,
+        ]], null, null, $amount, 'student');
+    }
+
+    public function test_a_real_discount_stays_off_the_total_after_a_replacement(): void
+    {
+        $cheap = $this->product('mat', 'Килимок', [1 => 100, 2 => 150, 3 => 200, 4 => 250, 5 => 300], usedPrice: 400);
+        $booking = $this->booking();
+        $this->discount($booking, '100');
+        $orderId = $booking->order_id;
+        $this->assertEqualsWithDelta($this->calc(self::OLD_TIERS, 3) - 100, (float) DB::table('orders')->where('id', $orderId)->value('total_amount'), 0.001);
+
+        $this->accept($booking, $cheap);
+
+        $this->assertEqualsWithDelta(200.0 - 100, (float) DB::table('orders')->where('id', $orderId)->value('total_amount'), 0.001, 'new items less the same discount (P-199)');
+        $this->assertSame('100.0000', DB::table('orders')->where('id', $orderId)->value('discount_amount'));
     }
 
     public function test_the_deposit_is_the_rule_of_the_new_model_not_the_old_figure(): void
