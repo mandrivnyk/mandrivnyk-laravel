@@ -5,10 +5,13 @@ namespace Tests\Feature\Rental;
 use App\Models\User;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Actions\CreateOrder;
-use App\Modules\Orders\Actions\EditOrder;
 use App\Modules\Orders\Filament\OrderFormPresenter;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\CreateOrder as CreateOrderPage;
+use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
+use App\Modules\Orders\Filament\Resources\Orders\Pages\EditOrder as EditOrderPage;
+use App\Modules\Orders\Models\Order;
 use App\Modules\Rental\Availability\BookingConflicts;
+use App\Modules\Rental\Availability\LostDemand;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Filament\Pages\LostDemandScreen;
@@ -26,9 +29,10 @@ use Tests\Concerns\CreatesRealOrder;
 use Tests\TestCase;
 
 /**
- * P-194 / ADR 0010 item 5: a collision that was shown is remembered. The rules: only a real
- * shortfall (asked + the busiest day's taken > capacity) is recorded; the same manager on the same
- * model folds into one row; a booking saved afterwards is not a loss; nothing about the client is stored.
+ * P-194 / ADR 0010 item 5 (reopened 2026-10-10): lost demand is written by a person's press, not by
+ * a render. Rules: a press is a row, nothing folds; a row is written where the capacity is unknown
+ * too, with the shortfall empty (not zero); rendering the form writes nothing; the numbers are what
+ * was shown; nothing about the client is stored.
  */
 class LostDemandTest extends TestCase
 {
@@ -82,40 +86,157 @@ class LostDemandTest extends TestCase
         return OrderFormPresenter::line($p->id, $from, $to, $q);
     }
 
-    public function test_a_shown_shortfall_leaves_a_row_with_the_numbers(): void
+    private function press(CatalogueProduct $p, string $from, string $to, int $q = 1): void
+    {
+        (new LostDemand)->record($this->manager->id, $p, CarbonImmutable::parse($from), CarbonImmutable::parse($to), $q);
+    }
+
+    private function savedOrder(CatalogueProduct $p, string $from = '2030-03-02', string $to = '2030-03-03'): Order
+    {
+        return (new CreateOrder)($this->manager, Client::create(['name' => 'X', 'source_site' => 'prokat'])->id, null, [
+            ['product_id' => $p->id, 'date_from' => $from, 'date_to' => $to, 'quantity' => 1],
+        ])->order;
+    }
+
+    public function test_a_press_leaves_a_row_with_the_numbers_that_were_shown(): void
     {
         $p = $this->product();
         $this->booking($p, '2030-03-01', '2030-03-05', 2);
 
-        $this->look($p, '2030-03-03', '2030-03-04', 1);
+        $this->press($p, '2030-03-03', '2030-03-04', 1);
 
         $row = RentalLostDemand::sole();
         $this->assertSame(
-            [$p->id, '2030-03-03', '2030-03-04', 1, 2, 2, 1, $this->manager->id, 'open'],
-            [$row->catalogue_product_id, $row->date_from->toDateString(), $row->date_to->toDateString(), $row->asked, $row->taken, $row->capacity, $row->shortfall, $row->actor_id, $row->outcome],
+            [$p->id, '2030-03-03', '2030-03-04', 1, 2, 2, 1, $this->manager->id],
+            [$row->catalogue_product_id, $row->date_from->toDateString(), $row->date_to->toDateString(), $row->asked, $row->taken, $row->capacity, $row->shortfall, $row->actor_id],
         );
-        $this->assertNotNull($row->last_seen_at);
+        $this->assertNotNull($row->created_at);
     }
 
-    public function test_an_overlap_with_room_left_is_shown_but_not_recorded(): void
+    public function test_rendering_the_line_writes_nothing_however_often_and_even_with_a_shortfall(): void
     {
-        $p = $this->product(capacity: 3);
-        $this->booking($p, '2030-03-01', '2030-03-05', 2);
+        $p = $this->product(capacity: 1);
+        $this->booking($p, '2030-03-01', '2030-03-05', 1);
 
-        $line = $this->look($p, '2030-03-03', '2030-03-04', 1);
+        $line = $this->look($p, '2030-03-02', '2030-03-03', 1);
+        $this->look($p, '2030-03-02', '2030-03-03', 1);
 
-        $this->assertCount(1, $line['conflicts'], 'the form still lists the overlap');
+        $this->assertCount(1, $line['conflicts'], 'the collision is still shown');
+        $this->assertSame(0, RentalLostDemand::count(), 'the render is not a statement that demand was lost');
+    }
+
+    public function test_opening_the_edit_page_twice_over_http_creates_no_rows_and_offers_the_button(): void
+    {
+        $p = $this->product(capacity: 1);
+        $this->booking($p, '2030-03-01', '2030-03-05', 1);
+        $order = $this->savedOrder($p);
+
+        $url = OrderResource::getUrl('edit', ['record' => $order]);
+        $first = $this->get($url)->assertOk()->assertSeeHtml('data-order-conflict')->assertSeeHtml('data-lost-demand-button')->getContent();
+        $this->get($url)->assertOk();
+
+        $this->assertStringContainsString('recordLostDemand('.$p->id.", '2030-03-02', '2030-03-03', 1)", $first);
+        $this->assertStringContainsString('Записати як втрачений попит', $first);
         $this->assertSame(0, RentalLostDemand::count());
     }
 
-    public function test_an_unknown_capacity_records_nothing(): void
+    public function test_the_button_is_offered_only_beside_a_shown_collision(): void
+    {
+        $p = $this->product(capacity: 1);
+        $order = $this->savedOrder($p);
+
+        $this->get(OrderResource::getUrl('edit', ['record' => $order]))->assertOk()
+            ->assertDontSeeHtml('data-order-conflict')->assertDontSeeHtml('data-lost-demand-button');
+    }
+
+    public function test_the_press_on_the_edit_page_writes_one_row_and_a_repeat_of_the_same_request_does_not_offer_it_again(): void
+    {
+        $p = $this->product(capacity: 1);
+        $this->booking($p, '2030-03-01', '2030-03-05', 1);
+        $order = $this->savedOrder($p);
+
+        $page = Livewire::test(EditOrderPage::class, ['record' => $order->getKey()])
+            ->assertSeeHtml('data-lost-demand-button')
+            ->call('recordLostDemand', $p->id, '2030-03-02', '2030-03-03', 1);
+        $this->assertSame(1, RentalLostDemand::count());
+        $page->assertDontSeeHtml('data-lost-demand-button')->assertSeeHtml('data-lost-demand-done');
+
+        $page->call('recordLostDemand', $p->id, '2030-03-02', '2030-03-03', 1);
+        $this->assertSame(1, RentalLostDemand::count(), 'a double click on the same request is one row');
+        $this->assertSame(1, RentalLostDemand::sole()->taken, 'the order\'s own booking is not counted as taken');
+    }
+
+    public function test_the_press_on_the_create_page_writes_the_row_and_still_saves(): void
+    {
+        $p = $this->product(capacity: 1);
+        $this->booking($p, '2030-03-01', '2030-03-05', 1);
+
+        Livewire::test(CreateOrderPage::class)
+            ->fillForm(['shared_from' => '2030-03-02', 'shared_to' => '2030-03-03', 'items' => [['product_id' => $p->id, 'quantity' => 1]]])
+            ->assertSeeHtml('data-order-conflict');
+        $this->assertSame(0, RentalLostDemand::count(), 'the render wrote nothing');
+
+        Livewire::test(CreateOrderPage::class)
+            ->fillForm(['shared_from' => '2030-03-02', 'shared_to' => '2030-03-03', 'items' => [['product_id' => $p->id, 'quantity' => 1]]])
+            ->call('recordLostDemand', $p->id, '2030-03-02', '2030-03-03', 1);
+
+        $this->assertSame(1, RentalLostDemand::sole()->shortfall);
+    }
+
+    public function test_two_different_requests_of_one_manager_for_one_model_in_one_hour_are_two_rows(): void
+    {
+        $p = $this->product(capacity: 1);
+        $this->booking($p, '2030-03-01', '2030-03-31', 1);
+
+        $this->press($p, '2030-03-02', '2030-03-03', 1);
+        $this->press($p, '2030-03-10', '2030-03-12', 2);
+
+        $this->assertSame(2, RentalLostDemand::count());
+    }
+
+    public function test_the_same_request_pressed_twice_by_the_record_is_two_rows_nothing_folds_there(): void
+    {
+        $p = $this->product(capacity: 1);
+        $this->booking($p, '2030-03-01', '2030-03-31', 1);
+
+        $this->press($p, '2030-03-02', '2030-03-03', 1);
+        $this->press($p, '2030-03-02', '2030-03-03', 1);
+
+        $this->assertSame(2, RentalLostDemand::count());
+    }
+
+    public function test_a_press_with_unknown_capacity_is_a_row_with_an_empty_shortfall_not_zero(): void
     {
         $p = $this->product(capacity: null);
         $this->booking($p, '2030-03-01', '2030-03-05', 5);
 
-        $this->look($p, '2030-03-03', '2030-03-04', 5);
+        $this->press($p, '2030-03-03', '2030-03-04', 5);
 
-        $this->assertSame(0, RentalLostDemand::count());
+        $row = RentalLostDemand::sole();
+        $this->assertNull($row->capacity);
+        $this->assertNull($row->shortfall, 'unknown is not zero (P-107)');
+        $this->assertSame(5, $row->taken);
+        $this->assertSame(5, $row->asked);
+    }
+
+    public function test_a_press_with_room_left_is_still_a_row_and_its_shortfall_is_a_real_zero(): void
+    {
+        $p = $this->product(capacity: 10);
+        $this->booking($p, '2030-03-01', '2030-03-05', 1);
+
+        $this->press($p, '2030-03-03', '2030-03-04', 1);
+
+        $this->assertSame(0, RentalLostDemand::sole()->shortfall, 'known capacity, nothing short on the screen: 0, a known number');
+    }
+
+    public function test_a_request_counts_in_taken_as_the_form_showed_it(): void
+    {
+        $p = $this->product(capacity: 1);
+        $this->booking($p, '2030-03-01', '2030-03-05', 1, BookingStatus::Request);
+
+        $this->press($p, '2030-03-02', '2030-03-03', 1);
+
+        $this->assertSame(1, RentalLostDemand::sole()->taken, 'context: what was shown, requests included');
     }
 
     public function test_the_busiest_day_counts_not_the_sum_of_bookings_that_do_not_meet(): void
@@ -124,165 +245,22 @@ class LostDemandTest extends TestCase
         $this->booking($p, '2030-03-01', '2030-03-03', 1);
         $this->booking($p, '2030-03-04', '2030-03-06', 1);
 
-        $this->look($p, '2030-03-02', '2030-03-05', 1);
-        $this->assertSame(0, RentalLostDemand::count(), 'one at a time plus one asked fits in two');
+        $this->press($p, '2030-03-02', '2030-03-05', 2);
 
-        $this->look($p, '2030-03-02', '2030-03-05', 2);
-        $this->assertSame(1, RentalLostDemand::sole()->shortfall);
+        $row = RentalLostDemand::sole();
+        $this->assertSame(1, $row->taken);
+        $this->assertSame(1, $row->shortfall);
     }
 
-    public function test_returned_and_cancelled_bookings_take_nothing(): void
+    public function test_returned_and_cancelled_bookings_are_not_taken(): void
     {
         $p = $this->product(capacity: 1);
         $this->booking($p, '2030-03-01', '2030-03-05', 1, BookingStatus::Returned);
         $this->booking($p, '2030-03-01', '2030-03-05', 1, BookingStatus::Cancelled);
 
-        $this->look($p, '2030-03-02', '2030-03-03', 1);
+        $this->press($p, '2030-03-02', '2030-03-03', 1);
 
-        $this->assertSame(0, RentalLostDemand::count());
-    }
-
-    public function test_changing_the_dates_three_times_within_the_hour_is_one_row_that_tells_the_last_view(): void
-    {
-        $p = $this->product(capacity: 1);
-        $this->booking($p, '2030-03-01', '2030-03-31', 1);
-
-        $this->look($p, '2030-03-02', '2030-03-03', 1);
-        $this->travel(10)->minutes();
-        $this->look($p, '2030-03-02', '2030-03-04', 1);
-        $this->travel(10)->minutes();
-        $this->look($p, '2030-03-05', '2030-03-09', 1);
-
-        $row = RentalLostDemand::sole();
-        $this->assertSame('2030-03-05', $row->date_from->toDateString());
-        $this->assertSame('2030-03-09', $row->date_to->toDateString());
-    }
-
-    public function test_the_same_screen_rendering_the_same_line_again_is_not_a_second_row(): void
-    {
-        $p = $this->product(capacity: 1);
-        $this->booking($p, '2030-03-01', '2030-03-31', 1);
-
-        $this->look($p, '2030-03-02', '2030-03-03', 1);
-        $this->look($p, '2030-03-02', '2030-03-03', 1);
-
-        $this->assertSame(1, RentalLostDemand::count());
-    }
-
-    public function test_the_same_dates_later_the_same_day_fold_but_other_dates_after_the_hour_do_not(): void
-    {
-        $p = $this->product(capacity: 1);
-        $this->booking($p, '2030-03-01', '2030-03-31', 1);
-        $this->travelTo(now()->startOfDay()->addHours(8));
-
-        $this->look($p, '2030-03-02', '2030-03-03', 1);
-        $this->travel(3)->hours();
-        $this->look($p, '2030-03-02', '2030-03-03', 1);
-        $this->assertSame(1, RentalLostDemand::count(), 'back to the same dates, same day: the same demand');
-
-        $this->look($p, '2030-03-10', '2030-03-12', 1);
-        $this->assertSame(1, RentalLostDemand::count(), 'inside the hour of the last look: still changing dates');
-
-        $this->travel(2)->hours();
-        $this->look($p, '2030-03-20', '2030-03-22', 1);
-        $this->assertSame(2, RentalLostDemand::count(), 'other dates after the hour: a new demand');
-    }
-
-    public function test_another_manager_or_another_model_is_another_row(): void
-    {
-        $p = $this->product('a', 1);
-        $q = $this->product('b', 1);
-        $this->booking($p, '2030-03-01', '2030-03-31', 1);
-        $this->booking($q, '2030-03-01', '2030-03-31', 1);
-
-        $this->look($p, '2030-03-02', '2030-03-03', 1);
-        $this->look($q, '2030-03-02', '2030-03-03', 1);
-        $this->actingAs(User::factory()->fullAccess()->create());
-        $this->look($p, '2030-03-02', '2030-03-03', 1);
-
-        $this->assertSame(3, RentalLostDemand::count());
-    }
-
-    public function test_moving_to_free_dates_clears_the_row_and_the_report_does_not_count_it(): void
-    {
-        $p = $this->product(capacity: 1);
-        $this->booking($p, '2030-03-01', '2030-03-05', 1);
-
-        $this->look($p, '2030-03-02', '2030-03-03', 1);
-        $this->look($p, '2030-04-02', '2030-04-03', 1);
-
-        $this->assertSame('cleared', RentalLostDemand::sole()->outcome);
-        $this->assertSame([], $this->screen()->rows());
-    }
-
-    public function test_a_line_saved_as_it_was_is_not_a_new_demand(): void
-    {
-        $p = $this->product(capacity: 1);
-        $other = $this->booking($p, '2030-03-01', '2030-03-05', 1);
-        $order = (new CreateOrder)($this->manager, Client::create(['name' => 'X', 'source_site' => 'prokat'])->id, null, [
-            ['product_id' => $p->id, 'date_from' => '2030-04-01', 'date_to' => '2030-04-02', 'quantity' => 1],
-        ])->order;
-        $item = $order->items()->sole();
-        RentalBooking::query()->where('order_id', $order->id)->update(['date_from' => '2030-03-02', 'date_to' => '2030-03-03']);
-        $this->assertNotNull($other);
-
-        OrderFormPresenter::line($p->id, '2030-03-02', '2030-03-03', 1, $order->id, $item->id);
-        $this->assertSame(0, RentalLostDemand::count(), 'saved as it is: the form shows the line, the demand is not new');
-
-        OrderFormPresenter::line($p->id, '2030-03-02', '2030-03-03', 1, $order->id, null);
-        $this->assertSame(1, RentalLostDemand::count(), 'the same line as a new one is a view of a demand');
-    }
-
-    public function test_a_booking_saved_afterwards_over_the_period_is_not_a_loss_but_a_booking_elsewhere_is(): void
-    {
-        $p = $this->product(capacity: 1);
-        $this->booking($p, '2030-03-01', '2030-03-05', 1);
-        $client = Client::create(['name' => 'X', 'source_site' => 'prokat']);
-
-        $this->look($p, '2030-03-02', '2030-03-03', 1);
-        (new CreateOrder)($this->manager, $client->id, null, [
-            ['product_id' => $p->id, 'date_from' => '2030-06-01', 'date_to' => '2030-06-02', 'quantity' => 1],
-        ]);
-        $this->assertSame('open', RentalLostDemand::sole()->outcome, 'a booking of the model at other dates settles nothing');
-
-        (new CreateOrder)($this->manager, $client->id, null, [
-            ['product_id' => $p->id, 'date_from' => '2030-03-02', 'date_to' => '2030-03-03', 'quantity' => 1],
-        ]);
-        $this->assertSame('booked', RentalLostDemand::sole()->outcome);
-        $this->assertSame([], $this->screen()->rows(), 'booked anyway: not on the list of purchases');
-    }
-
-    public function test_a_line_changed_in_an_edit_over_the_period_settles_the_row(): void
-    {
-        $p = $this->product(capacity: 1);
-        $this->booking($p, '2030-03-01', '2030-03-05', 1);
-        $client = Client::create(['name' => 'X', 'source_site' => 'prokat']);
-        $order = (new CreateOrder)($this->manager, $client->id, null, [
-            ['product_id' => $p->id, 'date_from' => '2030-06-01', 'date_to' => '2030-06-02', 'quantity' => 1],
-        ])->order;
-        $itemId = $order->items()->sole()->id;
-
-        OrderFormPresenter::line($p->id, '2030-03-02', '2030-03-03', 1, $order->id, $itemId);
-        $this->assertSame('open', RentalLostDemand::sole()->outcome);
-
-        (new EditOrder)($this->manager, $order, [
-            ['item_id' => $itemId, 'product_id' => $p->id, 'date_from' => '2030-03-02', 'date_to' => '2030-03-03', 'quantity' => 1],
-        ]);
-
-        $this->assertSame('booked', RentalLostDemand::sole()->outcome);
-    }
-
-    public function test_the_booking_of_another_manager_does_not_settle_this_ones_row(): void
-    {
-        $p = $this->product(capacity: 1);
-        $this->booking($p, '2030-03-01', '2030-03-05', 1);
-        $this->look($p, '2030-03-02', '2030-03-03', 1);
-
-        (new CreateOrder)(User::factory()->fullAccess()->create(), Client::create(['name' => 'X', 'source_site' => 'prokat'])->id, null, [
-            ['product_id' => $p->id, 'date_from' => '2030-03-02', 'date_to' => '2030-03-03', 'quantity' => 1],
-        ]);
-
-        $this->assertSame('open', RentalLostDemand::sole()->outcome);
+        $this->assertSame(0, RentalLostDemand::sole()->taken);
     }
 
     public function test_the_row_has_no_column_for_a_person_and_no_client_text_in_it(): void
@@ -293,18 +271,30 @@ class LostDemandTest extends TestCase
                 $this->assertStringNotContainsString($bad, $c);
             }
         }
+        $this->assertNotContains('outcome', $columns, 'nothing changes a row afterwards, so there is no state column');
 
         $client = Client::create(['name' => 'Тетяна Унікальна', 'phone' => '+380671234567', 'email' => 'secret@example.test', 'source_site' => 'prokat']);
         $p = $this->product(capacity: 1);
         $this->booking($p, '2030-03-01', '2030-03-05', 1);
-        $this->look($p, '2030-03-02', '2030-03-03', 1);
-        $order = (new CreateOrder)($this->manager, $client->id, null, [['product_id' => $p->id, 'date_from' => '2030-07-01', 'date_to' => '2030-07-02', 'quantity' => 1]])->order;
-        $this->assertNotNull($order);
+        $this->press($p, '2030-03-02', '2030-03-03', 1);
+        (new CreateOrder)($this->manager, $client->id, null, [['product_id' => $p->id, 'date_from' => '2030-07-01', 'date_to' => '2030-07-02', 'quantity' => 1]]);
 
         $dump = json_encode(RentalLostDemand::query()->get()->toArray(), JSON_UNESCAPED_UNICODE);
         foreach (['Тетяна', '380671234567', 'secret@example.test'] as $needle) {
             $this->assertStringNotContainsString($needle, $dump);
         }
+    }
+
+    public function test_saving_an_order_changes_no_row(): void
+    {
+        $p = $this->product(capacity: 1);
+        $this->booking($p, '2030-03-01', '2030-03-05', 1);
+        $this->press($p, '2030-03-02', '2030-03-03', 1);
+        $before = RentalLostDemand::sole()->getAttributes();
+
+        $this->savedOrder($p);
+
+        $this->assertSame($before, RentalLostDemand::sole()->getAttributes(), 'a booking made anyway does not rewrite what the manager said');
     }
 
     public function test_the_conflicts_the_form_shows_do_not_depend_on_the_fleet(): void
@@ -321,39 +311,28 @@ class LostDemandTest extends TestCase
         $this->assertCount(1, (new BookingConflicts)->find($p->id, CarbonImmutable::parse('2030-03-03'), CarbonImmutable::parse('2030-03-04')));
     }
 
-    public function test_the_create_form_records_the_shortfall_when_rendered_and_still_saves(): void
-    {
-        $p = $this->product(capacity: 1);
-        $this->booking($p, '2030-03-01', '2030-03-05', 1);
-
-        Livewire::test(CreateOrderPage::class)
-            ->fillForm(['shared_from' => '2030-03-02', 'shared_to' => '2030-03-03', 'items' => [['product_id' => $p->id, 'quantity' => 1]]])
-            ->assertSeeHtml('data-order-conflict');
-
-        $this->assertSame('open', RentalLostDemand::sole()->outcome);
-        $this->assertSame(1, RentalLostDemand::sole()->shortfall);
-    }
-
-    public function test_the_screen_sums_per_model_by_period_with_largest_not_sum(): void
+    public function test_the_screen_sums_per_model_by_period_with_largest_not_sum_and_counts_unknown(): void
     {
         $a = $this->product('a', 1);
         $b = $this->product('b', 1);
+        $c = $this->product('c', null);
         $this->booking($a, '2030-03-01', '2030-03-31', 1);
         $this->booking($b, '2030-03-01', '2030-03-31', 1);
 
-        $this->look($a, '2030-03-02', '2030-03-03', 2);
-        $this->travel(3)->hours();
-        $this->look($a, '2030-03-20', '2030-03-21', 4);
-        $this->travel(3)->hours();
-        $this->look($a, '2030-03-25', '2030-03-26', 2);
-        $this->look($b, '2030-03-02', '2030-03-03', 1);
+        $this->press($a, '2030-03-02', '2030-03-03', 2);
+        $this->press($a, '2030-03-20', '2030-03-21', 4);
+        $this->press($a, '2030-03-25', '2030-03-26', 2);
+        $this->press($b, '2030-03-02', '2030-03-03', 1);
+        $this->press($c, '2030-03-02', '2030-03-03', 3);
 
         $rows = collect($this->screen()->rows())->keyBy('id');
         $this->assertSame(3, $rows[$a->id]['times']);
         $this->assertSame(4, $rows[$a->id]['shortfall'], 'a: asked 4 with 1 taken in a fleet of 1 = 4, the largest, not 2+4+2');
         $this->assertSame(1, $rows[$b->id]['times']);
         $this->assertSame(1, $rows[$b->id]['shortfall']);
-        $this->assertSame([$a->id, $b->id], array_column($this->screen()->rows(), 'id'));
+        $this->assertSame(1, $rows[$c->id]['times'], 'unknown capacity is counted');
+        $this->assertNull($rows[$c->id]['shortfall']);
+        $this->assertSame([$a->id, $b->id, $c->id], array_column($this->screen()->rows(), 'id'), 'unknown sorts last');
 
         $screen = $this->screen();
         $screen->from = '2020-01-01';
@@ -365,9 +344,12 @@ class LostDemandTest extends TestCase
     {
         $p = $this->product(capacity: 1);
         $this->booking($p, '2030-03-01', '2030-03-05', 1);
-        $this->look($p, '2030-03-02', '2030-03-03', 1);
+        $this->press($p, '2030-03-02', '2030-03-03', 1);
+        $u = $this->product('u', null);
+        $this->press($u, '2030-03-02', '2030-03-03', 1);
 
-        $this->get('/admin/lost-demand')->assertOk()->assertSee('Чого не вистачало')->assertSee('Намет tent')->assertSeeHtml('data-lost-short="'.$p->id.'"');
+        $this->get('/admin/lost-demand')->assertOk()->assertSee('Чого не вистачало')->assertSee('Намет tent')->assertSeeHtml('data-lost-short="'.$p->id.'"')
+            ->assertSee('невідомо');
 
         $this->actingAs(User::factory()->staff()->create());
         $this->get('/admin/lost-demand')->assertForbidden();

@@ -11,6 +11,7 @@ use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\OrderFormDates;
 use App\Modules\Orders\Filament\OrderFormDeposit;
 use App\Modules\Orders\Filament\OrderFormPresenter;
+use App\Modules\Orders\Filament\RecordsLostDemand;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
@@ -23,6 +24,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class CreateOrder extends CreateRecord
 {
+    use RecordsLostDemand;
+
     protected static string $resource = OrderResource::class;
 
     private ?CreatedOrder $created = null;

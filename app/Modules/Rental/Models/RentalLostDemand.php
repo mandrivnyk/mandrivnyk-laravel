@@ -8,17 +8,18 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * P-194: one folded view of a collision. Written by {@see \App\Modules\Rental\Availability\LostDemand}
- * and nowhere else. Carries no data about the client.
+ * P-194: one press of "write this down as lost demand". Written by {@see \App\Modules\Rental\Availability\LostDemand}
+ * and nowhere else. Carries no data about the client. asked/taken/capacity/shortfall are what the
+ * manager saw, not what was occupied.
  */
-#[Fillable(['catalogue_product_id', 'date_from', 'date_to', 'asked', 'taken', 'capacity', 'shortfall', 'actor_id', 'outcome', 'first_seen_at', 'last_seen_at'])]
+#[Fillable(['catalogue_product_id', 'date_from', 'date_to', 'asked', 'taken', 'capacity', 'shortfall', 'actor_id'])]
 class RentalLostDemand extends Model
 {
     protected $table = 'rental_lost_demand';
 
     protected function casts(): array
     {
-        return ['date_from' => 'date', 'date_to' => 'date', 'first_seen_at' => 'datetime', 'last_seen_at' => 'datetime'];
+        return ['date_from' => 'date', 'date_to' => 'date'];
     }
 
     public function product(): BelongsTo

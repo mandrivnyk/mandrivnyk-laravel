@@ -13,7 +13,6 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Rental\Availability\BookingConflicts;
-use App\Modules\Rental\Availability\LostDemand;
 use App\Modules\Rental\Deposit\DepositRule;
 use App\Modules\Rental\Models\RentalBooking;
 use App\Modules\Rental\Models\RentalShopSetting;
@@ -147,10 +146,6 @@ final class EditOrder
                 'occurred_at' => now(),
                 'note' => implode('; ', array_map(fn (string $c): string => self::CHANGE_WORDS[$c], $changes)),
             ]);
-
-            foreach ($touched as $line) {
-                (new LostDemand)->settle($actor->id, $line['product']->id, $line['from'], $line['to']);
-            }
 
             $found = array_map(
                 fn (array $line): Collection => $this->conflicts->find($line['product']->id, $line['from'], $line['to'], $current->id),

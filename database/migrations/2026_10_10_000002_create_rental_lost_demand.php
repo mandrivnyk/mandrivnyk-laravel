@@ -7,18 +7,22 @@ use Illuminate\Support\Facades\Schema;
 /**
  * P-194 / ADR 0010 item 5: the record of demand the shop could not cover, per model.
  *
- * One row is one view of a collision by a manager on the order form, folded by the rules in the
- * application's `LostDemand` class. It holds the model, the asked period, how many were asked,
- * how many were already taken at the busiest day of that period, how many the shop has, and the
- * shortfall (asked + taken - capacity, never negative). It holds nothing about the client: no
- * name, no phone, no order id. `actor_id` is the manager who looked (a staff user, not a client).
+ * One row is ONE PRESS of the button "write this down as lost demand" on the order form, by a
+ * manager who was looking at a collision. The system shows the collision; the manager decides it
+ * is a loss (ADR 0010: the manager displaces, not the system). Nothing is folded: a press is a
+ * row, two presses on two different requests are two rows.
  *
- * `outcome` is `varchar(16)` (P-35, no enum): `open` (the last view still showed a shortfall,
- * this is the lost demand), `cleared` (the manager then moved to a period that fits) or
- * `booked` (a booking of the model was saved over this period afterwards, so it is not a loss).
+ * `asked`, `taken`, `capacity` and `shortfall` are what the manager SAW on the screen at that
+ * moment (a snapshot for context), not the ground for the row: the row exists because a person
+ * pressed. `capacity` and `shortfall` are NULL when the model's capacity was unknown ("not known",
+ * not zero, P-107); a model with no entered capacity is still a lost demand if the manager says so.
+ *
+ * Nothing about the client: no name, no phone, no order id. `actor_id` is the staff user who
+ * pressed. The moment is `created_at`. There is no status column: nothing changes a row afterwards.
  *
  * Self-contained, reads no class of the application (P-98). Rows after this migration: 0, because
- * nothing wrote this before; there is nothing to fill in from.
+ * nothing wrote this before. This migration had not been applied anywhere when it was rewritten
+ * (P-194 reopened 2026-10-10: no table and no `migrations` row on dev), so it was corrected in place.
  */
 return new class extends Migration
 {
@@ -33,17 +37,13 @@ return new class extends Migration
             $table->foreignId('catalogue_product_id')->constrained('catalogue_products');
             $table->date('date_from');
             $table->date('date_to');
-            $table->unsignedInteger('asked');
-            $table->unsignedInteger('taken');
-            $table->unsignedInteger('capacity');
-            $table->unsignedInteger('shortfall');
+            $table->unsignedInteger('asked')->comment('shown: how many the request asked for');
+            $table->unsignedInteger('taken')->comment('shown: how many the overlapping bookings took at their busiest day');
+            $table->unsignedInteger('capacity')->nullable()->comment('shown: how many the shop has; NULL = capacity unknown');
+            $table->unsignedInteger('shortfall')->nullable()->comment('shown: asked + taken - capacity, never negative; NULL = unknown, not zero');
             $table->foreignId('actor_id')->constrained('users');
-            $table->string('outcome', 16);
-            $table->timestamp('first_seen_at');
-            $table->timestamp('last_seen_at');
             $table->timestamps();
-            $table->index(['actor_id', 'catalogue_product_id', 'outcome'], 'lost_demand_fold');
-            $table->index(['outcome', 'last_seen_at'], 'lost_demand_report');
+            $table->index(['created_at', 'catalogue_product_id'], 'lost_demand_report');
         });
     }
 

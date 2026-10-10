@@ -127,7 +127,8 @@ class OrderResource extends Resource
                             ->columnSpan(['sm' => 3]),
                         TextInput::make('quantity')->label('Кількість')->numeric()->integer()->minValue(1)->default(1)->live(onBlur: true)->required(),
                         ...OrderFormDates::lineFields(),
-                        View::make('filament.orders.create-line')->columnSpanFull()->viewData(fn (Get $get, Component $component): array => [
+                        View::make('filament.orders.create-line')->columnSpanFull()->viewData(fn (Get $get, Component $component, $livewire): array => [
+                            'recorded' => $livewire->lostDemandRecorded ?? [],
                             'line' => OrderFormDates::previewOf($get),
                             'first' => OrderFormDates::isFirstLine($get, $component),
                             'notPriced' => OrderFormPresenter::NOT_PRICED,

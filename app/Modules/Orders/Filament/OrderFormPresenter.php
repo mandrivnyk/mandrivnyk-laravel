@@ -8,7 +8,6 @@ use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Rental\Availability\BookingConflicts;
-use App\Modules\Rental\Availability\LostDemand;
 use App\Modules\Rental\Deposit\ProductDeposit;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\RentalShopSetting;
@@ -116,7 +115,7 @@ final class OrderFormPresenter
      * what today's rule would give, only when it differs. A new or changed line shows
      * today's rule, which is what saving will write.
      *
-     * @return array{billed_days: int, weekend: bool, unit: string, total: string, not_priced: bool, conflicts: list<string>, total_raw: float, deposit: ?string, deposit_raw: ?float, deposit_note: ?string, deposit_stored: bool, deposit_today: ?string, deposit_today_raw: ?float}|null
+     * @return array{billed_days: int, weekend: bool, unit: string, total: string, not_priced: bool, conflicts: list<string>, lost: array{product_id: int, from: string, to: string, quantity: int, key: string}, total_raw: float, deposit: ?string, deposit_raw: ?float, deposit_note: ?string, deposit_stored: bool, deposit_today: ?string, deposit_today_raw: ?float}|null
      */
     public static function line(mixed $productId, mixed $from, mixed $to, mixed $quantity, ?int $exceptOrderId = null, mixed $itemId = null): ?array
     {
@@ -152,14 +151,6 @@ final class OrderFormPresenter
 
         $saved = self::savedLine($exceptOrderId, $itemId, $product->id, $quantity, $fromDate, $toDate);
 
-        // P-194: a line that is new or changed and short of the fleet is remembered as demand the shop
-        // could not cover; a saved line as it was saved is not a new demand. The form shows the same
-        // either way: this only writes a row (LostDemand), it changes nothing on the screen.
-        $viewer = auth()->id();
-        if ($saved === null && $viewer !== null) {
-            (new LostDemand)->note((int) $viewer, $product, $fromDate, $toDate, $quantity, $exceptOrderId);
-        }
-
         if ($saved !== null) {
             $stored = true;
             $depositRaw = $saved->deposit_amount === null ? null : round((float) $saved->deposit_amount, 2);
@@ -174,6 +165,7 @@ final class OrderFormPresenter
             'total' => (string) OrderCardPresenter::money($quote->totalPrice),
             'not_priced' => ! $quote->isPriced(),
             'conflicts' => self::conflictLines($conflicts),
+            'lost' => ['product_id' => $product->id, 'from' => $fromDate->toDateString(), 'to' => $toDate->toDateString(), 'quantity' => $quantity, 'key' => self::lostKey($product->id, $fromDate->toDateString(), $toDate->toDateString(), $quantity)],
             'total_raw' => $quote->totalPrice,
             'deposit' => OrderCardPresenter::money($depositRaw),
             'deposit_raw' => $depositRaw,
@@ -182,6 +174,15 @@ final class OrderFormPresenter
             'deposit_today' => $differs ? (OrderCardPresenter::money($todayRaw) ?? 'невідомо') : null,
             'deposit_today_raw' => $todayRaw,
         ];
+    }
+
+    /**
+     * P-194: what the "write down as lost demand" button of a line sends, and how the page remembers
+     * that this very request is already written down. Reading it writes nothing.
+     */
+    public static function lostKey(int $productId, string $from, string $to, int $quantity): string
+    {
+        return "{$productId}|{$from}|{$to}|{$quantity}";
     }
 
     /** The booking of a saved line of the order, when the form still has it exactly as saved; null otherwise. */

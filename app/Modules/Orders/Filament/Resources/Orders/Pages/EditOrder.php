@@ -15,6 +15,7 @@ use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\OrderFormDates;
 use App\Modules\Orders\Filament\OrderFormDeposit;
 use App\Modules\Orders\Filament\OrderFormPresenter;
+use App\Modules\Orders\Filament\RecordsLostDemand;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Rental\Models\CatalogueProduct;
@@ -49,6 +50,8 @@ use Illuminate\Support\Facades\Gate;
  */
 class EditOrder extends EditRecord
 {
+    use RecordsLostDemand;
+
     protected static string $resource = OrderResource::class;
 
     private ?EditedOrder $edited = null;
@@ -126,7 +129,8 @@ class EditOrder extends EditRecord
                             ->columnSpan(['sm' => 3]),
                         TextInput::make('quantity')->label('Кількість')->numeric()->integer()->minValue(1)->default(1)->live(onBlur: true)->required(),
                         ...OrderFormDates::lineFields(),
-                        View::make('filament.orders.create-line')->columnSpanFull()->viewData(fn (Get $get, Component $component, ?Order $record): array => [
+                        View::make('filament.orders.create-line')->columnSpanFull()->viewData(fn (Get $get, Component $component, ?Order $record, $livewire): array => [
+                            'recorded' => $livewire->lostDemandRecorded ?? [],
                             'line' => OrderFormDates::previewOf($get, $record?->id),
                             'first' => OrderFormDates::isFirstLine($get, $component),
                             'notPriced' => OrderFormPresenter::NOT_PRICED,
