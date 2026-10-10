@@ -40,12 +40,19 @@ enum OrderEventType: string
     case OfferDeclined = 'offer_declined';
     case MoneyRefunded = 'money_refunded';
 
+    /**
+     * P-187 (ADR 0013): a booking of the order was cancelled by a person, with the kind and the reason in
+     * the note. 14 characters, fits `varchar(16)`. Not written when the cancellation is the client's
+     * refusal of an offer: that has its own event, {@see self::OfferDeclined}.
+     */
+    case BookingCancelled = 'booking_cancel';
+
     /** @return list<self> events only a person writes, so each needs an actor (see OrderEvent) */
     public static function byPerson(): array
     {
         return [
             self::Transition, self::DepositHeld, self::DepositReturned, self::DepositWithheld,
-            self::OfferMade, self::OfferAccepted, self::OfferDeclined, self::MoneyRefunded,
+            self::OfferMade, self::OfferAccepted, self::OfferDeclined, self::MoneyRefunded, self::BookingCancelled,
         ];
     }
 

@@ -102,6 +102,7 @@ final class OrderCardPresenter
         'offer_accepted' => 'Клієнт погодився на заміну',
         'offer_declined' => 'Клієнт відмовився від заміни',
         'money_refunded' => 'Гроші за бронь повернуто',
+        'booking_cancel' => 'Бронь скасовано',
     ];
 
     private const CHANNEL = [

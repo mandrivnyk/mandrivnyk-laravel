@@ -37,7 +37,7 @@ class OrderEvent extends Model
                 throw new LogicException('A deposit event needs an actor (P-168, ADR 0013).');
             }
             // P-183: an offer of other gear, its answer and a refund are facts of a person.
-            if (in_array($event->type, [OrderEventType::OfferMade, OrderEventType::OfferAccepted, OrderEventType::OfferDeclined, OrderEventType::MoneyRefunded], true) && $event->actor_id === null) {
+            if (in_array($event->type, [OrderEventType::OfferMade, OrderEventType::OfferAccepted, OrderEventType::OfferDeclined, OrderEventType::MoneyRefunded, OrderEventType::BookingCancelled], true) && $event->actor_id === null) {
                 throw new LogicException('A force majeure event needs an actor (P-183, ADR 0013).');
             }
         });

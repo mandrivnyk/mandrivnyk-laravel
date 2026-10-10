@@ -3,6 +3,8 @@
 namespace App\Modules\Rental\Actions;
 
 use App\Models\User;
+use App\Modules\Orders\Enums\OrderEventType;
+use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\CancellationKind;
 use App\Modules\Rental\Enums\FleetUnitEventType;
@@ -35,6 +37,9 @@ use InvalidArgumentException;
  * touches money: a refund is {@see RefundBooking}, and only after a `force_majeure` cancellation. The
  * kind of a booking already cancelled is not rewritten by a second call.
  *
+ * P-187: the order gets an event of its own (kind and reason), unless the caller says its own event already
+ * tells it ({@see AnswerReplacement} on a declined offer).
+ *
  * Deposit: none is possible here by construction. A deposit comes with the issue, and this refuses
  * everything that is or was issued; CancelBookingDepositInvariantTest guards the two rules together.
  */
@@ -44,7 +49,7 @@ final class CancelBooking
     public const MAX_REASON = 255;
 
     /** @return RentalBookingEvent|null the event written, null when the booking was already cancelled */
-    public function __invoke(RentalBooking $booking, User $actor, CancellationKind $kind, string $reason): ?RentalBookingEvent
+    public function __invoke(RentalBooking $booking, User $actor, CancellationKind $kind, string $reason, bool $writeOrderEvent = true): ?RentalBookingEvent
     {
         if (! $booking->exists || ! $actor->exists) {
             throw new InvalidArgumentException('Cancelling needs a stored booking and actor.');
@@ -57,7 +62,7 @@ final class CancelBooking
             throw BookingNotCancellable::reasonTooLong(self::MAX_REASON);
         }
 
-        return DB::transaction(function () use ($booking, $actor, $kind, $reason): ?RentalBookingEvent {
+        return DB::transaction(function () use ($booking, $actor, $kind, $reason, $writeOrderEvent): ?RentalBookingEvent {
             $current = RentalBooking::query()->lockForUpdate()->findOrFail($booking->getKey());
 
             if ($current->status === BookingStatus::Cancelled) {
@@ -104,6 +109,17 @@ final class CancelBooking
             $current->status = BookingStatus::Cancelled;
             $current->cancellation_kind = $kind;
             $current->save();
+
+            // P-187: the order's card is what a person reads; the kind and the reason must be there, not only on the issuance screen.
+            if ($writeOrderEvent && $current->order_id !== null) {
+                OrderEvent::create([
+                    'order_id' => $current->order_id,
+                    'type' => OrderEventType::BookingCancelled,
+                    'actor_id' => $actor->getKey(),
+                    'occurred_at' => $now,
+                    'note' => mb_substr("Бронь #{$current->getKey()} скасовано. {$kind->label()}: {$reason}", 0, 255),
+                ]);
+            }
 
             $booking->setRawAttributes($current->getAttributes(), true);
 

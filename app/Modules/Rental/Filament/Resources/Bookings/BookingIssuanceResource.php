@@ -19,6 +19,9 @@ use App\Modules\Rental\Enums\OfferAnswer;
 use App\Modules\Rental\Exceptions\BookingNotCancellable;
 use App\Modules\Rental\Exceptions\BookingNotExtendable;
 use App\Modules\Rental\Exceptions\RefundRefused;
+use App\Modules\Rental\Exceptions\ReplacementRefused;
+use App\Modules\Orders\Filament\OrderFormPresenter;
+use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Exceptions\UnitNotPinnable;
 use App\Modules\Rental\Filament\Resources\Bookings\Pages\ListBookingIssuance;
 use App\Modules\Rental\Filament\Resources\FleetUnits\FleetUnitResource;
@@ -314,18 +317,37 @@ class BookingIssuanceResource extends Resource
                 && in_array($record->status, [BookingStatus::Request, BookingStatus::Verbal, BookingStatus::Paid], true))
             ->authorize('offer')
             ->modalHeading('Що відповів клієнт?')
-            ->modalDescription(fn (RentalBooking $record): string => 'Запропоновано: '.static::openOffer($record)?->offered.'. Відмова скасує бронь як форсмажор; гроші повертаються окремою дією.')
+            ->modalDescription(fn (RentalBooking $record): string => 'Запропоновано: '.static::openOffer($record)?->offered.'. Відмова скасує бронь як форсмажор; гроші повертаються окремою дією. Згода переведе бронь на названий товар.')
             ->schema([
                 Select::make('answer')
                     ->label('Відповідь')
                     ->options([OfferAnswer::Accepted->value => 'Погодився', OfferAnswer::Declined->value => 'Відмовився'])
+                    ->live()
                     ->required(),
+                Select::make('replacement_id')
+                    ->label('На який товар переводимо бронь')
+                    ->helperText('Бронь лишиться тією самою, але стане бронню цього товару: ціна, тариф і застава рахуються для нього заново, а речі, закріплені за старим товаром, відпускаються.')
+                    ->searchable()
+                    ->getSearchResultsUsing(fn (string $search): array => OrderFormPresenter::productOptions($search))
+                    ->getOptionLabelUsing(fn ($value): ?string => ($p = CatalogueProduct::query()->find($value)) ? OrderFormPresenter::productName($p) : null)
+                    ->visible(fn (Get $get): bool => $get('answer') === OfferAnswer::Accepted->value)
+                    ->required(fn (Get $get): bool => $get('answer') === OfferAnswer::Accepted->value),
+                DatePicker::make('new_date_to')
+                    ->label('Нова дата повернення (якщо інша)')
+                    ->native(false)
+                    ->visible(fn (Get $get): bool => $get('answer') === OfferAnswer::Accepted->value),
             ])
             ->action(function (RentalBooking $record, array $data): void {
                 $offer = static::openOffer($record);
                 try {
-                    app(AnswerReplacement::class)($offer, OfferAnswer::from($data['answer']), auth()->user());
-                } catch (RefundRefused|BookingNotCancellable $e) {
+                    app(AnswerReplacement::class)(
+                        $offer,
+                        OfferAnswer::from($data['answer']),
+                        auth()->user(),
+                        empty($data['replacement_id']) ? null : CatalogueProduct::query()->findOrFail((int) $data['replacement_id']),
+                        empty($data['replacement_id']) || empty($data['new_date_to']) ? null : Carbon::parse($data['new_date_to']),
+                    );
+                } catch (RefundRefused|BookingNotCancellable|ReplacementRefused $e) {
                     Notification::make()->title('Не записано')->body($e->getMessage())->danger()->send();
 
                     return;
