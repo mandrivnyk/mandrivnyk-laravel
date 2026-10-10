@@ -240,6 +240,7 @@
 | P-183 | [Форсмажор і повернення](P-183-force-majeure.md) | porter | review |
 | P-186 | [Повернення без подвоєння](P-186-refund-pressed-twice.md) | porter | todo |
 | P-187 | [Заміна доведена до кінця](P-187-accepted-replacement.md) | porter | todo |
+| P-188 | [Застава не раніше видачі](P-188-no-deposit-before-issue.md) | porter | todo |
 
 ## Порядок роботи
 
