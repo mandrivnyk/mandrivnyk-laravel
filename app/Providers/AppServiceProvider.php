@@ -243,6 +243,8 @@ class AppServiceProvider extends ServiceProvider
         'rental-shop-settings' => 'css/filament/rental/shop-settings.css',
         // P-171: the capacity list, readable across a row. Own file and `adm-cap-` prefix.
         'rental-model-capacity' => 'css/filament/rental/model-capacity.css',
+        // P-189: the issuance row fits the screen — the rare columns stay narrow. Own file and `adm-iss-` prefix.
+        'rental-issuance-row' => 'css/filament/rental/issuance-row.css',
     ];
 
     /**

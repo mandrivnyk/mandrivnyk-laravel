@@ -34,6 +34,7 @@ use App\Providers\Filament\AdminPanelProvider;
 use BackedEnum;
 use Carbon\Carbon;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -658,6 +659,7 @@ class BookingIssuanceResource extends Resource
                 TextColumn::make('cancel_reason')
                     ->toggleable()
                     ->label('Причина скасування')
+                    ->wrapHeader()->wrap()->extraHeaderAttributes(['class' => 'adm-iss-rare'])->extraCellAttributes(['class' => 'adm-iss-rare'])
                     ->placeholder('—')
                     ->state(fn (RentalBooking $record): ?string => $record->status === BookingStatus::Cancelled
                         ? trim(($record->cancellation_kind === null ? '' : $record->cancellation_kind->label().'. ').$record->cancel_reason)
@@ -665,6 +667,7 @@ class BookingIssuanceResource extends Resource
                 TextColumn::make('replacement')
                     ->toggleable()
                     ->label('Заміна й гроші')
+                    ->wrapHeader()->wrap()->extraHeaderAttributes(['class' => 'adm-iss-rare'])->extraCellAttributes(['class' => 'adm-iss-rare'])
                     ->placeholder('—')
                     ->state(fn (RentalBooking $record): ?string => static::forceMajeureSentence($record)),
                 TextColumn::make('units')
@@ -678,16 +681,20 @@ class BookingIssuanceResource extends Resource
                     ->placeholder('нічого не закріплено')
                     ->state(fn (RentalBooking $record): ?string => static::pinnedUnits($record)->map(fn (FleetUnit $u) => 'П '.$u->inventory_no)->implode(', ') ?: null),
             ])
+            // P-189: issue and receive stay in the row, they are the daily work and never show together;
+            // the other seven live under one "Ще" button. No action was removed, only grouped.
             ->recordActions([
                 static::issueAction(),
                 static::receiveAction(),
-                static::extendAction(),
-                static::pinAction(),
-                static::unpinAction(),
-                static::offerAction(),
-                static::answerAction(),
-                static::cancelAction(),
-                static::refundAction(),
+                ActionGroup::make([
+                    static::extendAction(),
+                    static::pinAction(),
+                    static::unpinAction(),
+                    static::offerAction(),
+                    static::answerAction(),
+                    static::cancelAction(),
+                    static::refundAction(),
+                ])->label('Ще')->icon(Heroicon::EllipsisVertical)->button()->color('gray')->size('sm'),
             ]);
     }
 

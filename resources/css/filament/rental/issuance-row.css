@@ -1,0 +1,14 @@
+/*
+ * docs/tasks/P-189-issuance-row-does-not-fit.md
+ *
+ * The issuance list has the most columns of the panel. The two that are rare by nature
+ * (cancellation reason, replacement and money) are never hidden, so the first cancellation
+ * is seen without anyone switching a column on; they simply cannot take more than a narrow
+ * strip, and a long sentence wraps inside it instead of pushing the actions off the screen.
+ * Own `adm-iss-` prefix, no Tailwind utilities (ADR 0019).
+ */
+.adm-iss-rare {
+    max-width: 12rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
