@@ -190,7 +190,7 @@
 | P-137 | [Порядок і `updated_at`](P-137-reorder-touches-updated-at.md) | porter | done |
 | P-138 | [HTTP-тести чотирьох екранів](P-138-http-tests-for-four-screens.md) | porter | done |
 | P-139 | [Відмова називає можливе](P-139-read-only-says-what-works.md) | porter | done |
-| P-140 | [Вертикальні заголовки одиниць](P-140-vertical-unit-headers.md) | porter | todo |
+| P-140 | [Вертикальні заголовки одиниць](P-140-vertical-unit-headers.md) | porter | done |
 | P-141 | [Порожнє поле місяця](P-141-month-field-blank.md) | porter | done |
 | P-142 | [Вибір категорій на дошці](P-142-board-category-buttons.md) | сесія на сервері | done |
 | P-143 | [Рядки коротких назв](P-143-map-screen-short-name-rows.md) | porter | done |
@@ -238,6 +238,8 @@
 | P-184 | [Відкот лишає схему](P-184-rollback-leaves-the-schema-changed.md) | porter | review |
 | P-185 | [Обрізана назва моделі](P-185-model-row-is-cut.md) | porter | todo |
 | P-183 | [Форсмажор і повернення](P-183-force-majeure.md) | porter | review |
+| P-186 | [Повернення без подвоєння](P-186-refund-pressed-twice.md) | porter | todo |
+| P-187 | [Заміна доведена до кінця](P-187-accepted-replacement.md) | porter | todo |
 
 ## Порядок роботи
 
