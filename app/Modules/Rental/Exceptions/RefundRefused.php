@@ -33,6 +33,12 @@ final class RefundRefused extends RuntimeException
         return new self("Повернення {$amount} грн більше за залишок: бронь коштує {$cost} грн, уже повернуто {$returned} грн, ще можна повернути {$left} грн.");
     }
 
+    /** P-196: the ceiling after a cheaper replacement is the difference, not the cost. */
+    public static function aboveReduction(string $amount, string $reduced, string $returned, string $left): self
+    {
+        return new self("Повернення {$amount} грн більше за різницю після заміни: заміна здешевила бронь на {$reduced} грн, уже повернуто {$returned} грн, ще можна повернути {$left} грн.");
+    }
+
     /**
      * P-186: a booking may be refunded in parts, but a second record without the caller saying so is
      * most likely a repeated press. Names the latest earlier refund and the remainder.

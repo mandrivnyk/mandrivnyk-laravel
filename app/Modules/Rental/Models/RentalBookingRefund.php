@@ -14,7 +14,7 @@ use LogicException;
  * nothing to reverse. Written only by {@see \App\Modules\Rental\Actions\RefundBooking}, and never
  * without a person.
  */
-#[Fillable(['booking_id', 'amount', 'refunded_at', 'refunded_by', 'note'])]
+#[Fillable(['booking_id', 'amount', 'refunded_at', 'refunded_by', 'reason', 'note'])]
 class RentalBookingRefund extends Model
 {
     protected static function booted(): void
@@ -28,7 +28,7 @@ class RentalBookingRefund extends Model
 
     protected function casts(): array
     {
-        return ['amount' => 'decimal:2', 'refunded_at' => 'datetime'];
+        return ['amount' => 'decimal:2', 'refunded_at' => 'datetime', 'reason' => \App\Modules\Rental\Enums\RefundReason::class];
     }
 
     public function booking(): BelongsTo

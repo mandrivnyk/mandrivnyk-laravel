@@ -367,7 +367,7 @@ class BookingIssuanceResource extends Resource
         return Action::make('refund')
             ->label('Гроші повернуто')
             ->color('gray')
-            ->visible(fn (RentalBooking $record): bool => $record->status === BookingStatus::Cancelled && $record->cancellation_kind?->allowsRefund() === true)
+            ->visible(fn (RentalBooking $record): bool => RefundBooking::isOpenFor($record))
             ->authorize('refund')
             ->modalHeading('Записати повернення грошей')
             ->modalDescription('Система нічого не повертає сама: тут записується, що гроші віддано клієнтові.')
@@ -566,6 +566,9 @@ class BookingIssuanceResource extends Resource
                 ->whereColumn('open_offer.booking_id', 'rental_bookings.id')->whereNull('open_offer.answer'), 'offers_open')
             ->selectSub(DB::table('rental_booking_refunds as refunded')->selectRaw('sum(refunded.amount)')
                 ->whereColumn('refunded.booking_id', 'rental_bookings.id'), 'refunded_total')
+            // P-196: what replacements took off the sum, from the journal; the refund button reads it without a query per row.
+            ->selectSub(DB::table('rental_booking_price_changes as replaced')->selectRaw('sum(replaced.was_total - replaced.now_total)')
+                ->whereColumn('replaced.booking_id', 'rental_bookings.id')->where('replaced.reason', 'replacement'), 'replacement_reduced')
             ->selectSub(DB::table('orders')->select('number')->whereColumn('orders.id', 'rental_bookings.order_id'), 'order_number');
     }
 

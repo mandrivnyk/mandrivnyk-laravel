@@ -12,6 +12,7 @@ use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\FleetUnitEventType;
 use App\Modules\Rental\Enums\OccupancyCause;
+use App\Modules\Rental\Enums\PriceChangeReason;
 use App\Modules\Rental\Exceptions\ReplacementRefused;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\FleetUnit;
@@ -19,6 +20,7 @@ use App\Modules\Rental\Models\FleetUnitEvent;
 use App\Modules\Rental\Models\Occupancy;
 use App\Modules\Rental\Models\RentalBooking;
 use App\Modules\Rental\Models\RentalBookingEvent;
+use App\Modules\Rental\Models\RentalBookingPriceChange;
 use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Rental\Pricing\RentalQuote;
 use Carbon\CarbonImmutable;
@@ -49,6 +51,8 @@ use InvalidArgumentException;
  *    for a booking that is no longer on them.
  *  - a new end date, if the replacement comes with one, moves `date_to` only: nothing is pinned or
  *    issued any more, so there is no occupancy to move beside it.
+ *  - a row of the journal of sums ({@see RentalBookingPriceChange}, P-196): was, now, ground `replacement`, actor,
+ *    time. A refund of the difference after a cheaper replacement is measured from these rows.
  *  - a booking event with the actor (status unchanged) naming old and new model, old and new sum.
  *
  * Refused, and the caller's transaction with it: a unit of the booking already issued (the thing is out
@@ -142,6 +146,15 @@ final class ReplaceBookedGear
                 'unit_price' => $unitPrice,
                 'total_price' => $nowTotal,
                 'deposit_amount' => $deposit,
+            ]);
+
+            RentalBookingPriceChange::create([
+                'booking_id' => $current->getKey(),
+                'was_total' => $wasTotal,
+                'now_total' => $nowTotal,
+                'reason' => PriceChangeReason::Replacement,
+                'actor_id' => $actor->getKey(),
+                'changed_at' => $now,
             ]);
 
             $items = OrderItem::query()->where('rental_booking_id', $current->getKey())->lockForUpdate()->get();

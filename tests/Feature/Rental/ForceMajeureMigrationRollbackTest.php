@@ -15,6 +15,7 @@ use Tests\TestCase;
  *
  * Predecessors, named: the column sits on the table of `2026_09_22_000011_create_rental_bookings_table`,
  * the new tables point at it and at `0001_01_01_000000_create_users_table`. The `down()` leans on none of them.
+ * P-196's migration (`reason` on the refunds, the journal of sums) is rolled back with it: its column lives in a table this one drops.
  */
 class ForceMajeureMigrationRollbackTest extends TestCase
 {
@@ -22,6 +23,9 @@ class ForceMajeureMigrationRollbackTest extends TestCase
     use RollsBackMigrationFiles;
 
     private const FILE = '2026_10_09_000003_add_force_majeure_to_rental';
+
+    /** P-196 adds a column to `rental_booking_refunds` and a table pointing at the bookings: it goes first, or re-running this file would leave it dangling. */
+    private const LATER = '2026_10_10_000001_create_rental_booking_price_changes';
 
     protected function tearDown(): void
     {
@@ -50,7 +54,7 @@ class ForceMajeureMigrationRollbackTest extends TestCase
         $this->assertTrue(Schema::hasTable('rental_booking_refunds'));
         $this->assertTrue(Schema::hasTable('rental_booking_offers'));
 
-        $this->rollBackMigrationFiles([self::FILE]);
+        $this->rollBackMigrationFiles([self::LATER, self::FILE]);
 
         $this->assertFalse(Schema::hasColumn('rental_bookings', 'cancellation_kind'));
         $this->assertFalse(Schema::hasTable('rental_booking_refunds'));
@@ -66,7 +70,7 @@ class ForceMajeureMigrationRollbackTest extends TestCase
     public function test_it_rolls_back_together_with_the_users_and_bookings_it_points_at(): void
     {
         Artisan::call('migrate');
-        $this->rollBackMigrationFiles([self::FILE]);
+        $this->rollBackMigrationFiles([self::LATER, self::FILE]);
         $this->assertSame(0, Artisan::call('migrate'), Artisan::output());
         $this->assertTrue(Schema::hasTable('rental_booking_offers'));
     }

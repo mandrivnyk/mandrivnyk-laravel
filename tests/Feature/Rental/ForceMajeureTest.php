@@ -220,7 +220,7 @@ class ForceMajeureTest extends TestCase
         $this->assertSame([], $tables->filter(fn ($t) => preg_match('/pay|money|invoice|transaction|ledger|balance/i', $t))->values()->all());
         $this->assertSame(['rental_booking_refunds'], $tables->filter(fn ($t) => preg_match('/refund/i', $t))->values()->all());
         $columns = collect(Schema::getColumnListing('rental_booking_refunds'))->all();
-        $this->assertSame(['id', 'booking_id', 'amount', 'refunded_at', 'refunded_by', 'note', 'created_at', 'updated_at'], $columns, 'a fact: no balance, no direction, no counterparty account');
+        $this->assertSame(['id', 'booking_id', 'amount', 'refunded_at', 'refunded_by', 'reason', 'note', 'created_at', 'updated_at'], $columns, 'a fact: no balance, no direction, no counterparty account');
     }
 
     // ---- the offer ------------------------------------------------------------------------

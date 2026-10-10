@@ -11,10 +11,12 @@ use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Rental\Availability\BookingConflicts;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\OccupancyCause;
+use App\Modules\Rental\Enums\PriceChangeReason;
 use App\Modules\Rental\Exceptions\BookingNotExtendable;
 use App\Modules\Rental\Models\Occupancy;
 use App\Modules\Rental\Models\RentalBooking;
 use App\Modules\Rental\Models\RentalBookingEvent;
+use App\Modules\Rental\Models\RentalBookingPriceChange;
 use App\Modules\Rental\Pricing\RentalQuote;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -45,6 +47,10 @@ use InvalidArgumentException;
  * Overlap with another booking is not refused (ADR 0010): the other booking is found and
  * returned, and nothing is done to it. The extended booking is `issued`, the strongest rung: the
  * thing is physically with the client.
+ *
+ * P-196: the change of the sum is also a row of the journal ({@see RentalBookingPriceChange}, ground `extension`).
+ * It is NOT a ground for a refund: the sum only grows here, and a refund after a replacement is measured
+ * from `replacement` rows alone ({@see RefundBooking}).
  *
  * Writes: a booking event (actor, status unchanged `issued` -> `issued`, the note names the new date,
  * the old one and the reason) and an `edit` event of the order. No unit event: nothing happened to the unit.
@@ -108,6 +114,16 @@ final class ExtendBooking
                 'total_price' => $nowTotal,
             ]);
 
+            $now = now();
+            RentalBookingPriceChange::create([
+                'booking_id' => $current->getKey(),
+                'was_total' => $wasTotal,
+                'now_total' => $nowTotal,
+                'reason' => PriceChangeReason::Extension,
+                'actor_id' => $actor->getKey(),
+                'changed_at' => $now,
+            ]);
+
             $rows = Occupancy::query()->where('booking_id', $current->getKey())
                 ->where('cause', OccupancyCause::Booking->value)->whereNull('actual_to')
                 ->orderBy('id')->lockForUpdate()->get();
@@ -115,7 +131,6 @@ final class ExtendBooking
                 $row->update(['planned_to' => $to->toDateString()]);
             }
 
-            $now = now();
             $event = RentalBookingEvent::create([
                 'booking_id' => $current->getKey(),
                 'actor_id' => $actor->getKey(),

@@ -72,6 +72,11 @@ class RentalBooking extends Model
         return $this->hasMany(RentalBookingRefund::class, 'booking_id');
     }
 
+    public function priceChanges(): HasMany
+    {
+        return $this->hasMany(RentalBookingPriceChange::class, 'booking_id');
+    }
+
     public function offers(): HasMany
     {
         return $this->hasMany(RentalBookingOffer::class, 'booking_id');
