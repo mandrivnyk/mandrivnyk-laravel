@@ -246,12 +246,13 @@
 | P-191 | [Слова станів одиниці](P-191-unit-states-have-words.md) | porter | review |
 | P-192 | [Товар із рук придатний](P-192-hand-made-product-has-no-price.md) | porter | review |
 | P-193 | [Вісь публікації](P-193-publication-axis.md) | porter | review |
-| P-194 | [Втрачений попит](P-194-lost-demand.md) | porter | review |
+| P-194 | [Втрачений попит](P-194-lost-demand.md) | porter | done |
 | P-195 | [Транзит як зайнятість](P-195-transit-is-occupancy.md) | porter | review |
 | P-196 | [Повернення без скасування](P-196-refund-is-not-only-for-cancellation.md) | porter | review |
 | P-197 | [Незакріплена відмова заміни](P-197-refusal-without-a-test.md) | porter | review |
 | P-198 | [Сторож на фільтр причини](P-198-cause-filter-has-no-guard.md) | porter | todo |
 | P-199 | [Знижка в сумі замовлення](P-199-discount-not-in-the-total.md) | porter | todo |
+| P-200 | [Нестача без числа](P-200-shortfall-zero-means-what.md) | porter | todo |
 
 ## Порядок роботи
 
