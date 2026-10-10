@@ -24,16 +24,22 @@ final class RefundRefused extends RuntimeException
         return new self('A refund needs the amount the manager named, above zero.');
     }
 
-    /** P-186: one booking, one refund. Names the first one: when, how much, by whom. */
-    public static function alreadyRefunded(string $when, string $amount, ?string $by): self
+    /**
+     * P-186: the ceiling moves. The sum of a booking's refunds never exceeds its cost, so the refusal
+     * names the cost, what is already returned and what is left.
+     */
+    public static function aboveRemainder(string $amount, string $cost, string $returned, string $left): self
     {
-        return new self("Повернення за цю бронь уже записане {$when}: {$amount} грн".($by === null ? '' : ", записав {$by}").'. Одній броні — одне повернення, друге не записується.');
+        return new self("Повернення {$amount} грн більше за залишок: бронь коштує {$cost} грн, уже повернуто {$returned} грн, ще можна повернути {$left} грн.");
     }
 
-    /** P-186: the ceiling is what the booking costs; above it nothing is recorded. */
-    public static function aboveCost(string $amount, string $cost): self
+    /**
+     * P-186: a booking may be refunded in parts, but a second record without the caller saying so is
+     * most likely a repeated press. Names the latest earlier refund and the remainder.
+     */
+    public static function looksLikeRepeat(int $count, string $when, string $amount, ?string $by, string $left): self
     {
-        return new self("Повернення {$amount} грн більше за вартість броні ({$cost} грн). Більше, ніж коштувала бронь, повернути не можна; менше — можна.");
+        return new self("За цю бронь уже є повернення ({$count}), останнє {$when}: {$amount} грн".($by === null ? '' : ", записав {$by}").". Якщо це ще одне повернення, а не повторне натискання, підтвердьте це; ще можна повернути {$left} грн. Нічого не записано.");
     }
 
     /** P-186: with no known cost there is no ceiling, and "no ceiling" is not permission. */

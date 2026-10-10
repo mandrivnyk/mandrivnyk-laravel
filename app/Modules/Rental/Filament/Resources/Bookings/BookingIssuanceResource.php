@@ -373,11 +373,12 @@ class BookingIssuanceResource extends Resource
             ->modalDescription('Система нічого не повертає сама: тут записується, що гроші віддано клієнтові.')
             ->schema([
                 TextInput::make('amount')->label('Скільки повернуто, грн')->numeric()->minValue(1)->step(1)->required(),
+                Toggle::make('another_part')->label('Це ще одне повернення за цю бронь, а не повторне натискання'),
                 Textarea::make('note')->label('Примітка')->maxLength(RefundBooking::MAX_NOTE),
             ])
             ->action(function (RentalBooking $record, array $data): void {
                 try {
-                    app(RefundBooking::class)($record, auth()->user(), (float) $data['amount'], $data['note'] ?? null);
+                    app(RefundBooking::class)($record, auth()->user(), (float) $data['amount'], $data['note'] ?? null, (bool) ($data['another_part'] ?? false));
                 } catch (RefundRefused $e) {
                     Notification::make()->title('Не записано')->body($e->getMessage())->danger()->send();
 
