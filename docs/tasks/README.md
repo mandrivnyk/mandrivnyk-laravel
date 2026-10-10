@@ -225,7 +225,7 @@
 | P-170 | [Згорнутий рядок і константа](P-170-folded-line-follows-the-constant.md) | porter | review |
 | P-171 | [Місткість виправна](P-171-capacity-editable.md) | porter | done |
 | P-172 | [Означення «в парку»](P-172-in-the-park-means.md) | porter | done |
-| P-173 | [Позиція веде на товар](P-173-item-name-links-to-product.md) | porter | review |
+| P-173 | [Позиція веде на товар](P-173-item-name-links-to-product.md) | porter | done |
 | P-174 | [Стан кнопками](P-174-status-as-buttons.md) | porter | done |
 | P-175 | [Зразок телефона](P-175-phone-has-no-shape.md) | porter | done |
 | P-176 | [Продовження прокату](P-176-extend-a-rental.md) | porter | review |
