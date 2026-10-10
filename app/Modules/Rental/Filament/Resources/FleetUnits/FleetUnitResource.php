@@ -165,7 +165,7 @@ class FleetUnitResource extends Resource
             ->schema([
                 Select::make('result')
                     ->label('Результат огляду')
-                    ->options(collect(FleetUnitStatus::cases())->mapWithKeys(fn (FleetUnitStatus $s) => [$s->value => $s->value])->all())
+                    ->options(FleetUnitStatus::options())
                     ->required(),
                 Textarea::make('note')->label('Примітка')->maxLength(255),
             ])
@@ -250,6 +250,7 @@ class FleetUnitResource extends Resource
                 TextColumn::make('status')
                     ->toggleable()
                     ->label('Статус')
+                    ->formatStateUsing(fn (FleetUnitStatus $state): string => $state->label())
                     ->badge(),
                 TextColumn::make('is_out')
                     ->toggleable()

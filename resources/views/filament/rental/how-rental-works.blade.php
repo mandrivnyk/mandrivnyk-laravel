@@ -81,7 +81,7 @@
                 @foreach (P::inspectionResults() as $code => $word)
                     <span data-unit-status="{{ $code }}">{{ $word }} (<code>{{ $code }}</code>)</span>@if (! $loop->last), @else. @endif
                 @endforeach
-                Екран огляду показує стани кодами, тому поруч назви.
+                Екран огляду називає стани тими самими словами; у дужках код, під яким стан лежить у базі.
             </li>
             <li>Поки річ не «готова», вона <strong>не пропонується</strong> до видачі.</li>
         </ol>

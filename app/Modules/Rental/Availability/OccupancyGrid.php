@@ -78,14 +78,6 @@ final class OccupancyGrid
     /** The key of the derived last tab; declared groups are keyed by their id. */
     public const OTHER = 'other';
 
-    /** Short word in the cell and the long word in the tooltip, per unit state that is not `ready`. */
-    public const STATES = [
-        'cleaning' => ['ЧИСТ', 'чистка'],
-        'recompleting' => ['ДОУК', 'доукомплектація'],
-        'repair' => ['РЕМОНТ', 'ремонт'],
-        'written_off' => ['СПИС', 'списано'],
-    ];
-
     /**
      * @param  list<int>  $categoryIds  buttons chosen on the board; each brings its subtree, several union together
      * @return array{
@@ -329,7 +321,7 @@ final class OccupancyGrid
             $cells = $this->paint($perUnit[$unit->id] ?? [], $dates, $colour, $pinned[$unit->id] ?? []);
             $reason = null;
             if ($state !== null) {
-                $reason = self::STATES[$state->value][1].($unit->condition_note ? ': '.$unit->condition_note : '').($since[$unit->id]['note'] ?? '');
+                $reason = $state->label().($unit->condition_note ? ': '.$unit->condition_note : '').($since[$unit->id]['note'] ?? '');
                 foreach ($dates as $date) {
                     if ($date < $paintedFrom) {
                         continue;
@@ -338,7 +330,7 @@ final class OccupancyGrid
                         $cells[$date]['title'] .= '; також: '.$reason;
                     } else {
                         $cells[$date] = [
-                            'kind' => 'state', 'state' => $state->value, 'word' => self::STATES[$state->value][0],
+                            'kind' => 'state', 'state' => $state->value, 'word' => $state->short(),
                             'title' => $unit->inventory_no.': '.$reason.' (з '.$paintedFrom.')',
                         ];
                     }

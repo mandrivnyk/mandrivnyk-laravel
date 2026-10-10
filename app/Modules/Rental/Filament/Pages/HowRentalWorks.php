@@ -54,20 +54,17 @@ class HowRentalWorks extends Page
     ];
 
     /**
-     * Words for the results of an inspection that bring a unit back or keep it out. The
-     * screen's own select shows the codes, so the page names both. `written_off` is not an
+     * Words for the results of an inspection that bring a unit back or keep it out, read from
+     * FleetUnitStatus::label() (P-191), the same words the screen's select shows. `written_off` is not an
      * inspection result in the text: a unit leaves by the "Списати" button.
      *
      * @return array<string, string> code => word
      */
     public static function inspectionResults(): array
     {
-        return [
-            FleetUnitStatus::Ready->value => 'готова',
-            FleetUnitStatus::Cleaning->value => 'чистка',
-            FleetUnitStatus::Recompleting->value => 'доукомплектація',
-            FleetUnitStatus::Repair->value => 'ремонт',
-        ];
+        return collect([FleetUnitStatus::Ready, FleetUnitStatus::Cleaning, FleetUnitStatus::Recompleting, FleetUnitStatus::Repair])
+            ->mapWithKeys(fn (FleetUnitStatus $s) => [$s->value => $s->label()])
+            ->all();
     }
 
     public function getSubheading(): ?string
