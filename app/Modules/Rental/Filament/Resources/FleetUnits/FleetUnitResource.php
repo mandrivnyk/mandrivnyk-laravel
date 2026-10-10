@@ -3,6 +3,7 @@
 namespace App\Modules\Rental\Filament\Resources\FleetUnits;
 
 use App\Modules\Rental\Actions\InspectUnit;
+use App\Modules\Rental\Actions\ReinstateUnit;
 use App\Modules\Rental\Actions\TransitionUnit;
 use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Filament\Resources\FleetUnits\Pages\CreateFleetUnit;
@@ -135,7 +136,8 @@ class FleetUnitResource extends Resource
     }
 
     /**
-     * The one status change allowed here. Hidden once done.
+     * Written off by a person, with a confirmation. Hidden once done; the way back is
+     * {@see self::reinstateAction()} (P-190).
      */
     public static function writeOffAction(): Action
     {
@@ -144,7 +146,7 @@ class FleetUnitResource extends Resource
             ->color('danger')
             ->requiresConfirmation()
             ->modalHeading('Списати одиницю?')
-            ->modalDescription('Статус стане «списано». Повернути його з цього екрана не можна.')
+            ->modalDescription('Статус стане «списано». Помилку можна виправити дією «Повернути в парк», вона вимагає причини і лишає запис у журналі.')
             ->visible(fn (FleetUnit $record): bool => $record->status !== FleetUnitStatus::WrittenOff)
             ->authorize('update')
             ->action(fn (FleetUnit $record) => app(TransitionUnit::class)($record, FleetUnitStatus::WrittenOff, auth()->user()));
@@ -152,7 +154,8 @@ class FleetUnitResource extends Resource
 
     /**
      * P-103 / ADR 0011: the inspection. A person picks the result; only `ready` puts the unit back
-     * into circulation. Hidden on a written-off unit: that status does not come back from here.
+     * into circulation. Hidden on a written-off unit: that one leaves the write-off only by
+     * {@see self::reinstateAction()}, never through an inspection (P-190).
      */
     public static function inspectAction(): Action
     {
@@ -173,6 +176,35 @@ class FleetUnitResource extends Resource
                 app(InspectUnit::class)($record, FleetUnitStatus::from($data['result']), auth()->user(), filled($data['note'] ?? null) ? $data['note'] : null);
 
                 Notification::make()->title('Огляд записано')->success()->send();
+            });
+    }
+
+    /**
+     * P-190: the way out of the write-off. Not a transition between states but a correction with a
+     * named reason, recorded as its own event type with the actor. Visible only on a written-off
+     * unit; the unit lands in {@see ReinstateUnit::RETURNS_TO}, not in `ready`.
+     */
+    public static function reinstateAction(): Action
+    {
+        return Action::make('reinstate')
+            ->label('Повернути в парк')
+            ->color('warning')
+            ->visible(fn (FleetUnit $record): bool => $record->status === FleetUnitStatus::WrittenOff)
+            ->authorize('reinstate')
+            ->modalHeading('Повернути списану одиницю в парк?')
+            ->modalDescription('Статус стане «'.ReinstateUnit::RETURNS_TO->label().'»: у видачу одиниця потрапить лише після огляду. Причина піде в журнал.')
+            ->schema([
+                Textarea::make('reason')
+                    ->label('Причина повернення')
+                    ->helperText('Наприклад: списали помилково, або річ знайшлася.')
+                    ->trim()
+                    ->required()
+                    ->maxLength(255),
+            ])
+            ->action(function (FleetUnit $record, array $data): void {
+                app(ReinstateUnit::class)($record, auth()->user(), $data['reason']);
+
+                Notification::make()->title('Одиницю повернуто в парк')->success()->send();
             });
     }
 
@@ -265,6 +297,7 @@ class FleetUnitResource extends Resource
                 EditAction::make(),
                 static::inspectAction(),
                 static::writeOffAction(),
+                static::reinstateAction(),
             ]);
     }
 

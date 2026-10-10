@@ -36,6 +36,12 @@ class FleetUnitPolicy
         return $user->hasFullAccess();
     }
 
+    /** P-190: taking a written-off unit back into the park. */
+    public function reinstate(User $user, FleetUnit $unit): bool
+    {
+        return $user->hasFullAccess();
+    }
+
     public function delete(User $user, FleetUnit $unit): bool
     {
         return false;

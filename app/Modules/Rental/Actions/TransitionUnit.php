@@ -24,7 +24,8 @@ use InvalidArgumentException;
  *  - the actor is a persisted `User`, never null;
  *  - `from_status` is read from the row under `FOR UPDATE`;
  *  - a transition into the status the unit already has writes nothing;
- *  - a written-off unit does not change status at all: the status does not come back.
+ *  - a written-off unit does not change status at all, except by a {@see FleetUnitEventType::Reinstated}
+ *    event (P-190, {@see ReinstateUnit}); every other path is refused with {@see UnitWrittenOff}.
  *
  * {@see InspectUnit} goes the same way through {@see self::record()}: there is no second path.
  * FleetUnit's `updating` hook refuses a dirty `status` unless {@see self::isOpenFor()} says this
@@ -67,7 +68,12 @@ final class TransitionUnit
         if (! $actor->exists) {
             throw new InvalidArgumentException('A status change needs a stored actor.');
         }
-        if ($locked->status === FleetUnitStatus::WrittenOff) {
+        if ($type === FleetUnitEventType::Reinstated) {
+            // P-190: the one door out of the write-off, and only out of it, and never back into it.
+            if ($locked->status !== FleetUnitStatus::WrittenOff || $to === FleetUnitStatus::WrittenOff) {
+                throw new InvalidArgumentException('A reinstatement takes a written-off unit into a status other than written off.');
+            }
+        } elseif ($locked->status === FleetUnitStatus::WrittenOff) {
             throw UnitWrittenOff::make($locked->inventory_no);
         }
 
