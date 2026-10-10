@@ -253,6 +253,7 @@
 | P-198 | [Сторож на фільтр причини](P-198-cause-filter-has-no-guard.md) | porter | todo |
 | P-199 | [Знижка в сумі замовлення](P-199-discount-not-in-the-total.md) | porter | todo |
 | P-200 | [Нестача без числа](P-200-shortfall-zero-means-what.md) | porter | todo |
+| P-201 | [Де збірка витрачає час](P-201-the-build-is-the-bottleneck.md) | porter | todo |
 
 ## Порядок роботи
 
