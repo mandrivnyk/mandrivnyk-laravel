@@ -246,7 +246,7 @@
 | P-191 | [Слова станів одиниці](P-191-unit-states-have-words.md) | porter | review |
 | P-192 | [Товар із рук придатний](P-192-hand-made-product-has-no-price.md) | porter | review |
 | P-193 | [Вісь публікації](P-193-publication-axis.md) | porter | review |
-| P-194 | [Втрачений попит](P-194-lost-demand.md) | porter | todo |
+| P-194 | [Втрачений попит](P-194-lost-demand.md) | porter | review |
 | P-195 | [Транзит як зайнятість](P-195-transit-is-occupancy.md) | porter | todo |
 | P-196 | [Повернення без скасування](P-196-refund-is-not-only-for-cancellation.md) | porter | review |
 | P-197 | [Незакріплена відмова заміни](P-197-refusal-without-a-test.md) | porter | review |
