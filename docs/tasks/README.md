@@ -241,6 +241,9 @@
 | P-186 | [Повернення без подвоєння](P-186-refund-pressed-twice.md) | porter | todo |
 | P-187 | [Заміна доведена до кінця](P-187-accepted-replacement.md) | porter | todo |
 | P-188 | [Застава не раніше видачі](P-188-no-deposit-before-issue.md) | porter | todo |
+| P-189 | [Рядок видачі в екран](P-189-issuance-row-does-not-fit.md) | porter | todo |
+| P-190 | [Повернення зі списання](P-190-write-off-is-not-forever.md) | porter | todo |
+| P-191 | [Слова станів одиниці](P-191-unit-states-have-words.md) | porter | todo |
 
 ## Порядок роботи
 
