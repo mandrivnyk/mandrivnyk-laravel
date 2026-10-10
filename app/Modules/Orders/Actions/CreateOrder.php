@@ -14,6 +14,7 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Rental\Availability\BookingConflicts;
+use App\Modules\Rental\Availability\LostDemand;
 use App\Modules\Rental\Deposit\DepositRule;
 use App\Modules\Rental\Deposit\ProductDeposit;
 use App\Modules\Rental\Enums\BookingStatus;
@@ -135,6 +136,7 @@ final class CreateOrder
 
                 $total = bcadd($total, $lineTotal, 4);
                 $found->push($this->conflicts->find($line['product']->id, $line['from'], $line['to'], $order->id));
+                (new LostDemand)->settle($actor->id, $line['product']->id, $line['from'], $line['to']);
             }
 
             $order->forceFill(['total_amount' => $total])->save();

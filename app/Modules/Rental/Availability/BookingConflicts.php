@@ -33,4 +33,40 @@ final class BookingConflicts
             ->orderBy('id')
             ->get();
     }
+
+    /**
+     * P-194: the most the given bookings take on one day of the asked period (a booking counts on
+     * every day it covers, both ends inclusive, clipped to the period). Two bookings that overlap
+     * the period but not each other do not add up.
+     *
+     * @param  Collection<int, RentalBooking>  $bookings  as returned by {@see find()}
+     */
+    public static function peakTaken(Collection $bookings, CarbonInterface $from, CarbonInterface $to): int
+    {
+        $edges = [];
+        foreach ($bookings as $booking) {
+            $start = max($booking->date_from->toDateString(), $from->toDateString());
+            $end = min($booking->date_to->toDateString(), $to->toDateString());
+            if ($start > $end) {
+                continue;
+            }
+            $after = $booking->date_to->toDateString() > $to->toDateString()
+                ? null
+                : $booking->date_to->copy()->addDay()->toDateString();
+            $edges[$start] = ($edges[$start] ?? 0) + (int) $booking->quantity;
+            if ($after !== null) {
+                $edges[$after] = ($edges[$after] ?? 0) - (int) $booking->quantity;
+            }
+        }
+        ksort($edges);
+
+        $now = 0;
+        $peak = 0;
+        foreach ($edges as $delta) {
+            $now += $delta;
+            $peak = max($peak, $now);
+        }
+
+        return $peak;
+    }
 }

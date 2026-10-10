@@ -1,0 +1,41 @@
+{{--
+    P-194: the list of purchases. Own markup only; the panel loads no Tailwind utilities (ADR 0019).
+    Period selects by the day a row was last seen. No comments inside HTML attributes.
+--}}
+@php($rows = $this->rows())
+<x-filament-panels::page>
+    <div style="font-size: 0.875rem; margin-bottom: 1rem;" data-lost="notice">
+        Сюди потрапляє показана на формі замовлення нестача: просили більше, ніж є в парку з уже зайнятим. Повторні погляди одного менеджера на ту саму модель згортаються в один запис.
+        «Бракувало до» — найбільша нестача серед записів, а не сума: два погляди на ту саму відсутню річ — одна відсутня річ. Записи, після яких менеджер зберіг бронь моделі, не рахуються. Моделі без введеної місткості не потрапляють сюди зовсім.
+    </div>
+    <form style="display: flex; gap: 1rem; margin-bottom: 1rem; align-items: end;">
+        <label>З <input type="date" wire:model.live="from" data-lost="from"></label>
+        <label>До <input type="date" wire:model.live="to" data-lost="to"></label>
+    </form>
+    @if ($rows === [])
+        <div data-lost="empty">За цей період нестачі не записано.</div>
+    @else
+        <table class="adm-cap-table" data-lost="table">
+            <thead>
+                <tr>
+                    <th scope="col">Товар</th>
+                    <th scope="col">Модель</th>
+                    <th scope="col">Разів</th>
+                    <th scope="col">Бракувало до, од.</th>
+                    <th scope="col">Є в парку, од.</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($rows as $row)
+                    <tr wire:key="lost-{{ $row['id'] }}" data-lost-row="{{ $row['id'] }}">
+                        <td>{{ $row['legacy_id'] ?? '—' }}</td>
+                        <th scope="row">{{ $row['name'] }}</th>
+                        <td data-lost-times="{{ $row['id'] }}">{{ $row['times'] }}</td>
+                        <td data-lost-short="{{ $row['id'] }}">{{ $row['shortfall'] }}</td>
+                        <td>{{ $row['capacity'] }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
+</x-filament-panels::page>

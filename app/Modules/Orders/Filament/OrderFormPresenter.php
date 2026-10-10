@@ -8,6 +8,7 @@ use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Rental\Availability\BookingConflicts;
+use App\Modules\Rental\Availability\LostDemand;
 use App\Modules\Rental\Deposit\ProductDeposit;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\RentalShopSetting;
@@ -150,6 +151,15 @@ final class OrderFormPresenter
         $differs = false;
 
         $saved = self::savedLine($exceptOrderId, $itemId, $product->id, $quantity, $fromDate, $toDate);
+
+        // P-194: a line that is new or changed and short of the fleet is remembered as demand the shop
+        // could not cover; a saved line as it was saved is not a new demand. The form shows the same
+        // either way: this only writes a row (LostDemand), it changes nothing on the screen.
+        $viewer = auth()->id();
+        if ($saved === null && $viewer !== null) {
+            (new LostDemand)->note((int) $viewer, $product, $fromDate, $toDate, $quantity, $exceptOrderId);
+        }
+
         if ($saved !== null) {
             $stored = true;
             $depositRaw = $saved->deposit_amount === null ? null : round((float) $saved->deposit_amount, 2);
