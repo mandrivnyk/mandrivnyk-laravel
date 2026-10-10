@@ -214,9 +214,9 @@
 | P-159 | [Перетягування блоків картки](P-159-block-order-preference.md) | porter | review |
 | P-160 | [Парк за моделями](P-160-fleet-grouped-by-model.md) | porter | review |
 | P-161 | [Над чим порахована група](P-161-group-count-says-over-what.md) | porter | review |
-| P-162 | [Пройти ланцюг наскрізь](P-162-walk-the-chain.md) | porter | review |
+| P-162 | [Пройти ланцюг наскрізь](P-162-walk-the-chain.md) | porter | done |
 | P-163 | [Ціна й доступність варіанта](P-163-price-ignores-availability.md) | porter | done |
-| P-164 | [Непрочитані блоки 2026](P-164-sheet-2026-unread-blocks.md) | porter | review |
+| P-164 | [Непрочитані блоки 2026](P-164-sheet-2026-unread-blocks.md) | porter | done |
 | P-165 | [Звірка ціла](P-165-verify-all-today.md) | porter | done |
 | P-166 | [Календарний тест доступності](P-166-test-depends-on-today.md) | porter | done |
 | P-167 | [Звірка власних рядків](P-167-verify-own-rows-orders.md) | porter | done |
@@ -231,11 +231,11 @@
 | P-176 | [Продовження прокату](P-176-extend-a-rental.md) | porter | review |
 | P-177 | [Замовлення з дошки](P-177-board-cell-opens-the-order.md) | porter | done |
 | P-178 | [Позначки дошки](P-178-board-marks-are-editable.md) | porter | review |
-| P-179 | [Звʼязок клієнта на боці імпортера](P-179-importer-guards-its-own-link.md) | porter | review |
+| P-179 | [Звʼязок клієнта на боці імпортера](P-179-importer-guards-its-own-link.md) | porter | done |
 | P-180 | [Де перевіряти](P-180-where-to-check.md) | porter | done |
 | P-181 | [Згорнуті розділи Розробки](P-181-development-sections-fold.md) | porter | review |
-| P-182 | [Сторожі меж ланцюга](P-182-boundary-tests-must-redden.md) | porter | review |
-| P-184 | [Відкот лишає схему](P-184-rollback-leaves-the-schema-changed.md) | porter | review |
+| P-182 | [Сторожі меж ланцюга](P-182-boundary-tests-must-redden.md) | porter | done |
+| P-184 | [Відкот лишає схему](P-184-rollback-leaves-the-schema-changed.md) | porter | done |
 | P-185 | [Обрізана назва моделі](P-185-model-row-is-cut.md) | porter | todo |
 | P-183 | [Форсмажор і повернення](P-183-force-majeure.md) | porter | review |
 | P-186 | [Повернення без подвоєння](P-186-refund-pressed-twice.md) | porter | review |
@@ -245,11 +245,11 @@
 | P-190 | [Повернення зі списання](P-190-write-off-is-not-forever.md) | porter | review |
 | P-191 | [Слова станів одиниці](P-191-unit-states-have-words.md) | porter | review |
 | P-192 | [Товар із рук придатний](P-192-hand-made-product-has-no-price.md) | porter | review |
-| P-193 | [Вісь публікації](P-193-publication-axis.md) | porter | review |
+| P-193 | [Вісь публікації](P-193-publication-axis.md) | porter | done |
 | P-194 | [Втрачений попит](P-194-lost-demand.md) | porter | done |
 | P-195 | [Транзит як зайнятість](P-195-transit-is-occupancy.md) | porter | review |
-| P-196 | [Повернення без скасування](P-196-refund-is-not-only-for-cancellation.md) | porter | review |
-| P-197 | [Незакріплена відмова заміни](P-197-refusal-without-a-test.md) | porter | review |
+| P-196 | [Повернення без скасування](P-196-refund-is-not-only-for-cancellation.md) | porter | done |
+| P-197 | [Незакріплена відмова заміни](P-197-refusal-without-a-test.md) | porter | done |
 | P-198 | [Сторож на фільтр причини](P-198-cause-filter-has-no-guard.md) | porter | todo |
 | P-199 | [Знижка в сумі замовлення](P-199-discount-not-in-the-total.md) | porter | todo |
 | P-200 | [Нестача без числа](P-200-shortfall-zero-means-what.md) | porter | todo |
