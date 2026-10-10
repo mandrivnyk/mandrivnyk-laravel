@@ -227,7 +227,7 @@
 | P-172 | [Означення «в парку»](P-172-in-the-park-means.md) | porter | done |
 | P-173 | [Позиція веде на товар](P-173-item-name-links-to-product.md) | porter | review |
 | P-174 | [Стан кнопками](P-174-status-as-buttons.md) | porter | review |
-| P-175 | [Зразок телефона](P-175-phone-has-no-shape.md) | porter | review |
+| P-175 | [Зразок телефона](P-175-phone-has-no-shape.md) | porter | done |
 | P-176 | [Продовження прокату](P-176-extend-a-rental.md) | porter | review |
 | P-177 | [Замовлення з дошки](P-177-board-cell-opens-the-order.md) | porter | review |
 | P-178 | [Позначки дошки](P-178-board-marks-are-editable.md) | porter | review |
@@ -250,6 +250,8 @@
 | P-195 | [Транзит як зайнятість](P-195-transit-is-occupancy.md) | porter | review |
 | P-196 | [Повернення без скасування](P-196-refund-is-not-only-for-cancellation.md) | porter | review |
 | P-197 | [Незакріплена відмова заміни](P-197-refusal-without-a-test.md) | porter | review |
+| P-198 | [Сторож на фільтр причини](P-198-cause-filter-has-no-guard.md) | porter | todo |
+| P-199 | [Знижка в сумі замовлення](P-199-discount-not-in-the-total.md) | porter | todo |
 
 ## Порядок роботи
 
