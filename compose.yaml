@@ -65,6 +65,39 @@ services:
       timeout: 5s
       retries: 10
 
+  # P-201: a second MariaDB for the tests ONLY, its datadir in memory. It is a
+  # separate instance, not a change to `mariadb`: the volume mariadb-data is not
+  # touched, and nothing here is durable on purpose (a restart empties it, and
+  # the init script re-issues the grants). Not started by a plain `up`; the
+  # runner tools/test-parallel.sh points the tests at it with DB_HOST.
+  # Durability is switched off (no fsync per commit, no doublewrite): data that
+  # lives in RAM for one run has nothing to protect.
+  mariadb-test:
+    image: mariadb:11.8
+    profiles: ["test"]
+    restart: unless-stopped
+    command:
+      - --innodb-flush-log-at-trx-commit=0
+      - --innodb-doublewrite=0
+      - --innodb-buffer-pool-size=512M
+      - --skip-log-bin
+      - --skip-name-resolve
+    environment:
+      MARIADB_DATABASE: mandrivnyk_app_test
+      MARIADB_USER: ${DB_USERNAME}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    tmpfs:
+      - /var/lib/mysql:size=4g
+    volumes:
+      - ./docker/mariadb-test-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 20s
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   redis:
     image: redis:7-alpine
     restart: unless-stopped
