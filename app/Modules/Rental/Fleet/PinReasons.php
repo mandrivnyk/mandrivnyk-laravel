@@ -51,8 +51,9 @@ final class PinReasons
         $holders = Occupancy::query()
             ->whereIn('fleet_unit_id', $others->where('status', FleetUnitStatus::Ready)->pluck('id'))
             ->whereNull('actual_to')->get()
-            ->filter(fn (Occupancy $o) => $o->planned_from->lte($booking->date_to)
-                && ($o->planned_to->gte($booking->date_from) || ($o->actual_from !== null && $o->planned_to->lt(now()->startOfDay()))))
+            ->filter(fn (Occupancy $o) => ($o->cause !== OccupancyCause::Booking && $o->actual_from !== null)
+                || ($o->planned_from->lte($booking->date_to)
+                && ($o->planned_to->gte($booking->date_from) || ($o->actual_from !== null && $o->planned_to->lt(now()->startOfDay())))))
             ->groupBy('fleet_unit_id');
         $orderNumbers = DB::table('rental_bookings')->join('orders', 'orders.id', '=', 'rental_bookings.order_id')
             ->whereIn('rental_bookings.id', $holders->flatten()->pluck('booking_id')->filter()->unique())
@@ -84,6 +85,9 @@ final class PinReasons
         $parts = $rows->map(function (Occupancy $row) use ($booking, $orderNumbers): string {
             if ($row->booking_id === $booking->id) {
                 return 'уже закріплена за цією бронню';
+            }
+            if (in_array($row->cause, OccupancyCause::transit(), true)) {
+                return $row->cause === OccupancyCause::TransitOut ? 'у дорозі до клієнта' : 'у дорозі від клієнта';
             }
             if ($row->cause !== OccupancyCause::Booking || $row->booking_id === null) {
                 return 'не під бронь (обслуговування)';

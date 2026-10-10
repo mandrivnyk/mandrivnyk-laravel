@@ -53,7 +53,9 @@ final class IssueUnit
                 throw new InvalidArgumentException('The unit is not of the booked model.');
             }
 
+            // P-195: only the booking's own row says "issued"; a road of the same unit and booking (transit_out) does not.
             $open = Occupancy::query()->where('booking_id', $currentBooking->getKey())
+                ->where('cause', OccupancyCause::Booking->value)
                 ->where('fleet_unit_id', $currentUnit->getKey())->whereNotNull('actual_from')->whereNull('actual_to')->exists();
             if ($open) {
                 throw new InvalidArgumentException('This unit is already issued under this booking.');

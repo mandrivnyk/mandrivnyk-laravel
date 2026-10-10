@@ -5,6 +5,11 @@ namespace App\Modules\Rental\Filament\Resources\Bookings;
 use App\Modules\Orders\Numbering\OrderNumber;
 use App\Modules\Rental\Actions\AnswerReplacement;
 use App\Modules\Rental\Actions\CancelBooking;
+use App\Modules\Rental\Actions\ConfirmArrival;
+use App\Modules\Rental\Actions\DispatchUnit;
+use App\Modules\Rental\Actions\SendBackUnit;
+use App\Modules\Rental\Enums\OccupancyCause;
+use App\Modules\Rental\Exceptions\TransitRefused;
 use App\Modules\Rental\Actions\OfferReplacement;
 use App\Modules\Rental\Actions\RefundBooking;
 use App\Modules\Rental\Actions\ExtendBooking;
@@ -410,15 +415,109 @@ class BookingIssuanceResource extends Resource
     /** P-121: the open rows of a booking that are pinned, not issued, with their units loaded by the list query. */
     private static function pinnedUnits(RentalBooking $booking): Collection
     {
-        return $booking->occupancies->filter(fn ($o) => $o->actual_from === null && $o->actual_to === null && $o->fleet_unit_id !== null)
+        return $booking->occupancies->filter(fn ($o) => $o->cause === OccupancyCause::Booking && $o->actual_from === null && $o->actual_to === null && $o->fleet_unit_id !== null)
             ->map(fn ($o) => $o->fleetUnit)->filter()->sortBy('inventory_no')->values();
     }
 
     /** P-121: the units issued under the booking and not yet closed by an inspection. */
     private static function issuedUnits(RentalBooking $booking): Collection
     {
-        return $booking->occupancies->filter(fn ($o) => $o->actual_from !== null && $o->actual_to === null)
+        return $booking->occupancies->filter(fn ($o) => $o->cause === OccupancyCause::Booking && $o->actual_from !== null && $o->actual_to === null)
             ->map(fn ($o) => $o->fleetUnit)->filter()->sortBy('inventory_no')->values();
+    }
+
+    /** P-195: the units of the booking's rows that are on a road now (out or back), loaded by the list query. */
+    private static function unitsOnTheRoad(RentalBooking $booking): Collection
+    {
+        return $booking->occupancies->filter(fn ($o) => in_array($o->cause, OccupancyCause::transit(), true) && $o->actual_to === null && $o->fleet_unit_id !== null)
+            ->map(fn ($o) => $o->fleetUnit)->filter()->sortBy('inventory_no')->values();
+    }
+
+    /** P-195: the thing goes to the client by post. Offered while the booking is alive and not returned; nothing is refused but a unit already on a road. */
+    public static function dispatchAction(): Action
+    {
+        return Action::make('dispatch')
+            ->label('Відправити поштою')
+            ->color('gray')
+            ->visible(fn (RentalBooking $record): bool => static::canIssueFrom($record->status) && $record->catalogue_product_id !== null)
+            ->authorize('dispatchUnit')
+            ->modalHeading('Відправити річ Новою Поштою')
+            ->modalDescription('Річ стане «у дорозі» й не пропонуватиметься нікому, доки хтось не підтвердить прибуття. Клієнт за дорогу не платить, строку в дороги нема.')
+            ->schema(fn (RentalBooking $record): array => [
+                Select::make('unit_id')
+                    ->label('Річ')
+                    ->options(FleetUnit::query()->where('catalogue_product_id', $record->catalogue_product_id)
+                        ->whereNotExists(fn ($q) => $q->from('occupancies')->selectRaw('1')->whereColumn('occupancies.fleet_unit_id', 'fleet_units.id')
+                            ->whereIn('occupancies.cause', array_map(fn (OccupancyCause $c) => $c->value, OccupancyCause::transit()))->whereNull('occupancies.actual_to'))
+                        ->orderBy('inventory_no')->get()->mapWithKeys(fn (FleetUnit $u) => [$u->id => static::unitLabel($u).' — '.$u->status->label()])->all())
+                    ->required(),
+            ])
+            ->action(function (RentalBooking $record, array $data): void {
+                try {
+                    $unit = FleetUnit::query()->findOrFail($data['unit_id']);
+                    app(DispatchUnit::class)($record, $unit, auth()->user());
+                } catch (TransitRefused $e) {
+                    Notification::make()->title('Не відправлено')->body($e->getMessage())->danger()->send();
+
+                    return;
+                }
+
+                Notification::make()->title("Відправлено: {$unit->inventory_no}")->success()->send();
+            });
+    }
+
+    /** P-195: the client handed the thing to the post on the way back. Offered for the units issued under the booking. */
+    public static function sendBackAction(): Action
+    {
+        return Action::make('sendBack')
+            ->label('Клієнт відправив назад')
+            ->color('gray')
+            ->visible(fn (RentalBooking $record): bool => static::issuedUnits($record)->isNotEmpty())
+            ->authorize('sendBack')
+            ->modalHeading('Клієнт відправив річ назад поштою')
+            ->modalDescription('Річ стане «у дорозі» від клієнта до підтвердженого прибуття. Це ще не повернення: бронь прийме «Прийняти назад», а вільною річ стане після огляду.')
+            ->schema(fn (RentalBooking $record): array => [
+                Select::make('unit_id')
+                    ->label('Річ')
+                    ->options(static::issuedUnits($record)->mapWithKeys(fn (FleetUnit $u) => [$u->id => static::unitLabel($u)])->all())
+                    ->required(),
+            ])
+            ->action(function (RentalBooking $record, array $data): void {
+                try {
+                    $unit = FleetUnit::query()->findOrFail($data['unit_id']);
+                    app(SendBackUnit::class)($record, $unit, auth()->user());
+                } catch (TransitRefused $e) {
+                    Notification::make()->title('Не записано')->body($e->getMessage())->danger()->send();
+
+                    return;
+                }
+
+                Notification::make()->title("Повертається поштою: {$unit->inventory_no}")->success()->send();
+            });
+    }
+
+    /** P-195: the only thing that ends a road. Offered where a unit of the booking is on one. */
+    public static function confirmArrivalAction(): Action
+    {
+        return Action::make('confirmArrival')
+            ->label('Річ прибула')
+            ->color('primary')
+            ->visible(fn (RentalBooking $record): bool => static::unitsOnTheRoad($record)->isNotEmpty())
+            ->authorize('confirmArrival')
+            ->modalHeading('Підтвердити прибуття')
+            ->modalDescription('Дорога закриється з цього моменту. Бронь і стан речі не зміняться.')
+            ->schema(fn (RentalBooking $record): array => [
+                Select::make('unit_id')
+                    ->label('Яка річ прибула')
+                    ->options(static::unitsOnTheRoad($record)->mapWithKeys(fn (FleetUnit $u) => [$u->id => static::unitLabel($u)])->all())
+                    ->required(),
+            ])
+            ->action(function (RentalBooking $record, array $data): void {
+                $unit = FleetUnit::query()->findOrFail($data['unit_id']);
+                app(ConfirmArrival::class)($unit, auth()->user());
+
+                Notification::make()->title("Прибуло: {$unit->inventory_no}")->success()->send();
+            });
     }
 
     /**
@@ -483,7 +582,7 @@ class BookingIssuanceResource extends Resource
         return Action::make('unpin')
             ->label('Зняти закріплення')
             ->color('gray')
-            ->visible(fn (RentalBooking $record): bool => $record->occupancies->contains(fn ($o) => $o->actual_to === null && $o->fleet_unit_id !== null))
+            ->visible(fn (RentalBooking $record): bool => $record->occupancies->contains(fn ($o) => $o->cause === OccupancyCause::Booking && $o->actual_to === null && $o->fleet_unit_id !== null))
             ->authorize('unpin')
             ->modalHeading('Зняти закріплення')
             ->modalSubmitAction(fn (RentalBooking $record) => static::pinnedUnits($record)->isEmpty() ? false : null)
@@ -678,7 +777,15 @@ class BookingIssuanceResource extends Resource
                     ->toggleable()
                     ->label('Видані одиниці')
                     ->placeholder('ще не видано')
-                    ->state(fn (RentalBooking $record): ?string => $record->occupancies->filter(fn ($o) => $o->actual_from !== null)->pluck('fleetUnit.inventory_no')->filter()->sort()->implode(', ') ?: null),
+                    ->state(function (RentalBooking $record): ?string {
+                        // P-195: a unit of the booking on a road is said in the same cell, not in a column of its own (P-189: the row fits).
+                        $road = static::unitsOnTheRoad($record)->pluck('id')->all();
+                        $names = $record->occupancies->filter(fn ($o) => $o->cause === OccupancyCause::Booking && $o->actual_from !== null)->pluck('fleetUnit')->filter()
+                            ->merge(static::unitsOnTheRoad($record))->unique('id')->sortBy('inventory_no')
+                            ->map(fn (FleetUnit $u) => $u->inventory_no.(in_array($u->id, $road, true) ? ' (у дорозі)' : ''));
+
+                        return $names->implode(', ') ?: null;
+                    }),
                 TextColumn::make('pinned')
                     ->toggleable()
                     ->label('Закріплено, не видано')
@@ -691,6 +798,9 @@ class BookingIssuanceResource extends Resource
                 static::issueAction(),
                 static::receiveAction(),
                 ActionGroup::make([
+                    static::dispatchAction(),
+                    static::sendBackAction(),
+                    static::confirmArrivalAction(),
                     static::extendAction(),
                     static::pinAction(),
                     static::unpinAction(),

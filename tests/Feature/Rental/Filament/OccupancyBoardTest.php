@@ -421,11 +421,15 @@ class OccupancyBoardTest extends TestCase
         auth()->user()->forceFill(['board_notes_open' => true])->save();
         $this->board()
             ->assertSee(OccupancyBoard::NOT_SHOWN)
-            ->assertSee('лише бронювання й стани одиниць')
-            ->assertSee('Транзит Новою Поштою')
-            ->assertSee('обслуговування поза станами одиниць')
-            ->assertSee('переміщення')
-            ->assertSee('таблиця зайнятості містить лише видані одиниці');
+            // P-195: transit is on the board now and the note says so; what is still missing is still said.
+            ->assertSee('Дошка показує бронювання, стани одиниць')
+            ->assertSee('транзит Новою Поштою туди й назад')
+            ->assertSee('без жодного строку')
+            ->assertSee('Обслуговування моделей без поштучного обліку')
+            ->assertSee('переміщення між пунктами прокату')
+            ->assertSee(OccupancyBoard::NOT_SHOWN_HINT)
+            ->assertDontSee('таблиця зайнятості містить лише видані одиниці')
+            ->assertDontSee('Транзит Новою Поштою (туди й назад), обслуговування поза станами');
     }
 
     public function test_with_no_unit_at_all_the_board_says_so_instead_of_showing_emptiness(): void

@@ -41,7 +41,7 @@ use Tests\TestCase;
  *
  *  - `test_chain_*`   states CORRECT behaviour of links that exist. If one goes red,
  *                     a link broke. A gap that has been closed lives here too (deposit
- *                     P-168, cancellation P-169): it was flipped, not deleted (P-182).
+ *                     P-168, cancellation P-169, transit and servicing P-195): it was flipped, not deleted (P-182).
  *  - `test_BOUNDARY_*` states that two links are NOT connected today.
  *
  * A BOUNDARY test is a guard only if it can go red, and that depends on what it does:
@@ -269,20 +269,54 @@ class OrderChainWalkTest extends TestCase
     }
 
     /**
-     * GUARD for the part the walk performs: issue, return and inspection write only `booking`
-     * (red when one of them starts a servicing/transit row). The walk has no transit, transfer or
-     * servicing step, so that part is a CAPABILITY check below.
+     * What the walk of issue, return and inspection writes: `booking` and nothing else. Red when one of the three starts a
+     * servicing or transit row by itself. The roads are separate acts of a person and are walked in the next test (P-195).
      */
-    public function test_BOUNDARY_only_the_booking_cause_of_occupancy_is_ever_written_by_the_walk(): void
+    public function test_chain_issue_return_and_inspection_write_only_the_booking_cause(): void
     {
         $this->walkToTheEnd();
 
         $this->assertSame(['booking'], DB::table('occupancies')->pluck('cause')->unique()->values()->all(),
-            'inspection does not start servicing; return does not start transit_back');
+            'inspection to ready does not start servicing; return does not start transit_back');
     }
 
-    /** CAPABILITY: no code in app/ names the other four causes, so nothing can write them. Red when one appears. */
-    public function test_BOUNDARY_no_code_can_write_transit_servicing_or_transfer_occupancy(): void
+    /**
+     * P-195 (was a BOUNDARY about a capability that was absent, flipped when the gap closed, P-182): the order is sent by post,
+     * the arrival is confirmed, the client sends it back, the arrival is confirmed, the shop receives and inspects, and a unit
+     * that needs cleaning is in servicing until it is ready. Every row is read from the real tables.
+     */
+    public function test_chain_the_thing_goes_by_post_and_back_and_each_road_ends_only_by_a_confirmation(): void
+    {
+        $this->orderTo(OrderStatus::Verbal);
+        $this->orderTo(OrderStatus::Paid);
+        app(\App\Modules\Rental\Actions\DispatchUnit::class)($this->booking, $this->unit, $this->manager);
+        $this->orderTo(OrderStatus::Shipped);
+        app(IssueUnit::class)($this->booking, $this->unit, $this->manager);
+
+        $out = DB::table('occupancies')->where('cause', 'transit_out')->sole();
+        $this->assertNull($out->actual_to, 'shipped, arrival not confirmed: on the road');
+        $this->assertSame(OrderStatus::Shipped, $this->order->fresh()->status, 'the road does not move the order');
+
+        app(\App\Modules\Rental\Actions\ConfirmArrival::class)($this->unit, $this->manager);
+        $this->assertNotNull(DB::table('occupancies')->where('cause', 'transit_out')->sole()->actual_to);
+
+        app(\App\Modules\Rental\Actions\SendBackUnit::class)($this->booking, $this->unit, $this->manager);
+        $this->assertNull(DB::table('occupancies')->where('cause', 'transit_back')->sole()->actual_to);
+        app(\App\Modules\Rental\Actions\ConfirmArrival::class)($this->unit, $this->manager);
+        app(ReceiveBooking::class)($this->booking, $this->manager);
+        app(InspectUnit::class)($this->unit, FleetUnitStatus::Cleaning, $this->manager);
+
+        $servicing = DB::table('occupancies')->where('cause', 'servicing')->sole();
+        $this->assertNull($servicing->actual_to, 'inspected into cleaning: in servicing');
+        $this->assertNull($servicing->booking_id);
+
+        app(InspectUnit::class)($this->unit, FleetUnitStatus::Ready, $this->manager);
+        $this->assertSame(0, DB::table('occupancies')->whereNull('actual_to')->count(), 'everything is closed by an event');
+        $this->assertSame(['booking', 'servicing', 'transit_back', 'transit_out'], DB::table('occupancies')->pluck('cause')->sort()->values()->all());
+    }
+
+    /** CAPABILITY: no code in app/ names the `transfer` cause, so nothing can write it (one location: nowhere to move to). Red when one appears. */
+    public function test_BOUNDARY_no_code_can_write_transfer_occupancy(): void
     {
         $hits = [];
         $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(app_path(), \FilesystemIterator::SKIP_DOTS));
@@ -290,11 +324,11 @@ class OrderChainWalkTest extends TestCase
             if ($file->getExtension() !== 'php' || $file->getFilename() === 'OccupancyCause.php') {
                 continue;
             }
-            if (preg_match('/OccupancyCause::(TransitOut|TransitBack|Servicing|Transfer)\b|[\'"](transit_out|transit_back|servicing|transfer)[\'"]\s*=>\s*[^,]*cause|[\'"]cause[\'"]\s*=>\s*[\'"](transit_out|transit_back|servicing|transfer)/', file_get_contents($file->getPathname()))) {
+            if (preg_match('/OccupancyCause::Transfer\b|[\'"]transfer[\'"]\s*=>\s*[^,]*cause|[\'"]cause[\'"]\s*=>\s*[\'"]transfer/', file_get_contents($file->getPathname()))) {
                 $hits[] = $file->getPathname();
             }
         }
 
-        $this->assertSame([], $hits, 'ADR 0011/0012: a non-booking occupancy cause is now referenced by app code (P-182)');
+        $this->assertSame([], $hits, 'ADR 0012: the transfer cause is now referenced by app code, but the card forbids it while there is one location (P-195)');
     }
 }

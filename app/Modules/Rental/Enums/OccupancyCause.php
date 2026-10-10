@@ -14,4 +14,10 @@ enum OccupancyCause: string
     case TransitBack = 'transit_back';
     case Servicing = 'servicing';
     case Transfer = 'transfer';
+
+    /** @return list<self> the two causes that mean "on the road, not confirmed arrived" */
+    public static function transit(): array
+    {
+        return [self::TransitOut, self::TransitBack];
+    }
 }

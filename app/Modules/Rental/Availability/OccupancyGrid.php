@@ -40,7 +40,10 @@ use Illuminate\Support\Facades\DB;
  * included. The migrated bookings are all `returned` (measured 2026-10-04: 3 788 of 3 788), so
  * leaving them out would make the board empty; this is the reading `HistoricalPeak` takes.
  *
- * What does not count: transit, servicing and transfer (`OccupancyCause`); nothing writes them.
+ * P-195: a unit on the road (`transit_out`, `transit_back`) takes its column from the day it left until somebody confirmed
+ * it arrived, painted after the booking and before the state. Servicing is not drawn from `occupancies` for a tracked unit:
+ * its state already is that fact, with the same start and the same end. A counted model has no servicing recorded at all.
+ * What does not count: transfer (`OccupancyCause`); nothing writes it, there is one location.
  * The denominator is the model's units that are not written off; no unit rows at all means
  * `units === null`: unknown, never 0. A day with more taken than there are units is a fact for the
  * manager, not a data error: the lane cell is outlined and clicking it lists the bookings.
@@ -69,7 +72,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Queries do not depend on the number of days, columns, models or groups: groups with their categories
  * (one query), categories, their names, units, unit events, the bookings of the window, the issued
- * units of those bookings, products and their names (9 in all).
+ * units of those bookings and the roads of the window (one query, P-195), products and their names (9 in all).
  */
 final class OccupancyGrid
 {
@@ -124,12 +127,20 @@ final class OccupancyGrid
             ->orderBy('rental_bookings.date_from')->orderBy('rental_bookings.id')
             ->get(['rental_bookings.id', 'rental_bookings.order_id', 'rental_bookings.catalogue_product_id', 'rental_bookings.quantity', 'rental_bookings.date_from', 'rental_bookings.date_to', 'rental_bookings.status', 'orders.number as order_number', 'clients.name as client_name']);
 
-        $issued = Occupancy::query()
-            ->where('cause', OccupancyCause::Booking->value)
+        // P-195: the same query also reads the roads of the window (transit out and back, started and not ended before it),
+        // so the board learns of them without a query of its own. A road is keyed by its unit, a booking row by its booking.
+        $transit = array_map(fn (OccupancyCause $c) => $c->value, OccupancyCause::transit());
+        $rows = Occupancy::query()
             ->whereNotNull('fleet_unit_id')
-            ->whereIn('booking_id', $bookings->pluck('id')->all())
-            ->get(['booking_id', 'fleet_unit_id', 'actual_from'])
-            ->groupBy('booking_id');
+            ->where(fn ($q) => $q
+                ->where(fn ($q) => $q->where('cause', OccupancyCause::Booking->value)->whereIn('booking_id', $bookings->pluck('id')->all()))
+                ->orWhere(fn ($q) => $q->whereIn('cause', $transit)->whereNotNull('actual_from')
+                    ->whereDate('actual_from', '<=', $to->toDateString())
+                    ->where(fn ($q) => $q->whereNull('actual_to')->orWhereDate('actual_to', '>=', $from->toDateString()))))
+            ->orderBy('actual_from')->orderBy('id')
+            ->get(['cause', 'booking_id', 'fleet_unit_id', 'actual_from', 'actual_to']);
+        $issued = $rows->filter(fn ($o) => $o->cause === OccupancyCause::Booking)->groupBy('booking_id');
+        $away = $rows->filter(fn ($o) => $o->cause !== OccupancyCause::Booking)->groupBy('fleet_unit_id');
 
         $knownIds = $bookings->pluck('catalogue_product_id')->merge($units->pluck('catalogue_product_id'))->unique()->values();
         // P-107: a counted model with an entered capacity is on the board even without a booking in the month.
@@ -155,6 +166,7 @@ final class OccupancyGrid
                 $unitsByProduct[$id] ?? collect(),
                 $bookings->where('catalogue_product_id', $id)->values(),
                 $issued,
+                $away,
                 $since,
                 $dates,
                 $today,
@@ -246,11 +258,12 @@ final class OccupancyGrid
      * @param  Collection<int, FleetUnit>  $units
      * @param  Collection<int, RentalBooking>  $bookings
      * @param  Collection<int|string, Collection<int, Occupancy>>  $issued
+     * @param  Collection<int|string, Collection<int, Occupancy>>  $away  roads (transit out/back) by unit id
      * @param  array<int, array{day: string, note: string}>  $since
      * @param  list<string>  $dates
      * @return array<string, mixed>
      */
-    private function model(int $id, string $name, ?CatalogueProduct $product, Collection $units, Collection $bookings, Collection $issued, array $since, array $dates, string $today): array
+    private function model(int $id, string $name, ?CatalogueProduct $product, Collection $units, Collection $bookings, Collection $issued, Collection $away, array $since, array $dates, string $today): array
     {
         // P-107: a tracked model draws one named column per unit; a counted one draws nameless seats,
         // as many as the capacity a person entered. Units of a counted model cannot exist (the model refuses them).
@@ -319,6 +332,7 @@ final class OccupancyGrid
             $paintedFrom = $since[$unit->id]['day'] ?? $today;
             $state = $unit->status === FleetUnitStatus::Ready ? null : $unit->status;
             $cells = $this->paint($perUnit[$unit->id] ?? [], $dates, $colour, $pinned[$unit->id] ?? []);
+            $this->paintRoads($cells, $away[$unit->id] ?? collect(), $unit->inventory_no, $dates);
             $reason = null;
             if ($state !== null) {
                 $reason = $state->label().($unit->condition_note ? ': '.$unit->condition_note : '').($since[$unit->id]['note'] ?? '');
@@ -435,6 +449,39 @@ final class OccupancyGrid
         }
 
         return $cells;
+    }
+
+    /**
+     * P-195: a unit on the road (ADR 0012: unpaid occupancy). From the day it left to the day somebody confirmed it
+     * arrived; while not confirmed it is painted to the end of the window, because no date says it is over. A booking
+     * strip that already takes the day keeps the cell and the road is said in its tooltip, like a state is.
+     *
+     * @param  array<string, array<string, mixed>>  $cells
+     * @param  Collection<int, Occupancy>  $roads
+     * @param  list<string>  $dates
+     */
+    private function paintRoads(array &$cells, Collection $roads, string $inventoryNo, array $dates): void
+    {
+        foreach ($roads as $road) {
+            $out = $road->cause === OccupancyCause::TransitOut;
+            $first = $road->actual_from->toDateString();
+            $last = $road->actual_to?->toDateString();
+            $text = $inventoryNo.': '.($out ? 'відправлено клієнту Новою Поштою' : 'повертається від клієнта Новою Поштою').' (з '.$first
+                .($last === null ? ', прибуття не підтверджене)' : ', прибуло '.$last.')');
+            foreach ($dates as $date) {
+                if ($date < $first || ($last !== null && $date > $last)) {
+                    continue;
+                }
+                if (isset($cells[$date])) {
+                    $cells[$date]['title'] .= '; також: '.($out ? 'у дорозі до клієнта' : 'у дорозі від клієнта');
+                } else {
+                    $cells[$date] = [
+                        'kind' => 'transit', 'transit' => $road->cause->value, 'word' => $out ? 'ВІДПР' : 'НАЗАД',
+                        'title' => $text, 'open' => $last === null,
+                    ];
+                }
+            }
+        }
     }
 
     /**

@@ -19,6 +19,9 @@ use Illuminate\Support\Collection;
  * passed (overdue, or returned and waiting for inspection) is held for every
  * later period too: the thing is not on the shelf. Both ends are inclusive.
  *
+ * P-195: an open row of another cause that has started (transit out, transit back, servicing) holds the unit for
+ * every period at all: its end is an event somebody confirms, so no date can say it is over.
+ *
  * This only looks. Issuing does not call it as a gate (ADR 0010).
  */
 final class UnitAvailability
@@ -51,9 +54,13 @@ final class UnitAvailability
             ->selectRaw('1')
             ->whereColumn('occupancies.fleet_unit_id', 'fleet_units.id')
             ->whereNull('occupancies.actual_to')
-            ->whereDate('occupancies.planned_from', '<=', $to->toDateString())
             ->where(fn ($q) => $q
-                ->whereDate('occupancies.planned_to', '>=', $from->toDateString())
-                ->orWhere(fn ($q) => $q->whereNotNull('occupancies.actual_from')->whereDate('occupancies.planned_to', '<', now()->toDateString())));
+                // P-195: a thing on the road or in servicing is held whatever the dates say: its end is an event, not a date.
+                ->where(fn ($q) => $q->where('occupancies.cause', '!=', OccupancyCause::Booking->value)->whereNotNull('occupancies.actual_from'))
+                ->orWhere(fn ($q) => $q
+                    ->whereDate('occupancies.planned_from', '<=', $to->toDateString())
+                    ->where(fn ($q) => $q
+                        ->whereDate('occupancies.planned_to', '>=', $from->toDateString())
+                        ->orWhere(fn ($q) => $q->whereNotNull('occupancies.actual_from')->whereDate('occupancies.planned_to', '<', now()->toDateString())))));
     }
 }

@@ -38,13 +38,13 @@ class IssuanceRowFitsTest extends TestCase
         ]);
     }
 
-    public function test_all_nine_actions_exist_two_in_the_row_and_seven_under_one_button(): void
+    public function test_all_twelve_actions_exist_two_in_the_row_and_ten_under_one_button(): void
     {
         $this->actingAs(User::factory()->fullAccess()->create());
         $table = Livewire::test(ListBookingIssuance::class)->instance()->getTable();
 
         $this->assertEqualsCanonicalizing(
-            ['issue', 'receive', 'extend', 'pin', 'unpin', 'offer', 'answer', 'cancel', 'refund'],
+            ['issue', 'receive', 'dispatch', 'sendBack', 'confirmArrival', 'extend', 'pin', 'unpin', 'offer', 'answer', 'cancel', 'refund'],
             array_keys($table->getFlatActions()),
         );
         $row = array_values($table->getActions());
@@ -52,7 +52,7 @@ class IssuanceRowFitsTest extends TestCase
         $this->assertInstanceOf(ActionGroup::class, $row[2]);
         $this->assertCount(3, $row);
         $this->assertEqualsCanonicalizing(
-            ['extend', 'pin', 'unpin', 'offer', 'answer', 'cancel', 'refund'],
+            ['dispatch', 'sendBack', 'confirmArrival', 'extend', 'pin', 'unpin', 'offer', 'answer', 'cancel', 'refund'],
             array_map(fn ($a) => $a->getName(), array_values($row[2]->getActions())),
         );
     }

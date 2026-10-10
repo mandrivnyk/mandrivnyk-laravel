@@ -230,7 +230,9 @@ class IssueAndReturnTest extends TestCase
         $this->assertSame(FleetUnitStatus::Ready, $event->from_status);
         $this->assertSame($result, $event->to_status);
         $this->assertSame($result, $unit->fresh()->status);
-        $this->assertNotNull(Occupancy::sole()->actual_to, 'the inspection frees the hold');
+        $this->assertNotNull(Occupancy::query()->where('cause', 'booking')->sole()->actual_to, 'the inspection frees the hold');
+        // P-195: a status that needs servicing also opens a servicing row, and only that one.
+        $this->assertSame(in_array($result, [FleetUnitStatus::Cleaning, FleetUnitStatus::Recompleting, FleetUnitStatus::Repair], true) ? 1 : 0, Occupancy::query()->where('cause', 'servicing')->whereNull('actual_to')->count());
         $this->assertSame($back ? ['T-1'] : [], $this->freeNos('2026-10-05', '2026-10-07'));
         $this->travelTo('2026-10-15');
         $this->assertSame($back ? ['T-1'] : [], $this->freeNos('2026-10-20', '2026-10-21'));

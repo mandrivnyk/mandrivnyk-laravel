@@ -212,6 +212,15 @@ th.occ-wk {
 .occ-s-recompleting { background: #fdba74; }
 .occ-s-written_off { background: #d1d5db; }
 
+/* P-195: a unit on the road (unpaid occupancy, ADR 0012); striped while its arrival is not confirmed. */
+.occ-transit {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    background: #bfdbfe;
+}
+.occ-transit[data-open="1"] { background-image: repeating-linear-gradient(45deg, transparent 0 5px, rgba(30, 64, 175, 0.18) 5px 10px); }
+
 /* A written-off unit keeps its column, muted, so the neighbours do not shift. */
 .occ-muted { opacity: 0.55; background-image: repeating-linear-gradient(135deg, transparent 0 4px, rgba(0, 0, 0, 0.06) 4px 8px); }
 

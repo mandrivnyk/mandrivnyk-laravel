@@ -46,6 +46,22 @@ class RentalBookingPolicy
         return $user->hasFullAccess();
     }
 
+    /** P-195: the post is handled by the same people as issuing and receiving. */
+    public function dispatchUnit(User $user, RentalBooking $booking): bool
+    {
+        return $user->hasFullAccess();
+    }
+
+    public function sendBack(User $user, RentalBooking $booking): bool
+    {
+        return $user->hasFullAccess();
+    }
+
+    public function confirmArrival(User $user, RentalBooking $booking): bool
+    {
+        return $user->hasFullAccess();
+    }
+
     /** P-121: pinning a unit to a booking and taking the pin off are the same people's acts as issuing. */
     public function pin(User $user, RentalBooking $booking): bool
     {

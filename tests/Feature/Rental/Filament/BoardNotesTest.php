@@ -14,15 +14,15 @@ use Tests\TestCase;
  * user in `users.board_notes_open`. The words themselves are P-102's decision ("the board must
  * not look complete"): the hashes below pin them byte for byte to the text as it stood before
  * the folding (taken from the blade at dc25e99, lines 21 and 26-30, one line per sentence group,
- * leading indentation removed).
+ * leading indentation removed). P-195 changed both texts on purpose (transit is on the board): the hashes were re-taken then.
  */
 class BoardNotesTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const NOT_SHOWN_SHA1 = 'c9d9e669bae9028cb6c087dc6cafb8a15da1ecdd';
+    private const NOT_SHOWN_SHA1 = 'afeb5d84503c724d474183627741b8877361f2e7';
 
-    private const HOW_TO_READ_SHA1 = '1ff6e90daec5f60fac5aa87b2400f76893db163f';
+    private const HOW_TO_READ_SHA1 = '7a4e46fd17f3eb1fdd1e4adcbdccd43a182d6ce7';
 
     private const LABEL = 'Чого дошка не показує і як її читати';
 
@@ -56,7 +56,8 @@ class BoardNotesTest extends TestCase
         $this->assertStringContainsString('data-occ="notes" data-open="0"', $html);
         $this->assertStringNotContainsString('data-occ="not-shown"', $html);
         $this->assertStringNotContainsString('data-occ="how-to-read"', $html);
-        $this->assertStringNotContainsString('Транзит Новою Поштою', $html);
+        $this->assertStringNotContainsString('транзит Новою Поштою', $html);
+        $this->assertStringNotContainsString('Дошка показує бронювання, стани одиниць', $html);
         $this->assertStringNotContainsString('Рахуються всі бронювання', $html);
     }
 

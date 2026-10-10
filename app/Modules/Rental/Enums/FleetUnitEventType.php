@@ -17,4 +17,10 @@ enum FleetUnitEventType: string
     /** P-118: a unit set aside for a booking before issue, and taken back. */
     case Pinned = 'pinned';
     case Unpinned = 'unpinned';
+    /** P-195: handed to the post for a client (`transit_out` opens). */
+    case Dispatched = 'dispatched';
+    /** P-195: the client handed it to the post on the way back (`transit_back` opens). */
+    case SentBack = 'sent_back';
+    /** P-195: somebody confirmed the thing arrived; the open transit closes. Time never closes it. */
+    case Arrived = 'arrived';
 }

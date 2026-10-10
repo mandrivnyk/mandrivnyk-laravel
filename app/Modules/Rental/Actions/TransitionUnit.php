@@ -6,9 +6,11 @@ use App\Models\User;
 use App\Modules\Orders\Actions\TransitionOrder;
 use App\Modules\Rental\Enums\FleetUnitEventType;
 use App\Modules\Rental\Enums\FleetUnitStatus;
+use App\Modules\Rental\Enums\OccupancyCause;
 use App\Modules\Rental\Exceptions\UnitWrittenOff;
 use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\FleetUnitEvent;
+use App\Modules\Rental\Models\Occupancy;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -28,6 +30,11 @@ use InvalidArgumentException;
  *    event (P-190, {@see ReinstateUnit}); every other path is refused with {@see UnitWrittenOff}.
  *
  * {@see InspectUnit} goes the same way through {@see self::record()}: there is no second path.
+ * P-195: the same path keeps the unit's `servicing` occupancy. Entering cleaning, recompleting or repair opens one
+ * (if none is open; moving between those three keeps the one row), leaving them for `ready` or `written_off`
+ * closes it. It is written for tracked units only because only they have a status; a counted model has nothing to
+ * enter and nothing to leave, so its servicing is not recorded at all (see the P-195 report).
+ *
  * FleetUnit's `updating` hook refuses a dirty `status` unless {@see self::isOpenFor()} says this
  * class opened the window for that very unit.
  */
@@ -92,8 +99,34 @@ final class TransitionUnit
             $locked->status = $to;
             $locked->save();
         });
+        $this->keepServicing($locked, $to, $event->occurred_at);
 
         return $event;
+    }
+
+    private function keepServicing(FleetUnit $unit, FleetUnitStatus $to, mixed $at): void
+    {
+        $open = Occupancy::query()->where('fleet_unit_id', $unit->getKey())
+            ->where('cause', OccupancyCause::Servicing->value)->whereNull('actual_to');
+
+        if (in_array($to, [FleetUnitStatus::Cleaning, FleetUnitStatus::Recompleting, FleetUnitStatus::Repair], true)) {
+            if (! (clone $open)->exists()) {
+                Occupancy::create([
+                    'catalogue_product_id' => $unit->catalogue_product_id,
+                    'fleet_unit_id' => $unit->getKey(),
+                    'location_id' => $unit->current_location_id,
+                    'cause' => OccupancyCause::Servicing,
+                    'booking_id' => null,
+                    'planned_from' => $at->toDateString(),
+                    'planned_to' => $at->toDateString(),
+                    'actual_from' => $at,
+                ]);
+            }
+
+            return;
+        }
+
+        $open->update(['actual_to' => $at]);
     }
 
     public static function isOpenFor(FleetUnit $unit): bool
