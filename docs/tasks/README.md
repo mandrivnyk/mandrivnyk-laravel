@@ -241,9 +241,13 @@
 | P-186 | [Повернення без подвоєння](P-186-refund-pressed-twice.md) | porter | review |
 | P-187 | [Заміна доведена до кінця](P-187-accepted-replacement.md) | porter | review |
 | P-188 | [Застава не раніше видачі](P-188-no-deposit-before-issue.md) | porter | review |
-| P-189 | [Рядок видачі в екран](P-189-issuance-row-does-not-fit.md) | porter | todo |
+| P-189 | [Рядок видачі в екран](P-189-issuance-row-does-not-fit.md) | porter | review |
 | P-190 | [Повернення зі списання](P-190-write-off-is-not-forever.md) | porter | review |
 | P-191 | [Слова станів одиниці](P-191-unit-states-have-words.md) | porter | review |
+| P-192 | [Товар із рук придатний](P-192-hand-made-product-has-no-price.md) | porter | todo |
+| P-193 | [Вісь публікації](P-193-publication-axis.md) | porter | todo |
+| P-194 | [Втрачений попит](P-194-lost-demand.md) | porter | todo |
+| P-195 | [Транзит як зайнятість](P-195-transit-is-occupancy.md) | porter | todo |
 
 ## Порядок роботи
 
