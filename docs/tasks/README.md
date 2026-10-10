@@ -253,7 +253,7 @@
 | P-198 | [Сторож на фільтр причини](P-198-cause-filter-has-no-guard.md) | porter | done |
 | P-199 | [Знижка в сумі замовлення](P-199-discount-not-in-the-total.md) | porter | review |
 | P-200 | [Нестача без числа](P-200-shortfall-zero-means-what.md) | porter | review |
-| P-201 | [Де збірка витрачає час](P-201-the-build-is-the-bottleneck.md) | porter | todo |
+| P-201 | [Де збірка витрачає час](P-201-the-build-is-the-bottleneck.md) | porter | review |
 | P-202 | [Зависання під новим префіксом](P-202-first-run-under-a-new-prefix.md) | porter | review |
 | P-203 | [Вісім читань без причини](P-203-eight-reads-assume-booking.md) | porter | done |
 | P-204 | [Знижка понад суму](P-204-discount-above-the-sum.md) | porter | review |
