@@ -114,6 +114,80 @@ class CreateOrderTest extends TestCase
         $this->assertSame(0, Order::count(), 'the transaction is rolled back');
     }
 
+    /** P-221: what the caller names is what is written, on the order and on every booking of it. */
+    public function test_each_named_channel_is_the_one_written_through_the_real_form(): void
+    {
+        $product = $this->product();
+        $this->actingAs($this->manager);
+
+        foreach (OrderChannel::cases() as $channel) {
+            Livewire::test(CreateOrderPage::class)
+                ->fillForm([
+                    'client_mode' => 'existing', 'client_id' => $this->client()->id, 'channel' => $channel->value,
+                    'shared_from' => '2030-02-05', 'shared_to' => '2030-02-08', 'items' => [['product_id' => $product->id, 'quantity' => 1]],
+                ])
+                ->call('create')
+                ->assertHasNoFormErrors();
+
+            $order = Order::latest('id')->first();
+            $this->assertSame($channel, $order->channel);
+            $this->assertSame($channel->value, RentalBooking::where('order_id', $order->id)->sole()->channel);
+        }
+        $this->assertSame(3, Order::count());
+    }
+
+    public function test_the_form_offers_the_channel_with_the_walk_in_chosen_and_the_page_opens_over_http(): void
+    {
+        $this->actingAs($this->manager);
+
+        $html = $this->get(OrderResource::getUrl('create'))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/<select[^>]*wire:model="data\.channel"/', $html);
+        foreach (['site', 'phone', 'walk_in'] as $code) {
+            $this->assertStringContainsString('value="'.$code.'"', $html);
+        }
+        Livewire::test(CreateOrderPage::class)->assertFormSet(['channel' => 'walk_in']);
+    }
+
+    /** P-221: "Не вказано" is a legal answer; it stores NULL and does not stop the order. */
+    public function test_an_unnamed_channel_is_stored_as_nothing_not_as_a_guess(): void
+    {
+        $product = $this->product();
+        $this->actingAs($this->manager);
+
+        Livewire::test(CreateOrderPage::class)
+            ->fillForm([
+                'client_mode' => 'new', 'new_client_name' => 'Без каналу', 'new_client_phone' => '+38 (050) 111-22-33', 'channel' => null,
+                'shared_from' => '2030-02-05', 'shared_to' => '2030-02-08', 'items' => [['product_id' => $product->id, 'quantity' => 1]],
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $order = Order::sole();
+        $this->assertNull($order->channel);
+        $this->assertNull(DB::table('orders')->where('id', $order->id)->value('channel'));
+        $this->assertNull(RentalBooking::where('order_id', $order->id)->sole()->channel);
+    }
+
+    public function test_the_action_writes_the_channel_it_is_given_and_nothing_when_given_none(): void
+    {
+        $product = $this->product();
+        $client = $this->client();
+
+        $named = (new CreateOrder)($this->manager, $client->id, null, [$this->line($product, '2030-02-05', '2030-02-08')], channel: OrderChannel::Site)->order->fresh();
+        $none = (new CreateOrder)($this->manager, $client->id, null, [$this->line($product, '2030-04-05', '2030-04-08')])->order->fresh();
+
+        $this->assertSame(OrderChannel::Site, $named->channel);
+        $this->assertNull($none->channel);
+    }
+
+    public function test_the_action_has_no_channel_constant_left(): void
+    {
+        $source = file_get_contents(app_path('Modules/Orders/Actions/CreateOrder.php'));
+
+        $this->assertDoesNotMatchRegularExpression('/OrderChannel::[A-Z]/', $source);
+    }
+
     public function test_an_order_is_created_for_an_existing_client(): void
     {
         $client = $this->client();
@@ -124,7 +198,7 @@ class CreateOrderTest extends TestCase
         $order = $created->order->fresh();
         $this->assertSame($client->id, $order->customer_id);
         $this->assertSame(OrderStatus::Processing, $order->status);
-        $this->assertSame(OrderChannel::Phone, $order->channel);
+        $this->assertNull($order->channel, 'P-221: not named, so not recorded');
         $this->assertSame('prokat', $order->site);
         $this->assertNull($order->legacy_id);
         $this->assertSame(1, Client::count());
@@ -230,7 +304,7 @@ class CreateOrderTest extends TestCase
             $this->assertSame($this->location->id, $booking->pickup_location_id);
             $this->assertSame($this->location->id, $booking->return_location_id);
             $this->assertSame(BookingStatus::Request, $booking->status);
-            $this->assertSame('phone', $booking->channel);
+            $this->assertNull($booking->channel, 'P-221: not named, so not recorded');
             $this->assertNull($booking->deposit_amount, 'the deposit is taken at issue, not here');
         }
         $this->assertSame(0, DB::table('deposits')->count());

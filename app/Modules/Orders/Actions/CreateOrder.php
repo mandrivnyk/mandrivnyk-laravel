@@ -45,6 +45,9 @@ use InvalidArgumentException;
  * on purpose: what the client really left (`deposits`, ADR 0015), the fleet
  * unit (assigned at issue, ADR 0011), delivery, discount.
  *
+ * P-221: the channel is what the caller names (`$channel`); not named, it is NULL ("unknown"),
+ * never a guess from other signs. The booking of each line carries the same.
+ *
  * P-217: the order gets a provisional number ({@see OrderNumber::PROVISIONAL_FROM}).
  *
  * The status is set at creation only; later it moves through
@@ -69,6 +72,7 @@ final class CreateOrder
         array $lines,
         OrderStatus $status = OrderStatus::Processing,
         ?CustomDeposit $customDeposit = null,
+        ?OrderChannel $channel = null,
     ): CreatedOrder {
         if (! $actor->exists) {
             throw new InvalidArgumentException('Creating an order needs a stored actor.');
@@ -84,7 +88,7 @@ final class CreateOrder
 
         $rule = RentalShopSetting::current()->depositRule();
 
-        return DB::transaction(function () use ($actor, $clientId, $newClient, $parsed, $status, $rule, $customDeposit): CreatedOrder {
+        return DB::transaction(function () use ($actor, $clientId, $newClient, $parsed, $status, $rule, $customDeposit, $channel): CreatedOrder {
             $client = $clientId !== null ? Client::query()->findOrFail($clientId) : $this->newClient($newClient);
             $locationId = $this->soleCustomerLocationId();
 
@@ -93,7 +97,7 @@ final class CreateOrder
                 'number' => OrderNumber::nextProvisional(),
                 'customer_id' => $client->id,
                 'status' => $status,
-                'channel' => OrderChannel::Phone,
+                'channel' => $channel,
                 'currency' => 'UAH',
                 'total_amount' => '0',
                 'discount_amount' => '0',
@@ -121,7 +125,7 @@ final class CreateOrder
                     'total_price' => $lineTotal,
                     'deposit_amount' => self::lineDeposit($line, $rule),
                     'status' => self::bookingStatus($status),
-                    'channel' => OrderChannel::Phone->value,
+                    'channel' => $channel?->value,
                     'pickup_location_id' => $locationId,
                     'return_location_id' => $locationId,
                 ]);

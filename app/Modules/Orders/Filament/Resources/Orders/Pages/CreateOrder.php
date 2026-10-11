@@ -6,6 +6,7 @@ use App\Modules\Orders\Actions\CreatedOrder;
 use App\Modules\Orders\Actions\OrderEditRefused;
 use App\Modules\Orders\Actions\OrderLineRefused;
 use App\Modules\Orders\Actions\CreateOrder as CreateOrderAction;
+use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\OrderFormDates;
@@ -42,6 +43,7 @@ class CreateOrder extends CreateRecord
                 array_values(OrderFormDates::expand($data['items'], $data)),
                 OrderStatus::from($data['status']),
                 OrderFormDeposit::customOf($data),
+                OrderChannel::tryFrom((string) ($data['channel'] ?? '')),
             );
         } catch (OrderLineRefused|OrderEditRefused $e) {
             Notification::make()->title('Замовлення не збережено')->body($e->getMessage())->danger()->persistent()->send();

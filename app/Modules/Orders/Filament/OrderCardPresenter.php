@@ -261,6 +261,12 @@ final class OrderCardPresenter
         return $order->legacy_id === null ? null : ImportedOrderIsReadOnly::forEdit()->getMessage();
     }
 
+    /** P-221: the channels as the create form offers them: code => words. */
+    public static function channelOptions(): array
+    {
+        return self::CHANNEL;
+    }
+
     public static function channelLabel(?OrderChannel $channel): string
     {
         return $channel === null ? '—' : self::CHANNEL[$channel->value];

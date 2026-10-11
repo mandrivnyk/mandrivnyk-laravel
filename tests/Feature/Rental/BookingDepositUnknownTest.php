@@ -91,10 +91,11 @@ class BookingDepositUnknownTest extends TestCase
         $this->assertContains($columns['deposit_amount']['default'], [null, 'NULL'], 'no default may be added');
 
         $notNull = ['order_id', 'quantity', 'date_from', 'date_to', 'billed_days',
-            'is_weekend', 'unit_price', 'total_price', 'status', 'channel', 'pickup_location_id', 'return_location_id'];
+            'is_weekend', 'unit_price', 'total_price', 'status', 'pickup_location_id', 'return_location_id'];
         foreach ($notNull as $name) {
             $this->assertFalse($columns[$name]['nullable'], "rental_bookings.{$name} must stay NOT NULL");
         }
+        $this->assertTrue($columns['channel']['nullable'], 'P-221: channel is nullable, not named means unknown');
         $this->assertTrue($columns['legacy_id']['nullable']);
         $this->assertSame('decimal(15,4)', $columns['unit_price']['type']);
         $this->assertSame('decimal(15,4)', $columns['total_price']['type']);

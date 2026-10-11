@@ -119,7 +119,7 @@ class OrderCatalogueKeysNullableTest extends TestCase
         foreach (['order_id', 'kind', 'name_snapshot', 'unit_price', 'quantity', 'total_price'] as $name) {
             $this->assertFalse($this->column('order_items', $name)['nullable'], "order_items.$name stays NOT NULL");
         }
-        foreach (['quantity', 'date_from', 'date_to', 'billed_days', 'is_weekend', 'unit_price', 'total_price', 'status', 'channel', 'pickup_location_id', 'return_location_id'] as $name) {
+        foreach (['quantity', 'date_from', 'date_to', 'billed_days', 'is_weekend', 'unit_price', 'total_price', 'status', 'pickup_location_id', 'return_location_id'] as $name) {
             $this->assertFalse($this->column('rental_bookings', $name)['nullable'], "rental_bookings.$name stays NOT NULL");
         }
     }

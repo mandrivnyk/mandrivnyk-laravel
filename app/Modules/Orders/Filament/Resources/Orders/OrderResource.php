@@ -7,6 +7,7 @@ use App\Enums\OrderCardWidth;
 use App\Modules\Customers\Filament\ClientSearch;
 use App\Modules\Customers\Filament\PhoneShape;
 use App\Modules\Customers\Models\Client;
+use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\OrderDepositPresenter;
@@ -140,6 +141,15 @@ class OrderResource extends Resource
                 ]),
             ]),
             OrderFormDeposit::section(edit: false),
+            Section::make('Звідки замовлення')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
+                // P-221: a fact somebody names. The default is the commonest one at the rental
+                // point (the client comes in); choosing "Не вказано" stores nothing, not a guess.
+                Select::make('channel')
+                    ->label('Канал')
+                    ->options(fn (): array => OrderCardPresenter::channelOptions())
+                    ->default(OrderChannel::WalkIn->value)
+                    ->placeholder('Не вказано'),
+            ]),
             Section::make('Статус')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
                 // P-174: buttons, not a list. Every part comes from the statuses' settings
                 // (P-91): the words, the order (`sort_order`), the colour and the icon. A

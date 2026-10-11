@@ -318,7 +318,7 @@ final class EditOrder
                 $booking = RentalBooking::create($bookingValues + [
                     'order_id' => $order->id,
                     'status' => CreateOrder::bookingStatus($order->status),
-                    'channel' => $order->channel->value,
+                    'channel' => $order->channel?->value,
                     'pickup_location_id' => $locationId,
                     'return_location_id' => $locationId,
                 ]);

@@ -111,7 +111,7 @@ class OrderSchemaTest extends TestCase
     public function test_nullability_matches_the_document(): void
     {
         $nullable = [
-            'orders' => ['pickup_location_id', 'return_location_id', 'discount_reason', 'comment', 'legacy_id',
+            'orders' => ['channel', 'pickup_location_id', 'return_location_id', 'discount_reason', 'comment', 'legacy_id',
                 'delivery_method', 'delivery_city', 'delivery_branch_name', 'delivery_branch_address', 'delivery_address', 'number',
                 'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'deposit_custom_amount', 'deposit_custom_note'],
             'order_items' => ['catalogue_product_id', 'catalogue_product_variant_id', 'rental_booking_id', 'legacy_id'],
