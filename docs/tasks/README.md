@@ -264,6 +264,9 @@
 | P-209 | [Видно ненакочені міграції](P-209-pending-migrations-are-visible.md) | porter | review |
 | P-210 | [Два «Видано»](P-210-two-meanings-of-issued.md) | porter | review |
 | P-211 | [Текст відмови стережеться](P-211-what-the-person-reads.md) | porter | review |
+| P-212 | [Демонстраційний стан на dev](P-212-nothing-to-look-at.md) | porter | todo |
+| P-213 | [Перевірки власника одним списком](P-213-checks-in-one-list.md) | porter | todo |
+| P-214 | [Сьогодні і прострочено](P-214-today-and-overdue.md) | porter | todo |
 
 ## Порядок роботи
 
