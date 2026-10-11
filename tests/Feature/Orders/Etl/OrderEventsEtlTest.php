@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Orders\Etl;
 
+use App\Models\User;
 use App\Modules\Customers\Enums\ClientSource;
+use App\Modules\Orders\Actions\LeaveOrderNote;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Customers\Models\ClientLegacyLink;
 use App\Modules\Orders\Enums\OrderEventType;
@@ -155,6 +157,118 @@ class OrderEventsEtlTest extends TestCase
         $this->assertSame(0, $second->creationEventsCorrected);
         $this->assertEquals($before, $this->snapshot());
         $this->assertSame(11, OrderEvent::whereNotNull('legacy_id')->distinct()->count('legacy_id'));
+    }
+
+    /**
+     * P-227. Our rows beside the migrated ones: a manager's note (LeaveOrderNote, P-220/P-222) has
+     * a `comment` type, an actor and no `legacy_id`. The importer keys events by `legacy_id` and
+     * adopts only `create` rows without one, so a note fits neither set and must outlive any run.
+     *
+     * @return array<int, array<string, mixed>> the note rows as stored, keyed by order legacy id
+     */
+    private function leaveNotes(): array
+    {
+        $manager = User::factory()->fullAccess()->create();
+        foreach ([1 => 'клієнт подзвонить у пʼятницю', 3 => 'друга примітка'] as $legacyOrder => $text) {
+            (new LeaveOrderNote)(Order::where('legacy_id', $legacyOrder)->sole(), $manager, $text);
+        }
+
+        return $this->ourRows();
+    }
+
+    private function ourRows(): array
+    {
+        return DB::table('order_events')->whereNull('legacy_id')->orderBy('id')->get()->map(fn ($r) => (array) $r)->all();
+    }
+
+    public function test_our_note_on_a_migrated_order_is_the_same_row_after_a_second_import(): void
+    {
+        $this->import();
+        $notes = $this->leaveNotes();
+        $this->assertCount(2, $notes, 'the premise: two notes of ours');
+        $this->assertNotNull($notes[0]['actor_id'], 'the premise: a note carries its author');
+        $this->import();
+
+        $after = $this->ourRows();
+        $this->assertCount(2, $after, 'both notes survive');
+        foreach ($notes as $i => $note) {
+            $this->assertSame($note['id'], $after[$i]['id'], 'the same id');
+            $this->assertSame($note['note'], $after[$i]['note'], 'the same text');
+            $this->assertSame($note['actor_id'], $after[$i]['actor_id'], 'the same actor');
+            $this->assertSame($note['occurred_at'], $after[$i]['occurred_at'], 'the same time');
+            $this->assertSame($note['order_id'], $after[$i]['order_id'], 'on the same order');
+            $this->assertSame('comment', $after[$i]['type']);
+        }
+        $this->assertEquals($notes, $after, 'every column of both notes is untouched');
+    }
+
+    public function test_a_second_import_beside_our_notes_makes_no_copies_of_anything(): void
+    {
+        $this->import();
+        $this->leaveNotes();
+        $before = $this->snapshot();
+        $this->assertSame(13, OrderEvent::count(), 'the premise: 11 migrated + 2 ours');
+
+        $second = $this->import();
+
+        $this->assertSame(0, $second->eventsCreated + $second->eventsUpdated);
+        $this->assertSame(11, $second->eventsUnchanged, 'only the migrated events are the importer\'s business');
+        $this->assertSame(0, $second->creationEventsCorrected);
+        $this->assertSame(13, OrderEvent::count(), 'no copy of a note and no copy of a migrated event');
+        $this->assertSame(2, OrderEvent::whereNull('legacy_id')->count(), 'our notes are not multiplied');
+        $this->assertSame(11, OrderEvent::whereNotNull('legacy_id')->count());
+        $this->assertSame(11, OrderEvent::whereNotNull('legacy_id')->distinct()->count('legacy_id'), 'no migrated event twice');
+        $this->assertEquals($before, $this->snapshot(), 'orders and events are byte for byte what they were');
+    }
+
+    public function test_the_reconciliation_is_green_with_our_notes_before_and_after_the_second_import(): void
+    {
+        $source = $this->source();
+        $this->import($source);
+        $this->leaveNotes();
+
+        [$ok, $text] = $this->reconcile($source);
+        $this->assertTrue($ok, "before the second run:\n".$text);
+
+        $this->import($source);
+        [$ok, $text] = $this->reconcile($source);
+        $this->assertTrue($ok, "after the second run:\n".$text);
+        $this->assertStringContainsString('подій усього (легасі: action_id <> \'\'): legacy=11 app=11', $text, 'our notes are in no count');
+    }
+
+    public function test_our_note_beside_a_p59_creation_event_is_not_taken_for_the_creation(): void
+    {
+        $this->seedP59Creations();
+        $notes = $this->leaveNotesOnP59Orders();
+
+        $summary = $this->import();
+
+        $this->assertSame(3, $summary->creationEventsCorrected, 'the three creation rows are corrected in place');
+        $this->assertSame(3, OrderEvent::where('type', 'create')->count());
+        $this->assertEquals($notes, DB::table('order_events')->where('type', 'comment')->whereNull('legacy_id')->orderBy('id')->get()->map(fn ($r) => (array) $r)->all(), 'the notes are not adopted as creations');
+    }
+
+    private function leaveNotesOnP59Orders(): array
+    {
+        $manager = User::factory()->fullAccess()->create();
+        (new LeaveOrderNote)(Order::where('legacy_id', 1)->sole(), $manager, 'примітка до виправлення створення');
+
+        return DB::table('order_events')->where('type', 'comment')->orderBy('id')->get()->map(fn ($r) => (array) $r)->all();
+    }
+
+    public function test_a_migrated_event_that_lost_its_legacy_id_and_has_an_actor_is_not_hidden_by_the_narrowing(): void
+    {
+        $source = $this->source();
+        $this->import($source);
+        $actor = User::factory()->create();
+        $this->assertSame(1, DB::table('order_events')->where('legacy_id', 2003)->update(['legacy_id' => null, 'actor_id' => $actor->id]));
+
+        $report = (new OrderReconciler($source))->run();
+        $red = collect(preg_grep('/^\[MISMATCH\]/u', $report->lines))->map(fn (string $l) => preg_replace('/: legacy=.*$/u', '', $l))->values()->all();
+
+        $this->assertFalse($report->ok);
+        $this->assertContains('[MISMATCH] подій усього (легасі: action_id <> \'\')', $red, 'the event is no longer counted among the migrated');
+        $this->assertContains('[MISMATCH] подій із легасі, яких у нас немає за legacy_id (за рядками журналу)', $red);
     }
 
     public function test_the_p59_creation_events_are_corrected_in_place_not_duplicated(): void
