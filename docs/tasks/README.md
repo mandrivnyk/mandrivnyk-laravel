@@ -265,7 +265,7 @@
 | P-210 | [Два «Видано»](P-210-two-meanings-of-issued.md) | porter | review |
 | P-211 | [Текст відмови стережеться](P-211-what-the-person-reads.md) | porter | review |
 | P-212 | [Демонстраційний стан на dev](P-212-nothing-to-look-at.md) | porter | review |
-| P-213 | [Перевірки власника одним списком](P-213-checks-in-one-list.md) | porter | todo |
+| P-213 | [Перевірки власника одним списком](P-213-checks-in-one-list.md) | porter | review |
 | P-214 | [Сьогодні і прострочено](P-214-today-and-overdue.md) | porter | todo |
 | P-215 | [Дорожня карта](P-215-roadmap-block.md) | porter | todo |
 
