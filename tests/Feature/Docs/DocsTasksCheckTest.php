@@ -484,8 +484,11 @@ class DocsTasksCheckTest extends TestCase
     {
         $path = $this->dir.'.tsv';
         $lines = "!unbound-scan\n";
-        foreach ($rows as [$id, $created, $closed]) {
-            $lines .= "{$id}\t{$created}\t{$closed}\t3\t0\t\n";
+        foreach ($rows as $row) {
+            [$id, $created, $closed] = $row;
+            $hashes = $row[3] ?? '';
+            $count = $hashes === '' ? 0 : count(explode(',', $hashes));
+            $lines .= "{$id}\t{$created}\t{$closed}\t3\t{$count}\t{$hashes}\n";
         }
         file_put_contents($path, $lines);
 
@@ -551,10 +554,55 @@ class DocsTasksCheckTest extends TestCase
         $this->assertStringContainsString('[23] Картка не done з датою закриття (без примітки «перевідкрито після») (блокувальне): 1', $out);
         $this->assertStringContainsString('A-03 is [todo], but its row has a close date (2026-09-03)', $out);
 
+        // P-208: the note is believed only when its hash is one of the card's code commits,
+        // so the row now carries one (sixth column) and the note names it.
+        $rows = $this->goodRowsWith('A-03', ['A-03', '2026-09-01', '2026-09-03', 'abc1234']);
         $this->mutate('A-03-third.md', 'Статус:       todo', 'Статус:       todo (перевідкрито після abc1234)');
         [$code, $out] = $this->runDates($rows);
         $this->assertSame(0, $code, $out);
         $this->assertStringContainsString('(перевідкрито після', file_get_contents($this->dir.'/A-03-third.md'));
+    }
+
+    public function test_rule_23_a_reopen_note_naming_an_invented_hash_blocks_and_names_what_was_found(): void
+    {
+        $this->mutate('A-03-third.md', 'Статус:       todo', 'Статус:       todo (перевідкрито після 9999999)');
+        [$code, $out] = $this->runDates($this->goodRowsWith('A-03', ['A-03', '2026-09-01', '2026-09-03', 'abc1234']));
+
+        $this->assertSame(1, $code, $out);
+        $this->assertStringContainsString('[23] Картка не done з датою закриття (без примітки «перевідкрито після») (блокувальне): 1', $out);
+        $this->assertStringContainsString('reopened after [9999999]', $out);
+        $this->assertStringContainsString('abc1234', $out);
+    }
+
+    public function test_rule_23_short_and_full_forms_of_the_hash_are_both_accepted(): void
+    {
+        $full = 'abc1234def5678abc1234def5678abc1234def56';
+        // Full in the note, short in the column, and the other way round; the last pair is a column
+        // hash shorter than the seven characters the comparison looks at (only one arm of it passes).
+        foreach ([[$full, 'abc1234'], ['abc1234', $full], [strtoupper(substr($full, 0, 9)), 'abc1234def'], ['abc1234', 'abc12']] as [$note, $column]) {
+            $this->mutate('A-03-third.md', 'Статус:       todo', "Статус:       todo (перевідкрито після {$note})");
+            [$code, $out] = $this->runDates($this->goodRowsWith('A-03', ['A-03', '2026-09-01', '2026-09-03', $column]));
+            $this->assertSame(0, $code, "note {$note} against column {$column}: {$out}");
+            file_put_contents($this->dir.'/A-03-third.md', str_replace("todo (перевідкрито після {$note})", 'todo', file_get_contents($this->dir.'/A-03-third.md')));
+        }
+    }
+
+    public function test_rule_23_a_reopen_note_on_a_card_with_no_code_commit_blocks_and_says_why(): void
+    {
+        // 47 of 212 closed cards (2026-10-11) have an empty sixth column: nothing for a note to name.
+        $this->mutate('A-03-third.md', 'Статус:       todo', 'Статус:       todo (перевідкрито після abc1234)');
+        [$code, $out] = $this->runDates($this->goodRowsWith('A-03', ['A-03', '2026-09-01', '2026-09-03']));
+
+        $this->assertSame(1, $code, $out);
+        $this->assertStringContainsString('[23] Картка не done з датою закриття (без примітки «перевідкрито після») (блокувальне): 1', $out);
+        $this->assertStringContainsString('has no commit with code', $out);
+    }
+
+    public function test_rule_23_a_done_card_with_a_comment_and_a_close_date_is_not_its_business(): void
+    {
+        $this->mutate('A-01-base.md', 'Статус:       done', 'Статус:       done (пункт 3 винесено в A-04)');
+        [$code, $out] = $this->runDates($this->goodRowsWith('A-01', ['A-01', '2026-09-01', '2026-09-02']));
+        $this->assertSame(0, $code, $out);
     }
 
     public function test_rule_23_a_note_that_is_not_the_reopen_wording_does_not_exempt(): void

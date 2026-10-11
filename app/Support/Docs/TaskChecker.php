@@ -448,6 +448,13 @@ final class TaskChecker
         }
     }
 
+    /** The hash comparison of rule 19, both ways, on the first seven characters: short matches full and full matches short. */
+    private static function sameCommit(string $hash, string $noted): bool
+    {
+        return str_starts_with(mb_strtolower($hash), mb_substr($noted, 0, 7))
+            || str_starts_with($noted, mb_strtolower(mb_substr($hash, 0, 7)));
+    }
+
     /**
      * Rule 20 (M-17): a commit named a card in its SUBJECT, wrote code, and nothing bound
      * it to a card — neither the body rule of M-06 nor COMMITS.tsv. Rule 19 cannot catch
@@ -507,9 +514,14 @@ final class TaskChecker
      * Rule 23: a card that is not `done` has an empty close date. The column holds the date of
      * the FIRST commit where the card was `done` and keeps it for good, so a card reopened on
      * purpose legitimately has a date and a status other than `done`. Such a card says so in
-     * its status with the M-18 note `(перевідкрито після <хеш>)`, and then it is passed. The
-     * note's hash is not checked against anything (that would need git); a card reopened
-     * without the note is red, because from the data alone it cannot be told from damage.
+     * its status with the M-18 note `(перевідкрито після <хеш>)`, and then it is passed, but
+     * only when the hash is one of the card's code commits in the sixth column of the same
+     * row (P-208) — the very test rule 19 applies, so the note proves the intent instead of
+     * being present, and no git is needed. A card reopened without the note, or with a note
+     * whose hash is not among them, is red, because from the data alone it cannot be told
+     * from damage. A card whose row lists NO code commit (docs-only history) has nothing the
+     * note could name, so the note cannot exempt it either: the rule fails closed there and
+     * says why, instead of believing a hash it cannot check.
      */
     private function ruleOpenHasNoClosedDate(TaskCorpus $corpus, ?TaskDates $dates, array &$f): void
     {
@@ -521,10 +533,24 @@ final class TaskChecker
             if ($row === null || ! $this->statusKnown($card, $corpus) || $card->status() === 'done') {
                 continue;
             }
-            if ($row['closed'] !== null && $card->reopenedAfter() === null) {
-                $f[] = new Finding('23', Finding::BLOCK, $card->path, $card->line('Статус'),
-                    "{$card->id} is [{$card->status()}], but its row has a close date ({$row['closed']->format('Y-m-d')}). If the card was reopened on purpose, say so in the status: `{$card->status()} (перевідкрито після <хеш>)`; otherwise the column is damaged");
+            if ($row['closed'] === null) {
+                continue;
             }
+            $reopened = $card->reopenedAfter();
+            if ($reopened === null) {
+                $f[] = new Finding('23', Finding::BLOCK, $card->path, $card->line('Статус'),
+                    "{$card->id} is [{$card->status()}], but its row has a close date ({$row['closed']->format('Y-m-d')}). If the card was reopened on purpose, say so in the status: `{$card->status()} (перевідкрито після <хеш одного з кодових комітів картки>)`; otherwise the column is damaged");
+
+                continue;
+            }
+            foreach ($row['codeHashes'] as $hash) {
+                if (self::sameCommit($hash, $reopened)) {
+                    continue 2;
+                }
+            }
+            $found = $row['codeHashes'] === [] ? 'none (the card has no commit with code in the dates file, so the note has nothing to name)' : implode(', ', $row['codeHashes']);
+            $f[] = new Finding('23', Finding::BLOCK, $card->path, $card->line('Статус'),
+                "{$card->id} is [{$card->status()}] with a close date ({$row['closed']->format('Y-m-d')}) and says it was reopened after [{$reopened}], but that is not one of the commits with code found for it: {$found}. A note that names a commit nobody can see is not evidence of intent — name one of these");
         }
     }
 
