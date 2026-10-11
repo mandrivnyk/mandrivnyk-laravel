@@ -260,6 +260,8 @@
 | P-205 | [Сума не відʼємна](P-205-sum-is-never-negative.md) | porter | review |
 | P-206 | [Дати одним проходом](P-206-task-dates-one-pass.md) | porter | done |
 | P-207 | [Сторож на дані дат](P-207-dates-have-no-guard.md) | porter | review |
+| P-208 | [Хеш у примітці перевіряється](P-208-rule-23-checks-the-hash.md) | porter | todo |
+| P-209 | [Видно ненакочені міграції](P-209-pending-migrations-are-visible.md) | porter | todo |
 
 ## Порядок роботи
 
