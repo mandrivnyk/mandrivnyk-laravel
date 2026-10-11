@@ -21,6 +21,10 @@ class DocsTasksCheckTest extends TestCase
 {
     private const FIXTURES = __DIR__.'/../../Fixtures/Docs';
 
+    private const FIXTURE_CARDS = ['A-01', 'A-02', 'A-03', 'A-04'];
+
+    private const FIXTURE_DONE = ['A-01', 'A-02'];
+
     private string $dir;
 
     protected function setUp(): void
@@ -384,15 +388,25 @@ class DocsTasksCheckTest extends TestCase
      * @param  list<array{0: string, 1: string, 2?: string}>  $unbound  M-17: [hash, IDs, subject]
      * @param  bool  $scan  whether the file carries `!unbound-scan`; false is a file built before M-17
      */
-    private function datesFile(array $rows, bool $oldFormat = false, array $unbound = [], bool $scan = true): string
+    private function datesFile(array $rows, bool $oldFormat = false, array $unbound = [], bool $scan = true, bool $complete = true): string
     {
         $path = $this->dir.'.tsv';
         $lines = $scan ? "!unbound-scan\n" : '';
         foreach ($unbound as $u) {
             $lines .= implode("\t", ['!unbound', $u[0], $u[1], $u[2] ?? 'a subject'])."\n";
         }
+        // P-207: rules 22-25 read the rows of EVERY card, so a file for these fixtures has four,
+        // with the close date set exactly on the two `done` ones. A test about one card names
+        // that card's row; the others are filled in unless $complete is false.
+        $given = array_column($rows, 0);
+        foreach (self::FIXTURE_CARDS as $id) {
+            if ($complete && ! in_array($id, $given, true)) {
+                $rows[] = [$id, 0];
+            }
+        }
         foreach ($rows as $r) {
-            $base = [$r[0], '2026-09-01', '', '3'];
+            $closed = in_array($r[0], self::FIXTURE_DONE, true) ? '2026-09-02' : '';
+            $base = [$r[0], '2026-09-01', $closed, '3'];
             $lines .= implode("\t", $oldFormat ? $base : [...$base, (string) $r[1], $r[2] ?? ''])."\n";
         }
         file_put_contents($path, $lines);
@@ -452,12 +466,168 @@ class DocsTasksCheckTest extends TestCase
     public function test_rule_20_a_malformed_unbound_line_is_counted_as_a_skipped_line_not_a_finding(): void
     {
         $path = $this->dir.'.tsv';
-        file_put_contents($path, "!unbound-scan\n!unbound\tnot-a-hash\tA-03\tsubject\nA-01\t2026-09-01\t\t3\t0\t\n");
+        file_put_contents($path, "!unbound-scan\n!unbound\tnot-a-hash\tA-03\tsubject\n".$this->completeRows());
         [$code, $out] = $this->run_(['--dates' => $path]);
         unlink($path);
 
         $this->assertSame(0, $code, $out);
         $this->assertStringContainsString('[20] Коміт назвав картку в заголовку й не навʼязався до жодної (блокувальне): 0', $out);
+    }
+
+    /**
+     * P-207: a dates file from raw rows `[ID, created, closed]`, so a test can break exactly one
+     * column. Everything else is the known-good set of completeRows().
+     *
+     * @param  list<array{0: string, 1: string, 2: string}>  $rows
+     */
+    private function rawDates(array $rows): string
+    {
+        $path = $this->dir.'.tsv';
+        $lines = "!unbound-scan\n";
+        foreach ($rows as [$id, $created, $closed]) {
+            $lines .= "{$id}\t{$created}\t{$closed}\t3\t0\t\n";
+        }
+        file_put_contents($path, $lines);
+
+        return $path;
+    }
+
+    /** The good rows, with $change applied to the row of $id (null drops the row). */
+    private function goodRowsWith(string $id, ?array $change): array
+    {
+        $rows = [['A-01', '2026-09-01', '2026-09-02'], ['A-02', '2026-09-01', '2026-09-02'], ['A-03', '2026-09-01', ''], ['A-04', '2026-09-01', '']];
+        foreach ($rows as $i => $row) {
+            if ($row[0] === $id) {
+                $change === null ? array_splice($rows, $i, 1) : $rows[$i] = $change;
+                break;
+            }
+        }
+
+        return $rows;
+    }
+
+    /** @return array{0: int, 1: string} */
+    private function runDates(array $rows): array
+    {
+        $path = $this->rawDates($rows);
+        $result = $this->run_(['--dates' => $path]);
+        unlink($path);
+
+        return $result;
+    }
+
+    public function test_rule_22_a_done_card_without_a_close_date_blocks_and_the_repaired_row_does_not(): void
+    {
+        [$code, $out] = $this->runDates($this->goodRowsWith('A-01', ['A-01', '2026-09-01', '']));
+        $this->assertSame(1, $code, $out);
+        $this->assertStringContainsString('[22] Картка done без дати закриття у файлі дат (блокувальне): 1', $out);
+        $this->assertStringContainsString('A-01 is [done], but its row in the dates file has an empty close date', $out);
+        $this->assertStringContainsString('блокувальних розбіжностей 1;', $out);
+
+        [$code, $out] = $this->runDates($this->goodRowsWith('A-01', null) + []);
+        $this->assertStringNotContainsString('[22] Картка done без дати закриття у файлі дат (блокувальне): 1', $out, 'a missing row is rule 25\'s, not 22\'s');
+
+        [$code, $out] = $this->runDates($this->goodRowsWith('A-01', ['A-01', '2026-09-01', '2026-09-02']));
+        $this->assertSame(0, $code, $out);
+    }
+
+    public function test_rule_22_zeroing_the_whole_close_date_column_blocks_every_done_card(): void
+    {
+        $rows = array_map(fn ($r) => [$r[0], $r[1], ''], $this->goodRowsWith('A-01', ['A-01', '2026-09-01', '2026-09-02']));
+        [$code, $out] = $this->runDates($rows);
+
+        $this->assertSame(1, $code, $out);
+        $this->assertStringContainsString('[22] Картка done без дати закриття у файлі дат (блокувальне): 2', $out);
+        $this->assertStringContainsString('A-01 is [done]', $out);
+        $this->assertStringContainsString('A-02 is [done]', $out);
+    }
+
+    public function test_rule_23_a_card_that_is_not_done_with_a_close_date_blocks_and_a_reopen_note_exempts_it(): void
+    {
+        $rows = $this->goodRowsWith('A-03', ['A-03', '2026-09-01', '2026-09-03']);
+
+        [$code, $out] = $this->runDates($rows);
+        $this->assertSame(1, $code, $out);
+        $this->assertStringContainsString('[23] Картка не done з датою закриття (без примітки «перевідкрито після») (блокувальне): 1', $out);
+        $this->assertStringContainsString('A-03 is [todo], but its row has a close date (2026-09-03)', $out);
+
+        $this->mutate('A-03-third.md', 'Статус:       todo', 'Статус:       todo (перевідкрито після abc1234)');
+        [$code, $out] = $this->runDates($rows);
+        $this->assertSame(0, $code, $out);
+        $this->assertStringContainsString('(перевідкрито після', file_get_contents($this->dir.'/A-03-third.md'));
+    }
+
+    public function test_rule_23_a_note_that_is_not_the_reopen_wording_does_not_exempt(): void
+    {
+        $this->mutate('A-03-third.md', 'Статус:       todo', 'Статус:       todo (чекає на власника)');
+        [$code, $out] = $this->runDates($this->goodRowsWith('A-03', ['A-03', '2026-09-01', '2026-09-03']));
+
+        $this->assertSame(1, $code, $out);
+        $this->assertStringContainsString('[23] Картка не done з датою закриття (без примітки «перевідкрито після») (блокувальне): 1', $out);
+    }
+
+    public function test_rule_24_a_close_date_before_the_date_the_card_appeared_blocks_and_the_same_day_does_not(): void
+    {
+        [$code, $out] = $this->runDates($this->goodRowsWith('A-01', ['A-01', '2026-09-05', '2026-09-04']));
+        $this->assertSame(1, $code, $out);
+        $this->assertStringContainsString('[24] Дата закриття раніша за дату появи картки (блокувальне): 1', $out);
+        $this->assertStringContainsString('A-01: close date 2026-09-04 is earlier than the date the card appeared 2026-09-05', $out);
+
+        [$code, $out] = $this->runDates($this->goodRowsWith('A-01', ['A-01', '2026-09-05', '2026-09-05']));
+        $this->assertSame(0, $code, $out);
+    }
+
+    public function test_rule_25_a_card_without_a_row_blocks(): void
+    {
+        [$code, $out] = $this->runDates($this->goodRowsWith('A-04', null));
+
+        $this->assertSame(1, $code, $out);
+        $this->assertStringContainsString('[25] Картка <-> рядок файлу дат, обидва напрямки (блокувальне): 1', $out);
+        $this->assertStringContainsString('card A-04 has no row in the dates file', $out);
+    }
+
+    public function test_rule_25_a_row_without_a_card_blocks(): void
+    {
+        [$code, $out] = $this->runDates([...$this->goodRowsWith('A-04', ['A-04', '2026-09-01', '']), ['A-99', '2026-09-01', '']]);
+
+        $this->assertSame(1, $code, $out);
+        $this->assertStringContainsString('[25] Картка <-> рядок файлу дат, обидва напрямки (блокувальне): 1', $out);
+        $this->assertStringContainsString('the dates file has a row for [A-99], which is not a card', $out);
+    }
+
+    public function test_rules_22_to_25_do_not_depend_on_the_order_of_the_rows(): void
+    {
+        $rows = array_reverse($this->goodRowsWith('A-01', ['A-01', '2026-09-01', '2026-09-02']));
+        [$code, $out] = $this->runDates($rows);
+
+        $this->assertSame(0, $code, $out);
+    }
+
+    public function test_rules_22_to_25_are_skipped_without_a_dates_file_and_say_why(): void
+    {
+        [$code, $out] = $this->run_();
+
+        $this->assertSame(0, $code, $out);
+        foreach (['22', '23', '24', '25'] as $rule) {
+            $this->assertMatchesRegularExpression('/^\['.$rule.'\] .*\(блокувальне\): пропущено — файл дат не передано/m', $out);
+        }
+    }
+
+    public function test_write_board_is_refused_while_the_dates_file_disagrees_with_the_cards_and_touches_nothing(): void
+    {
+        copy(self::FIXTURES.'/write/README.input.md', $this->dir.'/README.md');
+        $before = file_get_contents($this->dir.'/README.md');
+        $path = $this->rawDates($this->goodRowsWith('A-01', ['A-01', '2026-09-01', '']));
+        file_put_contents($path, "# built 2026-10-03T10:00:00+02:00 HEAD abc1234\n".file_get_contents($path));
+
+        [$code, $out] = $this->run_(['--write' => true, '--board' => true, '--dates' => $path]);
+        unlink($path);
+
+        $this->assertSame(1, $code, $out);
+        $this->assertStringContainsString('--write --board is refused: the dates file does not agree with the cards', $out);
+        $this->assertStringNotContainsString('Board regenerated', $out);
+        $this->assertSame($before, file_get_contents($this->dir.'/README.md'));
+        $this->assertFileDoesNotExist($this->dir.'/DATES.tsv');
     }
 
     public function test_rule_19_a_todo_card_with_a_code_commit_fails_naming_the_commit(): void
@@ -857,7 +1027,7 @@ class DocsTasksCheckTest extends TestCase
     {
         [, $out] = $this->run_();
 
-        $this->assertStringContainsString('прочитано 4 карток; блокувальних розбіжностей 0 із 21 правил; 2 пропущено (перевірка неповна); попереджень 0', $out);
+        $this->assertStringContainsString('прочитано 4 карток; блокувальних розбіжностей 0 із 25 правил; 6 пропущено (перевірка неповна); попереджень 0', $out);
     }
 
     public function test_m07_the_summary_does_not_mention_skipping_when_nothing_is_skipped(): void
@@ -871,10 +1041,22 @@ class DocsTasksCheckTest extends TestCase
         $this->assertStringNotContainsString('неповна', $out);
     }
 
+    /** Four well-formed rows, one per fixture card (P-207). */
+    private function completeRows(): string
+    {
+        $out = '';
+        foreach (self::FIXTURE_CARDS as $id) {
+            $closed = in_array($id, self::FIXTURE_DONE, true) ? '2026-09-02' : '';
+            $out .= "{$id}\t2026-09-01\t{$closed}\t3\t0\t\n";
+        }
+
+        return $out;
+    }
+
     /** M-10: a dates file with a `# built` stamp, written to $path. */
     private function stampedDates(string $path, string $built): string
     {
-        file_put_contents($path, "# built {$built} HEAD abc1234\nA-03\t2026-09-01\t\t3\t0\t\n");
+        file_put_contents($path, "# built {$built} HEAD abc1234\n".$this->completeRows());
 
         return $path;
     }
@@ -985,7 +1167,7 @@ class DocsTasksCheckTest extends TestCase
     public function test_m10_a_stamped_file_replaces_a_stampless_one(): void
     {
         copy(self::FIXTURES.'/write/README.input.md', $this->dir.'/README.md');
-        file_put_contents($this->dir.'/DATES.tsv', "A-03\t2026-09-01\t\t3\t0\t\n");
+        file_put_contents($this->dir.'/DATES.tsv', $this->completeRows());
         $given = $this->stampedDates($this->dir.'.tsv', '2026-10-03T10:00:00+02:00');
 
         [, $out] = $this->run_(['--write' => true, '--board' => true, '--dates' => $given]);

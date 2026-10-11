@@ -44,6 +44,10 @@ class DocsTasksCheckCommand extends Command
         '19' => [Finding::BLOCK, 'Картка todo без коміта з кодом, що відкривається її ID'],
         '20' => [Finding::BLOCK, 'Коміт назвав картку в заголовку й не навʼязався до жодної'],
         '21' => [Finding::BLOCK, 'Картка review без непорожнього розділу «Перевірка власником»'],
+        '22' => [Finding::BLOCK, 'Картка done без дати закриття у файлі дат'],
+        '23' => [Finding::BLOCK, 'Картка не done з датою закриття (без примітки «перевідкрито після»)'],
+        '24' => [Finding::BLOCK, 'Дата закриття раніша за дату появи картки'],
+        '25' => [Finding::BLOCK, 'Картка <-> рядок файлу дат, обидва напрямки'],
         '10' => [Finding::WARN, 'Картка done, залежність не done'],
         '11a' => [Finding::WARN, 'Вид: невизначено'],
         '11b' => [Finding::WARN, 'Віха: невизначено'],
@@ -54,6 +58,9 @@ class DocsTasksCheckCommand extends Command
         '14' => [Finding::WARN, 'доведення / дефект без картки в Залежності'],
         '15' => [Finding::WARN, 'Порожнє «Після картки»'],
     ];
+
+    /** P-207: rules that read the content of the dates file. */
+    private const DATES_RULES = ['22', '23', '24', '25'];
 
     public function handle(): int
     {
@@ -71,12 +78,27 @@ class DocsTasksCheckCommand extends Command
             '19' => TaskChecker::todoRuleSkipReason($dates, $datesReason),
             '20' => TaskChecker::unboundRuleSkipReason($dates, $datesReason),
         ];
+        foreach (self::DATES_RULES as $rule) {
+            $skipped[$rule] = TaskChecker::datesRulesSkipReason($dates, $datesReason);
+        }
 
         if ($this->option('write')) {
             if ($this->option('board') && $skipped['19'] !== null) {
                 $this->error('--write --board is refused: rule 19 (a todo card with code already in main) cannot run — '.$skipped['19'].'. The board is what people trust, and it must not be generated while a rule is skipped. Build the dates file on the host and pass it: `tools/task-dates.sh > storage/app/task-dates.tsv`, then `docker compose exec app php artisan docs:tasks:check --write --board --dates=storage/app/task-dates.tsv`.');
 
                 return self::FAILURE;
+            }
+
+            if ($this->option('board')) {
+                $bad = array_filter(
+                    (new TaskChecker)->check(TaskCorpus::load($dir), $dates),
+                    fn (Finding $x) => in_array($x->rule, self::DATES_RULES, true),
+                );
+                if ($bad !== []) {
+                    $this->error('--write --board is refused: the dates file does not agree with the cards ('.count($bad).' finding(s) of rules '.implode(', ', self::DATES_RULES).', first: '.reset($bad)->message.'). A file older than the last commit that closed a card looks exactly like this: rebuild it with tools/task-dates.sh on the host and pass it again. Run the check without --write to see them all.');
+
+                    return self::FAILURE;
+                }
             }
 
             if (! $this->option('board') && TaskBoardWriter::isProtected($dir, base_path('docs/tasks'))) {

@@ -3,7 +3,7 @@
 namespace App\Support\Docs;
 
 /**
- * docs/tasks/M-01-tasks-check-command.md, "Правила перевірки". Rules 1-9, 16, 17, 19 and 21 are
+ * docs/tasks/M-01-tasks-check-command.md, "Правила перевірки". Rules 1-9, 16, 17, 19 and 21-25 are
  * blocking, 10-15 are warnings. Rule numbers are labels, not a priority.
  *
  * A defect is reported by exactly one rule, so one broken thing is one
@@ -55,6 +55,10 @@ final class TaskChecker
         $this->warnOverviewMissing($corpus, $f);
         $this->ruleTodoHasCode($corpus, $dates, $f);
         $this->ruleUnboundNamesCard($corpus, $dates, $f);
+        $this->ruleDoneHasClosedDate($corpus, $dates, $f);
+        $this->ruleOpenHasNoClosedDate($corpus, $dates, $f);
+        $this->ruleClosedNotBeforeCreated($corpus, $dates, $f);
+        $this->ruleDatesMatchCards($corpus, $dates, $f);
 
         return $f;
     }
@@ -470,6 +474,109 @@ final class TaskChecker
             $f[] = new Finding('20', Finding::BLOCK, $path, 1,
                 "{$commit['hash']} names {$ids} in its subject [{$commit['subject']}] and is bound to no card: the link is the ID at the START of the first body line ({$first}. ...), not the subject. Rewrite the body if the commit is not pushed yet, or name it here as `{$commit['hash']}\t{$first}`");
         }
+    }
+
+    /**
+     * Rules 22-25 (P-207) guard the CONTENT of the dates file, not the way it is built: they
+     * read relations between its columns and the cards, never bytes, so the host/container
+     * difference in row order (locale of the builder) cannot redden them, and none of them
+     * runs git (M-03). Rule 22: a `done` card has a non-empty close date. A card whose status
+     * is missing or outside the list is rule 2's / 6's, and a card with no row is rule 25's.
+     * A file that is merely older than the last `done` commit trips this too: that is a
+     * stale file and the remedy is to rebuild it (tools/task-dates.sh), which is why
+     * `--write --board` refuses while any of 22-25 is red.
+     */
+    private function ruleDoneHasClosedDate(TaskCorpus $corpus, ?TaskDates $dates, array &$f): void
+    {
+        if (self::datesRulesSkipReason($dates, null) !== null) {
+            return;
+        }
+        foreach ($corpus->cards as $card) {
+            $row = $dates->rows[$card->id] ?? null;
+            if ($row === null || ! $this->statusKnown($card, $corpus) || $card->status() !== 'done') {
+                continue;
+            }
+            if ($row['closed'] === null) {
+                $f[] = new Finding('22', Finding::BLOCK, $card->path, $card->line('Статус'),
+                    "{$card->id} is [done], but its row in the dates file has an empty close date: either the file is older than the commit that closed the card (rebuild it: tools/task-dates.sh), or the column is damaged");
+            }
+        }
+    }
+
+    /**
+     * Rule 23: a card that is not `done` has an empty close date. The column holds the date of
+     * the FIRST commit where the card was `done` and keeps it for good, so a card reopened on
+     * purpose legitimately has a date and a status other than `done`. Such a card says so in
+     * its status with the M-18 note `(перевідкрито після <хеш>)`, and then it is passed. The
+     * note's hash is not checked against anything (that would need git); a card reopened
+     * without the note is red, because from the data alone it cannot be told from damage.
+     */
+    private function ruleOpenHasNoClosedDate(TaskCorpus $corpus, ?TaskDates $dates, array &$f): void
+    {
+        if (self::datesRulesSkipReason($dates, null) !== null) {
+            return;
+        }
+        foreach ($corpus->cards as $card) {
+            $row = $dates->rows[$card->id] ?? null;
+            if ($row === null || ! $this->statusKnown($card, $corpus) || $card->status() === 'done') {
+                continue;
+            }
+            if ($row['closed'] !== null && $card->reopenedAfter() === null) {
+                $f[] = new Finding('23', Finding::BLOCK, $card->path, $card->line('Статус'),
+                    "{$card->id} is [{$card->status()}], but its row has a close date ({$row['closed']->format('Y-m-d')}). If the card was reopened on purpose, say so in the status: `{$card->status()} (перевідкрито після <хеш>)`; otherwise the column is damaged");
+            }
+        }
+    }
+
+    /** Rule 24: the close date is not earlier than the date the card appeared. Pure arithmetic on two columns. */
+    private function ruleClosedNotBeforeCreated(TaskCorpus $corpus, ?TaskDates $dates, array &$f): void
+    {
+        if (self::datesRulesSkipReason($dates, null) !== null) {
+            return;
+        }
+        foreach ($corpus->cards as $card) {
+            $row = $dates->rows[$card->id] ?? null;
+            if ($row !== null && $row['closed'] !== null && $row['closed'] < $row['created']) {
+                $f[] = new Finding('24', Finding::BLOCK, $card->path, $card->blockLine,
+                    "{$card->id}: close date {$row['closed']->format('Y-m-d')} is earlier than the date the card appeared {$row['created']->format('Y-m-d')}");
+            }
+        }
+    }
+
+    /** Rule 25: every card has a row in the dates file and every row has a card. Both sides, as rule 3. */
+    private function ruleDatesMatchCards(TaskCorpus $corpus, ?TaskDates $dates, array &$f): void
+    {
+        if (self::datesRulesSkipReason($dates, null) !== null) {
+            return;
+        }
+        $byId = $corpus->byId();
+        foreach ($corpus->cards as $card) {
+            if (! isset($dates->rows[$card->id])) {
+                $malformed = $dates->skippedLines === [] ? '' : '; the file has malformed line(s) '.implode(', ', $dates->skippedLines).', one of them may be this card\'s row (a card added after the file was built gets a row with no date)';
+                $f[] = new Finding('25', Finding::BLOCK, $card->path, $card->blockLine,
+                    "card {$card->id} has no row in the dates file (rebuild it: tools/task-dates.sh){$malformed}");
+            }
+        }
+        $ids = array_keys($dates->rows);
+        sort($ids);
+        foreach ($ids as $id) {
+            if (! isset($byId[$id])) {
+                $f[] = new Finding('25', Finding::BLOCK, 'docs/tasks/DATES.tsv', 1,
+                    "the dates file has a row for [{$id}], which is not a card");
+            }
+        }
+    }
+
+    private function statusKnown(TaskCard $card, TaskCorpus $corpus): bool
+    {
+        return $card->value('Статус') !== ''
+            && ($corpus->template === null || in_array($card->status(), $corpus->template->list('Статус'), true));
+    }
+
+    /** Why rules 22-25 cannot run, or null when they can: they need only the rows, so any file format will do. */
+    public static function datesRulesSkipReason(?TaskDates $dates, ?string $reason): ?string
+    {
+        return $dates === null ? ($reason ?? 'файл дат не передано') : null;
     }
 
     /** Why rule 20 cannot run, or null when it can. A file built before M-17 carries no marker. */
