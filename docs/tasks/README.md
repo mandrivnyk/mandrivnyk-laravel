@@ -271,7 +271,7 @@
 | P-216 | [Хиткий тест міграцій](P-216-pending-migrations-is-flaky.md) | porter | review |
 | P-217 | [Номер власного замовлення](P-217-own-order-has-no-number.md) | porter | review |
 | P-218 | [Демо-команда без охорони](P-218-demo-command-does-not-know-where-it-is.md) | porter | review |
-| P-219 | [Доступність і пункт](P-219-availability-does-not-know-the-point.md) | porter | todo |
+| P-219 | [Доступність і пункт](P-219-availability-does-not-know-the-point.md) | porter | review |
 
 ## Порядок роботи
 
