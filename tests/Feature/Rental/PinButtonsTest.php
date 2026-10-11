@@ -21,12 +21,15 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\Concerns\CreatesRealOrder;
 use Tests\TestCase;
+use Tests\Concerns\AssertsNotificationBody;
 
 /**
  * P-121: the pin and unpin of P-118 reachable from the issuance screen, with every refusal said in words.
  */
 class PinButtonsTest extends TestCase
 {
+    use AssertsNotificationBody;
+
     use CreatesRealOrder;
     use RefreshDatabase;
 
@@ -276,5 +279,16 @@ class PinButtonsTest extends TestCase
         };
 
         $this->assertSame($count(1), $count(6), 'the number of queries does not grow with the bookings on the screen');
+    }
+
+    /** P-211: a call that reaches the action for a closed booking is told why, in the same words as the modal. */
+    public function test_a_call_for_a_closed_booking_tells_the_person_there_is_nothing_to_pin_to(): void
+    {
+        $unit = $this->unit('T-1');
+        $booking = $this->booking(BookingStatus::Cancelled);
+
+        $this->page('cancelled')->callAction(TestAction::make('pin')->table($booking), ['unit_id' => $unit->id]);
+
+        $this->assertNotificationBody('Не закріплено', 'закріплювати нема за чим');
     }
 }

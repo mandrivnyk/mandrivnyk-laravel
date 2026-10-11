@@ -18,6 +18,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
+use Tests\Concerns\AssertsNotificationBody;
 
 /**
  * docs/tasks/P-84-transition-buttons.md: the card's buttons over the P-83
@@ -30,6 +31,8 @@ use Tests\TestCase;
  */
 class OrderTransitionButtonsTest extends TestCase
 {
+    use AssertsNotificationBody;
+
     use RefreshDatabase;
 
     private function order(?int $legacyId = null, OrderStatus $status = OrderStatus::Request): Order
@@ -332,5 +335,22 @@ class OrderTransitionButtonsTest extends TestCase
     {
         $this->assertTrue(method_exists(ViewOrder::class, 'transitionAction'));
         $this->assertTrue(method_exists(ListOrders::class, 'transitionAction'));
+    }
+
+    /** P-211: the notification of the refusal carries the exception's words, not only its title. */
+    public function test_the_livewire_refusal_shows_the_person_why_the_status_is_not_changed_here(): void
+    {
+        $order = $this->order(4714, OrderStatus::Returned);
+        $this->actingAs($this->manager());
+
+        Livewire::test(ListOrders::class, ['orderId' => $order->id])
+            ->callAction('transition', ['note' => null], ['status' => 'processing']);
+
+        $this->assertNotificationBody(
+            'Статус перенесеного замовлення не змінюється',
+            'Статус перенесеного замовлення тут змінити не можна',
+            'до перемикання лишається системою обліку',
+            'у старій адмінці (Webasyst) прокату',
+        );
     }
 }

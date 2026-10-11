@@ -38,6 +38,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
+use Tests\Concerns\AssertsNotificationBody;
 
 /**
  * P-187: the client accepted other gear, and the booking becomes a booking of it. The same row, money
@@ -45,6 +46,8 @@ use Tests\TestCase;
  */
 class ReplaceBookedGearTest extends TestCase
 {
+    use AssertsNotificationBody;
+
     use RefreshDatabase;
 
     private const OLD_TIERS = [1 => 500.40, 2 => 900.60, 3 => 1250.60, 4 => 1500, 5 => 1700];
@@ -557,5 +560,69 @@ class ReplaceBookedGearTest extends TestCase
             ->assertNotified('Не записано');
 
         $this->assertSame($this->tent->id, $booking->fresh()->catalogue_product_id);
+    }
+
+    /**
+     * P-211 (the follow-up P-197 left): four of the six refusals were caught by class only, so one reason could
+     * stand in for another. Each is told apart here by the words the person reads.
+     */
+    public function test_each_refusal_of_a_replacement_says_its_own_reason(): void
+    {
+        $say = function (RentalBooking $booking, ?CatalogueProduct $to, bool $issueFirst = false) {
+            $offer = app(OfferReplacement::class)($booking, $this->manager, 'Щось');
+            if ($issueFirst) {
+                app(IssueUnit::class)($booking, $this->unit('T-1'), $this->manager);
+                $booking->update(['status' => BookingStatus::Paid]);
+            }
+            try {
+                app(AnswerReplacement::class)($offer, OfferAnswer::Accepted, $this->manager, $to);
+            } catch (ReplacementRefused $e) {
+                return $e->getMessage();
+            } finally {
+                DB::table('rental_booking_offers')->delete();
+            }
+            $this->fail('refusal expected');
+        };
+        $noTariff = $this->product('notariff', 'Без тарифу', [], usedPrice: 100, tariff: false);
+        $closed = $this->product('closed', 'Не здається', self::NEW_TIERS, usedPrice: 100, rentable: false);
+        $booking = $this->booking();
+
+        $this->assertStringContainsString('Бронь уже на цей товар, міняти нічого', $say($booking, $this->tent));
+        $this->assertStringContainsString('Товар «Не здається» не здається в прокат: бронь на нього не переводиться', $say($booking, $closed));
+        $priced = $say($booking, $noTariff);
+        $this->assertStringContainsString('Для товару «Без тарифу»', $priced);
+        $this->assertStringContainsString('не налаштовано тариф прокату', $priced);
+        $this->assertStringContainsString('бронь не змінено', $priced);
+
+        $out = $say($booking, $this->big, issueFirst: true);
+        $this->assertStringContainsString('Річ за цією бронню вже видана', $out);
+        $this->assertStringContainsString('Спершу річ приймають', $out);
+    }
+
+    /** P-211: the screen shows the refusal's words, unchanged — the title alone said only "not recorded". */
+    public function test_the_screen_shows_the_words_of_the_refusal_when_the_unit_is_out(): void
+    {
+        $booking = $this->booking();
+        app(OfferReplacement::class)($booking, $this->manager, 'Намет');
+        app(IssueUnit::class)($booking, $this->unit('T-1'), $this->manager);
+        $booking->update(['status' => BookingStatus::Paid]);
+
+        Livewire::test(ListBookingIssuance::class)->filterTable('status', 'paid')
+            ->callAction(TestAction::make('answer')->table($booking), ['answer' => 'accepted', 'replacement_id' => $this->big->id]);
+
+        $this->assertNotificationBodyIs('Не записано', ReplacementRefused::unitOut()->getMessage());
+    }
+
+    public function test_the_screen_shows_the_figures_and_the_way_out_when_the_total_would_go_below_zero(): void
+    {
+        $cheap = $this->product('mat', 'Килимок', [1 => 100, 2 => 150, 3 => 200, 4 => 250, 5 => 300], usedPrice: 400);
+        $booking = $this->booking();
+        $this->discount($booking, '1250.60');
+        app(OfferReplacement::class)($booking, $this->manager, 'Килимок');
+
+        Livewire::test(ListBookingIssuance::class)->filterTable('status', 'request')
+            ->callAction(TestAction::make('answer')->table($booking), ['answer' => 'accepted', 'replacement_id' => $cheap->id]);
+
+        $this->assertNotificationBody('Не записано', 'Заміна товару в броні', 'замовлення не може коштувати менше за нуль', 'Сума була б', 'зменште знижку, а тоді міняйте');
     }
 }

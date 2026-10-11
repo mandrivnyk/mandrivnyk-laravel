@@ -26,6 +26,7 @@ use App\Modules\Rental\Pricing\Tariff;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
+use Tests\Concerns\AssertsNotificationBody;
 
 /**
  * docs/tasks/P-132-edit-order.md, the screen: access and the "why read-only"
@@ -34,6 +35,8 @@ use Tests\TestCase;
  */
 class EditOrderScreenTest extends TestCase
 {
+    use AssertsNotificationBody;
+
     use RefreshDatabase;
 
     private const TIERS = [1 => 500.40, 2 => 900.60, 3 => 1250.60, 4 => 1500, 5 => 1700];
@@ -322,5 +325,49 @@ class EditOrderScreenTest extends TestCase
         $this->assertFalse(OrderResource::canDeleteAny());
         Livewire::test(EditOrderPage::class, ['record' => $order->id])->assertActionDoesNotExist('delete');
         $this->assertStringNotContainsString('Видалити', $this->get(OrderResource::getUrl('edit', ['record' => $order]))->getContent());
+    }
+
+    /** P-211: a refusal of the action reaches the person with the action's own words. */
+    public function test_the_save_refused_for_a_discount_above_the_sum_tells_the_person_what_to_do(): void
+    {
+        $order = $this->ours();
+        $this->actingAs($this->manager);
+
+        Livewire::test(EditOrderPage::class, ['record' => $order->id])
+            ->fillForm(['discount_amount' => 99999, 'discount_reason' => 'student'])
+            ->call('save');
+
+        $this->assertNotificationBody('Замовлення не збережено', 'Знижка 99999 грн більша за суму позицій', 'замовлення не може коштувати менше за нуль', 'зменште її');
+        $this->assertSame('0.0000', $order->fresh()->discount_amount);
+    }
+
+    /** P-211: the saved order with a clash says the clash is left to the manager. */
+    public function test_the_saved_order_with_a_clash_says_it_is_saved_and_the_decision_is_theirs(): void
+    {
+        $product = $this->product();
+        $first = $this->ours($product);
+        $mine = (new CreateOrder)($this->manager, $first->customer_id, null, [['product_id' => $product->id, 'date_from' => '2030-06-01', 'date_to' => '2030-06-03', 'quantity' => 1]])->order;
+        $item = OrderItem::where('order_id', $mine->id)->sole();
+        $this->actingAs($this->manager);
+
+        $page = Livewire::test(EditOrderPage::class, ['record' => $mine->id]);
+        $key = array_key_first($page->get('data.items'));
+        $page->fillForm(['shared_from' => '2030-02-06', 'shared_to' => '2030-02-09', 'items' => [$key => ['item_id' => $item->id, 'product_id' => $product->id, 'quantity' => 1]]])
+            ->call('save');
+
+        $this->assertNotificationBody('Замовлення збережено', 'Є накладки з іншими бронюваннями', 'Замовлення збережено; рішення за вами.');
+    }
+
+    /** P-211: the notice of a saved order names the new total. */
+    public function test_the_notice_of_a_saved_order_names_its_new_total(): void
+    {
+        $order = $this->ours();
+        $this->actingAs($this->manager);
+
+        Livewire::test(EditOrderPage::class, ['record' => $order->id])
+            ->fillForm(['discount_amount' => 50, 'discount_reason' => 'student'])
+            ->call('save');
+
+        $this->assertNotificationBody('Замовлення збережено', 'Сума: '.\App\Modules\Orders\Filament\OrderCardPresenter::money($order->fresh()->total_amount));
     }
 }

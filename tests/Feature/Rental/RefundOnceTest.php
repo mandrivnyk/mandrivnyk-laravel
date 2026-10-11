@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\Concerns\CreatesRealOrder;
 use Tests\TestCase;
+use Tests\Concerns\AssertsNotificationBody;
 
 /**
  * P-186 (reopened 2026-10-10): a booking may be refunded in parts, the ceiling moves (cost minus what is
@@ -28,6 +29,8 @@ use Tests\TestCase;
  */
 class RefundOnceTest extends TestCase
 {
+    use AssertsNotificationBody;
+
     use CreatesRealOrder;
     use RefreshDatabase;
 
@@ -238,5 +241,27 @@ class RefundOnceTest extends TestCase
         app(RefundBooking::class)($booking, $this->manager, 400);
 
         $this->get('/admin/booking-issuance?filters[status][value]=cancelled')->assertOk()->assertSee('Гроші повернуто')->assertSee('Повернуто: 400 грн');
+    }
+
+    /** P-211: the person pressed twice; what they read is that it looks like a repeat, and that nothing was written. */
+    public function test_the_screen_tells_a_second_press_looks_like_a_repeat_and_nothing_was_written(): void
+    {
+        $booking = $this->cancelled();
+        $page = fn () => Livewire::test(ListBookingIssuance::class)->filterTable('status', 'cancelled');
+
+        $page()->callAction(TestAction::make('refund')->table($booking), ['amount' => 700]);
+        $page()->callAction(TestAction::make('refund')->table($booking), ['amount' => 700]);
+
+        $this->assertNotificationBody('Не записано', 'За цю бронь уже є повернення', 'підтвердьте це', 'Нічого не записано.');
+    }
+
+    public function test_the_screen_tells_the_ceiling_and_what_is_left_when_the_refund_is_over_the_cost(): void
+    {
+        $booking = $this->cancelled(1500);
+
+        Livewire::test(ListBookingIssuance::class)->filterTable('status', 'cancelled')
+            ->callAction(TestAction::make('refund')->table($booking), ['amount' => 9999]);
+
+        $this->assertNotificationBody('Не записано', 'Повернення 9 999 грн більше за залишок', 'бронь коштує 1 500 грн', 'ще можна повернути 1 500 грн');
     }
 }

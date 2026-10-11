@@ -22,6 +22,7 @@ use App\Modules\Rental\Pricing\Tariff;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
+use Tests\Concerns\AssertsNotificationBody;
 
 /**
  * docs/tasks/P-148-order-lines-dates.md: one pair of dates over the lines of an
@@ -33,6 +34,8 @@ use Tests\TestCase;
  */
 class OrderFormDatesTest extends TestCase
 {
+    use AssertsNotificationBody;
+
     use RefreshDatabase;
 
     private const TIERS = [1 => 500.40, 2 => 900.60, 3 => 1250.60, 4 => 1500, 5 => 1700];
@@ -449,5 +452,26 @@ class OrderFormDatesTest extends TestCase
         $this->assertSame('2030-02-12', $stored['a']['date_to']);
         $this->assertSame('2030-02-12', $stored['b']['date_to']);
         $this->assertEqualsWithDelta($this->calc(7), $stored['b']['total'], 0.00001);
+    }
+
+    /** P-211: the warning names how to get back to shared dates and the pairs that differ now. */
+    public function test_the_warning_tells_how_to_get_back_to_shared_dates_and_names_the_pairs(): void
+    {
+        $a = $this->product('a');
+        $b = $this->product('b');
+        $page = Livewire::test(CreateOrderPage::class)
+            ->fillForm(['shared_from' => '2030-02-05', 'shared_to' => '2030-02-08', 'items' => [['product_id' => $a->id, 'quantity' => 1]]])
+            ->set('data.individual_dates', true)
+            ->callFormComponentAction('items', 'add');
+        [, $two] = array_keys($page->get('data.items'));
+        $page->set("data.items.{$two}.product_id", $b->id)->set("data.items.{$two}.date_from", '2030-04-01')->set("data.items.{$two}.date_to", '2030-04-10');
+
+        $page->set('data.individual_dates', false);
+
+        $this->assertNotificationBody(
+            'Дати позицій різні, спільних не вийде',
+            'зробіть дати всіх позицій однаковими',
+            '2030-04-01',
+        );
     }
 }

@@ -19,6 +19,7 @@ use Livewire\Livewire;
 use LogicException;
 use Tests\Concerns\CreatesRealOrder;
 use Tests\TestCase;
+use Tests\Concerns\AssertsNotificationBody;
 
 /**
  * docs/tasks/P-64-create-variant.md: create, edit and delete a variant from
@@ -30,6 +31,8 @@ use Tests\TestCase;
  */
 class CatalogueProductVariantEditingTest extends TestCase
 {
+    use AssertsNotificationBody;
+
     use CreatesRealOrder;
     use RefreshDatabase;
 
@@ -437,5 +440,51 @@ class CatalogueProductVariantEditingTest extends TestCase
         $this->assertStringContainsString('створено вручну', $after);
 
         $this->get(ListCatalogueProducts::getUrl())->assertOk();
+    }
+
+    /** P-211: the notification of a refusal says why and what is allowed, not only that it is refused. */
+    public function test_the_refusal_for_an_imported_variant_says_why_and_what_may_be_changed(): void
+    {
+        $product = $this->makeProduct();
+        $imported = $this->makeVariant($product, VariantCondition::Used, ['article' => 'FROM-ETL', 'price' => 3500, 'legacy_id' => 556]);
+
+        $this->editPage($product)
+            ->callAction('editVariant', data: $this->formData(['article' => 'HACKED', 'price' => 1]), arguments: ['variant' => $imported->id]);
+
+        $this->assertNotificationBody('Цей варіант не редагується', 'приходять з ETL і лише читаються', 'змінювати й видаляти можна тільки створені вручну');
+    }
+
+    public function test_the_refusal_to_delete_a_variant_in_an_order_names_the_blocker(): void
+    {
+        $product = $this->makeProduct();
+        $variant = $this->makeVariant($product, VariantCondition::New, ['price' => 500]);
+        OrderItem::create([
+            'order_id' => $this->realOrderId(),
+            'catalogue_product_id' => $product->id,
+            'catalogue_product_variant_id' => $variant->id,
+            'kind' => OrderItemKind::Sale,
+            'name_snapshot' => 'Tent',
+            'unit_price' => '500', 'quantity' => '1', 'total_price' => '500',
+        ]);
+
+        $this->editPage($product)->callAction('deleteVariant', arguments: ['variant' => $variant->id]);
+
+        $this->assertNotificationBody('Неможливо видалити варіант', 'Позицій у замовленнях: 1');
+    }
+
+    /** P-211: after the change the person reads what the price of the product on the site now is. */
+    public function test_the_notices_of_creating_saving_and_deleting_a_variant_say_the_price_on_the_site(): void
+    {
+        $product = $this->makeProduct();
+
+        $page = $this->editPage($product)->callAction('createVariant', data: $this->formData());
+        $this->assertNotificationBody('Варіант додано', 'Ціна товару на сайті: ');
+        $variant = $product->variants()->firstOrFail();
+
+        $page->callAction('editVariant', data: $this->formData(['price' => 4100]), arguments: ['variant' => $variant->id]);
+        $this->assertNotificationBody('Варіант збережено', 'Ціна товару на сайті: ', '4 100');
+
+        $page->callAction('deleteVariant', arguments: ['variant' => $variant->id]);
+        $this->assertNotificationBody('Варіант видалено', 'Ціна товару на сайті: ');
     }
 }

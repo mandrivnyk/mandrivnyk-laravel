@@ -21,6 +21,7 @@ use Livewire\Livewire;
 use RuntimeException;
 use Tests\Concerns\CreatesRealOrder;
 use Tests\TestCase;
+use Tests\Concerns\AssertsNotificationBody;
 
 /**
  * P-145: the capacity of counted models entered as a list. The rules that carry it: the peak is a
@@ -29,6 +30,8 @@ use Tests\TestCase;
  */
 class ModelCapacityScreenTest extends TestCase
 {
+    use AssertsNotificationBody;
+
     use CreatesRealOrder;
     use RefreshDatabase;
 
@@ -391,5 +394,29 @@ class ModelCapacityScreenTest extends TestCase
 
         auth()->logout();
         $this->get(ModelCapacityScreen::getUrl())->assertRedirect();
+    }
+
+    /** P-211: a bad value — the person reads what is accepted and which row was not, and that nothing was saved. */
+    public function test_a_bad_value_names_the_rule_and_the_row_that_was_not_accepted(): void
+    {
+        $a = $this->product('bag-a');
+        $b = $this->product('bag-b');
+
+        Livewire::test(ModelCapacityScreen::class)
+            ->set('values.'.$a->id, '5')->set('values.'.$b->id, 'abc')
+            ->call('save');
+
+        $this->assertNotificationBody('Нічого не збережено', 'Місткість — ціле число від 0', "товар {$b->id}: «abc»");
+    }
+
+    public function test_nothing_new_to_save_says_that_an_empty_field_means_unknown_and_erases_nothing(): void
+    {
+        $a = $this->product('bag-a');
+
+        Livewire::test(ModelCapacityScreen::class)
+            ->set('values.'.$a->id, '')
+            ->call('save');
+
+        $this->assertNotificationBody('Нічого не введено', 'Порожнє поле нічого не пише й не стирає збереженого', 'порожнє означає «невідомо»');
     }
 }

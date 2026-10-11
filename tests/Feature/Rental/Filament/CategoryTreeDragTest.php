@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
+use Tests\Concerns\AssertsNotificationBody;
 
 /**
  * docs/tasks/P-134-category-tree-drag.md: the order of sibling categories is
@@ -22,6 +23,8 @@ use Tests\TestCase;
  */
 class CategoryTreeDragTest extends TestCase
 {
+    use AssertsNotificationBody;
+
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -291,5 +294,18 @@ class CategoryTreeDragTest extends TestCase
 
         $this->assertGreaterThan(2, $small);
         $this->assertSame($small, $large, 'a drag must not cost more queries as the list grows');
+    }
+
+    /** P-211: the person reads where a category can go and how to move it to another parent. */
+    public function test_a_refused_drop_tells_the_person_the_rule_and_the_way_to_change_the_parent(): void
+    {
+        $p1 = $this->makeCategory('Перший', null, 1);
+        $p2 = $this->makeCategory('Другий', null, 2);
+        $x = $this->makeCategory('X', $p1->id, 1);
+        $z = $this->makeCategory('Z', $p2->id, 1);
+
+        Livewire::test(RentalCatalogue::class)->call('reorderCategories', $p2->id, [$x->id, $z->id]);
+
+        $this->assertNotificationBody('Порядок не змінено', 'лише серед сестер одного батька', 'змініть поле «Батьківська категорія»');
     }
 }

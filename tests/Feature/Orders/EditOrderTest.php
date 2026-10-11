@@ -569,4 +569,36 @@ class EditOrderTest extends TestCase
             $this->assertSame($events, OrderEvent::count());
         }
     }
+
+    /**
+     * P-211: the refusals above are caught by class; the person reads the words. The three that state a rule
+     * of the edit (a discount needs a ground, one way of changing the client, the fleet's data is not the order's).
+     */
+    public function test_the_refusals_that_state_a_rule_say_it_in_words(): void
+    {
+        $say = function (callable $attempt): string {
+            try {
+                $attempt();
+            } catch (OrderEditRefused $e) {
+                return $e->getMessage();
+            }
+            $this->fail('refusal expected');
+        };
+        $order = $this->ours($this->product());
+
+        $discount = $say(fn () => $this->edit($order, $this->same($order), ['amount' => '150']));
+        $this->assertStringContainsString('Знижка без причини не зберігається', $discount);
+        $this->assertStringContainsString('вкажіть причину', $discount);
+
+        $both = $say(fn () => $this->edit($order, $this->same($order), ['replace' => $this->client('X', '+38 (050) 000-00-02')->id, 'correct' => ['name' => 'a', 'phone' => '1']]));
+        $this->assertStringContainsString('або замінюють іншим, або виправляють на місці', $both);
+
+        $a = $this->product('fleet-a');
+        $fleet = $this->ours($a);
+        $item = OrderItem::where('order_id', $fleet->id)->sole();
+        RentalBookingEvent::create(['booking_id' => $item->rental_booking_id, 'location_id' => Location::value('id'), 'to_status' => 'issued', 'occurred_at' => now()]);
+        $inFleet = $say(fn () => $this->edit($fleet, [$this->line($a, '2030-03-01', '2030-03-02', 1, $item->id)]));
+        $this->assertStringContainsString('з видачею чи поверненням у парку', $inFleet);
+        $this->assertStringContainsString('це дані парку, а не замовлення', $inFleet);
+    }
 }

@@ -30,6 +30,7 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Livewire\Livewire;
 use Tests\TestCase;
+use Tests\Concerns\AssertsNotificationBody;
 
 /**
  * docs/tasks/P-86-create-order.md: an order taken by phone in the admin.
@@ -40,6 +41,8 @@ use Tests\TestCase;
  */
 class CreateOrderTest extends TestCase
 {
+    use AssertsNotificationBody;
+
     use RefreshDatabase;
 
     private const TIERS = [1 => 500.40, 2 => 900.60, 3 => 1250.60, 4 => 1500, 5 => 1700];
@@ -543,5 +546,57 @@ class CreateOrderTest extends TestCase
 
         $this->actingAs($this->manager);
         $this->get(OrderResource::getUrl('create'))->assertOk();
+    }
+
+    /** P-211: the title said "not saved"; the person reads which product and why. */
+    public function test_the_form_refusal_names_the_product_and_the_missing_tariff(): void
+    {
+        $product = $this->product('bare');
+        $product->tariff->tiers()->delete();
+        $product->tariff->delete();
+        $this->actingAs($this->manager);
+
+        Livewire::test(CreateOrderPage::class)
+            ->fillForm([
+                'client_id' => $this->client()->id,
+                'shared_from' => '2030-02-05', 'shared_to' => '2030-02-08', 'items' => [['product_id' => $product->id, 'quantity' => 1]],
+            ])
+            ->call('create');
+
+        $this->assertNotificationBody('Замовлення не збережено', 'Намет bare', 'не налаштовано тариф прокату');
+    }
+
+    /** P-211: an order made over another one is saved, and the person is told the clash is theirs to settle. */
+    public function test_the_created_order_with_a_clash_says_it_is_saved_and_the_decision_is_theirs(): void
+    {
+        $product = $this->product();
+        $client = $this->client();
+        (new CreateOrder)($this->manager, $client->id, null, [$this->line($product, '2030-02-05', '2030-02-08')]);
+        $this->actingAs($this->manager);
+
+        Livewire::test(CreateOrderPage::class)
+            ->fillForm([
+                'client_id' => $client->id,
+                'shared_from' => '2030-02-06', 'shared_to' => '2030-02-09', 'items' => [['product_id' => $product->id, 'quantity' => 1]],
+            ])
+            ->call('create');
+
+        $this->assertNotificationBody('Замовлення створено', 'Є накладки з іншими бронюваннями', 'Замовлення збережено; рішення за вами.');
+    }
+
+    /** P-211: the notice of a created order names the total the person has just agreed. */
+    public function test_the_notice_of_a_created_order_names_its_total(): void
+    {
+        $product = $this->product();
+        $this->actingAs($this->manager);
+
+        Livewire::test(CreateOrderPage::class)
+            ->fillForm([
+                'client_id' => $this->client()->id,
+                'shared_from' => '2030-02-05', 'shared_to' => '2030-02-08', 'items' => [['product_id' => $product->id, 'quantity' => 1]],
+            ])
+            ->call('create');
+
+        $this->assertNotificationBody('Замовлення створено', 'Сума: '.\App\Modules\Orders\Filament\OrderCardPresenter::money(Order::sole()->total_amount));
     }
 }

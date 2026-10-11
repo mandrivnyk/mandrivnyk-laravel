@@ -436,4 +436,42 @@ class DepositLifecycleTest extends TestCase
         $this->expectException(DomainException::class);
         $doc->save();
     }
+
+    /**
+     * P-211: the refusals above are caught by class; the person reads the words. Each of these is the
+     * decision a manager is told, so the CORE of its text is pinned (not the whole string).
+     */
+    public function test_the_refusals_that_carry_a_decision_say_it_in_words(): void
+    {
+        $say = function (callable $attempt): string {
+            try {
+                $attempt();
+            } catch (DepositRefused $e) {
+                return $e->getMessage();
+            }
+            $this->fail('refusal expected');
+        };
+
+        $imported = $this->order();
+        $imported->update(['legacy_id' => 778]);
+        $this->assertStringContainsString('Заставу перенесеного замовлення тут не беруть і не повертають', $say(fn () => $this->take($imported->fresh())));
+
+        $order = $this->order();
+        $deposit = $this->take($order);
+        $unit = $this->unit();
+        $withhold = fn (float $returned, ?string $reason, ?FleetUnit $on) => fn () => (new WithholdDeposit)($deposit, $this->manager, $returned, $reason, $on);
+
+        $this->assertStringContainsString('Утримання без причини не буває', $say($withhold(100, ' ', $unit)));
+        $this->assertStringContainsString('Утримання без одиниці не буває', $say($withhold(100, 'бо так', null)));
+        $this->assertStringContainsString('Повернути можна від нуля до взятої суми', $say($withhold(6300.01, 'x', $unit)));
+        $this->assertStringContainsString('Утримувати нічого', $say($withhold(6300, 'x', $unit)));
+        $this->assertStringContainsString('Це повне повернення', $say($withhold(6300, 'x', $unit)));
+
+        $doc = (new TakeDeposit)($this->order(), DepositKind::Document, $this->manager, null, 'Паспорт');
+        $this->assertStringContainsString('він або в нас, або повернутий', $say(fn () => (new WithholdDeposit)($doc, $this->manager, 0, 'x', $unit)));
+
+        (new ReturnDeposit)($deposit, $this->manager);
+        $this->assertStringContainsString('лише ту, що на руках', $say(fn () => (new ReturnDeposit)($deposit, $this->manager)));
+        $this->assertStringContainsString('Заставу вже закрито або ще не взято', $say($withhold(0, 'x', $unit)));
+    }
 }

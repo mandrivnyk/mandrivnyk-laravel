@@ -21,6 +21,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
+use Tests\Concerns\AssertsNotificationBody;
 
 /**
  * P-176: the "Продовжити" button of the issuance screen. A real request for the button's presence
@@ -28,6 +29,8 @@ use Tests\TestCase;
  */
 class ExtendBookingScreenTest extends TestCase
 {
+    use AssertsNotificationBody;
+
     use RefreshDatabase;
 
     private User $manager;
@@ -170,5 +173,45 @@ class ExtendBookingScreenTest extends TestCase
 
         $this->assertSame('2030-02-08', $booking->fresh()->date_to->toDateString());
         $this->assertSame('2030-02-08', Occupancy::sole()->planned_to->toDateString());
+    }
+
+    /** P-211: found on P-205 — the body of the refusal can become "Щось не так" and the title still matches. */
+    public function test_the_refusal_on_the_screen_shows_the_action_and_the_figures(): void
+    {
+        $booking = $this->booking();
+        $this->issue($booking, 'T-1');
+        $item = \App\Modules\Orders\Models\OrderItem::where('rental_booking_id', $booking->id)->sole();
+        (new \App\Modules\Orders\Actions\EditOrder)($this->manager, \App\Modules\Orders\Models\Order::find($booking->order_id), [[
+            'item_id' => $item->id, 'product_id' => $this->tent->id, 'date_from' => '2030-02-05', 'date_to' => '2030-02-08', 'quantity' => 1,
+        ]], null, null, '1250', 'student');
+        $this->tent->tariff->tiers()->where('day', 3)->update(['price' => 100]);
+
+        Livewire::test(ListBookingIssuance::class)->filterTable('status', 'issued')
+            ->callAction(TestAction::make('extend')->table($booking), ['date_to' => '2030-02-09', 'reason' => 'Клієнт подзвонив']);
+
+        $this->assertNotificationBody('Не продовжено', 'Продовження прокату', 'замовлення не може коштувати менше за нуль', 'Нічого не змінено; зменште знижку');
+    }
+
+    public function test_the_notification_of_an_extension_names_the_sums_and_says_when_nobody_else_is_booked(): void
+    {
+        $booking = $this->booking();
+        $this->issue($booking, 'T-1');
+
+        Livewire::test(ListBookingIssuance::class)->filterTable('status', 'issued')
+            ->callAction(TestAction::make('extend')->table($booking), ['date_to' => '2030-02-12', 'reason' => 'Клієнт подзвонив']);
+
+        $this->assertNotificationBody('Продовжено до 12.02.2030', 'Сума: ', ' → ', 'Інших броней на ці дні немає.');
+    }
+
+    public function test_the_notification_of_an_extension_names_the_bookings_it_now_overlaps_and_leaves_them_to_the_manager(): void
+    {
+        $booking = $this->booking();
+        $this->issue($booking, 'T-1');
+        $other = $this->booking('2030-02-10', '2030-02-11');
+
+        Livewire::test(ListBookingIssuance::class)->filterTable('status', 'issued')
+            ->callAction(TestAction::make('extend')->table($booking), ['date_to' => '2030-02-12', 'reason' => 'Клієнт подзвонив']);
+
+        $this->assertNotificationBody('Продовжено до 12.02.2030', 'Ці дні вже обіцяні іншим, їх не чіпали, вирішує менеджер', "бронь {$other->id} (10.02.2030 – 11.02.2030)");
     }
 }

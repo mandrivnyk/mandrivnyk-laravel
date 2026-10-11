@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Tests\TestCase;
+use Tests\Concerns\AssertsNotificationBody;
 
 /**
  * docs/tasks/P-158-order-card-blocks.md: the order of the blocks of the card, and the
@@ -26,6 +27,8 @@ use Tests\TestCase;
  */
 class OrderCardBlocksTest extends TestCase
 {
+    use AssertsNotificationBody;
+
     use RefreshDatabase;
 
     private function order(): Order
@@ -356,5 +359,33 @@ class OrderCardBlocksTest extends TestCase
             $this->assertFalse(Schema::hasColumn('users', $bag), $bag);
         }
         $this->assertNotContains('order_card_blocks', (new User)->getFillable());
+    }
+
+    /** P-211: the title said "not saved"; what the person reads under it is that the blocks went back, and why. */
+    public function test_a_refused_drop_tells_that_the_blocks_went_back_and_why(): void
+    {
+        $order = $this->order();
+        $user = User::factory()->fullAccess()->create();
+
+        $this->drop($user, $order, ['order', 'client'])->assertReturned(false);
+
+        $this->assertNotificationBody('Порядок не збережено', 'Блоки повернуто на місце', 'список не збігається з блоками картки');
+    }
+
+    public function test_a_drop_that_could_not_be_written_tells_that_the_blocks_went_back_and_to_try_again(): void
+    {
+        $order = $this->order();
+        $user = User::factory()->fullAccess()->create();
+        User::saving(function (): void {
+            throw new \RuntimeException('the write failed');
+        });
+
+        try {
+            $this->drop($user, $order, ['items', 'order', 'client', 'deposit', 'delivery', 'events'])->assertReturned(false);
+            $this->assertNotificationBody('Порядок не збережено', 'Блоки повернуто на місце', 'Спробуйте ще раз');
+        } finally {
+            User::flushEventListeners();
+            User::clearBootedModels();
+        }
     }
 }

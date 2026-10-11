@@ -21,6 +21,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\Concerns\MakesDepositFixtures;
 use Tests\TestCase;
+use Tests\Concerns\AssertsNotificationBody;
 
 /**
  * P-168: the order card's deposit block and the list of deposits on hand. The main path goes over
@@ -29,6 +30,8 @@ use Tests\TestCase;
  */
 class DepositScreenTest extends TestCase
 {
+    use AssertsNotificationBody;
+
     use MakesDepositFixtures;
     use RefreshDatabase;
 
@@ -275,5 +278,46 @@ class DepositScreenTest extends TestCase
 
         $count($one);
         $this->assertSame($count($one), $count($three));
+    }
+
+    /** P-211: the card's buttons carry the deposit id; closed in another tab, the person reads that it is closed already. */
+    public function test_a_stale_card_tells_the_person_the_deposit_is_closed_already(): void
+    {
+        $order = $this->order();
+        $deposit = (new TakeDeposit)($order, DepositKind::Cash, $this->manager, 3800);
+        $this->actingAs($this->manager);
+        $page = Livewire::test(\App\Modules\Orders\Filament\Resources\Orders\Pages\ViewOrder::class, ['record' => $order->id]);
+        (new \App\Modules\Rental\Actions\ReturnDeposit)($deposit, $this->manager);
+
+        $page->callAction('returnDeposit', [], ['deposit' => $deposit->id]);
+        $this->assertNotificationBody('Заставу не повернуто', 'Заставу вже закрито або ще не взято', 'лише ту, що на руках');
+
+        $page->callAction('withholdDeposit', ['returned_amount' => 0, 'reason' => 'пошкоджено', 'unit_id' => $this->depositUnit()->id], ['deposit' => $deposit->id]);
+        $this->assertNotificationBody('Заставу не утримано', 'Заставу вже закрито або ще не взято', 'лише ту, що на руках');
+    }
+
+    /** P-211: returning the whole sum is not a withholding; the person is told to use the return. */
+    public function test_withholding_nothing_tells_the_person_it_is_a_full_return(): void
+    {
+        $deposit = (new TakeDeposit)($this->order(), DepositKind::Cash, $this->manager, 3800);
+        $this->actingAs($this->manager);
+
+        Livewire::test(ListDeposits::class)
+            ->callTableAction('withholdDeposit', $deposit, ['returned_amount' => 3800, 'reason' => 'пошкоджено', 'unit_id' => $this->depositUnit()->id]);
+
+        $this->assertNotificationBody('Заставу не утримано', 'Утримувати нічого', 'Це повне повернення');
+        $this->assertSame(DepositStatus::Held, $deposit->fresh()->status);
+    }
+
+    private function depositUnit(): FleetUnit
+    {
+        static $n = 0;
+        $n++;
+        $product = $this->depositProduct("unit-tracked-{$n}", ['used' => 100], ['tracks_units' => true]);
+
+        return FleetUnit::create([
+            'catalogue_product_id' => $product->id, 'inventory_no' => "DU-{$n}", 'size' => 'M',
+            'current_location_id' => $this->depositLocation()->id, 'status' => FleetUnitStatus::Ready, 'acquired_at' => now()->toDateString(),
+        ]);
     }
 }
