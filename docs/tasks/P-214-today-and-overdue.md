@@ -6,7 +6,7 @@ ID:           P-214
 Ярлик:        Сьогодні і прострочено
 Мета:         Менеджер починає день з екрана, а не з пригадування.
 Вид:          функція
-Віха:         запуск-прокату
+Віха:         замовлення
 Контекст:     app/Modules/Rental/Filament/Resources/Bookings/BookingIssuanceResource.php — екран;
               app/Modules/Rental/Fleet/UnitAvailability.php — чинне визначення прострочення;
               docs/decisions/0010-no-blocking-availability-private.md — драбинка й «фізична зайнятість»;
