@@ -279,7 +279,7 @@
 | P-223 | [Виправлення каналу](P-223-the-channel-cannot-be-corrected.md) | porter | review |
 | P-224 | [Три числа на одну множину](P-224-three-numbers-for-one-set.md) | porter | review |
 | P-225 | [Готовність бачить мову](P-225-readiness-does-not-see-the-language.md) | porter | review |
-| P-226 | [Шар навиворіт](P-226-a-domain-action-imports-the-screen.md) | porter | todo |
+| P-226 | [Шар навиворіт](P-226-a-domain-action-imports-the-screen.md) | porter | review |
 | P-227 | [Імпорт поруч із нашим](P-227-import-runs-beside-our-rows.md) | porter | todo |
 | P-228 | [Осиротілі файли зображень](P-228-orphan-image-files.md) | porter | todo |
 | P-229 | [Ремонт спільної теки](P-229-the-shared-migrations-folder.md) | porter | todo |
