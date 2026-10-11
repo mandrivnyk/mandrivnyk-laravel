@@ -262,6 +262,7 @@
 | P-207 | [Сторож на дані дат](P-207-dates-have-no-guard.md) | porter | review |
 | P-208 | [Хеш у примітці перевіряється](P-208-rule-23-checks-the-hash.md) | porter | review |
 | P-209 | [Видно ненакочені міграції](P-209-pending-migrations-are-visible.md) | porter | todo |
+| P-210 | [Два «Видано»](P-210-two-meanings-of-issued.md) | porter | todo |
 
 ## Порядок роботи
 
