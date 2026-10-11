@@ -77,6 +77,12 @@
 #   tools/task-dates.sh > /tmp/task-dates.tsv
 #   docker compose exec app php artisan docs:tasks:report --dates=/tmp/task-dates.tsv
 #
+# P-206: history is read in three streams, not by a `git` call per commit and per card:
+# one `git log` over every non-merge commit (hash, subject, trailers, body and file list
+# together), one over docs/tasks (dates and counts of every card), one `-G` log for the
+# commits that wrote a "Статус: done" line. The output is byte for byte what the
+# per-commit and per-card calls gave. Nothing is kept between runs.
+#
 # The file is derived and is not committed; the report is. (Note: the app
 # container sees the repository directory, not the host's /tmp: write the file
 # inside the repository, e.g. storage/app/task-dates.tsv, which is ignored.)
@@ -100,16 +106,54 @@ declare -A code_commits=()
 # ID -> their trailer entries (see the header)
 declare -A code_trailers=()
 
+sep=$'\x01'
+
+# P-206: these helpers run in the shell itself, no process per call. They set a variable
+# instead of printing, because a command substitution is a process too.
+
+# trimmed <value>: "\t", "|" and ";" become spaces, then leading and trailing whitespace goes.
+trimmed=""
+trim_value() {
+    local v="${1//[$'\t|;']/ }"
+    v="${v#"${v%%[![:space:]]*}"}"
+    v="${v%"${v##*[![:space:]]}"}"
+    trimmed="$v"
+}
+
+# first_line <text>: the first line that is not blank, or nothing.
+first_line=""
+first_nonblank() {
+    local l
+    first_line=""
+    while IFS= read -r l; do
+        [[ $l =~ ^[[:space:]]*$ ]] && continue
+        first_line="$l"
+        return 0
+    done <<<"$1"
+}
+
+# ids_in <text>: the card IDs in it, one per line, in order of appearance.
+ids_in() {
+    local rest="$1"
+    while [[ $rest =~ ([A-Z]-[0-9]{2,}) ]]; do
+        printf '%s\n' "${BASH_REMATCH[1]}"
+        rest="${rest#*"${BASH_REMATCH[1]}"}"
+    done
+}
+
 # One trailer entry for a commit: <short hash>|<duration>|<agent>|<agent>...
+# from the already extracted trailer values (duration lines, agent lines).
+entry=""
 trailer_entry() {
-    local hash="$1" duration agents entry agent
-    duration="$(git show -s --format='%(trailers:key=Duration,valueonly,unfold)' "$hash" | grep -m1 -v '^[[:space:]]*$' || true)"
-    entry="${hash:0:7}|$(printf '%s' "$duration" | tr '\t|;' '   ' | sed -E 's/^[[:space:]]+|[[:space:]]+$//g')"
+    local hash="$1" durations="$2" agents="$3" agent
+    first_nonblank "$durations"
+    trim_value "$first_line"
+    entry="${hash:0:7}|$trimmed"
     while read -r agent; do
         [ -n "${agent//[[:space:]]/}" ] || continue
-        entry="$entry|$(printf '%s' "$agent" | tr '\t|;' '   ' | sed -E 's/^[[:space:]]+|[[:space:]]+$//g')"
-    done < <(git show -s --format='%(trailers:key=Agent,valueonly,unfold)' "$hash")
-    printf '%s' "$entry"
+        trim_value "$agent"
+        entry="$entry|$trimmed"
+    done <<<"$agents"
 }
 # First line: when and on which commit the file was built. The screen prints it, so
 # stale data carries its own date (ADR 0030); readers skip lines starting with "#".
@@ -135,60 +179,114 @@ if [ -f "$tasks/COMMITS.tsv" ]; then
     done < "$tasks/COMMITS.tsv"
 fi
 
-while read -r hash; do
-    first="$(git show -s --format=%b "$hash" | grep -m1 -v '^[[:space:]]*$' || true)"
+lead_re='^[A-Z]-[0-9]{2,}([[:space:]]*,[[:space:]]*[A-Z]-[0-9]{2,})*([^0-9]|$)'
+mention_first_re='(^|[^A-Za-z0-9-])[A-Z]-[0-9]{2,}'
+mention_next_re='[^A-Za-z0-9-][A-Z]-[0-9]{2,}'
+
+# One record per commit, each opening with a NUL: hash, subject, Duration trailers, Agent
+# trailers and body, separated by \x01, then git's own file list (--name-only). Merges
+# are left out and renames are not detected, as the per-commit `git show` did.
+# The last record has no NUL after it, so `read` fails on it with the text already read.
+while IFS= read -r -d '' rec || [ -n "$rec" ]; do
+    [ -n "$rec" ] || continue
+    hash="${rec%%"$sep"*}";      rec="${rec#*"$sep"}"
+    subject="${rec%%"$sep"*}";   rec="${rec#*"$sep"}"
+    durations="${rec%%"$sep"*}"; rec="${rec#*"$sep"}"
+    agents="${rec%%"$sep"*}";    rec="${rec#*"$sep"}"
+    body="${rec%%"$sep"*}";      files="${rec#*"$sep"}"
+    files="${files#"${files%%[!$'\n']*}"}"
+    files="${files%"${files##*[!$'\n']}"}"
+
+    first_nonblank "$body"
+    first="$first_line"
     lead="${overrides[${hash:0:7}]:-}"
-    [ -n "$lead" ] || lead="$(printf '%s' "$first" | grep -oE '^[A-Z]-[0-9]{2,}([[:space:]]*,[[:space:]]*[A-Z]-[0-9]{2,})*([^0-9]|$)' || true)"
-    # The file list is taken once and matched from a here-string, not piped into `grep -q`:
-    # `-q` exits on the first match, the writer upstream dies of SIGPIPE, and `pipefail`
-    # reports the pipeline as failed, so the test answers "no code" for a commit that wrote
-    # some. That is how a measurement for M-17 came out 0 where the truth was 1 (2026-10-06).
-    files="$(git show --no-renames --name-only --format= "$hash")"
+    if [ -z "$lead" ] && [[ $first =~ $lead_re ]]; then
+        lead="${BASH_REMATCH[0]}"
+    fi
+    # A commit with no file at all counts as code, as it did when grep -v met its one
+    # empty line: the test is "some line is neither docs/ nor CLAUDE.md nor .claude/".
     wrote_code=no
-    grep -qvE '^docs/|^CLAUDE\.md$|^\.claude/' <<<"$files" && wrote_code=yes
+    while IFS= read -r f; do
+        if [[ ! $f =~ ^docs/ && ! $f =~ ^CLAUDE\.md$ && ! $f =~ ^\.claude/ ]]; then
+            wrote_code=yes
+            break
+        fi
+    done <<<"$files"
     if [ -z "$lead" ]; then
         # M-17: the commit named a card in its subject and nothing bound it to one.
         [ "$wrote_code" = yes ] || continue
         named=""
-        while read -r mention; do
+        rest="$subject"
+        # grep -o consumes the character before each match and "^" holds only at the
+        # start of the line, so after the first match the other pattern is used.
+        re="$mention_first_re"
+        while [[ $rest =~ $re ]]; do
+            matched="${BASH_REMATCH[0]}"
+            rest="${rest#*"$matched"}"
+            re="$mention_next_re"
+            [[ $matched =~ [A-Z]-[0-9]{2,} ]]
+            mention="${BASH_REMATCH[0]}"
             [ -n "${known[$mention]:-}" ] || continue
             case ",$named," in *",$mention,"*) ;; *) named="${named:+$named,}$mention" ;; esac
-        done < <(git show -s --format=%s "$hash" | grep -oE '(^|[^A-Za-z0-9-])[A-Z]-[0-9]{2,}' | grep -oE '[A-Z]-[0-9]{2,}')
+        done
         [ -n "$named" ] || continue
-        printf '!unbound\t%s\t%s\t%s\n' "${hash:0:7}" "$named" \
-            "$(git show -s --format=%s "$hash" | tr '\t' ' ')"
+        printf '!unbound\t%s\t%s\t%s\n' "${hash:0:7}" "$named" "${subject//$'\t'/ }"
         continue
     fi
     if [ "$wrote_code" = yes ]; then
-        entry="$(trailer_entry "$hash")"
-        for cid in $(printf '%s' "$lead" | grep -oE '[A-Z]-[0-9]{2,}'); do
+        trailer_entry "$hash" "$durations" "$agents"
+        while read -r cid; do
             case ",${code_commits[$cid]:-}," in *",${hash:0:7},"*) ;; *)
                 code_commits[$cid]="${code_commits[$cid]:+${code_commits[$cid]},}${hash:0:7}"
                 code_trailers[$cid]="${code_trailers[$cid]:+${code_trailers[$cid]};}$entry" ;;
             esac
-        done
+        done < <(ids_in "$lead")
     fi
-done < <(git log --no-merges --format=%H)
+done < <(git log --no-merges --no-renames --name-only \
+    --format='%x00%H%x01%s%x01%(trailers:key=Duration,valueonly,unfold)%x01%(trailers:key=Agent,valueonly,unfold)%x01%b%x01')
+
+# Dates and counts of every card from one pass over docs/tasks, oldest commit first:
+# the date of the first commit that added the file and the number of commits touching it.
+declare -A created=() commits=() closed=()
+cdate=""
+while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    if [[ $line == "$sep"* ]]; then
+        cdate="${line#"$sep"}"
+        continue
+    fi
+    status="${line%%$'\t'*}"
+    p="${line#*$'\t'}"
+    commits["$p"]=$(( ${commits["$p"]:-0} + 1 ))
+    [ "$status" = A ] && [ -z "${created["$p"]:-}" ] && created["$p"]="$cdate"
+done < <(git -c core.quotepath=off log --reverse --no-renames --name-status --format='%x01%as' -- "$tasks")
+
+# The date of the first commit whose file has a "Статус: done" line: the commits that
+# added such a line, oldest first, and the first one met for a file wins. History is
+# linear here (no merges), so the first commit to add the line is the first to have it.
+done_re='^Статус:[[:space:]]*done'
+cdate=""
+cur=""
+while IFS= read -r line; do
+    if [[ $line == "$sep"* ]]; then
+        cdate="${line#"$sep"}"
+    elif [[ $line == 'diff --git a/'* ]]; then
+        cur="${line#diff --git a/}"
+        cur="${cur%% b/*}"
+    elif [[ $line == +* && $line != '+++ '* ]]; then
+        [[ ${line:1} =~ $done_re ]] || continue
+        [ -n "${closed["$cur"]:-}" ] || closed["$cur"]="$cdate"
+    fi
+done < <(git -c core.quotepath=off log --reverse --no-renames -U0 -p --format='%x01%as' -G"$done_re" -- "$tasks/[A-Z]-[0-9][0-9]*-*.md")
 
 for path in "$tasks"/[A-Z]-[0-9][0-9]*-*.md; do
     file="$(basename "$path")"
     [[ "$file" =~ ^([A-Z]-[0-9]{2,})-.+\.md$ ]] || continue
     id="${BASH_REMATCH[1]}"
 
-    created="$(git log --diff-filter=A --format=%as -- "$path" | tail -n 1)"
-    commits="$(git log --format=%H -- "$path" | wc -l | tr -d ' ')"
-
-    closed=""
-    while read -r hash date; do
-        if git show "$hash:$path" 2>/dev/null | grep -qE '^Статус:[[:space:]]*done'; then
-            closed="$date"
-            break
-        fi
-    done < <(git log --reverse --format='%H %as' -- "$path")
-
     hashes="${code_commits[$id]:-}"
     count=0
-    [ -z "$hashes" ] || count="$(printf '%s\n' "$hashes" | tr ',' '\n' | wc -l | tr -d ' ')"
+    [ -z "$hashes" ] || { local_h="${hashes//[^,]/}"; count=$(( ${#local_h} + 1 )); }
 
-    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$created" "$closed" "$commits" "$count" "$hashes" "${code_trailers[$id]:-}"
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "${created[$path]:-}" "${closed[$path]:-}" "${commits[$path]:-0}" "$count" "$hashes" "${code_trailers[$id]:-}"
 done
