@@ -257,7 +257,7 @@
 | P-202 | [Зависання під новим префіксом](P-202-first-run-under-a-new-prefix.md) | porter | review |
 | P-203 | [Вісім читань без причини](P-203-eight-reads-assume-booking.md) | porter | done |
 | P-204 | [Знижка понад суму](P-204-discount-above-the-sum.md) | porter | review |
-| P-205 | [Сума не відʼємна](P-205-sum-is-never-negative.md) | porter | todo |
+| P-205 | [Сума не відʼємна](P-205-sum-is-never-negative.md) | porter | review |
 | P-206 | [Дати одним проходом](P-206-task-dates-one-pass.md) | porter | done |
 | P-207 | [Сторож на дані дат](P-207-dates-have-no-guard.md) | porter | review |
 
