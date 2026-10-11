@@ -274,7 +274,7 @@
 | P-219 | [Доступність і пункт](P-219-availability-does-not-know-the-point.md) | porter | review |
 | P-220 | [Запис у журналі](P-220-the-manager-cannot-leave-a-note.md) | porter | review |
 | P-221 | [Канал замовлення](P-221-every-own-order-says-by-phone.md) | porter | review |
-| R-08 | [Розбір вітрини](R-08-what-the-storefront-costs.md) | legacy-scout | todo |
+| R-08 | [Розбір вітрини](R-08-what-the-storefront-costs.md) | legacy-scout | review |
 
 ## Порядок роботи
 
