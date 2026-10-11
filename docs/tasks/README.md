@@ -259,7 +259,7 @@
 | P-204 | [Знижка понад суму](P-204-discount-above-the-sum.md) | porter | review |
 | P-205 | [Сума не відʼємна](P-205-sum-is-never-negative.md) | porter | todo |
 | P-206 | [Дати одним проходом](P-206-task-dates-one-pass.md) | porter | done |
-| P-207 | [Сторож на дані дат](P-207-dates-have-no-guard.md) | porter | todo |
+| P-207 | [Сторож на дані дат](P-207-dates-have-no-guard.md) | porter | review |
 
 ## Порядок роботи
 
