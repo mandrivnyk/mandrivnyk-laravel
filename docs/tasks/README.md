@@ -272,6 +272,9 @@
 | P-217 | [Номер власного замовлення](P-217-own-order-has-no-number.md) | porter | review |
 | P-218 | [Демо-команда без охорони](P-218-demo-command-does-not-know-where-it-is.md) | porter | review |
 | P-219 | [Доступність і пункт](P-219-availability-does-not-know-the-point.md) | porter | review |
+| P-220 | [Запис у журналі](P-220-the-manager-cannot-leave-a-note.md) | porter | todo |
+| P-221 | [Канал замовлення](P-221-every-own-order-says-by-phone.md) | porter | todo |
+| R-08 | [Розбір вітрини](R-08-what-the-storefront-costs.md) | legacy-scout | todo |
 
 ## Порядок роботи
 
