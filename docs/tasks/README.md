@@ -261,7 +261,7 @@
 | P-206 | [Дати одним проходом](P-206-task-dates-one-pass.md) | porter | done |
 | P-207 | [Сторож на дані дат](P-207-dates-have-no-guard.md) | porter | done |
 | P-208 | [Хеш у примітці перевіряється](P-208-rule-23-checks-the-hash.md) | porter | done |
-| P-209 | [Видно ненакочені міграції](P-209-pending-migrations-are-visible.md) | porter | todo |
+| P-209 | [Видно ненакочені міграції](P-209-pending-migrations-are-visible.md) | porter | review |
 | P-210 | [Два «Видано»](P-210-two-meanings-of-issued.md) | porter | todo |
 | P-211 | [Текст відмови стережеться](P-211-what-the-person-reads.md) | porter | todo |
 
