@@ -270,7 +270,7 @@
 | P-215 | [Дорожня карта](P-215-roadmap-block.md) | porter | review |
 | P-216 | [Хиткий тест міграцій](P-216-pending-migrations-is-flaky.md) | porter | review |
 | P-217 | [Номер власного замовлення](P-217-own-order-has-no-number.md) | porter | todo |
-| P-218 | [Демо-команда без охорони](P-218-demo-command-does-not-know-where-it-is.md) | porter | todo |
+| P-218 | [Демо-команда без охорони](P-218-demo-command-does-not-know-where-it-is.md) | porter | review |
 | P-219 | [Доступність і пункт](P-219-availability-does-not-know-the-point.md) | porter | todo |
 
 ## Порядок роботи
