@@ -281,6 +281,7 @@
 | P-225 | [Готовність бачить мову](P-225-readiness-does-not-see-the-language.md) | porter | todo |
 | P-226 | [Шар навиворіт](P-226-a-domain-action-imports-the-screen.md) | porter | todo |
 | P-227 | [Імпорт поруч із нашим](P-227-import-runs-beside-our-rows.md) | porter | todo |
+| P-228 | [Осиротілі файли зображень](P-228-orphan-image-files.md) | porter | todo |
 
 ## Порядок роботи
 
