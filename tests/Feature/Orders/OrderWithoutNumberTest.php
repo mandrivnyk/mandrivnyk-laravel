@@ -13,6 +13,7 @@ use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\ListOrders;
 use App\Modules\Orders\Models\Order;
+use App\Modules\Orders\Numbering\OrderNumber;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Models\CatalogueProduct;
@@ -27,9 +28,14 @@ use ReflectionClass;
 use Tests\TestCase;
 
 /**
- * docs/tasks/P-100-provisional-numbers.md: until the cutover an order of ours
- * gets no number (legacy still issues them, ADR 0029); the screen says why;
+ * docs/tasks/P-100-provisional-numbers.md: the model issues no number, and an
+ * order that has none (the four made by hand before P-217) says why on screen;
  * everything else about the order works; migrated numbers and search are as before.
+ *
+ * P-217 changed what {@see CreateOrder} does: it now gives a provisional number
+ * (see OrderProvisionalNumberTest). The tests here that used it as "an order
+ * without a number" use {@see self::bare()} instead, which is the same thing the
+ * four hand-made orders are.
  */
 class OrderWithoutNumberTest extends TestCase
 {
@@ -66,6 +72,15 @@ class OrderWithoutNumberTest extends TestCase
         return (new CreateOrder)($this->manager, $this->client()->id, null, [$line])->order->fresh();
     }
 
+    /** An order with no number: what the four made by hand before P-217 are. */
+    private function bare(): Order
+    {
+        return Order::create([
+            'site' => 'prokat', 'customer_id' => $this->client()->id, 'status' => OrderStatus::Processing, 'channel' => OrderChannel::Phone,
+            'currency' => 'UAH', 'total_amount' => 0, 'discount_amount' => 0, 'shipping_amount' => 0,
+        ])->fresh();
+    }
+
     private function migrated(int $legacyId, int $id): Order
     {
         $order = new Order([
@@ -79,30 +94,25 @@ class OrderWithoutNumberTest extends TestCase
         return $order;
     }
 
-    public function test_a_new_order_is_stored_without_a_number(): void
+    public function test_the_model_alone_issues_no_number(): void
     {
-        $order = $this->ours();
+        $order = $this->bare();
 
         $this->assertNull($order->number);
-        $this->assertNull($order->legacy_id);
         $this->assertNull(DB::table('orders')->where('id', $order->id)->value('number'));
+        $this->assertNull($this->ours()->legacy_id);
     }
 
-    /** Fails if a lower bound (or any number issuing) is brought back, whatever its value. */
-    public function test_no_new_order_gets_a_number_even_beside_migrated_ones(): void
+    /** Fails if the model starts issuing numbers itself (a lower bound, an observer), whatever its value. */
+    public function test_a_bare_order_gets_no_number_beside_migrated_ones(): void
     {
         $this->migrated(2047, 5);
         $this->migrated(1500, 6);
 
-        $first = $this->ours();
-        $second = $this->ours();
-        $third = Order::create([
-            'site' => 'prokat', 'customer_id' => $this->client()->id, 'status' => OrderStatus::Processing, 'channel' => OrderChannel::Phone,
-            'currency' => 'UAH', 'total_amount' => 0, 'discount_amount' => 0, 'shipping_amount' => 0,
-        ]);
+        $first = $this->bare();
+        $second = $this->bare();
 
-        $this->assertSame([null, null, null], [$first->number, $second->number, $third->fresh()->number]);
-        $this->assertSame(2, Order::query()->whereNotNull('number')->count());
+        $this->assertSame([null, null], [$first->number, $second->number]);
         $this->assertSame([1500, 2047], Order::query()->whereNotNull('number')->orderBy('number')->pluck('number')->all());
     }
 
@@ -116,8 +126,8 @@ class OrderWithoutNumberTest extends TestCase
 
     public function test_the_unique_index_stays_and_two_orders_without_a_number_both_save(): void
     {
-        $a = $this->ours();
-        $b = $this->ours();
+        $a = $this->bare();
+        $b = $this->bare();
         $this->assertNotSame($a->id, $b->id);
         $this->assertSame(2, Order::query()->whereNull('number')->count());
 
@@ -128,7 +138,7 @@ class OrderWithoutNumberTest extends TestCase
 
     public function test_the_screen_says_why_there_is_no_number_and_when_it_comes(): void
     {
-        $order = $this->ours();
+        $order = $this->bare();
         $this->actingAs($this->manager);
 
         $card = $this->get(OrderResource::getUrl('index').'?order='.$order->id)->assertOk()->getContent();
@@ -147,6 +157,7 @@ class OrderWithoutNumberTest extends TestCase
     public function test_an_order_without_a_number_is_in_the_list_and_everything_else_works(): void
     {
         $order = $this->ours();
+        $bare = $this->bare();
         $this->migrated(2047, 3);
         $this->actingAs($this->manager);
 
@@ -155,6 +166,7 @@ class OrderWithoutNumberTest extends TestCase
         $this->assertStringContainsString('#1002047', $list);
 
         Livewire::test(ListOrders::class)->assertCanSeeTableRecords(Order::query()->get());
+        $this->assertNull($bare->number);
 
         $this->assertSame(OrderStatus::Processing, $order->status);
         $this->assertSame('900.0000', $order->total_amount, 'price: two days of the step table');
@@ -166,7 +178,7 @@ class OrderWithoutNumberTest extends TestCase
 
         $order = $order->fresh();
         $this->assertSame(OrderStatus::Paid, $order->status);
-        $this->assertNull($order->number);
+        $this->assertSame(OrderNumber::PROVISIONAL_FROM, $order->number, 'the transitions do not touch the number');
         $this->assertSame([OrderEventType::Create, OrderEventType::Transition, OrderEventType::Transition], $order->events()->orderBy('id')->get()->pluck('type')->all());
         $this->assertSame(1, DB::table('rental_bookings')->where('order_id', $order->id)->count(), 'the booking stays with the order');
     }

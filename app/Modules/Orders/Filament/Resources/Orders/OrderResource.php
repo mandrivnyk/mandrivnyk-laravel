@@ -275,7 +275,7 @@ class OrderResource extends Resource
                 // P-93/P-98: stored as `number`, shown through the format from the settings.
                 TextColumn::make('number')
                     ->label('№')
-                    ->state(fn (Order $record): ?string => OrderNumber::format($record->number))
+                    ->state(fn (Order $record): ?string => OrderCardPresenter::numberLabel($record->number, false))
                     ->placeholder(OrderCardPresenter::NUMBER_NONE),
                 // P-71: short date, no time and a two-digit year, to leave the
                 // width to the name and the sum. The sort still uses the full value.

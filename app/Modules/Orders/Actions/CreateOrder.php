@@ -13,6 +13,7 @@ use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
+use App\Modules\Orders\Numbering\OrderNumber;
 use App\Modules\Rental\Availability\BookingConflicts;
 use App\Modules\Rental\Deposit\DepositRule;
 use App\Modules\Rental\Deposit\ProductDeposit;
@@ -43,6 +44,8 @@ use InvalidArgumentException;
  * rule's terms, so a later change of the settings does not move it. Left empty
  * on purpose: what the client really left (`deposits`, ADR 0015), the fleet
  * unit (assigned at issue, ADR 0011), delivery, discount.
+ *
+ * P-217: the order gets a provisional number ({@see OrderNumber::PROVISIONAL_FROM}).
  *
  * The status is set at creation only; later it moves through
  * {@see TransitionOrder} (P-83). The order has no `legacy_id`, so it is "ours"
@@ -87,6 +90,7 @@ final class CreateOrder
 
             $order = Order::create([
                 'site' => 'prokat',
+                'number' => OrderNumber::nextProvisional(),
                 'customer_id' => $client->id,
                 'status' => $status,
                 'channel' => OrderChannel::Phone,

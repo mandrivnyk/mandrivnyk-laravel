@@ -24,7 +24,7 @@
 @endif
 
 <dl class="fi-orders-facts">
-    <div><dt>Номер</dt><dd>{{ \App\Modules\Orders\Numbering\OrderNumber::format($order->number) ?? P::NUMBER_NONE_REASON }}</dd></div>
+    <div><dt>Номер</dt><dd>{{ P::numberLabel($order->number, true) ?? P::NUMBER_NONE_REASON }}</dd></div>
     <div><dt>Дата</dt><dd>{{ $order->created_at?->format('d.m.Y H:i') ?? '—' }}</dd></div>
     <div><dt>Статус</dt><dd><span class="fi-orders-status{{ ($statusColor = P::statusColor($order->status)) ? ' fi-orders-status--'.$statusColor : '' }}">{{ P::statusLabel($order->status) }}</span></dd></div>
     @if (($issuedLine = \App\Modules\Orders\Filament\OrderDepositPresenter::issuedLine($order)) !== null)

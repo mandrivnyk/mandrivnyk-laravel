@@ -11,6 +11,7 @@ use App\Modules\Orders\Labels\OrderStatusLabels;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
+use App\Modules\Orders\Numbering\OrderNumber;
 use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
 use Illuminate\Support\Collection;
 
@@ -39,6 +40,23 @@ final class OrderCardPresenter
      * text as "лише перегляд до перемикання" (P-79): the reason, the limit in time.
      */
     public const NUMBER_NONE_REASON = 'Номера ще немає: до перемикання номери замовлень видає стара система, а номер — це обіцянка клієнтові, яку ми поки не можемо виконати. Номер зʼявиться після перемикання.';
+
+    /** P-217: said beside a provisional number, in words. */
+    public const NUMBER_PROVISIONAL = 'провізорний';
+
+    public const NUMBER_PROVISIONAL_NOTE = 'провізорний номер: він зміниться при перемиканні на нову систему, до того клієнтові його не обіцяйте.';
+
+    /** P-217: the number as the screen shows it, provisional marked in words. */
+    public static function numberLabel(?int $number, bool $long): ?string
+    {
+        $formatted = OrderNumber::format($number);
+
+        if ($formatted === null || ! OrderNumber::isProvisional($number)) {
+            return $formatted;
+        }
+
+        return $formatted.($long ? ' — '.self::NUMBER_PROVISIONAL_NOTE : ' ('.self::NUMBER_PROVISIONAL.')');
+    }
 
     public const DEPOSIT_UNKNOWN_HINT = 'Легасі не зберегло суму застави. Це не означає, що застави не брали.';
 

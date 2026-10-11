@@ -3,6 +3,7 @@
 namespace App\Modules\Orders\Numbering;
 
 use App\Modules\Rental\Models\RentalShopSetting;
+use Illuminate\Support\Facades\DB;
 
 /**
  * docs/tasks/P-93-shop-settings.md: the number of an order is a number in
@@ -14,6 +15,33 @@ use App\Modules\Rental\Models\RentalShopSetting;
  */
 final class OrderNumber
 {
+    /**
+     * P-217: an order of ours gets a provisional number from a range legacy
+     * cannot reach. Legacy numbers are its own `shop_order.id`: 2 047 rows,
+     * ids 1..2047 without gaps (measured 2026-10-11), at most 565 a year (2023).
+     * To meet 100 000 it would have to take 97 953 more orders, 173 years at
+     * that peak. A literal on purpose (P-99): the cutover renumbering counts
+     * from the largest migrated number, not from this.
+     */
+    public const PROVISIONAL_FROM = 100000;
+
+    public static function isProvisional(?int $number): bool
+    {
+        return $number !== null && $number >= self::PROVISIONAL_FROM;
+    }
+
+    /**
+     * The next provisional number: one after the largest already issued in the
+     * range, read under a lock. The unique index on `orders.number` still
+     * fails loudly if two issuers ever meet. Call inside a transaction.
+     */
+    public static function nextProvisional(): int
+    {
+        $last = DB::table('orders')->where('number', '>=', self::PROVISIONAL_FROM)->lockForUpdate()->max('number');
+
+        return $last === null ? self::PROVISIONAL_FROM : (int) $last + 1;
+    }
+
     public static function format(?int $number, ?string $format = null): ?string
     {
         if ($number === null) {
