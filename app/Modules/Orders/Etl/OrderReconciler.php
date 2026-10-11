@@ -167,7 +167,11 @@ class OrderReconciler
         $report->info(sprintf('  рядків журналу в межах: %d; листів (action_id порожній, не переносяться): %d; подій (action_id непорожній): %d', $e['log_rows'], $e['mail_rows'], $e['events']));
         $report->check('рядків журналу = листи + події (легасі)', $e['log_rows'], $e['mail_rows'] + $e['events']);
         $report->check('подій усього (легасі: action_id <> \'\')', $e['events'], $ours()->count());
-        $report->check('подій без legacy_id', 0, $ours()->whereNull('legacy_id')->count());
+        // P-222: `$ours()` now holds only events WITH a legacy_id, so `whereNull('legacy_id')` on it
+        // would be 0 = 0 whatever happened. The check watches the importer's own fault instead: an
+        // event on a migrated order with no legacy_id AND no author. Ours always carry `actor_id`
+        // (LeaveOrderNote); the importer's never do (see the "подій з актором" check).
+        $report->check('подій без legacy_id і без автора (подія ETL втратила legacy_id)', 0, $this->migratedOrderEventsAnyOrigin()->whereNull('order_events.legacy_id')->whereNull('order_events.actor_id')->count());
         $report->check('подій із легасі, яких у нас немає за legacy_id (за рядками журналу)', 0, $this->missingEvents($events));
         $report->check('подій з перенесеного листа (note починається з розмітки листа)', 0, $ours()->whereRaw("note LIKE BINARY '<i class=\"icon16 email%'")->count());
         $report->check('орендних замовлень, де рядків create не рівно один (легасі)', 0, $e['orders_without_one_create']);
@@ -279,6 +283,13 @@ class OrderReconciler
      * through their ORDER, not through their own `legacy_id`: a row without
      * `legacy_id` inside a migrated order stays visible (the importer
      * always sets it), while a whole own order drops out.
+     *
+     * P-222: events are narrowed one step further, by their OWN `legacy_id`:
+     * a manager's note on a migrated order (LeaveOrderNote) is ours, legacy's
+     * journal cannot contain it, so it is in neither a count nor a mismatch.
+     * An event of the importer that lost its `legacy_id` leaves this set, and
+     * is caught by the count of events, by `missingEvents()` and by the check
+     * of events without `legacy_id` and without an author.
      */
     private function migratedOrders(): \Illuminate\Database\Query\Builder
     {
@@ -296,6 +307,12 @@ class OrderReconciler
     }
 
     private function migratedEvents(): \Illuminate\Database\Query\Builder
+    {
+        return $this->migratedOrderEventsAnyOrigin()->whereNotNull('order_events.legacy_id');
+    }
+
+    /** Every event of a migrated order, ours included: only for the check that looks for the importer's lost `legacy_id`. */
+    private function migratedOrderEventsAnyOrigin(): \Illuminate\Database\Query\Builder
     {
         return DB::table('order_events')->whereIn('order_events.order_id', $this->migratedOrderIds());
     }

@@ -3,7 +3,6 @@
 namespace App\Modules\Orders\Filament\Concerns;
 
 use App\Modules\Orders\Actions\LeaveOrderNote;
-use App\Modules\Orders\Exceptions\ImportedOrderIsReadOnly;
 use App\Modules\Orders\Models\Order;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -11,8 +10,8 @@ use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * P-220: the card's "Лишити запис". Filament wiring only; the write, the actor
- * and the refusal of an imported order are {@see LeaveOrderNote}'s. The button
+ * P-220: the card's "Лишити запис". Filament wiring only; the write and the actor
+ * are {@see LeaveOrderNote}'s. The button
  * calls `mountAction('leaveNote')`; the note is written when the modal is
  * submitted, never when the card is opened (P-194).
  *
@@ -46,13 +45,7 @@ trait LeavesOrderNote
 
                 Gate::authorize('leaveNote', $order);
 
-                try {
-                    (new LeaveOrderNote)($order, auth()->user(), (string) ($data['text'] ?? ''));
-                } catch (ImportedOrderIsReadOnly $e) {
-                    Notification::make()->danger()->title('У журнал перенесеного замовлення записати не можна')->body($e->getMessage())->persistent()->send();
-
-                    return;
-                }
+                (new LeaveOrderNote)($order, auth()->user(), (string) ($data['text'] ?? ''));
 
                 $this->refreshOrderCard();
 

@@ -4,7 +4,6 @@ namespace App\Modules\Orders\Actions;
 
 use App\Models\User;
 use App\Modules\Orders\Enums\OrderEventType;
-use App\Modules\Orders\Exceptions\ImportedOrderIsReadOnly;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use InvalidArgumentException;
@@ -17,9 +16,10 @@ use InvalidArgumentException;
  * (P-194). The journal is history: nothing here edits or deletes a note, a
  * mistake is corrected by the next note.
  *
- * Only our own orders (`legacy_id IS NULL`, ADR 0029): the reconciliation of
- * the import counts every event of a migrated order against legacy's journal
- * (OrderReconciler), so a foreign event there would turn it red.
+ * Works on a migrated order too (P-222): the reconciliation of the import counts
+ * only events that carry a `legacy_id` (OrderReconciler::migratedEvents), so a
+ * note of ours, which never has one, is invisible to it. The note is the only
+ * thing a manager may add to a migrated order; the rest stays read-only (P-85).
  */
 final class LeaveOrderNote
 {
@@ -41,11 +41,6 @@ final class LeaveOrderNote
         }
         if (mb_strlen($text) > self::MAX_LENGTH) {
             throw new InvalidArgumentException('A note is at most '.self::MAX_LENGTH.' characters.');
-        }
-
-        // Read from the stored row, not from the caller's possibly stale model.
-        if (Order::query()->whereKey($order->getKey())->whereNotNull('legacy_id')->exists()) {
-            throw ImportedOrderIsReadOnly::forNote();
         }
 
         return OrderEvent::create([

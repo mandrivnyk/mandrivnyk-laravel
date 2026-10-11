@@ -8,7 +8,6 @@ use App\Modules\Orders\Actions\LeaveOrderNote;
 use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderStatus;
-use App\Modules\Orders\Exceptions\ImportedOrderIsReadOnly;
 use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\ViewOrder;
@@ -269,20 +268,37 @@ class OrderNoteTest extends TestCase
         $this->assertStringNotContainsString(OrderCardPresenter::NO_ACTOR_NOTE, $body);
     }
 
-    public function test_an_imported_order_gets_the_reason_instead_of_the_button_and_nothing_is_written(): void
+    public function test_an_imported_order_takes_a_note_too_by_a_real_press_and_the_action(): void
     {
         $order = $this->order(4242);
-        $this->actingAs($this->manager());
+        $manager = $this->manager();
+        $this->actingAs($manager);
 
         $body = $this->body($order);
-        $this->assertStringContainsString(ImportedOrderIsReadOnly::forNote()->getMessage(), $body);
-        $this->assertStringNotContainsString(OrderCardPresenter::NOTE_BUTTON, $body);
+        $this->assertStringContainsString(OrderCardPresenter::NOTE_BUTTON, $body);
+        $this->assertStringNotContainsString('записати не можна', $body);
 
-        $this->press($order, 'спроба');
-        $this->assertSame(0, $this->eventCount());
+        $result = $this->press($order, 'клієнт подзвонить у пʼятницю');
+        $event = OrderEvent::where('order_id', $order->id)->sole();
+        $this->assertSame($manager->id, $event->actor_id);
+        $this->assertNull($event->legacy_id, 'a note of ours never gets a legacy_id');
+        $this->assertStringContainsString('клієнт подзвонить у пʼятницю', $this->text($result['html']));
 
-        $this->expectException(ImportedOrderIsReadOnly::class);
-        (new LeaveOrderNote)($order, $this->manager(), 'спроба');
+        $second = (new LeaveOrderNote)($order, $manager, 'ще один');
+        $this->assertSame($order->id, $second->order_id);
+        $this->assertSame(2, $this->eventCount());
+    }
+
+    public function test_a_note_does_not_change_which_sentence_the_journal_of_a_one_record_order_gets(): void
+    {
+        $order = $this->order(4243);
+        OrderEvent::create(['order_id' => $order->id, 'type' => 'create', 'occurred_at' => '2024-05-01 09:00:00', 'legacy_id' => 21, 'to_status' => 'request']);
+        DB::table('orders')->where('id', $order->id)->update(['status' => 'returned']);
+        $this->actingAs($manager = $this->manager());
+
+        $this->assertStringContainsString('у ньому один запис', $this->body($order));
+        (new LeaveOrderNote)($order, $manager, 'мій запис');
+        $this->assertStringContainsString('у ньому один запис', $this->body($order));
     }
 
     public function test_our_own_order_has_the_button_on_the_card_and_on_the_list_screen(): void

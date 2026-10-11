@@ -200,6 +200,8 @@ final class OrderCardPresenter
      * state only through an event (order-schema.md), so a journal lagging its
      * status there is a real defect that no note may hide. Reads the loaded
      * events only (no query) and adds no event: it is text, not history.
+     * P-222: "one record" counts events without an author (the importer's); a manager's note
+     * on the order is not legacy's journal.
      */
     public static function journalNote(Order $order): ?string
     {
@@ -215,7 +217,7 @@ final class OrderCardPresenter
         }
 
         return sprintf(
-            $order->events->count() === 1 ? self::JOURNAL_NEVER_CONTINUED : self::JOURNAL_ENDS_BEFORE_STATUS,
+            $order->events->whereNull('actor_id')->count() === 1 ? self::JOURNAL_NEVER_CONTINUED : self::JOURNAL_ENDS_BEFORE_STATUS,
             self::statusLabel($order->status),
         );
     }
@@ -244,12 +246,6 @@ final class OrderCardPresenter
     public static function transitionRefusal(Order $order): ?string
     {
         return $order->legacy_id === null ? null : ImportedOrderIsReadOnly::make()->getMessage();
-    }
-
-    /** P-220: why an imported order takes no note in its journal. Null for our own. */
-    public static function noteRefusal(Order $order): ?string
-    {
-        return $order->legacy_id === null ? null : ImportedOrderIsReadOnly::forNote()->getMessage();
     }
 
     /**

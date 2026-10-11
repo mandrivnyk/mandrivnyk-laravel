@@ -7,6 +7,8 @@ use App\Modules\Customers\Enums\ClientSource;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Customers\Models\ClientLegacyLink;
 use App\Modules\Orders\Actions\CreateOrder;
+use App\Modules\Orders\Actions\LeaveOrderNote;
+use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Etl\OrderImporter;
 use App\Modules\Orders\Etl\OrderReconciler;
 use App\Modules\Rental\Models\CatalogueProduct;
@@ -91,6 +93,38 @@ class OrderReconcilerOwnRowsTest extends TestCase
         $this->assertSame([], $this->red(), implode("\n", $report->lines));
         $this->assertTrue($report->ok);
         $this->assertStringContainsString('замовлень (COUNT): legacy=2 app=2', implode("\n", $report->lines));
+    }
+
+    /** P-222: a manager's note on a MIGRATED order is ours (no legacy_id); it is in no count and no mismatch. */
+    private function addNoteOnMigratedOrder(): void
+    {
+        $order = Order::where('legacy_id', 1)->sole();
+        (new LeaveOrderNote)($order, User::factory()->fullAccess()->create(), 'клієнт подзвонить у пʼятницю');
+    }
+
+    public function test_our_note_on_a_migrated_order_makes_no_check_red(): void
+    {
+        $this->assertSame([], $this->red(), 'the premise: green before the note');
+        $before = DB::table('order_events')->whereIn('order_id', DB::table('orders')->whereNotNull('legacy_id')->select('id'))->count();
+
+        $this->addNoteOnMigratedOrder();
+
+        $this->assertSame($before + 1, DB::table('order_events')->whereIn('order_id', DB::table('orders')->whereNotNull('legacy_id')->select('id'))->count(), 'the premise: the note sits on a migrated order');
+        $this->assertSame(1, DB::table('order_events')->whereNull('legacy_id')->whereNotNull('actor_id')->count(), 'the premise: it is ours');
+        $report = (new OrderReconciler($this->source))->run();
+        $this->assertSame([], $this->red(), implode("\n", $report->lines));
+        $this->assertTrue($report->ok);
+    }
+
+    public function test_a_lost_migrated_event_is_still_red_when_our_note_sits_beside_it(): void
+    {
+        $this->addNoteOnMigratedOrder();
+        $this->assertSame([], $this->red(), 'the premise: green with the note');
+
+        $this->assertSame(1, DB::table('order_events')->where('order_id', DB::table('orders')->where('legacy_id', 2)->value('id'))->whereNotNull('legacy_id')->limit(1)->delete());
+
+        $this->assertNotSame([], $this->red(), 'the note must not hide the missing migrated event');
+        $this->assertTrue(collect($this->red())->contains(fn (string $l) => str_starts_with($l, '[MISMATCH] подій усього')));
     }
 
     /**
