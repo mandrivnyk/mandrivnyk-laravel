@@ -277,7 +277,7 @@
 | R-08 | [Розбір вітрини](R-08-what-the-storefront-costs.md) | legacy-scout | review |
 | P-222 | [Звірка подій звужена](P-222-reconciliation-counts-our-own-events.md) | porter | review |
 | P-223 | [Виправлення каналу](P-223-the-channel-cannot-be-corrected.md) | porter | review |
-| P-224 | [Три числа на одну множину](P-224-three-numbers-for-one-set.md) | porter | todo |
+| P-224 | [Три числа на одну множину](P-224-three-numbers-for-one-set.md) | porter | review |
 
 ## Порядок роботи
 
