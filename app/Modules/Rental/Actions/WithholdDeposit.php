@@ -4,7 +4,7 @@ namespace App\Modules\Rental\Actions;
 
 use App\Models\User;
 use App\Modules\Orders\Enums\OrderEventType;
-use App\Modules\Orders\Filament\OrderCardPresenter;
+use App\Modules\Orders\Labels\MoneyLabel;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Rental\Enums\DepositKind;
@@ -87,8 +87,8 @@ final class WithholdDeposit
                 'type' => OrderEventType::DepositWithheld,
                 'actor_id' => $actor->getKey(),
                 'occurred_at' => $now,
-                'note' => 'Утримано '.OrderCardPresenter::money($current->withheld_amount)
-                    .', повернуто '.OrderCardPresenter::money($current->returned_amount)
+                'note' => 'Утримано '.MoneyLabel::whole($current->withheld_amount)
+                    .', повернуто '.MoneyLabel::whole($current->returned_amount)
                     .'; одиниця '.$unit->inventory_no,
             ]);
 

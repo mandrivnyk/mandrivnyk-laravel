@@ -7,6 +7,7 @@ use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Exceptions\ImportedOrderIsReadOnly;
+use App\Modules\Orders\Labels\MoneyLabel;
 use App\Modules\Orders\Labels\OrderStatusLabels;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
@@ -128,12 +129,6 @@ final class OrderCardPresenter
         'offer_declined' => 'Клієнт відмовився від заміни',
         'money_refunded' => 'Гроші за бронь повернуто',
         'booking_cancel' => 'Бронь скасовано',
-    ];
-
-    private const CHANNEL = [
-        'site' => 'Сайт',
-        'phone' => 'Телефон',
-        'walk_in' => 'Особисто',
     ];
 
     public static function statusLabel(?OrderStatus $status): string
@@ -260,12 +255,12 @@ final class OrderCardPresenter
     /** P-221: the channels as the create form offers them: code => words. */
     public static function channelOptions(): array
     {
-        return self::CHANNEL;
+        return OrderChannel::options();
     }
 
     public static function channelLabel(?OrderChannel $channel): string
     {
-        return $channel === null ? '—' : self::CHANNEL[$channel->value];
+        return OrderChannel::labelOf($channel);
     }
 
     /**
@@ -332,7 +327,7 @@ final class OrderCardPresenter
     }
 
     /** P-199: whether the card has to say that the discount is already off the total. */
-    public static function discountIsOff(\App\Modules\Orders\Models\Order $order): bool
+    public static function discountIsOff(Order $order): bool
     {
         return (float) $order->discount_amount > 0;
     }
@@ -340,7 +335,7 @@ final class OrderCardPresenter
     /** Whole hryvnias only: display rounding, the stored decimal(15,4) is untouched. */
     public static function money(null|string|float $amount): ?string
     {
-        return $amount === null ? null : number_format((float) $amount, 0, ',', ' ').' грн';
+        return MoneyLabel::whole($amount);
     }
 
     /**

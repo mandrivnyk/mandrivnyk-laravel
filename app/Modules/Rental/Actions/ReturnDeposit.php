@@ -4,7 +4,7 @@ namespace App\Modules\Rental\Actions;
 
 use App\Models\User;
 use App\Modules\Orders\Enums\OrderEventType;
-use App\Modules\Orders\Filament\OrderCardPresenter;
+use App\Modules\Orders\Labels\MoneyLabel;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Rental\Enums\DepositKind;
@@ -52,7 +52,7 @@ final class ReturnDeposit
                 'occurred_at' => $now,
                 'note' => $current->kind === DepositKind::Document
                     ? "Документ повернуто: {$current->document_kind}"
-                    : 'Повернуто повністю: '.TakeDeposit::kindWord($current->kind).' '.OrderCardPresenter::money($current->held_amount),
+                    : 'Повернуто повністю: '.TakeDeposit::kindWord($current->kind).' '.MoneyLabel::whole($current->held_amount),
             ]);
 
             $deposit->setRawAttributes($current->getAttributes(), true);

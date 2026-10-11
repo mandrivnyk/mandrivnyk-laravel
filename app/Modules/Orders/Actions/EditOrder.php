@@ -6,17 +6,23 @@ use App\Models\User;
 use App\Modules\Customers\Etl\PhoneKey;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Enums\DiscountReason;
+use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Exceptions\ImportedOrderIsReadOnly;
-use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Rental\Availability\BookingConflicts;
 use App\Modules\Rental\Deposit\DepositRule;
+use App\Modules\Rental\Enums\LocationRole;
+use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalBooking;
 use App\Modules\Rental\Models\RentalShopSetting;
+use App\Modules\Rental\Pricing\RentalQuote;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -28,7 +34,7 @@ use InvalidArgumentException;
  *
  * Money is never typed in: a line that is new or whose product, dates or
  * quantity changed is priced again by {@see OrderLineParser} (that is
- * {@see \App\Modules\Rental\Pricing\RentalQuote}, the one {@see CreateOrder}
+ * {@see RentalQuote}, the one {@see CreateOrder}
  * uses). A line left as it was keeps the price it was stored with: a tariff
  * changed since then must not move the sum of an order nobody touched.
  * `orders.total_amount` is rewritten as the sum of the items' `total_price`
@@ -217,7 +223,7 @@ final class EditOrder
         $order->channel = $channel->to;
         RentalBooking::query()->where('order_id', $order->id)->update(['channel' => $channel->to?->value]);
 
-        return self::CHANGE_WORDS['channel'].': '.OrderCardPresenter::channelLabel($was).' → '.OrderCardPresenter::channelLabel($channel->to);
+        return self::CHANGE_WORDS['channel'].': '.OrderChannel::labelOf($was).' → '.OrderChannel::labelOf($channel->to);
     }
 
     private function writeCustomDeposit(Order $order, ?CustomDeposit $custom): bool
@@ -274,7 +280,7 @@ final class EditOrder
 
     /**
      * @param  list<array<string, mixed>>  $lines
-     * @return array{0: bool, 1: list<array{product: \App\Modules\Rental\Models\CatalogueProduct, from: \Carbon\CarbonImmutable, to: \Carbon\CarbonInterface, quantity: int, quote: \App\Modules\Rental\Pricing\RentalQuote}>}
+     * @return array{0: bool, 1: list<array{product: CatalogueProduct, from: CarbonImmutable, to: CarbonInterface, quantity: int, quote: RentalQuote}>}
      */
     private function writeLines(Order $order, array $lines, DepositRule $rule): array
     {
@@ -405,8 +411,8 @@ final class EditOrder
     /** One location exists (P-59); with several, the choice is not ours to make. */
     private function soleCustomerLocationId(): int
     {
-        $ids = \App\Modules\Rental\Models\Location::query()
-            ->where('role', \App\Modules\Rental\Enums\LocationRole::Customer->value)->where('is_active', true)->pluck('id');
+        $ids = Location::query()
+            ->where('role', LocationRole::Customer->value)->where('is_active', true)->pluck('id');
 
         if ($ids->count() !== 1) {
             throw new InvalidArgumentException("Expected exactly one active customer location, found {$ids->count()}.");

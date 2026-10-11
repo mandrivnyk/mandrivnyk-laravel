@@ -4,9 +4,10 @@ namespace App\Modules\Rental\Actions;
 
 use App\Models\User;
 use App\Modules\Orders\Enums\OrderEventType;
-use App\Modules\Orders\Filament\OrderCardPresenter;
+use App\Modules\Orders\Labels\MoneyLabel;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Rental\Enums\BookingStatus;
+use App\Modules\Rental\Enums\CancellationKind;
 use App\Modules\Rental\Enums\PriceChangeReason;
 use App\Modules\Rental\Enums\RefundReason;
 use App\Modules\Rental\Exceptions\RefundRefused;
@@ -21,7 +22,7 @@ use InvalidArgumentException;
  * (named by the manager, never derived from the booking), when, by whom. Nothing is reversed, because
  * the system never recorded a payment, and no balance is kept.
  *
- * Allowed only after a cancellation whose kind allows it ({@see \App\Modules\Rental\Enums\CancellationKind::allowsRefund}),
+ * Allowed only after a cancellation whose kind allows it ({@see CancellationKind::allowsRefund}),
  * i.e. force majeure. A client who backed out gets nothing back, and a cancellation with no recorded
  * kind (made before P-183) is unknown, so it gets nothing recorded either. Never called by anything but
  * a person: no rule in the system returns money by itself.
@@ -159,7 +160,7 @@ final class RefundBooking
                 'type' => OrderEventType::MoneyRefunded,
                 'actor_id' => $actor->getKey(),
                 'occurred_at' => $now,
-                'note' => "Бронь #{$current->getKey()}".($reason === RefundReason::Replacement ? ' (різниця після заміни)' : '').': '.OrderCardPresenter::money($amount).($note === null ? '' : ". {$note}"),
+                'note' => "Бронь #{$current->getKey()}".($reason === RefundReason::Replacement ? ' (різниця після заміни)' : '').': '.MoneyLabel::whole($amount).($note === null ? '' : ". {$note}"),
             ]);
 
             return $refund;

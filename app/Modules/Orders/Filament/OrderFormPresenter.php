@@ -6,10 +6,12 @@ use App\Modules\Customers\Etl\PhoneKey;
 use App\Modules\Customers\Filament\ClientSearch;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Enums\OrderItemKind;
+use App\Modules\Orders\Labels\ProductNameLabel;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Rental\Availability\BookingConflicts;
 use App\Modules\Rental\Deposit\ProductDeposit;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\RentalBooking;
 use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Rental\Pricing\RentalQuote;
 use Carbon\CarbonImmutable;
@@ -73,11 +75,7 @@ final class OrderFormPresenter
 
     public static function productName(CatalogueProduct $product): string
     {
-        $product->loadMissing('translations');
-
-        return $product->translations->firstWhere('locale', 'uk')?->name
-            ?? $product->translations->firstWhere('locale', 'ru')?->name
-            ?? $product->slug;
+        return ProductNameLabel::of($product);
     }
 
     public static function twinNote(?string $phone): ?string
@@ -186,7 +184,7 @@ final class OrderFormPresenter
     }
 
     /** The booking of a saved line of the order, when the form still has it exactly as saved; null otherwise. */
-    private static function savedLine(?int $orderId, mixed $itemId, int $productId, int $quantity, CarbonImmutable $from, CarbonImmutable $to): ?\App\Modules\Rental\Models\RentalBooking
+    private static function savedLine(?int $orderId, mixed $itemId, int $productId, int $quantity, CarbonImmutable $from, CarbonImmutable $to): ?RentalBooking
     {
         if ($orderId === null || $itemId === null || $itemId === '') {
             return null;

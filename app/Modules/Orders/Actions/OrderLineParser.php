@@ -2,7 +2,7 @@
 
 namespace App\Modules\Orders\Actions;
 
-use App\Modules\Orders\Filament\OrderFormPresenter;
+use App\Modules\Orders\Labels\ProductNameLabel;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Pricing\RentalQuote;
 use Carbon\CarbonImmutable;
@@ -34,11 +34,11 @@ final class OrderLineParser
 
         // P-87: refused before anything is written; no zero-priced line is ever stored.
         if (! $product->is_rentable) {
-            throw OrderLineRefused::notRentable(OrderFormPresenter::productName($product));
+            throw OrderLineRefused::notRentable(ProductNameLabel::of($product));
         }
         $quote = RentalQuote::for($product, $from, $to, (float) $quantity);
         if (! $quote->isPriced()) {
-            throw OrderLineRefused::noTariff(OrderFormPresenter::productName($product));
+            throw OrderLineRefused::noTariff(ProductNameLabel::of($product));
         }
 
         return ['product' => $product, 'from' => $from, 'to' => $to, 'quantity' => $quantity, 'quote' => $quote];
