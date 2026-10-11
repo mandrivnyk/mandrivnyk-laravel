@@ -141,7 +141,7 @@ class BookingIssuanceResource extends Resource
             ->authorize('issue')
             ->modalHeading('Видати одиницю')
             ->schema(function (RentalBooking $record): array {
-                $free = app(UnitAvailability::class)->freeFor($record->catalogue_product_id, $record->date_from, $record->date_to);
+                $free = app(UnitAvailability::class)->freeFor($record->catalogue_product_id, $record->date_from, $record->date_to, $record->pickup_location_id);
                 $all = FleetUnit::query()->where('catalogue_product_id', $record->catalogue_product_id)->orderBy('inventory_no')->get();
 
                 return [

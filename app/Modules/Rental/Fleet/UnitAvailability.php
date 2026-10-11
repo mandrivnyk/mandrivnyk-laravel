@@ -3,6 +3,7 @@
 namespace App\Modules\Rental\Fleet;
 
 use App\Modules\Rental\Enums\FleetUnitStatus;
+use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Enums\OccupancyCause;
 use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\Occupancy;
@@ -22,16 +23,27 @@ use Illuminate\Support\Collection;
  * P-195: an open row of another cause that has started (transit out, transit back, servicing) holds the unit for
  * every period at all: its end is an event somebody confirms, so no date can say it is over.
  *
+ * P-219 / ADR 0012, items 5 and 6: counted per point. With a point named, only units whose current location is that
+ * point count, and only when the point serves customers (`LocationRole::Customer`): a storage keeps things and issues
+ * none, so naming one gives an empty list on purpose. With no point named the list is the one it was before the
+ * point existed: every ready unit of the model, wherever it lies. Orders carry no point (all of them, migrated and
+ * own, hold NULL there), so readers take the point from the booking, which always has `pickup_location_id`.
+ *
  * This only looks. Issuing does not call it as a gate (ADR 0010).
  */
 final class UnitAvailability
 {
     /** @return Collection<int, FleetUnit> */
-    public function freeFor(int $productId, CarbonInterface $from, CarbonInterface $to): Collection
+    public function freeFor(int $productId, CarbonInterface $from, CarbonInterface $to, ?int $locationId = null): Collection
     {
         return FleetUnit::query()
             ->where('catalogue_product_id', $productId)
             ->where('status', FleetUnitStatus::Ready->value)
+            ->when($locationId !== null, fn ($q) => $q
+                ->where('current_location_id', $locationId)
+                ->whereExists(fn ($l) => $l->from('locations')->selectRaw('1')
+                    ->whereColumn('locations.id', 'fleet_units.current_location_id')
+                    ->where('locations.role', LocationRole::Customer->value)))
             ->whereNotExists(fn ($q) => $this->heldBy($q, $from, $to))
             ->orderBy('inventory_no')
             ->get();

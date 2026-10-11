@@ -63,7 +63,7 @@ final class PinUnit
                 return null;
             }
 
-            $free = $this->availability->freeFor($currentUnit->catalogue_product_id, $currentBooking->date_from, $currentBooking->date_to);
+            $free = $this->availability->freeFor($currentUnit->catalogue_product_id, $currentBooking->date_from, $currentBooking->date_to, $currentBooking->pickup_location_id);
             if (! $free->contains('id', $currentUnit->getKey())) {
                 throw UnitNotPinnable::notFree($currentUnit->inventory_no);
             }

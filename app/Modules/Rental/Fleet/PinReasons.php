@@ -43,7 +43,7 @@ final class PinReasons
      */
     public function forBooking(RentalBooking $booking): array
     {
-        $free = $this->availability->freeFor($booking->catalogue_product_id, $booking->date_from, $booking->date_to);
+        $free = $this->availability->freeFor($booking->catalogue_product_id, $booking->date_from, $booking->date_to, $booking->pickup_location_id);
         $freeIds = $free->pluck('id')->all();
         $others = FleetUnit::query()->where('catalogue_product_id', $booking->catalogue_product_id)
             ->whereNotIn('id', $freeIds)->orderBy('inventory_no')->get();
@@ -63,7 +63,9 @@ final class PinReasons
         foreach ($others as $unit) {
             $refused[$unit->id] = $unit->status !== FleetUnitStatus::Ready
                 ? "{$unit->inventory_no}: поки не готова ({$this->statusWord($unit->status)}); коли буде готова — невідомо."
-                : "{$unit->inventory_no}: зайнята — ".$this->who($booking, $holders->get($unit->id, collect()), $orderNumbers).'.';
+                : ($holders->has($unit->id)
+                    ? "{$unit->inventory_no}: зайнята — ".$this->who($booking, $holders->get($unit->id), $orderNumbers).'.'
+                    : "{$unit->inventory_no}: лежить не в пункті видачі цієї броні або в пункті, що не видає клієнтам.");
         }
 
         return ['free' => $free, 'refused' => $refused];
