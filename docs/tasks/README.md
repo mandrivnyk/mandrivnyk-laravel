@@ -268,7 +268,7 @@
 | P-213 | [Перевірки власника одним списком](P-213-checks-in-one-list.md) | porter | review |
 | P-214 | [Сьогодні і прострочено](P-214-today-and-overdue.md) | porter | review |
 | P-215 | [Дорожня карта](P-215-roadmap-block.md) | porter | review |
-| P-216 | [Хиткий тест міграцій](P-216-pending-migrations-is-flaky.md) | porter | todo |
+| P-216 | [Хиткий тест міграцій](P-216-pending-migrations-is-flaky.md) | porter | review |
 
 ## Порядок роботи
 
