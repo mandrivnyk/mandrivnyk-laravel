@@ -44,7 +44,7 @@ class DevGuardedMigrateCommand extends BaseMigrateCommand
             $this->line('  Накотіть названу: <options=bold>php artisan migrate --path=database/migrations/<файл>.php</>');
             $this->line('  Тестова база цього не стосується: DB_DATABASE='.self::TEST_PREFIX.'… працює як працювала.');
 
-            $loose = $this->uncommittedPending();
+            $loose = $this->uncommittedPending((string) config('migrate_guard.repository', base_path()));
             if ($loose !== []) {
                 $this->newLine();
                 $this->line('  Незастосовані міграції, яких ще немає в git — саме від них це й уберегло:');
@@ -71,13 +71,18 @@ class DevGuardedMigrateCommand extends BaseMigrateCommand
      * committed migration of someone else's unfinished card is just as
      * unwelcome on dev as an uncommitted one (M-14 put git in the container).
      *
+     * P-229: the repository to ask is a parameter, defaulting to the application's own
+     * tree. A test points `migrate_guard.repository` at a throwaway git repository, so
+     * it never has to write into the real `database/migrations/`, which every parallel
+     * worker reads.
+     *
      * @return list<string>
      */
-    private function uncommittedPending(): array
+    private function uncommittedPending(string $repository): array
     {
         $process = new Process(
             ['git', 'status', '--porcelain', '--untracked-files=all', '--', 'database/migrations'],
-            base_path(), null, null, 10
+            $repository, null, null, 10
         );
 
         try {

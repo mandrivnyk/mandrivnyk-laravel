@@ -55,20 +55,45 @@ class MigrateOnDevNeedsAPathTest extends TestCase
 
     public function test_the_refusal_names_the_pending_migrations_git_does_not_know(): void
     {
-        $name = 'zzzz_m15_probe_'.getmypid().'.php';
-        $path = database_path('migrations/'.$name);
-        file_put_contents($path, "<?php\n// M-15 probe, removed by the test that wrote it.\n");
+        $repository = sys_get_temp_dir().'/p229-repo-'.getmypid().'-'.bin2hex(random_bytes(4));
+        $name = 'zzzz_m15_probe.php';
+        mkdir($repository.'/database/migrations', 0775, true);
 
         try {
+            exec('git init -q '.escapeshellarg($repository).' 2>&1', $ignored, $status);
+            $this->assertSame(0, $status, 'git must be able to make a throwaway repository');
+            file_put_contents($repository.'/database/migrations/'.$name, "<?php\n// M-15 probe, lives in a temp repository.\n");
+
+            config(['migrate_guard.repository' => $repository]);
             $this->pointAtDevShapedDatabase();
             Artisan::call('migrate', ['--force' => true]);
             $output = Artisan::output();
 
             $this->assertStringContainsString('яких ще немає в git', $output);
-            $this->assertStringContainsString($name, $output, 'the file the guard saved us from must be named');
+            $this->assertStringContainsString('database/migrations/'.$name, $output, 'the file the guard saved us from must be named');
         } finally {
-            @unlink($path);
+            exec('rm -rf '.escapeshellarg($repository));
         }
+    }
+
+    public function test_the_refusal_text_is_the_same_whatever_git_says(): void
+    {
+        config(['migrate_guard.repository' => sys_get_temp_dir().'/p229-no-such-repo-'.getmypid()]);
+        $this->pointAtDevShapedDatabase();
+
+        $code = Artisan::call('migrate', ['--force' => true]);
+        $output = preg_replace('/\s+/u', ' ', Artisan::output());
+
+        $this->assertSame(1, $code);
+        foreach ([
+            'Відмова: на dev-базі (mandrivnyk_app_m15_no_such_db) `migrate` виконується лише з --path.',
+            'Без нього приїдуть УСІ незастосовані міграції, зокрема чужі незакомічені.',
+            'Накотіть названу: php artisan migrate --path=database/migrations/<файл>.php',
+            'Тестова база цього не стосується: DB_DATABASE=mandrivnyk_app_test… працює як працювала.',
+        ] as $line) {
+            $this->assertStringContainsString($line, $output);
+        }
+        $this->assertStringNotContainsString('яких ще немає в git', $output);
     }
 
     public function test_a_path_run_applies_only_the_file_it_names(): void
