@@ -83,7 +83,15 @@
     @endif
     @if ($deposit['can_act'])
         <div class="adm-ord-deposit__buttons">
-            <button type="button" class="adm-ord-deposit__button" data-deposit-take wire:click="mountAction('takeDeposit')">Узяти заставу</button>
+            {{-- P-210: not offered where TakeDeposit would refuse; the reason stands beside it, not in a hover. --}}
+            @if ($deposit['can_take'])
+                <button type="button" class="adm-ord-deposit__button" data-deposit-take wire:click="mountAction('takeDeposit')">Узяти заставу</button>
+            @else
+                <button type="button" class="adm-ord-deposit__button" data-deposit-take disabled aria-disabled="true">Узяти заставу</button>
+            @endif
         </div>
+        @unless ($deposit['can_take'])
+            <p class="fi-orders-muted" data-deposit-take-blocked>Заставу беруть при видачі: з цього замовлення ще нічого не видано. Видати річ можна на екрані «Видача й повернення», дією «Видати» в рядку броні.</p>
+        @endunless
     @endif
 </div>

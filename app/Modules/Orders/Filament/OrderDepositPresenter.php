@@ -6,6 +6,7 @@ use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Rental\Deposit\DepositRule;
 use App\Modules\Rental\Deposit\DepositWords;
+use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\DepositKind;
 use App\Modules\Rental\Enums\DepositStatus;
 use App\Modules\Rental\Models\Deposit;
@@ -42,7 +43,7 @@ final class OrderDepositPresenter
      *   full: ?string, with_document: ?string, percent: ?int, documents: list<string>, forms: list<string>,
      *   unknown_lines: int, partial: bool,
      *   taken: list<array{id: int, what: string, status: string, held: bool, document: bool, by: ?string, at: ?string, outcome: ?string, reason: ?string, unit: ?string, expected: ?string}>,
-     *   can_act: bool
+     *   can_act: bool, issued: int, rental_total: int, can_take: bool
      * }
      */
     public static function card(Order $order): array
@@ -88,7 +89,34 @@ final class OrderDepositPresenter
                 'expected' => OrderCardPresenter::money($d->expected_amount),
             ])->values()->all(),
             'can_act' => $order->legacy_id === null && Gate::allows('update', $order),
+            // P-210: the same fact TakeDeposit tests (a booking at `issued` or `returned`), so the button
+            // is offered exactly where the action will not refuse for that cause.
+            'issued' => self::issuedCount($order),
+            'rental_total' => $bookings->filter()->count(),
+            'can_take' => self::issuedCount($order) > 0,
         ];
+    }
+
+    /** P-210: how many rental positions have really left the shop (booking at issued or returned). Not the order's status. */
+    public static function issuedCount(Order $order): int
+    {
+        return $order->items
+            ->where('kind', OrderItemKind::Rental)
+            ->filter(fn ($item) => $item->rentalBooking !== null
+                && in_array($item->rentalBooking->status, [BookingStatus::Issued, BookingStatus::Returned], true))
+            ->count();
+    }
+
+    /** P-210: the words for the order card, beside the status. */
+    public static function issuedLine(Order $order): ?string
+    {
+        $total = $order->items->where('kind', OrderItemKind::Rental)->filter(fn ($item) => $item->rentalBooking !== null)->count();
+        if ($total === 0) {
+            return null;
+        }
+        $issued = self::issuedCount($order);
+
+        return "Видано речей: {$issued} з {$total}".($issued === 0 ? '. Речі ще на полиці: статус замовлення їх не видає' : '');
     }
 
     /** The marker the list shows next to an order that departs from the rule; null otherwise. */

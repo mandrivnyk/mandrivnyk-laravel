@@ -27,6 +27,9 @@
     <div><dt>Номер</dt><dd>{{ \App\Modules\Orders\Numbering\OrderNumber::format($order->number) ?? P::NUMBER_NONE_REASON }}</dd></div>
     <div><dt>Дата</dt><dd>{{ $order->created_at?->format('d.m.Y H:i') ?? '—' }}</dd></div>
     <div><dt>Статус</dt><dd><span class="fi-orders-status{{ ($statusColor = P::statusColor($order->status)) ? ' fi-orders-status--'.$statusColor : '' }}">{{ P::statusLabel($order->status) }}</span></dd></div>
+    @if (($issuedLine = \App\Modules\Orders\Filament\OrderDepositPresenter::issuedLine($order)) !== null)
+        <div><dt>Видача речей</dt><dd data-order-issued-items>{{ $issuedLine }}</dd></div>
+    @endif
     <div><dt>Канал</dt><dd>{{ P::channelLabel($order->channel) }}</dd></div>
     {{-- P-199: the total is what the client pays, the discount already taken off; the card says so. --}}
     <div><dt>Разом до сплати</dt><dd>{{ P::money($order->total_amount) }}{{ P::discountIsOff($order) ? ' (знижку вже віднято)' : '' }}</dd></div>
