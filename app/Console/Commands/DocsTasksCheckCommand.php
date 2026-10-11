@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Support\Docs\Finding;
+use App\Support\Docs\OwnerCheckList;
 use App\Support\Docs\TaskBoardWriter;
 use App\Support\Docs\TaskChecker;
 use App\Support\Docs\TaskCorpus;
@@ -22,7 +23,7 @@ class DocsTasksCheckCommand extends Command
     protected $signature = 'docs:tasks:check
         {--path= : Directory with the cards (defaults to docs/tasks; used by the tests)}
         {--dates= : TSV from tools/task-dates.sh; rule 19 (a todo card with code in main) needs it and is printed as skipped without it}
-        {--write : Regenerate the board table from the cards (into --path only, unless --board is given)}
+        {--write : Regenerate the board table and the owner-checks list (OWNER-CHECKS.md) from the cards (into --path only, unless --board is given)}
         {--board : Allow --write on the real docs/tasks (a review action); also copies --dates to DATES.tsv beside the cards unless that file is newer}';
 
     protected $description = 'Check task cards against each other and against the board in docs/tasks/README.md';
@@ -48,6 +49,7 @@ class DocsTasksCheckCommand extends Command
         '23' => [Finding::BLOCK, 'Картка не done з датою закриття (без примітки «перевідкрито після»)'],
         '24' => [Finding::BLOCK, 'Дата закриття раніша за дату появи картки'],
         '25' => [Finding::BLOCK, 'Картка <-> рядок файлу дат, обидва напрямки'],
+        '26' => [Finding::BLOCK, 'Картка review без рядка «Де» у розділі «Перевірка власником»'],
         '10' => [Finding::WARN, 'Картка done, залежність не done'],
         '11a' => [Finding::WARN, 'Вид: невизначено'],
         '11b' => [Finding::WARN, 'Віха: невизначено'],
@@ -114,6 +116,9 @@ class DocsTasksCheckCommand extends Command
                 return self::FAILURE;
             }
             $this->line('Board regenerated: '.TaskCorpus::displayPath($dir.'/README.md'));
+
+            (new OwnerCheckList)->write($corpus);
+            $this->line('Owner checks regenerated: '.TaskCorpus::displayPath($dir.'/'.OwnerCheckList::FILE));
 
             if ($this->option('board')) {
                 $this->publishDates((string) $this->option('dates'), $dates, $dir.'/DATES.tsv');

@@ -3,7 +3,7 @@
 namespace App\Support\Docs;
 
 /**
- * docs/tasks/M-01-tasks-check-command.md, "Правила перевірки". Rules 1-9, 16, 17, 19 and 21-25 are
+ * docs/tasks/M-01-tasks-check-command.md, "Правила перевірки". Rules 1-9, 16, 17, 19, 21-26 are
  * blocking, 10-15 are warnings. Rule numbers are labels, not a priority.
  *
  * A defect is reported by exactly one rule, so one broken thing is one
@@ -37,6 +37,7 @@ final class TaskChecker
             $this->ruleDependenciesExist($card, $byId, $f);
             $this->ruleFencesClosed($card, $f);
             $this->ruleReviewHasOwnerCheck($card, $f);
+            $this->ruleReviewNamesWhere($card, $f);
         }
 
         $this->ruleBoardRows($corpus, $f);
@@ -236,6 +237,24 @@ final class TaskChecker
         } elseif ($card->ownerCheck === '') {
             $f[] = new Finding('21', Finding::BLOCK, $card->path, $card->ownerCheckLine,
                 "{$card->id} is [review] and its [{$heading}] section is empty");
+        }
+    }
+
+    /**
+     * Rule 26 (P-213): the owner's section names the place. Rule 21 asks for a non-empty
+     * section; a section can be there and still not say where to go. It reads the same
+     * field as rule 21 ($card->ownerCheck), so the acceptance section a reviewer adds
+     * later under another heading is not looked at. A card with no section, or an empty
+     * one, is rule 21's and is not reported twice.
+     */
+    private function ruleReviewNamesWhere(TaskCard $card, array &$f): void
+    {
+        if ($card->status() !== 'review' || $card->ownerCheck === null || $card->ownerCheck === '') {
+            return;
+        }
+        if (OwnerCheckList::where($card->ownerCheck) === null) {
+            $f[] = new Finding('26', Finding::BLOCK, $card->path, $card->ownerCheckLine,
+                "{$card->id} is [review] and its [## ".TaskCardParser::OWNER_CHECK_HEADING.'] section has no [Де:] line with text: say where the owner goes (an address, a menu item, or "дивитися нічого — ..."), the list of checks is grouped by it');
         }
     }
 

@@ -886,7 +886,7 @@ class DocsTasksCheckTest extends TestCase
 
     public function test_rule_21_a_subheading_inside_the_section_is_part_of_it(): void
     {
-        $this->makeFourthReview(withOwnerCheck: true, section: "## Перевірка власником\n\n### Де\n\n`/admin/x`\n");
+        $this->makeFourthReview(withOwnerCheck: true, section: "## Перевірка власником\n\n### Деталі\n\n**Де:** `/admin/x`\n");
 
         $this->assertNotBlocked('[21] Картка review без непорожнього розділу «Перевірка власником» (блокувальне): 0');
     }
@@ -1075,7 +1075,7 @@ class DocsTasksCheckTest extends TestCase
     {
         [, $out] = $this->run_();
 
-        $this->assertStringContainsString('прочитано 4 карток; блокувальних розбіжностей 0 із 25 правил; 6 пропущено (перевірка неповна); попереджень 0', $out);
+        $this->assertStringContainsString('прочитано 4 карток; блокувальних розбіжностей 0 із 26 правил; 6 пропущено (перевірка неповна); попереджень 0', $out);
     }
 
     public function test_m07_the_summary_does_not_mention_skipping_when_nothing_is_skipped(): void
@@ -1309,7 +1309,7 @@ class DocsTasksCheckTest extends TestCase
 
     public function test_m12_the_known_non_cards_are_not_mentioned(): void
     {
-        foreach (['MILESTONES', 'REPORT', 'BACKLOG', 'DATES'] as $name) {
+        foreach (['MILESTONES', 'REPORT', 'BACKLOG', 'DATES', 'OWNER-CHECKS'] as $name) {
             file_put_contents($this->dir.'/'.$name.'.md', "# {$name}\n");
         }
         file_put_contents($this->dir.'/DATES.tsv', "# built\n");
@@ -1319,10 +1319,131 @@ class DocsTasksCheckTest extends TestCase
         unlink($dates);
 
         $this->assertSame(0, $code, $out);
-        foreach (['README', 'TEMPLATE', 'OVERVIEW', 'MILESTONES', 'REPORT', 'BACKLOG', 'DATES'] as $name) {
+        foreach (['README', 'TEMPLATE', 'OVERVIEW', 'MILESTONES', 'REPORT', 'BACKLOG', 'DATES', 'OWNER-CHECKS'] as $name) {
             $this->assertStringNotContainsString($name.'.md:', $out);
             $this->assertStringNotContainsString("[{$name}.md]", $out);
         }
         $this->assertStringContainsString('прочитано 4 карток; блокувальних розбіжностей 0; попереджень 0', $out);
+    }
+
+    // ---- P-213: rule 26 and the owner-checks list ----
+
+    private function ownerSection(string $where, string $what = "**Що:** чи видно кнопку?\n"): string
+    {
+        return "## Перевірка власником\n\n{$where}\n\n{$what}";
+    }
+
+    public function test_rule_26_a_review_card_with_where_passes_both_21_and_26(): void
+    {
+        $this->makeFourthReview(withOwnerCheck: true, section: $this->ownerSection('**Де:** `/admin/x`.'));
+
+        $out = $this->assertNotBlocked('[26] Картка review без рядка «Де» у розділі «Перевірка власником» (блокувальне): 0');
+        $this->assertStringContainsString('[21] Картка review без непорожнього розділу «Перевірка власником» (блокувальне): 0', $out);
+    }
+
+    public function test_rule_26_a_non_empty_section_without_where_passes_21_and_fails_only_26(): void
+    {
+        $this->makeFourthReview(withOwnerCheck: true, section: "## Перевірка власником\n\n**Що:** чи видно кнопку?\n");
+
+        $out = $this->assertBlocked('A-04 is [review] and its [## Перевірка власником] section has no [Де:] line');
+        $this->assertStringContainsString('[21] Картка review без непорожнього розділу «Перевірка власником» (блокувальне): 0', $out);
+        $this->assertStringContainsString('[26] Картка review без рядка «Де» у розділі «Перевірка власником» (блокувальне): 1', $out);
+        $this->assertStringContainsString('A-04-fourth.md:', $out);
+    }
+
+    public function test_rule_26_does_not_repeat_rule_21_on_a_missing_section(): void
+    {
+        $this->makeFourthReview(withOwnerCheck: false);
+
+        $out = $this->assertBlocked('A-04 is [review] and has no [## Перевірка власником] section');
+        $this->assertStringContainsString('[26] Картка review без рядка «Де» у розділі «Перевірка власником» (блокувальне): 0', $out);
+    }
+
+    public function test_rule_26_an_empty_where_line_is_no_where(): void
+    {
+        $this->makeFourthReview(withOwnerCheck: true, section: $this->ownerSection('**Де:**'));
+
+        $this->assertBlocked('has no [Де:] line with text');
+    }
+
+    public function test_rule_26_reads_the_same_field_as_21_so_a_where_in_another_section_does_not_count(): void
+    {
+        $this->makeFourthReview(withOwnerCheck: true, section: "## Перевірка власником\n\n**Що:** чи видно?\n\n## Перевірка власником приймання, 2026-10-11\n\n**Де:** `/admin/x`\n");
+
+        $this->assertBlocked('has no [Де:] line with text');
+    }
+
+    public function test_rule_26_ignores_a_card_that_is_not_in_review(): void
+    {
+        $this->assertNotBlocked('[26] Картка review без рядка «Де» у розділі «Перевірка власником» (блокувальне): 0');
+    }
+
+    /** @return array<string, array{0: string, 1: list<string>}> */
+    public static function whereKeys(): array
+    {
+        return [
+            'an address' => ['**Де:** меню «Парк одиниць», `/admin/fleet-units`.', ['/admin/fleet-units']],
+            'list, item and create are one screen' => ['**Де:** `/admin/orders`, `/admin/orders/<id>`, `/admin/orders/1711`, `/admin/orders/create`.', ['/admin/orders']],
+            'two screens, two keys' => ['**Де:** «Позначки дошки» (`/admin/board-marks`) і `/admin/occupancy-board`.', ['/admin/board-marks', '/admin/occupancy-board']],
+            'a screen name after "екран"' => ['**Де:** екран «Видача й повернення», кнопка «Скасувати бронь».', ['«Видача й повернення»']],
+            'a screen name after "список"' => ['**Де:** список «Видача й повернення», сам рядок.', ['«Видача й повернення»']],
+            'a bold menu item' => ['**Де:** і новий пункт меню **«Застави»** — список.', ['«Застави»']],
+            'a button in guillemets is not a screen' => ['**Де:** картка замовлення, кнопка «Узяти заставу».', ['Інше']],
+            'nothing to look at' => ['**Де:** дивитися нічого — це сторожі.', ['Дивитися нічого']],
+            'nothing wins over an address in the explanation' => ['**Де:** дивитися нічого, бачив `/admin/orders`.', ['Дивитися нічого']],
+            'no place' => ['**Де:** будь-яка сторінка адмінки.', ['Інше']],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('whereKeys')]
+    public function test_owner_list_group_keys_come_from_the_where_text(string $where, array $expected): void
+    {
+        $this->assertSame($expected, \App\Support\Docs\OwnerCheckList::keys($where));
+    }
+
+    public function test_owner_list_takes_where_and_what_verbatim_and_stops_where_at_the_next_label(): void
+    {
+        $section = "**Де:** меню «А»,\nдругий рядок `/admin/a`.\n\n**Що:**\n\n- пункт один\n- пункт **два**\n\n**Чого не доведено:** х\n";
+
+        $this->assertSame("**Де:** меню «А»,\nдругий рядок `/admin/a`.", \App\Support\Docs\OwnerCheckList::where($section));
+        $this->assertSame("**Що:**\n\n- пункт один\n- пункт **два**\n\n**Чого не доведено:** х", \App\Support\Docs\OwnerCheckList::what($section));
+    }
+
+    public function test_owner_list_is_written_with_write_groups_by_place_and_is_identical_on_a_second_run(): void
+    {
+        $this->makeFourthReview(withOwnerCheck: true, section: $this->ownerSection('**Де:** меню «Замовлення», `/admin/orders/<id>`.', "**Що:** чи видно кнопку?\n"));
+
+        [$code, $out] = $this->run_(['--write' => true]);
+        $this->assertSame(0, $code, $out);
+        $this->assertStringContainsString('Owner checks regenerated', $out);
+        $first = file_get_contents($this->dir.'/OWNER-CHECKS.md');
+
+        $this->assertStringContainsString('Карток у `review`: 1. Груп: 1', $first);
+        $this->assertStringContainsString("## /admin/orders (1)\n\n### [A-04](A-04-fourth.md) — Fourth card\n\n**Де:** меню «Замовлення», `/admin/orders/<id>`.\n\n**Що:** чи видно кнопку?", $first);
+
+        [, $second] = $this->run_(['--write' => true]);
+        $this->assertSame($first, file_get_contents($this->dir.'/OWNER-CHECKS.md'));
+        $this->assertStringNotContainsString('OWNER-CHECKS.md]', $second, 'the generated file is not mistaken for a card');
+    }
+
+    public function test_owner_list_is_not_written_when_write_board_is_refused(): void
+    {
+        copy(self::FIXTURES.'/write/README.input.md', $this->dir.'/README.md');
+
+        [$code] = $this->run_(['--write' => true, '--board' => true]);
+
+        $this->assertSame(1, $code);
+        $this->assertFileDoesNotExist($this->dir.'/OWNER-CHECKS.md');
+    }
+
+    public function test_owner_list_does_not_list_the_acceptance_section_or_cards_outside_review(): void
+    {
+        $this->makeFourthReview(withOwnerCheck: true, section: "## Перевірка власником\n\n**Де:** `/admin/x`\n\n**Що:** так?\n\n## Перевірка власником приймання, 2026-10-11\n\nприйнято, слово-маркер-приймання\n");
+
+        $this->run_(['--write' => true]);
+        $text = file_get_contents($this->dir.'/OWNER-CHECKS.md');
+
+        $this->assertStringNotContainsString('слово-маркер-приймання', $text);
+        $this->assertStringNotContainsString('A-01', $text);
     }
 }

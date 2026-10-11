@@ -6,7 +6,7 @@ namespace App\Support\Docs;
 final class TaskCorpus
 {
     /** Files in the cards directory that are known not to be cards (docs/tasks/M-12). */
-    public const NOT_CARDS = ['README', 'TEMPLATE', 'OVERVIEW', 'MILESTONES', 'REPORT', 'BACKLOG', 'DATES'];
+    public const NOT_CARDS = ['README', 'TEMPLATE', 'OVERVIEW', 'MILESTONES', 'REPORT', 'BACKLOG', 'DATES', 'OWNER-CHECKS'];
 
     /**
      * @param  array<string, TaskCard>  $cards  keyed by file name, sorted
