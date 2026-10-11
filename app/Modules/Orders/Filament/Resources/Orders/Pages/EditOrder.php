@@ -5,10 +5,12 @@ namespace App\Modules\Orders\Filament\Resources\Orders\Pages;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Customers\Filament\PhoneShape;
 use App\Modules\Orders\Actions\EditOrder as EditOrderAction;
+use App\Modules\Orders\Actions\ChannelCorrection;
 use App\Modules\Orders\Actions\EditedOrder;
 use App\Modules\Orders\Actions\OrderEditRefused;
 use App\Modules\Orders\Actions\OrderLineRefused;
 use App\Modules\Orders\Enums\DiscountReason;
+use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Exceptions\ImportedOrderIsReadOnly;
 use App\Modules\Orders\Filament\OrderCardPresenter;
@@ -157,6 +159,15 @@ class EditOrder extends EditRecord
                     ->required(fn (Get $get): bool => is_numeric($get('discount_amount')) && (float) $get('discount_amount') > 0)
                     ->helperText('Без причини знижка не зберігається.'),
             ]),
+            Section::make('Звідки замовлення')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
+                // P-223: the channel is a fact about the past; correcting it leaves a line in the journal.
+                // Empty is an answer ("not known", P-221), so the field is never required.
+                Select::make('channel')
+                    ->label('Канал')
+                    ->options(fn (): array => OrderCardPresenter::channelOptions())
+                    ->placeholder('Не вказано')
+                    ->helperText('Виправлення каналу лишає запис у журналі замовлення.'),
+            ]),
         ]);
     }
 
@@ -212,6 +223,7 @@ class EditOrder extends EditRecord
             'items' => $lines,
             'discount_amount' => (float) $order->discount_amount,
             'discount_reason' => $order->discount_reason?->value,
+            'channel' => $order->channel?->value,
             ...OrderFormDeposit::fillFor($order),
         ];
     }
@@ -230,6 +242,7 @@ class EditOrder extends EditRecord
                 $data['discount_amount'] ?? null,
                 filled($data['discount_reason'] ?? null) ? $data['discount_reason'] : null,
                 OrderFormDeposit::customOf($data),
+                new ChannelCorrection(OrderChannel::tryFrom((string) ($data['channel'] ?? ''))),
             );
         } catch (OrderLineRefused|OrderEditRefused|ImportedOrderIsReadOnly $e) {
             Notification::make()->title('Замовлення не збережено')->body($e->getMessage())->danger()->persistent()->send();

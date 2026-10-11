@@ -9,6 +9,7 @@ use App\Modules\Orders\Enums\DiscountReason;
 use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Exceptions\ImportedOrderIsReadOnly;
+use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
@@ -81,6 +82,7 @@ final class EditOrder
         null|string|int|float $discountAmount = null,
         null|string|DiscountReason $discountReason = null,
         ?CustomDeposit $customDeposit = null,
+        ?ChannelCorrection $channel = null,
     ): EditedOrder {
         if (! $actor->exists) {
             throw new InvalidArgumentException('Editing an order needs a stored actor.');
@@ -91,7 +93,7 @@ final class EditOrder
 
         $rule = RentalShopSetting::current()->depositRule();
 
-        return DB::transaction(function () use ($actor, $order, $lines, $replaceClientId, $correctClient, $discountAmount, $discountReason, $customDeposit, $rule): EditedOrder {
+        return DB::transaction(function () use ($actor, $order, $lines, $replaceClientId, $correctClient, $discountAmount, $discountReason, $customDeposit, $channel, $rule): EditedOrder {
             // Read from the locked row, not from the caller's model (as TransitionOrder does).
             $current = Order::query()->lockForUpdate()->findOrFail($order->getKey());
 
@@ -125,6 +127,11 @@ final class EditOrder
                 $changes[] = 'deposit';
             }
 
+            $channelNote = $this->writeChannel($current, $channel);
+            if ($channelNote !== null) {
+                $changes[] = 'channel';
+            }
+
             if ($changes === []) {
                 $order->setRawAttributes($current->getAttributes(), true);
 
@@ -145,7 +152,7 @@ final class EditOrder
                 'from_status' => null,
                 'to_status' => null,
                 'occurred_at' => now(),
-                'note' => implode('; ', array_map(fn (string $c): string => self::CHANGE_WORDS[$c], $changes)),
+                'note' => implode('; ', array_map(fn (string $c): string => $c === 'channel' ? (string) $channelNote : self::CHANGE_WORDS[$c], $changes)),
             ]);
 
             $found = array_map(
@@ -165,6 +172,7 @@ final class EditOrder
         'lines' => 'позиції',
         'discount' => 'знижка',
         'deposit' => 'застава',
+        'channel' => 'канал',
     ];
 
     /** @return array{0: string, 1: ?DiscountReason} */
@@ -190,6 +198,26 @@ final class EditOrder
         }
 
         return [$amount, $reason];
+    }
+
+    /**
+     * P-223: the channel is a fact about the past, so a correction names both words in the
+     * journal's note ("канал: Телефон → Особисто"; "—" is not known). The bookings carry the
+     * same value (CreateOrder, P-221) and are kept in step. Returns the note, or null when
+     * nothing was asked or nothing differs. No new event type: it is a correction of the
+     * order, which is what `edit` already says.
+     */
+    private function writeChannel(Order $order, ?ChannelCorrection $channel): ?string
+    {
+        if ($channel === null || $order->channel === $channel->to) {
+            return null;
+        }
+
+        $was = $order->channel;
+        $order->channel = $channel->to;
+        RentalBooking::query()->where('order_id', $order->id)->update(['channel' => $channel->to?->value]);
+
+        return self::CHANGE_WORDS['channel'].': '.OrderCardPresenter::channelLabel($was).' → '.OrderCardPresenter::channelLabel($channel->to);
     }
 
     private function writeCustomDeposit(Order $order, ?CustomDeposit $custom): bool
