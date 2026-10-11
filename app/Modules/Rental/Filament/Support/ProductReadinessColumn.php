@@ -20,14 +20,27 @@ use Illuminate\Database\Eloquent\Builder;
  *  - no tariff: no `rental_tariffs` row, so the rental price per day is unknown.
  * A product with neither lack shows nothing: only what is missing is flagged.
  *
+ * P-225: two more lacks, no Ukrainian and no Russian name (ADR 0009 asks for both).
+ * A missing translation row and an empty or blank `name` are the same lack: either
+ * way the storefront prints an empty title. Counted for every product, published or
+ * not: the empty name belongs to the product, not to its publication.
+ * Warning, like the tariff: a product without a name still sells, badly.
+ *
  * Plain Filament badges, no own CSS (no Tailwind utilities in the admin, ADR 0019).
- * Both lists must eager-load `variants` and `tariff`, else this costs a query per row.
+ * Both lists must eager-load `variants`, `tariff` and `translations`, else this costs a query per row.
  */
 final class ProductReadinessColumn
 {
     public const NO_VARIANT = 'Немає варіанта';
 
     public const NO_TARIFF = 'Немає тарифу';
+
+    public const NO_NAME_UK = 'Немає української назви';
+
+    public const NO_NAME_RU = 'Немає російської назви';
+
+    /** ADR 0009: both languages are required. Locale => lack. */
+    private const NAME_LACKS = ['uk' => self::NO_NAME_UK, 'ru' => self::NO_NAME_RU];
 
     /** @return list<string> */
     public static function lacks(CatalogueProduct $product): array
@@ -38,6 +51,12 @@ final class ProductReadinessColumn
         }
         if ($product->tariff === null) {
             $lacks[] = self::NO_TARIFF;
+        }
+        foreach (self::NAME_LACKS as $locale => $lack) {
+            $name = $product->translations->firstWhere('locale', $locale)?->name;
+            if ($name === null || trim($name) === '') {
+                $lacks[] = $lack;
+            }
         }
 
         return $lacks;
@@ -61,11 +80,23 @@ final class ProductReadinessColumn
             ->options([
                 'no_variant' => 'Без варіанта',
                 'no_tariff' => 'Без тарифу',
+                'no_name_uk' => 'Без української назви',
+                'no_name_ru' => 'Без російської назви',
             ])
             ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
                 'no_variant' => $query->whereDoesntHave('variants'),
                 'no_tariff' => $query->whereDoesntHave('tariff'),
+                'no_name_uk' => self::withoutName($query, 'uk'),
+                'no_name_ru' => self::withoutName($query, 'ru'),
                 default => $query,
             });
+    }
+
+    private static function withoutName(Builder $query, string $locale): Builder
+    {
+        return $query->whereDoesntHave('translations', fn (Builder $t) => $t
+            ->where('locale', $locale)
+            ->whereNotNull('name')
+            ->whereRaw("TRIM(name) <> ''"));
     }
 }

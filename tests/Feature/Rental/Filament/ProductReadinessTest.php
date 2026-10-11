@@ -12,6 +12,7 @@ use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\ListCatalogueP
 use App\Modules\Rental\Filament\Support\ProductPriceColumn;
 use App\Modules\Rental\Filament\Support\ProductReadinessColumn;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CatalogueProductTranslation;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Rental\Models\RentalTariff;
@@ -83,7 +84,7 @@ class ProductReadinessTest extends TestCase
         $this->assertSame(1, substr_count($html, ProductReadinessColumn::NO_VARIANT));
         $this->assertSame(1, substr_count($html, ProductReadinessColumn::NO_TARIFF));
 
-        $complete = $this->product('complete-alone', variant: true, tariff: true)->load('variants', 'tariff');
+        $complete = $this->named('complete-alone', ['uk' => 'Намет', 'ru' => 'Палатка']);
         $this->assertSame([], ProductReadinessColumn::lacks($complete));
     }
 
@@ -167,5 +168,93 @@ class ProductReadinessTest extends TestCase
         $html = $this->get(CatalogueProductResource::getUrl('index'))->assertOk()->getContent();
         $this->assertStringNotContainsString(ProductReadinessColumn::NO_VARIANT, $html, 'after the variant is made the product is no longer flagged');
         $this->assertStringContainsString('3 800 грн', $html);
+    }
+
+    /** @param array<string, ?string> $names locale => name; a null name stores no row */
+    private function named(string $slug, array $names): CatalogueProduct
+    {
+        $product = $this->product($slug, variant: true, tariff: true);
+        foreach ($names as $locale => $name) {
+            CatalogueProductTranslation::create(['catalogue_product_id' => $product->id, 'locale' => $locale, 'name' => $name ?? '']);
+        }
+
+        return $product->load('variants', 'tariff', 'translations');
+    }
+
+    public function test_the_words_of_the_language_lacks_are_fixed(): void
+    {
+        $this->assertSame('Немає української назви', ProductReadinessColumn::NO_NAME_UK);
+        $this->assertSame('Немає російської назви', ProductReadinessColumn::NO_NAME_RU);
+    }
+
+    public function test_a_product_without_a_ukrainian_name_says_so_and_only_that(): void
+    {
+        $this->named('no-uk', ['ru' => 'Намет']);
+        $this->named('whole', ['uk' => 'Намет', 'ru' => 'Палатка']);
+
+        foreach ($this->screens() as $screen => $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+            $this->assertSame(1, substr_count($html, ProductReadinessColumn::NO_NAME_UK), "{$screen}: only the product without it");
+            $this->assertSame(0, substr_count($html, ProductReadinessColumn::NO_NAME_RU), $screen);
+        }
+    }
+
+    public function test_a_product_without_a_russian_name_says_so_and_only_that(): void
+    {
+        $this->named('no-ru', ['uk' => 'Намет']);
+        $this->named('whole', ['uk' => 'Намет', 'ru' => 'Палатка']);
+
+        foreach ($this->screens() as $screen => $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+            $this->assertSame(1, substr_count($html, ProductReadinessColumn::NO_NAME_RU), "{$screen}: only the product without it");
+            $this->assertSame(0, substr_count($html, ProductReadinessColumn::NO_NAME_UK), $screen);
+        }
+    }
+
+    public function test_an_empty_or_blank_name_counts_as_missing_the_same_as_no_row(): void
+    {
+        $empty = $this->named('empty', ['uk' => '', 'ru' => '   ']);
+        $this->assertSame([ProductReadinessColumn::NO_NAME_UK, ProductReadinessColumn::NO_NAME_RU], ProductReadinessColumn::lacks($empty));
+
+        $noRows = $this->named('none', []);
+        $this->assertSame([ProductReadinessColumn::NO_NAME_UK, ProductReadinessColumn::NO_NAME_RU], ProductReadinessColumn::lacks($noRows));
+
+        $this->assertSame([], ProductReadinessColumn::lacks($this->named('ok', ['uk' => 'А', 'ru' => 'Б'])));
+    }
+
+    public function test_the_language_lack_is_counted_for_an_unpublished_product_too(): void
+    {
+        $product = $this->named('hidden', ['ru' => 'Намет']);
+        $product->forceFill(['is_published' => false])->save();
+
+        $html = $this->get(CatalogueProductResource::getUrl('index'))->assertOk()->getContent();
+        $this->assertSame(1, substr_count($html, ProductReadinessColumn::NO_NAME_UK));
+    }
+
+    public function test_the_filter_keeps_only_the_products_lacking_the_chosen_language(): void
+    {
+        $noUk = $this->named('no-uk', ['ru' => 'Б']);
+        $noRu = $this->named('no-ru', ['uk' => 'А']);
+        $blankUk = $this->named('blank-uk', ['uk' => ' ', 'ru' => 'Б']);
+        $whole = $this->named('whole', ['uk' => 'А', 'ru' => 'Б']);
+
+        Livewire::test(ListCatalogueProducts::class)
+            ->filterTable('readiness', 'no_name_uk')
+            ->assertCanSeeTableRecords([$noUk, $blankUk])
+            ->assertCanNotSeeTableRecords([$noRu, $whole]);
+
+        Livewire::test(ListCatalogueProducts::class)
+            ->filterTable('readiness', 'no_name_ru')
+            ->assertCanSeeTableRecords([$noRu])
+            ->assertCanNotSeeTableRecords([$noUk, $blankUk, $whole]);
+    }
+
+    public function test_the_language_lack_is_a_warning_not_a_danger(): void
+    {
+        $column = ProductReadinessColumn::make();
+        $this->assertNotNull($column);
+        $closure = (new \ReflectionProperty($column, 'color'))->getValue($column);
+        $this->assertSame('warning', $column->evaluate($closure, ['state' => ProductReadinessColumn::NO_NAME_UK]));
+        $this->assertSame('danger', $column->evaluate($closure, ['state' => ProductReadinessColumn::NO_VARIANT]));
     }
 }
