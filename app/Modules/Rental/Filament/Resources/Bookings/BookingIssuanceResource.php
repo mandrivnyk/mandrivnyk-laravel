@@ -31,6 +31,7 @@ use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Exceptions\UnitNotPinnable;
 use App\Modules\Rental\Filament\Resources\Bookings\Pages\ListBookingIssuance;
 use App\Modules\Rental\Filament\Resources\FleetUnits\FleetUnitResource;
+use App\Modules\Rental\Fleet\Overdue;
 use App\Modules\Rental\Fleet\PinReasons;
 use App\Modules\Rental\Fleet\UnitAvailability;
 use App\Modules\Rental\Labels\BookingStatusLabel;
@@ -52,6 +53,8 @@ use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
@@ -669,6 +672,10 @@ class BookingIssuanceResource extends Resource
             // P-196: what replacements took off the sum, from the journal; the refund button reads it without a query per row.
             ->selectSub(DB::table('rental_booking_price_changes as replaced')->selectRaw('sum(replaced.was_total - replaced.now_total)')
                 ->whereColumn('replaced.booking_id', 'rental_bookings.id')->where('replaced.reason', 'replacement'), 'replacement_reduced')
+            // P-214: the oldest planned end among the booking's overdue rows, by the one definition of "overdue"; the words in the row read it.
+            ->selectSub(Overdue::constrain(DB::table('occupancies as overdue_occ')->selectRaw('min(overdue_occ.planned_to)')
+                ->whereColumn('overdue_occ.booking_id', 'rental_bookings.id')
+                ->where('overdue_occ.cause', OccupancyCause::Booking->value), 'overdue_occ'), 'overdue_since')
             ->selectSub(DB::table('orders')->select('number')->whereColumn('orders.id', 'rental_bookings.order_id'), 'order_number');
     }
 
@@ -705,6 +712,25 @@ class BookingIssuanceResource extends Resource
         return "{$number} · ".($from === $to ? $from : "{$from} – {$to}")." · {$positions}";
     }
 
+    /** P-214: a booking is late when it is issued and one of its rows is overdue. A returned one waiting for inspection is not: the client has handed it back. */
+    private static function whereOverdue(Builder $query): Builder
+    {
+        return $query->where('rental_bookings.status', BookingStatus::Issued->value)
+            ->whereExists(fn ($q) => Overdue::constrain($q->from('occupancies as late')->selectRaw('1')
+                ->whereColumn('late.booking_id', 'rental_bookings.id')
+                ->where('late.cause', OccupancyCause::Booking->value), 'late'));
+    }
+
+    /** P-214: the words in the row. Null unless the booking is late; read from the list query, no query per row. */
+    public static function overdueSentence(RentalBooking $booking): ?string
+    {
+        if ($booking->status !== BookingStatus::Issued || ($booking->overdue_since ?? null) === null) {
+            return null;
+        }
+
+        return 'Прострочено на '.Overdue::daysWords(Overdue::daysSince($booking->overdue_since)).'. Клієнт зазвичай продовжує: «Ще» → «Продовжити».';
+    }
+
     /** The status the filter currently narrows to, or null when it hides nothing. */
     private static function shownStatus(mixed $livewire): ?string
     {
@@ -734,7 +760,25 @@ class BookingIssuanceResource extends Resource
                     ->label('Статус')
                     ->options(BookingStatusLabel::options())
                     ->default(BookingStatus::Issued->value),
+                // P-214: three quick cuts. Each only narrows what is shown (the status filter still applies); off, they change nothing.
+                Filter::make('issue_today')
+                    ->label('Сьогодні видати')
+                    ->toggle()
+                    ->query(fn (Builder $query): Builder => $query
+                        ->whereIn('rental_bookings.status', array_map(fn (BookingStatus $s) => $s->value, array_filter(BookingStatus::cases(), fn (BookingStatus $s) => static::canIssueFrom($s) && $s !== BookingStatus::Issued)))
+                        ->whereDate('rental_bookings.date_from', Overdue::today())),
+                Filter::make('return_today')
+                    ->label('Сьогодні повернути')
+                    ->toggle()
+                    ->query(fn (Builder $query): Builder => $query
+                        ->where('rental_bookings.status', BookingStatus::Issued->value)
+                        ->whereDate('rental_bookings.date_to', Overdue::today())),
+                Filter::make('overdue')
+                    ->label('Прострочено')
+                    ->toggle()
+                    ->query(fn (Builder $query): Builder => static::whereOverdue($query)),
             ])
+            ->filtersLayout(FiltersLayout::AboveContent)
             ->columns([
                 TextColumn::make('id')->label('Бронь')->sortable(),
                 TextColumn::make('order')
@@ -759,7 +803,9 @@ class BookingIssuanceResource extends Resource
                     ->toggleable()->label('Статус')->badge()
                     ->formatStateUsing(fn (BookingStatus $state): string => BookingStatusLabel::label($state))
                     ->color(fn (BookingStatus $state): ?string => BookingStatusLabel::color($state))
-                    ->icon(fn (BookingStatus $state): ?string => BookingStatusLabel::icon($state)),
+                    ->icon(fn (BookingStatus $state): ?string => BookingStatusLabel::icon($state))
+                    // P-214: the days late are said in words under the badge, not in a colour and not in a column of their own (P-189).
+                    ->description(fn (RentalBooking $record): ?string => static::overdueSentence($record)),
                 TextColumn::make('cancel_reason')
                     ->toggleable()
                     ->label('Причина скасування')

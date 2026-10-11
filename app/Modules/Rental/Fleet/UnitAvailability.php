@@ -61,6 +61,6 @@ final class UnitAvailability
                     ->whereDate('occupancies.planned_from', '<=', $to->toDateString())
                     ->where(fn ($q) => $q
                         ->whereDate('occupancies.planned_to', '>=', $from->toDateString())
-                        ->orWhere(fn ($q) => $q->whereNotNull('occupancies.actual_from')->whereDate('occupancies.planned_to', '<', now()->toDateString())))));
+                        ->orWhere(fn ($q) => Overdue::constrain($q)))));
     }
 }
