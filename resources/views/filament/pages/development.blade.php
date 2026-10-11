@@ -182,6 +182,28 @@
                 </ul>
             </section>
 
+            {{-- P-215: read from the Дорожня карта section of MILESTONES.md and nowhere else. No number is drawn from the steps and no state from the cards (ADR 0030). --}}
+            <section class="dev-standing-roadmap">
+                <h2 class="dev-title">Дорожня карта</h2>
+                <p class="dev-muted">Кроки в порядку файлу <code>docs/tasks/MILESTONES.md</code>; стан кожного й позначку поточного кроку ставить людина, екран їх лише читає. Кроки не рівні між собою, тож підсумку по них немає.</p>
+                @if ($st->roadmap === [])
+                    <div class="dev-notice dev-notice-warn">{{ $st->roadmapProblem }}</div>
+                @else
+                    @if ($st->roadmapProblem !== null)
+                        <div class="dev-notice dev-notice-warn">{{ $st->roadmapProblem }}</div>
+                    @endif
+                    <ol class="dev-roadmap">
+                        @foreach ($st->roadmap as $r)
+                            <li class="dev-road-step{{ $r['here'] ? ' dev-road-here' : '' }}" data-road-step @if ($r['here']) data-road-here aria-current="step" @endif>
+                                <div class="dev-road-head">{{ $r['step'] }} <span class="dev-road-state">{{ $r['state'] }}</span>@if ($r['here']) <span class="dev-road-marker">ми тут</span>@endif</div>
+                                <div class="dev-road-line"><span>Що в ньому:</span> {{ $r['contents'] }}</div>
+                                <div class="dev-road-line"><span>Коли закривається:</span> {{ $r['closes'] }}</div>
+                            </li>
+                        @endforeach
+                    </ol>
+                @endif
+            </section>
+
             <section class="dev-standing-modules">
                 <h2 class="dev-title">Модулі: оголошений стан</h2>
                 <p class="dev-muted">Стан ставить людина в <code>docs/tasks/MILESTONES.md</code>; екран його лише читає й нічого не виводить із карток. Число карток нижче — <strong>із написаного</strong>, а не з потрібного: нуль карток означає, що про модуль ще не думали подробицями, а не що робити нічого.</p>

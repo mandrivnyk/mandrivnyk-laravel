@@ -32,6 +32,7 @@ final class ProjectStanding
      * @param  list<array<string, mixed>>  $modules
      * @param  list<array<string, mixed>>  $unplaced
      * @param  list<array<string, mixed>>  $returns
+     * @param  list<array{step: string, state: string, contents: string, closes: string, here: bool}>  $roadmap
      */
     public function __construct(
         public readonly array $waitingReview,
@@ -41,6 +42,8 @@ final class ProjectStanding
         public readonly array $unplaced,
         public readonly array $returns,
         public readonly ?string $modulesProblem,
+        public readonly array $roadmap = [],
+        public readonly ?string $roadmapProblem = null,
     ) {}
 
     public static function build(TaskCatalogue $catalogue, ?string $milestonesFile): self
@@ -86,13 +89,78 @@ final class ProjectStanding
             $unplaced = array_map(fn (string $m, array $ids) => ['milestone' => $m, 'ids' => $ids], array_keys($unplaced), $unplaced);
         }
 
-        return new self($review, $blocked, $ready, $modules, $unplaced, self::returns($cards, $declared), $problem);
+        [$roadmap, $roadmapProblem] = self::readRoadmap($milestonesFile);
+
+        return new self($review, $blocked, $ready, $modules, $unplaced, self::returns($cards, $declared), $problem, $roadmap, $roadmapProblem);
     }
 
     /** The report's numerator, one card at a time. */
     public static function isReturn(array $card): bool
     {
         return in_array($card['kind'], self::RETURN_KINDS, true) && $card['status'] !== self::CANCELLED;
+    }
+
+    /**
+     * P-215: the file is cut into sections by its headings, and each table is read only from
+     * the section that holds its own header row. Before this a row of four cells with a
+     * digit first was taken as a module wherever in the file it stood; the roadmap table
+     * escaped only because it has five columns, which was luck and not a guard.
+     *
+     * @return list<array{heading: string, lines: list<string>}>
+     */
+    private static function sections(string $file): array
+    {
+        $sections = [['heading' => '', 'lines' => []]];
+        foreach (preg_split('/\r\n|\n/', (string) file_get_contents($file)) as $line) {
+            if (preg_match('/^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$/u', $line, $m)) {
+                $sections[] = ['heading' => trim(str_replace(['*', '`'], '', $m[1])), 'lines' => []];
+            } else {
+                $sections[count($sections) - 1]['lines'][] = $line;
+            }
+        }
+
+        return $sections;
+    }
+
+    /** @return list<string>|null the cells of a table line, cleaned of bold and code marks; null for any other line */
+    private static function cells(string $line): ?array
+    {
+        if (! str_starts_with(ltrim($line), '|')) {
+            return null;
+        }
+
+        return array_map(fn (string $x) => trim(str_replace(['*', '`'], '', $x)), explode('|', trim(trim($line), '|')));
+    }
+
+    /**
+     * The body rows of the table in one section whose header row is exactly $header (compared
+     * lowercased), as lists of cells. The separator row is dropped; rows are those of the
+     * table itself, which ends at the first line that is not a table line.
+     *
+     * @param  list<string>  $header
+     * @return list<list<string>>|null null when the section holds no such table
+     */
+    private static function tableRows(array $section, array $header): ?array
+    {
+        $rows = null;
+        foreach ($section['lines'] as $line) {
+            $cells = self::cells($line);
+            if ($rows === null) {
+                if ($cells !== null && array_map('mb_strtolower', $cells) === $header) {
+                    $rows = [];
+                }
+
+                continue;
+            }
+            if ($cells === null) {
+                break;
+            }
+            if (count($cells) === count($header) && ! preg_match('/^:?-{3,}:?$/', $cells[0])) {
+                $rows[] = $cells;
+            }
+        }
+
+        return $rows;
     }
 
     /**
@@ -105,21 +173,59 @@ final class ProjectStanding
         }
 
         $rows = [];
-        foreach (preg_split('/\r\n|\n/', (string) file_get_contents($file)) as $line) {
-            if (! str_starts_with(ltrim($line), '|')) {
-                continue;
+        foreach (self::sections($file) as $section) {
+            foreach (self::tableRows($section, ['#', 'модуль', 'стан', 'віха']) ?? [] as $cells) {
+                if (! ctype_digit($cells[0])) {
+                    continue;
+                }
+                $milestone = mb_strtolower($cells[3]) === 'немає віхи' || $cells[3] === '' ? null : $cells[3];
+                $rows[] = ['number' => $cells[0], 'name' => $cells[1], 'state' => $cells[2], 'milestone' => $milestone];
             }
-            $cells = array_map(fn (string $x) => trim(str_replace(['*', '`'], '', $x)), explode('|', trim(trim($line), '|')));
-            if (count($cells) !== 4 || ! ctype_digit($cells[0])) {
-                continue;
-            }
-            $milestone = mb_strtolower($cells[3]) === 'немає віхи' || $cells[3] === '' ? null : $cells[3];
-            $rows[] = ['number' => $cells[0], 'name' => $cells[1], 'state' => $cells[2], 'milestone' => $milestone];
         }
 
         return $rows === []
             ? [[], 'у docs/tasks/MILESTONES.md не знайдено жодного рядка таблиці модулів (колонки: №, модуль, стан, віха).']
             : [$rows, null];
+    }
+
+    /**
+     * P-215: the steps of the roadmap, in the order of the file. Everything is read: the state
+     * of a step is the owner's word in the file, and it is derived from no card (ADR 0030).
+     * The marker "ми тут" is whatever stands in the last column; how many steps carry it is
+     * reported, not corrected.
+     *
+     * @return array{0: list<array{step: string, state: string, contents: string, closes: string, here: bool}>, 1: ?string}
+     */
+    private static function readRoadmap(?string $file): array
+    {
+        if ($file === null || ! is_file($file)) {
+            return [[], 'файлу docs/tasks/MILESTONES.md немає: дорожню карту екрану нізвідки взяти. Це не означає, що кроків нуль.'];
+        }
+
+        $rows = [];
+        $found = false;
+        foreach (self::sections($file) as $section) {
+            if (mb_strtolower($section['heading']) !== 'дорожня карта') {
+                continue;
+            }
+            $found = true;
+            foreach (self::tableRows($section, ['крок', 'стан', 'що в ньому', 'коли закривається', 'де ми']) ?? [] as $c) {
+                $rows[] = ['step' => $c[0], 'state' => $c[1], 'contents' => $c[2], 'closes' => $c[3], 'here' => $c[4] !== ''];
+            }
+        }
+
+        if (! $found) {
+            return [[], 'у docs/tasks/MILESTONES.md немає розділу «Дорожня карта»: кроків екрану нізвідки взяти. Це не означає, що кроків нуль.'];
+        }
+        if ($rows === []) {
+            return [[], 'у розділі «Дорожня карта» файлу docs/tasks/MILESTONES.md не знайдено таблиці кроків (колонки: крок, стан, що в ньому, коли закривається, де ми).'];
+        }
+        $here = count(array_filter($rows, fn (array $r) => $r['here']));
+        $note = $here === 1 ? null : ($here === 0
+            ? 'У дорожній карті жоден крок не позначено «ми тут»: екран не вгадує, де ми.'
+            : 'У дорожній карті «ми тут» позначено на кількох кроках одразу: так бути не повинно, виправте файл.');
+
+        return [$rows, $note === null ? null : $note];
     }
 
     /**

@@ -277,3 +277,80 @@
     font-size: 0.8125rem;
     opacity: 0.7;
 }
+
+/* P-215: the roadmap. Steps in the order of the file; the one marked "here" is set apart by a
+   border and a label, not by colour alone. */
+.dev-roadmap {
+    list-style: none;
+    margin: 0.5rem 0 1rem;
+    padding: 0;
+}
+
+.dev-road-step {
+    margin: 0 0 0.5rem;
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--gray-200);
+    border-left: 4px solid var(--gray-300);
+    border-radius: 0.375rem;
+    font-size: 0.875rem;
+}
+
+.dev-road-here {
+    border-color: var(--primary-600);
+    border-left-width: 6px;
+    background: var(--gray-50);
+}
+
+.dev-road-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-weight: 600;
+}
+
+.dev-road-marker {
+    padding: 0 0.5rem;
+    border-radius: 999px;
+    background: var(--primary-600);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.dev-road-state {
+    font-weight: 400;
+    color: var(--gray-600);
+}
+
+.dev-road-line {
+    margin-top: 0.25rem;
+}
+
+.dev-road-line span {
+    color: var(--gray-500);
+    font-size: 0.8125rem;
+}
+
+.dark .dev-road-step {
+    border-color: var(--gray-700);
+    border-left-color: var(--gray-600);
+}
+
+.dark .dev-road-here {
+    border-color: var(--primary-500);
+    background: var(--gray-800);
+}
+
+.dark .dev-road-marker {
+    background: var(--primary-500);
+    color: var(--gray-950);
+}
+
+.dark .dev-road-state {
+    color: var(--gray-300);
+}
+
+.dark .dev-road-line span {
+    color: var(--gray-400);
+}
