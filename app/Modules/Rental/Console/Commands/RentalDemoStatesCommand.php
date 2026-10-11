@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Console\Commands;
 
+use App\Console\Commands\DevGuardedMigrateCommand;
 use App\Models\User;
 use App\Modules\Rental\Demo\DemoStateFailed;
 use App\Modules\Rental\Demo\DemoStates;
@@ -24,8 +25,31 @@ class RentalDemoStatesCommand extends Command
 
     protected $description = 'Put the database into the states the owner-review cards ask to look at, or take them out (plan only by default)';
 
+    /** The reference (dev) database. Anything that is neither this nor a test database is somewhere demo data does not belong. */
+    public const DEV_DATABASE = 'mandrivnyk_app';
+
+    /**
+     * P-218: where this command may run, judged by the database name as DevGuardedMigrateCommand does
+     * (not by APP_ENV). Unlike its isGuarded(), which is true for dev too, dev is ALLOWED here: the owner runs
+     * the command there by hand. Dev is matched exactly, so `mandrivnyk_app_prod` or a future live database
+     * is refused; test databases are matched by the shared prefix.
+     */
+    public static function mayRunOn(string $database): bool
+    {
+        return $database === self::DEV_DATABASE || str_starts_with($database, DevGuardedMigrateCommand::TEST_PREFIX);
+    }
+
     public function handle(DemoStates $demo): int
     {
+        $database = (string) DB::connection()->getDatabaseName();
+        if (! self::mayRunOn($database)) {
+            $this->components->error("Відмова: на базі ({$database}) демонстраційні дані не пишуться і не відкочуються.");
+            $this->line('  Команда працює лише на dev-базі ('.self::DEV_DATABASE.') і на тестових ('.DevGuardedMigrateCommand::TEST_PREFIX.'…).');
+            $this->line('  Прапорця, що знімає цю перевірку, немає навмисно.');
+
+            return self::FAILURE;
+        }
+
         $apply = (bool) $this->option('apply');
         $this->line(($apply ? 'WRITE' : 'PLAN (nothing is written)').' on database '.DB::connection()->getDatabaseName());
 

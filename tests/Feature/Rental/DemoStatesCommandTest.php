@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Rental;
 
+use App\Console\Commands\DevGuardedMigrateCommand;
 use App\Models\User;
+use App\Modules\Rental\Console\Commands\RentalDemoStatesCommand;
 use App\Modules\Orders\Actions\CreateOrder;
 use App\Modules\Rental\Actions\IssueUnit;
 use App\Modules\Rental\Actions\ReinstateUnit;
@@ -34,6 +36,8 @@ class DemoStatesCommandTest extends TestCase
     use RefreshDatabase;
 
     private User $actor;
+
+    private string $home = '';
 
     /** @var list<FleetUnit> */
     private array $units = [];
@@ -67,6 +71,15 @@ class DemoStatesCommandTest extends TestCase
         ]);
         DB::table('orders')->where('id', $created->order->id)->update(['legacy_id' => 77001]);
         DB::table('rental_bookings')->where('order_id', $created->order->id)->update(['legacy_id' => 88001, 'status' => BookingStatus::Returned->value]);
+    }
+
+    protected function tearDown(): void
+    {
+        // The rollback of the test transaction goes to the default connection by name: give it back first.
+        if ($this->home !== '') {
+            config(['database.default' => $this->home]);
+        }
+        parent::tearDown();
     }
 
     private function model(string $slug, string $name): CatalogueProduct
@@ -249,6 +262,58 @@ class DemoStatesCommandTest extends TestCase
             $this->assertStringNotContainsString('rental:demo-states', (string) $event->command);
         }
         $this->assertFalse(DB::table('clients')->where('name', 'like', 'Демо P-212%')->exists(), 'booting the application and the test base class wrote nothing');
+    }
+
+    /** P-218: point the default connection at a database of another name; nothing connects before the refusal. */
+    private function standOn(string $database): void
+    {
+        $this->home = config('database.default');
+        config(['database.connections.elsewhere' => array_merge(config('database.connections.'.config('database.default')), ['database' => $database]), 'database.default' => 'elsewhere']);
+        DB::purge('elsewhere');
+    }
+
+    public function test_it_says_where_it_may_run_by_the_name_of_the_database(): void
+    {
+        $this->assertTrue(RentalDemoStatesCommand::mayRunOn('mandrivnyk_app'), 'dev: the owner runs it there by hand');
+        $this->assertTrue(RentalDemoStatesCommand::mayRunOn('mandrivnyk_app_test'));
+        $this->assertTrue(RentalDemoStatesCommand::mayRunOn('mandrivnyk_app_test_p218_test_3'));
+        $this->assertFalse(RentalDemoStatesCommand::mayRunOn('mandrivnyk_app_prod'), 'dev is matched exactly, not by prefix');
+        $this->assertFalse(RentalDemoStatesCommand::mayRunOn('mandrivnyk'));
+        $this->assertFalse(RentalDemoStatesCommand::mayRunOn('prokat'));
+        $this->assertFalse(RentalDemoStatesCommand::mayRunOn(''));
+        $this->assertTrue(DevGuardedMigrateCommand::isGuarded('mandrivnyk_app'), 'the migrate guard is true for dev; this predicate is not its reuse');
+    }
+
+    public function test_it_refuses_to_write_on_a_database_it_does_not_belong_to_and_names_it(): void
+    {
+        $this->standOn('mandrivnyk_app_live');
+
+        $this->artisan('rental:demo-states', ['--apply' => true, '--actor' => $this->actor->email])
+            ->expectsOutputToContain('Відмова: на базі (mandrivnyk_app_live) демонстраційні дані не пишуться і не відкочуються.')
+            ->assertFailed();
+        $this->artisan('rental:demo-states')->expectsOutputToContain('mandrivnyk_app_live')->assertFailed();
+    }
+
+    public function test_it_refuses_to_roll_back_there_too_and_the_demo_stays_where_it_was_made(): void
+    {
+        $this->apply()->assertSuccessful();
+        $built = $this->snapshot();
+
+        $this->standOn('mandrivnyk_app_live');
+        $this->artisan('rental:demo-states', ['--rollback' => true, '--apply' => true])
+            ->expectsOutputToContain('Відмова: на базі (mandrivnyk_app_live)')
+            ->assertFailed();
+
+        config(['database.default' => $this->home]);
+        $this->assertSame($built, $this->snapshot(), 'the refused rollback removed nothing');
+    }
+
+    public function test_there_is_no_flag_that_lifts_the_guard(): void
+    {
+        $options = array_keys($this->app->make(RentalDemoStatesCommand::class)->getDefinition()->getOptions());
+        foreach (['force', 'no-guard', 'unsafe', 'yes'] as $flag) {
+            $this->assertNotContains($flag, $options);
+        }
     }
 
     /** @return array<string, string> */
