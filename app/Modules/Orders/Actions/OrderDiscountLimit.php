@@ -19,13 +19,7 @@ final class OrderDiscountLimit
     public static function assertWithin(string $itemsSum, string $discount): void
     {
         if (bccomp($discount, $itemsSum, 4) > 0) {
-            throw OrderEditRefused::discountAboveSum(self::show($itemsSum), self::show($discount));
+            throw OrderEditRefused::discountAboveSum(OrderTotal::show($itemsSum), OrderTotal::show($discount));
         }
-    }
-
-    /** `1250.6000` -> `1250.6`, `500.0000` -> `500`: the zeros of the storage scale are not the person's. */
-    private static function show(string $amount): string
-    {
-        return str_contains($amount, '.') ? rtrim(rtrim($amount, '0'), '.') : $amount;
     }
 }

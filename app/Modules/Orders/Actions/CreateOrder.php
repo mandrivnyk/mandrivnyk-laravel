@@ -139,7 +139,7 @@ final class CreateOrder
             }
 
             OrderDiscountLimit::assertWithin($total, (string) $order->discount_amount);
-            $order->forceFill(['total_amount' => OrderTotal::payable($total, (string) $order->discount_amount)])->save();
+            OrderTotal::set($order, OrderTotal::payable($total, (string) $order->discount_amount), 'Створення замовлення');
 
             OrderEvent::create([
                 'order_id' => $order->id,

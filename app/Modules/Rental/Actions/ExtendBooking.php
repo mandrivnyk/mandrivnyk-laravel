@@ -5,6 +5,7 @@ namespace App\Modules\Rental\Actions;
 use App\Models\User;
 use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Exceptions\ImportedOrderIsReadOnly;
+use App\Modules\Orders\Actions\OrderTotal;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
@@ -47,6 +48,9 @@ use InvalidArgumentException;
  * Overlap with another booking is not refused (ADR 0010): the other booking is found and
  * returned, and nothing is done to it. The extended booking is `issued`, the strongest rung: the
  * thing is physically with the client.
+ *
+ * P-205: the order total is written through {@see OrderTotal::set()}, which refuses a result below zero (a fully
+ * discounted order and a re-priced, cheaper extension) with {@see \App\Modules\Orders\Actions\OrderEditRefused}; the screen catches it.
  *
  * P-196: the change of the sum is also a row of the journal ({@see RentalBookingPriceChange}, ground `extension`).
  * It is NOT a ground for a refund: the sum only grows here, and a refund after a replacement is measured
@@ -172,8 +176,7 @@ final class ExtendBooking
         }
 
         if ($items->isNotEmpty()) {
-            $order->total_amount = bcadd((string) $order->total_amount, bcsub($nowTotal, $wasTotal, 4), 4);
-            $order->save();
+            OrderTotal::set($order, bcadd((string) $order->total_amount, bcsub($nowTotal, $wasTotal, 4), 4), 'Продовження прокату');
         }
 
         OrderEvent::create([

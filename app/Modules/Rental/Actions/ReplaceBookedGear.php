@@ -7,6 +7,7 @@ use App\Modules\Orders\Actions\CreateOrder;
 use App\Modules\Orders\Actions\OrderLineParser;
 use App\Modules\Orders\Exceptions\ImportedOrderIsReadOnly;
 use App\Modules\Orders\Filament\OrderFormPresenter;
+use App\Modules\Orders\Actions\OrderTotal;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Rental\Enums\BookingStatus;
@@ -54,6 +55,9 @@ use InvalidArgumentException;
  *  - a row of the journal of sums ({@see RentalBookingPriceChange}, P-196): was, now, ground `replacement`, actor,
  *    time. A refund of the difference after a cheaper replacement is measured from these rows.
  *  - a booking event with the actor (status unchanged) naming old and new model, old and new sum.
+ *
+ * P-205: the order total is written through {@see OrderTotal::set()}; a result below zero (a cheaper model on a
+ * fully discounted order) is refused with {@see \App\Modules\Orders\Actions\OrderEditRefused}, the whole replacement undone, and the screen catches it.
  *
  * Refused, and the caller's transaction with it: a unit of the booking already issued (the thing is out
  * and comes back by {@see ReceiveBooking}); the same model; a model not rented out or without a tariff;
@@ -167,8 +171,7 @@ final class ReplaceBookedGear
                 ]);
             }
             if ($order !== null && $items->isNotEmpty()) {
-                $order->total_amount = bcadd((string) $order->total_amount, bcsub($nowTotal, $wasTotal, 4), 4);
-                $order->save();
+                OrderTotal::set($order, bcadd((string) $order->total_amount, bcsub($nowTotal, $wasTotal, 4), 4), 'Заміна товару в броні');
             }
 
             $note = mb_substr("Форсмажор, заміна: «{$oldName}» -> «{$name}», сума {$this->grn($wasTotal)} -> {$this->grn($nowTotal)} грн. Запропоновано: {$offered}", 0, 255);

@@ -128,6 +128,24 @@ class ExtendBookingScreenTest extends TestCase
         $this->assertSame(BookingStatus::Issued, $booking->fresh()->status);
     }
 
+    public function test_the_screen_says_why_when_the_extension_would_take_the_total_below_zero(): void
+    {
+        $booking = $this->booking();
+        $this->issue($booking, 'T-1');
+        $item = \App\Modules\Orders\Models\OrderItem::where('rental_booking_id', $booking->id)->sole();
+        (new \App\Modules\Orders\Actions\EditOrder)($this->manager, \App\Modules\Orders\Models\Order::find($booking->order_id), [[
+            'item_id' => $item->id, 'product_id' => $this->tent->id, 'date_from' => '2030-02-05', 'date_to' => '2030-02-08', 'quantity' => 1,
+        ]], null, null, '1250', 'student');
+        $this->tent->tariff->tiers()->where('day', 3)->update(['price' => 100]);
+
+        Livewire::test(ListBookingIssuance::class)->filterTable('status', 'issued')
+            ->callAction(TestAction::make('extend')->table($booking), ['date_to' => '2030-02-09', 'reason' => 'Клієнт подзвонив'])
+            ->assertNotified('Не продовжено');
+
+        $this->assertSame('2030-02-08', $booking->fresh()->date_to->toDateString());
+        $this->assertSame('0.0000', \App\Modules\Orders\Models\Order::find($booking->order_id)->total_amount);
+    }
+
     public function test_the_sentence_names_the_sum_and_the_clash_in_whole_hryvnias(): void
     {
         $booking = $this->booking();

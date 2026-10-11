@@ -136,8 +136,7 @@ final class EditOrder
                 $total = bcadd($total, (string) $item->total_price, 4);
             }
             OrderDiscountLimit::assertWithin($total, (string) $current->discount_amount);
-            $current->total_amount = OrderTotal::payable($total, (string) $current->discount_amount);
-            $current->save();
+            OrderTotal::set($current, OrderTotal::payable($total, (string) $current->discount_amount), 'Редагування замовлення');
 
             OrderEvent::create([
                 'order_id' => $current->id,

@@ -30,6 +30,12 @@ final class OrderEditRefused extends InvalidArgumentException
         return new self("Знижка {$discount} грн більша за суму позицій {$itemsSum} грн: замовлення не може коштувати менше за нуль. Знижка не зберігається — зменште її (рівна сумі — можна).");
     }
 
+    /** P-205: {@see OrderTotal::set()}; $action names what was being done, the figures are in hryvnias as the person reads them. */
+    public static function totalBelowZero(string $action, string $was, string $would): self
+    {
+        return new self("{$action}: замовлення не може коштувати менше за нуль. Сума була б {$would} грн (було {$was} грн). Нічого не змінено; зменште знижку, а тоді міняйте.");
+    }
+
     public static function unknownReason(): self
     {
         return new self('Невідома причина знижки.');

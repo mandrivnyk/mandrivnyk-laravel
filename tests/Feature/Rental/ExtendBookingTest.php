@@ -428,4 +428,40 @@ class ExtendBookingTest extends TestCase
             Order::find($booking->order_id)->total_amount,
         ];
     }
+
+    /** P-205: a re-priced extension can be cheaper than the old line (the tariff was cut meanwhile); a fully discounted order must not go below zero. */
+    public function test_an_extension_cannot_take_a_fully_discounted_total_below_zero(): void
+    {
+        [$booking] = $this->issued();
+        $this->discount($booking, '1250.60');
+        $orderId = $booking->order_id;
+        $this->assertSame('0.0000', Order::find($orderId)->total_amount);
+        RentalTariff::where('catalogue_product_id', $this->tent->id)->sole()->tiers()->where('day', 4)->update(['price' => 100]);
+        $events = OrderEvent::count();
+
+        try {
+            $this->extend($booking, '2030-02-09');
+            $this->fail('the extension went through; the order total became '.Order::find($orderId)->total_amount);
+        } catch (\App\Modules\Orders\Actions\OrderEditRefused $e) {
+            $this->assertSame(
+                'Продовження прокату: замовлення не може коштувати менше за нуль. Сума була б -1150.6 грн (було 0 грн). Нічого не змінено; зменште знижку, а тоді міняйте.',
+                $e->getMessage(),
+            );
+        }
+
+        $this->assertSame('0.0000', Order::find($orderId)->total_amount);
+        $this->assertEqualsWithDelta($this->calc(3), (float) $booking->fresh()->total_price, 0.0001, 'refused whole');
+        $this->assertSame($events, OrderEvent::count());
+    }
+
+    public function test_an_extension_that_lands_the_total_exactly_on_zero_goes_through(): void
+    {
+        [$booking] = $this->issued();
+        $this->discount($booking, '1000');
+        RentalTariff::where('catalogue_product_id', $this->tent->id)->sole()->tiers()->where('day', 4)->update(['price' => 1000]);
+
+        $this->extend($booking, '2030-02-09');
+
+        $this->assertSame('0.0000', Order::find($booking->order_id)->total_amount);
+    }
 }

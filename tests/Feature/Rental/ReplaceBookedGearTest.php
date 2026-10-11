@@ -505,4 +505,57 @@ class ReplaceBookedGearTest extends TestCase
 
         $this->get('/admin/booking-issuance?filters[status][value]=request')->assertOk()->assertSee('Відповідь клієнта');
     }
+
+    /** P-205: a hundred percent discount (P-204 allows it) leaves the total at 0; a cheaper model must not take it below. */
+    public function test_a_cheaper_model_cannot_take_a_fully_discounted_total_below_zero(): void
+    {
+        $cheap = $this->product('mat', 'Килимок', [1 => 100, 2 => 150, 3 => 200, 4 => 250, 5 => 300], usedPrice: 400);
+        $booking = $this->booking();
+        $this->discount($booking, '1250.60');
+        $orderId = $booking->order_id;
+        $this->assertSame('0.0000', DB::table('orders')->where('id', $orderId)->value('total_amount'), 'a hundred percent is allowed and leaves nothing to pay');
+        $events = DB::table('rental_booking_price_changes')->count();
+
+        try {
+            $this->accept($booking, $cheap);
+            $this->fail('the replacement went through; the order total became '.DB::table('orders')->where('id', $orderId)->value('total_amount'));
+        } catch (\App\Modules\Orders\Actions\OrderEditRefused $e) {
+            $this->assertSame(
+                'Заміна товару в броні: замовлення не може коштувати менше за нуль. Сума була б -1050.6 грн (було 0 грн). Нічого не змінено; зменште знижку, а тоді міняйте.',
+                $e->getMessage(),
+            );
+        }
+
+        $this->assertSame('0.0000', DB::table('orders')->where('id', $orderId)->value('total_amount'));
+        $this->assertSame($this->tent->id, $booking->fresh()->catalogue_product_id, 'refused whole');
+        $this->assertSame($events, DB::table('rental_booking_price_changes')->count());
+    }
+
+    /** P-205: zero stays allowed, also on the way through a replacement. */
+    public function test_a_replacement_that_lands_the_total_exactly_on_zero_goes_through(): void
+    {
+        $cheap = $this->product('mat', 'Килимок', [1 => 100, 2 => 150, 3 => 200, 4 => 250, 5 => 300], usedPrice: 400);
+        $booking = $this->booking();
+        $this->discount($booking, '200');
+        $orderId = $booking->order_id;
+
+        $this->accept($booking, $cheap);
+
+        $this->assertSame('0.0000', DB::table('orders')->where('id', $orderId)->value('total_amount'));
+        $this->assertSame($cheap->id, $booking->fresh()->catalogue_product_id);
+    }
+
+    public function test_the_screen_shows_the_manager_the_refusal_of_a_negative_total(): void
+    {
+        $cheap = $this->product('mat', 'Килимок', [1 => 100, 2 => 150, 3 => 200, 4 => 250, 5 => 300], usedPrice: 400);
+        $booking = $this->booking();
+        $this->discount($booking, '1250.60');
+        app(OfferReplacement::class)($booking, $this->manager, 'Килимок');
+
+        Livewire::test(ListBookingIssuance::class)->filterTable('status', 'request')
+            ->callAction(TestAction::make('answer')->table($booking), ['answer' => 'accepted', 'replacement_id' => $cheap->id])
+            ->assertNotified('Не записано');
+
+        $this->assertSame($this->tent->id, $booking->fresh()->catalogue_product_id);
+    }
 }

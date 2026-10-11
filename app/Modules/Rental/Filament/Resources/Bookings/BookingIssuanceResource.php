@@ -22,6 +22,7 @@ use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\CancellationKind;
 use App\Modules\Rental\Enums\OfferAnswer;
 use App\Modules\Rental\Exceptions\BookingNotCancellable;
+use App\Modules\Orders\Actions\OrderEditRefused;
 use App\Modules\Rental\Exceptions\BookingNotExtendable;
 use App\Modules\Rental\Exceptions\RefundRefused;
 use App\Modules\Rental\Exceptions\ReplacementRefused;
@@ -213,7 +214,7 @@ class BookingIssuanceResource extends Resource
             ->action(function (RentalBooking $record, array $data): void {
                 try {
                     $done = app(ExtendBooking::class)($record, $data['date_to'], auth()->user(), $data['reason']);
-                } catch (BookingNotExtendable $e) {
+                } catch (BookingNotExtendable|OrderEditRefused $e) {
                     Notification::make()->title('Не продовжено')->body($e->getMessage())->danger()->send();
 
                     return;
@@ -353,7 +354,7 @@ class BookingIssuanceResource extends Resource
                         empty($data['replacement_id']) ? null : CatalogueProduct::query()->findOrFail((int) $data['replacement_id']),
                         empty($data['replacement_id']) || empty($data['new_date_to']) ? null : Carbon::parse($data['new_date_to']),
                     );
-                } catch (RefundRefused|BookingNotCancellable|ReplacementRefused $e) {
+                } catch (RefundRefused|BookingNotCancellable|ReplacementRefused|OrderEditRefused $e) {
                     Notification::make()->title('Не записано')->body($e->getMessage())->danger()->send();
 
                     return;
