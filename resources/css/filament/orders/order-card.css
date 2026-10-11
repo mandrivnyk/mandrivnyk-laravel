@@ -248,6 +248,7 @@
 }
 
 .fi-orders-transition__button,
+.adm-ord-journal-note__button,
 .adm-ord-deposit__button {
     padding: 0.375rem 0.75rem;
     font-size: 0.8125rem;
@@ -261,6 +262,7 @@
 }
 
 .dark .fi-orders-transition__button,
+.dark .adm-ord-journal-note__button,
 .dark .adm-ord-deposit__button {
     color: var(--primary-400);
     background: rgba(0, 0, 0, 0.2);
@@ -389,4 +391,18 @@
     color: var(--gray-500);
     background: rgba(0, 0, 0, 0.1);
     border-color: var(--gray-700);
+}
+
+.adm-ord-journal-note {
+    margin: 0.75rem 0 0;
+}
+
+.adm-ord-actor-note {
+    margin: 0.75rem 0 0;
+    font-size: 0.8125rem;
+    color: var(--gray-600);
+}
+
+.dark .adm-ord-actor-note {
+    color: var(--gray-400);
 }

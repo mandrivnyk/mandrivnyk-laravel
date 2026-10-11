@@ -46,4 +46,10 @@ class OrderPolicy
     {
         return $user->hasFullAccess();
     }
+
+    /** P-220: a note in the journal is the same trust as reading the order. */
+    public function leaveNote(User $user, Order $order): bool
+    {
+        return $user->hasFullAccess();
+    }
 }

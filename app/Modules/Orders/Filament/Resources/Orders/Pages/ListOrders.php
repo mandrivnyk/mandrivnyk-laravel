@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Filament\Resources\Orders\Pages;
 
+use App\Modules\Orders\Filament\Concerns\LeavesOrderNote;
 use App\Modules\Orders\Filament\Concerns\TransitionsOrder;
 use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
@@ -29,7 +30,7 @@ use Livewire\Attributes\Url;
  */
 class ListOrders extends ListRecords
 {
-    use TransitionsOrder;
+    use TransitionsOrder, LeavesOrderNote;
 
     protected static string $resource = OrderResource::class;
 

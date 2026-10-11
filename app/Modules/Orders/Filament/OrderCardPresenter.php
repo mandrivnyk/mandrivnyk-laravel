@@ -81,6 +81,13 @@ final class OrderCardPresenter
 
     public const STAFF_ACTOR = 'співробітник';
 
+    /** P-220: said under the journal, in words, once per kind of row; the cell itself stays short. */
+    public const STAFF_ACTOR_NOTE = '«співробітник» у стовпці «Хто» — запис із легасі: хто саме його зробив, легасі в журналі не зберегло, імена співробітників не переносилися.';
+
+    public const NO_ACTOR_NOTE = '«—» у стовпці «Хто» — людини за записом немає: це дія клієнта або системи, або автора легасі не записало.';
+
+    public const NOTE_BUTTON = 'Лишити запис';
+
     public const NO_CURRENT_NAME = 'назви товару немає';
 
     public const NEW_CLIENT = 'новий клієнт';
@@ -164,6 +171,28 @@ final class OrderCardPresenter
     }
 
     /**
+     * P-220: the sentences that say what a "Хто" cell without a name means.
+     * Read from the loaded events only (no query), and only for the kinds of
+     * row that are on this journal. Neither cell is made longer: the tests of
+     * the cells (P-75) keep their words.
+     *
+     * @return list<string>
+     */
+    public static function actorNotes(Order $order): array
+    {
+        $notes = [];
+
+        if ($order->events->contains(fn (OrderEvent $e) => $e->actor_id === null && $e->legacy_actor_id !== null)) {
+            $notes[] = self::STAFF_ACTOR_NOTE;
+        }
+        if ($order->events->contains(fn (OrderEvent $e) => $e->actor_id === null && $e->legacy_actor_id === null)) {
+            $notes[] = self::NO_ACTOR_NOTE;
+        }
+
+        return $notes;
+    }
+
+    /**
      * P-74: the sentence under the journal of a MIGRATED order whose last
      * transition is not its current status; null when none is due.
      *
@@ -215,6 +244,12 @@ final class OrderCardPresenter
     public static function transitionRefusal(Order $order): ?string
     {
         return $order->legacy_id === null ? null : ImportedOrderIsReadOnly::make()->getMessage();
+    }
+
+    /** P-220: why an imported order takes no note in its journal. Null for our own. */
+    public static function noteRefusal(Order $order): ?string
+    {
+        return $order->legacy_id === null ? null : ImportedOrderIsReadOnly::forNote()->getMessage();
     }
 
     /**

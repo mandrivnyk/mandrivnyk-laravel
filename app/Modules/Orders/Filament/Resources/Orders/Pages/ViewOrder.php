@@ -4,6 +4,7 @@ namespace App\Modules\Orders\Filament\Resources\Orders\Pages;
 
 use App\Enums\OrderCardBlock;
 use App\Enums\OrderCardWidth;
+use App\Modules\Orders\Filament\Concerns\LeavesOrderNote;
 use App\Modules\Orders\Filament\Concerns\TransitionsOrder;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Models\Order;
@@ -27,7 +28,7 @@ use Throwable;
  */
 class ViewOrder extends ViewRecord
 {
-    use TransitionsOrder;
+    use TransitionsOrder, LeavesOrderNote;
 
     protected static string $resource = OrderResource::class;
 

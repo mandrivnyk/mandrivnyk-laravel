@@ -38,6 +38,26 @@
     </table>
 @endif
 
+{{-- P-220: what a "Хто" cell without a name means, in words; once per kind, not per row. --}}
+@foreach (P::actorNotes($order) as $actorNote)
+    <p class="adm-ord-actor-note" data-journal-actor-note>{{ $actorNote }}</p>
+@endforeach
+
+{{--
+    P-220: a note by the manager. A press of the button opens the form; the card
+    itself writes nothing. An imported order gets the reason instead of the button
+    (the reconciliation of the import owns its journal), as the status buttons do.
+--}}
+@if (($noteRefusal = P::noteRefusal($order)) !== null)
+    <p class="fi-orders-transition-refusal" data-journal-note-refusal>{{ $noteRefusal }}</p>
+@else
+    @can('leaveNote', $order)
+        <div class="adm-ord-journal-note">
+            <button type="button" class="adm-ord-journal-note__button" data-leave-note wire:click="mountAction('leaveNote')">{{ P::NOTE_BUTTON }}</button>
+        </div>
+    @endcan
+@endif
+
 {{-- P-74: a statement about the journal of a migrated order; keyed on legacy_id in the presenter. --}}
 @if (($journalNote = P::journalNote($order)) !== null)
     <p class="fi-orders-journal-note">{{ $journalNote }}</p>
