@@ -16,8 +16,6 @@ use App\Modules\Orders\Labels\OrderStatusLabels;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderStatusLabel;
 use App\Modules\Orders\Policies\OrderPolicy;
-use App\Modules\Rental\Models\Deposit;
-use App\Modules\Rental\Policies\DepositPolicy;
 use App\Modules\Orders\Policies\OrderStatusLabelPolicy;
 use App\Modules\Rental\Console\Commands\RentalCatalogueCategoryFieldsImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueCategoryFieldsVerifyCommand;
@@ -56,18 +54,26 @@ use App\Modules\Rental\Etl\LegacyTagRepository;
 use App\Modules\Rental\Etl\LegacyTagSource;
 use App\Modules\Rental\Etl\LegacyVariantRepository;
 use App\Modules\Rental\Etl\LegacyVariantSource;
+use App\Modules\Rental\Fleet\BoardMarks;
 use App\Modules\Rental\Fleet\HistoricalPeak;
 use App\Modules\Rental\Models\CurrentShopSetting;
+use App\Modules\Rental\Models\Deposit;
 use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\RentalBooking;
+use App\Modules\Rental\Policies\DepositPolicy;
 use App\Modules\Rental\Policies\FleetUnitPolicy;
 use App\Modules\Rental\Policies\RentalBookingPolicy;
 use App\Modules\Seo\Console\Commands\SeoBaselineCommand;
 use App\Modules\Seo\Console\Commands\SeoBaselineCompareCommand;
+use App\Support\Migrations\PendingMigrations;
 use Filament\Support\Assets\Css;
 use Filament\Support\Facades\FilamentAsset;
+use Filament\Support\Facades\FilamentView;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\Console\Migrations\MigrateCommand;
+use Illuminate\Database\Events\MigrationsEnded;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -120,7 +126,7 @@ class AppServiceProvider extends ServiceProvider
         // P-91: status captions, read once per request.
         $this->app->scoped(OrderStatusLabels::class);
         // P-178: the board's letters and legend words, read once per request.
-        $this->app->scoped(\App\Modules\Rental\Fleet\BoardMarks::class);
+        $this->app->scoped(BoardMarks::class);
         $this->app->scoped(CurrentShopSetting::class);
         $this->app->scoped(HistoricalPeak::class);
         $this->app->bind(LegacyCategoryImageFiles::class, fn () => new LegacyCategoryImageFiles(config('legacy.wa_data_path')));
@@ -140,6 +146,18 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(RentalBooking::class, RentalBookingPolicy::class);
         // P-168: the deposits of clients.
         Gate::policy(Deposit::class, DepositPolicy::class);
+
+        // P-209: a migration that waits is said in words above every admin page, for the people
+        // who may do something about it; the cost and the cache are PendingMigrations' business.
+        Event::listen(MigrationsEnded::class, fn () => $this->app->make(PendingMigrations::class)->forget());
+        FilamentView::registerRenderHook(PanelsRenderHook::PAGE_START, function (): string {
+            if (! auth()->user()?->hasFullAccess()) {
+                return '';
+            }
+            $names = $this->app->make(PendingMigrations::class)->names();
+
+            return $names === [] ? '' : view('filament.partials.pending-migrations', ['names' => $names])->render();
+        });
 
         if ($this->app->runningInConsole()) {
             $this->commands([

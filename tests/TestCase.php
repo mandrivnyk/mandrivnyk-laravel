@@ -2,11 +2,13 @@
 
 namespace Tests;
 
+use App\Support\Migrations\PendingMigrations;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\ParallelTesting;
 use Illuminate\Support\Facades\Schema;
+use Throwable;
 
 /**
  * P-73: under `artisan test --parallel` every worker process has its own
@@ -32,6 +34,23 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         $this->moveOntoTheProcessDatabase();
+        $this->warmThePendingMigrationsCheck();
+    }
+
+    /**
+     * P-209: the admin banner reads the list of waiting migrations once and caches it (a cold page
+     * costs two queries more, a warm one none). The query-count tests compare a first page with a
+     * second one and mean the steady state; without this the first of them always paid for the
+     * filling of the cache and "does not grow with rows" failed by exactly that. Their assertions
+     * are untouched; the cold cost has its own test (PendingMigrationsTest).
+     */
+    private function warmThePendingMigrationsCheck(): void
+    {
+        try {
+            $this->app->make(PendingMigrations::class)->names();
+        } catch (Throwable) {
+            // a test that has no usable database yet has nothing to warm
+        }
     }
 
     private function moveOntoTheProcessDatabase(): void

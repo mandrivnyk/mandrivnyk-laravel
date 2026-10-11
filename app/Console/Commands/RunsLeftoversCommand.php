@@ -8,6 +8,7 @@ use App\Support\Leftovers\MariaDbTestDatabases;
 use App\Support\Leftovers\RunEnvironment;
 use App\Support\Leftovers\SystemRunEnvironment;
 use App\Support\Leftovers\TestDatabaseCatalog;
+use App\Support\Migrations\PendingMigrations;
 use Illuminate\Console\Command;
 
 /**
@@ -28,7 +29,7 @@ class RunsLeftoversCommand extends Command
         {--drop= : Drop ONE test-database prefix, named in full, with its _test_<N> process databases. Asks first. Never a pattern; never mandrivnyk_app_test.}
         {--yes : Do not ask for confirmation of --drop}';
 
-    protected $description = 'Show what test runs left behind: database prefixes, running test processes, uncommitted changes (migrations apart). Changes nothing unless --drop=<prefix> is given.';
+    protected $description = 'Show what test runs left behind: database prefixes, running test processes, uncommitted changes (migrations apart), migrations not yet run. Changes nothing unless --drop=<prefix> is given.';
 
     public function handle(): int
     {
@@ -45,6 +46,8 @@ class RunsLeftoversCommand extends Command
         $this->runs($env);
         $this->newLine();
         $this->tree($env);
+        $this->newLine();
+        $this->migrations();
         $this->newLine();
         $this->line('Чого ця команда не вміє: вона показує СЛІДИ роботи, а не СТАН ВИКОНАВЦЯ. Агент, що завис, у ній не видно:');
         $this->line('він живе в оболонці й не лишає ні файлу, ні процесу, ні рядка в базі. Єдиний сигнал — повторне сповіщення про');
@@ -143,6 +146,28 @@ class RunsLeftoversCommand extends Command
         }
         if (count($others) > 30) {
             $this->line('    … і ще '.(count($others) - 30));
+        }
+    }
+
+    /** P-209: migrations whose files are in the tree but which this database has not run (what `migrate:status` calls Pending). */
+    private function migrations(): void
+    {
+        $this->line('== Міграції ==');
+        try {
+            $pending = app(PendingMigrations::class)->fresh();
+        } catch (\Throwable $e) {
+            $this->warn('Не вдалося прочитати таблицю migrations: про ненакочені міграції нічого сказати не можна.');
+
+            return;
+        }
+        if ($pending === []) {
+            $this->line('Ненакочених міграцій немає.');
+
+            return;
+        }
+        $this->warn(sprintf('Ненакочених міграцій: %d. Екрани, що спираються на них, дадуть помилку, поки їх не накотять (на dev — лише з --path, M-15):', count($pending)));
+        foreach ($pending as $name) {
+            $this->line('    '.$name);
         }
     }
 
