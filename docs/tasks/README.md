@@ -305,6 +305,7 @@
 | P-249 | [Доступ без прапорця](P-249-is-staff-becomes-a-consequence.md) | porter | todo |
 | P-250 | [Менше в картці замовлення](P-250-the-order-card-shows-too-much.md) | porter | todo |
 | P-251 | [Запис без модалки](P-251-the-note-opens-in-a-modal.md) | porter | todo |
+| P-252 | [Тягнути лише за ручку](P-252-blocks-are-dragged-by-the-grip-only.md) | porter | todo |
 
 ## Порядок роботи
 
