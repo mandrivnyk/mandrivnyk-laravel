@@ -29,6 +29,7 @@ use App\Modules\Rental\Console\Commands\RentalCatalogueImagesPruneOrphansCommand
 use App\Modules\Rental\Console\Commands\RentalCatalogueImagesVerifyCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCataloguePruneNonRentalCommand;
+use App\Modules\Rental\Console\Commands\RentalCatalogueShortNamesFillCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueTagsImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueTagsVerifyCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueVariantsImportCommand;
@@ -177,6 +178,7 @@ class AppServiceProvider extends ServiceProvider
                 RentalCatalogueImagesVerifyCommand::class,
                 RentalCatalogueImagesMarkRemovedCommand::class,
                 RentalCatalogueImagesPruneOrphansCommand::class,
+                RentalCatalogueShortNamesFillCommand::class,
                 RentalCatalogueCategoryImagesImportCommand::class,
                 RentalCatalogueCategoryImagesVerifyCommand::class,
                 RentalCatalogueCategoryFieldsImportCommand::class,
