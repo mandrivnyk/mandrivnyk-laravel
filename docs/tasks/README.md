@@ -284,7 +284,7 @@
 | P-228 | [Осиротілі файли зображень](P-228-orphan-image-files.md) | porter | review |
 | P-229 | [Ремонт спільної теки](P-229-the-shared-migrations-folder.md) | porter | review |
 | P-230 | [Пошкоджена подія ETL](P-230-a-damaged-event-duplicates-quietly.md) | porter | todo |
-| P-231 | [Перевірки ведуть на екран](P-231-owner-checks-are-a-list-not-a-route.md) | porter | todo |
+| P-231 | [Перевірки ведуть на екран](P-231-owner-checks-are-a-list-not-a-route.md) | porter | review |
 | P-232 | [Скасування помилкової видачі](P-232-an-issue-by-mistake-is-forever.md) | porter | review |
 | P-233 | [Екран пояснює себе](P-233-the-screen-explains-itself.md) | porter | todo |
 
