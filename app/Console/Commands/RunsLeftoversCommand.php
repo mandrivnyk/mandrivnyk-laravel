@@ -4,8 +4,12 @@ namespace App\Console\Commands;
 
 use App\Support\Leftovers\DropPlan;
 use App\Support\Leftovers\LeftoverReport;
+use App\Support\Leftovers\LiveRunPrefixes;
 use App\Support\Leftovers\MariaDbTestDatabases;
+use App\Support\Leftovers\ProcLiveRunPrefixes;
 use App\Support\Leftovers\RunEnvironment;
+use App\Support\Leftovers\StalePlan;
+use App\Support\Leftovers\SweepPlace;
 use App\Support\Leftovers\SystemRunEnvironment;
 use App\Support\Leftovers\TestDatabaseCatalog;
 use App\Support\Migrations\PendingMigrations;
@@ -15,7 +19,9 @@ use Illuminate\Console\Command;
  * docs/tasks/M-16-leftovers-of-a-run.md: what the agents' runs left behind, in
  * one call instead of `ps`, `SHOW DATABASES` and `git status` in three places.
  *
- * By default it only reads. The one write is `--drop=<prefix>`: one exact prefix
+ * By default it only reads. Writes are two. `--stale --apply` (P-253): every prefix whose newest change is older
+ * than a named age, never the shared database, never a prefix a running test stands on, only on a test server
+ * (SweepPlace); without `--apply` it prints the plan. And `--drop=<prefix>`: one exact prefix
  * named by a person, confirmed, never by pattern, never by age, and never the
  * shared `mandrivnyk_app_test` (see DropPlan). It is not part of
  * `docs:tasks:check`, it blocks nothing (exit 0 when it only shows), and it has
@@ -27,7 +33,10 @@ class RunsLeftoversCommand extends Command
 {
     protected $signature = 'runs:leftovers
         {--drop= : Drop ONE test-database prefix, named in full, with its _test_<N> process databases. Asks first. Never a pattern; never mandrivnyk_app_test.}
-        {--yes : Do not ask for confirmation of --drop}';
+        {--yes : Do not ask for confirmation of --drop}
+        {--stale : P-253: show the prefixes older than --older-than hours that would be removed. Removes nothing without --apply.}
+        {--older-than= : With --stale: minimum age in hours of the newest change in a prefix (default 24, at least 1)}
+        {--apply : With --stale: really drop what the plan shows}';
 
     protected $description = 'Show what test runs left behind: database prefixes, running test processes, uncommitted changes (migrations apart), migrations not yet run. Changes nothing unless --drop=<prefix> is given.';
 
@@ -37,6 +46,20 @@ class RunsLeftoversCommand extends Command
         $env = app()->bound(RunEnvironment::class) ? app(RunEnvironment::class) : new SystemRunEnvironment;
 
         $drop = $this->option('drop');
+        if ($this->option('stale')) {
+            if ($drop !== null && $drop !== '') {
+                $this->error('Відмова: --drop (один префікс) і --stale (гуртом) разом не вживаються.');
+
+                return self::FAILURE;
+            }
+
+            return $this->stale($catalog, $env);
+        }
+        if ($this->option('apply') || $this->option('older-than') !== null) {
+            $this->error('Відмова: --apply і --older-than мають сенс лише разом із --stale.');
+
+            return self::FAILURE;
+        }
         if ($drop !== null && $drop !== '') {
             return $this->drop((string) $drop, $catalog, $env);
         }
@@ -91,6 +114,7 @@ class RunsLeftoversCommand extends Command
         $this->table(['Префікс', 'Власна база', 'Процесних баз', 'Остання зміна (годинник сервера)', 'Давність'], $rows);
         $this->line('Давність нічого не каже про покинутість: сесія на ПК може тримати свій префікс тижнями.');
         $this->line('Видалити один: php artisan runs:leftovers --drop=<префікс повністю>');
+        $this->line('Видалити старе гуртом (спершу план): php artisan runs:leftovers --stale [--older-than=<годин>] [--apply]');
     }
 
     private function runs(RunEnvironment $env): void
@@ -169,6 +193,63 @@ class RunsLeftoversCommand extends Command
         foreach ($pending as $name) {
             $this->line('    '.$name);
         }
+    }
+
+    /** P-253: the bulk sweep. Plan by default; drops only with --apply; see StalePlan and SweepPlace for the rules. */
+    private function stale(TestDatabaseCatalog $catalog, RunEnvironment $env): int
+    {
+        $host = (string) config('database.connections.'.config('database.default').'.host');
+        $refusal = SweepPlace::refusal($host, $catalog->current());
+        if ($refusal !== null) {
+            $this->error('Відмова: '.$refusal);
+
+            return self::FAILURE;
+        }
+
+        $raw = $this->option('older-than');
+        $hours = $raw === null || $raw === '' ? StalePlan::DEFAULT_HOURS : $raw;
+        if (! is_numeric($hours) || (string) (int) $hours !== (string) $hours || (int) $hours < 1) {
+            $this->error("Відмова: --older-than — ціле число годин, не менше 1; отримано «{$hours}».");
+
+            return self::FAILURE;
+        }
+        $hours = (int) $hours;
+
+        $lines = $env->processes();
+        $liveFinder = app()->bound(LiveRunPrefixes::class) ? app(LiveRunPrefixes::class) : new ProcLiveRunPrefixes;
+        $live = $lines === null ? null : $liveFinder->prefixes($lines);
+
+        $plan = StalePlan::for($catalog->databases(), $catalog->now(), $hours, $catalog->current(), $live);
+
+        $this->line(sprintf('Сервер «%s», підключення «%s». Префікси старші за %d год.', $host, $catalog->current(), $hours));
+        foreach ($plan->take as $t) {
+            $this->line(sprintf('    %-50s %2d баз, остання зміна %s (%d год)', $t['prefix'], count($t['databases']), $t['changed'], $t['hours']));
+        }
+        $this->line(sprintf('До видалення: %d префіксів, %d баз.', count($plan->take), $plan->databaseCount()));
+        foreach ($plan->skipped as $prefix => $why) {
+            $this->line("    лишається {$prefix}: {$why}");
+        }
+        if ($plan->liveUnknown) {
+            $this->warn('Не вдалося визначити, під яким префіксом іде прогін (або ps недоступний): гуртом нічого не видаляється.');
+        }
+
+        if (! $this->option('apply')) {
+            $this->line('План. Нічого не видалено; щоб видалити, додай --apply.');
+
+            return self::SUCCESS;
+        }
+        if ($plan->liveUnknown) {
+            return self::FAILURE;
+        }
+
+        foreach ($plan->take as $t) {
+            foreach ($t['databases'] as $name) {
+                $catalog->drop($name);
+            }
+        }
+        $this->line('Видалено: '.$plan->databaseCount().' баз.');
+
+        return self::SUCCESS;
     }
 
     private function drop(string $prefix, TestDatabaseCatalog $catalog, RunEnvironment $env): int

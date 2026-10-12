@@ -31,6 +31,9 @@
 # the wrapper knows the host, the prefix, the ceiling and the exit code of the WHOLE run,
 # while a TestCase runs once per worker and cannot see any of them.
 #
+# P-253: after a CLEAN run (exit 0) the databases of this prefix are dropped; after a failed, hung or killed
+# run they stay. Old forgotten prefixes: php artisan runs:leftovers --stale [--older-than=<hours>] [--apply].
+#
 # Full "is anyone running tests" check is TWO commands, never one:
 #   docker compose exec app ps ax | grep -E 'paratest|artisan test'
 #   docker ps --format '{{.Names}}' | grep -- '-run-'
@@ -105,4 +108,13 @@ elif line="$(grep -E '^Tests: [0-9]+, Assertions: [0-9]+' <<<"$clean" | tail -n 
 fi
 if [[ $code -eq 124 ]]; then outcome=killed; elif [[ $code -eq 0 ]]; then outcome=ok; else outcome=failed; fi
 note_run "$procs" "$tests" "$asserts" "$failed" "$code" "$outcome"
+
+# P-253: a run that finished clean takes its databases with it. A run that failed, hung or was killed keeps
+# them: that is what is left to look at, and `runs:leftovers --stale` takes them once they are old.
+# The drop goes through the connection to the shared test database, not to the prefix being dropped
+# (the command refuses to drop the database it is connected to), and through the same refusals as `--drop=`.
+if [[ "$outcome" == ok ]]; then
+  docker compose exec -T -e "DB_DATABASE=mandrivnyk_app_test" -e "DB_HOST=$host" app php artisan runs:leftovers --drop="$prefix" --yes </dev/null \
+    || echo "[test-parallel] the databases of '$prefix' were NOT removed (see above); runs:leftovers --stale takes them later." >&2
+fi
 exit $code
