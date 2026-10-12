@@ -207,7 +207,7 @@
 | P-152 | [Застава показує збережене](P-152-deposit-shows-what-is.md) | porter | review |
 | P-153 | [Розділ наладки](P-153-settings-section.md) | porter | done |
 | P-154 | [Календар по кліку](P-154-date-click-opens.md) | porter | done |
-| P-155 | [Редагування не стан](P-155-edit-is-not-a-state.md) | porter | review |
+| P-155 | [Редагування не стан](P-155-edit-is-not-a-state.md) | porter | done |
 | P-156 | [Згорнуті застереження дошки](P-156-board-notes-collapsed.md) | porter | review |
 | P-157 | [Витік обробника в тестах](P-157-flaky-not-neighbours.md) | porter | done |
 | P-158 | [Блоки картки замовлення](P-158-order-card-blocks.md) | porter | review |
@@ -293,6 +293,7 @@
 | P-237 | [Час київський](P-237-the-app-lives-on-greenwich-time.md) | porter | review |
 | P-238 | [Дозволи під сторожем](P-238-permissions-nothing-guards.md) | porter | todo |
 | P-239 | [Куди йти, якщо позиція в парку](P-239-the-refusal-does-not-say-where-to-go.md) | porter | todo |
+| P-240 | [Статус видно одразу](P-240-the-status-is-found-not-seen.md) | porter | todo |
 
 ## Порядок роботи
 
