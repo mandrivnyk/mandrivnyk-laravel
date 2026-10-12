@@ -315,7 +315,7 @@
 | P-258 | [Екран ролей](P-258-the-roles-screen.md) | porter | review |
 | P-259 | [Екран користувачів](P-259-the-users-screen.md) | porter | todo |
 | P-260 | [Охват сторожа короткої назви](P-260-the-guard-does-not-look-where-the-work-went.md) | porter | review |
-| P-261 | [Звуження правила посилань](P-261-the-rule-catches-every-identifier.md) | porter | todo |
+| P-261 | [Звуження правила посилань](P-261-the-rule-catches-every-identifier.md) | porter | review |
 | P-262 | [Червоне вікно доби](P-262-the-build-is-red-for-three-hours-a-day.md) | porter | todo |
 
 ## Порядок роботи
