@@ -5,10 +5,14 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\OrderCardBlock;
 use App\Enums\OrderCardWidth;
+use App\Access\AccessRefused;
+use App\Access\Power;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -33,7 +37,6 @@ class User extends Authenticatable implements FilamentUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_staff' => 'boolean',
-            'role' => UserRole::class,
             'order_card_width' => OrderCardWidth::class,
             'board_notes_open' => 'boolean',
         ];
@@ -79,11 +82,65 @@ class User extends Authenticatable implements FilamentUser
     }
 
     /**
-     * P-67 / ADR 0028: clients and orders show personal data; only this role
-     * sees them. No role means no access.
+     * P-248 / ADR 0031: the code of the user's role (`roles.code`), or null for none. A built-in
+     * role's enum is accepted when assigning ('role' => UserRole::FullAccess) and stored as its
+     * code; reading always gives the plain code, since roles are rows and not a closed enum.
+     */
+    protected function role(): Attribute
+    {
+        return Attribute::make(
+            get: fn (UserRole|string|null $value) => $value instanceof UserRole ? $value->value : $value,
+            set: fn (UserRole|string|null $value) => $value instanceof UserRole ? $value->value : $value,
+        )->withoutObjectCaching();
+    }
+
+    /** The role row, for names and for the set of powers. */
+    public function accessRole(): BelongsTo
+    {
+        return $this->belongsTo(Role::class, 'role', 'code');
+    }
+
+    /** @var array<string, list<Power>> */
+    private array $powerMemo = [];
+
+    /**
+     * P-248 / ADR 0031: the powers of this user, from the role they hold; none without a role.
+     * Remembered per role code on this instance, so a page that asks a dozen abilities pays one query.
+     *
+     * @return list<Power>
+     */
+    public function powers(): array
+    {
+        $code = $this->role;
+        if ($code === null) {
+            return [];
+        }
+
+        return $this->powerMemo[$code] ??= Role::powersOfCode($code);
+    }
+
+    public function holdsPower(Power $power): bool
+    {
+        return in_array($power, $this->powers(), true);
+    }
+
+    /**
+     * P-67 / ADR 0028, restated by ADR 0031: full access is a role that holds every power.
+     * Used where "may do anything" is the question; the abilities themselves ask a power.
      */
     public function hasFullAccess(): bool
     {
-        return $this->role === UserRole::FullAccess;
+        return count($this->powers()) === count(Power::cases());
+    }
+
+    /**
+     * P-248 / ADR 0031 item 7: access is revoked, not deleted. The user stands as the actor in
+     * the journals (ADR 0013), and a deleted row would leave those entries without an author.
+     */
+    protected static function booted(): void
+    {
+        static::deleting(function (User $user): never {
+            throw new AccessRefused('Користувача не видаляють: він записаний автором у журналах. Доступ відкликають.');
+        });
     }
 }

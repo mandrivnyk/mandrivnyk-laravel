@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Policies;
 
+use App\Access\PowerLayout;
 use App\Models\User;
 use App\Modules\Rental\Models\Deposit;
 
@@ -14,16 +15,16 @@ class DepositPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasFullAccess();
+        return PowerLayout::grants($user, self::class, __FUNCTION__);
     }
 
     public function view(User $user, Deposit $deposit): bool
     {
-        return $user->hasFullAccess();
+        return PowerLayout::grants($user, self::class, __FUNCTION__);
     }
 
     public function update(User $user, Deposit $deposit): bool
     {
-        return $user->hasFullAccess();
+        return PowerLayout::grants($user, self::class, __FUNCTION__);
     }
 }

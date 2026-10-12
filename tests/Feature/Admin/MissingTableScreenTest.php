@@ -50,7 +50,7 @@ class MissingTableScreenTest extends TestCase
 
         $this->get('/admin/lost-demand')->assertOk();
         $this->get('/admin')->assertOk()->assertDontSee('data-pending-migrations', false);
-        $user->delete();
+        \DB::table('users')->where('id', $user->id)->delete(); // P-248: a model delete is refused; the fixture is cleaned by query
     }
 
     public function test_other_database_errors_keep_the_usual_page(): void
@@ -64,7 +64,7 @@ class MissingTableScreenTest extends TestCase
             $response->assertStatus(500);
             $response->assertDontSee('data-missing-'.'table', false);
         } finally {
-            $user->delete();
+            \DB::table('users')->where('id', $user->id)->delete(); // P-248: a model delete is refused; the fixture is cleaned by query
         }
     }
 }

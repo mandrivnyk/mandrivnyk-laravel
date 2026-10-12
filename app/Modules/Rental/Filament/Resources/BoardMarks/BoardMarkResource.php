@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Filament\Resources\BoardMarks;
 
+use App\Access\PowerLayout;
 use App\Modules\Rental\Filament\Resources\BoardMarks\Pages\EditBoardMark;
 use App\Modules\Rental\Filament\Resources\BoardMarks\Pages\ListBoardMarks;
 use App\Modules\Rental\Models\BoardMark;
@@ -39,7 +40,7 @@ class BoardMarkResource extends Resource
 
     public static function canAccess(): bool
     {
-        return (bool) auth()->user()?->hasFullAccess();
+        return PowerLayout::opens(auth()->user(), self::class);
     }
 
     public static function canCreate(): bool

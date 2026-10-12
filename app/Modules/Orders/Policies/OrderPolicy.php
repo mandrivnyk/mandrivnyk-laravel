@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Policies;
 
+use App\Access\PowerLayout;
 use App\Models\User;
 use App\Modules\Orders\Models\Order;
 
@@ -13,18 +14,18 @@ class OrderPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasFullAccess();
+        return PowerLayout::grants($user, self::class, __FUNCTION__);
     }
 
     public function view(User $user, Order $order): bool
     {
-        return $user->hasFullAccess();
+        return PowerLayout::grants($user, self::class, __FUNCTION__);
     }
 
     /** P-86: taking an order by phone is the same trust as reading orders. */
     public function create(User $user): bool
     {
-        return $user->hasFullAccess();
+        return PowerLayout::grants($user, self::class, __FUNCTION__);
     }
 
     /**
@@ -34,7 +35,7 @@ class OrderPolicy
      */
     public function transition(User $user, Order $order): bool
     {
-        return $user->hasFullAccess();
+        return PowerLayout::grants($user, self::class, __FUNCTION__);
     }
 
     /**
@@ -44,12 +45,12 @@ class OrderPolicy
      */
     public function update(User $user, Order $order): bool
     {
-        return $user->hasFullAccess();
+        return PowerLayout::grants($user, self::class, __FUNCTION__);
     }
 
     /** P-220: a note in the journal is the same trust as reading the order. */
     public function leaveNote(User $user, Order $order): bool
     {
-        return $user->hasFullAccess();
+        return PowerLayout::grants($user, self::class, __FUNCTION__);
     }
 }

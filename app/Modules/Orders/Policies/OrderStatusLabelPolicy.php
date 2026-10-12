@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Policies;
 
+use App\Access\PowerLayout;
 use App\Models\User;
 use App\Modules\Orders\Models\OrderStatusLabel;
 
@@ -14,17 +15,17 @@ class OrderStatusLabelPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasFullAccess();
+        return PowerLayout::grants($user, self::class, __FUNCTION__);
     }
 
     public function view(User $user, OrderStatusLabel $label): bool
     {
-        return $user->hasFullAccess();
+        return PowerLayout::grants($user, self::class, __FUNCTION__);
     }
 
     public function update(User $user, OrderStatusLabel $label): bool
     {
-        return $user->hasFullAccess();
+        return PowerLayout::grants($user, self::class, __FUNCTION__);
     }
 
     public function create(User $user): bool

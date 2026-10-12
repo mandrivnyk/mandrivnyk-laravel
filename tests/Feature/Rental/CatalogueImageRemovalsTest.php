@@ -85,7 +85,7 @@ class CatalogueImageRemovalsTest extends TestCase
         $removal = CatalogueImageRemoval::create(['source' => 'product', 'legacy_id' => 9_000_002, 'removed_at' => now(), 'removed_by' => $user->id]);
         $this->assertSame($user->id, $removal->fresh()->remover->id);
 
-        $user->delete();
+        \DB::table('users')->where('id', $user->id)->delete(); // P-248: a model delete is refused; this test is about the foreign key, which is the database's
 
         $kept = CatalogueImageRemoval::where('legacy_id', 9_000_002)->first();
         $this->assertNotNull($kept, 'the trace must outlive the user');

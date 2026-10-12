@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Access\PowerLayout;
 use App\Support\Docs\OwnerCheckList;
 use App\Support\Docs\ProjectStanding;
 use App\Support\Docs\TaskCatalogue;
@@ -79,7 +80,7 @@ class Development extends Page
     /** ADR 0028: no role, no screen — and no menu entry, which Filament derives from this. */
     public static function canAccess(): bool
     {
-        return (bool) auth()->user()?->hasFullAccess();
+        return PowerLayout::opens(auth()->user(), self::class);
     }
 
     public function getSubheading(): ?string

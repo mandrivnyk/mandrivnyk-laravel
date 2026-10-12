@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Policies;
 
+use App\Access\PowerLayout;
 use App\Models\User;
 use App\Modules\Rental\Models\FleetUnit;
 
@@ -13,33 +14,33 @@ class FleetUnitPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasFullAccess();
+        return PowerLayout::grants($user, self::class, __FUNCTION__);
     }
 
     public function view(User $user, FleetUnit $unit): bool
     {
-        return $user->hasFullAccess();
+        return PowerLayout::grants($user, self::class, __FUNCTION__);
     }
 
     public function create(User $user): bool
     {
-        return $user->hasFullAccess();
+        return PowerLayout::grants($user, self::class, __FUNCTION__);
     }
 
     public function update(User $user, FleetUnit $unit): bool
     {
-        return $user->hasFullAccess();
+        return PowerLayout::grants($user, self::class, __FUNCTION__);
     }
 
     public function inspect(User $user, FleetUnit $unit): bool
     {
-        return $user->hasFullAccess();
+        return PowerLayout::grants($user, self::class, __FUNCTION__);
     }
 
     /** P-190: taking a written-off unit back into the park. */
     public function reinstate(User $user, FleetUnit $unit): bool
     {
-        return $user->hasFullAccess();
+        return PowerLayout::grants($user, self::class, __FUNCTION__);
     }
 
     public function delete(User $user, FleetUnit $unit): bool

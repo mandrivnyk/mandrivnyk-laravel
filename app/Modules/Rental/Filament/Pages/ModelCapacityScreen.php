@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Filament\Pages;
 
+use App\Access\PowerLayout;
 use App\Modules\Rental\Fleet\HistoricalPeak;
 use App\Modules\Rental\Fleet\Sheet\FleetModelMapRows;
 use App\Modules\Rental\Models\CatalogueProduct;
@@ -88,7 +89,7 @@ class ModelCapacityScreen extends Page
 
     public static function canAccess(): bool
     {
-        return (bool) auth()->user()?->hasFullAccess();
+        return PowerLayout::opens(auth()->user(), self::class);
     }
 
     /**

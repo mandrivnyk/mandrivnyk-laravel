@@ -6,6 +6,7 @@ use App\Filament\Pages\Development;
 use App\Models\User;
 use App\Support\Docs\TaskDatesChoice;
 use App\Support\Docs\TaskDatesRefresh;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -21,6 +22,9 @@ use Tests\TestCase;
  */
 class TaskDatesRefreshTest extends TestCase
 {
+    /** P-248: its full-access users were committed and never removed; they stood in the worker's database for whoever ran next (OrderEventsEtlTest counts users, AccessGuardsTest counts holders). */
+    use RefreshDatabase;
+
     private string $target;
 
     protected function setUp(): void

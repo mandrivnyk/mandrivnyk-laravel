@@ -17,7 +17,8 @@ class UserRoleMigrationRollbackTest extends TestCase
 {
     use RollsBackMigrationFiles;
 
-    private const MIGRATIONS = ['2026_10_02_000003_add_role_to_users_table'];
+    /** P-248: the foreign key from `users.role` to `roles` goes first, or the column cannot be dropped. */
+    private const MIGRATIONS = ['2026_10_12_000001_create_roles_and_role_powers', '2026_10_02_000003_add_role_to_users_table'];
 
     protected function tearDown(): void
     {

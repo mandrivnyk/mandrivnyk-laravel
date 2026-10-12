@@ -2,6 +2,7 @@
 
 namespace App\Modules\Customers\Policies;
 
+use App\Access\PowerLayout;
 use App\Models\User;
 use App\Modules\Customers\Models\Client;
 
@@ -12,11 +13,11 @@ class ClientPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasFullAccess();
+        return PowerLayout::grants($user, self::class, __FUNCTION__);
     }
 
     public function view(User $user, Client $client): bool
     {
-        return $user->hasFullAccess();
+        return PowerLayout::grants($user, self::class, __FUNCTION__);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Filament\Pages;
 
+use App\Access\PowerLayout;
 use App\Modules\Rental\Fleet\Sheet\FleetModelMapRows;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\RentalLostDemand;
@@ -63,7 +64,7 @@ class LostDemandScreen extends Page
 
     public static function canAccess(): bool
     {
-        return (bool) auth()->user()?->hasFullAccess();
+        return PowerLayout::opens(auth()->user(), self::class);
     }
 
     /** @return list<array{id:int,legacy_id:?int,name:string,times:int,shortfall:?int,capacity:?int,measured:bool}> */

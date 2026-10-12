@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Filament\Pages;
 
+use App\Access\PowerLayout;
 use App\Modules\Rental\Models\RentalShopSetting;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -53,7 +54,7 @@ class ShopSettings extends Page
 
     public static function canAccess(): bool
     {
-        return (bool) auth()->user()?->hasFullAccess();
+        return PowerLayout::opens(auth()->user(), self::class);
     }
 
     public function mount(): void

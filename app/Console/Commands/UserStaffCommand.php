@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Access\AccessRefused;
+use App\Access\Actions\AccessGuard;
 use App\Models\User;
 use Illuminate\Console\Command;
 
@@ -39,8 +41,16 @@ class UserStaffCommand extends Command
 
         $revoke = (bool) $this->option('revoke');
 
-        $user->is_staff = ! $revoke;
-        $user->save();
+        try {
+            AccessGuard::keepingSomeoneInCharge(function () use ($user, $revoke) {
+                $user->is_staff = ! $revoke;
+                $user->save();
+            }, $user);
+        } catch (AccessRefused $e) {
+            $this->error($e->getMessage());
+
+            return self::FAILURE;
+        }
 
         if ($revoke) {
             $this->info("Revoked admin panel access from {$user->email}.");

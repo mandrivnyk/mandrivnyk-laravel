@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Filament\Resources\BoardGroups;
 
+use App\Access\PowerLayout;
 use App\Modules\Rental\Availability\OccupancyGrid;
 use App\Modules\Rental\Filament\Resources\BoardGroups\Pages\BoardModelOrder;
 use App\Modules\Rental\Filament\Resources\BoardGroups\Pages\CreateBoardGroup;
@@ -52,7 +53,7 @@ class BoardGroupResource extends Resource
 
     public static function canAccess(): bool
     {
-        return (bool) auth()->user()?->hasFullAccess();
+        return PowerLayout::opens(auth()->user(), self::class);
     }
 
     /**

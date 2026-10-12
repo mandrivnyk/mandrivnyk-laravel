@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Users;
 
-use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -21,13 +20,14 @@ class UserRoleCommandTest extends TestCase
 
         $this->artisan('user:role', ['email' => $user->email, 'role' => 'full_access'])->assertExitCode(0);
 
-        $this->assertSame(UserRole::FullAccess, $user->fresh()->role);
+        $this->assertSame('full_access', $user->fresh()->role);
         $this->assertTrue($user->fresh()->is_staff);
         $this->assertSame('full_access', DB::table('users')->where('id', $user->id)->value('role'));
     }
 
     public function test_revoke_removes_the_role(): void
     {
+        User::factory()->fullAccess()->create(); // P-248: somebody else keeps full access, or the shell refuses
         $user = User::factory()->fullAccess()->create();
 
         $this->artisan('user:role', ['email' => $user->email, '--revoke' => true])->assertExitCode(0);

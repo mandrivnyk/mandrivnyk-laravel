@@ -2,7 +2,9 @@
 
 namespace Tests;
 
+use App\Models\User;
 use App\Support\Migrations\PendingMigrations;
+use Illuminate\Contracts\Auth\Authenticatable as UserContract;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -51,6 +53,27 @@ abstract class TestCase extends BaseTestCase
         } catch (Throwable) {
             // a test that has no usable database yet has nothing to warm
         }
+    }
+
+    /**
+     * P-248: a user's powers are read once per request (one query) and remembered on the instance.
+     * The query-count tests compare a first render with a second one, or hold an absolute ceiling,
+     * and mean the steady state; without this the user's first ability check always paid for the
+     * reading and "does not grow with rows" failed by exactly that. Same device as P-209; their
+     * assertions are untouched. The cost itself (one query per request) has its own test
+     * (PowersDecideAccessTest).
+     */
+    public function actingAs(UserContract $user, $guard = null)
+    {
+        if ($user instanceof User) {
+            try {
+                $user->powers();
+            } catch (Throwable) {
+                // a test that has no usable database yet has nothing to warm
+            }
+        }
+
+        return parent::actingAs($user, $guard);
     }
 
     private function moveOntoTheProcessDatabase(): void
