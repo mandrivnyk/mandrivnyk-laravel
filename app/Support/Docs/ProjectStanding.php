@@ -127,14 +127,31 @@ final class ProjectStanding
         return $sections;
     }
 
-    /** @return list<string>|null the cells of a table line, cleaned of bold and code marks; null for any other line */
-    private static function cells(string $line): ?array
+    /**
+     * @param  bool  $keepBold  P-236: only "Де ми насправді" asks for it; the marks of bold are then kept
+     *                          for {@see self::emphasis()}. The modules table and the roadmap never do,
+     *                          because their row detection reads the cleaned cells.
+     * @return list<string>|null the cells of a table line, cleaned of bold and code marks; null for any other line
+     */
+    private static function cells(string $line, bool $keepBold = false): ?array
     {
         if (! str_starts_with(ltrim($line), '|')) {
             return null;
         }
 
-        return array_map(fn (string $x) => trim(str_replace(['*', '`'], '', $x)), explode('|', trim(trim($line), '|')));
+        return array_map(fn (string $x) => trim(str_replace($keepBold ? ['`'] : ['*', '`'], '', $x)), explode('|', trim(trim($line), '|')));
+    }
+
+    /**
+     * P-236: text of "Де ми насправді" for the page. Escaped first, and only then is
+     * **x** turned into <strong>x</strong>, so nothing from the file can become any other markup.
+     * Stars left over (single, unpaired) go, as they went before.
+     */
+    public static function emphasis(string $text): string
+    {
+        $html = preg_replace('/\*\*(.+?)\*\*/u', '<strong>$1</strong>', e($text));
+
+        return str_replace('*', '', $html);
     }
 
     /**
@@ -277,7 +294,7 @@ final class ProjectStanding
         $table = [];
         $flush = function () use (&$blocks, &$paragraph, &$table): void {
             if ($paragraph !== []) {
-                $blocks[] = ['type' => 'p', 'text' => trim(str_replace(['*', '`'], '', implode(' ', $paragraph)))];
+                $blocks[] = ['type' => 'p', 'text' => trim(str_replace('`', '', implode(' ', $paragraph)))];
             }
             if ($table !== []) {
                 $blocks[] = ['type' => 'table', 'rows' => $table];
@@ -285,7 +302,7 @@ final class ProjectStanding
             $paragraph = $table = [];
         };
         foreach ($lines as $line) {
-            $cells = self::cells($line);
+            $cells = self::cells($line, true);
             if ($cells !== null) {
                 if ($paragraph !== []) {
                     $flush();

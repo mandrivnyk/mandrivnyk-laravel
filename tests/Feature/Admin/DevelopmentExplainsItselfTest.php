@@ -204,6 +204,62 @@ class DevelopmentExplainsItselfTest extends TestCase
         }
     }
 
+    public function test_bold_in_the_file_is_bold_on_the_screen_as_markup(): void
+    {
+        file_put_contents($this->milestones, "\nA paragraph with **3 803** in it and `code`.\n", FILE_APPEND);
+        $raw = $this->actingAs(User::factory()->fullAccess()->create())->get('/admin/development')->assertOk()->getContent();
+        preg_match('#<section class="dev-standing-where">.*?</section>#s', $raw, $m);
+
+        $this->assertStringContainsString('<td><strong>7</strong></td>', $m[0]);
+        $this->assertStringContainsString('<strong>3 803</strong>', $m[0]);
+        $this->assertStringNotContainsString('*', $m[0]);
+    }
+
+    public function test_bold_never_opens_the_way_to_other_markup(): void
+    {
+        file_put_contents($this->milestones, "\nHostile **<script>alert(1)</script>** and <b>plain</b>.\n", FILE_APPEND);
+        $raw = $this->actingAs(User::factory()->fullAccess()->create())->get('/admin/development')->assertOk()->getContent();
+        preg_match('#<section class="dev-standing-where">.*?</section>#s', $raw, $m);
+
+        $this->assertStringNotContainsString('<script>alert', $m[0]);
+        $this->assertStringNotContainsString('<b>plain', $m[0]);
+        $this->assertStringContainsString('<strong>&lt;script&gt;alert(1)&lt;/script&gt;</strong>', $m[0]);
+    }
+
+    public function test_the_header_of_the_table_has_no_empty_cell(): void
+    {
+        $html = preg_replace('/<!--.*?-->/s', '', $this->section('dev-standing-where'));
+
+        $this->assertSame(0, preg_match('#<th>\s*</th>#', $html));
+        $this->assertStringContainsString('<th>Показник</th>', $html);
+
+        $this->edit('| | then | now |', '| Thing | then | now |');
+        $this->assertStringContainsString('<th>Thing</th>', preg_replace('/<!--.*?-->/s', '', $this->section('dev-standing-where')));
+    }
+
+    public function test_on_the_real_file_every_bold_pair_of_the_subsection_is_a_tag_and_the_other_tables_stay_clean(): void
+    {
+        $real = base_path('docs/tasks/MILESTONES.md');
+        config(['development.tasks_dir' => base_path('docs/tasks'), 'development.milestones_file' => $real]);
+
+        $lines = preg_split('/\r\n|\n/', file_get_contents($real));
+        $start = array_search('### Де ми насправді', $lines, true);
+        $pairs = 0;
+        for ($i = $start + 1; $i < count($lines) && ! preg_match('/^#{1,6}\s/', $lines[$i]); $i++) {
+            $pairs += preg_match_all('/\*\*.+?\*\*/u', $lines[$i]);
+        }
+        $this->assertGreaterThan(0, $pairs);
+        $this->assertSame($pairs, substr_count($this->section('dev-standing-where'), '<strong>'));
+
+        $standing = ProjectStanding::build(TaskCatalogue::build(base_path('docs/tasks'), null), $real);
+        foreach ([...$standing->modules, ...$standing->roadmap] as $row) {
+            foreach (array_filter($row, 'is_string') as $value) {
+                $this->assertStringNotContainsString('*', $value);
+                $this->assertStringNotContainsString('`', $value);
+            }
+        }
+    }
+
     public function test_the_screen_costs_the_same_queries_as_before(): void
     {
         $with = $this->measure();

@@ -242,13 +242,13 @@
                 @else
                     @foreach ($st->whereWeAre as $b)
                         @if ($b['type'] === 'p')
-                            <p class="dev-where-text">{{ $b['text'] }}</p>
+                            <p class="dev-where-text">{!! \App\Support\Docs\ProjectStanding::emphasis($b['text']) !!}</p>
                         @else
                             <table class="dev-table dev-where-table">
-                                <thead><tr>@foreach ($b['rows'][0] as $cell)<th>{{ $cell }}</th>@endforeach</tr></thead>
+                                <thead><tr>@foreach ($b['rows'][0] as $i => $cell)<th>@if ($i === 0 && $cell === '')Показник@else{!! \App\Support\Docs\ProjectStanding::emphasis($cell) !!}@endif</th>@endforeach</tr></thead>
                                 <tbody>
                                     @foreach (array_slice($b['rows'], 1) as $row)
-                                        <tr>@foreach ($row as $cell)<td>{{ $cell }}</td>@endforeach</tr>
+                                        <tr>@foreach ($row as $cell)<td>{!! \App\Support\Docs\ProjectStanding::emphasis($cell) !!}</td>@endforeach</tr>
                                     @endforeach
                                 </tbody>
                             </table>
