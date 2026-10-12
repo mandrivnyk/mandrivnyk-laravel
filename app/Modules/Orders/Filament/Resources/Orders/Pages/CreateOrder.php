@@ -12,6 +12,7 @@ use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\OrderFormDates;
 use App\Modules\Orders\Filament\OrderFormDeposit;
 use App\Modules\Orders\Filament\OrderFormPresenter;
+use App\Modules\Orders\Filament\Concerns\SwitchesOrderFormWidth;
 use App\Modules\Orders\Filament\RecordsLostDemand;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use Filament\Notifications\Notification;
@@ -25,7 +26,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class CreateOrder extends CreateRecord
 {
-    use RecordsLostDemand;
+    use RecordsLostDemand, SwitchesOrderFormWidth;
 
     protected static string $resource = OrderResource::class;
 

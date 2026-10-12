@@ -14,6 +14,7 @@ use App\Modules\Orders\Filament\OrderDepositPresenter;
 use App\Modules\Orders\Filament\OrderFormDates;
 use App\Modules\Orders\Filament\OrderFormDeposit;
 use App\Modules\Orders\Filament\OrderFormPresenter;
+use App\Modules\Orders\Filament\OrderFormWidth;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\CreateOrder;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\EditOrder;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\ListOrders;
@@ -79,7 +80,7 @@ class OrderResource extends Resource
      */
     public static function form(Schema $schema): Schema
     {
-        return $schema->components([
+        return $schema->components([OrderFormWidth::group([
             Section::make('Клієнт')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
                 Radio::make('client_mode')
                     ->label('Клієнт')
@@ -163,7 +164,7 @@ class OrderResource extends Resource
                     ->default(OrderStatus::Processing->value)
                     ->required(),
             ]),
-        ]);
+        ])]);
     }
 
     /**

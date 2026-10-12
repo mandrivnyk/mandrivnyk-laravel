@@ -23,3 +23,13 @@
 .adm-ord-block {
     max-width: 48rem;
 }
+
+/*
+ * P-242: the width of the form, drawn by the form itself (see SwitchesOrderFormWidth).
+ * Narrow adds nothing: the blocks keep their own 48rem. Full lifts that cap, so the
+ * form takes the panel's width. No Tailwind (ADR 0019).
+ */
+.adm-ord-form--full .adm-ord-lines,
+.adm-ord-form--full .adm-ord-block {
+    max-width: none;
+}

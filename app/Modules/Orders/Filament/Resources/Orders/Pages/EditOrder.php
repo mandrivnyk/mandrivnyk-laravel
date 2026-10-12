@@ -17,6 +17,8 @@ use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\OrderFormDates;
 use App\Modules\Orders\Filament\OrderFormDeposit;
 use App\Modules\Orders\Filament\OrderFormPresenter;
+use App\Modules\Orders\Filament\OrderFormWidth;
+use App\Modules\Orders\Filament\Concerns\SwitchesOrderFormWidth;
 use App\Modules\Orders\Filament\RecordsLostDemand;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Models\Order;
@@ -52,7 +54,7 @@ use Illuminate\Support\Facades\Gate;
  */
 class EditOrder extends EditRecord
 {
-    use RecordsLostDemand;
+    use RecordsLostDemand, SwitchesOrderFormWidth;
 
     protected static string $resource = OrderResource::class;
 
@@ -82,7 +84,7 @@ class EditOrder extends EditRecord
 
     public function form(Schema $schema): Schema
     {
-        return $schema->components([
+        return $schema->components([OrderFormWidth::group([
             Section::make('Клієнт')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
                 Radio::make('client_mode')
                     ->label('Клієнт')
@@ -169,7 +171,7 @@ class EditOrder extends EditRecord
                     ->placeholder('Не вказано')
                     ->helperText('Виправлення каналу лишає запис у журналі замовлення.'),
             ]),
-        ]);
+        ])]);
     }
 
     /** @return array<string, string> */
