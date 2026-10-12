@@ -309,6 +309,7 @@
 | P-253 | [Прибирання тестових баз](P-253-the-server-is-littered-with-test-databases.md) | porter | review |
 | P-254 | [Головне в заголовку блоку](P-254-block-headings-carry-the-main-fact.md) | porter | review |
 | P-255 | [Сторож відсотка завеликий](P-255-the-guard-edits-our-vocabulary.md) | porter | review |
+| P-247 | [Вхід для перевірки](P-247-a-way-into-the-admin-without-a-password.md) | porter | todo |
 
 ## Порядок роботи
 
