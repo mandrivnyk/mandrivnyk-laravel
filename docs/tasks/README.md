@@ -294,7 +294,7 @@
 | P-238 | [Дозволи під сторожем](P-238-permissions-nothing-guards.md) | porter | done |
 | P-239 | [Куди йти, якщо позиція в парку](P-239-the-refusal-does-not-say-where-to-go.md) | porter | review |
 | P-240 | [Статус видно одразу](P-240-the-status-is-found-not-seen.md) | porter | review |
-| P-241 | [Ширина списку замовлень](P-241-the-orders-list-is-too-narrow.md) | porter | todo |
+| P-241 | [Ширина списку замовлень](P-241-the-orders-list-is-too-narrow.md) | porter | review |
 | P-242 | [Ширина форми замовлення](P-242-the-edit-form-has-no-width-switch.md) | porter | review |
 | P-243 | [Сповіщення називає замовлення](P-243-the-notification-does-not-name-the-order.md) | porter | review |
 | P-244 | [Видимий стан агента](P-244-the-state-of-an-agent-is-invisible.md) | porter | review |
@@ -304,10 +304,11 @@
 | P-248 | [Ролі й повноваження](P-248-roles-become-rows-with-powers.md) | porter | review |
 | P-249 | [Доступ без прапорця](P-249-is-staff-becomes-a-consequence.md) | porter | todo |
 | P-250 | [Менше в картці замовлення](P-250-the-order-card-shows-too-much.md) | porter | review |
-| P-251 | [Запис без модалки](P-251-the-note-opens-in-a-modal.md) | porter | todo |
+| P-251 | [Запис без модалки](P-251-the-note-opens-in-a-modal.md) | porter | review |
 | P-252 | [Тягнути лише за ручку](P-252-blocks-are-dragged-by-the-grip-only.md) | porter | review |
-| P-253 | [Прибирання тестових баз](P-253-the-server-is-littered-with-test-databases.md) | porter | todo |
-| P-254 | [Головне в заголовку блоку](P-254-block-headings-carry-the-main-fact.md) | porter | todo |
+| P-253 | [Прибирання тестових баз](P-253-the-server-is-littered-with-test-databases.md) | porter | review |
+| P-254 | [Головне в заголовку блоку](P-254-block-headings-carry-the-main-fact.md) | porter | review |
+| P-255 | [Сторож відсотка завеликий](P-255-the-guard-edits-our-vocabulary.md) | porter | todo |
 
 ## Порядок роботи
 
