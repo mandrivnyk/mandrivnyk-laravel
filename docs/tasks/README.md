@@ -293,7 +293,7 @@
 | P-237 | [Час київський](P-237-the-app-lives-on-greenwich-time.md) | porter | review |
 | P-238 | [Дозволи під сторожем](P-238-permissions-nothing-guards.md) | porter | done |
 | P-239 | [Куди йти, якщо позиція в парку](P-239-the-refusal-does-not-say-where-to-go.md) | porter | review |
-| P-240 | [Статус видно одразу](P-240-the-status-is-found-not-seen.md) | porter | review |
+| P-240 | [Статус видно одразу](P-240-the-status-is-found-not-seen.md) | porter | todo |
 | P-241 | [Ширина списку замовлень](P-241-the-orders-list-is-too-narrow.md) | porter | review |
 | P-242 | [Ширина форми замовлення](P-242-the-edit-form-has-no-width-switch.md) | porter | review |
 | P-243 | [Сповіщення називає замовлення](P-243-the-notification-does-not-name-the-order.md) | porter | review |
@@ -302,6 +302,7 @@
 | P-246 | [Тривалість у звіті](P-246-duration-is-written-and-never-read.md) | porter | review |
 | R-09 | [Скільки доріжок](R-09-how-many-lanes-the-work-allows.md) | porter | review |
 | P-248 | [Ролі й повноваження](P-248-roles-become-rows-with-powers.md) | porter | review |
+| P-249 | [Доступ без прапорця](P-249-is-staff-becomes-a-consequence.md) | porter | todo |
 
 ## Порядок роботи
 
