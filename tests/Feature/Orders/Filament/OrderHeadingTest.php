@@ -242,6 +242,13 @@ $this->assertSame(1, substr_count($html, 'data-order-heading-number'), 'said onc
         $this->assertSame(OrderStatus::Issued->value, $m[1]);
         $this->assertSame(0, preg_match('/<button[^>]*fi-orders-transition__button[^>]*\bdisabled\b/', $html), 'none is disabled');
 
+        // Every button carries the status it is named after: a label on one step must not move the order to another.
+        $this->assertSame(6, preg_match_all('/<button[^>]*wire:click="mountAction\(\'transition\', \{ status: \'([a-z_]+)\' \}\)"[^>]*>\s*(.*?)\s*<\/button>/su', $html, $all, PREG_SET_ORDER));
+        foreach ($all as [, $value, $label]) {
+            $this->assertSame(\App\Modules\Orders\Filament\OrderCardPresenter::statusLabel(OrderStatus::from($value)), $label);
+        }
+        $this->assertCount(6, array_unique(array_column($all, 1)), 'six different targets');
+
         preg_match_all('/wire:snapshot="([^"]*)"/', $html, $snaps);
         $snapshot = null;
         foreach ($snaps[1] as $raw) {
