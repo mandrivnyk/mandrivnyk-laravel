@@ -164,6 +164,7 @@ class AppServiceProvider extends ServiceProvider
 
         if ($this->app->runningInConsole()) {
             $this->commands([
+                \App\Console\Commands\DevLoginLinkCommand::class,
                 SeoBaselineCommand::class,
                 SeoBaselineCompareCommand::class,
                 RentalCatalogueImportCommand::class,
