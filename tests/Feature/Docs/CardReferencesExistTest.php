@@ -18,7 +18,7 @@ class CardReferencesExistTest extends TestCase
 {
     private const FIXTURES = __DIR__.'/../../Fixtures/Docs';
 
-    private const FORMAT_M = 'M-{$order.id}-X';
+    private const FORMAT_M = 'B-{$order.id}-X';
 
     private string $cards;
 
@@ -60,6 +60,13 @@ class CardReferencesExistTest extends TestCase
         ));
     }
 
+    /** A card with the given prefix, made from the fixture A-04, so that prefix becomes one of the board. */
+    private function cardWithPrefix(string $prefix): void
+    {
+        $text = str_replace('A-04', $prefix.'-05', (string) file_get_contents($this->cards.'/A-04-fourth.md'));
+        file_put_contents($this->cards.'/'.$prefix.'-05-extra.md', $text);
+    }
+
     private function doc(string $name, string $text): void
     {
         file_put_contents($this->docs.'/'.$name, $text);
@@ -67,9 +74,9 @@ class CardReferencesExistTest extends TestCase
 
     public function test_a_card_that_does_not_exist_is_named_with_file_and_line(): void
     {
-        $this->doc('decisions/0099-x.md', "# ADR\n\nthe fixture card A-01 is real\nand this one is not: P-999.\n");
+        $this->doc('decisions/0099-x.md', "# ADR\n\nthe fixture card A-01 is real\nand this one is not: A-77.\n");
 
-        $this->assertSame(['0099-x.md:4 names card [P-999], which does not exist'], $this->rule27(self::FORMAT_M));
+        $this->assertSame(['0099-x.md:4 names card [A-77], which does not exist'], $this->rule27(self::FORMAT_M));
     }
 
     public function test_an_existing_card_is_not_a_finding_in_any_file_of_the_tree(): void
@@ -80,33 +87,37 @@ class CardReferencesExistTest extends TestCase
         $this->assertSame([], $this->rule27(self::FORMAT_M));
     }
 
-    public function test_m_19_is_a_reference_and_m_2050_x_is_an_order_number(): void
+    public function test_b_19_is_a_reference_and_b_77_x_is_an_order_number(): void
     {
-        $this->doc('decisions/0099-x.md', "the card M-19 was done;\nthe order M-2050-X was paid.\n");
+        $this->cardWithPrefix('B');
+        $this->doc('decisions/0099-x.md', "the card B-19 was done;\nthe order B-77-X was paid.\n");
 
-        // M-19 is a reference to a card that does not exist here: it is judged. M-2050-X is not.
-        $this->assertSame(['0099-x.md:1 names card [M-19], which does not exist'], $this->rule27(self::FORMAT_M));
+        // B-19 is a reference to a card that does not exist here: it is judged. B-77-X is not.
+        $this->assertSame(['0099-x.md:1 names card [B-19], which does not exist'], $this->rule27(self::FORMAT_M));
     }
 
-    public function test_the_same_text_with_another_format_reads_m_2050_as_a_reference(): void
+    public function test_the_same_text_with_another_format_reads_b_77_as_a_reference(): void
     {
-        $this->doc('decisions/0099-x.md', "the order M-2050-X was paid.\n");
+        $this->cardWithPrefix('B');
+        $this->doc('decisions/0099-x.md', "the order B-77-X was paid.\n");
 
-        $this->assertSame(['0099-x.md:1 names card [M-2050], which does not exist'], $this->rule27('#100{$order.id}'));
+        $this->assertSame(['0099-x.md:1 names card [B-77], which does not exist'], $this->rule27('#100{$order.id}'));
     }
 
     public function test_head_and_suffix_are_the_settings_not_the_rule(): void
     {
-        $this->doc('decisions/0099-x.md', "order Z-2050-Q and order M-2050-X\n");
+        $this->cardWithPrefix('B');
+        $this->cardWithPrefix('Z');
+        $this->doc('decisions/0099-x.md', "order Z-77-Q and order B-77-X\n");
 
-        $this->assertSame(['0099-x.md:1 names card [M-2050], which does not exist'], $this->rule27('Z-{$order.id}-Q'));
-        $this->assertSame(['0099-x.md:1 names card [Z-2050], which does not exist'], $this->rule27(self::FORMAT_M));
+        $this->assertSame(['0099-x.md:1 names card [B-77], which does not exist'], $this->rule27('Z-{$order.id}-Q'));
+        $this->assertSame(['0099-x.md:1 names card [Z-77], which does not exist'], $this->rule27(self::FORMAT_M));
     }
 
     public function test_an_existing_card_prefix_can_be_the_head_of_the_number_too(): void
     {
         // the fixture prefix A- is a real card prefix (A-01 exists); A-2050-X is a number under this format
-        $this->doc('decisions/0099-x.md', "A-01 and order A-2050-X\n");
+        $this->doc('decisions/0099-x.md', "A-01 and order A-77-X\n");
 
         $this->assertSame([], $this->rule27('A-{$order.id}-X'));
     }
@@ -127,25 +138,63 @@ class CardReferencesExistTest extends TestCase
             array_filter($fs, fn ($x) => $x->rule === $rule),
         )));
         $found = $checker->check($corpus);
-        $this->assertSame(['Q-77', 'B-123', 'Z-55'], $unknown('27', $found));
-        $this->assertSame(array_intersect(['Q-77', 'B-123', 'Z-55'], $unknown('8', $found)), $unknown('27', $found));
+        // P-261: rule 27 narrows the shared form to prefixes of the board and numbers below 900,
+        // rule 8 (a field that holds nothing else) keeps the whole form; here no token qualifies
+        $this->assertSame([], $unknown('27', $found));
+        $this->assertSame(['Q-77', 'B-123', 'Z-55'], $unknown('8', $found));
+    }
+
+    public function test_a_missing_card_in_backticks_is_a_finding_in_the_form_of_adr_0031(): void
+    {
+        $this->doc('decisions/0099-x.md', "- `A-77` (an entry for the checks) gets the normal path\n");
+
+        $this->assertSame(['0099-x.md:1 names card [A-77], which does not exist'], $this->rule27(self::FORMAT_M));
+    }
+
+    public function test_a_prefix_that_is_not_on_the_board_is_not_a_reference_and_one_that_is_is(): void
+    {
+        $this->doc('decisions/0099-x.md', "invoice Q-77, hosting H-93700, B-12\n");
+        $this->assertSame([], $this->rule27(self::FORMAT_M), 'no card has the prefix Q, H or B');
+
+        $this->cardWithPrefix('B');
+        $this->assertSame(['0099-x.md:1 names card [B-12], which does not exist'], $this->rule27(self::FORMAT_M));
+    }
+
+    public function test_the_prefixes_are_read_from_the_id_field_not_from_the_file_name(): void
+    {
+        // a file named like a card of prefix Z whose ID field says A: the prefix is A
+        $text = str_replace('A-04', 'A-06', (string) file_get_contents($this->cards.'/A-04-fourth.md'));
+        file_put_contents($this->cards.'/Z-06-x.md', $text);
+        $this->doc('decisions/0099-x.md', "Z-12 and A-12\n");
+
+        $this->assertSame(['0099-x.md:1 names card [A-12], which does not exist'], $this->rule27(self::FORMAT_M));
+    }
+
+    public function test_numbers_from_900_are_placeholders_and_below_900_are_judged(): void
+    {
+        $this->doc('decisions/0099-x.md', "A-901 A-999 A-1000\nA-899 A-77\n");
+
+        $this->assertSame([
+            '0099-x.md:2 names card [A-899], which does not exist',
+            '0099-x.md:2 names card [A-77], which does not exist',
+        ], $this->rule27(self::FORMAT_M));
     }
 
     public function test_the_command_lists_rule_27_with_a_title_and_fails_on_the_finding(): void
     {
-        $this->doc('decisions/0099-x.md', "x\nP-999\n");
+        $this->doc('decisions/0099-x.md', "x\nA-77\n");
 
         $code = Artisan::call('docs:tasks:check', ['--path' => $this->cards, '--docs' => $this->docs]);
         $out = Artisan::output();
 
         $this->assertSame(1, $code);
         $this->assertMatchesRegularExpression('/^\[27\] .+ \(блокувальне\): 1$/mu', $out);
-        $this->assertStringContainsString('0099-x.md:2 — names card [P-999], which does not exist', $out);
+        $this->assertStringContainsString('0099-x.md:2 — names card [A-77], which does not exist', $out);
     }
 
     public function test_without_a_docs_tree_the_rule_does_not_run(): void
     {
-        $this->doc('decisions/0099-x.md', "P-999\n");
+        $this->doc('decisions/0099-x.md', "A-77\n");
 
         $found = (new TaskChecker)->check(TaskCorpus::load($this->cards));
 

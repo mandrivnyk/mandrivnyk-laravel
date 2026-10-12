@@ -29,6 +29,9 @@ final class TaskChecker
      * stay optional: they live as body sections in the existing cards.
      * Після картки is not here on purpose: an empty one is warning 15, not a blocker.
      */
+    /** P-261: card numbers from here up are placeholders in prose (`P-999`), never cards. */
+    public const PLACEHOLDER_FROM = 900;
+
     public const REQUIRED = ['ID', 'Назва', 'Ярлик', 'Мета', 'Вид', 'Віха', 'Виконавець', 'Залежності', 'Статус'];
 
     /** @return list<Finding> */
@@ -629,6 +632,11 @@ final class TaskChecker
      * shape is TaskCard::ID_REFERENCE, the same as rule 8's. An order number has that shape
      * too (`M-2050-X`), so a match inside a string the order number format would produce
      * is not a reference; the head and suffix come from the setting, never from here.
+     * P-261: the form alone catches every identifier in the world (`H-93700`, a hosting
+     * invoice), so a token counts only when its letter is the prefix of some card on the
+     * board (read from the cards' ID fields, never from file names and never listed here)
+     * and its number is below 900 (900 and up are placeholders, never cards). Where a token
+     * stands (backticks included) decides nothing: ADR 0031 named its missing card in backticks.
      * Reads files only, no git (M-03).
      */
     private function ruleCardReferencesExist(TaskCorpus $corpus, array &$f): void
@@ -637,6 +645,12 @@ final class TaskChecker
             return;
         }
         $byId = $corpus->byId();
+        $prefixes = [];
+        foreach ($corpus->cards as $card) {
+            if (preg_match('/^([A-Z])-\d{2,}$/', $card->value('ID'), $pm) === 1) {
+                $prefixes[$pm[1]] = true;
+            }
+        }
         $files = [];
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->docsRoot, \FilesystemIterator::SKIP_DOTS)) as $file) {
             if ($file->isFile() && $file->getExtension() === 'md') {
@@ -668,6 +682,9 @@ final class TaskChecker
                         if ($at >= $from && $at < $to) {
                             continue 2;
                         }
+                    }
+                    if ((int) substr($id, 2) >= self::PLACEHOLDER_FROM || ! isset($prefixes[$id[0]])) {
+                        continue;
                     }
                     if (! isset($byId[$id]) && ! isset($seen[$id])) {
                         $seen[$id] = true;
