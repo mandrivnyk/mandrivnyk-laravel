@@ -7,8 +7,9 @@
 # Runs on the HOST (docker compose). Step 1 creates `<prefix>` and
 # `<prefix>_test_1…4` one after another and opens each (tools/test-databases.php);
 # if any cannot be opened the run does NOT start and the name is printed.
-# Step 2 is `artisan test --parallel --processes=4` (4 is the measured floor,
-# CLAUDE.md). The run has a ceiling, TEST_RUN_TIMEOUT seconds (default 1200):
+# Step 2 is `artisan test --parallel --processes=N`; N is TEST_PROCESSES
+# (default 4, CLAUDE.md) and is passed to BOTH steps, so the databases made are
+# the databases the workers use. Do not put --processes in the artisan args. The run has a ceiling, TEST_RUN_TIMEOUT seconds (default 1200):
 # past it the run is killed with a named message instead of hanging for hours.
 #
 # P-201: the tests run against the in-memory instance `mariadb-test` (compose
@@ -28,6 +29,12 @@ shift
 
 cd "$(dirname "$0")/.."
 
+procs="${TEST_PROCESSES:-4}"
+if ! [[ "$procs" =~ ^[1-9][0-9]*$ ]]; then
+  echo "[test-parallel] TEST_PROCESSES must be a positive integer, got '$procs'" >&2
+  exit 2
+fi
+
 host="${TEST_DB_HOST:-mariadb-test}"
 if [[ "$host" == "mariadb-test" ]] && ! docker compose ps --format '{{.Service}} {{.State}}' | grep -q '^mariadb-test running'; then
   echo "[test-parallel] the in-memory test database is not running. Start it: docker compose --profile test up -d --no-deps --wait mariadb-test  (or TEST_DB_HOST=mariadb for the real server)" >&2
@@ -35,16 +42,16 @@ if [[ "$host" == "mariadb-test" ]] && ! docker compose ps --format '{{.Service}}
 fi
 
 if [[ "${1:-}" == "--check" ]]; then
-  exec docker compose exec -T -e "DB_DATABASE=$prefix" -e "DB_HOST=$host" app php tools/test-databases.php --check 4 </dev/null
+  exec docker compose exec -T -e "DB_DATABASE=$prefix" -e "DB_HOST=$host" app php tools/test-databases.php --check "$procs" </dev/null
 fi
 
-docker compose exec -T -e "DB_DATABASE=$prefix" -e "DB_HOST=$host" app php tools/test-databases.php 4 </dev/null || {
+docker compose exec -T -e "DB_DATABASE=$prefix" -e "DB_HOST=$host" app php tools/test-databases.php "$procs" </dev/null || {
   echo "[test-parallel] databases are not ready — the run was NOT started." >&2
   exit 1
 }
 
 limit="${TEST_RUN_TIMEOUT:-1200}"
-docker compose exec -T -e "DB_DATABASE=$prefix" -e "DB_HOST=$host" app timeout "$limit" php artisan test --parallel --processes=4 "$@" </dev/null
+docker compose exec -T -e "DB_DATABASE=$prefix" -e "DB_HOST=$host" app timeout "$limit" php artisan test --parallel --processes="$procs" "$@" </dev/null
 code=$?
 if [[ $code -eq 124 ]]; then
   echo "[test-parallel] KILLED after ${limit}s: the run hung. Stop the processes, list the databases of '$prefix', run again with the same prefix (CLAUDE.md)." >&2
