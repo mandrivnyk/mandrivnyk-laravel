@@ -295,6 +295,8 @@
 | P-239 | [Куди йти, якщо позиція в парку](P-239-the-refusal-does-not-say-where-to-go.md) | porter | todo |
 | P-240 | [Статус видно одразу](P-240-the-status-is-found-not-seen.md) | porter | todo |
 | P-241 | [Ширина списку замовлень](P-241-the-orders-list-is-too-narrow.md) | porter | todo |
+| P-242 | [Ширина форми замовлення](P-242-the-edit-form-has-no-width-switch.md) | porter | todo |
+| P-243 | [Сповіщення називає замовлення](P-243-the-notification-does-not-name-the-order.md) | porter | todo |
 
 ## Порядок роботи
 
