@@ -36,6 +36,7 @@ use App\Modules\Rental\Filament\Resources\FleetUnits\FleetUnitResource;
 use App\Modules\Rental\Fleet\Overdue;
 use App\Modules\Rental\Fleet\PinReasons;
 use App\Modules\Rental\Fleet\UnitAvailability;
+use App\Modules\Rental\Labels\BookingHistory;
 use App\Modules\Rental\Labels\BookingStatusLabel;
 use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\RentalBooking;
@@ -327,6 +328,27 @@ class BookingIssuanceResource extends Resource
 
                 Notification::make()->title("Видачу скасовано: {$unit->inventory_no}")->success()->send();
             });
+    }
+
+    /**
+     * P-235: what happened to the booking, from the events already written. Not a button of the row (the row is
+     * full, P-189): a page action mounted by a click on the number of the booking, which reads its events only
+     * then, so the list costs no query more.
+     */
+    public static function historyAction(): Action
+    {
+        return Action::make('history')
+            ->label('Історія броні')
+            ->record(fn (array $arguments): ?RentalBooking => RentalBooking::query()->with('events.actor')->find($arguments['booking'] ?? 0))
+            ->visible(fn (?RentalBooking $record): bool => $record !== null)
+            ->authorize(fn (?RentalBooking $record): bool => $record !== null && (auth()->user()?->can('view', $record) ?? false))
+            ->modalHeading(fn (?RentalBooking $record): string => 'Що сталося з бронню '.$record?->id)
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel('Закрити')
+            ->schema(fn (RentalBooking $record): array => [
+                ...array_map(fn (string $line) => Text::make($line), BookingHistory::lines($record)),
+                Text::make(BookingHistory::ELSEWHERE),
+            ]);
     }
 
     /** The unanswered offer of a booking: one query, made only when an action asks for it, never per row of the list. */
@@ -829,7 +851,12 @@ class BookingIssuanceResource extends Resource
             ])
             ->filtersLayout(FiltersLayout::AboveContent)
             ->columns([
-                TextColumn::make('id')->label('Бронь')->sortable(),
+                TextColumn::make('id')->label('Бронь')->sortable()
+                    ->extraCellAttributes(fn (RentalBooking $record): array => [
+                        'wire:click' => "mountAction('history', { booking: {$record->id} })",
+                        'title' => 'Що з нею було? Натисніть, щоб побачити історію',
+                        'style' => 'cursor: pointer;',
+                    ]),
                 TextColumn::make('order')
                     ->toggleable()
                     ->label('Замовлення')

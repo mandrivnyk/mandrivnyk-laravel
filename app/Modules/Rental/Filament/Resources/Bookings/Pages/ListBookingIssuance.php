@@ -15,4 +15,10 @@ class ListBookingIssuance extends ListRecords
     {
         return BookingIssuanceResource::cancelIssueAction();
     }
+
+    /** P-235: the history of a booking, mounted from the cell with its number. */
+    public function historyAction(): Action
+    {
+        return BookingIssuanceResource::historyAction();
+    }
 }
