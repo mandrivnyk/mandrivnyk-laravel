@@ -226,7 +226,7 @@ final class TaskReport
             }
         }
 
-        return $s;
+        return $s.(new TaskDurationReport)->render($cards, $dates);
     }
 
     /** @param  list<TaskCard>  $cards */
