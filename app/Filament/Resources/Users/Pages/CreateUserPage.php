@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Users\Pages;
 use App\Access\AccessRefused;
 use App\Access\Actions\AssignRole;
 use App\Access\Actions\CreateUser;
+use App\Access\StartingPassword;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
 use Filament\Forms\Components\Select;
@@ -38,9 +39,9 @@ class CreateUserPage extends CreateRecord
             Select::make('role')->label('Роль')->options(fn () => UserResource::roleOptions())
                 ->placeholder('Без ролі')
                 ->helperText('Без ролі людина до панелі не ввійде. Роль можна дати й пізніше.'),
-            TextInput::make('password')->label('Початковий пароль')->password()->required()
+            TextInput::make('password')->label('Початковий пароль')->password()->required()->rule(new StartingPassword)
                 ->autocomplete('new-password')
-                ->helperText('Пароль вписуєте ви — для цієї людини, а не вона собі. Змінити його самій їй поки ніде, тож доки немає екрана зміни пароля, його знаєте ви.'),
+                ->helperText('Пароль вписуєте ви — для цієї людини, а не вона собі. Змінити його самій їй поки ніде, тож доки немає екрана зміни пароля, його знаєте ви. Щонайменше '.StartingPassword::MIN_CHARACTERS.' символів; вимог до складу немає.'),
         ]);
     }
 

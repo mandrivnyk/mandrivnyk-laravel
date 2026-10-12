@@ -2,8 +2,10 @@
 
 namespace App\Access\Actions;
 
+use App\Access\StartingPassword;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
+use InvalidArgumentException;
 
 /**
  * P-259 / ADR 0031 (Поправка 2026-10-12): the owner lets a person in. Until this action nothing in
@@ -22,6 +24,10 @@ final class CreateUser
     public function __invoke(?User $actor, string $name, string $email, #[\SensitiveParameter] string $password): User
     {
         AccessGuard::onlyFullAccess($actor);
+
+        if (($words = StartingPassword::refusal($password)) !== null) {
+            throw new InvalidArgumentException($words);
+        }
 
         $user = new User(['name' => $name, 'email' => $email, 'password' => Hash::make($password)]);
         $user->save();
