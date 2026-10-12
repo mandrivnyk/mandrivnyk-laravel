@@ -548,8 +548,14 @@ docker compose exec app php artisan rental:catalogue:features:import
 docker compose exec app php artisan rental:catalogue:tags:import
 docker compose exec app php artisan rental:catalogue:category-fields:import
 docker compose exec app php artisan rental:catalogue:verify-all
+docker compose exec app php artisan db:seed --class=ProductShortNamesSeeder
 docker compose --profile legacy stop legacy-db
 ```
+
+`ProductShortNamesSeeder` (`P-257`) вписує сім коротких назв моделей, названих власником: без
+них шапка дошки зайнятості обрізає заголовки, і це **дані**, а не верстка (`P-185`). Сидер
+заповнює лише порожні, тож повторний запуск нічого не псує; те саме робить
+`rental:catalogue:short-names:fill --apply`, і без прапорця вона лише друкує план.
 
 `rental:catalogue:verify-all` (P-30) проганяє **всі сім** звірок — каталог, варіанти,
 зображення, зображення категорій, поля категорій, характеристики, мітки — не спиняючись на
