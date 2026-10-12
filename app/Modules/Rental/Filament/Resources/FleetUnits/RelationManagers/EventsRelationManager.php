@@ -28,10 +28,10 @@ class EventsRelationManager extends RelationManager
             ->defaultSort('occurred_at', 'desc')
             ->columns([
                 TextColumn::make('occurred_at')->label('Коли')->dateTime(),
-                TextColumn::make('type')->label('Подія')->badge(),
+                TextColumn::make('type')->label('Подія')->badge()->formatStateUsing(fn ($state) => $state?->label()),
                 TextColumn::make('actor.name')->label('Хто')->placeholder('без актора'),
-                TextColumn::make('from_status')->label('Було')->placeholder('—'),
-                TextColumn::make('to_status')->label('Стало'),
+                TextColumn::make('from_status')->label('Було')->formatStateUsing(fn ($state) => $state?->label())->placeholder('—'),
+                TextColumn::make('to_status')->label('Стало')->formatStateUsing(fn ($state) => $state?->label()),
                 TextColumn::make('note')->label('Примітка')->placeholder('—'),
             ]);
     }

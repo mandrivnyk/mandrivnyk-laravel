@@ -25,4 +25,25 @@ enum FleetUnitEventType: string
     case Arrived = 'arrived';
     /** P-232: the issue was a mistake; the thing never left. Not a return. */
     case IssueCancelled = 'issue_cancelled';
+
+    /**
+     * P-234: the words of an event, as the unit journal shows them; the codes stay in the database.
+     * A state named in an event is read from {@see FleetUnitStatus::label()}, never written here.
+     */
+    public function label(): string
+    {
+        return match ($this) {
+            self::Issued => 'Видано',
+            self::Returned => 'Прийнято назад',
+            self::Inspected => 'Огляд',
+            self::StatusChanged => 'Зміна стану',
+            self::Reinstated => 'Повернено в парк',
+            self::Pinned => 'Закріплено за бронню',
+            self::Unpinned => 'Закріплення знято',
+            self::Dispatched => 'Передано пошті',
+            self::SentBack => 'Клієнт відправив назад',
+            self::Arrived => 'Прибуло',
+            self::IssueCancelled => 'Видачу скасовано',
+        };
+    }
 }

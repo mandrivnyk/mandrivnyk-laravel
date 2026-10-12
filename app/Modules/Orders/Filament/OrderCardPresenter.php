@@ -147,9 +147,13 @@ final class OrderCardPresenter
         return $status === null ? null : app(OrderStatusLabels::class)->icon($status);
     }
 
+    /**
+     * P-234: a kind missing from the map shows its code instead of failing the whole card with a 500.
+     * That hides nothing from the guard: OrderEventTypeWordsTest reads the map itself, not this method.
+     */
     public static function eventTypeLabel(?OrderEventType $type): string
     {
-        return $type === null ? '—' : self::EVENT_TYPE[$type->value];
+        return $type === null ? '—' : (self::EVENT_TYPE[$type->value] ?? $type->value);
     }
 
     /**
