@@ -17,6 +17,28 @@
 # is not running the script says so and stops; it does NOT fall back silently.
 # TEST_DB_HOST=mariadb points a run at the real server on purpose.
 #
+# P-244: every run leaves ONE line about itself, so "what is it doing and how fast"
+# is one `tail`, not a guess from `ps ax` (which does not show the environment, and
+# the command line is the same on the cheap path and the dear one):
+#
+#   tail -n 5 "${TEST_RUN_LOG:-$HOME/.local/state/mandrivnyk/test-runs.log}"
+#
+# Tab-separated: finished-at (ISO, local), prefix, host, processes, tests, assertions,
+# failed, seconds, exit code, outcome (ok | failed | killed | no-databases | refused).
+# Tests/assertions/failed are read from the artisan summary; `-` when there was none
+# (killed, databases not ready, --check). The file lives OUTSIDE the repository
+# (TEST_RUN_LOG overrides) and is written by this wrapper, not by Tests\TestCase: only
+# the wrapper knows the host, the prefix, the ceiling and the exit code of the WHOLE run,
+# while a TestCase runs once per worker and cannot see any of them.
+#
+# Full "is anyone running tests" check is TWO commands, never one:
+#   docker compose exec app ps ax | grep -E 'paratest|artisan test'
+#   docker ps --format '{{.Names}}' | grep -- '-run-'
+# The first sees only the `app` service; a run in a one-off container
+# (`docker compose run --rm`, name like mandrivnyk-app-run-…) is invisible to it.
+# To see WHERE a live run goes, read /proc/<pid>/environ (DB_HOST, DB_DATABASE),
+# not the command line. Do not glue the check and the run into one command line.
+#
 # This does not check that the container is quiet — that stays a separate command.
 set -uo pipefail
 
@@ -29,9 +51,18 @@ shift
 
 cd "$(dirname "$0")/.."
 
+run_log="${TEST_RUN_LOG:-$HOME/.local/state/mandrivnyk/test-runs.log}"
+started=$SECONDS
+# note_run <processes> <tests> <assertions> <failed> <exit> <outcome>
+note_run() {
+  mkdir -p "$(dirname "$run_log")" 2>/dev/null || return 0
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date +%Y-%m-%dT%H:%M:%S)" "$prefix" "${host:-?}" "$1" "$2" "$3" "$4" "$((SECONDS - started))" "$5" "$6" >> "$run_log" 2>/dev/null || true
+}
+
 procs="${TEST_PROCESSES:-6}"
 if ! [[ "$procs" =~ ^[1-9][0-9]*$ ]]; then
   echo "[test-parallel] TEST_PROCESSES must be a positive integer, got '$procs'" >&2
+  note_run "$procs" - - - 2 refused
   exit 2
 fi
 
@@ -47,13 +78,31 @@ fi
 
 docker compose exec -T -e "DB_DATABASE=$prefix" -e "DB_HOST=$host" app php tools/test-databases.php "$procs" </dev/null || {
   echo "[test-parallel] databases are not ready — the run was NOT started." >&2
+  note_run "$procs" - - - 1 no-databases
   exit 1
 }
 
 limit="${TEST_RUN_TIMEOUT:-1200}"
-docker compose exec -T -e "DB_DATABASE=$prefix" -e "DB_HOST=$host" app timeout "$limit" php artisan test --parallel --processes="$procs" "$@" </dev/null
-code=$?
+out="$(mktemp)"
+trap 'rm -f "$out"' EXIT
+docker compose exec -T -e "DB_DATABASE=$prefix" -e "DB_HOST=$host" app timeout "$limit" php artisan test --parallel --processes="$procs" "$@" </dev/null | tee "$out"
+code=${PIPESTATUS[0]}
 if [[ $code -eq 124 ]]; then
   echo "[test-parallel] KILLED after ${limit}s: the run hung. Stop the processes, list the databases of '$prefix', run again with the same prefix (CLAUDE.md)." >&2
 fi
+
+# paratest prints either "OK (N tests, M assertions)" or "Tests: N, Assertions: M, Failures: F, Errors: E, …".
+clean="$(sed 's/\x1b\[[0-9;]*m//g' "$out")"
+tests=-; asserts=-; failed=0
+if line="$(grep -E '^OK \([0-9]+ tests?, [0-9]+ assertions?\)' <<<"$clean" | tail -n 1)" && [[ -n "$line" ]]; then
+  tests="$(sed -E 's/^OK \(([0-9]+) test.*/\1/' <<<"$line")"
+  asserts="$(sed -E 's/.*, ([0-9]+) assertion.*/\1/' <<<"$line")"
+elif line="$(grep -E '^Tests: [0-9]+, Assertions: [0-9]+' <<<"$clean" | tail -n 1)" && [[ -n "$line" ]]; then
+  tests="$(sed -E 's/^Tests: ([0-9]+),.*/\1/' <<<"$line")"
+  asserts="$(sed -E 's/.*Assertions: ([0-9]+).*/\1/' <<<"$line")"
+  f="$(sed -nE 's/.*Failures: ([0-9]+).*/\1/p' <<<"$line")"; e="$(sed -nE 's/.*Errors: ([0-9]+).*/\1/p' <<<"$line")"
+  failed=$(( ${f:-0} + ${e:-0} ))
+fi
+if [[ $code -eq 124 ]]; then outcome=killed; elif [[ $code -eq 0 ]]; then outcome=ok; else outcome=failed; fi
+note_run "$procs" "$tests" "$asserts" "$failed" "$code" "$outcome"
 exit $code
