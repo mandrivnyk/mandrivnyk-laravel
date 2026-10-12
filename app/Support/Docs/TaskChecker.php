@@ -14,6 +14,16 @@ namespace App\Support\Docs;
 final class TaskChecker
 {
     /**
+     * @param  ?string  $docsRoot  P-256: directory whose *.md files rule 27 reads; null = the rule does not run
+     * @param  ?string  $orderNumberFormat  the order number format from the shop settings (rule 27 must not take
+     *                                      `M-2050-X` for a card); null = the built-in default of the setting
+     */
+    public function __construct(
+        private readonly ?string $docsRoot = null,
+        private readonly ?string $orderNumberFormat = null,
+    ) {}
+
+    /**
      * Fields rule 6 demands: the bold "Обовʼязкові поля" line of TEMPLATE.md,
      * and a test fails if the two drift apart. Контекст, Межі and "Готово, коли"
      * stay optional: they live as body sections in the existing cards.
@@ -60,6 +70,7 @@ final class TaskChecker
         $this->ruleOpenHasNoClosedDate($corpus, $dates, $f);
         $this->ruleClosedNotBeforeCreated($corpus, $dates, $f);
         $this->ruleDatesMatchCards($corpus, $dates, $f);
+        $this->ruleCardReferencesExist($corpus, $f);
 
         return $f;
     }
@@ -608,6 +619,62 @@ final class TaskChecker
             if (! isset($byId[$id])) {
                 $f[] = new Finding('25', Finding::BLOCK, 'docs/tasks/DATES.tsv', 1,
                     "the dates file has a row for [{$id}], which is not a card");
+            }
+        }
+    }
+
+    /**
+     * Rule 27 (P-256): every card ID named anywhere in docs/**.md exists. Rule 8 reads only
+     * Залежності; ADR 0031 named a card that was never created and lived a day on it. The
+     * shape is TaskCard::ID_REFERENCE, the same as rule 8's. An order number has that shape
+     * too (`M-2050-X`), so a match inside a string the order number format would produce
+     * is not a reference; the head and suffix come from the setting, never from here.
+     * Reads files only, no git (M-03).
+     */
+    private function ruleCardReferencesExist(TaskCorpus $corpus, array &$f): void
+    {
+        if ($this->docsRoot === null || ! is_dir($this->docsRoot)) {
+            return;
+        }
+        $byId = $corpus->byId();
+        $files = [];
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->docsRoot, \FilesystemIterator::SKIP_DOTS)) as $file) {
+            if ($file->isFile() && $file->getExtension() === 'md') {
+                $files[] = $file->getPathname();
+            }
+        }
+        sort($files, SORT_STRING);
+
+        $orderPattern = OrderNumberShape::pattern($this->orderNumberFormat);
+
+        foreach ($files as $path) {
+            $text = (string) file_get_contents($path);
+            if (! preg_match(TaskCard::ID_REFERENCE, $text)) {
+                continue;
+            }
+            foreach (preg_split('/\r\n|\n/', $text) as $i => $line) {
+                if (! preg_match_all(TaskCard::ID_REFERENCE, $line, $ids, PREG_OFFSET_CAPTURE)) {
+                    continue;
+                }
+                $orders = [];
+                if ($orderPattern !== null && preg_match_all($orderPattern, $line, $m, PREG_OFFSET_CAPTURE)) {
+                    foreach ($m[0] as [$text0, $at]) {
+                        $orders[] = [$at, $at + strlen($text0)];
+                    }
+                }
+                $seen = [];
+                foreach ($ids[0] as [$id, $at]) {
+                    foreach ($orders as [$from, $to]) {
+                        if ($at >= $from && $at < $to) {
+                            continue 2;
+                        }
+                    }
+                    if (! isset($byId[$id]) && ! isset($seen[$id])) {
+                        $seen[$id] = true;
+                        $f[] = new Finding('27', Finding::BLOCK, TaskCorpus::displayPath($path), $i + 1,
+                            "names card [{$id}], which does not exist");
+                    }
+                }
             }
         }
     }

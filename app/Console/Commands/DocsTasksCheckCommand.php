@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Support\Docs\Finding;
+use App\Support\Docs\OrderNumberShape;
 use App\Support\Docs\OwnerCheckList;
 use App\Support\Docs\TaskBoardWriter;
 use App\Support\Docs\TaskChecker;
@@ -23,6 +24,7 @@ class DocsTasksCheckCommand extends Command
     protected $signature = 'docs:tasks:check
         {--path= : Directory with the cards (defaults to docs/tasks; used by the tests)}
         {--dates= : TSV from tools/task-dates.sh; rule 19 (a todo card with code in main) needs it and is printed as skipped without it}
+        {--docs= : Directory whose *.md files rule 27 reads for card IDs (defaults to docs when --path is not given; with --path and no --docs the rule does not look at any tree, so fixtures stay as they are)}
         {--write : Regenerate the board table and the owner-checks list (OWNER-CHECKS.md) from the cards (into --path only, unless --board is given)}
         {--board : Allow --write on the real docs/tasks (a review action); also copies --dates to DATES.tsv beside the cards unless that file is newer}';
 
@@ -50,6 +52,7 @@ class DocsTasksCheckCommand extends Command
         '24' => [Finding::BLOCK, 'Дата закриття раніша за дату появи картки'],
         '25' => [Finding::BLOCK, 'Картка <-> рядок файлу дат, обидва напрямки'],
         '26' => [Finding::BLOCK, 'Картка review без рядка «Де» у розділі «Перевірка власником»'],
+        '27' => [Finding::BLOCK, 'Кожен ID картки, названий у docs/**.md, існує (номер замовлення не береться за ID)'],
         '10' => [Finding::WARN, 'Картка done, залежність не done'],
         '11a' => [Finding::WARN, 'Вид: невизначено'],
         '11b' => [Finding::WARN, 'Віха: невизначено'],
@@ -93,7 +96,7 @@ class DocsTasksCheckCommand extends Command
 
             if ($this->option('board')) {
                 $bad = array_filter(
-                    (new TaskChecker)->check(TaskCorpus::load($dir), $dates),
+                    $this->checker($dir)->check(TaskCorpus::load($dir), $dates),
                     fn (Finding $x) => in_array($x->rule, self::DATES_RULES, true),
                 );
                 if ($bad !== []) {
@@ -126,7 +129,7 @@ class DocsTasksCheckCommand extends Command
         }
 
         $corpus = TaskCorpus::load($dir);
-        $findings = (new TaskChecker)->check($corpus, $dates);
+        $findings = $this->checker($dir)->check($corpus, $dates);
 
         $blocking = 0;
         $warnings = 0;
@@ -166,6 +169,16 @@ class DocsTasksCheckCommand extends Command
         }
 
         return $blocking > 0 ? self::FAILURE : self::SUCCESS;
+    }
+
+    /** P-256: rule 27 reads the docs tree (null = it reads none) and the order number format; the format is read, never created. */
+    private function checker(string $dir): TaskChecker
+    {
+        $docs = $this->option('docs');
+        $root = $docs !== null && $docs !== '' ? (string) $docs
+            : ($this->option('path') !== null && $this->option('path') !== '' ? null : base_path('docs'));
+
+        return new TaskChecker($root, OrderNumberShape::formatFromSettings());
     }
 
     /**

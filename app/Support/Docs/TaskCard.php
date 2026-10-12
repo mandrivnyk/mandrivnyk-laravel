@@ -82,10 +82,16 @@ final class TaskCard
         return trim($comma === false ? $name : mb_substr($name, 0, $comma));
     }
 
+    /**
+     * P-256: the one shape of "a reference to a card" (rule 8 reads Залежності with it,
+     * rule 27 reads all of docs/ with it), so the two cannot disagree about what a reference is.
+     */
+    public const ID_REFERENCE = '/(?<![A-Za-z0-9])[A-Z]-\d{2,}(?!\d)/';
+
     /** @return list<string> card IDs mentioned in the free-text "Залежності" field */
     public function dependencyIds(): array
     {
-        preg_match_all('/(?<![A-Za-z0-9])[A-Z]-\d{2,}(?!\d)/', $this->value('Залежності'), $m);
+        preg_match_all(self::ID_REFERENCE, $this->value('Залежності'), $m);
 
         return array_values(array_unique($m[0]));
     }
