@@ -4,6 +4,9 @@
     computes nothing. P-150: the empty-line hint is said by the first line only. A conflict is shown, never a reason to refuse (ADR 0010).
     P-194: next to a shown conflict, a button; only its press writes lost demand, the rendering writes nothing.
 --}}
+@if (! empty($fleetWarning))
+    <p class="fi-orders-create-warning" data-line-in-fleet>{{ $fleetWarning }}</p>
+@endif
 @if ($line === null)
     @if ($first)
         <p class="fi-orders-muted">Оберіть товар і дати: тут зʼявиться ціна.</p>

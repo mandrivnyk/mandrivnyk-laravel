@@ -10,6 +10,16 @@ use InvalidArgumentException;
  */
 final class OrderEditRefused extends InvalidArgumentException
 {
+    /** P-239: where to go instead; the form's warning under a line of such a booking says the same words ({@see fleetWarning()}). */
+    public const FLEET_WAYS = 'Дату повернення посуньте на екрані «Видача й повернення» дією «Продовжити» '
+        .'(поки річ на руках у клієнта). Якщо видали помилково — там само «Скасувати видачу»: після цього позицію знову можна змінювати тут.';
+
+    /** P-239: shown under a line whose booking has fleet history, before anything is typed or saved. */
+    public static function fleetWarning(): string
+    {
+        return 'Ця позиція вже в парку (є видача чи повернення): її дати й склад тут не зберігаються. '.self::FLEET_WAYS;
+    }
+
     public static function noLines(): self
     {
         return new self('У замовленні має лишитися хоча б одна позиція: останню прибрати не можна.');
@@ -68,7 +78,7 @@ final class OrderEditRefused extends InvalidArgumentException
 
     public static function bookingInFleet(): self
     {
-        return new self('Позицію з видачею чи поверненням у парку тут змінити або прибрати не можна: це дані парку, а не замовлення.');
+        return new self('Позицію з видачею чи поверненням у парку тут змінити або прибрати не можна: це дані парку, а не замовлення. '.self::FLEET_WAYS);
     }
 
     public static function importedClient(): self

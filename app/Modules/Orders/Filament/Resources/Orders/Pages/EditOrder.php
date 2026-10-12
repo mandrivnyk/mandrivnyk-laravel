@@ -134,6 +134,7 @@ class EditOrder extends EditRecord
                         View::make('filament.orders.create-line')->columnSpanFull()->viewData(fn (Get $get, Component $component, ?Order $record, $livewire): array => [
                             'recorded' => $livewire->lostDemandRecorded ?? [],
                             'line' => OrderFormDates::previewOf($get, $record?->id),
+                            'fleetWarning' => OrderFormPresenter::fleetWarning($record?->id, $get('item_id')),
                             'first' => OrderFormDates::isFirstLine($get, $component),
                             'notPriced' => OrderFormPresenter::NOT_PRICED,
                             'hint' => OrderFormPresenter::CONFLICT_HINT,

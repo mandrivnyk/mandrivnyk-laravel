@@ -403,7 +403,7 @@ final class EditOrder
      */
     private function refuseIfInFleet(?RentalBooking $booking): void
     {
-        if ($booking !== null && ($booking->events()->exists() || $booking->occupancies()->exists())) {
+        if ($booking !== null && $booking->isInFleet()) {
             throw OrderEditRefused::bookingInFleet();
         }
     }

@@ -5,6 +5,7 @@ namespace App\Modules\Orders\Filament;
 use App\Modules\Customers\Etl\PhoneKey;
 use App\Modules\Customers\Filament\ClientSearch;
 use App\Modules\Customers\Models\Client;
+use App\Modules\Orders\Actions\OrderEditRefused;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Labels\ProductNameLabel;
 use App\Modules\Orders\Models\OrderItem;
@@ -172,6 +173,23 @@ final class OrderFormPresenter
             'deposit_today' => $differs ? (OrderCardPresenter::money($todayRaw) ?? 'невідомо') : null,
             'deposit_today_raw' => $todayRaw,
         ];
+    }
+
+    /**
+     * P-239: the warning for a saved line whose booking is in the fleet, null for every other line.
+     * One query; the words and the meaning of "in the fleet" live in OrderEditRefused and RentalBooking.
+     */
+    public static function fleetWarning(?int $orderId, mixed $itemId): ?string
+    {
+        if ($orderId === null || $itemId === null || $itemId === '') {
+            return null;
+        }
+
+        $inFleet = RentalBooking::query()->inFleet()
+            ->whereIn('id', OrderItem::query()->where('order_id', $orderId)->whereKey((int) $itemId)->select('rental_booking_id'))
+            ->exists();
+
+        return $inFleet ? OrderEditRefused::fleetWarning() : null;
     }
 
     /**

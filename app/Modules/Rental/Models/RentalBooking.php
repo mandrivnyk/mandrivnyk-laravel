@@ -6,6 +6,7 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\CancellationKind;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -55,6 +56,22 @@ class RentalBooking extends Model
     public function returnLocation(): BelongsTo
     {
         return $this->belongsTo(Location::class, 'return_location_id');
+    }
+
+    /**
+     * P-239: the one place that says what "the booking is in the fleet" means: an issue or receipt event,
+     * or a unit's occupancy. The order edit refuses such a booking, and the form warns about it, by this.
+     *
+     * @param  Builder<RentalBooking>  $query
+     */
+    public function scopeInFleet(Builder $query): void
+    {
+        $query->where(fn (Builder $q) => $q->whereHas('events')->orWhereHas('occupancies'));
+    }
+
+    public function isInFleet(): bool
+    {
+        return static::query()->whereKey($this->getKey())->inFleet()->exists();
     }
 
     public function events(): HasMany
