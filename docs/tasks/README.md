@@ -302,7 +302,7 @@
 | P-246 | [Тривалість у звіті](P-246-duration-is-written-and-never-read.md) | porter | review |
 | R-09 | [Скільки доріжок](R-09-how-many-lanes-the-work-allows.md) | porter | review |
 | P-248 | [Ролі й повноваження](P-248-roles-become-rows-with-powers.md) | porter | review |
-| P-249 | [Доступ без прапорця](P-249-is-staff-becomes-a-consequence.md) | porter | todo |
+| P-249 | [Доступ без прапорця](P-249-is-staff-becomes-a-consequence.md) | porter | review |
 | P-250 | [Менше в картці замовлення](P-250-the-order-card-shows-too-much.md) | porter | review |
 | P-251 | [Запис без модалки](P-251-the-note-opens-in-a-modal.md) | porter | review |
 | P-252 | [Тягнути лише за ручку](P-252-blocks-are-dragged-by-the-grip-only.md) | porter | review |
