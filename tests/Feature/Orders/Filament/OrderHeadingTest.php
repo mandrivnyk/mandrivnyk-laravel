@@ -203,4 +203,27 @@ $this->assertSame(1, substr_count($html, 'data-order-heading-number'), 'said onc
         $this->assertStringContainsString('flex-wrap: wrap', $m[1], 'does not fit: the status goes under the number');
         $this->assertSame(md5_file(resource_path('css/filament/orders/order-card.css')), md5_file(public_path('css/app/orders-order-card.css')), 'M-19: the published copy is current');
     }
+
+    /**
+     * The grip is ::before text of the heading; the title is a child of that same heading. A block box in
+     * there breaks the line after the grip (the owner saw the title on a second line). A test cannot count
+     * lines: it pins the facts the single line follows from. Whether it is one line is seen in a browser.
+     */
+    public function test_the_grip_and_the_title_share_one_heading_that_is_a_flex_row(): void
+    {
+        $order = $this->order();
+        $this->actingAs(User::factory()->fullAccess()->create());
+        $html = $this->get(OrderResource::getUrl('view', ['record' => $order]))->assertOk()->getContent();
+
+        $dom = new DOMDocument;
+        @$dom->loadHTML('<?xml encoding="utf-8"?>'.$html);
+        $xp = new DOMXPath($dom);
+        $this->assertSame(1, $xp->query("//*[contains(concat(' ', normalize-space(@class), ' '), ' fi-section-header-heading ')]/span[contains(concat(' ', normalize-space(@class), ' '), ' adm-ord-heading ')]")->length, 'the title is a direct child of the heading that carries the grip');
+
+        $css = file_get_contents(public_path('css/app/orders-order-card.css'));
+        $this->assertSame(1, preg_match('/\.adm-ord-draggable \.fi-section-header-heading::before\s*\{([^}]*)\}/', $css, $grip), 'the grip stays ::before of the heading');
+        $this->assertStringContainsString('content:', $grip[1]);
+        $this->assertSame(1, preg_match('/\.adm-ord-draggable \.fi-section-header-heading:has\(> \.adm-ord-heading\)\s*\{([^}]*)\}/', $css, $row), 'the heading with the title is a flex row');
+        $this->assertMatchesRegularExpression('/display:\s*flex\s*;/', $row[1], 'the heading is not a block that the title box breaks the line in');
+    }
 }

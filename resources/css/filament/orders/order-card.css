@@ -379,6 +379,18 @@
     opacity: 0.5;
 }
 
+/*
+ * P-240: the grip is inline text (::before) of the heading and the title is a flex box inside the same
+ * heading. A block-level box (display: flex on the span) breaks the line after the grip, so the title
+ * dropped to a second line. The heading that carries our title is itself a flex row: grip and title
+ * share one line, and when it does not fit the wrap happens inside the title (the status goes under
+ * the number), never between the grip and the title.
+ */
+.adm-ord-draggable .fi-section-header-heading:has(> .adm-ord-heading) {
+    display: flex;
+    align-items: center;
+}
+
 .adm-ord-draggable.sortable-chosen .fi-section-header {
     cursor: grabbing;
 }
