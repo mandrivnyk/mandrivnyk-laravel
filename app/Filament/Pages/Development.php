@@ -2,8 +2,10 @@
 
 namespace App\Filament\Pages;
 
+use App\Support\Docs\OwnerCheckList;
 use App\Support\Docs\ProjectStanding;
 use App\Support\Docs\TaskCatalogue;
+use App\Support\Docs\TaskCorpus;
 use App\Support\Docs\TaskDatesChoice;
 use App\Support\Docs\TaskDatesRefresh;
 use BackedEnum;
@@ -128,6 +130,36 @@ class Development extends Page
     public function standing(): ProjectStanding
     {
         return ProjectStanding::build($this->catalogue, (string) config('development.milestones_file'));
+    }
+
+    /**
+     * P-231: the owner checks by place, exactly as docs/tasks/OWNER-CHECKS.md groups them.
+     * The grouping is OwnerCheckList::group() and nothing else; this page only reads it.
+     * The corpus is read from the files again (no database, nothing cached), because the
+     * catalogue keeps array rows and not the cards the grouping works on.
+     *
+     * @return array{groups: list<array{key: string, cards: list<\App\Support\Docs\TaskCard>}>, review: int}
+     */
+    #[Computed]
+    public function ownerChecks(): array
+    {
+        return OwnerCheckList::group(TaskCorpus::load(rtrim((string) config('development.tasks_dir'), '/')));
+    }
+
+    /** P-231: a screen address only for a group keyed by one; "Дивитися нічого", "Інше" and a quoted name have none. */
+    public function ownerCheckUrl(string $key): ?string
+    {
+        return str_starts_with($key, '/admin') ? url($key) : null;
+    }
+
+    public function ownerCheckWhere(\App\Support\Docs\TaskCard $card): HtmlString
+    {
+        return $this->ownerCheckHtml(OwnerCheckList::where($card->ownerCheck) ?? '**Де:** (рядка «Де» немає)');
+    }
+
+    public function ownerCheckWhat(\App\Support\Docs\TaskCard $card): HtmlString
+    {
+        return $this->ownerCheckHtml(OwnerCheckList::what($card->ownerCheck) ?? '**Що:** (рядка «Що» окремим абзацом немає, див. картку)');
     }
 
     /** @return list<string> */

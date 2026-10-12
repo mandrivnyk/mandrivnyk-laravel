@@ -182,6 +182,36 @@
                 </ul>
             </section>
 
+            {{-- P-231: the grouping is OwnerCheckList::group(), the same call that writes OWNER-CHECKS.md; nothing is grouped or counted here but the cards of one group. A group keyed by a screen address links to it; the others show their name only. --}}
+            @php $checks = $this->ownerChecks; @endphp
+            <section class="dev-standing-owner-checks">
+                <h2 class="dev-title">Перевірки власника за місцем</h2>
+                <p class="dev-muted">Ті самі картки в review, згруповані за місцем, як у <code>docs/tasks/OWNER-CHECKS.md</code>. Картка, що називає два екрани, стоїть в обох. «Де» і «Що» взято з картки дослівно.</p>
+                @forelse ($checks['groups'] as $g)
+                    @php $screen = $this->ownerCheckUrl($g['key']); @endphp
+                    <h3 class="dev-sub" data-owner-group="{{ $g['key'] }}">{{ $g['key'] }} <span class="dev-muted">{{ count($g['cards']) }}</span>@if ($screen) <a class="dev-link" href="{{ $screen }}" target="_blank" rel="noopener" data-owner-screen>відкрити екран</a>@endif</h3>
+                    <ul class="dev-list">
+                        @foreach ($g['cards'] as $c)
+                            <li data-owner-card="{{ $c->id }}">
+                                <div class="dev-review">
+                                    <a class="dev-link" href="{{ $this->cardUrl($c->id) }}">{{ $c->id }}</a>
+                                    @if ($screen)<a class="dev-link" href="{{ $screen }}" target="_blank" rel="noopener">{{ $g['key'] }}</a>@endif
+                                    <details class="dev-review-details">
+                                        <summary class="dev-toggle">{{ $c->label() !== '' ? $c->label() : $c->id }}</summary>
+                                        <div class="dev-check dev-text">
+                                            {{ $this->ownerCheckWhere($c) }}
+                                            {{ $this->ownerCheckWhat($c) }}
+                                        </div>
+                                    </details>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                @empty
+                    <p class="dev-muted">Карток у review немає, перевіряти нічого.</p>
+                @endforelse
+            </section>
+
             {{-- P-215: read from the Дорожня карта section of MILESTONES.md and nowhere else. No number is drawn from the steps and no state from the cards (ADR 0030). --}}
             <section class="dev-standing-roadmap">
                 <h2 class="dev-title">Дорожня карта</h2>
