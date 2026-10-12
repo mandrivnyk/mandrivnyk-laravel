@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Access\Power;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
@@ -30,6 +31,18 @@ class Role extends Model
     protected function casts(): array
     {
         return ['is_builtin' => 'boolean'];
+    }
+
+    /**
+     * P-258: the roles list in ONE query: how many users hold each role and the stored power codes
+     * (comma-joined), so the screen asks nothing per row.
+     */
+    public function scopeForListing(Builder $query): Builder
+    {
+        return $query
+            ->select('roles.*')
+            ->selectSub(DB::table('users')->selectRaw('count(*)')->whereColumn('users.role', 'roles.code'), 'holders_count')
+            ->selectSub(DB::table('role_powers')->selectRaw("group_concat(power order by power separator ',')")->whereColumn('role_powers.role', 'roles.code'), 'power_codes');
     }
 
     /** @return list<Power> */

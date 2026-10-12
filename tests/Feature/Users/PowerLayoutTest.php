@@ -15,7 +15,7 @@ use Tests\TestCase;
  * screen with its own `canAccess` lives under exactly one power. A new one with no home stops the
  * build; it is not allowed by default and not forbidden by default.
  *
- * Measured 2026-10-12 when written: 6 policies, 41 abilities, 8 screens.
+ * Measured 2026-10-12 when written: 6 policies, 41 abilities, 8 screens (P-258 adds a ninth, opened by full access only: {@see PowerLayout::fullAccessOnly()}).
  */
 class PowerLayoutTest extends TestCase
 {
@@ -26,6 +26,17 @@ class PowerLayoutTest extends TestCase
     private function allHomed(): array
     {
         return array_merge(...array_values(PowerLayout::homes()));
+    }
+
+    /**
+     * P-258: the screens only full access opens live beside the eight powers, not in them. The guard
+     * counts them as homed, so a screen of this kind cannot be left without a place either.
+     *
+     * @return list<string>
+     */
+    private function allHomedWithFullAccessOnly(): array
+    {
+        return array_merge($this->allHomed(), PowerLayout::fullAccessOnly());
     }
 
     public function test_the_powers_are_the_eight_of_the_adr_and_fit_a_short_code_column(): void
@@ -57,21 +68,21 @@ class PowerLayoutTest extends TestCase
 
     public function test_every_screen_has_a_home(): void
     {
-        $homeless = array_values(array_diff($this->discoveredScreens(), $this->allHomed()));
+        $homeless = array_values(array_diff($this->discoveredScreens(), $this->allHomedWithFullAccessOnly()));
 
-        $this->assertSame([], $homeless, 'A screen with its own canAccess and no power: decide which power owns it in App\Access\PowerLayout::homes().');
+        $this->assertSame([], $homeless, 'A screen with its own canAccess and no home: decide which power owns it in App\Access\PowerLayout::homes(), or, if only full access opens it, list it in PowerLayout::fullAccessOnly().');
     }
 
     public function test_every_home_names_something_that_exists(): void
     {
         $existing = array_merge($this->discoveredAbilities(), $this->discoveredScreens());
 
-        $this->assertSame([], array_values(array_diff($this->allHomed(), $existing)), 'a home for an ability or a screen that is not there');
+        $this->assertSame([], array_values(array_diff($this->allHomedWithFullAccessOnly(), $existing)), 'a home for an ability or a screen that is not there');
     }
 
     public function test_nothing_is_under_two_powers(): void
     {
-        $all = $this->allHomed();
+        $all = $this->allHomedWithFullAccessOnly();
 
         $this->assertSame([], array_keys(array_filter(array_count_values($all), fn (int $n) => $n > 1)));
     }
@@ -111,7 +122,8 @@ class PowerLayoutTest extends TestCase
         $this->assertCount(41, $abilities);
         $this->assertCount(8, $screens);
         $this->assertSame([], array_diff($this->discoveredAbilities(), $abilities));
-        $this->assertSame([], array_diff($this->discoveredScreens(), $screens));
+        $this->assertSame([], array_diff($this->discoveredScreens(), $screens, PowerLayout::fullAccessOnly()));
+        $this->assertCount(1, PowerLayout::fullAccessOnly(), 'P-258: the roles screen is the one that only full access opens');
     }
 
     public function test_the_layout_is_the_one_the_owner_confirmed(): void
@@ -161,7 +173,7 @@ class PowerLayoutTest extends TestCase
             'App\\Filament\\Pages\\Development' => Power::Development,
         ];
 
-        $this->assertEqualsCanonicalizing(array_keys($screens), $this->discoveredScreens());
+        $this->assertEqualsCanonicalizing([...array_keys($screens), ...PowerLayout::fullAccessOnly()], $this->discoveredScreens());
         foreach ($screens as $screen => $power) {
             $this->assertSame($power, PowerLayout::homeOf($screen), $screen);
         }

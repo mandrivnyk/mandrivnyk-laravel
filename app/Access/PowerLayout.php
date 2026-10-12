@@ -3,6 +3,7 @@
 namespace App\Access;
 
 use App\Filament\Pages\Development;
+use App\Filament\Resources\Roles\RoleResource;
 use App\Models\User;
 use App\Modules\Customers\Policies\ClientPolicy;
 use App\Modules\Orders\Policies\OrderPolicy;
@@ -86,6 +87,32 @@ final class PowerLayout
                 Development::class,
             ],
         ];
+    }
+
+    /**
+     * P-258: screens that no POWER opens - only full access does (ADR 0031 item 6). The roles screen
+     * is the one: it decides who holds which power, so a power cannot be what lets you in, and a
+     * ninth power would be a lie about who opens it. They live BESIDE {@see homes()}, not in it: the
+     * layout keeps its place for each of the eight powers and for no other. The completeness guard
+     * still sees them, so a screen of this kind cannot be left without a home either.
+     *
+     * @return list<string>
+     */
+    public static function fullAccessOnly(): array
+    {
+        return [
+            RoleResource::class,
+        ];
+    }
+
+    /** The answer of a screen that only full access opens. Asking for one not listed stops, as everywhere. */
+    public static function opensForFullAccess(?User $user, string $screen): bool
+    {
+        if (! in_array($screen, self::fullAccessOnly(), true)) {
+            throw UnhomedAbility::for($screen);
+        }
+
+        return $user?->hasFullAccess() ?? false;
     }
 
     /** The power that owns the item, or null when nobody does. */
