@@ -84,8 +84,6 @@ final class OrderCardPresenter
 
     public const PREPAYMENT_NOTE = 'Бронь — розрахунок за правилом: 30% від суми позиції, а не платіж із легасі (суми передоплати легасі не зберігало). Це частина оренди, яка йде в її рахунок; на відміну від застави, її не повертають.';
 
-    public const PER_DAY_NOTE = '«Ціна / Днів» — ціна за добу за одну одиницю: «Ціна» ділиться на кількість днів. Якщо в рядку кількість більша за 1, це не вартість усього рядка за добу.';
-
     public const PRODUCT_GONE = 'товару більше немає';
 
     public const NO_ACTOR = '—';
@@ -158,9 +156,9 @@ final class OrderCardPresenter
 
     public static function statusIcon(?OrderStatus $status): ?string
     {
-
         return $status === null ? null : app(OrderStatusLabels::class)->icon($status);
     }
+
     /** P-252: the words on the grip of a block, the only place a block is taken by. */
     public const GRIP_HINT = 'Перетягнути блок';
 
@@ -185,6 +183,8 @@ final class OrderCardPresenter
     {
         if ($order === null) {
             return new HtmlString('Замовлення');
+        }
+
         $steps = null;
         if (self::transitionRefusal($order) === null && Gate::allows('transition', $order)) {
             $steps = array_values(array_map(
@@ -193,12 +193,10 @@ final class OrderCardPresenter
             ));
         }
 
-        }
-
         return new HtmlString(view('filament.orders.order-heading', [
-            'steps' => $steps,
             'number' => self::numberLabel($order->number, long: false),
             'status' => $order->status,
+            'steps' => $steps,
         ])->render());
     }
 
@@ -414,19 +412,6 @@ final class OrderCardPresenter
     public static function money(null|string|float $amount): ?string
     {
         return MoneyLabel::whole($amount);
-    }
-
-    /**
-     * Unit price per billed day. Days of zero, empty or null give emptiness
-     * (null), never zero and never a division by zero.
-     */
-    public static function perDay(null|string|float $unitPrice, null|string|int|float $billedDays): ?string
-    {
-        if ($unitPrice === null || ! is_numeric($billedDays) || (float) $billedDays <= 0) {
-            return null;
-        }
-
-        return self::money((float) $unitPrice / (float) $billedDays);
     }
 
     /**

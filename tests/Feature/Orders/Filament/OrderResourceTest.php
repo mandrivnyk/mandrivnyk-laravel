@@ -689,7 +689,11 @@ class OrderResourceTest extends TestCase
         $this->assertSame('2313.2500', $order->fresh()->total_amount);
     }
 
-    public function test_per_day_is_unit_price_divided_by_billed_days_and_the_note_says_per_unit(): void
+    /**
+     * P-250: the "Ціна / Днів" column is gone with its note: not in the head, not in a row, and no
+     * sentence of the card explains it. The head count of the rental table matches the cells of a row.
+     */
+    public function test_the_per_day_column_and_its_note_are_gone(): void
     {
         $order = $this->order();
         $item = $this->rentalItem($order, $this->product(), null);
@@ -697,30 +701,15 @@ class OrderResourceTest extends TestCase
 
         $html = $this->card($order);
 
-        $this->assertSame('300 грн', $this->cells($html, 'fi-orders-num')[4] ?? null, 'cell order: qty, price, sum, days, per day');
-        $this->assertStringContainsString('за одну одиницю', $html);
-        $this->assertStringContainsString('не вартість усього рядка за добу', $html);
-    }
+        foreach (['Ціна / Днів', 'за одну одиницю', 'не вартість усього рядка за добу', 'fi-orders-note-perday'] as $gone) {
+            $this->assertStringNotContainsString($gone, $html);
+        }
+        $this->assertNotContains('300 грн', $this->cells($html, 'fi-orders-num'), 'the per-day figure is not on the screen');
 
-    public function test_per_day_with_no_billed_days_is_emptiness_never_zero_or_an_error(): void
-    {
-        $this->assertNull(P::perDay('875', 0));
-        $this->assertNull(P::perDay('875', '0'));
-        $this->assertNull(P::perDay('875', ''));
-        $this->assertNull(P::perDay('875', null));
-        $this->assertNull(P::perDay('875', -2));
-        $this->assertNull(P::perDay(null, 2));
-        $this->assertSame('438 грн', P::perDay('875', 2));
-
-        $order = $this->order();
-        $item = $this->rentalItem($order, $this->product(), null);
-        $item->rentalBooking->update(['billed_days' => 0]);
-
-        $html = preg_replace('/<!--.*?-->/s', '', $this->card($order));
-        preg_match('/<td class="fi-orders-num">\s*<span class="fi-orders-muted">—<\/span>\s*<\/td>/u', $html, $m);
-
-        $this->assertNotEmpty($m, 'zero days renders an em dash in the per-day cell');
-        $this->assertStringNotContainsString('INF', $html);
+        $xp = new \DOMXPath(tap(new \DOMDocument, fn ($d) => @$d->loadHTML('<?xml encoding="utf-8"?>'.$html)));
+        $heads = $xp->query('//div[@data-group="rental"]//thead/tr/th')->length;
+        $this->assertSame($heads, $xp->query('//div[@data-group="rental"]//tbody/tr[1]/td')->length, 'one cell under every head');
+        $this->assertSame(10, $heads);
     }
 
     public function test_the_prepayment_is_thirty_percent_of_the_rental_sum_and_marked_as_calculated(): void
@@ -731,7 +720,8 @@ class OrderResourceTest extends TestCase
         $html = $this->card($order);
 
         $this->assertSame(['525 грн'], $this->cells($html, 'fi-orders-num fi-orders-prepay'));
-        $this->assertStringContainsString('Бронь 30%, розрахунок', $html);
+        $this->assertStringContainsString('<th class="fi-orders-num">30%</th>', $html);
+        $this->assertStringNotContainsString('Бронь 30%, розрахунок', $html);
         $this->assertStringContainsString('а не платіж із легасі', $html);
         $this->assertSame('525 грн', P::prepayment('1750'));
         $this->assertNull(P::prepayment(null));
@@ -770,7 +760,8 @@ class OrderResourceTest extends TestCase
         $this->assertStringNotContainsString('Легасі не зберегло', implode(' ', $this->cells($html, 'fi-orders-num fi-orders-prepay')));
         $this->assertStringNotContainsString('title=', implode(' ', array_map(fn ($c) => $c, $this->rawCells($html, 'fi-orders-num fi-orders-prepay'))));
         $this->assertStringNotContainsString('Бронь «невідомо»', $html);
-        $this->assertStringContainsString('Застава, повертається', $html);
+        $this->assertStringContainsString('<th>Застава</th>', $html);
+        $this->assertStringNotContainsString('Застава, повертається', $html);
     }
 
     /**
@@ -803,7 +794,7 @@ class OrderResourceTest extends TestCase
 
         $html = $this->card($order);
 
-        $this->assertStringNotContainsString(P::PER_DAY_NOTE, $html);
+        $this->assertStringNotContainsString('data-order-items-info', $html, 'no link to explanations that are not there');
         $this->assertStringNotContainsString(P::PREPAYMENT_NOTE, $html);
         $this->assertStringNotContainsString(P::DEPOSIT_UNKNOWN_HINT, $html);
 

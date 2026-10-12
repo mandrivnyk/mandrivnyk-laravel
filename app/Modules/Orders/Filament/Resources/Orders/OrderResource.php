@@ -212,6 +212,7 @@ class OrderResource extends Resource
             OrderCardBlock::Items->value => fn (): Section => Section::make('Позиції')->schema([
                 View::make('filament.orders.items')->viewData(fn (?Order $record): array => [
                     'groups' => $record ? OrderCardPresenter::itemGroups($record) : null,
+                    'orderId' => $record?->getKey(),
                 ]),
             ]),
             OrderCardBlock::Deposit->value => fn (): Section => Section::make('Застава')->schema([
@@ -234,8 +235,8 @@ class OrderResource extends Resource
             Group::make(array_map(
                 fn (OrderCardBlock $block): Section => $blocks[$block->value]()
                     ->columnSpanFull()
-                    ->extraAttributes(['data-card-block' => $block->value, 'class' => 'adm-ord-draggable']),
                     ->icon(OrderCardPresenter::grip())
+                    ->extraAttributes(['data-card-block' => $block->value, 'class' => 'adm-ord-draggable']),
                 $order,
             ))
                 ->columnSpanFull()

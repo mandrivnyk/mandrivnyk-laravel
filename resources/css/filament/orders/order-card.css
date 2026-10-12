@@ -480,3 +480,36 @@
 }
 
 .dark .adm-ord-heading__status { color: inherit; }
+
+/*
+ * P-250: the explanations of the items block are folded behind the "Інфо" link under the rental table.
+ * It is a link to see, not a hint on hover: underlined, in the panel's primary colour (as a product link).
+ */
+.adm-ord-info {
+    margin: 0.5rem 0 0;
+}
+
+.adm-ord-info__link {
+    padding: 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--primary-600);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
+.adm-ord-info__link:hover {
+    text-decoration-thickness: 2px;
+}
+
+.dark .adm-ord-info__link {
+    color: var(--primary-400);
+}
+
+.adm-ord-info__panel p {
+    margin: 0.5rem 0 0;
+    font-size: 0.8125rem;
+}

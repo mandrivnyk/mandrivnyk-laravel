@@ -169,6 +169,7 @@ class ListOrders extends ListRecords
                     Section::make('Позиції')->visible($has)->schema([
                         View::make('filament.orders.items')->viewData(fn (): array => [
                             'groups' => $this->selectedOrder() ? OrderCardPresenter::itemGroups($this->selectedOrder()) : null,
+                            'orderId' => $this->selectedOrder()?->getKey(),
                         ]),
                     ]),
                     Section::make('Події')->visible($has)->schema([
@@ -179,11 +180,12 @@ class ListOrders extends ListRecords
                     Section::make(fn () => OrderCardPresenter::orderHeading($this->selectedOrder()))->key('order-card-order')->visible($has)->schema([
                         View::make('filament.orders.order')->viewData($order),
                     ]),
-                    Section::make('Доставка')->visible($has)->schema([
-                        View::make('filament.orders.delivery')->viewData($order),
-                    ]),
+                    // P-250: the client stands above the delivery (they were the other way round).
                     Section::make('Клієнт')->visible($has)->schema([
                         View::make('filament.orders.client')->viewData($order),
+                    ]),
+                    Section::make('Доставка')->visible($has)->schema([
+                        View::make('filament.orders.delivery')->viewData($order),
                     ]),
                 ])->extraAttributes(['class' => 'fi-orders-col fi-orders-col-order']),
             ])->extraAttributes(fn (): array => $this->screenAttributes()),

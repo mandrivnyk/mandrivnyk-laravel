@@ -43,7 +43,6 @@ fi-orders-journal-note
 fi-orders-muted
 fi-orders-new-client
 fi-orders-note-delivery
-fi-orders-note-perday
 fi-orders-note-prepay
 fi-orders-num
 fi-orders-prepay

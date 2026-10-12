@@ -7,7 +7,12 @@
     use App\Modules\Orders\Filament\OrderCardPresenter as P;
 @endphp
 
-<div class="fi-orders-groups">
+{{--
+    P-250: the explanations are folded behind the "Інфо" link that stands under the rental table, where the
+    short heads "30%" and "Застава" need them. The state is Alpine's and starts folded; `wire:key` carries the
+    order, so another order brings a new element and the open state does not follow the reader to it.
+--}}
+<div class="fi-orders-groups" x-data="{ info: false }" wire:key="order-items-{{ $orderId ?? 'none' }}">
     @foreach (['rental' => 'Оренда', 'sale' => 'Продаж'] as $key => $title)
         @php $items = $groups[$key] ?? collect(); @endphp
         <div class="fi-orders-group" data-group="{{ $key }}">
@@ -28,9 +33,8 @@
                                 <th>Дати</th>
                                 <th class="fi-orders-num">Днів</th>
                                 <th>Вихідні</th>
-                                <th class="fi-orders-num">Ціна / Днів</th>
-                                <th class="fi-orders-num">Бронь 30%, розрахунок</th>
-                                <th>Застава, повертається</th>
+                                <th class="fi-orders-num">30%</th>
+                                <th>Застава</th>
                             @endif
                         </tr>
                     </thead>
@@ -75,18 +79,11 @@
                                 <td class="fi-orders-num">{{ P::money($item->total_price) }}</td>
                                 @if ($key === 'rental')
                                     @if ($booking === null)
-                                        <td colspan="6"><span class="fi-orders-muted">бронювання немає</span></td>
+                                        <td colspan="5"><span class="fi-orders-muted">бронювання немає</span></td>
                                     @else
                                         <td>{{ $booking->date_from?->format('d.m.Y') }} — {{ $booking->date_to?->format('d.m.Y') }}</td>
                                         <td class="fi-orders-num">{{ $booking->billed_days }}</td>
                                         <td>{{ $booking->is_weekend ? 'так' : 'ні' }}</td>
-                                        <td class="fi-orders-num">
-                                            @if (($perDay = P::perDay($booking->unit_price, $booking->billed_days)) === null)
-                                                <span class="fi-orders-muted">—</span>
-                                            @else
-                                                {{ $perDay }}
-                                            @endif
-                                        </td>
                                         <td class="fi-orders-num fi-orders-prepay">
                                             @if (($prepay = P::prepayment($item->total_price)) === null)
                                                 <span class="fi-orders-muted">—</span>
@@ -107,15 +104,16 @@
                         @endforeach
                     </tbody>
                 </table>
+                @if ($key === 'rental')
+                    <div class="adm-ord-info">
+                        <button type="button" class="adm-ord-info__link" data-order-items-info x-on:click="info = ! info" aria-expanded="false" x-bind:aria-expanded="info.toString()">Інфо</button>
+                        <div class="adm-ord-info__panel" data-order-items-info-panel x-show="info" x-cloak>
+                            <p class="fi-orders-muted fi-orders-note-prepay">{{ P::PREPAYMENT_NOTE }}</p>
+                            <p class="fi-orders-muted">Застава «невідомо»: {{ P::DEPOSIT_UNKNOWN_HINT }}</p>
+                        </div>
+                    </div>
+                @endif
             @endif
         </div>
     @endforeach
-    {{-- All three notes explain rental-only columns, so an order of sale lines
-         alone (93 of the 1 707) would otherwise carry explanations of a table
-         that is not on the screen. --}}
-    @if (($groups['rental'] ?? collect())->isNotEmpty())
-        <p class="fi-orders-muted fi-orders-note-perday">{{ P::PER_DAY_NOTE }}</p>
-        <p class="fi-orders-muted fi-orders-note-prepay">{{ P::PREPAYMENT_NOTE }}</p>
-        <p class="fi-orders-muted">Застава «невідомо»: {{ P::DEPOSIT_UNKNOWN_HINT }}</p>
-    @endif
 </div>
