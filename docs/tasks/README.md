@@ -312,6 +312,8 @@
 | P-247 | [Вхід для перевірки](P-247-a-way-into-the-admin-without-a-password.md) | porter | todo |
 | P-256 | [Сторож посилань на картки](P-256-a-reference-to-a-card-that-does-not-exist.md) | porter | todo |
 | P-257 | [Заповнювач коротких назв](P-257-short-names-are-filled-by-a-command.md) | porter | review |
+| P-258 | [Екран ролей](P-258-the-roles-screen.md) | porter | todo |
+| P-259 | [Екран користувачів](P-259-the-users-screen.md) | porter | todo |
 
 ## Порядок роботи
 
