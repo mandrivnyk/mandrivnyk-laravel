@@ -236,6 +236,7 @@ class AdminListsTest extends TestCase
         ListBoardGroups::class => ['keeps' => 'name', 'visible' => 2],
         ListBoardMarks::class => ['keeps' => 'code', 'visible' => 4],
         \App\Filament\Resources\Roles\Pages\ListRoles::class => ['keeps' => 'name', 'visible' => 4],
+        \App\Filament\Resources\Users\Pages\ListUsers::class => ['keeps' => 'name', 'visible' => 4],
         \App\Modules\Rental\Filament\Resources\Deposits\Pages\ListDeposits::class => ['keeps' => 'order.number', 'visible' => 7],
     ];
 
