@@ -769,6 +769,10 @@ class CatalogueProductVariantsBlockTest extends TestCase
 
         Storage::fake('public');
 
+        // P-249: the user now holds a role, so the first request of the process reads its powers once (a bare
+        // flag cost nothing); one throwaway request puts both measured ones in the steady state.
+        $this->actingAs($user)->get($this->editUrl($small))->assertOk();
+
         $smallCount = $this->countQueriesFor(fn () => $this->actingAs($user)->get($this->editUrl($small))->assertOk());
         $largeCount = $this->countQueriesFor(fn () => $this->actingAs($user)->get($this->editUrl($large))->assertOk());
 

@@ -50,7 +50,7 @@ class DemoStatesCommandTest extends TestCase
         $this->travelTo('2026-10-12 10:00:00');
 
         $location = Location::create(['code' => 'main', 'name' => 'Магазин', 'role' => LocationRole::Customer, 'address' => 'Kyiv', 'is_active' => true]);
-        $this->actor = User::forceCreate(['name' => 'Demo Manager', 'email' => 'demo-manager@example.test', 'password' => 'x', 'is_staff' => true, 'role' => \App\Enums\UserRole::cases()[0]]);
+        $this->actor = User::forceCreate(['name' => 'Demo Manager', 'email' => 'demo-manager@example.test', 'password' => 'x', 'role' => \App\Enums\UserRole::cases()[0]]);
 
         $this->product = $this->model('demo-tent', 'Намет demo');
         $other = $this->model('demo-other', 'Інший намет');

@@ -109,7 +109,7 @@ class SetupMenuGroupTest extends TestCase
         $this->assertSame(
             ['settings' => false, 'locations' => true, 'board' => false, 'statuses' => false, 'map' => false, 'capacity' => false],
             $seen(User::factory()->create()),
-            'without is_staff the resource check still says yes on locations: the 403 comes from the panel, over HTTP (LocationHttpTest)'
+            'without a role the resource check still says yes on locations: the 403 comes from the panel, over HTTP (LocationHttpTest)'
         );
 
         $staffMenu = $this->menu(User::factory()->staff()->create());

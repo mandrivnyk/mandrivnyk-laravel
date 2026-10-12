@@ -22,6 +22,9 @@ class OrderCardWidthMigrationRollbackTest extends TestCase
     use RollsBackMigrationFiles;
 
     /** P-248: `users.role` has a foreign key to `roles`; the column cannot be dropped while it stands. */
+    /** P-249: `add_role_to_users_table` reads `is_staff` when it runs again, so the column must be back first. */
+    private const DROP_FLAG = '2026_10_12_000003_drop_is_staff_from_users';
+
     private const ROLES = '2026_10_12_000001_create_roles_and_role_powers';
 
     private const WIDTH = '2026_10_08_000004_add_order_card_width_to_users';
@@ -51,7 +54,7 @@ class OrderCardWidthMigrationRollbackTest extends TestCase
     public function test_it_rolls_back_together_with_its_predecessors(): void
     {
         Artisan::call('migrate');
-        $this->rollBackMigrationFiles([self::ROLES, self::WIDTH, '2026_10_02_000003_add_role_to_users_table']);
+        $this->rollBackMigrationFiles([self::DROP_FLAG, self::ROLES, self::WIDTH, '2026_10_02_000003_add_role_to_users_table']);
         $this->assertFalse(Schema::hasColumn('users', 'role'));
         $this->assertFalse(Schema::hasColumn('users', 'order_card_width'));
 

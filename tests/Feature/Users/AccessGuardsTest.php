@@ -111,8 +111,9 @@ class AccessGuardsTest extends TestCase
         (new AssignRole)($first, $second, 'catalogue_only');
         $this->assertSame('catalogue_only', $second->fresh()->role);
 
-        // one holder left; a hand that has the right but is not itself a holder (no panel pass)
-        $hand = User::factory()->create(['role' => 'full_access']);
+        // one holder left. P-249: a hand with the right is a holder itself (the role is the pass), so
+        // it could never be the one that leaves nobody; the hand that is no holder is the shell (null).
+        $hand = null;
         foreach ([
             fn () => (new AssignRole)($hand, $first, 'catalogue_only'),
             fn () => (new AssignRole)($hand, $first, null),
@@ -124,7 +125,6 @@ class AccessGuardsTest extends TestCase
             } catch (AccessRefused) {
             }
             $this->assertSame('full_access', $first->fresh()->role, 'the refusal undoes the change');
-            $this->assertTrue($first->fresh()->is_staff);
         }
     }
 
@@ -143,7 +143,6 @@ class AccessGuardsTest extends TestCase
             } catch (AccessRefused) {
             }
             $this->assertSame('full_access', $only->fresh()->role);
-            $this->assertTrue($only->fresh()->is_staff);
         }
     }
 
@@ -177,10 +176,8 @@ class AccessGuardsTest extends TestCase
     {
         $only = User::factory()->fullAccess()->create();
 
-        $this->artisan('user:staff', ['email' => $only->email, '--revoke' => true])->assertExitCode(1);
         $this->artisan('user:role', ['email' => $only->email, '--revoke' => true])->assertExitCode(1);
 
-        $this->assertTrue($only->fresh()->is_staff);
         $this->assertSame('full_access', $only->fresh()->role);
     }
 
@@ -219,7 +216,7 @@ class AccessGuardsTest extends TestCase
         $leaver = $leaver->fresh();
         $this->assertNotNull($leaver, 'the row stays: the journals name this user');
         $this->assertNull($leaver->role);
-        $this->assertFalse($leaver->is_staff);
+        $this->assertFalse($leaver->canAccessPanel(filament()->getPanel('admin')));
         $this->assertSame([], $leaver->powers());
     }
 

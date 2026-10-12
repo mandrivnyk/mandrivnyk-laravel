@@ -20,7 +20,7 @@ final class AccessGuard
     /**
      * Only full access changes roles, powers and who holds them. A role cannot raise itself: the
      * one holding a lesser role is refused, and so is the one asking to be given a greater one.
-     * The actor is null for the shell (`user:role`, `user:staff`): the operator of the server.
+     * The actor is null for the shell (`user:role`): the operator of the server.
      */
     public static function onlyFullAccess(?User $actor): void
     {
@@ -66,14 +66,14 @@ final class AccessGuard
     }
 
     /**
-     * Users who can actually enter the panel with every power: the pass (`is_staff`) and a role
-     * that holds them all.
+     * Users who can actually enter the panel with every power: those whose role holds them all
+     * (P-249: holding powers is the pass).
      *
      * @return list<int>
      */
     public static function holderIds(bool $lock = false): array
     {
-        $query = User::query()->where('is_staff', true)->whereIn('role', Role::fullAccessCodes())->orderBy('id');
+        $query = User::query()->whereIn('role', Role::fullAccessCodes())->orderBy('id');
         if ($lock) {
             $query->lockForUpdate();
         }

@@ -42,8 +42,8 @@ class RolesMigrationRollbackTest extends TestCase
         $this->assertFalse(Schema::hasTable('role_powers'));
         $this->assertTrue(Schema::hasColumn('users', 'role'));
         DB::table('users')->insert([
-            ['name' => 'a', 'email' => 'p248-a@example.test', 'password' => 'x', 'is_staff' => true, 'role' => 'full_access'],
-            ['name' => 'b', 'email' => 'p248-b@example.test', 'password' => 'x', 'is_staff' => true, 'role' => 'catalogue_only'],
+            ['name' => 'a', 'email' => 'p248-a@example.test', 'password' => 'x', 'role' => 'full_access'],
+            ['name' => 'b', 'email' => 'p248-b@example.test', 'password' => 'x', 'role' => 'catalogue_only'],
         ]);
 
         $this->assertSame(0, Artisan::call('migrate'), Artisan::output());
@@ -57,7 +57,7 @@ class RolesMigrationRollbackTest extends TestCase
     {
         Artisan::call('migrate');
         $this->rollBackMigrationFiles([self::MIGRATION]);
-        DB::table('users')->insert(['name' => 'a', 'email' => 'p248-a@example.test', 'password' => 'x', 'is_staff' => true, 'role' => 'boss']);
+        DB::table('users')->insert(['name' => 'a', 'email' => 'p248-a@example.test', 'password' => 'x', 'role' => 'boss']);
 
         try {
             Artisan::call('migrate');

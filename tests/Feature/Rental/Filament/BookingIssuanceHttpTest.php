@@ -57,16 +57,14 @@ class BookingIssuanceHttpTest extends TestCase
     {
         $this->booking();
         $users = [
-            'not staff' => User::factory()->create(),
-            'not staff, full role' => User::factory()->create(['role' => UserRole::FullAccess]),
-            'staff, no role' => User::factory()->staff()->create(),
-            'staff, catalogue only' => User::factory()->staff()->create(['role' => UserRole::CatalogueOnly]),
+            'no role' => User::factory()->create(),
+            'catalogue only' => User::factory()->staff()->create(['role' => UserRole::CatalogueOnly]),
         ];
 
         foreach ($users as $who => $user) {
             $this->actingAs($user);
             $this->get(BookingIssuanceResource::getUrl('index'))->assertForbidden();
-            if ($user->is_staff) {
+            if ($user->canAccessPanel(filament()->getPanel('admin'))) {
                 $this->assertFalse(BookingIssuanceResource::canViewAny(), $who);
             }
         }

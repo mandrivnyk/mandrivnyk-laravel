@@ -7,7 +7,7 @@ use App\Models\User;
 /**
  * P-248 / ADR 0031 item 7: access is taken away, the user stays. They stand as the actor in the
  * journals (ADR 0013), so the row is never deleted ({@see User::booted()}). Revoking removes the
- * role and the panel pass together: a user kept in the panel with no role would still be inside.
+ * role, and that is all: the panel lets in by the powers of the role (P-249).
  */
 final class RevokeAccess
 {
@@ -17,7 +17,6 @@ final class RevokeAccess
 
         return AccessGuard::keepingSomeoneInCharge(function () use ($target) {
             $target->role = null;
-            $target->is_staff = false;
             $target->save();
 
             return $target;

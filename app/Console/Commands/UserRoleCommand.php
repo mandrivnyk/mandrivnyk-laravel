@@ -10,8 +10,8 @@ use Illuminate\Console\Command;
 
 /**
  * P-67 / ADR 0028: a way to give or take away a role (P-248: the role is a row of `roles`; the change goes
- * through {@see AssignRole}, so the last holder of full access cannot be removed from here either). Sibling of
- * `user:staff`, which stays the panel pass; the role says what is inside.
+ * through {@see AssignRole}, so the last holder of full access cannot be removed from here either). P-249: the role is also the panel
+ * pass, so giving one with powers lets the user in and taking it away shuts the door.
  */
 class UserRoleCommand extends Command
 {

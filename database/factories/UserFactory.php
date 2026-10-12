@@ -45,12 +45,14 @@ class UserFactory extends Factory
     }
 
     /**
-     * P-07: a user with admin panel access (`is_staff` explicitly granted).
+     * P-07, P-249: a user with admin panel access, i.e. one whose role holds powers. The role is
+     * `catalogue_only`, whose one power (catalogue) owns no screen yet, so this user is in the panel
+     * and sees what every panel user sees, as the old bare pass did. Name kept for the tests.
      */
     public function staff(): static
     {
         return $this->state(fn (array $attributes) => [
-            'is_staff' => true,
+            'role' => 'catalogue_only',
         ]);
     }
 
@@ -60,7 +62,6 @@ class UserFactory extends Factory
     public function fullAccess(): static
     {
         return $this->state(fn (array $attributes) => [
-            'is_staff' => true,
             'role' => UserRole::FullAccess,
         ]);
     }

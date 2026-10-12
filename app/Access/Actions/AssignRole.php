@@ -7,8 +7,8 @@ use App\Models\User;
 use InvalidArgumentException;
 
 /**
- * P-248 / ADR 0031: gives a user a role, or takes the role away (null). Not the panel pass:
- * `is_staff` is another question and is not touched here.
+ * P-248 / ADR 0031: gives a user a role, or takes the role away (null). The role is the panel pass too (P-249):
+ * a role with powers lets in, no role or an empty one does not.
  */
 final class AssignRole
 {

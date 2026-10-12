@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'is_staff', 'role'])]
+#[Fillable(['name', 'email', 'password', 'role'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {
@@ -36,7 +36,6 @@ class User extends Authenticatable implements FilamentUser
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'is_staff' => 'boolean',
             'order_card_width' => OrderCardWidth::class,
             'board_notes_open' => 'boolean',
             'orders_list_width' => 'integer',
@@ -82,13 +81,13 @@ class User extends Authenticatable implements FilamentUser
     }
 
     /**
-     * P-07 / ADR 0018: admin panel access is gated by this explicit flag,
-     * granted deliberately via `php artisan user:staff {email}` — nobody
-     * gets it by default, including a freshly registered user.
+     * P-249 / ADR 0031: the panel lets in whoever holds at least one power. No role, or a role
+     * with no powers, is outside: an empty role is not a special state, it simply does not let in.
+     * Nobody gets in by default, including a freshly registered user (ADR 0018).
      */
     public function canAccessPanel(Panel $panel): bool
     {
-        return (bool) $this->is_staff;
+        return $this->powers() !== [];
     }
 
     /**

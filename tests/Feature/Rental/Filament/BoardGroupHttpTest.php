@@ -14,8 +14,8 @@ use Tests\TestCase;
 
 /**
  * P-138: the four pages of the board-tabs resource (list, create, edit, model order) opened by a real
- * HTTP request, both ways: the full-access role gets 200, a user without `is_staff` and a staff user
- * with no role or the catalogue-only role get 403 on the very same URL. Opening writes nothing.
+ * HTTP request, both ways: the full-access role gets 200, a user with no role or with the
+ * catalogue-only role gets 403 on the very same URL. Opening writes nothing.
  */
 class BoardGroupHttpTest extends TestCase
 {
@@ -54,10 +54,8 @@ class BoardGroupHttpTest extends TestCase
     {
         $group = BoardGroup::create(['name' => 'Намети', 'sort' => 1]);
         $users = [
-            'not staff' => User::factory()->create(),
-            'not staff, full role' => User::factory()->create(['role' => UserRole::FullAccess]),
-            'staff, no role' => User::factory()->staff()->create(),
-            'staff, catalogue only' => User::factory()->staff()->create(['role' => UserRole::CatalogueOnly]),
+            'no role' => User::factory()->create(),
+            'catalogue only' => User::factory()->staff()->create(['role' => UserRole::CatalogueOnly]),
         ];
 
         foreach ($users as $who => $user) {
@@ -65,7 +63,7 @@ class BoardGroupHttpTest extends TestCase
             foreach ($this->urls($group) as $name => $url) {
                 $this->get($url)->assertForbidden();
             }
-            if ($user->is_staff) {
+            if ($user->canAccessPanel(filament()->getPanel('admin'))) {
                 $this->assertFalse(BoardGroupResource::canAccess(), $who);
             }
         }

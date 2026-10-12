@@ -12,8 +12,8 @@ use Tests\TestCase;
 
 /**
  * P-138: list and create of locations opened by a real HTTP request (the edit page is covered in
- * LocationDeletionGuardTest). The resource has no role check of its own: the panel's `is_staff` is the
- * only gate, so the refused side here is the user without `is_staff`.
+ * LocationDeletionGuardTest). The resource has no role check of its own: the panel's gate (a role with a
+ * power, P-249) is the only one, so the refused side here is the user without a role.
  */
 class LocationHttpTest extends TestCase
 {
@@ -37,7 +37,7 @@ class LocationHttpTest extends TestCase
         $this->assertSame($before, DB::table('locations')->get()->toJson());
     }
 
-    public function test_a_user_without_is_staff_gets_403_on_every_page(): void
+    public function test_a_user_without_a_role_gets_403_on_every_page(): void
     {
         $location = $this->location();
 

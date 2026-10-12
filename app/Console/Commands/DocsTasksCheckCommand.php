@@ -15,7 +15,7 @@ use Illuminate\Console\Command;
  * by hand in two places and drifted apart four times running. This reads
  * `docs/tasks/*.md`, compares them, and exits 1 on any blocking mismatch.
  * Warnings never change the exit code. It reads files only: no database,
- * no git. Like `user:staff` it lives in `app/Console/Commands`, which
+ * no git. Like `user:role` it lives in `app/Console/Commands`, which
  * Laravel discovers by itself, so it is not listed in AppServiceProvider.
  */
 class DocsTasksCheckCommand extends Command
