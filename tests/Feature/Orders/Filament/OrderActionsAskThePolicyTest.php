@@ -78,7 +78,7 @@ class OrderActionsAskThePolicyTest extends TestCase
             case 'transition':
                 return [...$view, 'transition', ['status' => 'paid'], ['note' => null], 'transition'];
             case 'leaveNote':
-                return [...$view, 'leaveNote', [], ['text' => 'Клієнт просив передзвонити'], 'leaveNote'];
+                return [...$view, 'leaveNote', ['text' => 'Клієнт просив передзвонити'], [], 'leaveNote'];
             case 'takeDeposit':
                 return [...$view, 'takeDeposit', [], ['kind' => 'cash', 'amount' => '3800'], 'update'];
             case 'returnDeposit (card)':

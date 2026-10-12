@@ -69,16 +69,14 @@ class OrderNoteTest extends TestCase
         return ['snapshot' => $component['snapshot'], 'html' => $component['effects']['html'] ?? '', 'raw' => $response->getContent()];
     }
 
-    /** Presses the button over HTTP: mount the action, type the text, confirm. */
+    /** Presses "Записати" over HTTP as the browser sends it (P-251): one `mountAction` call with the text, no modal in between. */
     private function press(Order $order, ?string $text): array
     {
         $html = $this->get(OrderResource::getUrl('view', ['record' => $order]))->assertOk()->getContent();
-        $mounted = $this->lw($this->snapshotOf($html, 'ViewOrder'), [['path' => '', 'method' => 'mountAction', 'params' => ['leaveNote', [], []]]]);
 
         return $this->lw(
-            $mounted['snapshot'],
-            [['path' => '', 'method' => 'callMountedAction', 'params' => [[]]]],
-            $text === null ? [] : ['mountedActions.0.data.text' => $text],
+            $this->snapshotOf($html, 'ViewOrder'),
+            [['path' => '', 'method' => 'mountAction', 'params' => ['leaveNote', $text === null ? [] : ['text' => $text], []]]],
         );
     }
 
@@ -309,7 +307,7 @@ class OrderNoteTest extends TestCase
         $this->assertStringContainsString(OrderCardPresenter::NOTE_BUTTON, $this->body($order));
         $list = $this->get(OrderResource::getUrl('index').'?order='.$order->id)->assertOk()->getContent();
         $this->assertStringContainsString('data-leave-note', $list);
-        $this->assertStringContainsString("mountAction('leaveNote')", html_entity_decode($list, ENT_QUOTES));
+        $this->assertStringContainsString("mountAction('leaveNote', { text: text })", html_entity_decode($list, ENT_QUOTES));
     }
 
     public function test_a_user_without_full_access_may_not_leave_a_note(): void

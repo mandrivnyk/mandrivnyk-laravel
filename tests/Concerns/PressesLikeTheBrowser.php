@@ -38,6 +38,13 @@ trait PressesLikeTheBrowser
     protected function press(Testable $page, string $name, array $arguments, array $context, array $data, bool $confirm = true): void
     {
         $page->call('mountAction', $name, $arguments, $context);
+        // P-251: a modal-less action runs inside `mountAction`, so a refusal (403) can come here; the page is then in a
+        // failed state, there is nothing mounted to fill or confirm, and the browser would stop just the same.
+        try {
+            $page->assertOk();
+        } catch (\PHPUnit\Framework\AssertionFailedError) {
+            return;
+        }
         foreach ($page->get('mountedActions') === [] ? [] : $data as $field => $value) {
             $page->set("mountedActions.0.data.{$field}", $value);
         }

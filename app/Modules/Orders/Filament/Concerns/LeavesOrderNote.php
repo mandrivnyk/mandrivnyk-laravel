@@ -5,15 +5,15 @@ namespace App\Modules\Orders\Filament\Concerns;
 use App\Modules\Orders\Actions\LeaveOrderNote;
 use App\Modules\Orders\Models\Order;
 use Filament\Actions\Action;
-use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * P-220: the card's "Лишити запис". Filament wiring only; the write and the actor
- * are {@see LeaveOrderNote}'s. The button
- * calls `mountAction('leaveNote')`; the note is written when the modal is
- * submitted, never when the card is opened (P-194).
+ * P-220 / P-251: the card's "Лишити запис". Filament wiring only; the write and the actor are
+ * {@see LeaveOrderNote}'s. There is no modal: the field unfolds under the button in the browser (Alpine, in
+ * events.blade.php) and only its "Записати" calls `mountAction('leaveNote', { text })`. The action has no form of
+ * its own, so it runs inside `mountAction`; the text arrives as an argument and is checked here. The note is
+ * written by that call and by nothing else: never when the card is opened or the field unfolded (P-194).
  *
  * Needs the host page's {@see TransitionsOrder} (the order it shows and the
  * refresh of the card).
@@ -24,17 +24,7 @@ trait LeavesOrderNote
     {
         return Action::make('leaveNote')
             ->label('Лишити запис')
-            ->modalHeading('Запис у журналі')
-            ->modalSubmitActionLabel('Записати')
-            ->schema([
-                Textarea::make('text')
-                    ->label('Запис')
-                    ->helperText('Потрапить у журнал із вашим імʼям і часом. Змінити чи видалити запис не можна: помилилися — напишіть наступний.')
-                    ->rows(3)
-                    ->required()
-                    ->maxLength(LeaveOrderNote::MAX_LENGTH),
-            ])
-            ->action(function (array $data): void {
+            ->action(function (array $arguments): void {
                 $order = $this->transitionOrder();
 
                 if ($order === null) {
@@ -43,14 +33,29 @@ trait LeavesOrderNote
                     return;
                 }
 
-                // P-238: not the only door today (the page re-checks the same role on each request); this is the one that applies when `leaveNote` parts from `viewAny`. OrderActionsAskThePolicyTest.
+                // P-238: not the only door today (the page re-checks the same role on each request); this is the one that applies when `leaveNote` parts from `viewAny`. OrderActionsAskThePolicyTest. P-251: asked on the press of "Записати", not only hidden with the button.
                 Gate::authorize('leaveNote', $order);
 
-                (new LeaveOrderNote)($order, auth()->user(), (string) ($data['text'] ?? ''));
+                $text = is_string($arguments['text'] ?? null) ? trim($arguments['text']) : '';
+
+                if ($text === '') {
+                    Notification::make()->danger()->title('Запис порожній')->body('Напишіть текст запису.')->send();
+
+                    return;
+                }
+                if (mb_strlen($text) > LeaveOrderNote::MAX_LENGTH) {
+                    Notification::make()->danger()->title('Запис задовгий')->body('Найбільше '.LeaveOrderNote::MAX_LENGTH.' символів.')->send();
+
+                    return;
+                }
+
+                (new LeaveOrderNote)($order, auth()->user(), $text);
 
                 $this->refreshOrderCard();
 
                 Notification::make()->success()->title('Запис додано до журналу')->send();
+
+                $this->dispatch('order-note-saved');
             });
     }
 }

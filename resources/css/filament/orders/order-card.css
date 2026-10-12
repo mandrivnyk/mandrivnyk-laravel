@@ -434,6 +434,66 @@
     margin: 0.75rem 0 0;
 }
 
+/*
+ * P-251: the field unfolds right under the button, inside the block, so the earlier notes above stay in sight.
+ * It is hidden by Alpine (x-show, x-cloak) until the button is pressed.
+ */
+.adm-ord-journal-note__field {
+    margin: 0.5rem 0 0;
+}
+
+.adm-ord-journal-note__text {
+    display: block;
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: var(--gray-950);
+    background: #fff;
+    border: 1px solid var(--gray-300);
+    border-radius: 0.5rem;
+    resize: vertical;
+}
+
+.dark .adm-ord-journal-note__text {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.adm-ord-journal-note__hint {
+    margin: 0.25rem 0 0;
+    font-size: 0.8125rem;
+    color: var(--gray-600);
+}
+
+.dark .adm-ord-journal-note__hint {
+    color: var(--gray-400);
+}
+
+.adm-ord-journal-note__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0.5rem 0 0;
+}
+
+.adm-ord-journal-note__button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.adm-ord-journal-note__button--quiet {
+    color: var(--gray-700);
+    background: transparent;
+    border-color: var(--gray-300);
+}
+
+.dark .adm-ord-journal-note__button--quiet {
+    color: var(--gray-300);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
 .adm-ord-actor-note {
     margin: 0.75rem 0 0;
     font-size: 0.8125rem;

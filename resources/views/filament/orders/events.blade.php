@@ -44,12 +44,24 @@
 @endforeach
 
 {{--
-    P-220: a note by the manager. A press of the button opens the form; the card
-    itself writes nothing. Imported orders take it too (P-222).
+    P-220 / P-251: a note by the manager. The button UNFOLDS a field right under it, in this block (the earlier notes
+    stay in sight above); there is no modal. Opening, typing and cancelling are Alpine's alone: nothing is sent
+    and nothing is stored (P-194), so there is no `wire:model` on the field and no `wire:click` on those two.
+    Only "Записати" calls the server, with the text, and the server asks the policy again (LeavesOrderNote).
+    The folded state is Alpine's and starts folded; `wire:key` carries the order, so another order is a new
+    element and does not inherit an open field (the way of the items block, P-250). Imported orders take it too (P-222).
 --}}
 @can('leaveNote', $order)
-    <div class="adm-ord-journal-note">
-        <button type="button" class="adm-ord-journal-note__button" data-leave-note wire:click="mountAction('leaveNote')">{{ P::NOTE_BUTTON }}</button>
+    <div class="adm-ord-journal-note" wire:key="order-note-{{ $order->id }}" x-data="{ open: false, text: '' }" x-on:order-note-saved.window="open = false; text = ''">
+        <button type="button" class="adm-ord-journal-note__button" data-leave-note x-on:click="open = true; $nextTick(() => $refs.note.focus())" x-bind:aria-expanded="open.toString()" aria-expanded="false">{{ P::NOTE_BUTTON }}</button>
+        <div class="adm-ord-journal-note__field" data-note-field x-show="open" x-cloak>
+            <textarea class="adm-ord-journal-note__text" data-note-text x-ref="note" x-model="text" rows="3" maxlength="{{ \App\Modules\Orders\Actions\LeaveOrderNote::MAX_LENGTH }}" aria-label="Запис"></textarea>
+            <p class="adm-ord-journal-note__hint">Потрапить у журнал із вашим імʼям і часом. Змінити чи видалити запис не можна: помилилися — напишіть наступний.</p>
+            <div class="adm-ord-journal-note__buttons">
+                <button type="button" class="adm-ord-journal-note__button" data-note-save x-bind:disabled="text.trim() === ''" disabled x-on:click="$wire.mountAction('leaveNote', { text: text })">Записати</button>
+                <button type="button" class="adm-ord-journal-note__button adm-ord-journal-note__button--quiet" data-note-cancel x-on:click="open = false; text = ''">Скасувати</button>
+            </div>
+        </div>
     </div>
 @endcan
 
