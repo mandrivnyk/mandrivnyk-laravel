@@ -355,7 +355,7 @@ class EditOrderScreenTest extends TestCase
         $page->fillForm(['shared_from' => '2030-02-06', 'shared_to' => '2030-02-09', 'items' => [$key => ['item_id' => $item->id, 'product_id' => $product->id, 'quantity' => 1]]])
             ->call('save');
 
-        $this->assertNotificationBody('Замовлення збережено', 'Є накладки з іншими бронюваннями', 'Замовлення збережено; рішення за вами.');
+        $this->assertNotificationBody('Замовлення #100'.$mine->number.' (провізорний) збережено', 'Є накладки з іншими бронюваннями', 'Замовлення збережено; рішення за вами.');
     }
 
     /** P-211: the notice of a saved order names the new total. */
@@ -368,6 +368,34 @@ class EditOrderScreenTest extends TestCase
             ->fillForm(['discount_amount' => 50, 'discount_reason' => 'student'])
             ->call('save');
 
-        $this->assertNotificationBody('Замовлення збережено', 'Сума: '.\App\Modules\Orders\Filament\OrderCardPresenter::money($order->fresh()->total_amount));
+        $this->assertNotificationBody('Замовлення #100'.$order->number.' (провізорний) збережено', 'Сума: '.\App\Modules\Orders\Filament\OrderCardPresenter::money($order->fresh()->total_amount));
+    }
+
+    /** P-243: the title of the saved notice names the order by the number the screen writes everywhere. */
+    public function test_the_saved_notice_is_titled_with_the_number_of_the_order(): void
+    {
+        $order = $this->ours();
+        $this->assertNotNull($order->number);
+        $this->actingAs($this->manager);
+
+        Livewire::test(EditOrderPage::class, ['record' => $order->id])
+            ->fillForm(['discount_amount' => 50, 'discount_reason' => 'student'])
+            ->call('save');
+
+        $this->assertNotificationBody('Замовлення #100'.$order->number.' (провізорний) збережено', 'Сума: ');
+    }
+
+    /** P-243: no number, the old title; the internal id is never put in its place. */
+    public function test_the_saved_notice_of_an_order_without_a_number_keeps_the_plain_title(): void
+    {
+        $order = $this->ours();
+        $order->forceFill(['number' => null])->save();
+        $this->actingAs($this->manager);
+
+        Livewire::test(EditOrderPage::class, ['record' => $order->id])
+            ->fillForm(['discount_amount' => 50, 'discount_reason' => 'student'])
+            ->call('save');
+
+        $this->assertNotificationBody('Замовлення збережено', 'Сума: ');
     }
 }

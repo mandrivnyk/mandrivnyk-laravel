@@ -59,6 +59,18 @@ final class OrderCardPresenter
         return $formatted.($long ? ' — '.self::NUMBER_PROVISIONAL_NOTE : ' ('.self::NUMBER_PROVISIONAL.')');
     }
 
+    /**
+     * P-243: the title of "saved" / "created" names the order, by the number the screen writes everywhere
+     * ({@see numberLabel()}, short form: provisional marked). No number: the title stays without one,
+     * the internal id is never put in its place.
+     */
+    public static function noticeTitle(?int $number, string $verb): string
+    {
+        $label = self::numberLabel($number, long: false);
+
+        return $label === null ? 'Замовлення '.$verb : 'Замовлення '.$label.' '.$verb;
+    }
+
     public const DEPOSIT_UNKNOWN_HINT = 'Легасі не зберегло суму застави. Це не означає, що застави не брали.';
 
     /**

@@ -58,7 +58,7 @@ class CreateOrder extends CreateRecord
     {
         $order = $this->created?->order;
         $notification = Notification::make()
-            ->title('Замовлення створено')
+            ->title(OrderCardPresenter::noticeTitle($order?->number, 'створено'))
             ->body('Сума: '.OrderCardPresenter::money($order?->total_amount))
             ->success();
 

@@ -655,7 +655,7 @@ class CreateOrderTest extends TestCase
             ])
             ->call('create');
 
-        $this->assertNotificationBody('Замовлення створено', 'Є накладки з іншими бронюваннями', 'Замовлення збережено; рішення за вами.');
+        $this->assertNotificationBody('Замовлення #100'.Order::query()->latest('id')->first()->number.' (провізорний) створено', 'Є накладки з іншими бронюваннями', 'Замовлення збережено; рішення за вами.');
     }
 
     /** P-211: the notice of a created order names the total the person has just agreed. */
@@ -671,6 +671,13 @@ class CreateOrderTest extends TestCase
             ])
             ->call('create');
 
-        $this->assertNotificationBody('Замовлення створено', 'Сума: '.\App\Modules\Orders\Filament\OrderCardPresenter::money(Order::sole()->total_amount));
+        $this->assertNotificationBody('Замовлення #100'.Order::sole()->number.' (провізорний) створено', 'Сума: '.\App\Modules\Orders\Filament\OrderCardPresenter::money(Order::sole()->total_amount));
+    }
+
+    /** P-243: the one place that words the title: no number, the plain title; a real one, named. */
+    public function test_the_notice_title_without_a_number_stays_plain(): void
+    {
+        $this->assertSame('Замовлення створено', \App\Modules\Orders\Filament\OrderCardPresenter::noticeTitle(null, 'створено'));
+        $this->assertSame('Замовлення #1009001 створено', \App\Modules\Orders\Filament\OrderCardPresenter::noticeTitle(9001, 'створено'));
     }
 }

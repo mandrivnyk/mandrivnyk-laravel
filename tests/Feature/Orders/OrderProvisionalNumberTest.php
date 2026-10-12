@@ -132,6 +132,8 @@ class OrderProvisionalNumberTest extends TestCase
     {
         $this->migrated(2047);
         $order = $this->createInAdmin();
+        // P-243: the "created" notice now names the order, so it would be a second mention on the list page; this test counts the rows.
+        session()->forget('filament.notifications');
 
         $list = $this->get(OrderResource::getUrl('index'))->assertOk()->getContent();
         $this->assertStringContainsString('#100100000', $list);

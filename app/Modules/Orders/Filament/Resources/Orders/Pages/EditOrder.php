@@ -263,7 +263,7 @@ class EditOrder extends EditRecord
         }
 
         $notification = Notification::make()
-            ->title('Замовлення збережено')
+            ->title(OrderCardPresenter::noticeTitle($order?->number, 'збережено'))
             ->body('Сума: '.OrderCardPresenter::money($order?->total_amount))
             ->success();
 
