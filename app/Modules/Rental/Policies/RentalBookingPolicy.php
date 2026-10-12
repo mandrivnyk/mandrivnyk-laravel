@@ -96,4 +96,10 @@ class RentalBookingPolicy
     {
         return $user->hasFullAccess();
     }
+
+    /** P-232: undoing a mistaken issue corrects history, so it is for full access only (as P-190). */
+    public function cancelIssue(User $user, RentalBooking $booking): bool
+    {
+        return $user->hasFullAccess();
+    }
 }

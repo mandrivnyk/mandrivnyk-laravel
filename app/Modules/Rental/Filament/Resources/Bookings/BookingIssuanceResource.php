@@ -5,6 +5,8 @@ namespace App\Modules\Rental\Filament\Resources\Bookings;
 use App\Modules\Orders\Numbering\OrderNumber;
 use App\Modules\Rental\Actions\AnswerReplacement;
 use App\Modules\Rental\Actions\CancelBooking;
+use App\Modules\Rental\Actions\CancelIssue;
+use App\Modules\Rental\Exceptions\IssueCancelRefused;
 use App\Modules\Rental\Actions\ConfirmArrival;
 use App\Modules\Rental\Actions\DispatchUnit;
 use App\Modules\Rental\Actions\SendBackUnit;
@@ -277,6 +279,53 @@ class BookingIssuanceResource extends Resource
                 }
 
                 Notification::make()->title('Бронь скасовано')->success()->send();
+            });
+    }
+
+    /**
+     * P-232: the issue was a mistake. The action is not one of the row's buttons (the row is full, P-189, and
+     * IssuanceRowFitsTest counts them): it is a page action, mounted by a click on the cell "Видані одиниці" of
+     * an issued booking, where the issued unit is named. The booking comes in the arguments. Full access only.
+     */
+    private static function canCancelIssue(RentalBooking $booking): bool
+    {
+        return $booking->status === BookingStatus::Issued && static::issuedUnits($booking)->isNotEmpty();
+    }
+
+    public static function cancelIssueAction(): Action
+    {
+        return Action::make('cancelIssue')
+            ->label('Скасувати видачу')
+            ->color('danger')
+            ->record(fn (array $arguments): ?RentalBooking => RentalBooking::query()->with('occupancies.fleetUnit')->find($arguments['booking'] ?? 0))
+            ->visible(fn (?RentalBooking $record): bool => $record !== null && static::canCancelIssue($record))
+            ->authorize(fn (?RentalBooking $record): bool => $record !== null && (auth()->user()?->can('cancelIssue', $record) ?? false))
+            ->modalHeading('Скасувати видачу?')
+            ->modalDescription('Для помилкової видачі: річ клієнту не віддавали. Це не повернення: бронь стане такою, якою була до видачі, у журналі одиниці лишиться запис про скасування з причиною. Якщо на замовленні взято заставу, спершу поверніть її.')
+            ->modalSubmitActionLabel('Скасувати видачу')
+            ->fillForm(function (RentalBooking $record): array {
+                $units = static::issuedUnits($record);
+
+                return $units->count() === 1 ? ['unit_id' => $units->first()->id] : [];
+            })
+            ->schema(fn (RentalBooking $record): array => [
+                Select::make('unit_id')
+                    ->label('Яка річ')
+                    ->options(static::issuedUnits($record)->mapWithKeys(fn (FleetUnit $u) => [$u->id => static::unitLabel($u)])->all())
+                    ->required(),
+                Textarea::make('reason')->label('Причина')->maxLength(CancelIssue::MAX_REASON)->required(),
+            ])
+            ->action(function (RentalBooking $record, array $data): void {
+                try {
+                    $unit = FleetUnit::query()->findOrFail($data['unit_id']);
+                    app(CancelIssue::class)($record, $unit, auth()->user(), $data['reason']);
+                } catch (IssueCancelRefused $e) {
+                    Notification::make()->title('Видачу не скасовано')->body($e->getMessage())->danger()->send();
+
+                    return;
+                }
+
+                Notification::make()->title("Видачу скасовано: {$unit->inventory_no}")->success()->send();
             });
     }
 
@@ -823,6 +872,11 @@ class BookingIssuanceResource extends Resource
                 TextColumn::make('units')
                     ->toggleable()
                     ->label('Видані одиниці')
+                    ->extraCellAttributes(fn (RentalBooking $record): array => static::canCancelIssue($record) ? [
+                        'wire:click' => "mountAction('cancelIssue', { booking: {$record->id} })",
+                        'title' => 'Помилкова видача? Натисніть, щоб скасувати',
+                        'style' => 'cursor: pointer;',
+                    ] : [])
                     ->placeholder('ще не видано')
                     ->state(function (RentalBooking $record): ?string {
                         // P-195: a unit of the booking on a road is said in the same cell, not in a column of its own (P-189: the row fits).

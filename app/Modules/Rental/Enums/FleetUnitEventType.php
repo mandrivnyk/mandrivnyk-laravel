@@ -23,4 +23,6 @@ enum FleetUnitEventType: string
     case SentBack = 'sent_back';
     /** P-195: somebody confirmed the thing arrived; the open transit closes. Time never closes it. */
     case Arrived = 'arrived';
+    /** P-232: the issue was a mistake; the thing never left. Not a return. */
+    case IssueCancelled = 'issue_cancelled';
 }
