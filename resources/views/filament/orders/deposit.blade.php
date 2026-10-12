@@ -45,13 +45,12 @@
 
 {{--
     P-168 (ADR 0015): what the client actually left, apart from what the rule expects above.
+    P-254: the line "Що лишив клієнт" with its value stands in the title of the block (deposit-heading.blade.php);
+    the rows (state, who, how it ended) and the buttons stay here, since a button belongs to its row.
     Buttons only for our own orders and a role that may write; the actions refuse the rest anyway.
 --}}
-<div data-order-deposits-taken>
-    <p class="fi-orders-muted">Що лишив клієнт:</p>
-    @if ($deposit['taken'] === [])
-        <p class="fi-orders-muted" data-deposit-none-taken>Заставу ще не взято.</p>
-    @else
+<div data-order-deposit-rows>
+    @if ($deposit['taken'] !== [])
         <table class="fi-orders-table">
             <thead>
                 <tr><th>Що</th><th>Стан</th><th>Хто взяв і коли</th><th>Чим закрито</th><th></th></tr>

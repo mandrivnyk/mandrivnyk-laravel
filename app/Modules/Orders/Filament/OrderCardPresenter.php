@@ -201,6 +201,27 @@ final class OrderCardPresenter
     }
 
     /**
+     * P-254: the title of the "Клієнт" block: name, phone and the client's number stand in it (the body is
+     * empty on purpose). Same shell as the order's title. Reads the loaded customer, no query.
+     */
+    public static function clientHeading(?Order $order): HtmlString|string
+    {
+        return $order === null
+            ? 'Клієнт'
+            : new HtmlString(view('filament.orders.client-heading', ['order' => $order])->render());
+    }
+
+    /**
+     * P-254: the title of the "Застава" block: what the client left (or that nothing is taken yet).
+     */
+    public static function depositHeading(?Order $order): HtmlString|string
+    {
+        return $order === null
+            ? 'Застава'
+            : new HtmlString(view('filament.orders.deposit-heading', ['deposit' => OrderDepositPresenter::card($order)])->render());
+    }
+
+    /**
      * P-240: every step of the ladder in the owner's order, the current one marked. The current step is
      * not a button. An imported order has no ladder (P-85). {@see transitionTargets()} still says where
      * one may go; this only adds where we stand.

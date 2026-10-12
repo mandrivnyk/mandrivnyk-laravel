@@ -212,7 +212,7 @@ class OrderItemsInfoTest extends TestCase
         $this->actingAs(User::factory()->fullAccess()->create());
         $html = $this->get(OrderResource::getUrl('index').'?order='.$order->id)->assertOk()->getContent();
 
-        $this->assertSame(1, preg_match('/<h\d[^>]*fi-section-header-heading[^>]*>\s*(Клієнт)\s*<\/h\d>/u', $html, $c, PREG_OFFSET_CAPTURE));
+        $this->assertSame(1, preg_match('/<h\d[^>]*fi-section-header-heading[^>]*>\s*<span[^>]*data-block-heading="client"[^>]*>\s*<span[^>]*data-heading-title[^>]*>(Клієнт)<\/span>/u', $html, $c, PREG_OFFSET_CAPTURE));
         $this->assertSame(1, preg_match('/<h\d[^>]*fi-section-header-heading[^>]*>\s*(Доставка)\s*<\/h\d>/u', $html, $d, PREG_OFFSET_CAPTURE));
         $this->assertSame(1, preg_match('/<h\d[^>]*fi-section-header-heading[^>]*>\s*(<span class="adm-ord-heading")/u', $html, $o, PREG_OFFSET_CAPTURE));
         $this->assertLessThan($c[1][1], $o[1][1], 'the order first');

@@ -449,6 +449,7 @@
  * (the buttons go under the number, the number and the status stay) when the title does not fit, and
  * never overlap. The block is dragged by its grip (P-252), so a button here is only a button.
  */
+.adm-ord-blockhead,
 .adm-ord-heading {
     display: flex;
     flex-wrap: wrap;
@@ -480,6 +481,22 @@
 }
 
 .dark .adm-ord-heading__status { color: inherit; }
+
+/*
+ * P-254: the facts of the "Клієнт" and "Застава" titles (name, phone, number; what the client left). One
+ * shell with the "Замовлення" title: they are items of the same row, so the row wraps BETWEEN them and the
+ * title stays first, next to the grip. A long name breaks inside itself rather than overflowing the block.
+ */
+.adm-ord-heading__fact {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 0.875rem;
+    font-weight: 400;
+}
+
+.adm-ord-blockhead .fi-orders-badge-new {
+    margin-left: 0;
+}
 
 /*
  * P-250: the explanations of the items block are folded behind the "Інфо" link under the rental table.

@@ -53,7 +53,8 @@ class OrderCardBlocksTest extends TestCase
 
         // P-240: the title of the first block also carries the status and the buttons of the other steps;
         // the block is told by its own word.
-        return array_map(fn ($t) => trim(strip_tags(preg_replace('/<span[^>]*(data-order-heading-status|data-order-transition-buttons).*?<\/span>/s', '', $t))), $m[1]);
+        // P-254: the same for the facts of the "Клієнт" and "Застава" titles; the title is the span marked as such.
+        return array_map(fn ($t) => preg_match('/<span[^>]*data-heading-title[^>]*>(.*?)<\/span>/s', $t, $title) ? trim(strip_tags($title[1])) : trim(strip_tags(preg_replace('/<span[^>]*(data-order-heading-status|data-order-transition-buttons).*?<\/span>/s', '', $t))), $m[1]);
     }
 
     public function test_the_blocks_stand_in_the_order_the_owner_reads_them(): void

@@ -181,9 +181,7 @@ class ListOrders extends ListRecords
                         View::make('filament.orders.order')->viewData($order),
                     ]),
                     // P-250: the client stands above the delivery (they were the other way round).
-                    Section::make('Клієнт')->visible($has)->schema([
-                        View::make('filament.orders.client')->viewData($order),
-                    ]),
+                    Section::make(fn () => OrderCardPresenter::clientHeading($this->selectedOrder()))->key('order-card-client')->visible($has)->schema([]),
                     Section::make('Доставка')->visible($has)->schema([
                         View::make('filament.orders.delivery')->viewData($order),
                     ]),

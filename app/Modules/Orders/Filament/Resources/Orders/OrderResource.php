@@ -206,16 +206,14 @@ class OrderResource extends Resource
             OrderCardBlock::Order->value => fn (): Section => Section::make(fn (?Order $record) => OrderCardPresenter::orderHeading($record))->key('order-card-order')->schema([
                 View::make('filament.orders.order')->viewData(fn (?Order $record): array => ['order' => $record]),
             ]),
-            OrderCardBlock::Client->value => fn (): Section => Section::make('Клієнт')->schema([
-                View::make('filament.orders.client')->viewData(fn (?Order $record): array => ['order' => $record]),
-            ]),
+            OrderCardBlock::Client->value => fn (): Section => Section::make(fn (?Order $record) => OrderCardPresenter::clientHeading($record))->key('order-card-client')->schema([]),
             OrderCardBlock::Items->value => fn (): Section => Section::make('Позиції')->schema([
                 View::make('filament.orders.items')->viewData(fn (?Order $record): array => [
                     'groups' => $record ? OrderCardPresenter::itemGroups($record) : null,
                     'orderId' => $record?->getKey(),
                 ]),
             ]),
-            OrderCardBlock::Deposit->value => fn (): Section => Section::make('Застава')->schema([
+            OrderCardBlock::Deposit->value => fn (): Section => Section::make(fn (?Order $record) => OrderCardPresenter::depositHeading($record))->key('order-card-deposit')->schema([
                 View::make('filament.orders.deposit')->viewData(fn (?Order $record): array => [
                     'deposit' => $record ? OrderDepositPresenter::card($record) : null,
                 ]),
