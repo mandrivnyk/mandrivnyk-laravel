@@ -301,6 +301,7 @@
 | P-245 | [Процеси збірки переміряні](P-245-four-processes-was-measured-on-the-disk.md) | porter | todo |
 | P-246 | [Тривалість у звіті](P-246-duration-is-written-and-never-read.md) | porter | todo |
 | R-09 | [Скільки доріжок](R-09-how-many-lanes-the-work-allows.md) | porter | todo |
+| P-248 | [Ролі й повноваження](P-248-roles-become-rows-with-powers.md) | porter | todo |
 
 ## Порядок роботи
 
