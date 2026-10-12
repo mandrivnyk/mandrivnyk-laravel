@@ -57,6 +57,7 @@ trait TransitionsOrder
                     return;
                 }
 
+                // P-238: not the only door today (the page re-checks the same role on each request); this is the one that applies when `transition` parts from `viewAny`. OrderActionsAskThePolicyTest.
                 Gate::authorize('transition', $order);
 
                 try {

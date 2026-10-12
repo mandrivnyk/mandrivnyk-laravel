@@ -1,0 +1,48 @@
+<?php
+
+namespace Tests\Concerns;
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Livewire\Features\SupportTesting\Testable;
+
+/**
+ * P-238: the two helpers every "does this button really ask the policy" test needs.
+ */
+trait PressesLikeTheBrowser
+{
+    /**
+     * Everything the application can write, in one hash. A control run shows it moves for each action, so
+     * "it did not move" in the refusal run is a statement about the guard and not about a dead scene.
+     */
+    protected function fingerprint(): string
+    {
+        $skip = ['migrations', 'sessions', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs'];
+        $parts = [];
+        foreach (Schema::getTableListing(schemaQualified: false) as $table) {
+            if (! in_array($table, $skip, true)) {
+                $parts[$table] = DB::table($table)->get()->toJson();
+            }
+        }
+        ksort($parts);
+
+        return md5(json_encode($parts));
+    }
+
+    /**
+     * The press as the browser sends it: `mountAction`, the form's fields, `callMountedAction`, each a
+     * Livewire call on the component. Not `callAction()` of Filament's test helper: that one first asserts
+     * the action is visible and so would refuse on its own, whatever the server does. A modal-less action
+     * runs inside `mountAction`; `$confirm = false` leaves a view-only modal (no submit) as it is.
+     */
+    protected function press(Testable $page, string $name, array $arguments, array $context, array $data, bool $confirm = true): void
+    {
+        $page->call('mountAction', $name, $arguments, $context);
+        foreach ($page->get('mountedActions') === [] ? [] : $data as $field => $value) {
+            $page->set("mountedActions.0.data.{$field}", $value);
+        }
+        if ($confirm) {
+            $page->call('callMountedAction');
+        }
+    }
+}

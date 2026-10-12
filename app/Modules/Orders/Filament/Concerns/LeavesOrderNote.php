@@ -43,6 +43,7 @@ trait LeavesOrderNote
                     return;
                 }
 
+                // P-238: not the only door today (the page re-checks the same role on each request); this is the one that applies when `leaveNote` parts from `viewAny`. OrderActionsAskThePolicyTest.
                 Gate::authorize('leaveNote', $order);
 
                 (new LeaveOrderNote)($order, auth()->user(), (string) ($data['text'] ?? ''));

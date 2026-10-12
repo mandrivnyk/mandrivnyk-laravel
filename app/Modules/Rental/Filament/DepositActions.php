@@ -63,6 +63,7 @@ final class DepositActions
 
                     return;
                 }
+                // P-238: not the only door today (the page re-checks the same role on each request); this is the one that applies when `update` parts from `viewAny`. OrderActionsAskThePolicyTest.
                 Gate::authorize('update', $o);
 
                 try {
@@ -94,6 +95,7 @@ final class DepositActions
 
                     return;
                 }
+                // P-238: not the only door today (the page re-checks the same role on each request); this is the one that applies when `update` parts from `viewAny`. OrderActionsAskThePolicyTest.
                 Gate::authorize('update', $deposit);
 
                 try {
@@ -136,6 +138,7 @@ final class DepositActions
 
                     return;
                 }
+                // P-238: not the only door today (the page re-checks the same role on each request); this is the one that applies when `update` parts from `viewAny`. OrderActionsAskThePolicyTest.
                 Gate::authorize('update', $deposit);
 
                 try {

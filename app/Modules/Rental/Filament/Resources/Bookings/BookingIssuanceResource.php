@@ -74,6 +74,10 @@ use Illuminate\Support\Facades\DB;
  * Nothing is created or edited here. Nothing is refused here either, except the
  * one thing the card forbids: a unit that is not `ready` (or is still out) is
  * issued only when the manager ticks "insist" and writes why.
+ *
+ * P-238: every `->authorize()` below is not the only door today (`viewAny` is the same predicate and Filament
+ * re-checks it on each request), so a user without the role never reaches a button; each is the one that
+ * applies the day a policy method parts from `viewAny`. Proved by BookingActionsAskThePolicyTest.
  */
 class BookingIssuanceResource extends Resource
 {

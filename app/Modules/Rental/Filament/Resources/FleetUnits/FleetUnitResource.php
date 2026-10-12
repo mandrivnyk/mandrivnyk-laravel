@@ -39,6 +39,10 @@ use Illuminate\Validation\Rule;
  * the write-off. Next to every model the screen shows how many of it were
  * booked at once on the busiest day in history (`HistoricalPeak`): a hint, and
  * nothing is ever created from it.
+ *
+ * P-238: the `->authorize()` of the row actions is not the only door today (`viewAny` is the same predicate and
+ * Filament re-checks it on each request); it is the one that applies the day a policy method parts from `viewAny`.
+ * Proved by FleetUnitActionsAskThePolicyTest.
  */
 class FleetUnitResource extends Resource
 {
