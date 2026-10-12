@@ -236,7 +236,7 @@
 | P-181 | [Згорнуті розділи Розробки](P-181-development-sections-fold.md) | porter | review |
 | P-182 | [Сторожі меж ланцюга](P-182-boundary-tests-must-redden.md) | porter | done |
 | P-184 | [Відкот лишає схему](P-184-rollback-leaves-the-schema-changed.md) | porter | done |
-| P-185 | [Обрізана назва моделі](P-185-model-row-is-cut.md) | porter | todo |
+| P-185 | [Обрізана назва моделі](P-185-model-row-is-cut.md) | porter | review |
 | P-183 | [Форсмажор і повернення](P-183-force-majeure.md) | porter | review |
 | P-186 | [Повернення без подвоєння](P-186-refund-pressed-twice.md) | porter | review |
 | P-187 | [Заміна доведена до кінця](P-187-accepted-replacement.md) | porter | review |
@@ -311,7 +311,7 @@
 | P-255 | [Сторож відсотка завеликий](P-255-the-guard-edits-our-vocabulary.md) | porter | review |
 | P-247 | [Вхід для перевірки](P-247-a-way-into-the-admin-without-a-password.md) | porter | todo |
 | P-256 | [Сторож посилань на картки](P-256-a-reference-to-a-card-that-does-not-exist.md) | porter | todo |
-| P-257 | [Заповнювач коротких назв](P-257-short-names-are-filled-by-a-command.md) | porter | todo |
+| P-257 | [Заповнювач коротких назв](P-257-short-names-are-filled-by-a-command.md) | porter | review |
 
 ## Порядок роботи
 
