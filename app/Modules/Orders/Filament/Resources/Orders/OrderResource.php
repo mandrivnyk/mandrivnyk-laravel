@@ -196,7 +196,7 @@ class OrderResource extends Resource
      * the page already loaded (see `loadCard()`): no template fires a query.
      *
      * The wrapper carries the drag (SortableJS, loaded panel-wide by `filament/support`,
-     * as in the gallery of P-28), gripped by the header of a block. The drop is sent to
+     * as in the gallery of P-28), gripped by the grip at the top left of a block (P-252), not by its header. The drop is sent to
      * `ViewOrder::reorderCardBlocks()`; when it answers anything but `true` the blocks
      * jump back to where they stood (P-134), and the page says why (P-135).
      */
@@ -235,6 +235,7 @@ class OrderResource extends Resource
                 fn (OrderCardBlock $block): Section => $blocks[$block->value]()
                     ->columnSpanFull()
                     ->extraAttributes(['data-card-block' => $block->value, 'class' => 'adm-ord-draggable']),
+                    ->icon(OrderCardPresenter::grip())
                 $order,
             ))
                 ->columnSpanFull()
@@ -244,7 +245,7 @@ class OrderResource extends Resource
                     'class' => 'adm-ord-card adm-ord-card--'.$width->value,
                     'data-card-blocks' => '',
                     'x-data' => "{ before: [], list() { return this.\$el.querySelector('.fi-grid') }, keys() { return Array.from(this.list().children).map((c) => c.querySelector('[data-card-block]').dataset.cardBlock) } }",
-                    'x-init' => "Sortable.create(list(), { handle: '.fi-section-header', draggable: '.fi-grid-col', animation: 150, onStart: () => { before = keys() }, onEnd: async () => { let saved = false; try { saved = (await \$wire.reorderCardBlocks(keys())) === true } catch (e) {} if (! saved) { before.forEach((k) => list().appendChild(list().querySelector('[data-card-block=' + k + ']').closest('.fi-grid-col'))) } } })",
+                    'x-init' => "Sortable.create(list(), { handle: '.adm-ord-grip', draggable: '.fi-grid-col', animation: 150, onStart: () => { before = keys() }, onEnd: async () => { let saved = false; try { saved = (await \$wire.reorderCardBlocks(keys())) === true } catch (e) {} if (! saved) { before.forEach((k) => list().appendChild(list().querySelector('[data-card-block=' + k + ']').closest('.fi-grid-col'))) } } })",
                 ]),
         ]);
     }

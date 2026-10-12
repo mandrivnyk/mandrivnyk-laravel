@@ -159,6 +159,19 @@ final class OrderCardPresenter
     {
         return $status === null ? null : app(OrderStatusLabels::class)->icon($status);
     }
+    /** P-252: the words on the grip of a block, the only place a block is taken by. */
+    public const GRIP_HINT = 'Перетягнути блок';
+
+    /**
+     * P-252: the grip of a block as a real element (it was a ::before of the heading, which a handle cannot
+     * be). It goes in as the icon of the Section, so it is the first thing in the header, in every block.
+     * Sortable takes its handle on `.adm-ord-grip`, nothing else of the header drags.
+     */
+    public static function grip(): HtmlString
+    {
+        return new HtmlString('<span class="adm-ord-grip" data-order-card-grip title="'.e(self::GRIP_HINT).'">&#x2807;</span>');
+    }
+
 
     /**
      * P-240: the title of the "Замовлення" block: the number (only a real one, written as the screen

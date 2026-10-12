@@ -364,34 +364,33 @@
 }
 
 /*
- * docs/tasks/P-159-block-order-preference.md. Own `adm-ord-` prefix (ADR 0019).
+ * docs/tasks/P-159-block-order-preference.md, P-252-blocks-are-dragged-by-the-grip-only.md.
+ * Own `adm-ord-` prefix (ADR 0019).
  *
- * A block of the card is dragged by its header: the grip glyph before the title and
- * the grab cursor say so, and the block being dragged is dimmed.
+ * A block of the card is dragged by its grip only: a real element, the icon of the Section, so the
+ * first thing in the header of every block. It looks as the glyph did when it was a ::before of the
+ * heading (the same braille dots, half-faded). Only the grip has the grab cursor; the rest of the
+ * header keeps the plain one and its text can be selected. The block being dragged is dimmed.
  */
-.adm-ord-draggable .fi-section-header {
-    cursor: grab;
-}
-
-.adm-ord-draggable .fi-section-header-heading::before {
-    content: "\2807";
-    margin-right: 0.5rem;
-    opacity: 0.5;
-}
-
-/*
- * P-240: the grip is inline text (::before) of the heading and the title is a flex box inside the same
- * heading. A block-level box (display: flex on the span) breaks the line after the grip, so the title
- * dropped to a second line. The heading that carries our title is itself a flex row: grip and title
- * share one line, and when it does not fit the wrap happens inside the title (the status goes under
- * the number), never between the grip and the title.
- */
-.adm-ord-draggable .fi-section-header-heading:has(> .adm-ord-heading) {
+.adm-ord-grip {
     display: flex;
     align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    font-size: 1rem;
+    line-height: 1.5rem;
+    color: var(--gray-950);
+    opacity: 0.5;
+    cursor: grab;
+    user-select: none;
 }
 
-.adm-ord-draggable.sortable-chosen .fi-section-header {
+.dark .adm-ord-grip {
+    color: #fff;
+}
+
+.adm-ord-draggable.sortable-chosen .adm-ord-grip {
     cursor: grabbing;
 }
 

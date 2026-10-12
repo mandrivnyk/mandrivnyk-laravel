@@ -111,14 +111,40 @@ $this->assertSame(1, substr_count($html, 'data-order-heading-number'), 'said onc
         $this->assertStringContainsString('data-order-provisional-note', $html, 'the warning to the manager is not lost with the row');
     }
 
-    public function test_the_block_is_dragged_by_the_header_that_holds_the_title_and_nothing_in_it_is_pressable(): void
+    /**
+     * P-252: the handle of Sortable is the grip, in EVERY block of the card, not the header. The grip is the
+     * first child of the header (the icon of the Section), says in words what it is, and the title with its
+     * buttons lies outside it.
+     */
+    public function test_the_blocks_are_dragged_by_the_grip_and_every_block_has_one(): void
     {
         $html = $this->viewPage($this->order());
         $xp = $this->xpath($html);
+        $script = html_entity_decode($html, ENT_QUOTES);
 
-        $this->assertStringContainsString("handle: '.fi-section-header'", html_entity_decode($html, ENT_QUOTES), 'P-159: the handle');
-        $this->assertSame(1, $xp->query('//*[@data-card-block="order"]//*[contains(@class,"fi-section-header")]//*[@class="adm-ord-heading"]')->length, 'the title is inside the handle');
-        $this->assertSame(0, $xp->query('//*[@class="adm-ord-heading"]//*[self::a or self::button or self::input or @draggable or @*[starts-with(name(), "wire:click")]]')->length, 'no control inside the title');
+        $this->assertStringContainsString("handle: '.adm-ord-grip'", $script, 'P-252: the handle');
+        $this->assertStringNotContainsString("handle: '.fi-section-header'", $script, 'not the whole header any more');
+
+        $blocks = $xp->query('//*[@data-card-block]');
+        $this->assertSame(6, $blocks->length, 'all six blocks of the card');
+        foreach ($blocks as $block) {
+            $key = $block->getAttribute('data-card-block');
+            $grips = $xp->query('.//*[contains(@class,"adm-ord-grip")]', $block);
+            $this->assertSame(1, $grips->length, 'one grip in the block '.$key);
+            $this->assertSame('Перетягнути блок', $grips->item(0)->getAttribute('title'), 'the grip says what it is: '.$key);
+            $this->assertSame(1, $xp->query('.//header[contains(@class,"fi-section-header")]/*[1]//*[contains(@class,"adm-ord-grip")]', $block)->length, 'the grip is first in the header: '.$key);
+            $this->assertSame(0, $xp->query('.//*[contains(@class,"fi-section-header-heading")]//*[contains(@class,"adm-ord-grip")]', $block)->length, 'the grip is not part of the title: '.$key);
+        }
+        $this->assertSame(6, substr_count($html, 'data-order-card-grip'));
+    }
+
+    public function test_nothing_in_the_title_is_a_handle_and_the_buttons_are_outside_the_grip(): void
+    {
+        $xp = $this->xpath($this->viewPage($this->order()));
+
+        $this->assertSame(1, $xp->query('//*[@data-card-block="order"]//*[contains(@class,"fi-section-header-heading")]//*[@class="adm-ord-heading"]')->length);
+        $this->assertSame(0, $xp->query('//*[@class="adm-ord-heading"]//*[contains(@class,"adm-ord-grip") or @draggable]')->length, 'no handle inside the title');
+        $this->assertSame(0, $xp->query('//*[contains(@class,"adm-ord-grip")]//*')->length, 'the grip holds only its glyph, no control');
     }
 
     public function test_colour_and_icon_come_from_the_data_not_from_the_code(): void
@@ -205,25 +231,25 @@ $this->assertSame(1, substr_count($html, 'data-order-heading-number'), 'said onc
     }
 
     /**
-     * The grip is ::before text of the heading; the title is a child of that same heading. A block box in
-     * there breaks the line after the grip (the owner saw the title on a second line). A test cannot count
-     * lines: it pins the facts the single line follows from. Whether it is one line is seen in a browser.
+     * P-252 replaced the grip that was ::before text of the heading by an element, so the block-box trouble
+     * that broke the line after it (P-240) is gone with it: the title is the only thing inside the heading.
+     * A test cannot count lines: it pins the facts the single row follows from. That the grip and the title
+     * stand on one row is seen in a browser.
      */
-    public function test_the_grip_and_the_title_share_one_heading_that_is_a_flex_row(): void
+    public function test_the_grip_is_an_element_and_no_longer_a_pseudo_element_of_the_heading(): void
     {
         $order = $this->order();
         $this->actingAs(User::factory()->fullAccess()->create());
-        $html = $this->get(OrderResource::getUrl('view', ['record' => $order]))->assertOk()->getContent();
+        $xp = $this->xpath($this->get(OrderResource::getUrl('view', ['record' => $order]))->assertOk()->getContent());
 
-        $dom = new DOMDocument;
-        @$dom->loadHTML('<?xml encoding="utf-8"?>'.$html);
-        $xp = new DOMXPath($dom);
-        $this->assertSame(1, $xp->query("//*[contains(concat(' ', normalize-space(@class), ' '), ' fi-section-header-heading ')]/span[contains(concat(' ', normalize-space(@class), ' '), ' adm-ord-heading ')]")->length, 'the title is a direct child of the heading that carries the grip');
+        $this->assertSame(1, $xp->query("//*[contains(concat(' ', normalize-space(@class), ' '), ' fi-section-header-heading ')]/span[contains(concat(' ', normalize-space(@class), ' '), ' adm-ord-heading ')]")->length, 'the title is a direct child of the heading');
 
         $css = file_get_contents(public_path('css/app/orders-order-card.css'));
-        $this->assertSame(1, preg_match('/\.adm-ord-draggable \.fi-section-header-heading::before\s*\{([^}]*)\}/', $css, $grip), 'the grip stays ::before of the heading');
-        $this->assertStringContainsString('content:', $grip[1]);
-        $this->assertSame(1, preg_match('/\.adm-ord-draggable \.fi-section-header-heading:has\(> \.adm-ord-heading\)\s*\{([^}]*)\}/', $css, $row), 'the heading with the title is a flex row');
-        $this->assertMatchesRegularExpression('/display:\s*flex\s*;/', $row[1], 'the heading is not a block that the title box breaks the line in');
+        $this->assertStringNotContainsString('fi-section-header-heading::before', $css, 'the grip is not text of the heading any more');
+        $this->assertStringNotContainsString(':has(> .adm-ord-heading)', $css, 'the heading is not made a flex row to keep a pseudo-element company');
+        $this->assertSame(1, preg_match('/\.adm-ord-grip\s*\{([^}]*)\}/', $css, $grip), 'a rule for the grip');
+        $this->assertStringContainsString('cursor: grab', $grip[1], 'only the grip says grab');
+        $this->assertStringNotContainsString('.fi-section-header {', $css, 'the header has no cursor of its own');
+        $this->assertDoesNotMatchRegularExpression('/\.adm-ord-draggable\s+\.fi-section-header\s*\{/', $css, 'the rest of the header keeps the plain cursor');
     }
 }
