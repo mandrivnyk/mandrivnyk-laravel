@@ -130,7 +130,43 @@
 
 @media (min-width: 1200px) {
     .fi-orders-screen > .fi-grid.fi-sc {
-        grid-template-columns: minmax(26rem, 34rem) minmax(0, 1fr) minmax(16rem, 20rem);
+        grid-template-columns: minmax(var(--adm-ord-min, 31rem), var(--adm-ord-max, 41rem)) minmax(0, 1fr) minmax(16rem, 20rem);
+    }
+}
+
+/*
+ * P-241: the right edge of the list is pulled by hand. A person who pulled it has both
+ * variables set inline on the screen (the width, capped so the card and the side column
+ * keep room); one who did not has the range above.
+ */
+.fi-orders-col-list {
+    position: relative;
+}
+
+.adm-ord-list-edge {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 0.5rem;
+    cursor: col-resize;
+    touch-action: none;
+    border-radius: 0.25rem;
+}
+
+.adm-ord-list-edge:hover,
+.adm-ord-list-edge--pulled {
+    background: var(--primary-200);
+}
+
+.dark .adm-ord-list-edge:hover,
+.dark .adm-ord-list-edge--pulled {
+    background: color-mix(in srgb, var(--primary-500) 40%, transparent);
+}
+
+@media (max-width: 1199px) {
+    .adm-ord-list-edge {
+        display: none;
     }
 }
 

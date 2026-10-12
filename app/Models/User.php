@@ -39,6 +39,7 @@ class User extends Authenticatable implements FilamentUser
             'is_staff' => 'boolean',
             'order_card_width' => OrderCardWidth::class,
             'board_notes_open' => 'boolean',
+            'orders_list_width' => 'integer',
         ];
     }
 
@@ -58,6 +59,15 @@ class User extends Authenticatable implements FilamentUser
     public function orderCardWidth(): OrderCardWidth
     {
         return $this->order_card_width ?? OrderCardWidth::Narrow;
+    }
+
+    /**
+     * P-241: the width in pixels this user pulled the list of orders to; null until pulled.
+     * Not mass-assignable on purpose: only the list's own edge writes it.
+     */
+    public function ordersListWidth(): ?int
+    {
+        return $this->orders_list_width === null ? null : (int) $this->orders_list_width;
     }
 
     /**

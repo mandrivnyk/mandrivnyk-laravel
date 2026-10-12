@@ -302,7 +302,8 @@ class OrderResource extends Resource
                     ->label('Телефон')
                     ->placeholder('—')
                     ->state(fn (Order $record): ?string => OrderCardPresenter::shortPhone($record->customer?->phone))
-                    ->toggleable(),
+                    // P-241: hidden until switched on, it was eating the width; the search still reads it.
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('customer.name')
                     ->label('Клієнт')
                     ->placeholder('—')

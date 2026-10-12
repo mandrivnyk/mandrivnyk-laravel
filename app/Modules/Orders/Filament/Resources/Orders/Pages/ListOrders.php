@@ -8,6 +8,7 @@ use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Models\Order;
 use Filament\Actions\CreateAction;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\EmbeddedTable;
 use Filament\Schemas\Components\Group;
@@ -15,7 +16,9 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Url;
+use Throwable;
 
 /**
  * docs/tasks/P-69-orders-screen.md: three columns on one screen. Left, the
@@ -62,6 +65,64 @@ class ListOrders extends ListRecords
         return $table->defaultPaginationPageOption(self::DEFAULT_PAGE_SIZE);
     }
 
+    /** P-241: the narrowest and the widest the list may be pulled to, in pixels. */
+    public const MIN_LIST_WIDTH = 320;
+
+    public const MAX_LIST_WIDTH = 1600;
+
+    /**
+     * P-241: the right edge of the list was let go at `$pixels`. Answers `true` only when the
+     * width is stored; anything else (outside the range, a failed write) is refused out loud
+     * and the screen puts the edge back where it stood (as P-134 and P-135 do for the blocks).
+     */
+    public function storeListWidth(int $pixels): bool
+    {
+        if ($pixels < self::MIN_LIST_WIDTH || $pixels > self::MAX_LIST_WIDTH) {
+            Notification::make()->title('Ширину не збережено')->body('Край повернуто на місце: така ширина виходить за межі.')->danger()->send();
+
+            return false;
+        }
+
+        $user = Auth::user();
+        $previous = $user->getRawOriginal('orders_list_width');
+
+        try {
+            $user->orders_list_width = $pixels;
+            $user->save();
+        } catch (Throwable $e) {
+            report($e);
+            $user->orders_list_width = $previous;
+            $user->syncOriginal();
+            Notification::make()->title('Ширину не збережено')->body('Край повернуто на місце. Спробуйте ще раз.')->danger()->send();
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * P-241: the inline width of a person who pulled the edge, and nothing for one who did not
+     * (the stylesheet then keeps its range). The cap keeps room for the card and the side column
+     * on a screen narrower than the one the width was pulled on.
+     *
+     * @return array<string, string>
+     */
+    private function screenAttributes(): array
+    {
+        $width = Auth::user()?->ordersListWidth();
+        $style = $width === null
+            ? ''
+            : "--adm-ord-min:min({$width}px, calc(100% - 38rem));--adm-ord-max:min({$width}px, calc(100% - 38rem))";
+
+        $pull = "{ pulling: false, w: null, left: 0, before: null, min: ".self::MIN_LIST_WIDTH.", max: ".self::MAX_LIST_WIDTH.", "
+            ."start(e) { this.left = \$root.querySelector('.fi-orders-col-list').getBoundingClientRect().left; this.before = \$root.getAttribute('style'); this.w = null; this.pulling = true; e.currentTarget.setPointerCapture(e.pointerId) }, "
+            ."move(e) { if (! this.pulling) return; this.w = Math.round(Math.min(this.max, Math.max(this.min, e.clientX - this.left))); const v = 'min(' + this.w + 'px, calc(100% - 38rem))'; \$root.style.setProperty('--adm-ord-min', v); \$root.style.setProperty('--adm-ord-max', v) }, "
+            ."async end() { if (! this.pulling) return; this.pulling = false; if (this.w === null) return; let saved = false; try { saved = (await \$wire.storeListWidth(this.w)) === true } catch (e) {} if (! saved) { this.before === null ? \$root.removeAttribute('style') : \$root.setAttribute('style', this.before) } } }";
+
+        return array_filter(['class' => 'fi-orders-screen', 'style' => $style, 'x-data' => $pull]);
+    }
+
     #[Url(as: 'order', except: null)]
     public ?int $orderId = null;
 
@@ -101,7 +162,7 @@ class ListOrders extends ListRecords
 
         return $schema->components([
             Group::make([
-                Group::make([EmbeddedTable::make()])->extraAttributes(['class' => 'fi-orders-col fi-orders-col-list']),
+                Group::make([EmbeddedTable::make(), View::make('filament.orders.list-edge')])->extraAttributes(['class' => 'fi-orders-col fi-orders-col-list']),
                 Group::make([
                     View::make('filament.orders.empty')->visible(fn (): bool => ! $has())
                         ->viewData(fn (): array => ['message' => OrderCardPresenter::EMPTY_SELECTION]),
@@ -125,7 +186,7 @@ class ListOrders extends ListRecords
                         View::make('filament.orders.client')->viewData($order),
                     ]),
                 ])->extraAttributes(['class' => 'fi-orders-col fi-orders-col-order']),
-            ])->extraAttributes(['class' => 'fi-orders-screen']),
+            ])->extraAttributes(fn (): array => $this->screenAttributes()),
         ]);
     }
 }

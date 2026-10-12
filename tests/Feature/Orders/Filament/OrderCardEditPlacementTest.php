@@ -162,6 +162,6 @@ class OrderCardEditPlacementTest extends TestCase
 
         $css = file_get_contents(resource_path('css/filament/orders/order-card.css'));
         preg_match('/@media \(min-width: 1200px\)\s*\{\s*\.fi-orders-screen[^{]*\{[^}]*grid-template-columns:\s*([^;]+);/s', $css, $m);
-        $this->assertSame('minmax(26rem, 34rem) minmax(0, 1fr) minmax(16rem, 20rem)', $m[1] ?? null, 'three tracks side by side from 1200px');
+        $this->assertSame('minmax(var(--adm-ord-min, 31rem), var(--adm-ord-max, 41rem)) minmax(0, 1fr) minmax(16rem, 20rem)', $m[1] ?? null, 'three tracks side by side from 1200px');
     }
 }

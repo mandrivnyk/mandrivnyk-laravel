@@ -186,7 +186,8 @@ class OrderResourceTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Марія Коваль');
-        $response->assertSee('050 777-00-11');
+        // P-241: the phone is hidden until switched on (OrdersListWidthTest).
+        $response->assertDontSee('050 777-00-11');
         $response->assertDontSee('+38 (050)');
         $response->assertSee('2 500 грн');
         $response->assertSee('Здано');
