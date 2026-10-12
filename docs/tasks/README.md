@@ -290,6 +290,8 @@
 | P-234 | [Журнал одиниці словами](P-234-the-unit-journal-speaks-in-code.md) | porter | review |
 | P-235 | [Історія броні на екрані](P-235-the-booking-has-no-visible-history.md) | porter | review |
 | P-236 | [Дрібниці дорожньої карти](P-236-two-small-things-on-the-development-screen.md) | porter | review |
+| P-237 | [Час київський](P-237-the-app-lives-on-greenwich-time.md) | porter | todo |
+| P-238 | [Дозволи під сторожем](P-238-permissions-nothing-guards.md) | porter | todo |
 
 ## Порядок роботи
 
