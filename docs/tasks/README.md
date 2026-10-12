@@ -314,6 +314,7 @@
 | P-257 | [Заповнювач коротких назв](P-257-short-names-are-filled-by-a-command.md) | porter | review |
 | P-258 | [Екран ролей](P-258-the-roles-screen.md) | porter | todo |
 | P-259 | [Екран користувачів](P-259-the-users-screen.md) | porter | todo |
+| P-260 | [Охват сторожа короткої назви](P-260-the-guard-does-not-look-where-the-work-went.md) | porter | todo |
 
 ## Порядок роботи
 
