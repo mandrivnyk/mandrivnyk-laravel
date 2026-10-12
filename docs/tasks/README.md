@@ -311,6 +311,7 @@
 | P-255 | [Сторож відсотка завеликий](P-255-the-guard-edits-our-vocabulary.md) | porter | review |
 | P-247 | [Вхід для перевірки](P-247-a-way-into-the-admin-without-a-password.md) | porter | todo |
 | P-256 | [Сторож посилань на картки](P-256-a-reference-to-a-card-that-does-not-exist.md) | porter | todo |
+| P-257 | [Заповнювач коротких назв](P-257-short-names-are-filled-by-a-command.md) | porter | todo |
 
 ## Порядок роботи
 
