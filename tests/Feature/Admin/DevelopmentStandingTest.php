@@ -270,16 +270,46 @@ MD);
         $this->assertStringNotContainsString('Rental', $text);
     }
 
+    /**
+     * P-255: ADR 0030 forbids a percent the screen computes, not one a person wrote in a card.
+     * The owner-check text and the card labels are read from the cards (data), so they are cut out
+     * before the percent is looked for; what is left is what the screen says by itself.
+     */
+    private function ownText(string $html): string
+    {
+        $own = preg_replace('#<div class="dev-check[^"]*"[^>]*>.*?</div>#s', '', $this->standing($html));
+        $own = preg_replace('#<summary[^>]*>.*?</summary>#s', '', $own);
+
+        return $this->text($own);
+    }
+
+    public function test_a_percent_written_in_a_card_is_data_and_does_not_turn_the_guard_red(): void
+    {
+        $this->reviewA04("## Перевірка власником\n\nДе: `/admin/orders`. Що: чи зрозуміло з короткого «30%», що це таке? Застава 50 % від вартості.\n");
+
+        $html = $this->html();
+        $this->assertStringContainsString('30%', $this->text($this->standing($html)), 'the card text is on the screen');
+        $this->assertDoesNotMatchRegularExpression('/\d\s*%/', $this->ownText($html));
+    }
+
+    public function test_the_guard_still_sees_a_percent_the_screen_prints_itself(): void
+    {
+        $html = str_replace('Чекає на людину', 'Чекає на людину, готово 40%', $this->html());
+
+        $this->assertMatchesRegularExpression('/\d\s*%/', $this->ownText($html));
+    }
+
     public function test_there_is_no_overall_percent_anywhere(): void
     {
         $html = $this->html();
-        $this->assertDoesNotMatchRegularExpression('/\d\s*%/', $this->text($this->standing($html)));
+        $this->assertDoesNotMatchRegularExpression('/\d\s*%/', $this->ownText($html));
         $this->assertDoesNotMatchRegularExpression('/(загальн|весь проєкт|готовність проєкту)/ui', $this->text($this->standing($html)));
 
         $real = base_path('docs/tasks');
         config(['development.tasks_dir' => $real, 'development.dates_file' => $real.'/no-such.tsv', 'development.milestones_file' => $real.'/MILESTONES.md']);
-        $realText = $this->text($this->standing($this->html()));
-        $this->assertDoesNotMatchRegularExpression('/\d\s*%/', $realText);
+        $realHtml = $this->html();
+        $realText = $this->text($this->standing($realHtml));
+        $this->assertDoesNotMatchRegularExpression('/\d\s*%/', $this->ownText($realHtml));
         $this->assertStringContainsString('Вітрина прокату', $realText);
 
         $members = array_merge(
