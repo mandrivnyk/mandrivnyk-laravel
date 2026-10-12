@@ -33,6 +33,7 @@ final class ProjectStanding
      * @param  list<array<string, mixed>>  $unplaced
      * @param  list<array<string, mixed>>  $returns
      * @param  list<array{step: string, state: string, contents: string, closes: string, here: bool}>  $roadmap
+     * @param  list<array{type: string, text?: string, rows?: list<list<string>>}>  $whereWeAre
      */
     public function __construct(
         public readonly array $waitingReview,
@@ -44,6 +45,8 @@ final class ProjectStanding
         public readonly ?string $modulesProblem,
         public readonly array $roadmap = [],
         public readonly ?string $roadmapProblem = null,
+        public readonly array $whereWeAre = [],
+        public readonly ?string $whereWeAreProblem = null,
     ) {}
 
     public static function build(TaskCatalogue $catalogue, ?string $milestonesFile): self
@@ -91,7 +94,9 @@ final class ProjectStanding
 
         [$roadmap, $roadmapProblem] = self::readRoadmap($milestonesFile);
 
-        return new self($review, $blocked, $ready, $modules, $unplaced, self::returns($cards, $declared), $problem, $roadmap, $roadmapProblem);
+        [$where, $whereProblem] = self::readWhereWeAre($milestonesFile);
+
+        return new self($review, $blocked, $ready, $modules, $unplaced, self::returns($cards, $declared), $problem, $roadmap, $roadmapProblem, $where, $whereProblem);
     }
 
     /** The report's numerator, one card at a time. */
@@ -106,14 +111,14 @@ final class ProjectStanding
      * digit first was taken as a module wherever in the file it stood; the roadmap table
      * escaped only because it has five columns, which was luck and not a guard.
      *
-     * @return list<array{heading: string, lines: list<string>}>
+     * @return list<array{heading: string, level: int, lines: list<string>}>
      */
     private static function sections(string $file): array
     {
-        $sections = [['heading' => '', 'lines' => []]];
+        $sections = [['heading' => '', 'level' => 0, 'lines' => []]];
         foreach (preg_split('/\r\n|\n/', (string) file_get_contents($file)) as $line) {
-            if (preg_match('/^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$/u', $line, $m)) {
-                $sections[] = ['heading' => trim(str_replace(['*', '`'], '', $m[1])), 'lines' => []];
+            if (preg_match('/^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/u', $line, $m)) {
+                $sections[] = ['heading' => trim(str_replace(['*', '`'], '', $m[2])), 'level' => strlen($m[1]), 'lines' => []];
             } else {
                 $sections[count($sections) - 1]['lines'][] = $line;
             }
@@ -226,6 +231,82 @@ final class ProjectStanding
             : 'У дорожній карті «ми тут» позначено на кількох кроках одразу: так бути не повинно, виправте файл.');
 
         return [$rows, $note === null ? null : $note];
+    }
+
+    /**
+     * P-233: the subsection "Де ми насправді" of the roadmap, read from the file like the table
+     * above it and from nowhere else. It is the subsection that sits inside the roadmap section
+     * (deeper heading, before the next heading of the roadmap's own level or higher); the
+     * roadmap table itself is still read only from the roadmap's own lines, which end at the
+     * first heading, so the subsection never reaches the steps. Blocks come out in file order:
+     * a paragraph (its lines joined) or a table (header row first), cleaned of bold and code marks.
+     *
+     * @return array{0: list<array{type: string, text?: string, rows?: list<list<string>>}>, 1: ?string}
+     */
+    private static function readWhereWeAre(?string $file): array
+    {
+        if ($file === null || ! is_file($file)) {
+            return [[], 'файлу docs/tasks/MILESTONES.md немає: розділу «Де ми насправді» екрану нізвідки взяти.'];
+        }
+
+        $sections = self::sections($file);
+        $roadmap = null;
+        foreach ($sections as $i => $section) {
+            if (mb_strtolower($section['heading']) === 'дорожня карта') {
+                $roadmap = $i;
+                break;
+            }
+        }
+        if ($roadmap === null) {
+            return [[], 'у docs/tasks/MILESTONES.md немає розділу «Дорожня карта», а отже й розділу «Де ми насправді» в ньому.'];
+        }
+
+        $lines = null;
+        for ($i = $roadmap + 1; $i < count($sections) && $sections[$i]['level'] > $sections[$roadmap]['level']; $i++) {
+            if (mb_strtolower($sections[$i]['heading']) === 'де ми насправді') {
+                $lines = $sections[$i]['lines'];
+                break;
+            }
+        }
+        if ($lines === null) {
+            return [[], 'у розділі «Дорожня карта» файлу docs/tasks/MILESTONES.md немає підрозділу «Де ми насправді».'];
+        }
+
+        $blocks = [];
+        $paragraph = [];
+        $table = [];
+        $flush = function () use (&$blocks, &$paragraph, &$table): void {
+            if ($paragraph !== []) {
+                $blocks[] = ['type' => 'p', 'text' => trim(str_replace(['*', '`'], '', implode(' ', $paragraph)))];
+            }
+            if ($table !== []) {
+                $blocks[] = ['type' => 'table', 'rows' => $table];
+            }
+            $paragraph = $table = [];
+        };
+        foreach ($lines as $line) {
+            $cells = self::cells($line);
+            if ($cells !== null) {
+                if ($paragraph !== []) {
+                    $flush();
+                }
+                if (! preg_match('/^:?-{3,}:?$/', $cells[0])) {
+                    $table[] = $cells;
+                }
+            } elseif (trim($line) === '') {
+                $flush();
+            } else {
+                if ($table !== []) {
+                    $flush();
+                }
+                $paragraph[] = trim($line);
+            }
+        }
+        $flush();
+
+        return $blocks === []
+            ? [[], 'підрозділ «Де ми насправді» у docs/tasks/MILESTONES.md порожній.']
+            : [$blocks, null];
     }
 
     /**

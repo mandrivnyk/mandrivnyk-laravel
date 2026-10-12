@@ -354,3 +354,23 @@
 .dark .dev-road-line span {
     color: var(--gray-400);
 }
+
+/* P-233: prose blocks that explain a table, and the "Де ми насправді" subsection read from the file. */
+.dev-where-text {
+    max-width: 60rem;
+    margin: 0.5rem 0 1rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.dev-where-text p {
+    margin: 0.5rem 0;
+}
+
+.dev-where-table {
+    margin: 0.5rem 0 1rem;
+}
+
+.dark .dev-where-text {
+    color: var(--gray-200);
+}

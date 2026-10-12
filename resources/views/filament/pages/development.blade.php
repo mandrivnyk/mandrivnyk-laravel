@@ -234,6 +234,29 @@
                 @endif
             </section>
 
+            {{-- P-233: the subsection "Де ми насправді" of the roadmap section, read from the same file; nothing of its text is kept here. --}}
+            <section class="dev-standing-where">
+                <h2 class="dev-title">Де ми насправді</h2>
+                @if ($st->whereWeAreProblem !== null)
+                    <div class="dev-notice dev-notice-warn">{{ $st->whereWeAreProblem }}</div>
+                @else
+                    @foreach ($st->whereWeAre as $b)
+                        @if ($b['type'] === 'p')
+                            <p class="dev-where-text">{{ $b['text'] }}</p>
+                        @else
+                            <table class="dev-table dev-where-table">
+                                <thead><tr>@foreach ($b['rows'][0] as $cell)<th>{{ $cell }}</th>@endforeach</tr></thead>
+                                <tbody>
+                                    @foreach (array_slice($b['rows'], 1) as $row)
+                                        <tr>@foreach ($row as $cell)<td>{{ $cell }}</td>@endforeach</tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        @endif
+                    @endforeach
+                @endif
+            </section>
+
             <section class="dev-standing-modules">
                 <h2 class="dev-title">Модулі: оголошений стан</h2>
                 <p class="dev-muted">Стан ставить людина в <code>docs/tasks/MILESTONES.md</code>; екран його лише читає й нічого не виводить із карток. Число карток нижче — <strong>із написаного</strong>, а не з потрібного: нуль карток означає, що про модуль ще не думали подробицями, а не що робити нічого.</p>
@@ -274,7 +297,13 @@
 
             <section class="dev-standing-returns">
                 <h2 class="dev-title">Повернення до прийнятої роботи</h2>
-                <p class="dev-muted">Картка виду доведення або дефект (не скасована), що в «Залежності» називає іншу картку. Правило те саме, що у звіті <code>docs:tasks:report</code>. Рядок — за віхою повертальної картки. Де повернень багато, там робота крутиться на місці.</p>
+                <div class="dev-where-text">
+                    <h3 class="dev-sub">Скільки разів ми поверталися до вже прийнятого</h3>
+                    <p>Коли картка виду «доведення» або «дефект» посилається в «Залежності» на іншу картку — ми повернулися до роботи, яку вже приймали: або довести те, що лишилося без сторожа, або полагодити те, що зламалося. Наприклад, <code>P-205</code> («сума не відʼємна») повернулася до <code>P-199</code> і <code>P-204</code>, а з приймання самої <code>P-205</code> вийшла <code>P-211</code>.</p>
+                    <p>Це число відповідає не на питання «скільки зроблено», а на питання «як іде робота». Там, де повернень багато, робота крутиться на місці — і це варто бачити поруч із будь-яким числом про зроблене.</p>
+                    <p>Порівнюємо з картками тієї самої віхи, які <strong>щось будували</strong>: без виду «процес» (він обслуговує решту) і без скасованих (вони не робота).</p>
+                    <p class="dev-muted">Як відібрано: картка виду доведення або дефект (не скасована), що в «Залежності» називає іншу картку. Правило те саме, що у звіті <code>docs:tasks:report</code>. Рядок — за віхою повертальної картки.</p>
+                </div>
                 <table class="dev-table">
                     <thead><tr><th>Віха</th><th>Модулі</th><th>Повернень</th><th>Які</th></tr></thead>
                     <tbody>
@@ -282,7 +311,7 @@
                             <tr>
                                 <td>{{ $r['milestone'] === '' ? 'порожня' : $r['milestone'] }}</td>
                                 <td>{{ implode(', ', $r['modules']) }}</td>
-                                <td>{{ $r['count'] }} <span class="dev-muted">з карток, що не «процес» і не скасовані: {{ $r['of'] }}</span></td>
+                                <td>{{ $r['count'] }} <span class="dev-muted">з {{ $r['of'] }} карток цієї віхи, що щось будували</span></td>
                                 <td>@foreach ($r['cards'] as $c)<a class="dev-link" href="{{ $this->cardUrl($c['id']) }}">{{ $c['id'] }}</a> @endforeach</td>
                             </tr>
                         @endforeach
