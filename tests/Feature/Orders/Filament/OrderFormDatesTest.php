@@ -141,8 +141,25 @@ class OrderFormDatesTest extends TestCase
     {
         $page = Livewire::test(CreateOrderPage::class);
 
-        $page->assertFormSet(['shared_from' => today()->toDateString(), 'shared_to' => null, 'individual_dates' => false]);
+        $page->assertFormSet(['shared_from' => now('Europe/Kyiv')->toDateString(), 'shared_to' => null, 'individual_dates' => false]);
         $this->assertCount(1, $page->get('data.items'));
+    }
+
+    /**
+     * P-262: "today" in the form is the shop's date, which differs from the UTC date for three hours of every day.
+     * The clock is frozen on both sides of Kyiv midnight (EEST, UTC+3 on 2026-10-12); expected dates are literals,
+     * so this fails at any hour of the real day if the form reads the UTC date.
+     */
+    public function test_the_pick_up_date_is_the_shop_date_on_both_sides_of_kyiv_midnight(): void
+    {
+        foreach (['2026-10-12 20:30:00 UTC' => '2026-10-12', '2026-10-12 21:30:00 UTC' => '2026-10-13'] as $utc => $expected) {
+            $this->travelTo(\Carbon\CarbonImmutable::parse($utc));
+
+            Livewire::test(CreateOrderPage::class)->assertFormSet(['shared_from' => $expected]);
+
+            $html = $this->get(OrderResource::getUrl('create'))->assertOk()->getContent();
+            $this->assertStringContainsString('"shared_from":"'.$expected.'"', html_entity_decode($html, ENT_QUOTES), "at {$utc}");
+        }
     }
 
     public function test_return_date_is_required_and_not_before_pick_up(): void
@@ -295,7 +312,7 @@ class OrderFormDatesTest extends TestCase
         $this->assertSame(0, preg_match_all('/id="form\.items\.[^"]*date_(from|to)"/', $html));
         $this->assertLessThan(strpos($html, 'Позиції прокату'), strpos($html, 'id="form.shared_from"'));
         $this->assertStringContainsString('Різні строки для позицій', $html);
-        $this->assertStringContainsString('"shared_from":"'.today()->toDateString().'"', html_entity_decode($html, ENT_QUOTES));
+        $this->assertStringContainsString('"shared_from":"'.now('Europe/Kyiv')->toDateString().'"', html_entity_decode($html, ENT_QUOTES));
         $this->assertStringContainsString('"shared_to":null', html_entity_decode($html, ENT_QUOTES));
         $this->assertStringContainsString('adm-ord-lines', $html);
     }

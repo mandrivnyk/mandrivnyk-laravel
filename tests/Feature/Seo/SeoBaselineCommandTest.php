@@ -17,14 +17,33 @@ class SeoBaselineCommandTest extends TestCase
 
     private const BASE = 'https://prokat.mandrivnyk.kiev.ua';
 
-    private ?string $writtenFile = null;
+    /** P-262: the run writes here, outside the repository, never into docs/seo. */
+    private string $outDir;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->outDir = sys_get_temp_dir().'/seo-baseline-test-'.bin2hex(random_bytes(6));
+    }
 
     protected function tearDown(): void
     {
-        if ($this->writtenFile !== null && is_file($this->writtenFile)) {
-            unlink($this->writtenFile);
+        foreach (glob($this->outDir.'/*') ?: [] as $file) {
+            unlink($file);
+        }
+        if (is_dir($this->outDir)) {
+            rmdir($this->outDir);
         }
         parent::tearDown();
+    }
+
+    /**
+     * The calendar date of the shop, written without ShopTime on purpose: a test that asks the code what day it is
+     * passes when the code takes the date from Mars. The zone is the one config/shop.php names, spelt out here.
+     */
+    private function kyivToday(): string
+    {
+        return now('Europe/Kyiv')->toDateString();
     }
 
     private function fakeStorefront(): void
@@ -86,11 +105,10 @@ class SeoBaselineCommandTest extends TestCase
         $this->fakeStorefront();
         Sleep::fake();
 
-        $this->artisan('seo:baseline', ['--url' => self::BASE, '--delay' => 0])
+        $this->artisan('seo:baseline', ['--url' => self::BASE, '--delay' => 0, '--directory' => $this->outDir])
             ->assertExitCode(0);
 
-        $path = base_path('docs/seo/'.self::HOST.'-'.now()->toDateString().'.json');
-        $this->writtenFile = $path;
+        $path = $this->outDir.'/'.self::HOST.'-'.$this->kyivToday().'.json';
         $this->assertFileExists($path);
 
         $data = json_decode(file_get_contents($path), true);
@@ -133,11 +151,10 @@ class SeoBaselineCommandTest extends TestCase
         $this->fakeStorefront();
         Sleep::fake();
 
-        $this->artisan('seo:baseline', ['--url' => self::BASE, '--delay' => 0, '--limit' => 1])
+        $this->artisan('seo:baseline', ['--url' => self::BASE, '--delay' => 0, '--limit' => 1, '--directory' => $this->outDir])
             ->assertExitCode(0);
 
-        $path = base_path('docs/seo/'.self::HOST.'-'.now()->toDateString().'.json');
-        $this->writtenFile = $path;
+        $path = $this->outDir.'/'.self::HOST.'-'.$this->kyivToday().'.json';
         $data = json_decode(file_get_contents($path), true);
 
         $urls = array_column($data['pages'], 'url');
@@ -154,13 +171,49 @@ class SeoBaselineCommandTest extends TestCase
         $this->fakeStorefront();
         Sleep::fake();
 
-        $this->artisan('seo:baseline', ['--url' => self::BASE, '--delay' => 300, '--limit' => 1])
+        $this->artisan('seo:baseline', ['--url' => self::BASE, '--delay' => 300, '--limit' => 1, '--directory' => $this->outDir])
             ->assertExitCode(0);
 
-        $path = base_path('docs/seo/'.self::HOST.'-'.now()->toDateString().'.json');
-        $this->writtenFile = $path;
+        $path = $this->outDir.'/'.self::HOST.'-'.$this->kyivToday().'.json';
 
         // 1 sitemap URL + 2 control addresses + the nonexistent check = 4 pages, so 3 pauses.
         Sleep::assertSleptTimes(3);
+    }
+
+    /**
+     * P-262: the file name carries the shop's date, which is not the UTC date for three hours of every day.
+     * The clock is frozen on both sides of Kyiv midnight (EEST, UTC+3 on 2026-10-12): 23:30 and 00:30 local.
+     * Expected names are literals, so the test fails at any hour of the real day if the code reads the UTC date.
+     */
+    public function test_the_file_is_named_by_the_shop_date_on_both_sides_of_kyiv_midnight(): void
+    {
+        $this->fakeStorefront();
+        Sleep::fake();
+
+        foreach ([
+            '2026-10-12 20:30:00 UTC' => '2026-10-12',
+            '2026-10-12 21:30:00 UTC' => '2026-10-13',
+        ] as $utc => $expected) {
+            $this->travelTo(\Carbon\CarbonImmutable::parse($utc));
+
+            $this->artisan('seo:baseline', ['--url' => self::BASE, '--delay' => 0, '--limit' => 1, '--directory' => $this->outDir])
+                ->assertExitCode(0);
+
+            $this->assertFileExists($this->outDir.'/'.self::HOST.'-'.$expected.'.json', "at {$utc}");
+        }
+        $this->assertCount(2, glob($this->outDir.'/*'));
+    }
+
+    public function test_a_run_with_a_directory_leaves_docs_seo_alone(): void
+    {
+        $this->fakeStorefront();
+        Sleep::fake();
+        $before = glob(base_path('docs/seo/*'));
+
+        $this->artisan('seo:baseline', ['--url' => self::BASE, '--delay' => 0, '--limit' => 1, '--directory' => $this->outDir])
+            ->assertExitCode(0);
+
+        $this->assertSame($before, glob(base_path('docs/seo/*')));
+        $this->assertCount(1, glob($this->outDir.'/*'));
     }
 }

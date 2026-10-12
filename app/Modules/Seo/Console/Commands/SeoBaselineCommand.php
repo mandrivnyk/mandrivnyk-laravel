@@ -20,7 +20,8 @@ class SeoBaselineCommand extends Command
     protected $signature = 'seo:baseline
         {--url= : Storefront base URL, e.g. https://prokat.mandrivnyk.kiev.ua (required, no default on purpose)}
         {--delay=300 : Pause between page requests, in milliseconds}
-        {--limit= : Crawl at most this many sitemap URLs, for debugging}';
+        {--limit= : Crawl at most this many sitemap URLs, for debugging}
+        {--directory= : Where the snapshot is written (default: docs/seo in the repository; tests point it outside it)}';
 
     protected $description = 'Capture an SEO snapshot of a storefront by crawling its sitemap';
 
@@ -117,7 +118,8 @@ class SeoBaselineCommand extends Command
             pages: $pages,
         );
 
-        $directory = base_path('docs/seo');
+        $directoryOption = trim((string) $this->option('directory'));
+        $directory = $directoryOption !== '' ? rtrim($directoryOption, '/') : base_path('docs/seo');
         if (! is_dir($directory) && ! mkdir($directory, 0755, true) && ! is_dir($directory)) {
             $this->components->error("Could not create directory: {$directory}");
 
