@@ -297,6 +297,9 @@
 | P-241 | [Ширина списку замовлень](P-241-the-orders-list-is-too-narrow.md) | porter | todo |
 | P-242 | [Ширина форми замовлення](P-242-the-edit-form-has-no-width-switch.md) | porter | todo |
 | P-243 | [Сповіщення називає замовлення](P-243-the-notification-does-not-name-the-order.md) | porter | todo |
+| P-244 | [Видимий стан агента](P-244-the-state-of-an-agent-is-invisible.md) | porter | todo |
+| P-245 | [Процеси збірки переміряні](P-245-four-processes-was-measured-on-the-disk.md) | porter | todo |
+| P-246 | [Тривалість у звіті](P-246-duration-is-written-and-never-read.md) | porter | todo |
 
 ## Порядок роботи
 
