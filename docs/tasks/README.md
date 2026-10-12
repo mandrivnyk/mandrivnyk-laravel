@@ -298,10 +298,10 @@
 | P-242 | [Ширина форми замовлення](P-242-the-edit-form-has-no-width-switch.md) | porter | todo |
 | P-243 | [Сповіщення називає замовлення](P-243-the-notification-does-not-name-the-order.md) | porter | todo |
 | P-244 | [Видимий стан агента](P-244-the-state-of-an-agent-is-invisible.md) | porter | todo |
-| P-245 | [Процеси збірки переміряні](P-245-four-processes-was-measured-on-the-disk.md) | porter | todo |
+| P-245 | [Процеси збірки переміряні](P-245-four-processes-was-measured-on-the-disk.md) | porter | review |
 | P-246 | [Тривалість у звіті](P-246-duration-is-written-and-never-read.md) | porter | todo |
 | R-09 | [Скільки доріжок](R-09-how-many-lanes-the-work-allows.md) | porter | todo |
-| P-248 | [Ролі й повноваження](P-248-roles-become-rows-with-powers.md) | porter | todo |
+| P-248 | [Ролі й повноваження](P-248-roles-become-rows-with-powers.md) | porter | review |
 
 ## Порядок роботи
 
