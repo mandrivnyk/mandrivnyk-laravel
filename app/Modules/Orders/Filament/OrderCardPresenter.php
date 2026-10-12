@@ -15,6 +15,7 @@ use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Orders\Numbering\OrderNumber;
 use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
 use Illuminate\Support\Collection;
+use Illuminate\Support\HtmlString;
 
 /**
  * docs/tasks/P-60-orders-admin.md: labels and the three "unknown" rules of the
@@ -157,6 +158,43 @@ final class OrderCardPresenter
     public static function statusIcon(?OrderStatus $status): ?string
     {
         return $status === null ? null : app(OrderStatusLabels::class)->icon($status);
+    }
+
+    /**
+     * P-240: the title of the "Замовлення" block: the number (only a real one, written as the screen
+     * writes it everywhere), and right after it the status, its colour and icon from the owner's data
+     * (never chosen here). No number: the title is just "Замовлення", no reason in its place.
+     * The whole header is the drag handle of the block (P-159), so nothing here is a link or a control.
+     */
+    public static function orderHeading(?Order $order): HtmlString
+    {
+        if ($order === null) {
+            return new HtmlString('Замовлення');
+        }
+
+        return new HtmlString(view('filament.orders.order-heading', [
+            'number' => self::numberLabel($order->number, long: false),
+            'status' => $order->status,
+        ])->render());
+    }
+
+    /**
+     * P-240: every step of the ladder in the owner's order, the current one marked. The current step is
+     * not a button. An imported order has no ladder (P-85). {@see transitionTargets()} still says where
+     * one may go; this only adds where we stand.
+     *
+     * @return list<array{status: OrderStatus, current: bool}>
+     */
+    public static function transitionLadder(Order $order): array
+    {
+        if ($order->legacy_id !== null) {
+            return [];
+        }
+
+        return array_map(
+            fn (OrderStatus $s): array => ['status' => $s, 'current' => $s === $order->status],
+            app(OrderStatusLabels::class)->ordered(),
+        );
     }
 
     /**

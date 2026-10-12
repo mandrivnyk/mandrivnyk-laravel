@@ -104,7 +104,7 @@ class OrderStatusLabelsTest extends TestCase
 
     private function cardStatus(string $html): string
     {
-        preg_match('/<dt>Статус<\/dt><dd>(.*?)<\/dd>/su', $html, $m);
+        preg_match('/data-order-heading-status[^>]*>(.*?)<\/span>/su', $html, $m);
 
         return $this->text($m[1]);
     }

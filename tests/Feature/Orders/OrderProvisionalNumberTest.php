@@ -142,7 +142,9 @@ class OrderProvisionalNumberTest extends TestCase
         $this->assertStringContainsString('#1002047', $list);
 
         $card = $this->get(OrderResource::getUrl('index').'?order='.$order->id)->assertOk()->getContent();
-        $this->assertStringContainsString('<dt>Номер</dt><dd>#100100000 — '.e(OrderCardPresenter::NUMBER_PROVISIONAL_NOTE), $card);
+        $this->assertMatchesRegularExpression('/data-order-heading-number>\s*Замовлення #100100000 \(провізорний\)\s*</', $card);
+        $this->assertStringContainsString(e(OrderCardPresenter::NUMBER_PROVISIONAL_NOTE), $card);
+        $this->assertStringNotContainsString('<dt>Номер</dt>', $card, 'P-240: the number is in the title only');
         $this->assertStringContainsString('зміниться при перемиканні', $card);
 
         $view = $this->get(OrderResource::getUrl('view', ['record' => $order]))->assertOk();
@@ -155,7 +157,8 @@ class OrderProvisionalNumberTest extends TestCase
 
         $card = $this->get(OrderResource::getUrl('index').'?order='.$migrated->id)->assertOk()->getContent();
 
-        $this->assertStringContainsString('<dt>Номер</dt><dd>#1002047</dd>', $card);
+        $this->assertMatchesRegularExpression('/data-order-heading-number>\s*Замовлення #1002047\s*</', $card);
+        $this->assertStringNotContainsString('<dt>Номер</dt>', $card);
         $this->assertStringNotContainsString('провізорний', $card);
     }
 }

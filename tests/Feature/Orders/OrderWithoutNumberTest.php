@@ -136,22 +136,25 @@ class OrderWithoutNumberTest extends TestCase
         $this->migrated(2047, 51);
     }
 
-    public function test_the_screen_says_why_there_is_no_number_and_when_it_comes(): void
+    /**
+     * P-240 replaces the old explanation test: the paragraph about the missing number is gone from the
+     * card (it stood on all 13 of our orders); the title just says "Замовлення". The title with a number
+     * is in OrderHeadingTest.
+     */
+    public function test_an_order_without_a_number_has_a_plain_title_and_no_explanation(): void
     {
         $order = $this->bare();
         $this->actingAs($this->manager);
 
-        $card = $this->get(OrderResource::getUrl('index').'?order='.$order->id)->assertOk()->getContent();
+        foreach ([OrderResource::getUrl('index').'?order='.$order->id, OrderResource::getUrl('view', ['record' => $order])] as $url) {
+            $page = $this->get($url)->assertOk()->getContent();
 
-        $this->assertStringContainsString('<dt>Номер</dt>', $card);
-        $this->assertStringContainsString(e(OrderCardPresenter::NUMBER_NONE_REASON), $card);
-        $this->assertStringContainsString('стара система', $card, 'the reason');
-        $this->assertStringContainsString('Номер зʼявиться після перемикання', $card, 'the time');
-        $this->assertStringNotContainsString('#100', $card, 'no number-looking figure for an order without one');
-
-        $view = $this->get(OrderResource::getUrl('view', ['record' => $order]))->assertOk();
-        $view->assertSee('стара система');
-        $view->assertSee('після перемикання');
+            $this->assertMatchesRegularExpression('/data-order-heading-number>\s*Замовлення\s*</u', $page, $url);
+            $this->assertStringNotContainsString(e(OrderCardPresenter::NUMBER_NONE_REASON), $page, $url);
+            $this->assertStringNotContainsString('стара система', $page, $url);
+            $this->assertStringNotContainsString('<dt>Номер</dt>', $page, $url);
+            $this->assertStringNotContainsString('#100', $page, 'no number-looking figure for an order without one');
+        }
     }
 
     public function test_an_order_without_a_number_is_in_the_list_and_everything_else_works(): void

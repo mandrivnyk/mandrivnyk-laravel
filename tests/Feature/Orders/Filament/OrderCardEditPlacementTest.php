@@ -81,7 +81,9 @@ class OrderCardEditPlacementTest extends TestCase
                 $labels[] = trim($button->textContent);
             }
             $this->assertSame($expected, $labels, 'one button per status, no more: '.$url);
-            $this->assertSame(count($expected), $xp->query('//*[contains(@class,"fi-orders-transition__buttons")]/*')->length, 'nothing else in the block: '.$url);
+            // P-240: the ladder also shows the current step, once, and it is not a button.
+            $this->assertSame(count($expected) + 1, $xp->query('//*[contains(@class,"fi-orders-transition__buttons")]/*')->length, 'nothing else in the block: '.$url);
+            $this->assertSame(1, $xp->query('//*[contains(@class,"fi-orders-transition__buttons")]/*[@data-order-current-step][not(self::button)]')->length, $url);
         }
     }
 

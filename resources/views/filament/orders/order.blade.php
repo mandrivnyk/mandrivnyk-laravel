@@ -23,10 +23,13 @@
     @endcan
 @endif
 
+{{-- P-217 / P-240: the number moved into the title; the warning about a provisional one stays in words. --}}
+@if (\App\Modules\Orders\Numbering\OrderNumber::isProvisional($order->number))
+    <p class="fi-orders-transition-refusal" data-order-provisional-note>{{ P::NUMBER_PROVISIONAL_NOTE }}</p>
+@endif
+
 <dl class="fi-orders-facts">
-    <div><dt>Номер</dt><dd>{{ P::numberLabel($order->number, true) ?? P::NUMBER_NONE_REASON }}</dd></div>
     <div><dt>Дата</dt><dd>{{ \App\Modules\Rental\ShopTime::format($order->created_at) ?? '—' }}</dd></div>
-    <div><dt>Статус</dt><dd><span class="fi-orders-status{{ ($statusColor = P::statusColor($order->status)) ? ' fi-orders-status--'.$statusColor : '' }}">{{ P::statusLabel($order->status) }}</span></dd></div>
     @if (($issuedLine = \App\Modules\Orders\Filament\OrderDepositPresenter::issuedLine($order)) !== null)
         <div><dt>Видача речей</dt><dd data-order-issued-items>{{ $issuedLine }}</dd></div>
     @endif
@@ -52,12 +55,17 @@
         <div class="fi-orders-transition">
             <p class="fi-orders-transition__title">Перевести в стан</p>
             <div class="fi-orders-transition__buttons">
-                @foreach (P::transitionTargets($order) as $target)
-                    <button
-                        type="button"
-                        class="fi-orders-transition__button"
-                        wire:click="mountAction('transition', { status: '{{ $target->value }}' })"
-                    >{{ P::statusLabel($target) }}</button>
+                @foreach (P::transitionLadder($order) as $step)
+                    @if ($step['current'])
+                        {{-- P-240: where we stand. Not a button: there is nothing to press. --}}
+                        <span class="adm-ord-ladder-current{{ ($stepColor = P::statusColor($step['status'])) ? ' fi-orders-status--'.$stepColor : '' }}" aria-current="step" data-order-current-step>{{ P::statusLabel($step['status']) }}</span>
+                    @else
+                        <button
+                            type="button"
+                            class="fi-orders-transition__button"
+                            wire:click="mountAction('transition', { status: '{{ $step['status']->value }}' })"
+                        >{{ P::statusLabel($step['status']) }}</button>
+                    @endif
                 @endforeach
             </div>
         </div>

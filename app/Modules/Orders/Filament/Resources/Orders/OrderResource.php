@@ -203,7 +203,7 @@ class OrderResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         $blocks = [
-            OrderCardBlock::Order->value => fn (): Section => Section::make('Замовлення')->schema([
+            OrderCardBlock::Order->value => fn (): Section => Section::make(fn (?Order $record) => OrderCardPresenter::orderHeading($record))->key('order-card-order')->schema([
                 View::make('filament.orders.order')->viewData(fn (?Order $record): array => ['order' => $record]),
             ]),
             OrderCardBlock::Client->value => fn (): Section => Section::make('Клієнт')->schema([

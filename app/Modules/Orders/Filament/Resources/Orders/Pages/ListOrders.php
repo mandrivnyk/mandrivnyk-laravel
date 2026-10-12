@@ -176,7 +176,7 @@ class ListOrders extends ListRecords
                     ]),
                 ])->extraAttributes(['class' => 'fi-orders-col fi-orders-col-items']),
                 Group::make([
-                    Section::make('Замовлення')->visible($has)->schema([
+                    Section::make(fn () => OrderCardPresenter::orderHeading($this->selectedOrder()))->key('order-card-order')->visible($has)->schema([
                         View::make('filament.orders.order')->viewData($order),
                     ]),
                     Section::make('Доставка')->visible($has)->schema([

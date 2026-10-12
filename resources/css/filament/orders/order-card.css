@@ -442,3 +442,56 @@
 .dark .adm-ord-actor-note {
     color: var(--gray-400);
 }
+
+/*
+ * P-240: the title of the "Замовлення" block: the number, the status right after it. They wrap
+ * (the status goes under the number) when the title does not fit, and never overlap. The whole
+ * header is the drag handle (P-159), so nothing here takes the pointer.
+ */
+.adm-ord-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    min-width: 0;
+}
+
+.adm-ord-heading__number {
+    overflow-wrap: anywhere;
+}
+
+.adm-ord-heading__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-weight: 600;
+}
+
+.adm-ord-heading__icon {
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+}
+
+/* P-240: the current step of the ladder. Not a button: no pointer, no hover, a ring instead. */
+.adm-ord-ladder-current {
+    display: inline-block;
+    padding: 0.375rem 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--gray-700);
+    background: var(--gray-100);
+    border: 2px solid var(--gray-500);
+    border-radius: 0.375rem;
+    cursor: default;
+}
+
+.adm-ord-ladder-current.fi-orders-status--primary { color: var(--primary-700); background: var(--primary-50); border-color: var(--primary-600); }
+.adm-ord-ladder-current.fi-orders-status--info { color: var(--info-700); background: var(--info-50); border-color: var(--info-600); }
+.adm-ord-ladder-current.fi-orders-status--success { color: var(--success-700); background: var(--success-50); border-color: var(--success-600); }
+.adm-ord-ladder-current.fi-orders-status--warning { color: var(--warning-700); background: var(--warning-50); border-color: var(--warning-600); }
+.adm-ord-ladder-current.fi-orders-status--danger { color: var(--danger-700); background: var(--danger-50); border-color: var(--danger-600); }
+
+.dark .adm-ord-ladder-current { color: var(--gray-100); background: rgba(255, 255, 255, 0.08); border-color: var(--gray-400); }
+.dark .adm-ord-heading__status { color: inherit; }

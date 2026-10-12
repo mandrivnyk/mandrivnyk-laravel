@@ -51,7 +51,8 @@ class OrderCardBlocksTest extends TestCase
     {
         preg_match_all('/<h\d[^>]*fi-section-header-heading[^>]*>(.*?)<\/h\d>/s', $html, $m);
 
-        return array_map(fn ($t) => trim(strip_tags($t)), $m[1]);
+        // P-240: the title of the first block also carries the status; the block is told by its own word.
+        return array_map(fn ($t) => trim(strip_tags(preg_replace('/<span[^>]*data-order-heading-status.*?<\/span>/s', '', $t))), $m[1]);
     }
 
     public function test_the_blocks_stand_in_the_order_the_owner_reads_them(): void

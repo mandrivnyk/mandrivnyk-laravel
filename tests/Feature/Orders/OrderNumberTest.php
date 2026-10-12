@@ -71,7 +71,8 @@ class OrderNumberTest extends TestCase
         $this->assertStringContainsString('#1002050', $list);
         $this->assertStringNotContainsString('#1003', $list, 'the id (3) is not the number');
         $card = $this->get(OrderResource::getUrl('index').'?order='.$order->id)->getContent();
-        $this->assertMatchesRegularExpression('/<dt>Номер<\/dt>\s*<dd>#1002050<\/dd>/u', $card);
+        $this->assertMatchesRegularExpression('/data-order-heading-number>\s*Замовлення #1002050\s*</u', $card);
+        $this->assertStringNotContainsString('<dt>Номер</dt>', $card);
         $this->get(OrderResource::getUrl('view', ['record' => $order]))->assertSee('#1002050');
     }
 
