@@ -120,7 +120,7 @@ class OrderNoteTest extends TestCase
         $this->assertStringContainsString('Коментар', $body);
         $this->assertStringContainsString('Менеджер Запису', $body);
         $this->assertStringContainsString('клієнт подзвонить у пʼятницю', $body);
-        $this->assertStringContainsString($event->occurred_at->format('d.m.Y H:i'), $body);
+        $this->assertStringContainsString($event->occurred_at->setTimezone('Europe/Kyiv')->format('d.m.Y H:i'), $body);
     }
 
     public function test_the_next_note_is_a_new_row_and_the_first_stays(): void

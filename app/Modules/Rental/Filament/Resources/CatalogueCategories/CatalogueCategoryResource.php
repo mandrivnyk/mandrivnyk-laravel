@@ -206,12 +206,12 @@ class CatalogueCategoryResource extends Resource
                     ->toggleable(),
                 TextColumn::make('created_at')
                     ->label('Створено')
-                    ->dateTime()
+                    ->dateTime()->timezone(\App\Modules\Rental\ShopTime::zone())
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updated_at')
                     ->label('Оновлено')
-                    ->dateTime()
+                    ->dateTime()->timezone(\App\Modules\Rental\ShopTime::zone())
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])

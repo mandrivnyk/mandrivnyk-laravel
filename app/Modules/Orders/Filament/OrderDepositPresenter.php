@@ -82,7 +82,7 @@ final class OrderDepositPresenter
                 'held' => $d->status === DepositStatus::Held,
                 'document' => $d->kind === DepositKind::Document,
                 'by' => $d->heldBy?->name,
-                'at' => $d->held_at?->format('d.m.Y H:i'),
+                'at' => \App\Modules\Rental\ShopTime::format($d->held_at),
                 'outcome' => DepositWords::outcome($d),
                 'reason' => $d->withheld_reason,
                 'unit' => $d->withheldFleetUnit?->inventory_no,

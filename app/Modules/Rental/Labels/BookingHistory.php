@@ -56,7 +56,7 @@ final class BookingHistory
         };
 
         $parts = [
-            $event->occurred_at?->format('d.m.Y H:i') ?? 'час не записано',
+            \App\Modules\Rental\ShopTime::format($event->occurred_at) ?? 'час не записано',
             $event->actor?->name ?? self::NO_ACTOR,
             $change,
         ];

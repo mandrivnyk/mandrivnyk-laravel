@@ -20,7 +20,7 @@
         <tbody>
             @foreach ($order->events->sortBy([['occurred_at', 'asc'], ['id', 'asc']]) as $event)
                 <tr>
-                    <td>{{ $event->occurred_at?->format('d.m.Y H:i') }}</td>
+                    <td>{{ \App\Modules\Rental\ShopTime::format($event->occurred_at) }}</td>
                     <td>
                         @if ($event->to_status === null)
                             {{ P::eventTypeLabel($event->type) }}

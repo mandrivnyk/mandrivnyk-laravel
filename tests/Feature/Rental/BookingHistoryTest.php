@@ -83,9 +83,9 @@ class BookingHistoryTest extends TestCase
         $h = $this->history($b, 'paid')->assertActionMounted('history');
 
         $h->assertMountedActionModalSee('Що сталося з бронню '.$b->id);
-        $h->assertMountedActionModalSee('05.10.2026 10:15 · Олена Менеджерка · '.BookingStatusLabel::label(BookingStatus::Paid).' → '.BookingStatusLabel::label(BookingStatus::Issued));
-        $h->assertMountedActionModalSee('07.10.2026 18:40 · Олена Менеджерка · '.BookingStatusLabel::label(BookingStatus::Issued).' → '.BookingStatusLabel::label(BookingStatus::Returned).' · Повернули з браком');
-        $h->assertSeeInOrder(['05.10.2026 10:15', '07.10.2026 18:40']);
+        $h->assertMountedActionModalSee('05.10.2026 13:15 · Олена Менеджерка · '.BookingStatusLabel::label(BookingStatus::Paid).' → '.BookingStatusLabel::label(BookingStatus::Issued));
+        $h->assertMountedActionModalSee('07.10.2026 21:40 · Олена Менеджерка · '.BookingStatusLabel::label(BookingStatus::Issued).' → '.BookingStatusLabel::label(BookingStatus::Returned).' · Повернули з браком');
+        $h->assertSeeInOrder(['05.10.2026 13:15', '07.10.2026 21:40']);
     }
 
     public function test_the_states_are_words_never_codes(): void
@@ -118,7 +118,7 @@ class BookingHistoryTest extends TestCase
 
         $h = $this->history($b, 'issued');
 
-        $h->assertMountedActionModalSee('01.10.2026 09:00 · '.BookingHistory::NO_ACTOR.' · — → '.BookingStatusLabel::label(BookingStatus::Request));
+        $h->assertMountedActionModalSee('01.10.2026 12:00 · '.BookingHistory::NO_ACTOR.' · — → '.BookingStatusLabel::label(BookingStatus::Request));
         $h->assertMountedActionModalSee(BookingHistory::SAME_STATE.BookingStatusLabel::label(BookingStatus::Issued).' · Продовжено до 09.10.2026');
     }
 

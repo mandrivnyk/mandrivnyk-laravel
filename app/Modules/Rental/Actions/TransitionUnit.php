@@ -117,8 +117,8 @@ final class TransitionUnit
                     'location_id' => $unit->current_location_id,
                     'cause' => OccupancyCause::Servicing,
                     'booking_id' => null,
-                    'planned_from' => $at->toDateString(),
-                    'planned_to' => $at->toDateString(),
+                    'planned_from' => \App\Modules\Rental\ShopTime::dateOf($at),
+                    'planned_to' => \App\Modules\Rental\ShopTime::dateOf($at),
                     'actual_from' => $at,
                 ]);
             }

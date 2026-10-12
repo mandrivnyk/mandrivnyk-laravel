@@ -27,7 +27,7 @@ class EventsRelationManager extends RelationManager
             ->modifyQueryUsing(fn ($query) => $query->with('actor'))
             ->defaultSort('occurred_at', 'desc')
             ->columns([
-                TextColumn::make('occurred_at')->label('Коли')->dateTime(),
+                TextColumn::make('occurred_at')->label('Коли')->dateTime()->timezone(\App\Modules\Rental\ShopTime::zone()),
                 TextColumn::make('type')->label('Подія')->badge()->formatStateUsing(fn ($state) => $state?->label()),
                 TextColumn::make('actor.name')->label('Хто')->placeholder('без актора'),
                 TextColumn::make('from_status')->label('Було')->formatStateUsing(fn ($state) => $state?->label())->placeholder('—'),

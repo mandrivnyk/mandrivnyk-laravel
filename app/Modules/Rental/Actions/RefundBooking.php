@@ -138,7 +138,7 @@ final class RefundBooking
                 $last = $earlier->last();
                 throw RefundRefused::looksLikeRepeat(
                     $earlier->count(),
-                    $last->refunded_at->format('d.m.Y H:i'),
+                    \App\Modules\Rental\ShopTime::format($last->refunded_at),
                     number_format((float) $last->amount, 0, '.', ' '),
                     $last->refundedBy?->name,
                     $money($leftCents),

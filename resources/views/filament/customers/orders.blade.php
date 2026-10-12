@@ -21,7 +21,7 @@
                 <tr>
                     <td class="fi-clients-order"><a href="{{ OrderResource::getUrl('view', ['record' => $order]) }}">{{ $order->legacy_id ?? $order->id }}</a></td>
                     <td>{{ P::siteLabel($order->site) }}</td>
-                    <td>{{ $order->created_at?->format('d.m.Y H:i') }}</td>
+                    <td>{{ \App\Modules\Rental\ShopTime::format($order->created_at) }}</td>
                     <td>{{ O::statusLabel($order->status) }}</td>
                     <td class="fi-clients-num">{{ O::money($order->total_amount) }}</td>
                 </tr>

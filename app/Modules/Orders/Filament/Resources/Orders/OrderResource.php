@@ -291,7 +291,7 @@ class OrderResource extends Resource
                 // width to the name and the sum. The sort still uses the full value.
                 TextColumn::make('created_at')
                     ->label('Дата')
-                    ->dateTime('d.m.y')
+                    ->dateTime('d.m.y')->timezone(\App\Modules\Rental\ShopTime::zone())
                     ->sortable()
                     ->toggleable(),
                 // Phone first: it is the only way a manager recognises a caller

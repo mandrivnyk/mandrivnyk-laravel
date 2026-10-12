@@ -53,7 +53,7 @@ final class PinReasons
             ->whereNull('actual_to')->get()
             ->filter(fn (Occupancy $o) => ($o->cause !== OccupancyCause::Booking && $o->actual_from !== null)
                 || ($o->planned_from->lte($booking->date_to)
-                && ($o->planned_to->gte($booking->date_from) || ($o->actual_from !== null && $o->planned_to->lt(now()->startOfDay())))))
+                && ($o->planned_to->gte($booking->date_from) || ($o->actual_from !== null && $o->planned_to->lt(\App\Modules\Rental\ShopTime::today())))))
             ->groupBy('fleet_unit_id');
         $orderNumbers = DB::table('rental_bookings')->join('orders', 'orders.id', '=', 'rental_bookings.order_id')
             ->whereIn('rental_bookings.id', $holders->flatten()->pluck('booking_id')->filter()->unique())

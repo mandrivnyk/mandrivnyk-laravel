@@ -95,7 +95,7 @@ class RefundOnceTest extends TestCase
 
         $message = $this->refusal($booking, 500);
 
-        $this->assertStringContainsString('09.10.2026 12:30', $message);
+        $this->assertStringContainsString('09.10.2026 15:30', $message);
         $this->assertStringContainsString('1 000 грн', $message);
         $this->assertStringContainsString('Олена', $message);
         $this->assertStringContainsString('ще можна повернути 500 грн', $message);

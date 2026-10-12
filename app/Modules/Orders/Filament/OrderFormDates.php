@@ -49,7 +49,7 @@ final class OrderFormDates
     {
         return [
             self::picker('shared_from', 'Видача')
-                ->default($todayByDefault ? fn (): string => today()->toDateString() : null)
+                ->default($todayByDefault ? fn (): string => \App\Modules\Rental\ShopTime::dateString() : null)
                 ->live()
                 ->visible(fn (Get $get): bool => ! $get('individual_dates'))
                 ->required(fn (Get $get): bool => ! $get('individual_dates')),

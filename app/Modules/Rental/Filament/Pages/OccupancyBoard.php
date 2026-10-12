@@ -5,6 +5,7 @@ namespace App\Modules\Rental\Filament\Pages;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Numbering\OrderNumber;
 use App\Modules\Rental\Availability\OccupancyGrid;
+use App\Modules\Rental\ShopTime;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Pages\Page;
@@ -89,7 +90,7 @@ class OccupancyBoard extends Page
             return CarbonImmutable::createFromFormat('!Y-m', $this->month);
         }
 
-        return CarbonImmutable::today()->startOfMonth();
+        return ShopTime::today()->startOfMonth();
     }
 
     /** A strict `Y-m-d`, or null: an empty or malformed date falls back instead of throwing. */

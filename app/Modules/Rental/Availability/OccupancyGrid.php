@@ -100,7 +100,7 @@ final class OccupancyGrid
         for ($d = $from; $d <= $to; $d = $d->addDay()) {
             $dates[] = $d->toDateString();
         }
-        $today = CarbonImmutable::today()->toDateString();
+        $today = \App\Modules\Rental\ShopTime::dateString();
 
         $categories = CatalogueCategory::query()->orderBy('sort')->orderBy('id')->get(['id', 'parent_id', 'sort']);
         [$tabs, $declared] = $this->tabs();

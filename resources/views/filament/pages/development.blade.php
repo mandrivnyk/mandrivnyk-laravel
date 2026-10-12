@@ -33,7 +33,7 @@
             <div class="dev-notice">
                 Коміти, дати, агенти й тривалість — із <code>{{ $datesChoice->label }}</code>,
                 @if ($dates->builtAt)
-                    зібрано {{ $dates->builtAt->format('d.m.Y H:i') }}@if ($dates->builtOn) на коміті <code>{{ $dates->builtOn }}</code>@endif.
+                    зібрано {{ \App\Modules\Rental\ShopTime::format($dates->builtAt) }}@if ($dates->builtOn) на коміті <code>{{ $dates->builtOn }}</code>@endif.
                 @else
                     час збирання у файлі не вказано.
                 @endif

@@ -25,7 +25,7 @@
 
 <dl class="fi-orders-facts">
     <div><dt>Номер</dt><dd>{{ P::numberLabel($order->number, true) ?? P::NUMBER_NONE_REASON }}</dd></div>
-    <div><dt>Дата</dt><dd>{{ $order->created_at?->format('d.m.Y H:i') ?? '—' }}</dd></div>
+    <div><dt>Дата</dt><dd>{{ \App\Modules\Rental\ShopTime::format($order->created_at) ?? '—' }}</dd></div>
     <div><dt>Статус</dt><dd><span class="fi-orders-status{{ ($statusColor = P::statusColor($order->status)) ? ' fi-orders-status--'.$statusColor : '' }}">{{ P::statusLabel($order->status) }}</span></dd></div>
     @if (($issuedLine = \App\Modules\Orders\Filament\OrderDepositPresenter::issuedLine($order)) !== null)
         <div><dt>Видача речей</dt><dd data-order-issued-items>{{ $issuedLine }}</dd></div>

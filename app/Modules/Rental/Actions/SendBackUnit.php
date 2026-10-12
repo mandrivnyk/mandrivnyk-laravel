@@ -54,8 +54,8 @@ final class SendBackUnit
                 'location_id' => $currentUnit->current_location_id,
                 'cause' => OccupancyCause::TransitBack,
                 'booking_id' => $currentBooking->getKey(),
-                'planned_from' => $now->toDateString(),
-                'planned_to' => $now->toDateString(),
+                'planned_from' => \App\Modules\Rental\ShopTime::dateOf($now),
+                'planned_to' => \App\Modules\Rental\ShopTime::dateOf($now),
                 'actual_from' => $now,
             ]);
 

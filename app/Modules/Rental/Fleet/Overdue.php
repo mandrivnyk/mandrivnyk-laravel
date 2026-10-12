@@ -15,7 +15,7 @@ final class Overdue
     /** Today as a date string, the one clock of the definition. */
     public static function today(): string
     {
-        return now()->toDateString();
+        return \App\Modules\Rental\ShopTime::dateString();
     }
 
     /** Constrain a query on the occupancies table (or its alias) to the overdue rows. */

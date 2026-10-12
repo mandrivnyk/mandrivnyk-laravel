@@ -291,7 +291,7 @@ class OrderResourceTest extends TestCase
 
         $this->assertStringContainsString('Замовлення', $html);
         $this->assertStringContainsString((string) $order->number, $html);
-        $this->assertStringContainsString('13.04.2020 15:24', $html);
+        $this->assertStringContainsString('13.04.2020 18:24', $html);
         $this->assertStringContainsString('Оплачена бронь', $html);
         $this->assertStringContainsString('Телефон', $html);
         $this->assertStringContainsString('3 100 грн', $html);
@@ -420,7 +420,7 @@ class OrderResourceTest extends TestCase
 
         $this->assertSame(['—'], $this->cells($html, 'fi-orders-actor'));
         $this->assertStringContainsString('Створено зі статусом «Здано»', $html);
-        $this->assertStringContainsString('22.12.2018 10:07', $html);
+        $this->assertStringContainsString('22.12.2018 12:07', $html);
         $this->assertStringNotContainsString('система', mb_strtolower($html));
     }
 

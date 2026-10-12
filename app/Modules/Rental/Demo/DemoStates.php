@@ -82,7 +82,7 @@ final class DemoStates
 
     public static function today(): self
     {
-        return new self(CarbonImmutable::today());
+        return new self(\App\Modules\Rental\ShopTime::today());
     }
 
     /**

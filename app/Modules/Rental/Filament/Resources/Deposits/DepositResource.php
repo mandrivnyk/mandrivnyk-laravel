@@ -84,7 +84,7 @@ class DepositResource extends Resource
                 TextColumn::make('kind')->label('Що на руках')->state(fn (Deposit $record): string => DepositWords::what($record))->toggleable(),
                 TextColumn::make('status')->label('Стан')->badge()
                     ->state(fn (Deposit $record): string => DepositWords::status($record->status))->toggleable(),
-                TextColumn::make('held_at')->label('Взято')->dateTime('d.m.y H:i')->sortable()->toggleable(),
+                TextColumn::make('held_at')->label('Взято')->dateTime('d.m.y H:i')->timezone(\App\Modules\Rental\ShopTime::zone())->sortable()->toggleable(),
                 TextColumn::make('heldBy.name')->label('Хто взяв')->placeholder('—')->toggleable(),
                 TextColumn::make('outcome')->label('Чим закрито')
                     ->state(fn (Deposit $record): ?string => DepositWords::outcome($record))

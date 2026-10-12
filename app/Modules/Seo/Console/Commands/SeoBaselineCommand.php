@@ -124,7 +124,7 @@ class SeoBaselineCommand extends Command
             return self::FAILURE;
         }
 
-        $path = $directory.'/'.$host.'-'.now()->toDateString().'.json';
+        $path = $directory.'/'.$host.'-'.\App\Modules\Rental\ShopTime::dateString().'.json';
         file_put_contents($path, $snapshot->toJson());
 
         $this->components->info("Snapshot written to {$path}");

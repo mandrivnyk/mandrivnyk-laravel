@@ -197,7 +197,7 @@ class DevelopmentScreenTest extends TestCase
         $this->writeDates();
 
         $html = $this->open()->assertOk()->getContent();
-        $this->assertStringContainsString('зібрано 03.10.2026 16:42', $html);
+        $this->assertStringContainsString('зібрано 03.10.2026 17:42', $html);
         $this->assertStringContainsString('90737ba', $html);
         $this->assertStringNotContainsString('Комітів і дат не видно', $html);
     }

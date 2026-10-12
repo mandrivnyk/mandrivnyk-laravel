@@ -5,8 +5,8 @@ namespace App\Modules\Rental\Filament\Pages;
 use App\Modules\Rental\Fleet\Sheet\FleetModelMapRows;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\RentalLostDemand;
+use App\Modules\Rental\ShopTime;
 use BackedEnum;
-use Carbon\CarbonImmutable;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Throwable;
@@ -57,8 +57,8 @@ class LostDemandScreen extends Page
 
     public function mount(): void
     {
-        $this->to = now()->toDateString();
-        $this->from = now()->subDays(89)->toDateString();
+        $this->to = ShopTime::dateString();
+        $this->from = ShopTime::today()->subDays(89)->toDateString();
     }
 
     public static function canAccess(): bool
@@ -70,8 +70,7 @@ class LostDemandScreen extends Page
     public function rows(): array
     {
         try {
-            $from = CarbonImmutable::parse($this->from)->startOfDay();
-            $to = CarbonImmutable::parse($this->to)->endOfDay();
+            [$from, $to] = ShopTime::dayBounds($this->from, $this->to);
         } catch (Throwable) {
             return [];
         }
