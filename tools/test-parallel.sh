@@ -5,10 +5,10 @@
 #   tools/test-parallel.sh <prefix> --check        # verify only, create nothing
 #
 # Runs on the HOST (docker compose). Step 1 creates `<prefix>` and
-# `<prefix>_test_1…4` one after another and opens each (tools/test-databases.php);
+# `<prefix>_test_1…N` one after another and opens each (tools/test-databases.php);
 # if any cannot be opened the run does NOT start and the name is printed.
 # Step 2 is `artisan test --parallel --processes=N`; N is TEST_PROCESSES
-# (default 4, CLAUDE.md) and is passed to BOTH steps, so the databases made are
+# (default 6, P-245: measured on the in-memory base) and is passed to BOTH steps, so the databases made are
 # the databases the workers use. Do not put --processes in the artisan args. The run has a ceiling, TEST_RUN_TIMEOUT seconds (default 1200):
 # past it the run is killed with a named message instead of hanging for hours.
 #
@@ -29,7 +29,7 @@ shift
 
 cd "$(dirname "$0")/.."
 
-procs="${TEST_PROCESSES:-4}"
+procs="${TEST_PROCESSES:-6}"
 if ! [[ "$procs" =~ ^[1-9][0-9]*$ ]]; then
   echo "[test-parallel] TEST_PROCESSES must be a positive integer, got '$procs'" >&2
   exit 2
