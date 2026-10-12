@@ -141,10 +141,19 @@ class ShortModelNameTest extends TestCase
             'app/Modules/Rental/Filament/Resources/CatalogueProducts/CatalogueProductResource.php',
             'app/Modules/Rental/Fleet/Sheet/FleetSheetApplier.php',
             'app/Modules/Rental/Models/CatalogueProduct.php',
+            // P-260: database/ is scanned too. The P-257 work moved here from the command, out of the guard's sight.
+            // The migration that created the column and can drop it.
+            'database/migrations/2026_10_04_000017_add_short_name_to_catalogue_products.php',
+            // Only places its own column: `->after('short_name')` names the column it sits behind, it does not read it.
+            'database/migrations/2026_10_04_000019_add_board_sort_to_catalogue_products.php',
+            // The seven names dictated by the owner and the only path that writes them (P-257).
+            'database/seeders/ProductShortNamesSeeder.php',
             'resources/views/filament/rental/fleet/occupancy-board.blade.php',
         ];
         $found = [];
-        foreach ((new Finder)->files()->in([base_path('app'), base_path('resources'), base_path('routes')])->name(['*.php', '*.js']) as $file) {
+        // `tests` is deliberately not scanned (P-260): tests must name the column to test it, so scanning them
+        // would turn the guard into a list of tests. Not an oversight: do not add it.
+        foreach ((new Finder)->files()->in([base_path('app'), base_path('database'), base_path('resources'), base_path('routes')])->name(['*.php', '*.js']) as $file) {
             // P-143: `short_name_only` is an array flag of the map screen, not the column.
             // Matching the bare substring reported three files that never read `short_name`,
             // and widening the allow-list would have blinded the guard for them for good.
