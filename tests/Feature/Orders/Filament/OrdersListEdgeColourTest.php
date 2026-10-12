@@ -5,11 +5,11 @@ namespace Tests\Feature\Orders\Filament;
 use Tests\TestCase;
 
 /**
- * docs/tasks/P-241-the-orders-list-is-too-narrow.md (reopened 2026-10-12): the pulled edge of the list must not
- * light up when the pointer merely crosses it. Under the pointer it is a faint neutral grey; the panel's
- * accent colour appears only while the edge is being pulled (`--pulled`, set by the script on pointer down).
- * Reads the published stylesheet, which is what the browser gets (M-19). That the grey is faint enough, and
- * that the edge is easy to find at all, is the owner's eye.
+ * docs/tasks/P-241-the-orders-list-is-too-narrow.md (reopened 2026-10-12): the edge of the list paints nothing
+ * when the pointer merely crosses it (reopened twice: a faint grey was still a stripe appearing). The
+ * `col-resize` cursor is the whole signal; the panel's accent colour appears only while the edge is being pulled (`--pulled`, set by the script on pointer down).
+ * Reads the published stylesheet, which is what the browser gets (M-19). That the edge is still found by the
+ * cursor alone is the owner's eye.
  */
 class OrdersListEdgeColourTest extends TestCase
 {
@@ -21,15 +21,30 @@ class OrdersListEdgeColourTest extends TestCase
         return $m[1];
     }
 
-    public function test_under_the_pointer_the_edge_is_neutral_grey_without_the_accent(): void
+    public function test_under_the_pointer_the_edge_paints_nothing(): void
     {
-        $hover = $this->rule('.adm-ord-list-edge:hover');
-        $this->assertStringContainsString('var(--gray-200)', $hover);
-        $this->assertStringNotContainsString('primary', $hover, 'the accent colour is not for the pointer passing over');
+        $css = file_get_contents(public_path('css/app/orders-order-card.css'));
 
-        $dark = $this->rule('.dark .adm-ord-list-edge:hover');
-        $this->assertStringNotContainsString('primary', $dark);
-        $this->assertStringContainsString('rgba(255, 255, 255', $dark, 'neutral in the dark theme too');
+        // Any rule whose selector list mentions the edge together with :hover, grouped or not, dark or not.
+        preg_match_all('/(?:^|\})\s*([^{}]*:hover[^{}]*)\{([^}]*)\}/m', $css, $rules, PREG_SET_ORDER);
+        foreach ($rules as [, $selector, $body]) {
+            if (! str_contains($selector, 'adm-ord-list-edge')) {
+                continue;
+            }
+            $this->assertDoesNotMatchRegularExpression(
+                '/\b(background(-color|-image)?|border(-[a-z]+)*|outline(-[a-z]+)*|box-shadow|filter|opacity)\s*:/',
+                $body,
+                "the edge must not paint anything under the pointer ({$selector}); the cursor is the signal",
+            );
+        }
+        $this->assertStringContainsString('cursor: col-resize', $this->rule('.adm-ord-list-edge'), 'the cursor is what tells the edge is there');
+    }
+
+    public function test_no_hover_rule_for_the_edge_exists_at_all(): void
+    {
+        $css = file_get_contents(public_path('css/app/orders-order-card.css'));
+
+        $this->assertDoesNotMatchRegularExpression('/adm-ord-list-edge[^{}]*:hover/', $css);
     }
 
     public function test_the_accent_is_kept_for_the_time_the_edge_is_pulled(): void

@@ -155,18 +155,10 @@
 }
 
 /*
- * P-241 (reopened): the edge is found, not noticed. Under the pointer it is only a faint neutral grey (a
- * pointer that merely crosses the screen must not light a stripe down it); the panel's accent colour is
- * kept for the time the edge is actually being pulled.
+ * P-241 (reopened twice): under the pointer the edge paints nothing at all - no background, border, outline or
+ * shadow. The `col-resize` cursor and the hint in words are the whole signal; a stripe that appears as the
+ * pointer crosses the screen is what the owner objected to. Colour is kept only while the edge is being pulled.
  */
-.adm-ord-list-edge:hover {
-    background: var(--gray-200);
-}
-
-.dark .adm-ord-list-edge:hover {
-    background: rgba(255, 255, 255, 0.12);
-}
-
 .adm-ord-list-edge--pulled {
     background: var(--primary-200);
 }
