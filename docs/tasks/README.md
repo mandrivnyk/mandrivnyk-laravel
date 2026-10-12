@@ -307,8 +307,8 @@
 | P-251 | [Запис без модалки](P-251-the-note-opens-in-a-modal.md) | porter | review |
 | P-252 | [Тягнути лише за ручку](P-252-blocks-are-dragged-by-the-grip-only.md) | porter | review |
 | P-253 | [Прибирання тестових баз](P-253-the-server-is-littered-with-test-databases.md) | porter | review |
-| P-254 | [Головне в заголовку блоку](P-254-block-headings-carry-the-main-fact.md) | porter | review |
-| P-255 | [Сторож відсотка завеликий](P-255-the-guard-edits-our-vocabulary.md) | porter | todo |
+| P-254 | [Головне в заголовку блоку](P-254-block-headings-carry-the-main-fact.md) | porter | todo |
+| P-255 | [Сторож відсотка завеликий](P-255-the-guard-edits-our-vocabulary.md) | porter | review |
 
 ## Порядок роботи
 
