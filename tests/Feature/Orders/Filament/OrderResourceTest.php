@@ -328,7 +328,7 @@ class OrderResourceTest extends TestCase
 
         $this->assertStringContainsString('Ірина Мельник', $html);
         $this->assertStringContainsString('+38 (063) 555-44-33', $html);
-        $this->assertStringContainsString('Клієнт №', $html);
+        $this->assertStringNotContainsString('Клієнт №', $html, 'P-254: the number of the client is not in the title');
         $this->assertStringNotContainsString('Харків', $html);
         $this->assertStringNotContainsString('вул. Гоголя', $html);
     }

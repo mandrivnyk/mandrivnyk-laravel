@@ -131,7 +131,7 @@ class BlockHeadingsTest extends TestCase
         }
     }
 
-    public function test_the_client_block_carries_name_phone_and_number_in_its_title_and_the_body_is_empty(): void
+    public function test_the_client_block_carries_name_and_phone_but_not_its_number_in_its_title_and_the_body_is_empty(): void
     {
         $client = $this->client();
         $html = $this->viewPage($this->order($client));
@@ -142,7 +142,10 @@ class BlockHeadingsTest extends TestCase
         $facts = $this->factsOf($xp, $row);
         $this->assertSame('Ірина Мельник', $facts['name']);
         $this->assertSame('+38 (063) 555-44-33', $facts['phone']);
-        $this->assertSame('Клієнт № '.$client->id, $facts['number']);
+        $this->assertArrayNotHasKey('number', $facts);
+        $this->assertSame(['new-client', 'name', 'phone'], array_keys($facts), 'name and phone, the mark of a new client; no number');
+        $this->assertStringNotContainsString('Клієнт №', $this->text($row));
+        $this->assertStringNotContainsString('Клієнт №', $this->text($this->block($xp, 'client')));
 
         $this->assertNull($this->bodyOf($xp, 'client'), 'no content container at all: no empty frame and no padding');
         $block = $this->text($this->block($xp, 'client'));
@@ -248,8 +251,8 @@ class BlockHeadingsTest extends TestCase
         $this->assertSame(1, $row->length);
         $facts = $this->factsOf($xp, $row->item(0));
         $this->assertSame('Ірина Мельник', $facts['name']);
-        $this->assertSame('Клієнт № '.$client->id, $facts['number']);
-        $this->assertSame(1, substr_count($html, 'Клієнт № '.$client->id));
+        $this->assertArrayNotHasKey('number', $facts);
+        $this->assertStringNotContainsString('Клієнт №', $html);
     }
 
     /**

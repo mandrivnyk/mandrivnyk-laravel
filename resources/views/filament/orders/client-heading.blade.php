@@ -1,8 +1,8 @@
 {{--
-    P-254: the facts of the title of the "Клієнт" block (docs/tasks/P-60-orders-admin.md: name, phone and the
-    client's id, nothing else; the delivery address belongs to the order). They moved here from the body, which
-    is empty on purpose: something else about the client will be written there. The shell is block-heading.
-    There is no client screen yet, so the id is a plain reference, not a link. No client in the base: the
+    P-254: the facts of the title of the "Клієнт" block (name and phone, nothing else; the delivery address
+    belongs to the order). The client's number is NOT here: the owner does not need it (P-254, reopened 2026-10-12;
+    people look a client up by phone and name). The facts moved here from the body, which is empty on purpose:
+    something else about the client will be written there. The shell is block-heading. No client in the base: the
     sentence stands in the title as the one fact, in words (it was the body's before).
 --}}
 @php
@@ -17,6 +17,5 @@
         @endif
         <span class="adm-ord-heading__fact" data-heading-fact="name">{{ $order->customer->name ?: '—' }}</span>
         <span class="adm-ord-heading__fact" data-heading-fact="phone">{{ $order->customer->phone ?: '—' }}</span>
-        <span class="adm-ord-heading__fact" data-heading-fact="number">Клієнт № {{ $order->customer->id }}</span>
     @endif
 @endcomponent
