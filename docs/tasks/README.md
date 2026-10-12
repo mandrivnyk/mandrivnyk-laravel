@@ -287,6 +287,9 @@
 | P-231 | [Перевірки ведуть на екран](P-231-owner-checks-are-a-list-not-a-route.md) | porter | review |
 | P-232 | [Скасування помилкової видачі](P-232-an-issue-by-mistake-is-forever.md) | porter | review |
 | P-233 | [Екран пояснює себе](P-233-the-screen-explains-itself.md) | porter | review |
+| P-234 | [Журнал одиниці словами](P-234-the-unit-journal-speaks-in-code.md) | porter | todo |
+| P-235 | [Історія броні на екрані](P-235-the-booking-has-no-visible-history.md) | porter | todo |
+| P-236 | [Дрібниці дорожньої карти](P-236-two-small-things-on-the-development-screen.md) | porter | todo |
 
 ## Порядок роботи
 
