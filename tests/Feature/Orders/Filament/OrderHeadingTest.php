@@ -22,9 +22,11 @@ use Tests\TestCase;
  * number and, right after it, the status (colour and icon from the owner's data); the ladder shows the
  * current step, which is not a button. Everything goes over real HTTP.
  *
- * Border of the proof: these tests read the markup. That the title wraps under the number on a narrow
- * screen and that the block still drags by it is seen in a browser; here the drag is only proved to be
- * wired to the header that contains the title, with nothing pressable inside it.
+ * P-240 (addition) and P-252: the buttons of the other steps stand in the title, and the block is dragged
+ * by its grip only, a real element that is the icon of the Section. The tests read the markup and press a
+ * button over HTTP. That the title stays on one line, that the buttons wrap on a narrow screen and that a
+ * press on a button never starts a drag is seen in a browser: here the drag is only proved to be wired to
+ * `.adm-ord-grip`, with the title and its buttons outside the handle.
  */
 class OrderHeadingTest extends TestCase
 {
@@ -72,12 +74,18 @@ class OrderHeadingTest extends TestCase
         return $m[1];
     }
 
+    /** The title without the buttons of the other steps: the number and the status as the words say it. */
+    private function headText(string $heading): string
+    {
+        return $this->text(preg_replace('/<span class="fi-orders-transition__buttons".*?<\/span>/su', '', $heading));
+    }
+
     public function test_the_title_of_a_real_order_has_the_number_and_right_after_it_the_status(): void
     {
         $html = $this->viewPage($this->migrated());
         $heading = $this->heading($html);
 
-        $this->assertSame('Замовлення #1002047 Здано', $this->text($heading));
+        $this->assertSame('Замовлення #1002047 Здано', $this->text($heading), 'an imported order has no ladder, so nothing but the number and the status');
         $this->assertLessThan(strpos($heading, 'data-order-heading-status'), strpos($heading, 'data-order-heading-number'), 'number first');
 $this->assertSame(1, substr_count($html, 'data-order-heading-number'), 'said once, not twice');
     }
@@ -98,7 +106,7 @@ $this->assertSame(1, substr_count($html, 'data-order-heading-number'), 'said onc
     {
         $html = $this->viewPage($this->order());
 
-        $this->assertSame('Замовлення У роботі', $this->text($this->heading($html)));
+        $this->assertSame('Замовлення У роботі', $this->headText($this->heading($html)));
         $this->assertStringNotContainsString('Номера ще немає', $html);
         $this->assertStringNotContainsString('стара система', $html);
     }
@@ -107,7 +115,7 @@ $this->assertSame(1, substr_count($html, 'data-order-heading-number'), 'said onc
     {
         $html = $this->viewPage($this->order(['number' => OrderNumber::PROVISIONAL_FROM]));
 
-        $this->assertSame('Замовлення '.OrderNumber::format(OrderNumber::PROVISIONAL_FROM).' (провізорний) У роботі', $this->text($this->heading($html)));
+        $this->assertSame('Замовлення '.OrderNumber::format(OrderNumber::PROVISIONAL_FROM).' (провізорний) У роботі', $this->headText($this->heading($html)));
         $this->assertStringContainsString('data-order-provisional-note', $html, 'the warning to the manager is not lost with the row');
     }
 
@@ -171,17 +179,22 @@ $this->assertSame(1, substr_count($html, 'data-order-heading-number'), 'said onc
         $this->assertStringContainsString('fi-orders-status--gray', $heading);
         $this->assertStringNotContainsString('data-order-heading-icon', $heading);
         $this->assertStringNotContainsString('<svg', $heading);
-        $this->assertSame('Замовлення У роботі', $this->text($heading), 'the status is still there, in words');
+        $this->assertSame('Замовлення У роботі', $this->headText($heading), 'the status is still there, in words');
     }
 
-    public function test_the_ladder_shows_the_current_step_and_it_is_not_a_button(): void
+    public function test_the_ladder_stands_in_the_title_the_current_step_first_and_it_is_not_a_button(): void
     {
         $html = $this->viewPage($this->order());
         $xp = $this->xpath($html);
 
-        $ladder = $xp->query('//*[contains(@class,"fi-orders-transition__buttons")]/*');
-        $this->assertSame(7, $ladder->length, 'all seven steps stand in the ladder');
-        $this->assertSame(6, $xp->query('//*[contains(@class,"fi-orders-transition__buttons")]/button')->length, 'six can be pressed');
+        $row = $xp->query('//*[@class="adm-ord-heading"]/*');
+        $this->assertSame(3, $row->length, 'the number, the status, and the group of buttons');
+        $this->assertSame('data-order-heading-number', $this->firstMarker($row->item(0)));
+        $this->assertSame(1, $xp->query('//*[@class="adm-ord-heading"]/*[2][@data-order-heading-status][@data-order-current-step]')->length, 'the status is where we stand, right after the number');
+
+        $buttons = $xp->query('//*[@class="adm-ord-heading"]/*[contains(@class,"fi-orders-transition__buttons")]/*');
+        $this->assertSame(6, $buttons->length, 'the six other steps');
+        $this->assertSame(6, $xp->query('//*[@class="adm-ord-heading"]//button[contains(@class,"fi-orders-transition__button")]')->length, 'all of them can be pressed');
 
         $current = $xp->query('//*[@data-order-current-step]');
         $this->assertSame(1, $current->length);
@@ -190,6 +203,61 @@ $this->assertSame(1, substr_count($html, 'data-order-heading-number'), 'said onc
         $this->assertSame('У роботі', trim($current->item(0)->textContent));
         $this->assertSame('', $current->item(0)->getAttribute('wire:click'));
         $this->assertStringNotContainsString("status: 'processing'", $html, 'no way to move an order to where it already is');
+    }
+
+    private function firstMarker(\DOMNode $node): string
+    {
+        foreach (['data-order-heading-number', 'data-order-heading-status'] as $marker) {
+            if ($node instanceof \DOMElement && $node->hasAttribute($marker)) {
+                return $marker;
+            }
+        }
+
+        return '';
+    }
+
+    /** P-240 (addition): the section "Перевести в стан" went out of the body; it moved, it was not copied. */
+    public function test_the_ladder_moved_out_of_the_body_and_is_not_said_twice(): void
+    {
+        $html = $this->viewPage($this->order());
+        $xp = $this->xpath($html);
+
+        $this->assertStringNotContainsString('Перевести в стан', $html);
+        $this->assertSame(0, $xp->query('//*[contains(@class,"fi-orders-transition__title")]')->length);
+        $this->assertSame(1, $xp->query('//*[contains(@class,"fi-orders-transition__buttons")]')->length, 'one group of buttons on the page');
+        $this->assertSame(0, $xp->query('//*[contains(@class,"fi-section-content")]//button[contains(@class,"fi-orders-transition__button")]')->length, 'none in the body of the block');
+        $this->assertSame(6, $xp->query('//button[contains(@class,"fi-orders-transition__button")]')->length, 'six on the page, not twelve');
+    }
+
+    /**
+     * P-240 (addition): a button in the title is pressed. Over HTTP: the argument is read from the
+     * button's own `wire:click`, then the action is mounted with it and confirmed, as the browser does.
+     */
+    public function test_a_button_in_the_title_is_pressed_and_moves_the_order(): void
+    {
+        $order = $this->order();
+        $html = $this->viewPage($order);
+
+        $this->assertSame(1, preg_match('/<button[^>]*wire:click="mountAction\(\'transition\', \{ status: \'([a-z_]+)\' \}\)"[^>]*>\s*Видано\s*<\/button>/su', $html, $m), 'the button "Видано" in the title');
+        $this->assertSame(OrderStatus::Issued->value, $m[1]);
+        $this->assertSame(0, preg_match('/<button[^>]*fi-orders-transition__button[^>]*\bdisabled\b/', $html), 'none is disabled');
+
+        preg_match_all('/wire:snapshot="([^"]*)"/', $html, $snaps);
+        $snapshot = null;
+        foreach ($snaps[1] as $raw) {
+            $decoded = html_entity_decode($raw, ENT_QUOTES);
+            if (str_ends_with(json_decode($decoded, true)['memo']['name'], 'ViewOrder')) {
+                $snapshot = $decoded;
+            }
+        }
+        $this->assertNotNull($snapshot);
+
+        $post = fn (string $snapshot, array $calls) => $this->withHeaders(['X-Livewire' => 'true'])->postJson(app('livewire')->getUpdateUri(), ['components' => [['snapshot' => $snapshot, 'updates' => [], 'calls' => $calls]]])->assertOk()->json('components.0.snapshot');
+
+        $mounted = $post($snapshot, [['path' => '', 'method' => 'mountAction', 'params' => ['transition', ['status' => $m[1]], []]]]);
+        $post($mounted, [['path' => '', 'method' => 'callMountedAction', 'params' => [[]]]]);
+
+        $this->assertSame(OrderStatus::Issued, $order->fresh()->status);
     }
 
     public function test_an_imported_order_has_no_ladder_at_all(): void
@@ -233,8 +301,8 @@ $this->assertSame(1, substr_count($html, 'data-order-heading-number'), 'said onc
     /**
      * P-252 replaced the grip that was ::before text of the heading by an element, so the block-box trouble
      * that broke the line after it (P-240) is gone with it: the title is the only thing inside the heading.
-     * A test cannot count lines: it pins the facts the single row follows from. That the grip and the title
-     * stand on one row is seen in a browser.
+     * A test cannot count lines: it pins the facts the single row follows from. That the grip, the title
+     * and the buttons stand on one row is seen in a browser.
      */
     public function test_the_grip_is_an_element_and_no_longer_a_pseudo_element_of_the_heading(): void
     {
@@ -251,5 +319,7 @@ $this->assertSame(1, substr_count($html, 'data-order-heading-number'), 'said onc
         $this->assertStringContainsString('cursor: grab', $grip[1], 'only the grip says grab');
         $this->assertStringNotContainsString('.fi-section-header {', $css, 'the header has no cursor of its own');
         $this->assertDoesNotMatchRegularExpression('/\.adm-ord-draggable\s+\.fi-section-header\s*\{/', $css, 'the rest of the header keeps the plain cursor');
+        $this->assertSame(1, preg_match('/\.adm-ord-heading \.fi-orders-transition__buttons\s*\{([^}]*)\}/', $css, $row), 'the buttons are items of the title row');
+        $this->assertStringContainsString('display: contents', $row[1]);
     }
 }

@@ -43,31 +43,10 @@
 </dl>
 
 {{--
-    P-84: a transition to any other status, with an optional note. The labels
-    are the journal's (P::statusLabel). An imported order (P-85, ADR 0029) gets
-    the reason instead of buttons, in the exception's own words; the operation
-    refuses it anyway.
+    P-84 / P-240: the buttons of the ladder stand in the title of the block (order-heading.blade.php), not
+    here. What stays is the reason an imported order (P-85, ADR 0029) has none, in the exception's own words;
+    the operation refuses it anyway.
 --}}
 @if (($refusal = P::transitionRefusal($order)) !== null)
     <p class="fi-orders-transition-refusal">{{ $refusal }}</p>
-@else
-    @can('transition', $order)
-        <div class="fi-orders-transition">
-            <p class="fi-orders-transition__title">Перевести в стан</p>
-            <div class="fi-orders-transition__buttons">
-                @foreach (P::transitionLadder($order) as $step)
-                    @if ($step['current'])
-                        {{-- P-240: where we stand. Not a button: there is nothing to press. --}}
-                        <span class="adm-ord-ladder-current{{ ($stepColor = P::statusColor($step['status'])) ? ' fi-orders-status--'.$stepColor : '' }}" aria-current="step" data-order-current-step>{{ P::statusLabel($step['status']) }}</span>
-                    @else
-                        <button
-                            type="button"
-                            class="fi-orders-transition__button"
-                            wire:click="mountAction('transition', { status: '{{ $step['status']->value }}' })"
-                        >{{ P::statusLabel($step['status']) }}</button>
-                    @endif
-                @endforeach
-            </div>
-        </div>
-    @endcan
 @endif

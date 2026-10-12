@@ -61,11 +61,9 @@ fi-orders-table
 fi-orders-thumb
 fi-orders-thumb-head
 fi-orders-thumb-img
-fi-orders-transition
 fi-orders-transition__button
 fi-orders-transition__buttons
 fi-orders-transition-refusal
-fi-orders-transition__title
 fi-rental-catalogue-gallery__action
 fi-rental-catalogue-gallery__action--danger
 fi-rental-catalogue-gallery__assigned

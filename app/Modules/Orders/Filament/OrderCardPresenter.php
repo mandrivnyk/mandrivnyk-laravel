@@ -15,6 +15,7 @@ use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Orders\Numbering\OrderNumber;
 use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
 
 /**
@@ -157,6 +158,7 @@ final class OrderCardPresenter
 
     public static function statusIcon(?OrderStatus $status): ?string
     {
+
         return $status === null ? null : app(OrderStatusLabels::class)->icon($status);
     }
     /** P-252: the words on the grip of a block, the only place a block is taken by. */
@@ -172,20 +174,29 @@ final class OrderCardPresenter
         return new HtmlString('<span class="adm-ord-grip" data-order-card-grip title="'.e(self::GRIP_HINT).'">&#x2807;</span>');
     }
 
-
     /**
      * P-240: the title of the "Замовлення" block: the number (only a real one, written as the screen
-     * writes it everywhere), and right after it the status, its colour and icon from the owner's data
-     * (never chosen here). No number: the title is just "Замовлення", no reason in its place.
-     * The whole header is the drag handle of the block (P-159), so nothing here is a link or a control.
+     * writes it everywhere), right after it the status (its colour and icon from the owner's data, never
+     * chosen here) and then the buttons of the other steps of the ladder. No number: the title is just
+     * "Замовлення", no reason in its place. The grip is not here: it is the icon of the block (P-252),
+     * so the buttons in the title do not start a drag.
      */
     public static function orderHeading(?Order $order): HtmlString
     {
         if ($order === null) {
             return new HtmlString('Замовлення');
+        $steps = null;
+        if (self::transitionRefusal($order) === null && Gate::allows('transition', $order)) {
+            $steps = array_values(array_map(
+                fn (array $step): OrderStatus => $step['status'],
+                array_filter(self::transitionLadder($order), fn (array $step): bool => ! $step['current']),
+            ));
+        }
+
         }
 
         return new HtmlString(view('filament.orders.order-heading', [
+            'steps' => $steps,
             'number' => self::numberLabel($order->number, long: false),
             'status' => $order->status,
         ])->render());

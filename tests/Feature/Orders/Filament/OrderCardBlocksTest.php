@@ -51,8 +51,9 @@ class OrderCardBlocksTest extends TestCase
     {
         preg_match_all('/<h\d[^>]*fi-section-header-heading[^>]*>(.*?)<\/h\d>/s', $html, $m);
 
-        // P-240: the title of the first block also carries the status; the block is told by its own word.
-        return array_map(fn ($t) => trim(strip_tags(preg_replace('/<span[^>]*data-order-heading-status.*?<\/span>/s', '', $t))), $m[1]);
+        // P-240: the title of the first block also carries the status and the buttons of the other steps;
+        // the block is told by its own word.
+        return array_map(fn ($t) => trim(strip_tags(preg_replace('/<span[^>]*(data-order-heading-status|data-order-transition-buttons).*?<\/span>/s', '', $t))), $m[1]);
     }
 
     public function test_the_blocks_stand_in_the_order_the_owner_reads_them(): void
@@ -74,7 +75,7 @@ class OrderCardBlocksTest extends TestCase
     {
         $html = preg_replace('/\s+/u', ' ', strip_tags($this->page(User::factory()->fullAccess()->create(), $this->order())));
 
-        foreach (['Блок Клієнт', 'Оплата доставки', 'Знижка', 'Коментар', 'Перевести в стан'] as $text) {
+        foreach (['Блок Клієнт', 'Оплата доставки', 'Знижка', 'Коментар'] as $text) {
             $this->assertStringContainsString($text, $html);
         }
     }
@@ -86,7 +87,8 @@ class OrderCardBlocksTest extends TestCase
 
         $this->assertSame(1, substr_count($html, 'data-order-edit'));
         $this->assertLessThan(strpos($html, 'fi-orders-facts'), strpos($html, 'data-order-edit'));
-        $this->assertLessThan(strpos($html, 'fi-orders-transition__title'), strpos($html, 'data-order-edit'));
+        // P-240: the buttons of the ladder moved into the title above the facts; the section "Перевести в стан" is gone.
+        $this->assertStringNotContainsString('Перевести в стан', $html);
     }
 
     private function snapshotOf(string $html): string

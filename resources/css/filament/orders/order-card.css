@@ -266,16 +266,6 @@
 }
 
 /* P-84: transition buttons of the order card, and the reason an imported order has none. */
-.fi-orders-transition {
-    margin-top: 1rem;
-}
-
-.fi-orders-transition__title {
-    margin: 0 0 0.5rem;
-    font-size: 0.75rem;
-    color: var(--gray-500);
-}
-
 .fi-orders-transition__buttons,
 .adm-ord-deposit__buttons {
     display: flex;
@@ -456,8 +446,8 @@
 
 /*
  * P-240: the title of the "Замовлення" block: the number, the status right after it. They wrap
- * (the status goes under the number) when the title does not fit, and never overlap. The whole
- * header is the drag handle (P-159), so nothing here takes the pointer.
+ * (the buttons go under the number, the number and the status stay) when the title does not fit, and
+ * never overlap. The block is dragged by its grip (P-252), so a button here is only a button.
  */
 .adm-ord-heading {
     display: flex;
@@ -484,25 +474,9 @@
     flex: none;
 }
 
-/* P-240: the current step of the ladder. Not a button: no pointer, no hover, a ring instead. */
-.adm-ord-ladder-current {
-    display: inline-block;
-    padding: 0.375rem 0.75rem;
-    font-size: 0.8125rem;
-    font-weight: 700;
-    line-height: 1;
-    color: var(--gray-700);
-    background: var(--gray-100);
-    border: 2px solid var(--gray-500);
-    border-radius: 0.375rem;
-    cursor: default;
+/* P-240: the buttons of the ladder stand in the title; they are items of the title's own row, so the wrap is theirs. */
+.adm-ord-heading .fi-orders-transition__buttons {
+    display: contents;
 }
 
-.adm-ord-ladder-current.fi-orders-status--primary { color: var(--primary-700); background: var(--primary-50); border-color: var(--primary-600); }
-.adm-ord-ladder-current.fi-orders-status--info { color: var(--info-700); background: var(--info-50); border-color: var(--info-600); }
-.adm-ord-ladder-current.fi-orders-status--success { color: var(--success-700); background: var(--success-50); border-color: var(--success-600); }
-.adm-ord-ladder-current.fi-orders-status--warning { color: var(--warning-700); background: var(--warning-50); border-color: var(--warning-600); }
-.adm-ord-ladder-current.fi-orders-status--danger { color: var(--danger-700); background: var(--danger-50); border-color: var(--danger-600); }
-
-.dark .adm-ord-ladder-current { color: var(--gray-100); background: rgba(255, 255, 255, 0.08); border-color: var(--gray-400); }
 .dark .adm-ord-heading__status { color: inherit; }
