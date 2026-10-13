@@ -321,7 +321,7 @@
 | P-264 | [Інструкція наздоганяє систему](P-264-the-instruction-tells-the-manager-things-that-are-no-longer-true.md) | porter | review |
 | P-265 | [Місце під примітку](P-265-the-note-column-gets-the-least-room.md) | porter | review |
 | P-266 | [Імʼя клієнта — посилання](P-266-the-client-name-is-not-a-way-to-the-client.md) | porter | review |
-| P-267 | [Кольори строків у позиціях](P-267-different-dates-in-an-order-do-not-catch-the-eye.md) | porter | review |
+| P-267 | [Кольори строків у позиціях](P-267-different-dates-in-an-order-do-not-catch-the-eye.md) | porter | todo |
 | P-268 | [Згортання бічної панелі](P-268-the-sidebar-cannot-be-hidden.md) | porter | review |
 | P-269 | [Доставка у формі замовлення](P-269-delivery-is-shown-but-editable-nowhere.md) | porter | review |
 | P-270 | [Гроші з документом і повернення частинами](P-270-a-deposit-of-money-and-a-document-is-two-presses.md) | porter | review |
