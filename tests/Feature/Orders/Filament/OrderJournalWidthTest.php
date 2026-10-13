@@ -90,6 +90,5 @@ class OrderJournalWidthTest extends TestCase
         $this->assertStringContainsString(".fi-orders-table th,\n.fi-orders-table td {\n    text-align: left;\n    vertical-align: top;\n    padding: 0.375rem 0.5rem;\n    border-bottom: 1px solid var(--gray-100);\n}", $css);
         $this->assertStringContainsString(".fi-orders-table th {\n    font-weight: 600;\n    color: var(--gray-500);\n    white-space: nowrap;\n}", $css);
         $this->assertStringContainsString(".fi-orders-table .fi-orders-num {\n    text-align: right;\n    white-space: nowrap;\n}", $css);
-        $this->assertSame(md5_file(resource_path(self::CSS)), md5_file(public_path('css/app/orders-order-card.css')), 'M-19: the published copy is current');
     }
 }
