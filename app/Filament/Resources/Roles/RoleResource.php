@@ -7,6 +7,7 @@ use App\Access\AccessRefused;
 use App\Access\Actions\DeleteRole;
 use App\Access\Power;
 use App\Access\PowerLayout;
+use App\Access\PowerMenu;
 use App\Filament\Resources\Roles\Pages\CreateRolePage;
 use App\Filament\Resources\Roles\Pages\EditRolePage;
 use App\Filament\Resources\Roles\Pages\ListRoles;
@@ -65,6 +66,33 @@ class RoleResource extends Resource
         return array_combine(Power::values(), array_map(fn (Power $p) => $p->label(), Power::cases()));
     }
 
+    /**
+     * P-276: under each tick, the menu entries it opens, read from the layout ({@see PowerMenu}), never
+     * written here. A power that opens none says so instead of staying silent.
+     *
+     * @return array<string, string> power code => the sentence under its tick
+     */
+    public static function powerDescriptions(): array
+    {
+        $out = [];
+        foreach (Power::cases() as $power) {
+            $screens = PowerMenu::screensOf($power);
+            $out[$power->value] = $screens === []
+                ? 'Не відкриває жодного екрана: поки що нічого не стереже, тож екрани «'.$power->label().'» бачить кожен працівник — з цією галочкою й без неї.'
+                : 'Відкриває: '.implode(', ', $screens).'.';
+        }
+
+        return $out;
+    }
+
+    /** P-276: the screens that no tick opens, said once under the list. */
+    public static function fullAccessOnlyNote(): string
+    {
+        $words = array_map(fn (string $w) => '«'.$w.'»', PowerMenu::fullAccessOnlyScreens());
+
+        return implode(' і ', $words).' не дає жодна галочка — їх відкриває лише повний доступ.';
+    }
+
     /** The refusal of an action, in the words the action gave, on the screen instead of a white page. */
     public static function refusal(AccessRefused|AuthorizationException $e): void
     {
@@ -77,6 +105,8 @@ class RoleResource extends Resource
             TextInput::make('name')->label('Назва ролі')->required()->maxLength(64),
             CheckboxList::make('powers')->label('Що може ця роль')
                 ->options(static::powerOptions())
+                ->descriptions(static::powerDescriptions())
+                ->helperText(static::fullAccessOnlyNote())
                 ->columns(2)
                 ->bulkToggleable(),
         ]);
