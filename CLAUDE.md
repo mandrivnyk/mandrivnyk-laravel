@@ -548,9 +548,16 @@ docker compose exec app php artisan rental:catalogue:features:import
 docker compose exec app php artisan rental:catalogue:tags:import
 docker compose exec app php artisan rental:catalogue:category-fields:import
 docker compose exec app php artisan rental:catalogue:verify-all
+docker compose exec app php artisan orders:import --verify
 docker compose exec app php artisan db:seed --class=ProductShortNamesSeeder
 docker compose --profile legacy stop legacy-db
 ```
+
+`orders:import --verify` привозить 1 707 перенесених замовлень із позиціями, бронюваннями,
+подіями створення й **доставкою** (`P-273`) і одразу звіряє все з легасі. У рецепті її не було
+**ніколи** — хоч замовлення на dev лежали, — і це третій випадок того самого недогляду, про який
+попереджає абзац нижче. Команда ідемпотентна: другий прогін дає `created 0, updated 0,
+unchanged 1707`. Власних замовлень (без `legacy_id`) вона не торкається.
 
 `ProductShortNamesSeeder` (`P-257`) вписує сім коротких назв моделей, названих власником: без
 них шапка дошки зайнятості обрізає заголовки, і це **дані**, а не верстка (`P-185`). Сидер
