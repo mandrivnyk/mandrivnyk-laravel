@@ -4,6 +4,7 @@ namespace App\Modules\Rental\Filament\Pages;
 
 use App\Access\PowerLayout;
 use App\Modules\Rental\Models\RentalShopSetting;
+use App\Modules\Rental\Settings\ShopSettingsJournal;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
@@ -22,6 +23,7 @@ use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\DB;
 use UnitEnum;
 
 /**
@@ -176,6 +178,36 @@ class ShopSettings extends Page
         ]);
     }
 
+    /**
+     * P-277: the words of the journal are the ones on the screen: label and options are read from
+     * the form itself, hidden fields included (the days are hidden while the mode is "always").
+     *
+     * @return array<string, array{label: string, options: array<array-key, string>}>
+     */
+    public function journalFields(): array
+    {
+        $fields = [];
+        foreach ($this->form->getFlatFields(withHidden: true) as $key => $field) {
+            $fields[$key] = [
+                'label' => (string) $field->getLabel(),
+                'options' => method_exists($field, 'getOptions') ? array_map('strval', $field->getOptions()) : [],
+            ];
+        }
+
+        return $fields;
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('journal')->label('Журнал')->icon(Heroicon::OutlinedClipboardDocumentList)->color('gray')
+                ->modalHeading('Журнал налаштувань прокату')
+                ->modalContent(fn () => view('filament.rental.shop-settings-journal', ['journal' => ShopSettingsJournal::recent()]))
+                ->modalSubmitAction(false)
+                ->modalCancelActionLabel('Закрити'),
+        ];
+    }
+
     public function save(): void
     {
 
@@ -190,13 +222,25 @@ class ShopSettings extends Page
         }
 
         $row = RentalShopSetting::current();
+        $before = ShopSettingsJournal::snapshot($row);
 
         // The name is two translations, not a column: the rest is one value each.
         $row->setNameIn('uk', $data['name_uk'] ?? null);
         $row->setNameIn('ru', $data['name_ru'] ?? null);
         unset($data['name_uk'], $data['name_ru']);
 
-        $row->update($data);
+        DB::transaction(function () use ($row, $data, $before): void {
+            $row->update($data);
+
+            // P-277: one line per setting that really changed, none when nothing did. The words are the
+            // labels of this form; the comparison is of what the form shows, which includes the two names.
+            ShopSettingsJournal::record(
+                auth()->user(),
+                $before,
+                ShopSettingsJournal::snapshot(RentalShopSetting::fetch()),
+                $this->journalFields(),
+            );
+        });
 
         Notification::make()->success()->title('Збережено')->send();
     }
