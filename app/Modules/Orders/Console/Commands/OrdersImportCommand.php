@@ -39,10 +39,15 @@ class OrdersImportCommand extends Command
             $this->printIds('Log rows the event schema cannot hold, shop_order_log.id', $e->badEvents);
             $this->printIds('Orders without exactly one create row, shop_order.id', $e->ordersWithoutOneCreate);
 
+            foreach ($e->unknownDelivery as $name => $ids) {
+                $this->line(sprintf('  Unknown delivery method %s (%d orders), shop_order.id: %s', $name === '' ? '(empty string)' : "\"{$name}\"", count($ids), implode(', ', $ids)));
+            }
+
             return self::FAILURE;
         }
 
         $this->components->info(sprintf('Orders: created %d, updated %d, unchanged %d', $s->ordersCreated, $s->ordersUpdated, $s->ordersUnchanged));
+        $this->components->info(sprintf('Delivery written on migrated orders: method %d, city %d, address %d (the rest stay empty = unknown)', $s->deliveryMethodSet, $s->deliveryCitySet, $s->deliveryAddressSet));
         $this->components->info(sprintf('Items: created %d, updated %d, unchanged %d', $s->itemsCreated, $s->itemsUpdated, $s->itemsUnchanged));
         $this->components->info(sprintf(
             'Items written with empty catalogue keys (product not in our catalogue): rental %d, sale %d, total %d, in %d orders',

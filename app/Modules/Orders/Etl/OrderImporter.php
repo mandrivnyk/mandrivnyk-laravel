@@ -53,6 +53,14 @@ use RuntimeException;
  *    Where a row came from is `legacy_id IS NOT NULL` and nothing else: no
  *    origin word is written into `note` (P-75).
  *
+ * Delivery (P-273): `shipping_name`, `shipping_address.city` and
+ * `shipping_address.street` of `shop_order_params` become `delivery_method`
+ * (explicit map `LegacyDeliveryMethod`, an unknown spelling stops the run),
+ * `delivery_city` and `delivery_address`. Missing or empty = null, never a
+ * default. `shipping_address.vddlennya-5` is NOT read: a key with a mangled
+ * name is not a mapping this card was given; own orders are never touched
+ * (the loop only sees legacy orders).
+ *
  * Before the first write the whole input is checked (`preflight`): an order
  * without a client, a rental row with a non-positive or fractional quantity
  * or an order with an unknown sales channel stops the run with the legacy
@@ -77,15 +85,16 @@ class OrderImporter
         $orders = $this->legacy->orders();
         $itemsByOrder = $this->legacy->items()->groupBy('order_id');
         $events = $this->legacy->events();
+        $deliveries = $this->legacy->deliveries()->keyBy(fn ($d) => (int) $d->order_id);
 
         $clients = ClientLegacyLink::where('source', ClientSource::Prokat->value)->pluck('client_id', 'legacy_contact_id');
         $products = CatalogueProduct::whereNotNull('legacy_id')->pluck('id', 'legacy_id');
         $variants = CatalogueProductVariant::whereNotNull('legacy_id')->get(['id', 'legacy_id', 'catalogue_product_id'])->keyBy('legacy_id');
 
-        $this->preflight($orders, $itemsByOrder, $clients, $events);
+        $this->preflight($orders, $itemsByOrder, $clients, $events, $deliveries);
         $locationId = $this->soleCustomerLocationId();
 
-        DB::transaction(function () use ($summary, $orders, $events, $itemsByOrder, $clients, $products, $variants, $locationId) {
+        DB::transaction(function () use ($summary, $orders, $events, $itemsByOrder, $clients, $products, $variants, $locationId, $deliveries) {
             $existingOrders = Order::whereNotNull('legacy_id')->get()->keyBy('legacy_id');
             $existingItems = OrderItem::whereNotNull('legacy_id')->get()->keyBy('legacy_id');
             $existingBookings = RentalBooking::whereNotNull('legacy_id')->get()->keyBy('legacy_id');
@@ -111,6 +120,7 @@ class OrderImporter
                     'discount_reason' => null,
                     'shipping_amount' => $row->shipping,
                     'comment' => $row->comment,
+                    ...$this->delivery($deliveries[(int) $row->id] ?? null, $summary),
                     'legacy_id' => (int) $row->id,
                     'number' => (int) $row->id,
                     'created_at' => $row->created_at,
@@ -210,6 +220,29 @@ class OrderImporter
     }
 
     /**
+     * P-273: the three delivery columns of a migrated order. A missing or empty
+     * legacy value is `null` = unknown ("not recorded"), never pickup and never
+     * a default. The branch columns are deliberately not touched here (see
+     * orders:import, `shipping_address.vddlennya-5`). Values are copied as
+     * legacy holds them, edge spaces included, so that the reconciliation can
+     * compare them byte for byte.
+     *
+     * @return array{delivery_method: ?\App\Modules\Orders\Enums\DeliveryMethod, delivery_city: ?string, delivery_address: ?string}
+     */
+    private function delivery(?object $d, OrderImportSummary $summary): array
+    {
+        $filled = fn (?string $v): ?string => ($v === null || $v === '') ? null : $v;
+        $method = $d === null || $d->shipping_name === null ? null : LegacyDeliveryMethod::fromShippingName($d->shipping_name);
+        $city = $filled($d->city ?? null);
+        $street = $filled($d->street ?? null);
+        $method === null || $summary->deliveryMethodSet++;
+        $city === null || $summary->deliveryCitySet++;
+        $street === null || $summary->deliveryAddressSet++;
+
+        return ['delivery_method' => $method, 'delivery_city' => $city, 'delivery_address' => $street];
+    }
+
+    /**
      * `null` = unknown. Legacy 0 means "inherit the default" and V1 rows never
      * stored a deposit; neither says "no deposit was taken" (ADR 0014), so
      * neither may become 0.
@@ -256,7 +289,7 @@ class OrderImporter
         return ['product' => (int) $productId, 'variant' => (int) $variant->id];
     }
 
-    private function preflight($orders, $itemsByOrder, $clients, $events): void
+    private function preflight($orders, $itemsByOrder, $clients, $events, $deliveries): void
     {
         $noClient = $badQuantity = $unknownChannel = [];
 
@@ -293,8 +326,15 @@ class OrderImporter
         }
         $withoutOneCreate = $orders->pluck('id')->map(fn ($id) => (int) $id)->filter(fn ($id) => ($creates[$id] ?? 0) !== 1)->values()->all();
 
-        if ($noClient || $badQuantity || $unknownChannel || $badEvents || $withoutOneCreate) {
-            throw new OrdersImportBlocked($noClient, $badQuantity, $unknownChannel, $badEvents, $withoutOneCreate);
+        $unknownDelivery = [];
+        foreach ($deliveries as $d) {
+            if ($d->shipping_name !== null && LegacyDeliveryMethod::fromShippingName($d->shipping_name) === null) {
+                $unknownDelivery[$d->shipping_name][] = (int) $d->order_id;
+            }
+        }
+
+        if ($noClient || $badQuantity || $unknownChannel || $badEvents || $withoutOneCreate || $unknownDelivery) {
+            throw new OrdersImportBlocked($noClient, $badQuantity, $unknownChannel, $badEvents, $withoutOneCreate, $unknownDelivery);
         }
     }
 

@@ -97,4 +97,29 @@ interface LegacyOrderSource
      * @return array<string, mixed>
      */
     public function eventAggregates(): array;
+
+    /**
+     * P-273: the delivery facts of every in-scope order, ordered by order id:
+     * order_id, shipping_name (?string: `shop_order_params.shipping_name`, null
+     * when the order has no such row), city (?string:
+     * `shipping_address.city`), street (?string: `shipping_address.street`).
+     * Raw values: an empty string stays an empty string here, it is the
+     * importer's job to read it as "unknown".
+     *
+     * @return Collection<int, object>
+     */
+    public function deliveries(): Collection;
+
+    /**
+     * P-273: independent aggregates over the delivery params of in-scope
+     * orders, each from its own SQL and never from `deliveries()`. Keys:
+     * by_name (shipping_name => orders), city_rows (orders with a city row,
+     * empty included), city_filled (non-empty), street_rows, street_filled,
+     * method_rows (orders with a shipping_name row), branch_rows and
+     * branch_filled (`shipping_address.vddlennya-5`, NOT imported - counted
+     * only so that the report can say what stayed out).
+     *
+     * @return array<string, mixed>
+     */
+    public function deliveryAggregates(): array;
 }

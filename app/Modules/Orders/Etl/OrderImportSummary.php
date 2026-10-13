@@ -53,4 +53,11 @@ class OrderImportSummary
     public int $staleItems = 0;
 
     public int $staleBookings = 0;
+
+    /** P-273: migrated orders that got a delivery fact written (set, not "changed"); the rest stay empty = unknown. */
+    public int $deliveryMethodSet = 0;
+
+    public int $deliveryCitySet = 0;
+
+    public int $deliveryAddressSet = 0;
 }

@@ -161,4 +161,39 @@ class LegacyOrderRepository implements LegacyOrderSource
 
         return $one;
     }
+
+    public function deliveries(): Collection
+    {
+        $param = fn (string $alias, string $name) => fn ($j) => $j->on("{$alias}.order_id", '=', 'o.id')->where("{$alias}.name", '=', $name);
+
+        return $this->db()->table('shop_order as o')
+            ->leftJoin('shop_order_params as m', $param('m', 'shipping_name'))
+            ->leftJoin('shop_order_params as c', $param('c', 'shipping_address.city'))
+            ->leftJoin('shop_order_params as s', $param('s', 'shipping_address.street'))
+            ->whereRaw(self::SCOPE)
+            ->orderBy('o.id')
+            ->get(['o.id as order_id', 'm.value as shipping_name', 'c.value as city', 's.value as street']);
+    }
+
+    public function deliveryAggregates(): array
+    {
+        $db = $this->db();
+        $scope = self::SCOPE;
+        $from = "FROM shop_order_params p JOIN shop_order o ON o.id = p.order_id WHERE {$scope}";
+        $count = fn (string $name, bool $filled) => (int) $db->selectOne(
+            "SELECT COUNT(*) n {$from} AND p.name = ?".($filled ? " AND p.value <> ''" : ''), [$name]
+        )->n;
+
+        return [
+            'by_name' => collect($db->select("SELECT CAST(p.value AS BINARY) v, COUNT(*) n {$from} AND p.name = 'shipping_name' GROUP BY CAST(p.value AS BINARY)"))
+                ->mapWithKeys(fn ($r) => [(string) $r->v => (int) $r->n])->all(),
+            'method_rows' => $count('shipping_name', false),
+            'city_rows' => $count('shipping_address.city', false),
+            'city_filled' => $count('shipping_address.city', true),
+            'street_rows' => $count('shipping_address.street', false),
+            'street_filled' => $count('shipping_address.street', true),
+            'branch_rows' => $count('shipping_address.vddlennya-5', false),
+            'branch_filled' => $count('shipping_address.vddlennya-5', true),
+        ];
+    }
 }

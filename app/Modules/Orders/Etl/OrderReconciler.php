@@ -4,6 +4,7 @@ namespace App\Modules\Orders\Etl;
 
 use App\Modules\Customers\Enums\ClientSource;
 use App\Modules\Customers\Models\ClientLegacyLink;
+use App\Modules\Orders\Enums\DeliveryMethod;
 use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Rental\Etl\ReconciliationReport;
@@ -137,6 +138,7 @@ class OrderReconciler
 
         $report->info('-- Значення, позиція за позицією --');
         $this->checkOrders($report, $orders);
+        $this->checkDelivery($report);
         $this->checkItems($report, $items);
 
         $report->info('-- Не рахується --');
@@ -389,6 +391,72 @@ class OrderReconciler
         if ($mismatched !== []) {
             $report->info('  розбіжність, legacy_id замовлень: '.implode(', ', $mismatched));
         }
+    }
+
+    /**
+     * P-273. Expectations come from `deliveryAggregates()` (its own SQL over
+     * legacy) and from the legacy rows through the explicit map; the app side
+     * is read from `orders` of ETL rows only. Method, city and street are
+     * compared per order, text with `LIKE BINARY`. Spellings are grouped by
+     * their bytes on the legacy side. Prints counts and legacy ids, no value.
+     */
+    private function checkDelivery(ReconciliationReport $report): void
+    {
+        $report->info('-- Доставка (P-273) --');
+        $g = $this->legacy->deliveryAggregates();
+        $rows = $this->legacy->deliveries();
+
+        $expected = [];
+        $unknown = 0;
+        foreach ($g['by_name'] as $name => $n) {
+            $method = LegacyDeliveryMethod::fromShippingName((string) $name);
+            if ($method === null) {
+                $unknown += $n;
+
+                continue;
+            }
+            $expected[$method->value] = ($expected[$method->value] ?? 0) + $n;
+        }
+        $report->check('замовлень зі способом доставки поза переліком відповідностей', 0, $unknown);
+        foreach (DeliveryMethod::cases() as $case) {
+            $report->check(
+                'delivery_method = '.$case->value,
+                $expected[$case->value] ?? 0,
+                $this->migratedOrders()->where('delivery_method', $case->value)->count(),
+            );
+        }
+        $report->check('замовлень без способу доставки (легасі: без рядка shipping_name)', (int) $this->legacy->aggregates()['orders'] - $g['method_rows'], $this->migratedOrders()->whereNull('delivery_method')->count());
+        $report->check('delivery_city непорожніх (легасі: непорожніх shipping_address.city)', $g['city_filled'], $this->migratedOrders()->whereNotNull('delivery_city')->count());
+        $report->check('delivery_address непорожніх (легасі: непорожніх shipping_address.street)', $g['street_filled'], $this->migratedOrders()->whereNotNull('delivery_address')->count());
+        $report->check('delivery_city = \'\' (порожній рядок замість null)', 0, $this->migratedOrders()->where('delivery_city', '')->count());
+        $report->check('delivery_address = \'\' (порожній рядок замість null)', 0, $this->migratedOrders()->where('delivery_address', '')->count());
+        $report->check('відділення (delivery_branch_*) на перенесених: ETL їх не пише', 0, $this->migratedOrders()->where(fn ($q) => $q->whereNotNull('delivery_branch_name')->orWhereNotNull('delivery_branch_address'))->count());
+
+        $mismatched = [];
+        foreach ($rows as $d) {
+            $method = ($d->shipping_name === null) ? null : LegacyDeliveryMethod::fromShippingName($d->shipping_name);
+            $q = DB::table('orders')->where('legacy_id', (int) $d->order_id)->whereRaw('delivery_method <=> ?', [$method?->value]);
+            foreach (['delivery_city' => $d->city, 'delivery_address' => $d->street] as $column => $value) {
+                if ($value === null || $value === '') {
+                    $q->whereNull($column);
+                } else {
+                    $q->whereRaw("{$column} LIKE BINARY ?", [$this->escapeLike($value)]);
+                }
+            }
+            if (! $q->exists()) {
+                $mismatched[] = (int) $d->order_id;
+            }
+        }
+        $report->check('замовлень: спосіб, місто й адреса збігаються з легасі (місто й адреса побайтово)', count($rows), count($rows) - count($mismatched));
+        if ($mismatched !== []) {
+            $report->info('  розбіжність, legacy_id замовлень: '.implode(', ', $mismatched));
+        }
+
+        $report->info(sprintf(
+            '  у легасі рядків: спосіб %d, місто %d (непорожніх %d), вулиця %d (непорожніх %d); порожнє = невідомо, не "не возили"',
+            $g['method_rows'], $g['city_rows'], $g['city_filled'], $g['street_rows'], $g['street_filled'],
+        ));
+        $report->info(sprintf('  поза імпортом навмисно: ключ shipping_address.vddlennya-5 на %d замовленнях (непорожній на %d), рішення за власником', $g['branch_rows'], $g['branch_filled']));
     }
 
     private function checkItems(ReconciliationReport $report, $items): void

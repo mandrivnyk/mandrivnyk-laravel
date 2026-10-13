@@ -138,6 +138,51 @@ class FakeLegacyOrderSource implements LegacyOrderSource
         ];
     }
 
+    /** @var array<int, array{shipping_name: ?string, city: ?string, street: ?string}> P-273: `shop_order_params` delivery rows by order id */
+    private array $delivery = [];
+
+    /** P-273: an order without a call to this has no delivery params at all, as most old legacy orders. */
+    public function addDelivery(int $orderId, ?string $shippingName, ?string $city = null, ?string $street = null): static
+    {
+        $this->delivery[$orderId] = ['shipping_name' => $shippingName, 'city' => $city, 'street' => $street];
+
+        return $this;
+    }
+
+    public function deliveries(): Collection
+    {
+        $rows = [];
+        foreach ($this->orders as $id => $o) {
+            $rows[$id] = (object) (['order_id' => $id] + ($this->delivery[$id] ?? ['shipping_name' => null, 'city' => null, 'street' => null]));
+        }
+        ksort($rows);
+
+        return collect($rows)->values();
+    }
+
+    public function deliveryAggregates(): array
+    {
+        $byName = [];
+        $agg = ['method_rows' => 0, 'city_rows' => 0, 'city_filled' => 0, 'street_rows' => 0, 'street_filled' => 0, 'branch_rows' => 0, 'branch_filled' => 0];
+        foreach ($this->delivery as $id => $d) {
+            if (! isset($this->orders[$id])) {
+                continue;
+            }
+            if ($d['shipping_name'] !== null) {
+                $byName[$d['shipping_name']] = ($byName[$d['shipping_name']] ?? 0) + 1;
+                $agg['method_rows']++;
+            }
+            foreach (['city', 'street'] as $k) {
+                if ($d[$k] !== null) {
+                    $agg["{$k}_rows"]++;
+                    $agg["{$k}_filled"] += $d[$k] !== '' ? 1 : 0;
+                }
+            }
+        }
+
+        return ['by_name' => $byName] + $agg;
+    }
+
     public function addExcluded(int $id): static
     {
         $this->excluded[] = $id;
