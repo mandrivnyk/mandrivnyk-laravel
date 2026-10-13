@@ -247,11 +247,11 @@
 | P-192 | [Товар із рук придатний](P-192-hand-made-product-has-no-price.md) | porter | review |
 | P-193 | [Вісь публікації](P-193-publication-axis.md) | porter | done |
 | P-194 | [Втрачений попит](P-194-lost-demand.md) | porter | done |
-| P-195 | [Транзит як зайнятість](P-195-transit-is-occupancy.md) | porter | review |
+| P-195 | [Транзит як зайнятість](P-195-transit-is-occupancy.md) | porter | done |
 | P-196 | [Повернення без скасування](P-196-refund-is-not-only-for-cancellation.md) | porter | done |
 | P-197 | [Незакріплена відмова заміни](P-197-refusal-without-a-test.md) | porter | done |
 | P-198 | [Сторож на фільтр причини](P-198-cause-filter-has-no-guard.md) | porter | done |
-| P-199 | [Знижка в сумі замовлення](P-199-discount-not-in-the-total.md) | porter | review |
+| P-199 | [Знижка в сумі замовлення](P-199-discount-not-in-the-total.md) | porter | done |
 | P-200 | [Нестача без числа](P-200-shortfall-zero-means-what.md) | porter | review |
 | P-201 | [Де збірка витрачає час](P-201-the-build-is-the-bottleneck.md) | porter | done |
 | P-202 | [Зависання під новим префіксом](P-202-first-run-under-a-new-prefix.md) | porter | review |
@@ -276,7 +276,7 @@
 | P-221 | [Канал замовлення](P-221-every-own-order-says-by-phone.md) | porter | review |
 | R-08 | [Розбір вітрини](R-08-what-the-storefront-costs.md) | legacy-scout | review |
 | P-222 | [Звірка подій звужена](P-222-reconciliation-counts-our-own-events.md) | porter | review |
-| P-223 | [Виправлення каналу](P-223-the-channel-cannot-be-corrected.md) | porter | review |
+| P-223 | [Виправлення каналу](P-223-the-channel-cannot-be-corrected.md) | porter | done |
 | P-224 | [Три числа на одну множину](P-224-three-numbers-for-one-set.md) | porter | review |
 | P-225 | [Готовність бачить мову](P-225-readiness-does-not-see-the-language.md) | porter | review |
 | P-226 | [Шар навиворіт](P-226-a-domain-action-imports-the-screen.md) | porter | review |
@@ -290,12 +290,12 @@
 | P-234 | [Журнал одиниці словами](P-234-the-unit-journal-speaks-in-code.md) | porter | done |
 | P-235 | [Історія броні на екрані](P-235-the-booking-has-no-visible-history.md) | porter | done |
 | P-236 | [Дрібниці дорожньої карти](P-236-two-small-things-on-the-development-screen.md) | porter | review |
-| P-237 | [Час київський](P-237-the-app-lives-on-greenwich-time.md) | porter | review |
+| P-237 | [Час київський](P-237-the-app-lives-on-greenwich-time.md) | porter | done |
 | P-238 | [Дозволи під сторожем](P-238-permissions-nothing-guards.md) | porter | done |
 | P-239 | [Куди йти, якщо позиція в парку](P-239-the-refusal-does-not-say-where-to-go.md) | porter | review |
 | P-240 | [Статус видно одразу](P-240-the-status-is-found-not-seen.md) | porter | review |
 | P-241 | [Ширина списку замовлень](P-241-the-orders-list-is-too-narrow.md) | porter | review |
-| P-242 | [Ширина форми замовлення](P-242-the-edit-form-has-no-width-switch.md) | porter | review |
+| P-242 | [Ширина форми замовлення](P-242-the-edit-form-has-no-width-switch.md) | porter | done |
 | P-243 | [Сповіщення називає замовлення](P-243-the-notification-does-not-name-the-order.md) | porter | review |
 | P-244 | [Видимий стан агента](P-244-the-state-of-an-agent-is-invisible.md) | porter | review |
 | P-245 | [Процеси збірки переміряні](P-245-four-processes-was-measured-on-the-disk.md) | porter | review |
@@ -307,7 +307,7 @@
 | P-251 | [Запис без модалки](P-251-the-note-opens-in-a-modal.md) | porter | done |
 | P-252 | [Тягнути лише за ручку](P-252-blocks-are-dragged-by-the-grip-only.md) | porter | review |
 | P-253 | [Прибирання тестових баз](P-253-the-server-is-littered-with-test-databases.md) | porter | review |
-| P-254 | [Головне в заголовку блоку](P-254-block-headings-carry-the-main-fact.md) | porter | review |
+| P-254 | [Головне в заголовку блоку](P-254-block-headings-carry-the-main-fact.md) | porter | done |
 | P-255 | [Сторож відсотка завеликий](P-255-the-guard-edits-our-vocabulary.md) | porter | review |
 | P-247 | [Вхід для перевірки](P-247-a-way-into-the-admin-without-a-password.md) | porter | review |
 | P-256 | [Сторож посилань на картки](P-256-a-reference-to-a-card-that-does-not-exist.md) | porter | review |
