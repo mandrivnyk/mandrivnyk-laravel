@@ -328,6 +328,7 @@
 | P-271 | [Трафарет у журналі](P-271-the-journal-rows-run-together.md) | porter | review |
 | P-272 | [Журнал доступу](P-272-who-gave-whom-access-is-not-recorded.md) | porter | review |
 | P-273 | [Імпорт доставки](P-273-delivery-stayed-in-legacy.md) | etl-builder | review |
+| P-274 | [Інструкція за роботою](P-274-the-instruction-fell-a-day-behind.md) | porter | todo |
 
 ## Порядок роботи
 
