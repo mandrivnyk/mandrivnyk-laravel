@@ -4,10 +4,13 @@ namespace App\Modules\Rental\Filament;
 
 use App\Modules\Orders\Models\Order;
 use App\Modules\Rental\Actions\ReturnDeposit;
+use App\Modules\Rental\Actions\ReturnWholeDeposit;
 use App\Modules\Rental\Actions\TakeDeposit;
+use App\Modules\Rental\Actions\TakeOrderDeposit;
 use App\Modules\Rental\Actions\WithholdDeposit;
+use App\Modules\Rental\Deposit\DepositTaking;
 use App\Modules\Rental\Deposit\DepositWords;
-use App\Modules\Rental\Enums\DepositKind;
+use App\Modules\Rental\Enums\DepositStatus;
 use App\Modules\Rental\Exceptions\DepositRefused;
 use App\Modules\Rental\Models\Deposit;
 use App\Modules\Rental\Models\FleetUnit;
@@ -19,6 +22,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 
@@ -40,21 +44,29 @@ final class DepositActions
             ->modalSubmitActionLabel('Узяти')
             ->schema(fn (): array => [
                 Select::make('kind')->label('Що лишив клієнт')
-                    ->options(collect(DepositKind::cases())->mapWithKeys(fn (DepositKind $k): array => [$k->value => DepositWords::kind($k)])->all())
+                    ->options(DepositTaking::options())
                     ->live()
+                    ->afterStateUpdated(function (?string $state, Set $set) use ($order): void {
+                        // P-270: the rule proposes the sum of the CHOICE: with a document the share it leaves, else the full one.
+                        $taking = DepositTaking::tryFrom((string) $state);
+                        $o = $order();
+                        if ($taking !== null && $o !== null) {
+                            $set('amount', (new TakeDeposit)->expectedFor($o->load('items.rentalBooking', 'deposits'), $taking->withDocument()));
+                        }
+                    })
                     ->required(),
                 TextInput::make('amount')->label('Скільки взято, грн')
                     ->numeric()->minValue(0.01)
-                    ->default(fn (): ?float => ($o = $order()) === null ? null : (new TakeDeposit)->expectedFor($o->load('items.rentalBooking', 'deposits')))
-                    ->helperText('Очікується за правилом замовлення; запишіть те, що справді взято.')
-                    ->visible(fn (Get $get): bool => $get('kind') !== DepositKind::Document->value && $get('kind') !== null)
-                    ->required(fn (Get $get): bool => $get('kind') !== DepositKind::Document->value),
+                    ->default(fn (): ?float => ($o = $order()) === null ? null : (new TakeDeposit)->expectedFor($o->load('items.rentalBooking', 'deposits'), false))
+                    ->helperText('Очікується за правилом для цього вибору; запишіть те, що справді взято.')
+                    ->visible(fn (Get $get): bool => DepositTaking::tryFrom((string) $get('kind')) !== null)
+                    ->required(),
                 TextInput::make('document_kind')->label('Який документ')
                     ->maxLength(64)
                     ->datalist(fn (): array => ($o = $order()) !== null && $o->deposit_documents ? array_values((array) $o->deposit_documents) : RentalShopSetting::current()->depositRule()->documents)
                     ->helperText('Лише вид. Номер документа не записується.')
-                    ->visible(fn (Get $get): bool => $get('kind') === DepositKind::Document->value)
-                    ->required(fn (Get $get): bool => $get('kind') === DepositKind::Document->value),
+                    ->visible(fn (Get $get): bool => DepositTaking::tryFrom((string) $get('kind'))?->withDocument() === true)
+                    ->required(fn (Get $get): bool => DepositTaking::tryFrom((string) $get('kind'))?->withDocument() === true),
             ])
             ->action(function (array $data) use ($order, $after): void {
                 $o = $order();
@@ -67,7 +79,7 @@ final class DepositActions
                 Gate::authorize('update', $o);
 
                 try {
-                    (new TakeDeposit)($o, DepositKind::from($data['kind']), auth()->user(),
+                    (new TakeOrderDeposit)($o, DepositTaking::from($data['kind']), auth()->user(),
                         isset($data['amount']) && $data['amount'] !== '' ? (float) $data['amount'] : null,
                         $data['document_kind'] ?? null);
                 } catch (DepositRefused $e) {
@@ -77,6 +89,41 @@ final class DepositActions
                 }
                 $after();
                 Notification::make()->success()->title('Заставу взято')->send();
+            });
+    }
+
+    /** P-270: every part still on hand goes back in one press; a part to be kept goes through "Утримати" first. */
+    public static function returnAll(Closure $order, Closure $after): Action
+    {
+        return Action::make('returnAllDeposits')
+            ->label('Повернути всю заставу')
+            ->requiresConfirmation()
+            ->modalHeading('Повернути всю заставу')
+            ->modalDescription(function () use ($order): string {
+                $held = ($o = $order()) === null ? collect() : $o->deposits()->where('status', DepositStatus::Held->value)->orderBy('id')->get();
+
+                return ($held->isEmpty() ? 'На руках нічого немає.' : 'Повертається все, що на руках: '.$held->map(fn (Deposit $d): string => DepositWords::what($d))->implode(', ').'.')
+                    .' Якщо щось утримано — закрийте цю частину кнопкою «Утримати».';
+            })
+            ->modalSubmitActionLabel('Повернути все')
+            ->action(function () use ($order, $after): void {
+                $o = $order();
+                if ($o === null) {
+                    Notification::make()->danger()->title('Замовлення не знайдено')->send();
+
+                    return;
+                }
+                Gate::authorize('update', $o);
+
+                try {
+                    (new ReturnWholeDeposit)($o, auth()->user());
+                } catch (DepositRefused $e) {
+                    Notification::make()->danger()->title('Заставу не повернуто')->body($e->getMessage())->persistent()->send();
+
+                    return;
+                }
+                $after();
+                Notification::make()->success()->title('Заставу повернуто')->send();
             });
     }
 

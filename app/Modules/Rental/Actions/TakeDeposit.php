@@ -15,6 +15,7 @@ use App\Modules\Rental\Enums\DepositStatus;
 use App\Modules\Rental\Exceptions\DepositRefused;
 use App\Modules\Rental\Models\Deposit;
 use App\Modules\Rental\Models\RentalBooking;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -25,7 +26,8 @@ use InvalidArgumentException;
  * Money (cash, transfer): `$amount` is what the manager says was taken, and it is stored as
  * it is, whatever the rule would have expected; `expected_amount` is what the order
  * expected at that moment. A document has no amount, only its kind: never a number (ADR 0015).
- * Cash plus a document is two calls.
+ * Cash plus a document is two calls (P-270: the form makes them together, {@see TakeOrderDeposit}, with
+ * one `$at` so the two rows read as one taking).
  *
  * Expected, for money: the individual figure of the order when a person typed one (P-149);
  * else the full deposit of its lines, or, when a document is already held, the share of it that
@@ -47,7 +49,7 @@ use InvalidArgumentException;
  */
 final class TakeDeposit
 {
-    public function __invoke(Order $order, DepositKind $kind, User $actor, ?float $amount = null, ?string $documentKind = null): Deposit
+    public function __invoke(Order $order, DepositKind $kind, User $actor, ?float $amount = null, ?string $documentKind = null, ?CarbonInterface $at = null, ?bool $withDocument = null): Deposit
     {
         if (! $order->exists || ! $actor->exists) {
             throw new InvalidArgumentException('A deposit is taken for a stored order by a stored actor.');
@@ -68,7 +70,7 @@ final class TakeDeposit
             throw DepositRefused::amountMissing();
         }
 
-        return DB::transaction(function () use ($order, $kind, $actor, $amount, $documentKind): Deposit {
+        return DB::transaction(function () use ($order, $kind, $actor, $amount, $documentKind, $at, $withDocument): Deposit {
             $current = Order::query()->lockForUpdate()->with('items.rentalBooking', 'deposits')->findOrFail($order->getKey());
             if ($current->legacy_id !== null) {
                 throw DepositRefused::importedOrder();
@@ -80,12 +82,12 @@ final class TakeDeposit
                 throw DepositRefused::beforeIssue();
             }
 
-            $now = now();
+            $now = $at ?? now();
             $deposit = Deposit::create([
                 'order_id' => $current->getKey(),
                 'kind' => $kind,
                 'status' => DepositStatus::Held,
-                'expected_amount' => $kind === DepositKind::Document ? null : $this->expected($current),
+                'expected_amount' => $kind === DepositKind::Document ? null : $this->expected($current, $withDocument),
                 'held_amount' => $kind === DepositKind::Document ? null : round($amount, 2),
                 'held_at' => $now,
                 'held_by' => $actor->getKey(),
@@ -111,13 +113,15 @@ final class TakeDeposit
         return DepositWords::kind($kind);
     }
 
-    /** What the order expects as a money deposit now; needs `items.rentalBooking` and `deposits` loaded. */
-    public function expectedFor(Order $order): ?float
+    /** What the order expects as a money deposit now; needs `items.rentalBooking` and `deposits` loaded.
+     * P-270: `$withDocument` null reads the rows (a held document), as it always did; true or false says it,
+     * for the taking that has not written its document yet. */
+    public function expectedFor(Order $order, ?bool $withDocument = null): ?float
     {
-        return $this->expected($order);
+        return $this->expected($order, $withDocument);
     }
 
-    private function expected(Order $order): ?float
+    private function expected(Order $order, ?bool $withDocument = null): ?float
     {
         if ($order->deposit_custom_note !== null && $order->deposit_custom_amount !== null) {
             return round((float) $order->deposit_custom_amount, 2);
@@ -129,7 +133,8 @@ final class TakeDeposit
         }
         $full = round((float) $amounts->sum(fn ($a) => (float) $a), 2);
 
-        if (! $order->deposits->contains(fn (Deposit $d) => $d->kind === DepositKind::Document && $d->status === DepositStatus::Held)) {
+        $withDocument ??= $order->deposits->contains(fn (Deposit $d) => $d->kind === DepositKind::Document && $d->status === DepositStatus::Held);
+        if (! $withDocument) {
             return $full;
         }
 

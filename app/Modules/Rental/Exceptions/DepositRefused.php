@@ -69,4 +69,15 @@ final class DepositRefused extends DomainException
     {
         return new self('Утримувати нічого: повернуто стільки, скільки взято. Це повне повернення.');
     }
+
+    /** P-270: the second taking on one order is refused, and the refusal says what is already there. */
+    public static function alreadyTaken(string $what): self
+    {
+        return new self("За цим замовленням уже взято: {$what}. Другий раз заставу на те саме замовлення не беруть; зайве закрийте поверненням чи утриманням.");
+    }
+
+    public static function nothingHeld(): self
+    {
+        return new self('На руках за цим замовленням нічого немає: повертати нічого.');
+    }
 }

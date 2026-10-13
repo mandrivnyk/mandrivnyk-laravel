@@ -62,6 +62,12 @@ class ViewOrder extends ViewRecord
         return DepositActions::take(fn (): ?Order => Order::query()->find($this->record->getKey()), fn () => $this->refreshOrderCard());
     }
 
+    /** P-270: the order's whole deposit back in one press. */
+    public function returnAllDepositsAction(): Action
+    {
+        return DepositActions::returnAll(fn (): ?Order => Order::query()->find($this->record->getKey()), fn () => $this->refreshOrderCard());
+    }
+
     public function returnDepositAction(): Action
     {
         return DepositActions::return(fn () => $this->refreshOrderCard());

@@ -5,6 +5,7 @@ namespace App\Modules\Orders\Filament;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Rental\Deposit\DepositRule;
+use App\Modules\Rental\Deposit\DepositSets;
 use App\Modules\Rental\Deposit\DepositWords;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\DepositKind;
@@ -42,7 +43,8 @@ final class OrderDepositPresenter
      *   has_lines: bool, recorded: bool, custom: ?array{amount: string, note: string},
      *   full: ?string, with_document: ?string, percent: ?int, documents: list<string>, forms: list<string>,
      *   unknown_lines: int, partial: bool,
-     *   taken: list<array{id: int, what: string, status: string, held: bool, document: bool, by: ?string, at: ?string, outcome: ?string, reason: ?string, unit: ?string, expected: ?string}>,
+     *   taken: list<array{id: int, what: string, status: string, held: bool, document: bool, kept: bool, doc: ?string, by: ?string, at: ?string, outcome: ?string, reason: ?string, unit: ?string, expected: ?string, partner: ?string}>,
+     *   heading: array{state: string, label: ?string, text: string}, held_count: int,
      *   can_act: bool, issued: int, rental_total: int, can_take: bool
      * }
      */
@@ -60,6 +62,24 @@ final class OrderDepositPresenter
         $percent = $order->deposit_document_percent;
         $recorded = $percent !== null;
 
+        $partners = DepositSets::partners($order->deposits);
+        $taken = $order->deposits->sortBy('id')->map(fn (Deposit $d): array => [
+                'id' => $d->id,
+                'what' => DepositWords::what($d),
+                'status' => DepositWords::status($d->status),
+                'held' => $d->status === DepositStatus::Held,
+                'document' => $d->kind === DepositKind::Document,
+                'doc' => $d->kind === DepositKind::Document ? $d->document_kind : null,
+                'kept' => in_array($d->status, [DepositStatus::PartiallyReturned, DepositStatus::Withheld], true),
+                'by' => $d->heldBy?->name,
+                'at' => \App\Modules\Rental\ShopTime::format($d->held_at),
+                'outcome' => DepositWords::outcome($d),
+                'reason' => $d->withheld_reason,
+                'unit' => $d->withheldFleetUnit?->inventory_no,
+                'expected' => OrderCardPresenter::money($d->expected_amount),
+                'partner' => isset($partners[$d->id]) ? DepositWords::what($partners[$d->id]) : null,
+            ])->values()->all();
+
         return [
             'has_lines' => $bookings->isNotEmpty(),
             'recorded' => $recorded,
@@ -75,19 +95,9 @@ final class OrderDepositPresenter
             'unknown_lines' => $unknown,
             'partial' => $unknown > 0 && $full !== null,
             // P-168: what the client actually left, apart from what the rule expects.
-            'taken' => $order->deposits->sortBy('id')->map(fn (Deposit $d): array => [
-                'id' => $d->id,
-                'what' => DepositWords::what($d),
-                'status' => DepositWords::status($d->status),
-                'held' => $d->status === DepositStatus::Held,
-                'document' => $d->kind === DepositKind::Document,
-                'by' => $d->heldBy?->name,
-                'at' => \App\Modules\Rental\ShopTime::format($d->held_at),
-                'outcome' => DepositWords::outcome($d),
-                'reason' => $d->withheld_reason,
-                'unit' => $d->withheldFleetUnit?->inventory_no,
-                'expected' => OrderCardPresenter::money($d->expected_amount),
-            ])->values()->all(),
+            'taken' => $taken,
+            'heading' => self::heading($taken),
+            'held_count' => count(array_filter($taken, fn (array $t): bool => $t['held'])),
             'can_act' => $order->legacy_id === null && Gate::allows('update', $order),
             // P-210: the same fact TakeDeposit tests (a booking at `issued` or `returned`), so the button
             // is offered exactly where the action will not refuse for that cause.
@@ -95,6 +105,45 @@ final class OrderDepositPresenter
             'rental_total' => $bookings->filter()->count(),
             'can_take' => self::issuedCount($order) > 0,
         ];
+    }
+
+    /**
+     * P-270: the title of the block says what is on hand NOW, and when nothing is, how it ended; never
+     * the list of what was once left (the table below keeps that history). Four states:
+     *  - `none`: nothing was taken;
+     *  - `held`: something is on hand, and that is the line (a part already given back is said after it);
+     *  - `document`: the money has gone and only the document is with us, which is a lawful and common
+     *    state and reads as that, not as a deposit of its own;
+     *  - `closed`: all of it is back (or part of it kept), said in words, with no list.
+     * The label "Що лишив клієнт" stays only where the client has really left something.
+     *
+     * @param  list<array{what: string, held: bool, document: bool, kept: bool, doc: ?string}>  $taken
+     * @return array{state: string, label: ?string, text: string}
+     */
+    public static function heading(array $taken): array
+    {
+        if ($taken === []) {
+            return ['state' => 'none', 'label' => 'Що лишив клієнт:', 'text' => 'Заставу ще не взято.'];
+        }
+
+        $held = array_values(array_filter($taken, fn (array $t): bool => $t['held']));
+        if ($held === []) {
+            $kept = array_filter($taken, fn (array $t): bool => $t['kept']);
+
+            return ['state' => 'closed', 'label' => null, 'text' => $kept === []
+                ? 'Заставу закрито: усе повернуто, на руках нічого немає.'
+                : 'Заставу закрито: частину утримано, на руках нічого немає.'];
+        }
+
+        $names = implode(', ', array_column($held, 'what'));
+        $heldDocuments = count(array_filter($held, fn (array $t): bool => $t['document']));
+        if ($heldDocuments === count($held)) {
+            return ['state' => 'document', 'label' => null, 'text' => 'На руках лишився лише документ: '.implode(', ', array_column($held, 'doc')).'. Грошей на руках немає.'];
+        }
+
+        $documentGivenBack = $heldDocuments === 0 && count(array_filter($taken, fn (array $t): bool => $t['document'])) > 0;
+
+        return ['state' => 'held', 'label' => 'Що лишив клієнт:', 'text' => $names.($documentGivenBack ? ' (документ уже повернуто)' : '')];
     }
 
     /** P-210: how many rental positions have really left the shop (booking at issued or returned). Not the order's status. */

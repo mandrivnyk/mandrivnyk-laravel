@@ -58,7 +58,7 @@
             <tbody>
                 @foreach ($deposit['taken'] as $row)
                     <tr data-deposit-row="{{ $row['id'] }}">
-                        <td>{{ $row['what'] }}@if ($row['expected']) <span class="fi-orders-muted">(очікувалось {{ $row['expected'] }})</span>@endif</td>
+                        <td>{{ $row['what'] }}@if ($row['expected']) <span class="fi-orders-muted">(очікувалось {{ $row['expected'] }})</span>@endif@if ($row['partner'])<br><span class="fi-orders-muted" data-deposit-partner>одна застава: гроші й документ, узяті разом ({{ $row['partner'] }})</span>@endif</td>
                         <td>{{ $row['status'] }}</td>
                         <td>{{ $row['by'] ?? '—' }}, {{ $row['at'] }}</td>
                         <td>
@@ -82,6 +82,10 @@
     @endif
     @if ($deposit['can_act'])
         <div class="adm-ord-deposit__buttons">
+            {{-- P-270: the whole deposit back at once; with one part on hand the row's own button is that. --}}
+            @if ($deposit['held_count'] > 1)
+                <button type="button" class="adm-ord-deposit__button" data-deposit-return-all wire:click="mountAction('returnAllDeposits')">Повернути всю заставу</button>
+            @endif
             {{-- P-210: not offered where TakeDeposit would refuse; the reason stands beside it, not in a hover. --}}
             @if ($deposit['can_take'])
                 <button type="button" class="adm-ord-deposit__button" data-deposit-take wire:click="mountAction('takeDeposit')">Узяти заставу</button>

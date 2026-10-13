@@ -61,7 +61,7 @@ class DepositResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with(['order.customer', 'heldBy', 'returnedBy', 'withheldFleetUnit']);
+        return parent::getEloquentQuery()->with(['order.customer', 'order.deposits', 'heldBy', 'returnedBy', 'withheldFleetUnit']);
     }
 
     public static function table(Table $table): Table
@@ -81,7 +81,10 @@ class DepositResource extends Resource
                     ->state(fn (Deposit $record): string => OrderNumber::format($record->order?->number) ?? OrderCardPresenter::NUMBER_NONE)
                     ->url(fn (Deposit $record): string => OrderResource::getUrl('view', ['record' => $record->order_id])),
                 TextColumn::make('order.customer.name')->label('Клієнт')->placeholder('—')->toggleable(),
-                TextColumn::make('kind')->label('Що на руках')->state(fn (Deposit $record): string => DepositWords::what($record))->toggleable(),
+                TextColumn::make('kind')->label('Що на руках')->state(fn (Deposit $record): string => DepositWords::what($record))
+                    // P-270: money and a document taken together are one deposit of two rows; the list says so beside each.
+                    ->description(fn (Deposit $record): ?string => ($p = \App\Modules\Rental\Deposit\DepositSets::partners($record->order?->deposits ?? collect())[$record->id] ?? null) === null ? null : 'одна застава разом із: '.DepositWords::what($p))
+                    ->toggleable(),
                 TextColumn::make('status')->label('Стан')->badge()
                     ->state(fn (Deposit $record): string => DepositWords::status($record->status))->toggleable(),
                 TextColumn::make('held_at')->label('Взято')->dateTime('d.m.y H:i')->timezone(\App\Modules\Rental\ShopTime::zone())->sortable()->toggleable(),

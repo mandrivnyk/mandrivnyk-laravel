@@ -81,6 +81,10 @@ class OrderActionsAskThePolicyTest extends TestCase
                 return [...$view, 'leaveNote', ['text' => 'Клієнт просив передзвонити'], [], 'leaveNote'];
             case 'takeDeposit':
                 return [...$view, 'takeDeposit', [], ['kind' => 'cash', 'amount' => '3800'], 'update'];
+            case 'returnAllDeposits':
+                (new \App\Modules\Rental\Actions\TakeOrderDeposit)($order, \App\Modules\Rental\Deposit\DepositTaking::CashAndDocument, $this->manager, 1900, 'Паспорт');
+
+                return [...$view, 'returnAllDeposits', [], [], 'update'];
             case 'returnDeposit (card)':
                 $deposit = (new TakeDeposit)($order, DepositKind::Cash, $this->manager, 3800);
 
@@ -117,7 +121,7 @@ class OrderActionsAskThePolicyTest extends TestCase
     /** @return array<string, array{0: string}> */
     public static function cases(): array
     {
-        $names = ['transition', 'leaveNote', 'takeDeposit', 'returnDeposit (card)', 'withholdDeposit (card)', 'returnDeposit (list)', 'withholdDeposit (list)'];
+        $names = ['transition', 'leaveNote', 'takeDeposit', 'returnAllDeposits', 'returnDeposit (card)', 'withholdDeposit (card)', 'returnDeposit (list)', 'withholdDeposit (list)'];
 
         return array_combine($names, array_map(fn (string $n): array => [$n], $names));
     }
