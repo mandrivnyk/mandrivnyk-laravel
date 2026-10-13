@@ -15,7 +15,14 @@
         @if (P::isNewClient($order))
             <span class="adm-ord-heading__fact fi-orders-badge-new" data-heading-fact="new-client">{{ P::NEW_CLIENT }}</span>
         @endif
-        <span class="adm-ord-heading__fact" data-heading-fact="name">{{ $order->customer->name ?: '—' }}</span>
+        {{-- P-266: the name is the way to the client's card, for those who may open it (ClientPolicy::view); the others keep the plain name. --}}
+        <span class="adm-ord-heading__fact" data-heading-fact="name">
+            @can('view', $order->customer)
+                <a data-client-link class="adm-ord-product-link" href="{{ \App\Modules\Customers\Filament\Resources\Clients\ClientResource::getUrl('view', ['record' => $order->customer]) }}">{{ $order->customer->name ?: '—' }}</a>
+            @else
+                {{ $order->customer->name ?: '—' }}
+            @endcan
+        </span>
         <span class="adm-ord-heading__fact" data-heading-fact="phone">{{ $order->customer->phone ?: '—' }}</span>
     @endif
 @endcomponent

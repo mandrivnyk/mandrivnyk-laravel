@@ -5,6 +5,7 @@ namespace Tests\Feature\Orders\Filament;
 use App\Access\Actions\CreateRole;
 use App\Access\Power;
 use App\Models\User;
+use App\Modules\Customers\Filament\Resources\Clients\ClientResource;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Actions\CreateOrder;
 use App\Modules\Orders\Enums\OrderChannel;
@@ -304,5 +305,97 @@ class BlockHeadingsTest extends TestCase
         DB::disableQueryLog();
 
         $this->assertCount(1, $reads);
+    }
+
+    /**
+     * P-266: the name in the title of the "Клієнт" block is the way to the card of THAT client. Two clients
+     * and two orders, so a link that led to the wrong one (the first, the order's own id) would be seen.
+     */
+    public function test_the_name_is_a_link_to_the_card_of_this_very_client(): void
+    {
+        $this->order($this->client('Перший Клієнт', '+38 (050) 000-00-01', '500000001'));
+        $client = $this->client('Другий Клієнт', '+38 (050) 000-00-02', '500000002');
+        $order = $this->order($client);
+        $xp = $this->xpath($this->viewPage($order));
+        $row = $this->row($xp, 'client');
+
+        $links = $xp->query('.//a', $row);
+        $this->assertSame(1, $links->length, 'one link in the title, the name');
+        $this->assertSame(1, $xp->query('./*[@data-heading-fact="name"]/a[@data-client-link]', $row)->length, 'inside the name fact');
+        $this->assertSame('Другий Клієнт', $this->text($links->item(0)));
+        $this->assertSame(ClientResource::getUrl('view', ['record' => $client]), $links->item(0)->getAttribute('href'));
+        $this->assertSame(0, $xp->query('./*[@data-heading-fact="phone"]//a', $row)->length, 'the phone stays text');
+        $this->assertSame(['new-client', 'name', 'phone'], array_keys($this->factsOf($xp, $row)), 'the facts are as they were');
+
+        $this->get($links->item(0)->getAttribute('href'))->assertOk()->assertSee('Другий Клієнт')->assertDontSee('Перший Клієнт');
+    }
+
+    public function test_a_client_who_is_not_in_the_base_has_no_link(): void
+    {
+        $order = $this->order($client = $this->client());
+        Schema::withoutForeignKeyConstraints(fn () => $client->delete());
+        $xp = $this->xpath($this->viewPage($order->fresh()));
+
+        $this->assertSame(0, $xp->query('.//a', $this->row($xp, 'client'))->length);
+        $this->assertSame(0, $xp->query('//*[@data-client-link]')->length);
+    }
+
+    /**
+     * Chosen: a role without "Клієнти та їхні дані" keeps the name as plain text and gets no link. The power
+     * does not gate the order card (see the test above), so the name is still shown to the roles that saw it
+     * before; only the way to a refusal is taken away.
+     */
+    public function test_a_role_without_the_clients_power_sees_the_name_but_no_link_to_a_refusal(): void
+    {
+        $order = $this->order();
+        $make = fn (array $powers): User => User::factory()->staff()->create(['role' => (new CreateRole)(null, 'Роль '.implode('-', array_map(fn ($p) => $p->value, $powers)).rand(), $powers)->code]);
+        $href = ClientResource::getUrl('view', ['record' => $order->customer_id]);
+
+        $this->actingAs($make([Power::Orders]));
+        $xp = $this->xpath($this->get($this->viewUrl($order))->assertOk()->getContent());
+        $this->assertSame(0, $xp->query('.//a', $this->row($xp, 'client'))->length, 'no link');
+        $this->assertSame('Ірина Мельник', $this->factsOf($xp, $this->row($xp, 'client'))['name'], 'the name is there');
+        $this->get($href)->assertForbidden();
+
+        $this->actingAs($make([Power::Orders, Power::Clients]));
+        $xp = $this->xpath($this->get($this->viewUrl($order))->assertOk()->getContent());
+        $this->assertSame($href, $xp->query('.//a', $this->row($xp, 'client'))->item(0)->getAttribute('href'));
+        $this->get($href)->assertOk();
+    }
+
+    /** The side column of the list screen draws the same title, so it carries the same link. */
+    public function test_the_list_screen_title_carries_the_link_too(): void
+    {
+        $order = $this->order($client = $this->client());
+        $this->actingAs(User::factory()->fullAccess()->create());
+        $xp = $this->xpath($this->get(OrderResource::getUrl('index').'?order='.$order->id)->assertOk()->getContent());
+
+        $this->assertSame(ClientResource::getUrl('view', ['record' => $client]), $xp->query('//*[@data-block-heading="client"]//a[@data-client-link]')->item(0)->getAttribute('href'));
+    }
+
+    /**
+     * P-266, "a click on the name does not start a drag" and "a drag by the grip does not open the client".
+     * Both are structural since P-252: the handle of Sortable is `.adm-ord-grip` and nothing else, so the
+     * name is not a handle only if the link is not inside the grip, and the grip does not open the client
+     * only if the grip is not inside the link and holds nothing. A click is not simulated: markup is the proof.
+     */
+    public function test_the_link_is_not_inside_the_grip(): void
+    {
+        $xp = $this->xpath($this->viewPage($this->order()));
+
+        $this->assertSame(1, $xp->query('//a[@data-client-link]')->length);
+        $this->assertSame(0, $xp->query('//*[contains(@class,"adm-ord-grip")]//a[@data-client-link]')->length, 'the link is not in the handle');
+        $this->assertSame(0, $xp->query('//a[@data-client-link]//*[@draggable or @data-order-card-grip]')->length);
+        $this->assertSame(0, $xp->query('//a[@data-client-link][@draggable or contains(@class,"adm-ord-grip")]')->length, 'the link is not a handle itself');
+    }
+
+    public function test_the_grip_is_not_inside_the_link_and_holds_nothing(): void
+    {
+        $xp = $this->xpath($this->viewPage($this->order()));
+
+        $this->assertSame(0, $xp->query('//a[@data-client-link]//*[contains(@class,"adm-ord-grip")]')->length, 'the handle is not in the link');
+        $this->assertSame(0, $xp->query('//a[contains(@class,"adm-ord-grip")]')->length, 'the handle is not a link');
+        $this->assertSame(0, $xp->query('//*[contains(@class,"adm-ord-grip")]//a')->length, 'the handle holds no link');
+        $this->assertSame(0, $xp->query('//*[contains(@class,"adm-ord-grip")]//*')->length, 'the handle holds nothing at all');
     }
 }
