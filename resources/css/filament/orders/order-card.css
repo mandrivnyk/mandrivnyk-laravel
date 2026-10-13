@@ -73,6 +73,15 @@
     white-space: nowrap;
 }
 
+/* P-265: the journal alone (the wrapper class is only around its table). The first three columns take what their content
+   needs (width 1% + no wrapping: a date and a name stay on one line), the note takes all the rest. Colours are
+   not touched, so there is no dark counterpart to write. */
+.adm-ord-journal .fi-orders-table th:not(:last-child),
+.adm-ord-journal .fi-orders-table td:not(:last-child) {
+    width: 1%;
+    white-space: nowrap;
+}
+
 .fi-orders-muted {
     color: var(--gray-400);
     font-style: italic;

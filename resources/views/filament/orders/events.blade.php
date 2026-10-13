@@ -4,6 +4,7 @@
     name: migrated history never recorded who did it.
     P-63: an event without a transition (a comment, an edit) shows its type,
     P-75: in Ukrainian, from the presenter; a legacy employee is a generic word, never a name;
+    P-265: the wrapper `adm-ord-journal` (the <table> tag itself is untouched: tests match it literally) gives the spare width to the last column, this table alone;
     the note is always escaped ({{ }}), never raw: one legacy comment holds HTML.
 --}}
 @php
@@ -13,6 +14,7 @@
 @if ($order->events->isEmpty())
     <p class="fi-orders-muted">Подій немає.</p>
 @else
+    <div class="adm-ord-journal">
     <table class="fi-orders-table">
         <thead>
             <tr><th>Коли</th><th>Що</th><th>Хто</th><th>Примітка</th></tr>
@@ -36,6 +38,7 @@
             @endforeach
         </tbody>
     </table>
+    </div>
 @endif
 
 {{-- P-220: what a "Хто" cell without a name means, in words; once per kind, not per row. --}}
