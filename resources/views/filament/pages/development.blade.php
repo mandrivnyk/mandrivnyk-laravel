@@ -160,7 +160,7 @@
                         <ul class="dev-list">
                             @forelse ($sub['cards'] as $c)
                                 {{-- P-180: the label is a switch, the ID stays a link to the whole card. A native details/summary: it opens from the keyboard and tells assistive technology its state by itself, needs no script (the P-81 guard keeps Alpine state out of this view) and the text is already on the page, so showing it asks the server for nothing. --}}
-                                <li data-review-card="{{ $c['id'] }}">
+                                <li class="dev-review-card" data-review-card="{{ $c['id'] }}">
                                     <div class="dev-review">
                                         <a class="dev-link" href="{{ $this->cardUrl($c['id']) }}">{{ $c['id'] }}</a>
                                         <details class="dev-review-details" data-review-details>
@@ -173,10 +173,11 @@
                                                 @endif
                                             </div>
                                         </details>
-                                        @if ($sub['key'] === 'remains')
-                                            <div class="dev-muted" data-review-remains>Лишається власникові: {{ $c['browser']['summary']['text'] }}</div>
-                                        @endif
                                     </div>
+                                    {{-- P-263 (reopened): the summary is a block after the row, not a flex neighbour in it, so it starts a new line by construction and never shares a line with the ID. Its width is capped in development.css (.dev-review-remains). --}}
+                                    @if ($sub['key'] === 'remains')
+                                        <div class="dev-muted dev-review-remains" data-review-remains>Лишається власникові: {{ $c['browser']['summary']['text'] }}</div>
+                                    @endif
                                 </li>
                             @empty
                                 <li class="dev-muted">таких карток немає</li>

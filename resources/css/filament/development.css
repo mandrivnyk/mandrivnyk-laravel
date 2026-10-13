@@ -111,6 +111,20 @@
     align-items: flex-start;
 }
 
+.dev-review-card {
+    margin-bottom: 0.7rem;
+}
+
+/* P-263 (reopened): the summary sits under the row, indented to show whose it is, and is capped at 48rem
+   (768px at the default 16px) so a line stays readable on a wide window. The cap makes the text wrap; it
+   never cuts it: no ellipsis, no line clamp, no overflow rule here. */
+.dev-review-remains {
+    max-width: 48rem;
+    margin: 0.15rem 0 0 0.6rem;
+    padding-left: 0.6rem;
+    border-left: 2px solid var(--gray-300);
+}
+
 .dev-review-details {
     flex: 1;
     min-width: 0;
