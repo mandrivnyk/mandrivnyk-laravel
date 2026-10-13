@@ -322,6 +322,7 @@
 | P-265 | [Місце під примітку](P-265-the-note-column-gets-the-least-room.md) | porter | todo |
 | P-266 | [Імʼя клієнта — посилання](P-266-the-client-name-is-not-a-way-to-the-client.md) | porter | todo |
 | P-267 | [Кольори строків у позиціях](P-267-different-dates-in-an-order-do-not-catch-the-eye.md) | porter | todo |
+| P-268 | [Згортання бічної панелі](P-268-the-sidebar-cannot-be-hidden.md) | porter | todo |
 
 ## Порядок роботи
 
