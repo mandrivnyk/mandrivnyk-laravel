@@ -324,7 +324,7 @@
 | P-267 | [Кольори строків у позиціях](P-267-different-dates-in-an-order-do-not-catch-the-eye.md) | porter | todo |
 | P-268 | [Згортання бічної панелі](P-268-the-sidebar-cannot-be-hidden.md) | porter | review |
 | P-269 | [Доставка у формі замовлення](P-269-delivery-is-shown-but-editable-nowhere.md) | porter | review |
-| P-270 | [Гроші з документом і повернення частинами](P-270-a-deposit-of-money-and-a-document-is-two-presses.md) | porter | todo |
+| P-270 | [Гроші з документом і повернення частинами](P-270-a-deposit-of-money-and-a-document-is-two-presses.md) | porter | review |
 | P-271 | [Трафарет у журналі](P-271-the-journal-rows-run-together.md) | porter | todo |
 | P-272 | [Журнал доступу](P-272-who-gave-whom-access-is-not-recorded.md) | porter | review |
 | P-273 | [Імпорт доставки](P-273-delivery-stayed-in-legacy.md) | etl-builder | todo |
