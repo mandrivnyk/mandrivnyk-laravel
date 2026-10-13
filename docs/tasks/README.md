@@ -313,10 +313,10 @@
 | P-256 | [Сторож посилань на картки](P-256-a-reference-to-a-card-that-does-not-exist.md) | porter | review |
 | P-257 | [Заповнювач коротких назв](P-257-short-names-are-filled-by-a-command.md) | porter | review |
 | P-258 | [Екран ролей](P-258-the-roles-screen.md) | porter | review |
-| P-259 | [Екран користувачів](P-259-the-users-screen.md) | porter | todo |
+| P-259 | [Екран користувачів](P-259-the-users-screen.md) | porter | review |
 | P-260 | [Охват сторожа короткої назви](P-260-the-guard-does-not-look-where-the-work-went.md) | porter | review |
 | P-261 | [Звуження правила посилань](P-261-the-rule-catches-every-identifier.md) | porter | review |
-| P-262 | [Червоне вікно доби](P-262-the-build-is-red-for-three-hours-a-day.md) | porter | todo |
+| P-262 | [Червоне вікно доби](P-262-the-build-is-red-for-three-hours-a-day.md) | porter | review |
 
 ## Порядок роботи
 
