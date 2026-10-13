@@ -326,6 +326,7 @@
 | P-269 | [Доставка у формі замовлення](P-269-delivery-is-shown-but-editable-nowhere.md) | porter | todo |
 | P-270 | [Гроші з документом і повернення частинами](P-270-a-deposit-of-money-and-a-document-is-two-presses.md) | porter | todo |
 | P-271 | [Трафарет у журналі](P-271-the-journal-rows-run-together.md) | porter | todo |
+| P-272 | [Журнал доступу](P-272-who-gave-whom-access-is-not-recorded.md) | porter | todo |
 
 ## Порядок роботи
 
