@@ -263,15 +263,15 @@
 | P-208 | [Хеш у примітці перевіряється](P-208-rule-23-checks-the-hash.md) | porter | done |
 | P-209 | [Видно ненакочені міграції](P-209-pending-migrations-are-visible.md) | porter | done |
 | P-210 | [Два «Видано»](P-210-two-meanings-of-issued.md) | porter | review |
-| P-211 | [Текст відмови стережеться](P-211-what-the-person-reads.md) | porter | review |
-| P-212 | [Демонстраційний стан на dev](P-212-nothing-to-look-at.md) | porter | review |
-| P-213 | [Перевірки власника одним списком](P-213-checks-in-one-list.md) | porter | review |
+| P-211 | [Текст відмови стережеться](P-211-what-the-person-reads.md) | porter | done |
+| P-212 | [Демонстраційний стан на dev](P-212-nothing-to-look-at.md) | porter | done |
+| P-213 | [Перевірки власника одним списком](P-213-checks-in-one-list.md) | porter | done |
 | P-214 | [Сьогодні і прострочено](P-214-today-and-overdue.md) | porter | review |
 | P-215 | [Дорожня карта](P-215-roadmap-block.md) | porter | review |
-| P-216 | [Хиткий тест міграцій](P-216-pending-migrations-is-flaky.md) | porter | review |
+| P-216 | [Хиткий тест міграцій](P-216-pending-migrations-is-flaky.md) | porter | done |
 | P-217 | [Номер власного замовлення](P-217-own-order-has-no-number.md) | porter | review |
-| P-218 | [Демо-команда без охорони](P-218-demo-command-does-not-know-where-it-is.md) | porter | review |
-| P-219 | [Доступність і пункт](P-219-availability-does-not-know-the-point.md) | porter | review |
+| P-218 | [Демо-команда без охорони](P-218-demo-command-does-not-know-where-it-is.md) | porter | done |
+| P-219 | [Доступність і пункт](P-219-availability-does-not-know-the-point.md) | porter | done |
 | P-220 | [Запис у журналі](P-220-the-manager-cannot-leave-a-note.md) | porter | review |
 | P-221 | [Канал замовлення](P-221-every-own-order-says-by-phone.md) | porter | review |
 | R-08 | [Розбір вітрини](R-08-what-the-storefront-costs.md) | legacy-scout | review |
@@ -279,17 +279,17 @@
 | P-223 | [Виправлення каналу](P-223-the-channel-cannot-be-corrected.md) | porter | done |
 | P-224 | [Три числа на одну множину](P-224-three-numbers-for-one-set.md) | porter | review |
 | P-225 | [Готовність бачить мову](P-225-readiness-does-not-see-the-language.md) | porter | review |
-| P-226 | [Шар навиворіт](P-226-a-domain-action-imports-the-screen.md) | porter | review |
-| P-227 | [Імпорт поруч із нашим](P-227-import-runs-beside-our-rows.md) | porter | review |
-| P-228 | [Осиротілі файли зображень](P-228-orphan-image-files.md) | porter | review |
-| P-229 | [Ремонт спільної теки](P-229-the-shared-migrations-folder.md) | porter | review |
+| P-226 | [Шар навиворіт](P-226-a-domain-action-imports-the-screen.md) | porter | done |
+| P-227 | [Імпорт поруч із нашим](P-227-import-runs-beside-our-rows.md) | porter | done |
+| P-228 | [Осиротілі файли зображень](P-228-orphan-image-files.md) | porter | done |
+| P-229 | [Ремонт спільної теки](P-229-the-shared-migrations-folder.md) | porter | done |
 | P-230 | [Пошкоджена подія ETL](P-230-a-damaged-event-duplicates-quietly.md) | porter | review |
-| P-231 | [Перевірки ведуть на екран](P-231-owner-checks-are-a-list-not-a-route.md) | porter | review |
+| P-231 | [Перевірки ведуть на екран](P-231-owner-checks-are-a-list-not-a-route.md) | porter | done |
 | P-232 | [Скасування помилкової видачі](P-232-an-issue-by-mistake-is-forever.md) | porter | done |
 | P-233 | [Екран пояснює себе](P-233-the-screen-explains-itself.md) | porter | review |
 | P-234 | [Журнал одиниці словами](P-234-the-unit-journal-speaks-in-code.md) | porter | done |
 | P-235 | [Історія броні на екрані](P-235-the-booking-has-no-visible-history.md) | porter | done |
-| P-236 | [Дрібниці дорожньої карти](P-236-two-small-things-on-the-development-screen.md) | porter | review |
+| P-236 | [Дрібниці дорожньої карти](P-236-two-small-things-on-the-development-screen.md) | porter | done |
 | P-237 | [Час київський](P-237-the-app-lives-on-greenwich-time.md) | porter | done |
 | P-238 | [Дозволи під сторожем](P-238-permissions-nothing-guards.md) | porter | done |
 | P-239 | [Куди йти, якщо позиція в парку](P-239-the-refusal-does-not-say-where-to-go.md) | porter | review |
@@ -297,30 +297,30 @@
 | P-241 | [Ширина списку замовлень](P-241-the-orders-list-is-too-narrow.md) | porter | review |
 | P-242 | [Ширина форми замовлення](P-242-the-edit-form-has-no-width-switch.md) | porter | done |
 | P-243 | [Сповіщення називає замовлення](P-243-the-notification-does-not-name-the-order.md) | porter | review |
-| P-244 | [Видимий стан агента](P-244-the-state-of-an-agent-is-invisible.md) | porter | review |
-| P-245 | [Процеси збірки переміряні](P-245-four-processes-was-measured-on-the-disk.md) | porter | review |
-| P-246 | [Тривалість у звіті](P-246-duration-is-written-and-never-read.md) | porter | review |
+| P-244 | [Видимий стан агента](P-244-the-state-of-an-agent-is-invisible.md) | porter | done |
+| P-245 | [Процеси збірки переміряні](P-245-four-processes-was-measured-on-the-disk.md) | porter | done |
+| P-246 | [Тривалість у звіті](P-246-duration-is-written-and-never-read.md) | porter | done |
 | R-09 | [Скільки доріжок](R-09-how-many-lanes-the-work-allows.md) | porter | review |
-| P-248 | [Ролі й повноваження](P-248-roles-become-rows-with-powers.md) | porter | review |
-| P-249 | [Доступ без прапорця](P-249-is-staff-becomes-a-consequence.md) | porter | review |
+| P-248 | [Ролі й повноваження](P-248-roles-become-rows-with-powers.md) | porter | done |
+| P-249 | [Доступ без прапорця](P-249-is-staff-becomes-a-consequence.md) | porter | done |
 | P-250 | [Менше в картці замовлення](P-250-the-order-card-shows-too-much.md) | porter | done |
 | P-251 | [Запис без модалки](P-251-the-note-opens-in-a-modal.md) | porter | done |
 | P-252 | [Тягнути лише за ручку](P-252-blocks-are-dragged-by-the-grip-only.md) | porter | done |
-| P-253 | [Прибирання тестових баз](P-253-the-server-is-littered-with-test-databases.md) | porter | review |
+| P-253 | [Прибирання тестових баз](P-253-the-server-is-littered-with-test-databases.md) | porter | done |
 | P-254 | [Головне в заголовку блоку](P-254-block-headings-carry-the-main-fact.md) | porter | done |
 | P-255 | [Сторож відсотка завеликий](P-255-the-guard-edits-our-vocabulary.md) | porter | todo |
-| P-247 | [Вхід для перевірки](P-247-a-way-into-the-admin-without-a-password.md) | porter | review |
+| P-247 | [Вхід для перевірки](P-247-a-way-into-the-admin-without-a-password.md) | porter | done |
 | P-256 | [Сторож посилань на картки](P-256-a-reference-to-a-card-that-does-not-exist.md) | porter | review |
 | P-257 | [Заповнювач коротких назв](P-257-short-names-are-filled-by-a-command.md) | porter | done |
 | P-258 | [Екран ролей](P-258-the-roles-screen.md) | porter | review |
 | P-259 | [Екран користувачів](P-259-the-users-screen.md) | porter | review |
-| P-260 | [Охват сторожа короткої назви](P-260-the-guard-does-not-look-where-the-work-went.md) | porter | review |
-| P-261 | [Звуження правила посилань](P-261-the-rule-catches-every-identifier.md) | porter | review |
-| P-262 | [Червоне вікно доби](P-262-the-build-is-red-for-three-hours-a-day.md) | porter | review |
-| P-263 | [Перевірене окремо від неперевіреного](P-263-the-queue-does-not-show-what-is-already-checked.md) | porter | review |
+| P-260 | [Охват сторожа короткої назви](P-260-the-guard-does-not-look-where-the-work-went.md) | porter | done |
+| P-261 | [Звуження правила посилань](P-261-the-rule-catches-every-identifier.md) | porter | done |
+| P-262 | [Червоне вікно доби](P-262-the-build-is-red-for-three-hours-a-day.md) | porter | done |
+| P-263 | [Перевірене окремо від неперевіреного](P-263-the-queue-does-not-show-what-is-already-checked.md) | porter | done |
 | P-264 | [Інструкція наздоганяє систему](P-264-the-instruction-tells-the-manager-things-that-are-no-longer-true.md) | porter | review |
-| P-265 | [Місце під примітку](P-265-the-note-column-gets-the-least-room.md) | porter | review |
-| P-266 | [Імʼя клієнта — посилання](P-266-the-client-name-is-not-a-way-to-the-client.md) | porter | review |
+| P-265 | [Місце під примітку](P-265-the-note-column-gets-the-least-room.md) | porter | done |
+| P-266 | [Імʼя клієнта — посилання](P-266-the-client-name-is-not-a-way-to-the-client.md) | porter | done |
 | P-267 | [Кольори строків у позиціях](P-267-different-dates-in-an-order-do-not-catch-the-eye.md) | porter | todo |
 | P-268 | [Згортання бічної панелі](P-268-the-sidebar-cannot-be-hidden.md) | porter | review |
 | P-269 | [Доставка у формі замовлення](P-269-delivery-is-shown-but-editable-nowhere.md) | porter | review |
