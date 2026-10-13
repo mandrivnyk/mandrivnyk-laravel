@@ -329,6 +329,7 @@
 | P-272 | [Журнал доступу](P-272-who-gave-whom-access-is-not-recorded.md) | porter | review |
 | P-273 | [Імпорт доставки](P-273-delivery-stayed-in-legacy.md) | etl-builder | review |
 | P-274 | [Інструкція за роботою](P-274-the-instruction-fell-a-day-behind.md) | porter | todo |
+| P-275 | [Підсумок позицій](P-275-the-positions-block-does-not-add-up.md) | porter | todo |
 
 ## Порядок роботи
 
