@@ -1075,7 +1075,7 @@ class DocsTasksCheckTest extends TestCase
     {
         [, $out] = $this->run_();
 
-        $this->assertStringContainsString('прочитано 4 карток; блокувальних розбіжностей 0 із 27 правил; 6 пропущено (перевірка неповна); попереджень 0', $out);
+        $this->assertStringContainsString('прочитано 4 карток; блокувальних розбіжностей 0 із 28 правил; 6 пропущено (перевірка неповна); попереджень 0', $out);
     }
 
     public function test_m07_the_summary_does_not_mention_skipping_when_nothing_is_skipped(): void

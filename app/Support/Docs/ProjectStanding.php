@@ -47,6 +47,13 @@ final class ProjectStanding
         public readonly ?string $roadmapProblem = null,
         public readonly array $whereWeAre = [],
         public readonly ?string $whereWeAreProblem = null,
+        /**
+         * P-263: `waitingReview` cut by the presence of a browser-check section and by its closing
+         * line. The four lists hold the same cards as `waitingReview`, each card in exactly one.
+         *
+         * @var array{nothing: list<array<string, mixed>>, remains: list<array<string, mixed>>, unsummarised: list<array<string, mixed>>, unchecked: list<array<string, mixed>>}
+         */
+        public readonly array $reviewSplit = ['nothing' => [], 'remains' => [], 'unsummarised' => [], 'unchecked' => []],
     ) {}
 
     public static function build(TaskCatalogue $catalogue, ?string $milestonesFile): self
@@ -58,11 +65,18 @@ final class ProjectStanding
         }
 
         $review = [];
+        $split = ['nothing' => [], 'remains' => [], 'unsummarised' => [], 'unchecked' => []];
         $blocked = [];
         $ready = [];
         foreach ($cards as $c) {
             if ($c['status'] === 'review') {
                 $review[] = $c;
+                $kind = $c['browser']['summary']['kind'] ?? null;
+                $split[$c['browser'] === null ? 'unchecked' : match ($kind) {
+                    BrowserCheck::NOTHING => 'nothing',
+                    BrowserCheck::REMAINS => 'remains',
+                    default => 'unsummarised',
+                }][] = $c;
             } elseif ($c['status'] === 'todo') {
                 $open = array_values(array_filter($c['dependsOn'], fn (array $d) => $d['status'] !== 'done'));
                 if ($open === []) {
@@ -96,7 +110,7 @@ final class ProjectStanding
 
         [$where, $whereProblem] = self::readWhereWeAre($milestonesFile);
 
-        return new self($review, $blocked, $ready, $modules, $unplaced, self::returns($cards, $declared), $problem, $roadmap, $roadmapProblem, $where, $whereProblem);
+        return new self($review, $blocked, $ready, $modules, $unplaced, self::returns($cards, $declared), $problem, $roadmap, $roadmapProblem, $where, $whereProblem, $split);
     }
 
     /** The report's numerator, one card at a time. */

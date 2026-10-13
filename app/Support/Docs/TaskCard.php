@@ -25,6 +25,9 @@ final class TaskCard
         /** P-180: body of `## Перевірка власником`; null = no such heading, '' = heading with nothing under it */
         public readonly ?string $ownerCheck = null,
         public readonly int $ownerCheckLine = 0,
+        /** P-263: body of `## Перевірка в браузері…` (heading by its beginning); null = no such section */
+        public readonly ?string $browserCheck = null,
+        public readonly int $browserCheckLine = 0,
     ) {}
 
     public function has(string $key): bool

@@ -50,6 +50,7 @@ final class TaskChecker
             $this->ruleDependenciesExist($card, $byId, $f);
             $this->ruleFencesClosed($card, $f);
             $this->ruleReviewHasOwnerCheck($card, $f);
+            $this->ruleBrowserCheckHasSummary($card, $f);
             $this->ruleReviewNamesWhere($card, $f);
         }
 
@@ -270,6 +271,21 @@ final class TaskChecker
             $f[] = new Finding('26', Finding::BLOCK, $card->path, $card->ownerCheckLine,
                 "{$card->id} is [review] and its [## ".TaskCardParser::OWNER_CHECK_HEADING.'] section has no [Де:] line with text: say where the owner goes (an address, a menu item, or "дивитися нічого — ..."), the list of checks is grouped by it');
         }
+    }
+
+    /**
+     * Rule 28 (P-263): a browser-check section ends with the line the screen reads, so that the
+     * owner's queue can tell "only reading is left" from "something is still yours" without
+     * guessing at the prose. Any status: the section is there whatever became of the card.
+     */
+    private function ruleBrowserCheckHasSummary(TaskCard $card, array &$f): void
+    {
+        if ($card->browserCheck === null || BrowserCheck::summary($card->browserCheck) !== null) {
+            return;
+        }
+        $f[] = new Finding('28', Finding::BLOCK, $card->path, $card->browserCheckLine,
+            "{$card->id} has a [## ".TaskCardParser::BROWSER_CHECK_HEADING.'] section without exactly one closing line: end it with '
+            .BrowserCheck::NOTHING_LINE.' or '.BrowserCheck::REMAINS_LINE.' (the queue on the Розробка screen is split by it)');
     }
 
     /** Rule 9: the dependency graph has no cycle. */

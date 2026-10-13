@@ -12,6 +12,13 @@ final class TaskCardParser
     /** The body section the owner reads when a card waits for review (P-180). */
     public const OWNER_CHECK_HEADING = 'Перевірка власником';
 
+    /**
+     * P-263: the section a browser check of the owner's screens leaves in the card. Unlike the
+     * owner's section, its heading carries a date and a note (`## Перевірка в браузері, 2026-10-13
+     * (сесія на ПК)`), so it is recognised by its beginning, never by equality.
+     */
+    public const BROWSER_CHECK_HEADING = 'Перевірка в браузері';
+
     /** A card file is `<ID>-<slug>.md`, ID being a letter, a hyphen and two or more digits. */
     public static function idFromFileName(string $file): ?string
     {
@@ -73,6 +80,7 @@ final class TaskCardParser
         }
 
         $owner = $this->ownerCheckSection($lines);
+        $browser = $this->section($lines, fn (string $title) => self::isBrowserCheckHeading($title));
 
         return new TaskCard(
             id: (string) self::idFromFileName($file),
@@ -86,7 +94,15 @@ final class TaskCardParser
             fenceLines: $fenceLines,
             ownerCheck: $owner['text'],
             ownerCheckLine: $owner['line'],
+            browserCheck: $browser['text'],
+            browserCheckLine: $browser['line'],
         );
+    }
+
+    /** P-263: the heading starts with the phrase and the phrase does not run on into a longer word. */
+    public static function isBrowserCheckHeading(string $title): bool
+    {
+        return preg_match('/^'.preg_quote(self::BROWSER_CHECK_HEADING, '/').'(?![\p{L}\p{N}])/u', $title) === 1;
     }
 
     /**
@@ -100,6 +116,20 @@ final class TaskCardParser
      */
     private function ownerCheckSection(array $lines): array
     {
+        return $this->section($lines, fn (string $title) => $title === self::OWNER_CHECK_HEADING);
+    }
+
+    /**
+     * The body of the first `## ` section whose title the callback accepts (same walk for both
+     * sections: it ends at the next `#` or `##` heading, fenced headings do not count, HTML
+     * comments are dropped).
+     *
+     * @param  list<string>  $lines
+     * @param  callable(string): bool  $accepts
+     * @return array{text: ?string, line: int}
+     */
+    private function section(array $lines, callable $accepts): array
+    {
         $fenced = false;
         $start = null;
         $body = [];
@@ -112,7 +142,7 @@ final class TaskCardParser
                 if ($start !== null) {
                     break;
                 }
-                if ($h[1] === self::OWNER_CHECK_HEADING && str_starts_with($text, '## ')) {
+                if ($accepts($h[1]) && str_starts_with($text, '## ')) {
                     $start = $index + 1;
                 }
 

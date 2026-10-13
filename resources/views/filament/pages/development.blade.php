@@ -134,29 +134,57 @@
                 <h2 class="dev-title">Чекає на людину</h2>
                 <p class="dev-muted">Єдиний розділ, що потребує дії. Картка готова до запуску, коли всі її залежності зі статусом done (або їх немає).</p>
 
+                {{-- P-263: the cut is ProjectStanding::$reviewSplit (a browser-check section, then its closing line); nothing is sorted or counted here but the cards of one list. Every card stays on the page: the unchecked ones are neither hidden nor folded. --}}
+                @php
+                    $split = $st->reviewSplit;
+                    $parts = [
+                        ['key' => 'browser', 'title' => 'Перевірено в браузері — лишилось прочитати', 'subs' => [
+                            ['key' => 'nothing', 'title' => 'Власникові не лишається нічого', 'cards' => $split['nothing']],
+                            ['key' => 'remains', 'title' => 'Перевірено, але щось лишилось власникові', 'cards' => $split['remains']],
+                            ['key' => 'unsummarised', 'title' => 'Розділ є, рядка підсумку немає', 'cards' => $split['unsummarised']],
+                        ]],
+                        ['key' => 'self', 'title' => 'Треба подивитись самому', 'subs' => [
+                            ['key' => 'unchecked', 'title' => null, 'cards' => $split['unchecked']],
+                        ]],
+                    ];
+                @endphp
                 <h3 class="dev-sub">На погляд власника (review) <span class="dev-muted">{{ count($st->waitingReview) }}</span></h3>
-                <ul class="dev-list">
-                    @forelse ($st->waitingReview as $c)
-                        {{-- P-180: the label is a switch, the ID stays a link to the whole card. A native details/summary: it opens from the keyboard and tells assistive technology its state by itself, needs no script (the P-81 guard keeps Alpine state out of this view) and the text is already on the page, so showing it asks the server for nothing. --}}
-                        <li data-review-card="{{ $c['id'] }}">
-                            <div class="dev-review">
-                                <a class="dev-link" href="{{ $this->cardUrl($c['id']) }}">{{ $c['id'] }}</a>
-                                <details class="dev-review-details" data-review-details>
-                                    <summary class="dev-toggle" data-review-toggle>{{ $c['label'] }}</summary>
-                                    <div class="dev-check dev-text" data-review-check>
-                                        @if (($c['ownerCheck'] ?? null) !== null && $c['ownerCheck'] !== '')
-                                            {{ $this->ownerCheckHtml($c['ownerCheck']) }}
-                                        @else
-                                            <p class="dev-bad">У картці немає розділу «Перевірка власником».</p>
+                @foreach ($parts as $part)
+                    @php $partTotal = array_sum(array_map(fn ($x) => count($x['cards']), $part['subs'])); @endphp
+                    <h4 class="dev-sub" data-review-group="{{ $part['key'] }}">{{ $part['title'] }} <span class="dev-muted">{{ $partTotal }}</span></h4>
+                    @foreach ($part['subs'] as $sub)
+                        @if ($sub['title'] !== null)
+                            <p class="dev-muted" data-review-sub="{{ $sub['key'] }}">{{ $sub['title'] }}: {{ count($sub['cards']) }}</p>
+                        @endif
+                        @if ($sub['cards'] !== [] || ($loop->last && $partTotal === 0))
+                        <ul class="dev-list">
+                            @forelse ($sub['cards'] as $c)
+                                {{-- P-180: the label is a switch, the ID stays a link to the whole card. A native details/summary: it opens from the keyboard and tells assistive technology its state by itself, needs no script (the P-81 guard keeps Alpine state out of this view) and the text is already on the page, so showing it asks the server for nothing. --}}
+                                <li data-review-card="{{ $c['id'] }}">
+                                    <div class="dev-review">
+                                        <a class="dev-link" href="{{ $this->cardUrl($c['id']) }}">{{ $c['id'] }}</a>
+                                        <details class="dev-review-details" data-review-details>
+                                            <summary class="dev-toggle" data-review-toggle>{{ $c['label'] }}</summary>
+                                            <div class="dev-check dev-text" data-review-check>
+                                                @if (($c['ownerCheck'] ?? null) !== null && $c['ownerCheck'] !== '')
+                                                    {{ $this->ownerCheckHtml($c['ownerCheck']) }}
+                                                @else
+                                                    <p class="dev-bad">У картці немає розділу «Перевірка власником».</p>
+                                                @endif
+                                            </div>
+                                        </details>
+                                        @if ($sub['key'] === 'remains')
+                                            <div class="dev-muted" data-review-remains>Лишається власникові: {{ $c['browser']['summary']['text'] }}</div>
                                         @endif
                                     </div>
-                                </details>
-                            </div>
-                        </li>
-                    @empty
-                        <li class="dev-muted">таких карток немає</li>
-                    @endforelse
-                </ul>
+                                </li>
+                            @empty
+                                <li class="dev-muted">таких карток немає</li>
+                            @endforelse
+                        </ul>
+                        @endif
+                    @endforeach
+                @endforeach
 
                 <h3 class="dev-sub">Заблоковано залежністю (todo) <span class="dev-muted">{{ count($st->blocked) }}</span></h3>
                 <ul class="dev-list">

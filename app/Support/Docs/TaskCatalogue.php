@@ -76,6 +76,7 @@ final class TaskCatalogue
                 'path' => $card->path,
                 'summary' => $summaries[$id] ?? null,
                 'ownerCheck' => $card->ownerCheck,
+                'browser' => $card->browserCheck === null ? null : ['summary' => BrowserCheck::summary($card->browserCheck)],
                 'dependsOn' => array_map($ref, $card->dependencyIds()),
                 'blocks' => array_map($ref, $blocks[$id] ?? []),
                 'decisions' => $numbers,
