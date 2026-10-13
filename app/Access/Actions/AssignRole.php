@@ -2,6 +2,7 @@
 
 namespace App\Access\Actions;
 
+use App\Access\AccessJournal;
 use App\Models\Role;
 use App\Models\User;
 use InvalidArgumentException;
@@ -16,13 +17,15 @@ final class AssignRole
     {
         AccessGuard::onlyFullAccess($actor);
 
-        if ($roleCode !== null && ! Role::query()->whereKey($roleCode)->exists()) {
+        $role = $roleCode === null ? null : Role::query()->find($roleCode);
+        if ($roleCode !== null && $role === null) {
             throw new InvalidArgumentException("Ролі [{$roleCode}] немає.");
         }
 
-        return AccessGuard::keepingSomeoneInCharge(function () use ($target, $roleCode) {
+        return AccessGuard::keepingSomeoneInCharge(function () use ($actor, $target, $roleCode, $role) {
             $target->role = $roleCode;
             $target->save();
+            $role === null ? AccessJournal::revoked($actor, $target) : AccessJournal::granted($actor, $target, $role);
 
             return $target;
         }, $target);

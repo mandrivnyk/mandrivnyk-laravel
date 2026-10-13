@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Roles;
 
+use App\Access\AccessJournal;
 use App\Access\AccessRefused;
 use App\Access\Actions\DeleteRole;
 use App\Access\Power;
@@ -104,6 +105,11 @@ class RoleResource extends Resource
             ])
             ->recordActions([
                 EditAction::make()->label('Змінити'),
+                Action::make('journal')->label('Журнал')->icon(Heroicon::OutlinedClipboardDocumentList)->color('gray')
+                    ->modalHeading(fn (Role $record) => 'Журнал ролі «'.$record->name.'»')
+                    ->modalContent(fn (Role $record) => view('filament.access.journal', ['journal' => AccessJournal::about($record)]))
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Закрити'),
                 Action::make('remove')->label('Видалити')->icon(Heroicon::OutlinedTrash)->color('danger')
                     ->requiresConfirmation()
                     ->action(function (Role $record): void {

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users;
 
+use App\Access\AccessJournal;
 use App\Access\AccessRefused;
 use App\Access\Actions\AssignRole;
 use App\Access\Actions\RevokeAccess;
@@ -103,6 +104,11 @@ class UserResource extends Resource
                         }
                         Notification::make()->success()->title('Роль змінено')->send();
                     }),
+                Action::make('journal')->label('Журнал')->icon(Heroicon::OutlinedClipboardDocumentList)->color('gray')
+                    ->modalHeading(fn (User $record) => 'Журнал доступу: '.$record->name)
+                    ->modalContent(fn (User $record) => view('filament.access.journal', ['journal' => AccessJournal::about($record)]))
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Закрити'),
                 Action::make('revoke')->label('Відкликати доступ')->icon(Heroicon::OutlinedNoSymbol)->color('danger')
                     ->visible(fn (User $record) => $record->role !== null)
                     ->requiresConfirmation()

@@ -2,6 +2,7 @@
 
 namespace App\Access\Actions;
 
+use App\Access\AccessJournal;
 use App\Access\Power;
 use App\Models\Role;
 use App\Models\User;
@@ -22,13 +23,14 @@ final class CreateRole
     {
         AccessGuard::onlyFullAccess($actor);
 
-        return DB::transaction(function () use ($name, $powers) {
+        return DB::transaction(function () use ($actor, $name, $powers) {
             do {
                 $code = 'r'.Str::lower(Str::random(10));
             } while (Role::query()->whereKey($code)->exists());
 
             $role = Role::create(['code' => $code, 'name' => $name, 'is_builtin' => false]);
             $role->setPowers($powers);
+            AccessJournal::roleCreated($actor, $role);
 
             return $role;
         });

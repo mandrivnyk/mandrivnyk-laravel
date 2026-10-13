@@ -2,6 +2,7 @@
 
 namespace App\Access\Actions;
 
+use App\Access\AccessJournal;
 use App\Models\User;
 
 /**
@@ -15,9 +16,10 @@ final class RevokeAccess
     {
         AccessGuard::onlyFullAccess($actor);
 
-        return AccessGuard::keepingSomeoneInCharge(function () use ($target) {
+        return AccessGuard::keepingSomeoneInCharge(function () use ($actor, $target) {
             $target->role = null;
             $target->save();
+            AccessJournal::revoked($actor, $target);
 
             return $target;
         }, $target);

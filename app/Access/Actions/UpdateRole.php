@@ -2,6 +2,7 @@
 
 namespace App\Access\Actions;
 
+use App\Access\AccessJournal;
 use App\Access\AccessRefused;
 use App\Access\Power;
 use App\Models\Role;
@@ -24,9 +25,12 @@ final class UpdateRole
             throw new AccessRefused('Вбудовану роль повного доступу не редагують.');
         }
 
-        return AccessGuard::keepingSomeoneInCharge(function () use ($role, $name, $powers) {
+        return AccessGuard::keepingSomeoneInCharge(function () use ($actor, $role, $name, $powers) {
+            $oldName = $role->name;
+            $before = $role->powers();
             $role->update(['name' => $name]);
             $role->setPowers($powers);
+            AccessJournal::roleUpdated($actor, $role, $oldName, $before, $role->powers());
 
             return $role;
         }, $role);

@@ -2,9 +2,11 @@
 
 namespace App\Access\Actions;
 
+use App\Access\AccessJournal;
 use App\Access\AccessRefused;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 /**
  * P-248 / ADR 0031 item 5: the built-in role is never deleted, and neither is a role somebody
@@ -24,6 +26,9 @@ final class DeleteRole
             throw new AccessRefused('Роль, яку хтось має, не видаляють: спершу змініть роль цих користувачів.');
         }
 
-        $role->delete();
+        DB::transaction(function () use ($actor, $role) {
+            $role->delete();
+            AccessJournal::roleDeleted($actor, $role);
+        });
     }
 }
