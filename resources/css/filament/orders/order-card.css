@@ -82,6 +82,18 @@
     white-space: nowrap;
 }
 
+/* P-271: a stencil in the journal alone (same wrapper as above, never the shared `.fi-orders-table`: the items and the
+   deposit tables must not get it). Every second body row, the first without: `even`, not `odd`. No colour of its own:
+   the grey the file already uses for secondary text, at 6% over the page (10% in the dark, where the same share
+   vanishes against the dark ground). Text colour, row height and borders are untouched. */
+.adm-ord-journal .fi-orders-table tbody tr:nth-child(even) {
+    background: color-mix(in srgb, var(--gray-500) 6%, transparent);
+}
+
+.dark .adm-ord-journal .fi-orders-table tbody tr:nth-child(even) {
+    background: color-mix(in srgb, var(--gray-500) 10%, transparent);
+}
+
 .fi-orders-muted {
     color: var(--gray-400);
     font-style: italic;
