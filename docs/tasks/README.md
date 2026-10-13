@@ -233,7 +233,7 @@
 | P-178 | [Позначки дошки](P-178-board-marks-are-editable.md) | porter | review |
 | P-179 | [Звʼязок клієнта на боці імпортера](P-179-importer-guards-its-own-link.md) | porter | done |
 | P-180 | [Де перевіряти](P-180-where-to-check.md) | porter | done |
-| P-181 | [Згорнуті розділи Розробки](P-181-development-sections-fold.md) | porter | review |
+| P-181 | [Згорнуті розділи Розробки](P-181-development-sections-fold.md) | porter | done |
 | P-182 | [Сторожі меж ланцюга](P-182-boundary-tests-must-redden.md) | porter | done |
 | P-184 | [Відкот лишає схему](P-184-rollback-leaves-the-schema-changed.md) | porter | done |
 | P-185 | [Обрізана назва моделі](P-185-model-row-is-cut.md) | porter | done |
@@ -254,14 +254,14 @@
 | P-199 | [Знижка в сумі замовлення](P-199-discount-not-in-the-total.md) | porter | done |
 | P-200 | [Нестача без числа](P-200-shortfall-zero-means-what.md) | porter | review |
 | P-201 | [Де збірка витрачає час](P-201-the-build-is-the-bottleneck.md) | porter | done |
-| P-202 | [Зависання під новим префіксом](P-202-first-run-under-a-new-prefix.md) | porter | review |
+| P-202 | [Зависання під новим префіксом](P-202-first-run-under-a-new-prefix.md) | porter | done |
 | P-203 | [Вісім читань без причини](P-203-eight-reads-assume-booking.md) | porter | done |
 | P-204 | [Знижка понад суму](P-204-discount-above-the-sum.md) | porter | done |
 | P-205 | [Сума не відʼємна](P-205-sum-is-never-negative.md) | porter | done |
 | P-206 | [Дати одним проходом](P-206-task-dates-one-pass.md) | porter | done |
 | P-207 | [Сторож на дані дат](P-207-dates-have-no-guard.md) | porter | done |
 | P-208 | [Хеш у примітці перевіряється](P-208-rule-23-checks-the-hash.md) | porter | done |
-| P-209 | [Видно ненакочені міграції](P-209-pending-migrations-are-visible.md) | porter | review |
+| P-209 | [Видно ненакочені міграції](P-209-pending-migrations-are-visible.md) | porter | done |
 | P-210 | [Два «Видано»](P-210-two-meanings-of-issued.md) | porter | review |
 | P-211 | [Текст відмови стережеться](P-211-what-the-person-reads.md) | porter | review |
 | P-212 | [Демонстраційний стан на dev](P-212-nothing-to-look-at.md) | porter | review |
