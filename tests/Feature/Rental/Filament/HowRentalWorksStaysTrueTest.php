@@ -23,6 +23,12 @@ use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesRealOrder;
 use Tests\TestCase;
+use App\Modules\Customers\Models\Client;
+use App\Modules\Orders\Actions\CreateOrder;
+use App\Modules\Orders\Enums\DeliveryMethod;
+use App\Modules\Orders\Models\Order;
+use App\Modules\Rental\Deposit\DepositTaking;
+use App\Modules\Rental\Models\CatalogueProductTranslation;
 
 /**
  * docs/tasks/P-264: the page "Як працює прокат" went stale in five days and said "it does not exist" about things that
@@ -234,5 +240,87 @@ class HowRentalWorksStaysTrueTest extends TestCase
 
         $this->assertStringContainsString('Перенесені замовлення не редагуються', $last);
         $this->assertStringContainsString('Майбутні броні з таблиці Google ще не перенесено', $last);
+    }
+
+    /** The order the screens are looked at on: a real one, with a client, a line and a stored delivery. */
+    private function orderOnTheScreens(User $manager, DeliveryMethod $method): Order
+    {
+        Location::firstOrCreate(['code' => 'shop'], ['name' => 'Магазин', 'role' => LocationRole::Customer, 'address' => 'м.Буча', 'is_active' => true]);
+        $product = CatalogueProduct::create(['slug' => 'tent-'.$method->value, 'is_rentable' => true, 'servicing_days' => 1]);
+        CatalogueProductTranslation::create(['catalogue_product_id' => $product->id, 'locale' => 'uk', 'name' => 'Намет '.$method->value]);
+        $tariff = RentalTariff::create(['catalogue_product_id' => $product->id, 'currency' => 'UAH', 'price_next' => 150, 'tier_count' => 1, 'weekend_mode' => null]);
+        $tariff->tiers()->create(['day' => 1, 'price' => 500]);
+        $client = Client::create(['name' => 'Іван', 'phone' => '+38 (067) 123-45-67', 'phone_key' => '671234567', 'source_site' => 'prokat']);
+        $order = (new CreateOrder)($manager, $client->id, null, [['product_id' => $product->id, 'date_from' => '2030-02-05', 'date_to' => '2030-02-08', 'quantity' => 1]])->order->fresh();
+        $order->forceFill(['delivery_method' => $method->value])->save();
+
+        return $order;
+    }
+
+    /** P-274: the names added after P-264 are the names the screens carry, read from the screens and their objects. */
+    public function test_the_names_added_by_p_274_are_what_the_screens_are_called(): void
+    {
+        $manager = User::factory()->fullAccess()->create();
+        $body = $this->body($manager);
+
+        // The four ways of taking a deposit, and the one-press return, from the objects.
+        foreach (DepositTaking::cases() as $taking) {
+            $this->assertStringContainsString($taking->label(), $body, "the page does not name the taking [{$taking->label()}]");
+        }
+        $returnAll = DepositActions::returnAll(fn () => null, fn () => null)->getLabel();
+        $this->assertStringContainsString($returnAll, $body);
+
+        // The sidebar button is Filament's own words.
+        foreach (['collapse', 'expand'] as $which) {
+            $label = __("filament-panels::layout.actions.sidebar.{$which}.label");
+            $this->assertStringNotContainsString('filament-panels::', $label);
+            $this->assertStringContainsString($label, $body, "the page does not name [{$label}]");
+        }
+
+        // The delivery methods and the section, and the fields that follow the method, on the real edit screen.
+        foreach (DeliveryMethod::cases() as $method) {
+            $this->assertStringContainsString($method->label(), $body);
+        }
+        $branch = $this->orderOnTheScreens($manager, DeliveryMethod::NovaPoshtaBranch);
+        $edit = $this->actingAs($manager)->get(\App\Modules\Orders\Filament\Resources\Orders\OrderResource::getUrl('edit', ['record' => $branch]))->assertOk()->getContent();
+        foreach (['Доставка', 'Спосіб', 'Місто', 'Відділення', 'Адреса відділення', 'Виправити імʼя й телефон поточного'] as $name) {
+            $this->assertStringContainsString($name, $edit, "[{$name}] is not on the edit screen");
+            $this->assertStringContainsString($name, $body, "the page does not name [{$name}]");
+        }
+        $this->assertStringContainsString('Адреса доставки', $body);
+        $address = $this->orderOnTheScreens($manager, DeliveryMethod::Address);
+        $this->assertStringContainsString('Адреса доставки', $this->actingAs($manager)->get(\App\Modules\Orders\Filament\Resources\Orders\OrderResource::getUrl('edit', ['record' => $address]))->assertOk()->getContent());
+
+        // The client link and the dates column on the card.
+        $card = $this->actingAs($manager)->get(\App\Modules\Orders\Filament\Resources\Orders\OrderResource::getUrl('view', ['record' => $branch]))->assertOk()->getContent();
+        $this->assertStringContainsString('data-client-link', $card);
+        foreach (['Клієнт', 'Позиції', 'Дати'] as $name) {
+            $this->assertStringContainsString($name, $card, "[{$name}] is not on the order card");
+            $this->assertStringContainsString($name, $body);
+        }
+
+        // The journal of access: the action called «Журнал» is on both screens the text names.
+        $this->assertStringContainsString('Журнал', $this->actingAs($manager)->get('/admin/roles')->assertOk()->getContent());
+        $this->assertStringContainsString('Журнал', $this->actingAs($manager)->get('/admin/users')->assertOk()->getContent());
+    }
+
+    public function test_the_sentences_of_p_274_that_carry_the_instruction_are_in_the_body(): void
+    {
+        $body = $this->body();
+
+        foreach ([
+            'the receiver pays the carrier' => 'Одержувач платить перевізникові: у суму замовлення доставка не входить.',
+            'empty delivery is not pickup' => 'Порожнє означає «не вказано», а не самовивіз.',
+            'a second taking is refused and says what is taken' => 'вона відмовить і назве, що вже взято',
+            'the sum follows the choice' => 'Сума підставляється за правилом саме для вашого вибору',
+            'imported delivery came from legacy' => 'це те, що записала стара система, а не наше припущення',
+            'imported pickup count' => '«Самовивіз» стоїть у 1493 із 1707',
+            'the access is journalled' => 'Хто, кому й коли дав чи відкликав доступ, записується',
+            'the sidebar choice is kept' => 'вибір памʼятає цей браузер',
+            'the colour is only a hint' => 'Колір лише підказка, самі дати стоять текстом.',
+            'the client card is read-only' => 'картка лише для читання',
+        ] as $what => $sentence) {
+            $this->assertStringContainsString($sentence, $body, "the body of the page lost the sentence: {$what}");
+        }
     }
 }
