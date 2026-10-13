@@ -515,16 +515,13 @@ final class OrderCardPresenter
      */
     public const DATE_TONES = ['1', '2', '3', '4'];
 
-    /** P-267: all lines of the order share one term. */
-    public const DATE_TONE_SAME = 'same';
-
     /** P-267: the fifth and every further term: one neutral tone for all of them, the set does not wrap round. */
     public const DATE_TONE_MORE = 'more';
 
     /**
      * P-267: the tone of the dates cell of each line, in the order of `$items`; null where there is none.
      * Only lines that carry a booking take part. Fewer than two of them: no tone (nothing to compare with).
-     * All with one term: {@see DATE_TONE_SAME}. Otherwise each term, in the order it first appears, takes the
+     * All with one term: no tone either (owner, 2026-10-13: only what differs is lit). Otherwise each term, in the order it first appears, takes the
      * next tone of {@see DATE_TONES}; lines of one term share it. More terms than tones: the rest get
      * {@see DATE_TONE_MORE}, which they share, so the fifth term is told from the first four but not from the sixth.
      *
@@ -546,7 +543,7 @@ final class OrderCardPresenter
 
         $distinct = $with->unique()->values();
         if ($distinct->count() === 1) {
-            return $terms->map(fn (?string $t) => $t === null ? null : self::DATE_TONE_SAME)->all();
+            return array_fill(0, $terms->count(), null);
         }
 
         return $terms->map(fn (?string $t) => $t === null ? null : (self::DATE_TONES[$distinct->search($t)] ?? self::DATE_TONE_MORE))->all();

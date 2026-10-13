@@ -17,13 +17,14 @@ use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalBooking;
 use DOMDocument;
 use DOMXPath;
+use Filament\Support\Facades\FilamentColor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
  * docs/tasks/P-267-different-dates-in-an-order-do-not-catch-the-eye.md: the dates cell of a rental line carries a
- * tone: one calm tone when all terms of the order agree, one tone per term from a closed set when they differ,
- * none for a lone line. Everything goes over real HTTP. Not provable here: that the tones are told apart by an eye
+ * tone: one tone per term from a closed set when the terms differ; none when they agree (owner, 2026-10-13: only
+ * what differs is lit) and none for a lone line. Everything goes over real HTTP. Not provable here: that the tones are told apart by an eye
  * and quiet enough; that is the owner's.
  */
 class OrderItemDateTonesTest extends TestCase
@@ -111,14 +112,18 @@ class OrderItemDateTonesTest extends TestCase
         $this->assertSame('adm-ord-dates adm-ord-dates--1', $cells[0]['class']);
     }
 
-    public function test_equal_terms_give_one_calm_tone_to_every_line(): void
+    /** Owner, 2026-10-13: only different terms are lit. Equal terms give an empty cell, the same as a lone line. */
+    public function test_equal_terms_get_no_colour_at_all(): void
     {
         $order = $this->order();
         foreach (range(1, 3) as $_) {
             $this->rental($order, '2020-03-06');
         }
+        $html = $this->page($order);
 
-        $this->assertSame(['same', 'same', 'same'], array_map($this->tone(...), $this->dateCells($this->page($order))));
+        $this->assertSame(['', '', ''], array_map(fn ($c) => $c['class'], $this->dateCells($html)));
+        $this->assertStringNotContainsString('adm-ord-dates', $html);
+        $this->assertSame([null, null, null], P::dateTones($order->items()->with('rentalBooking')->get()));
     }
 
     public function test_a_lone_line_has_no_tone(): void
@@ -140,7 +145,9 @@ class OrderItemDateTonesTest extends TestCase
         $this->assertStringNotContainsString('adm-ord-dates', $html, 'one booking is one line to compare');
 
         $this->rental($order, '2020-03-06');
-        $this->assertStringContainsString('adm-ord-dates--same', $this->page($order));
+        $this->assertStringNotContainsString('adm-ord-dates', $this->page($order), 'two bookings of one term are not lit either');
+        $this->rental($order, '2020-03-10');
+        $this->assertStringContainsString('adm-ord-dates--1', $this->page($order));
     }
 
     public function test_more_terms_than_tones_does_not_fail_and_the_rest_share_the_spare_tone(): void
@@ -181,7 +188,7 @@ class OrderItemDateTonesTest extends TestCase
             }
         }
 
-        $tones = [...P::DATE_TONES, P::DATE_TONE_SAME, P::DATE_TONE_MORE];
+        $tones = [...P::DATE_TONES, P::DATE_TONE_MORE];
         $this->assertCount(count($tones) * 2, $rules);
         foreach ($tones as $tone) {
             $this->assertArrayHasKey(".adm-ord-dates--{$tone}", $rules);
@@ -192,5 +199,40 @@ class OrderItemDateTonesTest extends TestCase
             $this->assertMatchesRegularExpression('/^\s*background: color-mix\(in srgb, var\(--(gray|primary|warning|success|danger|info)-500\) \d+%, transparent\);\s*$/', $body);
         }
         $this->assertCount(count($tones), array_unique(array_map(fn ($t) => $rules[".adm-ord-dates--{$t}"], $tones)), 'the tones are told apart');
+    }
+
+    /**
+     * The family of each tone, read from the CSS the screen loads: tone => family name.
+     *
+     * @return array<string, string>
+     */
+    private function toneFamilies(): array
+    {
+        $css = preg_replace('!/\*.*?\*/!s', '', file_get_contents(resource_path(self::CSS)));
+        preg_match_all('/^\.adm-ord-dates--(\w+)\s*\{[^}]*var\(--(\w+)-500\)/m', $css, $m, PREG_SET_ORDER);
+
+        return array_column($m, 2, 1);
+    }
+
+    /**
+     * The colour of a tone is told apart by its VALUE, not by the name of its family: Filament's `warning` and the
+     * panel's `primary` are both Amber, two names for one colour (P-267 reopened: terms 1 and 4 of order 2044 were painted
+     * byte for byte alike while a test on names was green). The values are read from FilamentColor, which holds
+     * what the panel really set, so a theme that makes two of the used families equal turns this red too.
+     */
+    public function test_no_two_tones_are_the_same_colour_by_value(): void
+    {
+        $this->page($this->order());
+        $families = $this->toneFamilies();
+        $this->assertSame([...P::DATE_TONES, P::DATE_TONE_MORE], array_map('strval', array_keys($families)), 'every tone is read from the CSS');
+
+        $colors = FilamentColor::getColors();
+        $values = [];
+        foreach ($families as $tone => $family) {
+            $this->assertArrayHasKey($family, $colors, "family {$family} of tone {$tone} is registered");
+            $values[$tone] = (string) $colors[$family][500];
+        }
+
+        $this->assertCount(count($values), array_unique($values), 'tones by value: '.json_encode($values));
     }
 }
