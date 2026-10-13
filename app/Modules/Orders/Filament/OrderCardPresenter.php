@@ -549,6 +549,56 @@ final class OrderCardPresenter
         return $terms->map(fn (?string $t) => $t === null ? null : (self::DATE_TONES[$distinct->search($t)] ?? self::DATE_TONE_MORE))->all();
     }
 
+    /** P-275: the word for a column in which the lines do not agree. */
+    public const TOTAL_DIFFERENT = 'різні';
+
+    /**
+     * P-275: the closing row of the rental table. Only what the lines already show is added up.
+     *
+     *  - quantity, sum, 30 % and deposit are sums; "30 %" adds the per-line figures AS SHOWN (each rounded to whole
+     *    hryvnias), so the column adds up in front of the reader's eyes;
+     *  - "days" and "weekend" are NEVER added: the value when every line with a booking agrees, else "різні";
+     *  - a line that has no figure (30 % null, deposit null, no booking) is counted in `*_missing`, never summed
+     *    as nought. All missing -> the cell says "unknown" (`*_state` = 'none'), some -> the sum and the count
+     *    (`'partial'`), none -> the sum alone (`'all'`).
+     *
+     * @param  Collection<int, OrderItem>  $items
+     * @return array<string, mixed>
+     */
+    public static function itemTotals(Collection $items): array
+    {
+        $items = $items->values();
+        $bookings = $items->map(fn (OrderItem $i) => $i->rentalBooking)->filter(fn ($b) => $b !== null);
+
+        $agree = function (string $field) use ($bookings): ?string {
+            $values = $bookings->map(fn ($b) => $field === 'days' ? (string) $b->billed_days : ($b->is_weekend ? 'так' : 'ні'))->unique();
+
+            return match ($values->count()) {
+                0 => null,
+                1 => $values->first(),
+                default => self::TOTAL_DIFFERENT,
+            };
+        };
+
+        $prepayKnown = $items->filter(fn (OrderItem $i) => $i->total_price !== null);
+        $depositKnown = $bookings->filter(fn ($b) => $b->deposit_amount !== null);
+
+        $state = fn (int $known, int $all): string => $known === 0 ? 'none' : ($known === $all ? 'all' : 'partial');
+
+        return [
+            'quantity' => rtrim(rtrim((string) $items->sum(fn (OrderItem $i) => (float) $i->quantity), '0'), '.'),
+            'total' => self::money($items->sum(fn (OrderItem $i) => (float) $i->total_price)),
+            'days' => $agree('days'),
+            'weekend' => $agree('weekend'),
+            'prepay' => self::money($prepayKnown->sum(fn (OrderItem $i) => round((float) $i->total_price * self::PREPAYMENT_RATE))),
+            'prepay_state' => $state($prepayKnown->count(), $items->count()),
+            'prepay_missing' => $items->count() - $prepayKnown->count(),
+            'deposit' => self::money($depositKnown->sum(fn ($b) => (float) $b->deposit_amount)),
+            'deposit_state' => $state($depositKnown->count(), $items->count()),
+            'deposit_missing' => $items->count() - $depositKnown->count(),
+        ];
+    }
+
     /**
      * @return array{rental: Collection<int, OrderItem>, sale: Collection<int, OrderItem>}
      */

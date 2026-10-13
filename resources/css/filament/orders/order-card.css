@@ -113,6 +113,16 @@
 .dark .adm-ord-dates--4 { background: color-mix(in srgb, var(--success-500) 22%, transparent); }
 .dark .adm-ord-dates--more { background: color-mix(in srgb, var(--gray-500) 22%, transparent); }
 
+/* P-275: a rental line lights under the pointer as a row of the orders list does: Filament's own rule is
+   `.fi-ta-row.fi-clickable:hover` with `var(--gray-50)` (5% white in the dark). Written out here with the same token
+   rather than borrowing the two classes, which would hang our markup on Filament's. The closing row is a `tfoot`,
+   so this rule never meets it. */
+.adm-ord-item-row:hover { background-color: var(--gray-50); }
+.dark .adm-ord-item-row:hover { background-color: color-mix(in srgb, white 5%, transparent); }
+
+.adm-ord-items-total td { font-weight: 600; border-top: 1px solid var(--gray-300); }
+.dark .adm-ord-items-total td { border-top-color: var(--gray-600); }
+
 .fi-orders-muted {
     color: var(--gray-400);
     font-style: italic;

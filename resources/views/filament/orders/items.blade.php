@@ -43,7 +43,7 @@
                         @foreach ($items as $item)
                             @php $booking = $item->rentalBooking; @endphp
                             @php $thumb = P::thumbnail($item); @endphp
-                            <tr>
+                            <tr @if ($key === 'rental') class="adm-ord-item-row" @endif>
                                 <td class="fi-orders-thumb">
                                     @if ($thumb !== null)
                                         <img class="fi-orders-thumb-img" src="{{ $thumb['src'] }}" alt="" loading="lazy" @if ($thumb['width']) width="{{ $thumb['width'] }}" @endif @if ($thumb['height']) height="{{ $thumb['height'] }}" @endif>
@@ -105,6 +105,42 @@
                             </tr>
                         @endforeach
                     </tbody>
+                    @if ($key === 'rental' && $items->count() > 1)
+                        {{-- P-275: the closing row is a tfoot, not a last row of the tbody, so the hover rule of the rows never reaches it. --}}
+                        @php $total = P::itemTotals($items); @endphp
+                        <tfoot data-items-total>
+                            <tr class="adm-ord-items-total">
+                                <td></td>
+                                <td>Разом</td>
+                                <td class="fi-orders-num" data-total="quantity">{{ $total['quantity'] }}</td>
+                                <td class="fi-orders-num" data-total="price"></td>
+                                <td class="fi-orders-num" data-total="sum">{{ $total['total'] }}</td>
+                                <td></td>
+                                <td class="fi-orders-num" data-total="days">{{ $total['days'] }}</td>
+                                <td data-total="weekend">{{ $total['weekend'] }}</td>
+                                <td class="fi-orders-num" data-total="prepay">
+                                    @if ($total['prepay_state'] === 'none')
+                                        <span class="fi-orders-muted">—</span>
+                                    @else
+                                        {{ $total['prepay'] }}
+                                        @if ($total['prepay_state'] === 'partial')
+                                            <span class="fi-orders-muted">({{ $total['prepay_missing'] }} без суми)</span>
+                                        @endif
+                                    @endif
+                                </td>
+                                <td data-total="deposit">
+                                    @if ($total['deposit_state'] === 'none')
+                                        <span class="fi-orders-muted" title="{{ P::DEPOSIT_UNKNOWN_HINT }}">{{ P::DEPOSIT_UNKNOWN }}</span>
+                                    @else
+                                        {{ $total['deposit'] }}
+                                        @if ($total['deposit_state'] === 'partial')
+                                            <span class="fi-orders-muted">({{ $total['deposit_missing'] }} без застави)</span>
+                                        @endif
+                                    @endif
+                                </td>
+                            </tr>
+                        </tfoot>
+                    @endif
                 </table>
                 @if ($key === 'rental')
                     <div class="adm-ord-info">
