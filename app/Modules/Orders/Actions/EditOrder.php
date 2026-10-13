@@ -5,6 +5,7 @@ namespace App\Modules\Orders\Actions;
 use App\Models\User;
 use App\Modules\Customers\Etl\PhoneKey;
 use App\Modules\Customers\Models\Client;
+use App\Modules\Orders\Enums\DeliveryMethod;
 use App\Modules\Orders\Enums\DiscountReason;
 use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderEventType;
@@ -67,7 +68,7 @@ use InvalidArgumentException;
  * figure or text is a change named `deposit` in the journal.
  *
  * Never touched: `orders.status` (that is {@see TransitionOrder}; `Order`
- * would throw), `deposits`, fleet units and occupancies, delivery, the
+ * would throw), `deposits`, fleet units and occupancies, delivery beyond what `$delivery` names (P-269), the
  * bookings' statuses. A save that changes
  * nothing writes nothing, not even an event.
  */
@@ -89,6 +90,7 @@ final class EditOrder
         null|string|DiscountReason $discountReason = null,
         ?CustomDeposit $customDeposit = null,
         ?ChannelCorrection $channel = null,
+        ?DeliveryCorrection $delivery = null,
     ): EditedOrder {
         if (! $actor->exists) {
             throw new InvalidArgumentException('Editing an order needs a stored actor.');
@@ -99,7 +101,7 @@ final class EditOrder
 
         $rule = RentalShopSetting::current()->depositRule();
 
-        return DB::transaction(function () use ($actor, $order, $lines, $replaceClientId, $correctClient, $discountAmount, $discountReason, $customDeposit, $channel, $rule): EditedOrder {
+        return DB::transaction(function () use ($actor, $order, $lines, $replaceClientId, $correctClient, $discountAmount, $discountReason, $customDeposit, $channel, $delivery, $rule): EditedOrder {
             // Read from the locked row, not from the caller's model (as TransitionOrder does).
             $current = Order::query()->lockForUpdate()->findOrFail($order->getKey());
 
@@ -138,6 +140,11 @@ final class EditOrder
                 $changes[] = 'channel';
             }
 
+            $deliveryNote = $this->writeDelivery($current, $delivery);
+            if ($deliveryNote !== null) {
+                $changes[] = 'delivery';
+            }
+
             if ($changes === []) {
                 $order->setRawAttributes($current->getAttributes(), true);
 
@@ -158,7 +165,11 @@ final class EditOrder
                 'from_status' => null,
                 'to_status' => null,
                 'occurred_at' => now(),
-                'note' => implode('; ', array_map(fn (string $c): string => $c === 'channel' ? (string) $channelNote : self::CHANGE_WORDS[$c], $changes)),
+                'note' => implode('; ', array_map(fn (string $c): string => match ($c) {
+                    'channel' => (string) $channelNote,
+                    'delivery' => (string) $deliveryNote,
+                    default => self::CHANGE_WORDS[$c],
+                }, $changes)),
             ]);
 
             $found = array_map(
@@ -179,6 +190,7 @@ final class EditOrder
         'discount' => 'знижка',
         'deposit' => 'застава',
         'channel' => 'канал',
+        'delivery' => 'доставка',
     ];
 
     /** @return array{0: string, 1: ?DiscountReason} */
@@ -224,6 +236,52 @@ final class EditOrder
         RentalBooking::query()->where('order_id', $order->id)->update(['channel' => $channel->to?->value]);
 
         return self::CHANGE_WORDS['channel'].': '.OrderChannel::labelOf($was).' → '.OrderChannel::labelOf($channel->to);
+    }
+
+    /**
+     * P-269: delivery is a fact of this order (P-70), written by hand; no carrier is asked. The note
+     * names both states in words ("доставка: не вказано → Відділення Нової Пошти, Київ, ..."),
+     * because "delivery changed" tells the next reader nothing. Returns null when nothing was
+     * asked or the stored columns already are what the form says. `shipping_amount` is not
+     * touched here and is not in the total (see {@see OrderTotal}).
+     */
+    private function writeDelivery(Order $order, ?DeliveryCorrection $delivery): ?string
+    {
+        if ($delivery === null) {
+            return null;
+        }
+
+        $to = $delivery->columns();
+        $was = self::deliveryWords($order->delivery_method?->value, [
+            'delivery_city' => $order->delivery_city,
+            'delivery_branch_name' => $order->delivery_branch_name,
+            'delivery_branch_address' => $order->delivery_branch_address,
+            'delivery_address' => $order->delivery_address,
+        ]);
+        $now = self::deliveryWords($to['delivery_method'], $to);
+
+        if ($was === $now && $order->delivery_method?->value === $to['delivery_method']) {
+            return null;
+        }
+
+        $order->forceFill($to);
+
+        return self::CHANGE_WORDS['delivery'].': '.$was.' → '.$now;
+    }
+
+    /** @param  array<string, ?string>  $columns */
+    private static function deliveryWords(?string $method, array $columns): string
+    {
+        if ($method === null) {
+            return 'не вказано';
+        }
+
+        $parts = array_merge(
+            [DeliveryMethod::from($method)->label()],
+            array_values(array_filter(array_map(fn (string $c): ?string => $columns[$c] ?? null, DeliveryCorrection::COLUMNS), fn ($v) => filled($v))),
+        );
+
+        return implode(', ', $parts);
     }
 
     private function writeCustomDeposit(Order $order, ?CustomDeposit $custom): bool

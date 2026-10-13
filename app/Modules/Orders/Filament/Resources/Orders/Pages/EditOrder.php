@@ -6,9 +6,11 @@ use App\Modules\Customers\Models\Client;
 use App\Modules\Customers\Filament\PhoneShape;
 use App\Modules\Orders\Actions\EditOrder as EditOrderAction;
 use App\Modules\Orders\Actions\ChannelCorrection;
+use App\Modules\Orders\Actions\DeliveryCorrection;
 use App\Modules\Orders\Actions\EditedOrder;
 use App\Modules\Orders\Actions\OrderEditRefused;
 use App\Modules\Orders\Actions\OrderLineRefused;
+use App\Modules\Orders\Enums\DeliveryMethod;
 use App\Modules\Orders\Enums\DiscountReason;
 use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderItemKind;
@@ -47,7 +49,8 @@ use Illuminate\Support\Facades\Gate;
  *
  * There is no price field anywhere on it: a line's price is shown under the
  * line, read from `RentalQuote` through {@see OrderFormPresenter}. Status,
- * deposit, delivery and the fleet are not here (other actions own them).
+ * and the fleet are not here (other actions own them). Delivery is (P-269): typed by
+ * the manager, fields by method, never into the sum; `shipping_amount` has no field.
  *
  * An imported order (`legacy_id`, ADR 0029) never gets the form: the page
  * sends the manager back to the card with the reason and where to fix it now.
@@ -96,6 +99,7 @@ class EditOrder extends EditRecord
                 TextInput::make('client_name')
                     ->label('Імʼя')
                     ->maxLength(255)
+                    ->helperText(self::CORRECTION_REACH)
                     ->visible(fn (Get $get): bool => $get('client_mode') === 'correct')
                     ->required(fn (Get $get): bool => $get('client_mode') === 'correct'),
                 PhoneShape::field(TextInput::make('client_phone'), fn (): ?string => $this->getRecord()->customer?->phone)
@@ -162,6 +166,31 @@ class EditOrder extends EditRecord
                     ->required(fn (Get $get): bool => is_numeric($get('discount_amount')) && (float) $get('discount_amount') > 0)
                     ->helperText('Без причини знижка не зберігається.'),
             ]),
+            Section::make('Доставка')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
+                // P-269: typed by the manager; no branch directory, no carrier API. Empty is "not recorded", never pickup.
+                Select::make('delivery_method')
+                    ->label('Спосіб')
+                    ->options(fn (): array => DeliveryMethod::options())
+                    ->placeholder('Не вказано')
+                    ->live()
+                    ->helperText('Одержувач платить перевізникові; у суму замовлення доставка не входить.'),
+                TextInput::make('delivery_city')
+                    ->label('Місто')
+                    ->maxLength(255)
+                    ->visible(fn (Get $get): bool => self::deliveryIs($get, DeliveryMethod::NovaPoshtaBranch, DeliveryMethod::Address)),
+                TextInput::make('delivery_branch_name')
+                    ->label('Відділення')
+                    ->maxLength(255)
+                    ->visible(fn (Get $get): bool => self::deliveryIs($get, DeliveryMethod::NovaPoshtaBranch)),
+                TextInput::make('delivery_branch_address')
+                    ->label('Адреса відділення')
+                    ->maxLength(500)
+                    ->visible(fn (Get $get): bool => self::deliveryIs($get, DeliveryMethod::NovaPoshtaBranch)),
+                TextInput::make('delivery_address')
+                    ->label('Адреса доставки')
+                    ->maxLength(500)
+                    ->visible(fn (Get $get): bool => self::deliveryIs($get, DeliveryMethod::Address)),
+            ]),
             Section::make('Звідки замовлення')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
                 // P-223: the channel is a fact about the past; correcting it leaves a line in the journal.
                 // Empty is an answer ("not known", P-221), so the field is never required.
@@ -172,6 +201,14 @@ class EditOrder extends EditRecord
                     ->helperText('Виправлення каналу лишає запис у журналі замовлення.'),
             ]),
         ])]);
+    }
+
+    /** P-269: the client is shared, so a correction goes further than this order. Under the name: the phone's slot holds its format hint, the radio's the refusal for an imported client. */
+    public const CORRECTION_REACH = 'Виправлення змінить цю людину в усіх її замовленнях, зокрема в закритих. Якщо це інша людина, оберіть вище «Замінити іншим клієнтом».';
+
+    private static function deliveryIs(Get $get, DeliveryMethod ...$methods): bool
+    {
+        return in_array($get('delivery_method'), array_map(fn (DeliveryMethod $m): string => $m->value, $methods), true);
     }
 
     /** @return array<string, string> */
@@ -227,6 +264,11 @@ class EditOrder extends EditRecord
             'discount_amount' => (float) $order->discount_amount,
             'discount_reason' => $order->discount_reason?->value,
             'channel' => $order->channel?->value,
+            'delivery_method' => $order->delivery_method?->value,
+            'delivery_city' => $order->delivery_city,
+            'delivery_branch_name' => $order->delivery_branch_name,
+            'delivery_branch_address' => $order->delivery_branch_address,
+            'delivery_address' => $order->delivery_address,
             ...OrderFormDeposit::fillFor($order),
         ];
     }
@@ -246,6 +288,13 @@ class EditOrder extends EditRecord
                 filled($data['discount_reason'] ?? null) ? $data['discount_reason'] : null,
                 OrderFormDeposit::customOf($data),
                 new ChannelCorrection(OrderChannel::tryFrom((string) ($data['channel'] ?? ''))),
+                new DeliveryCorrection(
+                    DeliveryMethod::tryFrom((string) ($data['delivery_method'] ?? '')),
+                    $data['delivery_city'] ?? null,
+                    $data['delivery_branch_name'] ?? null,
+                    $data['delivery_branch_address'] ?? null,
+                    $data['delivery_address'] ?? null,
+                ),
             );
         } catch (OrderLineRefused|OrderEditRefused|ImportedOrderIsReadOnly $e) {
             Notification::make()->title('Замовлення не збережено')->body($e->getMessage())->danger()->persistent()->send();
