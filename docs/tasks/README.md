@@ -327,6 +327,7 @@
 | P-270 | [Гроші з документом і повернення частинами](P-270-a-deposit-of-money-and-a-document-is-two-presses.md) | porter | todo |
 | P-271 | [Трафарет у журналі](P-271-the-journal-rows-run-together.md) | porter | todo |
 | P-272 | [Журнал доступу](P-272-who-gave-whom-access-is-not-recorded.md) | porter | todo |
+| P-273 | [Імпорт доставки](P-273-delivery-stayed-in-legacy.md) | etl-builder | todo |
 
 ## Порядок роботи
 
