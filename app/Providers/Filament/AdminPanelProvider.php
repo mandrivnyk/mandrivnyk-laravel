@@ -57,6 +57,9 @@ class AdminPanelProvider extends PanelProvider
             ->login()
             // P-77: width is the panel's business; no page sets its own.
             ->maxContentWidth(Width::Full)
+            // P-268: the sidebar hides entirely on a wide screen, by Filament's own button. The choice
+            // lives in the browser (Alpine $persist, localStorage), not in the user row: owner's decision.
+            ->sidebarFullyCollapsibleOnDesktop()
             ->colors([
                 'primary' => Color::Amber,
             ])
