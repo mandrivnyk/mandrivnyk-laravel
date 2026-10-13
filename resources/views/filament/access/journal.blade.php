@@ -14,7 +14,7 @@
         <tbody>
             @foreach ($lines as $line)
                 <tr>
-                    <td style="padding: 4px 8px; white-space: nowrap;">{{ $line->occurred_at->format('d.m.Y H:i') }}</td>
+                    <td style="padding: 4px 8px; white-space: nowrap;">{{ \App\Modules\Rental\ShopTime::format($line->occurred_at) }}</td>
                     <td style="padding: 4px 8px;">{{ $line->actorLabel() }}</td>
                     <td style="padding: 4px 8px;">{{ $line->note }}</td>
                 </tr>
