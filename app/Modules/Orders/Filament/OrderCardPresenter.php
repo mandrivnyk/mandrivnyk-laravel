@@ -509,6 +509,50 @@ final class OrderCardPresenter
     }
 
     /**
+     * P-267: the closed set of tones for the dates of an order's rental lines. Four, because the most different
+     * terms one order ever had is four (measured 2026-10-13, order legacy_id 1704); the tone is named, never
+     * computed from a date. Each name is a CSS modifier `adm-ord-dates--<name>` (order-card.css).
+     */
+    public const DATE_TONES = ['1', '2', '3', '4'];
+
+    /** P-267: all lines of the order share one term. */
+    public const DATE_TONE_SAME = 'same';
+
+    /** P-267: the fifth and every further term: one neutral tone for all of them, the set does not wrap round. */
+    public const DATE_TONE_MORE = 'more';
+
+    /**
+     * P-267: the tone of the dates cell of each line, in the order of `$items`; null where there is none.
+     * Only lines that carry a booking take part. Fewer than two of them: no tone (nothing to compare with).
+     * All with one term: {@see DATE_TONE_SAME}. Otherwise each term, in the order it first appears, takes the
+     * next tone of {@see DATE_TONES}; lines of one term share it. More terms than tones: the rest get
+     * {@see DATE_TONE_MORE}, which they share, so the fifth term is told from the first four but not from the sixth.
+     *
+     * @param  Collection<int, OrderItem>  $items
+     * @return list<?string>
+     */
+    public static function dateTones(Collection $items): array
+    {
+        $terms = $items->values()->map(function (OrderItem $item): ?string {
+            $booking = $item->rentalBooking;
+
+            return $booking === null ? null : $booking->date_from?->format('Y-m-d').'|'.$booking->date_to?->format('Y-m-d');
+        });
+
+        $with = $terms->filter(fn (?string $t) => $t !== null);
+        if ($with->count() < 2) {
+            return array_fill(0, $terms->count(), null);
+        }
+
+        $distinct = $with->unique()->values();
+        if ($distinct->count() === 1) {
+            return $terms->map(fn (?string $t) => $t === null ? null : self::DATE_TONE_SAME)->all();
+        }
+
+        return $terms->map(fn (?string $t) => $t === null ? null : (self::DATE_TONES[$distinct->search($t)] ?? self::DATE_TONE_MORE))->all();
+    }
+
+    /**
      * @return array{rental: Collection<int, OrderItem>, sale: Collection<int, OrderItem>}
      */
     public static function itemGroups(Order $order): array

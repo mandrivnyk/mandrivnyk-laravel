@@ -94,6 +94,26 @@
     background: color-mix(in srgb, var(--gray-500) 10%, transparent);
 }
 
+/* P-267: the dates cell of a rental line in the items block; it hangs on its own class, never on `.fi-orders-table`
+   (the deposit and the events tables share that one). A hint, not an accent: the family's colour at 14% over the
+   page (22% in the dark), text colour untouched, the dates stay text. The closed set: 1-4 are the terms in the order
+   they appear, `more` is every term after the fourth; `same` is the one calm tone of an order whose lines share a term.
+   TO MOVE "SAME TERMS" TO GREY (the owner's open question): change the one family in `.adm-ord-dates--same` and its
+   dark twin below, `--success-500` to `--gray-500`; nothing else reads it. */
+.adm-ord-dates--same { background: color-mix(in srgb, var(--success-500) 14%, transparent); }
+.adm-ord-dates--1 { background: color-mix(in srgb, var(--warning-500) 14%, transparent); }
+.adm-ord-dates--2 { background: color-mix(in srgb, var(--info-500) 14%, transparent); }
+.adm-ord-dates--3 { background: color-mix(in srgb, var(--danger-500) 14%, transparent); }
+.adm-ord-dates--4 { background: color-mix(in srgb, var(--primary-500) 14%, transparent); }
+.adm-ord-dates--more { background: color-mix(in srgb, var(--gray-500) 14%, transparent); }
+
+.dark .adm-ord-dates--same { background: color-mix(in srgb, var(--success-500) 22%, transparent); }
+.dark .adm-ord-dates--1 { background: color-mix(in srgb, var(--warning-500) 22%, transparent); }
+.dark .adm-ord-dates--2 { background: color-mix(in srgb, var(--info-500) 22%, transparent); }
+.dark .adm-ord-dates--3 { background: color-mix(in srgb, var(--danger-500) 22%, transparent); }
+.dark .adm-ord-dates--4 { background: color-mix(in srgb, var(--primary-500) 22%, transparent); }
+.dark .adm-ord-dates--more { background: color-mix(in srgb, var(--gray-500) 22%, transparent); }
+
 .fi-orders-muted {
     color: var(--gray-400);
     font-style: italic;

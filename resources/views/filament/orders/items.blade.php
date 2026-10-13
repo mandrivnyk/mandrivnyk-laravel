@@ -39,6 +39,7 @@
                         </tr>
                     </thead>
                     <tbody>
+                        @php $dateTones = $key === 'rental' ? P::dateTones($items) : []; @endphp
                         @foreach ($items as $item)
                             @php $booking = $item->rentalBooking; @endphp
                             @php $thumb = P::thumbnail($item); @endphp
@@ -81,7 +82,8 @@
                                     @if ($booking === null)
                                         <td colspan="5"><span class="fi-orders-muted">бронювання немає</span></td>
                                     @else
-                                        <td>{{ $booking->date_from?->format('d.m.Y') }} — {{ $booking->date_to?->format('d.m.Y') }}</td>
+                                        {{-- P-267: the tone is a hint on the cell; the dates stay text, a reader who tells no colours loses nothing. --}}
+                                        <td @if ($dateTones[$loop->index] ?? null) class="adm-ord-dates adm-ord-dates--{{ $dateTones[$loop->index] }}" @endif>{{ $booking->date_from?->format('d.m.Y') }} — {{ $booking->date_to?->format('d.m.Y') }}</td>
                                         <td class="fi-orders-num">{{ $booking->billed_days }}</td>
                                         <td>{{ $booking->is_weekend ? 'так' : 'ні' }}</td>
                                         <td class="fi-orders-num fi-orders-prepay">
