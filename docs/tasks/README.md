@@ -319,6 +319,7 @@
 | P-262 | [Червоне вікно доби](P-262-the-build-is-red-for-three-hours-a-day.md) | porter | review |
 | P-263 | [Перевірене окремо від неперевіреного](P-263-the-queue-does-not-show-what-is-already-checked.md) | porter | review |
 | P-264 | [Інструкція наздоганяє систему](P-264-the-instruction-tells-the-manager-things-that-are-no-longer-true.md) | porter | todo |
+| P-265 | [Місце під примітку](P-265-the-note-column-gets-the-least-room.md) | porter | todo |
 
 ## Порядок роботи
 
