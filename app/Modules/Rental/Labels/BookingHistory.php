@@ -48,12 +48,7 @@ final class BookingHistory
 
     public static function line(RentalBookingEvent $event): string
     {
-        $to = BookingStatusLabel::label($event->to_status);
-        $change = match (true) {
-            $event->from_status === null => self::NO_STATE.' → '.$to,
-            $event->from_status === $event->to_status => self::SAME_STATE.$to,
-            default => BookingStatusLabel::label($event->from_status).' → '.$to,
-        };
+        $change = self::change($event);
 
         $parts = [
             \App\Modules\Rental\ShopTime::format($event->occurred_at) ?? 'час не записано',
@@ -65,5 +60,17 @@ final class BookingHistory
         }
 
         return implode(' · ', $parts);
+    }
+
+    /** P-280: the transition of one event in words, for the journals screen as well; the same words as {@see line()}. */
+    public static function change(RentalBookingEvent $event): string
+    {
+        $to = BookingStatusLabel::label($event->to_status);
+
+        return match (true) {
+            $event->from_status === null => self::NO_STATE.' → '.$to,
+            $event->from_status === $event->to_status => self::SAME_STATE.$to,
+            default => BookingStatusLabel::label($event->from_status).' → '.$to,
+        };
     }
 }

@@ -169,6 +169,6 @@ class PowerMenuTest extends TestCase
 
         $body = $this->text($this->get(RoleResource::getUrl('create'))->assertOk()->getContent());
 
-        $this->assertStringContainsString('«Ролі» і «Користувачі» не дає жодна галочка — їх відкриває лише повний доступ.', $body);
+        $this->assertStringContainsString('«Ролі», «Користувачі» і «Журнал» не дає жодна галочка — їх відкриває лише повний доступ.', $body);
     }
 }

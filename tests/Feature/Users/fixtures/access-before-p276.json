@@ -43,6 +43,7 @@
         "ability App\\Modules\\Rental\\Policies\\RentalBookingPolicy::view",
         "ability App\\Modules\\Rental\\Policies\\RentalBookingPolicy::viewAny",
         "screen App\\Filament\\Pages\\Development",
+        "screen App\\Filament\\Pages\\Journal",
         "screen App\\Filament\\Resources\\Roles\\RoleResource",
         "screen App\\Filament\\Resources\\Users\\UserResource",
         "screen App\\Modules\\Customers\\Filament\\Resources\\Clients\\ClientResource",

@@ -51,7 +51,7 @@ class RolesScreenTest extends TestCase
 
     public function test_the_screen_has_a_named_place_that_is_not_a_power(): void
     {
-        $this->assertSame([RoleResource::class, \App\Filament\Resources\Users\UserResource::class], PowerLayout::fullAccessOnly());
+        $this->assertSame([RoleResource::class, \App\Filament\Resources\Users\UserResource::class, \App\Filament\Pages\Journal::class], PowerLayout::fullAccessOnly());
         $this->assertCount(8, PowerLayout::homes());
         $this->assertNull(PowerLayout::homeOf(RoleResource::class), 'no power owns the roles screen');
         $this->assertTrue(PowerLayout::opensForFullAccess($this->owner(), RoleResource::class));

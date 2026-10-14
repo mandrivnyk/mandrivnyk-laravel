@@ -123,7 +123,7 @@ class PowerLayoutTest extends TestCase
         $this->assertCount(8, $screens);
         $this->assertSame([], array_diff($this->discoveredAbilities(), $abilities));
         $this->assertSame([], array_diff($this->discoveredScreens(), $screens, PowerLayout::fullAccessOnly()));
-        $this->assertCount(2, PowerLayout::fullAccessOnly(), 'P-258/P-259: the roles screen and the users screen are the two that only full access opens');
+        $this->assertCount(3, PowerLayout::fullAccessOnly(), 'P-258/P-259/P-280: the roles screen, the users screen and the journals screen are the three that only full access opens');
     }
 
     public function test_the_layout_is_the_one_the_owner_confirmed(): void

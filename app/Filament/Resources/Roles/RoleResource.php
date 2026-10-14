@@ -90,7 +90,10 @@ class RoleResource extends Resource
     {
         $words = array_map(fn (string $w) => '«'.$w.'»', PowerMenu::fullAccessOnlyScreens());
 
-        return implode(' і ', $words).' не дає жодна галочка — їх відкриває лише повний доступ.';
+        // P-280: three screens now (roles, users, journals): commas, then " і " before the last. For two it is as before.
+        $said = count($words) > 1 ? implode(', ', array_slice($words, 0, -1)).' і '.end($words) : ($words[0] ?? '');
+
+        return $said.' не дає жодна галочка — їх відкриває лише повний доступ.';
     }
 
     /** The refusal of an action, in the words the action gave, on the screen instead of a white page. */
