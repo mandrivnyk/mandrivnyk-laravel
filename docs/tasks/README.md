@@ -338,7 +338,7 @@
 | P-281 | [Формат строку](P-281-a-range-repeats-the-year-it-already-said.md) | porter | review |
 | P-282 | [Строк одним рядком](P-282-the-term-and-its-length-are-one-thing.md) | porter | review |
 | P-283 | [Порядок стовпців](P-283-the-columns-of-the-lines-keep-the-order-someone-chose.md) | porter | review |
-| P-284 | [Підсвітка рядка всюди](P-284-twelve-lists-of-fifteen-do-not-light-the-row.md) | porter | todo |
+| P-284 | [Підсвітка рядка всюди](P-284-twelve-lists-of-fifteen-do-not-light-the-row.md) | porter | review |
 
 ## Порядок роботи
 
