@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 #[Fillable([
     'phone', 'sender_email', 'hours_mode', 'hours_days', 'hours_from', 'hours_to', 'order_number_format',
-    'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'term_format', 'term_days_place', 'list_grid',
+    'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'term_format', 'term_days_place', 'list_grid', 'term_tones', 'term_repeat',
 ])]
 class RentalShopSetting extends Model
 {
@@ -58,6 +58,11 @@ class RentalShopSetting extends Model
 
     public const GRIDS = [self::GRID_ROWS, self::GRID_BOTH, self::GRID_COLS, self::GRID_NONE];
 
+    /** P-287: whether a term that is one for every line of the group stands in each line or once, in the row of the group. */
+    public const REPEAT_EACH = 'each';
+
+    public const REPEAT_ONCE = 'once';
+
     /** The placeholder legacy used in the format; kept so the owner reads the same string. */
     public const ORDER_ID_PLACEHOLDER = '{$order.id}';
 
@@ -85,11 +90,14 @@ class RentalShopSetting extends Model
         'term_days_place' => self::DAYS_UNDER,
         // P-286: the lines in force before the owner could choose.
         'list_grid' => self::GRID_ROWS,
+        // P-287: what the order card did before the owner could choose: different terms painted, every line with its term.
+        'term_tones' => true,
+        'term_repeat' => self::REPEAT_EACH,
     ];
 
     protected function casts(): array
     {
-        return ['hours_days' => 'array', 'deposit_documents' => 'array', 'deposit_forms' => 'array', 'deposit_document_percent' => 'integer'];
+        return ['hours_days' => 'array', 'deposit_documents' => 'array', 'deposit_forms' => 'array', 'deposit_document_percent' => 'integer', 'term_tones' => 'boolean'];
     }
 
     protected static function booted(): void

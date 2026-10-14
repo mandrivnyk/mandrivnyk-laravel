@@ -14,6 +14,7 @@ use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Orders\Numbering\OrderNumber;
 use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
+use App\Modules\Rental\Models\RentalShopSetting;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
@@ -530,6 +531,11 @@ final class OrderCardPresenter
      */
     public static function dateTones(Collection $items): array
     {
+        // P-287: the owner's tick. Off is no colour at all, whatever the terms are; on is P-267 as it was.
+        if (! (RentalShopSetting::current()->term_tones ?? true)) {
+            return array_fill(0, $items->count(), null);
+        }
+
         $terms = $items->values()->map(function (OrderItem $item): ?string {
             $booking = $item->rentalBooking;
 
@@ -547,6 +553,32 @@ final class OrderCardPresenter
         }
 
         return $terms->map(fn (?string $t) => $t === null ? null : (self::DATE_TONES[$distinct->search($t)] ?? self::DATE_TONE_MORE))->all();
+    }
+
+    /**
+     * P-287: the one term of a group, when the owner chose to say it once and it really is one: at least two lines have a
+     * booking and every one of them has the same pair of dates. Else null, and the column stays. This is the exact
+     * opposite of {@see dateTones()}, which paints only when the terms differ, so the two never meet on one table.
+     *
+     * @param  Collection<int, OrderItem>  $items
+     * @return array{0: \Carbon\CarbonInterface, 1: \Carbon\CarbonInterface}|null
+     */
+    public static function sharedTerm(Collection $items): ?array
+    {
+        if (RentalShopSetting::current()->term_repeat !== RentalShopSetting::REPEAT_ONCE) {
+            return null;
+        }
+
+        $bookings = $items->map(fn (OrderItem $item) => $item->rentalBooking)->filter(fn ($b) => $b !== null && $b->date_from !== null && $b->date_to !== null)->values();
+        $withAny = $items->filter(fn (OrderItem $item) => $item->rentalBooking !== null)->count();
+        if ($bookings->count() < 2 || $bookings->count() !== $withAny) {
+            return null;
+        }
+        if ($bookings->map(fn ($b) => $b->date_from->format('Y-m-d').'|'.$b->date_to->format('Y-m-d'))->unique()->count() !== 1) {
+            return null;
+        }
+
+        return [$bookings[0]->date_from, $bookings[0]->date_to];
     }
 
     /**

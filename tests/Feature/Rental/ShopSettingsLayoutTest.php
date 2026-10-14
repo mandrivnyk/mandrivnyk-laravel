@@ -80,7 +80,7 @@ class ShopSettingsLayoutTest extends TestCase
             'Години роботи' => ['hours_mode', 'hours_days', 'hours_from', 'hours_to'],
             'Замовлення' => ['order_number_format'],
             'Застава' => ['deposit_document_percent', 'deposit_documents', 'deposit_forms'],
-            'Вигляд строку' => ['term_format', 'term_days_place'],
+            'Вигляд строку' => ['term_format', 'term_days_place', 'term_tones', 'term_repeat'], // P-287 adds the tick and the choice to this tab
             'Вигляд списків' => ['list_grid'],
         ], array_map(fn ($b) => $this->fieldNames($b), $blocks));
     }

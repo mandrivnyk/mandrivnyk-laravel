@@ -25,7 +25,7 @@ final class ShopSettingsJournal
     public const FIELDS = [
         'name_uk', 'name_ru', 'phone', 'sender_email', 'hours_mode', 'hours_days', 'hours_from', 'hours_to',
         'order_number_format', 'deposit_document_percent', 'deposit_documents', 'deposit_forms',
-        'term_format', 'term_days_place', 'list_grid',
+        'term_format', 'term_days_place', 'term_tones', 'term_repeat', 'list_grid',
     ];
 
     /**
@@ -115,6 +115,9 @@ final class ShopSettingsJournal
             $words = array_map(fn ($v) => $options[$v] ?? (string) $v, $value);
 
             return $words === [] ? 'порожньо' : implode(', ', array_map(fn ($w) => "«{$w}»", $words));
+        }
+        if (is_bool($value)) {
+            return $value ? 'увімкнено' : 'вимкнено';
         }
         if ($value === null || $value === '') {
             return 'порожньо';

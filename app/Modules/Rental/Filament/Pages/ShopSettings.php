@@ -8,6 +8,7 @@ use App\Modules\Rental\Settings\ShopSettingsJournal;
 use App\Modules\Rental\ShopTime;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\TagsInput;
@@ -66,7 +67,7 @@ class ShopSettings extends Page
 
         $this->form->fill($row->only([
             'phone', 'sender_email', 'hours_mode', 'hours_days', 'hours_from', 'hours_to', 'order_number_format',
-            'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'term_format', 'term_days_place', 'list_grid',
+            'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'term_format', 'term_days_place', 'list_grid', 'term_tones', 'term_repeat',
         ]) + ['name_uk' => $row->nameIn('uk'), 'name_ru' => $row->nameIn('ru')]);
     }
 
@@ -177,6 +178,20 @@ class ShopSettings extends Page
                             RentalShopSetting::DAYS_UNDER => '20.08 — 29.08.2026, нижче (9 днів)',
                             RentalShopSetting::DAYS_INLINE => '20.08 — 29.08.2026 (9 днів)',
                         ]),
+                    // P-287: a plain tick; off means no colour at all, on means P-267 as it was.
+                    Checkbox::make('term_tones')
+                        ->label('Підсвічувати строки')
+                        ->helperText('Увімкнено: різні строки в одному замовленні — різними кольорами, однакові — одним. Вимкнено: жодного кольору. Замовлення, де всі строки однакові, не фарбується в жодному стані.'),
+                    Radio::make('term_repeat')
+                        ->label('Однаковий строк')
+                        ->options([
+                            RentalShopSetting::REPEAT_EACH => 'У кожному рядку',
+                            RentalShopSetting::REPEAT_ONCE => 'Один раз на групу',
+                        ])
+                        ->descriptions([
+                            RentalShopSetting::REPEAT_EACH => 'Як було досі: строк стоїть у кожній позиції.',
+                            RentalShopSetting::REPEAT_ONCE => 'Оренда (5) · 20.08 — 29.08.2026: строк у рядку групи, стовпця «Строк» у таблиці немає. Діє, лише коли строк справді один для всіх; щойно строки різні, стовпець повертається.',
+                        ]),
                 ]),
                 Tab::make('Вигляд списків')->schema([
                     // P-286: one choice for every list of the admin (the lines are drawn by `.adm-grid`, see admin-base.css).
@@ -283,7 +298,7 @@ class ShopSettings extends Page
         }
 
         // P-285: a radio always has a choice on the screen; a payload without one leaves what is stored, never a hole in a NOT NULL column.
-        foreach (['term_format', 'term_days_place', 'list_grid'] as $key) {
+        foreach (['term_format', 'term_days_place', 'list_grid', 'term_repeat', 'term_tones'] as $key) {
             if (($data[$key] ?? null) === null) {
                 unset($data[$key]);
             }

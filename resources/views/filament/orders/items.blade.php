@@ -24,9 +24,15 @@
         @php
             $items = $groups[$key] ?? collect();
             $cols = OrderItemColumn::forGroup($columns, $key === 'rental');
+            // P-287: a term that is one for the whole group is said once, in the group's row, and its column is gone. The
+            // stored order is untouched (`$columns` still holds "term" where the user put it): the rest keeps its places.
+            $sharedTerm = $key === 'rental' && $items->isNotEmpty() ? P::sharedTerm($items) : null;
+            if ($sharedTerm !== null) {
+                $cols = array_values(array_filter($cols, fn ($c) => $c !== OrderItemColumn::Term));
+            }
         @endphp
         <div class="fi-orders-group" data-group="{{ $key }}">
-            <h3 class="fi-orders-group-title">{{ $title }} <span class="fi-orders-muted">({{ $items->count() }})</span></h3>
+            <h3 class="fi-orders-group-title">{{ $title }} <span class="fi-orders-muted">({{ $items->count() }})</span>@if ($sharedTerm !== null) <span data-group-term>· {{ \App\Modules\Rental\ShopTime::span($sharedTerm[0], $sharedTerm[1], null, false) }}</span>@endif</h3>
 
             @if ($items->isEmpty())
                 <p class="fi-orders-muted">Позицій немає.</p>

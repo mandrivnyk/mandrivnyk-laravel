@@ -29,6 +29,8 @@ class ShopSettingsMigrationRollbackTest extends TestCase
         '2026_10_14_000004_add_term_display_to_rental_shop_settings',
         // P-286: the same reason, the column of the list grid.
         '2026_10_14_000005_add_list_grid_to_rental_shop_settings',
+        // P-287: the same reason, the tick and the choice of the term.
+        '2026_10_14_000006_add_term_tones_to_rental_shop_settings',
     ];
 
     protected function tearDown(): void
