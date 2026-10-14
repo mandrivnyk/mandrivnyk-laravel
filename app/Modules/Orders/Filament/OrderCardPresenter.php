@@ -565,6 +565,15 @@ final class OrderCardPresenter
         return $count.' '.$word;
     }
 
+    /**
+     * P-282 (the owner, 2026-10-14): the closing row says the length with its word — `6 днів`, not a bare `6`.
+     * The number is the one the lines agree on, untouched; "різні" and "no booking at all" (null) say what they said.
+     */
+    private static function totalDays(?string $agreed): ?string
+    {
+        return $agreed === null || $agreed === self::TOTAL_DIFFERENT ? $agreed : self::days((int) $agreed);
+    }
+
     /** P-275: the word for a column in which the lines do not agree. */
     public const TOTAL_DIFFERENT = 'різні';
 
@@ -604,7 +613,7 @@ final class OrderCardPresenter
         return [
             'quantity' => rtrim(rtrim((string) $items->sum(fn (OrderItem $i) => (float) $i->quantity), '0'), '.'),
             'total' => self::money($items->sum(fn (OrderItem $i) => (float) $i->total_price)),
-            'days' => $agree('days'),
+            'days' => self::totalDays($agree('days')),
             'weekend' => $agree('weekend'),
             'prepay' => self::money($prepayKnown->sum(fn (OrderItem $i) => round((float) $i->total_price * self::PREPAYMENT_RATE))),
             'prepay_state' => $state($prepayKnown->count(), $items->count()),

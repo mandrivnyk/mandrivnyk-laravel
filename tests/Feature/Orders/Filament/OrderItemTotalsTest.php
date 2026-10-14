@@ -98,7 +98,7 @@ class OrderItemTotalsTest extends TestCase
         $this->line($order, 1, 330, 6, true, '3300');
         $t = $this->totals($order);
 
-        $this->assertSame('6', $t['days'], '6 and 6 days is 6, not 12');
+        $this->assertSame('6 днів', $t['days'], '6 and 6 days is 6, not 12, and the word comes with it (the owner, 2026-10-14)');
         $this->assertSame('так', $t['weekend']);
     }
 
