@@ -9,8 +9,8 @@
         «Бракувало до» — найбільша нестача, яку менеджер бачив на екрані, а не сума і не виміряна зайнятість: у «зайнято» входять і заявки. Якщо нестача не виміряна («не виміряно» — місткість не введена або показане не дало нестачі), менеджер усе одно сказав, що бракувало: такий рядок не нуль, і в переліку він рахується як нестача в одну одиницю. Порядок: найбільша виміряна нестача зверху, потім за кількістю разів, далі за номером.
     </div>
     <form style="display: flex; gap: 1rem; margin-bottom: 1rem; align-items: end;">
-        <label>З <input type="date" wire:model.live="from" data-lost="from"></label>
-        <label>До <input type="date" wire:model.live="to" data-lost="to"></label>
+        <label>З <x-admin.date-input wire:model.live="from" data-lost="from" /></label>
+        <label>До <x-admin.date-input wire:model.live="to" data-lost="to" /></label>
     </form>
     @if ($rows === [])
         <div data-lost="empty">За цей період нічого не записано.</div>

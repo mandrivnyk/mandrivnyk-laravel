@@ -1,0 +1,38 @@
+/*
+ * docs/tasks/P-280-journals-live-in-four-places.md / ADR 0019
+ *
+ * A row of filter controls: each as wide as its content asks, only the text search grows into
+ * what is left, and on a narrow window the row wraps instead of overflowing. Own `adm-filt-`
+ * prefix; the panel loads no Tailwind utilities.
+ */
+
+.adm-filt {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+.adm-filt > * {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.adm-filt-search {
+    flex: 1 1 16rem;
+}
+
+.adm-filt-select {
+    flex: 0 1 13.75rem;
+}
+
+.adm-filt-date {
+    flex: 0 1 10rem;
+}
+
+.adm-filt-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+}

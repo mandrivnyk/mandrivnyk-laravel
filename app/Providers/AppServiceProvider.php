@@ -140,6 +140,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // P-280: every date field of the admin opens its calendar from a click anywhere in it.
+        \App\Support\Admin\DateInput::registerDefaults();
+
         // P-67 / ADR 0028: the Filament resources of personal data ask these.
         Gate::policy(Client::class, ClientPolicy::class);
         Gate::policy(Order::class, OrderPolicy::class);
@@ -270,6 +273,8 @@ class AppServiceProvider extends ServiceProvider
         'rental-model-capacity' => 'css/filament/rental/model-capacity.css',
         // P-189: the issuance row fits the screen — the rare columns stay narrow. Own file and `adm-iss-` prefix.
         'rental-issuance-row' => 'css/filament/rental/issuance-row.css',
+        // P-280: a row of filters sized by content (journal, lost demand). Own file and `adm-filt-` prefix.
+        'admin-filters' => 'css/filament/admin-filters.css',
     ];
 
     /**

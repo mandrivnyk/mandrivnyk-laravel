@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Filament;
 
+use App\Support\Admin\DateInput;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -25,24 +26,10 @@ use Filament\Schemas\Components\Utilities\Set;
 final class OrderFormDates
 {
     /**
-     * The date fields of this panel are the browser's own `<input type="date">`
-     * (Filament's default), and Chrome opens its calendar only from the little
-     * icon at the right edge. `showPicker()` opens it from a click anywhere on
-     * the field.
-     *
-     * P-154: this must be an Alpine *expression* or an `if (...)` statement.
-     * Alpine compiles an `x-on` value as `__self.result = <value>` unless it
-     * starts with `if (`/`let`/`const`, so the first version, `try { ... } catch
-     * (e) {}`, was a SyntaxError at compile time: the handler never existed, and
-     * the `catch` never ran (it could not have caught a compile error anyway).
-     * Checked in node against Alpine's own wrapper: the old value fails with
-     * "Unexpected token 'try'", this one compiles.
-     *
-     * A browser without `showPicker` is left alone (icon only, no error). Anything
-     * else that `showPicker()` throws is not swallowed: Alpine reports it in the
-     * console, which is where a handler on the wrong element would show up.
+     * P-280: not a rule of the orders module. The calendar opens on a click anywhere in the field by
+     * {@see DateInput}, which sets it on every DatePicker of the panel; this is only a name for it.
      */
-    public const OPEN_ON_CLICK = "if (typeof \$el.showPicker === 'function') { \$el.showPicker() }";
+    public const OPEN_ON_CLICK = DateInput::OPEN_ON_CLICK;
 
     /** @return array<int, \Filament\Schemas\Components\Component> the shared pair and the switch, above the lines */
     public static function sharedFields(bool $todayByDefault): array
@@ -90,7 +77,7 @@ final class OrderFormDates
 
     private static function picker(string $name, string $label): DatePicker
     {
-        return DatePicker::make($name)->label($label)->extraInputAttributes(['x-on:click' => self::OPEN_ON_CLICK]);
+        return DatePicker::make($name)->label($label);
     }
 
     /**

@@ -17,35 +17,33 @@
     </x-filament::tabs>
 
     <x-filament::section heading="Пошук і фільтри" compact data-journal-filters>
-        <x-filament::input.wrapper>
-            <x-filament::input type="search" wire:model.live.debounce.400ms="search" placeholder="Пошук по тексту запису" data-journal-search />
-        </x-filament::input.wrapper>
-        <x-filament::input.wrapper>
-            <x-filament::input.select wire:model.live="actor" data-journal-actor>
-                <option value="">Хто: усі</option>
-                @foreach ($this->actors as $id => $name)
-                    <option value="{{ $id }}">{{ $name }}</option>
-                @endforeach
-            </x-filament::input.select>
-        </x-filament::input.wrapper>
-        <x-filament::input.wrapper>
-            <x-filament::input.select wire:model.live="kind" data-journal-kind>
-                <option value="">Вид події: будь-який</option>
-                @foreach ($this->kinds as $code => $label)
-                    <option value="{{ $code }}">{{ $label }}</option>
-                @endforeach
-            </x-filament::input.select>
-        </x-filament::input.wrapper>
-        <x-filament::input.wrapper>
-            <x-filament::input type="date" wire:model.live="from" aria-label="Від дати" data-journal-from />
-        </x-filament::input.wrapper>
-        <x-filament::input.wrapper>
-            <x-filament::input type="date" wire:model.live="to" aria-label="До дати" data-journal-to />
-        </x-filament::input.wrapper>
-        <label>
-            <x-filament::input.checkbox wire:model.live="withImported" data-journal-legacy />
-            {{ \App\Filament\Pages\Journal::SHOW_IMPORTED }}
-        </label>
+        <div class="adm-filt">
+            <x-filament::input.wrapper class="adm-filt-search">
+                <x-filament::input type="search" wire:model.live.debounce.400ms="search" placeholder="Пошук по тексту запису" data-journal-search />
+            </x-filament::input.wrapper>
+            <x-filament::input.wrapper class="adm-filt-select">
+                <x-filament::input.select wire:model.live="actor" data-journal-actor>
+                    <option value="">Хто: усі</option>
+                    @foreach ($this->actors as $id => $name)
+                        <option value="{{ $id }}">{{ $name }}</option>
+                    @endforeach
+                </x-filament::input.select>
+            </x-filament::input.wrapper>
+            <x-filament::input.wrapper class="adm-filt-select">
+                <x-filament::input.select wire:model.live="kind" data-journal-kind>
+                    <option value="">Вид події: будь-який</option>
+                    @foreach ($this->kinds as $code => $label)
+                        <option value="{{ $code }}">{{ $label }}</option>
+                    @endforeach
+                </x-filament::input.select>
+            </x-filament::input.wrapper>
+            <x-admin.date-input class="adm-filt-date" wire:model.live="from" aria-label="Від дати" data-journal-from />
+            <x-admin.date-input class="adm-filt-date" wire:model.live="to" aria-label="До дати" data-journal-to />
+            <label class="adm-filt-check">
+                <x-filament::input.checkbox wire:model.live="withImported" data-journal-legacy />
+                {{ \App\Filament\Pages\Journal::SHOW_IMPORTED }}
+            </label>
+        </div>
     </x-filament::section>
 
     @if ($this->hiddenImported > 0)
