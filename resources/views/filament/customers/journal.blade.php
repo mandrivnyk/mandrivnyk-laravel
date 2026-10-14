@@ -11,7 +11,7 @@
 @endphp
 
 @if ($lines->isEmpty())
-    <p class="fi-clients-muted" data-client-journal-empty>Виправлень немає. Журнал почав велися з появою цієї таблиці, і про давніші правки ми не знаємо.</p>
+    <p class="fi-clients-muted" data-client-journal-empty>Виправлень немає. Журнал ведеться з появою цієї таблиці, і про давніші правки ми не знаємо.</p>
 @else
     <table class="fi-clients-table" data-client-journal>
         <thead>
