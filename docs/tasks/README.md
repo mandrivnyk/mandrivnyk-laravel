@@ -336,7 +336,7 @@
 | P-279 | [Журнал каталогу](P-279-the-catalogue-changes-without-a-trace.md) | porter | review |
 | P-280 | [Зведений журнал](P-280-journals-live-in-four-places.md) | porter | review |
 | P-281 | [Формат строку](P-281-a-range-repeats-the-year-it-already-said.md) | porter | review |
-| P-282 | [Строк одним рядком](P-282-the-term-and-its-length-are-one-thing.md) | porter | todo |
+| P-282 | [Строк одним рядком](P-282-the-term-and-its-length-are-one-thing.md) | porter | review |
 | P-283 | [Порядок стовпців](P-283-the-columns-of-the-lines-keep-the-order-someone-chose.md) | porter | todo |
 
 ## Порядок роботи
