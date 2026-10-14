@@ -158,7 +158,7 @@ class ExtendBookingScreenTest extends TestCase
 
         $sentence = \App\Modules\Rental\Filament\Resources\Bookings\BookingIssuanceResource::extensionSentence($done);
         $this->assertStringContainsString('Ці дні вже обіцяні іншим', $sentence);
-        $this->assertStringContainsString("бронь {$other->id} (10.02.2030 – 11.02.2030)", $sentence);
+        $this->assertStringContainsString("бронь {$other->id} (10.02 — 11.02.2030)", $sentence);
         $this->assertStringContainsString('грн', $sentence);
         $this->assertStringNotContainsString('.00', $sentence, 'whole hryvnias only');
     }
@@ -212,6 +212,6 @@ class ExtendBookingScreenTest extends TestCase
         Livewire::test(ListBookingIssuance::class)->filterTable('status', 'issued')
             ->callAction(TestAction::make('extend')->table($booking), ['date_to' => '2030-02-12', 'reason' => 'Клієнт подзвонив']);
 
-        $this->assertNotificationBody('Продовжено до 12.02.2030', 'Ці дні вже обіцяні іншим, їх не чіпали, вирішує менеджер', "бронь {$other->id} (10.02.2030 – 11.02.2030)");
+        $this->assertNotificationBody('Продовжено до 12.02.2030', 'Ці дні вже обіцяні іншим, їх не чіпали, вирішує менеджер', "бронь {$other->id} (10.02 — 11.02.2030)");
     }
 }

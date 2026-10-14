@@ -114,7 +114,7 @@
                         <div><dt>Разом</dt><dd>{{ P::money($b->order_total) ?? '—' }}</dd></div>
                         <div><dt>Бронь</dt><dd>#{{ $b->id }}, {{ $b->status->value }}</dd></div>
                         <div><dt>Кількість</dt><dd>{{ $b->quantity }}</dd></div>
-                        <div><dt>Період</dt><dd>{{ \Carbon\Carbon::parse($b->date_from)->format('d.m.Y') }} – {{ \Carbon\Carbon::parse($b->date_to)->format('d.m.Y') }}</dd></div>
+                        <div><dt>Період</dt><dd>{{ \App\Modules\Rental\ShopTime::span($b->date_from, $b->date_to) }}</dd></div>
                         <div><dt>Видані одиниці</dt><dd data-occ="detail-units">{{ implode(', ', \App\Modules\Rental\Availability\OccupancyGrid::unitNames($b->unit_names)) ?: 'ще не видано' }}</dd></div>
                         <div><dt>Закріплені одиниці</dt><dd data-occ="detail-pinned">{{ implode(', ', \App\Modules\Rental\Availability\OccupancyGrid::unitNames($b->pinned_names)) ?: '—' }}</dd></div>
                     </dl>

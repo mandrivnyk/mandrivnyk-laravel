@@ -348,7 +348,7 @@ class OrderResourceTest extends TestCase
         $tent = strpos($html, 'Намет Denali');
         $hat = strpos($html, 'Шапка Kama');
         $this->assertTrue($rental < $tent && $tent < $sale && $sale < $hat, 'rental line sits in the rental group, sale line in the sale group');
-        $this->assertStringContainsString('06.03.2020 — 09.03.2020', $html);
+        $this->assertStringContainsString('06.03 — 09.03.2020', $html);
         $this->assertStringContainsString('875 грн', $html);
         $this->assertStringContainsString('1 750 грн', $html);
         $this->assertStringContainsString('1 200 грн', $html);

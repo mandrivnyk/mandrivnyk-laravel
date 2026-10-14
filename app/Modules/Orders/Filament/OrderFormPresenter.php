@@ -15,6 +15,7 @@ use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\RentalBooking;
 use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Rental\Pricing\RentalQuote;
+use App\Modules\Rental\ShopTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Throwable;
@@ -227,9 +228,8 @@ final class OrderFormPresenter
     public static function conflictLines(Collection $bookings): array
     {
         return $bookings->map(fn ($b): string => sprintf(
-            '%s – %s, %d шт., замовлення №%d, %s',
-            $b->date_from->format('d.m.Y'),
-            $b->date_to->format('d.m.Y'),
+            '%s, %d шт., замовлення №%d, %s',
+            ShopTime::span($b->date_from, $b->date_to),
             $b->quantity,
             $b->order_id,
             self::BOOKING_STATUS[$b->status->value] ?? $b->status->value,

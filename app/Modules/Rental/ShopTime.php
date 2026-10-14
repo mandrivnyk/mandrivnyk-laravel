@@ -53,6 +53,29 @@ final class ShopTime
         return self::local($moment)?->format($format);
     }
 
+    /**
+     * P-281: a stretch of calendar days written for a person, the one spelling every screen takes. The year is said once when both
+     * ends fall in it (`20.08 — 29.08.2026`), twice when they do not (`29.12.2025 — 03.01.2026`), and a single day is a single date
+     * (`02.09.2026`). Booking dates are days, not moments, so nothing is moved between zones. A missing end leaves the other alone.
+     * Journal texts keep their own wording on purpose: changing it would part new events from the stored ones.
+     */
+    public static function span(DateTimeInterface|string|null $from, DateTimeInterface|string|null $to): string
+    {
+        $from = $from === null ? null : CarbonImmutable::parse($from);
+        $to = $to === null ? null : CarbonImmutable::parse($to);
+
+        if ($from === null || $to === null) {
+            return ($from ?? $to)?->format('d.m.Y') ?? '';
+        }
+        if ($from->toDateString() === $to->toDateString()) {
+            return $from->format('d.m.Y');
+        }
+
+        return $from->year === $to->year
+            ? $from->format('d.m').' — '.$to->format('d.m.Y')
+            : $from->format('d.m.Y').' — '.$to->format('d.m.Y');
+    }
+
     /** The point's calendar day `Y-m-d` as the [start, end] pair of moments in the application zone, for querying stored timestamps. */
     public static function dayBounds(string $from, string $to): array
     {

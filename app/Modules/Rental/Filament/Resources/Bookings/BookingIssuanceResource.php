@@ -40,6 +40,7 @@ use App\Modules\Rental\Labels\BookingHistory;
 use App\Modules\Rental\Labels\BookingStatusLabel;
 use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\RentalBooking;
+use App\Modules\Rental\ShopTime;
 use App\Providers\Filament\AdminPanelProvider;
 use BackedEnum;
 use Carbon\Carbon;
@@ -127,7 +128,7 @@ class BookingIssuanceResource extends Resource
     /** What the issue form says about the free units. With none, it says so and what to do. */
     public static function freeUnitsText(RentalBooking $booking, int $free, int $all): string
     {
-        $period = $booking->date_from->format('d.m.Y').' – '.$booking->date_to->format('d.m.Y');
+        $period = ShopTime::span($booking->date_from, $booking->date_to);
 
         if ($all === 0) {
             return 'Одиниць цієї моделі в парку ще немає (парк заводить людина на екрані «Парк одиниць»). Видати нічого, доки вони не заведені.';
@@ -247,7 +248,7 @@ class BookingIssuanceResource extends Resource
         $named = $done->conflicts->map(function (RentalBooking $other) use ($done): string {
             $held = $done->unitConflicts->contains(fn ($o) => $o->booking_id === $other->id) ? ', за нею закріплена ця ж річ' : '';
 
-            return 'бронь '.$other->id.' ('.$other->date_from->format('d.m.Y').' – '.$other->date_to->format('d.m.Y').$held.')';
+            return 'бронь '.$other->id.' ('.ShopTime::span($other->date_from, $other->date_to).$held.')';
         })->implode('; ');
 
         return $text.' Ці дні вже обіцяні іншим, їх не чіпали, вирішує менеджер: '.$named.'.';
@@ -618,7 +619,7 @@ class BookingIssuanceResource extends Resource
                     return [Text::make($none)];
                 }
                 $found = $reasons->forBooking($record);
-                $period = $record->date_from->format('d.m.Y').' – '.$record->date_to->format('d.m.Y');
+                $period = ShopTime::span($record->date_from, $record->date_to);
 
                 $fields = [Text::make($found['free']->isEmpty()
                     ? "Закріпити нічого: на {$period} немає готових вільних речей."

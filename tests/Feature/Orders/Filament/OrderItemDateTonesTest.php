@@ -107,8 +107,8 @@ class OrderItemDateTonesTest extends TestCase
         $this->rental($order, '2020-03-10');
         $cells = $this->dateCells($this->page($order));
 
-        $this->assertSame('06.03.2020 — 09.03.2020', $cells[0]['text']);
-        $this->assertSame('10.03.2020 — 13.03.2020', $cells[1]['text']);
+        $this->assertSame('06.03 — 09.03.2020', $cells[0]['text']);
+        $this->assertSame('10.03 — 13.03.2020', $cells[1]['text']);
         $this->assertSame('adm-ord-dates adm-ord-dates--1', $cells[0]['class']);
     }
 
