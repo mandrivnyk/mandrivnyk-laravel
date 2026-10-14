@@ -2,6 +2,7 @@
 
 namespace App\Modules\Customers\Filament\Resources\Clients;
 
+use App\Modules\Customers\ClientJournal;
 use App\Modules\Customers\Filament\ClientCardPresenter;
 use App\Modules\Customers\Filament\ClientSearch;
 use App\Modules\Customers\Filament\Resources\Clients\Pages\ListClients;
@@ -69,6 +70,12 @@ class ClientResource extends Resource
                 ->columnSpanFull()
                 ->schema([
                     View::make('filament.customers.origins')->viewData(fn (?Client $record): array => ['client' => $record]),
+                ]),
+            // P-278: the old names and phones live here; the card is gated by ClientPolicy::view, and so is this.
+            Section::make('Виправлення даних')
+                ->columnSpanFull()
+                ->schema([
+                    View::make('filament.customers.journal')->viewData(fn (?Client $record): array => ['journal' => ClientJournal::about($record)]),
                 ]),
             Section::make('Замовлення')
                 ->columnSpanFull()

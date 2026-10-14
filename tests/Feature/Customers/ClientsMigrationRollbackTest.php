@@ -22,6 +22,7 @@ class ClientsMigrationRollbackTest extends TestCase
         '2026_10_01_000010_create_client_legacy_links_table',
         '2026_10_02_000004_add_forward_foreign_keys',
         '2026_10_03_000002_add_email_to_clients_table',
+        '2026_10_14_000001_create_client_events_table', // P-278: holds a key to `clients`, goes first
     ];
 
     private const TABLES = ['clients', 'client_legacy_links'];

@@ -3,6 +3,7 @@
 namespace App\Modules\Orders\Actions;
 
 use App\Models\User;
+use App\Modules\Customers\ClientJournal;
 use App\Modules\Customers\Etl\PhoneKey;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Enums\DeliveryMethod;
@@ -52,7 +53,9 @@ use InvalidArgumentException;
  * Client: `$replaceClientId` points the order at another existing client;
  * `$correctClient` (`['name', 'phone']`) fixes the current one in place, and
  * is refused for a client that came from legacy (ADR 0029, the next client
- * import would put the old values back). Not both.
+ * import would put the old values back). Not both. P-278: a correction also leaves a line in the
+ * journal of the CLIENT (old value, new value, this order), beside the word in this order's journal;
+ * replacing the client writes nothing there.
  *
  * Discount: an amount above zero needs a {@see DiscountReason}; a zero amount
  * stores no reason. Refused here, not only by the form.
@@ -118,7 +121,7 @@ final class EditOrder
             [$amount, $reason] = $this->discount($discountAmount, $discountReason);
 
             $changes = [];
-            if ($this->writeClient($current, $replaceClientId, $correctClient)) {
+            if ($this->writeClient($actor, $current, $replaceClientId, $correctClient)) {
                 $changes[] = 'client';
             }
             [$linesChanged, $touched] = $this->writeLines($current, array_values($lines), $rule);
@@ -301,7 +304,7 @@ final class EditOrder
         return true;
     }
 
-    private function writeClient(Order $order, ?int $replaceClientId, ?array $correct): bool
+    private function writeClient(User $actor, Order $order, ?int $replaceClientId, ?array $correct): bool
     {
         if ($replaceClientId !== null) {
             $client = Client::query()->findOrFail($replaceClientId);
@@ -331,7 +334,10 @@ final class EditOrder
             throw OrderEditRefused::importedClient();
         }
 
+        // P-278: the old values are read from the row loaded above, before the update.
+        $before = ['name' => $client->name, 'phone' => $client->phone];
         $client->update(['name' => $name, 'phone' => $phone, 'phone_key' => PhoneKey::of($phone)]);
+        ClientJournal::corrected($actor, $client, $order, $before, ['name' => $name, 'phone' => $phone]);
 
         return true;
     }
