@@ -198,7 +198,7 @@
 | P-144 | [Броні з аркуша: замір](P-144-sheet-future-bookings-read.md) | etl-builder | done |
 | P-145 | [Місткість переліком](P-145-bulk-capacity.md) | porter | done |
 | P-146 | [Кнопка створення замовлення](P-146-orders-create-button.md) | porter | done |
-| P-147 | [Інструкція прокату](P-147-how-rental-works.md) | porter | review |
+| P-147 | [Інструкція прокату](P-147-how-rental-works.md) | porter | done |
 | P-148 | [Спільні дати замовлення](P-148-order-lines-dates.md) | porter | done |
 | P-149 | [Правила застави](P-149-deposit-rules.md) | porter | done |
 | M-19 | [Опублікований стиль = джерело](M-19-published-style-matches-source.md) | сесія на сервері | done |
@@ -220,31 +220,31 @@
 | P-165 | [Звірка ціла](P-165-verify-all-today.md) | porter | done |
 | P-166 | [Календарний тест доступності](P-166-test-depends-on-today.md) | porter | done |
 | P-167 | [Звірка власних рядків](P-167-verify-own-rows-orders.md) | porter | done |
-| P-168 | [Застава як дія](P-168-deposit-is-never-taken.md) | porter | review |
-| P-169 | [Скасування броні](P-169-cancel-a-booking.md) | porter | review |
+| P-168 | [Застава як дія](P-168-deposit-is-never-taken.md) | porter | done |
+| P-169 | [Скасування броні](P-169-cancel-a-booking.md) | porter | done |
 | P-170 | [Згорнутий рядок і константа](P-170-folded-line-follows-the-constant.md) | porter | done |
 | P-171 | [Місткість виправна](P-171-capacity-editable.md) | porter | done |
 | P-172 | [Означення «в парку»](P-172-in-the-park-means.md) | porter | done |
 | P-173 | [Позиція веде на товар](P-173-item-name-links-to-product.md) | porter | done |
 | P-174 | [Стан кнопками](P-174-status-as-buttons.md) | porter | done |
 | P-175 | [Зразок телефона](P-175-phone-has-no-shape.md) | porter | done |
-| P-176 | [Продовження прокату](P-176-extend-a-rental.md) | porter | review |
+| P-176 | [Продовження прокату](P-176-extend-a-rental.md) | porter | done |
 | P-177 | [Замовлення з дошки](P-177-board-cell-opens-the-order.md) | porter | done |
-| P-178 | [Позначки дошки](P-178-board-marks-are-editable.md) | porter | review |
+| P-178 | [Позначки дошки](P-178-board-marks-are-editable.md) | porter | done |
 | P-179 | [Звʼязок клієнта на боці імпортера](P-179-importer-guards-its-own-link.md) | porter | done |
 | P-180 | [Де перевіряти](P-180-where-to-check.md) | porter | done |
 | P-181 | [Згорнуті розділи Розробки](P-181-development-sections-fold.md) | porter | done |
 | P-182 | [Сторожі меж ланцюга](P-182-boundary-tests-must-redden.md) | porter | done |
 | P-184 | [Відкот лишає схему](P-184-rollback-leaves-the-schema-changed.md) | porter | done |
 | P-185 | [Обрізана назва моделі](P-185-model-row-is-cut.md) | porter | done |
-| P-183 | [Форсмажор і повернення](P-183-force-majeure.md) | porter | review |
+| P-183 | [Форсмажор і повернення](P-183-force-majeure.md) | porter | done |
 | P-186 | [Повернення без подвоєння](P-186-refund-pressed-twice.md) | porter | done |
-| P-187 | [Заміна доведена до кінця](P-187-accepted-replacement.md) | porter | review |
-| P-188 | [Застава не раніше видачі](P-188-no-deposit-before-issue.md) | porter | review |
+| P-187 | [Заміна доведена до кінця](P-187-accepted-replacement.md) | porter | done |
+| P-188 | [Застава не раніше видачі](P-188-no-deposit-before-issue.md) | porter | done |
 | P-189 | [Рядок видачі в екран](P-189-issuance-row-does-not-fit.md) | porter | done |
-| P-190 | [Повернення зі списання](P-190-write-off-is-not-forever.md) | porter | review |
-| P-191 | [Слова станів одиниці](P-191-unit-states-have-words.md) | porter | review |
-| P-192 | [Товар із рук придатний](P-192-hand-made-product-has-no-price.md) | porter | review |
+| P-190 | [Повернення зі списання](P-190-write-off-is-not-forever.md) | porter | done |
+| P-191 | [Слова станів одиниці](P-191-unit-states-have-words.md) | porter | done |
+| P-192 | [Товар із рук придатний](P-192-hand-made-product-has-no-price.md) | porter | done |
 | P-193 | [Вісь публікації](P-193-publication-axis.md) | porter | done |
 | P-194 | [Втрачений попит](P-194-lost-demand.md) | porter | done |
 | P-195 | [Транзит як зайнятість](P-195-transit-is-occupancy.md) | porter | done |
@@ -252,7 +252,7 @@
 | P-197 | [Незакріплена відмова заміни](P-197-refusal-without-a-test.md) | porter | done |
 | P-198 | [Сторож на фільтр причини](P-198-cause-filter-has-no-guard.md) | porter | done |
 | P-199 | [Знижка в сумі замовлення](P-199-discount-not-in-the-total.md) | porter | done |
-| P-200 | [Нестача без числа](P-200-shortfall-zero-means-what.md) | porter | review |
+| P-200 | [Нестача без числа](P-200-shortfall-zero-means-what.md) | porter | done |
 | P-201 | [Де збірка витрачає час](P-201-the-build-is-the-bottleneck.md) | porter | done |
 | P-202 | [Зависання під новим префіксом](P-202-first-run-under-a-new-prefix.md) | porter | done |
 | P-203 | [Вісім читань без причини](P-203-eight-reads-assume-booking.md) | porter | done |
@@ -262,45 +262,45 @@
 | P-207 | [Сторож на дані дат](P-207-dates-have-no-guard.md) | porter | done |
 | P-208 | [Хеш у примітці перевіряється](P-208-rule-23-checks-the-hash.md) | porter | done |
 | P-209 | [Видно ненакочені міграції](P-209-pending-migrations-are-visible.md) | porter | done |
-| P-210 | [Два «Видано»](P-210-two-meanings-of-issued.md) | porter | review |
+| P-210 | [Два «Видано»](P-210-two-meanings-of-issued.md) | porter | done |
 | P-211 | [Текст відмови стережеться](P-211-what-the-person-reads.md) | porter | done |
 | P-212 | [Демонстраційний стан на dev](P-212-nothing-to-look-at.md) | porter | done |
 | P-213 | [Перевірки власника одним списком](P-213-checks-in-one-list.md) | porter | done |
-| P-214 | [Сьогодні і прострочено](P-214-today-and-overdue.md) | porter | review |
-| P-215 | [Дорожня карта](P-215-roadmap-block.md) | porter | review |
+| P-214 | [Сьогодні і прострочено](P-214-today-and-overdue.md) | porter | done |
+| P-215 | [Дорожня карта](P-215-roadmap-block.md) | porter | done |
 | P-216 | [Хиткий тест міграцій](P-216-pending-migrations-is-flaky.md) | porter | done |
-| P-217 | [Номер власного замовлення](P-217-own-order-has-no-number.md) | porter | review |
+| P-217 | [Номер власного замовлення](P-217-own-order-has-no-number.md) | porter | done |
 | P-218 | [Демо-команда без охорони](P-218-demo-command-does-not-know-where-it-is.md) | porter | done |
 | P-219 | [Доступність і пункт](P-219-availability-does-not-know-the-point.md) | porter | done |
-| P-220 | [Запис у журналі](P-220-the-manager-cannot-leave-a-note.md) | porter | review |
-| P-221 | [Канал замовлення](P-221-every-own-order-says-by-phone.md) | porter | review |
-| R-08 | [Розбір вітрини](R-08-what-the-storefront-costs.md) | legacy-scout | review |
-| P-222 | [Звірка подій звужена](P-222-reconciliation-counts-our-own-events.md) | porter | review |
+| P-220 | [Запис у журналі](P-220-the-manager-cannot-leave-a-note.md) | porter | done |
+| P-221 | [Канал замовлення](P-221-every-own-order-says-by-phone.md) | porter | done |
+| R-08 | [Розбір вітрини](R-08-what-the-storefront-costs.md) | legacy-scout | done |
+| P-222 | [Звірка подій звужена](P-222-reconciliation-counts-our-own-events.md) | porter | done |
 | P-223 | [Виправлення каналу](P-223-the-channel-cannot-be-corrected.md) | porter | done |
-| P-224 | [Три числа на одну множину](P-224-three-numbers-for-one-set.md) | porter | review |
-| P-225 | [Готовність бачить мову](P-225-readiness-does-not-see-the-language.md) | porter | review |
+| P-224 | [Три числа на одну множину](P-224-three-numbers-for-one-set.md) | porter | done |
+| P-225 | [Готовність бачить мову](P-225-readiness-does-not-see-the-language.md) | porter | done |
 | P-226 | [Шар навиворіт](P-226-a-domain-action-imports-the-screen.md) | porter | done |
 | P-227 | [Імпорт поруч із нашим](P-227-import-runs-beside-our-rows.md) | porter | done |
 | P-228 | [Осиротілі файли зображень](P-228-orphan-image-files.md) | porter | done |
 | P-229 | [Ремонт спільної теки](P-229-the-shared-migrations-folder.md) | porter | done |
-| P-230 | [Пошкоджена подія ETL](P-230-a-damaged-event-duplicates-quietly.md) | porter | review |
+| P-230 | [Пошкоджена подія ETL](P-230-a-damaged-event-duplicates-quietly.md) | porter | done |
 | P-231 | [Перевірки ведуть на екран](P-231-owner-checks-are-a-list-not-a-route.md) | porter | done |
 | P-232 | [Скасування помилкової видачі](P-232-an-issue-by-mistake-is-forever.md) | porter | done |
-| P-233 | [Екран пояснює себе](P-233-the-screen-explains-itself.md) | porter | review |
+| P-233 | [Екран пояснює себе](P-233-the-screen-explains-itself.md) | porter | done |
 | P-234 | [Журнал одиниці словами](P-234-the-unit-journal-speaks-in-code.md) | porter | done |
 | P-235 | [Історія броні на екрані](P-235-the-booking-has-no-visible-history.md) | porter | done |
 | P-236 | [Дрібниці дорожньої карти](P-236-two-small-things-on-the-development-screen.md) | porter | done |
 | P-237 | [Час київський](P-237-the-app-lives-on-greenwich-time.md) | porter | done |
 | P-238 | [Дозволи під сторожем](P-238-permissions-nothing-guards.md) | porter | done |
-| P-239 | [Куди йти, якщо позиція в парку](P-239-the-refusal-does-not-say-where-to-go.md) | porter | review |
-| P-240 | [Статус видно одразу](P-240-the-status-is-found-not-seen.md) | porter | review |
-| P-241 | [Ширина списку замовлень](P-241-the-orders-list-is-too-narrow.md) | porter | review |
+| P-239 | [Куди йти, якщо позиція в парку](P-239-the-refusal-does-not-say-where-to-go.md) | porter | done |
+| P-240 | [Статус видно одразу](P-240-the-status-is-found-not-seen.md) | porter | done |
+| P-241 | [Ширина списку замовлень](P-241-the-orders-list-is-too-narrow.md) | porter | done |
 | P-242 | [Ширина форми замовлення](P-242-the-edit-form-has-no-width-switch.md) | porter | done |
-| P-243 | [Сповіщення називає замовлення](P-243-the-notification-does-not-name-the-order.md) | porter | review |
+| P-243 | [Сповіщення називає замовлення](P-243-the-notification-does-not-name-the-order.md) | porter | done |
 | P-244 | [Видимий стан агента](P-244-the-state-of-an-agent-is-invisible.md) | porter | done |
 | P-245 | [Процеси збірки переміряні](P-245-four-processes-was-measured-on-the-disk.md) | porter | done |
 | P-246 | [Тривалість у звіті](P-246-duration-is-written-and-never-read.md) | porter | done |
-| R-09 | [Скільки доріжок](R-09-how-many-lanes-the-work-allows.md) | porter | review |
+| R-09 | [Скільки доріжок](R-09-how-many-lanes-the-work-allows.md) | porter | done |
 | P-248 | [Ролі й повноваження](P-248-roles-become-rows-with-powers.md) | porter | done |
 | P-249 | [Доступ без прапорця](P-249-is-staff-becomes-a-consequence.md) | porter | done |
 | P-250 | [Менше в картці замовлення](P-250-the-order-card-shows-too-much.md) | porter | done |
@@ -308,36 +308,36 @@
 | P-252 | [Тягнути лише за ручку](P-252-blocks-are-dragged-by-the-grip-only.md) | porter | done |
 | P-253 | [Прибирання тестових баз](P-253-the-server-is-littered-with-test-databases.md) | porter | done |
 | P-254 | [Головне в заголовку блоку](P-254-block-headings-carry-the-main-fact.md) | porter | done |
-| P-255 | [Сторож відсотка завеликий](P-255-the-guard-edits-our-vocabulary.md) | porter | review |
+| P-255 | [Сторож відсотка завеликий](P-255-the-guard-edits-our-vocabulary.md) | porter | done |
 | P-247 | [Вхід для перевірки](P-247-a-way-into-the-admin-without-a-password.md) | porter | done |
-| P-256 | [Сторож посилань на картки](P-256-a-reference-to-a-card-that-does-not-exist.md) | porter | review |
+| P-256 | [Сторож посилань на картки](P-256-a-reference-to-a-card-that-does-not-exist.md) | porter | done |
 | P-257 | [Заповнювач коротких назв](P-257-short-names-are-filled-by-a-command.md) | porter | done |
-| P-258 | [Екран ролей](P-258-the-roles-screen.md) | porter | review |
-| P-259 | [Екран користувачів](P-259-the-users-screen.md) | porter | review |
+| P-258 | [Екран ролей](P-258-the-roles-screen.md) | porter | done |
+| P-259 | [Екран користувачів](P-259-the-users-screen.md) | porter | done |
 | P-260 | [Охват сторожа короткої назви](P-260-the-guard-does-not-look-where-the-work-went.md) | porter | done |
 | P-261 | [Звуження правила посилань](P-261-the-rule-catches-every-identifier.md) | porter | done |
 | P-262 | [Червоне вікно доби](P-262-the-build-is-red-for-three-hours-a-day.md) | porter | done |
 | P-263 | [Перевірене окремо від неперевіреного](P-263-the-queue-does-not-show-what-is-already-checked.md) | porter | done |
-| P-264 | [Інструкція наздоганяє систему](P-264-the-instruction-tells-the-manager-things-that-are-no-longer-true.md) | porter | review |
+| P-264 | [Інструкція наздоганяє систему](P-264-the-instruction-tells-the-manager-things-that-are-no-longer-true.md) | porter | done |
 | P-265 | [Місце під примітку](P-265-the-note-column-gets-the-least-room.md) | porter | done |
 | P-266 | [Імʼя клієнта — посилання](P-266-the-client-name-is-not-a-way-to-the-client.md) | porter | done |
-| P-267 | [Кольори строків у позиціях](P-267-different-dates-in-an-order-do-not-catch-the-eye.md) | porter | review |
-| P-268 | [Згортання бічної панелі](P-268-the-sidebar-cannot-be-hidden.md) | porter | review |
-| P-269 | [Доставка у формі замовлення](P-269-delivery-is-shown-but-editable-nowhere.md) | porter | review |
-| P-270 | [Гроші з документом і повернення частинами](P-270-a-deposit-of-money-and-a-document-is-two-presses.md) | porter | review |
-| P-271 | [Трафарет у журналі](P-271-the-journal-rows-run-together.md) | porter | review |
-| P-272 | [Журнал доступу](P-272-who-gave-whom-access-is-not-recorded.md) | porter | review |
-| P-273 | [Імпорт доставки](P-273-delivery-stayed-in-legacy.md) | etl-builder | review |
-| P-274 | [Інструкція за роботою](P-274-the-instruction-fell-a-day-behind.md) | porter | review |
-| P-275 | [Підсумок позицій](P-275-the-positions-block-does-not-add-up.md) | porter | review |
-| P-276 | [Що дає галочка](P-276-a-tick-does-not-say-what-it-opens.md) | porter | review |
-| P-277 | [Журнал налаштувань](P-277-settings-change-money-and-leave-no-trace.md) | porter | review |
-| P-278 | [Журнал клієнта](P-278-correcting-a-client-is-seen-in-one-order-only.md) | porter | review |
-| P-279 | [Журнал каталогу](P-279-the-catalogue-changes-without-a-trace.md) | porter | review |
-| P-280 | [Зведений журнал](P-280-journals-live-in-four-places.md) | porter | review |
-| P-281 | [Формат строку](P-281-a-range-repeats-the-year-it-already-said.md) | porter | review |
+| P-267 | [Кольори строків у позиціях](P-267-different-dates-in-an-order-do-not-catch-the-eye.md) | porter | done |
+| P-268 | [Згортання бічної панелі](P-268-the-sidebar-cannot-be-hidden.md) | porter | done |
+| P-269 | [Доставка у формі замовлення](P-269-delivery-is-shown-but-editable-nowhere.md) | porter | done |
+| P-270 | [Гроші з документом і повернення частинами](P-270-a-deposit-of-money-and-a-document-is-two-presses.md) | porter | done |
+| P-271 | [Трафарет у журналі](P-271-the-journal-rows-run-together.md) | porter | done |
+| P-272 | [Журнал доступу](P-272-who-gave-whom-access-is-not-recorded.md) | porter | done |
+| P-273 | [Імпорт доставки](P-273-delivery-stayed-in-legacy.md) | etl-builder | done |
+| P-274 | [Інструкція за роботою](P-274-the-instruction-fell-a-day-behind.md) | porter | done |
+| P-275 | [Підсумок позицій](P-275-the-positions-block-does-not-add-up.md) | porter | done |
+| P-276 | [Що дає галочка](P-276-a-tick-does-not-say-what-it-opens.md) | porter | done |
+| P-277 | [Журнал налаштувань](P-277-settings-change-money-and-leave-no-trace.md) | porter | done |
+| P-278 | [Журнал клієнта](P-278-correcting-a-client-is-seen-in-one-order-only.md) | porter | done |
+| P-279 | [Журнал каталогу](P-279-the-catalogue-changes-without-a-trace.md) | porter | done |
+| P-280 | [Зведений журнал](P-280-journals-live-in-four-places.md) | porter | done |
+| P-281 | [Формат строку](P-281-a-range-repeats-the-year-it-already-said.md) | porter | done |
 | P-282 | [Строк одним рядком](P-282-the-term-and-its-length-are-one-thing.md) | porter | todo |
-| P-283 | [Порядок стовпців](P-283-the-columns-of-the-lines-keep-the-order-someone-chose.md) | porter | review |
+| P-283 | [Порядок стовпців](P-283-the-columns-of-the-lines-keep-the-order-someone-chose.md) | porter | done |
 | P-284 | [Підсвітка рядка всюди](P-284-twelve-lists-of-fifteen-do-not-light-the-row.md) | porter | todo |
 | P-285 | [Вигляд строку](P-285-the-term-is-shown-the-way-the-owner-picks.md) | porter | todo |
 | P-286 | [Сітка списків](P-286-the-grid-of-a-list-is-a-setting.md) | porter | todo |
