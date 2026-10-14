@@ -720,7 +720,7 @@ class OrderResourceTest extends TestCase
         $html = $this->card($order);
 
         $this->assertSame(['525 грн'], $this->cells($html, 'fi-orders-num fi-orders-prepay'));
-        $this->assertStringContainsString('<th class="fi-orders-num">30%</th>', $html);
+        $this->assertStringContainsString('<th class="fi-orders-num"><span class="adm-ord-colgrip" aria-hidden="true"></span>30%</th>', $html);
         $this->assertStringNotContainsString('Бронь 30%, розрахунок', $html);
         $this->assertStringContainsString('а не платіж із легасі', $html);
         $this->assertSame('525 грн', P::prepayment('1750'));
@@ -760,7 +760,7 @@ class OrderResourceTest extends TestCase
         $this->assertStringNotContainsString('Легасі не зберегло', implode(' ', $this->cells($html, 'fi-orders-num fi-orders-prepay')));
         $this->assertStringNotContainsString('title=', implode(' ', array_map(fn ($c) => $c, $this->rawCells($html, 'fi-orders-num fi-orders-prepay'))));
         $this->assertStringNotContainsString('Бронь «невідомо»', $html);
-        $this->assertStringContainsString('<th>Застава</th>', $html);
+        $this->assertStringContainsString('<th><span class="adm-ord-colgrip" aria-hidden="true"></span>Застава</th>', $html);
         $this->assertStringNotContainsString('Застава, повертається', $html);
     }
 

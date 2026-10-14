@@ -34,19 +34,19 @@
                 <table class="fi-orders-table">
                     <thead>
                         {{--
-                            P-283: a column is dragged by its grip only (as a block is, P-252). The grip is the `::before` of the head
-                            (order-card.css), not an element: the heads stay bare `<th>Застава</th>` as the older tests and the info
-                            panel read them. SortableJS has no handle to name for a pseudo-element, so the drag is refused by `filter`
-                            anywhere but in the grip's own strip (and `preventOnFilter: false` leaves the title's text selectable).
+                            P-283: a column is dragged by its grip only (as a block is, P-252). The grip is a real element, `.adm-ord-colgrip`,
+                            the first thing in every head but the thumbnail's (empty and `aria-hidden`: the heads' words stay the only text),
+                            and SortableJS takes the drag by `handle:` on it: what is pressed IS what is drawn, there is no strip of a
+                            number of pixels beside it to drift off the sign (it did, in the right-aligned columns: the owner, 2026-10-14).
                             The thumbnail head is not draggable and nothing drops before it. `data-column-order` is the user's whole
                             order, `data-group-columns` this table's own (sale has fewer): the drop moves one of the own and the answer
                             is the whole order. The heads are put back at once; the stored order draws the rest, a refused drop
                             leaves nothing to undo.
                         --}}
-                        <tr @if ($reorderable) data-items-column-head data-column-order="{{ OrderItemColumn::implode($columns) }}" data-group-columns="{{ OrderItemColumn::implode($cols) }}" x-init="Sortable.create($el, { draggable: 'th:not(.fi-orders-thumb-head)', filter: (e, th) => e.clientX - th.getBoundingClientRect().left > 28, preventOnFilter: false, animation: 150, onEnd: async (e) => { let heads = Array.from($el.querySelectorAll('th:not(.fi-orders-thumb-head)')); $el.removeChild(e.item); let rest = heads.filter((h) => h !== e.item); if (rest[e.oldDraggableIndex]) { $el.insertBefore(e.item, rest[e.oldDraggableIndex]) } else { $el.appendChild(e.item) } if (e.oldDraggableIndex === e.newDraggableIndex) { return } let own = $el.dataset.groupColumns.split(','); own.splice(e.newDraggableIndex, 0, own.splice(e.oldDraggableIndex, 1)[0]); let mine = new Set(own); let full = $el.dataset.columnOrder.split(',').map((k) => mine.has(k) ? own.shift() : k); try { await $wire.reorderItemColumns(full) } catch (err) {} } })" @endif>
+                        <tr @if ($reorderable) data-items-column-head data-column-order="{{ OrderItemColumn::implode($columns) }}" data-group-columns="{{ OrderItemColumn::implode($cols) }}" x-init="Sortable.create($el, { draggable: 'th:not(.fi-orders-thumb-head)', handle: '.adm-ord-colgrip', animation: 150, onEnd: async (e) => { let heads = Array.from($el.querySelectorAll('th:not(.fi-orders-thumb-head)')); $el.removeChild(e.item); let rest = heads.filter((h) => h !== e.item); if (rest[e.oldDraggableIndex]) { $el.insertBefore(e.item, rest[e.oldDraggableIndex]) } else { $el.appendChild(e.item) } if (e.oldDraggableIndex === e.newDraggableIndex) { return } let own = $el.dataset.groupColumns.split(','); own.splice(e.newDraggableIndex, 0, own.splice(e.oldDraggableIndex, 1)[0]); let mine = new Set(own); let full = $el.dataset.columnOrder.split(',').map((k) => mine.has(k) ? own.shift() : k); try { await $wire.reorderItemColumns(full) } catch (err) {} } })" @endif>
                             <th class="fi-orders-thumb-head"></th>
                             @foreach ($cols as $col)
-                                {!! $col->numeric() ? '<th class="fi-orders-num">' : ($col->value === 'name' ? '<th class="adm-ord-name">' : '<th>') !!}{{ $col->title() }}</th>
+                                {!! $col->numeric() ? '<th class="fi-orders-num">' : ($col->value === 'name' ? '<th class="adm-ord-name">' : '<th>') !!}{!! $reorderable ? '<span class="adm-ord-colgrip" aria-hidden="true"></span>' : '' !!}{{ $col->title() }}</th>
                             @endforeach
                         </tr>
                     </thead>

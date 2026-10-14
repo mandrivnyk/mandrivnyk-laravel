@@ -204,13 +204,18 @@ class OrderItemColumnsOrderTest extends TestCase
         $this->assertSame(1, $xp->query('//div[@data-group="rental"]//tr[@data-items-column-head]')->length);
         $arm = $xp->query('//tr[@data-items-column-head]')->item(0)->getAttribute('x-init');
         $this->assertStringContainsString("draggable: 'th:not(.fi-orders-thumb-head)'", $arm, 'the thumbnail head is not draggable');
-        $this->assertStringContainsString('filter: (e, th) => e.clientX - th.getBoundingClientRect().left >', $arm, 'a press outside the grip strip is refused');
-        $this->assertStringContainsString('preventOnFilter: false', $arm, 'the title stays selectable');
-        $this->assertStringNotContainsString('handle:', $arm);
+        $this->assertStringContainsString("handle: '.adm-ord-colgrip'", $arm, 'the drag is taken by the grip element, as the blocks do');
+        $this->assertStringNotContainsString('filter:', $arm, 'no strip of a number of pixels beside the sign');
+        $this->assertDoesNotMatchRegularExpression('/\b28\b/', $arm);
         $this->assertStringContainsString('reorderItemColumns', $arm);
         $this->assertSame('name,quantity,price,sum,term,weekend,prepay,deposit', $xp->query('//tr[@data-items-column-head]')->item(0)->getAttribute('data-group-columns'));
         $css = file_get_contents(resource_path('css/filament/orders/order-card.css'));
-        $this->assertMatchesRegularExpression('/tr\[data-items-column-head\] th:not\(\.fi-orders-thumb-head\)::before\s*\{\s*content: "\\\\2807"/', $css, 'the grip is drawn on the heads of the card, not on the thumbnail');
+        $this->assertMatchesRegularExpression('/\.adm-ord-colgrip::before\s*\{\s*content: "\\\\2807"/', $css, 'the sign is drawn inside the grip element');
+        $grips = $xp->query('//div[@data-group="rental"]//thead/tr/th/span[@class="adm-ord-colgrip"]');
+        $this->assertSame(8, $grips->length, 'one grip in each of the eight movable heads');
+        $this->assertSame('', $grips->item(0)->textContent, 'the grip carries no text');
+        $this->assertSame('true', $grips->item(0)->getAttribute('aria-hidden'));
+        $this->assertSame(0, $xp->query('//div[@data-group="rental"]//thead/tr/th[1]//span')->length, 'the thumbnail head has no grip');
         // The nested drag of the blocks keeps its own grip.
         $this->assertStringContainsString("handle: '.adm-ord-grip'", $html);
     }
