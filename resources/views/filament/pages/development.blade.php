@@ -50,7 +50,7 @@
         @if ($card !== null)
             @php $h = $card['history']; @endphp
             <p><a class="dev-link" href="{{ $this->backUrl($card) }}">&larr; усі картки</a></p>
-            <h2 class="dev-title">{{ $card['id'] }}: {{ $card['label'] }}</h2>
+            <h2 class="dev-title">{{ $card['id'] }}: <span data-card-text>{{ $card['label'] }}</span></h2>
             <dl class="dev-facts">
                 <div><dt>Статус</dt><dd>{{ $card['status'] }}</dd></div>
                 <div><dt>Вид</dt><dd>{{ $card['kind'] }}</dd></div>
@@ -60,7 +60,7 @@
             </dl>
 
             @if ($card['summary'])
-                <p class="dev-summary">{{ $card['summary'] }}</p>
+                <p class="dev-summary" data-card-text>{{ $card['summary'] }}</p>
             @endif
 
             <h3 class="dev-sub">Залежності</h3>
@@ -69,7 +69,7 @@
                     <div class="dev-muted">Залежить від</div>
                     <ul class="dev-list">
                         @forelse ($card['dependsOn'] as $r)
-                            <li>@if ($r['known'])<a class="dev-link" href="{{ $this->cardUrl($r['id']) }}">{{ $r['id'] }}</a> {{ $r['label'] }} <span class="dev-muted">{{ $r['status'] }}</span>@else {{ $r['id'] }} <span class="dev-muted">картки немає</span>@endif</li>
+                            <li>@if ($r['known'])<a class="dev-link" href="{{ $this->cardUrl($r['id']) }}">{{ $r['id'] }}</a> <span data-card-text>{{ $r['label'] }}</span> <span class="dev-muted">{{ $r['status'] }}</span>@else {{ $r['id'] }} <span class="dev-muted">картки немає</span>@endif</li>
                         @empty
                             <li class="dev-muted">нічого</li>
                         @endforelse
@@ -79,7 +79,7 @@
                     <div class="dev-muted">Чекає на цю картку</div>
                     <ul class="dev-list">
                         @forelse ($card['blocks'] as $r)
-                            <li><a class="dev-link" href="{{ $this->cardUrl($r['id']) }}">{{ $r['id'] }}</a> {{ $r['label'] }} <span class="dev-muted">{{ $r['status'] }}</span></li>
+                            <li><a class="dev-link" href="{{ $this->cardUrl($r['id']) }}">{{ $r['id'] }}</a> <span data-card-text>{{ $r['label'] }}</span> <span class="dev-muted">{{ $r['status'] }}</span></li>
                         @empty
                             <li class="dev-muted">ніхто</li>
                         @endforelse
@@ -164,8 +164,8 @@
                                     <div class="dev-review">
                                         <a class="dev-link" href="{{ $this->cardUrl($c['id']) }}">{{ $c['id'] }}</a>
                                         <details class="dev-review-details" data-review-details>
-                                            <summary class="dev-toggle" data-review-toggle>{{ $c['label'] }}</summary>
-                                            <div class="dev-check dev-text" data-review-check>
+                                            <summary class="dev-toggle" data-review-toggle data-card-text>{{ $c['label'] }}</summary>
+                                            <div class="dev-check dev-text" data-review-check data-card-text>
                                                 @if (($c['ownerCheck'] ?? null) !== null && $c['ownerCheck'] !== '')
                                                     {{ $this->ownerCheckHtml($c['ownerCheck']) }}
                                                 @else
@@ -176,7 +176,7 @@
                                     </div>
                                     {{-- P-263 (reopened): the summary is a block after the row, not a flex neighbour in it, so it starts a new line by construction and never shares a line with the ID. Its width is capped in development.css (.dev-review-remains). --}}
                                     @if ($sub['key'] === 'remains')
-                                        <div class="dev-muted dev-review-remains" data-review-remains>Лишається власникові: {{ $c['browser']['summary']['text'] }}</div>
+                                        <div class="dev-muted dev-review-remains" data-review-remains data-card-text>Лишається власникові: {{ $c['browser']['summary']['text'] }}</div>
                                     @endif
                                 </li>
                             @empty
@@ -190,7 +190,7 @@
                 <h3 class="dev-sub">Заблоковано залежністю (todo) <span class="dev-muted">{{ count($st->blocked) }}</span></h3>
                 <ul class="dev-list">
                     @forelse ($st->blocked as $c)
-                        <li><a class="dev-link" href="{{ $this->cardUrl($c['id']) }}">{{ $c['id'] }}</a> {{ $c['label'] }}
+                        <li><a class="dev-link" href="{{ $this->cardUrl($c['id']) }}">{{ $c['id'] }}</a> <span data-card-text>{{ $c['label'] }}</span>
                             <span class="dev-muted">· чекає на:</span>
                             @foreach ($c['openDependencies'] as $d)
                                 @if ($d['known'])<a class="dev-link" href="{{ $this->cardUrl($d['id']) }}">{{ $d['id'] }}</a> <span class="dev-muted">({{ $d['status'] }})</span>@else{{ $d['id'] }} <span class="dev-muted">(картки немає)</span>@endif{{ $loop->last ? '' : ',' }}
@@ -204,7 +204,7 @@
                 <h3 class="dev-sub">Готові до запуску (todo, залежності закриті) <span class="dev-muted">{{ count($st->ready) }}</span></h3>
                 <ul class="dev-list">
                     @forelse ($st->ready as $c)
-                        <li><a class="dev-link" href="{{ $this->cardUrl($c['id']) }}">{{ $c['id'] }}</a> {{ $c['label'] }}</li>
+                        <li><a class="dev-link" href="{{ $this->cardUrl($c['id']) }}">{{ $c['id'] }}</a> <span data-card-text>{{ $c['label'] }}</span></li>
                     @empty
                         <li class="dev-muted">таких карток немає</li>
                     @endforelse
@@ -226,8 +226,8 @@
                                     <a class="dev-link" href="{{ $this->cardUrl($c->id) }}">{{ $c->id }}</a>
                                     @if ($screen)<a class="dev-link" href="{{ $screen }}" target="_blank" rel="noopener">{{ $g['key'] }}</a>@endif
                                     <details class="dev-review-details">
-                                        <summary class="dev-toggle">{{ $c->label() !== '' ? $c->label() : $c->id }}</summary>
-                                        <div class="dev-check dev-text">
+                                        <summary class="dev-toggle" data-card-text>{{ $c->label() !== '' ? $c->label() : $c->id }}</summary>
+                                        <div class="dev-check dev-text" data-card-text>
                                             {{ $this->ownerCheckWhere($c) }}
                                             {{ $this->ownerCheckWhat($c) }}
                                         </div>
@@ -381,8 +381,8 @@
                         @foreach ($cards as $c)
                             <tr>
                                 <td class="dev-id"><a class="dev-link" href="{{ $this->cardUrl($c['id']) }}">{{ $c['id'] }}</a></td>
-                                <td>@if ($c['label'] === '')<span class="dev-bad">ярлика не розібрано</span>@else{{ $c['label'] }}@endif
-                                    @if ($c['summary'])<div class="dev-muted">{{ $c['summary'] }}</div>@endif</td>
+                                <td>@if ($c['label'] === '')<span class="dev-bad">ярлика не розібрано</span>@else<span data-card-text>{{ $c['label'] }}</span>@endif
+                                    @if ($c['summary'])<div class="dev-muted" data-card-text>{{ $c['summary'] }}</div>@endif</td>
                                 <td>{{ $c['kind'] }}</td>
                                 <td>{{ $c['status'] }}</td>
                                 <td>{{ $c['executor'] }}</td>

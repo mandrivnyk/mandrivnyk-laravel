@@ -150,11 +150,11 @@ MD);
         // the label is the summary of a native details element, not a second link: it opens from the
         // keyboard and carries its own open/closed state, which a hand-made aria-expanded would only imitate
         $this->assertSame(1, substr_count($row, '<a '), 'the row must hold exactly one link: the ID');
-        $this->assertMatchesRegularExpression('#<details class="dev-review-details" data-review-details>\s*<summary class="dev-toggle" data-review-toggle>Fourth card</summary>#', $row);
+        $this->assertMatchesRegularExpression('#<details class="dev-review-details" data-review-details>\s*<summary class="dev-toggle" data-review-toggle data-card-text>Fourth card</summary>#', $row);
         $this->assertDoesNotMatchRegularExpression('#<details[^>]*\sopen[\s>=]#', $row, 'closed on arrival');
         // the ID link stands outside the summary: a link inside it would fight the toggle
         $this->assertDoesNotMatchRegularExpression('#<summary[^>]*>[^<]*<a #', $row);
-        $this->assertMatchesRegularExpression('#</summary>\s*<div class="dev-check dev-text" data-review-check>#', $row);
+        $this->assertMatchesRegularExpression('#</summary>\s*<div class="dev-check dev-text" data-review-check data-card-text>#', $row);
         // the text is already on the page: showing it is the browser's, not a server round-trip
         $this->assertStringContainsString('Де: <code>/admin/orders</code>', $row);
         $this->assertStringContainsString('<strong>кнопку</strong>', $row);
@@ -272,15 +272,20 @@ MD);
 
     /**
      * P-255: ADR 0030 forbids a percent the screen computes, not one a person wrote in a card.
-     * The owner-check text and the card labels are read from the cards (data), so they are cut out
-     * before the percent is looked for; what is left is what the screen says by itself.
+     * Every node that prints text read from a card carries one mark, data-card-text; this cuts
+     * exactly those nodes, so a new area that quotes a card is covered by marking it in the view,
+     * with no change here. What is left is what the screen says by itself.
      */
     private function ownText(string $html): string
     {
-        $own = preg_replace('#<div class="dev-check[^"]*"[^>]*>.*?</div>#s', '', $this->standing($html));
-        $own = preg_replace('#<summary[^>]*>.*?</summary>#s', '', $own);
+        $doc = new \DOMDocument;
+        @$doc->loadHTML('<?xml encoding="utf-8"?><body>'.$this->standing($html).'</body>');
+        $xpath = new \DOMXPath($doc);
+        foreach (iterator_to_array($xpath->query('//*[@data-card-text]')) as $node) {
+            $node->parentNode?->removeChild($node);
+        }
 
-        return $this->text($own);
+        return trim(preg_replace('/\s+/', ' ', $doc->documentElement->textContent));
     }
 
     public function test_a_percent_written_in_a_card_is_data_and_does_not_turn_the_guard_red(): void
@@ -290,6 +295,34 @@ MD);
         $html = $this->html();
         $this->assertStringContainsString('30%', $this->text($this->standing($html)), 'the card text is on the screen');
         $this->assertDoesNotMatchRegularExpression('/\d\s*%/', $this->ownText($html));
+    }
+
+    public function test_a_percent_and_a_general_word_in_a_remains_summary_do_not_turn_the_guard_red(): void
+    {
+        $this->reviewA04("## Перевірка в браузері, 2026-10-13 (сесія на ПК)\n\nПодивився.\n\n**Лишається власникові:** це 1 493 замовлення, 87 % перенесених, загальний вигляд.\n");
+
+        $html = $this->html();
+        $this->assertStringContainsString('87 % перенесених, загальний вигляд', $this->text($this->standing($html)), 'the summary is on the screen');
+        $this->assertStringContainsString('data-review-remains data-card-text', $html);
+        $this->assertDoesNotMatchRegularExpression('/\d\s*%/', $this->ownText($html));
+        $this->assertDoesNotMatchRegularExpression('/(загальн|весь проєкт|готовність проєкту)/ui', $this->ownText($html));
+    }
+
+    public function test_a_new_area_marked_in_the_view_is_covered_without_changing_the_guard(): void
+    {
+        $html = $this->html();
+        $html = preg_replace('#(<section class="dev-standing">)#', '$1<aside data-card-text>новий шматок картки: 99%, загальний</aside>', $html, 1);
+
+        $this->assertStringContainsString('99%', $this->text($this->standing($html)));
+        $this->assertDoesNotMatchRegularExpression('/\d\s*%/', $this->ownText($html));
+        $this->assertDoesNotMatchRegularExpression('/загальн/ui', $this->ownText($html));
+    }
+
+    public function test_the_guard_still_sees_the_general_word_the_screen_says_itself(): void
+    {
+        $html = str_replace('Чекає на людину', 'Чекає на людину, загальний підсумок', $this->html());
+
+        $this->assertMatchesRegularExpression('/загальн/ui', $this->ownText($html));
     }
 
     public function test_the_guard_still_sees_a_percent_the_screen_prints_itself(): void
@@ -303,7 +336,7 @@ MD);
     {
         $html = $this->html();
         $this->assertDoesNotMatchRegularExpression('/\d\s*%/', $this->ownText($html));
-        $this->assertDoesNotMatchRegularExpression('/(загальн|весь проєкт|готовність проєкту)/ui', $this->text($this->standing($html)));
+        $this->assertDoesNotMatchRegularExpression('/(загальн|весь проєкт|готовність проєкту)/ui', $this->ownText($html));
 
         $real = base_path('docs/tasks');
         config(['development.tasks_dir' => $real, 'development.dates_file' => $real.'/no-such.tsv', 'development.milestones_file' => $real.'/MILESTONES.md']);
