@@ -170,6 +170,7 @@ class ListOrders extends ListRecords
                         View::make('filament.orders.items')->viewData(fn (): array => [
                             'groups' => $this->selectedOrder() ? OrderCardPresenter::itemGroups($this->selectedOrder()) : null,
                             'orderId' => $this->selectedOrder()?->getKey(),
+                            'columns' => Auth::user()?->orderItemColumns() ?? \App\Enums\OrderItemColumn::defaultOrder(),
                         ]),
                     ]),
                     Section::make('Події')->visible($has)->schema([

@@ -3,6 +3,7 @@
 namespace App\Modules\Orders\Filament\Resources\Orders;
 
 use App\Enums\OrderCardBlock;
+use App\Enums\OrderItemColumn;
 use App\Enums\OrderCardWidth;
 use App\Modules\Customers\Filament\ClientSearch;
 use App\Modules\Customers\Filament\PhoneShape;
@@ -211,6 +212,8 @@ class OrderResource extends Resource
                 View::make('filament.orders.items')->viewData(fn (?Order $record): array => [
                     'groups' => $record ? OrderCardPresenter::itemGroups($record) : null,
                     'orderId' => $record?->getKey(),
+                    'columns' => Auth::user()?->orderItemColumns() ?? OrderItemColumn::defaultOrder(),
+                    'reorderable' => true,
                 ]),
             ]),
             OrderCardBlock::Deposit->value => fn (): Section => Section::make(fn (?Order $record) => OrderCardPresenter::depositHeading($record))->key('order-card-deposit')->schema([

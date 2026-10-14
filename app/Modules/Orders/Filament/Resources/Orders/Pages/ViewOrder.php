@@ -4,6 +4,7 @@ namespace App\Modules\Orders\Filament\Resources\Orders\Pages;
 
 use App\Enums\OrderCardBlock;
 use App\Enums\OrderCardWidth;
+use App\Enums\OrderItemColumn;
 use App\Modules\Orders\Filament\Concerns\LeavesOrderNote;
 use App\Modules\Orders\Filament\Concerns\TransitionsOrder;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
@@ -49,6 +50,10 @@ class ViewOrder extends ViewRecord
                 ->label('Типовий порядок блоків')
                 ->color('gray')
                 ->action(fn () => $this->storeCardBlocks(OrderCardBlock::defaultOrder())),
+            Action::make('resetItemColumns')
+                ->label('Типовий порядок стовпців')
+                ->color('gray')
+                ->action(fn () => $this->storeItemColumns(OrderItemColumn::defaultOrder())),
         ];
     }
 
@@ -116,6 +121,51 @@ class ViewOrder extends ViewRecord
 
             return false;
         }
+
+        return true;
+    }
+
+    /**
+     * P-283: the drop of a column of the "Позиції" block. `$order` is the keys of the eight columns as
+     * the screen now shows them. Answers `true` only when the order is stored; anything else (a list that
+     * is not exactly the eight columns, a failed write) is refused out loud and the screen puts the
+     * columns back (P-134, P-135).
+     *
+     * @param  array<int, mixed>  $order
+     */
+    public function reorderItemColumns(array $order): bool
+    {
+        $columns = OrderItemColumn::strict($order);
+
+        if ($columns === null) {
+            Notification::make()->title('Порядок не збережено')->body('Стовпці повернуто на місце: список не збігається зі стовпцями блоку.')->danger()->send();
+
+            return false;
+        }
+
+        return $this->storeItemColumns($columns);
+    }
+
+    /** @param  list<OrderItemColumn>  $columns */
+    private function storeItemColumns(array $columns): bool
+    {
+        $user = Auth::user();
+        $previous = $user->getRawOriginal('order_item_columns');
+
+        try {
+            $user->order_item_columns = OrderItemColumn::implode($columns);
+            $user->save();
+        } catch (Throwable $e) {
+            report($e);
+            $user->order_item_columns = $previous;
+            $user->syncOriginal();
+            Notification::make()->title('Порядок не збережено')->body('Стовпці повернуто на місце. Спробуйте ще раз.')->danger()->send();
+
+            return false;
+        }
+
+        // The infolist may already be built with the old order in this request.
+        unset($this->cachedSchemas['infolist']);
 
         return true;
     }

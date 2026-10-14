@@ -5,6 +5,7 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\OrderCardBlock;
 use App\Enums\OrderCardWidth;
+use App\Enums\OrderItemColumn;
 use App\Access\AccessRefused;
 use App\Access\Power;
 use App\Enums\UserRole;
@@ -78,6 +79,18 @@ class User extends Authenticatable implements FilamentUser
     public function orderCardBlocks(): array
     {
         return OrderCardBlock::parse($this->order_card_blocks);
+    }
+
+    /**
+     * P-283: the order of the eight movable columns of the "Позиції" block, always all eight; garbage
+     * stored there reads as the default order. Not mass-assignable on purpose: only the block's own
+     * drag and reset write it.
+     *
+     * @return list<OrderItemColumn>
+     */
+    public function orderItemColumns(): array
+    {
+        return OrderItemColumn::parse($this->order_item_columns);
     }
 
     /**

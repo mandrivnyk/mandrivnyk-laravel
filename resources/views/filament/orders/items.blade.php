@@ -2,9 +2,16 @@
     docs/tasks/P-60-orders-admin.md: block "Позиції". `$groups` is
     ['rental' => Collection, 'sale' => Collection] from OrderCardPresenter.
     Rental and sale are separate groups; a rental row carries its booking.
+    P-283: the head, the rows and the closing row all walk ONE list, `$cols` (the user's own order of the movable
+    columns, cut to the ones the group has); the thumbnail column stands first in each and is not in the list.
+    `$reorderable` (the order card only) puts a grip in every head; the list screen shows the order, not the grips.
 --}}
 @php
+    use App\Enums\OrderItemColumn;
     use App\Modules\Orders\Filament\OrderCardPresenter as P;
+
+    $columns = $columns ?? OrderItemColumn::defaultOrder();
+    $reorderable = $reorderable ?? false;
 @endphp
 
 {{--
@@ -14,7 +21,10 @@
 --}}
 <div class="fi-orders-groups" x-data="{ info: false }" wire:key="order-items-{{ $orderId ?? 'none' }}">
     @foreach (['rental' => 'Оренда', 'sale' => 'Продаж'] as $key => $title)
-        @php $items = $groups[$key] ?? collect(); @endphp
+        @php
+            $items = $groups[$key] ?? collect();
+            $cols = OrderItemColumn::forGroup($columns, $key === 'rental');
+        @endphp
         <div class="fi-orders-group" data-group="{{ $key }}">
             <h3 class="fi-orders-group-title">{{ $title }} <span class="fi-orders-muted">({{ $items->count() }})</span></h3>
 
@@ -23,18 +33,21 @@
             @else
                 <table class="fi-orders-table">
                     <thead>
-                        <tr>
+                        {{--
+                            P-283: a column is dragged by its grip only (as a block is, P-252). The grip is the `::before` of the head
+                            (order-card.css), not an element: the heads stay bare `<th>Застава</th>` as the older tests and the info
+                            panel read them. SortableJS has no handle to name for a pseudo-element, so the drag is refused by `filter`
+                            anywhere but in the grip's own strip (and `preventOnFilter: false` leaves the title's text selectable).
+                            The thumbnail head is not draggable and nothing drops before it. `data-column-order` is the user's whole
+                            order, `data-group-columns` this table's own (sale has fewer): the drop moves one of the own and the answer
+                            is the whole order. The heads are put back at once; the stored order draws the rest, a refused drop
+                            leaves nothing to undo.
+                        --}}
+                        <tr @if ($reorderable) data-items-column-head data-column-order="{{ OrderItemColumn::implode($columns) }}" data-group-columns="{{ OrderItemColumn::implode($cols) }}" x-init="Sortable.create($el, { draggable: 'th:not(.fi-orders-thumb-head)', filter: (e, th) => e.clientX - th.getBoundingClientRect().left > 28, preventOnFilter: false, animation: 150, onEnd: async (e) => { let heads = Array.from($el.querySelectorAll('th:not(.fi-orders-thumb-head)')); $el.removeChild(e.item); let rest = heads.filter((h) => h !== e.item); if (rest[e.oldDraggableIndex]) { $el.insertBefore(e.item, rest[e.oldDraggableIndex]) } else { $el.appendChild(e.item) } if (e.oldDraggableIndex === e.newDraggableIndex) { return } let own = $el.dataset.groupColumns.split(','); own.splice(e.newDraggableIndex, 0, own.splice(e.oldDraggableIndex, 1)[0]); let mine = new Set(own); let full = $el.dataset.columnOrder.split(',').map((k) => mine.has(k) ? own.shift() : k); try { await $wire.reorderItemColumns(full) } catch (err) {} } })" @endif>
                             <th class="fi-orders-thumb-head"></th>
-                            <th>Назва</th>
-                            <th class="fi-orders-num">К-сть</th>
-                            <th class="fi-orders-num">Ціна</th>
-                            <th class="fi-orders-num">Сума</th>
-                            @if ($key === 'rental')
-                                <th>Строк</th>
-                                <th>Вихідні</th>
-                                <th class="fi-orders-num">30%</th>
-                                <th>Застава</th>
-                            @endif
+                            @foreach ($cols as $col)
+                                {!! $col->numeric() ? '<th class="fi-orders-num">' : '<th>' !!}{{ $col->title() }}</th>
+                            @endforeach
                         </tr>
                     </thead>
                     <tbody>
@@ -48,59 +61,80 @@
                                         <img class="fi-orders-thumb-img" src="{{ $thumb['src'] }}" alt="" loading="lazy" @if ($thumb['width']) width="{{ $thumb['width'] }}" @endif @if ($thumb['height']) height="{{ $thumb['height'] }}" @endif>
                                     @endif
                                 </td>
-                                <td>
-                                    {{-- P-173: the snapshot is the link text; the target is the product by its key, no query per row. --}}
-                                    @if ($item->catalogue_product_id !== null)
-                                        <a class="adm-ord-product-link" href="{{ \App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource::getUrl('edit', ['record' => $item->catalogue_product_id]) }}" target="_blank" rel="noopener">
-                                            @if (filled($item->name_snapshot))
-                                                {{ $item->name_snapshot }}
-                                            @else
-                                                <span class="fi-orders-muted">{{ P::NO_NAME }}</span>
-                                            @endif
-                                        </a>
-                                    @elseif (filled($item->name_snapshot))
-                                        {{ $item->name_snapshot }}
-                                    @else
-                                        <span class="fi-orders-muted">{{ P::NO_NAME }}</span>
-                                    @endif
-                                    @if (P::productIsGone($item))
-                                        <span class="fi-orders-gone">{{ P::PRODUCT_GONE }}</span>
-                                    @elseif (($current = P::currentName($item)) === null)
-                                        <div class="fi-orders-current fi-orders-muted">{{ P::NO_CURRENT_NAME }}</div>
-                                    @elseif (! filled($item->name_snapshot) || P::nameDiffers($item))
-                                        {{-- P-71: shown only when it differs from the snapshot; equal names say nothing twice. No "changed" mark (P-69 decision). --}}
-                                        <div class="fi-orders-current">
-                                            <span class="fi-orders-current-label">Актуальна назва:</span> {{ $current }}
-                                        </div>
-                                    @endif
-                                </td>
-                                <td class="fi-orders-num">{{ rtrim(rtrim((string) $item->quantity, '0'), '.') }}</td>
-                                <td class="fi-orders-num">{{ P::money($item->unit_price) }}</td>
-                                <td class="fi-orders-num">{{ P::money($item->total_price) }}</td>
-                                @if ($key === 'rental')
-                                    @if ($booking === null)
-                                        <td colspan="4"><span class="fi-orders-muted">бронювання немає</span></td>
-                                    @else
-                                        {{-- P-267: the tone is a hint on the cell; the dates stay text, a reader who tells no colours loses nothing. --}}
-                                        {{-- P-282: the term and its length are one cell; the dates come first, the length is the quieter part. The tone paints the whole cell. --}}
-                                        <td @if ($dateTones[$loop->index] ?? null) class="adm-ord-dates adm-ord-dates--{{ $dateTones[$loop->index] }}" @endif>{{ \App\Modules\Rental\ShopTime::span($booking->date_from, $booking->date_to) }} <span class="fi-orders-muted">({{ P::days((int) $booking->billed_days) }})</span></td>
-                                        <td>{{ $booking->is_weekend ? 'так' : 'ні' }}</td>
-                                        <td class="fi-orders-num fi-orders-prepay">
-                                            @if (($prepay = P::prepayment($item->total_price)) === null)
-                                                <span class="fi-orders-muted">—</span>
-                                            @else
-                                                {{ $prepay }}
-                                            @endif
-                                        </td>
-                                        <td class="fi-orders-deposit">
-                                            @if ($booking->deposit_amount === null)
-                                                <span class="fi-orders-muted" title="{{ P::DEPOSIT_UNKNOWN_HINT }}">{{ P::DEPOSIT_UNKNOWN }}</span>
-                                            @else
-                                                {{ P::money($booking->deposit_amount) }}
-                                            @endif
-                                        </td>
-                                    @endif
-                                @endif
+                                {{-- P-283: the cells follow the head's list; the tone (P-267) hangs on the term cell, so it travels with it. --}}
+                                @php
+                                    $row = $loop->index;
+                                    $plan = $booking === null ? OrderItemColumn::withoutBooking($cols) : array_map(fn ($c) => ['column' => $c, 'span' => 1], $cols);
+                                @endphp
+                                @foreach ($plan as $cell)
+                                    @switch($cell['column']?->value)
+                                        @case('name')
+                                            <td>
+                                                {{-- P-173: the snapshot is the link text; the target is the product by its key, no query per row. --}}
+                                                @if ($item->catalogue_product_id !== null)
+                                                    <a class="adm-ord-product-link" href="{{ \App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource::getUrl('edit', ['record' => $item->catalogue_product_id]) }}" target="_blank" rel="noopener">
+                                                        @if (filled($item->name_snapshot))
+                                                            {{ $item->name_snapshot }}
+                                                        @else
+                                                            <span class="fi-orders-muted">{{ P::NO_NAME }}</span>
+                                                        @endif
+                                                    </a>
+                                                @elseif (filled($item->name_snapshot))
+                                                    {{ $item->name_snapshot }}
+                                                @else
+                                                    <span class="fi-orders-muted">{{ P::NO_NAME }}</span>
+                                                @endif
+                                                @if (P::productIsGone($item))
+                                                    <span class="fi-orders-gone">{{ P::PRODUCT_GONE }}</span>
+                                                @elseif (($current = P::currentName($item)) === null)
+                                                    <div class="fi-orders-current fi-orders-muted">{{ P::NO_CURRENT_NAME }}</div>
+                                                @elseif (! filled($item->name_snapshot) || P::nameDiffers($item))
+                                                    {{-- P-71: shown only when it differs from the snapshot; equal names say nothing twice. No "changed" mark (P-69 decision). --}}
+                                                    <div class="fi-orders-current">
+                                                        <span class="fi-orders-current-label">Актуальна назва:</span> {{ $current }}
+                                                    </div>
+                                                @endif
+                                            </td>
+                                            @break
+                                        @case('quantity')
+                                            <td class="fi-orders-num">{{ rtrim(rtrim((string) $item->quantity, '0'), '.') }}</td>
+                                            @break
+                                        @case('price')
+                                            <td class="fi-orders-num">{{ P::money($item->unit_price) }}</td>
+                                            @break
+                                        @case('sum')
+                                            <td class="fi-orders-num">{{ P::money($item->total_price) }}</td>
+                                            @break
+                                        @case('term')
+                                            {{-- P-267: the tone is a hint on the cell; the dates stay text, a reader who tells no colours loses nothing. --}}
+                                            {{-- P-282: the term and its length are one cell; the dates come first, the length is the quieter part. The tone paints the whole cell. --}}
+                                            <td @if ($dateTones[$row] ?? null) class="adm-ord-dates adm-ord-dates--{{ $dateTones[$row] }}" @endif>{{ \App\Modules\Rental\ShopTime::span($booking->date_from, $booking->date_to) }} <span class="fi-orders-muted">({{ P::days((int) $booking->billed_days) }})</span></td>
+                                            @break
+                                        @case('weekend')
+                                            <td>{{ $booking->is_weekend ? 'так' : 'ні' }}</td>
+                                            @break
+                                        @case('prepay')
+                                            <td class="fi-orders-num fi-orders-prepay">
+                                                @if (($prepay = P::prepayment($item->total_price)) === null)
+                                                    <span class="fi-orders-muted">—</span>
+                                                @else
+                                                    {{ $prepay }}
+                                                @endif
+                                            </td>
+                                            @break
+                                        @case('deposit')
+                                            <td class="fi-orders-deposit">
+                                                @if ($booking->deposit_amount === null)
+                                                    <span class="fi-orders-muted" title="{{ P::DEPOSIT_UNKNOWN_HINT }}">{{ P::DEPOSIT_UNKNOWN }}</span>
+                                                @else
+                                                    {{ P::money($booking->deposit_amount) }}
+                                                @endif
+                                            </td>
+                                            @break
+                                        @default
+                                            <td colspan="{{ $cell['span'] }}"><span class="fi-orders-muted">бронювання немає</span></td>
+                                    @endswitch
+                                @endforeach
                             </tr>
                         @endforeach
                     </tbody>
@@ -110,32 +144,52 @@
                         <tfoot data-items-total>
                             <tr class="adm-ord-items-total">
                                 <td></td>
-                                <td>Разом</td>
-                                <td class="fi-orders-num" data-total="quantity">{{ $total['quantity'] }}</td>
-                                <td class="fi-orders-num" data-total="price"></td>
-                                <td class="fi-orders-num" data-total="sum">{{ $total['total'] }}</td>
-                                <td class="fi-orders-num" data-total="days">{{ $total['days'] }}</td>
-                                <td data-total="weekend">{{ $total['weekend'] }}</td>
-                                <td class="fi-orders-num" data-total="prepay">
-                                    @if ($total['prepay_state'] === 'none')
-                                        <span class="fi-orders-muted">—</span>
-                                    @else
-                                        {{ $total['prepay'] }}
-                                        @if ($total['prepay_state'] === 'partial')
-                                            <span class="fi-orders-muted">({{ $total['prepay_missing'] }} без суми)</span>
-                                        @endif
-                                    @endif
-                                </td>
-                                <td data-total="deposit">
-                                    @if ($total['deposit_state'] === 'none')
-                                        <span class="fi-orders-muted" title="{{ P::DEPOSIT_UNKNOWN_HINT }}">{{ P::DEPOSIT_UNKNOWN }}</span>
-                                    @else
-                                        {{ $total['deposit'] }}
-                                        @if ($total['deposit_state'] === 'partial')
-                                            <span class="fi-orders-muted">({{ $total['deposit_missing'] }} без застави)</span>
-                                        @endif
-                                    @endif
-                                </td>
+                                @foreach ($cols as $col)
+                                    @switch($col->value)
+                                        @case('name')
+                                            <td>Разом</td>
+                                            @break
+                                        @case('quantity')
+                                            <td class="fi-orders-num" data-total="quantity">{{ $total['quantity'] }}</td>
+                                            @break
+                                        @case('price')
+                                            <td class="fi-orders-num" data-total="price"></td>
+                                            @break
+                                        @case('sum')
+                                            <td class="fi-orders-num" data-total="sum">{{ $total['total'] }}</td>
+                                            @break
+                                        @case('term')
+                                            <td class="fi-orders-num" data-total="days">{{ $total['days'] }}</td>
+                                            @break
+                                        @case('weekend')
+                                            <td data-total="weekend">{{ $total['weekend'] }}</td>
+                                            @break
+                                        @case('prepay')
+                                            <td class="fi-orders-num" data-total="prepay">
+                                                @if ($total['prepay_state'] === 'none')
+                                                    <span class="fi-orders-muted">—</span>
+                                                @else
+                                                    {{ $total['prepay'] }}
+                                                    @if ($total['prepay_state'] === 'partial')
+                                                        <span class="fi-orders-muted">({{ $total['prepay_missing'] }} без суми)</span>
+                                                    @endif
+                                                @endif
+                                            </td>
+                                            @break
+                                        @case('deposit')
+                                            <td data-total="deposit">
+                                                @if ($total['deposit_state'] === 'none')
+                                                    <span class="fi-orders-muted" title="{{ P::DEPOSIT_UNKNOWN_HINT }}">{{ P::DEPOSIT_UNKNOWN }}</span>
+                                                @else
+                                                    {{ $total['deposit'] }}
+                                                    @if ($total['deposit_state'] === 'partial')
+                                                        <span class="fi-orders-muted">({{ $total['deposit_missing'] }} без застави)</span>
+                                                    @endif
+                                                @endif
+                                            </td>
+                                            @break
+                                    @endswitch
+                                @endforeach
                             </tr>
                         </tfoot>
                     @endif

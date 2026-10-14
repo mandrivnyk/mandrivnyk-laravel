@@ -643,3 +643,24 @@
     margin: 0.5rem 0 0;
     font-size: 0.8125rem;
 }
+
+/*
+ * docs/tasks/P-283-the-columns-of-the-lines-keep-the-order-someone-chose.md. Own `adm-ord-` prefix (ADR 0019).
+ *
+ * A column of the "Позиції" block is dragged by its grip only, as a block is (P-252). The grip is the `::before` of
+ * the head, drawn only where the table carries the drag (`data-items-column-head`, the order card; the list screen
+ * has none) and not on the thumbnail's head. The same braille dots as the blocks' grip, half-faded. The strip it
+ * stands in is the only place the drag takes (the `filter` of the head's script, items.blade.php).
+ */
+tr[data-items-column-head] th:not(.fi-orders-thumb-head)::before {
+    content: "\2807";
+    display: inline-block;
+    width: 1rem;
+    margin-right: 0.375rem;
+    opacity: 0.5;
+    user-select: none;
+}
+
+tr[data-items-column-head] th.sortable-ghost {
+    opacity: 0.4;
+}
