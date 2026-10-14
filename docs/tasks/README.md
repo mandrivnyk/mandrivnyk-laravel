@@ -333,7 +333,7 @@
 | P-276 | [Що дає галочка](P-276-a-tick-does-not-say-what-it-opens.md) | porter | review |
 | P-277 | [Журнал налаштувань](P-277-settings-change-money-and-leave-no-trace.md) | porter | review |
 | P-278 | [Журнал клієнта](P-278-correcting-a-client-is-seen-in-one-order-only.md) | porter | review |
-| P-279 | [Журнал каталогу](P-279-the-catalogue-changes-without-a-trace.md) | porter | todo |
+| P-279 | [Журнал каталогу](P-279-the-catalogue-changes-without-a-trace.md) | porter | review |
 | P-280 | [Зведений журнал](P-280-journals-live-in-four-places.md) | porter | todo |
 
 ## Порядок роботи
