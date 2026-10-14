@@ -341,7 +341,7 @@
 | P-284 | [Підсвітка рядка всюди](P-284-twelve-lists-of-fifteen-do-not-light-the-row.md) | porter | done |
 | P-285 | [Вигляд строку](P-285-the-term-is-shown-the-way-the-owner-picks.md) | porter | review |
 | P-286 | [Сітка списків](P-286-the-grid-of-a-list-is-a-setting.md) | porter | review |
-| P-287 | [Кого фарбувати](P-287-colour-only-what-stands-out.md) | porter | todo |
+| P-287 | [Кого фарбувати](P-287-colour-only-what-stands-out.md) | porter | review |
 | P-288 | [Одна підсвітка на всю адмінку](P-288-two-shades-and-a-hundred-rows-with-none.md) | porter | todo |
 | P-289 | [Позиції плиткою](P-289-the-lines-of-an-order-as-tiles.md) | porter | todo |
 
