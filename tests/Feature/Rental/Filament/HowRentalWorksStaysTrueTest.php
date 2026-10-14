@@ -294,7 +294,7 @@ class HowRentalWorksStaysTrueTest extends TestCase
         // The client link and the dates column on the card.
         $card = $this->actingAs($manager)->get(\App\Modules\Orders\Filament\Resources\Orders\OrderResource::getUrl('view', ['record' => $branch]))->assertOk()->getContent();
         $this->assertStringContainsString('data-client-link', $card);
-        foreach (['Клієнт', 'Позиції', 'Дати'] as $name) {
+        foreach (['Клієнт', 'Позиції', 'Строк'] as $name) {
             $this->assertStringContainsString($name, $card, "[{$name}] is not on the order card");
             $this->assertStringContainsString($name, $body);
         }

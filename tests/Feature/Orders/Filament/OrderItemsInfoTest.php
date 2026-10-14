@@ -99,7 +99,7 @@ class OrderItemsInfoTest extends TestCase
         $this->rental($order);
         $html = $this->page($order);
 
-        $this->assertSame(['', 'Назва', 'К-сть', 'Ціна', 'Сума', 'Дати', 'Днів', 'Вихідні', '30%', 'Застава'], $this->heads($html, 'rental'));
+        $this->assertSame(['', 'Назва', 'К-сть', 'Ціна', 'Сума', 'Строк', 'Вихідні', '30%', 'Застава'], $this->heads($html, 'rental'));
         foreach (['Бронь 30%, розрахунок', 'Застава, повертається', 'Ціна / Днів'] as $old) {
             $this->assertStringNotContainsString($old, $html);
         }
@@ -118,6 +118,30 @@ class OrderItemsInfoTest extends TestCase
             $cells += max(1, (int) $td->getAttribute('colspan'));
         }
         $this->assertSame(count($this->heads($html, 'rental')), $cells, 'colspan matches the heads left after the column went');
+    }
+
+    /** P-282: the term and its length are one cell, the dates first, the length in the muted span. */
+    public function test_the_term_and_its_length_are_one_cell(): void
+    {
+        $order = $this->order();
+        $this->rental($order);
+        $xp = $this->xpath($this->page($order));
+
+        $cells = $xp->query('//div[@data-group="rental"]//tbody/tr[1]/td');
+        $this->assertSame(9, $cells->length, 'thumb, name, qty, price, sum, term, weekend, 30%, deposit');
+        $term = $cells->item(5);
+        $this->assertSame('06.03 — 09.03.2020 (2 дні)', trim(preg_replace('/\s+/u', ' ', $term->textContent)));
+        $muted = $xp->query('.//span[contains(@class,"fi-orders-muted")]', $term);
+        $this->assertSame(1, $muted->length);
+        $this->assertSame('(2 дні)', trim($muted->item(0)->textContent), 'only the length is quiet');
+        $this->assertStringStartsWith('06.03', trim($term->textContent), 'the dates come first');
+    }
+
+    public function test_the_word_for_days_agrees_with_the_number(): void
+    {
+        foreach ([1 => '1 день', 2 => '2 дні', 4 => '4 дні', 5 => '5 днів', 9 => '9 днів', 11 => '11 днів', 12 => '12 днів', 21 => '21 день', 22 => '22 дні', 62 => '62 дні', 67 => '67 днів'] as $n => $text) {
+            $this->assertSame($text, P::days($n));
+        }
     }
 
     public function test_no_sentence_is_left_that_explains_a_column_that_is_not_there(): void

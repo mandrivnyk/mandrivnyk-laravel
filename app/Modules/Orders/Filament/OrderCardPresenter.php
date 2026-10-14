@@ -549,6 +549,22 @@ final class OrderCardPresenter
         return $terms->map(fn (?string $t) => $t === null ? null : (self::DATE_TONES[$distinct->search($t)] ?? self::DATE_TONE_MORE))->all();
     }
 
+    /**
+     * P-282: the length of a term as it stands after the dates: `9 днів`. The word agrees with the number
+     * (1 день, 2 дні, 5 днів, 11 днів, 21 день); the number itself is the stored `billed_days`, untouched.
+     */
+    public static function days(int $count): string
+    {
+        $last = $count % 10;
+        $word = ($count % 100 >= 11 && $count % 100 <= 14) ? 'днів' : match (true) {
+            $last === 1 => 'день',
+            $last >= 2 && $last <= 4 => 'дні',
+            default => 'днів',
+        };
+
+        return $count.' '.$word;
+    }
+
     /** P-275: the word for a column in which the lines do not agree. */
     public const TOTAL_DIFFERENT = 'різні';
 

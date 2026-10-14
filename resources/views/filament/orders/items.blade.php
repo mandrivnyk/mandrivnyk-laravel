@@ -30,8 +30,7 @@
                             <th class="fi-orders-num">Ціна</th>
                             <th class="fi-orders-num">Сума</th>
                             @if ($key === 'rental')
-                                <th>Дати</th>
-                                <th class="fi-orders-num">Днів</th>
+                                <th>Строк</th>
                                 <th>Вихідні</th>
                                 <th class="fi-orders-num">30%</th>
                                 <th>Застава</th>
@@ -80,11 +79,11 @@
                                 <td class="fi-orders-num">{{ P::money($item->total_price) }}</td>
                                 @if ($key === 'rental')
                                     @if ($booking === null)
-                                        <td colspan="5"><span class="fi-orders-muted">бронювання немає</span></td>
+                                        <td colspan="4"><span class="fi-orders-muted">бронювання немає</span></td>
                                     @else
                                         {{-- P-267: the tone is a hint on the cell; the dates stay text, a reader who tells no colours loses nothing. --}}
-                                        <td @if ($dateTones[$loop->index] ?? null) class="adm-ord-dates adm-ord-dates--{{ $dateTones[$loop->index] }}" @endif>{{ \App\Modules\Rental\ShopTime::span($booking->date_from, $booking->date_to) }}</td>
-                                        <td class="fi-orders-num">{{ $booking->billed_days }}</td>
+                                        {{-- P-282: the term and its length are one cell; the dates come first, the length is the quieter part. The tone paints the whole cell. --}}
+                                        <td @if ($dateTones[$loop->index] ?? null) class="adm-ord-dates adm-ord-dates--{{ $dateTones[$loop->index] }}" @endif>{{ \App\Modules\Rental\ShopTime::span($booking->date_from, $booking->date_to) }} <span class="fi-orders-muted">({{ P::days((int) $booking->billed_days) }})</span></td>
                                         <td>{{ $booking->is_weekend ? 'так' : 'ні' }}</td>
                                         <td class="fi-orders-num fi-orders-prepay">
                                             @if (($prepay = P::prepayment($item->total_price)) === null)
@@ -115,7 +114,6 @@
                                 <td class="fi-orders-num" data-total="quantity">{{ $total['quantity'] }}</td>
                                 <td class="fi-orders-num" data-total="price"></td>
                                 <td class="fi-orders-num" data-total="sum">{{ $total['total'] }}</td>
-                                <td></td>
                                 <td class="fi-orders-num" data-total="days">{{ $total['days'] }}</td>
                                 <td data-total="weekend">{{ $total['weekend'] }}</td>
                                 <td class="fi-orders-num" data-total="prepay">

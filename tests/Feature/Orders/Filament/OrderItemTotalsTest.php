@@ -162,6 +162,20 @@ class OrderItemTotalsTest extends TestCase
         $this->assertSame(0, $x->query('//div[@data-group="sale"]//tfoot | //div[@data-group="sale"]//*[contains(@class,"adm-ord-item-row")]')->length, 'sale untouched');
     }
 
+    /** P-282: the closing row has as many cells as the head, so the merged term column keeps the days under it. */
+    public function test_the_closing_row_has_as_many_cells_as_the_head(): void
+    {
+        $order = $this->order();
+        $this->line($order, 1, 330, 2, true, '3300');
+        $this->line($order, 1, 330, 2, true, '3300');
+        $x = $this->xpath($order);
+
+        $this->assertSame(
+            $x->query('//div[@data-group="rental"]//thead/tr/th')->length,
+            $x->query('//div[@data-group="rental"]//tfoot/tr/td')->length,
+        );
+    }
+
     public function test_a_lone_line_has_no_closing_row(): void
     {
         $order = $this->order();
