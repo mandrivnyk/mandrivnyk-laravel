@@ -68,7 +68,7 @@ class OrdersListWidthTest extends TestCase
         DB::enableQueryLog();
         $this->get(OrderResource::getUrl('index'))->assertOk();
 
-        $this->assertSame(4, count(DB::getQueryLog()));
+        $this->assertSame(5, count(DB::getQueryLog())); // P-286: was 4; the layout asks for the grid, one narrow query
     }
 
     public function test_by_default_the_list_has_the_new_width_and_nothing_pulled(): void

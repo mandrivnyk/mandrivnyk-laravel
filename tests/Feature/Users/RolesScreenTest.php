@@ -145,6 +145,7 @@ class RolesScreenTest extends TestCase
     private function queriesOnTheList(): int
     {
         DB::flushQueryLog();
+        app(\App\Modules\Rental\Models\CurrentShopSetting::class)->forget(); // P-286: every measured request asks for the grid, as a request of its own does
         DB::enableQueryLog();
         $this->get(RoleResource::getUrl('index'))->assertOk();
         $count = count(DB::getQueryLog());
@@ -156,12 +157,12 @@ class RolesScreenTest extends TestCase
     public function test_the_list_costs_a_fixed_number_of_queries_however_many_roles(): void
     {
         $this->actingAs($this->owner());
-        $this->assertSame(2, $this->queriesOnTheList(), 'three roles');
+        $this->assertSame(3, $this->queriesOnTheList(), 'three roles'); // P-286: the layout of every admin page asks for the grid (one narrow query)
         foreach (range(1, 12) as $i) {
             (new CreateRole)(null, "Роль {$i}", [Power::Orders, Power::Rental]);
         }
 
-        $this->assertSame(2, $this->queriesOnTheList(), 'the page asks the database twice: the total of the roles and the roles with their holders and powers, 13 roles or 3');
+        $this->assertSame(3, $this->queriesOnTheList(), 'the page asks the database twice, the total of the roles and the roles with their holders and powers, 13 roles or 3, and the layout once for the grid (P-286)');
     }
 
     public function test_the_built_in_role_has_no_form_and_the_refusal_is_said_in_words(): void

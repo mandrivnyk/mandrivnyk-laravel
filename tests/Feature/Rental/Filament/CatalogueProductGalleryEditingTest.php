@@ -421,6 +421,7 @@ class CatalogueProductGalleryEditingTest extends TestCase
         $first = $this->makeImage($product);
         $variant->images()->attach($first->id, ['sort' => 0]);
         \DB::flushQueryLog();
+        app(\App\Modules\Rental\Models\CurrentShopSetting::class)->forget(); // P-286: every measured request asks for the grid, as a request of its own does
         \DB::enableQueryLog();
         $this->get($url)->assertOk();
         $one = count(\DB::getQueryLog());
@@ -430,6 +431,7 @@ class CatalogueProductGalleryEditingTest extends TestCase
             $variant->images()->attach($extra->id, ['sort' => $n]);
         }
         \DB::flushQueryLog();
+        app(\App\Modules\Rental\Models\CurrentShopSetting::class)->forget(); // P-286: every measured request asks for the grid, as a request of its own does
         $this->get($url)->assertOk();
         $six = count(\DB::getQueryLog());
         \DB::disableQueryLog();

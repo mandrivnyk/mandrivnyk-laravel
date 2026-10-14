@@ -27,6 +27,8 @@ class ShopSettingsMigrationRollbackTest extends TestCase
         '2026_10_08_000003_drop_deposit_base_from_rental_shop_settings',
         // P-285: the same reason, the columns of the term spelling.
         '2026_10_14_000004_add_term_display_to_rental_shop_settings',
+        // P-286: the same reason, the column of the list grid.
+        '2026_10_14_000005_add_list_grid_to_rental_shop_settings',
     ];
 
     protected function tearDown(): void

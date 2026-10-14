@@ -66,7 +66,7 @@ class ShopSettings extends Page
 
         $this->form->fill($row->only([
             'phone', 'sender_email', 'hours_mode', 'hours_days', 'hours_from', 'hours_to', 'order_number_format',
-            'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'term_format', 'term_days_place',
+            'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'term_format', 'term_days_place', 'list_grid',
         ]) + ['name_uk' => $row->nameIn('uk'), 'name_ru' => $row->nameIn('ru')]);
     }
 
@@ -178,6 +178,24 @@ class ShopSettings extends Page
                             RentalShopSetting::DAYS_INLINE => '20.08 — 29.08.2026 (9 днів)',
                         ]),
                 ]),
+                Tab::make('Вигляд списків')->schema([
+                    // P-286: one choice for every list of the admin (the lines are drawn by `.adm-grid`, see admin-base.css).
+                    Radio::make('list_grid')
+                        ->label('Лінії в списках')
+                        ->options([
+                            RentalShopSetting::GRID_ROWS => 'Між рядками',
+                            RentalShopSetting::GRID_BOTH => 'Між рядками й стовпцями',
+                            RentalShopSetting::GRID_COLS => 'Лише між стовпцями',
+                            RentalShopSetting::GRID_NONE => 'Без ліній',
+                        ])
+                        ->descriptions([
+                            RentalShopSetting::GRID_ROWS => 'Як було досі: лише горизонтальні лінії.',
+                            RentalShopSetting::GRID_BOTH => 'Горизонтальні й вертикальні.',
+                            RentalShopSetting::GRID_COLS => 'Лише вертикальні.',
+                            RentalShopSetting::GRID_NONE => 'Жодної лінії; рядок через рядок лишається тлом.',
+                        ])
+                        ->helperText('Діє на всі списки адмінки одразу: журнали, події, застава, позиції замовлення, парк, розробка. Лінія тієї самої ледь помітної барви, що й досі, товщиною 1 піксель. Після збереження сторінка перечитується.'),
+                ]),
             ]),
         ]);
     }
@@ -265,7 +283,7 @@ class ShopSettings extends Page
         }
 
         // P-285: a radio always has a choice on the screen; a payload without one leaves what is stored, never a hole in a NOT NULL column.
-        foreach (['term_format', 'term_days_place'] as $key) {
+        foreach (['term_format', 'term_days_place', 'list_grid'] as $key) {
             if (($data[$key] ?? null) === null) {
                 unset($data[$key]);
             }
@@ -273,6 +291,7 @@ class ShopSettings extends Page
 
         $row = RentalShopSetting::current();
         $before = ShopSettingsJournal::snapshot($row);
+        $gridChanged = isset($data['list_grid']) && $data['list_grid'] !== $row->list_grid;
 
         // The name is two translations, not a column: the rest is one value each.
         $row->setNameIn('uk', $data['name_uk'] ?? null);
@@ -293,5 +312,11 @@ class ShopSettings extends Page
         });
 
         Notification::make()->success()->title('Збережено')->send();
+
+        // P-286: the lines are chosen by a marker the layout writes into every page, so the page that was open
+        // wears the old ones until it is read again; the notification above is flashed and survives the redirect.
+        if ($gridChanged) {
+            $this->redirect(static::getUrl());
+        }
     }
 }

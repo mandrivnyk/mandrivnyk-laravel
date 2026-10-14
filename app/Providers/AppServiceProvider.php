@@ -63,6 +63,7 @@ use App\Modules\Rental\Models\CurrentShopSetting;
 use App\Modules\Rental\Models\Deposit;
 use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\RentalBooking;
+use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Rental\Policies\DepositPolicy;
 use App\Modules\Rental\Policies\FleetUnitPolicy;
 use App\Modules\Rental\Policies\RentalBookingPolicy;
@@ -163,6 +164,19 @@ class AppServiceProvider extends ServiceProvider
             $names = $this->app->make(PendingMigrations::class)->names();
 
             return $names === [] ? '' : view('filament.partials.pending-migrations', ['names' => $names])->render();
+        });
+
+        // P-286: the lines of the lists are one choice of the owner. The default writes nothing (not one rule of
+        // admin-base.css then applies); the other three write a hidden marker the CSS reads with `body:has(...)`.
+        FilamentView::registerRenderHook(PanelsRenderHook::BODY_START, function (): string {
+            if (auth()->user() === null) {
+                return '';
+            }
+            $grid = $this->app->make(CurrentShopSetting::class)->listGrid();
+
+            return in_array($grid, [RentalShopSetting::GRID_BOTH, RentalShopSetting::GRID_COLS, RentalShopSetting::GRID_NONE], true)
+                ? '<div hidden data-adm-grid="'.e($grid).'"></div>'
+                : '';
         });
 
         if ($this->app->runningInConsole()) {

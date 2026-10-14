@@ -225,7 +225,7 @@ class OrderCardBlocksTest extends TestCase
         \Illuminate\Support\Facades\DB::disableQueryLog();
 
         // P-168: the deposit block reads the order's deposits, one more query, whatever their number.
-        $this->assertSame(6, $n);
+        $this->assertSame(7, $n); // P-286: was 6; the layout asks for the grid, one narrow query
     }
 
     /** @return list<string> the data-card-block keys, in the order the markup carries them */

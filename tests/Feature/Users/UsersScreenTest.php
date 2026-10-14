@@ -144,6 +144,7 @@ class UsersScreenTest extends TestCase
     private function queriesOnTheList(): int
     {
         DB::flushQueryLog();
+        app(\App\Modules\Rental\Models\CurrentShopSetting::class)->forget(); // P-286: every measured request asks for the grid, as a request of its own does
         DB::enableQueryLog();
         $this->get(UserResource::getUrl('index'))->assertOk()->assertSee('Користувачі');
         $count = count(DB::getQueryLog());
@@ -160,7 +161,7 @@ class UsersScreenTest extends TestCase
         User::factory()->count(15)->create(['role' => $role->code]);
 
         $this->assertSame($first, $this->queriesOnTheList(), '16 people more, the same number of queries');
-        $this->assertSame(2, $first, 'measured: the page asks the database twice, however many people');
+        $this->assertSame(3, $first, 'measured: the page asks the database twice, however many people, and the layout once for the grid (P-286)');
     }
 
     // ---- creating ----

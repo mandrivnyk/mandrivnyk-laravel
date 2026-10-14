@@ -79,3 +79,38 @@
 .dark .adm-rows.adm-rows.adm-rows .adm-ord-journal tbody tr:nth-child(even):hover { background-color: color-mix(in srgb, var(--gray-500) 10%, color-mix(in srgb, white 8%, transparent)); }
 .adm-cap-table.adm-rows.adm-rows.adm-rows tbody tr:nth-child(even):hover { background-color: color-mix(in srgb, rgb(128 128 128) 10%, color-mix(in srgb, var(--gray-500) 12%, transparent)); }
 .dark .adm-cap-table.adm-rows.adm-rows.adm-rows tbody tr:nth-child(even):hover { background-color: color-mix(in srgb, rgb(128 128 128) 10%, color-mix(in srgb, white 8%, transparent)); }
+
+/*
+ * docs/tasks/P-286-the-grid-of-a-list-is-a-setting.md: which lines the lists draw is one choice of the owner for every
+ * list (settings, tab "Вигляд списків", column `list_grid`), not a rule of each screen.
+ *
+ * How the choice reaches the CSS: the layout writes ONE hidden marker into the body, `<div hidden data-adm-grid="...">`,
+ * for the three non-default choices (AppServiceProvider). The default writes nothing, so without a touch of the settings
+ * not one rule below applies and no screen changes. The rules read the marker with `body:has(...)`; the panel is a desktop
+ * Chrome (CLAUDE.md), where `:has` is there.
+ *
+ * Which lists: the twelve of ADR 0032 (`.adm-rows`) and the two that have a hover of their own and no `adm-rows`: the lines
+ * of an order (`.fi-orders-group`, P-275) and the capacity of the models (`.adm-cap-table`, P-171).
+ *
+ * The line is 1px, in the colour the list's own horizontal line has: `--adm-grid-line`. Light/dark: gray-100/gray-700, the
+ * pair every list of ours draws, the capacity table has its own translucent grey and the Розробка tables gray-200. A
+ * vertical line of another colour than the horizontal would be a new shade, and the card forbids one.
+ *
+ * "No horizontal" turns the colour of the existing bottom border transparent and keeps its width: the rows do not move
+ * when the choice changes. The closing row's own line above the sum (`.adm-ord-items-total`, gray-300) is not a line
+ * between rows and is not touched. The stencil, the pointer and the tones are backgrounds of rows and cells; this block
+ * sets no background, so none of them changes in any of the four choices. Specificity (0,2,2)/(0,2,3) is meant: it is
+ * one step over `.dark .fi-orders-table td` (0,2,1), the strongest border rule of the lists.
+ */
+:root { --adm-grid-line: var(--gray-100); }
+.dark { --adm-grid-line: var(--gray-700); }
+.adm-cap-table { --adm-grid-line: rgba(128, 128, 128, 0.35); }
+.dev-table { --adm-grid-line: var(--gray-200); }
+
+body:has([data-adm-grid="both"], [data-adm-grid="cols"]) :is(.adm-rows, .adm-cap-table, .fi-orders-group) :is(th, td) + :is(th, td) {
+    border-left: 1px solid var(--adm-grid-line);
+}
+
+body:has([data-adm-grid="cols"], [data-adm-grid="none"]) :is(.adm-rows, .adm-cap-table, .fi-orders-group) :is(th, td) {
+    border-bottom-color: transparent;
+}

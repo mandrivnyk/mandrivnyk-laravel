@@ -78,6 +78,7 @@ class AdminListsTest extends TestCase
     private function measure(string $url): array
     {
         DB::flushQueryLog();
+        app(\App\Modules\Rental\Models\CurrentShopSetting::class)->forget(); // P-286: every measured request asks for the grid, as a request of its own does
         DB::enableQueryLog();
         $response = $this->actingAs(User::factory()->fullAccess()->create())->get($url);
         $queries = count(DB::getQueryLog());

@@ -128,6 +128,7 @@ class ProductReadinessTest extends TestCase
         }
         $count = function (string $url): int {
             DB::flushQueryLog();
+            app(\App\Modules\Rental\Models\CurrentShopSetting::class)->forget(); // P-286: every measured request asks for the grid, as a request of its own does
             DB::enableQueryLog();
             $this->get($url)->assertOk();
 

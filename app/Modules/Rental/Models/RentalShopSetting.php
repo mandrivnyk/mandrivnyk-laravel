@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 #[Fillable([
     'phone', 'sender_email', 'hours_mode', 'hours_days', 'hours_from', 'hours_to', 'order_number_format',
-    'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'term_format', 'term_days_place',
+    'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'term_format', 'term_days_place', 'list_grid',
 ])]
 class RentalShopSetting extends Model
 {
@@ -47,6 +47,17 @@ class RentalShopSetting extends Model
 
     public const DAYS_INLINE = 'inline';
 
+    /** P-286: which lines the lists of the admin draw. One choice for every list; the order is the order on the screen. */
+    public const GRID_ROWS = 'rows';
+
+    public const GRID_BOTH = 'both';
+
+    public const GRID_COLS = 'cols';
+
+    public const GRID_NONE = 'none';
+
+    public const GRIDS = [self::GRID_ROWS, self::GRID_BOTH, self::GRID_COLS, self::GRID_NONE];
+
     /** The placeholder legacy used in the format; kept so the owner reads the same string. */
     public const ORDER_ID_PLACEHOLDER = '{$order.id}';
 
@@ -72,6 +83,8 @@ class RentalShopSetting extends Model
         // P-285: the spelling in force before the owner could choose.
         'term_format' => self::TERM_YEAR_ONCE,
         'term_days_place' => self::DAYS_UNDER,
+        // P-286: the lines in force before the owner could choose.
+        'list_grid' => self::GRID_ROWS,
     ];
 
     protected function casts(): array
