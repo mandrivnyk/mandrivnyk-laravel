@@ -48,9 +48,13 @@
  * literally, on the wrapper right before it) lights every row of its BODY. The head and the closing row (`tfoot`)
  * are not records and are not named by the selector.
  *
- * The shade is the one of the orders list and the lines (P-275): Filament's own `.fi-ta-row.fi-clickable:hover` is
- * `var(--gray-50)`, 5% white in the dark. It does not depend on the row being clickable: the rule leads the eye
- * along a row, it promises no link.
+ * The shade (reopened 2026-10-14, the first one was too weak): gray-500 at 12% over the card, 8% white in the dark.
+ * Measured bytes in Chromium with a real pointer: light 255 -> 238 (step 17; it was 250, step 5), dark 24 -> 42
+ * (step 18; it was 36, step 12). The journal stencil (P-271) steps 8 in the light and 9 in the dark, so the pointer
+ * is about twice the stencil, and a plain lit row (238 / 42) is 9 bytes from a stripe row (247 / 33). It stays under
+ * the tones of the dates (P-267: 14% and 22%) on purpose: a tone speaks about the order, the pointer only about
+ * where the eye is. Filament's list of orders and the lines of an order (P-275) keep their 5% (not in this card).
+ * It does not depend on the row being clickable: the rule leads the eye along a row, it promises no link.
  *
  * Why the class is written three times: the journal of an order has a stencil on every second row (P-271,
  * `.adm-ord-journal .fi-orders-table tbody tr:nth-child(even)`, three classes; four in the dark) and a plain
@@ -59,19 +63,19 @@
  * order keep their own rule (`.adm-ord-item-row:hover`, P-275): the tone of the dates (P-267) is on the CELL, which is
  * painted above the row, so the row's shade shows through it and does not erase it.
  */
-.adm-rows.adm-rows.adm-rows tbody tr:hover { background-color: var(--gray-50); }
-.dark .adm-rows.adm-rows.adm-rows tbody tr:hover { background-color: color-mix(in srgb, white 5%, transparent); }
+.adm-rows.adm-rows.adm-rows tbody tr:hover { background-color: color-mix(in srgb, var(--gray-500) 12%, transparent); }
+.dark .adm-rows.adm-rows.adm-rows tbody tr:hover { background-color: color-mix(in srgb, white 8%, transparent); }
 
 /*
  * P-284, the two lists that have a stencil on every second row (the journal of an order, P-271, and the table of
- * "Чого не вистачало", P-171). A flat gray-50 over a stencil row gives a row that is NOT brighter than its stripe
- * in the dark (measured on the real page: the stripe is gray-500 at 10%, the hover is white at 5%, the two
- * composites are 23 and 25 of 255), and in the light it turns the stripe row into a nearly white one. So over a
- * stripe the hover is laid UNDER it: the stripe's own translucent colour over the same hover shade. The stripe
- * colours are repeated here as they stand in the two stencil rules (those rules are not touched); the hover shade
- * is the same token as above, so the step the eye sees is the same on a stripe and off it.
+ * "Чого не вистачало", P-171). A flat hover shade over a stripe row would REPLACE the stripe: the row would lose its stripe under the
+ * pointer instead of getting darker (light) or brighter (dark). So over a stripe the hover is laid UNDER it: the
+ * stripe's own translucent colour over the same hover shade. Measured: light 247 -> 230, dark 33 -> 50, the same
+ * step (17) as a plain row. The stripe colours are repeated here as they stand in the two stencil rules (those
+ * rules are not touched); the hover shade is the same as above, so the step the eye sees is the same on a stripe
+ * and off it.
  */
-.adm-rows.adm-rows.adm-rows .adm-ord-journal tbody tr:nth-child(even):hover { background-color: color-mix(in srgb, var(--gray-500) 6%, var(--gray-50)); }
-.dark .adm-rows.adm-rows.adm-rows .adm-ord-journal tbody tr:nth-child(even):hover { background-color: color-mix(in srgb, var(--gray-500) 10%, color-mix(in srgb, white 5%, transparent)); }
-.adm-cap-table.adm-rows.adm-rows.adm-rows tbody tr:nth-child(even):hover { background-color: color-mix(in srgb, rgb(128 128 128) 10%, var(--gray-50)); }
-.dark .adm-cap-table.adm-rows.adm-rows.adm-rows tbody tr:nth-child(even):hover { background-color: color-mix(in srgb, rgb(128 128 128) 10%, color-mix(in srgb, white 5%, transparent)); }
+.adm-rows.adm-rows.adm-rows .adm-ord-journal tbody tr:nth-child(even):hover { background-color: color-mix(in srgb, var(--gray-500) 6%, color-mix(in srgb, var(--gray-500) 12%, transparent)); }
+.dark .adm-rows.adm-rows.adm-rows .adm-ord-journal tbody tr:nth-child(even):hover { background-color: color-mix(in srgb, var(--gray-500) 10%, color-mix(in srgb, white 8%, transparent)); }
+.adm-cap-table.adm-rows.adm-rows.adm-rows tbody tr:nth-child(even):hover { background-color: color-mix(in srgb, rgb(128 128 128) 10%, color-mix(in srgb, var(--gray-500) 12%, transparent)); }
+.dark .adm-cap-table.adm-rows.adm-rows.adm-rows tbody tr:nth-child(even):hover { background-color: color-mix(in srgb, rgb(128 128 128) 10%, color-mix(in srgb, white 8%, transparent)); }

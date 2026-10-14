@@ -199,18 +199,62 @@ class EveryListLightsTheRowTest extends TestCase
         $lightLines = $rules['.adm-ord-item-row:hover'];
         $darkLines = $rules['.dark .adm-ord-item-row:hover'];
 
-        // The same VALUE as the lines of an order (P-275) ...
-        $this->assertSame($lightLines, $lightOwn);
-        $this->assertSame($darkLines, $darkOwn);
-        $this->assertSame('background-color: var(--gray-50);', $lightOwn);
-        $this->assertSame('background-color: color-mix(in srgb, white 5%, transparent);', $darkOwn);
+        // P-284, reopened 2026-10-14: the shade is NO LONGER the one of the lines (P-275) and of Filament's own list
+        // (both 5%, 5 of 255 over white): that step was weaker than the stencil it must show on. The lines and the
+        // orders list are not in this card and keep their value; the difference is asserted so that nobody "aligns"
+        // one to the other without deciding it.
+        $this->assertSame('background-color: color-mix(in srgb, var(--gray-500) 12%, transparent);', $lightOwn);
+        $this->assertSame('background-color: color-mix(in srgb, white 8%, transparent);', $darkOwn);
+        $this->assertSame('background-color: var(--gray-50);', $rules['.adm-ord-item-row:hover']);
+        $this->assertSame('background-color: color-mix(in srgb, white 5%, transparent);', $rules['.dark .adm-ord-item-row:hover']);
+        $this->assertNotSame($rules['.adm-ord-item-row:hover'], $lightOwn);
 
-        // ... and the value of Filament's own rule of the orders list, read from the compiled file.
         $filament = file_get_contents(public_path('css/filament/filament/app.css'));
         $this->assertStringContainsString('.fi-ta-row.fi-clickable:hover{background-color:var(--gray-50)}', $filament);
-        $this->assertStringContainsString('.fi-ta-row.fi-clickable:where(.dark,.dark *):hover{background-color:#ffffff0d}', $filament, 'Filament lights a clickable row with 5% white (#ffffff0d) in the dark');
     }
 
+    /**
+     * P-284, reopened: the step under the pointer is measured in bytes, not in percent. Constants are the values read
+     * from a real Chromium (Filament's tokens): the card is white (255) in the light and gray-900 (24,24,27) in the
+     * dark, gray-500 is #71717a (113). The measured bytes are in the report; this test keeps the INEQUALITIES so that
+     * a weaker shade goes red: the hover moves a plain row by more than the stencil of the journal (P-271, 8 over
+     * white), a plain lit row is at least 5 apart from a stripe row, and it stays under the tone of the dates (P-267).
+     */
+    public function test_the_step_under_the_pointer_is_stronger_than_the_stencil_and_weaker_than_the_tones(): void
+    {
+        $rules = $this->rules();
+        $own = $this->hoverRulesOf('adm-rows');
+        $share = fn (string $css, string $colour): float => (float) (preg_match('/color-mix\(in srgb, '.preg_quote($colour, '/').' (\d+)%/', $css, $m) ? $m[1] : $this->fail("no {$colour} share in {$css}")) / 100;
+
+        foreach (['light' => 255, 'dark' => 24] as $theme => $ground) {
+            $dark = $theme === 'dark';
+            $key = fn (array $set, bool $stripe) => array_values(array_filter(array_keys($set), fn ($s) => str_contains($s, '.dark') === $dark && str_contains($s, 'nth-child') === $stripe))[0];
+            $hover = $rules[$key($own, false)];
+            $stencil = $rules[$dark ? '.dark .adm-ord-journal .fi-orders-table tbody tr:nth-child(even)' : '.adm-ord-journal .fi-orders-table tbody tr:nth-child(even)'];
+            $tone = $rules[$dark ? '.dark .adm-ord-dates--more' : '.adm-ord-dates--more'];
+
+            $gray = 113;
+            $hoverShare = $share($hover, $dark ? 'white' : 'var(--gray-500)');
+            $hoverInk = $dark ? 255 : $gray;
+            $stencilShare = $share($stencil, 'var(--gray-500)');
+            $toneShare = $share($tone, 'var(--gray-500)');
+
+            $hoverStep = abs($hoverInk - $ground) * $hoverShare;
+            $stencilStep = abs($gray - $ground) * $stencilShare;
+
+            // Stronger than the stencil: the card asks for "noticeably more than 8" over white.
+            $this->assertGreaterThan($stencilStep * 1.5, $hoverStep, "{$theme}: the pointer must move a plain row by clearly more than the stencil does");
+            $this->assertGreaterThan(8, $hoverStep, "{$theme}: more than the 8 bytes of the stencil over white");
+
+            // A plain lit row is at least 5 bytes from a stripe row (not mistaken for it).
+            $lit = $dark ? $ground + $hoverStep : $ground - $hoverStep;
+            $stripe = $dark ? $ground + $stencilStep : $ground - $stencilStep;
+            $this->assertGreaterThanOrEqual(5, abs($lit - $stripe), "{$theme}: a lit plain row is told from a stripe row");
+
+            // Not louder than the tone of the dates, which speaks about the order.
+            $this->assertLessThan($toneShare, $hoverShare, "{$theme}: the hover is quieter than the tone of the dates (P-267)");
+        }
+    }
     public function test_the_hover_outweighs_every_stencil_on_the_rows_it_lights(): void
     {
         $rules = $this->rules();
@@ -233,7 +277,7 @@ class EveryListLightsTheRowTest extends TestCase
 
         $this->assertCount(4, $striped, 'the journal of an order and the lost demand, light and dark');
         foreach ($striped as $selector => $body) {
-            $this->assertStringContainsString(str_contains($selector, '.dark') ? 'white 5%' : 'var(--gray-50)', $body, 'the same shade underneath');
+            $this->assertStringContainsString(str_contains($selector, '.dark') ? 'white 8%' : 'var(--gray-500) 12%', $body, 'the same shade underneath');
             $this->assertNotSame($rules[str_contains($selector, '.dark') ? '.dark .adm-ord-item-row:hover' : '.adm-ord-item-row:hover'], $body, 'a stripe row is not flat');
         }
     }
