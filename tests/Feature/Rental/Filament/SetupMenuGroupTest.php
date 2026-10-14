@@ -116,7 +116,7 @@ class SetupMenuGroupTest extends TestCase
         $this->assertSame(['Локації'], $staffMenu['Наладка'], 'the group shows a user only what he could open');
     }
 
-    public function test_the_settings_are_four_tabs_in_this_order_and_open_over_http(): void
+    public function test_the_settings_are_five_tabs_in_this_order_and_open_over_http(): void
     {
         $this->actingAs(User::factory()->fullAccess()->create());
         $html = $this->get(ShopSettings::getUrl())->assertOk()->getContent();
@@ -124,11 +124,11 @@ class SetupMenuGroupTest extends TestCase
         $tabs = Livewire::test(ShopSettings::class)->instance()->form->getComponents()[0];
         $this->assertInstanceOf(Tabs::class, $tabs);
         $this->assertSame(
-            ['Назва й контакти', 'Години роботи', 'Замовлення', 'Застава'],
+            ['Назва й контакти', 'Години роботи', 'Замовлення', 'Застава', 'Вигляд строку'],
             collect($tabs->getChildComponents())->map(fn ($t) => $t->getLabel())->all()
         );
         preg_match_all('/fi-tabs-item-label">\s*([^<]+?)\s*</u', $html, $m);
-        $this->assertSame(['Назва й контакти', 'Години роботи', 'Замовлення', 'Застава'], $m[1], 'the tab bar the person sees');
+        $this->assertSame(['Назва й контакти', 'Години роботи', 'Замовлення', 'Застава', 'Вигляд строку'], $m[1], 'the tab bar the person sees');
     }
 
     public function test_thirteen_different_values_land_each_in_its_own_column_through_the_tabs(): void

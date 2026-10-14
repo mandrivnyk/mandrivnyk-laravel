@@ -115,6 +115,13 @@
     white-space: nowrap;
 }
 
+/* P-285: the owner's choice of where the length stands. Under: the length is a block of its own, so the second line is
+   guaranteed at any width. Inline: the whole cell stays on one line, in a narrow block too; the selector is longer
+   than the narrow step's (class and :has), so it wins without !important. */
+.adm-ord-term-days--under {
+    display: block;
+}
+
 /* The price of "the dates never break" is the least width of the term column, measured in Chromium on order 2044
    (2026-10-14): 134-142 px (the dates 126 + padding) instead of 86. The table's least width goes with it: 672 px before,
    about 768 with the usual 0.5rem a side. A window of 805 px leaves the block 709 px, so without a second step the table
@@ -129,6 +136,12 @@
 @container (max-width: 840px) {
     .fi-orders-group .fi-orders-table td:has(> .adm-ord-term-dates) {
         white-space: normal;
+    }
+}
+
+@container (max-width: 840px) {
+    .fi-orders-group .fi-orders-table td.adm-ord-term--inline:has(> .adm-ord-term-dates) {
+        white-space: nowrap;
     }
 }
 

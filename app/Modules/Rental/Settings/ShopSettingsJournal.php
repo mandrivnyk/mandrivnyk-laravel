@@ -25,6 +25,7 @@ final class ShopSettingsJournal
     public const FIELDS = [
         'name_uk', 'name_ru', 'phone', 'sender_email', 'hours_mode', 'hours_days', 'hours_from', 'hours_to',
         'order_number_format', 'deposit_document_percent', 'deposit_documents', 'deposit_forms',
+        'term_format', 'term_days_place',
     ];
 
     /**
@@ -33,7 +34,7 @@ final class ShopSettingsJournal
      */
     private const UNDER_HOURS = ['hours_days', 'hours_from', 'hours_to'];
 
-    /** @return array<string, mixed> the twelve values the form fills, normalised for comparison */
+    /** @return array<string, mixed> the values the form fills, normalised for comparison */
     public static function snapshot(RentalShopSetting $row): array
     {
         $row->loadMissing('translations');

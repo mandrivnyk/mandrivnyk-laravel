@@ -17,13 +17,35 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 #[Fillable([
     'phone', 'sender_email', 'hours_mode', 'hours_days', 'hours_from', 'hours_to', 'order_number_format',
-    'deposit_document_percent', 'deposit_documents', 'deposit_forms',
+    'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'term_format', 'term_days_place',
 ])]
 class RentalShopSetting extends Model
 {
     public const HOURS_ALWAYS = 'always';
 
     public const HOURS_DAYS = 'days';
+
+    /** P-285: the closed list of ways to write a term. The order is the order on the screen. */
+    public const TERM_FULL = 'full';
+
+    public const TERM_YEAR_ONCE = 'year_once';
+
+    public const TERM_YEAR_ONCE_DASH = 'year_once_dash';
+
+    public const TERM_MONTH_ONCE = 'month_once';
+
+    public const TERM_MONTH_WORD = 'month_word';
+
+    public const TERM_MONTH_WORD_HEAD = 'month_word_head';
+
+    public const TERM_FORMATS = [
+        self::TERM_FULL, self::TERM_YEAR_ONCE, self::TERM_YEAR_ONCE_DASH, self::TERM_MONTH_ONCE, self::TERM_MONTH_WORD, self::TERM_MONTH_WORD_HEAD,
+    ];
+
+    /** P-285: where "(9 днів)" stands next to the dates. */
+    public const DAYS_UNDER = 'under';
+
+    public const DAYS_INLINE = 'inline';
 
     /** The placeholder legacy used in the format; kept so the owner reads the same string. */
     public const ORDER_ID_PLACEHOLDER = '{$order.id}';
@@ -47,6 +69,9 @@ class RentalShopSetting extends Model
         'deposit_document_percent' => 50,
         'deposit_documents' => ['Водійські права', 'Закордонний паспорт (біометричний)'],
         'deposit_forms' => ['Готівка', 'Переказ на рахунок'],
+        // P-285: the spelling in force before the owner could choose.
+        'term_format' => self::TERM_YEAR_ONCE,
+        'term_days_place' => self::DAYS_UNDER,
     ];
 
     protected function casts(): array

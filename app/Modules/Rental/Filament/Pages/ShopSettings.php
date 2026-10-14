@@ -5,6 +5,7 @@ namespace App\Modules\Rental\Filament\Pages;
 use App\Access\PowerLayout;
 use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Rental\Settings\ShopSettingsJournal;
+use App\Modules\Rental\ShopTime;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
@@ -65,7 +66,7 @@ class ShopSettings extends Page
 
         $this->form->fill($row->only([
             'phone', 'sender_email', 'hours_mode', 'hours_days', 'hours_from', 'hours_to', 'order_number_format',
-            'deposit_document_percent', 'deposit_documents', 'deposit_forms',
+            'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'term_format', 'term_days_place',
         ]) + ['name_uk' => $row->nameIn('uk'), 'name_ru' => $row->nameIn('ru')]);
     }
 
@@ -159,8 +160,50 @@ class ShopSettings extends Page
                         ->required()
                         ->helperText('Готівка, переказ на рахунок тощо. Документ — не форма внеску, а те, що зменшує суму.'),
                 ]),
+                Tab::make('Вигляд строку')->schema([
+                    // P-285: a closed list, each with its live example (the same code that writes the screens writes the example).
+                    Radio::make('term_format')
+                        ->label('Як писати строк')
+                        ->options(self::termFormatLabels())
+                        ->descriptions(self::termFormatExamples())
+                        ->helperText('Один день — одна дата; різні роки — обидві дати повні; різні місяці згортають лише рік. Журнали подій пишуться по-старому в будь-якому разі. Рік у заголовку працює, коли всі строки таблиці одного року; інакше рік пишуть самі клітинки.'),
+                    Radio::make('term_days_place')
+                        ->label('Де писати довжину строку')
+                        ->options([
+                            RentalShopSetting::DAYS_UNDER => 'Другим рядком',
+                            RentalShopSetting::DAYS_INLINE => 'У тому самому рядку',
+                        ])
+                        ->descriptions([
+                            RentalShopSetting::DAYS_UNDER => '20.08 — 29.08.2026, нижче (9 днів)',
+                            RentalShopSetting::DAYS_INLINE => '20.08 — 29.08.2026 (9 днів)',
+                        ]),
+                ]),
             ]),
         ]);
+    }
+
+    /** @return array<string, string> */
+    private static function termFormatLabels(): array
+    {
+        return [
+            RentalShopSetting::TERM_FULL => 'Повний',
+            RentalShopSetting::TERM_YEAR_ONCE => 'Рік один раз',
+            RentalShopSetting::TERM_YEAR_ONCE_DASH => 'Рік один раз, короткий дефіс',
+            RentalShopSetting::TERM_MONTH_ONCE => 'Місяць один раз',
+            RentalShopSetting::TERM_MONTH_WORD => 'Місяць словом',
+            RentalShopSetting::TERM_MONTH_WORD_HEAD => 'Місяць словом, рік у заголовку',
+        ];
+    }
+
+    /** @return array<string, string> the example of each, written by {@see ShopTime::span()} itself, not by hand */
+    private static function termFormatExamples(): array
+    {
+        $examples = [];
+        foreach (RentalShopSetting::TERM_FORMATS as $format) {
+            $examples[$format] = ShopTime::span('2026-08-20', '2026-08-29', $format, true);
+        }
+
+        return $examples;
     }
 
     public function content(Schema $schema): Schema
@@ -219,6 +262,13 @@ class ShopSettings extends Page
             $days = array_values(array_unique(array_map('intval', $data['hours_days'])));
             sort($days);
             $data['hours_days'] = $days;
+        }
+
+        // P-285: a radio always has a choice on the screen; a payload without one leaves what is stored, never a hole in a NOT NULL column.
+        foreach (['term_format', 'term_days_place'] as $key) {
+            if (($data[$key] ?? null) === null) {
+                unset($data[$key]);
+            }
         }
 
         $row = RentalShopSetting::current();

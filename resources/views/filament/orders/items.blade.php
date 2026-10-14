@@ -31,6 +31,13 @@
             @if ($items->isEmpty())
                 <p class="fi-orders-muted">Позицій немає.</p>
             @else
+                @php
+                    // P-285: the head carries the year only when ONE year is every date of this table (and the owner chose it so).
+                    $headYear = $key === 'rental'
+                        ? \App\Modules\Rental\ShopTime::headingYear($items->filter(fn ($i) => $i->rentalBooking !== null)->map(fn ($i) => [$i->rentalBooking->date_from, $i->rentalBooking->date_to])->values())
+                        : null;
+                    $daysPlace = \App\Modules\Rental\ShopTime::daysPlace();
+                @endphp
                 <table class="fi-orders-table">
                     <thead>
                         {{--
@@ -46,7 +53,7 @@
                         <tr @if ($reorderable) data-items-column-head data-column-order="{{ OrderItemColumn::implode($columns) }}" data-group-columns="{{ OrderItemColumn::implode($cols) }}" x-init="Sortable.create($el, { draggable: 'th:not(.fi-orders-thumb-head)', handle: '.adm-ord-colgrip', animation: 150, onEnd: async (e) => { let heads = Array.from($el.querySelectorAll('th:not(.fi-orders-thumb-head)')); $el.removeChild(e.item); let rest = heads.filter((h) => h !== e.item); if (rest[e.oldDraggableIndex]) { $el.insertBefore(e.item, rest[e.oldDraggableIndex]) } else { $el.appendChild(e.item) } if (e.oldDraggableIndex === e.newDraggableIndex) { return } let own = $el.dataset.groupColumns.split(','); own.splice(e.newDraggableIndex, 0, own.splice(e.oldDraggableIndex, 1)[0]); let mine = new Set(own); let full = $el.dataset.columnOrder.split(',').map((k) => mine.has(k) ? own.shift() : k); try { await $wire.reorderItemColumns(full) } catch (err) {} } })" @endif>
                             <th class="fi-orders-thumb-head"></th>
                             @foreach ($cols as $col)
-                                {!! $col->numeric() ? '<th class="fi-orders-num">' : ($col->value === 'name' ? '<th class="adm-ord-name">' : '<th>') !!}{!! $reorderable ? '<span class="adm-ord-colgrip" aria-hidden="true"></span>' : '' !!}{{ $col->title() }}</th>
+                                {!! $col->numeric() ? '<th class="fi-orders-num">' : ($col->value === 'name' ? '<th class="adm-ord-name">' : '<th>') !!}{!! $reorderable ? '<span class="adm-ord-colgrip" aria-hidden="true"></span>' : '' !!}{{ $col->title() }}{{ $col->value === 'term' && $headYear !== null ? ', '.$headYear : '' }}</th>
                             @endforeach
                         </tr>
                     </thead>
@@ -109,7 +116,11 @@
                                             {{-- P-267: the tone is a hint on the cell; the dates stay text, a reader who tells no colours loses nothing. --}}
                                             {{-- P-282: the term and its length are one cell; the dates come first, the length is the quieter part. The tone paints the whole cell. --}}
                                             {{-- P-282 (widths): the cell breaks in ONE place, between the two spans (the plain space between them); each span is unbreakable by its class, in order-card.css. No no-break space in the text: ShopTime::span() feeds the journals too. --}}
-                                            <td @if ($dateTones[$row] ?? null) class="adm-ord-dates adm-ord-dates--{{ $dateTones[$row] }}" @endif><span class="adm-ord-term-dates">{{ \App\Modules\Rental\ShopTime::span($booking->date_from, $booking->date_to) }}</span> <span class="fi-orders-muted adm-ord-term-days">({{ P::days((int) $booking->billed_days) }})</span></td>
+                                            @php
+                                                $termClass = trim(($dateTones[$row] ?? null ? 'adm-ord-dates adm-ord-dates--'.$dateTones[$row] : '').($daysPlace === 'inline' ? ' adm-ord-term--inline' : ''));
+                                            @endphp
+                                            {{-- P-285: the owner chooses where the length stands. Under: it is a block of its own, the second line. Inline: the whole cell is one line. --}}
+                                            <td @if ($termClass !== '') class="{{ $termClass }}" @endif><span class="adm-ord-term-dates">{{ \App\Modules\Rental\ShopTime::span($booking->date_from, $booking->date_to, null, $headYear !== null) }}</span> <span class="fi-orders-muted adm-ord-term-days{{ $daysPlace === 'inline' ? '' : ' adm-ord-term-days--under' }}">({{ P::days((int) $booking->billed_days) }})</span></td>
                                             @break
                                         @case('weekend')
                                             <td>{{ $booking->is_weekend ? 'так' : 'ні' }}</td>

@@ -69,17 +69,18 @@ class ShopSettingsLayoutTest extends TestCase
             ->all();
     }
 
-    public function test_the_fields_sit_in_the_same_five_blocks_inside_four_tabs(): void
+    public function test_the_fields_sit_in_the_same_blocks_inside_the_tabs(): void
     {
         $blocks = $this->blocks();
 
-        $this->assertSame(['Назва', 'Контакти', 'Години роботи', 'Замовлення', 'Застава'], array_keys($blocks));
+        $this->assertSame(['Назва', 'Контакти', 'Години роботи', 'Замовлення', 'Застава', 'Вигляд строку'], array_keys($blocks)); // P-285: the sixth block is the tab "Вигляд строку", alone
         $this->assertSame([
             'Назва' => ['name_uk', 'name_ru'],
             'Контакти' => ['phone', 'sender_email'],
             'Години роботи' => ['hours_mode', 'hours_days', 'hours_from', 'hours_to'],
             'Замовлення' => ['order_number_format'],
             'Застава' => ['deposit_document_percent', 'deposit_documents', 'deposit_forms'],
+            'Вигляд строку' => ['term_format', 'term_days_place'],
         ], array_map(fn ($b) => $this->fieldNames($b), $blocks));
     }
 

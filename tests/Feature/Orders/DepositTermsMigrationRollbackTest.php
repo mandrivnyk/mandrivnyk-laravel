@@ -95,6 +95,8 @@ class DepositTermsMigrationRollbackTest extends TestCase
     {
         Artisan::call('migrate');
         $this->rollBackMigrationFiles([
+            // P-285: a later migration of the same table goes down with it, or it stays marked as run on the re-made table.
+            '2026_10_14_000004_add_term_display_to_rental_shop_settings',
             self::DROP_BASE,
             self::RULE,
             '2026_10_04_000016_move_shop_setting_name_to_translations',
