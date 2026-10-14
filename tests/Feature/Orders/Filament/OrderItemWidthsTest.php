@@ -113,7 +113,8 @@ class OrderItemWidthsTest extends TestCase
         $rules = $this->rules();
 
         $this->assertSame('width: 1px; white-space: nowrap;', $rules['.fi-orders-group .fi-orders-table th, .fi-orders-group .fi-orders-table td'], 'every cell, whatever its place in the row: the order is the reader\'s (P-283)');
-        $this->assertSame('width: auto; white-space: normal;', $rules['.fi-orders-group .fi-orders-table .adm-ord-name']);
+        $this->assertSame('width: auto; max-width: 24rem; white-space: normal;', $rules['.fi-orders-group .fi-orders-table .adm-ord-name'], 'the name wraps after its ceiling (24rem = 384 px) instead of pulling the table');
+        $this->assertSame('width: auto; max-width: 100%;', $rules['.fi-orders-group .fi-orders-table'], 'P-282 (left edge): the table is as wide as its content, at the left edge, and no wider than the block; the free room belongs to no column');
         $this->assertSame('white-space: nowrap;', $rules['.adm-ord-term-dates, .adm-ord-term-days']);
         $this->assertSame('width: 3.5rem;', $rules['.fi-orders-group .fi-orders-table .fi-orders-thumb, .fi-orders-group .fi-orders-table .fi-orders-thumb-head']);
     }

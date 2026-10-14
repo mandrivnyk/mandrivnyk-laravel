@@ -74,12 +74,11 @@
 }
 
 /* P-282 (widths): the items block, `.fi-orders-group` (the journal, the deposit and the events tables are not inside it).
-   Who owns the free room: the NAME column alone, as the note does in the journal (P-265). Every other column is as wide
-   as its own content: `width: 1px` with no wrapping is the shrink-to-fit of a table cell. Not `1%`: a percentage
-   column is handed a share of the surplus when the name has no use for all of it, and the fixed thumbnail is squeezed
-   by the percentages. The rule hangs on the cell of any column, never on a place in the row (the order of the columns
-   is the reader's own, P-283), and no column has a width in pixels of its own. The name column must be `auto` in EVERY
-   cell of the column, the closing row's too (`adm-ord-name`), or the column is not the one that takes the surplus. */
+   Every column is as wide as its own content: `width: 1px` with no wrapping is the shrink-to-fit of a table cell. Not
+   `1%`: a percentage column is handed a share of the surplus, and the fixed thumbnail is squeezed by the percentages.
+   Only the NAME column may wrap (see below). The rule hangs on the cell of any column, never on a place in the row (the
+   order of the columns is the reader's own, P-283), and no column has a width in pixels of its own. The name column is
+   `auto` in EVERY cell of the column, the closing row's too (`adm-ord-name`). */
 .fi-orders-group .fi-orders-table th,
 .fi-orders-group .fi-orders-table td {
     width: 1px;
@@ -91,8 +90,20 @@
     width: 3.5rem;
 }
 
+/* P-282 (left edge): the free room belongs to NO column. The table is as wide as its own content and stands at the left
+   edge, the rest of the block stays empty on its right (owner, 2026-10-14: a gap between the name and the numbers once
+   the columns can be moved, P-283). `width: auto` (shrink-to-fit) and not 100%: the table asks for its widest content and
+   is cut at the block's width (`max-width`), so a narrow window still shrinks it to the block, as before. The name is the
+   one column that may wrap, and it has a ceiling: a longer name goes onto a second line instead of pulling the table.
+   Both rules hang on the cell and the table, never on a place in the row, so any order of the columns keeps them. */
+.fi-orders-group .fi-orders-table {
+    width: auto;
+    max-width: 100%;
+}
+
 .fi-orders-group .fi-orders-table .adm-ord-name {
     width: auto;
+    max-width: 24rem;
     white-space: normal;
 }
 
