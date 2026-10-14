@@ -41,3 +41,37 @@
 .adm-row-dimmed.fi-selected > .fi-ta-cell {
     opacity: 0.9;
 }
+
+/*
+ * docs/tasks/P-284-twelve-lists-of-fifteen-do-not-light-the-row.md, ADR 0032: every list lights the row under the
+ * pointer. ONE rule for all of them: the class `adm-rows` on the table (or, where a test matches the table tag
+ * literally, on the wrapper right before it) lights every row of its BODY. The head and the closing row (`tfoot`)
+ * are not records and are not named by the selector.
+ *
+ * The shade is the one of the orders list and the lines (P-275): Filament's own `.fi-ta-row.fi-clickable:hover` is
+ * `var(--gray-50)`, 5% white in the dark. It does not depend on the row being clickable: the rule leads the eye
+ * along a row, it promises no link.
+ *
+ * Why the class is written three times: the journal of an order has a stencil on every second row (P-271,
+ * `.adm-ord-journal .fi-orders-table tbody tr:nth-child(even)`, three classes; four in the dark) and a plain
+ * `.adm-rows tbody tr:hover` would lose to it on exactly the rows where the eye needs the help. Three copies of one
+ * class are the cheapest way to outweigh it without `!important` and without touching the stencil. The lines of an
+ * order keep their own rule (`.adm-ord-item-row:hover`, P-275): the tone of the dates (P-267) is on the CELL, which is
+ * painted above the row, so the row's shade shows through it and does not erase it.
+ */
+.adm-rows.adm-rows.adm-rows tbody tr:hover { background-color: var(--gray-50); }
+.dark .adm-rows.adm-rows.adm-rows tbody tr:hover { background-color: color-mix(in srgb, white 5%, transparent); }
+
+/*
+ * P-284, the two lists that have a stencil on every second row (the journal of an order, P-271, and the table of
+ * "Чого не вистачало", P-171). A flat gray-50 over a stencil row gives a row that is NOT brighter than its stripe
+ * in the dark (measured on the real page: the stripe is gray-500 at 10%, the hover is white at 5%, the two
+ * composites are 23 and 25 of 255), and in the light it turns the stripe row into a nearly white one. So over a
+ * stripe the hover is laid UNDER it: the stripe's own translucent colour over the same hover shade. The stripe
+ * colours are repeated here as they stand in the two stencil rules (those rules are not touched); the hover shade
+ * is the same token as above, so the step the eye sees is the same on a stripe and off it.
+ */
+.adm-rows.adm-rows.adm-rows .adm-ord-journal tbody tr:nth-child(even):hover { background-color: color-mix(in srgb, var(--gray-500) 6%, var(--gray-50)); }
+.dark .adm-rows.adm-rows.adm-rows .adm-ord-journal tbody tr:nth-child(even):hover { background-color: color-mix(in srgb, var(--gray-500) 10%, color-mix(in srgb, white 5%, transparent)); }
+.adm-cap-table.adm-rows.adm-rows.adm-rows tbody tr:nth-child(even):hover { background-color: color-mix(in srgb, rgb(128 128 128) 10%, var(--gray-50)); }
+.dark .adm-cap-table.adm-rows.adm-rows.adm-rows tbody tr:nth-child(even):hover { background-color: color-mix(in srgb, rgb(128 128 128) 10%, color-mix(in srgb, white 5%, transparent)); }

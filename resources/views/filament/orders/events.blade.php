@@ -14,6 +14,7 @@
 @if ($order->events->isEmpty())
     <p class="fi-orders-muted">Подій немає.</p>
 @else
+    <div class="adm-rows">
     <div class="adm-ord-journal">
     <table class="fi-orders-table">
         <thead>
@@ -38,6 +39,7 @@
             @endforeach
         </tbody>
     </table>
+    </div>
     </div>
 @endif
 

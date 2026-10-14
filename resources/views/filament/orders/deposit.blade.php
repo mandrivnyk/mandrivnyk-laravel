@@ -49,7 +49,7 @@
     the rows (state, who, how it ended) and the buttons stay here, since a button belongs to its row.
     Buttons only for our own orders and a role that may write; the actions refuse the rest anyway.
 --}}
-<div data-order-deposit-rows>
+<div class="adm-rows" data-order-deposit-rows>
     @if ($deposit['taken'] !== [])
         <table class="fi-orders-table">
             <thead>

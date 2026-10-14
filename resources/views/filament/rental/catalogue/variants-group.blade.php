@@ -57,7 +57,7 @@
              table. --}}
         <p class="fi-rental-catalogue-variants__group-empty">{{ $emptyText }}</p>
     @else
-        <table class="fi-rental-catalogue-variants__table">
+        <table class="fi-rental-catalogue-variants__table adm-rows">
             <colgroup>
                 <col class="fi-rental-catalogue-variants__col--name">
                 <col class="fi-rental-catalogue-variants__col--article">

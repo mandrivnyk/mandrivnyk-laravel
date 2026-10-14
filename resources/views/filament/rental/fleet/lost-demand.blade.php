@@ -15,7 +15,7 @@
     @if ($rows === [])
         <div data-lost="empty">За цей період нічого не записано.</div>
     @else
-        <table class="adm-cap-table" data-lost="table">
+        <table class="adm-cap-table adm-rows" data-lost="table">
             <thead>
                 <tr>
                     <th scope="col">Товар</th>

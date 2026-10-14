@@ -273,7 +273,7 @@
                         @if ($b['type'] === 'p')
                             <p class="dev-where-text">{!! \App\Support\Docs\ProjectStanding::emphasis($b['text']) !!}</p>
                         @else
-                            <table class="dev-table dev-where-table">
+                            <table class="adm-rows dev-table dev-where-table">
                                 <thead><tr>@foreach ($b['rows'][0] as $i => $cell)<th>@if ($i === 0 && $cell === '')Показник@else{!! \App\Support\Docs\ProjectStanding::emphasis($cell) !!}@endif</th>@endforeach</tr></thead>
                                 <tbody>
                                     @foreach (array_slice($b['rows'], 1) as $row)
@@ -292,7 +292,7 @@
                 @if ($st->modulesProblem !== null)
                     <div class="dev-notice dev-notice-warn">{{ $st->modulesProblem }}</div>
                 @else
-                    <table class="dev-table">
+                    <table class="adm-rows dev-table">
                         <thead><tr><th>№</th><th>Модуль</th><th>Стан (оголошений)</th><th>Віха</th><th>Закрито карток (із написаного)</th></tr></thead>
                         <tbody>
                             @foreach ($st->modules as $m)
@@ -333,7 +333,7 @@
                     <p>Порівнюємо з картками тієї самої віхи, які <strong>щось будували</strong>: без виду «процес» (він обслуговує решту) і без скасованих (вони не робота).</p>
                     <p class="dev-muted">Як відібрано: картка виду доведення або дефект (не скасована), що в «Залежності» називає іншу картку. Правило те саме, що у звіті <code>docs:tasks:report</code>. Рядок — за віхою повертальної картки.</p>
                 </div>
-                <table class="dev-table">
+                <table class="adm-rows dev-table">
                     <thead><tr><th>Віха</th><th>Модулі</th><th>Повернень</th><th>Які</th></tr></thead>
                     <tbody>
                         @foreach ($st->returns as $r)
@@ -375,7 +375,7 @@
                     <button type="button" class="dev-fold" wire:click="toggleSection('{{ D::sectionKey($milestone) }}')" aria-expanded="{{ $isOpen ? 'true' : 'false' }}" data-section-toggle @disabled($this->filtering())>{{ $milestone === '' ? 'без віхи' : $milestone }} <span class="dev-muted">{{ count($cards) }}</span></button>
                 </h2>
                 @if ($isOpen)
-                <table class="dev-table" data-section-rows="{{ D::sectionKey($milestone) }}">
+                <table class="adm-rows dev-table" data-section-rows="{{ D::sectionKey($milestone) }}">
                     <thead><tr><th>Картка</th><th>Ярлик</th><th>Вид</th><th>Статус</th><th>Виконавець</th><th>Закрито</th></tr></thead>
                     <tbody>
                         @foreach ($cards as $c)

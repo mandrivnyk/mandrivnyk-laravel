@@ -12,7 +12,7 @@
 @if ($client->orders->isEmpty())
     <p class="fi-clients-muted">Замовлень немає.</p>
 @else
-    <table class="fi-clients-table">
+    <table class="fi-clients-table adm-rows">
         <thead>
             <tr><th>№</th><th>Сайт</th><th>Дата</th><th>Статус</th><th class="fi-clients-num">Сума</th></tr>
         </thead>

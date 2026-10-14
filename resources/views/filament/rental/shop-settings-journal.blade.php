@@ -3,7 +3,7 @@
 @if ($lines->isEmpty())
     <p data-settings-journal-empty>Записів поки немає: до появи журналу зміни налаштувань ніде не записувалися, і задню історію ми не вигадуємо.</p>
 @else
-    <table data-settings-journal style="width: 100%; border-collapse: collapse; text-align: left;">
+    <table class="adm-rows" data-settings-journal style="width: 100%; border-collapse: collapse; text-align: left;">
         <thead>
             <tr>
                 <th style="padding: 4px 8px;">Коли</th>

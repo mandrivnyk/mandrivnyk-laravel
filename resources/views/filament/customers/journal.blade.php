@@ -13,7 +13,7 @@
 @if ($lines->isEmpty())
     <p class="fi-clients-muted" data-client-journal-empty>Виправлень немає. Журнал ведеться з появою цієї таблиці, і про давніші правки ми не знаємо.</p>
 @else
-    <table class="fi-clients-table" data-client-journal>
+    <table class="fi-clients-table adm-rows" data-client-journal>
         <thead>
             <tr><th>Коли</th><th>Хто</th><th>Що виправлено</th><th>Із замовлення</th></tr>
         </thead>

@@ -8,7 +8,7 @@
 @if ($lines->isEmpty())
     <p class="fi-clients-muted" data-catalogue-journal-empty>Записів поки немає: до появи журналу зміни каталогу ніде не записувалися, і задню історію ми не вигадуємо. Імпорт з легасі сюди не пише.</p>
 @else
-    <table class="fi-clients-table" data-catalogue-journal>
+    <table class="fi-clients-table adm-rows" data-catalogue-journal>
         <thead>
             <tr>
                 <th>Коли</th>

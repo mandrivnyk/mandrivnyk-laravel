@@ -54,7 +54,7 @@
     @if ($entries->isEmpty())
         <p class="fi-clients-muted" data-journal-empty>Записів немає: за цими умовами журнал порожній, або в цьому журналі ще нічого не записано.</p>
     @else
-        <table class="fi-clients-table" data-journal-table>
+        <table class="fi-clients-table adm-rows" data-journal-table>
             <thead>
                 <tr>
                     <th>Коли</th>

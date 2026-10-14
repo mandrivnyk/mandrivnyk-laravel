@@ -3,7 +3,7 @@
 @if ($lines->isEmpty())
     <p data-access-journal-empty>Записів поки немає: до появи журналу зміни доступу ніде не записувалися, і задню історію ми не вигадуємо.</p>
 @else
-    <table data-access-journal style="width: 100%; border-collapse: collapse; text-align: left;">
+    <table class="adm-rows" data-access-journal style="width: 100%; border-collapse: collapse; text-align: left;">
         <thead>
             <tr>
                 <th style="padding: 4px 8px;">Коли</th>
