@@ -6,16 +6,21 @@ use App\Modules\Rental\Deletion\DeletionGuard;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
 use App\Modules\Rental\Filament\Support\ManagesProductGallery;
 use App\Modules\Rental\Filament\Support\ManagesProductVariants;
+use App\Modules\Rental\Filament\Support\JournalsCatalogueChanges;
 use App\Modules\Rental\Filament\Support\KeepsCanonicalCategoryLinked;
 use App\Modules\Rental\Filament\Support\SyncsBilingualTranslations;
 use App\Modules\Rental\Filament\Support\SyncsTariffAndTiers;
+use App\Modules\Rental\Catalogue\CatalogueJournal;
+use App\Modules\Rental\Models\CatalogueEvent;
 use App\Modules\Rental\Models\CatalogueProduct;
+use Illuminate\Database\Eloquent\Model;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 
 class EditCatalogueProduct extends EditRecord
 {
+    use JournalsCatalogueChanges;
     use ManagesProductGallery;
     use ManagesProductVariants;
     use KeepsCanonicalCategoryLinked;
@@ -52,6 +57,7 @@ class EditCatalogueProduct extends EditRecord
         return [
             DeleteAction::make()
                 ->before(function (CatalogueProduct $record, DeleteAction $action): void {
+                    $this->deletedTitle = CatalogueJournal::productTitle($record);
                     $check = DeletionGuard::forProduct($record);
 
                     if (! $check->isBlocked()) {
@@ -65,7 +71,8 @@ class EditCatalogueProduct extends EditRecord
                         ->send();
 
                     $action->halt();
-                }),
+                })
+                ->after(fn (CatalogueProduct $record) => CatalogueJournal::deleted(auth()->user(), CatalogueEvent::PRODUCT, $record->id, $this->deletedTitle)),
         ];
     }
 
@@ -94,6 +101,7 @@ class EditCatalogueProduct extends EditRecord
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        $this->journalTakeBefore();
         $this->pendingTranslations = $this->extractTranslationsData($data);
         $this->pendingTariff = $this->extractTariffData($data);
         $this->pendingTariffTiers = $this->extractTariffTiersData($data);
@@ -105,6 +113,24 @@ class EditCatalogueProduct extends EditRecord
     {
         $this->syncTranslations($this->record, $this->pendingTranslations);
         $this->syncTariff($this->record, $this->pendingTariff, $this->pendingTariffTiers);
+        $this->journalWriteChanges();
+    }
+
+    private string $deletedTitle = '';
+
+    protected function journalSubject(): string
+    {
+        return CatalogueEvent::PRODUCT;
+    }
+
+    protected function journalSnapshot(Model $record): array
+    {
+        return CatalogueJournal::productSnapshot($record->id, $this->journalColumns());
+    }
+
+    protected function journalTitle(Model $record): string
+    {
+        return CatalogueJournal::productTitle($record);
     }
 
     /**

@@ -4,16 +4,21 @@ namespace App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages;
 
 use App\Modules\Rental\Deletion\DeletionGuard;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\CatalogueCategoryResource;
+use App\Modules\Rental\Filament\Support\JournalsCatalogueChanges;
 use App\Modules\Rental\Filament\Support\ManagesCategoryImage;
 use App\Modules\Rental\Filament\Support\SyncsBilingualTranslations;
+use App\Modules\Rental\Catalogue\CatalogueJournal;
 use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Rental\Models\CatalogueEvent;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Model;
 
 class EditCatalogueCategory extends EditRecord
 {
+    use JournalsCatalogueChanges;
     use ManagesCategoryImage;
     use SyncsBilingualTranslations;
 
@@ -56,6 +61,7 @@ class EditCatalogueCategory extends EditRecord
                 ->modalHeading('Видалити категорію')
                 ->modalDescription(fn (CatalogueCategory $record): ?string => static::deletionModalDescription($record))
                 ->before(function (CatalogueCategory $record, DeleteAction $action): void {
+                    $this->deletedTitle = CatalogueCategoryResource::categoryLabel($record->loadMissing('translations'));
                     $check = DeletionGuard::forCategory($record);
 
                     if (! $check->isBlocked()) {
@@ -69,7 +75,8 @@ class EditCatalogueCategory extends EditRecord
                         ->send();
 
                     $action->halt();
-                }),
+                })
+                ->after(fn (CatalogueCategory $record) => CatalogueJournal::deleted(auth()->user(), CatalogueEvent::CATEGORY, $record->id, $this->deletedTitle)),
         ];
     }
 
@@ -117,6 +124,7 @@ class EditCatalogueCategory extends EditRecord
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        $this->journalTakeBefore();
         $this->pendingTranslations = $this->extractTranslationsData($data);
 
         return $data;
@@ -125,5 +133,23 @@ class EditCatalogueCategory extends EditRecord
     protected function afterSave(): void
     {
         $this->syncTranslations($this->record, $this->pendingTranslations);
+        $this->journalWriteChanges();
+    }
+
+    private string $deletedTitle = '';
+
+    protected function journalSubject(): string
+    {
+        return CatalogueEvent::CATEGORY;
+    }
+
+    protected function journalSnapshot(Model $record): array
+    {
+        return CatalogueJournal::categorySnapshot($record->id, $this->journalColumns());
+    }
+
+    protected function journalTitle(Model $record): string
+    {
+        return CatalogueCategoryResource::categoryLabel($record->loadMissing('translations'));
     }
 }

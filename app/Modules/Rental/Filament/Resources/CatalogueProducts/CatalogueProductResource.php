@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Filament\Resources\CatalogueProducts;
 
+use App\Modules\Rental\Catalogue\CatalogueJournal;
 use App\Modules\Rental\Catalogue\VariantPriceImpact;
 use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
 use App\Modules\Rental\Deletion\DeletionGuard;
@@ -13,8 +14,10 @@ use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\ListCatalogueP
 use App\Modules\Rental\Filament\Support\ProductPriceColumn;
 use App\Modules\Rental\Filament\Support\ProductReadinessColumn;
 use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Rental\Models\CatalogueEvent;
 use App\Modules\Rental\Models\CatalogueProduct;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -454,6 +457,12 @@ class CatalogueProductResource extends Resource
             ])
             ->recordActions([
                 EditAction::make(),
+                // P-279: the journal of this product, in a window; the words are the labels of the form.
+                Action::make('journal')->label('Журнал')->icon(Heroicon::OutlinedClipboardDocumentList)->color('gray')
+                    ->modalHeading(fn (CatalogueProduct $record) => 'Журнал товару «'.CatalogueJournal::productTitle($record).'»')
+                    ->modalContent(fn (CatalogueProduct $record) => view('filament.rental.catalogue.journal', ['journal' => CatalogueJournal::about(CatalogueEvent::PRODUCT, $record->id)]))
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Закрити'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
@@ -472,10 +481,15 @@ class CatalogueProductResource extends Resource
     {
         return DeleteBulkAction::make()
             ->action(function (EloquentCollection $records): void {
+                $titles = $records->mapWithKeys(fn (CatalogueProduct $product) => [$product->id => CatalogueJournal::productTitle($product)]);
                 $result = DeletionGuard::deleteMany(
                     $records,
                     fn (CatalogueProduct $product) => DeletionGuard::forProduct($product),
                 );
+                // P-279: a line for each product that really went (a blocked one is still there).
+                foreach ($records->reject(fn (CatalogueProduct $product) => $product->exists) as $gone) {
+                    CatalogueJournal::deleted(auth()->user(), CatalogueEvent::PRODUCT, $gone->id, $titles[$gone->id]);
+                }
 
                 Notification::make()
                     ->title('Видалення товарів')

@@ -3,8 +3,12 @@
 namespace App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages;
 
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
+use App\Modules\Rental\Catalogue\CatalogueJournal;
+use App\Modules\Rental\Models\CatalogueEvent;
+use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Support\Icons\Heroicon;
 
 class ListCatalogueProducts extends ListRecords
 {
@@ -13,6 +17,12 @@ class ListCatalogueProducts extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            // P-279: the journal of the whole list, with the names: a deleted one has no row to open.
+            Action::make('journal')->label('Журнал')->icon(Heroicon::OutlinedClipboardDocumentList)->color('gray')
+                ->modalHeading('Журнал: товари')
+                ->modalContent(fn () => view('filament.rental.catalogue.journal', ['journal' => CatalogueJournal::recent(CatalogueEvent::PRODUCT)]))
+                ->modalSubmitAction(false)
+                ->modalCancelActionLabel('Закрити'),
             CreateAction::make(),
         ];
     }

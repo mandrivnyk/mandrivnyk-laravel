@@ -3,13 +3,18 @@
 namespace App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages;
 
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
+use App\Modules\Rental\Filament\Support\JournalsCatalogueChanges;
 use App\Modules\Rental\Filament\Support\KeepsCanonicalCategoryLinked;
 use App\Modules\Rental\Filament\Support\SyncsBilingualTranslations;
 use App\Modules\Rental\Filament\Support\SyncsTariffAndTiers;
+use App\Modules\Rental\Catalogue\CatalogueJournal;
+use App\Modules\Rental\Models\CatalogueEvent;
 use Filament\Resources\Pages\CreateRecord;
+use Illuminate\Database\Eloquent\Model;
 
 class CreateCatalogueProduct extends CreateRecord
 {
+    use JournalsCatalogueChanges;
     use KeepsCanonicalCategoryLinked;
     use SyncsBilingualTranslations;
     use SyncsTariffAndTiers;
@@ -50,6 +55,17 @@ class CreateCatalogueProduct extends CreateRecord
     {
         $this->syncTranslations($this->record, $this->pendingTranslations);
         $this->syncTariff($this->record, $this->pendingTariff, $this->pendingTariffTiers);
+        $this->journalWriteCreated();
+    }
+
+    protected function journalSubject(): string
+    {
+        return CatalogueEvent::PRODUCT;
+    }
+
+    protected function journalTitle(Model $record): string
+    {
+        return CatalogueJournal::productTitle($record);
     }
 
     /**

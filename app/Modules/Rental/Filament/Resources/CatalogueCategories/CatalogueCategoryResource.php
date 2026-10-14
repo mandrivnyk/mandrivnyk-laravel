@@ -2,12 +2,15 @@
 
 namespace App\Modules\Rental\Filament\Resources\CatalogueCategories;
 
+use App\Modules\Rental\Catalogue\CatalogueJournal;
 use App\Modules\Rental\Deletion\DeletionGuard;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages\CreateCatalogueCategory;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages\EditCatalogueCategory;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages\ListCatalogueCategories;
 use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Rental\Models\CatalogueEvent;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -220,6 +223,12 @@ class CatalogueCategoryResource extends Resource
             ])
             ->recordActions([
                 EditAction::make(),
+                // P-279: the journal of this category, in a window; the words are the labels of the form.
+                Action::make('journal')->label('Журнал')->icon(Heroicon::OutlinedClipboardDocumentList)->color('gray')
+                    ->modalHeading(fn (CatalogueCategory $record) => 'Журнал категорії «'.static::categoryLabel($record).'»')
+                    ->modalContent(fn (CatalogueCategory $record) => view('filament.rental.catalogue.journal', ['journal' => CatalogueJournal::about(CatalogueEvent::CATEGORY, $record->id)]))
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Закрити'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
@@ -241,10 +250,16 @@ class CatalogueCategoryResource extends Resource
         return DeleteBulkAction::make()
             ->modalDescription(fn (EloquentCollection $records): ?string => DeletionGuard::categoryBulkWarnings($records)->sentence())
             ->action(function (EloquentCollection $records): void {
+                $records->load('translations');
+                $titles = $records->mapWithKeys(fn (CatalogueCategory $category) => [$category->id => static::categoryLabel($category)]);
                 $result = DeletionGuard::deleteMany(
                     $records,
                     fn (CatalogueCategory $category) => DeletionGuard::forCategory($category),
                 );
+                // P-279: a line for each category that really went (a blocked one is still there).
+                foreach ($records->reject(fn (CatalogueCategory $category) => $category->exists) as $gone) {
+                    CatalogueJournal::deleted(auth()->user(), CatalogueEvent::CATEGORY, $gone->id, $titles[$gone->id]);
+                }
 
                 Notification::make()
                     ->title('Видалення категорій')
