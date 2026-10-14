@@ -73,6 +73,62 @@
     white-space: nowrap;
 }
 
+/* P-282 (widths): the items block, `.fi-orders-group` (the journal, the deposit and the events tables are not inside it).
+   Who owns the free room: the NAME column alone, as the note does in the journal (P-265). Every other column is as wide
+   as its own content: `width: 1px` with no wrapping is the shrink-to-fit of a table cell. Not `1%`: a percentage
+   column is handed a share of the surplus when the name has no use for all of it, and the fixed thumbnail is squeezed
+   by the percentages. The rule hangs on the cell of any column, never on a place in the row (the order of the columns
+   is the reader's own, P-283), and no column has a width in pixels of its own. The name column must be `auto` in EVERY
+   cell of the column, the closing row's too (`adm-ord-name`), or the column is not the one that takes the surplus. */
+.fi-orders-group .fi-orders-table th,
+.fi-orders-group .fi-orders-table td {
+    width: 1px;
+    white-space: nowrap;
+}
+
+.fi-orders-group .fi-orders-table .fi-orders-thumb,
+.fi-orders-group .fi-orders-table .fi-orders-thumb-head {
+    width: 3.5rem;
+}
+
+.fi-orders-group .fi-orders-table .adm-ord-name {
+    width: auto;
+    white-space: normal;
+}
+
+/* The term cell: the dates and the "(9 днів)" are each unbreakable, and the plain space between them is the only place
+   the cell may break (the text itself carries no no-break space: ShopTime::span() feeds the journals too). The tone
+   (P-267) is the background of the cell itself, so a second line is painted by it. Wide, the cell does not wrap at all. */
+.adm-ord-term-dates,
+.adm-ord-term-days {
+    white-space: nowrap;
+}
+
+/* The price of "the dates never break" is the least width of the term column, measured in Chromium on order 2044
+   (2026-10-14): 134-142 px (the dates 126 + padding) instead of 86. The table's least width goes with it: 672 px before,
+   about 768 with the usual 0.5rem a side. A window of 805 px leaves the block 709 px, so without a second step the table
+   would overflow by about 60 px. Two steps, both on the BLOCK's width and not the window's (the card sits in columns of
+   different width, P-252):
+   - below 840 px (the table with the whole term on one line and the name at its least is 822) the term cell may wrap
+     between its two parts, and the name has already given all it can;
+   - below 780 px the cells give up half of their side padding: nine columns, 4 px a side each, 72 px, and the least
+     width becomes 656 px, under the block of every window down to 740 px. */
+.fi-orders-group { container-type: inline-size; }
+
+@container (max-width: 840px) {
+    .fi-orders-group .fi-orders-table td:has(> .adm-ord-term-dates) {
+        white-space: normal;
+    }
+}
+
+@container (max-width: 780px) {
+    .fi-orders-group .fi-orders-table th,
+    .fi-orders-group .fi-orders-table td {
+        padding-left: 0.25rem;
+        padding-right: 0.25rem;
+    }
+}
+
 /* P-265: the journal alone (the wrapper class is only around its table). The first three columns take what their content
    needs (width 1% + no wrapping: a date and a name stay on one line), the note takes all the rest. Colours are
    not touched, so there is no dark counterpart to write. */

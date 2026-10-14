@@ -46,7 +46,7 @@
                         <tr @if ($reorderable) data-items-column-head data-column-order="{{ OrderItemColumn::implode($columns) }}" data-group-columns="{{ OrderItemColumn::implode($cols) }}" x-init="Sortable.create($el, { draggable: 'th:not(.fi-orders-thumb-head)', filter: (e, th) => e.clientX - th.getBoundingClientRect().left > 28, preventOnFilter: false, animation: 150, onEnd: async (e) => { let heads = Array.from($el.querySelectorAll('th:not(.fi-orders-thumb-head)')); $el.removeChild(e.item); let rest = heads.filter((h) => h !== e.item); if (rest[e.oldDraggableIndex]) { $el.insertBefore(e.item, rest[e.oldDraggableIndex]) } else { $el.appendChild(e.item) } if (e.oldDraggableIndex === e.newDraggableIndex) { return } let own = $el.dataset.groupColumns.split(','); own.splice(e.newDraggableIndex, 0, own.splice(e.oldDraggableIndex, 1)[0]); let mine = new Set(own); let full = $el.dataset.columnOrder.split(',').map((k) => mine.has(k) ? own.shift() : k); try { await $wire.reorderItemColumns(full) } catch (err) {} } })" @endif>
                             <th class="fi-orders-thumb-head"></th>
                             @foreach ($cols as $col)
-                                {!! $col->numeric() ? '<th class="fi-orders-num">' : '<th>' !!}{{ $col->title() }}</th>
+                                {!! $col->numeric() ? '<th class="fi-orders-num">' : ($col->value === 'name' ? '<th class="adm-ord-name">' : '<th>') !!}{{ $col->title() }}</th>
                             @endforeach
                         </tr>
                     </thead>
@@ -69,7 +69,7 @@
                                 @foreach ($plan as $cell)
                                     @switch($cell['column']?->value)
                                         @case('name')
-                                            <td>
+                                            <td class="adm-ord-name">
                                                 {{-- P-173: the snapshot is the link text; the target is the product by its key, no query per row. --}}
                                                 @if ($item->catalogue_product_id !== null)
                                                     <a class="adm-ord-product-link" href="{{ \App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource::getUrl('edit', ['record' => $item->catalogue_product_id]) }}" target="_blank" rel="noopener">
@@ -108,7 +108,8 @@
                                         @case('term')
                                             {{-- P-267: the tone is a hint on the cell; the dates stay text, a reader who tells no colours loses nothing. --}}
                                             {{-- P-282: the term and its length are one cell; the dates come first, the length is the quieter part. The tone paints the whole cell. --}}
-                                            <td @if ($dateTones[$row] ?? null) class="adm-ord-dates adm-ord-dates--{{ $dateTones[$row] }}" @endif>{{ \App\Modules\Rental\ShopTime::span($booking->date_from, $booking->date_to) }} <span class="fi-orders-muted">({{ P::days((int) $booking->billed_days) }})</span></td>
+                                            {{-- P-282 (widths): the cell breaks in ONE place, between the two spans (the plain space between them); each span is unbreakable by its class, in order-card.css. No no-break space in the text: ShopTime::span() feeds the journals too. --}}
+                                            <td @if ($dateTones[$row] ?? null) class="adm-ord-dates adm-ord-dates--{{ $dateTones[$row] }}" @endif><span class="adm-ord-term-dates">{{ \App\Modules\Rental\ShopTime::span($booking->date_from, $booking->date_to) }}</span> <span class="fi-orders-muted adm-ord-term-days">({{ P::days((int) $booking->billed_days) }})</span></td>
                                             @break
                                         @case('weekend')
                                             <td>{{ $booking->is_weekend ? 'так' : 'ні' }}</td>
@@ -147,7 +148,7 @@
                                 @foreach ($cols as $col)
                                     @switch($col->value)
                                         @case('name')
-                                            <td>Разом</td>
+                                            <td class="adm-ord-name">Разом</td>
                                             @break
                                         @case('quantity')
                                             <td class="fi-orders-num" data-total="quantity">{{ $total['quantity'] }}</td>
