@@ -614,6 +614,28 @@ tr.fi-ta-row.fi-clickable.fi-orders-row-selected:hover {
 }
 
 /*
+ * docs/tasks/P-297-the-button-on-the-forced-block-promises-what-is-already-done.md. The items block is the whole row
+ * in the strip above whatever is stored, so its width button there would offer what is already so (or "narrow" what
+ * cannot be). The server renders both the button and the note (OrderCardPresenter::spanNote); the same container
+ * query that forces the block shows exactly one. The note is out of sight everywhere else.
+ */
+.adm-ord-card[data-card-columns] [data-card-span-note] {
+    display: none;
+}
+
+@container adm-card (min-width: 1400px) and (max-width: 1809px) {
+    .adm-ord-card[data-card-columns="2"] [data-card-span-button="items"] {
+        display: none;
+    }
+
+    .adm-ord-card[data-card-columns="2"] [data-card-span-note] {
+        display: inline-flex;
+        opacity: 1;
+        cursor: default;
+    }
+}
+
+/*
  * docs/tasks/P-173-item-name-links-to-product.md. Own `adm-ord-` prefix (ADR 0019).
  * A link must look like one without hovering: underlined, in the panel's primary colour.
  */

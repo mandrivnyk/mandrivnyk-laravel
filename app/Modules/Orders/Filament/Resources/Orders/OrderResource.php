@@ -240,7 +240,11 @@ class OrderResource extends Resource
                 fn (OrderCardBlock $block): Section => $blocks[$block->value]()
                     ->columnSpanFull()
                     ->icon(OrderCardPresenter::grip())
-                    ->headerActions([OrderCardPresenter::spanAction($block, $spans[$block->value])])
+                    ->headerActions(array_filter([
+                        OrderCardPresenter::spanAction($block, $spans[$block->value]),
+                        // P-297: the block that the CSS forces wide says why its width is not chosen there.
+                        $block === OrderCardBlock::Items ? OrderCardPresenter::spanNote($block) : null,
+                    ]))
                     ->extraAttributes(
                         ['data-card-block' => $block->value, 'class' => 'adm-ord-draggable']
                         + ['data-card-span' => $spans[$block->value]] + ($block === OrderCardBlock::Items ? ['data-card-needs-wide' => ''] : []),

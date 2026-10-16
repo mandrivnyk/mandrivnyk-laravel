@@ -183,6 +183,29 @@ final class OrderCardPresenter
     }
 
     /**
+     * P-297: what stands in place of the width button of the items block while the card is too narrow for two
+     * columns of it (CSS: the strip 1400-1809 px, where the block is the whole row whatever is stored). Said in
+     * words, not hidden: the button there would offer what is already so, or "narrow" what cannot be narrowed.
+     */
+    public const FORCED_WIDE_NOTE = 'Ширину тут не вибирають: таблиця позицій не вміщається у вужчий стовпець';
+
+    /**
+     * P-297: the note as the second thing in the header of the block. The server does not know the width of the
+     * card (a container query), so both it and the button are always in the markup and the CSS shows exactly one
+     * (`data-card-span-note`, the pair of `data-card-span-button`). It is a disabled link-looking action: it does
+     * nothing, and it is the same element kind in the header so the focus order and spacing are the panel's own.
+     */
+    public static function spanNote(OrderCardBlock $block): Action
+    {
+        return Action::make('cardSpanNote'.ucfirst($block->value))
+            ->link()
+            ->color('gray')
+            ->disabled()
+            ->label(self::FORCED_WIDE_NOTE)
+            ->extraAttributes(['data-card-span-note' => $block->value]);
+    }
+
+    /**
      * P-293: the button at the right of a block's header that changes how many columns of the card the block
      * stands across (P-295: the whole row narrows to one column of two, and back). A press, not a drag at the edge: the edge of a block is where P-283 was
      * reopened three times. It names what it will do, not what is now, and calls the page, which writes

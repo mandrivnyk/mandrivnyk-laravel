@@ -151,6 +151,34 @@ class OrderCardSpansTest extends TestCase
         $this->assertMatchesRegularExpression('/title="Звузити блок «Замовлення» до половини ширини"[^>]*data-card-span-button="order"/', $html, 'a block on the whole row offers to narrow');
     }
 
+    /**
+     * docs/tasks/P-297: the strip 1400-1809 px forces the items block wide whatever is stored, so its width button
+     * there would offer what is already so. The server cannot know the strip, so it sends the button AND the note,
+     * and the container query shows one. Widths in pixels are measured in a browser (the report of P-297).
+     */
+    public function test_the_items_block_carries_a_note_beside_its_button_and_no_other_block_does(): void
+    {
+        foreach ([null, 'items:1,order,client,deposit,delivery,events'] as $stored) {
+            $html = $this->page($this->user($stored), $this->order());
+
+            $this->assertSame(1, substr_count($html, 'data-card-span-note'), 'one note on the page');
+            $this->assertMatchesRegularExpression('/data-card-span-note="items"/', $html);
+            $this->assertSame(1, substr_count($html, 'data-card-span-button="items"'), 'the button stays');
+            $this->assertStringContainsString(e(\App\Modules\Orders\Filament\OrderCardPresenter::FORCED_WIDE_NOTE), $html, 'the words come from PHP');
+            $this->assertSame(1, substr_count($html, 'data-card-needs-wide'), 'the note does not add a second mark');
+        }
+    }
+
+    public function test_the_note_is_out_of_sight_by_default_and_replaces_the_button_only_in_the_strip(): void
+    {
+        $css = file_get_contents(resource_path('css/filament/orders/order-card.css'));
+
+        $this->assertMatchesRegularExpression('/\.adm-ord-card\[data-card-columns\] \[data-card-span-note\]\s*\{\s*display:\s*none;/', $css, 'hidden outside the strip');
+        $this->assertSame(1, preg_match('/@container adm-card \(min-width: 1400px\) and \(max-width: 1809px\) \{\s*\.adm-ord-card\[data-card-columns="2"\] \[data-card-span-button="items"\]\s*\{\s*display:\s*none;\s*\}\s*\.adm-ord-card\[data-card-columns="2"\] \[data-card-span-note\]\s*\{\s*display:\s*inline-flex;/', $css), 'the same strip as the forced width swaps the two');
+        $this->assertStringNotContainsString('!important', $css);
+        $this->assertDoesNotMatchRegularExpression('/content:\s*[\'"]Ширину/u', $css, 'no words in the CSS');
+    }
+
     public function test_the_press_goes_round_and_is_stored_in_the_same_value_as_the_order(): void
     {
         $order = $this->order();
