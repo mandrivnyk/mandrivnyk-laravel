@@ -3,7 +3,8 @@
     ['rental' => Collection, 'sale' => Collection] from OrderCardPresenter.
     Rental and sale are separate groups; a rental row carries its booking.
     P-283: the head, the rows and the closing row all walk ONE list, `$cols` (the user's own order of the movable
-    columns, cut to the ones the group has); the thumbnail column stands first in each and is not in the list.
+    columns, cut to the ones the group has); the row number and the thumbnail columns stand first in each, in that
+    order, and neither is in the list.
     `$reorderable` (the order card only) puts a grip in every head; the list screen shows the order, not the grips.
 --}}
 @php
@@ -48,15 +49,17 @@
                     <thead>
                         {{--
                             P-283: a column is dragged by its grip only (as a block is, P-252). The grip is a real element, `.adm-ord-colgrip`,
-                            the first thing in every head but the thumbnail's (empty and `aria-hidden`: the heads' words stay the only text),
-                            and SortableJS takes the drag by `handle:` on it: what is pressed IS what is drawn, there is no strip of a
-                            number of pixels beside it to drift off the sign (it did, in the right-aligned columns: the owner, 2026-10-14).
-                            The thumbnail head is not draggable and nothing drops before it. `data-column-order` is the user's whole
+                            the first thing in every head but the row number's and the thumbnail's (empty and `aria-hidden`: the heads'
+                            words stay the only text), and SortableJS takes the drag by `handle:` on it: what is pressed IS what is drawn,
+                            there is no strip of a number of pixels beside it to drift off the sign (it did, in the right-aligned columns:
+                            the owner, 2026-10-14). Neither the row number nor the thumbnail head is draggable and nothing drops before
+                            either. `data-column-order` is the user's whole
                             order, `data-group-columns` this table's own (sale has fewer): the drop moves one of the own and the answer
                             is the whole order. The heads are put back at once; the stored order draws the rest, a refused drop
                             leaves nothing to undo.
                         --}}
-                        <tr @if ($reorderable) data-items-column-head data-column-order="{{ OrderItemColumn::implode($columns) }}" data-group-columns="{{ OrderItemColumn::implode($cols) }}" x-init="Sortable.create($el, { draggable: 'th:not(.fi-orders-thumb-head)', handle: '.adm-ord-colgrip', animation: 150, onEnd: async (e) => { let heads = Array.from($el.querySelectorAll('th:not(.fi-orders-thumb-head)')); $el.removeChild(e.item); let rest = heads.filter((h) => h !== e.item); if (rest[e.oldDraggableIndex]) { $el.insertBefore(e.item, rest[e.oldDraggableIndex]) } else { $el.appendChild(e.item) } if (e.oldDraggableIndex === e.newDraggableIndex) { return } let own = $el.dataset.groupColumns.split(','); own.splice(e.newDraggableIndex, 0, own.splice(e.oldDraggableIndex, 1)[0]); let mine = new Set(own); let full = $el.dataset.columnOrder.split(',').map((k) => mine.has(k) ? own.shift() : k); try { await $wire.reorderItemColumns(full) } catch (err) {} } })" @endif>
+                        <tr @if ($reorderable) data-items-column-head data-column-order="{{ OrderItemColumn::implode($columns) }}" data-group-columns="{{ OrderItemColumn::implode($cols) }}" x-init="Sortable.create($el, { draggable: 'th:not(.fi-orders-thumb-head):not(.fi-orders-num-head)', handle: '.adm-ord-colgrip', animation: 150, onEnd: async (e) => { let heads = Array.from($el.querySelectorAll('th:not(.fi-orders-thumb-head):not(.fi-orders-num-head)')); $el.removeChild(e.item); let rest = heads.filter((h) => h !== e.item); if (rest[e.oldDraggableIndex]) { $el.insertBefore(e.item, rest[e.oldDraggableIndex]) } else { $el.appendChild(e.item) } if (e.oldDraggableIndex === e.newDraggableIndex) { return } let own = $el.dataset.groupColumns.split(','); own.splice(e.newDraggableIndex, 0, own.splice(e.oldDraggableIndex, 1)[0]); let mine = new Set(own); let full = $el.dataset.columnOrder.split(',').map((k) => mine.has(k) ? own.shift() : k); try { await $wire.reorderItemColumns(full) } catch (err) {} } })" @endif>
+                            <th class="fi-orders-num fi-orders-num-head">№</th>
                             <th class="fi-orders-thumb-head"></th>
                             @foreach ($cols as $col)
                                 {!! $col->numeric() ? '<th class="fi-orders-num">' : ($col->value === 'name' ? '<th class="adm-ord-name">' : '<th>') !!}{!! $reorderable ? '<span class="adm-ord-colgrip" aria-hidden="true"></span>' : '' !!}{{ $col->title() }}{{ $col->value === 'term' && $headYear !== null ? ', '.$headYear : '' }}</th>
@@ -69,6 +72,7 @@
                             @php $booking = $item->rentalBooking; @endphp
                             @php $thumb = P::thumbnail($item); @endphp
                             <tr @if ($key === 'rental') class="adm-ord-item-row" @endif>
+                                <td class="fi-orders-num">{{ $loop->index + 1 }}</td>
                                 <td class="fi-orders-thumb">
                                     @if ($thumb !== null)
                                         <img class="fi-orders-thumb-img" src="{{ $thumb['src'] }}" alt="" loading="lazy" @if ($thumb['width']) width="{{ $thumb['width'] }}" @endif @if ($thumb['height']) height="{{ $thumb['height'] }}" @endif>
@@ -161,6 +165,7 @@
                         @php $total = P::itemTotals($items); @endphp
                         <tfoot data-items-total>
                             <tr class="adm-ord-items-total">
+                                <td></td>
                                 <td></td>
                                 @foreach ($cols as $col)
                                     @switch($col->value)

@@ -743,7 +743,7 @@
     --adm-ord-colpad: 0.5rem;
 }
 
-.fi-orders-table tr[data-items-column-head] th:not(.fi-orders-thumb-head) {
+.fi-orders-table tr[data-items-column-head] th:not(.fi-orders-thumb-head):not(.fi-orders-num-head) {
     position: relative;
     padding-left: calc(var(--adm-ord-colpad) + 1.375rem);
 }
