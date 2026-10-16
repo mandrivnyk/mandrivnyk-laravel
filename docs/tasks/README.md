@@ -342,10 +342,10 @@
 | P-285 | [Вигляд строку](P-285-the-term-is-shown-the-way-the-owner-picks.md) | porter | done |
 | P-286 | [Сітка списків](P-286-the-grid-of-a-list-is-a-setting.md) | porter | done |
 | P-287 | [Кого фарбувати](P-287-colour-only-what-stands-out.md) | porter | done |
-| P-288 | [Одна підсвітка на всю адмінку](P-288-two-shades-and-a-hundred-rows-with-none.md) | porter | review |
-| P-289 | [Позиції плиткою](P-289-the-lines-of-an-order-as-tiles.md) | porter | review |
-| P-290 | [Сітка доходить до Filament](P-290-the-grid-stops-at-our-own-lists.md) | porter | review |
-| P-291 | [Строк не виходить за блок](P-291-the-term-in-one-line-runs-out-of-the-block.md) | porter | review |
+| P-288 | [Одна підсвітка на всю адмінку](P-288-two-shades-and-a-hundred-rows-with-none.md) | porter | done |
+| P-289 | [Позиції плиткою](P-289-the-lines-of-an-order-as-tiles.md) | porter | done |
+| P-290 | [Сітка доходить до Filament](P-290-the-grid-stops-at-our-own-lists.md) | porter | done |
+| P-291 | [Строк не виходить за блок](P-291-the-term-in-one-line-runs-out-of-the-block.md) | porter | done |
 | P-292 | [Нумерація рядків позицій](P-292-rows-of-the-positions-block-are-numbered.md) | сесія на ПК | done |
 
 ## Порядок роботи
