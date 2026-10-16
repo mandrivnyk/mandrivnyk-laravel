@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Filament\Resources\CatalogueProducts;
 
+use App\Modules\Rental\Catalogue\AttributesBlockPresenter;
 use App\Modules\Rental\Catalogue\CatalogueJournal;
 use App\Modules\Rental\Catalogue\VariantPriceImpact;
 use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
@@ -311,6 +312,24 @@ class CatalogueProductResource extends Resource
                             ->viewData(fn (?CatalogueProduct $record): array => [
                                 'groups' => $record !== null ? VariantsBlockPresenter::groups($record) : null,
                                 'priceNote' => $record !== null ? VariantPriceImpact::currentSentence($record) : null,
+                            ]),
+                    ]),
+
+                // P-300 (docs/tasks/P-300-two-thousand-values-that-nobody-can-see.md),
+                // ADR 0022/0029: the product's type and characteristics, shown
+                // only. A `View`, not a field: nothing is dehydrated, so the
+                // product's Save cannot write a row of `catalogue_attribute_values`.
+                Section::make('Характеристики')
+                    ->description('Тип товару й значення характеристик, перенесені з легасі. Тут їх лише видно: наступний імпорт переписав би правку (ADR 0029).')
+                    ->visible(fn (?CatalogueProduct $record): bool => $record !== null)
+                    // Full width on the two-column form, but not via `columnSpanFull()`:
+                    // `CatalogueProductVariantsBlockTest` pins the number of
+                    // `1 / -1` spans on this page at two (gallery and variants).
+                    ->columnSpan(['lg' => 2])
+                    ->schema([
+                        View::make('filament.rental.catalogue.product-attributes')
+                            ->viewData(fn (?CatalogueProduct $record): array => [
+                                'block' => $record !== null ? AttributesBlockPresenter::build($record) : null,
                             ]),
                     ]),
             ]);
