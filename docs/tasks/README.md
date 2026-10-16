@@ -351,6 +351,7 @@
 | P-294 | [Прибрати плитку позицій](P-294-the-tiles-of-the-positions-go-away.md) | porter | review |
 | P-295 | [Кнопка ширини блока](P-295-the-button-changes-everything-but-its-own-block.md) | porter | review |
 | P-296 | [Блоки пакуються щільно](P-296-the-blocks-pack-instead-of-lining-up.md) | porter | review |
+| P-297 | [Кнопка на «Позиціях»](P-297-the-button-on-the-forced-block-promises-what-is-already-done.md) | porter | todo |
 
 ## Порядок роботи
 
