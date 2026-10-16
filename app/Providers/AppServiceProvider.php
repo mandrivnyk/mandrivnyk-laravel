@@ -289,6 +289,8 @@ class AppServiceProvider extends ServiceProvider
         'rental-issuance-row' => 'css/filament/rental/issuance-row.css',
         // P-280: a row of filters sized by content (journal, lost demand). Own file and `adm-filt-` prefix.
         'admin-filters' => 'css/filament/admin-filters.css',
+        // P-301: the read-only screen of the characteristics. Own file and `adm-attr-` prefix.
+        'rental-catalogue-attributes' => 'css/filament/rental/catalogue-attributes.css',
     ];
 
     /**

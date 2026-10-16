@@ -1,0 +1,144 @@
+/*
+ * docs/tasks/P-301-the-dictionary-of-attributes-has-no-screen.md, ADR 0019.
+ *
+ * Plain CSS for the read-only screen of the characteristics. Own `adm-attr-` prefix and its own file; the panel loads no
+ * Tailwind build. Every colour is a variable written ONCE PER THEME below (`:root` and `.dark`), and the rules read the
+ * variable only: the grays are Filament's own `--gray-*`, which do not turn over by themselves (--gray-50 is near
+ * white in both themes), so a rule that read them directly would be a light-theme rule (P-298). The shade of the row
+ * under the pointer is not here: the tables carry `adm-rows`, and admin-base.css paints it (`--adm-row-hover`, ADR 0032).
+ * The line between rows is `--adm-grid-line`, the one colour of every list (P-290).
+ */
+:root {
+    --adm-attr-ink-muted: var(--gray-600);
+    --adm-attr-note-bg: var(--gray-50);
+    --adm-attr-note-ink: var(--gray-900);
+    --adm-attr-tab-ink: var(--gray-700);
+    --adm-attr-tab-on-bg: var(--gray-900);
+    --adm-attr-tab-on-ink: white;
+    --adm-attr-tag-bg: var(--gray-100);
+    --adm-attr-tag-ink: var(--gray-800);
+    --adm-attr-warn-bg: var(--warning-100);
+    --adm-attr-warn-ink: var(--warning-900);
+}
+
+.dark {
+    --adm-attr-ink-muted: var(--gray-400);
+    --adm-attr-note-bg: color-mix(in srgb, white 6%, transparent);
+    --adm-attr-note-ink: var(--gray-100);
+    --adm-attr-tab-ink: var(--gray-300);
+    --adm-attr-tab-on-bg: var(--gray-100);
+    --adm-attr-tab-on-ink: var(--gray-900);
+    --adm-attr-tag-bg: color-mix(in srgb, white 12%, transparent);
+    --adm-attr-tag-ink: var(--gray-100);
+    --adm-attr-warn-bg: color-mix(in srgb, var(--warning-500) 25%, transparent);
+    --adm-attr-warn-ink: var(--warning-200);
+}
+
+.adm-attr {
+    max-width: 78rem;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+}
+
+.adm-attr p,
+.adm-attr-note,
+.adm-attr-notice {
+    margin: 0.5rem 0;
+}
+
+.adm-attr-notice,
+.adm-attr-note {
+    padding: 0.625rem 0.875rem;
+    border: 1px solid var(--adm-grid-line);
+    border-radius: 0.5rem;
+    background-color: var(--adm-attr-note-bg);
+    color: var(--adm-attr-note-ink);
+}
+
+.adm-attr code {
+    font-size: 0.8125rem;
+}
+
+.adm-attr-hint,
+.adm-attr-sub {
+    color: var(--adm-attr-ink-muted);
+}
+
+.adm-attr-sub {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 400;
+}
+
+.adm-attr-type-title .adm-attr-sub {
+    display: inline;
+    margin-left: 0.5rem;
+}
+
+.adm-attr-switch {
+    display: flex;
+    gap: 0.5rem;
+    margin: 0.75rem 0;
+}
+
+.adm-attr-tab {
+    padding: 0.375rem 0.875rem;
+    border: 1px solid var(--adm-grid-line);
+    border-radius: 0.5rem;
+    color: var(--adm-attr-tab-ink);
+    cursor: pointer;
+}
+
+.adm-attr-tab-on {
+    background-color: var(--adm-attr-tab-on-bg);
+    color: var(--adm-attr-tab-on-ink);
+}
+
+.adm-attr-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0.5rem 0 1rem;
+}
+
+.adm-attr-table th,
+.adm-attr-table td {
+    padding: 0.375rem 0.75rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--adm-grid-line);
+}
+
+.adm-attr-table thead th {
+    font-weight: 600;
+    border-bottom-width: 2px;
+}
+
+.adm-attr-table .adm-attr-num {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.adm-attr-tag {
+    display: inline-block;
+    margin-left: 0.375rem;
+    padding: 0 0.5rem;
+    border-radius: 0.375rem;
+    font-size: 0.75rem;
+    background-color: var(--adm-attr-tag-bg);
+    color: var(--adm-attr-tag-ink);
+}
+
+.adm-attr-tag-warn {
+    background-color: var(--adm-attr-warn-bg);
+    color: var(--adm-attr-warn-ink);
+}
+
+.adm-attr-type {
+    margin-top: 1.25rem;
+}
+
+.adm-attr-type-title {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 600;
+}
