@@ -347,6 +347,7 @@
 | P-290 | [Сітка доходить до Filament](P-290-the-grid-stops-at-our-own-lists.md) | porter | done |
 | P-291 | [Строк не виходить за блок](P-291-the-term-in-one-line-runs-out-of-the-block.md) | porter | done |
 | P-292 | [Нумерація рядків позицій](P-292-rows-of-the-positions-block-are-numbered.md) | сесія на ПК | done |
+| P-293 | [Блоки замовлення мозаїкою](P-293-the-blocks-of-an-order-stand-side-by-side.md) | porter | todo |
 
 ## Порядок роботи
 
