@@ -869,6 +869,7 @@ class BookingIssuanceResource extends Resource
                 TextColumn::make('product')
                     ->toggleable()
                     ->label('Модель')
+                    ->extraCellAttributes(['class' => 'adm-iss-flow'])
                     ->state(fn (RentalBooking $record): string => $record->product ? FleetUnitResource::productName($record->product) : 'без моделі'),
                 TextColumn::make('quantity')
                     ->toggleable()->label('Кількість'),
@@ -882,6 +883,7 @@ class BookingIssuanceResource extends Resource
                     ->state(fn (RentalBooking $record): ?string => static::hasOwnPeriod($record) ? static::formatDate($record->date_to) : null),
                 TextColumn::make('status')
                     ->toggleable()->label('Статус')->badge()
+                    ->extraCellAttributes(['class' => 'adm-iss-flow'])
                     ->formatStateUsing(fn (BookingStatus $state): string => BookingStatusLabel::label($state))
                     ->color(fn (BookingStatus $state): ?string => BookingStatusLabel::color($state))
                     ->icon(fn (BookingStatus $state): ?string => BookingStatusLabel::icon($state))
@@ -890,7 +892,7 @@ class BookingIssuanceResource extends Resource
                 TextColumn::make('cancel_reason')
                     ->toggleable()
                     ->label('Причина скасування')
-                    ->wrapHeader()->wrap()->extraHeaderAttributes(['class' => 'adm-iss-rare'])->extraCellAttributes(['class' => 'adm-iss-rare'])
+                    ->wrapHeader()->wrap()->extraHeaderAttributes(['class' => 'adm-iss-rare adm-iss-rare-head'])->extraCellAttributes(['class' => 'adm-iss-rare'])
                     ->placeholder('—')
                     ->state(fn (RentalBooking $record): ?string => $record->status === BookingStatus::Cancelled
                         ? trim(($record->cancellation_kind === null ? '' : $record->cancellation_kind->label().'. ').$record->cancel_reason)
@@ -898,7 +900,7 @@ class BookingIssuanceResource extends Resource
                 TextColumn::make('replacement')
                     ->toggleable()
                     ->label('Заміна й гроші')
-                    ->wrapHeader()->wrap()->extraHeaderAttributes(['class' => 'adm-iss-rare'])->extraCellAttributes(['class' => 'adm-iss-rare'])
+                    ->wrapHeader()->wrap()->extraHeaderAttributes(['class' => 'adm-iss-rare adm-iss-rare-head'])->extraCellAttributes(['class' => 'adm-iss-rare'])
                     ->placeholder('—')
                     ->state(fn (RentalBooking $record): ?string => static::forceMajeureSentence($record)),
                 TextColumn::make('units')

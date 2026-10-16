@@ -6,9 +6,29 @@
  * is seen without anyone switching a column on; they simply cannot take more than a narrow
  * strip, and a long sentence wraps inside it instead of pushing the actions off the screen.
  * Own `adm-iss-` prefix, no Tailwind utilities (ADR 0019).
+ *
+ * docs/tasks/P-299-a-header-of-369-pixels-with-letters-in-a-column.md
+ *
+ * `anywhere` lets a cell break between any two letters, which is right for a long sentence
+ * but made the least width of the whole column one letter: the table was wider than its place,
+ * so the browser took the width from those two columns and their headers stood a letter to a
+ * line (39 px, 17 and 11 lines). The header takes `break-word` (breaks at spaces, a word is
+ * never torn) and a floor of 7rem, so it never needs more than two lines.
+ * The other two wide columns (model, status with its sentence) may wrap at spaces, so the
+ * table can give back width instead of running past its place; the badge keeps its one line.
  */
 .adm-iss-rare {
     max-width: 12rem;
     white-space: normal;
     overflow-wrap: anywhere;
+}
+
+.adm-iss-rare-head {
+    min-width: 7rem;
+    overflow-wrap: break-word;
+}
+
+.adm-iss-flow,
+.adm-iss-flow :where(div, p) {
+    white-space: normal;
 }
