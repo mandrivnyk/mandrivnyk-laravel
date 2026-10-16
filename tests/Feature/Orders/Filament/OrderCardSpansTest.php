@@ -147,7 +147,7 @@ class OrderCardSpansTest extends TestCase
         foreach (['order', 'client', 'items', 'deposit', 'delivery', 'events'] as $block) {
             $this->assertSame(1, substr_count($html, 'data-card-span-button="'.$block.'"'), $block);
         }
-        $this->assertMatchesRegularExpression('/title="Розтягнути блок «Позиції» на всю ширину"[^>]*data-card-span-button="items"/', $html, 'a narrowed block offers to widen');
+        $this->assertMatchesRegularExpression('/title="Розтягнути блок «Позиції» на всю ширину'.preg_quote(e(\App\Modules\Orders\Filament\OrderCardPresenter::WIDE_BLOCK_HINT), '/').'"[^>]*data-card-span-button="items"/', $html, 'a narrowed block offers to widen');
         $this->assertMatchesRegularExpression('/title="Звузити блок «Замовлення» до половини ширини"[^>]*data-card-span-button="order"/', $html, 'a block on the whole row offers to narrow');
     }
 
@@ -309,9 +309,13 @@ class OrderCardSpansTest extends TestCase
         }
 
         $this->assertStringContainsString('@container adm-card (min-width: 1400px) {', $block);
-        $this->assertStringContainsString('grid-template-columns: repeat(2, minmax(0, 1fr))', $block);
+        // P-296: a flow of two columns, not a grid of two (a grid row has one height: 350 px of empty room on order 2040).
+        $this->assertStringContainsString('column-count: 2;', $block);
+        $this->assertStringNotContainsString('grid-template-columns', $block);
+        $this->assertMatchesRegularExpression('/\.fi-grid-col\s*\{\s*break-inside:\s*avoid;/', $block, 'a block is never cut between columns');
+        $this->assertMatchesRegularExpression('/:has\(\[data-card-span="2"\]\)\s*\{\s*column-span:\s*all;/', $block);
         $this->assertStringContainsString('@container adm-card (min-width: 1400px) and (max-width: 1809px) {', $block);
-        $this->assertMatchesRegularExpression('/:has\(\[data-card-needs-wide\]\)\s*\{\s*grid-column:\s*1 \/ -1;/', $block);
+        $this->assertMatchesRegularExpression('/:has\(\[data-card-needs-wide\]\)\s*\{\s*column-span:\s*all;/', $block);
         $this->assertSame(1810, 2 * (845 + 2 * 24) + 24);
     }
 }

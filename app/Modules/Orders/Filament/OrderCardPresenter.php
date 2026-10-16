@@ -167,6 +167,12 @@ final class OrderCardPresenter
     public const GRIP_HINT = 'Перетягнути блок';
 
     /**
+     * P-296: a block of the whole row cuts the packed flow of the card in two (CSS `column-span: all`): the blocks
+     * above it pack apart from those below it. Said where the owner widens a block, not left to be guessed.
+     */
+    public const WIDE_BLOCK_HINT = '. Блок на всю ширину розрізає картку: блоки над ним і під ним пакуються окремо, тому його краще ставити першим або останнім';
+
+    /**
      * P-252: the grip of a block as a real element (it was a ::before of the heading, which a handle cannot
      * be). It goes in as the icon of the Section, so it is the first thing in the header, in every block.
      * Sortable takes its handle on `.adm-ord-grip`, nothing else of the header drags.
@@ -190,7 +196,7 @@ final class OrderCardPresenter
             ->iconButton()
             ->icon(Heroicon::OutlinedArrowsRightLeft)
             ->color('gray')
-            ->label($next > $span ? 'Розтягнути блок «'.$block->title().'» на всю ширину' : 'Звузити блок «'.$block->title().'» до половини ширини')
+            ->label($next > $span ? 'Розтягнути блок «'.$block->title().'» на всю ширину'.self::WIDE_BLOCK_HINT : 'Звузити блок «'.$block->title().'» до половини ширини')
             ->extraAttributes(['data-card-span-button' => $block->value])
             ->action(fn ($livewire) => $livewire->cycleCardBlockSpan($block->value));
     }

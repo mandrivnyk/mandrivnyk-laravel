@@ -557,6 +557,15 @@ tr.fi-ta-row.fi-clickable.fi-orders-row-selected:hover {
  * 1712 is the widest, it spills from a card of 1360 px down); narrower than 1400 the grid is the one column again.
  * A block with `data-card-span="2"` (the default) takes both columns; `"1"` takes one.
  *
+ * docs/tasks/P-296-the-blocks-pack-instead-of-lining-up.md: the two columns are a multi-column FLOW (`column-count`),
+ * not a grid, because a grid row has one height and a low block held the empty room down to the foot of its tall
+ * neighbour (350 px on order 2040). There is no masonry in the browser (measured in Chrome 152). In a flow a block
+ * stands right under the one above it in its column; `break-inside: avoid` keeps a block whole, and the margin below
+ * a block (1.5rem, the old gap) is cut off by the browser at the foot of a column, so a whole-row block that follows brings the gap on its own top. The DOM is the same flat list of
+ * `.fi-grid-col` as before, which is what Sortable (P-252) drags. A block of the whole row is `column-span: all`,
+ * and that CUTS the flow: what stands above it packs apart from what stands below it. So a whole-row block is best
+ * put first or last; the width button says so (OrderCardPresenter::spanAction).
+ *
  * The items block is the exception that bounds the rest: its table has a least width of its own and a column
  * narrower than that must not hold it. Measured on the same orders (2026-10-16): 845 px of the table, in the
  * container above the 780 px step of P-282 (order 135; 840 and 780 are the steps of the rules above, not the
@@ -571,21 +580,36 @@ tr.fi-ta-row.fi-clickable.fi-orders-row-selected:hover {
 
 @container adm-card (min-width: 1400px) {
     .adm-ord-card[data-card-columns="2"] > .fi-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        display: block;
+        column-count: 2;
+        column-gap: 1.5rem;
     }
 
     .adm-ord-card[data-card-columns="2"] > .fi-grid > .fi-grid-col {
-        grid-column: auto;
+        break-inside: avoid;
+        margin-bottom: 1.5rem;
+    }
+
+    .adm-ord-card[data-card-columns="2"] > .fi-grid > .fi-grid-col:last-child {
+        margin-bottom: 0;
     }
 
     .adm-ord-card[data-card-columns="2"] > .fi-grid > .fi-grid-col:has([data-card-span="2"]) {
-        grid-column: 1 / -1;
+        column-span: all;
+    }
+
+    .adm-ord-card[data-card-columns="2"] > .fi-grid > .fi-grid-col:not(:first-child):has([data-card-span="2"]) {
+        margin-top: 1.5rem;
     }
 }
 
 @container adm-card (min-width: 1400px) and (max-width: 1809px) {
     .adm-ord-card[data-card-columns="2"] > .fi-grid > .fi-grid-col:has([data-card-needs-wide]) {
-        grid-column: 1 / -1;
+        column-span: all;
+    }
+
+    .adm-ord-card[data-card-columns="2"] > .fi-grid > .fi-grid-col:not(:first-child):has([data-card-needs-wide]) {
+        margin-top: 1.5rem;
     }
 }
 
