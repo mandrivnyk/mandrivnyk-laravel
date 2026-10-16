@@ -99,7 +99,7 @@ class OrderItemsInfoTest extends TestCase
         $this->rental($order);
         $html = $this->page($order);
 
-        $this->assertSame(['', 'Назва', 'К-сть', 'Ціна', 'Сума', 'Строк', 'Вихідні', '30%', 'Застава'], $this->heads($html, 'rental'));
+        $this->assertSame(['№', '', 'Назва', 'К-сть', 'Ціна', 'Сума', 'Строк', 'Вихідні', '30%', 'Застава'], $this->heads($html, 'rental'));
         foreach (['Бронь 30%, розрахунок', 'Застава, повертається', 'Ціна / Днів'] as $old) {
             $this->assertStringNotContainsString($old, $html);
         }
@@ -128,8 +128,8 @@ class OrderItemsInfoTest extends TestCase
         $xp = $this->xpath($this->page($order));
 
         $cells = $xp->query('//div[@data-group="rental"]//tbody/tr[1]/td');
-        $this->assertSame(9, $cells->length, 'thumb, name, qty, price, sum, term, weekend, 30%, deposit');
-        $term = $cells->item(5);
+        $this->assertSame(10, $cells->length, 'number (P-292), thumb, name, qty, price, sum, term, weekend, 30%, deposit');
+        $term = $cells->item(6);
         $this->assertSame('06.03 — 09.03.2020 (2 дні)', trim(preg_replace('/\s+/u', ' ', $term->textContent)));
         $muted = $xp->query('.//span[contains(@class,"fi-orders-muted")]', $term);
         $this->assertSame(1, $muted->length);

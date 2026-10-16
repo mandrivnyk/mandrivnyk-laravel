@@ -82,7 +82,7 @@ class OrderItemWidthsTest extends TestCase
     {
         $x = $this->xpath($this->html());
 
-        $cells = $x->query('//div[@data-group="rental"]//tbody/tr/td[6]');
+        $cells = $x->query('//div[@data-group="rental"]//tbody/tr/td[7]');
         $this->assertSame(2, $cells->length);
         foreach ($cells as $td) {
             $this->assertSame(1, $x->query('./span[@class="adm-ord-term-dates"]', $td)->length);

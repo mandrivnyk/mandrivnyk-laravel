@@ -742,7 +742,7 @@ tr.fi-ta-row.fi-clickable.fi-orders-row-selected:hover {
     --adm-ord-colpad: 0.5rem;
 }
 
-.fi-orders-table tr[data-items-column-head] th:not(.fi-orders-thumb-head):not(.fi-orders-num-head) {
+.fi-orders-table tr[data-items-column-head] th:not(.fi-orders-thumb-head):not(.adm-ord-numhead) {
     position: relative;
     padding-left: calc(var(--adm-ord-colpad) + 1.375rem);
 }

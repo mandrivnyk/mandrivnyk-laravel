@@ -73,7 +73,7 @@ class OrderItemDateTonesTest extends TestCase
         $doc = new DOMDocument;
         @$doc->loadHTML('<?xml encoding="utf-8"?>'.$html);
         $out = [];
-        foreach ((new DOMXPath($doc))->query('//div[@data-group="rental"]//tbody/tr/td[6]') as $td) {
+        foreach ((new DOMXPath($doc))->query('//div[@data-group="rental"]//tbody/tr/td[7]') as $td) {
             $out[] = ['class' => trim($td->getAttribute('class')), 'text' => trim($td->textContent)];
         }
 

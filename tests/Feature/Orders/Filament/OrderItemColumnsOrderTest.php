@@ -99,7 +99,7 @@ class OrderItemColumnsOrderTest extends TestCase
     private function heads(string $html, string $group = 'rental'): array
     {
         $out = [];
-        foreach ($this->xpath($html)->query('//div[@data-group="'.$group.'"]//thead/tr/th[position() > 1]') as $th) {
+        foreach ($this->xpath($html)->query('//div[@data-group="'.$group.'"]//thead/tr/th[position() > 2]') as $th) {
             $out[] = trim(preg_replace('/\s+/u', ' ', str_replace("\u{2807}", '', $th->textContent)));
         }
 
@@ -152,9 +152,9 @@ class OrderItemColumnsOrderTest extends TestCase
         $html = $this->page($this->user(), $this->twoLines());
 
         $this->assertSame(self::DEFAULT, $this->heads($html));
-        $this->assertCount(9, $this->row($html), 'the thumbnail and eight columns');
-        $this->assertCount(9, $this->foot($html));
-        $this->assertSame('06.03 — 09.03.2020 (2 дні)', $this->text($this->row($html)[5]));
+        $this->assertCount(10, $this->row($html), 'the row number (P-292), the thumbnail and eight columns');
+        $this->assertCount(10, $this->foot($html));
+        $this->assertSame('06.03 — 09.03.2020 (2 дні)', $this->text($this->row($html)[6]));
     }
 
     public function test_the_head_the_rows_and_the_closing_row_follow_the_same_list(): void
@@ -164,18 +164,19 @@ class OrderItemColumnsOrderTest extends TestCase
         $this->assertSame(['Застава', 'Строк', 'Назва', 'Сума', 'Ціна', 'К-сть', 'Вихідні', '30%'], $this->heads($html));
 
         $row = $this->row($html, 1);
-        $this->assertSame('3 800 грн', $this->text($row[1]));
-        $this->assertSame('06.03 — 09.03.2020 (2 дні)', $this->text($row[2]));
-        $this->assertStringContainsString('Намет Denali', $this->text($row[3]));
-        $this->assertSame('так', $this->text($row[7]));
+        $this->assertSame('3 800 грн', $this->text($row[2]));
+        $this->assertSame('06.03 — 09.03.2020 (2 дні)', $this->text($row[3]));
+        $this->assertStringContainsString('Намет Denali', $this->text($row[4]));
+        $this->assertSame('так', $this->text($row[8]));
 
         // The closing row: the same places, the total of each column under its own head.
         $foot = $this->foot($html);
-        $this->assertCount(9, $foot);
-        $this->assertSame('', $this->text($foot[0]));
-        $this->assertSame(['deposit', 'days', null, 'sum', 'price', 'quantity', 'weekend', 'prepay'], array_map(fn (DOMElement $c) => $c->getAttribute('data-total') ?: null, array_slice($foot, 1)));
-        $this->assertSame('Разом', $this->text($foot[3]));
-        $this->assertSame('2', $this->text($foot[6]), 'the quantity total sits under К-сть');
+        $this->assertCount(10, $foot);
+        $this->assertSame('', $this->text($foot[0]), 'the closing row counts nothing, so the number cell is empty (P-292)');
+        $this->assertSame('', $this->text($foot[1]));
+        $this->assertSame(['deposit', 'days', null, 'sum', 'price', 'quantity', 'weekend', 'prepay'], array_map(fn (DOMElement $c) => $c->getAttribute('data-total') ?: null, array_slice($foot, 2)));
+        $this->assertSame('Разом', $this->text($foot[4]));
+        $this->assertSame('2', $this->text($foot[7]), 'the quantity total sits under К-сть');
     }
 
     public function test_the_thumbnail_does_not_move_and_has_no_grip(): void
@@ -183,13 +184,14 @@ class OrderItemColumnsOrderTest extends TestCase
         $order = $this->twoLines();
         $html = $this->page($this->user('prepay,deposit,weekend,term,sum,price,quantity,name'), $order);
 
-        $this->assertSame('', $this->text($this->row($html)[0]));
-        $this->assertSame('', $this->text($this->foot($html)[0]));
+        $this->assertSame('1', $this->text($this->row($html)[0]), 'the row number stands first (P-292) and is not movable either');
+        $this->assertSame('', $this->text($this->row($html)[1]));
+        $this->assertSame('', $this->text($this->foot($html)[1]));
         $this->assertSame(['prepay', 'deposit', 'weekend', 'term', 'sum', 'price', 'quantity', 'name'], $this->headKeys($html), 'eight movable heads after the thumbnail');
-        $thumb = $this->xpath($html)->query('//div[@data-group="rental"]//thead/tr/th[1]')->item(0);
+        $thumb = $this->xpath($html)->query('//div[@data-group="rental"]//thead/tr/th[2]')->item(0);
         $this->assertSame('fi-orders-thumb-head', $thumb->getAttribute('class'));
         $this->assertSame('', trim($thumb->textContent));
-        $this->assertStringContainsString('fi-orders-thumb', $this->xpath($html)->query('//div[@data-group="rental"]//tbody/tr[1]/td[1]')->item(0)->getAttribute('class'));
+        $this->assertStringContainsString('fi-orders-thumb', $this->xpath($html)->query('//div[@data-group="rental"]//tbody/tr[1]/td[2]')->item(0)->getAttribute('class'));
 
         $this->assertNull(OrderItemColumn::tryFrom('thumb'));
         $this->assertNull(OrderItemColumn::strict(['thumb', 'name', 'quantity', 'price', 'sum', 'term', 'weekend', 'prepay', 'deposit']), 'a ninth word is refused');
@@ -203,7 +205,7 @@ class OrderItemColumnsOrderTest extends TestCase
 
         $this->assertSame(1, $xp->query('//div[@data-group="rental"]//tr[@data-items-column-head]')->length);
         $arm = $xp->query('//tr[@data-items-column-head]')->item(0)->getAttribute('x-init');
-        $this->assertStringContainsString("draggable: 'th:not(.fi-orders-thumb-head)'", $arm, 'the thumbnail head is not draggable');
+        $this->assertStringContainsString("draggable: 'th:not(.fi-orders-thumb-head):not(.adm-ord-numhead)'", $arm, 'neither the thumbnail head nor the number head is draggable (P-292)');
         $this->assertStringContainsString("handle: '.adm-ord-colgrip'", $arm, 'the drag is taken by the grip element, as the blocks do');
         $this->assertStringNotContainsString('filter:', $arm, 'no strip of a number of pixels beside the sign');
         $this->assertDoesNotMatchRegularExpression('/\b28\b/', $arm);
@@ -215,7 +217,7 @@ class OrderItemColumnsOrderTest extends TestCase
         $this->assertSame(8, $grips->length, 'one grip in each of the eight movable heads');
         $this->assertSame('', $grips->item(0)->textContent, 'the grip carries no text');
         $this->assertSame('true', $grips->item(0)->getAttribute('aria-hidden'));
-        $this->assertSame(0, $xp->query('//div[@data-group="rental"]//thead/tr/th[1]//span')->length, 'the thumbnail head has no grip');
+        $this->assertSame(0, $xp->query('//div[@data-group="rental"]//thead/tr/th[2]//span')->length, 'the thumbnail head has no grip');
         // The nested drag of the blocks keeps its own grip.
         $this->assertStringContainsString("handle: '.adm-ord-grip'", $html);
     }
@@ -228,8 +230,8 @@ class OrderItemColumnsOrderTest extends TestCase
 
         foreach ([1, 2] as $n) {
             $row = $this->row($html, $n);
-            $this->assertSame('adm-ord-dates adm-ord-dates--'.$n, $row[3]->getAttribute('class'), 'the tone is on the third cell, where the term stands');
-            foreach ([1, 2, 4, 5, 6, 7, 8] as $i) {
+            $this->assertSame('adm-ord-dates adm-ord-dates--'.$n, $row[4]->getAttribute('class'), 'the tone is on the cell where the term stands');
+            foreach ([2, 3, 5, 6, 7, 8, 9] as $i) {
                 $this->assertStringNotContainsString('adm-ord-dates', $row[$i]->getAttribute('class'));
             }
         }
@@ -242,16 +244,16 @@ class OrderItemColumnsOrderTest extends TestCase
         // Default order: one run of four after the money columns, as before.
         $html = $this->page($this->user(), $order);
         $row = $this->row($html);
-        $this->assertCount(6, $row);
-        $this->assertSame('4', $row[5]->getAttribute('colspan'));
+        $this->assertCount(7, $row);
+        $this->assertSame('4', $row[6]->getAttribute('colspan'));
 
         // Split: term and weekend at the front, prepay in the middle, deposit last: three runs.
         $html = $this->page($this->user('term,weekend,name,quantity,prepay,price,sum,deposit'), $order);
         $row = $this->row($html);
-        $this->assertSame('2', $row[1]->getAttribute('colspan'));
-        $this->assertSame('1', $row[4]->getAttribute('colspan'));
-        $this->assertSame('1', $row[7]->getAttribute('colspan'));
-        $this->assertCount(8, $row);
+        $this->assertSame('2', $row[2]->getAttribute('colspan'));
+        $this->assertSame('1', $row[5]->getAttribute('colspan'));
+        $this->assertSame('1', $row[8]->getAttribute('colspan'));
+        $this->assertCount(9, $row);
         $this->assertSame(3, substr_count($html, 'бронювання немає'));
     }
 
@@ -263,11 +265,11 @@ class OrderItemColumnsOrderTest extends TestCase
 
         $this->assertSame(['sum', 'name', 'quantity', 'price'], $this->headKeys($html, 'sale'));
         $row = $this->row($html, 1, 'sale');
-        $this->assertCount(5, $row);
-        $this->assertSame('600 грн', $this->text($row[1]));
-        $this->assertStringStartsWith('Каремат', $this->text($row[2]));
-        $this->assertSame('2', $this->text($row[3]));
-        $this->assertSame('300 грн', $this->text($row[4]));
+        $this->assertCount(6, $row);
+        $this->assertSame('600 грн', $this->text($row[2]));
+        $this->assertStringStartsWith('Каремат', $this->text($row[3]));
+        $this->assertSame('2', $this->text($row[4]));
+        $this->assertSame('300 грн', $this->text($row[5]));
     }
 
     public function test_the_order_is_each_users_own(): void

@@ -89,7 +89,7 @@ class TermTonesAndRepeatTest extends TestCase
     private function heads(string $html): array
     {
         $out = [];
-        foreach ($this->xp($html)->query('//div[@data-group="rental"]//thead/tr/th[position() > 1]') as $th) {
+        foreach ($this->xp($html)->query('//div[@data-group="rental"]//thead/tr/th[position() > 2]') as $th) {
             $out[] = trim(preg_replace('/\s+/u', ' ', $th->textContent));
         }
 
@@ -189,7 +189,7 @@ class TermTonesAndRepeatTest extends TestCase
 
         $this->assertSame('Оренда (3) · 06.03 — 09.03.2020', $this->groupTitle($html));
         $this->assertSame(['Назва', 'К-сть', 'Ціна', 'Сума', 'Вихідні', '30%', 'Застава'], $this->heads($html));
-        $this->assertSame(7 + 1, $this->xp($html)->query('//div[@data-group="rental"]//tbody/tr[1]/td')->length, 'the thumbnail and seven cells');
+        $this->assertSame(7 + 2, $this->xp($html)->query('//div[@data-group="rental"]//tbody/tr[1]/td')->length, 'the row number (P-292), the thumbnail and seven cells');
         $this->assertStringNotContainsString('adm-ord-term-dates', $html, 'no first line holds the term either');
     }
 
@@ -257,10 +257,10 @@ class TermTonesAndRepeatTest extends TestCase
         $this->assertSame(['Застава', 'Сума', 'Назва', 'К-сть', 'Вихідні', 'Ціна', '30%'], $heads);
 
         $foot = $this->xp($html)->query('//div[@data-group="rental"]//tfoot/tr/td');
-        $this->assertSame(count($heads) + 1, $foot->length, 'the thumbnail cell and one cell per head');
+        $this->assertSame(count($heads) + 2, $foot->length, 'the number and thumbnail cells (P-292) and one cell per head');
         $keys = [];
         foreach ($foot as $i => $td) {
-            if ($i > 0) {
+            if ($i > 1) {   // P-292: the number and the thumbnail cells stand before the columns
                 $keys[] = $td->getAttribute('data-total') ?: 'name';
             }
         }

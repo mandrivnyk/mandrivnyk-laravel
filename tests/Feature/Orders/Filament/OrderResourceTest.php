@@ -709,7 +709,7 @@ class OrderResourceTest extends TestCase
         $xp = new \DOMXPath(tap(new \DOMDocument, fn ($d) => @$d->loadHTML('<?xml encoding="utf-8"?>'.$html)));
         $heads = $xp->query('//div[@data-group="rental"]//thead/tr/th')->length;
         $this->assertSame($heads, $xp->query('//div[@data-group="rental"]//tbody/tr[1]/td')->length, 'one cell under every head');
-        $this->assertSame(9, $heads, 'P-282: the term and its length are one head');
+        $this->assertSame(10, $heads, 'P-282: the term and its length are one head; P-292 added the row number before the thumbnail');
     }
 
     public function test_the_prepayment_is_thirty_percent_of_the_rental_sum_and_marked_as_calculated(): void
