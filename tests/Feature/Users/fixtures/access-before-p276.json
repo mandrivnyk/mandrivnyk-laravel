@@ -1,5 +1,6 @@
 {
     "roleless": [
+        "screen App\\Modules\\Rental\\Filament\\Pages\\CatalogueAttributesScreen",
         "screen App\\Modules\\Rental\\Filament\\Pages\\HowRentalWorks",
         "screen App\\Modules\\Rental\\Filament\\Pages\\RentalCatalogue",
         "screen App\\Modules\\Rental\\Filament\\Resources\\CatalogueCategories\\CatalogueCategoryResource",
@@ -49,6 +50,7 @@
         "screen App\\Modules\\Customers\\Filament\\Resources\\Clients\\ClientResource",
         "screen App\\Modules\\Orders\\Filament\\Resources\\OrderStatusLabels\\OrderStatusLabelResource",
         "screen App\\Modules\\Orders\\Filament\\Resources\\Orders\\OrderResource",
+        "screen App\\Modules\\Rental\\Filament\\Pages\\CatalogueAttributesScreen",
         "screen App\\Modules\\Rental\\Filament\\Pages\\FleetModelMapScreen",
         "screen App\\Modules\\Rental\\Filament\\Pages\\HowRentalWorks",
         "screen App\\Modules\\Rental\\Filament\\Pages\\LostDemandScreen",
@@ -70,6 +72,7 @@
         "ability App\\Modules\\Customers\\Policies\\ClientPolicy::view",
         "ability App\\Modules\\Customers\\Policies\\ClientPolicy::viewAny",
         "screen App\\Modules\\Customers\\Filament\\Resources\\Clients\\ClientResource",
+        "screen App\\Modules\\Rental\\Filament\\Pages\\CatalogueAttributesScreen",
         "screen App\\Modules\\Rental\\Filament\\Pages\\HowRentalWorks",
         "screen App\\Modules\\Rental\\Filament\\Pages\\RentalCatalogue",
         "screen App\\Modules\\Rental\\Filament\\Resources\\CatalogueCategories\\CatalogueCategoryResource",
@@ -85,6 +88,7 @@
         "ability App\\Modules\\Orders\\Policies\\OrderPolicy::view",
         "ability App\\Modules\\Orders\\Policies\\OrderPolicy::viewAny",
         "screen App\\Modules\\Orders\\Filament\\Resources\\Orders\\OrderResource",
+        "screen App\\Modules\\Rental\\Filament\\Pages\\CatalogueAttributesScreen",
         "screen App\\Modules\\Rental\\Filament\\Pages\\HowRentalWorks",
         "screen App\\Modules\\Rental\\Filament\\Pages\\RentalCatalogue",
         "screen App\\Modules\\Rental\\Filament\\Resources\\CatalogueCategories\\CatalogueCategoryResource",
@@ -107,6 +111,7 @@
         "ability App\\Modules\\Rental\\Policies\\RentalBookingPolicy::unpin",
         "ability App\\Modules\\Rental\\Policies\\RentalBookingPolicy::view",
         "ability App\\Modules\\Rental\\Policies\\RentalBookingPolicy::viewAny",
+        "screen App\\Modules\\Rental\\Filament\\Pages\\CatalogueAttributesScreen",
         "screen App\\Modules\\Rental\\Filament\\Pages\\HowRentalWorks",
         "screen App\\Modules\\Rental\\Filament\\Pages\\OccupancyBoard",
         "screen App\\Modules\\Rental\\Filament\\Pages\\RentalCatalogue",
@@ -120,6 +125,7 @@
         "ability App\\Modules\\Rental\\Policies\\DepositPolicy::update",
         "ability App\\Modules\\Rental\\Policies\\DepositPolicy::view",
         "ability App\\Modules\\Rental\\Policies\\DepositPolicy::viewAny",
+        "screen App\\Modules\\Rental\\Filament\\Pages\\CatalogueAttributesScreen",
         "screen App\\Modules\\Rental\\Filament\\Pages\\HowRentalWorks",
         "screen App\\Modules\\Rental\\Filament\\Pages\\RentalCatalogue",
         "screen App\\Modules\\Rental\\Filament\\Resources\\CatalogueCategories\\CatalogueCategoryResource",
@@ -135,6 +141,7 @@
         "ability App\\Modules\\Rental\\Policies\\FleetUnitPolicy::update",
         "ability App\\Modules\\Rental\\Policies\\FleetUnitPolicy::view",
         "ability App\\Modules\\Rental\\Policies\\FleetUnitPolicy::viewAny",
+        "screen App\\Modules\\Rental\\Filament\\Pages\\CatalogueAttributesScreen",
         "screen App\\Modules\\Rental\\Filament\\Pages\\HowRentalWorks",
         "screen App\\Modules\\Rental\\Filament\\Pages\\RentalCatalogue",
         "screen App\\Modules\\Rental\\Filament\\Resources\\CatalogueCategories\\CatalogueCategoryResource",
@@ -144,6 +151,7 @@
         "screen Filament\\Pages\\Dashboard"
     ],
     "only catalogue": [
+        "screen App\\Modules\\Rental\\Filament\\Pages\\CatalogueAttributesScreen",
         "screen App\\Modules\\Rental\\Filament\\Pages\\HowRentalWorks",
         "screen App\\Modules\\Rental\\Filament\\Pages\\RentalCatalogue",
         "screen App\\Modules\\Rental\\Filament\\Resources\\CatalogueCategories\\CatalogueCategoryResource",
@@ -156,6 +164,7 @@
         "ability App\\Modules\\Orders\\Policies\\OrderStatusLabelPolicy::view",
         "ability App\\Modules\\Orders\\Policies\\OrderStatusLabelPolicy::viewAny",
         "screen App\\Modules\\Orders\\Filament\\Resources\\OrderStatusLabels\\OrderStatusLabelResource",
+        "screen App\\Modules\\Rental\\Filament\\Pages\\CatalogueAttributesScreen",
         "screen App\\Modules\\Rental\\Filament\\Pages\\FleetModelMapScreen",
         "screen App\\Modules\\Rental\\Filament\\Pages\\HowRentalWorks",
         "screen App\\Modules\\Rental\\Filament\\Pages\\LostDemandScreen",
@@ -171,6 +180,7 @@
     ],
     "only development": [
         "screen App\\Filament\\Pages\\Development",
+        "screen App\\Modules\\Rental\\Filament\\Pages\\CatalogueAttributesScreen",
         "screen App\\Modules\\Rental\\Filament\\Pages\\HowRentalWorks",
         "screen App\\Modules\\Rental\\Filament\\Pages\\RentalCatalogue",
         "screen App\\Modules\\Rental\\Filament\\Resources\\CatalogueCategories\\CatalogueCategoryResource",
