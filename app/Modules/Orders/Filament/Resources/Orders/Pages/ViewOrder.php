@@ -5,6 +5,8 @@ namespace App\Modules\Orders\Filament\Resources\Orders\Pages;
 use App\Enums\OrderCardBlock;
 use App\Enums\OrderCardWidth;
 use App\Enums\OrderItemColumn;
+use App\Enums\OrderItemsLayout;
+use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\Concerns\LeavesOrderNote;
 use App\Modules\Orders\Filament\Concerns\TransitionsOrder;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
@@ -20,7 +22,7 @@ use Throwable;
 /**
  * Read-only by construction (P-60): the order is not written from the header.
  * The one thing written to an order from here is a status transition (P-84),
- * through the card's buttons. The header's only button (P-158) writes to the
+ * through the card's buttons. The header's width button (P-158, and P-289's layout button beside it) writes to the
  * user, not the order: it switches the card between narrow and full width, and
  * the choice is remembered in `users.order_card_width`. The width is drawn by the card
  * itself (OrderResource::infolist), not by the page layout: the layout is rendered
@@ -44,6 +46,17 @@ class ViewOrder extends ViewRecord
                     $user->order_card_width = $this->cardWidth()->other();
                     $user->save();
                     // The infolist may already be built with the old width in this request.
+                    unset($this->cachedSchemas['infolist']);
+                }),
+            // P-289: the lines as a table or as tiles. Writes the user (`users.order_items_layout`), never the order.
+            Action::make('itemsLayout')
+                ->label(fn (): string => Auth::user()->orderItemsLayout()->switchLabel())
+                ->tooltip(fn (): ?string => Auth::user()->orderItemsLayout() === OrderItemsLayout::Tiles ? OrderCardPresenter::TILES_ORDER_NOTE : null)
+                ->color('gray')
+                ->action(function (): void {
+                    $user = Auth::user();
+                    $user->order_items_layout = $user->orderItemsLayout()->other();
+                    $user->save();
                     unset($this->cachedSchemas['infolist']);
                 }),
             Action::make('resetCardBlocks')

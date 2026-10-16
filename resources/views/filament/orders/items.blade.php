@@ -33,7 +33,7 @@
             }
         @endphp
         {{-- P-288: `adm-rows` is on the group, which is the wrapper of the table: the tables of this file are matched by their literal class (`fi-orders-table`) all over the tests, and the group holds ONE table each (rental, sale), so the class lights both. --}}
-        <div class="fi-orders-group adm-rows" data-group="{{ $key }}">
+        <div class="fi-orders-group adm-rows" data-group="{{ $key }}"@if ($items->isEmpty()) data-group-empty @endif>
             <h3 class="fi-orders-group-title">{{ $title }} <span class="fi-orders-muted">({{ $items->count() }})</span>@if ($sharedTerm !== null) <span data-group-term>· {{ \App\Modules\Rental\ShopTime::span($sharedTerm[0], $sharedTerm[1], null, false) }}</span>@endif</h3>
 
             @if ($items->isEmpty())

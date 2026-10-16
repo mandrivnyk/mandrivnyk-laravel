@@ -6,6 +6,7 @@ namespace App\Models;
 use App\Enums\OrderCardBlock;
 use App\Enums\OrderCardWidth;
 use App\Enums\OrderItemColumn;
+use App\Enums\OrderItemsLayout;
 use App\Access\AccessRefused;
 use App\Access\Power;
 use App\Enums\UserRole;
@@ -38,6 +39,7 @@ class User extends Authenticatable implements FilamentUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'order_card_width' => OrderCardWidth::class,
+            'order_items_layout' => OrderItemsLayout::class,
             'board_notes_open' => 'boolean',
             'orders_list_width' => 'integer',
         ];
@@ -59,6 +61,15 @@ class User extends Authenticatable implements FilamentUser
     public function orderCardWidth(): OrderCardWidth
     {
         return $this->order_card_width ?? OrderCardWidth::Narrow;
+    }
+
+    /**
+     * P-289: how this user wants the "Позиції" block drawn; the table until chosen. Not mass-assignable on purpose:
+     * only the card's own switch writes it. Read where the block is drawn, not in the layout of every page.
+     */
+    public function orderItemsLayout(): OrderItemsLayout
+    {
+        return $this->order_items_layout ?? OrderItemsLayout::Table;
     }
 
     /**

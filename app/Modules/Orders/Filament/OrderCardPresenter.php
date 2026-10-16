@@ -74,6 +74,9 @@ final class OrderCardPresenter
         return $label === null ? 'Замовлення '.$verb : 'Замовлення '.$label.' '.$verb;
     }
 
+    /** P-289: the tiles have no heads, so no handles; the order the handles set is still the order of the fields. */
+    public const TILES_ORDER_NOTE = 'Поля в плитці стоять у тому порядку, який задано стовпцям таблиці. Щоб змінити порядок, перемкніть позиції на таблицю: перетягувати стовпець можна лише там.';
+
     public const DEPOSIT_UNKNOWN_HINT = 'Легасі не зберегло суму застави. Це не означає, що застави не брали.';
 
     /**
