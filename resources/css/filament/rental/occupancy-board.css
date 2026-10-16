@@ -5,11 +5,59 @@
  * Own `occ-` prefix and its own file. No Tailwind utilities: the panel loads only Filament's
  * compiled CSS plus the files named in ADMIN_STYLESHEETS. An over-booked cell is outlined, not
  * painted as an error: it is a decision for the manager (ADR 0010), not a fault.
+ *
+ * docs/tasks/P-298-the-board-has-no-dark-theme-at-all.md: THE SHADE OF EVERY SURFACE IS WRITTEN ONCE PER THEME,
+ * in the two blocks right below, and the rules read the variable (the way admin-base.css does it with
+ * `--adm-row-hover`, P-288). The grays are Filament's own `--gray-*` (they do not turn over by themselves in the
+ * dark: `--gray-50` is near white in both), so a rule that reads `var(--gray-50)` straight is a light-theme rule,
+ * and a dark twin of it has to exist. The coloured strips (`occ-c0`..`occ-c5`, the unit states, the transit) keep
+ * their own pastel in both themes, as a booking colour is data: only their text is turned to dark ink in the dark
+ * (the `.dark` rules after them). The weekend tint is the one surface mixed for the dark: over `--gray-900`,
+ * opaque, because the date column is sticky and a see-through cell would show the scroll under it.
+ * EveryOwnRuleHasADarkSideTest keeps the whole thing from losing a side again.
  */
+
+:root {
+    --occ-head: var(--gray-50);
+    --occ-band: var(--gray-200);
+    --occ-chip: var(--gray-100);
+    --occ-tab-on: #fff;
+    --occ-line: var(--gray-200);
+    --occ-line-strong: var(--gray-300);
+    --occ-line-lane: var(--gray-400);
+    --occ-ink-strong: var(--gray-900);
+    --occ-link: var(--primary-600);
+    --occ-quiet: var(--gray-500);
+    --occ-seat: var(--gray-400);
+    --occ-hint: var(--gray-600);
+    --occ-wk: #fde9d4;
+    --occ-wk-head: #f8d3a8;
+    --occ-cat-on: var(--primary-600);
+    --occ-cat-on-ink: #fff;
+}
+
+.dark {
+    --occ-head: var(--gray-800);
+    --occ-band: var(--gray-700);
+    --occ-chip: var(--gray-800);
+    --occ-tab-on: var(--gray-700);
+    --occ-line: var(--gray-700);
+    --occ-line-strong: var(--gray-600);
+    --occ-line-lane: var(--gray-500);
+    --occ-ink-strong: var(--gray-100);
+    --occ-link: var(--primary-400);
+    --occ-quiet: var(--gray-400);
+    --occ-seat: var(--gray-400);
+    --occ-hint: var(--gray-400);
+    --occ-wk: color-mix(in srgb, var(--primary-500) 22%, var(--gray-900));
+    --occ-wk-head: color-mix(in srgb, var(--primary-500) 40%, var(--gray-900));
+    --occ-cat-on: var(--primary-500);
+    --occ-cat-on-ink: var(--gray-950);
+}
 
 .occ-notice {
     padding: 0.75rem 1rem;
-    border: 1px solid var(--gray-300);
+    border: 1px solid var(--occ-line-strong);
     border-radius: 0.5rem;
     font-size: 0.875rem;
     margin-bottom: 1rem;
@@ -36,7 +84,7 @@
 }
 
 .occ-link {
-    color: var(--primary-600);
+    color: var(--occ-link);
     text-decoration: underline;
     background: none;
     border: 0;
@@ -73,9 +121,22 @@
     white-space: nowrap;
 }
 
+/*
+ * P-298: the dark colour of the cell lines. The light line stays the literal gray-200 above: EveryListGetsTheGridTest
+ * (P-290) names the board as the grid that keeps its own value, and reads that literal. Only the colour is turned here,
+ * so the line (width, style) is untouched.
+ */
+.dark .occ-board th,
+.dark .occ-board td,
+.dark .occ-detail-table th,
+.dark .occ-detail-table td {
+    border-right-color: var(--occ-line);
+    border-bottom-color: var(--occ-line);
+}
+
 .occ-board thead th {
     position: sticky;
-    background: var(--gray-50);
+    background: var(--occ-head);
     height: 1.75rem;
     z-index: 2;
     overflow: hidden;
@@ -115,7 +176,7 @@
 }
 
 .occ-band {
-    background: var(--gray-200) !important;
+    background: var(--occ-band) !important;
     font-weight: 700;
     text-align: left !important;
 }
@@ -135,7 +196,7 @@
     left: 0;
     z-index: 1;
     min-width: 5.5rem;
-    background: var(--gray-50);
+    background: var(--occ-head);
     text-align: left !important;
 }
 
@@ -152,7 +213,7 @@
 
 .occ-lane-head {
     font-style: italic;
-    border-right: 2px solid var(--gray-400) !important;
+    border-right: 2px solid var(--occ-line-lane) !important;
 }
 
 .occ-cell {
@@ -163,16 +224,16 @@
 }
 
 .occ-lane {
-    border-right: 2px solid var(--gray-400) !important;
+    border-right: 2px solid var(--occ-line-lane) !important;
 }
 
 /* Weekends (sat, sun): a tint on the day and on every empty cell of the row. */
 .occ-wk {
-    background: #fde9d4;
+    background: var(--occ-wk);
 }
 
 th.occ-wk {
-    background: #f8d3a8;
+    background: var(--occ-wk-head);
     font-weight: 700;
 }
 
@@ -219,14 +280,18 @@ th.occ-wk {
     letter-spacing: 0.02em;
     background: #bfdbfe;
 }
+/* P-298: the pastel above is the same in both themes, so its text is dark ink in the dark (the page text is white there). */
+.dark .occ-c0, .dark .occ-c1, .dark .occ-c2, .dark .occ-c3, .dark .occ-c4, .dark .occ-c5,
+.dark .occ-s-repair, .dark .occ-s-cleaning, .dark .occ-s-recompleting, .dark .occ-s-written_off,
+.dark .occ-transit { color: var(--gray-900); }
 .occ-transit[data-open="1"] { background-image: repeating-linear-gradient(45deg, transparent 0 5px, rgba(30, 64, 175, 0.18) 5px 10px); }
 
 /* A written-off unit keeps its column, muted, so the neighbours do not shift. */
 .occ-muted { opacity: 0.55; background-image: repeating-linear-gradient(135deg, transparent 0 4px, rgba(0, 0, 0, 0.06) 4px 8px); }
 
 .occ-legend { font-size: 0.8125rem; margin-bottom: 0.75rem; }
-.occ-legend .occ-mark { border: 1px solid var(--gray-400); padding: 0 0.25rem; border-radius: 0.25rem; margin-left: 0.75rem; }
-.occ-notice-warn { border-color: var(--gray-900); font-weight: 600; }
+.occ-legend .occ-mark { border: 1px solid var(--occ-line-lane); padding: 0 0.25rem; border-radius: 0.25rem; margin-left: 0.75rem; }
+.occ-notice-warn { border-color: var(--occ-ink-strong); font-weight: 600; }
 .occ-month { font-size: 1rem; text-transform: capitalize; }
 
 /* A day with more taken than there are units is outlined, not painted as an error (ADR 0010). */
@@ -251,16 +316,16 @@ th.occ-wk {
     z-index: 40;
     padding: 0.75rem 1rem;
     background: #fff;
-    border-left: 1px solid var(--gray-300);
+    border-left: 1px solid var(--occ-line-strong);
     box-shadow: -4px 0 16px rgba(0, 0, 0, 0.12);
     font-size: 0.8125rem;
 }
 .dark .occ-panel { background: var(--gray-900); }
 .occ-panel-head { display: flex; justify-content: space-between; gap: 0.75rem; align-items: flex-start; }
-.occ-panel-booking { border-top: 1px solid var(--gray-200); padding: 0.5rem 0; }
+.occ-panel-booking { border-top: 1px solid var(--occ-line); padding: 0.5rem 0; }
 .occ-panel-order { display: inline-block; font-weight: 600; margin-bottom: 0.25rem; }
 .occ-panel-facts > div { display: flex; gap: 0.5rem; padding: 0.125rem 0; }
-.occ-panel-facts dt { flex: 0 0 8rem; color: var(--gray-500); }
+.occ-panel-facts dt { flex: 0 0 8rem; color: var(--occ-quiet); }
 .occ-panel-facts dd { margin: 0; word-break: break-word; }
 
 /*
@@ -273,7 +338,7 @@ th.occ-wk {
     max-width: 24rem;
     padding: 0.5rem 0.75rem;
     background: #fff;
-    border: 1px solid var(--gray-300);
+    border: 1px solid var(--occ-line-strong);
     border-radius: 0.5rem;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
     font-size: 0.8125rem;
@@ -281,9 +346,9 @@ th.occ-wk {
 .dark .occ-tip { background: var(--gray-800); }
 .occ-tip[x-cloak] { display: none; }
 .occ-tip-row { display: flex; flex-wrap: wrap; gap: 0 0.5rem; padding: 0.125rem 0; }
-.occ-tip-link { color: var(--primary-600); text-decoration: underline; font-weight: 600; }
+.occ-tip-link { color: var(--occ-link); text-decoration: underline; font-weight: 600; }
 .occ-tip-client { font-weight: 600; }
-.occ-tip-unit { margin-top: 0.25rem; padding-top: 0.25rem; border-top: 1px solid var(--gray-200); color: var(--gray-500); }
+.occ-tip-unit { margin-top: 0.25rem; padding-top: 0.25rem; border-top: 1px solid var(--occ-line); color: var(--occ-quiet); }
 
 .occ-detail-title {
     font-weight: 600;
@@ -300,7 +365,7 @@ th.occ-wk {
 
 /* P-107: a nameless seat of a model that is counted, not tracked unit by unit. */
 .occ-seat {
-    color: var(--gray-400);
+    color: var(--occ-seat);
     font-weight: 400;
 }
 
@@ -310,22 +375,22 @@ th.occ-wk {
     flex-wrap: wrap;
     gap: 0.25rem;
     margin-bottom: 0.75rem;
-    border-bottom: 1px solid var(--gray-300);
+    border-bottom: 1px solid var(--occ-line-strong);
 }
 
 .occ-tab {
     padding: 0.4rem 0.9rem;
-    border: 1px solid var(--gray-300);
+    border: 1px solid var(--occ-line-strong);
     border-bottom: 0;
     border-radius: 0.4rem 0.4rem 0 0;
-    background: var(--gray-100);
+    background: var(--occ-chip);
     cursor: pointer;
 }
 
 .occ-tab-on {
-    background: #fff;
+    background: var(--occ-tab-on);
     font-weight: 700;
-    box-shadow: inset 0 -2px 0 var(--gray-900);
+    box-shadow: inset 0 -2px 0 var(--occ-ink-strong);
 }
 
 /* P-111: the tab picker of the screen that orders the models. */
@@ -354,16 +419,16 @@ th.occ-wk {
 .occ-cat-btn {
     padding: 0.25rem 0.6rem;
     margin-left: calc(var(--occ-depth, 0) * 0.85rem);
-    border: 1px solid var(--gray-300);
+    border: 1px solid var(--occ-line-strong);
     border-radius: 999px;
-    background: var(--gray-100);
+    background: var(--occ-chip);
     cursor: pointer;
 }
 
 .occ-cat-on {
-    background: var(--primary-600);
-    border-color: var(--primary-600);
-    color: #fff;
+    background: var(--occ-cat-on);
+    border-color: var(--occ-cat-on);
+    color: var(--occ-cat-on-ink);
     font-weight: 600;
 }
 
@@ -394,20 +459,20 @@ th.occ-wk {
     gap: 0.25rem 0.75rem;
     width: 100%;
     padding: 0.5rem 1rem;
-    border: 1px solid var(--gray-300);
+    border: 1px solid var(--occ-line-strong);
     border-radius: 0.5rem;
-    background: var(--gray-50);
+    background: var(--occ-head);
     font-size: 0.875rem;
     text-align: left;
     cursor: pointer;
 }
 
 .occ-notes-hint {
-    color: var(--gray-600);
+    color: var(--occ-hint);
 }
 
 .occ-notes-act {
     margin-left: auto;
-    color: var(--primary-600);
+    color: var(--occ-link);
     text-decoration: underline;
 }

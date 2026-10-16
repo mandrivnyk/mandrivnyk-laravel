@@ -369,6 +369,8 @@ tr.fi-ta-row.fi-clickable.fi-orders-row-selected:hover {
     color: var(--success-700);
 }
 
+.dark .fi-orders-badge-new { background: color-mix(in srgb, var(--success-500) 20%, transparent); color: var(--success-300); }
+
 .fi-orders-new-client {
     margin: 0 0 0.5rem;
 }
@@ -447,6 +449,16 @@ tr.fi-ta-row.fi-clickable.fi-orders-row-selected:hover {
 }
 
 /*
+ * P-298: --gray-500 and --gray-600 are light-theme inks (3.67:1 and 2.29:1 on the dark card, measured in Chromium on
+ * order 1701); the quiet text of the card takes --gray-400 in the dark, as .fi-orders-muted already does.
+ */
+.dark .fi-orders-transition-refusal,
+.dark .fi-orders-journal-note,
+.dark .fi-orders-facts dt,
+.dark .fi-orders-table th,
+.dark .fi-orders-current { color: var(--gray-400); }
+
+/*
  * P-91: the owner's colour of a status, on the card. A caption only: no rule
  * reads it. Colours are Filament's own names (OrderStatusLabels::COLORS).
  */
@@ -463,6 +475,20 @@ tr.fi-ta-row.fi-clickable.fi-orders-row-selected:hover {
 .fi-orders-status--success { background: var(--success-50); color: var(--success-700); }
 .fi-orders-status--warning { background: var(--warning-50); color: var(--warning-700); }
 .fi-orders-status--danger { background: var(--danger-50); color: var(--danger-700); }
+
+/*
+ * docs/tasks/P-298-the-board-has-no-dark-theme-at-all.md: the same six in the dark. The -50 tint and the -700 ink above
+ * are light-theme colours (Filament's --gray-50 is near white in both themes), so on the dark card the pill was a
+ * white shape with white text (1.10:1). The dark pill is the colour of the status at 20% over the card and its own
+ * -300 ink, the way Filament draws its badges: the status stays recognisable by its hue, and the text is light.
+ * Gray is the exception to the 20% rule: a gray mixed over gray reads as a hole, so it takes a plain surface.
+ */
+.dark .fi-orders-status--gray { background: var(--gray-800); color: var(--gray-200); }
+.dark .fi-orders-status--primary { background: color-mix(in srgb, var(--primary-500) 20%, transparent); color: var(--primary-300); }
+.dark .fi-orders-status--info { background: color-mix(in srgb, var(--info-500) 20%, transparent); color: var(--info-300); }
+.dark .fi-orders-status--success { background: color-mix(in srgb, var(--success-500) 20%, transparent); color: var(--success-300); }
+.dark .fi-orders-status--warning { background: color-mix(in srgb, var(--warning-500) 20%, transparent); color: var(--warning-300); }
+.dark .fi-orders-status--danger { background: color-mix(in srgb, var(--danger-500) 20%, transparent); color: var(--danger-300); }
 
 /*
  * docs/tasks/P-155-edit-is-not-a-state.md. Own `adm-ord-` prefix (ADR 0019).
@@ -776,7 +802,11 @@ tr.fi-ta-row.fi-clickable.fi-orders-row-selected:hover {
     display: contents;
 }
 
-.dark .adm-ord-heading__status { color: inherit; }
+/*
+ * P-298: a `.dark .adm-ord-heading__status { color: inherit; }` stood here (P-240). It is a rule of two classes
+ * in the dark, so it outranked the one-class colour of the status pill and turned the ink of every status to the
+ * page's white; the pill's own dark colours are above, next to the light ones.
+ */
 
 /*
  * P-254: the facts of the "Клієнт" and "Застава" titles (name, phone, number; what the client left). One
