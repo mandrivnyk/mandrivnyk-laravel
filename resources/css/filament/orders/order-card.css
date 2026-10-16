@@ -193,12 +193,9 @@
 .dark .adm-ord-dates--4 { background: color-mix(in srgb, var(--success-500) 22%, transparent); }
 .dark .adm-ord-dates--more { background: color-mix(in srgb, var(--gray-500) 22%, transparent); }
 
-/* P-275: a rental line lights under the pointer as a row of the orders list does: Filament's own rule is
-   `.fi-ta-row.fi-clickable:hover` with `var(--gray-50)` (5% white in the dark). Written out here with the same token
-   rather than borrowing the two classes, which would hang our markup on Filament's. The closing row is a `tfoot`,
-   so this rule never meets it. */
-.adm-ord-item-row:hover { background-color: var(--gray-50); }
-.dark .adm-ord-item-row:hover { background-color: color-mix(in srgb, white 5%, transparent); }
+/* P-275 gave the rental lines a hover of their own (`.adm-ord-item-row`); P-288 took it away. Both groups of the lines
+   (rental and sale) are wrapped in a group with the shared `adm-rows` now and light by the one rule of admin-base.css, from the one
+   variable `--adm-row-hover`. The closing row is a `tfoot`, so that rule never meets it. */
 
 .adm-ord-items-total td { font-weight: 600; border-top: 1px solid var(--gray-300); }
 .dark .adm-ord-items-total td { border-top-color: var(--gray-600); }
@@ -314,12 +311,23 @@
     overflow-x: auto;
 }
 
+/* P-69: the open order is drawn in its own tone. P-288: the tone is a variable (`--adm-ord-open`), because the row
+   under the pointer needs it a second time: the shade of the pointer is laid ABOVE the tone (an image layer), not instead
+   of it, so the open order gets darker under the pointer and stays amber. The selector is one element and one class
+   heavier than the flat hover of admin-base.css (`.fi-ta-row.fi-clickable:not(.fi-selected):hover`), which the open
+   row matches too. */
 .fi-orders-row-selected {
-    background: var(--primary-50);
+    --adm-ord-open: var(--primary-50);
+    background: var(--adm-ord-open);
 }
 
 .dark .fi-orders-row-selected {
-    background: color-mix(in srgb, var(--primary-500) 15%, transparent);
+    --adm-ord-open: color-mix(in srgb, var(--primary-500) 15%, transparent);
+}
+
+tr.fi-ta-row.fi-clickable.fi-orders-row-selected:hover {
+    background-color: var(--adm-ord-open);
+    background-image: linear-gradient(var(--adm-row-hover), var(--adm-row-hover));
 }
 
 .fi-orders-thumb {

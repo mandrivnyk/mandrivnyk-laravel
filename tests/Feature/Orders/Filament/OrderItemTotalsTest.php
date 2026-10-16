@@ -147,7 +147,7 @@ class OrderItemTotalsTest extends TestCase
         $this->assertSame(['450 грн', 'all', 0], [$all['prepay'], $all['prepay_state'], $all['prepay_missing']]);
     }
 
-    public function test_the_closing_row_is_a_tfoot_and_the_rows_alone_carry_the_hover_class(): void
+    public function test_the_closing_row_is_a_tfoot_and_the_rows_alone_are_the_body_the_hover_lights(): void
     {
         $order = $this->order();
         $this->line($order, 1, 330, 2, true, '3300');
@@ -156,10 +156,13 @@ class OrderItemTotalsTest extends TestCase
         $x = $this->xpath($order);
 
         $this->assertSame(1, $x->query('//div[@data-group="rental"]/table/tfoot/tr[@class="adm-ord-items-total"]')->length);
-        $this->assertSame(2, $x->query('//div[@data-group="rental"]/table/tbody/tr[@class="adm-ord-item-row"]')->length);
-        $this->assertSame(0, $x->query('//div[@data-group="rental"]/table/tbody/tr[@class!="adm-ord-item-row"]')->length, 'no total among the rows');
-        $this->assertSame(0, $x->query('//tfoot//tr[contains(@class,"adm-ord-item-row")]')->length);
-        $this->assertSame(0, $x->query('//div[@data-group="sale"]//tfoot | //div[@data-group="sale"]//*[contains(@class,"adm-ord-item-row")]')->length, 'sale untouched');
+        // P-288: the hover is the class `adm-rows` on the group that wraps the table (P-284), which names the rows of the BODY only; both groups
+        // carry it, the closing row is outside the body. (Before: `adm-ord-item-row` on the rental rows alone.)
+        $this->assertSame(2, $x->query('//div[@data-group="rental"][contains(@class,"adm-rows")]/table/tbody/tr')->length);
+        $this->assertSame(0, $x->query('//div[@data-group="rental"]/table/tbody/tr[td[contains(@class,"adm-ord-items-total")] or @class="adm-ord-items-total"]')->length, 'no total among the rows');
+        $this->assertSame(0, $x->query('//tfoot//tr[contains(@class,"adm-rows")]')->length);
+        $this->assertSame(1, $x->query('//div[@data-group="sale"][contains(@class,"adm-rows")]/table/tbody/tr')->length, 'the sale group is lit too');
+        $this->assertSame(0, $x->query('//div[@data-group="sale"]//tfoot')->length);
     }
 
     /** P-282: the closing row has as many cells as the head, so the merged term column keeps the days under it. */
@@ -184,13 +187,12 @@ class OrderItemTotalsTest extends TestCase
         $this->assertSame([], $this->totals($order));
     }
 
-    public function test_the_hover_rule_takes_the_token_of_the_orders_list(): void
+    public function test_the_hover_rule_of_the_lines_is_the_shared_one_with_the_one_variable(): void
     {
-        $css = file_get_contents(resource_path('css/filament/orders/order-card.css'));
-        $this->assertStringContainsString('.adm-ord-item-row:hover { background-color: var(--gray-50); }', $css);
-        $this->assertStringContainsString('.dark .adm-ord-item-row:hover', $css);
+        $css = file_get_contents(resource_path('css/filament/admin-base.css'));
+        $this->assertStringContainsString('.adm-rows.adm-rows.adm-rows tbody tr:hover { background-color: var(--adm-row-hover); }', $css);
 
-        $filament = file_get_contents(public_path('css/filament/filament/app.css'));
-        $this->assertStringContainsString('.fi-ta-row.fi-clickable:hover{background-color:var(--gray-50)}', $filament, 'the list uses the same token');
+        $card = file_get_contents(resource_path('css/filament/orders/order-card.css'));
+        $this->assertStringNotContainsString('.adm-ord-item-row:hover', $card);
     }
 }

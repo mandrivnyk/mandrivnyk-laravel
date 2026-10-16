@@ -32,7 +32,8 @@
                 $cols = array_values(array_filter($cols, fn ($c) => $c !== OrderItemColumn::Term));
             }
         @endphp
-        <div class="fi-orders-group" data-group="{{ $key }}">
+        {{-- P-288: `adm-rows` is on the group, which is the wrapper of the table: the tables of this file are matched by their literal class (`fi-orders-table`) all over the tests, and the group holds ONE table each (rental, sale), so the class lights both. --}}
+        <div class="fi-orders-group adm-rows" data-group="{{ $key }}">
             <h3 class="fi-orders-group-title">{{ $title }} <span class="fi-orders-muted">({{ $items->count() }})</span>@if ($sharedTerm !== null) <span data-group-term>· {{ \App\Modules\Rental\ShopTime::span($sharedTerm[0], $sharedTerm[1], null, false) }}</span>@endif</h3>
 
             @if ($items->isEmpty())
@@ -71,7 +72,7 @@
                         @foreach ($items as $item)
                             @php $booking = $item->rentalBooking; @endphp
                             @php $thumb = P::thumbnail($item); @endphp
-                            <tr @if ($key === 'rental') class="adm-ord-item-row" @endif>
+                            <tr>
                                 <td class="fi-orders-num">{{ $loop->index + 1 }}</td>
                                 <td class="fi-orders-thumb">
                                     @if ($thumb !== null)

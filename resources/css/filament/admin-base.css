@@ -48,23 +48,31 @@
  * literally, on the wrapper right before it) lights every row of its BODY. The head and the closing row (`tfoot`)
  * are not records and are not named by the selector.
  *
- * The shade (reopened 2026-10-14, the first one was too weak): gray-500 at 12% over the card, 8% white in the dark.
- * Measured bytes in Chromium with a real pointer: light 255 -> 238 (step 17; it was 250, step 5), dark 24 -> 42
- * (step 18; it was 36, step 12). The journal stencil (P-271) steps 8 in the light and 9 in the dark, so the pointer
- * is about twice the stencil, and a plain lit row (238 / 42) is 9 bytes from a stripe row (247 / 33). It stays under
- * the tones of the dates (P-267: 14% and 22%) on purpose: a tone speaks about the order, the pointer only about
- * where the eye is. Filament's list of orders and the lines of an order (P-275) keep their 5% (not in this card).
- * It does not depend on the row being clickable: the rule leads the eye along a row, it promises no link.
+ * docs/tasks/P-288-two-shades-and-a-hundred-rows-with-none.md: THE SHADE IS WRITTEN ONCE PER THEME, here, as
+ * `--adm-row-hover`, and every rule that paints a row under the pointer reads the variable: the lists with `adm-rows`
+ * (the lines of an order are two of them, rental and sale), the stripe rows of the two striped lists, the open order,
+ * and every table of Filament. P-284 had raised the shade in one file and left the old one in another (three literals
+ * in two files, 5% in one place and 12% in the other); a shade written twice drifts apart again, so a test
+ * (EveryListLightsTheRowTest) fails on a second definition and on a literal in a rule.
  *
+ * The shade (P-284, reopened 2026-10-14): gray-500 at 12% over the card, 8% white in the dark. Measured bytes in
+ * Chromium with a real pointer: light 255 -> 238 (step 17), dark 24 -> 42 (step 18). The journal stencil (P-271) steps 8
+ * in the light and 9 in the dark, so the pointer is about twice the stencil, and a plain lit row (238 / 42) is 9 bytes
+ * from a stripe row (247 / 33). It stays under the tones of the dates (P-267: 14% and 22%) on purpose: a tone speaks
+ * about the order, the pointer only about where the eye is. It does not depend on the row being clickable: the rule
+ * leads the eye along a row, it promises no link.
+ */
+:root { --adm-row-hover: color-mix(in srgb, var(--gray-500) 12%, transparent); }
+.dark { --adm-row-hover: color-mix(in srgb, white 8%, transparent); }
+
+/*
  * Why the class is written three times: the journal of an order has a stencil on every second row (P-271,
  * `.adm-ord-journal .fi-orders-table tbody tr:nth-child(even)`, three classes; four in the dark) and a plain
  * `.adm-rows tbody tr:hover` would lose to it on exactly the rows where the eye needs the help. Three copies of one
- * class are the cheapest way to outweigh it without `!important` and without touching the stencil. The lines of an
- * order keep their own rule (`.adm-ord-item-row:hover`, P-275): the tone of the dates (P-267) is on the CELL, which is
- * painted above the row, so the row's shade shows through it and does not erase it.
+ * class are the cheapest way to outweigh it without `!important` and without touching the stencil. The tone of the
+ * dates (P-267) is on the CELL, which is painted above the row, so the row's shade shows through it and does not erase it.
  */
-.adm-rows.adm-rows.adm-rows tbody tr:hover { background-color: color-mix(in srgb, var(--gray-500) 12%, transparent); }
-.dark .adm-rows.adm-rows.adm-rows tbody tr:hover { background-color: color-mix(in srgb, white 8%, transparent); }
+.adm-rows.adm-rows.adm-rows tbody tr:hover { background-color: var(--adm-row-hover); }
 
 /*
  * P-284, the two lists that have a stencil on every second row (the journal of an order, P-271, and the table of
@@ -72,13 +80,27 @@
  * pointer instead of getting darker (light) or brighter (dark). So over a stripe the hover is laid UNDER it: the
  * stripe's own translucent colour over the same hover shade. Measured: light 247 -> 230, dark 33 -> 50, the same
  * step (17) as a plain row. The stripe colours are repeated here as they stand in the two stencil rules (those
- * rules are not touched); the hover shade is the same as above, so the step the eye sees is the same on a stripe
- * and off it.
+ * rules are not touched); the hover shade is the variable, so the step the eye sees is the same on a stripe and off it.
+ * The capacity table has one stripe colour in both themes, so one rule serves both: the variable changes by itself.
  */
-.adm-rows.adm-rows.adm-rows .adm-ord-journal tbody tr:nth-child(even):hover { background-color: color-mix(in srgb, var(--gray-500) 6%, color-mix(in srgb, var(--gray-500) 12%, transparent)); }
-.dark .adm-rows.adm-rows.adm-rows .adm-ord-journal tbody tr:nth-child(even):hover { background-color: color-mix(in srgb, var(--gray-500) 10%, color-mix(in srgb, white 8%, transparent)); }
-.adm-cap-table.adm-rows.adm-rows.adm-rows tbody tr:nth-child(even):hover { background-color: color-mix(in srgb, rgb(128 128 128) 10%, color-mix(in srgb, var(--gray-500) 12%, transparent)); }
-.dark .adm-cap-table.adm-rows.adm-rows.adm-rows tbody tr:nth-child(even):hover { background-color: color-mix(in srgb, rgb(128 128 128) 10%, color-mix(in srgb, white 8%, transparent)); }
+.adm-rows.adm-rows.adm-rows .adm-ord-journal tbody tr:nth-child(even):hover { background-color: color-mix(in srgb, var(--gray-500) 6%, var(--adm-row-hover)); }
+.dark .adm-rows.adm-rows.adm-rows .adm-ord-journal tbody tr:nth-child(even):hover { background-color: color-mix(in srgb, var(--gray-500) 10%, var(--adm-row-hover)); }
+.adm-cap-table.adm-rows.adm-rows.adm-rows tbody tr:nth-child(even):hover { background-color: color-mix(in srgb, rgb(128 128 128) 10%, var(--adm-row-hover)); }
+
+/*
+ * P-288, every table of Filament (seventeen of them, by one rule, not by screen). Filament's own hover is
+ * `.fi-ta-row.fi-clickable:hover { background-color: var(--gray-50) }`, 5 bytes of 255 and weaker than the stencil. Its
+ * rules live in `@layer components`, ours are not in a layer, so ours win at ANY specificity (measured in Chromium: an
+ * open order keeps its own amber under the pointer today, because Filament's hover loses to `.fi-orders-row-selected`
+ * whatever the specificity; the card had assumed the opposite). No `!important`.
+ *
+ * A ticked row (`fi-selected`, Filament's own gray-50 tone) is left out of the flat rule: it keeps the tone Filament
+ * gives it, and the shade is laid ABOVE it as an image layer, so under the pointer it gets darker and stays itself
+ * instead of becoming a plain hovered row. The open order of the orders list does the same in its own file
+ * (`.fi-orders-row-selected`, order-card.css), with its own tone: it has to out-rank this flat rule, which it matches too.
+ */
+.fi-ta-row.fi-clickable:not(.fi-selected):hover { background-color: var(--adm-row-hover); }
+.fi-ta-row.fi-clickable.fi-selected:hover { background-image: linear-gradient(var(--adm-row-hover), var(--adm-row-hover)); }
 
 /*
  * docs/tasks/P-286-the-grid-of-a-list-is-a-setting.md: which lines the lists draw is one choice of the owner for every

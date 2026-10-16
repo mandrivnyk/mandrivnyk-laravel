@@ -41,14 +41,19 @@ class EveryListLightsTheRowTest extends TestCase
      * A table that is not a list of records, or lights its rows by a rule of its own.
      * view file (below resources/views/) => [marker found in the table's own tag => reason in one line].
      * A reason that starts with "OWN RULE" is also checked: the rule must exist in the styles.
+     * `filament/orders/items.blade.php` stood here until P-288 with the reason "OWN RULE `.adm-ord-item-row:hover`", which covered
+     * BOTH of its tables (rental and sale) while the class of the row was put on the rental rows alone: 153 sale rows in
+     * 122 orders lit nothing. The file has ONE `<table` in its source and TWO in the page (one per group, in a loop). The
+     * reason now says where the class stands (on the group, which wraps the table) and two tests keep it true: the source
+     * (test_the_lines_of_an_order_are_lit_by_their_group) and the page over HTTP, for both groups.
      *
      * @var array<string, array<string, string>>
      */
     private const EXEMPT = [
         'filament/rental/how-rental-works.blade.php' => ['adm-how-table' => 'a reference table in the manual of the rental, not records'],
         'filament/rental/fleet/occupancy-board.blade.php' => ['occ-board' => 'the occupancy grid: a cell is the crossing of two axes, not a record'],
+        'filament/orders/items.blade.php' => ['fi-orders-table' => 'WRAPPER: `adm-rows` stands on the group `div.fi-orders-group`, which wraps the one table the loop draws for each of rental and sale (P-288)'],
         'filament/rental/fleet/model-capacity.blade.php' => ['adm-cap-table' => 'OWN RULE `.adm-cap-table tbody tr:hover` (P-171), a blue shade of its own, see the report of P-284'],
-        'filament/orders/items.blade.php' => ['fi-orders-table' => 'OWN RULE `.adm-ord-item-row:hover` (P-275); its closing row is a tfoot'],
     ];
 
     /** @var array<string, string> selector => body, comments stripped, whitespace folded */
@@ -79,6 +84,34 @@ class EveryListLightsTheRowTest extends TestCase
             fn ($body, $selector) => str_contains($selector, '.'.$class) && preg_match('/\btr[^ ]*:hover$/', $selector) === 1 && str_contains($body, 'background'),
             ARRAY_FILTER_USE_BOTH
         );
+    }
+
+    /** @return list<string> every selector of every stylesheet that paints a row under the pointer */
+    private function rowHoverSelectors(): array
+    {
+        return array_keys(array_filter(
+            $this->rules(),
+            fn ($body, $selector) => preg_match('/:hover$/', $selector) === 1
+                && preg_match('/\btr\b|\.fi-ta-row/', $selector) === 1
+                && preg_match('/background/', $body) === 1,
+            ARRAY_FILTER_USE_BOTH
+        ));
+    }
+
+    /** @return array<string, string> theme-selector (":root" / ".dark") => value of `--adm-row-hover`, over all the stylesheets; a second definition lands in the list too */
+    private function shadeDefinitions(): array
+    {
+        $files = (new ReflectionClassConstant(AppServiceProvider::class, 'ADMIN_STYLESHEETS'))->getValue();
+        $found = [];
+        foreach ($files as $file) {
+            $css = preg_replace('!/\*.*?\*/!s', '', file_get_contents(resource_path($file)));
+            preg_match_all('/([^{}@]+)\{[^{}]*?--adm-row-hover\s*:\s*([^;}]+)/', $css, $m, PREG_SET_ORDER);
+            foreach ($m as $def) {
+                $found[] = [$file, trim($def[1]), trim(preg_replace('/\s+/', ' ', $def[2]))];
+            }
+        }
+
+        return $found;
     }
 
     /** The specificity of a selector as [ids, classes + pseudo-classes + attributes, elements]. */
@@ -177,10 +210,8 @@ class EveryListLightsTheRowTest extends TestCase
     {
         $rules = $this->hoverRulesOf('adm-rows');
 
-        $light = array_filter($rules, fn ($b, $s) => ! str_contains($s, '.dark') && ! str_contains($s, 'nth-child'), ARRAY_FILTER_USE_BOTH);
-        $dark = array_filter($rules, fn ($b, $s) => str_contains($s, '.dark') && ! str_contains($s, 'nth-child'), ARRAY_FILTER_USE_BOTH);
-        $this->assertCount(1, $light, 'one rule for the light, painted by the styles');
-        $this->assertCount(1, $dark, 'and one for the dark');
+        $plain = array_filter($rules, fn ($b, $s) => ! str_contains($s, 'nth-child'), ARRAY_FILTER_USE_BOTH);
+        $this->assertCount(1, $plain, 'one rule for both themes: the shade is a variable that changes with the theme (P-288)');
 
         foreach ($rules as $selector => $body) {
             $this->assertStringContainsString('tbody', $selector, 'the rows of the body: the head and the closing row are not records');
@@ -188,29 +219,87 @@ class EveryListLightsTheRowTest extends TestCase
         }
     }
 
-    public function test_the_shade_is_the_value_of_the_orders_list_and_of_the_lines(): void
+    /**
+     * P-288. The shade of the pointer is written ONCE PER THEME, as a variable, and everything that paints a row under the
+     * pointer reads it. P-284 had raised the shade in one file and left 5% in another (the lines of an order and
+     * Filament's own lists), and a test of that card pinned the difference with `assertNotSame`: "the shades are different".
+     * The claim is turned round: a second definition, a second shade, or a literal in a rule instead of the variable fails here.
+     */
+    public function test_the_shade_is_written_once_per_theme_and_every_row_hover_reads_it(): void
+    {
+        $defs = $this->shadeDefinitions();
+        $this->assertCount(2, $defs, 'one definition for the light and one for the dark, in all the stylesheets together');
+        $this->assertSame('css/filament/admin-base.css', $defs[0][0]);
+        $this->assertSame('css/filament/admin-base.css', $defs[1][0]);
+        $this->assertSame(
+            [':root' => 'color-mix(in srgb, var(--gray-500) 12%, transparent)', '.dark' => 'color-mix(in srgb, white 8%, transparent)'],
+            [$defs[0][1] => $defs[0][2], $defs[1][1] => $defs[1][2]],
+        );
+
+        // The two literals of the shade stand nowhere else: not in a rule, not in another file.
+        $files = (new ReflectionClassConstant(AppServiceProvider::class, 'ADMIN_STYLESHEETS'))->getValue();
+        $all = '';
+        foreach ($files as $file) {
+            $all .= preg_replace('!/\*.*?\*/!s', '', file_get_contents(resource_path($file)))."\n";
+        }
+        $this->assertSame(1, substr_count($all, 'var(--gray-500) 12%'), 'the light shade is written once');
+        $this->assertSame(1, substr_count($all, 'white 8%'), 'the dark shade is written once');
+
+        // Every rule that paints a row under the pointer reads the variable; the one named exception is the blue of P-171.
+        $rules = $this->rules();
+        $own = ['.adm-cap-table tbody tr:hover' => 'P-171, the blue shade of the capacity table, a named exception (ADR 0032)'];
+        $selectors = $this->rowHoverSelectors();
+        $this->assertGreaterThanOrEqual(8, count($selectors), 'the scan found the rules');
+        foreach ($selectors as $selector) {
+            if (isset($own[$selector])) {
+                continue;
+            }
+            $this->assertStringContainsString('var(--adm-row-hover)', $rules[$selector], "`{$selector}` paints a row under the pointer without the variable: a second shade");
+            $this->assertStringNotContainsString('var(--gray-50)', $rules[$selector], "`{$selector}`: gray-50 is the old 5%");
+        }
+        foreach (array_keys($own) as $selector) {
+            $this->assertArrayHasKey($selector, $rules, 'the named exception still exists; remove it from the list when it goes');
+        }
+
+        // And the rules that must exist, by name: the lists, Filament's tables, a ticked row and the open order.
+        foreach ([
+            '.adm-rows.adm-rows.adm-rows tbody tr:hover',
+            '.fi-ta-row.fi-clickable:not(.fi-selected):hover',
+            '.fi-ta-row.fi-clickable.fi-selected:hover',
+            'tr.fi-ta-row.fi-clickable.fi-orders-row-selected:hover',
+        ] as $selector) {
+            $this->assertContains($selector, $selectors, "no rule `{$selector}`");
+        }
+    }
+
+    public function test_the_old_rule_of_the_lines_is_gone_and_filaments_own_hover_is_outranked(): void
     {
         $rules = $this->rules();
-        $plain = fn (array $set, bool $dark) => array_values(array_filter(array_keys($set), fn ($s) => str_contains($s, '.dark') === $dark && ! str_contains($s, 'nth-child')))[0];
-        $own = $this->hoverRulesOf('adm-rows');
-
-        $lightOwn = $rules[$plain($own, false)];
-        $darkOwn = $rules[$plain($own, true)];
-        $lightLines = $rules['.adm-ord-item-row:hover'];
-        $darkLines = $rules['.dark .adm-ord-item-row:hover'];
-
-        // P-284, reopened 2026-10-14: the shade is NO LONGER the one of the lines (P-275) and of Filament's own list
-        // (both 5%, 5 of 255 over white): that step was weaker than the stencil it must show on. The lines and the
-        // orders list are not in this card and keep their value; the difference is asserted so that nobody "aligns"
-        // one to the other without deciding it.
-        $this->assertSame('background-color: color-mix(in srgb, var(--gray-500) 12%, transparent);', $lightOwn);
-        $this->assertSame('background-color: color-mix(in srgb, white 8%, transparent);', $darkOwn);
-        $this->assertSame('background-color: var(--gray-50);', $rules['.adm-ord-item-row:hover']);
-        $this->assertSame('background-color: color-mix(in srgb, white 5%, transparent);', $rules['.dark .adm-ord-item-row:hover']);
-        $this->assertNotSame($rules['.adm-ord-item-row:hover'], $lightOwn);
+        $this->assertArrayNotHasKey('.adm-ord-item-row:hover', $rules);
+        $this->assertArrayNotHasKey('.dark .adm-ord-item-row:hover', $rules);
 
         $filament = file_get_contents(public_path('css/filament/filament/app.css'));
-        $this->assertStringContainsString('.fi-ta-row.fi-clickable:hover{background-color:var(--gray-50)}', $filament);
+        $this->assertStringContainsString('.fi-ta-row.fi-clickable:hover{background-color:var(--gray-50)}', $filament, 'Filament\'s own hover is the 5% we replace');
+        // Filament keeps its rules in a cascade layer, ours are not in one: ours win at any specificity, so no !important.
+        $this->assertStringContainsString('@layer components{', $filament);
+        foreach (['css/filament/admin-base.css', 'css/filament/orders/order-card.css'] as $file) {
+            $css = preg_replace('!/\*.*?\*/!s', '', file_get_contents(resource_path($file)));
+            $this->assertStringNotContainsString('@layer', $css, 'our rules stay outside a layer: that is why they outrank Filament\'s');
+        }
+        $orderCard = preg_replace('!/\*.*?\*/!s', '', file_get_contents(resource_path('css/filament/orders/order-card.css')));
+        $this->assertStringNotContainsString('!important', $orderCard);
+        $base = preg_replace('/\[x-cloak\]\s*\{[^}]*\}/', '', preg_replace('!/\*.*?\*/!s', '', file_get_contents(resource_path('css/filament/admin-base.css'))));
+        $this->assertStringNotContainsString('!important', $base, 'the only !important of the file is the x-cloak rule (P-21)');
+
+        // The open order: its tone is one variable read twice, and it outranks the flat rule it also matches.
+        $this->assertGreaterThan(
+            $this->specificity('.fi-ta-row.fi-clickable:not(.fi-selected):hover'),
+            $this->specificity('tr.fi-ta-row.fi-clickable.fi-orders-row-selected:hover'),
+        );
+        $open = $rules['tr.fi-ta-row.fi-clickable.fi-orders-row-selected:hover'];
+        $this->assertStringContainsString('background-color: var(--adm-ord-open)', $open, 'the tone stays, the shade goes above it');
+        $this->assertStringContainsString('linear-gradient(var(--adm-row-hover), var(--adm-row-hover))', $open);
+        $this->assertSame(1, preg_match('/\.fi-orders-row-selected\s*\{\s*--adm-ord-open: var\(--primary-50\);/', file_get_contents(resource_path('css/filament/orders/order-card.css'))));
     }
 
     /**
@@ -223,13 +312,15 @@ class EveryListLightsTheRowTest extends TestCase
     public function test_the_step_under_the_pointer_is_stronger_than_the_stencil_and_weaker_than_the_tones(): void
     {
         $rules = $this->rules();
-        $own = $this->hoverRulesOf('adm-rows');
+        $defs = [];
+        foreach ($this->shadeDefinitions() as [$unused, $selector, $value]) {
+            $defs[$selector] = $value;
+        }
         $share = fn (string $css, string $colour): float => (float) (preg_match('/color-mix\(in srgb, '.preg_quote($colour, '/').' (\d+)%/', $css, $m) ? $m[1] : $this->fail("no {$colour} share in {$css}")) / 100;
 
         foreach (['light' => 255, 'dark' => 24] as $theme => $ground) {
             $dark = $theme === 'dark';
-            $key = fn (array $set, bool $stripe) => array_values(array_filter(array_keys($set), fn ($s) => str_contains($s, '.dark') === $dark && str_contains($s, 'nth-child') === $stripe))[0];
-            $hover = $rules[$key($own, false)];
+            $hover = $defs[$dark ? '.dark' : ':root'];
             $stencil = $rules[$dark ? '.dark .adm-ord-journal .fi-orders-table tbody tr:nth-child(even)' : '.adm-ord-journal .fi-orders-table tbody tr:nth-child(even)'];
             $tone = $rules[$dark ? '.dark .adm-ord-dates--more' : '.adm-ord-dates--more'];
 
@@ -261,11 +352,27 @@ class EveryListLightsTheRowTest extends TestCase
         $stencils = array_filter($rules, fn ($body, $selector) => str_contains($selector, 'nth-child(even)') && str_contains($body, 'background') && ! str_contains($selector, ':hover'), ARRAY_FILTER_USE_BOTH);
         $this->assertGreaterThanOrEqual(3, count($stencils), 'the journal of an order, light and dark, and the capacity table (it has no dark stripe)');
 
-        $plain = array_filter($this->hoverRulesOf('adm-rows'), fn ($b, $s) => ! str_contains($s, 'nth-child'), ARRAY_FILTER_USE_BOTH);
+        $hovers = $this->hoverRulesOf('adm-rows');
+        $plain = array_keys(array_filter($hovers, fn ($b, $s) => ! str_contains($s, 'nth-child'), ARRAY_FILTER_USE_BOTH));
+        $striped = array_keys(array_filter($hovers, fn ($b, $s) => str_contains($s, 'nth-child'), ARRAY_FILTER_USE_BOTH));
+        $this->assertCount(1, $plain);
+
         foreach ($stencils as $stencil => $unused) {
             $dark = str_contains($stencil, '.dark');
-            $hover = array_keys(array_filter($plain, fn ($b, $s) => str_contains($s, '.dark') === $dark, ARRAY_FILTER_USE_BOTH))[0];
-            $this->assertGreaterThan($this->specificity($stencil), $this->specificity($hover), "the hover would lose to the stencil `{$stencil}` on the stripe rows, where the eye needs it");
+            $list = str_contains($stencil, 'adm-ord-journal') ? 'adm-ord-journal' : 'adm-cap-table';
+
+            // The rows that carry the stencil are lit by the rule of their list: it must outweigh the stencil wherever
+            // the stencil applies (the light stencil applies in the dark too).
+            $mine = array_filter($striped, fn ($s) => str_contains($s, $list) && (! $dark || str_contains($s, '.dark')));
+            $this->assertNotSame([], $mine, "no hover rule for the stripe rows of `{$stencil}`");
+            foreach ($mine as $hover) {
+                $this->assertGreaterThan($this->specificity($stencil), $this->specificity($hover), "the hover `{$hover}` would lose to the stencil `{$stencil}` on the stripe rows, where the eye needs it");
+            }
+
+            // The plain rule has to beat the light stencils, which are not covered by a rule of their own on every theme.
+            if (! $dark) {
+                $this->assertGreaterThan($this->specificity($stencil), $this->specificity($plain[0]));
+            }
         }
     }
 
@@ -275,22 +382,23 @@ class EveryListLightsTheRowTest extends TestCase
         $own = $this->hoverRulesOf('adm-rows');
         $striped = array_filter($own, fn ($b, $s) => str_contains($s, 'nth-child(even)'), ARRAY_FILTER_USE_BOTH);
 
-        $this->assertCount(4, $striped, 'the journal of an order and the lost demand, light and dark');
+        $this->assertCount(3, $striped, 'the journal of an order, light and dark (two stripe colours), and the lost demand (one stripe colour, one rule)');
+        $plain = array_values(array_filter($own, fn ($b, $s) => ! str_contains($s, 'nth-child'), ARRAY_FILTER_USE_BOTH))[0];
         foreach ($striped as $selector => $body) {
-            $this->assertStringContainsString(str_contains($selector, '.dark') ? 'white 8%' : 'var(--gray-500) 12%', $body, 'the same shade underneath');
-            $this->assertNotSame($rules[str_contains($selector, '.dark') ? '.dark .adm-ord-item-row:hover' : '.adm-ord-item-row:hover'], $body, 'a stripe row is not flat');
+            $this->assertStringContainsString('var(--adm-row-hover)', $body, 'the same shade underneath: the variable');
+            $this->assertStringContainsString('color-mix(', $body);
+            $this->assertNotSame($plain, $body, 'a stripe row is not flat');
         }
     }
 
     public function test_an_exception_with_a_rule_of_its_own_has_it_in_the_styles(): void
     {
         $rules = $this->rules();
-        $this->assertArrayHasKey('.adm-ord-item-row:hover', $rules);
         $this->assertArrayHasKey('.adm-cap-table tbody tr:hover', $rules);
         $this->assertStringContainsString('background', $rules['.adm-cap-table tbody tr:hover']);
     }
 
-    public function test_the_order_card_over_http_carries_the_class_on_the_events_and_the_deposit_and_not_on_the_lines(): void
+    public function test_the_order_card_over_http_carries_the_class_on_the_events_and_the_deposit(): void
     {
         $client = Client::create(['name' => 'Підсвітка Клієнт', 'phone' => '+38 (050) 284-20-33', 'phone_key' => '502842033', 'source_site' => 'prokat']);
         $order = Order::create([
@@ -311,7 +419,48 @@ class EveryListLightsTheRowTest extends TestCase
 
         $this->assertSame(3, $x->query("//table[{$lit}]//tbody/tr[td[contains(., 'Запис')]]")->length, 'the three events are under the class');
         $this->assertSame(0, $x->query("//tfoot[{$lit}] | //thead[{$lit}]//th[0]")->length, 'no closing row under the class');
-        $this->assertSame(0, $x->query("//tr[contains(@class,'adm-ord-item-row')][{$lit}]")->length, 'the lines keep their own rule, not this one');
+    }
+
+    /**
+     * P-288. The lines of an order are two tables, rental and sale, and for a month only the first lit under the pointer:
+     * the class of the row was put on rental rows alone (153 sale rows in 122 orders), and the exception of this guard
+     * was named by file and table class, so it covered the second table too. Over HTTP, both groups, every row of the
+     * body is under `adm-rows`; the closing row of the rental group is a `tfoot` and is not a row of the body.
+     */
+    public function test_the_lines_of_an_order_are_lit_by_their_group(): void
+    {
+        $text = preg_replace('/\{\{--.*?--\}\}/s', '', file_get_contents(resource_path('views/filament/orders/items.blade.php')));
+
+        $this->assertSame(1, preg_match_all('/<table\b/', $text), 'one table in the source, drawn once per group');
+        $this->assertSame(1, preg_match_all('/<div class="fi-orders-group adm-rows" data-group=/', $text), 'and the group that wraps it carries the class, with no condition on the kind');
+        $this->assertDoesNotMatchRegularExpression('/<(div|table|tr)\b[^>]*@if[^>]*adm-rows/', $text);
+        $this->assertMatchesRegularExpression('/<tbody>.*?<tr>/s', $text, 'the row of the body has no class of its own, and so no condition on the kind (it was `@if ($key === \'rental\') class=...`)');
+    }
+
+    public function test_both_groups_of_the_lines_of_an_order_are_lit_over_http(): void
+    {
+        $client = Client::create(['name' => 'Підсвітка Клієнт Три', 'phone' => '+38 (050) 288-20-35', 'phone_key' => '502882035', 'source_site' => 'prokat']);
+        $order = Order::create([
+            'site' => 'prokat', 'customer_id' => $client->id, 'status' => OrderStatus::Request, 'channel' => OrderChannel::Phone,
+            'currency' => 'UAH', 'total_amount' => '2000', 'discount_amount' => '0', 'shipping_amount' => '0',
+        ]);
+        foreach ([OrderItemKind::Rental, OrderItemKind::Rental, OrderItemKind::Sale, OrderItemKind::Sale] as $i => $kind) {
+            OrderItem::create(['order_id' => $order->id, 'kind' => $kind, 'name_snapshot' => "Рядок {$i}", 'unit_price' => 500, 'quantity' => 1, 'total_price' => 500]);
+        }
+        $this->actingAs(User::factory()->fullAccess()->create());
+
+        $html = $this->get(OrderResource::getUrl('view', ['record' => $order]))->assertOk()->getContent();
+        $doc = new DOMDocument;
+        @$doc->loadHTML('<?xml encoding="utf-8" ?>'.$html);
+        $x = new DOMXPath($doc);
+        $lit = 'ancestor-or-self::*[contains(concat(" ", normalize-space(@class), " "), " adm-rows ")]';
+
+        foreach (['rental', 'sale'] as $group) {
+            $rows = $x->query("//div[@data-group='{$group}']//table//tbody/tr");
+            $this->assertSame(2, $rows->length, "the {$group} group has its two rows");
+            $this->assertSame(2, $x->query("//div[@data-group='{$group}'][{$lit}]//table//tbody/tr")->length, "both {$group} rows are under the class");
+        }
+        $this->assertSame(0, $x->query("//div[@data-group]//tfoot//tr[contains(@class, 'adm-rows')]")->length);
     }
 
     public function test_the_client_card_over_http_lights_the_orders_of_the_client(): void

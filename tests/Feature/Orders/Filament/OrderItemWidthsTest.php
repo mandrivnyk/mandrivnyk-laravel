@@ -144,7 +144,7 @@ class OrderItemWidthsTest extends TestCase
     {
         $x = $this->xpath($this->html());
 
-        $this->assertSame(0, $x->query('//div[@class="fi-orders-group" and not(@data-group)]')->length);
+        $this->assertSame(0, $x->query('//div[contains(concat(" ", normalize-space(@class), " "), " fi-orders-group ") and not(@data-group)]')->length);
         $this->assertSame(0, $x->query('//table[not(ancestor::div[@data-group])]//*[contains(@class,"adm-ord-name")]')->length, 'the deposit and the events tables carry no mark of the items');
     }
 }
