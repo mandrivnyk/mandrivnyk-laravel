@@ -346,6 +346,7 @@
 | P-289 | [Позиції плиткою](P-289-the-lines-of-an-order-as-tiles.md) | porter | todo |
 | P-290 | [Сітка доходить до Filament](P-290-the-grid-stops-at-our-own-lists.md) | porter | todo |
 | P-291 | [Строк не виходить за блок](P-291-the-term-in-one-line-runs-out-of-the-block.md) | porter | todo |
+| P-292 | [Нумерація рядків позицій](P-292-rows-of-the-positions-block-are-numbered.md) | сесія на ПК | review |
 
 ## Порядок роботи
 
