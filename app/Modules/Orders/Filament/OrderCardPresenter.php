@@ -178,7 +178,7 @@ final class OrderCardPresenter
 
     /**
      * P-293: the button at the right of a block's header that changes how many columns of the card the block
-     * stands across (1 -> 2 -> back). A press, not a drag at the edge: the edge of a block is where P-283 was
+     * stands across (P-295: the whole row narrows to one column of two, and back). A press, not a drag at the edge: the edge of a block is where P-283 was
      * reopened three times. It names what it will do, not what is now, and calls the page, which writes
      * the user (`users.order_card_blocks`), never the order.
      */
@@ -190,7 +190,7 @@ final class OrderCardPresenter
             ->iconButton()
             ->icon(Heroicon::OutlinedArrowsRightLeft)
             ->color('gray')
-            ->label($next > $span ? 'Розтягнути блок «'.$block->title().'» на '.$next.' стовпці' : 'Стиснути блок «'.$block->title().'» до одного стовпця')
+            ->label($next > $span ? 'Розтягнути блок «'.$block->title().'» на всю ширину' : 'Звузити блок «'.$block->title().'» до половини ширини')
             ->extraAttributes(['data-card-span-button' => $block->value])
             ->action(fn ($livewire) => $livewire->cycleCardBlockSpan($block->value));
     }

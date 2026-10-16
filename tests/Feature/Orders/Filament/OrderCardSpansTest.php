@@ -17,7 +17,7 @@ use Tests\TestCase;
 
 /**
  * docs/tasks/P-293-the-blocks-of-an-order-stand-side-by-side.md: the width of a block of the card, stored with the
- * order in `users.order_card_blocks` (`items:2,order,...`; a word without a number is one column).
+ * order in `users.order_card_blocks` (`items:1,order,...`; since P-295 a word without a number is both columns).
  *
  * Border of the proof: these tests read the markup, the stored value and the published CSS. Where a block really
  * stands, that nothing spills out of it, and that the drag still moves it, is measured in a browser
@@ -97,13 +97,13 @@ class OrderCardSpansTest extends TestCase
         return ['snapshot' => $component['snapshot'], 'html' => $component['effects']['html'] ?? ''];
     }
 
-    public function test_an_untouched_card_carries_none_of_the_marks_of_the_wide_one(): void
+    public function test_an_untouched_card_declares_both_columns_and_every_block_takes_the_whole_row(): void
     {
         $html = $this->page($this->user(), $this->order());
 
-        $this->assertSame(['order' => '-', 'client' => '-', 'items' => '-', 'deposit' => '-', 'delivery' => '-', 'events' => '-'], $this->spansIn($html));
-        $this->assertStringNotContainsString('data-card-columns', $html);
-        $this->assertStringNotContainsString('data-card-needs-wide', $html);
+        $this->assertSame(['order' => '2', 'client' => '2', 'items' => '2', 'deposit' => '2', 'delivery' => '2', 'events' => '2'], $this->spansIn($html));
+        $this->assertSame(1, substr_count($html, 'data-card-columns="2"'), 'P-295: the columns are declared whatever the blocks ask');
+        $this->assertSame(1, substr_count($html, 'data-card-needs-wide'));
         $this->assertStringContainsString('--col-span-default: 1 / -1', $html, 'every block still takes the whole row of the grid');
     }
 
@@ -113,10 +113,9 @@ class OrderCardSpansTest extends TestCase
         $plain = $this->page($this->user(), $order);
         $old = $this->page($this->user('events,delivery,deposit,items,client,order'), $order);
 
-        $this->assertStringNotContainsString('data-card-columns', $old);
         $this->assertSame(['events', 'delivery', 'deposit', 'items', 'client', 'order'], array_keys($this->spansIn($old)));
         $this->assertSame(array_keys($this->spansIn($plain)), ['order', 'client', 'items', 'deposit', 'delivery', 'events']);
-        $this->assertSame(['-'], array_values(array_unique($this->spansIn($old))));
+        $this->assertSame(['2'], array_values(array_unique($this->spansIn($old))), 'a plain word is the whole row, as it always was drawn');
     }
 
     public function test_a_spoiled_value_draws_the_default_look_and_hides_no_block(): void
@@ -126,17 +125,16 @@ class OrderCardSpansTest extends TestCase
         foreach (['items:9', 'items:x,order:0', 'items:2:2', ':::', 'nonsense', 'items:-2'] as $stored) {
             $html = $this->page($this->user($stored), $order);
 
-            $this->assertStringNotContainsString('data-card-columns', $html, $stored);
             $this->assertCount(6, $this->spansIn($html), $stored);
-            $this->assertSame(['-'], array_values(array_unique($this->spansIn($html))), $stored);
+            $this->assertSame(['2'], array_values(array_unique($this->spansIn($html))), $stored);
         }
     }
 
-    public function test_a_widened_card_says_so_where_the_css_reads_it(): void
+    public function test_a_narrowed_block_says_so_where_the_css_reads_it(): void
     {
-        $html = $this->page($this->user('items:2,order,client:2,deposit,delivery,events'), $this->order());
+        $html = $this->page($this->user('items:1,order,client:1,deposit,delivery,events'), $this->order());
 
-        $this->assertSame(['items' => '2', 'order' => '1', 'client' => '2', 'deposit' => '1', 'delivery' => '1', 'events' => '1'], $this->spansIn($html));
+        $this->assertSame(['items' => '1', 'order' => '2', 'client' => '1', 'deposit' => '2', 'delivery' => '2', 'events' => '2'], $this->spansIn($html));
         $this->assertSame(1, substr_count($html, 'data-card-columns="2"'));
         $this->assertSame(1, substr_count($html, 'data-card-needs-wide'), 'only the block of the items');
         $this->assertMatchesRegularExpression('/data-card-block="items"[^>]*data-card-needs-wide/', $html);
@@ -144,13 +142,13 @@ class OrderCardSpansTest extends TestCase
 
     public function test_every_block_has_a_button_that_names_what_it_will_do(): void
     {
-        $html = $this->page($this->user('items:2'), $this->order());
+        $html = $this->page($this->user('items:1'), $this->order());
 
         foreach (['order', 'client', 'items', 'deposit', 'delivery', 'events'] as $block) {
             $this->assertSame(1, substr_count($html, 'data-card-span-button="'.$block.'"'), $block);
         }
-        $this->assertMatchesRegularExpression('/title="Стиснути блок «Позиції» до одного стовпця"[^>]*data-card-span-button="items"/', $html, 'a wide block offers to narrow');
-        $this->assertMatchesRegularExpression('/title="Розтягнути блок «Замовлення» на 2 стовпці"[^>]*data-card-span-button="order"/', $html, 'a narrow one offers to widen');
+        $this->assertMatchesRegularExpression('/title="Розтягнути блок «Позиції» на всю ширину"[^>]*data-card-span-button="items"/', $html, 'a narrowed block offers to widen');
+        $this->assertMatchesRegularExpression('/title="Звузити блок «Замовлення» до половини ширини"[^>]*data-card-span-button="order"/', $html, 'a block on the whole row offers to narrow');
     }
 
     public function test_the_press_goes_round_and_is_stored_in_the_same_value_as_the_order(): void
@@ -160,13 +158,15 @@ class OrderCardSpansTest extends TestCase
         $page = $this->page($user, $order);
 
         $first = $this->press($page, 'items');
-        $this->assertSame('client,order,items:2,deposit,delivery,events', $this->stored($user), 'the order stays, the width is added to the word');
-        $this->assertStringContainsString('data-card-columns="2"', $first['html'], 'the answer to the press already draws the wide card, no reload');
-        $this->assertSame(['client' => '1', 'order' => '1', 'items' => '2'], array_slice($this->spansIn($first['html']), 0, 3));
+        $this->assertSame('client,order,items:1,deposit,delivery,events', $this->stored($user), 'the order stays, the width is added to the word');
+        $this->assertSame(['client' => '2', 'order' => '2', 'items' => '1'], array_slice($this->spansIn($first['html']), 0, 3), 'only the pressed block changed');
+        $this->assertStringContainsString('Розтягнути блок «Позиції» на всю ширину', $first['html'], 'the label turned over');
+        $this->assertStringNotContainsString('Звузити блок «Позиції»', $first['html']);
 
         $second = $this->press($first['html'], 'items', $first['snapshot']);
         $this->assertSame('client,order,items,deposit,delivery,events', $this->stored($user), 'back to a plain word');
-        $this->assertStringNotContainsString('data-card-columns', $second['html']);
+        $this->assertSame('2', $this->spansIn($second['html'])['items']);
+        $this->assertStringContainsString('Звузити блок «Позиції» до половини ширини', $second['html']);
     }
 
     public function test_the_widths_are_still_there_after_a_reload_and_on_another_order(): void
@@ -174,9 +174,9 @@ class OrderCardSpansTest extends TestCase
         $user = $this->user();
         $this->press($this->page($user, $this->order()), 'events');
 
-        $this->assertSame('order,client,items,deposit,delivery,events:2', $this->stored($user));
+        $this->assertSame('order,client,items,deposit,delivery,events:1', $this->stored($user));
         $other = $this->order();
-        $this->assertSame('2', $this->spansIn($this->page($user->fresh(), $other))['events']);
+        $this->assertSame('1', $this->spansIn($this->page($user->fresh(), $other))['events']);
     }
 
     public function test_a_press_of_one_user_does_not_move_the_card_of_another(): void
@@ -187,57 +187,57 @@ class OrderCardSpansTest extends TestCase
 
         $this->press($this->page($mine, $order), 'order');
 
-        $this->assertSame('order:2,client,items,deposit,delivery,events', $this->stored($mine));
+        $this->assertSame('order:1,client,items,deposit,delivery,events', $this->stored($mine));
         $this->assertSame('order,client,items,deposit,delivery,events', $this->stored($other));
-        $this->assertStringNotContainsString('data-card-columns', $this->page($other, $order));
+        $this->assertSame('2', $this->spansIn($this->page($other, $order))['order']);
     }
 
     public function test_a_drop_moves_blocks_and_keeps_their_widths(): void
     {
         $order = $this->order();
-        $user = $this->user('order,client:2,items,deposit,delivery:2,events');
+        $user = $this->user('order,client:1,items,deposit,delivery:1,events');
         $this->actingAs($user);
 
         Livewire::test(ViewOrder::class, ['record' => $order->getKey()])
             ->call('reorderCardBlocks', ['delivery', 'items', 'client', 'order', 'events', 'deposit'])
             ->assertReturned(true);
 
-        $this->assertSame('delivery:2,items,client:2,order,events,deposit', $this->stored($user));
+        $this->assertSame('delivery:1,items,client:1,order,events,deposit', $this->stored($user));
     }
 
     public function test_a_drop_still_refuses_what_is_not_the_six_blocks_and_leaves_the_widths(): void
     {
         $order = $this->order();
-        $user = $this->user('order,client:2,items,deposit,delivery,events');
+        $user = $this->user('order,client:1,items,deposit,delivery,events');
         $this->actingAs($user);
 
         Livewire::test(ViewOrder::class, ['record' => $order->getKey()])
-            ->call('reorderCardBlocks', ['client:2', 'order', 'items', 'deposit', 'delivery', 'events'])
+            ->call('reorderCardBlocks', ['client:1', 'order', 'items', 'deposit', 'delivery', 'events'])
             ->assertReturned(false)
             ->assertNotified('Порядок не збережено');
 
-        $this->assertSame('order,client:2,items,deposit,delivery,events', $this->stored($user), 'a width is not a key the screen may send');
+        $this->assertSame('order,client:1,items,deposit,delivery,events', $this->stored($user), 'a width is not a key the screen may send');
     }
 
     public function test_the_reset_button_brings_back_the_plain_order_and_the_single_column(): void
     {
         $order = $this->order();
-        $user = $this->user('events:2,delivery,deposit,items:2,client,order');
+        $user = $this->user('events:1,delivery,deposit,items:1,client,order');
         $this->actingAs($user);
 
         Livewire::test(ViewOrder::class, ['record' => $order->getKey()])->callAction('resetCardBlocks');
 
         $this->assertSame('order,client,items,deposit,delivery,events', $this->stored($user));
-        $this->assertStringNotContainsString('data-card-columns', $this->page($user->fresh(), $order));
+        $this->assertSame(['2'], array_values(array_unique($this->spansIn($this->page($user->fresh(), $order)))));
     }
 
     /** The reset is a button of the header, pressed as the browser presses it: the answer carries the card as it now is. */
     public function test_the_answer_to_the_reset_already_draws_the_single_column(): void
     {
         $order = $this->order();
-        $user = $this->user('events:2,delivery,deposit,items:2,client,order');
+        $user = $this->user('events:1,delivery,deposit,items:1,client,order');
         $page = $this->page($user, $order);
-        $this->assertStringContainsString('data-card-columns="2"', $page);
+        $this->assertSame('1', $this->spansIn($page)['events']);
 
         $component = $this->withHeaders(['X-Livewire' => 'true'])->postJson(
             app('livewire')->getUpdateUri(),
@@ -245,24 +245,24 @@ class OrderCardSpansTest extends TestCase
         )->assertOk()->json('components.0');
 
         $this->assertSame('order,client,items,deposit,delivery,events', $this->stored($user));
-        $this->assertStringNotContainsString('data-card-columns', $component['effects']['html'] ?? '');
+        $this->assertSame(['2'], array_values(array_unique($this->spansIn($component['effects']['html']))));
         $this->assertSame(['order', 'client', 'items', 'deposit', 'delivery', 'events'], array_keys($this->spansIn($component['effects']['html'])));
     }
 
     public function test_a_block_that_is_not_on_the_card_is_refused_out_loud_and_nothing_is_written(): void
     {
         $order = $this->order();
-        $user = $this->user('items:2,order,client,deposit,delivery,events');
+        $user = $this->user('items:1,order,client,deposit,delivery,events');
         $this->actingAs($user);
 
-        foreach (['nonsense', '', 'items:2', 'ITEMS'] as $block) {
+        foreach (['nonsense', '', 'items:1', 'ITEMS'] as $block) {
             Livewire::test(ViewOrder::class, ['record' => $order->getKey()])
                 ->call('cycleCardBlockSpan', $block)
                 ->assertReturned(false)
                 ->assertNotified('Ширину не збережено');
         }
 
-        $this->assertSame('items:2,order,client,deposit,delivery,events', $this->stored($user));
+        $this->assertSame('items:1,order,client,deposit,delivery,events', $this->stored($user));
     }
 
     public function test_a_press_that_could_not_be_written_stores_nothing_and_says_so(): void

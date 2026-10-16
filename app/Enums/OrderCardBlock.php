@@ -8,8 +8,8 @@ namespace App\Enums;
  * Клієнт, Позиції, Застава, Доставка, Події.
  *
  * A user's order is stored in `users.order_card_blocks` as these values joined
- * by commas; since P-293 a word may carry its width in columns after a colon (`items:2`),
- * and a word without one is one column. {@see self::spans()} is the only reader of that string ({@see self::parse()} is its keys), and it is
+ * by commas; since P-293 a word may carry its width in columns after a colon (`items:1`),
+ * and since P-295 a word without one is the whole row (both columns). {@see self::spans()} is the only reader of that string ({@see self::parse()} is its keys), and it is
  * built so that no stored value can make a block vanish: a block is never
  * hidden, only moved.
  */
@@ -55,6 +55,12 @@ enum OrderCardBlock: string
     public const MAX_SPAN = 2;
 
     /**
+     * P-295: the width of a block nobody narrowed: both columns, i.e. the whole row, which is how an untouched
+     * card always looked (before P-295 a plain word was one column of a one-column grid, also the whole row).
+     */
+    public const DEFAULT_SPAN = self::MAX_SPAN;
+
+    /**
      * What a stored string means. Unknown words and repeats are dropped; blocks
      * the string forgot are appended in the default order. Always all six.
      * A width after a colon (P-293) is not part of the word here: {@see self::layout()} reads it.
@@ -68,9 +74,10 @@ enum OrderCardBlock: string
 
     /**
      * P-293: the placement a stored string means: every block, in order, with the number of columns it
-     * stands across. A word without a number is one column (so every value stored before P-293 reads
-     * unchanged). A number that is not a whole number from 1 to {@see self::MAX_SPAN} (`items:0`,
-     * `items:9`, `items:x`, `items:2:3`) is read as one column for that word only; the order and the other
+     * stands across. A word without a number is the whole row ({@see self::DEFAULT_SPAN}, P-295: before it such a word
+     * was drawn across the whole card too, so every value stored before reads as it looked). `:1` is one column.
+     * A number that is not a whole number from 1 to {@see self::MAX_SPAN} (`items:0`,
+     * `items:9`, `items:x`, `items:2:3`) is read as the plain word for that word only; the order and the other
      * words are untouched. A repeated word keeps its first place and its first width.
      *
      * @return array<string, int> block value => columns, six entries
@@ -84,28 +91,28 @@ enum OrderCardBlock: string
             if ($block === null || isset($spans[$block->value])) {
                 continue;
             }
-            $spans[$block->value] = $span !== null && preg_match('/^[1-9]$/', $span) === 1 && (int) $span <= self::MAX_SPAN ? (int) $span : 1;
+            $spans[$block->value] = $span !== null && preg_match('/^[1-9]$/', $span) === 1 && (int) $span <= self::MAX_SPAN ? (int) $span : self::DEFAULT_SPAN;
         }
 
         foreach (self::cases() as $block) {
-            $spans[$block->value] ??= 1;
+            $spans[$block->value] ??= self::DEFAULT_SPAN;
         }
 
         return $spans;
     }
 
     /**
-     * The string to store for a placement: the words in order, a number only where the block is wider
-     * than one column (the plain word is one column, so an untouched card stores exactly what it stored before).
+     * The string to store for a placement: the words in order, a number only where the block is narrowed
+     * to one column (the plain word is the whole row, so an untouched card stores exactly what it stored before).
      *
      * @param  array<string, int>  $spans  block value => columns, in the order of the card
      */
     public static function implodeSpans(array $spans): string
     {
-        return implode(',', array_map(fn (string $value, int $span): string => $span > 1 ? $value.':'.$span : $value, array_keys($spans), $spans));
+        return implode(',', array_map(fn (string $value, int $span): string => $span < self::DEFAULT_SPAN ? $value.':'.$span : $value, array_keys($spans), $spans));
     }
 
-    /** The next width when the button of a block is pressed: 1, 2, … and back to 1. */
+    /** The width after the button of a block is pressed: the whole row narrows to one column and back. */
     public static function nextSpan(int $span): int
     {
         return $span >= self::MAX_SPAN ? 1 : $span + 1;

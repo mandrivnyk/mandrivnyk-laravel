@@ -12,10 +12,10 @@ use Tests\TestCase;
  */
 class OrderCardBlockSpansTest extends TestCase
 {
-    private const DEFAULT = ['order' => 1, 'client' => 1, 'items' => 1, 'deposit' => 1, 'delivery' => 1, 'events' => 1];
+    private const DEFAULT = ['order' => 2, 'client' => 2, 'items' => 2, 'deposit' => 2, 'delivery' => 2, 'events' => 2];
 
     /** A spoiled word keeps its place, so these read with `items` first. */
-    private const ITEMS_FIRST = ['items' => 1, 'order' => 1, 'client' => 1, 'deposit' => 1, 'delivery' => 1, 'events' => 1];
+    private const ITEMS_FIRST = ['items' => 2, 'order' => 2, 'client' => 2, 'deposit' => 2, 'delivery' => 2, 'events' => 2];
 
     public function test_the_value_stored_before_the_widths_existed_reads_without_any_edit(): void
     {
@@ -23,16 +23,24 @@ class OrderCardBlockSpansTest extends TestCase
             $spans = OrderCardBlock::spans($old);
 
             $this->assertSame(explode(',', $old), array_keys($spans), $old);
-            $this->assertSame([1], array_values(array_unique($spans)), "$old: a word without a number is one column");
+            $this->assertSame([2], array_values(array_unique($spans)), "$old: a word without a number is the whole row");
             $this->assertSame(explode(',', $old), array_map(fn (OrderCardBlock $b): string => $b->value, OrderCardBlock::parse($old)), "$old: parse() keeps its meaning");
         }
+    }
+
+    /** P-295: the two forms of a stored word, side by side. */
+    public function test_the_word_without_a_number_is_both_columns_and_colon_one_is_one(): void
+    {
+        $this->assertSame(2, OrderCardBlock::spans('client')['client']);
+        $this->assertSame(1, OrderCardBlock::spans('client:1')['client']);
+        $this->assertSame(2, OrderCardBlock::spans('client:2')['client']);
     }
 
     public function test_a_word_with_a_number_is_that_many_columns(): void
     {
         $this->assertSame(
-            ['items' => 2, 'order' => 1, 'client' => 2, 'deposit' => 1, 'delivery' => 1, 'events' => 1],
-            OrderCardBlock::spans('items:2,order,client:2,deposit:1'),
+            ['items' => 1, 'order' => 2, 'client' => 1, 'deposit' => 2, 'delivery' => 2, 'events' => 2],
+            OrderCardBlock::spans('items:1,order,client:1,deposit:2'),
         );
     }
 
@@ -53,9 +61,9 @@ class OrderCardBlockSpansTest extends TestCase
             'a number with a space' => ['items: 2', self::ITEMS_FIRST],
             'a fraction' => ['items:1.5', self::ITEMS_FIRST],
             'a number of two digits' => ['items:10', self::ITEMS_FIRST],
-            'the old plain word still stands next to a spoiled one' => ['order:7,items:2', ['order' => 1, 'items' => 2, 'client' => 1, 'deposit' => 1, 'delivery' => 1, 'events' => 1]],
-            'a word of another screen' => ['nonsense:2,items:2', ['items' => 2, 'order' => 1, 'client' => 1, 'deposit' => 1, 'delivery' => 1, 'events' => 1]],
-            'a repeat keeps the first width' => ['items:2,items,order:2,order:1', ['items' => 2, 'order' => 2, 'client' => 1, 'deposit' => 1, 'delivery' => 1, 'events' => 1]],
+            'the old plain word still stands next to a spoiled one' => ['order:7,items:1', ['order' => 2, 'items' => 1, 'client' => 2, 'deposit' => 2, 'delivery' => 2, 'events' => 2]],
+            'a word of another screen' => ['nonsense:1,items:1', ['items' => 1, 'order' => 2, 'client' => 2, 'deposit' => 2, 'delivery' => 2, 'events' => 2]],
+            'a repeat keeps the first width' => ['items:1,items:2,order:2,order:1', ['items' => 1, 'order' => 2, 'client' => 2, 'deposit' => 2, 'delivery' => 2, 'events' => 2]],
         ];
     }
 
@@ -69,16 +77,16 @@ class OrderCardBlockSpansTest extends TestCase
 
     public function test_what_is_written_reads_back_the_same_and_a_plain_card_writes_plain_words(): void
     {
-        $spans = ['items' => 2, 'order' => 1, 'client' => 2, 'deposit' => 1, 'delivery' => 1, 'events' => 1];
+        $spans = ['items' => 1, 'order' => 2, 'client' => 1, 'deposit' => 2, 'delivery' => 2, 'events' => 2];
 
-        $this->assertSame('items:2,order,client:2,deposit,delivery,events', OrderCardBlock::implodeSpans($spans));
+        $this->assertSame('items:1,order,client:1,deposit,delivery,events', OrderCardBlock::implodeSpans($spans));
         $this->assertSame($spans, OrderCardBlock::spans(OrderCardBlock::implodeSpans($spans)));
         $this->assertSame(OrderCardBlock::defaultString(), OrderCardBlock::implodeSpans(self::DEFAULT));
     }
 
     public function test_the_longest_value_the_card_writes_fits_the_column(): void
     {
-        $all = OrderCardBlock::implodeSpans(array_fill_keys(array_map(fn (OrderCardBlock $b): string => $b->value, OrderCardBlock::cases()), OrderCardBlock::MAX_SPAN));
+        $all = OrderCardBlock::implodeSpans(array_fill_keys(array_map(fn (OrderCardBlock $b): string => $b->value, OrderCardBlock::cases()), 1));
 
         $this->assertSame(54, strlen($all));
         $this->assertLessThanOrEqual(128, strlen($all));

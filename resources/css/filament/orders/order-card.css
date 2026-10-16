@@ -546,15 +546,16 @@ tr.fi-ta-row.fi-clickable.fi-orders-row-selected:hover {
 
 /*
  * docs/tasks/P-293-the-blocks-of-an-order-stand-side-by-side.md. Own `adm-ord-` prefix (ADR 0019).
- * Blocks side by side. Everything below hangs on `data-card-columns`, which the card carries ONLY when the owner has
- * widened a block (a value stored as plain words, and every card nobody touched, has none): without it not one of these
- * rules matches, and the card is the one-column grid it always was.
+ * Blocks side by side. Everything below hangs on `data-card-columns`. Since P-295 EVERY card carries it (the grid always
+ * declares two columns; how many are drawn is decided here, by the container below, never by the widths the blocks
+ * ask for: before, the button of one block switched the whole card to two columns and left that block as it was).
+ * A block with no `data-card-span="1"` takes the whole row, which is what an untouched card always drew.
  *
  * The card is the container (named, so the unnamed steps of the items table, P-282, keep finding `.fi-orders-group`).
  * Two columns only from 1400 px (a column of 688 px). That is the least column the blocks other than the items
  * bear without a horizontal overflow: measured 2026-10-16 on all 1 720 orders of dev (the events table of order
  * 1712 is the widest, it spills from a card of 1360 px down); narrower than 1400 the grid is the one column again.
- * A block with `data-card-span="2"` takes both columns.
+ * A block with `data-card-span="2"` (the default) takes both columns; `"1"` takes one.
  *
  * The items block is the exception that bounds the rest: its table has a least width of its own and a column
  * narrower than that must not hold it. Measured on the same orders (2026-10-16): 845 px of the table, in the
