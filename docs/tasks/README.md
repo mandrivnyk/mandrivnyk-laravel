@@ -349,6 +349,7 @@
 | P-292 | [Нумерація рядків позицій](P-292-rows-of-the-positions-block-are-numbered.md) | сесія на ПК | done |
 | P-293 | [Блоки замовлення мозаїкою](P-293-the-blocks-of-an-order-stand-side-by-side.md) | porter | review |
 | P-294 | [Прибрати плитку позицій](P-294-the-tiles-of-the-positions-go-away.md) | porter | review |
+| P-295 | [Кнопка ширини блока](P-295-the-button-changes-everything-but-its-own-block.md) | porter | todo |
 
 ## Порядок роботи
 
