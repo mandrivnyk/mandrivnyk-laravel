@@ -251,7 +251,7 @@ class TermFormatTest extends TestCase
         $css = file_get_contents(resource_path('css/filament/orders/order-card.css'));
 
         $this->assertMatchesRegularExpression('~\.adm-ord-term-days--under\s*\{\s*display:\s*block;~', $css, 'under: the length is a block, the second line at any width');
-        $this->assertMatchesRegularExpression('~td\.adm-ord-term--inline:has\(> \.adm-ord-term-dates\)\s*\{\s*white-space:\s*nowrap;~', $css, 'inline: the cell stays one line in the narrow block too');
+        $this->assertDoesNotMatchRegularExpression('~td\.adm-ord-term--inline[^{]*\{[^}]*white-space~', $css, 'inline: no rule of its own, the cell wraps between its parts in the narrow block like the one of under (P-291)');
         $this->assertMatchesRegularExpression('~\.adm-ord-term-dates,\s*\.adm-ord-term-days\s*\{\s*white-space:\s*nowrap;~', $css, 'neither part breaks inside');
     }
 
