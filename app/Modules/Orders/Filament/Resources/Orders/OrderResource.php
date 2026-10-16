@@ -231,16 +231,24 @@ class OrderResource extends Resource
             ]),
         ];
 
-        $order = Auth::user()?->orderCardBlocks() ?? OrderCardBlock::defaultOrder();
+        $spans = Auth::user()?->orderCardSpans() ?? OrderCardBlock::spans(null);
         $width = Auth::user()?->orderCardWidth() ?? OrderCardWidth::Narrow;
+        // P-293: the grid has as many columns as the widest block asked for; nobody asked for more than one
+        // (every value stored before P-293, and a card nobody touched) = one column, the markup this card always had.
+        $columns = max($spans);
 
         return $schema->components([
             Group::make(array_map(
                 fn (OrderCardBlock $block): Section => $blocks[$block->value]()
                     ->columnSpanFull()
                     ->icon(OrderCardPresenter::grip())
-                    ->extraAttributes(['data-card-block' => $block->value, 'class' => 'adm-ord-draggable']),
-                $order,
+                    ->headerActions([OrderCardPresenter::spanAction($block, $spans[$block->value])])
+                    ->extraAttributes(
+                        ['data-card-block' => $block->value, 'class' => 'adm-ord-draggable']
+                        // P-293: only a card the owner has widened carries the marks below; the plain one is as it was.
+                        + ($columns > 1 ? ['data-card-span' => $spans[$block->value]] + ($block === OrderCardBlock::Items ? ['data-card-needs-wide' => ''] : []) : []),
+                    ),
+                array_map(OrderCardBlock::from(...), array_keys($spans)),
             ))
                 ->columnSpanFull()
                 ->extraAttributes([
@@ -248,6 +256,7 @@ class OrderResource extends Resource
                     // own width class is drawn only on a full page load and never on an action.
                     'class' => 'adm-ord-card adm-ord-card--'.$width->value,
                     'data-card-blocks' => '',
+                    ...($columns > 1 ? ['data-card-columns' => $columns] : []),
                     'x-data' => "{ before: [], list() { return this.\$el.querySelector('.fi-grid') }, keys() { return Array.from(this.list().children).map((c) => c.querySelector('[data-card-block]').dataset.cardBlock) } }",
                     'x-init' => "Sortable.create(list(), { handle: '.adm-ord-grip', draggable: '.fi-grid-col', animation: 150, onStart: () => { before = keys() }, onEnd: async () => { let saved = false; try { saved = (await \$wire.reorderCardBlocks(keys())) === true } catch (e) {} if (! saved) { before.forEach((k) => list().appendChild(list().querySelector('[data-card-block=' + k + ']').closest('.fi-grid-col'))) } } })",
                 ]),

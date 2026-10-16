@@ -93,6 +93,17 @@ class User extends Authenticatable implements FilamentUser
     }
 
     /**
+     * P-293: the same stored value read with the width of each block: block value => columns, in the
+     * order of the card. The order and the widths are one string, so they cannot disagree.
+     *
+     * @return array<string, int>
+     */
+    public function orderCardSpans(): array
+    {
+        return OrderCardBlock::spans($this->order_card_blocks);
+    }
+
+    /**
      * P-283: the order of the eight movable columns of the "Позиції" block, always all eight; garbage
      * stored there reads as the default order. Not mass-assignable on purpose: only the block's own
      * drag and reset write it.

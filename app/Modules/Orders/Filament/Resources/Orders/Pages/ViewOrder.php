@@ -62,7 +62,11 @@ class ViewOrder extends ViewRecord
             Action::make('resetCardBlocks')
                 ->label('Типовий порядок блоків')
                 ->color('gray')
-                ->action(fn () => $this->storeCardBlocks(OrderCardBlock::defaultOrder())),
+                ->action(function (): void {
+                    $this->storeCardBlocks(OrderCardBlock::defaultString());
+                    // P-293: the reset also takes the widths back, so the grid itself changes; the infolist is rebuilt.
+                    unset($this->cachedSchemas['infolist']);
+                }),
             Action::make('resetItemColumns')
                 ->label('Типовий порядок стовпців')
                 ->color('gray')
@@ -114,17 +118,46 @@ class ViewOrder extends ViewRecord
             return false;
         }
 
-        return $this->storeCardBlocks($blocks);
+        // P-293: a drop moves blocks, it never changes their widths: the widths of the stored value go with them.
+        $spans = Auth::user()->orderCardSpans();
+
+        return $this->storeCardBlocks(OrderCardBlock::implodeSpans(array_combine(
+            array_map(fn (OrderCardBlock $b): string => $b->value, $blocks),
+            array_map(fn (OrderCardBlock $b): int => $spans[$b->value], $blocks),
+        )));
     }
 
-    /** @param  list<OrderCardBlock>  $blocks */
-    private function storeCardBlocks(array $blocks): bool
+    /**
+     * P-293: the button of a block. 1 -> 2 -> back to 1; the order stays. Answers `true` only when it is
+     * stored; an unknown block is refused out loud and nothing is written.
+     */
+    public function cycleCardBlockSpan(string $block): bool
+    {
+        $known = OrderCardBlock::tryFrom($block);
+
+        if ($known === null) {
+            Notification::make()->title('Ширину не збережено')->body('Такого блока на картці немає.')->danger()->send();
+
+            return false;
+        }
+
+        $spans = Auth::user()->orderCardSpans();
+        $spans[$known->value] = OrderCardBlock::nextSpan($spans[$known->value]);
+
+        $stored = $this->storeCardBlocks(OrderCardBlock::implodeSpans($spans));
+        // The infolist was built, in this very request, with the old widths (the press is a mounted action of it).
+        unset($this->cachedSchemas['infolist']);
+
+        return $stored;
+    }
+
+    private function storeCardBlocks(string $stored): bool
     {
         $user = Auth::user();
         $previous = $user->getRawOriginal('order_card_blocks');
 
         try {
-            $user->order_card_blocks = OrderCardBlock::implode($blocks);
+            $user->order_card_blocks = $stored;
             $user->save();
         } catch (Throwable $e) {
             report($e);

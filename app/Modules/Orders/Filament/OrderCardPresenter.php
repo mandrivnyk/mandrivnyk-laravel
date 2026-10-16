@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Filament;
 
+use App\Enums\OrderCardBlock;
 use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderItemKind;
@@ -15,6 +16,8 @@ use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Orders\Numbering\OrderNumber;
 use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
 use App\Modules\Rental\Models\RentalShopSetting;
+use Filament\Actions\Action;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
@@ -174,6 +177,25 @@ final class OrderCardPresenter
     public static function grip(): HtmlString
     {
         return new HtmlString('<span class="adm-ord-grip" data-order-card-grip title="'.e(self::GRIP_HINT).'">&#x2807;</span>');
+    }
+
+    /**
+     * P-293: the button at the right of a block's header that changes how many columns of the card the block
+     * stands across (1 -> 2 -> back). A press, not a drag at the edge: the edge of a block is where P-283 was
+     * reopened three times. It names what it will do, not what is now, and calls the page, which writes
+     * the user (`users.order_card_blocks`), never the order.
+     */
+    public static function spanAction(OrderCardBlock $block, int $span): Action
+    {
+        $next = OrderCardBlock::nextSpan($span);
+
+        return Action::make('cardSpan'.ucfirst($block->value))
+            ->iconButton()
+            ->icon(Heroicon::OutlinedArrowsRightLeft)
+            ->color('gray')
+            ->label($next > $span ? 'Розтягнути блок «'.$block->title().'» на '.$next.' стовпці' : 'Стиснути блок «'.$block->title().'» до одного стовпця')
+            ->extraAttributes(['data-card-span-button' => $block->value])
+            ->action(fn ($livewire) => $livewire->cycleCardBlockSpan($block->value));
     }
 
     /**

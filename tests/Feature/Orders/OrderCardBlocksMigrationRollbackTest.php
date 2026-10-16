@@ -30,6 +30,9 @@ class OrderCardBlocksMigrationRollbackTest extends TestCase
 
     private const BLOCKS = '2026_10_08_000005_add_order_card_blocks_to_users';
 
+    /** P-293: widens the column this test drops; it is later, so it goes first (its `down()` needs the column). */
+    private const WIDEN = '2026_10_16_000002_widen_order_card_blocks_on_users';
+
     private const WIDTH = '2026_10_08_000004_add_order_card_width_to_users';
 
     protected function tearDown(): void
@@ -44,7 +47,7 @@ class OrderCardBlocksMigrationRollbackTest extends TestCase
         Artisan::call('migrate');
         DB::table('users')->insert(['name' => 'B', 'email' => 'b-159@example.test', 'password' => 'x', 'order_card_blocks' => 'events,order']);
 
-        $this->rollBackMigrationFiles([self::BLOCKS]);
+        $this->rollBackMigrationFiles([self::WIDEN, self::BLOCKS]);
         $this->assertFalse(Schema::hasColumn('users', 'order_card_blocks'));
         $this->assertTrue(Schema::hasColumn('users', 'order_card_width'), 'the first named value is untouched');
         $this->assertSame(1, DB::table('users')->where('email', 'b-159@example.test')->count(), 'the user survives');
@@ -58,7 +61,7 @@ class OrderCardBlocksMigrationRollbackTest extends TestCase
     public function test_it_rolls_back_together_with_its_predecessors(): void
     {
         Artisan::call('migrate');
-        $this->rollBackMigrationFiles([self::DROP_FLAG, self::ROLES, self::BLOCKS, self::WIDTH, '2026_10_02_000003_add_role_to_users_table']);
+        $this->rollBackMigrationFiles([self::DROP_FLAG, self::ROLES, self::WIDEN, self::BLOCKS, self::WIDTH, '2026_10_02_000003_add_role_to_users_table']);
         $this->assertFalse(Schema::hasColumn('users', 'role'));
         $this->assertFalse(Schema::hasColumn('users', 'order_card_width'));
         $this->assertFalse(Schema::hasColumn('users', 'order_card_blocks'));

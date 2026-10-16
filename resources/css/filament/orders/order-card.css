@@ -677,6 +677,50 @@ tr.fi-ta-row.fi-clickable.fi-orders-row-selected:hover {
 }
 
 /*
+ * docs/tasks/P-293-the-blocks-of-an-order-stand-side-by-side.md. Own `adm-ord-` prefix (ADR 0019).
+ * Blocks side by side. Everything below hangs on `data-card-columns`, which the card carries ONLY when the owner has
+ * widened a block (a value stored as plain words, and every card nobody touched, has none): without it not one of these
+ * rules matches, and the card is the one-column grid it always was.
+ *
+ * The card is the container (named, so the unnamed steps of the items table, P-282, keep finding `.fi-orders-group`).
+ * Two columns only from 1400 px (a column of 688 px). That is the least column the blocks other than the items
+ * bear without a horizontal overflow: measured 2026-10-16 on all 1 720 orders of dev (the events table of order
+ * 1712 is the widest, it spills from a card of 1360 px down); narrower than 1400 the grid is the one column again.
+ * A block with `data-card-span="2"` takes both columns.
+ *
+ * The items block is the exception that bounds the rest: its table has a least width of its own and a column
+ * narrower than that must not hold it. Measured on the same orders (2026-10-16): 845 px of the table, in the
+ * container above the 780 px step of P-282 (order 135; 840 and 780 are the steps of the rules above, not the
+ * widths the table can be put to: between them the table is wider than its container, which is what P-291 was).
+ * The container is the block less its padding (24 px a side), so the block needs 893, and two columns of 893 and the
+ * gap of 24 px are 1 810 px. Narrower than that the items block takes both columns whatever its stored width says.
+ */
+.adm-ord-card[data-card-columns] {
+    container-type: inline-size;
+    container-name: adm-card;
+}
+
+@container adm-card (min-width: 1400px) {
+    .adm-ord-card[data-card-columns="2"] > .fi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .adm-ord-card[data-card-columns="2"] > .fi-grid > .fi-grid-col {
+        grid-column: auto;
+    }
+
+    .adm-ord-card[data-card-columns="2"] > .fi-grid > .fi-grid-col:has([data-card-span="2"]) {
+        grid-column: 1 / -1;
+    }
+}
+
+@container adm-card (min-width: 1400px) and (max-width: 1809px) {
+    .adm-ord-card[data-card-columns="2"] > .fi-grid > .fi-grid-col:has([data-card-needs-wide]) {
+        grid-column: 1 / -1;
+    }
+}
+
+/*
  * docs/tasks/P-173-item-name-links-to-product.md. Own `adm-ord-` prefix (ADR 0019).
  * A link must look like one without hovering: underlined, in the panel's primary colour.
  */
