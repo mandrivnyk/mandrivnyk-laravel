@@ -87,7 +87,7 @@ class OrderJournalWidthTest extends TestCase
         $css = file_get_contents(resource_path(self::CSS));
 
         $this->assertStringContainsString(".fi-orders-table {\n    width: 100%;\n    border-collapse: collapse;\n    font-size: 0.8125rem;\n    line-height: 1.125rem;\n}", $css);
-        $this->assertStringContainsString(".fi-orders-table th,\n.fi-orders-table td {\n    text-align: left;\n    vertical-align: top;\n    padding: 0.375rem 0.5rem;\n    border-bottom: 1px solid var(--gray-100);\n}", $css);
+        $this->assertStringContainsString(".fi-orders-table th,\n.fi-orders-table td {\n    text-align: left;\n    vertical-align: top;\n    padding: 0.375rem 0.5rem;\n    border-bottom: 1px solid var(--adm-grid-line);\n}", $css); // P-290: the colour of the line is the one variable of the grid, not gray-100
         $this->assertStringContainsString(".fi-orders-table th {\n    font-weight: 600;\n    color: var(--gray-500);\n    white-space: nowrap;\n}", $css);
         $this->assertStringContainsString(".fi-orders-table .fi-orders-num {\n    text-align: right;\n    white-space: nowrap;\n}", $css);
     }

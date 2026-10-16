@@ -111,28 +111,42 @@
  * not one rule below applies and no screen changes. The rules read the marker with `body:has(...)`; the panel is a desktop
  * Chrome (CLAUDE.md), where `:has` is there.
  *
- * Which lists: the twelve of ADR 0032 (`.adm-rows`) and the two that have a hover of their own and no `adm-rows`: the lines
- * of an order (`.fi-orders-group`, P-275) and the capacity of the models (`.adm-cap-table`, P-171).
+ * Which lists: the twelve of ADR 0032 (`.adm-rows`), the two that have a hover of their own and no `adm-rows` (the lines of an
+ * order, `.fi-orders-group`, P-275, and the capacity of the models, `.adm-cap-table`, P-171) and, since P-290, every table of
+ * Filament (`.fi-ta-table`, sixteen screens).
  *
- * The line is 1px, in the colour the list's own horizontal line has: `--adm-grid-line`. Light/dark: gray-100/gray-700, the
- * pair every list of ours draws, the capacity table has its own translucent grey and the Розробка tables gray-200. A
- * vertical line of another colour than the horizontal would be a new shade, and the card forbids one.
+ * P-290, WHERE the line lies decides which element the rule must name. Our own lists draw the horizontal line on the CELL
+ * (`td`, `th`). Filament draws it on the ROW: `tr { border-bottom: 1px }`, and on the head and the body as groups, as
+ * `divide-y` does, while its cells have `border: 0` (measured on /admin/fleet-units). A rule written for `th, td` finds nothing
+ * there, so "no horizontal" and every choice with a vertical line did nothing on those sixteen screens. The Filament half of
+ * each rule below names the elements Filament really draws on: `.fi-ta-table > thead|tbody` and their `tr`.
+ *
+ * The line is 1px, ONE colour for every list, `--adm-grid-line`, and our lists draw their horizontal line with it too, so the
+ * vertical line of a list can never be another shade than its own horizontal one. Light: gray-200 (228 over white), the line
+ * Filament has always drawn; our lists had gray-100 (244) until P-290. Dark: gray-700 for ours (untouched by P-290) and the
+ * 5% white that Filament draws for its own tables. Two NAMED exceptions keep their own value: the capacity table (translucent
+ * grey, it lies on stripes of its own that a pale line would vanish into, 211 over white) and the Розробка tables, whose
+ * line was already gray-200 in both themes. A new shade is not allowed (P-286, P-290).
  *
  * "No horizontal" turns the colour of the existing bottom border transparent and keeps its width: the rows do not move
  * when the choice changes. The closing row's own line above the sum (`.adm-ord-items-total`, gray-300) is not a line
  * between rows and is not touched. The stencil, the pointer and the tones are backgrounds of rows and cells; this block
  * sets no background, so none of them changes in any of the four choices. Specificity (0,2,2)/(0,2,3) is meant: it is
- * one step over `.dark .fi-orders-table td` (0,2,1), the strongest border rule of the lists.
+ * one step over what the lists draw (`.fi-orders-group .fi-orders-table td` is (0,2,1)); Filament's own rules sit in a cascade
+ * layer and lose to any rule outside one.
  */
-:root { --adm-grid-line: var(--gray-100); }
+:root { --adm-grid-line: var(--gray-200); }
 .dark { --adm-grid-line: var(--gray-700); }
+.dark .fi-ta-table { --adm-grid-line: color-mix(in oklab, white 5%, transparent); }
 .adm-cap-table { --adm-grid-line: rgba(128, 128, 128, 0.35); }
 .dev-table { --adm-grid-line: var(--gray-200); }
 
-body:has([data-adm-grid="both"], [data-adm-grid="cols"]) :is(.adm-rows, .adm-cap-table, .fi-orders-group) :is(th, td) + :is(th, td) {
+body:has([data-adm-grid="both"], [data-adm-grid="cols"]) :is(.adm-rows, .adm-cap-table, .fi-orders-group, .fi-ta-table) :is(th, td) + :is(th, td) {
     border-left: 1px solid var(--adm-grid-line);
 }
 
-body:has([data-adm-grid="cols"], [data-adm-grid="none"]) :is(.adm-rows, .adm-cap-table, .fi-orders-group) :is(th, td) {
+body:has([data-adm-grid="cols"], [data-adm-grid="none"]) :is(.adm-rows, .adm-cap-table, .fi-orders-group) :is(th, td),
+body:has([data-adm-grid="cols"], [data-adm-grid="none"]) .fi-ta-table > :is(thead, tbody),
+body:has([data-adm-grid="cols"], [data-adm-grid="none"]) .fi-ta-table > :is(thead, tbody) > tr {
     border-bottom-color: transparent;
 }

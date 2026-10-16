@@ -54,12 +54,7 @@
     text-align: left;
     vertical-align: top;
     padding: 0.375rem 0.5rem;
-    border-bottom: 1px solid var(--gray-100);
-}
-
-.dark .fi-orders-table th,
-.dark .fi-orders-table td {
-    border-bottom-color: var(--gray-700);
+    border-bottom: 1px solid var(--adm-grid-line);
 }
 
 .fi-orders-table th {

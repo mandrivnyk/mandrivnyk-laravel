@@ -173,12 +173,7 @@
     text-align: left;
     vertical-align: top;
     padding: 0.375rem 0.5rem;
-    border-bottom: 1px solid var(--gray-100);
-}
-
-.dark .fi-rental-catalogue-variants__table th,
-.dark .fi-rental-catalogue-variants__table td {
-    border-bottom-color: var(--gray-700);
+    border-bottom: 1px solid var(--adm-grid-line);
 }
 
 /*

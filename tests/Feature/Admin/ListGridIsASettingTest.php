@@ -175,7 +175,8 @@ class ListGridIsASettingTest extends TestCase
     public function test_the_variable_is_the_colour_of_the_horizontal_line_of_each_list(): void
     {
         $rules = $this->gridRules();
-        $this->assertSame('--adm-grid-line: var(--gray-100);', $rules[':root']);
+        // P-290: the light line is gray-200 (it was gray-100 for our lists), the one Filament has always drawn.
+        $this->assertSame('--adm-grid-line: var(--gray-200);', $rules[':root']);
         $this->assertSame('--adm-grid-line: var(--gray-700);', $rules['.dark']);
 
         // Each list's own horizontal line, read from the styles that draw it.
@@ -183,8 +184,9 @@ class ListGridIsASettingTest extends TestCase
         $clients = file_get_contents(resource_path('css/filament/customers/client-card.css'));
         $variants = file_get_contents(resource_path('css/filament/rental/catalogue-variants.css'));
         foreach ([$card, $clients, $variants] as $css) {
-            $this->assertMatchesRegularExpression('/border-bottom: 1px solid var\(--gray-100\);/', $css);
-            $this->assertMatchesRegularExpression('/border-bottom-color: var\(--gray-700\);/', $css);
+            // P-290: the list draws its line with the variable itself, and the dark value is the variable's (`.dark`, above).
+            $this->assertMatchesRegularExpression('/border-bottom: 1px solid var\(--adm-grid-line\);/', $css);
+            $this->assertDoesNotMatchRegularExpression('/border-bottom-color: var\(--gray-700\);/', $css);
         }
         $this->assertSame('--adm-grid-line: rgba(128, 128, 128, 0.35);', $rules['.adm-cap-table']);
         $this->assertStringContainsString('border-bottom: 1px solid rgba(128, 128, 128, 0.35);', file_get_contents(resource_path('css/filament/rental/model-capacity.css')));
