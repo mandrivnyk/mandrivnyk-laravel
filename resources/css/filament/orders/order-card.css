@@ -192,148 +192,16 @@
 .dark .adm-ord-items-total td { border-top-color: var(--gray-600); }
 
 /* P-289: a group with no lines costs one line, not a title and a paragraph under it (48 px of 325 on the order with one
-   line; 92.9% of the orders have no sale). The group stays and says so: "Продаж (0)  Позицій немає." Both layouts. */
-.fi-orders-group[data-group-empty],
-.adm-ord-tilegroup[data-group-empty] {
+   line; 92.9% of the orders have no sale). The group stays and says so: "Продаж (0)  Позицій немає." */
+.fi-orders-group[data-group-empty] {
     display: flex;
     align-items: baseline;
     gap: 0.5rem;
 }
 
 .fi-orders-group[data-group-empty] .fi-orders-group-title,
-.fi-orders-group[data-group-empty] > p,
-.adm-ord-tilegroup[data-group-empty] .fi-orders-group-title,
-.adm-ord-tilegroup[data-group-empty] > p {
+.fi-orders-group[data-group-empty] > p {
     margin: 0;
-}
-
-/* P-289: the lines as tiles (resources/views/filament/orders/items-tiles.blade.php). The grid of P-286 is NOT applied to
-   them: its selectors are `.fi-orders-group`, `.adm-rows` and `.fi-ta-table` followed by `th`/`td`, and the tile group carries
-   none of the three classes (its own is `adm-ord-tilegroup`) and has no `th` or `td`. Do not add `.fi-orders-group` or
-   `adm-rows` to it: the first choice of "both lines" would frame every field. The frame of a tile is its own and is the same
-   in all four choices.
-   How many tiles stand in a row is decided by the width: each is at least 20rem (`min(20rem, 100%)`: on a block narrower
-   than that, one tile and no overflow), as many as fit, the room left over shared out. `auto-fit`, not `auto-fill`: the
-   tracks no tile fills collapse, so one tile (46% of the orders have one line) takes the width of the block instead of a
-   fifth of it, which is a shorter tile. A tile never grows past 40rem, so a lone tile does not stretch across a block of
-   1800 px. No number of columns is written anywhere. */
-.adm-ord-tilegroup { min-width: 0; }
-
-.adm-ord-tilegrid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
-    gap: 0.5rem;
-}
-
-.adm-ord-tile {
-    display: flex;
-    gap: 0.625rem;
-    min-width: 0;
-    max-width: 40rem;
-    padding: 0.375rem 0.5rem;
-    border: 1px solid var(--adm-grid-line);
-    border-radius: 0.375rem;
-    font-size: 0.8125rem;
-    line-height: 1.125rem;
-}
-
-/* The pointer lights the tile with the SAME shade as a row (P-288, ADR 0032): the variable, never a literal. */
-.adm-ord-tile:hover { background-color: var(--adm-row-hover); }
-
-/* The thumbnail's place, kept when there is no thumbnail (the table keeps its cell). The number of the line sits on its corner. */
-.adm-ord-tile__lead {
-    flex: none;
-    position: relative;
-    width: 3rem;
-    min-height: 3rem;
-}
-
-.adm-ord-tile__no {
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: 1;
-    min-width: 1.125rem;
-    padding: 0 0.25rem;
-    border-radius: 0 0 0.25rem 0;
-    font-size: 0.6875rem;
-    line-height: 1rem;
-    text-align: center;
-    color: var(--gray-600);
-    background: var(--gray-100);
-}
-
-.dark .adm-ord-tile__no {
-    color: var(--gray-300);
-    background: var(--gray-700);
-}
-
-/* The fields run in lines and wrap by their own width: a label (quiet) and its value side by side, so a tile is a few
-   lines, not a column of eight. The name and the "no booking" sentence take a whole line. Nothing is cut: a name of 92
-   characters goes onto more lines (`overflow-wrap`); the height of a row of tiles is the grid's, not an ellipsis. */
-.adm-ord-tile__fields {
-    flex: 1 1 auto;
-    min-width: 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    align-content: flex-start;
-    gap: 0 0.875rem;
-    margin: 0;
-}
-
-.adm-ord-tile__fields > div {
-    display: flex;
-    align-items: baseline;
-    gap: 0.25rem;
-    min-width: 0;
-}
-
-.adm-ord-tile__fields dt {
-    font-size: 0.6875rem;
-    color: var(--gray-500);
-}
-
-.adm-ord-tile__fields dd { margin: 0; }
-
-.adm-ord-field--name,
-.adm-ord-field--wide { flex: 1 1 100%; }
-
-/* The name needs no label to be read as the name; its word stays in the markup for a reader that reads words. */
-.adm-ord-field--name dt {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-}
-
-.adm-ord-field--name dd { min-width: 0; overflow-wrap: anywhere; }
-
-/* "(9 днів)" follows the dates while there is room, whatever the owner chose for the column (P-285): a field is not a
-   column, and a second line here is a line of the tile. It still wraps between the two parts, never inside one. */
-.adm-ord-tile .adm-ord-term-days--under { display: inline; }
-
-/* The tone of the dates (P-267) paints the field of the term, as it paints the cell of the table. */
-.adm-ord-tile__fields > [data-field="term"] { border-radius: 0.25rem; padding: 0 0.25rem; margin: 0 -0.25rem; }
-
-.adm-ord-tiles-total {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.125rem 1rem;
-    margin-top: 0.5rem;
-    padding: 0.375rem 0.5rem;
-    border-top: 1px solid var(--gray-300);
-    font-size: 0.8125rem;
-    font-weight: 600;
-}
-
-.dark .adm-ord-tiles-total { border-top-color: var(--gray-600); }
-
-.adm-ord-total__label {
-    font-weight: 400;
-    color: var(--gray-500);
 }
 
 .fi-orders-muted {

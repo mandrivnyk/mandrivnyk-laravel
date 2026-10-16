@@ -4,7 +4,6 @@ namespace App\Modules\Orders\Filament\Resources\Orders;
 
 use App\Enums\OrderCardBlock;
 use App\Enums\OrderItemColumn;
-use App\Enums\OrderItemsLayout;
 use App\Enums\OrderCardWidth;
 use App\Modules\Customers\Filament\ClientSearch;
 use App\Modules\Customers\Filament\PhoneShape;
@@ -210,8 +209,7 @@ class OrderResource extends Resource
             ]),
             OrderCardBlock::Client->value => fn (): Section => Section::make(fn (?Order $record) => OrderCardPresenter::clientHeading($record))->key('order-card-client')->schema([]),
             OrderCardBlock::Items->value => fn (): Section => Section::make('Позиції')->schema([
-                // P-289: the user's layout is read here, where the block is drawn, not in the layout of every page.
-                View::make((Auth::user()?->orderItemsLayout() ?? OrderItemsLayout::Table) === OrderItemsLayout::Tiles ? 'filament.orders.items-tiles' : 'filament.orders.items')->viewData(fn (?Order $record): array => [
+                View::make('filament.orders.items')->viewData(fn (?Order $record): array => [
                     'groups' => $record ? OrderCardPresenter::itemGroups($record) : null,
                     'orderId' => $record?->getKey(),
                     'columns' => Auth::user()?->orderItemColumns() ?? OrderItemColumn::defaultOrder(),
