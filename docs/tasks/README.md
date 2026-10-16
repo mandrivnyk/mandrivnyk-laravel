@@ -351,7 +351,7 @@
 | P-294 | [Прибрати плитку позицій](P-294-the-tiles-of-the-positions-go-away.md) | porter | done |
 | P-295 | [Кнопка ширини блока](P-295-the-button-changes-everything-but-its-own-block.md) | porter | done |
 | P-296 | [Блоки пакуються щільно](P-296-the-blocks-pack-instead-of-lining-up.md) | porter | done |
-| P-297 | [Кнопка на «Позиціях»](P-297-the-button-on-the-forced-block-promises-what-is-already-done.md) | porter | review |
+| P-297 | [Кнопка на «Позиціях»](P-297-the-button-on-the-forced-block-promises-what-is-already-done.md) | porter | done |
 | P-298 | [Темна тема без дірок](P-298-the-board-has-no-dark-theme-at-all.md) | porter | todo |
 | P-299 | [Шапка видачі](P-299-a-header-of-369-pixels-with-letters-in-a-column.md) | porter | todo |
 
