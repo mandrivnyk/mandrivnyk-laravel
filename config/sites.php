@@ -58,6 +58,22 @@ return [
             'minimum_products' => 4,
             'repeat_header_every' => 8,
         ],
+
+        /*
+         * P-326: the product sets of the home page, in the order of legacy's theme settings
+         * (`homepage_productset1_*`, `homepage_productset2_*` in the live `theme.xml` of `supreme`; the
+         * third is off). `slug` is the set's id in our collections (legacy `shop_set.id`), `limit` the
+         * theme's `homepage_productset*_limit` (36; the template caps a set at 50). The FIRST set's id is
+         * `bestsellers`, which is no set of production's database (it has `promo` and `123` only), so legacy
+         * prints nothing for it and so do we: the entry stays because it is what the theme says, not because
+         * it shows. The headings are in `lang/<locale>/home.php`, under the same slug.
+         */
+        'home' => [
+            'collections' => [
+                ['slug' => 'bestsellers', 'limit' => 36],
+                ['slug' => 'promo', 'limit' => 36],
+            ],
+        ],
     ],
 
     /*

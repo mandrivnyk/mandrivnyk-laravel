@@ -4,6 +4,7 @@ namespace Tests\Feature\Sites;
 
 use App\Modules\Content\Models\Blog;
 use App\Modules\Content\Models\StaticPage;
+use App\Modules\Rental\Models\CatalogueCollection;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Enums\LocationRole;
@@ -11,6 +12,7 @@ use App\Modules\Rental\Enums\OccupancyCause;
 use App\Modules\Rental\Enums\AttributeStatus;
 use App\Modules\Rental\Enums\AttributeValueType;
 use App\Modules\Rental\Models\CatalogueAttribute;
+use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueAttributeValue;
 use App\Modules\Rental\Models\CatalogueAttributeValueOption;
 use App\Modules\Rental\Models\CatalogueImage;
@@ -121,6 +123,18 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         $category->update(['includes_subcategory_products' => true]);
         $category->products()->attach([$tracked->id => ['sort' => 0], $counted->id => ['sort' => 1]]);
         $this->category('guard-subcategory')->update(['parent_id' => $category->id]);
+
+        // P-326: the home page is the sixth kind of page with products on it (a product set) and the one that
+        // also lists categories. The two fleet models are in the set `promo` (the one the theme shows), and
+        // the guard category is a root that is also flagged for the home page, with its subcategory flagged
+        // too - so the walk looks at a home page with a set, roots and popular categories on it, not at the
+        // bare frame (the guard has been blind six times, each time on fixture data).
+        $promo = CatalogueCollection::create(['legacy_id' => 'promo', 'slug' => 'promo', 'sort' => 2]);
+        $promo->translations()->create(['locale' => 'ru', 'name' => 'guard-set']);
+        $promo->entries()->create(['catalogue_product_id' => $tracked->id, 'sort' => 0, 'legacy_id' => 'promo:tracked']);
+        $promo->entries()->create(['catalogue_product_id' => $counted->id, 'sort' => 1, 'legacy_id' => 'promo:counted']);
+        $category->update(['show_on_homepage' => true]);
+        CatalogueCategory::query()->where('slug', 'guard-subcategory')->update(['show_on_homepage' => true]);
 
         // P-306: the product page prints a gallery, variants, a tariff, tags and characteristics,
         // so the models that carry the fleet have all of them - a page with nothing on it would
@@ -495,6 +509,56 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
     }
 
     /**
+     * P-326 / ADR 0010: the home page lists a set of products - the two fleet models - and categories. It
+     * must really print them (a card per model, with the price of its tariff, the guard category among the
+     * roots and the popular ones), in both languages, as HTML and as JSON; none of the fleet may be in the
+     * body, the headers or the structured data (every key of which is checked as a key, not as text); and
+     * take the fleet away - bookings, units, stock, capacity - and both pages come back byte for byte.
+     */
+    public function test_the_home_page_prints_its_set_and_categories_and_nothing_of_the_fleet(): void
+    {
+        $bodies = [];
+        foreach (['/', '/ru/'] as $path) {
+            foreach ([[], ['Accept' => 'application/json']] as $headers) {
+                $response = $this->withHeaders($headers)->get($this->at($path))->assertOk();
+                $body = $response->getContent();
+                $everything = $body."\n".$response->headers;
+
+                $this->assertStringContainsString('data-collection="promo"', $body, "{$path} prints the set: the fixture reaches the real page");
+                $this->assertStringContainsString('/product/guard-tracked/', $body);
+                $this->assertStringContainsString('/product/guard-counted/', $body);
+                $this->assertStringContainsString('250', $body, 'the price from the variants is on the page');
+                $this->assertStringContainsString('/category/guard-category/', $body);
+                $this->assertStringContainsString('/category/guard-subcategory/', $body);
+                foreach ([...self::SECRETS, ...self::SECRET_NUMBERS] as $secret) {
+                    $this->assertStringNotContainsString($secret, $everything, "{$path} prints {$secret}");
+                }
+                foreach (self::STOCK_WORDS as $word) {
+                    $this->assertStringNotContainsString($word, strtolower($everything), "{$path} prints {$word}");
+                }
+                $bodies[] = [$path, $headers, $body];
+            }
+
+            $blocks = $this->jsonLdBlocks($this->get($this->at($path))->getContent());
+            $this->assertContains('Organization', $this->jsonLdTypes($blocks), "{$path} has structured data");
+            foreach ($this->jsonLdKeys($blocks) as $key) {
+                if (! in_array($key, ['availableLanguage'], true)) {
+                    $this->assertDoesNotMatchRegularExpression('~avail|stock|inventor|capacity|booked|blocked|reserv|quantity~i', $key, "{$path} has the key {$key} in its structured data");
+                }
+            }
+        }
+
+        Occupancy::query()->delete();
+        RentalBooking::query()->delete();
+        FleetUnit::query()->delete();
+        CatalogueVariantStock::query()->delete();
+        CatalogueProduct::query()->update(['tracks_units' => false, 'fleet_capacity' => null]);
+        foreach ($bodies as [$path, $headers, $before]) {
+            $this->assertSame($before, $this->withHeaders($headers)->get($this->at($path))->getContent(), "{$path} changed when the fleet was taken away");
+        }
+    }
+
+    /**
      * @return list<string> every GET address of the storefront host, parameters filled with seeded slugs
      */
     private function storefrontAddresses(): array
@@ -567,6 +631,7 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
     public function test_no_storefront_address_prints_anything_about_the_fleet(): void
     {
         $checked = 0;
+        $withWebSite = [];
 
         foreach ($this->storefrontAddresses() as $path) {
             foreach ([[], ['Accept' => 'application/json']] as $headers) {
@@ -587,9 +652,15 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
                 foreach (self::STOCK_WORDS as $word) {
                     $this->assertStringNotContainsString($word, $lower, "{$path} prints the stock word {$word}");
                 }
+                if ($headers === [] && $response->getStatusCode() === 200 && in_array('WebSite', $this->jsonLdTypes($this->jsonLdBlocks($response->getContent())), true)) {
+                    $withWebSite[] = $path;
+                }
                 $checked++;
             }
         }
+
+        // P-326: production prints `WebSite` on exactly one page of 454 - the Ukrainian home page.
+        $this->assertSame(['/'], $withWebSite, 'WebSite is on one page of the storefront, the Ukrainian home page');
 
         $this->assertGreaterThanOrEqual(14, $checked, 'the guard looked at too few responses to mean anything');
     }
