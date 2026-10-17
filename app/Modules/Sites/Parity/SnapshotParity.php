@@ -64,9 +64,17 @@ final class SnapshotParity
      *                           [exact set of fields, reason]. A mismatch that is the same path with the same set of fields
      *                           goes to `known`, not to `mismatches`; every other one stays unexplained. A listed row that no
      *                           mismatch matched - the text came to agree, or a different set of fields differs - comes
-     *                           back as `stale` and, like a new mismatch, fails the run
+     *                           back as `stale` and, like a new mismatch, fails the run. P-323: a row may carry a third element, the
+     *                           fingerprint of OUR value ({@see KnownSnapshotDivergences::fingerprint()}); our value being another one
+     *                           makes the mismatch unexplained, whatever the set of fields
+     * @param  ?array<string, array{0: string, 1: string}>  $knownUnanswered  P-323: {@see KnownAddressGaps::unanswered()}; null - the
+     *                           unanswered are listed and not judged. Given: one that is not listed is unexplained, a listed one that is
+     *                           answered now is stale, both fail the run
+     * @param  ?array<string, array{0: string, 1: string}>  $knownExtra  P-323: the same for `$served` addresses the snapshot lacks
+     * @param  ?array<string, array{0: int, 1: string, 2: string}>  $knownBlind  P-323: {@see KnownAddressGaps::notCompared()}; null -
+     *                           the pages not compared are listed and not judged. Given: a class whose count differs from the listed one fails
      */
-    public function run(Snapshot $snapshot, string $ourRoot, bool $withText = false, array $served = [], bool $withTypes = false, array $known = []): ParityResult
+    public function run(Snapshot $snapshot, string $ourRoot, bool $withText = false, array $served = [], bool $withTypes = false, array $known = [], ?array $knownUnanswered = null, ?array $knownExtra = null, ?array $knownBlind = null): ParityResult
     {
         $theirRoot = $this->origin($snapshot->sourceUrl);
         $checked = 0;
@@ -77,6 +85,9 @@ final class SnapshotParity
         $textSkipped = 0;
         $typesCompared = 0;
         $typesSkipped = 0;
+        $blind = [];
+        $notPages = [];
+        $pinBroken = [];
 
         foreach ($snapshot->pages as $expected) {
             $path = substr($expected->url, strlen($theirRoot));
@@ -90,6 +101,10 @@ final class SnapshotParity
 
             $checked++;
             $found = [];
+
+            if ($expected->status !== 200) {
+                $notPages[] = ['path' => $path, 'status' => $expected->status];
+            }
 
             if ($got['status'] !== $expected->status) {
                 $found['status'] = [$expected->status, $got['status']];
@@ -130,6 +145,7 @@ final class SnapshotParity
                         }
                     } else {
                         $textSkipped++;
+                        $blind[self::blindClass($path)][] = $path;
                     }
                 }
 
@@ -150,7 +166,13 @@ final class SnapshotParity
             if ($found !== []) {
                 $entry = ['url' => $expected->url, 'fields' => $found];
                 if (isset($known[$path]) && $this->sameFields($known[$path][0], array_keys($found))) {
-                    $explained[] = $entry + ['reason' => $known[$path][1]];
+                    $ours = KnownSnapshotDivergences::fingerprint(array_map(fn (array $pair) => $pair[1], $found));
+                    if (isset($known[$path][2]) && $known[$path][2] !== $ours) {
+                        $pinBroken[$path] = true;
+                        $mismatches[] = $entry + ['pinned' => 'our value is not the one the listed row pinned (listed '.$known[$path][2].', ours now '.$ours.')'];
+                    } else {
+                        $explained[] = $entry + ['reason' => $known[$path][1], 'ours' => $ours];
+                    }
                 } else {
                     $mismatches[] = $entry;
                 }
@@ -162,12 +184,59 @@ final class SnapshotParity
         $matched = array_map(fn (array $entry) => substr($entry['url'], strlen($theirRoot)), $explained);
         $stale = [];
         foreach ($known as $path => [$fields]) {
-            if (! in_array($path, $matched, true)) {
+            if (! in_array($path, $matched, true) && ! isset($pinBroken[$path])) {
                 $stale[$path] = $fields;
             }
         }
 
-        return new ParityResult(total: count($snapshot->pages), checked: $checked, unanswered: $unanswered, mismatches: $mismatches, textCompared: $textCompared, textSkipped: $textSkipped, extra: $extra, typesCompared: $typesCompared, typesSkipped: $typesSkipped, known: $explained, stale: $stale);
+        [$unansweredUnexplained, $unansweredKnown, $unansweredStale] = $this->judge($unanswered, $knownUnanswered);
+        [$extraUnexplained, $extraKnown, $extraStale] = $this->judge($extra, $knownExtra);
+
+        $drift = [];
+        if ($knownBlind !== null) {
+            foreach (array_unique([...array_keys($blind), ...array_keys($knownBlind)]) as $class) {
+                $actual = count($blind[$class] ?? []);
+                $expectedCount = $knownBlind[$class][0] ?? 0;
+                if ($actual !== $expectedCount) {
+                    $drift[$class] = ['expected' => $expectedCount, 'actual' => $actual];
+                }
+            }
+        }
+
+        return new ParityResult(total: count($snapshot->pages), checked: $checked, unanswered: $unanswered, mismatches: $mismatches, textCompared: $textCompared, textSkipped: $textSkipped, extra: $extra, typesCompared: $typesCompared, typesSkipped: $typesSkipped, known: $explained, stale: $stale, unansweredUnexplained: $unansweredUnexplained, unansweredKnown: $unansweredKnown, unansweredStale: $unansweredStale, extraUnexplained: $extraUnexplained, extraKnown: $extraKnown, extraStale: $extraStale, blind: $blind, blindDrift: $drift, notPages: $notPages);
+    }
+
+    /**
+     * P-323: class of a 200 page that is not asked for its text and types: the home page, a blog address
+     * (the first segment is the path of a blog in config `sites.blogs`) or - everything else - a static page.
+     * What is a landing, a category or a product never gets here.
+     */
+    public static function blindClass(string $path): string
+    {
+        $kind = ParityResult::kind($path);
+        if ($kind === 'home') {
+            return KnownAddressGaps::CLASS_HOME;
+        }
+
+        return in_array($kind, array_column((array) config('sites.blogs'), 'path'), true) ? KnownAddressGaps::CLASS_BLOG : KnownAddressGaps::CLASS_STATIC;
+    }
+
+    /**
+     * @param  list<string>  $found  the paths that are so (unanswered, extra)
+     * @param  ?array<string, array{0: string, 1: string}>  $listed
+     * @return array{0: list<string>, 1: array<string, array{0: string, 1: string}>, 2: array<string, array{0: string, 1: string}>} unexplained, known, stale
+     */
+    private function judge(array $found, ?array $listed): array
+    {
+        if ($listed === null) {
+            return [[], [], []];
+        }
+
+        return [
+            array_values(array_filter($found, fn (string $path) => ! isset($listed[$path]))),
+            array_intersect_key($listed, array_flip($found)),
+            array_diff_key($listed, array_flip($found)),
+        ];
     }
 
     /** P-321: whether the address is one of the intent landings' (config `sites.landings`), in either language. */
