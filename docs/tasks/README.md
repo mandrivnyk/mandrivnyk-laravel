@@ -359,11 +359,11 @@
 | P-302 | [Мовна готовність](P-302-the-storefront-would-serve-an-empty-name.md) | porter | done |
 | P-303 | [Набір сторінок вітрини](P-303-which-pages-the-storefront-owes.md) | legacy-scout | done |
 | P-304 | [Каркас вітрини](P-304-the-frame-that-answers-451-addresses.md) | porter | done |
-| P-305 | [Сторінка категорії](P-305-the-category-page.md) | porter | review |
-| P-306 | [Сторінка товару](P-306-the-product-page.md) | porter | review |
-| P-307 | [Таблиця цін](P-307-the-price-table.md) | porter | review |
-| P-308 | [Дані статичних сторінок](P-308-the-static-pages-have-no-table.md) | etl-builder | review |
-| P-309 | [Добірки й супутні](P-309-collections-and-related-products.md) | etl-builder | review |
+| P-305 | [Сторінка категорії](P-305-the-category-page.md) | porter | done |
+| P-306 | [Сторінка товару](P-306-the-product-page.md) | porter | done |
+| P-307 | [Таблиця цін](P-307-the-price-table.md) | porter | done |
+| P-308 | [Дані статичних сторінок](P-308-the-static-pages-have-no-table.md) | etl-builder | done |
+| P-309 | [Добірки й супутні](P-309-collections-and-related-products.md) | etl-builder | done |
 | P-310 | [Слаги чайників](P-310-two-slugs-the-live-site-cannot-find.md) | porter | todo |
 
 ## Порядок роботи
