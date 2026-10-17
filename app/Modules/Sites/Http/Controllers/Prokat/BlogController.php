@@ -1,0 +1,132 @@
+<?php
+
+namespace App\Modules\Sites\Http\Controllers\Prokat;
+
+use App\Modules\Content\Models\Blog;
+use App\Modules\Content\Models\BlogPost;
+use App\Modules\Sites\Seo\BlogPostMeta;
+use App\Modules\Sites\Support\StorefrontUrl;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+/**
+ * P-320: the blog of a language - its index (`/news/`, `/turistichniy-prokat-mandrivnyk/`) and a post
+ * (`<index>/<slug>/`).
+ *
+ * **The language is the route's.** A blog has one language and lives at its own root address with no
+ * language prefix, the Russian one too (the snapshot has no blog address under `/ru/`); a departure
+ * from ADR 0009's prefix rule. `routes/prokat.php` registers the pair of routes once per entry of
+ * `config('sites.blogs')` and the locale middleware sets the language, as for every other page.
+ *
+ * **No pair, no `hreflang` between posts.** The two blogs' indexes are translations of each other
+ * (legacy `head.html` says so and prints it), so the index prints the set. A post has no pair in
+ * our data (P-313: `blog_post_params` is empty in the dump), so a post prints none and its language
+ * switch holds its own language only.
+ *
+ * **Comments are not shown and not taken.** All 10 of legacy's are `deleted` and legacy's storefront
+ * hides those; the page has no list and no form.
+ *
+ * The post slug is looked up the way the column looks things up (blind to case), then compared byte
+ * for byte; another spelling answers 301 to the stored one - the rule of products, categories and
+ * static pages. Only `published` posts of a `public` blog exist for the storefront.
+ *
+ * The text is printed as stored, with legacy's one theme rule (`page.html`/`post.html`): the title is
+ * the only `<h1>`, so an `<h1>` inside the text becomes `<h2>`. Legacy runs the text through Smarty
+ * only when `can_use_smarty` is on; the blog app's config has it off, so nothing is evaluated.
+ *
+ * The list is not paged: legacy shows 10 posts to a page, and each blog has 6 (7 in the snapshot).
+ * Paging arrives with the first blog that has more.
+ */
+class BlogController extends StorefrontController
+{
+    public function index(Request $request): Response
+    {
+        $locale = app()->getLocale();
+        $blog = $this->blog($locale);
+        if ($blog === null) {
+            return NotFoundController::response($request);
+        }
+
+        $posts = $blog->posts()
+            ->where('status', 'published')
+            ->orderByDesc('published_at')
+            ->orderByDesc('id')
+            ->get()
+            ->map(fn (BlogPost $post) => [
+                'title' => $post->title,
+                'href' => StorefrontUrl::blog($locale, $post->slug),
+                'date' => self::moment($post->published_at)?->locale($locale)->translatedFormat('j F Y'),
+                'datetime' => self::moment($post->published_at)?->format('Y-m-d'),
+                'text' => self::text($post->body_before_cut ?? $post->body),
+                'cut' => $post->body_before_cut !== null,
+                'label' => $post->cut_link_label,
+            ]);
+
+        // The two indexes are each other's translation, so both are given and the set is printed.
+        $paths = [];
+        foreach (array_keys((array) config('sites.blogs')) as $other) {
+            $paths[$other] = StorefrontUrl::blog($other);
+        }
+
+        return $this->pageAt($request, 'sites.prokat.blog-index', $paths, [
+            'title' => __('sites.blog.title'),
+            'description' => __('sites.blog.description'),
+            'heading' => __('sites.blog.h1'),
+            'posts' => $posts,
+        ]);
+    }
+
+    public function post(Request $request, string $slug): Response|RedirectResponse
+    {
+        $locale = app()->getLocale();
+        $blog = $this->blog($locale);
+        $post = $blog?->posts()->where('status', 'published')->where('slug', $slug)->first();
+
+        if ($post === null) {
+            return NotFoundController::response($request);
+        }
+
+        if ($post->slug !== $slug) {
+            $query = $request->getQueryString();
+
+            return redirect()->to(
+                $request->getSchemeAndHttpHost().StorefrontUrl::blog($locale, $post->slug).($query !== null ? '?'.$query : ''),
+                301,
+            );
+        }
+
+        $meta = BlogPostMeta::for($post->title, $post->meta_title, $post->meta_description, $post->body, $post->body_before_cut);
+
+        return $this->pageAt($request, 'sites.prokat.blog-post', [$locale => StorefrontUrl::blog($locale, $post->slug)], [
+            'title' => $meta['title'],
+            'description' => $meta['description'],
+            'heading' => $post->title,
+            'date' => self::moment($post->published_at)?->locale($locale)->translatedFormat('j F Y'),
+            'datetime' => self::moment($post->published_at)?->format('Y-m-d\TH:i'),
+            'content' => self::text($post->body),
+            'indexHref' => StorefrontUrl::blog($locale),
+        ], hreflang: false);
+    }
+
+    private function blog(string $locale): ?Blog
+    {
+        return Blog::query()
+            ->where('slug', (string) config("sites.blogs.{$locale}.blog"))
+            ->where('locale', $locale)
+            ->where('status', 'public')
+            ->first();
+    }
+
+    /** The column is read as the string the importer wrote (the model casts nothing, and P-313's idempotency counts on it). */
+    private static function moment(mixed $value): ?CarbonImmutable
+    {
+        return $value === null ? null : CarbonImmutable::parse((string) $value);
+    }
+
+    private static function text(string $html): string
+    {
+        return (string) preg_replace(['~<h1([^>]*)>~i', '~</h1>~i'], ['<h2$1>', '</h2>'], $html);
+    }
+}

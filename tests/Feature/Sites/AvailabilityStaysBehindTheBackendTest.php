@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Sites;
 
+use App\Modules\Content\Models\Blog;
 use App\Modules\Content\Models\StaticPage;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\FleetUnitStatus;
@@ -133,6 +134,18 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         $page = StaticPage::create(['is_published' => true, 'sort' => 0]);
         foreach (['uk', 'ru'] as $locale) {
             $page->translations()->create(['locale' => $locale, 'slug' => 'guard-tracked/', 'name' => 'guard-static-'.$locale, 'content' => '<p>guard-static-text</p>']);
+        }
+
+        // P-320: a blog index and a blog post are the fifth and sixth kinds of page, reached by routes
+        // of their own (`/news/`, `/news/{slug}`), one pair per blog. The walk fills the post's
+        // parameter with `guard-post`, so a published post of that slug exists in each blog - without
+        // it the walk would get a 404 there and see neither the index's list nor the post.
+        foreach ((array) config('sites.blogs') as $locale => $config) {
+            $blog = Blog::create(['locale' => $locale, 'slug' => $config['blog'], 'name' => 'guard-blog-'.$locale, 'status' => 'public', 'sort' => 0]);
+            $blog->posts()->create([
+                'slug' => 'guard-post', 'title' => 'guard-blog-post-'.$locale, 'status' => 'published',
+                'published_at' => '2024-02-18 14:35:29', 'body' => '<p>guard-blog-text</p>',
+            ]);
         }
     }
 
@@ -304,6 +317,31 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
     }
 
     /**
+     * P-320: the blog index lists the posts and the post prints its text; neither may print anything
+     * of the fleet. The text must be there - otherwise this passes on a 404 or an empty list - in
+     * the body and the headers, in both blogs, as HTML and as JSON.
+     */
+    public function test_the_blog_index_and_the_blog_post_print_their_text_and_nothing_of_the_fleet(): void
+    {
+        foreach (['/turistichniy-prokat-mandrivnyk/' => 'uk', '/news/' => 'ru'] as $index => $locale) {
+            foreach ([[$index, 'guard-blog-post-'.$locale], [$index.'guard-post/', 'guard-blog-text']] as [$path, $printed]) {
+                foreach ([[], ['Accept' => 'application/json']] as $headers) {
+                    $response = $this->withHeaders($headers)->get($this->at($path))->assertOk();
+                    $everything = $response->getContent()."\n".$response->headers;
+
+                    $this->assertStringContainsString($printed, $everything, "{$path} prints its content");
+                    foreach ([...self::SECRETS, ...self::SECRET_NUMBERS] as $secret) {
+                        $this->assertStringNotContainsString($secret, $everything, "{$path} prints {$secret}");
+                    }
+                    foreach (self::STOCK_WORDS as $word) {
+                        $this->assertStringNotContainsString($word, strtolower($everything), "{$path} prints {$word}");
+                    }
+                }
+            }
+        }
+    }
+
+    /**
      * @return list<string> every GET address of the storefront host, parameters filled with seeded slugs
      */
     private function storefrontAddresses(): array
@@ -325,6 +363,11 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
                 }
                 $this->assertSame('slug', $m[1], "Route {$route->uri()} has a parameter the availability guard does not know how to fill; teach it here, do not skip it.");
 
+                // P-320: a blog post is found by the slug of the fixture's post, not of a product.
+                if (str_starts_with((string) $route->getName(), 'prokat.blog.')) {
+                    return 'guard-post';
+                }
+
                 return str_contains($route->uri(), 'category/') ? 'guard-category' : 'guard-tracked';
             }, $uri);
 
@@ -340,6 +383,11 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         // P-312: the static page route is in the walk (its parameter is filled with the page's slug).
         $this->assertContains('/guard-tracked/', $addresses);
         $this->assertContains('/ru/guard-tracked/', $addresses);
+        // P-320: the four blog addresses are in the walk (index and post, in each blog).
+        foreach (['uk' => 'turistichniy-prokat-mandrivnyk', 'ru' => 'news'] as $path) {
+            $this->assertContains("/{$path}/", $addresses);
+            $this->assertContains("/{$path}/guard-post/", $addresses);
+        }
 
         // The second seeded product is a counted model; its page is reached through the same route.
         $addresses[] = '/product/guard-counted/';

@@ -60,6 +60,19 @@ return [
         ],
     ],
 
+    /*
+     * P-320: the two blogs. A blog has ONE language and lives at its own root address WITHOUT the
+     * language prefix - the Russian one at `/news/` too, not under `/ru/` (the snapshot has no
+     * blog address under `/ru/` at all; a departure from ADR 0009). So the language of a blog page
+     * comes from the route, which `routes/prokat.php` registers once per entry here: language =>
+     * the first path segment (legacy's `wa-config/routing.php`: `news/*` and
+     * `turistichniy-prokat-mandrivnyk/*`) and the slug of the blog row.
+     */
+    'blogs' => [
+        'uk' => ['path' => 'turistichniy-prokat-mandrivnyk', 'blog' => 'turistichniy-prokat-mandrivnyk'],
+        'ru' => ['path' => 'news', 'blog' => 'ekipirovochnyy-tsentr-mandrivnyk'],
+    ],
+
     'default_locale' => 'uk',
 
     /*

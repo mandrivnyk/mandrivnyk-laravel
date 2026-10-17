@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Sites\Http\Controllers\Prokat\BlogController;
 use App\Modules\Sites\Http\Controllers\Prokat\CategoryController;
 use App\Modules\Sites\Http\Controllers\Prokat\HomeController;
 use App\Modules\Sites\Http\Controllers\Prokat\LegacyUkrainianPrefixController;
@@ -42,6 +43,18 @@ Route::get('{path}', RetiredPageAddressController::class)
 
 // Old Ukrainian prefix (step 17): `/ua/...` -> `/...`.
 Route::get('ua/{rest?}', LegacyUkrainianPrefixController::class)->where('rest', '.*');
+
+// P-320: the blogs. One segment each, WITHOUT a language prefix (`/news/` is Russian, the other is
+// Ukrainian: the language is the route's, see config/sites.php). Before the static-page route
+// below, which would otherwise take `/news/` for a page called "news".
+foreach ((array) config('sites.blogs') as $locale => $blog) {
+    Route::middleware(SetStorefrontLocale::class.':'.$locale)
+        ->name("prokat.blog.{$locale}.")
+        ->group(function () use ($blog) {
+            Route::get($blog['path'], [BlogController::class, 'index'])->name('index');
+            Route::get($blog['path'].'/{slug}', [BlogController::class, 'post'])->where('slug', '[^/]+')->name('post');
+        });
+}
 
 // P-312: static pages, `/<slug>/` in each language - the slug is that language's own (see
 // StaticPageController). One segment that is not a reserved first segment (the admin's and the

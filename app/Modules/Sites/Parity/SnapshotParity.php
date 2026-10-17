@@ -38,8 +38,11 @@ final class SnapshotParity
 
     /**
      * @param  string  $ourRoot  scheme and host the storefront prints in its own absolute URLs
+     * @param  list<string>  $served  P-320: paths the storefront serves that are asked to be checked against
+     *                               the snapshot's own list; those the snapshot lacks come back as `extra`
+     *                               - a record we have and production's sitemap does not, not a mismatch
      */
-    public function run(Snapshot $snapshot, string $ourRoot, bool $withText = false): ParityResult
+    public function run(Snapshot $snapshot, string $ourRoot, bool $withText = false, array $served = []): ParityResult
     {
         $theirRoot = $this->origin($snapshot->sourceUrl);
         $checked = 0;
@@ -105,7 +108,10 @@ final class SnapshotParity
             }
         }
 
-        return new ParityResult(total: count($snapshot->pages), checked: $checked, unanswered: $unanswered, mismatches: $mismatches, textCompared: $textCompared, textSkipped: $textSkipped);
+        $known = array_map(fn ($page) => substr($page->url, strlen($theirRoot)), $snapshot->pages);
+        $extra = array_values(array_diff($served, $known));
+
+        return new ParityResult(total: count($snapshot->pages), checked: $checked, unanswered: $unanswered, mismatches: $mismatches, textCompared: $textCompared, textSkipped: $textSkipped, extra: $extra);
     }
 
     private function origin(string $url): string

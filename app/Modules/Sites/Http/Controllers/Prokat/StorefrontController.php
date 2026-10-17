@@ -33,15 +33,16 @@ abstract class StorefrontController extends Controller
      *
      * @param  array<string, string>  $paths  language => path of this same page
      * @param  array<string, mixed>  $data
+     * @param  bool  $hreflang  false: the page prints no `hreflang` at all (P-320: a blog post has no pair)
      */
-    protected function pageAt(Request $request, string $view, array $paths, array $data): Response
+    protected function pageAt(Request $request, string $view, array $paths, array $data, bool $hreflang = true): Response
     {
         $locale = app()->getLocale();
         $root = $request->getSchemeAndHttpHost();
 
         return response()->view($view, $data + [
             'canonical' => $root.$paths[$locale],
-            'alternates' => Hreflang::for($paths, $root),
+            'alternates' => $hreflang ? Hreflang::for($paths, $root) : null,
             'switch' => array_map(static fn (string $path) => $root.$path, $paths),
         ]);
     }

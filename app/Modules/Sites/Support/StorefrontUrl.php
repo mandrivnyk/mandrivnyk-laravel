@@ -37,6 +37,20 @@ final class StorefrontUrl
     }
 
     /**
+     * P-320: a blog address - `/news/`, `/news/<post-slug>/` - which carries NO language prefix: the
+     * blog of a language lives at its own root segment (config sites.blogs).
+     */
+    public static function blog(string $locale, ?string $postSlug = null): string
+    {
+        $segments = [(string) config("sites.blogs.{$locale}.path")];
+        if ($postSlug !== null) {
+            $segments[] = $postSlug;
+        }
+
+        return '/'.implode('/', array_map('rawurlencode', $segments)).'/';
+    }
+
+    /**
      * @return array<string, string> language => path, for the page whose tail is `$tail`
      */
     public static function inEveryLocale(string $tail = ''): array

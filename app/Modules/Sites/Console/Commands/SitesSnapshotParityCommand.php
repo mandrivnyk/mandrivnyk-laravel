@@ -4,6 +4,7 @@ namespace App\Modules\Sites\Console\Commands;
 
 use App\Modules\Seo\Baseline\Snapshot;
 use App\Modules\Sites\Parity\SnapshotParity;
+use App\Modules\Sites\Support\BlogAddresses;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
@@ -42,7 +43,7 @@ class SitesSnapshotParityCommand extends Command
             ];
         };
 
-        $result = (new SnapshotParity($fetch))->run(Snapshot::fromJson((string) file_get_contents($file)), $root, withText: true);
+        $result = (new SnapshotParity($fetch))->run(Snapshot::fromJson((string) file_get_contents($file)), $root, withText: true, served: BlogAddresses::served());
 
         $this->line("addresses in the snapshot: {$result->total}");
         $this->line("answered by the storefront and compared: {$result->checked}");
@@ -51,12 +52,16 @@ class SitesSnapshotParityCommand extends Command
             $this->line("  {$kind}: {$count}");
         }
         $this->line("title and description compared (category, product): {$result->textCompared}; answered but not compared: {$result->textSkipped}");
+        $this->line('served and not in the snapshot (blog): '.count($result->extra));
         $this->line('mismatches: '.count($result->mismatches));
 
         if ($this->option('list')) {
             foreach ($result->unanswered as $path) {
                 $this->line("  unanswered {$path}");
             }
+        }
+        foreach ($result->extra as $path) {
+            $this->line("  EXTRA {$path}");
         }
         foreach ($result->mismatches as $mismatch) {
             $this->line("  MISMATCH {$mismatch['url']} ".json_encode($mismatch['fields'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
