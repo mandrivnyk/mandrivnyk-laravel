@@ -359,7 +359,7 @@
 | P-302 | [Мовна готовність](P-302-the-storefront-would-serve-an-empty-name.md) | porter | done |
 | P-303 | [Набір сторінок вітрини](P-303-which-pages-the-storefront-owes.md) | legacy-scout | done |
 | P-304 | [Каркас вітрини](P-304-the-frame-that-answers-451-addresses.md) | porter | done |
-| P-305 | [Сторінка категорії](P-305-the-category-page.md) | porter | todo |
+| P-305 | [Сторінка категорії](P-305-the-category-page.md) | porter | review |
 | P-306 | [Сторінка товару](P-306-the-product-page.md) | porter | todo |
 | P-307 | [Таблиця цін](P-307-the-price-table.md) | porter | todo |
 | P-308 | [Дані статичних сторінок](P-308-the-static-pages-have-no-table.md) | etl-builder | todo |
