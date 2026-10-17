@@ -374,7 +374,7 @@
 | P-317 | [Старі адреси сторінок](P-317-the-retired-page-addresses.md) | porter | review |
 | P-318 | [Старі адреси блогу](P-318-the-retired-blog-addresses.md) | porter | todo |
 | P-319 | [Старі адреси лендінгів](P-319-the-retired-landing-addresses.md) | porter | todo |
-| P-320 | [Блог на вітрині](P-320-the-blog-on-the-storefront.md) | porter | todo |
+| P-320 | [Блог на вітрині](P-320-the-blog-on-the-storefront.md) | porter | review |
 | P-321 | [Лендінги намірів](P-321-the-intent-landings.md) | porter | todo |
 
 ## Порядок роботи
