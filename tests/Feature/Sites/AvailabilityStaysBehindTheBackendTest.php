@@ -148,12 +148,18 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         // of their own (`/news/`, `/news/{slug}`), one pair per blog. The walk fills the post's
         // parameter with `guard-post`, so a published post of that slug exists in each blog - without
         // it the walk would get a 404 there and see neither the index's list nor the post.
+        // P-328: the two guard posts are each other's pair, so the walk meets the page that prints the
+        // `hreflang` set read from `blog_post_params` and a language switch that leads to the other post.
+        $pair = ['seo_hreflang_uk' => '/'.config('sites.blogs.uk.path').'/guard-post/', 'seo_hreflang_ru' => '/'.config('sites.blogs.ru.path').'/guard-post/'];
         foreach ((array) config('sites.blogs') as $locale => $config) {
             $blog = Blog::create(['locale' => $locale, 'slug' => $config['blog'], 'name' => 'guard-blog-'.$locale, 'status' => 'public', 'sort' => 0]);
-            $blog->posts()->create([
+            $post = $blog->posts()->create([
                 'slug' => 'guard-post', 'title' => 'guard-blog-post-'.$locale, 'status' => 'published',
                 'published_at' => '2024-02-18 14:35:29', 'body' => '<p>guard-blog-text</p>',
             ]);
+            foreach ($pair as $name => $value) {
+                $post->params()->create(['name' => $name, 'value' => $value]);
+            }
         }
 
         // P-321: the intent landings are one more kind of page, and the one where the temptation is

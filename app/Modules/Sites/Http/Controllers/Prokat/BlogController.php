@@ -5,6 +5,7 @@ namespace App\Modules\Sites\Http\Controllers\Prokat;
 use App\Modules\Content\Models\Blog;
 use App\Modules\Content\Models\BlogPost;
 use App\Modules\Sites\Seo\BlogPostMeta;
+use App\Modules\Sites\Seo\BlogPostPair;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -20,10 +21,12 @@ use Illuminate\Http\Response;
  * from ADR 0009's prefix rule. `routes/prokat.php` registers the pair of routes once per entry of
  * `config('sites.blogs')` and the locale middleware sets the language, as for every other page.
  *
- * **No pair, no `hreflang` between posts.** The two blogs' indexes are translations of each other
- * (legacy `head.html` says so and prints it), so the index prints the set. A post has no pair in
- * our data (P-313: `blog_post_params` is empty in the dump), so a post prints none and its language
- * switch holds its own language only.
+ * **A pair is named in the data, or there is none.** The two blogs' indexes are translations of each other
+ * (legacy `head.html` says so and prints it), so the index prints the set. A post is paired with the post of
+ * the other blog that its own params name (P-328: `seo_hreflang_uk`/`seo_hreflang_ru`, see {@see BlogPostPair});
+ * it then prints the set and its language switch leads to that post. A post with no pair (2 of the 14 in the dump
+ * of 2026-10-17) prints no `hreflang` and its switch holds its own language only: no pair is made from a slug and
+ * the other blog's index is not put in its place.
  *
  * **Comments are not shown and not taken.** All 10 of legacy's are `deleted` and legacy's storefront
  * hides those; the page has no list and no form.
@@ -99,7 +102,9 @@ class BlogController extends StorefrontController
 
         $meta = BlogPostMeta::for($post->title, $post->meta_title, $post->meta_description, $post->body, $post->body_before_cut);
 
-        return $this->pageAt($request, 'sites.prokat.blog-post', [$locale => StorefrontUrl::blog($locale, $post->slug)], [
+        $pair = BlogPostPair::for($post, $locale);
+
+        return $this->pageAt($request, 'sites.prokat.blog-post', $pair ?? [$locale => StorefrontUrl::blog($locale, $post->slug)], [
             'title' => $meta['title'],
             'description' => $meta['description'],
             'heading' => $post->title,
@@ -107,7 +112,7 @@ class BlogController extends StorefrontController
             'datetime' => self::moment($post->published_at)?->format('Y-m-d\TH:i'),
             'content' => self::text($post->body),
             'indexHref' => StorefrontUrl::blog($locale),
-        ], hreflang: false);
+        ], hreflang: $pair !== null);
     }
 
     private function blog(string $locale): ?Blog

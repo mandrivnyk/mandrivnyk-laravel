@@ -32,12 +32,18 @@ class LegacyBlogRepository implements LegacyBlogSource
             ->orderBy('id')->get();
     }
 
+    public function postParams(): Collection
+    {
+        return DB::connection('legacy_prokat')->table('blog_post_params')
+            ->select('post_id', 'name', 'value')
+            ->orderBy('post_id')->orderBy('name')->get();
+    }
+
     public function notCarried(): array
     {
         $db = DB::connection('legacy_prokat');
 
         return [
-            'blog_post_params' => $db->table('blog_post_params')->count(),
             'blog_page' => $db->table('blog_page')->count(),
             'blog_page_params' => $db->table('blog_page_params')->count(),
             'blog_post.album_id' => $db->table('blog_post')->whereNotNull('album_id')->count(),

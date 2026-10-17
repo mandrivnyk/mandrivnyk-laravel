@@ -5,6 +5,7 @@ namespace App\Modules\Content\Etl;
 use App\Modules\Content\Models\Blog;
 use App\Modules\Content\Models\BlogComment;
 use App\Modules\Content\Models\BlogPost;
+use App\Modules\Content\Models\BlogPostParam;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -19,6 +20,12 @@ use RuntimeException;
  * Every value outside the known sets (blog locale, blog/post/comment status), a post whose
  * language contradicts its blog, a comment whose blog is not its post's blog, a reply whose
  * parent is missing or on another post: the run stops naming the legacy id; nothing is skipped.
+ *
+ * `blog_post_params` (P-328) come across whole, whatever the key: the keys legacy is known to write
+ * ({@see BlogPostParam::KNOWN_NAMES}) and any other, which is carried too and reported by post id and
+ * key (`paramsOutsideTheSet`) so that nobody has to guess it was skipped. A param whose post is not in
+ * the source stops the run. The pair of a post is the two `seo_hreflang_*` keys, named in the data; the
+ * importer makes none.
  *
  * Nothing is cleaned: titles, slugs, HTML and comment texts come across byte for byte, unpublished
  * posts and deleted comments too. Idempotent by `legacy_id`; rows with `legacy_id IS NULL` are
@@ -42,10 +49,11 @@ class BlogImporter
         $blogs = $this->legacy->blogs()->keyBy(fn ($r) => (int) $r->id);
         $posts = $this->legacy->posts()->keyBy(fn ($r) => (int) $r->id);
         $comments = $this->legacy->comments()->keyBy(fn ($r) => (int) $r->id);
+        $params = $this->legacy->postParams();
 
-        $this->assertKnown($blogs, $posts, $comments);
+        $this->assertKnown($blogs, $posts, $comments, $params);
 
-        DB::transaction(function () use ($blogs, $posts, $comments, $summary) {
+        DB::transaction(function () use ($blogs, $posts, $comments, $params, $summary) {
             $blogIds = [];
             foreach ($blogs as $id => $row) {
                 $blog = Blog::firstOrNew(['legacy_id' => $id]);
@@ -85,6 +93,16 @@ class BlogImporter
                 $postIds[$id] = $post->id;
             }
 
+            $kept = [];
+            foreach ($params as $row) {
+                $param = BlogPostParam::firstOrNew(['blog_post_id' => $postIds[(int) $row->post_id], 'name' => $row->name]);
+                $param->fill(['value' => $row->value]);
+                $this->save($param, $summary, 'params');
+                $summary->params++;
+                $kept[] = $param->id;
+                in_array($row->name, BlogPostParam::KNOWN_NAMES, true) || $summary->paramsOutsideTheSet[] = "{$row->post_id}:{$row->name}";
+            }
+
             // A parent is always shallower than its child, so depth then id puts parents first.
             $commentIds = [];
             foreach ($comments->sortBy([['depth', 'asc'], ['id', 'asc']]) as $id => $row) {
@@ -110,7 +128,9 @@ class BlogImporter
                 (int) $row->depth >= 2 && $summary->repliesToReplies++;
             }
 
-            // Rows legacy no longer carries; the hand-made ones (legacy_id NULL) stay.
+            // Rows legacy no longer carries; the hand-made ones (legacy_id NULL) stay. Params belong to the posts
+            // of legacy only: a hand-made post keeps whatever it has.
+            $summary->pruned += BlogPostParam::whereIn('blog_post_id', array_values($postIds))->whereNotIn('id', $kept)->delete();
             $summary->pruned += BlogComment::whereNotNull('legacy_id')->whereNotIn('legacy_id', $comments->keys()->all())->delete();
             $summary->pruned += BlogPost::whereNotNull('legacy_id')->whereNotIn('legacy_id', $posts->keys()->all())->delete();
             $summary->pruned += Blog::whereNotNull('legacy_id')->whereNotIn('legacy_id', $blogs->keys()->all())->delete();
@@ -119,7 +139,7 @@ class BlogImporter
         return $summary;
     }
 
-    private function assertKnown($blogs, $posts, $comments): void
+    private function assertKnown($blogs, $posts, $comments, $params): void
     {
         $bad = [];
 
@@ -154,6 +174,10 @@ class BlogImporter
                     $bad[] = "comment {$id}: parent is not shallower";
                 }
             }
+        }
+
+        foreach ($params as $p) {
+            isset($posts[(int) $p->post_id]) || $bad[] = "param {$p->post_id}:{$p->name}: post not in source";
         }
 
         if ($bad !== []) {

@@ -16,9 +16,10 @@ class BlogMigrationRollbackTest extends TestCase
 {
     use RollsBackMigrationFiles;
 
-    private const MIGRATIONS = ['2026_10_17_000010_create_blog_tables'];
+    // P-328: the params table has a foreign key to `blog_posts`, so its migration goes back with the blog's.
+    private const MIGRATIONS = ['2026_10_17_000010_create_blog_tables', '2026_10_17_000011_create_blog_post_params_table'];
 
-    private const TABLES = ['blogs', 'blog_posts', 'blog_comments'];
+    private const TABLES = ['blogs', 'blog_posts', 'blog_comments', 'blog_post_params'];
 
     protected function tearDown(): void
     {
@@ -43,7 +44,7 @@ class BlogMigrationRollbackTest extends TestCase
         $after = collect(Schema::getTables(DB::connection()->getDatabaseName()))->pluck('name')->all();
         sort($others);
         sort($after);
-        $this->assertSame($others, $after, 'down() removes exactly the three tables up() added');
+        $this->assertSame($others, $after, 'down() removes exactly the tables up() added');
 
         $this->assertSame(0, Artisan::call('migrate'), Artisan::output());
 
@@ -53,6 +54,7 @@ class BlogMigrationRollbackTest extends TestCase
         $this->assertContains(['legacy_id'], $unique('blog_posts'));
         $this->assertContains(['blog_id', 'slug'], $unique('blog_posts'));
         $this->assertContains(['legacy_id'], $unique('blog_comments'));
+        $this->assertContains(['blog_post_id', 'name'], $unique('blog_post_params'));
         $this->assertTrue(Schema::hasColumn('blogs', 'locale'));
         $this->assertFalse(Schema::hasColumn('blog_posts', 'locale'), 'the language belongs to the blog');
         $this->assertSame(5, (int) DB::selectOne("select character_maximum_length l from information_schema.columns where table_schema = database() and table_name = 'blogs' and column_name = 'locale'")->l);

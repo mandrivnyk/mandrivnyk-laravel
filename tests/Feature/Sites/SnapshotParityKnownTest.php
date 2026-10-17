@@ -90,12 +90,12 @@ class SnapshotParityKnownTest extends TestCase
         $this->assertFalse($result->clean());
     }
 
-    public function test_the_list_of_today_has_ten_rows_and_every_reason_is_counted(): void
+    public function test_the_list_of_today_has_one_row_and_every_reason_is_counted(): void
     {
-        $this->assertCount(10, KnownSnapshotDivergences::all());
+        // P-328: the nine rows of blog posts' hreflang left when the pairs were read from the data.
+        $this->assertCount(1, KnownSnapshotDivergences::all());
         $this->assertSame([
             KnownSnapshotDivergences::REWRITTEN => 1,
-            KnownSnapshotDivergences::BLOG_PARAMS_EMPTY => 9,
         ], KnownSnapshotDivergences::byReason());
         foreach (KnownSnapshotDivergences::all() as $path => [$fields]) {
             $this->assertStringStartsWith('/', $path);

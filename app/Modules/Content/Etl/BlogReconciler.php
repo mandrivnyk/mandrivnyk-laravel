@@ -2,6 +2,7 @@
 
 namespace App\Modules\Content\Etl;
 
+use App\Modules\Content\Models\BlogPostParam;
 use App\Modules\Rental\Etl\ReconciliationReport;
 use Illuminate\Support\Facades\DB;
 
@@ -12,6 +13,13 @@ use Illuminate\Support\Facades\DB;
  * compared with `LIKE BINARY` (the app collation ignores case and diacritics) and by MD5 for the
  * long texts. There is no money in a blog. Commenters' personal data is compared too but only
  * COUNTS are printed: a mismatch names legacy ids, never values.
+ *
+ * **Post params and pairs (P-328).** Counts of the table and of each known key, every `name`/`value` row by
+ * `LIKE BINARY`, the sums of lengths, and the keys outside the known five (a sentinel: 0, a new key needs a look).
+ * The pair of a post is judged from legacy's rows alone: it is whole when both `seo_hreflang_*` keys are
+ * there, it names the post's own address in the post's own language, and the other address is a published
+ * post of the other blog that names the same pair. A post with no pair is listed by legacy id and slug.
+ * Nothing here is derived from a slug: the addresses are the ones the data names.
  *
  * What the importer does not carry is watched by sentinels (`notCarried`): red the day a fresh
  * dump has a value in a column nobody brought across.
@@ -28,10 +36,12 @@ class BlogReconciler
         $blogs = $this->legacy->blogs()->keyBy(fn ($r) => (int) $r->id);
         $posts = $this->legacy->posts()->keyBy(fn ($r) => (int) $r->id);
         $comments = $this->legacy->comments()->keyBy(fn ($r) => (int) $r->id);
+        $params = $this->legacy->postParams();
 
         $this->scope($report, $blogs, $posts, $comments);
         $this->counts($report, $blogs, $posts, $comments);
         $this->structure($report, $blogs, $posts, $comments);
+        $this->params($report, $blogs, $posts, $params);
         $this->texts($report, 'blogs', $blogs, ['slug' => 'url', 'name' => 'name', 'status' => 'status']);
         $this->texts($report, 'blog_posts', $posts, [
             'slug' => 'url', 'title' => 'title', 'status' => 'status', 'body' => 'text', 'body_before_cut' => 'text_before_cut',
@@ -70,6 +80,93 @@ class BlogReconciler
         foreach ($this->legacy->notCarried() as $what => $n) {
             $report->check("{$what}: значень, яких ми не переносимо (мають лишатися 0; поява = потрібен огляд)", 0, $n);
         }
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, object>  $params
+     */
+    private function params(ReconciliationReport $report, $blogs, $posts, $params): void
+    {
+        $report->info('-- Параметри постів (blog_post_params) --');
+
+        $report->check('blog_post_params (COUNT)', $params->count(), DB::table('blog_post_params')->count());
+        $names = $params->pluck('name')->unique()->merge(BlogPostParam::KNOWN_NAMES)->unique()->sort()->values();
+        foreach ($names as $name) {
+            $report->check(
+                "blog_post_params, name={$name} (COUNT)",
+                $params->where('name', $name)->count(),
+                DB::table('blog_post_params')->whereRaw('name LIKE BINARY ?', [$this->escapeLike($name)])->count(),
+            );
+        }
+        $report->check('постів із параметрами (COUNT)', $params->pluck('post_id')->unique()->count(), DB::table('blog_post_params')->distinct()->count('blog_post_id'));
+
+        $outside = $params->filter(fn ($p) => ! in_array($p->name, BlogPostParam::KNOWN_NAMES, true))->map(fn ($p) => "{$p->post_id}:{$p->name}")->values()->all();
+        $report->check('ключі поза переліком з п’яти (post_id:ключ: '.($outside === [] ? '-' : implode(', ', $outside)).'; мають бути 0, поява = потрібен огляд)', 0, count($outside));
+
+        $bad = [];
+        foreach ($params as $row) {
+            $ok = DB::table('blog_post_params as k')->join('blog_posts as p', 'p.id', '=', 'k.blog_post_id')
+                ->where('p.legacy_id', $row->post_id)
+                ->whereRaw('k.name LIKE BINARY ?', [$this->escapeLike((string) $row->name)])
+                ->whereRaw('k.value LIKE BINARY ?', [$this->escapeLike((string) $row->value)])->exists();
+            $ok || $bad[] = "{$row->post_id}:{$row->name}";
+        }
+        $report->check('blog_post_params: рядків збігається байт-у-байт (name і value, LIKE BINARY)', $params->count(), $params->count() - count($bad));
+        if ($bad !== []) {
+            $report->info('  розбіжність, post_id:ключ: '.implode(', ', $bad));
+        }
+        $report->check('blog_post_params.value: сума довжин (символів)', $params->sum(fn ($p) => mb_strlen((string) $p->value)), (int) DB::table('blog_post_params')->sum(DB::raw('CHAR_LENGTH(value)')));
+        $report->check('blog_post_params.value: сума довжин (байтів)', $params->sum(fn ($p) => strlen((string) $p->value)), (int) DB::table('blog_post_params')->sum(DB::raw('LENGTH(value)')));
+        $report->check('blog_post_params.name: сума довжин (байтів)', $params->sum(fn ($p) => strlen((string) $p->name)), (int) DB::table('blog_post_params')->sum(DB::raw('LENGTH(name)')));
+
+        $this->pairs($report, $blogs, $posts, $params);
+    }
+
+    private function pairs(ReconciliationReport $report, $blogs, $posts, $params): void
+    {
+        $locale = fn ($post) => self::LOCALES[$blogs[(int) $post->blog_id]->mylang_locale] ?? '?';
+        $address = fn ($post) => '/'.config('sites.blogs.'.$locale($post).'.path').'/'.$post->url.'/';
+        $named = fn (int $postId, string $name): ?string => $params->first(fn ($p) => (int) $p->post_id === $postId && $p->name === $name)?->value;
+
+        $half = [];
+        $paired = [];
+        $unpaired = [];
+        foreach ($posts as $id => $post) {
+            $uk = (string) $named($id, BlogPostParam::HREFLANG_UK);
+            $ru = (string) $named($id, BlogPostParam::HREFLANG_RU);
+            if ($uk !== '' && $ru !== '') {
+                $paired[$id] = ['uk' => $uk, 'ru' => $ru];
+            } elseif ($uk !== '' || $ru !== '') {
+                $half[] = $id;
+            } else {
+                $unpaired[] = "{$id} ({$post->url}, {$locale($post)})";
+            }
+        }
+
+        $report->info(sprintf('пости з парою: %d з %d; без пари: %d (%s)', count($paired), $posts->count(), count($unpaired) + count($half), $unpaired === [] ? '-' : implode('; ', $unpaired)));
+        $report->check('пости лише з одним із двох seo_hreflang_* (legacy_id: '.($half === [] ? '-' : implode(', ', $half)).'; мають бути 0)', 0, count($half));
+
+        // A pair must name the post itself in its own language, and the other address must be a published post
+        // of the other blog that names the same pair; the language of an address is the blog's path, not a guess.
+        $byAddress = $posts->filter(fn ($p) => $p->status === 'published')->mapWithKeys(fn ($p) => [$address($p) => (int) $p->id]);
+        $broken = [];
+        foreach ($paired as $id => $pair) {
+            $own = $locale($posts[$id]);
+            $other = $own === 'uk' ? 'ru' : 'uk';
+            $there = $byAddress[$pair[$other]] ?? null;
+            $ok = ($pair[$own] === $address($posts[$id]))
+                && $there !== null
+                && $locale($posts[$there]) === $other
+                && ($paired[$there] ?? null) === $pair;
+            $ok || $broken[] = $id;
+        }
+        $report->check('пари, що вказують на себе й на опублікований пост іншого блогу з тією ж парою (legacy_id хибних: '.($broken === [] ? '-' : implode(', ', $broken)).'; мають бути 0)', 0, count($broken));
+
+        $appPaired = DB::table('blog_posts as p')->whereNotNull('p.legacy_id')
+            ->whereExists(fn ($q) => $q->selectRaw('1')->from('blog_post_params as k')->whereColumn('k.blog_post_id', 'p.id')->where('k.name', BlogPostParam::HREFLANG_UK)->where('k.value', '!=', ''))
+            ->whereExists(fn ($q) => $q->selectRaw('1')->from('blog_post_params as k')->whereColumn('k.blog_post_id', 'p.id')->where('k.name', BlogPostParam::HREFLANG_RU)->where('k.value', '!=', ''))
+            ->count();
+        $report->check('пости з повною парою у нашій базі (COUNT)', count($paired), $appPaired);
     }
 
     private function counts(ReconciliationReport $report, $blogs, $posts, $comments): void

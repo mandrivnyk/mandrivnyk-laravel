@@ -19,8 +19,11 @@ class FakeLegacyBlogSource implements LegacyBlogSource
     /** @var array<int, object> */
     private array $comments = [];
 
+    /** @var array<string, object> */
+    private array $params = [];
+
     /** @var array<string, int> */
-    public array $notCarried = ['blog_post_params' => 0, 'blog_page' => 0, 'blog_page_params' => 0, 'blog_post.album_id' => 0, 'blog_post.album_link_type' => 0];
+    public array $notCarried = ['blog_page' => 0, 'blog_page_params' => 0, 'blog_post.album_id' => 0, 'blog_post.album_link_type' => 0];
 
     public function blog(int $id, string $url, string $name, ?string $locale, string $status = 'public', int $sort = 0): static
     {
@@ -53,6 +56,21 @@ class FakeLegacyBlogSource implements LegacyBlogSource
         return $this;
     }
 
+    public function param(int $postId, string $name, string $value): static
+    {
+        // PRIMARY KEY (post_id, name) in legacy: the same key set again is the same row.
+        $this->params["{$postId}:{$name}"] = (object) ['post_id' => $postId, 'name' => $name, 'value' => $value];
+
+        return $this;
+    }
+
+    public function removeParam(int $postId, string $name): static
+    {
+        unset($this->params["{$postId}:{$name}"]);
+
+        return $this;
+    }
+
     public function removeComment(int $id): static
     {
         unset($this->comments[$id]);
@@ -73,6 +91,11 @@ class FakeLegacyBlogSource implements LegacyBlogSource
     public function comments(): Collection
     {
         return collect(array_values($this->comments));
+    }
+
+    public function postParams(): Collection
+    {
+        return collect(array_values($this->params));
     }
 
     public function notCarried(): array

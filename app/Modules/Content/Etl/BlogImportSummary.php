@@ -40,6 +40,17 @@ class BlogImportSummary
     /** Comments that answer an answer (depth 2 or more). */
     public int $repliesToReplies = 0;
 
+    public int $params = 0;
+
+    public int $paramsCreated = 0;
+
+    public int $paramsUpdated = 0;
+
+    public int $paramsUnchanged = 0;
+
+    /** @var list<string> `post_id:name` of the params whose key legacy is not known to write; carried all the same. */
+    public array $paramsOutsideTheSet = [];
+
     /** Rows deleted because legacy no longer has them. */
     public int $pruned = 0;
 }

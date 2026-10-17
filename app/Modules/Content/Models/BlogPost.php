@@ -30,4 +30,9 @@ class BlogPost extends Model
     {
         return $this->hasMany(BlogComment::class);
     }
+
+    public function params(): HasMany
+    {
+        return $this->hasMany(BlogPostParam::class);
+    }
 }

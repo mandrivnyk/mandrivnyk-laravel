@@ -37,6 +37,13 @@ interface LegacyBlogSource
     public function comments(): Collection;
 
     /**
+     * Every `blog_post_params` row (P-328). Fields: post_id, name, value.
+     *
+     * @return Collection<int, object>
+     */
+    public function postParams(): Collection;
+
+    /**
      * Row counts of legacy tables and columns this ETL does not carry; they must stay 0.
      *
      * @return array<string, int>

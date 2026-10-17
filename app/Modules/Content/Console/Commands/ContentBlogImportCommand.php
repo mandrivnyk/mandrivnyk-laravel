@@ -15,7 +15,7 @@ class ContentBlogImportCommand extends Command
     protected $signature = 'content:blog:import
         {--verify : Run content:blog:verify immediately after importing}';
 
-    protected $description = 'Import the blogs, posts and comments (blog_*) from the legacy prokat database';
+    protected $description = 'Import the blogs, posts, comments and post params (blog_*) from the legacy prokat database';
 
     public function __construct(
         private readonly BlogImporter $importer,
@@ -33,6 +33,7 @@ class ContentBlogImportCommand extends Command
         $this->components->info("Blogs: {$s->blogs} (created {$s->blogsCreated}, updated {$s->blogsUpdated}, unchanged {$s->blogsUnchanged})");
         $this->components->info("Posts: {$s->posts} (created {$s->postsCreated}, updated {$s->postsUpdated}, unchanged {$s->postsUnchanged})");
         $this->components->info("Comments: {$s->comments} (created {$s->commentsCreated}, updated {$s->commentsUpdated}, unchanged {$s->commentsUnchanged}); deleted in legacy {$s->commentsDeleted}, replies {$s->replies}, replies to replies {$s->repliesToReplies}");
+        $this->components->info("Post params: {$s->params} (created {$s->paramsCreated}, updated {$s->paramsUpdated}, unchanged {$s->paramsUnchanged}); keys outside the known five: ".($s->paramsOutsideTheSet === [] ? 'none' : implode(', ', $s->paramsOutsideTheSet)));
         $this->components->info("Pruned as gone from legacy: {$s->pruned}");
 
         if (! $this->option('verify')) {

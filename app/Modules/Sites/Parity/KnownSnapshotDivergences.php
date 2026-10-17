@@ -16,25 +16,23 @@ namespace App\Modules\Sites\Parity;
  * `REWRITTEN` rows as no longer holding (21 products, 14 categories); exactly those were removed, none by
  * hand. Nothing here is added "for the future", and our texts are not rewritten to match the snapshot.
  *
- * Two reasons, counted by {@see self::byReason()}:
+ * One reason is left, counted by {@see self::byReason()}:
  *
  * - {@see self::REWRITTEN} (1 address: `/ru/category/remont-turisticheskogo-snaryazheniya/`, `title` and
  *   `meta_description`) - production rewrote the text after the 2026-09-14 dump. The fresh dump carries the
  *   rewrite (shop_category 58), but this category is NOT imported: P-311 seeds it from
  *   `database/data/repair-category.json` with `legacy_id` NULL and never touches a row that exists, so the
  *   row keeps the text of the old dump. A re-import does not reach it; that is a decision of the owner.
- * - {@see self::BLOG_PARAMS_EMPTY} (9 addresses, the `hreflang` of blog posts) - the snapshot pairs a
- *   Russian post with its Ukrainian one. The link is in the data now: `blog_post_params` holds 42 rows in
- *   the dump of 2026-10-17 (`seo_hreflang_uk`, `seo_hreflang_ru`, written by
- *   `legacy/prokat/tools/seo/blog-winter-articles.sql`). But the importer does not carry the table and the
- *   storefront reads nothing from it (P-320 builds no pairs), so these pages still print no pair. The
- *   constant keeps its old name only so that the tests that name it stay unedited.
+ *
+ * P-328: the other nine rows (the `hreflang` of blog posts: the snapshot pairs a Russian post with its
+ * Ukrainian one) existed because `blog_post_params` was not carried and the storefront read nothing from it.
+ * It is carried now and a post prints the pair its own params name; the comparison named exactly these nine
+ * as no longer holding (STALE) and exactly those were removed, none by hand. The three `hreflang` mismatches
+ * of the new posts that were red were not listed and are gone by themselves.
  */
 final class KnownSnapshotDivergences
 {
     public const REWRITTEN = 'production rewrote the text after the 2026-09-14 dump';
-
-    public const BLOG_PARAMS_EMPTY = 'the hreflang link is in blog_post_params (42 rows in the 2026-10-17 dump), but the importer does not carry the table and the storefront does not read it yet';
 
     /** The day the rows were measured: every row is true as of it. */
     public const MEASURED = '2026-10-17';
@@ -50,16 +48,7 @@ final class KnownSnapshotDivergences
     public static function all(): array
     {
         return [
-            '/news/aktivnyy-turizm-v-ukraine-bezgranichnye-vozmozhnosti-dlya-priklyucheniy-v-gorakh/' => [['hreflang'], self::BLOG_PARAMS_EMPTY, 'f40badddf8464f67fe90dca6a6fe1405'],
-            '/news/chto-delat-muzhchinam-kotorye-boyatsya-chto-im-vruchat-povestki-v-karpatakh-kogda-oni-poydut-v-pokhod-v-gory-/' => [['hreflang'], self::BLOG_PARAMS_EMPTY, 'f40badddf8464f67fe90dca6a6fe1405'],
-            '/news/chto-vzyat-v-pokhod-v-karpaty-osenyu-polnyy-spisok-snaryazheniya/' => [['hreflang'], self::BLOG_PARAMS_EMPTY, 'f40badddf8464f67fe90dca6a6fe1405'],
-            '/news/kak-podobrat-razmer-begovykh-lyzh-i-palok/' => [['hreflang'], self::BLOG_PARAMS_EMPTY, 'f40badddf8464f67fe90dca6a6fe1405'],
-            '/news/snegostupy-i-koshki-dlya-zimnikh-pokhodov-v-karpatakh--arenda-snaryazheniya-v-ukraine/' => [['hreflang'], self::BLOG_PARAMS_EMPTY, 'f40badddf8464f67fe90dca6a6fe1405'],
             '/ru/category/remont-turisticheskogo-snaryazheniya/' => [['title', 'meta_description'], self::REWRITTEN, '2dfc3055fb613a13d3569886bacb266d'],
-            '/turistichniy-prokat-mandrivnyk/aktivniy-turizm-v-ukran-pokhodi-v-gori-veloprogulyanki-ta-nsh-mozhlivost/' => [['hreflang'], self::BLOG_PARAMS_EMPTY, 'f40badddf8464f67fe90dca6a6fe1405'],
-            '/turistichniy-prokat-mandrivnyk/shcho-vzyati-v-pokhd-u-karpati-voseni-2026--spisok-sporyadzhennya/' => [['hreflang'], self::BLOG_PARAMS_EMPTY, 'f40badddf8464f67fe90dca6a6fe1405'],
-            '/turistichniy-prokat-mandrivnyk/snigostupi-ta-kishki-prokat-v-karpati-pohid-winter/' => [['hreflang'], self::BLOG_PARAMS_EMPTY, 'f40badddf8464f67fe90dca6a6fe1405'],
-            '/turistichniy-prokat-mandrivnyk/yakshcho-cholovk-botsya-shcho-yomu-mozhut-vruchiti-povstku-koli-vn-virushit-u-pokhd-u-karpati-vazhlivo-priynyati-klka-zakhodv-oberezhnost-ta-planuvannya/' => [['hreflang'], self::BLOG_PARAMS_EMPTY, 'f40badddf8464f67fe90dca6a6fe1405'],
         ];
     }
 
