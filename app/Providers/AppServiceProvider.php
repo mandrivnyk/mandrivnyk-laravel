@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Modules\Content\Console\Commands\ContentPagesImportCommand;
+use App\Modules\Content\Console\Commands\ContentPagesVerifyCommand;
+use App\Modules\Content\Etl\LegacyPageRepository;
+use App\Modules\Content\Etl\LegacyPageSource;
 use App\Modules\Customers\Console\Commands\ClientsImportCommand;
 use App\Modules\Customers\Console\Commands\ClientsVerifyCommand;
 use App\Modules\Customers\Etl\LegacyContactRepository;
@@ -107,6 +111,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(LegacyFeatureSource::class, LegacyFeatureRepository::class);
         // Same reasoning, P-92: docs/tasks/P-92-product-tags-keywords.md.
         $this->app->bind(LegacyTagSource::class, LegacyTagRepository::class);
+        // Same reasoning, P-308: docs/tasks/P-308-the-static-pages-have-no-table.md.
+        $this->app->bind(LegacyPageSource::class, LegacyPageRepository::class);
         // Same reasoning, E-07: docs/tasks/E-07-product-images-etl.md.
         $this->app->bind(LegacyImageSource::class, LegacyImageRepository::class);
         // Not an interface binding: LegacyImageFileLocator is filesystem-only
@@ -195,6 +201,8 @@ class AppServiceProvider extends ServiceProvider
                 RentalCatalogueFeaturesVerifyCommand::class,
                 RentalCatalogueTagsImportCommand::class,
                 RentalCatalogueTagsVerifyCommand::class,
+                ContentPagesImportCommand::class,
+                ContentPagesVerifyCommand::class,
                 RentalCatalogueImagesImportCommand::class,
                 RentalCatalogueImagesVerifyCommand::class,
                 RentalCatalogueLanguageGuardCommand::class,

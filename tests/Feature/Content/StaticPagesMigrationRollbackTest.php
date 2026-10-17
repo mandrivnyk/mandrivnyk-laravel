@@ -1,0 +1,52 @@
+<?php
+
+namespace Tests\Feature\Content;
+
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\RollsBackMigrationFiles;
+use Tests\TestCase;
+
+/**
+ * P-308: the static pages migration goes backwards and forwards on the test database and
+ * `down()` removes exactly what `up()` added. Not `RefreshDatabase`: DDL commits implicitly.
+ */
+class StaticPagesMigrationRollbackTest extends TestCase
+{
+    use RollsBackMigrationFiles;
+
+    private const MIGRATIONS = ['2026_10_17_000001_create_static_pages_tables'];
+
+    protected function tearDown(): void
+    {
+        Artisan::call('migrate');
+
+        parent::tearDown();
+    }
+
+    public function test_rolling_back_and_remigrating_reproduces_the_schema(): void
+    {
+        Artisan::call('migrate');
+        $others = array_values(array_diff(collect(Schema::getTables(DB::connection()->getDatabaseName()))->pluck('name')->all(), ['static_pages', 'static_page_translations']));
+        $this->assertTrue(Schema::hasTable('static_pages'));
+        $this->assertTrue(Schema::hasTable('static_page_translations'));
+
+        $this->rollBackMigrationFiles(self::MIGRATIONS);
+
+        $this->assertFalse(Schema::hasTable('static_pages'));
+        $this->assertFalse(Schema::hasTable('static_page_translations'));
+        $after = collect(Schema::getTables(DB::connection()->getDatabaseName()))->pluck('name')->all();
+        sort($others);
+        sort($after);
+        $this->assertSame($others, $after, 'down() removes exactly the two tables up() added');
+
+        $this->assertSame(0, Artisan::call('migrate'), Artisan::output());
+
+        $this->assertTrue(collect(Schema::getIndexes('static_pages'))->contains(fn ($i) => $i['unique'] && $i['columns'] === ['legacy_id']));
+        $unique = collect(Schema::getIndexes('static_page_translations'))->filter(fn ($i) => $i['unique'])->pluck('columns')->all();
+        $this->assertContains(['legacy_id'], $unique);
+        $this->assertContains(['static_page_id', 'locale'], $unique);
+        $this->assertContains(['locale', 'slug'], $unique);
+    }
+}
