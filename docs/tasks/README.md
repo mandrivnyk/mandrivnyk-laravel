@@ -366,10 +366,11 @@
 | P-309 | [Добірки й супутні](P-309-collections-and-related-products.md) | etl-builder | done |
 | P-310 | [Слаги чайників](P-310-two-slugs-the-live-site-cannot-find.md) | porter | review |
 | P-311 | [Шість порожніх категорій](P-311-six-empty-categories.md) | porter | review |
-| P-312 | [Сторінки на вітрині](P-312-the-static-pages-on-the-storefront.md) | porter | todo |
+| P-312 | [Сторінки на вітрині](P-312-the-static-pages-on-the-storefront.md) | porter | review |
 | P-313 | [Дані блогу](P-313-the-blog-data.md) | etl-builder | review |
 | P-314 | [Заголовки й описи](P-314-titles-and-descriptions.md) | porter | todo |
 | P-315 | [JSON-LD](P-315-json-ld.md) | porter | todo |
+| P-316 | [Відбиток читає чуже](P-316-the-flaky-red-nobody-owns.md) | porter | todo |
 
 ## Порядок роботи
 
