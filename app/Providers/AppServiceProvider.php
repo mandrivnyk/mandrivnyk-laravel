@@ -3,8 +3,12 @@
 namespace App\Providers;
 
 use App\Console\Commands\DevLoginLinkCommand;
+use App\Modules\Content\Console\Commands\ContentBlogImportCommand;
+use App\Modules\Content\Console\Commands\ContentBlogVerifyCommand;
 use App\Modules\Content\Console\Commands\ContentPagesImportCommand;
 use App\Modules\Content\Console\Commands\ContentPagesVerifyCommand;
+use App\Modules\Content\Etl\LegacyBlogRepository;
+use App\Modules\Content\Etl\LegacyBlogSource;
 use App\Modules\Content\Etl\LegacyPageRepository;
 use App\Modules\Content\Etl\LegacyPageSource;
 use App\Modules\Customers\Console\Commands\ClientsImportCommand;
@@ -121,6 +125,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(LegacyTagSource::class, LegacyTagRepository::class);
         // Same reasoning, P-308: docs/tasks/P-308-the-static-pages-have-no-table.md.
         $this->app->bind(LegacyPageSource::class, LegacyPageRepository::class);
+        // P-313, same reasoning: docs/tasks/P-313-the-blog-data.md.
+        $this->app->bind(LegacyBlogSource::class, LegacyBlogRepository::class);
         // Same reasoning, P-309.
         $this->app->bind(LegacyCollectionSource::class, LegacyCollectionRepository::class);
         // Same reasoning, E-07: docs/tasks/E-07-product-images-etl.md.
@@ -214,6 +220,8 @@ class AppServiceProvider extends ServiceProvider
                 RentalCatalogueTagsVerifyCommand::class,
                 ContentPagesImportCommand::class,
                 ContentPagesVerifyCommand::class,
+                ContentBlogImportCommand::class,
+                ContentBlogVerifyCommand::class,
                 RentalCatalogueCollectionsImportCommand::class,
                 RentalCatalogueCollectionsVerifyCommand::class,
                 RentalCatalogueImagesImportCommand::class,
