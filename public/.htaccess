@@ -13,10 +13,9 @@
     RewriteCond %{HTTP:x-xsrf-token} .
     RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
 
-    # Redirect Trailing Slashes If Not A Folder...
-    RewriteCond %{REQUEST_FILENAME} !-d
-    RewriteCond %{REQUEST_URI} (.+)/$
-    RewriteRule ^ %1 [L,R=301]
+    # P-304 / ADR 0006: the stock rule that used to stand here (301 from `/x/` to `/x`) is removed
+    # on purpose. Storefront addresses END with a slash, and the application redirects the form
+    # without one (RedirectToTrailingSlash); this rule would send every one of them back and loop.
 
     # Send Requests To Front Controller...
     RewriteCond %{REQUEST_FILENAME} !-d

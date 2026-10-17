@@ -1,0 +1,42 @@
+<?php
+
+use App\Modules\Sites\Http\Controllers\Prokat\CategoryController;
+use App\Modules\Sites\Http\Controllers\Prokat\HomeController;
+use App\Modules\Sites\Http\Controllers\Prokat\LegacyUkrainianPrefixController;
+use App\Modules\Sites\Http\Controllers\Prokat\NotFoundController;
+use App\Modules\Sites\Http\Controllers\Prokat\ProductController;
+use App\Modules\Sites\Http\Middleware\SetStorefrontLocale;
+use Illuminate\Support\Facades\Route;
+
+/*
+ * P-304: the rental storefront (prokat.mandrivnyk.kiev.ua). Loaded by SitesServiceProvider on the
+ * storefront host with the trailing-slash middleware (ADR 0006).
+ *
+ * The same routes are registered once per language (ADR 0009): Ukrainian with no prefix, Russian
+ * under `/ru/`; a slug is shared. Route names are `prokat.<uk|ru>.<page>`; they serve the router
+ * only - addresses are built by StorefrontUrl, which ends them with a slash.
+ *
+ * Slugs keep their case and are matched in the controller (see CatalogueRecordController); a
+ * segment is anything but a slash, so `--` and a trailing `-` pass untouched.
+ */
+
+foreach ((array) config('sites.locales') as $locale => $prefix) {
+    Route::prefix($prefix)
+        ->middleware(SetStorefrontLocale::class.':'.$locale)
+        ->name("prokat.{$locale}.")
+        ->group(function () {
+            Route::get('/', HomeController::class)->name('home');
+            Route::get('category/{slug}', CategoryController::class)->name('category');
+            Route::get('product/{slug}', ProductController::class)->name('product');
+        });
+}
+
+// Old Ukrainian prefix (step 17): `/ua/...` -> `/...`.
+Route::get('ua/{rest?}', LegacyUkrainianPrefixController::class)->where('rest', '.*');
+
+// Anything else on this host: a real 404 page in the frame, noindex like production's. The admin
+// and the framework's own addresses share this host on dev (APP_URL is the storefront host), so
+// they are excluded here: their unknown addresses stay Laravel's plain 404, not a storefront page
+// and not a redirect to a trailing slash.
+Route::fallback(NotFoundController::class)
+    ->where('fallbackPlaceholder', '^(?!(?:'.implode('|', array_map('preg_quote', (array) config('sites.reserved_prefixes'))).')(?:/|$)).*$');

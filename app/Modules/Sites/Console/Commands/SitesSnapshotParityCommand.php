@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Modules\Sites\Console\Commands;
+
+use App\Modules\Seo\Baseline\Snapshot;
+use App\Modules\Sites\Parity\SnapshotParity;
+use Illuminate\Console\Command;
+use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Http\Request;
+
+/**
+ * Asks the storefront, in this process, for every address of the production snapshot and compares
+ * status, 301 target, canonical, hreflang and noindex (see {@see SnapshotParity}). Reads the
+ * database the application is configured with and writes nothing: the storefront has no session.
+ * Exits non-zero on any mismatch; unanswered addresses are listed, not failed.
+ */
+class SitesSnapshotParityCommand extends Command
+{
+    protected $signature = 'sites:snapshot:parity {--snapshot=docs/seo/prokat.mandrivnyk.kiev.ua-2026-09-22.json : Snapshot file}
+        {--list : Print every unanswered path and every mismatch}';
+
+    protected $description = 'Compare what the rental storefront answers with the production snapshot';
+
+    public function handle(Kernel $kernel): int
+    {
+        $file = base_path((string) $this->option('snapshot'));
+        if (! is_file($file)) {
+            $this->components->error("Snapshot not found: {$file}");
+
+            return self::FAILURE;
+        }
+
+        $root = 'http://'.config('sites.prokat.host');
+        $fetch = function (string $path) use ($kernel, $root): array {
+            $response = $kernel->handle(Request::create($root.$path, 'GET'));
+
+            return [
+                'status' => $response->getStatusCode(),
+                'location' => $response->headers->get('Location'),
+                'body' => (string) $response->getContent(),
+            ];
+        };
+
+        $result = (new SnapshotParity($fetch))->run(Snapshot::fromJson((string) file_get_contents($file)), $root);
+
+        $this->line("addresses in the snapshot: {$result->total}");
+        $this->line("answered by the storefront and compared: {$result->checked}");
+        $this->line('not answered (404 where production answered): '.count($result->unanswered));
+        foreach ($result->unansweredByKind() as $kind => $count) {
+            $this->line("  {$kind}: {$count}");
+        }
+        $this->line('mismatches: '.count($result->mismatches));
+
+        if ($this->option('list')) {
+            foreach ($result->unanswered as $path) {
+                $this->line("  unanswered {$path}");
+            }
+        }
+        foreach ($result->mismatches as $mismatch) {
+            $this->line("  MISMATCH {$mismatch['url']} ".json_encode($mismatch['fields'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        }
+
+        return $result->mismatches === [] ? self::SUCCESS : self::FAILURE;
+    }
+}

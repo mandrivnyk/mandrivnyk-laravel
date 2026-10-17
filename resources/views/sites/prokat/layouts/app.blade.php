@@ -1,0 +1,32 @@
+{{-- P-304: the storefront frame. Variables: $title, $description (optional), $canonical and
+     $alternates (both optional: the 404 page has neither), $noindex (optional), $switch
+     (language => absolute address of this same page). --}}
+<!DOCTYPE html>
+<html lang="{{ app()->getLocale() }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ $title }}</title>
+    @isset($description)
+        <meta name="description" content="{{ $description }}">
+    @endisset
+    @if (!empty($noindex))
+        <meta name="robots" content="noindex">
+    @endif
+    @isset($canonical)
+        <link rel="canonical" href="{{ $canonical }}">
+    @endisset
+    @if (!empty($alternates))
+        @foreach ($alternates as $hreflang => $href)
+            <link rel="alternate" hreflang="{{ $hreflang }}" href="{{ $href }}">
+        @endforeach
+    @endif
+</head>
+<body>
+    @include('sites.prokat.partials.header')
+    <main>
+        @yield('content')
+    </main>
+    @include('sites.prokat.partials.footer')
+</body>
+</html>

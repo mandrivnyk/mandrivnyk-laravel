@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Modules\Sites\Parity;
+
+final class ParityResult
+{
+    /**
+     * @param  list<string>  $unanswered  paths the storefront answers 404 while production answered 200/301
+     * @param  list<array{url: string, fields: array<string, array{0: mixed, 1: mixed}>}>  $mismatches
+     */
+    public function __construct(
+        public readonly int $total,
+        public readonly int $checked,
+        public readonly array $unanswered,
+        public readonly array $mismatches,
+    ) {}
+
+    /**
+     * Unanswered paths counted by the first segment, without the language prefix: `category`,
+     * `product`, `news`, ... (`/` is `home`).
+     *
+     * @return array<string, int>
+     */
+    public function unansweredByKind(): array
+    {
+        $kinds = [];
+        foreach ($this->unanswered as $path) {
+            $kinds[self::kind($path)] = ($kinds[self::kind($path)] ?? 0) + 1;
+        }
+        ksort($kinds);
+
+        return $kinds;
+    }
+
+    public static function kind(string $path): string
+    {
+        $path = preg_replace('~^/ru(?=/|$)~', '', $path);
+        $segment = explode('/', trim($path, '/'))[0];
+
+        return $segment === '' ? 'home' : $segment;
+    }
+}

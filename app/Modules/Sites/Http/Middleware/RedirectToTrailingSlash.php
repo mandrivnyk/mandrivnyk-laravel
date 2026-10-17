@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Modules\Sites\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * ADR 0006: every storefront address ends with a slash, and the form without it answers 301,
+ * never 200 and never 404. Laravel matches `/category/x` and `/category/x/` to the same route
+ * (`Request::path()` trims the slash), so without this both forms would answer 200 and double
+ * every page in the index.
+ *
+ * This runs before the router picks a controller, so an unknown address gets its slash too and
+ * then its 404 - the same two steps Webasyst takes.
+ *
+ * Left alone: methods that are not GET/HEAD (a 301 would turn a POST into a GET), and a last
+ * segment with an extension (`/robots.txt`, `/favicon.ico`), which is a file and not a page.
+ * The query string travels with the redirect.
+ */
+class RedirectToTrailingSlash
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        if (! $request->isMethod('GET') && ! $request->isMethod('HEAD')) {
+            return $next($request);
+        }
+
+        $path = $request->getPathInfo();
+
+        if ($path === '' || str_ends_with($path, '/') || $this->looksLikeAFile($path)) {
+            return $next($request);
+        }
+
+        $query = $request->getQueryString();
+
+        return redirect()->to(
+            $request->getSchemeAndHttpHost().$request->getBaseUrl().$path.'/'.($query !== null ? '?'.$query : ''),
+            301,
+        );
+    }
+
+    private function looksLikeAFile(string $path): bool
+    {
+        return str_contains(basename($path), '.');
+    }
+}

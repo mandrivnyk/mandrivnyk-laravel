@@ -69,6 +69,7 @@ use App\Modules\Rental\Policies\FleetUnitPolicy;
 use App\Modules\Rental\Policies\RentalBookingPolicy;
 use App\Modules\Seo\Console\Commands\SeoBaselineCommand;
 use App\Modules\Seo\Console\Commands\SeoBaselineCompareCommand;
+use App\Modules\Sites\Console\Commands\SitesSnapshotParityCommand;
 use App\Support\Migrations\PendingMigrations;
 use Filament\Support\Assets\Css;
 use Filament\Support\Facades\FilamentAsset;
@@ -184,6 +185,7 @@ class AppServiceProvider extends ServiceProvider
                 \App\Console\Commands\DevLoginLinkCommand::class,
                 SeoBaselineCommand::class,
                 SeoBaselineCompareCommand::class,
+                SitesSnapshotParityCommand::class,
                 RentalCatalogueImportCommand::class,
                 RentalCatalogueVerifyCommand::class,
                 RentalCatalogueVariantsImportCommand::class,
