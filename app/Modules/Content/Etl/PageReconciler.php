@@ -23,16 +23,17 @@ class PageReconciler
         'prokat-na-vykhodnye/', 'prokat-snaryazheniya-dlya-grupp/', 'prokat-snaryazheniya-dlya-pokhoda/',
     ];
 
-    private const ROUTES = ['*' => 'ru', 'ua/*' => 'uk'];
+    private const ROUTES = PageImporter::ROUTES;
 
     public function __construct(private readonly LegacyPageSource $legacy) {}
 
     public function run(): ReconciliationReport
     {
         $report = new ReconciliationReport;
-        $rows = $this->legacy->pages()->keyBy(fn ($r) => (int) $r->id);
+        $all = $this->legacy->pages()->keyBy(fn ($r) => (int) $r->id);
+        $rows = $all->except(array_keys(PageImporter::SKIPPED));
 
-        $this->scope($report, $rows);
+        $this->scope($report, $all, $rows);
         $this->counts($report, $rows);
         $this->pairs($report, $rows);
         $this->texts($report, $rows);
@@ -40,9 +41,16 @@ class PageReconciler
         return $report;
     }
 
-    private function scope(ReconciliationReport $report, $rows): void
+    private function scope(ReconciliationReport $report, $all, $rows): void
     {
         $report->info('-- Замір легасі (не перевірки) --');
+        $skipped = $all->only(array_keys(PageImporter::SKIPPED));
+        $report->info(sprintf(
+            'свідомо пропущено (PageImporter::SKIPPED, обслуговується P-321): %d рядків, legacy id %s; з непорожнім content: %d',
+            $skipped->count(),
+            $skipped->keys()->implode(', ') ?: '-',
+            $skipped->filter(fn ($r) => (string) $r->content !== '')->count(),
+        ));
         $report->info(sprintf(
             'shop_page: %d рядків, опублікованих %d, схованих %d; доменів %d; рядків з parent_id %d; url != full_url: %d',
             $rows->count(),
@@ -62,13 +70,16 @@ class PageReconciler
             $expected[$id] = $locale;
         }
         $outside = $rows->keys()->filter(fn ($id) => ! isset($expected[$id]))->values()->all();
-        $badRoute = $rows->filter(fn ($r) => ! isset(self::ROUTES[$r->route]))->keys()->all();
+        $badRoute = $all->filter(fn ($r) => ! isset(self::ROUTES[$r->route]))->keys()->all();
         $report->check('рядків легасі поза списком пар (id: '.($outside === [] ? '-' : implode(', ', $outside)).')', 0, count($outside));
         $report->check('рядків легасі з невідомим route (id: '.($badRoute === [] ? '-' : implode(', ', $badRoute)).')', 0, count($badRoute));
 
         // Sentinel: the six addresses of the snapshot that the dump lacks. Red the day a fresh dump has them.
+        // Since P-330 the six landings are in the dump and are named in SKIPPED; what turns red now
+        // is a snapshot address under an id nobody has named.
         $present = $rows->filter(fn ($r) => in_array($r->url, self::SNAPSHOT_ONLY, true))->count();
-        $report->check('адрес знімка, яких у дампі не було (мають лишатися 0; поява = потрібен огляд)', 0, $present);
+        $report->check('адрес знімка під непойменованим id (мають лишатися 0; поява = потрібен огляд)', 0, $present);
+        $report->check('пропущених рядків з непорожнім content (мають бути 0; текст = це вже не лендинг)', 0, $skipped->filter(fn ($r) => (string) $r->content !== '')->count());
     }
 
     private function counts(ReconciliationReport $report, $rows): void

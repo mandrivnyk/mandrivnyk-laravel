@@ -22,11 +22,11 @@ class PageImportTest extends TestCase
         $html = "<p>Ñandu &amp; Nandu</p>\r\n  <a href=\"/x\">  як є  </a>  \n";
 
         return (new FakeLegacyPageSource)
-            ->add(8, '*', 'o-nas/', 'О нас', $html, 1, 10)
-            ->add(15, 'ua/*', 'pro-nas/', 'Про нас', "<p>Про нас</p>", 1, 8, 'Заголовок')
-            ->add(22, 'ua/*', 'privacy-policy/', 'Політика', "<p>100% _ \\ політика</p>", 1, 10)
-            ->add(4, '*', 'hidden-ru/', 'Скрыта', '<p>x</p>', 0, 2)
-            ->add(9, 'ua/*', 'hidden-ru/', 'Схована', '<p>y</p>', 0, 2);
+            ->add(8, 'ru/*', 'o-nas/', 'О нас', $html, 1, 10)
+            ->add(15, '*', 'pro-nas/', 'Про нас', "<p>Про нас</p>", 1, 8, 'Заголовок')
+            ->add(22, '*', 'privacy-policy/', 'Політика', "<p>100% _ \\ політика</p>", 1, 10)
+            ->add(4, 'ru/*', 'hidden-ru/', 'Скрыта', '<p>x</p>', 0, 2)
+            ->add(9, '*', 'hidden-ru/', 'Схована', '<p>y</p>', 0, 2);
     }
 
     public function test_rows_come_across_as_pairs_with_their_own_slugs_and_hidden_ones_too(): void
@@ -84,7 +84,7 @@ class PageImportTest extends TestCase
         (new PageImporter($source))->import();
         $id = StaticPageTranslation::where('legacy_id', 22)->value('id');
 
-        $source->add(22, 'ua/*', 'privacy-policy/', 'Політика 2', '<p>new</p>')->remove(9);
+        $source->add(22, '*', 'privacy-policy/', 'Політика 2', '<p>new</p>')->remove(9);
         $summary = (new PageImporter($source))->import();
 
         $this->assertSame('Політика 2', StaticPageTranslation::find($id)->name);
@@ -106,7 +106,7 @@ class PageImportTest extends TestCase
 
     public function test_a_row_outside_the_list_stops_the_run_naming_the_id(): void
     {
-        $source = $this->fixture()->add(77, 'ua/*', 'new/', 'Нова', 'x');
+        $source = $this->fixture()->add(77, '*', 'new/', 'Нова', 'x');
 
         try {
             (new PageImporter($source))->import();
@@ -146,11 +146,45 @@ class PageImportTest extends TestCase
     {
         $source = $this->fixture();
         (new PageImporter($source))->import();
-        $source->add(88, '*', 'prokat-na-vykhodnye/', 'Выходные', 'x');
+        $source->add(88, 'ru/*', 'prokat-na-vykhodnye/', 'Выходные', 'x');
 
         $report = (new PageReconciler($source))->run();
 
         $this->assertFalse($report->ok);
         $this->assertStringContainsString('[MISMATCH] адрес знімка', implode("\n", $report->lines));
+    }
+
+    public function test_the_named_landings_are_skipped_not_imported_and_do_not_turn_the_guard_red(): void
+    {
+        $source = $this->fixture()
+            ->add(23, '*', 'prokat-sporyadzhennya-dlya-pokhodu/', 'Лендінг', '', 1, 20)
+            ->add(26, 'ru/*', 'prokat-snaryazheniya-dlya-pokhoda/', 'Лендинг', '', 1, 20);
+
+        $summary = (new PageImporter($source))->import();
+
+        $this->assertSame([23, 26], $summary->skipped);
+        $this->assertSame(5, StaticPageTranslation::count());
+        $this->assertFalse(StaticPageTranslation::whereIn('legacy_id', [23, 26])->exists());
+
+        $report = (new PageReconciler($source))->run();
+        $this->assertTrue($report->ok, implode("\n", $report->lines));
+    }
+
+    public function test_a_named_landing_that_gains_text_stops_the_run(): void
+    {
+        $source = $this->fixture()->add(23, '*', 'prokat-sporyadzhennya-dlya-pokhodu/', 'Лендінг', '<p>text</p>', 1, 20);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('id 23: listed as skipped');
+        (new PageImporter($source))->import();
+    }
+
+    public function test_the_retired_ua_route_is_an_unknown_route_now(): void
+    {
+        $source = $this->fixture()->add(16, 'ua/*', 'kontakti/', 'Контакти', 'x');
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('id 16: unknown route');
+        (new PageImporter($source))->import();
     }
 }

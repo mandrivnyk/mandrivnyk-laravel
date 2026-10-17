@@ -31,4 +31,7 @@ class PageImportSummary
 
     /** Pages and translations deleted because legacy no longer has the row. */
     public int $pruned = 0;
+
+    /** @var list<int> Legacy ids present in the source and named in PageImporter::SKIPPED. */
+    public array $skipped = [];
 }

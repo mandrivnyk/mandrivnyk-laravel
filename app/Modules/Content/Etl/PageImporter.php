@@ -11,11 +11,15 @@ use RuntimeException;
 /**
  * `content:pages:import` — docs/tasks/P-308-the-static-pages-have-no-table.md.
  *
- * A legacy row is a language: `route '*'` = ru, `route 'ua/*'` = uk. Nothing in the data says
+ * A legacy row is a language: `route '*'` = uk, `route 'ru/*'` = ru (production moved Ukrainian to
+ * the root and Russian under /ru/ in step 17 of its SEO plan; before the 2026-09-18 dump it was
+ * the other way round: `'*'` = ru, `'ua/*'` = uk — P-330). The ids did not move, only the route
+ * column did, so the language of every legacy id is the same as before. Nothing in the data says
  * which two rows are the same page (`sort` is not the key: `o-nas/` is 10, `pro-nas/` 8),
  * so PAIRS is a list read by a person from the names of the rows (2026-10-17). A row that is
- * neither in PAIRS nor in SINGLES, and a route that is neither of the two, stop the run
- * naming the id: nothing is skipped silently.
+ * neither in PAIRS, SINGLES nor SKIPPED, and a route that is neither of the two, stop the run
+ * naming the id: nothing is skipped silently. SKIPPED is the named list of rows that are not
+ * static pages by the owner's decision (intent landings, P-321).
  *
  * Nothing is cleaned: slugs, names, titles and HTML come across byte for byte, the hidden
  * rows (`status 0`) too. The page takes status, order and time from its primary row (the
@@ -45,7 +49,23 @@ class PageImporter
         22 => 'uk',  // privacy-policy/, no Russian row
     ];
 
-    private const ROUTES = ['*' => 'ru', 'ua/*' => 'uk'];
+    /**
+     * Rows deliberately not imported, id => reason. The intent landings (step 18 of the production
+     * SEO plan) are served by P-321: their body is generated from the tariffs and `content` is
+     * empty by design, so they are not text pages (owner, 2026-10-17). Each one still has to
+     * carry a known route and an empty `content`: a landing that gains text is not what the
+     * reason says, and stops the run.
+     */
+    public const SKIPPED = [
+        23 => 'serviced by P-321 (uk, prokat-sporyadzhennya-dlya-pokhodu/)',
+        24 => 'serviced by P-321 (uk, prokat-na-vykhidni/)',
+        25 => 'serviced by P-321 (uk, prokat-sporyadzhennya-dlya-grup/)',
+        26 => 'serviced by P-321 (ru, prokat-snaryazheniya-dlya-pokhoda/)',
+        27 => 'serviced by P-321 (ru, prokat-na-vykhodnye/)',
+        28 => 'serviced by P-321 (ru, prokat-snaryazheniya-dlya-grupp/)',
+    ];
+
+    public const ROUTES = ['*' => 'uk', 'ru/*' => 'ru'];
 
     public function __construct(private readonly LegacyPageSource $legacy) {}
 
@@ -55,6 +75,7 @@ class PageImporter
         $rows = $this->legacy->pages()->keyBy(fn ($r) => (int) $r->id);
 
         $this->assertKnown($rows);
+        $summary->skipped = array_keys(array_intersect_key(self::SKIPPED, $rows->all()));
 
         DB::transaction(function () use ($rows, $summary) {
             $groups = [];   // primary legacy id => [locale => row]
@@ -126,6 +147,15 @@ class PageImporter
         }
 
         foreach ($rows as $id => $row) {
+            if (isset(self::SKIPPED[$id])) {
+                if (! isset(self::ROUTES[$row->route])) {
+                    $bad[] = "id {$id}: unknown route";
+                } elseif ((string) $row->content !== '') {
+                    $bad[] = "id {$id}: listed as skipped (".self::SKIPPED[$id].') but now has content';
+                }
+
+                continue;
+            }
             $locale = self::ROUTES[$row->route] ?? null;
             if ($locale === null) {
                 $bad[] = "id {$id}: unknown route";
