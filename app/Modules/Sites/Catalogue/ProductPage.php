@@ -42,9 +42,15 @@ final class ProductPage
         ];
     }
 
+    /**
+     * P-322: the one place where a product's name has its whitespace collapsed - runs into one space, the ends
+     * trimmed. The data may carry two spaces ("Рюкзак  на прокат ..."); the page title and description always
+     * collapse them (legacy `titlemask` `set()`), so the heading, the image captions and the structured data
+     * collapse them here and all say the same. The browser would have collapsed the heading on screen anyway.
+     */
     public function name(): string
     {
-        return $this->translated($this->product->translations, 'name') ?? $this->product->slug;
+        return trim((string) preg_replace('/\s+/u', ' ', $this->translated($this->product->translations, 'name') ?? $this->product->slug));
     }
 
     /**

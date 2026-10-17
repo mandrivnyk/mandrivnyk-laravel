@@ -123,6 +123,21 @@ class ProductPageTest extends TestCase
         $this->assertStringContainsString('hreflang="x-default" href="http://'.config('sites.prokat.host').'/product/tent-one/"', $ru);
     }
 
+    /**
+     * P-322: the data may carry two spaces in a name ("Рюкзак  на прокат ..."). The heading, the page title and the
+     * description say the same - one space - and the one place where it is done is `ProductPage::name()`.
+     */
+    public function test_a_name_with_a_doubled_space_prints_one_space_in_the_heading_and_the_title(): void
+    {
+        $product = $this->product('rucksack', uk: 'Рюкзак  на прокат Tramp', ru: 'Рюкзак  на прокат Tramp');
+
+        $html = $this->page($product);
+
+        $this->assertStringContainsString('<h1>Рюкзак на прокат Tramp</h1>', $html);
+        $this->assertStringContainsString('<title>Рюкзак на прокат Tramp у Києві | Mandrivnyk</title>', $html);
+        $this->assertStringNotContainsString('Рюкзак  на', $html, 'a doubled space is printed nowhere on the page');
+    }
+
     public function test_the_gallery_keeps_the_data_order_and_srcset_has_only_widths_that_exist(): void
     {
         $product = $this->product('gallery');

@@ -21,6 +21,10 @@ use Closure;
  *
  * Text length is deliberately not compared: this is the frame.
  *
+ * **Known divergences (P-322).** A mismatch the named list {@see KnownSnapshotDivergences} explains - the same
+ * address and exactly the same fields - is counted apart (`known`) and does not fail the run; the aim is zero
+ * *unexplained* ones. A listed row that no mismatch matches any more (`stale`) fails it too, or the list would rot.
+ *
  * **Titles and descriptions (P-314)** are compared only when asked (`$withText`) and only on the
  * kinds whose text the storefront builds from the legacy masks - {@see self::TEXT_KINDS}. The home
  * page and the static pages carry text of their own that is not in our data yet; comparing them
@@ -56,13 +60,19 @@ final class SnapshotParity
      *                               - a record we have and production's sitemap does not, not a mismatch
      * @param  bool  $withTypes  P-315: also compare the set of JSON-LD types of {@see self::TYPE_KINDS} and the landings,
      *                           exactly: a type the snapshot has and we lack, or the other way round, is a mismatch
+     * @param  array<string, array{0: list<string>, 1: string}>  $known  P-322: {@see KnownSnapshotDivergences::all()}, path =>
+     *                           [exact set of fields, reason]. A mismatch that is the same path with the same set of fields
+     *                           goes to `known`, not to `mismatches`; every other one stays unexplained. A listed row that no
+     *                           mismatch matched - the text came to agree, or a different set of fields differs - comes
+     *                           back as `stale` and, like a new mismatch, fails the run
      */
-    public function run(Snapshot $snapshot, string $ourRoot, bool $withText = false, array $served = [], bool $withTypes = false): ParityResult
+    public function run(Snapshot $snapshot, string $ourRoot, bool $withText = false, array $served = [], bool $withTypes = false, array $known = []): ParityResult
     {
         $theirRoot = $this->origin($snapshot->sourceUrl);
         $checked = 0;
         $unanswered = [];
         $mismatches = [];
+        $explained = [];
         $textCompared = 0;
         $textSkipped = 0;
         $typesCompared = 0;
@@ -138,14 +148,26 @@ final class SnapshotParity
             }
 
             if ($found !== []) {
-                $mismatches[] = ['url' => $expected->url, 'fields' => $found];
+                $entry = ['url' => $expected->url, 'fields' => $found];
+                if (isset($known[$path]) && $this->sameFields($known[$path][0], array_keys($found))) {
+                    $explained[] = $entry + ['reason' => $known[$path][1]];
+                } else {
+                    $mismatches[] = $entry;
+                }
             }
         }
 
-        $known = array_map(fn ($page) => substr($page->url, strlen($theirRoot)), $snapshot->pages);
-        $extra = array_values(array_diff($served, $known));
+        $knownPaths = array_map(fn ($page) => substr($page->url, strlen($theirRoot)), $snapshot->pages);
+        $extra = array_values(array_diff($served, $knownPaths));
+        $matched = array_map(fn (array $entry) => substr($entry['url'], strlen($theirRoot)), $explained);
+        $stale = [];
+        foreach ($known as $path => [$fields]) {
+            if (! in_array($path, $matched, true)) {
+                $stale[$path] = $fields;
+            }
+        }
 
-        return new ParityResult(total: count($snapshot->pages), checked: $checked, unanswered: $unanswered, mismatches: $mismatches, textCompared: $textCompared, textSkipped: $textSkipped, extra: $extra, typesCompared: $typesCompared, typesSkipped: $typesSkipped);
+        return new ParityResult(total: count($snapshot->pages), checked: $checked, unanswered: $unanswered, mismatches: $mismatches, textCompared: $textCompared, textSkipped: $textSkipped, extra: $extra, typesCompared: $typesCompared, typesSkipped: $typesSkipped, known: $explained, stale: $stale);
     }
 
     /** P-321: whether the address is one of the intent landings' (config `sites.landings`), in either language. */
@@ -160,6 +182,18 @@ final class SnapshotParity
         }
 
         return false;
+    }
+
+    /**
+     * @param  list<string>  $listed
+     * @param  list<string>  $found
+     */
+    private function sameFields(array $listed, array $found): bool
+    {
+        sort($listed);
+        sort($found);
+
+        return $listed === $found;
     }
 
     private function origin(string $url): string
