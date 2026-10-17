@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Console\Commands\DevLoginLinkCommand;
 use App\Modules\Content\Console\Commands\ContentPagesImportCommand;
 use App\Modules\Content\Console\Commands\ContentPagesVerifyCommand;
 use App\Modules\Content\Etl\LegacyPageRepository;
@@ -25,14 +26,16 @@ use App\Modules\Rental\Console\Commands\RentalCatalogueCategoryFieldsImportComma
 use App\Modules\Rental\Console\Commands\RentalCatalogueCategoryFieldsVerifyCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueCategoryImagesImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueCategoryImagesVerifyCommand;
+use App\Modules\Rental\Console\Commands\RentalCatalogueCollectionsImportCommand;
+use App\Modules\Rental\Console\Commands\RentalCatalogueCollectionsVerifyCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueFeaturesImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueFeaturesVerifyCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueImagesImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueImagesMarkRemovedCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueImagesPruneOrphansCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueImagesVerifyCommand;
-use App\Modules\Rental\Console\Commands\RentalCatalogueLanguageGuardCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueImportCommand;
+use App\Modules\Rental\Console\Commands\RentalCatalogueLanguageGuardCommand;
 use App\Modules\Rental\Console\Commands\RentalCataloguePruneNonRentalCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueShortNamesFillCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueTagsImportCommand;
@@ -52,6 +55,8 @@ use App\Modules\Rental\Etl\LegacyCategoryFieldsSource;
 use App\Modules\Rental\Etl\LegacyCategoryImageFiles;
 use App\Modules\Rental\Etl\LegacyCategoryImageRepository;
 use App\Modules\Rental\Etl\LegacyCategoryImageSource;
+use App\Modules\Rental\Etl\LegacyCollectionRepository;
+use App\Modules\Rental\Etl\LegacyCollectionSource;
 use App\Modules\Rental\Etl\LegacyFeatureRepository;
 use App\Modules\Rental\Etl\LegacyFeatureSource;
 use App\Modules\Rental\Etl\LegacyImageDerivativeLocator;
@@ -75,6 +80,7 @@ use App\Modules\Rental\Policies\RentalBookingPolicy;
 use App\Modules\Seo\Console\Commands\SeoBaselineCommand;
 use App\Modules\Seo\Console\Commands\SeoBaselineCompareCommand;
 use App\Modules\Sites\Console\Commands\SitesSnapshotParityCommand;
+use App\Support\Admin\DateInput;
 use App\Support\Migrations\PendingMigrations;
 use Filament\Support\Assets\Css;
 use Filament\Support\Facades\FilamentAsset;
@@ -113,6 +119,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(LegacyTagSource::class, LegacyTagRepository::class);
         // Same reasoning, P-308: docs/tasks/P-308-the-static-pages-have-no-table.md.
         $this->app->bind(LegacyPageSource::class, LegacyPageRepository::class);
+        // Same reasoning, P-309.
+        $this->app->bind(LegacyCollectionSource::class, LegacyCollectionRepository::class);
         // Same reasoning, E-07: docs/tasks/E-07-product-images-etl.md.
         $this->app->bind(LegacyImageSource::class, LegacyImageRepository::class);
         // Not an interface binding: LegacyImageFileLocator is filesystem-only
@@ -150,7 +158,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // P-280: every date field of the admin opens its calendar from a click anywhere in it.
-        \App\Support\Admin\DateInput::registerDefaults();
+        DateInput::registerDefaults();
 
         // P-67 / ADR 0028: the Filament resources of personal data ask these.
         Gate::policy(Client::class, ClientPolicy::class);
@@ -189,7 +197,7 @@ class AppServiceProvider extends ServiceProvider
 
         if ($this->app->runningInConsole()) {
             $this->commands([
-                \App\Console\Commands\DevLoginLinkCommand::class,
+                DevLoginLinkCommand::class,
                 SeoBaselineCommand::class,
                 SeoBaselineCompareCommand::class,
                 SitesSnapshotParityCommand::class,
@@ -203,6 +211,8 @@ class AppServiceProvider extends ServiceProvider
                 RentalCatalogueTagsVerifyCommand::class,
                 ContentPagesImportCommand::class,
                 ContentPagesVerifyCommand::class,
+                RentalCatalogueCollectionsImportCommand::class,
+                RentalCatalogueCollectionsVerifyCommand::class,
                 RentalCatalogueImagesImportCommand::class,
                 RentalCatalogueImagesVerifyCommand::class,
                 RentalCatalogueLanguageGuardCommand::class,
