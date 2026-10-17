@@ -368,6 +368,8 @@
 | P-311 | [Шість порожніх категорій](P-311-six-empty-categories.md) | porter | todo |
 | P-312 | [Сторінки на вітрині](P-312-the-static-pages-on-the-storefront.md) | porter | todo |
 | P-313 | [Дані блогу](P-313-the-blog-data.md) | etl-builder | todo |
+| P-314 | [Заголовки й описи](P-314-titles-and-descriptions.md) | porter | todo |
+| P-315 | [JSON-LD](P-315-json-ld.md) | porter | todo |
 
 ## Порядок роботи
 
