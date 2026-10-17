@@ -368,13 +368,13 @@
 | P-311 | [Шість порожніх категорій](P-311-six-empty-categories.md) | porter | done |
 | P-312 | [Сторінки на вітрині](P-312-the-static-pages-on-the-storefront.md) | porter | done |
 | P-313 | [Дані блогу](P-313-the-blog-data.md) | etl-builder | done |
-| P-314 | [Заголовки й описи](P-314-titles-and-descriptions.md) | porter | review |
+| P-314 | [Заголовки й описи](P-314-titles-and-descriptions.md) | porter | done |
 | P-315 | [JSON-LD](P-315-json-ld.md) | porter | todo |
-| P-316 | [Відбиток читає чуже](P-316-the-flaky-red-nobody-owns.md) | porter | review |
-| P-317 | [Старі адреси сторінок](P-317-the-retired-page-addresses.md) | porter | review |
+| P-316 | [Відбиток читає чуже](P-316-the-flaky-red-nobody-owns.md) | porter | done |
+| P-317 | [Старі адреси сторінок](P-317-the-retired-page-addresses.md) | porter | done |
 | P-318 | [Старі адреси блогу](P-318-the-retired-blog-addresses.md) | porter | todo |
 | P-319 | [Старі адреси лендінгів](P-319-the-retired-landing-addresses.md) | porter | todo |
-| P-320 | [Блог на вітрині](P-320-the-blog-on-the-storefront.md) | porter | review |
+| P-320 | [Блог на вітрині](P-320-the-blog-on-the-storefront.md) | porter | done |
 | P-321 | [Лендінги намірів](P-321-the-intent-landings.md) | porter | review |
 | P-322 | [Чесний нуль у звірці](P-322-the-honest-zero.md) | porter | todo |
 
