@@ -369,7 +369,7 @@
 | P-312 | [Сторінки на вітрині](P-312-the-static-pages-on-the-storefront.md) | porter | done |
 | P-313 | [Дані блогу](P-313-the-blog-data.md) | etl-builder | done |
 | P-314 | [Заголовки й описи](P-314-titles-and-descriptions.md) | porter | done |
-| P-315 | [JSON-LD](P-315-json-ld.md) | porter | todo |
+| P-315 | [JSON-LD](P-315-json-ld.md) | porter | review |
 | P-316 | [Відбиток читає чуже](P-316-the-flaky-red-nobody-owns.md) | porter | done |
 | P-317 | [Старі адреси сторінок](P-317-the-retired-page-addresses.md) | porter | done |
 | P-318 | [Старі адреси блогу](P-318-the-retired-blog-addresses.md) | porter | todo |
