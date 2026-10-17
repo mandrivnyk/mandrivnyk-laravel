@@ -373,7 +373,7 @@
 | P-316 | [Відбиток читає чуже](P-316-the-flaky-red-nobody-owns.md) | porter | done |
 | P-317 | [Старі адреси сторінок](P-317-the-retired-page-addresses.md) | porter | done |
 | P-318 | [Старі адреси блогу](P-318-the-retired-blog-addresses.md) | porter | done |
-| P-319 | [Старі адреси лендінгів](P-319-the-retired-landing-addresses.md) | porter | review |
+| P-319 | [Старі адреси лендінгів](P-319-the-retired-landing-addresses.md) | porter | done |
 | P-320 | [Блог на вітрині](P-320-the-blog-on-the-storefront.md) | porter | done |
 | P-321 | [Лендінги намірів](P-321-the-intent-landings.md) | porter | done |
 | P-322 | [Чесний нуль у звірці](P-322-the-honest-zero.md) | porter | review |
