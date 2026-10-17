@@ -1,0 +1,144 @@
+<?php
+
+namespace App\Modules\Sites\Catalogue;
+
+use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\RentalTariffTier;
+use App\Modules\Rental\Pricing\Tariff;
+use App\Modules\Sites\Support\StorefrontUrl;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * P-307: the rental price table under a category's product list. Ports
+ * `shopProkatPlugin::showProkatPricesTable($category.id)` (shopProkat.plugin.php:925-1090).
+ *
+ * **Who is in it.** The category itself and its *direct* children, and in each only the products
+ * whose canonical category it is (legacy `t3.category_id`), not every product linked to it: a
+ * product sits in the table once, under its own category. A product is in when it is published
+ * (`p.status > 0`), let out for rent (`shop_prokat.enabled > 0`, here `is_rentable`) and its
+ * day-1 price is above zero (`price_1 > 0`). The eight tariffs without a single tier fail that
+ * last test, so they drop out; only one of them is published (measured 2026-10-17).
+ *
+ * **What is in a row.** Days 1 to 7, never more: the legacy loop is `for ($day = 1; $day <= 7;
+ * $day++)` and there is no `price_8`. The price of day N is the tariff's step N, the same rule
+ * as `shopProkatPricing::unitPrice` (`price_N` for N up to 14) and {@see Tariff::priceForDay()}.
+ * Whole hryvnias (owner's rule of 2026-10-02). A day without a price prints a dash, where legacy
+ * printed `0 грн`: the data has no such case (179 of 187 tariffs hold all seven days, the other 8
+ * hold none), so the choice cannot be seen today.
+ *
+ * **Settings.** Legacy keeps them in the plugin's settings, which are not carried over; the
+ * production values (dump of 2026-09-14, `price_table_*`) live in `config('sites.prokat.price_table')`.
+ *
+ * **Not ported:** the 24-hour file cache (`price-table-v9-*`), the deposit column
+ * (`price_table_show_deposit` = 1 in production; the card asks for eight columns), the
+ * `sort_price_table` order of the category blocks (not carried: the category itself comes first,
+ * then its children by `sort`). Nothing here reads the park's stock or bookings (ADR 0010).
+ */
+final class RentalPriceTable
+{
+    public const DAYS = 7;
+
+    public function __construct(private readonly CatalogueCategory $category, private readonly string $locale) {}
+
+    /**
+     * @return ?array{
+     *     groups: list<array{name: string, url: string, rows: list<array{name: string, url: string, prices: list<?int>, head_before: bool}>}>,
+     *     count: int, collapsible: bool
+     * } null when the table is not shown (excluded category, or fewer products than the minimum)
+     */
+    public function build(): ?array
+    {
+        $settings = (array) config('sites.prokat.price_table');
+
+        if (in_array($this->category->slug, (array) ($settings['excluded_categories'] ?? []), true)) {
+            return null;
+        }
+
+        $categories = CatalogueCategory::query()
+            ->with('translations')
+            ->where(fn ($q) => $q->where('id', $this->category->id)->orWhere(
+                fn ($q) => $q->where('parent_id', $this->category->id)
+                    ->where('is_active', true)
+                    ->whereNotIn('slug', CategoryListing::closedSlugs()),
+            ))
+            ->get()
+            ->sortBy([fn ($a, $b) => ($b->id === $this->category->id) <=> ($a->id === $this->category->id), ['sort', 'asc'], ['id', 'asc']])
+            ->values();
+
+        $products = CatalogueProduct::query()
+            ->with(['translations', 'tariff.tiers' => fn ($q) => $q->whereBetween('day', [1, self::DAYS])])
+            ->where('is_published', true)
+            ->where('is_rentable', true)
+            ->whereIn('catalogue_category_id', $categories->pluck('id'))
+            ->whereHas('tariff.tiers', fn ($q) => $q->where('day', 1)->where('price', '>', 0))
+            ->get();
+
+        $sorts = DB::table('catalogue_category_product')
+            ->whereIn('catalogue_category_id', $categories->pluck('id'))
+            ->whereIn('catalogue_product_id', $products->pluck('id'))
+            ->get()
+            ->mapWithKeys(fn ($link) => [$link->catalogue_category_id.'-'.$link->catalogue_product_id => (int) $link->sort]);
+
+        $every = (int) ($settings['repeat_header_every'] ?? 0);
+        $count = 0;
+        $groups = [];
+
+        foreach ($categories as $category) {
+            $rows = [];
+            $inCategory = $products->where('catalogue_category_id', $category->id)
+                ->sortBy([fn ($a, $b) => ($sorts[$category->id.'-'.$a->id] ?? 0) <=> ($sorts[$category->id.'-'.$b->id] ?? 0), ['id', 'asc']]);
+
+            foreach ($inCategory as $product) {
+                $rows[] = [
+                    'name' => $this->translated($product->translations, 'name') ?? $product->slug,
+                    'url' => StorefrontUrl::catalogue($this->locale, 'product', $product->slug),
+                    'prices' => $this->prices($product->tariff->tiers),
+                    'head_before' => $every > 0 && $count > 0 && $count % $every === 0,
+                ];
+                $count++;
+            }
+
+            if ($rows !== []) {
+                $groups[] = [
+                    'name' => $this->translated($category->translations, 'name') ?? $category->slug,
+                    'url' => StorefrontUrl::catalogue($this->locale, 'category', $category->slug),
+                    'rows' => $rows,
+                ];
+            }
+        }
+
+        $minimum = (int) ($settings['minimum_products'] ?? 0);
+        if ($count < $minimum) {
+            return null;
+        }
+
+        return ['groups' => $groups, 'count' => $count, 'collapsible' => $count > $minimum];
+    }
+
+    /**
+     * @param  EloquentCollection<int, RentalTariffTier>  $tiers
+     * @return list<?int>
+     */
+    private function prices(EloquentCollection $tiers): array
+    {
+        $tariff = new Tariff($tiers->pluck('price', 'day')->all(), tierCount: self::DAYS);
+        $prices = [];
+        for ($day = 1; $day <= self::DAYS; $day++) {
+            $price = $tariff->priceForDay($day);
+            $prices[] = $price > 0 ? (int) round($price) : null;
+        }
+
+        return $prices;
+    }
+
+    /** @param Collection<int, \Illuminate\Database\Eloquent\Model> $translations */
+    private function translated(Collection $translations, string $field): ?string
+    {
+        $row = $translations->firstWhere('locale', $this->locale) ?? $translations->first();
+
+        return $row?->{$field};
+    }
+}

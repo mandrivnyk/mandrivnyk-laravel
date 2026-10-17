@@ -1,5 +1,6 @@
 {{-- P-305: a category page. Variables: $name, $products (name, url, image, price), $subcategories
-     (name, url, image), $description (html or null), $pageLinks (see PageLinks). Nothing here
+     (name, url, image), $description (html or null), $pageLinks (see PageLinks), $priceTable
+     (RentalPriceTable::build(), first page only, or null). Nothing here
      may touch the park's stock or bookings (ADR 0010). --}}
 @extends('sites.prokat.layouts.app', ['title' => $name, 'description' => null])
 
@@ -35,5 +36,9 @@
 
     @if ($description !== null)
         <div class="category-description">{!! $description !!}</div>
+    @endif
+
+    @if ($priceTable !== null)
+        @include('sites.prokat.partials.price-table', ['table' => $priceTable])
     @endif
 @endsection

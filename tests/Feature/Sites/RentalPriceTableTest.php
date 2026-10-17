@@ -1,0 +1,252 @@
+<?php
+
+namespace Tests\Feature\Sites;
+
+use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\RentalTariff;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\CreatesStorefrontRecords;
+use Tests\TestCase;
+
+/**
+ * P-307: the rental price table under a category's list. The twelve checks of legacy's
+ * `tests/server/seo-rental-price-table.php` are the list of requirements; two of them are about
+ * legacy's own files (a duplicated component, the cache key `price-table-version-5`) and are not
+ * ported. Every test is a real HTTP request.
+ */
+class RentalPriceTableTest extends TestCase
+{
+    use CreatesStorefrontRecords;
+    use RefreshDatabase;
+
+    private int $sort = 0;
+
+    /**
+     * A published, rentable product whose canonical category is `$category`, with a tariff of the
+     * given tiers (day => price; default 1..7 at 100..700 and 8..14 at 9000+day).
+     *
+     * @param  array<int, int|string>|null  $tiers
+     */
+    private function priced(CatalogueCategory $category, string $slug, ?array $tiers = null, array $flags = [], ?int $sort = null): CatalogueProduct
+    {
+        $product = $this->product($slug, uk: "Назва {$slug}", ru: "Название {$slug}");
+        $category->products()->attach($product->id, ['sort' => $sort ?? $this->sort++]);
+        $product->update(['catalogue_category_id' => $category->id] + $flags);
+
+        if ($tiers === null) {
+            $tiers = [];
+            foreach (range(1, 7) as $day) {
+                $tiers[$day] = $day * 100;
+            }
+            foreach (range(8, 14) as $day) {
+                $tiers[$day] = 9000 + $day;
+            }
+        }
+
+        $tariff = RentalTariff::create(['catalogue_product_id' => $product->id, 'currency' => 'UAH', 'price_next' => 55, 'tier_count' => 14]);
+        foreach ($tiers as $day => $price) {
+            $tariff->tiers()->create(['day' => $day, 'price' => $price]);
+        }
+
+        return $product;
+    }
+
+    private function many(CatalogueCategory $category, int $count): void
+    {
+        for ($i = 1; $i <= $count; $i++) {
+            $this->priced($category, sprintf('%s-m%02d', $category->slug, $i));
+        }
+    }
+
+    private function table(string $html): string
+    {
+        preg_match('~<section class="rental-price-table">.*?</section>~s', $html, $m);
+
+        return isset($m[0]) ? preg_replace('~>\s+<~', '><', $m[0]) : '';
+    }
+
+    public function test_the_table_stands_after_the_list_and_the_description_and_only_on_the_first_page(): void
+    {
+        config(['sites.prokat.per_page' => 2]);
+        $category = $this->category('big');
+        $category->translations()->where('locale', 'uk')->update(['description' => '<p>Опис категорії</p>']);
+        $this->many($category, 5);
+
+        $first = $this->get($this->at('/category/big/'))->assertOk()->getContent();
+        $this->assertNotSame('', $this->table($first));
+        $this->assertGreaterThan(strpos($first, '<ul class="pagination">'), strpos($first, 'rental-price-table"'));
+        $this->assertGreaterThan(strpos($first, 'Опис категорії'), strpos($first, 'rental-price-table"'));
+        $this->assertGreaterThan(strpos($first, '<ul class="products">'), strpos($first, 'rental-price-table"'));
+
+        // legacy `$seo_is_first_category_page`: no `page` or page 1
+        $this->assertNotSame('', $this->table($this->get($this->at('/category/big/?page=1'))->getContent()));
+        foreach (['/category/big/?page=2', '/category/big/?page=3', '/ru/category/big/?page=2'] as $path) {
+            $html = $this->get($this->at($path))->assertOk()->getContent();
+            $this->assertSame('', $this->table($html), $path);
+            $this->assertStringNotContainsString('rental-price-table', $html, $path);
+        }
+    }
+
+    public function test_a_row_holds_days_one_to_seven_and_never_more(): void
+    {
+        $category = $this->category('days');
+        $this->many($category, 5);
+
+        $table = $this->table($this->get($this->at('/category/days/'))->getContent());
+
+        preg_match('~<thead>(.*?)</thead>~s', $table, $head);
+        $this->assertSame(8, substr_count($head[1], '<th'), 'name + seven days');
+        $this->assertStringContainsString('colspan="8"', $table);
+
+        preg_match_all('~<tr><th scope="row">.*?</tr>~s', $table, $rows);
+        $this->assertCount(5, $rows[0]);
+        foreach ($rows[0] as $row) {
+            $this->assertSame(7, substr_count($row, '<td>'));
+            foreach (range(1, 7) as $day) {
+                $this->assertStringContainsString('<td>'.($day * 100).' грн</td>', $row);
+            }
+        }
+        // The data has days 8 to 14 at 9008..9014 and 55 for each day after: none is shown.
+        foreach (range(8, 14) as $day) {
+            $this->assertStringNotContainsString((string) (9000 + $day), $table);
+        }
+        $this->assertStringNotContainsString('за 8 ', $table);
+    }
+
+    public function test_the_header_repeats_every_eight_products_and_once_more_at_the_end(): void
+    {
+        // [products, header rows in all]: one on top, one before the 9th, 17th..., one at the end
+        foreach ([[5, 2], [8, 2], [9, 3], [16, 3], [17, 4], [20, 4]] as [$products, $heads]) {
+            $category = $this->category("heads-{$products}");
+            $this->many($category, $products);
+
+            $table = $this->table($this->get($this->at("/category/heads-{$products}/"))->getContent());
+
+            $this->assertSame($heads, substr_count($table, 'rental-price-table__repeat-head'), "{$products} products");
+            $this->assertSame($products, substr_count($table, '<th scope="row">'));
+        }
+
+        // The header is repeated *before* the 9th product, not after the 8th and not at the end only.
+        $table = $this->table($this->get($this->at('/category/heads-9/'))->getContent());
+        $before = strpos($table, 'rental-price-table__repeat-head', strpos($table, '<tbody>'));
+        $this->assertStringContainsString('heads-9-m08', substr($table, 0, $before));
+        $this->assertStringNotContainsString('heads-9-m09', substr($table, 0, $before));
+    }
+
+    public function test_the_title_the_header_and_the_day_labels_are_in_both_languages(): void
+    {
+        $category = $this->category('lang');
+        $this->many($category, 5);
+
+        $uk = $this->table($this->get($this->at('/category/lang/'))->getContent());
+        $ru = $this->table($this->get($this->at('/ru/category/lang/'))->getContent());
+
+        foreach (['Ціни оренди спорядження у Києві', 'за 1 день, грн', 'за 2 доби*', 'за 7 діб', 'Найменування', 'Розкрити таблицю', 'Згорнути таблицю', '* Вікенд: отримання у п’ятницю та повернення у понеділок рахується як 2 доби.', 'Назва lang-m01'] as $text) {
+            $this->assertStringContainsString($text, $uk);
+        }
+        foreach (['Цены аренды снаряжения в Киеве', 'за 2 дня*', 'за 7 дней', 'Наименование', 'Развернуть таблицу', 'Свернуть таблицу', '* Уикенд: получение в пятницу и возврат в понедельник считаются как 2 суток.', 'Название lang-m01'] as $text) {
+            $this->assertStringContainsString($text, $ru);
+        }
+        $this->assertStringNotContainsString('Цены аренды', $uk);
+        $this->assertStringNotContainsString('Ціни оренди', $ru);
+        $this->assertStringContainsString('href="/ru/product/lang-m01/"', $ru);
+    }
+
+    public function test_it_folds_by_markup_alone_and_reads_in_full_without_javascript(): void
+    {
+        $category = $this->category('fold');
+        $this->many($category, 5);
+
+        $html = $this->get($this->at('/category/fold/'))->getContent();
+        $table = $this->table($html);
+
+        // A checkbox before the box and a label for it: the fold needs no script.
+        $this->assertMatchesRegularExpression('~<input type="checkbox" id="rental-price-table-fold"[^>]*>\s*<div class="rental-price-table__scroll is-collapsed">~', $table);
+        $this->assertStringContainsString('<label for="rental-price-table-fold" class="rental-price-table__toggle">', $table);
+        $this->assertStringContainsString('.rental-price-table__fold:checked ~ .rental-price-table__scroll.is-collapsed { max-height: none; }', $html);
+        // Nothing hides the table: no script anywhere, no `hidden`, no display:none on the box.
+        $this->assertStringNotContainsString('<script', $html);
+        $this->assertDoesNotMatchRegularExpression('~<(table|div class="rental-price-table__scroll)[^>]*(hidden|display:\s*none)~', $table);
+        $this->assertSame(5, substr_count($table, '<th scope="row">'), 'every row is in the markup');
+    }
+
+    public function test_the_toggle_appears_only_above_the_minimum_and_the_table_only_at_the_minimum(): void
+    {
+        foreach ([3 => false, 4 => false, 5 => true] as $products => $toggle) {
+            $category = $this->category("min-{$products}");
+            $this->many($category, $products);
+
+            $table = $this->table($this->get($this->at("/category/min-{$products}/"))->getContent());
+
+            if ($products < 4) {
+                $this->assertSame('', $table, "{$products} products: no table");
+
+                continue;
+            }
+            $this->assertNotSame('', $table);
+            $this->assertSame($toggle, str_contains($table, 'rental-price-table__toggle"'), "{$products} products");
+            $this->assertSame($toggle, str_contains($table, 'is-collapsed'));
+        }
+    }
+
+    public function test_the_root_category_named_by_the_settings_has_no_table(): void
+    {
+        $root = $this->category('prokat-turisticheskogo-snaryazheniya-Kiev');
+        $this->many($root, 6);
+        $this->assertSame('', $this->table($this->get($this->at('/category/prokat-turisticheskogo-snaryazheniya-Kiev/'))->getContent()));
+
+        config(['sites.prokat.price_table.excluded_categories' => []]);
+        $this->assertNotSame('', $this->table($this->get($this->at('/category/prokat-turisticheskogo-snaryazheniya-Kiev/'))->getContent()));
+    }
+
+    public function test_who_is_in_the_table(): void
+    {
+        config(['sites.prokat.price_table.minimum_products' => 1]);
+        $category = $this->category('who');
+        $child = $this->category('who-child');
+        $child->update(['parent_id' => $category->id, 'sort' => 1]);
+        $grandchild = $this->category('who-grandchild');
+        $grandchild->update(['parent_id' => $child->id]);
+        $closedChild = $this->category('prokat-ledorubov-Kiev');
+        $closedChild->update(['parent_id' => $category->id]);
+        $other = $this->category('who-other');
+
+        $this->priced($category, 'own-b', sort: 5);
+        $this->priced($category, 'own-a', sort: 1);
+        $this->priced($child, 'kid');
+        $this->priced($grandchild, 'grandkid');
+        $this->priced($closedChild, 'closed-kid');
+        $this->priced($category, 'unpublished', flags: ['is_published' => false]);
+        $this->priced($category, 'not-rentable', flags: ['is_rentable' => false]);
+        $this->priced($category, 'no-tiers', tiers: []);
+        $this->priced($category, 'zero-day-one', tiers: [1 => 0, 2 => 200]);
+        // linked to the category, but its own category is another one: not in this table
+        $linked = $this->priced($other, 'linked-only');
+        $category->products()->attach($linked->id, ['sort' => 0]);
+        $bare = $this->product('no-tariff');
+        $category->products()->attach($bare->id, ['sort' => 0]);
+        $bare->update(['catalogue_category_id' => $category->id]);
+
+        $table = $this->table($this->get($this->at('/category/who/'))->getContent());
+
+        preg_match_all('~<th scope="row"><a href="/product/([^"/]+)/"~', $table, $slugs);
+        $this->assertSame(['own-a', 'own-b', 'kid'], $slugs[1], 'the category first, then its direct child; each in link order');
+        preg_match_all('~<h3><a href="/category/([^"/]+)/"~', $table, $headings);
+        $this->assertSame(['who', 'who-child'], $headings[1]);
+        $this->assertStringContainsString('Категорія who-child', $table);
+    }
+
+    public function test_a_tariff_with_no_tier_for_some_day_prints_a_dash_and_prices_are_whole_hryvnias(): void
+    {
+        $category = $this->category('dash');
+        $this->many($category, 3);
+        $this->priced($category, 'odd', tiers: [1 => '1234.50', 2 => 2000, 4 => 3999]);
+
+        $table = $this->table($this->get($this->at('/category/dash/'))->getContent());
+
+        preg_match('~<tr><th scope="row"><a href="/product/odd/".*?</tr>~s', $table, $row);
+        $this->assertStringContainsString('<td>1 235 грн</td><td>2 000 грн</td><td>—</td><td>3 999 грн</td><td>—</td>', $row[0]);
+        $this->assertStringNotContainsString('.50', $table);
+    }
+}

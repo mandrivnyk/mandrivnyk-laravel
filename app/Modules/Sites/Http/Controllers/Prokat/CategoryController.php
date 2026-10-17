@@ -5,6 +5,7 @@ namespace App\Modules\Sites\Http\Controllers\Prokat;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Sites\Catalogue\CategoryListing;
+use App\Modules\Sites\Catalogue\RentalPriceTable;
 use App\Modules\Sites\Support\PageLinks;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Database\Eloquent\Builder;
@@ -119,6 +120,8 @@ class CategoryController extends CatalogueRecordController
             // Legacy prints the description above or below the list on page one only, and
             // always when the list is empty.
             'description' => $products === [] || $page === 1 ? $description : null,
+            // Legacy: `$seo_is_first_category_page` - no `page` or page 1, not on `?page=2`.
+            'priceTable' => $page === 1 ? (new RentalPriceTable($record, $locale))->build() : null,
             'pageLinks' => PageLinks::for($pages, $page, StorefrontUrl::catalogue($locale, 'category', $record->slug), $request->query->all()),
             'noindex' => $rawQuery !== '' && preg_match('/^page=[2-9][0-9]*$/', $rawQuery) !== 1 ? 'noindex,follow' : false,
         ], $page > 1 ? '?page='.$page : '');

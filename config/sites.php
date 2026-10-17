@@ -28,6 +28,19 @@ return [
             'arenda-odezhdy-dlya-lyzh-i-snouborda-Kiev',
             'prokat-ledorubov-Kiev',
         ],
+
+        /*
+         * P-307: the price table's settings. Legacy keeps them in the plugin's settings, which are
+         * not carried over; these are the production values (dump of 2026-09-14, `price_table_*`):
+         * no table on the root category (legacy id 63) - the one `price_table_excluded_categories`
+         * names; none under `minimum_products`; a header row every `repeat_header_every` products;
+         * the "expand" button only above the minimum.
+         */
+        'price_table' => [
+            'excluded_categories' => ['prokat-turisticheskogo-snaryazheniya-Kiev'],
+            'minimum_products' => 4,
+            'repeat_header_every' => 8,
+        ],
     ],
 
     'default_locale' => 'uk',

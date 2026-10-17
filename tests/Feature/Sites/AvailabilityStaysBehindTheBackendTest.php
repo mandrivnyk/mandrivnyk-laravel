@@ -118,6 +118,13 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         // because its fixture category was empty).
         $this->fillProductPage($tracked, $variant);
         $this->fillProductPage($counted, null);
+
+        // P-307: the category page also prints a price table. The two models are in it (their own
+        // category is the guard category, and they have tariffs), and the minimum is lowered to
+        // what the fixture has, so the walk looks at a table and not at its absence.
+        $tracked->update(['catalogue_category_id' => $category->id]);
+        $counted->update(['catalogue_category_id' => $category->id]);
+        config(['sites.prokat.price_table.minimum_products' => 1]);
     }
 
     private function fillProductPage(CatalogueProduct $product, ?CatalogueProductVariant $variant): void
@@ -215,6 +222,32 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
             }
             foreach (self::STOCK_WORDS as $word) {
                 $this->assertStringNotContainsString($word, strtolower($body), "{$path} prints {$word}");
+            }
+        }
+    }
+
+    /**
+     * P-307 / ADR 0010: the price table sits under the list of a category and names every model by
+     * its tariff. It must hold the fleet models' prices - otherwise this passes on a page without
+     * the table - and none of the fleet, in the body or the headers, in either language.
+     */
+    public function test_the_price_table_prints_the_prices_of_the_fleet_models_and_nothing_of_the_fleet(): void
+    {
+        foreach (['/category/guard-category/', '/ru/category/guard-category/'] as $path) {
+            $response = $this->get($this->at($path))->assertOk();
+            $body = $response->getContent();
+
+            $this->assertStringContainsString('<section class="rental-price-table">', $body, "{$path} has its table");
+            preg_match('~<section class="rental-price-table">.*?</section>~s', $body, $table);
+            $this->assertSame(2, substr_count($table[0], '<th scope="row">'), 'both fleet models are in the table');
+            $this->assertStringContainsString('<td>270 грн</td>', $table[0]);
+
+            $everything = $body."\n".$response->headers;
+            foreach ([...self::SECRETS, ...self::SECRET_NUMBERS] as $secret) {
+                $this->assertStringNotContainsString($secret, $everything, "{$path} prints {$secret}");
+            }
+            foreach (self::STOCK_WORDS as $word) {
+                $this->assertStringNotContainsString($word, strtolower($everything), "{$path} prints {$word}");
             }
         }
     }
