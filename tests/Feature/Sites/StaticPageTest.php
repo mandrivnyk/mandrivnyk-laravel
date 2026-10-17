@@ -25,9 +25,13 @@ class StaticPageTest extends TestCase
     /** In the snapshot and on the site, but not in `shop_page`: pages of their own (see the card's report). */
     private const LANDINGS = ['prokat-sporyadzhennya-dlya-pokhodu', 'prokat-na-vykhidni', 'prokat-sporyadzhennya-dlya-grup'];
 
-    /** The four hidden addresses (P-308 data, dev, 2026-10-17): the snapshot says nothing of them. */
+    /**
+     * The hidden addresses (P-308 data, dev, 2026-10-17) that answer 404: the snapshot says nothing
+     * of them. The fourth, `/ru/sposoby-oplaty/`, is a 301 since P-317 - legacy's .htaccess takes it
+     * before PHP (RetiredPageAddressesTest).
+     */
     private const HIDDEN = [
-        '/sposobi-oplati/', '/ru/sposoby-oplaty/',
+        '/sposobi-oplati/',
         '/kak-vzyat-naprokat-snaryazhenie-dlya-turizma-i-otdykha-na-prirode/', '/ru/kak-vzyat-naprokat-snaryazhenie-dlya-turizma-i-otdykha-na-prirode/',
     ];
 
@@ -129,9 +133,11 @@ class StaticPageTest extends TestCase
             if ($p['ru'] === null || $p['ru'] === $p['uk']) {
                 continue;
             }
-            // `kontakti/` is not a Russian slug and `contact/` is not a Ukrainian one.
-            $this->get($this->at('/ru/'.$p['uk']))->assertNotFound();
-            $this->get($this->at('/'.$p['ru']))->assertNotFound();
+            // `kontakti/` is not a Russian slug and `contact/` is not a Ukrainian one: neither serves
+            // the page. Since P-317 legacy's named rules send both to the right address (301), so
+            // nothing is shown at the wrong one.
+            $this->get($this->at('/ru/'.$p['uk']))->assertStatus(301);
+            $this->get($this->at('/'.$p['ru']))->assertStatus(301);
             $invented += 2;
         }
 
@@ -167,7 +173,7 @@ class StaticPageTest extends TestCase
         $this->get($this->at('/ru/privacy-policy/'))->assertNotFound();
     }
 
-    public function test_the_four_hidden_addresses_answer_404_and_so_does_a_published_slug_once_hidden(): void
+    public function test_the_three_hidden_addresses_answer_404_and_so_does_a_published_slug_once_hidden(): void
     {
         $this->page('sposobi-oplati/', 'sposoby-oplaty/', published: false);
         $this->page('kak-vzyat-naprokat-snaryazhenie-dlya-turizma-i-otdykha-na-prirode/', 'kak-vzyat-naprokat-snaryazhenie-dlya-turizma-i-otdykha-na-prirode/', published: false);

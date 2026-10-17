@@ -318,6 +318,11 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
             $uri = $route->uri();
             $uri = preg_replace('~/\{[^}/]+\?\}~', '', $uri);
             $uri = preg_replace_callback('~\{([^}/?]+)\}~', function (array $m) use ($route) {
+                // P-317: the retired-address route takes one of a named list; `/ua/contact/` is a
+                // 301 like `/ua/` (asserted below by its prefix), so it prints no page.
+                if ($m[1] === 'path') {
+                    return 'ua/contact';
+                }
                 $this->assertSame('slug', $m[1], "Route {$route->uri()} has a parameter the availability guard does not know how to fill; teach it here, do not skip it.");
 
                 return str_contains($route->uri(), 'category/') ? 'guard-category' : 'guard-tracked';

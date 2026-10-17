@@ -86,12 +86,12 @@ class LocalePrefixTest extends TestCase
         $this->assertSame('https://x.test/faq/', $set['x-default']);
     }
 
-    public function test_the_old_ua_prefix_goes_to_the_root_form(): void
+    public function test_the_old_ua_prefix_goes_to_the_root_form_and_ua_without_the_slash_in_one_hop(): void
     {
         $this->get($this->at('/ua/'))->assertStatus(301)->assertRedirect($this->at('/'));
         $this->get($this->at('/ua/faq/'))->assertStatus(301)->assertRedirect($this->at('/faq/'));
         $this->get($this->at('/ua/category/a-b/?page=2'))->assertStatus(301)->assertRedirect($this->at('/category/a-b/?page=2'));
-        $this->get($this->at('/ua'))->assertStatus(301)->assertRedirect($this->at('/ua/'));
+        $this->get($this->at('/ua'))->assertStatus(301)->assertRedirect($this->at('/'));
     }
 
     public function test_an_unknown_address_is_a_404_page_in_the_frame_with_no_canonical_and_noindex(): void

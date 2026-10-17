@@ -5,8 +5,10 @@ use App\Modules\Sites\Http\Controllers\Prokat\HomeController;
 use App\Modules\Sites\Http\Controllers\Prokat\LegacyUkrainianPrefixController;
 use App\Modules\Sites\Http\Controllers\Prokat\NotFoundController;
 use App\Modules\Sites\Http\Controllers\Prokat\ProductController;
+use App\Modules\Sites\Http\Controllers\Prokat\RetiredPageAddressController;
 use App\Modules\Sites\Http\Controllers\Prokat\StaticPageController;
 use App\Modules\Sites\Http\Middleware\SetStorefrontLocale;
+use App\Modules\Sites\Support\RetiredPageAddresses;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -31,6 +33,12 @@ foreach ((array) config('sites.locales') as $locale => $prefix) {
             Route::get('product/{slug}', ProductController::class)->name('product');
         });
 }
+
+// P-317: the named old addresses of the static pages and `/ua`, each one hop to its final address.
+// BEFORE the general `/ua/{rest}` below, as in legacy's .htaccess: after it, `/ua/contact/` would
+// be stripped to `/contact/`, a Russian slug at the root that is not there.
+Route::get('{path}', RetiredPageAddressController::class)
+    ->where('path', implode('|', array_map('preg_quote', RetiredPageAddresses::paths())));
 
 // Old Ukrainian prefix (step 17): `/ua/...` -> `/...`.
 Route::get('ua/{rest?}', LegacyUkrainianPrefixController::class)->where('rest', '.*');
