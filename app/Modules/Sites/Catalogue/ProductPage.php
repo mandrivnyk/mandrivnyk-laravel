@@ -1,0 +1,153 @@
+<?php
+
+namespace App\Modules\Sites\Catalogue;
+
+use App\Modules\Rental\Catalogue\AttributesBlockPresenter;
+use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
+use App\Modules\Rental\Enums\VariantCondition;
+use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CatalogueProductVariant;
+use Illuminate\Support\Collection;
+
+/**
+ * P-306: what the product page of the rental storefront shows, as plain arrays for the view.
+ *
+ * Only what the card lists: the gallery in data order, the variants with what tells them apart,
+ * the type and the characteristics, the tags, the price and the tariff table. Nothing about the
+ * park's stock or bookings is read here - ADR 0010; `AvailabilityStaysBehindTheBackendTest`
+ * keeps it that way.
+ *
+ * Every variant is listed, whatever its flags: hiding some of them would itself tell a visitor
+ * something about the park.
+ *
+ * The characteristics are not re-derived: {@see AttributesBlockPresenter} already applies the four
+ * rules of P-300 (every value of a repeated characteristic, a variant's own value marked, a
+ * composite dimension as one measurement, a unit only on a bare number). The storefront asks it
+ * for the page's language first; the admin's order (ru, then uk) is the default it keeps.
+ */
+final class ProductPage
+{
+    public function __construct(private readonly CatalogueProduct $product, private readonly string $locale) {}
+
+    /**
+     * What the controller must eager-load on the product before building this.
+     *
+     * @return list<string>
+     */
+    public static function relations(): array
+    {
+        return [
+            'translations', 'images', 'tags.translations', 'tariff.tiers',
+            'variants.translations',
+        ];
+    }
+
+    public function name(): string
+    {
+        return $this->translated($this->product->translations, 'name') ?? $this->product->slug;
+    }
+
+    /**
+     * @return Collection<int, \App\Modules\Rental\Models\CatalogueImage> in the data's own order
+     */
+    public function images(): Collection
+    {
+        return $this->product->images;
+    }
+
+    /** ADR 0023: the product's own price, whole hryvnias; null when no variant gives one. */
+    public function price(): ?int
+    {
+        $price = $this->product->price;
+
+        return $price === null ? null : (int) round((float) $price);
+    }
+
+    /**
+     * @return list<array{state: string, name: ?string, article: ?string, price: ?int}>
+     */
+    public function variants(): array
+    {
+        return $this->product->variants->map(fn (CatalogueProductVariant $variant) => [
+            'state' => $variant->condition === VariantCondition::Used ? 'used' : 'new',
+            'name' => VariantsBlockPresenter::variantColumnLabel($variant, $this->locale),
+            'article' => ($variant->article ?? '') !== '' ? $variant->article : null,
+            'price' => $variant->price === null ? null : (int) round((float) $variant->price),
+        ])->all();
+    }
+
+    /**
+     * @return array{type: ?string, rows: list<array{name: string, entries: list<array{text: string, variant: ?array{state: string, name: ?string, article: ?string}}>}>}
+     */
+    public function attributes(): array
+    {
+        $block = AttributesBlockPresenter::build($this->product, $this->locale);
+        $variants = $this->product->variants->keyBy('id');
+
+        $rows = array_map(fn (array $row) => [
+            'name' => $row['name'],
+            'entries' => array_map(function (array $entry) use ($variants) {
+                $variant = $entry['variantId'] === null ? null : $variants->get($entry['variantId']);
+
+                return [
+                    'text' => $entry['text'],
+                    'variant' => $variant === null ? null : [
+                        'state' => $variant->condition === VariantCondition::Used ? 'used' : 'new',
+                        'name' => VariantsBlockPresenter::variantColumnLabel($variant, $this->locale),
+                        'article' => ($variant->article ?? '') !== '' ? $variant->article : null,
+                    ],
+                ];
+            }, $row['entries']),
+        ], $block['rows']);
+
+        return ['type' => $block['typeName'], 'rows' => array_values($rows)];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function tags(): array
+    {
+        return $this->product->tags
+            ->map(fn ($tag) => $this->translated($tag->translations, 'name'))
+            ->filter(fn (?string $name) => $name !== null && $name !== '')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The tariff as the data has it: a row per stored day (legacy `price_1..price_14`; an unset day is
+     * no row, and no row is not printed as a price - 8 of 187 tariffs on dev have fewer than 14), then
+     * the rate of every day past the last step, unless it is 0. `null` when the product has no tariff - four gas cylinders.
+     *
+     * @return ?array{tiers: list<array{day: int, price: int}>, next: ?int, after: int}
+     */
+    public function tariff(): ?array
+    {
+        $tariff = $this->product->tariff;
+        if ($tariff === null) {
+            return null;
+        }
+
+        $tiers = $tariff->tiers->sortBy('day')->values()
+            ->map(fn ($tier) => ['day' => (int) $tier->day, 'price' => (int) round((float) $tier->price)])
+            ->values()->all();
+        $next = (float) $tariff->price_next > 0 ? (int) round((float) $tariff->price_next) : null;
+
+        if ($tiers === [] && $next === null) {
+            return null;
+        }
+
+        return ['tiers' => $tiers, 'next' => $next, 'after' => (int) $tariff->tier_count];
+    }
+
+    /**
+     * @param  Collection<int, object>  $translations
+     */
+    private function translated(Collection $translations, string $field): ?string
+    {
+        $row = $translations->firstWhere('locale', $this->locale) ?? $translations->first();
+
+        return $row?->{$field};
+    }
+}

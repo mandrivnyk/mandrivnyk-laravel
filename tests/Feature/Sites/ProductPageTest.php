@@ -1,0 +1,338 @@
+<?php
+
+namespace Tests\Feature\Sites;
+
+use App\Modules\Rental\Enums\AttributeStatus;
+use App\Modules\Rental\Enums\AttributeValueType;
+use App\Modules\Rental\Models\CatalogueAttribute;
+use App\Modules\Rental\Models\CatalogueAttributeTranslation;
+use App\Modules\Rental\Models\CatalogueAttributeValue;
+use App\Modules\Rental\Models\CatalogueAttributeValueOption;
+use App\Modules\Rental\Models\CatalogueAttributeValueOptionTranslation;
+use App\Modules\Rental\Models\CatalogueImage;
+use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CatalogueProductType;
+use App\Modules\Rental\Models\CatalogueProductTypeTranslation;
+use App\Modules\Rental\Models\CatalogueProductVariant;
+use App\Modules\Rental\Models\CatalogueTag;
+use App\Modules\Rental\Models\RentalTariff;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\CreatesStorefrontRecords;
+use Tests\TestCase;
+
+/**
+ * P-306: the product page of the rental storefront. Every test goes through a real HTTP request
+ * (`$this->get`): the route, the middleware and the trailing slash are part of what is checked.
+ * What the page must never print - the park - is the business of
+ * `AvailabilityStaysBehindTheBackendTest`.
+ */
+class ProductPageTest extends TestCase
+{
+    use CreatesStorefrontRecords;
+    use RefreshDatabase;
+
+    private int $seq = 0;
+
+    private function page(CatalogueProduct $product, string $locale = 'uk'): string
+    {
+        return $this->get($this->at(($locale === 'ru' ? '/ru' : '').'/product/'.$product->slug.'/'))->assertOk()->getContent();
+    }
+
+    private function image(CatalogueProduct $product, int $sort, ?int $width, string $name): CatalogueImage
+    {
+        return CatalogueImage::create([
+            'catalogue_product_id' => $product->id, 'path' => "catalogue/{$product->id}/{$name}.jpg", 'original_filename' => "{$name}.jpg", 'ext' => 'jpg',
+            'width' => $width, 'height' => $width === null ? null : (int) ($width / 2), 'sort' => $sort,
+        ]);
+    }
+
+    private function variant(CatalogueProduct $product, string $condition, ?string $price, ?string $article = null, ?string $name = null, int $sort = 0): CatalogueProductVariant
+    {
+        $variant = CatalogueProductVariant::create([
+            'catalogue_product_id' => $product->id, 'condition' => $condition, 'price' => $price,
+            'article' => $article, 'is_available' => true, 'sort' => $sort,
+        ]);
+        if ($name !== null) {
+            $variant->translations()->create(['locale' => 'uk', 'name' => $name]);
+            $variant->translations()->create(['locale' => 'ru', 'name' => $name.' (ru)']);
+        }
+
+        return $variant;
+    }
+
+    private function type(string $uk = 'Намети', string $ru = 'Палатки'): CatalogueProductType
+    {
+        $type = CatalogueProductType::create(['code' => 'type-'.++$this->seq, 'sort' => 1]);
+        CatalogueProductTypeTranslation::create(['catalogue_product_type_id' => $type->id, 'locale' => 'uk', 'name' => $uk]);
+        CatalogueProductTypeTranslation::create(['catalogue_product_type_id' => $type->id, 'locale' => 'ru', 'name' => $ru]);
+
+        return $type;
+    }
+
+    private function attribute(CatalogueProductType $type, string $uk, string $ru, array $extra = [], bool $link = true): CatalogueAttribute
+    {
+        $attribute = CatalogueAttribute::create(array_merge([
+            'code' => 'attr-'.++$this->seq, 'value_type' => AttributeValueType::Varchar, 'is_selectable' => true,
+            'is_multiple' => true, 'status' => AttributeStatus::Public, 'sort' => $this->seq,
+        ], $extra));
+        CatalogueAttributeTranslation::create(['catalogue_attribute_id' => $attribute->id, 'locale' => 'uk', 'name' => $uk]);
+        CatalogueAttributeTranslation::create(['catalogue_attribute_id' => $attribute->id, 'locale' => 'ru', 'name' => $ru]);
+        if ($link) {
+            $type->attributes()->attach($attribute->id, ['sort' => $this->seq]);
+        }
+
+        return $attribute;
+    }
+
+    private function give(CatalogueProduct $product, CatalogueAttribute $attribute, string $uk, string $ru, array $option = [], ?CatalogueProductVariant $variant = null): void
+    {
+        $this->seq++;
+        $opt = CatalogueAttributeValueOption::create(array_merge(['catalogue_attribute_id' => $attribute->id, 'value' => $ru, 'sort' => $this->seq], $option));
+        CatalogueAttributeValueOptionTranslation::create(['catalogue_attribute_value_option_id' => $opt->id, 'locale' => 'uk', 'value' => $uk]);
+        CatalogueAttributeValueOptionTranslation::create(['catalogue_attribute_value_option_id' => $opt->id, 'locale' => 'ru', 'value' => $ru]);
+        CatalogueAttributeValue::create([
+            'catalogue_product_id' => $product->id, 'catalogue_attribute_id' => $attribute->id,
+            'catalogue_attribute_value_option_id' => $opt->id, 'catalogue_product_variant_id' => $variant?->id, 'sort' => $this->seq,
+        ]);
+    }
+
+    /** @return list<string> the text of every characteristic value, as a person reads it */
+    private function values(string $html): array
+    {
+        preg_match_all('~<li class="attribute-value">(.*?)</li>~s', $html, $m);
+
+        return array_map(fn (string $t) => trim(preg_replace('/\s+/u', ' ', strip_tags($t))), $m[1]);
+    }
+
+    private function text(string $html): string
+    {
+        return trim(preg_replace('/\s+/u', ' ', strip_tags($html)));
+    }
+
+    public function test_it_answers_200_with_its_own_canonical_and_hreflang_in_both_languages(): void
+    {
+        $product = $this->product('tent-one', uk: 'Намет', ru: 'Палатка');
+
+        $uk = $this->page($product);
+        $ru = $this->page($product, 'ru');
+
+        $this->assertStringContainsString('<h1>Намет</h1>', $uk);
+        $this->assertStringContainsString('<h1>Палатка</h1>', $ru);
+        $this->assertStringContainsString('<link rel="canonical" href="http://'.config('sites.prokat.host').'/product/tent-one/">', $uk);
+        $this->assertStringContainsString('<link rel="canonical" href="http://'.config('sites.prokat.host').'/ru/product/tent-one/">', $ru);
+        $this->assertStringContainsString('hreflang="x-default" href="http://'.config('sites.prokat.host').'/product/tent-one/"', $ru);
+    }
+
+    public function test_the_gallery_keeps_the_data_order_and_srcset_has_only_widths_that_exist(): void
+    {
+        $product = $this->product('gallery');
+        $this->image($product, 2, 1000, 'second-wide');
+        $this->image($product, 1, 300, 'first-narrow');
+        $this->image($product, 3, 80, 'third-tiny');
+        $this->image($product, 4, 4160, 'fourth-huge');
+
+        $html = $this->page($product);
+
+        preg_match_all('~<source type="image/jpeg" srcset="([^"]*)"~', $html, $sets);
+        $this->assertCount(4, $sets[1]);
+        $this->assertStringContainsString('first-narrow', $sets[1][0], 'sort decides the order, not the id');
+        $this->assertStringContainsString('second-wide', $sets[1][1]);
+        $this->assertStringContainsString('third-tiny', $sets[1][2]);
+        $this->assertStringContainsString('fourth-huge', $sets[1][3]);
+
+        // 300 px wide: only the 160 derivative exists. 1000: 160, 400, 800. 80: its own width.
+        $this->assertSame(['160w'], $this->widths($sets[1][0]));
+        $this->assertSame(['160w', '400w', '800w'], $this->widths($sets[1][1]));
+        $this->assertSame(['80w'], $this->widths($sets[1][2]));
+        $this->assertSame(['160w', '400w', '800w', '1600w'], $this->widths($sets[1][3]));
+
+        $this->assertSame(3, substr_count($html, 'loading="lazy"'), 'the first picture is eager, the other three lazy');
+    }
+
+    /** @return list<string> */
+    private function widths(string $srcset): array
+    {
+        return array_map(fn (string $candidate) => substr($candidate, strrpos($candidate, ' ') + 1), explode(', ', $srcset));
+    }
+
+    public function test_the_price_is_the_used_variants_and_every_variant_shows_its_own(): void
+    {
+        $product = $this->product('priced');
+        $this->variant($product, 'new', '4000.00', 'N-1', 'Синій', 0);
+        $this->variant($product, 'used', '6600.00', null, 'Б/в чорний', 1);
+        $this->variant($product, 'new', null, 'N-2', null, 2);
+
+        $html = $this->page($product);
+
+        $this->assertStringContainsString('<p class="price">Купівля: 6 600 грн</p>', $html, 'ADR 0023: the b/v variant, not the cheapest (4 000) and not the first');
+        preg_match('~<section class="variants">(.*?)</section>~s', $html, $block);
+        preg_match_all('~<tr>\s*<td>(.*?)</td>\s*<td>(.*?)</td>\s*<td>(.*?)</td>\s*<td>(.*?)</td>~s', $block[1], $rows, PREG_SET_ORDER);
+        $this->assertSame([
+            ['Новий', 'Синій', 'N-1', '4 000 грн'],
+            ['Б/в', 'чорний', '—', '6 600 грн'],
+            ['Новий', '—', 'N-2', '—'],
+        ], array_map(fn (array $row) => [trim($row[1]), trim($row[2]), trim($row[3]), trim($row[4])], $rows), 'state, name without the state word, article, price - in the data order; a missing price is a dash, not a zero');
+    }
+
+    public function test_a_product_with_only_new_variants_shows_the_first_new_price_and_none_shows_no_price(): void
+    {
+        $new = $this->product('only-new');
+        $this->variant($new, 'new', '500.00', null, null, 1);
+        $this->variant($new, 'new', '300.00', null, null, 2);
+        $none = $this->product('no-variants');
+
+        $this->assertStringContainsString('Купівля: 500 грн', $this->page($new));
+        $html = $this->page($none);
+        $this->assertStringNotContainsString('class="price"', $html);
+        $this->assertStringNotContainsString('грн', $html);
+        $this->assertStringNotContainsString('<section', $html, 'no empty blocks: no variants, images, tariff, tags or characteristics');
+        $this->assertStringNotContainsString('<ul class="gallery">', $html);
+    }
+
+    public function test_the_tariff_table_lists_the_priced_days_and_the_rate_past_the_last_step(): void
+    {
+        $product = $this->product('tariff');
+        $tariff = RentalTariff::create(['catalogue_product_id' => $product->id, 'currency' => 'UAH', 'price_next' => 40, 'tier_count' => 14]);
+        foreach ([1 => 100, 2 => 150, 3 => 190, 5 => 270] as $day => $price) {
+            $tariff->tiers()->create(['day' => $day, 'price' => $price]);
+        }
+
+        $html = $this->page($product);
+        preg_match('~<section class="tariff">(.*?)</section>~s', $html, $block);
+        preg_match_all('~<th scope="row">(.*?)</th>\s*<td>(.*?)</td>~s', $block[1], $rows, PREG_SET_ORDER);
+
+        $this->assertSame([
+            ['за 1 день', '100 грн'], ['за 2 дні', '150 грн'], ['за 3 дні', '190 грн'], ['за 5 днів', '270 грн'],
+            ['За кожен наступний день', '40 грн'],
+        ], array_map(fn (array $row) => [trim($row[1]), trim($row[2])], $rows), 'day 4 has no row, so it is not printed as a price');
+        $this->assertStringContainsString('за 5 дней', $this->page($product, 'ru'));
+    }
+
+    public function test_a_tariff_without_steps_or_a_next_day_rate_prints_nothing_empty(): void
+    {
+        $noNext = $this->product('no-next');
+        RentalTariff::create(['catalogue_product_id' => $noNext->id, 'currency' => 'UAH', 'price_next' => 0, 'tier_count' => 14])
+            ->tiers()->create(['day' => 1, 'price' => 100]);
+        $empty = $this->product('empty-tariff');
+        RentalTariff::create(['catalogue_product_id' => $empty->id, 'currency' => 'UAH', 'price_next' => 0, 'tier_count' => 14]);
+
+        $html = $this->page($noNext);
+
+        $this->assertStringContainsString('за 1 день', $html);
+        $this->assertStringNotContainsString('наступний', $html, 'a next-day rate of 0 is no rate, not "0 грн"');
+        $this->assertStringNotContainsString('0 грн', str_replace('100 грн', '', $html));
+        $this->assertStringNotContainsString('class="tariff"', $this->page($empty));
+    }
+
+    public function test_a_product_without_a_tariff_shows_no_tariff_block_and_still_the_price(): void
+    {
+        $product = $this->product('cylinder');
+        $this->variant($product, 'new', '126.00', 'UTRG-001');
+
+        $html = $this->page($product);
+
+        $this->assertStringNotContainsString('class="tariff"', $html);
+        $this->assertStringContainsString('Купівля: 126 грн', $html);
+    }
+
+    public function test_tags_are_listed_in_the_pages_language(): void
+    {
+        $product = $this->product('tagged');
+        $tag = CatalogueTag::create([]);
+        $tag->translations()->create(['locale' => 'uk', 'name' => 'намети']);
+        $tag->translations()->create(['locale' => 'ru', 'name' => 'палатки']);
+        $product->tags()->attach($tag->id);
+
+        $this->assertStringContainsString('Мітки: намети', $this->page($product));
+        $this->assertStringContainsString('Метки: палатки', $this->page($product, 'ru'));
+        $this->assertStringNotContainsString('Мітки', $this->page($this->product('untagged')));
+    }
+
+    public function test_every_value_of_a_repeated_characteristic_is_shown_and_none_is_the_value(): void
+    {
+        $type = $this->type();
+        $product = $this->product('many-values');
+        $product->update(['catalogue_product_type_id' => $type->id]);
+        $purpose = $this->attribute($type, 'Призначення', 'Предназначение');
+        foreach (range(1, 13) as $n) {
+            $this->give($product, $purpose, "значення {$n}", "значение {$n}");
+        }
+
+        $uk = $this->page($product);
+        $ru = $this->page($product, 'ru');
+
+        $this->assertCount(13, $this->values($uk), 'as many values on the page as rows in the base, not "and 10 more"');
+        $this->assertSame('значення 1', $this->values($uk)[0]);
+        $this->assertSame('значение 13', $this->values($ru)[12], 'the same rows in the other language');
+        $this->assertStringContainsString('Тип товару: Намети', $uk);
+        $this->assertStringContainsString('Тип товара: Палатки', $ru);
+        $this->assertStringContainsString('Призначення', $uk);
+        $this->assertStringContainsString('Предназначение', $ru);
+    }
+
+    public function test_a_value_of_one_variant_is_marked_and_a_product_value_is_not(): void
+    {
+        $type = $this->type();
+        $product = $this->product('variant-value');
+        $product->update(['catalogue_product_type_id' => $type->id]);
+        $variant = $this->variant($product, 'new', '10.00', 'ART-77', 'Червоний');
+        $colour = $this->attribute($type, 'Колір', 'Цвет');
+        $this->give($product, $colour, 'зелений', 'зелёный');
+        $this->give($product, $colour, 'червоний', 'красный', variant: $variant);
+
+        $values = $this->values($this->page($product));
+
+        $this->assertSame('зелений', $values[0], 'the product value carries no mark');
+        $this->assertSame('червоний (лише для варіанта: Новий, Червоний, арт. ART-77)', $values[1]);
+        $this->assertSame('красный (только для варианта: Новый, Червоний (ru), арт. ART-77)', $this->values($this->page($product, 'ru'))[1]);
+    }
+
+    public function test_a_composite_dimension_is_one_measurement_and_a_unit_is_not_printed_twice(): void
+    {
+        $type = $this->type();
+        $product = $this->product('measures');
+        $product->update(['catalogue_product_type_id' => $type->id]);
+        $container = $this->attribute($type, 'Габарити', 'Габариты', ['value_type' => AttributeValueType::Dimension3dLength]);
+        foreach ([2 => '29 cm', 0 => '50 cm', 1 => '34 cm'] as $index => $text) {
+            $component = $this->attribute($type, "Габарити.{$index}", "Габариты.{$index}", [
+                'value_type' => AttributeValueType::DimensionLength, 'unit' => 'm', 'parent_id' => $container->id, 'component_index' => $index,
+            ], link: false);
+            $this->give($product, $component, $text, $text, ['unit' => 'cm']);
+        }
+        $weight = $this->attribute($type, 'Вага', 'Вес', ['value_type' => AttributeValueType::DimensionWeight, 'unit' => 'kg']);
+        $this->give($product, $weight, '3 kg', '3 kg', ['unit' => 'kg']);
+        $volume = $this->attribute($type, 'Об’єм', 'Объём', ['value_type' => AttributeValueType::DimensionVolume, 'unit' => 'l']);
+        $this->give($product, $volume, '40', '40');
+
+        $html = $this->page($product);
+
+        $this->assertSame(['50 cm × 34 cm × 29 cm', '3 kg', '40 l'], $this->values($html));
+        $this->assertStringNotContainsString('Габарити.0', $html, 'no fragment of the composite is a row of its own');
+    }
+
+    public function test_a_product_without_characteristics_or_a_type_prints_no_characteristics_block(): void
+    {
+        $bare = $this->product('bare');
+        $typed = $this->product('typed-only');
+        $typed->update(['catalogue_product_type_id' => $this->type()->id]);
+
+        $this->assertStringNotContainsString('class="attributes"', $this->page($bare));
+        $html = $this->page($typed);
+        $this->assertStringNotContainsString('class="attributes"', $html);
+        $this->assertStringContainsString('Тип товару: Намети', $html, 'the type is still said');
+    }
+
+    public function test_a_product_with_no_translation_in_the_asked_language_answers_in_the_other(): void
+    {
+        $product = CatalogueProduct::create(['slug' => 'half', 'is_rentable' => true, 'servicing_days' => 1, 'is_published' => true]);
+        $product->translations()->create(['locale' => 'ru', 'name' => 'Только русское']);
+
+        $this->assertStringContainsString('<h1>Только русское</h1>', $this->page($product));
+        $this->assertStringContainsString('<h1>Только русское</h1>', $this->page($product, 'ru'));
+    }
+
+    public function test_an_unpublished_product_is_not_found(): void
+    {
+        $this->get($this->at('/product/'.$this->product('secret', published: false)->slug.'/'))->assertNotFound();
+    }
+}

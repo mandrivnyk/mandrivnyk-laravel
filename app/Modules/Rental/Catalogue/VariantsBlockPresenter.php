@@ -109,10 +109,15 @@ class VariantsBlockPresenter
      * carries (ADR 0021's "Колір: (хакі), Стан: новий" example) — see the
      * port report for this being called out as a gap in the column list.
      */
-    public static function displayName(CatalogueProductVariant $variant): ?string
+    /**
+     * P-306: `$locale` puts that language first for the storefront; `null` keeps ru, then uk.
+     */
+    public static function displayName(CatalogueProductVariant $variant, ?string $locale = null): ?string
     {
-        return $variant->translations->firstWhere('locale', 'ru')?->name
-            ?? $variant->translations->firstWhere('locale', 'uk')?->name;
+        $order = $locale === 'uk' ? ['uk', 'ru'] : ['ru', 'uk'];
+
+        return $variant->translations->firstWhere('locale', $order[0])?->name
+            ?? $variant->translations->firstWhere('locale', $order[1])?->name;
     }
 
     /**
@@ -138,9 +143,9 @@ class VariantsBlockPresenter
      * correct in P-19's review — the card's number, not this algorithm, was
      * wrong. See the port report for both cards' numbers.
      */
-    public static function variantColumnLabel(CatalogueProductVariant $variant): ?string
+    public static function variantColumnLabel(CatalogueProductVariant $variant, ?string $locale = null): ?string
     {
-        $name = self::displayName($variant);
+        $name = self::displayName($variant, $locale);
 
         if ($name === null || trim($name) === '') {
             return null;

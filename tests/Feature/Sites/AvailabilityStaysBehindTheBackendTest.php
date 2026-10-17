@@ -6,7 +6,17 @@ use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Enums\OccupancyCause;
+use App\Modules\Rental\Enums\AttributeStatus;
+use App\Modules\Rental\Enums\AttributeValueType;
+use App\Modules\Rental\Models\CatalogueAttribute;
+use App\Modules\Rental\Models\CatalogueAttributeValue;
+use App\Modules\Rental\Models\CatalogueAttributeValueOption;
+use App\Modules\Rental\Models\CatalogueImage;
+use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CatalogueProductType;
 use App\Modules\Rental\Models\CatalogueProductVariant;
+use App\Modules\Rental\Models\CatalogueTag;
+use App\Modules\Rental\Models\RentalTariff;
 use App\Modules\Rental\Models\CatalogueVariantStock;
 use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\Location;
@@ -101,6 +111,88 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         $category->update(['includes_subcategory_products' => true]);
         $category->products()->attach([$tracked->id => ['sort' => 0], $counted->id => ['sort' => 1]]);
         $this->category('guard-subcategory')->update(['parent_id' => $category->id]);
+
+        // P-306: the product page prints a gallery, variants, a tariff, tags and characteristics,
+        // so the models that carry the fleet have all of them - a page with nothing on it would
+        // pass this guard for the wrong reason (P-305: the guard was blind to the list card
+        // because its fixture category was empty).
+        $this->fillProductPage($tracked, $variant);
+        $this->fillProductPage($counted, null);
+    }
+
+    private function fillProductPage(CatalogueProduct $product, ?CatalogueProductVariant $variant): void
+    {
+        CatalogueImage::create([
+            'catalogue_product_id' => $product->id, 'path' => "catalogue/{$product->id}/guard.jpg", 'original_filename' => 'guard.jpg',
+            'ext' => 'jpg', 'width' => 900, 'height' => 600, 'sort' => 0,
+        ]);
+        $tariff = RentalTariff::create(['catalogue_product_id' => $product->id, 'currency' => 'UAH', 'price_next' => 55, 'tier_count' => 14]);
+        foreach ([1 => 120, 2 => 200, 3 => 270] as $day => $price) {
+            $tariff->tiers()->create(['day' => $day, 'price' => $price]);
+        }
+        $tag = CatalogueTag::create([]);
+        $tag->translations()->create(['locale' => 'uk', 'name' => 'guard-тег']);
+        $tag->translations()->create(['locale' => 'ru', 'name' => 'guard-тег']);
+        $product->tags()->attach($tag->id);
+
+        $type = CatalogueProductType::create(['code' => 'guard-type-'.$product->id, 'sort' => 1]);
+        $type->translations()->create(['locale' => 'uk', 'name' => 'guard-тип']);
+        $product->update(['catalogue_product_type_id' => $type->id]);
+        $attribute = CatalogueAttribute::create([
+            'code' => 'guard-attr-'.$product->id, 'value_type' => AttributeValueType::Varchar, 'is_selectable' => true,
+            'is_multiple' => true, 'status' => AttributeStatus::Public, 'sort' => 1,
+        ]);
+        $attribute->translations()->create(['locale' => 'uk', 'name' => 'guard-характеристика']);
+        $type->attributes()->attach($attribute->id, ['sort' => 1]);
+        foreach (array_filter([null, $variant?->id], fn ($id, $i) => $i === 0 || $id !== null, ARRAY_FILTER_USE_BOTH) as $variantId) {
+            $option = CatalogueAttributeValueOption::create(['catalogue_attribute_id' => $attribute->id, 'value' => 'guard-значення'.($variantId === null ? '' : '-варіанта'), 'sort' => 1]);
+            CatalogueAttributeValue::create([
+                'catalogue_product_id' => $product->id, 'catalogue_attribute_id' => $attribute->id,
+                'catalogue_attribute_value_option_id' => $option->id, 'catalogue_product_variant_id' => $variantId, 'sort' => 1,
+            ]);
+        }
+    }
+
+    /**
+     * P-306 / ADR 0010: the product page is where the temptation is natural - how many are free,
+     * when the nearest date is. The fixture's two models carry the fleet (units with an inventory
+     * number and a note, a booking on distinctive dates, a stock of 7731, a capacity of 4417, a
+     * variant marked unavailable) AND a full page (gallery, variants, tariff, tags, type and
+     * characteristics, a characteristic of one variant). The page must show all of the latter -
+     * otherwise this passes on an empty frame - and none of the former, in the body or in any
+     * header, in either language, as HTML and as JSON.
+     */
+    public function test_the_product_page_prints_its_content_and_nothing_of_the_fleet(): void
+    {
+        foreach (['guard-tracked', 'guard-counted'] as $slug) {
+            foreach (['/product/'.$slug.'/', '/ru/product/'.$slug.'/'] as $path) {
+                foreach ([[], ['Accept' => 'application/json']] as $headers) {
+                    $response = $this->withHeaders($headers)->get($this->at($path))->assertOk();
+                    $body = $response->getContent();
+
+                    $this->assertStringContainsString('<picture', $body, "{$path} has its gallery");
+                    $this->assertStringContainsString('guard-тег', $body);
+                    $this->assertStringContainsString('guard-значення', $body);
+                    $this->assertStringContainsString('270', $body, 'the tariff table is there');
+                    $this->assertStringContainsString('<section class="variants">', $body);
+
+                    $everything = $body."\n".$response->headers;
+                    foreach ([...self::SECRETS, ...self::SECRET_NUMBERS] as $secret) {
+                        $this->assertStringNotContainsString($secret, $everything, "{$path} prints {$secret}");
+                    }
+                    foreach (self::STOCK_WORDS as $word) {
+                        $this->assertStringNotContainsString($word, strtolower($everything), "{$path} prints {$word}");
+                    }
+                }
+            }
+        }
+
+        // The model with an unavailable variant lists that variant like any other and gives no
+        // price of its own from it (the b/v-else-first-new rule skips it): nothing is hidden or flagged.
+        $tracked = $this->get($this->at('/product/guard-tracked/'))->getContent();
+        $this->assertStringContainsString('100 грн', $tracked, 'the unavailable variant is listed with its price, as the others are');
+        $this->assertStringNotContainsString('class="price"', $tracked);
+        $this->assertStringContainsString('250 грн', $this->get($this->at('/product/guard-counted/'))->getContent());
     }
 
     /**
@@ -173,7 +265,9 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
                 $response = $this->withHeaders($headers)->get($this->at($path));
                 // `/ua/` is the one address that is a redirect and prints no page.
                 $this->assertSame(str_starts_with($path, '/ua/') ? 301 : 200, $response->getStatusCode(), "{$path} answered {$response->getStatusCode()}");
-                $body = $response->getContent();
+                // The headers are part of the response too (P-306: a header was the one place the
+                // body-only walk could not see).
+                $body = $response->getContent()."\n".$response->headers;
                 $lower = strtolower($body);
 
                 foreach (self::SECRETS as $secret) {

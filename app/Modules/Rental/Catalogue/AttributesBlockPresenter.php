@@ -35,6 +35,12 @@ use Illuminate\Support\Collection;
  *
  * Names follow the order already in force in the catalogue (RentalCatalogue
  * product names): ru, then uk; a name in neither locale shows the code.
+ *
+ * P-306: the storefront reads the same block in the visitor's language. `build()` takes an
+ * optional `$locale`; given, that language goes first and the other one is the fallback,
+ * otherwise nothing changes (ru, then uk). Every entry also carries `variantId`, so a caller that
+ * words the "belongs to one variant" mark itself (the storefront, in two languages) need not
+ * parse the admin's Ukrainian `variant` label.
  * A value's text follows the same order and ends at the option's own base
  * `value`. "Не указано" is never invented: a characteristic with no rows is
  * counted as unfilled, not printed.
@@ -44,17 +50,19 @@ class AttributesBlockPresenter
     private const SEPARATOR = ' × ';
 
     /**
+     * @param  ?string  $locale  `uk` or `ru` to put that language first; `null` keeps the admin's order
      * @return array{
      *     typeName: ?string,
      *     hasType: bool,
-     *     rows: array<int, array{name: string, outsideType: bool, entries: array<int, array{text: string, variant: ?string}>}>,
+     *     rows: array<int, array{name: string, outsideType: bool, entries: array<int, array{text: string, variant: ?string, variantId: ?int}>}>,
      *     unfilled: ?int,
      *     typeAttributes: ?int,
      *     valueCount: int,
      * }
      */
-    public static function build(CatalogueProduct $product): array
+    public static function build(CatalogueProduct $product, ?string $locale = null): array
     {
+        $order = self::order($locale);
         $type = $product->type()->with('translations')->first();
 
         $values = $product->attributeValues()
@@ -84,7 +92,7 @@ class AttributesBlockPresenter
                 continue;
             }
 
-            $rows[] = self::row($attribute, $mine, false);
+            $rows[] = self::row($attribute, $mine, false, $order);
         }
 
         // Values of a characteristic the product's type does not list (3 on dev):
@@ -94,11 +102,11 @@ class AttributesBlockPresenter
 
         foreach ($outside as $group) {
             $first = $group->first()->attribute;
-            $rows[] = self::row($first->parent ?? $first, $group, true);
+            $rows[] = self::row($first->parent ?? $first, $group, true, $order);
         }
 
         return [
-            'typeName' => $type !== null ? self::name($type->translations, $type->code) : null,
+            'typeName' => $type !== null ? self::name($type->translations, $type->code, $order) : null,
             'hasType' => $type !== null,
             'rows' => $rows,
             'unfilled' => $type !== null ? $unfilled : null,
@@ -109,9 +117,10 @@ class AttributesBlockPresenter
 
     /**
      * @param  Collection<int, CatalogueAttributeValue>  $values
-     * @return array{name: string, outsideType: bool, entries: array<int, array{text: string, variant: ?string}>}
+     * @param  list<string>  $order
+     * @return array{name: string, outsideType: bool, entries: array<int, array{text: string, variant: ?string, variantId: ?int}>}
      */
-    private static function row(CatalogueAttribute $attribute, Collection $values, bool $outsideType): array
+    private static function row(CatalogueAttribute $attribute, Collection $values, bool $outsideType, array $order): array
     {
         $entries = [];
 
@@ -122,13 +131,13 @@ class AttributesBlockPresenter
         foreach ($scopes as $variantId => $scoped) {
             $label = $variantId === 0 ? null : self::variantLabel($scoped->first());
 
-            foreach (self::texts($scoped) as $text) {
-                $entries[] = ['text' => $text, 'variant' => $label];
+            foreach (self::texts($scoped, $order) as $text) {
+                $entries[] = ['text' => $text, 'variant' => $label, 'variantId' => $variantId === 0 ? null : (int) $variantId];
             }
         }
 
         return [
-            'name' => self::name($attribute->translations, $attribute->code),
+            'name' => self::name($attribute->translations, $attribute->code, $order),
             'outsideType' => $outsideType,
             'entries' => $entries,
         ];
@@ -139,12 +148,13 @@ class AttributesBlockPresenter
      * value of every component, components in `component_index` order.
      *
      * @param  Collection<int, CatalogueAttributeValue>  $scoped
+     * @param  list<string>  $order
      * @return array<int, string>
      */
-    private static function texts(Collection $scoped): array
+    private static function texts(Collection $scoped, array $order): array
     {
         if ($scoped->first()->attribute->parent_id === null) {
-            return $scoped->map(fn (CatalogueAttributeValue $v) => self::valueText($v))->all();
+            return $scoped->map(fn (CatalogueAttributeValue $v) => self::valueText($v, $order))->all();
         }
 
         $perComponent = $scoped
@@ -159,7 +169,7 @@ class AttributesBlockPresenter
             $parts = $perComponent
                 ->map(fn (Collection $group) => $group->values()->get($k))
                 ->filter()
-                ->map(fn (CatalogueAttributeValue $v) => self::valueText($v));
+                ->map(fn (CatalogueAttributeValue $v) => self::valueText($v, $order));
 
             $measurements[] = $parts->implode(self::SEPARATOR);
         }
@@ -167,12 +177,17 @@ class AttributesBlockPresenter
         return $measurements;
     }
 
-    public static function valueText(CatalogueAttributeValue $value): string
+    /**
+     * @param  list<string>|null  $order  languages, first wins; `null` is the admin's ru, uk
+     */
+    public static function valueText(CatalogueAttributeValue $value, ?array $order = null): string
     {
         $option = $value->option;
-        $text = $option->translations->firstWhere('locale', 'ru')?->value
-            ?? $option->translations->firstWhere('locale', 'uk')?->value
-            ?? $option->value;
+        $text = null;
+        foreach ($order ?? self::order(null) as $locale) {
+            $text ??= $option->translations->firstWhere('locale', $locale)?->value;
+        }
+        $text ??= $option->value;
 
         // The attribute's canonical unit goes only on a bare number: when the
         // option carries its own unit, or the text already ends in a word, it
@@ -199,15 +214,30 @@ class AttributesBlockPresenter
     }
 
     /**
-     * @param  Collection<int, \Illuminate\Database\Eloquent\Model>  $translations
+     * @return list<string> the languages to try, first wins
      */
-    private static function name(Collection $translations, string $code): string
+    private static function order(?string $locale): array
     {
-        $name = $translations->firstWhere('locale', 'ru')?->name;
-        if ($name === null || $name === '') {
-            $name = $translations->firstWhere('locale', 'uk')?->name;
+        return match ($locale) {
+            'uk' => ['uk', 'ru'],
+            'ru' => ['ru', 'uk'],
+            default => ['ru', 'uk'],
+        };
+    }
+
+    /**
+     * @param  Collection<int, \Illuminate\Database\Eloquent\Model>  $translations
+     * @param  list<string>  $order
+     */
+    private static function name(Collection $translations, string $code, array $order): string
+    {
+        foreach ($order as $locale) {
+            $name = $translations->firstWhere('locale', $locale)?->name;
+            if ($name !== null && $name !== '') {
+                return $name;
+            }
         }
 
-        return ($name === null || $name === '') ? $code : $name;
+        return $code;
     }
 }
