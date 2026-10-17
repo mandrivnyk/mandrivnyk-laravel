@@ -21,6 +21,7 @@
             <link rel="alternate" hreflang="{{ $hreflang }}" href="{{ $href }}">
         @endforeach
     @endif
+    @stack('head')
 </head>
 <body>
     @include('sites.prokat.partials.header')

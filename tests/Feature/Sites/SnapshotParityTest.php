@@ -83,15 +83,16 @@ class SnapshotParityTest extends TestCase
 
         $this->assertSame([], $result->mismatches, 'the frame disagrees with the snapshot');
         $this->assertSame(454, $result->total);
-        // 2 home + 110 category + 302 product + 2 `/ua/` redirects + the 404 probe.
-        $this->assertSame(417, $result->checked);
+        // 2 home + 110 category + 302 product + 2 `/ua/` redirects + the 404 probe + the six intent
+        // landings (P-321: 417 before them).
+        $this->assertSame(423, $result->checked);
         // What is left is static pages (11 uk + 10 ru) and the blog (8 + 8): their own cards.
         $kinds = $result->unansweredByKind();
         foreach (['home', 'category', 'product', 'ua'] as $kind) {
             $this->assertArrayNotHasKey($kind, $kinds, "{$kind} addresses must all be answered");
         }
         $this->assertSame(8, $kinds['news'], 'the Russian blog stays under the root, /news/');
-        $this->assertCount(37, $result->unanswered);
+        $this->assertCount(31, $result->unanswered, '37 before the six landings of P-321');
     }
 
     public function test_a_missing_record_is_reported_as_not_answered_and_never_as_a_pass(): void

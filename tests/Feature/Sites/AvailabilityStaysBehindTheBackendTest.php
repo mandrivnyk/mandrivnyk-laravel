@@ -24,10 +24,12 @@ use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\Occupancy;
 use App\Modules\Rental\Models\RentalBooking;
+use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Finder\Finder;
+use Tests\Concerns\CreatesIntentLandingKits;
 use Tests\Concerns\CreatesRealOrder;
 use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\TestCase;
@@ -50,6 +52,7 @@ use Tests\TestCase;
  */
 class AvailabilityStaysBehindTheBackendTest extends TestCase
 {
+    use CreatesIntentLandingKits;
     use CreatesRealOrder;
     use CreatesStorefrontRecords;
     use RefreshDatabase;
@@ -58,9 +61,12 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
 
     private const NOTE = 'ZZGUARD-NOTE-5522';
 
+    /** P-321: the inventory number of a unit of a landing's kit item (the sleeping bag a group asks ten of). */
+    private const KIT_INVENTORY_NO = 'ZZGUARD-INV-5523';
+
     /** Values that exist only in the fleet fixture; none of them may be printed. */
     private const SECRETS = [
-        self::INVENTORY_NO, self::NOTE,
+        self::INVENTORY_NO, self::NOTE, self::KIT_INVENTORY_NO,
         '2031-07-12', '2031-07-15', '12.07.2031', '15.07.2031', '12/07/2031', '2031-07-1',
     ];
 
@@ -147,6 +153,35 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
                 'published_at' => '2024-02-18 14:35:29', 'body' => '<p>guard-blog-text</p>',
             ]);
         }
+
+        // P-321: the intent landings are one more kind of page, and the one where the temptation is
+        // strongest - a kit of ten sleeping bags begs the question "are there ten". The twelve products
+        // of the kits exist (without them the landings would be 404-free but EMPTY, and the walk would
+        // pass on a page with nothing on it - the guard has been blind four times on fixture data), and
+        // three of them carry the fleet: a unit and a booking on the sleeping bag (476), a stock of 7731
+        // on the mat (388), a capacity of 4417 on the four-person tent (490).
+        $kitProducts = $this->kitProducts();
+        $bag = $kitProducts[476];
+        $bag->update(['tracks_units' => true]);
+        $bagUnit = FleetUnit::create([
+            'catalogue_product_id' => $bag->id, 'inventory_no' => self::KIT_INVENTORY_NO, 'size' => null,
+            'condition_note' => self::NOTE, 'current_location_id' => $depot->id,
+            'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01',
+        ]);
+        $bagBooking = RentalBooking::create([
+            'order_id' => $this->realOrderId(), 'catalogue_product_id' => $bag->id,
+            'quantity' => 10, 'date_from' => '2031-07-12', 'date_to' => '2031-07-15',
+            'billed_days' => 3, 'is_weekend' => false, 'unit_price' => 1, 'total_price' => 3,
+            'status' => BookingStatus::Paid, 'channel' => 'site',
+            'pickup_location_id' => $depot->id, 'return_location_id' => $depot->id,
+        ]);
+        Occupancy::create([
+            'catalogue_product_id' => $bag->id, 'fleet_unit_id' => $bagUnit->id, 'location_id' => $depot->id,
+            'cause' => OccupancyCause::Booking, 'booking_id' => $bagBooking->id,
+            'planned_from' => '2031-07-12', 'planned_to' => '2031-07-15',
+        ]);
+        CatalogueVariantStock::create(['catalogue_product_variant_id' => $kitProducts[388]->variants()->first()->id, 'location_id' => $depot->id, 'quantity' => 7731]);
+        $kitProducts[490]->update(['fleet_capacity' => 4417]);
     }
 
     private function fillProductPage(CatalogueProduct $product, ?CatalogueProductVariant $variant): void
@@ -342,6 +377,55 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
     }
 
     /**
+     * P-321 / ADR 0010: an intent landing is a page of kits, and "ten sleeping bags" begs the question
+     * whether there are ten. It must print the kits, with their prices (a kit short of an item prints
+     * an alert instead of a total, so no alert means every item was found and priced), and none of the
+     * fleet - the unit, the booking and its dates, the stock, the capacity - in the body or the headers,
+     * in both languages, as HTML and as JSON. Without the products in the fixture the page would be
+     * "clean" for the wrong reason.
+     */
+    public function test_the_intent_landings_print_their_kits_and_nothing_of_the_fleet(): void
+    {
+        $seen = 0;
+        $bodies = [];
+        foreach ((array) config('sites.landings.pages') as $kind => $page) {
+            foreach ($page['slug'] as $locale => $slug) {
+                $path = StorefrontUrl::path($locale, $slug);
+                foreach ([[], ['Accept' => 'application/json']] as $headers) {
+                    $response = $this->withHeaders($headers)->get($this->at($path))->assertOk();
+                    $body = $response->getContent();
+                    $everything = $body."\n".$response->headers;
+
+                    $this->assertStringNotContainsString('role="alert"', $body, "{$path} is short of a kit item: the fixture does not reach the real page");
+                    $this->assertStringContainsString($kind === 'terms' ? '<td>' : '<strong>', $body, "{$path} prints prices");
+                    $this->assertStringContainsString(($locale === 'uk' ? 'Кіт' : 'Кит').' 476', $body, "{$path} lists the sleeping bag");
+                    foreach ([...self::SECRETS, ...self::SECRET_NUMBERS] as $secret) {
+                        $this->assertStringNotContainsString($secret, $everything, "{$path} prints {$secret}");
+                    }
+                    foreach (self::STOCK_WORDS as $word) {
+                        $this->assertStringNotContainsString($word, strtolower($everything), "{$path} prints {$word}");
+                    }
+                    $bodies[] = [$path, $headers, $body];
+                    $seen++;
+                }
+            }
+        }
+        $this->assertSame(12, $seen, 'three landings, two languages, HTML and JSON');
+
+        // A leak need not be a number the fixture knows (a SUM over every stock row is 15462, not 7731),
+        // so the secrets above are not the whole proof: take the fleet away - the bookings, the units,
+        // the stock, the capacity - and the same pages must come back byte for byte.
+        Occupancy::query()->delete();
+        RentalBooking::query()->delete();
+        FleetUnit::query()->delete();
+        CatalogueVariantStock::query()->delete();
+        CatalogueProduct::query()->update(['tracks_units' => false, 'fleet_capacity' => null]);
+        foreach ($bodies as [$path, $headers, $before]) {
+            $this->assertSame($before, $this->withHeaders($headers)->get($this->at($path))->getContent(), "{$path} changed when the fleet was taken away");
+        }
+    }
+
+    /**
      * @return list<string> every GET address of the storefront host, parameters filled with seeded slugs
      */
     private function storefrontAddresses(): array
@@ -387,6 +471,13 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         foreach (['uk' => 'turistichniy-prokat-mandrivnyk', 'ru' => 'news'] as $path) {
             $this->assertContains("/{$path}/", $addresses);
             $this->assertContains("/{$path}/guard-post/", $addresses);
+        }
+
+        // P-321: the six landing addresses are in the walk (literal routes, so no parameter to fill).
+        foreach ((array) config('sites.landings.pages') as $page) {
+            foreach ($page['slug'] as $locale => $slug) {
+                $this->assertContains(StorefrontUrl::path($locale, $slug), $addresses);
+            }
         }
 
         // The second seeded product is a counted model; its page is reached through the same route.

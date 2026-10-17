@@ -189,7 +189,7 @@ class StaticPageTest extends TestCase
         $this->get($this->at('/ru/garantiya/'))->assertNotFound();
     }
 
-    public function test_the_snapshot_finds_no_difference_on_the_fifteen_addresses_and_leaves_exactly_the_landings_unanswered(): void
+    public function test_the_snapshot_finds_no_difference_on_the_fifteen_pages_and_the_six_landings_and_leaves_none_unanswered(): void
     {
         $this->seedFromTheSnapshot();
 
@@ -211,13 +211,9 @@ class StaticPageTest extends TestCase
         $result = (new SnapshotParity($fetch))->run(new Snapshot($this->snapshot->sourceUrl, $this->snapshot->capturedAt, null, $statics), $root);
 
         $this->assertSame([], $result->mismatches, 'status, canonical and hreflang agree with the snapshot');
-        $this->assertSame(15, $result->checked);
-        $unanswered = $result->unanswered;
-        sort($unanswered);
-        $this->assertSame([
-            '/prokat-na-vykhidni/', '/prokat-sporyadzhennya-dlya-grup/', '/prokat-sporyadzhennya-dlya-pokhodu/',
-            '/ru/prokat-na-vykhodnye/', '/ru/prokat-snaryazheniya-dlya-grupp/', '/ru/prokat-snaryazheniya-dlya-pokhoda/',
-        ], $unanswered);
+        // P-321: the six landings, unanswered when this test was written (P-312), are served now.
+        $this->assertSame(21, $result->checked);
+        $this->assertSame([], $result->unanswered);
     }
 
     public function test_the_text_comes_out_exactly_as_stored(): void

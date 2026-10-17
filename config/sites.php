@@ -73,6 +73,67 @@ return [
         'ru' => ['path' => 'news', 'blog' => 'ekipirovochnyy-tsentr-mandrivnyk'],
     ],
 
+    /*
+     * P-321: the three intent landings (legacy step 18 of the SEO plan, `tools/seo/intent-landings.sql`
+     * and the theme's `seo-intent-landing.html`). Their texts (name, title, description, body) are in
+     * `lang/<locale>/landings.php`; here are what is not text:
+     *
+     * - `slug`: the address in each language, `/<slug>/` and `/ru/<slug>/` (ADR 0009: a landing's
+     *   slug differs by language, like a static page's). The key is the page's kind.
+     * - `kits`: kit => product `legacy_id` => quantity, copied as they are from the theme (the owner's
+     *   decision on the content; editing them in the admin is a card of its own). The Ukrainian and
+     *   the Russian page hold the same kits, in the same order, and the titles and notes come
+     *   from the lang file by that order. The terms page has one set, shown as a table.
+     * - `pickup`: legacy `$wa->shop->prokatPickup().enabled`, a plugin setting we do not carry; the
+     *   production value is 1 (dump of 2026-09-14, `shop.prokat` / `pickup_enabled`), so the
+     *   sentences about pickup in Buča are shown.
+     */
+    'landings' => [
+        'pickup' => true,
+        'phone' => ['display' => '093-662-49-36', 'e164' => '+380936624936', 'viber' => '+380936008890', 'telegram' => 'https://t.me/artem_r19999'],
+        'pages' => [
+            'hike' => [
+                'slug' => ['uk' => 'prokat-sporyadzhennya-dlya-pokhodu', 'ru' => 'prokat-snaryazheniya-dlya-pokhoda'],
+                'kits' => [
+                    [306 => 1, 476 => 1, 388 => 1, 474 => 1, 394 => 1],
+                    [356 => 1, 476 => 2, 388 => 2, 474 => 2, 394 => 1, 458 => 1],
+                    [490 => 1, 476 => 4, 388 => 4, 474 => 4, 393 => 1, 408 => 1],
+                ],
+            ],
+            'terms' => [
+                'slug' => ['uk' => 'prokat-na-vykhidni', 'ru' => 'prokat-na-vykhodnye'],
+                'kits' => [
+                    [356 => 1, 478 => 1, 490 => 1, 476 => 1, 388 => 1, 474 => 1, 299 => 1, 394 => 1],
+                ],
+            ],
+            'groups' => [
+                'slug' => ['uk' => 'prokat-sporyadzhennya-dlya-grup', 'ru' => 'prokat-snaryazheniya-dlya-grupp'],
+                'kits' => [
+                    [490 => 2, 356 => 1, 476 => 10, 388 => 10, 393 => 2, 408 => 1],
+                ],
+            ],
+        ],
+        // The other pages the landings link to, per language (legacy hard-codes them in the template).
+        'links' => [
+            'uk' => [
+                'rules' => 'pravila-prokatu-ta-kompensatsya', 'delivery' => 'dostavka-ta-oplata', 'faq' => 'faq',
+                'autumn' => 'shcho-vzyati-v-pokhd-u-karpati-voseni-2026--spisok-sporyadzhennya',
+                'winter' => 'shcho-vzyati-v-zimoviy-pokhid-u-karpati-spisok-sporyadzhennya',
+            ],
+            'ru' => [
+                'rules' => 'pravila-prokata-i-kompensatsiya', 'delivery' => 'dostavka-i-oplata', 'faq' => 'faq',
+                'autumn' => 'chto-vzyat-v-pokhod-v-karpaty-osenyu-polnyy-spisok-snaryazheniya',
+                'winter' => 'chto-vzyat-v-zimniy-pokhod-v-karpaty-spisok-snaryazheniya',
+            ],
+        ],
+        // Legacy category slugs the "how to prepare" cards link to (case is significant, P-310).
+        'categories' => [
+            'sleeping_bags' => 'prokat-arenda-spalnikov-kiev',
+            'backpacks' => 'arenda-prokat-ryukzakov-kiev',
+            'catalogue' => 'prokat-turisticheskogo-snaryazheniya-Kiev',
+        ],
+    ],
+
     'default_locale' => 'uk',
 
     /*

@@ -3,6 +3,7 @@
 use App\Modules\Sites\Http\Controllers\Prokat\BlogController;
 use App\Modules\Sites\Http\Controllers\Prokat\CategoryController;
 use App\Modules\Sites\Http\Controllers\Prokat\HomeController;
+use App\Modules\Sites\Http\Controllers\Prokat\IntentLandingController;
 use App\Modules\Sites\Http\Controllers\Prokat\LegacyUkrainianPrefixController;
 use App\Modules\Sites\Http\Controllers\Prokat\NotFoundController;
 use App\Modules\Sites\Http\Controllers\Prokat\ProductController;
@@ -53,6 +54,20 @@ foreach ((array) config('sites.blogs') as $locale => $blog) {
         ->group(function () use ($blog) {
             Route::get($blog['path'], [BlogController::class, 'index'])->name('index');
             Route::get($blog['path'].'/{slug}', [BlogController::class, 'post'])->where('slug', '[^/]+')->name('post');
+        });
+}
+
+// P-321: the three intent landings, an address of their own in each language (ADR 0009: the slug
+// differs by language). Before the static-page route below, which would take them for pages. The
+// Ukrainian slug under `/ru/` is not here: that redirect is P-319's.
+foreach ((array) config('sites.locales') as $locale => $prefix) {
+    Route::prefix($prefix)
+        ->middleware(SetStorefrontLocale::class.':'.$locale)
+        ->name("prokat.{$locale}.")
+        ->group(function () use ($locale) {
+            foreach ((array) config('sites.landings.pages') as $kind => $page) {
+                Route::get($page['slug'][$locale], IntentLandingController::class)->defaults('kind', $kind)->name("landing.{$kind}");
+            }
         });
 }
 

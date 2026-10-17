@@ -4,6 +4,7 @@ namespace App\Modules\Sites\Parity;
 
 use App\Modules\Seo\Baseline\HtmlPageParser;
 use App\Modules\Seo\Baseline\Snapshot;
+use App\Modules\Sites\Support\StorefrontUrl;
 use Closure;
 
 /**
@@ -25,6 +26,10 @@ use Closure;
  * page and the static pages carry text of their own that is not in our data yet; comparing them
  * would only list what is known to be missing. They are counted apart (`textSkipped`), never
  * silently dropped. The comparison is exact: the same string, character for character.
+ *
+ * **The six intent landings (P-321)** are text kinds too, and the only pages whose `<h1>` is compared
+ * as well: their `h1` (the SQL `name`), `<title>` (the SQL `title`) and description are three different
+ * texts, and a page that prints one for another would pass a comparison of any two of them.
  */
 final class SnapshotParity
 {
@@ -89,8 +94,12 @@ final class SnapshotParity
                 }
 
                 if ($withText && $expected->status === 200) {
-                    if (in_array(ParityResult::kind($path), self::TEXT_KINDS, true)) {
+                    $landing = self::isLanding($path);
+                    if ($landing || in_array(ParityResult::kind($path), self::TEXT_KINDS, true)) {
                         $textCompared++;
+                        if ($landing && $page['h1'] !== $expected->h1) {
+                            $found['h1'] = [$expected->h1, $page['h1']];
+                        }
                         if ($page['title'] !== $expected->title) {
                             $found['title'] = [$expected->title, $page['title']];
                         }
@@ -112,6 +121,20 @@ final class SnapshotParity
         $extra = array_values(array_diff($served, $known));
 
         return new ParityResult(total: count($snapshot->pages), checked: $checked, unanswered: $unanswered, mismatches: $mismatches, textCompared: $textCompared, textSkipped: $textSkipped, extra: $extra);
+    }
+
+    /** P-321: whether the address is one of the intent landings' (config `sites.landings`), in either language. */
+    public static function isLanding(string $path): bool
+    {
+        foreach ((array) config('sites.landings.pages') as $page) {
+            foreach ((array) $page['slug'] as $locale => $slug) {
+                if ($path === StorefrontUrl::path($locale, $slug)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private function origin(string $url): string

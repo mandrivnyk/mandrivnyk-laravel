@@ -92,4 +92,37 @@ class SnapshotParityTextTest extends TestCase
         $this->assertSame([], $result->mismatches);
         $this->assertSame(0, $result->textCompared);
     }
+
+    /**
+     * P-321: the six intent landings are text kinds, and the only ones whose `h1` is compared too -
+     * their h1, title and description are three different texts, so a page that prints one for
+     * another passes a comparison of the other two.
+     */
+    public function test_an_intent_landing_is_compared_on_title_description_and_h1(): void
+    {
+        $path = '/prokat-na-vykhidni/';
+        $snapshot = Snapshot::fromJson((string) json_encode([
+            'captured_at' => '2026-09-22', 'robots_txt_hash' => null, 'source_url' => self::ROOT.'/',
+            'pages' => [array_merge($this->page($path, 'The title', 'The description'), ['h1' => 'The heading'])],
+        ]));
+        $html = fn (string $title, string $description, string $h1) => '<html><head><title>'.$title.'</title><meta name="description" content="'.$description.'">'
+            .'<link rel="canonical" href="http://ours'.$path.'"></head><body><h1>'.$h1.'</h1></body></html>';
+        $run = fn (string $body) => (new SnapshotParity(fn () => ['status' => 200, 'location' => null, 'body' => $body]))->run($snapshot, 'http://ours', true);
+
+        $same = $run($html('The title', 'The description', 'The heading'));
+        $this->assertSame([], $same->mismatches);
+        $this->assertSame(1, $same->textCompared, 'a landing is a compared kind');
+
+        $title = $run($html('The title', 'The description', 'The title'));
+        $this->assertSame(['h1' => ['The heading', 'The title']], $title->mismatches[0]['fields'], 'the title printed as the heading is caught');
+        $this->assertSame(['title'], array_keys($run($html('Another', 'The description', 'The heading'))->mismatches[0]['fields']));
+        $this->assertSame(['meta_description'], array_keys($run($html('The title', 'Another', 'The heading'))->mismatches[0]['fields']));
+    }
+
+    public function test_the_h1_of_other_pages_stays_uncompared(): void
+    {
+        $result = $this->parity($this->served());
+
+        $this->assertSame([], $result->mismatches, 'their h1 is "x" in the snapshot and absent in the markup, and nobody asked');
+    }
 }
