@@ -376,7 +376,7 @@
 | P-319 | [Старі адреси лендінгів](P-319-the-retired-landing-addresses.md) | porter | done |
 | P-320 | [Блог на вітрині](P-320-the-blog-on-the-storefront.md) | porter | done |
 | P-321 | [Лендінги намірів](P-321-the-intent-landings.md) | porter | done |
-| P-322 | [Чесний нуль у звірці](P-322-the-honest-zero.md) | porter | review |
+| P-322 | [Чесний нуль у звірці](P-322-the-honest-zero.md) | porter | done |
 | P-323 | [Лічильники без сторожа](P-323-the-three-counters-that-cannot-redden.md) | porter | todo |
 | P-324 | [Свіжий дамп](P-324-the-fresh-dump.md) | etl-builder | todo |
 
