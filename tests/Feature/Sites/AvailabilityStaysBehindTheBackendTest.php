@@ -508,6 +508,10 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
                 if ($m[1] === 'path') {
                     return 'ua/contact';
                 }
+                // P-318: the same for the retired blog addresses; `/ua/news/` is a 301 and prints no page.
+                if ($m[1] === 'blogPath') {
+                    return 'ua/news';
+                }
                 $this->assertSame('slug', $m[1], "Route {$route->uri()} has a parameter the availability guard does not know how to fill; teach it here, do not skip it.");
 
                 // P-320: a blog post is found by the slug of the fixture's post, not of a product.

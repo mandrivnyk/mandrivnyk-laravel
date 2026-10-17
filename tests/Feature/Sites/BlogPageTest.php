@@ -137,9 +137,11 @@ class BlogPageTest extends TestCase
     {
         $this->seedLikeTheDump();
 
-        $this->get($this->at('/ru/news/'))->assertNotFound();
-        $this->get($this->at('/ru/'.self::UK.'/'))->assertNotFound();
-        $this->get($this->at('/ru/news/kak-podobrat-razmer-begovykh-lyzh-i-palok/'))->assertNotFound();
+        // Nothing is SERVED under /ru/: since P-318 these old addresses answer 301 to the blog without the prefix
+        // (RetiredBlogAddressesTest), where they were a 404 before; the 301 is asserted so the page is still not served here.
+        $this->get($this->at('/ru/news/'))->assertStatus(301)->assertRedirect($this->at('/news/'));
+        $this->get($this->at('/ru/'.self::UK.'/'))->assertStatus(301)->assertRedirect($this->at('/news/'));
+        $this->get($this->at('/ru/news/kak-podobrat-razmer-begovykh-lyzh-i-palok/'))->assertStatus(301)->assertRedirect($this->at('/news/kak-podobrat-razmer-begovykh-lyzh-i-palok/'));
         // A post is found in the blog of the route's language only.
         $this->get($this->at('/news/yak-pidibrati-bigovi-lizhi-ta-palitsi-za-zrostom/'))->assertNotFound();
         $this->get($this->at('/'.self::UK.'/kak-podobrat-razmer-begovykh-lyzh-i-palok/'))->assertNotFound();

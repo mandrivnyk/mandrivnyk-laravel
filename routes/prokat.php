@@ -7,9 +7,11 @@ use App\Modules\Sites\Http\Controllers\Prokat\IntentLandingController;
 use App\Modules\Sites\Http\Controllers\Prokat\LegacyUkrainianPrefixController;
 use App\Modules\Sites\Http\Controllers\Prokat\NotFoundController;
 use App\Modules\Sites\Http\Controllers\Prokat\ProductController;
+use App\Modules\Sites\Http\Controllers\Prokat\RetiredBlogAddressController;
 use App\Modules\Sites\Http\Controllers\Prokat\RetiredPageAddressController;
 use App\Modules\Sites\Http\Controllers\Prokat\StaticPageController;
 use App\Modules\Sites\Http\Middleware\SetStorefrontLocale;
+use App\Modules\Sites\Support\RetiredBlogAddresses;
 use App\Modules\Sites\Support\RetiredPageAddresses;
 use Illuminate\Support\Facades\Route;
 
@@ -41,6 +43,12 @@ foreach ((array) config('sites.locales') as $locale => $prefix) {
 // be stripped to `/contact/`, a Russian slug at the root that is not there.
 Route::get('{path}', RetiredPageAddressController::class)
     ->where('path', implode('|', array_map('preg_quote', RetiredPageAddresses::paths())));
+
+// P-318: the named old addresses of the blogs, one hop to the blog of the same language. BEFORE the
+// general `/ua/{rest}` below: after it, `/ua/news/` would be stripped to `/news/`, the RUSSIAN blog.
+// The parameter is named differently on purpose: two routes with the same URI template overwrite each other.
+Route::get('{blogPath}', RetiredBlogAddressController::class)
+    ->where('blogPath', RetiredBlogAddresses::pattern());
 
 // Old Ukrainian prefix (step 17): `/ua/...` -> `/...`.
 Route::get('ua/{rest?}', LegacyUkrainianPrefixController::class)->where('rest', '.*');

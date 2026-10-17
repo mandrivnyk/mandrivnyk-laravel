@@ -141,8 +141,8 @@ class RetiredPageAddressesTest extends TestCase
         $this->get($this->at('/ru/Kontakti/'))->assertNotFound();
         $this->get($this->at('/ru/kontakti-/'))->assertNotFound();
         $this->get($this->at('/ru/contact/'))->assertOk();
-        // Not in legacy's 14 rules: blog and landings are other cards.
-        $this->get($this->at('/ru/news/'))->assertNotFound();
+        // Not in legacy's 14 rules: the blog is P-318 (RetiredBlogAddressesTest), the landings another card.
+        $this->get($this->at('/ru/newsletter/'))->assertNotFound();
         $this->get($this->at('/prokat-na-vykhodnye/'))->assertNotFound();
     }
 }
