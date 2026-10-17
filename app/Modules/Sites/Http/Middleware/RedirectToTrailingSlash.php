@@ -3,6 +3,7 @@
 namespace App\Modules\Sites\Http\Middleware;
 
 use App\Modules\Sites\Support\RetiredBlogAddresses;
+use App\Modules\Sites\Support\RetiredLandingAddresses;
 use App\Modules\Sites\Support\RetiredPageAddresses;
 use Closure;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Left alone: methods that are not GET/HEAD (a 301 would turn a POST into a GET), and a last
  * segment with an extension (`/robots.txt`, `/favicon.ico`), which is a file and not a page.
  * The query string travels with the redirect. Also left alone: the named retired addresses
- * (P-317, P-318), which the router sends to their final address in one hop.
+ * (P-317, P-318, P-319), which the router sends to their final address in one hop.
  */
 class RedirectToTrailingSlash
 {
@@ -34,7 +35,7 @@ class RedirectToTrailingSlash
 
         // P-317: a retired address goes to its final address in one hop (the router does it), not
         // first to its own slash form and then on.
-        if ($path === '' || str_ends_with($path, '/') || $this->looksLikeAFile($path) || RetiredPageAddresses::targetOf($path) !== null || RetiredBlogAddresses::targetOf($path) !== null) {
+        if ($path === '' || str_ends_with($path, '/') || $this->looksLikeAFile($path) || RetiredPageAddresses::targetOf($path) !== null || RetiredBlogAddresses::targetOf($path) !== null || RetiredLandingAddresses::targetOf($path) !== null) {
             return $next($request);
         }
 

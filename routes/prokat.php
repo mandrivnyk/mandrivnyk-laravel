@@ -8,10 +8,12 @@ use App\Modules\Sites\Http\Controllers\Prokat\LegacyUkrainianPrefixController;
 use App\Modules\Sites\Http\Controllers\Prokat\NotFoundController;
 use App\Modules\Sites\Http\Controllers\Prokat\ProductController;
 use App\Modules\Sites\Http\Controllers\Prokat\RetiredBlogAddressController;
+use App\Modules\Sites\Http\Controllers\Prokat\RetiredLandingAddressController;
 use App\Modules\Sites\Http\Controllers\Prokat\RetiredPageAddressController;
 use App\Modules\Sites\Http\Controllers\Prokat\StaticPageController;
 use App\Modules\Sites\Http\Middleware\SetStorefrontLocale;
 use App\Modules\Sites\Support\RetiredBlogAddresses;
+use App\Modules\Sites\Support\RetiredLandingAddresses;
 use App\Modules\Sites\Support\RetiredPageAddresses;
 use Illuminate\Support\Facades\Route;
 
@@ -49,6 +51,11 @@ Route::get('{path}', RetiredPageAddressController::class)
 // The parameter is named differently on purpose: two routes with the same URI template overwrite each other.
 Route::get('{blogPath}', RetiredBlogAddressController::class)
     ->where('blogPath', RetiredBlogAddresses::pattern());
+
+// P-319: the old addresses of the three landings, one hop to the landing of P-321. The third distinct
+// parameter name (`path`, `blogPath`, `landingPath`): same URI templates would overwrite each other.
+Route::get('{landingPath}', RetiredLandingAddressController::class)
+    ->where('landingPath', RetiredLandingAddresses::pattern());
 
 // Old Ukrainian prefix (step 17): `/ua/...` -> `/...`.
 Route::get('ua/{rest?}', LegacyUkrainianPrefixController::class)->where('rest', '.*');

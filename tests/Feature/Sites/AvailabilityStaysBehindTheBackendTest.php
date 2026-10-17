@@ -512,6 +512,10 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
                 if ($m[1] === 'blogPath') {
                     return 'ua/news';
                 }
+                // P-319: the same for the retired landing addresses; `/ru/prokat-na-vykhidni/` is a 301.
+                if ($m[1] === 'landingPath') {
+                    return 'ru/prokat-na-vykhidni';
+                }
                 $this->assertSame('slug', $m[1], "Route {$route->uri()} has a parameter the availability guard does not know how to fill; teach it here, do not skip it.");
 
                 // P-320: a blog post is found by the slug of the fixture's post, not of a product.
@@ -561,8 +565,8 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         foreach ($this->storefrontAddresses() as $path) {
             foreach ([[], ['Accept' => 'application/json']] as $headers) {
                 $response = $this->withHeaders($headers)->get($this->at($path));
-                // `/ua/` is the one address that is a redirect and prints no page.
-                $this->assertSame(str_starts_with($path, '/ua/') ? 301 : 200, $response->getStatusCode(), "{$path} answered {$response->getStatusCode()}");
+                // `/ua/...` and the retired landing address (P-319) are redirects and print no page.
+                $this->assertSame(str_starts_with($path, '/ua/') || $path === '/ru/prokat-na-vykhidni/' ? 301 : 200, $response->getStatusCode(), "{$path} answered {$response->getStatusCode()}");
                 // The headers are part of the response too (P-306: a header was the one place the
                 // body-only walk could not see).
                 $body = $response->getContent()."\n".$response->headers;
