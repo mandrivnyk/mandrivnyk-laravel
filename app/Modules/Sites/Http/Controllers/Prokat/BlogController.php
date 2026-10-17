@@ -6,6 +6,7 @@ use App\Modules\Content\Models\Blog;
 use App\Modules\Content\Models\BlogPost;
 use App\Modules\Sites\Seo\BlogPostMeta;
 use App\Modules\Sites\Seo\BlogPostPair;
+use App\Modules\Sites\Support\RenamedBlogPosts;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -88,16 +89,15 @@ class BlogController extends StorefrontController
         $post = $blog?->posts()->where('status', 'published')->where('slug', $slug)->first();
 
         if ($post === null) {
-            return NotFoundController::response($request);
+            // P-329: a retired slug of a renamed post - one named hop, only while the target is served.
+            $to = RenamedBlogPosts::movedTo($locale, $slug);
+            $moved = $to !== null ? $blog?->posts()->where('status', 'published')->where('slug', $to)->first() : null;
+
+            return $moved !== null ? $this->redirectToPost($request, $locale, $moved->slug) : NotFoundController::response($request);
         }
 
         if ($post->slug !== $slug) {
-            $query = $request->getQueryString();
-
-            return redirect()->to(
-                $request->getSchemeAndHttpHost().StorefrontUrl::blog($locale, $post->slug).($query !== null ? '?'.$query : ''),
-                301,
-            );
+            return $this->redirectToPost($request, $locale, $post->slug);
         }
 
         $meta = BlogPostMeta::for($post->title, $post->meta_title, $post->meta_description, $post->body, $post->body_before_cut);
@@ -113,6 +113,16 @@ class BlogController extends StorefrontController
             'content' => self::text($post->body),
             'indexHref' => StorefrontUrl::blog($locale),
         ], hreflang: $pair !== null);
+    }
+
+    private function redirectToPost(Request $request, string $locale, string $slug): RedirectResponse
+    {
+        $query = $request->getQueryString();
+
+        return redirect()->to(
+            $request->getSchemeAndHttpHost().StorefrontUrl::blog($locale, $slug).($query !== null ? '?'.$query : ''),
+            301,
+        );
     }
 
     private function blog(string $locale): ?Blog

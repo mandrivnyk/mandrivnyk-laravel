@@ -208,6 +208,26 @@ class BlogPageTest extends TestCase
         $this->get($this->at('/news/chto-delat-v-gory/'))->assertNotFound();
     }
 
+    public function test_the_retired_slug_of_the_renamed_post_is_one_301_to_the_new_one_and_nothing_else_moves(): void
+    {
+        $blogs = $this->blogs();
+        $new = 'shcho-vzyati-v-zimoviy-pokhid-u-karpati-spisok-sporyadzhennya';
+        $old = 'pdgotovka-do-zimovogo-pokhodu-v-karpati-dealniy-gd-dlya-amatorv';
+        $draft = $this->makePost($blogs['uk'], $new, status: 'draft');
+
+        $this->get($this->at('/turistichniy-prokat-mandrivnyk/'.$old.'/'))->assertNotFound();
+
+        $draft->update(['status' => 'published']);
+        $this->get($this->at('/turistichniy-prokat-mandrivnyk/'.$old.'/?utm=1'))
+            ->assertStatus(301)
+            ->assertRedirect('http://'.config('sites.prokat.host').'/turistichniy-prokat-mandrivnyk/'.$new.'/?utm=1');
+        $this->get($this->at('/turistichniy-prokat-mandrivnyk/'.$new.'/'))->assertOk();
+
+        // The list is per language: the same slug in the Russian blog is no retired form, and no other slug is.
+        $this->get($this->at('/news/'.$old.'/'))->assertNotFound();
+        $this->get($this->at('/turistichniy-prokat-mandrivnyk/'.$old.'-x/'))->assertNotFound();
+    }
+
     public function test_a_draft_a_private_blog_and_an_unknown_post_answer_404_and_the_index_of_a_missing_blog_too(): void
     {
         $blogs = $this->blogs();
