@@ -372,6 +372,8 @@
 | P-315 | [JSON-LD](P-315-json-ld.md) | porter | todo |
 | P-316 | [Відбиток читає чуже](P-316-the-flaky-red-nobody-owns.md) | porter | todo |
 | P-317 | [Старі адреси сторінок](P-317-the-retired-page-addresses.md) | porter | todo |
+| P-318 | [Старі адреси блогу](P-318-the-retired-blog-addresses.md) | porter | todo |
+| P-319 | [Старі адреси лендінгів](P-319-the-retired-landing-addresses.md) | porter | todo |
 
 ## Порядок роботи
 
