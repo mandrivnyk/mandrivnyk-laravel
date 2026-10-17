@@ -21,6 +21,7 @@
             <link rel="alternate" hreflang="{{ $hreflang }}" href="{{ $href }}">
         @endforeach
     @endif
+    <link rel="stylesheet" href="/css/storefront.css?v={{ filemtime(public_path('css/storefront.css')) }}">
     @stack('head')
 </head>
 <body>

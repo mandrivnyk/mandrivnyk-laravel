@@ -164,7 +164,9 @@ class RentalPriceTableTest extends TestCase
         // A checkbox before the box and a label for it: the fold needs no script.
         $this->assertMatchesRegularExpression('~<input type="checkbox" id="rental-price-table-fold"[^>]*>\s*<div class="rental-price-table__scroll is-collapsed">~', $table);
         $this->assertStringContainsString('<label for="rental-price-table-fold" class="rental-price-table__toggle">', $table);
-        $this->assertStringContainsString('.rental-price-table__fold:checked ~ .rental-price-table__scroll.is-collapsed { max-height: none; }', $html);
+        // P-325: the rule that unfolds it moved from a <style> in the page to the storefront stylesheet, byte for byte.
+        $this->assertStringContainsString('<link rel="stylesheet" href="/css/storefront.css?v=', $html);
+        $this->assertStringContainsString('.rental-price-table__fold:checked ~ .rental-price-table__scroll.is-collapsed { max-height: none; }', (string) file_get_contents(base_path('public/css/storefront.css')));
         // Nothing hides the table: no script anywhere, no `hidden`, no display:none on the box. (P-315: the
         // page now carries structured data, which is a data block the browser never runs; every OTHER
         // script is still forbidden, so the pattern lets only `application/ld+json` through.)
