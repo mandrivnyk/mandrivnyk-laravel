@@ -356,7 +356,7 @@
 | P-299 | [Шапка видачі](P-299-a-header-of-369-pixels-with-letters-in-a-column.md) | porter | done |
 | P-300 | [Характеристики на товарі](P-300-two-thousand-values-that-nobody-can-see.md) | porter | done |
 | P-301 | [Екран характеристик](P-301-the-dictionary-of-attributes-has-no-screen.md) | porter | done |
-| P-302 | [Мовна готовність](P-302-the-storefront-would-serve-an-empty-name.md) | porter | review |
+| P-302 | [Мовна готовність](P-302-the-storefront-would-serve-an-empty-name.md) | porter | done |
 | P-303 | [Набір сторінок вітрини](P-303-which-pages-the-storefront-owes.md) | legacy-scout | done |
 | P-304 | [Каркас вітрини](P-304-the-frame-that-answers-451-addresses.md) | porter | done |
 
