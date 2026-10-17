@@ -118,6 +118,8 @@ ID:           P-324
 ```
 Запусти субагента etl-builder. Повна постановка у docs/tasks/P-324-the-fresh-dump.md — прочитай її, потім docs/tasks/P-322-the-honest-zero.md (розділ незалежної перевірки) і app/Modules/Sites/Parity/KnownSnapshotDivergences.php, і лише тоді берись до справи.
 
+ДОЗВІЛ ВЛАСНИКА ДАНО 17.10: замінити легасі-джерело й переімпортувати. Це єдина підстава чіпати легасі-базу — поза цією карткою вона й далі лише на читання. Схема не змінюється, усі імпорти ідемпотентні за legacy_id, старий дамп лишається шляхом відкату.
+
 ЩО ПРИЇХАЛО: власник виклав свіжий експорт продакшну — ~/incoming-dump/2026-10-17/prokat_v2.sql, 36,8 МБ, Generation Time 17.10 21:20, поза репозиторієм. Чинний дамп — ~/mandrivnyk/legacy-data/dumps/prokat.sql від 14.09, 35,7 МБ; він лишається як ШЛЯХ ВІДКАТУ, не чіпай його.
 
 РІЗНИЦЯ, порахована по таблицях: shop_page 19 -> 25 (+6, лендінги), shop_page_params 39 -> 57, blog_post 12 -> 14, blog_post_params 0 -> 42 (мовні пари постів і seo_*), mylang 2439 -> 2480 (українські назви), shop_product 489 -> 484 (-5), shop_set_products 397 -> 392 (-5); blog_comment, shop_category, shop_product_related і wa_app_settings без змін.
