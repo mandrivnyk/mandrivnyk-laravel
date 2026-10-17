@@ -547,6 +547,7 @@ docker compose exec app php artisan rental:catalogue:category-images:import
 docker compose exec app php artisan rental:catalogue:features:import
 docker compose exec app php artisan rental:catalogue:tags:import
 docker compose exec app php artisan rental:catalogue:category-fields:import
+docker compose exec app php artisan rental:catalogue:repair-category:seed --apply
 docker compose exec app php artisan rental:catalogue:verify-all
 docker compose exec app php artisan orders:import --verify
 docker compose exec app php artisan db:seed --class=ProductShortNamesSeeder

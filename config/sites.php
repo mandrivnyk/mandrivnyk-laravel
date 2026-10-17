@@ -30,6 +30,23 @@ return [
         ],
 
         /*
+         * P-311: five used-gear ("bu") categories legacy publishes with no products (shop_category
+         * 95-99, under the unpublished 94). Our data has none of them - and must not, since the
+         * parent 94 is unpublished and a row under it would add live addresses the snapshot lacks -
+         * so they are a named list of slugs, not rows. Each answers 301 to the root of the rental
+         * site (legacy 63), in the language asked: the owner's decision of 2026-10-17. Matched
+         * byte for byte; any other spelling is a 404.
+         */
+        'retired_categories' => [
+            'palatka-bu-Kiev',
+            'ryukzaki-bu-Kiev',
+            'spalniki-bu-Kiev',
+            'snegostupy-bu-Kiev',
+            'lyzhi-bu-Kiev',
+        ],
+        'retired_categories_target' => 'prokat-turisticheskogo-snaryazheniya-Kiev',
+
+        /*
          * P-307: the price table's settings. Legacy keeps them in the plugin's settings, which are
          * not carried over; these are the production values (dump of 2026-09-14, `price_table_*`):
          * no table on the root category (legacy id 63) - the one `price_table_excluded_categories`

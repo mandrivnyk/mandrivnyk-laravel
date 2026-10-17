@@ -37,6 +37,7 @@ use App\Modules\Rental\Console\Commands\RentalCatalogueImagesVerifyCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueLanguageGuardCommand;
 use App\Modules\Rental\Console\Commands\RentalCataloguePruneNonRentalCommand;
+use App\Modules\Rental\Console\Commands\RentalCatalogueRepairCategorySeedCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueShortNamesFillCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueTagsImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueSlugsVerifyCommand;
@@ -220,6 +221,7 @@ class AppServiceProvider extends ServiceProvider
                 RentalCatalogueLanguageGuardCommand::class,
                 RentalCatalogueImagesMarkRemovedCommand::class,
                 RentalCatalogueImagesPruneOrphansCommand::class,
+                RentalCatalogueRepairCategorySeedCommand::class,
                 RentalCatalogueShortNamesFillCommand::class,
                 RentalCatalogueCategoryImagesImportCommand::class,
                 RentalCatalogueCategoryImagesVerifyCommand::class,

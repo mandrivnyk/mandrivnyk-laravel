@@ -39,6 +39,15 @@ class CategoryController extends CatalogueRecordController
         return CatalogueCategory::query()->with('translations')->where('is_active', true);
     }
 
+    /** P-311: the five productless "bu" categories that are not in our data answer 301 to the root. */
+    protected function movedTo(string $slug): ?string
+    {
+        $to = (string) config('sites.prokat.retired_categories_target');
+
+        return in_array($slug, (array) config('sites.prokat.retired_categories'), true)
+            && $this->visible()->where('slug', $to)->exists() ? $to : null;
+    }
+
     protected function intercept(Request $request, Model $record): Response|RedirectResponse|null
     {
         $parent = null;
