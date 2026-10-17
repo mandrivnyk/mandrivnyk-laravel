@@ -4,6 +4,7 @@ namespace App\Modules\Sites\Http\Controllers\Prokat;
 
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Sites\Catalogue\CardPrices;
 use App\Modules\Sites\Catalogue\CategoryListing;
 use App\Modules\Sites\Catalogue\CategoryTrail;
 use App\Modules\Sites\Catalogue\RentalPriceTable;
@@ -100,13 +101,11 @@ class CategoryController extends CatalogueRecordController
 
         $products = $onPage->map(function (int $id) use ($loaded, $locale) {
             $product = $loaded[$id];
-            $price = $product->price;
-
             return [
                 'name' => $this->translated($product->translations, 'name') ?? $product->slug,
                 'url' => StorefrontUrl::catalogue($locale, 'product', $product->slug),
                 'image' => $product->images->first(),
-                'price' => $price === null ? null : (int) round((float) $price),
+                'prices' => CardPrices::of($product),
             ];
         })->all();
 

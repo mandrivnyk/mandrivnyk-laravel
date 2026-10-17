@@ -7,6 +7,7 @@ use App\Modules\Rental\Models\CatalogueCategoryImage;
 use App\Modules\Rental\Models\CatalogueImage;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
+use App\Modules\Rental\Models\RentalTariff;
 use App\Modules\Sites\Support\PageLinks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesStorefrontRecords;
@@ -67,27 +68,92 @@ class CategoryPageTest extends TestCase
         $this->assertStringNotContainsString('stranger', $html);
     }
 
-    public function test_the_price_is_the_used_variants_else_the_first_new_one_in_whole_hryvnias_and_absent_without_variants(): void
+    private function tariff(CatalogueProduct $product, array $tiers): void
+    {
+        $tariff = RentalTariff::create(['catalogue_product_id' => $product->id, 'currency' => 'UAH', 'price_next' => 25, 'tier_count' => 14]);
+        foreach ($tiers as $day => $price) {
+            $tariff->tiers()->create(['day' => $day, 'price' => $price]);
+        }
+    }
+
+    /** @return string the markup of the one card of `$slug` */
+    private function card(string $html, string $slug): string
+    {
+        preg_match('~<li>\s*<a href="(?:/ru)?/product/'.preg_quote($slug, '~').'/">.*?</li>\s*(?=<li>|</ul>)~s', $html, $m);
+
+        return preg_replace('~\s+~', ' ', $m[0] ?? '');
+    }
+
+    public function test_the_card_shows_the_four_daily_rates_the_deposit_of_the_main_variant_and_the_used_price_never_a_purchase(): void
     {
         $category = $this->category('prices');
-        $used = $this->product('used-priced');
-        $this->variant($used, 'new', '9000.00');
-        $this->variant($used, 'used', '1234.50', sort: 1);
-        $onlyNew = $this->product('only-new');
-        $this->variant($onlyNew, 'new', '2500.00');
-        $none = $this->product('no-variants');
-        foreach ([$used, $onlyNew, $none] as $product) {
-            $this->link($category, $product);
+        $product = $this->product('tent');
+        $this->variant($product, 'new', '2449.00', sort: 0);
+        $this->variant($product, 'used', '1800.40', sort: 1);
+        $this->tariff($product, [1 => 150, 2 => 250, 3 => 330, 7 => 500, 14 => 870]);
+        $this->link($category, $product);
+
+        $uk = $this->card($this->get($this->at('/category/prices/'))->assertOk()->getContent(), 'tent');
+
+        $this->assertStringContainsString('<dt>за 1 день</dt> <dd>150 грн</dd>', $uk);
+        $this->assertStringContainsString('<dt title="* Вікенд: отримання у п’ятницю та повернення у понеділок рахується як 2 доби.">за 2*</dt> <dd>250 грн</dd>', $uk);
+        $this->assertStringContainsString('<dt>за 7</dt> <dd>500 грн</dd>', $uk);
+        $this->assertStringContainsString('<dt>за 14</dt> <dd>870 грн</dd>', $uk);
+        $this->assertSame(4, substr_count($uk, '<dd>'), 'day 3 and the next-day rate are not on the card');
+        $this->assertStringContainsString('Застава (або): 2 449 грн', $uk, 'the main variant, as legacy shop_product.price - not the used price 1 800');
+        $this->assertStringContainsString('- вод. посв. + гроші', $uk);
+        $this->assertStringContainsString('- закорд. паспорт (біом.) + гроші', $uk);
+        $this->assertStringContainsString('Купити б/у: 1 800 грн', $uk, 'the used variant, whole hryvnias');
+        $this->assertStringNotContainsString('Купівля', $uk);
+        $this->assertStringNotContainsString('.40', $uk);
+
+        $ru = $this->card($this->get($this->at('/ru/category/prices/'))->assertOk()->getContent(), 'tent');
+        $this->assertStringContainsString('Залог (или): 2 449 грн', $ru);
+        $this->assertStringContainsString('Купить б/у: 1 800 грн', $ru);
+        $this->assertStringContainsString('<dd>870 грн</dd>', $ru);
+        $this->assertStringNotContainsString('Покупка', $ru);
+    }
+
+    public function test_the_deposit_follows_the_linked_main_variant_and_the_used_line_needs_a_used_variant(): void
+    {
+        $category = $this->category('mains');
+        $product = $this->product('linked');
+        $this->variant($product, 'new', '5000.00', sort: 0);
+        $this->variant($product, 'new', '7000.00', sort: 1);
+        $product->update(['main_variant_id' => $product->variants()->where('price', 7000)->value('id')]);
+        $none = $this->product('no-price');
+        $this->variant($none, 'new', null);
+        $bare = $this->product('bare');
+        foreach ([$product, $none, $bare] as $one) {
+            $this->link($category, $one);
         }
 
-        $html = $this->get($this->at('/category/prices/'))->assertOk()->getContent();
+        $html = $this->get($this->at('/category/mains/'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('Купівля: 1 235 грн', $html);
-        $this->assertStringContainsString('Купівля: 2 500 грн', $html);
-        $this->assertStringNotContainsString('9 000', $html);
-        $this->assertSame(2, substr_count($html, 'Купівля:'), 'the product without variants shows no price');
-        $this->assertStringNotContainsString('.50', $html);
-        $this->assertStringNotContainsString('0 грн', str_replace(['1 235 грн', '2 500 грн'], '', $html));
+        $linked = $this->card($html, 'linked');
+        $this->assertStringContainsString('Застава (або): 7 000 грн', $linked);
+        $this->assertStringNotContainsString('Купити б/у', $linked, 'no used variant, no line - not the deposit number repeated');
+        $this->assertStringNotContainsString('rent-prices', $linked, 'no tariff, no rates');
+        foreach (['no-price', 'bare'] as $slug) {
+            $card = $this->card($html, $slug);
+            $this->assertStringNotContainsString('Застава', $card);
+            $this->assertStringNotContainsString('грн', $card, 'no number is printed as zero');
+        }
+        $this->assertSame(0, substr_count($html, 'Купівля'));
+    }
+
+    public function test_a_day_without_a_tier_prints_a_dash_and_not_zero(): void
+    {
+        $category = $this->category('gaps');
+        $product = $this->product('gappy');
+        $this->tariff($product, [1 => 100, 14 => 900]);
+        $this->link($category, $product);
+
+        $card = $this->card($this->get($this->at('/category/gaps/'))->assertOk()->getContent(), 'gappy');
+
+        $this->assertStringContainsString('<dd>100 грн</dd>', $card);
+        $this->assertSame(2, substr_count($card, '<dd>—</dd>'));
+        $this->assertStringNotContainsString('0 грн', str_replace(['100 грн', '900 грн'], '', $card));
     }
 
     public function test_a_product_is_drawn_with_the_picture_component_and_its_name_as_the_alt(): void
