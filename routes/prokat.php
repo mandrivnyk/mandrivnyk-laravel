@@ -5,6 +5,7 @@ use App\Modules\Sites\Http\Controllers\Prokat\HomeController;
 use App\Modules\Sites\Http\Controllers\Prokat\LegacyUkrainianPrefixController;
 use App\Modules\Sites\Http\Controllers\Prokat\NotFoundController;
 use App\Modules\Sites\Http\Controllers\Prokat\ProductController;
+use App\Modules\Sites\Http\Controllers\Prokat\StaticPageController;
 use App\Modules\Sites\Http\Middleware\SetStorefrontLocale;
 use Illuminate\Support\Facades\Route;
 
@@ -33,6 +34,20 @@ foreach ((array) config('sites.locales') as $locale => $prefix) {
 
 // Old Ukrainian prefix (step 17): `/ua/...` -> `/...`.
 Route::get('ua/{rest?}', LegacyUkrainianPrefixController::class)->where('rest', '.*');
+
+// P-312: static pages, `/<slug>/` in each language - the slug is that language's own (see
+// StaticPageController). One segment that is not a reserved first segment (the admin's and the
+// framework's, as for the fallback below). Registered after the routes above on purpose: the
+// language homes, `/ua/` and the catalogue never reach it.
+$notAPage = implode('|', array_map('preg_quote', (array) config('sites.reserved_prefixes')));
+foreach ((array) config('sites.locales') as $locale => $prefix) {
+    Route::prefix($prefix)
+        ->middleware(SetStorefrontLocale::class.':'.$locale)
+        ->name("prokat.{$locale}.")
+        ->group(function () use ($notAPage) {
+            Route::get('{slug}', StaticPageController::class)->where('slug', '(?!(?:'.$notAPage.')$)[^/]+')->name('page');
+        });
+}
 
 // Anything else on this host: a real 404 page in the frame, noindex like production's. The admin
 // and the framework's own addresses share this host on dev (APP_URL is the storefront host), so

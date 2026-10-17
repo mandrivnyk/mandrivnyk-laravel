@@ -22,8 +22,21 @@ abstract class StorefrontController extends Controller
      */
     protected function page(Request $request, string $view, string $tail, array $data, string $suffix = ''): Response
     {
-        $locale = app()->getLocale();
         $paths = array_map(static fn (string $path) => $path.$suffix, StorefrontUrl::inEveryLocale($tail));
+
+        return $this->pageAt($request, $view, $paths, $data);
+    }
+
+    /**
+     * A page whose address differs from language to language (P-312: a static page has its own
+     * slug in each). Only the languages the page exists in are given; none is invented.
+     *
+     * @param  array<string, string>  $paths  language => path of this same page
+     * @param  array<string, mixed>  $data
+     */
+    protected function pageAt(Request $request, string $view, array $paths, array $data): Response
+    {
+        $locale = app()->getLocale();
         $root = $request->getSchemeAndHttpHost();
 
         return response()->view($view, $data + [

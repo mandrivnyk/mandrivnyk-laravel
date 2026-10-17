@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Sites;
 
+use App\Modules\Content\Models\StaticPage;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Enums\LocationRole;
@@ -125,6 +126,14 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         $tracked->update(['catalogue_category_id' => $category->id]);
         $counted->update(['catalogue_category_id' => $category->id]);
         config(['sites.prokat.price_table.minimum_products' => 1]);
+
+        // P-312: a static page is a new kind of response, reached by the router's `{slug}` route.
+        // The walk fills that parameter with `guard-tracked`, so a page of that slug exists in both
+        // languages - without it the walk would get a 404 there and see no page at all.
+        $page = StaticPage::create(['is_published' => true, 'sort' => 0]);
+        foreach (['uk', 'ru'] as $locale) {
+            $page->translations()->create(['locale' => $locale, 'slug' => 'guard-tracked/', 'name' => 'guard-static-'.$locale, 'content' => '<p>guard-static-text</p>']);
+        }
     }
 
     private function fillProductPage(CatalogueProduct $product, ?CatalogueProductVariant $variant): void
@@ -253,6 +262,29 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
     }
 
     /**
+     * P-312: a static page is the fourth kind of page. It must print its stored text - otherwise the
+     * walk passes on a 404 - and none of the fleet, in the body or the headers, in both languages,
+     * as HTML and as JSON.
+     */
+    public function test_the_static_page_prints_its_text_and_nothing_of_the_fleet(): void
+    {
+        foreach (['/guard-tracked/', '/ru/guard-tracked/'] as $path) {
+            foreach ([[], ['Accept' => 'application/json']] as $headers) {
+                $response = $this->withHeaders($headers)->get($this->at($path))->assertOk();
+                $everything = $response->getContent()."\n".$response->headers;
+
+                $this->assertStringContainsString('guard-static-text', $everything, "{$path} prints its page");
+                foreach ([...self::SECRETS, ...self::SECRET_NUMBERS] as $secret) {
+                    $this->assertStringNotContainsString($secret, $everything, "{$path} prints {$secret}");
+                }
+                foreach (self::STOCK_WORDS as $word) {
+                    $this->assertStringNotContainsString($word, strtolower($everything), "{$path} prints {$word}");
+                }
+            }
+        }
+    }
+
+    /**
      * @return list<string> every GET address of the storefront host, parameters filled with seeded slugs
      */
     private function storefrontAddresses(): array
@@ -281,6 +313,9 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         $this->assertContains('/ru/', $addresses);
         $this->assertContains('/product/guard-tracked/', $addresses);
         $this->assertContains('/ru/category/guard-category/', $addresses);
+        // P-312: the static page route is in the walk (its parameter is filled with the page's slug).
+        $this->assertContains('/guard-tracked/', $addresses);
+        $this->assertContains('/ru/guard-tracked/', $addresses);
 
         // The second seeded product is a counted model; its page is reached through the same route.
         $addresses[] = '/product/guard-counted/';
