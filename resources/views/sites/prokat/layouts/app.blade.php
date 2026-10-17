@@ -1,5 +1,5 @@
 {{-- P-304: the storefront frame. Variables: $title, $description (optional), $canonical and
-     $alternates (both optional: the 404 page has neither), $noindex (optional), $switch
+     $alternates (both optional: the 404 page has neither), $noindex (optional: true for a plain `noindex`, or the exact directive, e.g. `noindex,follow`), $switch
      (language => absolute address of this same page). --}}
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">
@@ -11,7 +11,7 @@
         <meta name="description" content="{{ $description }}">
     @endisset
     @if (!empty($noindex))
-        <meta name="robots" content="noindex">
+        <meta name="robots" content="{{ is_string($noindex) ? $noindex : 'noindex' }}">
     @endif
     @isset($canonical)
         <link rel="canonical" href="{{ $canonical }}">

@@ -35,7 +35,18 @@ abstract class CatalogueRecordController extends StorefrontController
     /**
      * @param  array<string, mixed>  $data
      */
-    abstract protected function render(Request $request, Model $record, array $data): Response;
+    abstract protected function render(Request $request, Model $record, array $data): Response|RedirectResponse;
+
+    /**
+     * A record that exists but is not to be served as a page of its own (P-305: a category under
+     * an inactive parent, or one of the two closed empty categories). Asked before the letter-case
+     * check, so a closed address goes straight to its target and not through a second redirect.
+     * `null` - carry on.
+     */
+    protected function intercept(Request $request, Model $record): Response|RedirectResponse|null
+    {
+        return null;
+    }
 
     public function __invoke(Request $request, string $slug): Response|RedirectResponse
     {
@@ -43,6 +54,11 @@ abstract class CatalogueRecordController extends StorefrontController
 
         if ($record === null) {
             return NotFoundController::response($request);
+        }
+
+        $intercepted = $this->intercept($request, $record);
+        if ($intercepted !== null) {
+            return $intercepted;
         }
 
         if ($record->slug !== $slug) {

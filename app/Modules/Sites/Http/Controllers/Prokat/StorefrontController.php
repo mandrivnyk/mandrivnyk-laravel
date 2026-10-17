@@ -17,11 +17,13 @@ abstract class StorefrontController extends Controller
 {
     /**
      * @param  array<string, mixed>  $data
+     * @param  string  $suffix  appended to every address of the page - the canonical, the hreflang set
+     *                          and the language switch alike (P-305: `?page=2` on a category page)
      */
-    protected function page(Request $request, string $view, string $tail, array $data): Response
+    protected function page(Request $request, string $view, string $tail, array $data, string $suffix = ''): Response
     {
         $locale = app()->getLocale();
-        $paths = StorefrontUrl::inEveryLocale($tail);
+        $paths = array_map(static fn (string $path) => $path.$suffix, StorefrontUrl::inEveryLocale($tail));
         $root = $request->getSchemeAndHttpHost();
 
         return response()->view($view, $data + [

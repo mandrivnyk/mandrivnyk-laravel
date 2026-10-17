@@ -91,7 +91,40 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         $counted = $this->product('guard-counted');
         $counted->update(['fleet_capacity' => 4417]);
 
-        $this->category('guard-category');
+        // P-305: the category page lists both models, so the walk below looks at a page that has
+        // the fleet's products on it - one with an unavailable variant, one with a capacity and an
+        // available priced variant - and not at an empty frame. A subcategory is there too.
+        CatalogueProductVariant::create([
+            'catalogue_product_id' => $counted->id, 'condition' => 'used', 'price' => 250, 'is_available' => true, 'sort' => 0,
+        ]);
+        $category = $this->category('guard-category');
+        $category->update(['includes_subcategory_products' => true]);
+        $category->products()->attach([$tracked->id => ['sort' => 0], $counted->id => ['sort' => 1]]);
+        $this->category('guard-subcategory')->update(['parent_id' => $category->id]);
+    }
+
+    /**
+     * P-305: the category page is a page with content, and it is the first one that reads
+     * products, prices and variants. It must list the fixture's products - otherwise the walk
+     * above would be passing on an empty page - and still print none of the fleet.
+     */
+    public function test_the_category_page_lists_the_fleet_models_and_prints_nothing_of_the_fleet(): void
+    {
+        foreach (['/category/guard-category/', '/ru/category/guard-category/'] as $path) {
+            $body = $this->get($this->at($path))->assertOk()->getContent();
+
+            $this->assertStringContainsString('/product/guard-tracked/', $body);
+            $this->assertStringContainsString('/product/guard-counted/', $body);
+            $this->assertStringContainsString('250', $body, 'the price from the variants is on the page');
+            $this->assertStringContainsString('/category/guard-subcategory/', $body);
+
+            foreach ([...self::SECRETS, ...self::SECRET_NUMBERS] as $secret) {
+                $this->assertStringNotContainsString($secret, $body, "{$path} prints {$secret}");
+            }
+            foreach (self::STOCK_WORDS as $word) {
+                $this->assertStringNotContainsString($word, strtolower($body), "{$path} prints {$word}");
+            }
+        }
     }
 
     /**

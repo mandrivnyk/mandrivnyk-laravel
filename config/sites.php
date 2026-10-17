@@ -12,6 +12,22 @@
 return [
     'prokat' => [
         'host' => env('SITE_PROKAT_HOST', 'prokat.mandrivnyk.test'),
+
+        // P-305: products on one page of a category. Legacy: `products_per_page` = 30 in
+        // wa-config/apps/shop/config.php. Its `products_per_page` cookie (a visitor's own choice,
+        // set by the theme's selector) is not ported.
+        'per_page' => 30,
+
+        /*
+         * P-303 (docs/migration/14-storefront-page-set.md, 14.8): the two empty categories legacy
+         * closes by hand. They are active in our data, because they carry the address the 301
+         * leaves from, so the rule "active with active ancestors" would serve them as pages: a
+         * list of two slugs, not a flag. Each answers 301 to its parent.
+         */
+        'closed_categories' => [
+            'arenda-odezhdy-dlya-lyzh-i-snouborda-Kiev',
+            'prokat-ledorubov-Kiev',
+        ],
     ],
 
     'default_locale' => 'uk',

@@ -3,14 +3,31 @@
 namespace App\Modules\Sites\Http\Controllers\Prokat;
 
 use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Sites\Catalogue\CategoryListing;
+use App\Modules\Sites\Support\PageLinks;
+use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `/category/<slug>/`. The frame only: the heading, nothing of the catalogue (the listing is its
- * own card). A category is visible when it is active; legacy's "published" is `is_active` here.
+ * `/category/<slug>/` (P-305). A category is served when it is active and so are all its
+ * ancestors (docs/migration/14-storefront-page-set.md, 14.8; legacy's "published" is `is_active`
+ * here), except the two closed empty ones, which answer 301 to their parent.
+ *
+ * The page lists the category's products (see {@see CategoryListing}), 30 to a page, the direct
+ * subcategories with their pictures and the description. Deliberately reads nothing about the
+ * park's stock or bookings - ADR 0010; `AvailabilityStaysBehindTheBackendTest` keeps it that way.
+ *
+ * **Paging, as production prints it.** `?page=N` (N >= 2) is a page of its own: the canonical
+ * and every hreflang carry `?page=N`; the first page has no parameter. An address with any other
+ * query string, `?page=1` included, is `noindex,follow`. A page past the last one answers 301
+ * to the same address without `page` (legacy `shopProkatLegacyRedirect::isOutOfRangePage`).
+ * The sources are the theme's `index.head.html` (the canonical and the robots rule) and
+ * `shopProkat.plugin.php:832-848` (the redirect).
  */
 class CategoryController extends CatalogueRecordController
 {
@@ -21,10 +38,89 @@ class CategoryController extends CatalogueRecordController
         return CatalogueCategory::query()->with('translations')->where('is_active', true);
     }
 
-    protected function render(Request $request, Model $record, array $data): Response
+    protected function intercept(Request $request, Model $record): Response|RedirectResponse|null
     {
+        $parent = null;
+        // The depth cap is a guard against a parent cycle, which the data never has.
+        for ($node = $record, $depth = 0; $node->parent_id !== null; $node = $parent, $depth++) {
+            $parent = CatalogueCategory::query()->find($node->parent_id);
+            if ($parent === null || ! $parent->is_active || $depth > 20) {
+                return NotFoundController::response($request);
+            }
+        }
+
+        if (in_array($record->slug, CategoryListing::closedSlugs(), true)) {
+            $parent = $record->parent_id === null ? null : CatalogueCategory::query()->find($record->parent_id);
+
+            return $parent === null
+                ? NotFoundController::response($request)
+                : redirect()->to($request->getSchemeAndHttpHost().StorefrontUrl::catalogue(app()->getLocale(), 'category', $parent->slug), 301);
+        }
+
+        return null;
+    }
+
+    protected function render(Request $request, Model $record, array $data): Response|RedirectResponse
+    {
+        $locale = app()->getLocale();
+        $listing = new CategoryListing($record);
+
+        $ids = $listing->productIds();
+        $perPage = max(1, (int) config('sites.prokat.per_page'));
+        $pages = (int) ceil($ids->count() / $perPage);
+
+        $asked = $request->query('page', 1);
+        $page = max(1, is_scalar($asked) ? (int) $asked : 1);
+
+        if ($page > 1 && $page > max(1, $pages)) {
+            $query = $request->query->all();
+            unset($query['page']);
+
+            return redirect()->to(
+                $request->getSchemeAndHttpHost().StorefrontUrl::catalogue($locale, 'category', $record->slug).($query !== [] ? '?'.http_build_query($query) : ''),
+                301,
+            );
+        }
+
+        $onPage = $ids->slice(($page - 1) * $perPage, $perPage)->values();
+        $loaded = CatalogueProduct::query()->with(['translations', 'variants', 'images'])->whereIn('id', $onPage)->get()->keyBy('id');
+
+        $products = $onPage->map(function (int $id) use ($loaded, $locale) {
+            $product = $loaded[$id];
+            $price = $product->price;
+
+            return [
+                'name' => $this->translated($product->translations, 'name') ?? $product->slug,
+                'url' => StorefrontUrl::catalogue($locale, 'product', $product->slug),
+                'image' => $product->images->first(),
+                'price' => $price === null ? null : (int) round((float) $price),
+            ];
+        })->all();
+
+        $subcategories = $listing->subcategories()->map(fn (CatalogueCategory $sub) => [
+            'name' => $this->translated($sub->translations, 'name') ?? $sub->slug,
+            'url' => StorefrontUrl::catalogue($locale, 'category', $sub->slug),
+            'image' => $sub->image,
+        ])->all();
+
+        // No fallback to another language: a description in the wrong language is worse than none.
+        $description = trim((string) $record->translations->firstWhere('locale', $locale)?->description);
+        $description = $description === ''
+            ? null
+            : preg_replace(['~<h1([^>]*)>~i', '~</h1>~i'], ['<h2$1>', '</h2>'], $description);
+
+        $rawQuery = (string) $request->server->get('QUERY_STRING', '');
+        $name = $this->translated($record->translations, 'name') ?? $record->slug;
+
         return $this->page($request, 'sites.prokat.category', 'category/'.$record->slug, [
-            'name' => $this->translated($record->translations, 'name') ?? $record->slug,
-        ]);
+            'name' => $name,
+            'products' => $products,
+            'subcategories' => $subcategories,
+            // Legacy prints the description above or below the list on page one only, and
+            // always when the list is empty.
+            'description' => $products === [] || $page === 1 ? $description : null,
+            'pageLinks' => PageLinks::for($pages, $page, StorefrontUrl::catalogue($locale, 'category', $record->slug), $request->query->all()),
+            'noindex' => $rawQuery !== '' && preg_match('/^page=[2-9][0-9]*$/', $rawQuery) !== 1 ? 'noindex,follow' : false,
+        ], $page > 1 ? '?page='.$page : '');
     }
 }
