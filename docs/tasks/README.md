@@ -363,7 +363,7 @@
 | P-306 | [Сторінка товару](P-306-the-product-page.md) | porter | review |
 | P-307 | [Таблиця цін](P-307-the-price-table.md) | porter | review |
 | P-308 | [Дані статичних сторінок](P-308-the-static-pages-have-no-table.md) | etl-builder | review |
-| P-309 | [Добірки й супутні](P-309-collections-and-related-products.md) | etl-builder | todo |
+| P-309 | [Добірки й супутні](P-309-collections-and-related-products.md) | etl-builder | review |
 
 ## Порядок роботи
 
