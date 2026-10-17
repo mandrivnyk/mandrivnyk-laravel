@@ -1,8 +1,10 @@
-{{-- P-305: a category page. Variables: $name, $metaTitle and $metaDescription (P-314, App\Modules\Sites\Seo\PageMeta), $products (name, url, image, price), $subcategories
+{{-- P-305: a category page. Variables: $jsonLd (P-315, App\Modules\Sites\Seo\CatalogueJsonLd: the page's structured-data blocks), $name, $metaTitle and $metaDescription (P-314, App\Modules\Sites\Seo\PageMeta), $products (name, url, image, price), $subcategories
      (name, url, image), $description (html or null), $pageLinks (see PageLinks), $priceTable
      (RentalPriceTable::build(), first page only, or null). Nothing here
      may touch the park's stock or bookings (ADR 0010). --}}
 @extends('sites.prokat.layouts.app', ['title' => $metaTitle, 'description' => $metaDescription])
+
+@include('sites.prokat.partials.json-ld', ['blocks' => $jsonLd])
 
 @section('content')
     <h1>{{ $name }}</h1>

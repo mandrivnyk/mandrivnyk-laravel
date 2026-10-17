@@ -165,8 +165,10 @@ class RentalPriceTableTest extends TestCase
         $this->assertMatchesRegularExpression('~<input type="checkbox" id="rental-price-table-fold"[^>]*>\s*<div class="rental-price-table__scroll is-collapsed">~', $table);
         $this->assertStringContainsString('<label for="rental-price-table-fold" class="rental-price-table__toggle">', $table);
         $this->assertStringContainsString('.rental-price-table__fold:checked ~ .rental-price-table__scroll.is-collapsed { max-height: none; }', $html);
-        // Nothing hides the table: no script anywhere, no `hidden`, no display:none on the box.
-        $this->assertStringNotContainsString('<script', $html);
+        // Nothing hides the table: no script anywhere, no `hidden`, no display:none on the box. (P-315: the
+        // page now carries structured data, which is a data block the browser never runs; every OTHER
+        // script is still forbidden, so the pattern lets only `application/ld+json` through.)
+        $this->assertDoesNotMatchRegularExpression('~<script(?![^>]*type="application/ld\+json")~', $html);
         $this->assertDoesNotMatchRegularExpression('~<(table|div class="rental-price-table__scroll)[^>]*(hidden|display:\s*none)~', $table);
         $this->assertSame(5, substr_count($table, '<th scope="row">'), 'every row is in the markup');
     }

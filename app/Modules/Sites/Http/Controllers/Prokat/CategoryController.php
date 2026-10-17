@@ -5,7 +5,9 @@ namespace App\Modules\Sites\Http\Controllers\Prokat;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Sites\Catalogue\CategoryListing;
+use App\Modules\Sites\Catalogue\CategoryTrail;
 use App\Modules\Sites\Catalogue\RentalPriceTable;
+use App\Modules\Sites\Seo\CatalogueJsonLd;
 use App\Modules\Sites\Seo\PageMeta;
 use App\Modules\Sites\Support\PageLinks;
 use App\Modules\Sites\Support\StorefrontUrl;
@@ -94,7 +96,7 @@ class CategoryController extends CatalogueRecordController
         }
 
         $onPage = $ids->slice(($page - 1) * $perPage, $perPage)->values();
-        $loaded = CatalogueProduct::query()->with(['translations', 'variants', 'images'])->whereIn('id', $onPage)->get()->keyBy('id');
+        $loaded = CatalogueProduct::query()->with(['translations', 'variants', 'images', 'tariff.tiers'])->whereIn('id', $onPage)->get()->keyBy('id');
 
         $products = $onPage->map(function (int $id) use ($loaded, $locale) {
             $product = $loaded[$id];
@@ -125,7 +127,24 @@ class CategoryController extends CatalogueRecordController
         $own = $record->translations->firstWhere('locale', $locale);
         $meta = PageMeta::category($locale, $name, $own?->seo_title, $own?->seo_description, $page);
 
+        $root = $request->getSchemeAndHttpHost();
+        $jsonLd = (new CatalogueJsonLd($root, $locale))->category(
+            $root.StorefrontUrl::catalogue($locale, 'category', $record->slug).($page > 1 ? '?page='.$page : ''),
+            $name,
+            $meta['description'],
+            CategoryTrail::of($record, $locale, false),
+            $onPage->take(CatalogueJsonLd::LIST_LIMIT)->map(fn (int $id) => [
+                'product' => $loaded[$id],
+                'name' => $this->translated($loaded[$id]->translations, 'name') ?? $loaded[$id]->slug,
+                'url' => StorefrontUrl::catalogue($locale, 'product', $loaded[$id]->slug),
+                'image' => $loaded[$id]->images->first(),
+            ])->all(),
+            __('sites.menu.home'),
+            StorefrontUrl::path($locale),
+        );
+
         return $this->page($request, 'sites.prokat.category', 'category/'.$record->slug, [
+            'jsonLd' => $jsonLd,
             'name' => $name,
             'metaTitle' => $meta['title'],
             'metaDescription' => $meta['description'],

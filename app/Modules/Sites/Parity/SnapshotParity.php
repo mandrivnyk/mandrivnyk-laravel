@@ -19,7 +19,7 @@ use Closure;
  * category or a product missing from our data lands there too. It is not a mismatch, but it is
  * never hidden: callers see the list and its kinds.
  *
- * Headings, text length and JSON-LD are deliberately not compared: this is the frame.
+ * Text length is deliberately not compared: this is the frame.
  *
  * **Titles and descriptions (P-314)** are compared only when asked (`$withText`) and only on the
  * kinds whose text the storefront builds from the legacy masks - {@see self::TEXT_KINDS}. The home
@@ -33,6 +33,14 @@ use Closure;
  */
 final class SnapshotParity
 {
+    /**
+     * P-315: kinds whose list of JSON-LD types is compared when asked (`$withTypes`): the pages whose
+     * structured data the storefront builds - category and product - and the six intent landings.
+     * The home page, the static pages and the blog carry types of their own that other cards bring;
+     * they are counted apart (`typesSkipped`), not compared and not dropped silently.
+     */
+    public const TYPE_KINDS = ['category', 'product'];
+
     /** Kinds ({@see ParityResult::kind()}) whose title and description come from {@see \App\Modules\Sites\Seo\PageMeta}. */
     public const TEXT_KINDS = ['category', 'product'];
 
@@ -46,8 +54,10 @@ final class SnapshotParity
      * @param  list<string>  $served  P-320: paths the storefront serves that are asked to be checked against
      *                               the snapshot's own list; those the snapshot lacks come back as `extra`
      *                               - a record we have and production's sitemap does not, not a mismatch
+     * @param  bool  $withTypes  P-315: also compare the set of JSON-LD types of {@see self::TYPE_KINDS} and the landings,
+     *                           exactly: a type the snapshot has and we lack, or the other way round, is a mismatch
      */
-    public function run(Snapshot $snapshot, string $ourRoot, bool $withText = false, array $served = []): ParityResult
+    public function run(Snapshot $snapshot, string $ourRoot, bool $withText = false, array $served = [], bool $withTypes = false): ParityResult
     {
         $theirRoot = $this->origin($snapshot->sourceUrl);
         $checked = 0;
@@ -55,6 +65,8 @@ final class SnapshotParity
         $mismatches = [];
         $textCompared = 0;
         $textSkipped = 0;
+        $typesCompared = 0;
+        $typesSkipped = 0;
 
         foreach ($snapshot->pages as $expected) {
             $path = substr($expected->url, strlen($theirRoot));
@@ -110,6 +122,19 @@ final class SnapshotParity
                         $textSkipped++;
                     }
                 }
+
+                if ($withTypes && $expected->status === 200) {
+                    if (self::isLanding($path) || in_array(ParityResult::kind($path), self::TYPE_KINDS, true)) {
+                        $typesCompared++;
+                        $expectedTypes = array_values($expected->jsonLdTypes);
+                        sort($expectedTypes, SORT_STRING);
+                        if ($page['json_ld_types'] !== $expectedTypes) {
+                            $found['json_ld_types'] = [$expectedTypes, $page['json_ld_types']];
+                        }
+                    } else {
+                        $typesSkipped++;
+                    }
+                }
             }
 
             if ($found !== []) {
@@ -120,7 +145,7 @@ final class SnapshotParity
         $known = array_map(fn ($page) => substr($page->url, strlen($theirRoot)), $snapshot->pages);
         $extra = array_values(array_diff($served, $known));
 
-        return new ParityResult(total: count($snapshot->pages), checked: $checked, unanswered: $unanswered, mismatches: $mismatches, textCompared: $textCompared, textSkipped: $textSkipped, extra: $extra);
+        return new ParityResult(total: count($snapshot->pages), checked: $checked, unanswered: $unanswered, mismatches: $mismatches, textCompared: $textCompared, textSkipped: $textSkipped, extra: $extra, typesCompared: $typesCompared, typesSkipped: $typesSkipped);
     }
 
     /** P-321: whether the address is one of the intent landings' (config `sites.landings`), in either language. */

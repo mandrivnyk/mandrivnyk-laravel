@@ -32,6 +32,7 @@ use Symfony\Component\Finder\Finder;
 use Tests\Concerns\CreatesIntentLandingKits;
 use Tests\Concerns\CreatesRealOrder;
 use Tests\Concerns\CreatesStorefrontRecords;
+use Tests\Concerns\ReadsJsonLd;
 use Tests\TestCase;
 
 /**
@@ -55,6 +56,7 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
     use CreatesIntentLandingKits;
     use CreatesRealOrder;
     use CreatesStorefrontRecords;
+    use ReadsJsonLd;
     use RefreshDatabase;
 
     private const INVENTORY_NO = 'ZZGUARD-INV-5521';
@@ -422,6 +424,67 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         CatalogueProduct::query()->update(['tracks_units' => false, 'fleet_capacity' => null]);
         foreach ($bodies as [$path, $headers, $before]) {
             $this->assertSame($before, $this->withHeaders($headers)->get($this->at($path))->getContent(), "{$path} changed when the fleet was taken away");
+        }
+    }
+
+    /**
+     * P-315 / ADR 0010: the structured data of the category and the product pages is read by machines, so
+     * a leak there is the worst kind - nobody sees it. The pages are fetched in both languages, every
+     * `ld+json` block is read AS JSON, and three things are required of it:
+     *
+     * 1. the blocks exist and hold the types the card promises (Product, AggregateOffer, UnitPriceSpecification,
+     *    ItemList, ...) - a guard that looks at a page with no structured data passes for the wrong reason;
+     * 2. no key of any block is a word of availability, stock, capacity, booking or reservation. The two
+     *    that are not (`availableLanguage` of the contact point, a language; the quantities an offer is
+     *    quoted for) are named, not skipped by a wildcard;
+     * 3. take the fleet away - bookings, units, stock, capacity - and the same pages come back byte
+     *    for byte. The numbers above find a value the fixture knows (7731, 4417); a SUM over every stock
+     *    row is 15462 and a SUM over every capacity is 8834, which no fixture number names, and a leak
+     *    made of one passes 1 and 2 untouched. Only this one sees it (the same fifth blindness P-321 found).
+     */
+    public function test_the_structured_data_of_the_catalogue_pages_holds_nothing_of_the_fleet(): void
+    {
+        $paths = [];
+        foreach (['', '/ru'] as $prefix) {
+            foreach (['/product/guard-tracked/', '/product/guard-counted/', '/category/guard-category/'] as $path) {
+                $paths[] = $prefix.$path;
+            }
+        }
+
+        $allowed = ['availableLanguage', 'eligibleQuantity', 'referenceQuantity'];
+        $forbidden = '~avail|stock|inventor|capacity|booked|blocked|reserv|quantity~i';
+        $before = [];
+        foreach ($paths as $path) {
+            $html = $this->get($this->at($path))->assertOk()->getContent();
+            $blocks = $this->jsonLdBlocks($html);
+            $types = $this->jsonLdTypes($blocks);
+
+            $this->assertGreaterThanOrEqual(3, count($blocks), "{$path} has its structured data");
+            foreach (['AggregateOffer', 'UnitPriceSpecification', 'Product', 'BreadcrumbList'] as $type) {
+                $this->assertContains($type, $types, "{$path} carries {$type}: the fixture reaches the real blocks");
+            }
+            if (str_contains($path, '/category/')) {
+                $this->assertContains('ItemList', $types);
+                $this->assertContains('AggregateOffer', $types);
+                $this->assertCount(2, $this->jsonLdObjects($blocks, 'AggregateOffer'), 'both fleet models are offered in the list');
+            }
+
+            foreach ($this->jsonLdKeys($blocks) as $key) {
+                if (! in_array($key, $allowed, true)) {
+                    $this->assertDoesNotMatchRegularExpression($forbidden, $key, "{$path} has the key {$key} in its structured data");
+                }
+            }
+            $before[$path] = $html;
+        }
+
+        Occupancy::query()->delete();
+        RentalBooking::query()->delete();
+        FleetUnit::query()->delete();
+        CatalogueVariantStock::query()->delete();
+        CatalogueProduct::query()->update(['tracks_units' => false, 'fleet_capacity' => null]);
+
+        foreach ($before as $path => $html) {
+            $this->assertSame($html, $this->get($this->at($path))->getContent(), "{$path} changed when the fleet was taken away");
         }
     }
 

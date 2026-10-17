@@ -38,7 +38,7 @@ final class ProductPage
     {
         return [
             'translations', 'images', 'tags.translations', 'tariff.tiers',
-            'variants.translations',
+            'variants.translations', 'categories.translations',
         ];
     }
 
@@ -161,6 +161,40 @@ final class ProductPage
         }
 
         return ['tiers' => $tiers, 'next' => $next, 'after' => (int) $tariff->tier_count];
+    }
+
+    /**
+     * P-315: the brand, for the structured data: the product's own value of the characteristic with the
+     * code `brand`, first by its order, without the closing country that production's text strips
+     * (`(Украина)`, `(Україна)`, `(Ukraine)`; any other country stays). `null` when it has none.
+     */
+    public function brand(): ?string
+    {
+        $value = $this->product->attributeValues()
+            ->whereHas('attribute', fn ($query) => $query->where('code', 'brand'))
+            ->with('option')
+            ->orderBy('sort')
+            ->orderBy('id')
+            ->first();
+
+        $name = trim((string) $value?->option?->value);
+        $name = trim((string) preg_replace('~\s*\((?:Украина|Україна|Ukraine)\)\s*$~iu', '', $name));
+
+        return $name === '' ? null : $name;
+    }
+
+    /**
+     * P-315: the names of the categories the product lies in, in the page's language, for the structured data.
+     *
+     * @return list<string>
+     */
+    public function categoryNames(): array
+    {
+        return $this->product->categories
+            ->map(fn ($category) => $this->translated($category->translations, 'name') ?? $category->slug)
+            ->filter(fn (string $name) => $name !== '')
+            ->values()
+            ->all();
     }
 
     /**

@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 /**
  * Asks the storefront, in this process, for every address of the production snapshot and compares
  * status, 301 target, canonical, hreflang and noindex - and, for category and product pages, the title
- * and the description (P-314), and for the six intent landings the `h1` as well (P-321) - (see {@see SnapshotParity}). Reads the
+ * and the description (P-314), the set of JSON-LD types (P-315), and for the six intent landings the `h1` as well (P-321) - (see {@see SnapshotParity}). Reads the
  * database the application is configured with and writes nothing: the storefront has no session.
  * Exits non-zero on any mismatch; unanswered addresses are listed, not failed.
  */
@@ -43,7 +43,7 @@ class SitesSnapshotParityCommand extends Command
             ];
         };
 
-        $result = (new SnapshotParity($fetch))->run(Snapshot::fromJson((string) file_get_contents($file)), $root, withText: true, served: BlogAddresses::served());
+        $result = (new SnapshotParity($fetch))->run(Snapshot::fromJson((string) file_get_contents($file)), $root, withText: true, served: BlogAddresses::served(), withTypes: true);
 
         $this->line("addresses in the snapshot: {$result->total}");
         $this->line("answered by the storefront and compared: {$result->checked}");
@@ -52,6 +52,7 @@ class SitesSnapshotParityCommand extends Command
             $this->line("  {$kind}: {$count}");
         }
         $this->line("title and description compared (category, product, the intent landings; the landings' h1 too): {$result->textCompared}; answered but not compared: {$result->textSkipped}");
+        $this->line("JSON-LD types compared (category, product, the intent landings): {$result->typesCompared}; answered but not compared: {$result->typesSkipped}");
         $this->line('served and not in the snapshot (blog): '.count($result->extra));
         $this->line('mismatches: '.count($result->mismatches));
 

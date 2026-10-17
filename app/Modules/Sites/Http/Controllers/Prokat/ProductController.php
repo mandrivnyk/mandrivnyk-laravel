@@ -4,8 +4,11 @@ namespace App\Modules\Sites\Http\Controllers\Prokat;
 
 use App\Modules\Rental\Etl\RenamedProductSlugs;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Sites\Catalogue\CategoryTrail;
 use App\Modules\Sites\Catalogue\ProductPage;
+use App\Modules\Sites\Seo\CatalogueJsonLd;
 use App\Modules\Sites\Seo\PageMeta;
+use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -40,7 +43,25 @@ class ProductController extends CatalogueRecordController
         $own = $record->translations->firstWhere('locale', $locale);
         $meta = PageMeta::product($locale, $page->name(), $page->weekendPrice(), $own?->seo_title, $own?->seo_description);
 
+        $category = $record->canonicalCategory()->with('translations')->first();
+        $rows = $page->attributes()['rows'];
+        $jsonLd = (new CatalogueJsonLd($request->getSchemeAndHttpHost(), $locale))->product(
+            $record,
+            $request->getSchemeAndHttpHost().StorefrontUrl::catalogue($locale, 'product', $record->slug),
+            $page->name(),
+            $meta['description'],
+            $category === null ? [] : CategoryTrail::of($category, $locale, true),
+            $page->images(),
+            array_map(fn (array $row) => ['name' => $row['name'], 'value' => implode(', ', array_values(array_unique(array_column($row['entries'], 'text'))))], $rows),
+            $page->tags(),
+            $page->categoryNames(),
+            $page->brand(),
+            __('sites.menu.home'),
+            StorefrontUrl::path($locale),
+        );
+
         return $this->page($request, 'sites.prokat.product', 'product/'.$record->slug, [
+            'jsonLd' => $jsonLd,
             'name' => $page->name(),
             'metaTitle' => $meta['title'],
             'metaDescription' => $meta['description'],

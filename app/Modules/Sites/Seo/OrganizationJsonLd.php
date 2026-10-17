@@ -14,9 +14,10 @@ namespace App\Modules\Sites\Seo;
  * file of the legacy theme that this storefront does not have; adding an address that answers 404 is
  * worse than leaving the field out.
  *
- * This is NOT the JSON-LD of the storefront (P-315): the other pages, and the types they add, belong
- * to that card, which will move this block into the frame and print it everywhere. Until then the
- * landings are the only pages with it. Nothing about the park's stock or bookings is in it (ADR 0010).
+ * P-315: the category and the product pages print this same block, and add the types of their own
+ * ({@see CatalogueJsonLd}); production prints it on every page, but the home page, the static pages
+ * and the blog belong to other cards, so it is pushed by the pages that have been done, not by the
+ * frame. Nothing about the park's stock or bookings is in it (ADR 0010).
  */
 final class OrganizationJsonLd
 {
@@ -66,6 +67,6 @@ final class OrganizationJsonLd
 
     public static function json(string $root): string
     {
-        return (string) json_encode(self::data($root), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_PRETTY_PRINT);
+        return JsonLd::encode(self::data($root));
     }
 }
