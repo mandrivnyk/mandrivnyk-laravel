@@ -19,8 +19,8 @@
 числа скажуть, що контраст достатній і прокручування немає, але «це наш магазин чи ні» скажете
 тільки ви.
 
-### [P-326](P-326-the-home-page-is-a-heading.md) — Головна
+### [P-329](P-329-the-renamed-post-keeps-its-old-address.md) — Стара адреса поста
 
-**Де:** `http://prokat.mandrivnyk.test:8080/` і `/ru/`.
+**Де:** `/turistichniy-prokat-mandrivnyk/pdgotovka-do-zimovogo-pokhodu-v-karpati-dealniy-gd-dlya-amatorv/`
 
-**Що:** чи схожа головна на вашу — і чи не з'явилось на ній нічого, чого ви туди не клали.
+**Що:** чи потрапляєте ви на нову статтю про зимовий похід.
