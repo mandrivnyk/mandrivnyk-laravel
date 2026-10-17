@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sites\Http\Controllers\Prokat;
 
+use App\Modules\Rental\Etl\RenamedProductSlugs;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Sites\Catalogue\ProductPage;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,6 +22,14 @@ class ProductController extends CatalogueRecordController
     protected function visible(): Builder
     {
         return CatalogueProduct::query()->with(ProductPage::relations())->where('is_published', true);
+    }
+
+    /** P-310: the two spellings production retired on 2026-09-22 answer 301 to the current ones. */
+    protected function movedTo(string $slug): ?string
+    {
+        $to = RenamedProductSlugs::movedTo($slug);
+
+        return $to !== null && $this->visible()->where('slug', $to)->exists() ? $to : null;
     }
 
     protected function render(Request $request, Model $record, array $data): Response

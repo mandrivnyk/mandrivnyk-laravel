@@ -253,7 +253,8 @@ class CatalogueReconciler
             $expectedCategories[$id] = $legacyCategoryId !== null && $validCategoryLegacyIds->has($legacyCategoryId)
                 ? $legacyCategoryId
                 : null;
-            $slugs[$id] = $row->url;
+            // P-310: expected after production's rename, same rule as the importer.
+            $slugs[$id] = RenamedProductSlugs::slugFor($id, (string) $row->url);
         }
 
         $appCategories = DB::table('catalogue_products as p')

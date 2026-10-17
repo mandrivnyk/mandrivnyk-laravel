@@ -53,7 +53,11 @@ abstract class CatalogueRecordController extends StorefrontController
         $record = $this->visible()->where('slug', $slug)->first();
 
         if ($record === null) {
-            return NotFoundController::response($request);
+            $moved = $this->movedTo($slug);
+
+            return $moved !== null
+                ? $this->redirectToSlug($request, $moved)
+                : NotFoundController::response($request);
         }
 
         $intercepted = $this->intercept($request, $record);
@@ -62,16 +66,31 @@ abstract class CatalogueRecordController extends StorefrontController
         }
 
         if ($record->slug !== $slug) {
-            $query = $request->getQueryString();
-
-            return redirect()->to(
-                $request->getSchemeAndHttpHost()
-                    .StorefrontUrl::catalogue(app()->getLocale(), static::KIND, $record->slug)
-                    .($query !== null ? '?'.$query : ''),
-                301,
-            );
+            return $this->redirectToSlug($request, $record->slug);
         }
 
         return $this->render($request, $record, []);
+    }
+
+    /**
+     * A retired spelling that is not a case variant of the stored slug (P-310: spaces, a double
+     * hyphen, a Cyrillic letter), so the column cannot find it. A named list, never a general
+     * normalisation. `null` - there is no such retired form.
+     */
+    protected function movedTo(string $slug): ?string
+    {
+        return null;
+    }
+
+    private function redirectToSlug(Request $request, string $slug): RedirectResponse
+    {
+        $query = $request->getQueryString();
+
+        return redirect()->to(
+            $request->getSchemeAndHttpHost()
+                .StorefrontUrl::catalogue(app()->getLocale(), static::KIND, $slug)
+                .($query !== null ? '?'.$query : ''),
+            301,
+        );
     }
 }

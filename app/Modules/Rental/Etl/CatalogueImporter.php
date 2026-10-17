@@ -190,7 +190,8 @@ class CatalogueImporter
                     // model enforces that on every save. The whole import runs
                     // inside one transaction, so nothing outside sees the gap.
                     'catalogue_category_id' => null,
-                    'slug' => $row->url,
+                    // P-310: the dump is older than production's rename of two slugs.
+                    'slug' => RenamedProductSlugs::slugFor((int) $row->product_id, (string) $row->url),
                     // P-33, docs/tasks/P-33-product-video.md: same idiom as
                     // `slug` above — legacy has a source for this column
                     // (`shop_product.video_url`), so it is overwritten

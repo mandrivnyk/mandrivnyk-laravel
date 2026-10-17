@@ -39,6 +39,7 @@ use App\Modules\Rental\Console\Commands\RentalCatalogueLanguageGuardCommand;
 use App\Modules\Rental\Console\Commands\RentalCataloguePruneNonRentalCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueShortNamesFillCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueTagsImportCommand;
+use App\Modules\Rental\Console\Commands\RentalCatalogueSlugsVerifyCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueTagsVerifyCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueVariantsImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueVariantsVerifyCommand;
@@ -208,6 +209,7 @@ class AppServiceProvider extends ServiceProvider
                 RentalCatalogueFeaturesImportCommand::class,
                 RentalCatalogueFeaturesVerifyCommand::class,
                 RentalCatalogueTagsImportCommand::class,
+                RentalCatalogueSlugsVerifyCommand::class,
                 RentalCatalogueTagsVerifyCommand::class,
                 ContentPagesImportCommand::class,
                 ContentPagesVerifyCommand::class,
