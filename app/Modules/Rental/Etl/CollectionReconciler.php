@@ -13,6 +13,10 @@ use Illuminate\Support\Facades\DB;
  * numbers measured on 2026-10-17 (365 entries without a set, 4 links to an unpublished product,
  * 3 links from a product legacy no longer has, 0 two-way pairs): they go red the day the source
  * changes, which is a reason to look, not a defect of the import.
+ *
+ * P-324, 2026-10-17: the fresh dump (shop_set_products 397 -> 392) went red on the first sentinel, and
+ * the look gave the reason: the five rows that left are exactly the entries of products 201, 293, 294,
+ * 295 and 296, all with an empty set_id, and no row was added; so 365 became 360 and nothing else moved.
  */
 class CollectionReconciler
 {
@@ -77,7 +81,7 @@ class CollectionReconciler
         $withSet = $entries->filter(fn ($r) => (string) $r->set_id !== '');
         $noSet = $entries->count() - $withSet->count();
         $report->check('shop_set_products усього (COUNT) = у добірках + без добірки', $entries->count(), $withSet->count() + $noSet);
-        $report->check('рядків з порожнім set_id (не належать жодній добірці, не переносяться) [сторож 2026-10-17]', 365, $noSet);
+        $report->check('рядків з порожнім set_id (не належать жодній добірці, не переносяться) [сторож 2026-10-17, P-324: було 365]', 360, $noSet);
         $unknownSet = $withSet->filter(fn ($r) => ! $sets->has((string) $r->set_id))->count();
         $report->check('рядків зі set_id, якого немає в shop_set (мають бути 0)', 0, $unknownSet);
 
