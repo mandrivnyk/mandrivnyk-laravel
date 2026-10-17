@@ -377,7 +377,7 @@
 | P-320 | [Блог на вітрині](P-320-the-blog-on-the-storefront.md) | porter | done |
 | P-321 | [Лендінги намірів](P-321-the-intent-landings.md) | porter | done |
 | P-322 | [Чесний нуль у звірці](P-322-the-honest-zero.md) | porter | done |
-| P-323 | [Лічильники без сторожа](P-323-the-three-counters-that-cannot-redden.md) | porter | todo |
+| P-323 | [Лічильники без сторожа](P-323-the-three-counters-that-cannot-redden.md) | porter | review |
 | P-324 | [Свіжий дамп](P-324-the-fresh-dump.md) | etl-builder | review |
 | P-325 | [Вигляд вітрини](P-325-the-storefront-has-no-look.md) | porter | todo |
 | P-326 | [Головна](P-326-the-home-page-is-a-heading.md) | porter | todo |
