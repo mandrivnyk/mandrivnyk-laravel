@@ -365,6 +365,9 @@
 | P-308 | [Дані статичних сторінок](P-308-the-static-pages-have-no-table.md) | etl-builder | done |
 | P-309 | [Добірки й супутні](P-309-collections-and-related-products.md) | etl-builder | done |
 | P-310 | [Слаги чайників](P-310-two-slugs-the-live-site-cannot-find.md) | porter | todo |
+| P-311 | [Шість порожніх категорій](P-311-six-empty-categories.md) | porter | todo |
+| P-312 | [Сторінки на вітрині](P-312-the-static-pages-on-the-storefront.md) | porter | todo |
+| P-313 | [Дані блогу](P-313-the-blog-data.md) | etl-builder | todo |
 
 ## Порядок роботи
 
