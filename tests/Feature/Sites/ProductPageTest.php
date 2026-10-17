@@ -213,6 +213,9 @@ class ProductPageTest extends TestCase
         $noNext = $this->product('no-next');
         RentalTariff::create(['catalogue_product_id' => $noNext->id, 'currency' => 'UAH', 'price_next' => 0, 'tier_count' => 14])
             ->tiers()->create(['day' => 1, 'price' => 100]);
+        // P-314: a tariff without a two-day step prints "за 0 грн" in the meta description (legacy keeps price_2 = 0 and so
+        // does the snapshot); this test is about the visible page, so the fixture gives the step and the assertion stays.
+        $noNext->tariff->tiers()->create(['day' => 2, 'price' => 105]);
         $empty = $this->product('empty-tariff');
         RentalTariff::create(['catalogue_product_id' => $empty->id, 'currency' => 'UAH', 'price_next' => 0, 'tier_count' => 14]);
 

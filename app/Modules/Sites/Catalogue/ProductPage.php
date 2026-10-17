@@ -64,6 +64,28 @@ final class ProductPage
     }
 
     /**
+     * P-314: legacy `%prokat_price_2%`, the price of a two-day (weekend) stay, whole hryvnias.
+     *
+     * Legacy's `shop_prokat.price_2` is `int NOT NULL DEFAULT 0` and is exposed only for an enabled
+     * tariff; ours keeps a row per *non-zero* day, and a tariff exists exactly for an enabled one
+     * (`CatalogueImporter::importTariff`). So: no tariff - null (the description then has no price);
+     * a tariff without a `day = 2` row - **0**, because that is what legacy holds, and its
+     * description prints "за 0 грн" for it (7 of 186 enabled tariffs on 2026-10-17). The 0 is a
+     * legacy quirk kept 1:1 and reported, not hidden.
+     */
+    public function weekendPrice(): ?int
+    {
+        $tariff = $this->product->tariff;
+        if ($tariff === null) {
+            return null;
+        }
+
+        $tier = $tariff->tiers->firstWhere('day', 2);
+
+        return $tier === null || $tier->price === null ? 0 : (int) round((float) $tier->price);
+    }
+
+    /**
      * @return list<array{state: string, name: ?string, article: ?string, price: ?int}>
      */
     public function variants(): array

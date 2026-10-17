@@ -7,12 +7,16 @@ final class ParityResult
     /**
      * @param  list<string>  $unanswered  paths the storefront answers 404 while production answered 200/301
      * @param  list<array{url: string, fields: array<string, array{0: mixed, 1: mixed}>}>  $mismatches
+     * @param  int  $textCompared  pages whose title and description were compared (P-314)
+     * @param  int  $textSkipped  answered pages of other kinds, whose text was not compared
      */
     public function __construct(
         public readonly int $total,
         public readonly int $checked,
         public readonly array $unanswered,
         public readonly array $mismatches,
+        public readonly int $textCompared = 0,
+        public readonly int $textSkipped = 0,
     ) {}
 
     /**

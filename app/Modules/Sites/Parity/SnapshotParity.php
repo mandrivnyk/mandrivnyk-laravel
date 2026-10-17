@@ -18,10 +18,19 @@ use Closure;
  * category or a product missing from our data lands there too. It is not a mismatch, but it is
  * never hidden: callers see the list and its kinds.
  *
- * Titles, headings, text length and JSON-LD are deliberately not compared: this is the frame.
+ * Headings, text length and JSON-LD are deliberately not compared: this is the frame.
+ *
+ * **Titles and descriptions (P-314)** are compared only when asked (`$withText`) and only on the
+ * kinds whose text the storefront builds from the legacy masks - {@see self::TEXT_KINDS}. The home
+ * page and the static pages carry text of their own that is not in our data yet; comparing them
+ * would only list what is known to be missing. They are counted apart (`textSkipped`), never
+ * silently dropped. The comparison is exact: the same string, character for character.
  */
 final class SnapshotParity
 {
+    /** Kinds ({@see ParityResult::kind()}) whose title and description come from {@see \App\Modules\Sites\Seo\PageMeta}. */
+    public const TEXT_KINDS = ['category', 'product'];
+
     /**
      * @param  Closure(string): array{status: int, location: ?string, body: string}  $fetch  by path with query
      */
@@ -30,12 +39,14 @@ final class SnapshotParity
     /**
      * @param  string  $ourRoot  scheme and host the storefront prints in its own absolute URLs
      */
-    public function run(Snapshot $snapshot, string $ourRoot): ParityResult
+    public function run(Snapshot $snapshot, string $ourRoot, bool $withText = false): ParityResult
     {
         $theirRoot = $this->origin($snapshot->sourceUrl);
         $checked = 0;
         $unanswered = [];
         $mismatches = [];
+        $textCompared = 0;
+        $textSkipped = 0;
 
         foreach ($snapshot->pages as $expected) {
             $path = substr($expected->url, strlen($theirRoot));
@@ -73,6 +84,20 @@ final class SnapshotParity
                 if ($page['noindex'] !== $expected->noindex) {
                     $found['noindex'] = [$expected->noindex, $page['noindex']];
                 }
+
+                if ($withText && $expected->status === 200) {
+                    if (in_array(ParityResult::kind($path), self::TEXT_KINDS, true)) {
+                        $textCompared++;
+                        if ($page['title'] !== $expected->title) {
+                            $found['title'] = [$expected->title, $page['title']];
+                        }
+                        if ($page['meta_description'] !== $expected->metaDescription) {
+                            $found['meta_description'] = [$expected->metaDescription, $page['meta_description']];
+                        }
+                    } else {
+                        $textSkipped++;
+                    }
+                }
             }
 
             if ($found !== []) {
@@ -80,7 +105,7 @@ final class SnapshotParity
             }
         }
 
-        return new ParityResult(total: count($snapshot->pages), checked: $checked, unanswered: $unanswered, mismatches: $mismatches);
+        return new ParityResult(total: count($snapshot->pages), checked: $checked, unanswered: $unanswered, mismatches: $mismatches, textCompared: $textCompared, textSkipped: $textSkipped);
     }
 
     private function origin(string $url): string

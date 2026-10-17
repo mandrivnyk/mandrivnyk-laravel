@@ -212,6 +212,25 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
     }
 
     /**
+     * P-314: the title and the description are a new kind of output on the same pages, and a price
+     * sits right in the description. The guard's own fixture must reach them - otherwise the walk
+     * above would pass on pages whose meta tags it never saw (the guard has been blind four times
+     * on fixture data, not on its logic). The fixture tariff's two-day price is 200.
+     */
+    public function test_the_guard_sees_the_description_and_the_title_of_the_product_and_category_pages(): void
+    {
+        foreach (['/product/guard-tracked/', '/product/guard-counted/'] as $path) {
+            $body = $this->get($this->at($path))->assertOk()->getContent();
+
+            $this->assertMatchesRegularExpression('~<meta name="description" content="[^"]*за 200 грн\.[^"]*">~u', $body, "{$path} prints the price in its description");
+            $this->assertStringContainsString(' у Києві | Mandrivnyk</title>', $body);
+        }
+
+        $category = $this->get($this->at('/category/guard-category/'))->assertOk()->getContent();
+        $this->assertStringContainsString('<meta name="description" content="Категорія guard-category в оренду у Києві.', $category);
+    }
+
+    /**
      * P-305: the category page is a page with content, and it is the first one that reads
      * products, prices and variants. It must list the fixture's products - otherwise the walk
      * above would be passing on an empty page - and still print none of the fleet.

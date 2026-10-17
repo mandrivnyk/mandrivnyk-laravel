@@ -6,6 +6,7 @@ use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Sites\Catalogue\CategoryListing;
 use App\Modules\Sites\Catalogue\RentalPriceTable;
+use App\Modules\Sites\Seo\PageMeta;
 use App\Modules\Sites\Support\PageLinks;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Database\Eloquent\Builder;
@@ -121,9 +122,13 @@ class CategoryController extends CatalogueRecordController
 
         $rawQuery = (string) $request->server->get('QUERY_STRING', '');
         $name = $this->translated($record->translations, 'name') ?? $record->slug;
+        $own = $record->translations->firstWhere('locale', $locale);
+        $meta = PageMeta::category($locale, $name, $own?->seo_title, $own?->seo_description, $page);
 
         return $this->page($request, 'sites.prokat.category', 'category/'.$record->slug, [
             'name' => $name,
+            'metaTitle' => $meta['title'],
+            'metaDescription' => $meta['description'],
             'products' => $products,
             'subcategories' => $subcategories,
             // Legacy prints the description above or below the list on page one only, and

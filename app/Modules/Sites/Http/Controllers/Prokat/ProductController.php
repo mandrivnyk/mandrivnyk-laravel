@@ -5,6 +5,7 @@ namespace App\Modules\Sites\Http\Controllers\Prokat;
 use App\Modules\Rental\Etl\RenamedProductSlugs;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Sites\Catalogue\ProductPage;
+use App\Modules\Sites\Seo\PageMeta;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -34,10 +35,15 @@ class ProductController extends CatalogueRecordController
 
     protected function render(Request $request, Model $record, array $data): Response
     {
-        $page = new ProductPage($record, app()->getLocale());
+        $locale = app()->getLocale();
+        $page = new ProductPage($record, $locale);
+        $own = $record->translations->firstWhere('locale', $locale);
+        $meta = PageMeta::product($locale, $page->name(), $page->weekendPrice(), $own?->seo_title, $own?->seo_description);
 
         return $this->page($request, 'sites.prokat.product', 'product/'.$record->slug, [
             'name' => $page->name(),
+            'metaTitle' => $meta['title'],
+            'metaDescription' => $meta['description'],
             'images' => $page->images(),
             'price' => $page->price(),
             'variants' => $page->variants(),

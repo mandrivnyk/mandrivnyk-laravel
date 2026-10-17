@@ -1,8 +1,8 @@
-{{-- P-306: a product page. Variables: $name, $images (CatalogueImage, in data order), $price
+{{-- P-306: a product page. Variables: $name, $metaTitle and $metaDescription (P-314, App\Modules\Sites\Seo\PageMeta), $images (CatalogueImage, in data order), $price
      (whole hryvnias or null: ADR 0023), $variants (state, name, article, price), $attributes
      (type, rows), $tags, $tariff (tiers, next, after, or null). A block with nothing to show is
      not printed. Nothing here may touch the park's stock or bookings (ADR 0010). --}}
-@extends('sites.prokat.layouts.app', ['title' => $name, 'description' => null])
+@extends('sites.prokat.layouts.app', ['title' => $metaTitle, 'description' => $metaDescription])
 
 @section('content')
     <h1>{{ $name }}</h1>
