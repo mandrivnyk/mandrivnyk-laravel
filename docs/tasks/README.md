@@ -359,6 +359,8 @@
 | P-302 | [Мовна готовність](P-302-the-storefront-would-serve-an-empty-name.md) | porter | done |
 | P-303 | [Набір сторінок вітрини](P-303-which-pages-the-storefront-owes.md) | legacy-scout | done |
 | P-304 | [Каркас вітрини](P-304-the-frame-that-answers-451-addresses.md) | porter | done |
+| P-305 | [Сторінка категорії](P-305-the-category-page.md) | porter | todo |
+| P-306 | [Сторінка товару](P-306-the-product-page.md) | porter | todo |
 
 ## Порядок роботи
 
