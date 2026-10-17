@@ -383,6 +383,9 @@
 | P-326 | [Головна](P-326-the-home-page-is-a-heading.md) | porter | todo |
 | P-327 | [Ціна в переліку](P-327-the-card-shows-the-wrong-price.md) | porter | todo |
 | P-328 | [Пари постів](P-328-the-post-pairs-are-in-the-data-now.md) | etl-builder | todo |
+| P-329 | [Стара адреса поста](P-329-the-renamed-post-keeps-its-old-address.md) | porter | todo |
+| P-330 | [Інверсія маршрутів](P-330-production-inverted-the-routes.md) | etl-builder | todo |
+| P-331 | [Імпорт не прибирає](P-331-imports-keep-what-the-source-deleted.md) | etl-builder | todo |
 
 ## Порядок роботи
 
