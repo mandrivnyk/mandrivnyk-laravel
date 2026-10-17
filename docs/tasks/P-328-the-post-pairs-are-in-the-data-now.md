@@ -202,3 +202,21 @@ blog_post_params у нас: 42
    жодної** команди `content:*` — ні `content:pages:import`, ні `content:blog:import`. Разом із
    знахідкою `P-324` (без `customers:clients:import` тепер падає `orders:import`) це вже чотири
    відсутні команди, і наступне відновлення dev дасть червоні звірки на порожніх таблицях.
+
+## Незалежна перевірка виконання сесією на ПК, 2026-10-17
+
+**Дванадцять закрито, і я переміряв кожну половину.**
+
+Звірка: нез'ясованих **0** (було 3), у переліку **1** (було 10), застарілих **0**.
+`content:blog:verify` — **`Reconciliation OK`** (був червоний саме на `blog_post_params`).
+
+Пари на тих самих трьох адресах, що були червоними, перевірив у розмітці:
+
+```
+/news/chto-vzyat-v-zimniy-pokhod-…/         uk -> /turistichniy-prokat-mandrivnyk/shcho-vzyati-…/
+                                            ru -> сама себе,  x-default -> українська
+/turistichniy-prokat-mandrivnyk/yak-pidibrati-…/  ru -> /news/kak-podobrat-razmer-…/
+```
+
+Тобто пара **названа з даних**, а не виведена зі слага, і `x-default` стоїть на українській —
+як у знімку.
