@@ -36,20 +36,72 @@ final class Directory
         return NovaPoshtaLoad::query()->whereNotNull('finished_at')->orderByDesc('finished_at')->orderByDesc('id')->first();
     }
 
-    /** `none` - never loaded; `stale` - loaded, but longer ago than the term; `fresh` - offered to the checkout. */
+    /**
+     * `none` - never loaded; `stale` - loaded, but longer ago than the term; `partial` - within the term, but the last load did not get an
+     * answer to every page (P-367); `fresh` - within the term AND complete. "Fresh" says completeness, not only the date: ANY missed page
+     * makes it partial, there is no threshold. Partial is still offered to the checkout (it is what we have), but it is not fine.
+     */
     public function state(): string
     {
         $load = $this->lastLoad();
         if ($load === null || $load->cities < 1 || ! NovaPoshtaCity::query()->exists()) {
             return 'none';
         }
+        if (! $load->finished_at->greaterThan(now()->subDays($this->freshDays()))) {
+            return 'stale';
+        }
 
-        return $load->finished_at->greaterThan(now()->subDays($this->freshDays())) ? 'fresh' : 'stale';
+        return $load->pages_failed > 0 ? 'partial' : 'fresh';
     }
 
     public function isUsable(): bool
     {
-        return $this->state() === 'fresh';
+        return in_array($this->state(), ['fresh', 'partial'], true);
+    }
+
+    /** P-367: the last load that answered EVERY page - the only one after which a row absent from the carrier's answer is really absent. */
+    public function lastFullLoad(): ?NovaPoshtaLoad
+    {
+        return NovaPoshtaLoad::query()->whereNotNull('finished_at')->where('pages_failed', 0)->orderByDesc('finished_at')->orderByDesc('id')->first();
+    }
+
+    /**
+     * P-367: what the last load missed. `pages` is how many; `numbers` EVERY one of them; `why` the reason => how many pages.
+     *
+     * @return array{pages: int, numbers: list<int>, why: array<string, int>}
+     */
+    public function missedPages(): array
+    {
+        $load = $this->lastLoad();
+
+        return [
+            'pages' => (int) ($load?->pages_failed ?? 0),
+            'numbers' => array_values(array_map('intval', $load?->failed_pages ?? [])),
+            'why' => array_map('intval', $load?->failed_why ?? []),
+        ];
+    }
+
+    /**
+     * P-367: the page numbers as text, none cut silently: all of them when $limit is null or they fit, otherwise the first $limit and
+     * how many are not shown.
+     *
+     * @param  list<int>  $pages
+     */
+    public static function pagesText(array $pages, ?int $limit = null): string
+    {
+        if ($limit === null || count($pages) <= $limit) {
+            return implode(', ', $pages);
+        }
+
+        return implode(', ', array_slice($pages, 0, $limit)).sprintf(' and %d more not shown', count($pages) - $limit);
+    }
+
+    /** P-367: the reasons as text, each with its count: `http 502: 3, timeout: 1`. */
+    public static function whyText(array $why): string
+    {
+        uksort($why, fn (string $a, string $b): int => [$why[$b], $a] <=> [$why[$a], $b]);
+
+        return implode(', ', array_map(fn (string $k, int $n): string => str_replace('_', ' ', $k).': '.$n, array_keys($why), $why));
     }
 
     /**

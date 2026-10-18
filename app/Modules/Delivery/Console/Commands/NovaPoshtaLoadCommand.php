@@ -76,8 +76,9 @@ class NovaPoshtaLoadCommand extends Command
         if ($r['failed_pages'] > 0) {
             $this->components->error(sprintf(
                 '%d pages did not answer and were skipped; nothing was removed, earlier rows stay. Pages: %s.',
-                $r['failed_pages'], implode(', ', $r['failed_page_numbers']),
+                $r['failed_pages'], Directory::pagesText($r['failed_page_numbers']),
             ));
+            $this->line('  why: '.Directory::whyText($r['failed_page_why']).'.');
             $this->stale($directory);
             Log::warning('Pages of Nova Poshta were skipped in a load', ['count' => $r['failed_pages']]);
 
@@ -138,10 +139,20 @@ class NovaPoshtaLoadCommand extends Command
         ));
         $this->secondNames($directory);
         $this->stale($directory);
-        if ($state !== 'fresh') {
+        $full = $directory->lastFullLoad();
+        $this->line('Last complete load (every page answered): '.($full?->finished_at?->toDateTimeString() ?? 'never').'.');
+        if ($state === 'partial') {
+            $missed = $directory->missedPages();
+            $this->components->warn(sprintf(
+                'Partial: the last load got no answer to %d pages (%s), so what stands only on them is not refreshed, and a closed branch is not removed until a complete load.',
+                $missed['pages'], Directory::pagesText($missed['numbers']),
+            ));
+            $this->line('  why: '.Directory::whyText($missed['why']).'.');
+        } elseif ($state !== 'fresh') {
             $this->components->warn('The checkout asks for the city and the branch as plain text.');
         }
 
+        // P-367: only a fresh AND complete directory is success; partial fails like stale and none.
         return $state === 'fresh' ? self::SUCCESS : self::FAILURE;
     }
 }

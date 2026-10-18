@@ -87,7 +87,7 @@ final class Loader
     }
 
     /**
-     * @return array{cities: int, branches: int, pages: int, rows: int, postomats: int, not_working: int, skipped: int, skipped_why: array<string, int>, failed_pages: int, failed_page_numbers: list<int>, removed_cities: int, removed_branches: int}
+     * @return array{cities: int, branches: int, pages: int, rows: int, postomats: int, not_working: int, skipped: int, skipped_why: array<string, int>, failed_pages: int, failed_page_numbers: list<int>, failed_page_why: array<string, int>, removed_cities: int, removed_branches: int}
      */
     public function load(): array
     {
@@ -102,12 +102,12 @@ final class Loader
         }
 
         // A skipped page hides which old rows are gone from the carrier and which were only on that page: then nothing is removed.
-        $written = $this->write($walk['cities'], $walk['branches'], $walk['failed'] === []);
+        $written = $this->write($walk['cities'], $walk['branches'], $walk['failed'] === [], array_keys($walk['failed']), array_count_values($walk['failed']));
 
         return $written + [
             'pages' => $walk['pages'], 'rows' => $walk['rows'], 'postomats' => $walk['postomats'], 'not_working' => $walk['not_working'],
             'skipped' => array_sum($walk['skipped']), 'skipped_why' => $walk['skipped'],
-            'failed_pages' => count($walk['failed']), 'failed_page_numbers' => array_slice($walk['failed'], 0, 10),
+            'failed_pages' => count($walk['failed']), 'failed_page_numbers' => array_keys($walk['failed']), 'failed_page_why' => array_count_values($walk['failed']),
         ];
     }
 
@@ -132,7 +132,7 @@ final class Loader
     }
 
     /**
-     * @return array{cities: array<string, array>, branches: array<string, array>, skipped: array<string, int>, failed: list<int>, pages: int, rows: int, postomats: int, not_working: int}
+     * @return array{cities: array<string, array>, branches: array<string, array>, skipped: array<string, int>, failed: array<int, string>, pages: int, rows: int, postomats: int, not_working: int}
      */
     private function fetch(string $key): array
     {
@@ -156,7 +156,8 @@ final class Loader
                     throw $e;
                 }
                 // P-366 (P-358 moved from the city to the page): a page that did not answer after its retries is skipped and counted.
-                $failed[] = $page;
+                // P-367: the page number and why - every page is kept, the reasons are counted from them.
+                $failed[$page] = $e->detail !== '' ? $e->detail : $e->reason;
                 if (++$inARow >= self::MAX_PAGES_FAILED_IN_A_ROW) {
                     throw new LoadFailed($e->reason, $e->progress);
                 }
@@ -254,16 +255,20 @@ final class Loader
             ]);
             $status = $response->status();
             $result = $response->json();
-        } catch (Throwable) {
-            // Not chained and not reported with its message: the reason is one of the fixed few.
-            throw new LoadFailed('transport', $progress);
+        } catch (Throwable $e) {
+            // Not chained and not reported with its message: the reason is one of the fixed few. The message is read only to tell a timeout
+            // from a connection that never opened, and is kept nowhere (P-367).
+            $timeout = str_contains($e->getMessage(), 'cURL error 28') || stripos($e->getMessage(), 'timed out') !== false;
+            throw new LoadFailed('transport', $progress, $timeout ? 'timeout' : 'connection');
         }
 
         if (is_array($result) && in_array('API key expired', (array) ($result['errors'] ?? []), true)) {
             throw new LoadFailed('key_expired', $progress);
         }
         if ($status !== 200 || ! is_array($result) || empty($result['success']) || ! isset($result['data']) || ! is_array($result['data'])) {
-            throw new LoadFailed('bad_answer', $progress);
+            // P-367: the code of the answer when it is not 200 (429 is the service limiting us); what the body lacked when it is 200.
+            $why = $status !== 200 ? 'http_'.$status : (is_array($result) && empty($result['success']) ? 'refused' : 'not_a_list');
+            throw new LoadFailed('bad_answer', $progress, $why);
         }
 
         $total = $result['info']['totalCount'] ?? null;
@@ -275,11 +280,13 @@ final class Loader
      * @param  array<string, array>  $cities
      * @param  array<string, array>  $branches
      * @param  bool  $removeGone  false when a page was skipped: what was not seen then is not known to be gone
+     * @param  list<int>  $failedPages  P-367: the pages that did not answer, recorded on the load so that the state can read "partial"
+     * @param  array<string, int>  $failedWhy  P-367: why, with a count for each
      * @return array{cities: int, branches: int, removed_cities: int, removed_branches: int}
      */
-    private function write(array $cities, array $branches, bool $removeGone): array
+    private function write(array $cities, array $branches, bool $removeGone, array $failedPages, array $failedWhy): array
     {
-        return DB::transaction(function () use ($cities, $branches, $removeGone): array {
+        return DB::transaction(function () use ($cities, $branches, $removeGone, $failedPages, $failedWhy): array {
             $load = NovaPoshtaLoad::query()->create(['finished_at' => null]);
             $now = now();
 
@@ -299,7 +306,10 @@ final class Loader
             // Rows not seen keep their older load_id, which is how the directory knows how stale they are (P-358).
             $removedBranches = $removeGone ? NovaPoshtaBranch::query()->where('load_id', '!=', $load->id)->delete() : 0;
             $removedCities = $removeGone ? NovaPoshtaCity::query()->where('load_id', '!=', $load->id)->delete() : 0;
-            $load->update(['finished_at' => $now, 'cities' => count($cities), 'branches' => count($branches)]);
+            $load->update([
+                'finished_at' => $now, 'cities' => count($cities), 'branches' => count($branches),
+                'pages_failed' => count($failedPages), 'failed_pages' => $failedPages === [] ? null : $failedPages, 'failed_why' => $failedWhy === [] ? null : $failedWhy,
+            ]);
 
             return ['cities' => count($cities), 'branches' => count($branches), 'removed_cities' => $removedCities, 'removed_branches' => $removedBranches];
         });

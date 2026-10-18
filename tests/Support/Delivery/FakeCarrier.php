@@ -64,6 +64,24 @@ final class FakeCarrier
         };
     }
 
+    /**
+     * P-367: the same carrier, but some pages do not answer the way a page should. `$bad` maps a page number to what that page gives:
+     * a response, or a closure that throws (a timeout, a refused connection). Every other page is answered by `$inner`.
+     *
+     * @param  array<int, mixed>  $bad
+     */
+    public static function missing(Closure $inner, array $bad): Closure
+    {
+        return function (Request $request) use ($inner, $bad) {
+            $page = (int) ($request['methodProperties']['Page'] ?? 1);
+            if (! array_key_exists($page, $bad)) {
+                return $inner($request);
+            }
+
+            return $bad[$page] instanceof Closure ? ($bad[$page])($request) : $bad[$page];
+        };
+    }
+
     /** @return list<Request> */
     public static function warehouseCalls(): array
     {

@@ -17,7 +17,7 @@ class NovaPoshtaDirectoryMigrationRollbackTest extends TestCase
     use RollsBackMigrationFiles;
 
     // P-353: 000004 adds `name_ru` to these tables, so it goes back with them (the helper's own contract: later migrations tied to the schema).
-    private const MIGRATIONS = ['2026_10_18_000003_create_nova_poshta_directory', '2026_10_18_000005_add_second_name_to_nova_poshta_directory', '2026_10_18_000006_add_second_address_to_nova_poshta_branches'];
+    private const MIGRATIONS = ['2026_10_18_000003_create_nova_poshta_directory', '2026_10_18_000005_add_second_name_to_nova_poshta_directory', '2026_10_18_000006_add_second_address_to_nova_poshta_branches', '2026_10_18_000007_add_missed_pages_to_nova_poshta_loads'];
 
     private const TABLES = ['nova_poshta_loads', 'nova_poshta_cities', 'nova_poshta_branches'];
 
