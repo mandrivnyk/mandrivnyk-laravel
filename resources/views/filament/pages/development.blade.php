@@ -376,7 +376,7 @@
                 </h2>
                 @if ($isOpen)
                 <table class="adm-rows dev-table" data-section-rows="{{ D::sectionKey($milestone) }}">
-                    <thead><tr><th>Картка</th><th>Ярлик</th><th>Вид</th><th>Статус</th><th>Виконавець</th><th>Закрито</th></tr></thead>
+                    <thead><tr><th>Картка</th><th>Ярлик</th><th>Вид</th><th>Статус</th><th>Виконавець</th><th>Закрито</th><th>Тривалість <span class="dev-muted">(самозвіт)</span></th></tr></thead>
                     <tbody>
                         @foreach ($cards as $c)
                             <tr>
@@ -387,9 +387,18 @@
                                 <td>{{ $c['status'] }}</td>
                                 <td>{{ $c['executor'] }}</td>
                                 <td>{{ $fmt($c['history']['closed'] ?? null) }}</td>
+                                @php $w = $c['history']['work'] ?? null; @endphp
+                                <td data-card-duration="{{ $c['id'] }}">{{ D::duration($w['seconds'] ?? null) }}@if (($w['seconds'] ?? null) !== null && $w['missing'] > 0) <span class="dev-muted">не всі прогони</span>@endif</td>
                             </tr>
                         @endforeach
                     </tbody>
+                    @php $sd = D::sectionDuration($cards); @endphp
+                    <tfoot>
+                        <tr data-section-duration="{{ D::sectionKey($milestone) }}">
+                            <td colspan="6">Разом за розділ <span class="dev-muted">(самозвіт виконавців з трейлерів комітів, не вимір і не вік картки; де трейлера немає, часу в сумі немає)</span></td>
+                            <td>{{ $sd['covered'] === 0 ? 'немає даних' : D::duration($sd['seconds']) }} · по {{ $sd['covered'] }} із {{ $sd['total'] }} карток розділу</td>
+                        </tr>
+                    </tfoot>
                 </table>
                 @endif
             @endforeach

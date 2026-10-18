@@ -264,16 +264,33 @@ class Development extends Page
         return static::getUrl(['card' => $id]);
     }
 
+    /** P-355: one format for a duration on the screen, the one the duration report prints. */
     public static function duration(?int $seconds): string
     {
-        if ($seconds === null) {
-            return '';
-        }
-        $h = intdiv($seconds, 3600);
-        $m = intdiv($seconds % 3600, 60);
-        $s = $seconds % 60;
+        return $seconds === null ? '' : \App\Support\Docs\TaskDurationReport::human($seconds);
+    }
 
-        return trim(($h ? "{$h} год " : '').($m ? "{$m} хв " : '').($s || ! ($h || $m) ? "{$s} с" : ''));
+    /**
+     * P-355: the sum of the executors' own durations over the cards of a section and how
+     * much of the section it covers. A card counts as covered when at least one of its code
+     * commits carries a readable duration; the rest are not estimated and not counted as zero.
+     * The figure is a self-report (ADR 0030, item 4), never mixed with the age of a card.
+     *
+     * @param  list<array<string, mixed>>  $cards
+     * @return array{seconds: int, covered: int, total: int}
+     */
+    public static function sectionDuration(array $cards): array
+    {
+        $seconds = $covered = 0;
+        foreach ($cards as $c) {
+            $s = $c['history']['work']['seconds'] ?? null;
+            if ($s !== null) {
+                $seconds += $s;
+                $covered++;
+            }
+        }
+
+        return ['seconds' => $seconds, 'covered' => $covered, 'total' => count($cards)];
     }
 
     /** @return list<string> */

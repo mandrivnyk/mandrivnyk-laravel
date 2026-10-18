@@ -137,6 +137,7 @@ final class TaskCatalogue
         if ($row['work'] !== null) {
             $agents = [];
             $seconds = null;
+            $missing = 0;
             $texts = [];
             foreach ($row['work'] as $entry) {
                 foreach ($entry['agents'] as $agent) {
@@ -145,11 +146,14 @@ final class TaskCatalogue
                 if ($entry['duration'] !== null) {
                     $seconds = ($seconds ?? 0) + $entry['duration'];
                 }
+                if ($entry['duration'] === null) {
+                    $missing++;
+                }
                 if ($entry['duration'] === null && $entry['durationText'] !== '') {
                     $texts[] = $entry['durationText'];
                 }
             }
-            $work = ['agents' => array_values($agents), 'seconds' => $seconds, 'unparsed' => $texts, 'entries' => $row['work']];
+            $work = ['agents' => array_values($agents), 'seconds' => $seconds, 'missing' => $missing, 'unparsed' => $texts, 'entries' => $row['work']];
         }
 
         return [
