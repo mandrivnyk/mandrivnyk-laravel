@@ -3,6 +3,7 @@
 namespace App\Modules\Sites\Support;
 
 use App\Modules\Rental\Images\ImageDerivativeService;
+use App\Modules\Rental\Models\CatalogueCategoryImage;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -30,11 +31,22 @@ use Illuminate\Support\Facades\Storage;
  * **Values are never invented.** The title is the page's `<title>`, the description the page's
  * meta description, `og:url` the canonical address, `og:locale` and the alternate come from the
  * same language set that `hreflang` prints ({@see Hreflang}). A tag without a value is not
- * printed - and that includes the image: production falls back to
- * `/wa-data/public/site/themes/supreme/img/logo.png`, which this application does not have
- * (no raster or vector file in `public/`; `favicon.ico` is not a picture a scraper reads), so
- * the fallback is **not reproduced** - the tag is left out. When a logo appears, the fallback is
- * one line in {@see self::tags()}.
+ * printed.
+ *
+ * **The picture (P-349).** Production falls back to the theme's `logo.png` for the whole site, but
+ * that file is 150x137 px - under the 200x200 floor below which Facebook ignores an image - so it
+ * is not ported. The fallback is {@see self::FALLBACK}, a mark of our own (`tools/logo.py`),
+ * 1200x630: the proportion `twitter:card = summary_large_image`, which production prints on every
+ * page, asks for. `twitter:image` is printed on **every** page (theme line 102 sits outside any
+ * `if`), `og:image` on every page that prints the `og:` block.
+ *
+ * **Departure from production, deliberate (P-349): on a category `twitter:image` is the
+ * category's own picture, not the logo.** Production hands the logo to `twitter:image` there.
+ * We keep the category picture: it tells a reader more, and search does not read these fields.
+ *
+ * **A category picture is never shared below 200x200** ({@see self::MIN_SIDE}): the 160 px
+ * derivative (`image_104-160.jpg`) is under the floor and the tag would do nothing, so the
+ * original is used when the derivatives are all narrower than the floor.
  */
 final class SocialCard
 {
@@ -45,6 +57,12 @@ final class SocialCard
 
     /** Widest derivative used for a card; production asks for 750 wide. */
     private const IMAGE_WIDTH = 800;
+
+    /** Smallest side Facebook accepts for `og:image`. */
+    public const MIN_SIDE = 200;
+
+    /** The picture of a page that has none of its own. */
+    public const FALLBACK = '/images/social-card.png';
 
     /**
      * @param  string|null  $kind  `home`, `category`, `product`, or null for a page with only the always-printed tags
@@ -61,6 +79,8 @@ final class SocialCard
             array_keys($alternates ?? (array) config('sites.locales')),
             static fn (string $code) => $code !== 'x-default' && $code !== $locale,
         ));
+
+        $image ??= rtrim(request()->getSchemeAndHttpHost(), '/').self::FALLBACK;
 
         $tags = [];
         $add = static function (string $attribute, string $key, ?string $value) use (&$tags): void {
@@ -113,7 +133,12 @@ final class SocialCard
         $fitting = array_filter($widths, static fn (int $width) => $width <= self::IMAGE_WIDTH);
         $width = $fitting !== [] ? max($fitting) : min($widths);
 
-        $url = Storage::disk('public')->url($derivatives->derivativePath($image->path, $width, 'jpeg'));
+        $path = $derivatives->derivativePath($image->path, $width, 'jpeg');
+        if ($image instanceof CatalogueCategoryImage && $width < self::MIN_SIDE && ($image->width ?? 0) >= self::MIN_SIDE) {
+            $path = $image->path;
+        }
+
+        $url = Storage::disk('public')->url($path);
 
         return preg_match('~^https?://~', $url) === 1 ? $url : rtrim($root, '/').'/'.ltrim($url, '/');
     }
