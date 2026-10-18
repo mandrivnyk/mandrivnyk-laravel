@@ -392,7 +392,7 @@
 | P-335 | [SEO-тексти категорій](P-335-nineteen-seo-templates-tied-to-category-ids.md) | porter | todo |
 | P-336 | [Sitemap і robots](P-336-the-sitemap-answers-404.md) | porter | todo |
 | P-337 | [Картка посилання](P-337-no-card-when-a-link-is-shared.md) | porter | todo |
-| P-338 | [Ціни на сторінці товару](P-338-the-product-page-still-says-pokupka.md) | porter | todo |
+| P-338 | [Ціни на сторінці товару](P-338-the-product-page-still-says-pokupka.md) | porter | review |
 | P-339 | [Гайд і супутні](P-339-the-other-half-of-the-product-page.md) | porter | todo |
 
 ## Порядок роботи
