@@ -400,18 +400,19 @@
 | P-343 | [Довідник НП](P-343-the-nova-poshta-directory.md) | porter | done |
 | P-344 | [Сторінки міток](P-344-tags-are-text-with-nowhere-to-go.md) | porter | done |
 | P-345 | [Решта старих адрес](P-345-find-every-remaining-old-address.md) | porter | done |
-| P-346 | [Заголовки статичних](P-346-static-pages-have-no-titles-of-their-own.md) | porter | review |
+| P-346 | [Заголовки статичних](P-346-static-pages-have-no-titles-of-their-own.md) | porter | done |
 | P-347 | [Головна й блог у звірку](P-347-eighteen-addresses-already-agree.md) | porter | todo |
 | P-348 | [Правило дати на вітрині](P-348-the-storefront-rule-guarded-in-substance.md) | porter | done |
 | P-349 | [Образи соцкарток](P-349-the-home-page-shares-without-a-picture.md) | porter | todo |
 | P-350 | [Краї опису](P-350-four-descriptions-end-with-a-stray-newline.md) | porter | todo |
 | P-351 | [Порядок у сторожі наявності](P-351-the-guard-is-green-by-luck-of-the-worker.md) | porter | todo |
 | P-352 | [Форма в сторожі дати](P-352-the-date-guard-is-pinned-to-four-spaces.md) | porter | todo |
-| P-353 | [Поля довідника](P-353-the-directory-fields-come-from-the-tree.md) | porter | review |
+| P-353 | [Поля довідника](P-353-the-directory-fields-come-from-the-tree.md) | porter | done |
 | P-354 | [Стан довідника](P-354-a-directory-nobody-can-see.md) | porter | todo |
 | P-355 | [Тривалість на екрані](P-355-how-long-the-executor-worked.md) | porter | done |
-| P-356 | [Відповіді мітки](P-356-two-tag-addresses-answer-the-wrong-thing.md) | porter | review |
+| P-356 | [Відповіді мітки](P-356-two-tag-addresses-answer-the-wrong-thing.md) | porter | done |
 | P-357 | [Сховані товари й ключ](P-357-the-hidden-product-rule-and-the-key.md) | porter | todo |
+| P-358 | [Перелік через міста](P-358-the-directory-enumerates-by-city.md) | porter | todo |
 
 ## Порядок роботи
 
