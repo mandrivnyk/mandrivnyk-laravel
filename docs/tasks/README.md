@@ -395,7 +395,7 @@
 | P-338 | [Ціни на сторінці товару](P-338-the-product-page-still-says-pokupka.md) | porter | done |
 | P-339 | [Гайд і супутні](P-339-the-other-half-of-the-product-page.md) | porter | done |
 | P-340 | [Калькулятор](P-340-the-calculator-on-the-product-page.md) | porter | done |
-| P-341 | [Кошик](P-341-the-cart-that-never-refuses.md) | porter | todo |
+| P-341 | [Кошик](P-341-the-cart-that-never-refuses.md) | porter | review |
 | P-342 | [Чекаут і заявка](P-342-the-checkout-makes-a-request-not-a-booking.md) | porter | todo |
 | P-343 | [Довідник НП](P-343-the-nova-poshta-directory.md) | porter | todo |
 | P-344 | [Сторінки міток](P-344-tags-are-text-with-nowhere-to-go.md) | porter | todo |
