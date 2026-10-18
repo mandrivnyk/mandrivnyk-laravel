@@ -3,6 +3,7 @@
 namespace App\Modules\Sites\Http\Controllers\Prokat;
 
 use App\Modules\Sites\Support\Hreflang;
+use App\Modules\Sites\Support\SocialCard;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -40,7 +41,12 @@ abstract class StorefrontController extends Controller
         $locale = app()->getLocale();
         $root = $request->getSchemeAndHttpHost();
 
+        // P-337: a controller hands over the picture (`socialPicture`), the frame needs its address.
+        $picture = $data['socialPicture'] ?? null;
+        unset($data['socialPicture']);
+
         return response()->view($view, $data + [
+            'socialImage' => SocialCard::imageUrl($picture, $root),
             'canonical' => $root.$paths[$locale],
             'alternates' => $hreflang ? Hreflang::for($paths, $root) : null,
             'switch' => array_map(static fn (string $path) => $root.$path, $paths),

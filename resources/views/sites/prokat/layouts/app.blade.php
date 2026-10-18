@@ -21,6 +21,10 @@
             <link rel="alternate" hreflang="{{ $hreflang }}" href="{{ $href }}">
         @endforeach
     @endif
+    {{-- P-337: the share card. Optional variables: $socialKind (home, category, product), $socialImage (absolute address). Tags, sources and the product-page departure: SocialCard. --}}
+    @foreach (\App\Modules\Sites\Support\SocialCard::tags($socialKind ?? null, $title, $description ?? null, $canonical ?? null, $alternates ?? null, $socialImage ?? null) as [$attribute, $key, $value])
+        <meta {{ $attribute }}="{{ $key }}" content="{{ $value }}">
+    @endforeach
     <link rel="stylesheet" href="/css/storefront.css?v={{ filemtime(public_path('css/storefront.css')) }}">
     @stack('head')
 </head>

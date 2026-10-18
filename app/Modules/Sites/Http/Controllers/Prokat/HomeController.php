@@ -27,6 +27,7 @@ class HomeController extends StorefrontController
         $faqLink = StorefrontUrl::path($locale, (string) config("sites.landings.links.{$locale}.faq"));
 
         return $this->page($request, 'sites.prokat.home', '', [
+            'socialKind' => 'home',
             'jsonLd' => HomeJsonLd::blocks($request->getSchemeAndHttpHost(), $locale, $faq),
             'services' => $page->services(),
             'intents' => $page->intents(),

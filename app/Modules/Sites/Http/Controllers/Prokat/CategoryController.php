@@ -146,6 +146,8 @@ class CategoryController extends CatalogueRecordController
         return $this->page($request, 'sites.prokat.category', 'category/'.$record->slug, [
             'jsonLd' => $jsonLd,
             'name' => $name,
+            'socialKind' => 'category',
+            'socialPicture' => $record->image,
             'metaTitle' => $meta['title'],
             'metaDescription' => $meta['description'],
             'products' => $products,

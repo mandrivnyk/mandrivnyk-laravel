@@ -65,6 +65,8 @@ class ProductController extends CatalogueRecordController
         return $this->page($request, 'sites.prokat.product', 'product/'.$record->slug, [
             'jsonLd' => $jsonLd,
             'name' => $page->name(),
+            'socialKind' => 'product',
+            'socialPicture' => $page->images()->first(),
             'metaTitle' => $meta['title'],
             'metaDescription' => $meta['description'],
             'images' => $page->images(),
