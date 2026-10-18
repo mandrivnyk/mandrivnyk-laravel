@@ -3,6 +3,7 @@
 namespace App\Modules\Sites\Http\Controllers\Prokat;
 
 use App\Modules\Rental\Etl\RenamedProductSlugs;
+use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Sites\Catalogue\CardPrices;
 use App\Modules\Sites\Catalogue\CategoryTrail;
@@ -13,6 +14,7 @@ use App\Modules\Sites\Seo\PageMeta;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -36,6 +38,28 @@ class ProductController extends CatalogueRecordController
         $to = RenamedProductSlugs::movedTo($slug);
 
         return $to !== null && $this->visible()->where('slug', $to)->exists() ? $to : null;
+    }
+
+    /**
+     * P-345: a hidden product (`is_published = false`, legacy `status = 0`) is not a page, but its
+     * address is not a 404 either: legacy's `redirectHiddenProduct()` sends visitors from search to
+     * the product's own category when that is active, else to the catalogue root. One hop, no query
+     * string, in the language asked. Only products WE HAVE: the 294 hidden legacy products that
+     * P-46 left out of the import have no row here (see the P-345 report).
+     */
+    protected function retired(Request $request, string $slug): ?RedirectResponse
+    {
+        $hidden = CatalogueProduct::query()->where('slug', $slug)->where('is_published', false)->first();
+        if ($hidden === null) {
+            return null;
+        }
+
+        $target = $hidden->canonicalCategory()->where('is_active', true)->value('slug')
+            ?? CatalogueCategory::query()->where('is_active', true)->where('slug', (string) config('sites.prokat.retired_categories_target'))->value('slug');
+
+        return $target === null
+            ? null
+            : redirect()->to($request->getSchemeAndHttpHost().StorefrontUrl::catalogue(app()->getLocale(), 'category', $target), 301);
     }
 
     protected function render(Request $request, Model $record, array $data): Response

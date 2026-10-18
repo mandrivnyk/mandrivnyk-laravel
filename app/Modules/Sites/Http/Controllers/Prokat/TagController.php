@@ -35,6 +35,14 @@ class TagController extends StorefrontController
 {
     public function __invoke(Request $request, string $tag): Response|RedirectResponse
     {
+        // P-345: 25 old tag names go to a category with a 301, as in legacy where `frontend_search` runs inside
+        // this page, before it prints. FIRST, and before the lookup: the names are the old Russian ones, which
+        // under the Ukrainian address are no tag of ours. A category that is not active falls through to the page.
+        $retired = RetiredTagAddressController::forTag($request, $tag);
+        if ($retired !== null) {
+            return $retired;
+        }
+
         $locale = app()->getLocale();
         $record = TagListing::find($locale, $tag);
         if ($record === null) {

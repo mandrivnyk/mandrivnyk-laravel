@@ -57,7 +57,7 @@ abstract class CatalogueRecordController extends StorefrontController
 
             return $moved !== null
                 ? $this->redirectToSlug($request, $moved)
-                : NotFoundController::response($request);
+                : ($this->retired($request, $slug) ?? NotFoundController::response($request));
         }
 
         $intercepted = $this->intercept($request, $record);
@@ -78,6 +78,16 @@ abstract class CatalogueRecordController extends StorefrontController
      * normalisation. `null` - there is no such retired form.
      */
     protected function movedTo(string $slug): ?string
+    {
+        return null;
+    }
+
+    /**
+     * P-345: a record that exists but is not served (a hidden product, a closed category) and that
+     * production sends elsewhere with a 301 - legacy's `frontend_error` and `product` handlers of the
+     * plugin `prokat`. Asked only when no served record has the slug. `null` - there is none.
+     */
+    protected function retired(Request $request, string $slug): ?RedirectResponse
     {
         return null;
     }

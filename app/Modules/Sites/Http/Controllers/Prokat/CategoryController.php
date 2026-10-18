@@ -74,6 +74,27 @@ class CategoryController extends CatalogueRecordController
         return null;
     }
 
+    /**
+     * P-345: the two closed categories are INACTIVE in the data (production closed them, `status = 0`),
+     * so {@see self::visible()} never finds them and {@see self::intercept()} never sees them. Legacy
+     * answers 301 to the parent on exactly these addresses (`shopProkatLegacyRedirect::$categorySlugs`,
+     * reached from the plugin's `frontend_error` handler); without this they were a 404. The parent
+     * must be active, as in legacy's `categoryUrl()`. No query string travels, as in legacy.
+     */
+    protected function retired(Request $request, string $slug): ?RedirectResponse
+    {
+        $closed = CatalogueCategory::query()->where('slug', $slug)->first();
+        if ($closed === null || ! in_array($closed->slug, CategoryListing::closedSlugs(), true) || $closed->parent_id === null) {
+            return null;
+        }
+
+        $parent = CatalogueCategory::query()->where('is_active', true)->find($closed->parent_id);
+
+        return $parent === null
+            ? null
+            : redirect()->to($request->getSchemeAndHttpHost().StorefrontUrl::catalogue(app()->getLocale(), 'category', $parent->slug), 301);
+    }
+
     protected function render(Request $request, Model $record, array $data): Response|RedirectResponse
     {
         $locale = app()->getLocale();
