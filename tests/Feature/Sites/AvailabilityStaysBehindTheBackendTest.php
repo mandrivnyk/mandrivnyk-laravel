@@ -144,6 +144,15 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         $this->fillProductPage($tracked, $variant);
         $this->fillProductPage($counted, null);
 
+        // P-344: a tag page is one more list of products. ONE tag carries both fleet models, so the walk meets
+        // a tag page with cards on it (the tags above are one per model and share a name - the page of the
+        // first would list one model only). The walk fills the route's `{tag}` with this name.
+        $pageTag = CatalogueTag::create([]);
+        foreach (['uk', 'ru'] as $locale) {
+            $pageTag->translations()->create(['locale' => $locale, 'name' => 'guard-tag-page']);
+        }
+        $pageTag->products()->attach([$tracked->id, $counted->id]);
+
         // P-339: the product page also lists the products tied by hand. Each fleet model points at the other
         // (cross from the tracked one, up from the counted one), so both pages carry a block of cards with
         // the fleet's products in them - not an absent block.
@@ -661,6 +670,10 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
                 if ($m[1] === 'landingPath') {
                     return 'ru/prokat-na-vykhidni';
                 }
+                // P-344: the tag page is addressed by the tag's name; the fixture's tag that carries both fleet models.
+                if ($m[1] === 'tag') {
+                    return 'guard-tag-page';
+                }
                 $this->assertSame('slug', $m[1], "Route {$route->uri()} has a parameter the availability guard does not know how to fill; teach it here, do not skip it.");
 
                 // P-320: a blog post is found by the slug of the fixture's post, not of a product.
@@ -680,6 +693,9 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         $this->assertContains('/ru/', $addresses);
         $this->assertContains('/product/guard-tracked/', $addresses);
         $this->assertContains('/ru/category/guard-category/', $addresses);
+        // P-344: the tag page is in the walk, in both languages.
+        $this->assertContains('/tag/guard-tag-page/', $addresses);
+        $this->assertContains('/ru/tag/guard-tag-page/', $addresses);
         // P-342: the five steps of the checkout, in both languages.
         foreach (['', '/ru'] as $prefix) {
             foreach (['/checkout/', '/checkout/delivery/', '/checkout/confirm/', '/checkout/success/', '/checkout/error/'] as $step) {
@@ -844,6 +860,7 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         $checked = 0;
         $withWebSite = [];
         $cartPages = 0;
+        $tagPages = 0;
         $checkoutPages = [];
         $this->fillTheCart();
         $this->fillTheCheckout();
@@ -864,6 +881,13 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
                     $this->assertStringContainsString('guard-tracked', $body);
                     $this->assertStringContainsString('cart__suggestions', $body);
                     $cartPages++;
+                }
+
+                // P-344: the tag pages met with their cards - 200 and both fleet models on the page, not an empty frame.
+                if (str_contains($path, '/tag/') && $headers === []) {
+                    $this->assertStringContainsString('/product/guard-tracked/', $body, "{$path} was walked without its list");
+                    $this->assertStringContainsString('/product/guard-counted/', $body);
+                    $tagPages++;
                 }
 
                 // P-342: every step of the checkout met with its content, not with a redirect to an earlier step.
@@ -890,6 +914,7 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
 
         // P-326: production prints `WebSite` on exactly one page of 454 - the Ukrainian home page.
         $this->assertSame(4, $cartPages, 'the cart was walked in both languages, as HTML and as JSON');
+        $this->assertSame(2, $tagPages, 'the tag page was walked in both languages');
         $this->assertSame(10, count($checkoutPages), 'five checkout addresses in each language');
         $this->assertSame([2], array_values(array_unique($checkoutPages)), 'each as HTML and as JSON');
         $this->assertSame(['/'], $withWebSite, 'WebSite is on one page of the storefront, the Ukrainian home page');

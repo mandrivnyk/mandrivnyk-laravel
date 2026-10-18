@@ -10,6 +10,8 @@ return [
     'menu' => ['home' => 'Головна'],
     'language' => ['uk' => 'Українська', 'ru' => 'Російська'],
     'category' => ['empty' => 'У цій категорії ще немає товарів.', 'currency' => 'грн'],
+    // P-344: legacy's search.html says "No products were found." on a tag page with nothing to list.
+    'tag' => ['empty' => 'Товарів не знайдено.'],
     'calculator' => [
         'title' => 'Розрахувати вартість прокату',
         'from' => 'Отримати',

@@ -1,0 +1,214 @@
+<?php
+
+namespace Tests\Feature\Sites;
+
+use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CatalogueProductVariant;
+use App\Modules\Rental\Models\CatalogueTag;
+use App\Modules\Rental\Models\RentalTariff;
+use App\Modules\Sites\Seo\NoindexRule;
+use App\Modules\Sites\Seo\PageMeta;
+use App\Modules\Sites\Seo\Sitemap;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\CreatesStorefrontRecords;
+use Tests\TestCase;
+
+/**
+ * P-344: the tag page. Every test is a real HTTP request. Oracle: the legacy tree (ADR 0034) -
+ * `routing.php` 21/74/131, `shopFrontendTag.action.php`, the theme's `head.html` 6-8; the snapshot has no tag page.
+ */
+class TagPageTest extends TestCase
+{
+    use CreatesStorefrontRecords;
+    use RefreshDatabase;
+
+    private function tag(?string $uk, ?string $ru, array $products = []): CatalogueTag
+    {
+        $tag = CatalogueTag::create([]);
+        foreach (['uk' => $uk, 'ru' => $ru] as $locale => $name) {
+            if ($name !== null) {
+                $tag->translations()->create(['locale' => $locale, 'name' => $name]);
+            }
+        }
+        $tag->products()->attach(array_map(fn (CatalogueProduct $p) => $p->id, $products));
+
+        return $tag;
+    }
+
+    private function priced(CatalogueProduct $product): CatalogueProduct
+    {
+        $tariff = RentalTariff::create(['catalogue_product_id' => $product->id, 'currency' => 'UAH', 'price_next' => 55, 'tier_count' => 14]);
+        $tariff->tiers()->create(['day' => 1, 'price' => 120]);
+        CatalogueProductVariant::create(['catalogue_product_id' => $product->id, 'condition' => 'new', 'price' => 3800, 'is_available' => true, 'sort' => 0]);
+
+        return $product;
+    }
+
+    /** @return list<string> */
+    private function listed(string $html): array
+    {
+        preg_match('~<ul class="products">(.*?)</ul>~s', $html, $block);
+        preg_match_all('~href="(?:/ru)?/product/([^"/]+)/"~', $block[1] ?? '', $m);
+
+        return $m[1];
+    }
+
+    public function test_it_lists_the_published_products_of_the_tag_by_id_with_the_card_of_the_category(): void
+    {
+        $b = $this->priced($this->product('bbb', uk: 'Бета'));
+        $a = $this->priced($this->product('aaa', uk: 'Альфа'));
+        $hidden = $this->product('hidden', published: false);
+        $this->product('stranger');
+        $this->tag('намети', 'палатки', [$a, $b, $hidden]);
+
+        $response = $this->get($this->at('/tag/'.rawurlencode('намети').'/'))->assertOk();
+        $html = $response->getContent();
+
+        $this->assertSame(['bbb', 'aaa'], $this->listed($html), 'by product id; the unpublished and the stranger are not there');
+        $this->assertStringContainsString('<h1>намети</h1>', $html);
+        $this->assertStringContainsString('120 грн', $html, 'the card has the rate of the category card');
+        $this->assertStringContainsString('3 800 грн', $html, 'and the deposit');
+        $this->assertStringContainsString('<title>намети — оренда у Києві | Mandrivnyk</title>', $html);
+        $this->assertStringContainsString('<meta name="description" content="намети в оренду у Києві. Актуальні ціни, доставка по Україні та онлайн-бронювання.">', $html);
+
+        $ru = $this->get($this->at('/ru/tag/'.rawurlencode('палатки').'/'))->assertOk()->getContent();
+        $this->assertSame(['bbb', 'aaa'], $this->listed($ru));
+        $this->assertStringContainsString('<title>палатки — аренда в Киеве | Mandrivnyk</title>', $ru);
+        $this->assertStringContainsString('палатки в аренду в Киеве. Актуальные цены, доставка по Украине и онлайн-бронирование.', $ru);
+    }
+
+    public function test_the_card_is_the_same_markup_as_the_category_page_prints(): void
+    {
+        $product = $this->priced($this->product('card'));
+        $this->tag('мітка', 'метка', [$product]);
+        $category = $this->category('cat');
+        $category->products()->attach($product->id, ['sort' => 0]);
+
+        $card = fn (string $html) => trim(preg_replace('/\s+/', ' ', preg_match('~<ul class="products">(.*?)</ul>~s', $html, $m) ? $m[1] : ''));
+        $fromTag = $card($this->get($this->at('/tag/'.rawurlencode('мітка').'/'))->getContent());
+        $fromCategory = $card($this->get($this->at('/category/cat/'))->getContent());
+
+        $this->assertNotSame('', $fromTag);
+        $this->assertSame($fromCategory, $fromTag);
+    }
+
+    public function test_noindex_follow_stands_on_the_page_in_both_languages_and_nofollow_does_not(): void
+    {
+        $this->tag('мітка', 'метка', [$this->product('one')]);
+
+        foreach (['/tag/'.rawurlencode('мітка').'/', '/ru/tag/'.rawurlencode('метка').'/', '/tag/'.rawurlencode('мітка').'/?page=2'] as $path) {
+            $html = $this->get($this->at($path))->assertOk()->getContent();
+            $this->assertSame(1, substr_count($html, '<meta name="robots" content="noindex,follow">'), $path);
+            $this->assertStringNotContainsString('nofollow', $html, $path);
+        }
+    }
+
+    public function test_the_rule_is_the_themes_for_a_tag_and_a_brand_and_nothing_else(): void
+    {
+        $this->assertSame('noindex,follow', NoindexRule::for('/ru/tag/x/'));
+        $this->assertSame('noindex,follow', NoindexRule::for('/brand/x/'));
+        $this->assertFalse(NoindexRule::for('/category/tags/'));
+        $this->assertFalse(NoindexRule::for('/product/x/'));
+    }
+
+    public function test_a_tag_page_is_not_in_the_sitemap_and_the_ordinary_pages_are_not_noindex(): void
+    {
+        $product = $this->product('one');
+        $this->tag('мітка', 'метка', [$product]);
+
+        foreach (Sitemap::entries() as $entry) {
+            $this->assertStringNotContainsString('/tag/', $entry['path']);
+        }
+        $this->assertStringNotContainsString('/tag/', $this->get($this->at('/sitemap.xml'))->assertOk()->getContent());
+        $this->assertStringNotContainsString('noindex', $this->get($this->at('/product/one/'))->getContent());
+    }
+
+    public function test_an_unknown_tag_and_a_tag_with_nothing_to_list_are_404_as_in_legacy_but_a_page_past_the_end_is_an_empty_200(): void
+    {
+        $this->tag('порожня', 'пустая', [$this->product('hidden', published: false)]);
+        $this->tag('одна', 'одна', [$this->product('one')]);
+
+        $this->get($this->at('/tag/'.rawurlencode('немає').'/'))->assertNotFound();
+        // Legacy bug, ported (see TagController): the tag exists, its list is empty, the answer is 404.
+        $this->get($this->at('/tag/'.rawurlencode('порожня').'/'))->assertNotFound();
+        $html = $this->get($this->at('/tag/'.rawurlencode('одна').'/?page=5'))->assertOk()->getContent();
+        $this->assertSame([], $this->listed($html));
+        $this->assertStringContainsString('Товарів не знайдено.', $html);
+        $this->get($this->at('/tag/'.rawurlencode('пустая').'/'))->assertNotFound();
+    }
+
+    public function test_the_address_is_the_name_in_the_pages_language_and_a_case_variant_goes_to_the_stored_spelling(): void
+    {
+        $this->tag('Намети Terra', 'Палатки Terra', [$this->product('one')]);
+
+        $this->get($this->at('/tag/'.rawurlencode('Палатки Terra').'/'))->assertNotFound();
+        $this->get($this->at('/tag/'.rawurlencode('намети terra').'/?x=1'))
+            ->assertStatus(301)->assertRedirect($this->at('/tag/'.rawurlencode('Намети Terra').'/?x=1'));
+        $this->assertSame(['one'], $this->listed($this->get($this->at('/tag/'.rawurlencode('Намети Terra').'/'))->assertOk()->getContent()));
+    }
+
+    public function test_it_pages_by_thirty_and_prints_the_page_in_the_title(): void
+    {
+        $products = [];
+        for ($i = 1; $i <= 31; $i++) {
+            $products[] = $this->product('p'.$i);
+        }
+        $this->tag('багато', 'много', $products);
+        $path = '/tag/'.rawurlencode('багато').'/';
+
+        $this->assertCount(30, $this->listed($this->get($this->at($path))->getContent()));
+        $second = $this->get($this->at($path.'?page=2'))->assertOk()->getContent();
+        $this->assertSame(['p31'], $this->listed($second));
+        $this->assertStringContainsString('<title>багато — оренда у Києві | Mandrivnyk — сторінка 2</title>', $second);
+        // Page two names page one as its canonical: the `?page=N` suffix of the theme is the CATEGORY's
+        // (`site/themes/supreme/index.head.html` line 103), while the title's suffix is the tag action's own.
+        $this->assertStringContainsString('<link rel="canonical" href="'.$this->at($path).'">', $second);
+        preg_match_all('~<link rel="(?:canonical|alternate)"[^>]*>~', $second, $links);
+        $this->assertNotSame([], $links[0]);
+        foreach ($links[0] as $link) {
+            $this->assertStringNotContainsString('page=', $link);
+        }
+        $this->assertSame(
+            ['title' => 'x — аренда в Киеве | Mandrivnyk — страница 3', 'description' => 'x в аренду в Киеве. Актуальные цены, доставка по Украине и онлайн-бронирование. — страница 3'],
+            PageMeta::tag('ru', 'x', 3),
+        );
+        // No redirect past the last page (legacy's belongs to `frontend_category`): an empty list.
+        $this->assertSame([], $this->listed($this->get($this->at($path.'?page=9'))->assertOk()->getContent()));
+    }
+
+    public function test_a_tag_without_a_ukrainian_name_has_no_ukrainian_page_and_prints_as_text_there(): void
+    {
+        $product = $this->product('bag');
+        $this->tag(null, 'рюкзак bison 100', [$product]);
+        $this->tag('намети', 'палатки', [$product]);
+
+        $this->get($this->at('/tag/'.rawurlencode('рюкзак bison 100').'/'))->assertNotFound();
+        $ru = $this->get($this->at('/ru/tag/'.rawurlencode('рюкзак bison 100').'/'))->assertOk()->getContent();
+        $this->assertSame(['bag'], $this->listed($ru));
+        $this->assertStringNotContainsString('hreflang', $ru, 'one language only: no pair to point at, and no x-default');
+
+        $uk = $this->get($this->at('/product/bag/'))->assertOk()->getContent();
+        $this->assertStringContainsString('<a href="/tag/%D0%BD%D0%B0%D0%BC%D0%B5%D1%82%D0%B8/">намети</a>', $uk);
+        $this->assertStringContainsString('рюкзак bison 100', $uk);
+        $this->assertStringNotContainsString('/tag/'.rawurlencode('рюкзак bison 100'), $uk);
+    }
+
+    public function test_the_tags_on_the_product_page_are_links_to_their_own_page_in_the_pages_language(): void
+    {
+        $product = $this->product('tent');
+        $this->tag('намети', 'палатки', [$product]);
+
+        $uk = $this->get($this->at('/product/tent/'))->assertOk()->getContent();
+        $ru = $this->get($this->at('/ru/product/tent/'))->assertOk()->getContent();
+        $this->assertStringContainsString('<a href="/tag/%D0%BD%D0%B0%D0%BC%D0%B5%D1%82%D0%B8/">намети</a>', $uk);
+        $this->assertStringContainsString('<a href="/ru/tag/%D0%BF%D0%B0%D0%BB%D0%B0%D1%82%D0%BA%D0%B8/">палатки</a>', $ru);
+    }
+
+    public function test_the_tag_page_sets_no_cookie(): void
+    {
+        $this->tag('мітка', 'метка', [$this->product('one')]);
+
+        $response = $this->get($this->at('/tag/'.rawurlencode('мітка').'/'))->assertOk();
+        $this->assertSame([], $response->headers->getCookies());
+    }
+}

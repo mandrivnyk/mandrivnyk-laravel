@@ -3,11 +3,10 @@
 namespace App\Modules\Sites\Http\Controllers\Prokat;
 
 use App\Modules\Rental\Models\CatalogueCategory;
-use App\Modules\Rental\Models\CatalogueProduct;
-use App\Modules\Sites\Catalogue\CardPrices;
 use App\Modules\Sites\Catalogue\CategoryListing;
 use App\Modules\Sites\Catalogue\CategorySeo;
 use App\Modules\Sites\Catalogue\CategoryTrail;
+use App\Modules\Sites\Catalogue\ProductCards;
 use App\Modules\Sites\Catalogue\RentalPriceTable;
 use App\Modules\Sites\Seo\CatalogueJsonLd;
 use App\Modules\Sites\Seo\PageMeta;
@@ -98,17 +97,8 @@ class CategoryController extends CatalogueRecordController
         }
 
         $onPage = $ids->slice(($page - 1) * $perPage, $perPage)->values();
-        $loaded = CatalogueProduct::query()->with(['translations', 'variants', 'images', 'tariff.tiers'])->whereIn('id', $onPage)->get()->keyBy('id');
-
-        $products = $onPage->map(function (int $id) use ($loaded, $locale) {
-            $product = $loaded[$id];
-            return [
-                'name' => $this->translated($product->translations, 'name') ?? $product->slug,
-                'url' => StorefrontUrl::catalogue($locale, 'product', $product->slug),
-                'image' => $product->images->first(),
-                'prices' => CardPrices::of($product),
-            ];
-        })->all();
+        $loaded = ProductCards::load($onPage);
+        $products = ProductCards::of($onPage, $locale, $loaded);
 
         $subcategories = $listing->subcategories()->map(fn (CatalogueCategory $sub) => [
             'name' => $this->translated($sub->translations, 'name') ?? $sub->slug,

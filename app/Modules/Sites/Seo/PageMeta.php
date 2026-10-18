@@ -149,6 +149,24 @@ final class PageMeta
     }
 
     /**
+     * P-344: a tag page. Unlike the product and the category it has no mask and no own value: the
+     * words are in the action itself (`shopFrontendTag.action.php`, lines 22-28), once for each language,
+     * and are copied here word for word. From page 2 on both end ` — сторінка N` / ` — страница N`
+     * (lines 17-19; lower case, no full stop - not the theme's `— Сторінка N.` of the category).
+     *
+     * @return array{title: string, description: string}
+     */
+    public static function tag(string $locale, string $name, int $page = 1): array
+    {
+        $uk = self::language($locale) === 'uk';
+        $part = $page > 1 ? ($uk ? ' — сторінка ' : ' — страница ').$page : '';
+
+        return $uk
+            ? ['title' => $name.' — оренда у Києві | Mandrivnyk'.$part, 'description' => $name.' в оренду у Києві. Актуальні ціни, доставка по Україні та онлайн-бронювання.'.$part]
+            : ['title' => $name.' — аренда в Киеве | Mandrivnyk'.$part, 'description' => $name.' в аренду в Киеве. Актуальные цены, доставка по Украине и онлайн-бронирование.'.$part];
+    }
+
+    /**
      * Steps 1 and 2 of the rule: the record's own value, or null when the mask must speak.
      */
     private static function own(string $locale, ?string $value): ?string

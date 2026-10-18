@@ -73,7 +73,7 @@ class ProductController extends CatalogueRecordController
             'prices' => CardPrices::of($record),
             'variants' => $page->variants(),
             'attributes' => $page->attributes(),
-            'tags' => $page->tags(),
+            'tags' => $page->tagLinks(),
             'tariff' => $page->tariff(),
             'calculatorUrl' => StorefrontUrl::catalogue($locale, 'product', $record->slug).'calculate/',
             'cartAddUrl' => StorefrontUrl::path($locale, 'cart').'add/',

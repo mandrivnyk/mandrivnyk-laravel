@@ -180,6 +180,30 @@ final class ProductPage
     }
 
     /**
+     * P-344: the tags with the address of their page. `url` is null when the tag has no name in this page's
+     * language - the page of a tag is addressed by that name, so there is none to go to (the tag is printed
+     * as text, with the name of another language, as before).
+     *
+     * @return list<array{name: string, url: ?string}>
+     */
+    public function tagLinks(): array
+    {
+        return $this->product->tags
+            ->map(function ($tag) {
+                $own = $tag->translations->firstWhere('locale', $this->locale);
+                $name = $this->translated($tag->translations, 'name');
+
+                return [
+                    'name' => $name,
+                    'url' => $own !== null && trim((string) $own->name) !== '' ? StorefrontUrl::catalogue($this->locale, 'tag', $own->name) : null,
+                ];
+            })
+            ->filter(fn (array $tag) => $tag['name'] !== null && $tag['name'] !== '')
+            ->values()
+            ->all();
+    }
+
+    /**
      * The tariff as the data has it: a row per stored day (legacy `price_1..price_14`; an unset day is
      * no row, and no row is not printed as a price - 8 of 187 tariffs on dev have fewer than 14), then
      * the rate of every day past the last step, unless it is 0. `null` when the product has no tariff - four gas cylinders.

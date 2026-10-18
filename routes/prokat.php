@@ -16,6 +16,7 @@ use App\Modules\Sites\Http\Controllers\Prokat\RetiredLandingAddressController;
 use App\Modules\Sites\Http\Controllers\Prokat\RetiredPageAddressController;
 use App\Modules\Sites\Http\Controllers\Prokat\SitemapController;
 use App\Modules\Sites\Http\Controllers\Prokat\StaticPageController;
+use App\Modules\Sites\Http\Controllers\Prokat\TagController;
 use App\Modules\Sites\Http\Middleware\SetStorefrontLocale;
 use App\Modules\Sites\Support\RetiredBlogAddresses;
 use App\Modules\Sites\Support\RetiredLandingAddresses;
@@ -51,6 +52,8 @@ foreach ((array) config('sites.locales') as $locale => $prefix) {
             Route::get('/', HomeController::class)->name('home');
             Route::get('category/{slug}', CategoryController::class)->name('category');
             Route::get('product/{slug}', ProductController::class)->name('product');
+            // P-344: the products of a tag; the address is the tag's NAME in this language, as in production (no slug). Not a catalogue record - see TagController.
+            Route::get('tag/{tag}', TagController::class)->name('tag');
             // P-340: the only route that answers a question - what a rental costs - and not with a page.
             Route::post('product/{slug}/calculate', CalculateController::class)->name('calculate');
             // P-341: the cart, the only pages with a session (SitesServiceProvider). Before the static-page route.

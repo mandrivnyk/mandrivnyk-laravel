@@ -292,8 +292,11 @@ class ProductPageTest extends TestCase
         $tag->translations()->create(['locale' => 'ru', 'name' => 'палатки']);
         $product->tags()->attach($tag->id);
 
-        $this->assertStringContainsString('Мітки: намети', $this->page($product));
-        $this->assertStringContainsString('Метки: палатки', $this->page($product, 'ru'));
+        // P-344: a tag is a link now (production prints plain text - a departure, see TagController), so the
+        // words are read from the text of the paragraph; the links are asserted in TagPageTest.
+        $text = fn (string $html) => preg_match('~<p class="tags">(.*?)</p>~s', $html, $m) ? strip_tags($m[1]) : '';
+        $this->assertSame('Мітки: намети', $text($this->page($product)));
+        $this->assertSame('Метки: палатки', $text($this->page($product, 'ru')));
         $this->assertStringNotContainsString('Мітки', $this->page($this->product('untagged')));
     }
 
