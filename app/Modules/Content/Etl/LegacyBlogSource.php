@@ -19,7 +19,8 @@ interface LegacyBlogSource
     public function blogs(): Collection;
 
     /**
-     * Every `blog_post` row, whatever its status. Fields: id, blog_id, contact_id, contact_name,
+     * Every `blog_post` row, whatever its status. Fields: id, blog_id, contact_id, contact_name
+     * (the contact's name as legacy prints it, P-363),
      * datetime, title, status, text, text_before_cut, cut_link_label, url, comments_allowed,
      * meta_title, meta_keywords, meta_description, album_id, album_link_type, mylang_locale,
      * text_md5 (md5 computed by the legacy server itself).

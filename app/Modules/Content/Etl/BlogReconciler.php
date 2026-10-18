@@ -48,6 +48,9 @@ class BlogReconciler
             'cut_link_label' => 'cut_link_label', 'meta_title' => 'meta_title', 'meta_keywords' => 'meta_keywords',
             'meta_description' => 'meta_description', 'author_name' => 'contact_name', 'published_at' => 'datetime',
         ], ['body' => 'text_md5']);
+        $named = $posts->filter(fn ($r) => (string) $r->contact_name !== '')->count();
+        $report->check('blog_posts: з іменем автора (COUNT; легасі = ім’я контакту, P-363)', $named, DB::table('blog_posts')->whereNotNull('legacy_id')->where('author_name', '<>', '')->count());
+        $report->check('blog_posts: без імені автора (COUNT; тег Person не пишеться)', $posts->count() - $named, DB::table('blog_posts')->whereNotNull('legacy_id')->where('author_name', '')->count());
         $this->texts($report, 'blog_comments', $comments, [
             'status' => 'status', 'body' => 'text', 'posted_at' => 'datetime', 'author_name' => 'name',
             'author_email' => 'email', 'author_site' => 'site', 'auth_provider' => 'auth_provider', 'ip' => 'ip',

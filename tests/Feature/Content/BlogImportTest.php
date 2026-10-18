@@ -107,6 +107,37 @@ class BlogImportTest extends TestCase
         $this->assertSame(2, BlogComment::count());
     }
 
+    public function test_the_author_name_is_the_contacts_name_and_a_post_without_one_stays_empty(): void
+    {
+        $source = $this->fixture()->author(2, 1, 'Руденко Артем')->author(4, 3, 'rudenko.el');
+        $first = (new BlogImporter($source))->import();
+
+        $this->assertSame('Руденко Артем', BlogPost::where('legacy_id', 2)->value('author_name'));
+        $this->assertSame('rudenko.el', BlogPost::where('legacy_id', 4)->value('author_name'));
+        $this->assertSame(['', ''], BlogPost::whereIn('legacy_id', [7, 8])->orderBy('legacy_id')->pluck('author_name')->all());
+        $this->assertSame(2, BlogPost::whereNotNull('legacy_id')->where('author_name', '<>', '')->count());
+        $this->assertSame(4, $first->postsCreated);
+
+        $again = (new BlogImporter($source))->import();
+        $this->assertSame([0, 0, 4], [$again->postsCreated, $again->postsUpdated, $again->postsUnchanged]);
+
+        $report = (new BlogReconciler($source))->run();
+        $text = implode("\n", $report->lines);
+        $this->assertTrue($report->ok, $text);
+        $this->assertStringContainsString('blog_posts: з іменем автора (COUNT; легасі = ім’я контакту, P-363): legacy=2 app=2', $text);
+        $this->assertStringContainsString('blog_posts: без імені автора (COUNT; тег Person не пишеться): legacy=2 app=2', $text);
+        $this->assertStringNotContainsString('Руденко', $text);
+    }
+
+    public function test_a_name_that_differs_only_by_a_diacritic_turns_the_report_red(): void
+    {
+        $source = $this->fixture()->author(2, 1, 'Ñandu');
+        (new BlogImporter($source))->import();
+        BlogPost::where('legacy_id', 2)->update(['author_name' => 'Nandu']);
+
+        $this->assertFalse((new BlogReconciler($source))->run()->ok);
+    }
+
     public function test_hand_made_rows_are_left_alone(): void
     {
         $blog = Blog::create(['locale' => 'uk', 'slug' => 'own', 'name' => 'Own']);

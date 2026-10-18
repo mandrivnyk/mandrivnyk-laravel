@@ -18,11 +18,18 @@ class LegacyBlogRepository implements LegacyBlogSource
             ->orderBy('id')->get();
     }
 
+    /**
+     * `contact_name` is what legacy prints (P-363): the name of the post's contact
+     * (`blogHelper::extendUser` -> `waContactNameField::formatName` -> `wa_contact.name`), and only
+     * when the contact is missing or its name is empty the post's own `blog_post.contact_name`
+     * (empty in all 14 posts). Nothing is made up and no login is put in a name's place.
+     */
     public function posts(): Collection
     {
-        return DB::connection('legacy_prokat')->table('blog_post')
-            ->selectRaw('id, blog_id, contact_id, contact_name, `datetime`, title, status, `text`, text_before_cut, cut_link_label, url, comments_allowed, meta_title, meta_keywords, meta_description, album_id, album_link_type, mylang_locale, MD5(`text`) as text_md5')
-            ->orderBy('id')->get();
+        return DB::connection('legacy_prokat')->table('blog_post as p')
+            ->leftJoin('wa_contact as c', 'c.id', '=', 'p.contact_id')
+            ->selectRaw("p.id, p.blog_id, p.contact_id, COALESCE(NULLIF(c.name, ''), p.contact_name) as contact_name, p.`datetime`, p.title, p.status, p.`text`, p.text_before_cut, p.cut_link_label, p.url, p.comments_allowed, p.meta_title, p.meta_keywords, p.meta_description, p.album_id, p.album_link_type, p.mylang_locale, MD5(p.`text`) as text_md5")
+            ->orderBy('p.id')->get();
     }
 
     public function comments(): Collection

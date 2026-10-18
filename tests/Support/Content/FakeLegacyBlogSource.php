@@ -44,6 +44,15 @@ class FakeLegacyBlogSource implements LegacyBlogSource
         return $this;
     }
 
+    /** The contact's name as legacy prints it for the post (P-363); '' when the contact has none. */
+    public function author(int $postId, int $contactId, string $name): static
+    {
+        $this->posts[$postId]->contact_id = $contactId;
+        $this->posts[$postId]->contact_name = $name;
+
+        return $this;
+    }
+
     public function comment(int $id, int $postId, string $text, int $parent = 0, int $depth = 0, string $status = 'deleted', ?int $blogId = null): static
     {
         $this->comments[$id] = (object) [
