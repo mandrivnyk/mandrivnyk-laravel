@@ -6,9 +6,15 @@
 :root {
     --adm-np-ok-bg: var(--success-50);
     --adm-np-ok-ink: var(--success-900);
-    --adm-np-warn-bg: var(--warning-100);
-    --adm-np-warn-ink: var(--warning-900);
-    --adm-np-warn-edge: var(--warning-500);
+    /*
+     * P-361. Light theme only: the warning is an INVERTED block (dark amber ground, pale ink), because a pale tint
+     * cannot be told from the pale green "ok" block (1.06:1) nor from the page (1.07:1). Computed, not measured in a
+     * browser (WCAG relative luminance over the palette's own oklch values): warning vs ok 8.69, warning and its
+     * edge vs page 8.71, ink 8.77. The dark theme below is untouched.
+     */
+    --adm-np-warn-bg: var(--warning-900);
+    --adm-np-warn-ink: var(--warning-50);
+    --adm-np-warn-edge: var(--warning-900);
     --adm-np-muted: var(--gray-600);
 }
 
