@@ -200,3 +200,16 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .seo-product-guide h2 { margin: 0 0 8px; font-size: 18px; }
 .hint { margin: 0 0 6px; color: #555555; font-size: 13px; }
 .related { margin: 8px 0 0; }
+
+/* P-335: the category text blocks (intro, support, questions, a table of conditions): the theme's seo-landing.css values the landings (P-321) did not need. */
+.seo-landing__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.seo-landing__actions .btn { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; }
+.seo-landing p { margin: 0 0 12px; }
+.seo-hub__table--decision td, .seo-hub__table--decision tbody th { white-space: normal; }
+.seo-hub__table--decision tbody th { font-weight: 600; }
+.seo-hub-faq summary { display: flex; min-height: 44px; padding: 10px 0; align-items: center; color: #1f2933; font-weight: 600; list-style: none; cursor: pointer; }
+.seo-hub-faq summary::-webkit-details-marker { display: none; }
+.seo-hub-faq summary:after { content: "+"; margin-left: auto; padding-left: 12px; color: #4e7b43; font-size: 20px; }
+.seo-hub-faq details[open] summary:after { content: "−"; }
+.seo-hub-faq details p { max-width: 880px; margin: 0 0 14px; }
+@media (max-width: 767px) { .seo-landing__actions .btn { width: 100%; } }

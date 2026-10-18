@@ -6,6 +6,7 @@ use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Sites\Catalogue\CardPrices;
 use App\Modules\Sites\Catalogue\CategoryListing;
+use App\Modules\Sites\Catalogue\CategorySeo;
 use App\Modules\Sites\Catalogue\CategoryTrail;
 use App\Modules\Sites\Catalogue\RentalPriceTable;
 use App\Modules\Sites\Seo\CatalogueJsonLd;
@@ -154,6 +155,8 @@ class CategoryController extends CatalogueRecordController
             'description' => $products === [] || $page === 1 ? $description : null,
             // Legacy: `$seo_is_first_category_page` - no `page` or page 1, not on `?page=2`.
             'priceTable' => $page === 1 ? (new RentalPriceTable($record, $locale))->build() : null,
+            // P-335: the theme's text blocks of nine categories, bound by legacy_id (see CategorySeo).
+            'seo' => CategorySeo::for($record->legacy_id === null ? null : (int) $record->legacy_id, $locale, $page, $products),
             'pageLinks' => PageLinks::for($pages, $page, StorefrontUrl::catalogue($locale, 'category', $record->slug), $request->query->all()),
             'noindex' => $rawQuery !== '' && preg_match('/^page=[2-9][0-9]*$/', $rawQuery) !== 1 ? 'noindex,follow' : false,
         ], $page > 1 ? '?page='.$page : '');

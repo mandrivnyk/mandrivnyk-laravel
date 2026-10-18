@@ -1,6 +1,7 @@
 {{-- P-305: a category page. Variables: $jsonLd (P-315, App\Modules\Sites\Seo\CatalogueJsonLd: the page's structured-data blocks), $name, $metaTitle and $metaDescription (P-314, App\Modules\Sites\Seo\PageMeta), $products (name, url, image, price), $subcategories
      (name, url, image), $description (html or null), $pageLinks (see PageLinks), $priceTable
-     (RentalPriceTable::build(), first page only, or null). Nothing here
+     (RentalPriceTable::build(), first page only, or null), $seo (P-335, CategorySeo::for(): the theme's text blocks of nine categories,
+     `before` the list and `after` the price table, empty for the rest). Nothing here
      may touch the park's stock or bookings (ADR 0010). --}}
 @extends('sites.prokat.layouts.app', ['title' => $metaTitle, 'description' => $metaDescription])
 
@@ -9,7 +10,14 @@
 @section('content')
     <h1>{{ $name }}</h1>
 
+    @foreach ($seo['before'] as $block)
+        @include('sites.prokat.partials.category-seo', ['block' => $block])
+    @endforeach
+
     @if ($subcategories !== [])
+        @if ($seo['catalogTitle'] !== null)
+            <h2 class="seo-landing-catalog-title">{{ $seo['catalogTitle'] }}</h2>
+        @endif
         <ul class="subcategories">
             @foreach ($subcategories as $sub)
                 <li>
@@ -25,11 +33,13 @@
     @endif
 
     @if ($products !== [])
-        <ul class="products">
-            @foreach ($products as $product)
-                @include('sites.prokat.partials.product-card', ['product' => $product])
-            @endforeach
-        </ul>
+        <div id="product-list">
+            <ul class="products">
+                @foreach ($products as $product)
+                    @include('sites.prokat.partials.product-card', ['product' => $product])
+                @endforeach
+            </ul>
+        </div>
 
         @include('sites.prokat.partials.pagination', ['links' => $pageLinks])
     @elseif ($subcategories === [])
@@ -43,4 +53,8 @@
     @if ($priceTable !== null)
         @include('sites.prokat.partials.price-table', ['table' => $priceTable])
     @endif
+
+    @foreach ($seo['after'] as $block)
+        @include('sites.prokat.partials.category-seo', ['block' => $block])
+    @endforeach
 @endsection
