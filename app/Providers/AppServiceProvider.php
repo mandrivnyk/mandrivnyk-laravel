@@ -18,6 +18,7 @@ use App\Modules\Customers\Etl\LegacyContactSource;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Customers\Policies\ClientPolicy;
 use App\Modules\Orders\Console\Commands\OrdersImportCommand;
+use App\Modules\Orders\Console\Commands\OrdersPruneVanishedCommand;
 use App\Modules\Orders\Console\Commands\OrdersVerifyCommand;
 use App\Modules\Orders\Etl\LegacyOrderRepository;
 use App\Modules\Orders\Etl\LegacyOrderSource;
@@ -212,6 +213,7 @@ class AppServiceProvider extends ServiceProvider
                 RentalCatalogueImportCommand::class,
                 RentalCatalogueVerifyCommand::class,
                 RentalCatalogueVariantsImportCommand::class,
+                OrdersPruneVanishedCommand::class,
                 RentalCatalogueVariantsVerifyCommand::class,
                 RentalCatalogueFeaturesImportCommand::class,
                 RentalCatalogueFeaturesVerifyCommand::class,
