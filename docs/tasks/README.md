@@ -393,7 +393,7 @@
 | P-336 | [Sitemap і robots](P-336-the-sitemap-answers-404.md) | porter | todo |
 | P-337 | [Картка посилання](P-337-no-card-when-a-link-is-shared.md) | porter | todo |
 | P-338 | [Ціни на сторінці товару](P-338-the-product-page-still-says-pokupka.md) | porter | done |
-| P-339 | [Гайд і супутні](P-339-the-other-half-of-the-product-page.md) | porter | todo |
+| P-339 | [Гайд і супутні](P-339-the-other-half-of-the-product-page.md) | porter | review |
 | P-340 | [Калькулятор](P-340-the-calculator-on-the-product-page.md) | porter | todo |
 | P-341 | [Кошик](P-341-the-cart-that-never-refuses.md) | porter | todo |
 | P-342 | [Чекаут і заявка](P-342-the-checkout-makes-a-request-not-a-booking.md) | porter | todo |
