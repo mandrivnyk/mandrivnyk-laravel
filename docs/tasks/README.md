@@ -420,7 +420,7 @@
 | P-363 | [Автор поста](P-363-the-posts-have-no-author-name.md) | etl-builder | todo |
 | P-364 | [Одномовна сторінка](P-364-one-language-page-answers-500.md) | porter | todo |
 | P-365 | [Правило замість копій](P-365-one-value-written-294-times.md) | porter | todo |
-| P-366 | [Країна одним обходом](P-366-the-whole-country-answers.md) | porter | todo |
+| P-366 | [Країна одним обходом](P-366-the-whole-country-answers.md) | porter | review |
 
 ## Порядок роботи
 
