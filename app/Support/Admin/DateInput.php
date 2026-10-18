@@ -15,8 +15,9 @@ use Filament\Forms\Components\DatePicker;
  * Two doors, both ending here:
  *  - a Filament form field (`DatePicker::make()`): {@see self::registerDefaults()} is called from
  *    AppServiceProvider, so every picker built anywhere gets the handler;
- *  - a hand-written date input in a Blade view: the `<x-admin.date-input>` component. A raw
- *    `type="date"` anywhere else in `resources/views` is red in DateInputRuleTest.
+ *  - a hand-written date input in a Blade view: `<x-admin.date-input>` in the panel, `<x-storefront.date-input>`
+ *    on the storefront (P-340; it reads this constant, which is a string and not CSS, so the storefront
+ *    depends on no admin styling). A raw `type="date"` anywhere else is red in DateInputRuleTest.
  *
  * P-154: the value must be an Alpine *expression* or an `if (...)` statement. Alpine compiles an
  * `x-on` value as `__self.result = <value>` unless it starts with `if (`/`let`/`const`, so the first

@@ -73,6 +73,8 @@ class ProductController extends CatalogueRecordController
             'attributes' => $page->attributes(),
             'tags' => $page->tags(),
             'tariff' => $page->tariff(),
+            'calculatorUrl' => StorefrontUrl::catalogue($locale, 'product', $record->slug).'calculate/',
+            'closedDates' => $page->closedDates(),
             'summary' => $page->summary(),
             'description' => $page->description(),
             'guide' => ProductGuide::for($category?->slug, $locale),

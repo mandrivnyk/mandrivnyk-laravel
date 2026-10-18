@@ -7,6 +7,7 @@ use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
 use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
+use App\Modules\Rental\Settings\ClosedDates;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -50,6 +51,16 @@ final class ProductPage
      * collapse them (legacy `titlemask` `set()`), so the heading, the image captions and the structured data
      * collapse them here and all say the same. The browser would have collapsed the heading on screen anyway.
      */
+    /**
+     * P-340: the storefront calendar's closed dates - the same list on every page (ADR 0010).
+     *
+     * @return list<string> `Y-m-d`
+     */
+    public function closedDates(): array
+    {
+        return ClosedDates::all();
+    }
+
     public function name(): string
     {
         return trim((string) preg_replace('/\s+/u', ' ', $this->translated($this->product->translations, 'name') ?? $this->product->slug));

@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Sites\Http\Controllers\Prokat\BlogController;
+use App\Modules\Sites\Http\Controllers\Prokat\CalculateController;
 use App\Modules\Sites\Http\Controllers\Prokat\CategoryController;
 use App\Modules\Sites\Http\Controllers\Prokat\HomeController;
 use App\Modules\Sites\Http\Controllers\Prokat\IntentLandingController;
@@ -42,6 +43,8 @@ foreach ((array) config('sites.locales') as $locale => $prefix) {
             Route::get('/', HomeController::class)->name('home');
             Route::get('category/{slug}', CategoryController::class)->name('category');
             Route::get('product/{slug}', ProductController::class)->name('product');
+            // P-340: the only route that answers a question - what a rental costs - and not with a page.
+            Route::post('product/{slug}/calculate', CalculateController::class)->name('calculate');
         });
 }
 

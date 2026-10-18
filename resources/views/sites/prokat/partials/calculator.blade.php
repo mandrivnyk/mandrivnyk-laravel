@@ -1,0 +1,44 @@
+{{-- P-340: the rental calculator. Variables: $url (where it asks: POST, answers five numbers), $closedDates
+     (list of Y-m-d, the shop's own closed dates, identical on every product page). It asks for a price and
+     nothing else: no field here reads or shows the park (ADR 0010). Without JavaScript the form is simply
+     inert. Words for the script travel as data attributes, in the page's language. --}}
+@push('head')
+    <script src="/js/calculator.js?v={{ filemtime(public_path('js/calculator.js')) }}" defer></script>
+@endpush
+
+<section class="calculator"
+         data-calculator
+         data-url="{{ $url }}"
+         data-closed-dates="{{ json_encode($closedDates) }}"
+         data-currency="{{ __('sites.calculator.currency') }}"
+         data-text-weekend="{{ __('sites.calculator.weekend') }}"
+         data-text-closed="{{ __('sites.calculator.closed_chosen') }}"
+         data-text-invalid="{{ __('sites.calculator.invalid') }}"
+         data-text-failed="{{ __('sites.calculator.failed') }}">
+    <h2>{{ __('sites.calculator.title') }}</h2>
+    <form class="calculator__form" onsubmit="return false">
+        <label>{{ __('sites.calculator.from') }}
+            <x-storefront.date-input name="from" required />
+        </label>
+        <label>{{ __('sites.calculator.to') }}
+            <x-storefront.date-input name="to" required />
+        </label>
+        <label>{{ __('sites.calculator.quantity') }}
+            <input type="number" name="quantity" min="1" step="1" value="1" required>
+        </label>
+    </form>
+    @if ($closedDates !== [])
+        <p class="calculator__closed">{{ __('sites.calculator.closed') }} {{ implode(', ', array_map(fn (string $date) => date('d.m.Y', strtotime($date)), $closedDates)) }}</p>
+    @endif
+    <p class="calculator__note" data-calculator-note hidden></p>
+    <dl class="calculator__result" data-calculator-result hidden>
+        <dt>{{ __('sites.calculator.price') }}</dt>
+        <dd><strong data-calculator-total></strong></dd>
+        <dt>{{ __('sites.calculator.unit') }}</dt>
+        <dd data-calculator-unit></dd>
+        <dt>{{ __('sites.calculator.days') }}</dt>
+        <dd data-calculator-days></dd>
+        <dt>{{ __('sites.calculator.deposit') }}</dt>
+        <dd data-calculator-deposit></dd>
+    </dl>
+</section>

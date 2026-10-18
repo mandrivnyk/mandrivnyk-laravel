@@ -580,6 +580,60 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
     }
 
     /**
+     * P-340 / ADR 0010: the calculator is the first address that answers a question instead of
+     * serving a page, and a JSON answer is a new kind of response - the walk below, which only
+     * fetches GET addresses, would never reach it (the guard was blind to a new kind six times).
+     * So it is asked here, on purpose, for both fleet models in both languages.
+     *
+     * The answer must be a REAL one (200 and a priced body - not a 404 the secrets cannot be in),
+     * carry exactly the five fields, print none of the fleet or the stock words, in the body or in
+     * a header, and - the stronger claim - be the same for the dates the fleet is booked on as for
+     * dates of the same length that nothing touches, and the same whatever quantity is asked, up to
+     * and past the fleet's own numbers: a calculator that knew the park would answer differently.
+     */
+    public function test_the_calculator_answers_the_same_for_booked_and_free_dates_and_prints_nothing_of_the_fleet(): void
+    {
+        $answered = 0;
+
+        foreach (['guard-tracked', 'guard-counted'] as $slug) {
+            foreach (['', '/ru'] as $prefix) {
+                $url = $this->at($prefix.'/product/'.$slug.'/calculate/');
+
+                // 2031-07-12..15 is the fixture's booking; 2031-08-12..15 is free. Both are three days.
+                $booked = $this->postJson($url, ['from' => '2031-07-12', 'to' => '2031-07-15', 'quantity' => 3]);
+                $free = $this->postJson($url, ['from' => '2031-08-12', 'to' => '2031-08-15', 'quantity' => 3]);
+
+                foreach ([$booked, $free] as $response) {
+                    $response->assertOk();
+                    $this->assertNotSame('', $response->getContent(), 'an empty body would pass for clean');
+                    $this->assertSame(['days', 'deposit', 'total', 'unit_price', 'weekend'], collect($response->json())->keys()->sort()->values()->all());
+                    $this->assertSame(810, $response->json('total'), "{$slug}: the real price of 3 days x 3, not a stub");
+                    $everything = $response->getContent()."\n".$response->headers;
+                    foreach ([...self::SECRETS, ...self::SECRET_NUMBERS] as $secret) {
+                        $this->assertStringNotContainsString($secret, $everything, "{$url} prints {$secret}");
+                    }
+                    foreach (self::STOCK_WORDS as $word) {
+                        $this->assertStringNotContainsString($word, strtolower($everything), "{$url} prints {$word}");
+                    }
+                    $answered++;
+                }
+                $this->assertSame($free->getContent(), $booked->getContent(), "{$url} answers differently for booked dates");
+
+                // The fleet's own numbers as quantities: asked for more than exists, the answer is
+                // a price, not a refusal, and it carries no trace of the number it was asked for.
+                foreach ([4417, 7731, 7732, 1000000] as $quantity) {
+                    $big = $this->postJson($url, ['from' => '2031-08-12', 'to' => '2031-08-15', 'quantity' => $quantity])->assertOk();
+                    $this->assertSame(270 * $quantity, $big->json('total'));
+                    $this->assertSame($free->json('unit_price'), $big->json('unit_price'));
+                    $this->assertSame($free->json('deposit'), $big->json('deposit'));
+                }
+            }
+        }
+
+        $this->assertSame(8, $answered);
+    }
+
+    /**
      * @return list<string> every GET address of the storefront host, parameters filled with seeded slugs
      */
     private function storefrontAddresses(): array

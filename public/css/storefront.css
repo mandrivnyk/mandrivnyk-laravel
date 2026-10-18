@@ -213,3 +213,14 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .seo-hub-faq details[open] summary:after { content: "−"; }
 .seo-hub-faq details p { max-width: 880px; margin: 0 0 14px; }
 @media (max-width: 767px) { .seo-landing__actions .btn { width: 100%; } }
+
+/* ---- P-340: the rental calculator on the product page ---- */
+.calculator { margin: 24px 0; padding: 16px; border: 1px solid #d8e1d5; background: #f7faf6; }
+.calculator__form { display: flex; flex-wrap: wrap; gap: 12px; }
+.calculator__form label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: #333333; }
+.calculator__form input { padding: 6px 8px; font: inherit; }
+.calculator__closed, .calculator__note { margin: 10px 0 0; font-size: 13px; color: #555555; }
+.calculator__result { margin: 12px 0 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; }
+.calculator__result dt { color: #555555; }
+.calculator__result dd { margin: 0; color: #222222; }
+.calculator [hidden] { display: none; }
