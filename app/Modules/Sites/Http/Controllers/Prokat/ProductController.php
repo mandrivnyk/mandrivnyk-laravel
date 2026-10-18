@@ -4,6 +4,7 @@ namespace App\Modules\Sites\Http\Controllers\Prokat;
 
 use App\Modules\Rental\Etl\RenamedProductSlugs;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Sites\Catalogue\CardPrices;
 use App\Modules\Sites\Catalogue\CategoryTrail;
 use App\Modules\Sites\Catalogue\ProductPage;
 use App\Modules\Sites\Seo\CatalogueJsonLd;
@@ -66,7 +67,7 @@ class ProductController extends CatalogueRecordController
             'metaTitle' => $meta['title'],
             'metaDescription' => $meta['description'],
             'images' => $page->images(),
-            'price' => $page->price(),
+            'prices' => CardPrices::of($record),
             'variants' => $page->variants(),
             'attributes' => $page->attributes(),
             'tags' => $page->tags(),

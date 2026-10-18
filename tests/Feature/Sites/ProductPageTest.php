@@ -170,7 +170,7 @@ class ProductPageTest extends TestCase
         return array_map(fn (string $candidate) => substr($candidate, strrpos($candidate, ' ') + 1), explode(', ', $srcset));
     }
 
-    public function test_the_price_is_the_used_variants_and_every_variant_shows_its_own(): void
+    public function test_the_top_lines_are_the_deposit_and_the_used_price_and_every_variant_shows_its_own(): void
     {
         $product = $this->product('priced');
         $this->variant($product, 'new', '4000.00', 'N-1', 'Синій', 0);
@@ -179,7 +179,9 @@ class ProductPageTest extends TestCase
 
         $html = $this->page($product);
 
-        $this->assertStringContainsString('<p class="price">Купівля: 6 600 грн</p>', $html, 'ADR 0023: the b/v variant, not the cheapest (4 000) and not the first');
+        $this->assertStringContainsString('<p class="used">Купити б/у: 6 600 грн</p>', $html, 'the b/v variant, not the cheapest (4 000) and not the first');
+        $this->assertStringContainsString('Застава (або): 4 000 грн', $html, 'P-338: the deposit is the main variant price, as on the listing card');
+        $this->assertStringNotContainsString('Купівля', $html, 'P-338: the word is gone from the top block and from the variants column');
         preg_match('~<section class="variants">(.*?)</section>~s', $html, $block);
         preg_match_all('~<tr>\s*<td>(.*?)</td>\s*<td>(.*?)</td>\s*<td>(.*?)</td>\s*<td>(.*?)</td>~s', $block[1], $rows, PREG_SET_ORDER);
         $this->assertSame([
@@ -196,9 +198,12 @@ class ProductPageTest extends TestCase
         $this->variant($new, 'new', '300.00', null, null, 2);
         $none = $this->product('no-variants');
 
-        $this->assertStringContainsString('Купівля: 500 грн', $this->page($new));
+        $html = $this->page($new);
+        $this->assertStringContainsString('Застава (або): 500 грн', $html);
+        $this->assertStringNotContainsString('class="used"', $html, 'P-338: no used variant, so no "Купити б/у" - the label must not name a new price');
         $html = $this->page($none);
-        $this->assertStringNotContainsString('class="price"', $html);
+        $this->assertStringNotContainsString('class="deposit"', $html);
+        $this->assertStringNotContainsString('class="used"', $html);
         $this->assertStringNotContainsString('грн', $html);
         $this->assertStringNotContainsString('<section', $html, 'no empty blocks: no variants, images, tariff, tags or characteristics');
         $this->assertStringNotContainsString('<ul class="gallery">', $html);
@@ -250,7 +255,33 @@ class ProductPageTest extends TestCase
         $html = $this->page($product);
 
         $this->assertStringNotContainsString('class="tariff"', $html);
-        $this->assertStringContainsString('Купівля: 126 грн', $html);
+        $this->assertStringContainsString('Застава (або): 126 грн', $html);
+    }
+
+    public function test_the_deposit_block_matches_the_card_prints_no_rates_and_names_the_column_price(): void
+    {
+        $product = $this->product('deposit');
+        $this->variant($product, 'new', '12182.00', 'N-1', null, 0);
+        $this->variant($product, 'used', '8800.00', null, null, 1);
+        $tariff = RentalTariff::create(['catalogue_product_id' => $product->id, 'currency' => 'UAH', 'price_next' => 40, 'tier_count' => 14]);
+        foreach ([1 => 100, 2 => 150, 7 => 500, 14 => 900] as $day => $price) {
+            $tariff->tiers()->create(['day' => $day, 'price' => $price]);
+        }
+
+        $uk = $this->page($product);
+        $ru = $this->page($product, 'ru');
+
+        $this->assertStringContainsString('<p class="deposit">Застава (або): 12 182 грн<br>', $uk);
+        $this->assertStringContainsString('- вод. посв. + гроші<br>', $uk);
+        $this->assertStringContainsString('<p class="used">Купити б/у: 8 800 грн</p>', $uk);
+        $this->assertStringContainsString('<p class="deposit">Залог (или): 12 182 грн<br>', $ru);
+        $this->assertStringContainsString('<p class="used">Купить б/у: 8 800 грн</p>', $ru);
+        $this->assertSame(0, substr_count($uk, 'Купівля') + substr_count($ru, 'Покупка'));
+        $this->assertStringNotContainsString('class="rent-prices"', $uk, 'the daily rates live in the tariff table only');
+        preg_match('~<section class="tariff">(.*?)</section>~s', $uk, $block);
+        $this->assertSame(5, substr_count($block[1], '<tr>'), 'four stored days and the next-day rate: the one place for rates');
+        $this->assertMatchesRegularExpression('~<th>Ціна</th>~', $uk);
+        $this->assertMatchesRegularExpression('~<th>Цена</th>~', $ru);
     }
 
     public function test_tags_are_listed_in_the_pages_language(): void

@@ -1,5 +1,5 @@
-{{-- P-306: a product page. Variables: $jsonLd (P-315, App\Modules\Sites\Seo\CatalogueJsonLd: the page's structured-data blocks), $name, $metaTitle and $metaDescription (P-314, App\Modules\Sites\Seo\PageMeta), $images (CatalogueImage, in data order), $price
-     (whole hryvnias or null: ADR 0023), $variants (state, name, article, price), $attributes
+{{-- P-306: a product page. Variables: $jsonLd (P-315, App\Modules\Sites\Seo\CatalogueJsonLd: the page's structured-data blocks), $name, $metaTitle and $metaDescription (P-314, App\Modules\Sites\Seo\PageMeta), $images (CatalogueImage, in data order), $prices
+     (P-338, CardPrices::of: deposit and used, whole hryvnias, each null when absent; the daily rates live only in the $tariff table), $variants (state, name, article, price), $attributes
      (type, rows), $tags, $tariff (tiers, next, after, or null), $summary (P-334: plain text or null) and $description (html or null, own language only). A block with nothing to show is
      not printed. Nothing here may touch the park's stock or bookings (ADR 0010). --}}
 @extends('sites.prokat.layouts.app', ['title' => $metaTitle, 'description' => $metaDescription])
@@ -17,8 +17,16 @@
         </ul>
     @endif
 
-    @if ($price !== null)
-        <p class="price">{{ __('sites.category.price') }}: {{ number_format($price, 0, '', ' ') }} {{ __('sites.category.currency') }}</p>
+    {{-- P-338: the same numbers and words as a card in a listing (partials/product-card), minus the four daily
+         rates: the tariff table below is their one place. "Used" is the used variant's own price, not
+         price() (ADR 0023: that falls back to the first new variant, which the label would misname). --}}
+    @if ($prices['deposit'] !== null)
+        <p class="deposit">{{ __('sites.card.deposit') }}: {{ number_format($prices['deposit'], 0, '', ' ') }} {{ __('sites.category.currency') }}<br>
+            - {{ __('sites.card.license') }}<br>
+            - {{ __('sites.card.passport') }}</p>
+    @endif
+    @if ($prices['used'] !== null)
+        <p class="used">{{ __('sites.card.used') }}: {{ number_format($prices['used'], 0, '', ' ') }} {{ __('sites.category.currency') }}</p>
     @endif
 
     @if ($tags !== [])
@@ -64,7 +72,10 @@
                         <th>{{ __('sites.product.state') }}</th>
                         <th>{{ __('sites.product.variant') }}</th>
                         <th>{{ __('sites.product.article') }}</th>
-                        <th>{{ __('sites.category.price') }}</th>
+                        {{-- P-338, a deliberate name: the column holds each variant's own price, whatever the variant is
+                             (new or used), so it says "Price". It used to share the key sites.category.price ("Purchase") with
+                             the top line, which mislabelled the used price; now a key of its own. --}}
+                        <th>{{ __('sites.product.variant_price') }}</th>
                     </tr>
                 </thead>
                 <tbody>
