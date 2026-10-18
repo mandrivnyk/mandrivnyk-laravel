@@ -10,6 +10,7 @@ use App\Modules\Sites\Http\Controllers\Prokat\ProductController;
 use App\Modules\Sites\Http\Controllers\Prokat\RetiredBlogAddressController;
 use App\Modules\Sites\Http\Controllers\Prokat\RetiredLandingAddressController;
 use App\Modules\Sites\Http\Controllers\Prokat\RetiredPageAddressController;
+use App\Modules\Sites\Http\Controllers\Prokat\SitemapController;
 use App\Modules\Sites\Http\Controllers\Prokat\StaticPageController;
 use App\Modules\Sites\Http\Middleware\SetStorefrontLocale;
 use App\Modules\Sites\Support\RetiredBlogAddresses;
@@ -28,6 +29,10 @@ use Illuminate\Support\Facades\Route;
  * Slugs keep their case and are matched in the controller (see CatalogueRecordController); a
  * segment is anything but a slash, so `--` and a trailing `-` pass untouched.
  */
+
+// P-336: what search engines read. Before the static-page route below, whose `{slug}` would take them for pages.
+Route::get('sitemap.xml', [SitemapController::class, 'sitemap'])->name('prokat.sitemap');
+Route::get('robots.txt', [SitemapController::class, 'robots'])->name('prokat.robots');
 
 foreach ((array) config('sites.locales') as $locale => $prefix) {
     Route::prefix($prefix)

@@ -86,6 +86,7 @@ use App\Modules\Rental\Policies\FleetUnitPolicy;
 use App\Modules\Rental\Policies\RentalBookingPolicy;
 use App\Modules\Seo\Console\Commands\SeoBaselineCommand;
 use App\Modules\Seo\Console\Commands\SeoBaselineCompareCommand;
+use App\Modules\Sites\Console\Commands\SitesSitemapVerifyCommand;
 use App\Modules\Sites\Console\Commands\SitesSnapshotParityCommand;
 use App\Support\Admin\DateInput;
 use App\Support\Migrations\PendingMigrations;
@@ -210,6 +211,7 @@ class AppServiceProvider extends ServiceProvider
                 SeoBaselineCommand::class,
                 SeoBaselineCompareCommand::class,
                 SitesSnapshotParityCommand::class,
+                SitesSitemapVerifyCommand::class,
                 RentalCatalogueImportCommand::class,
                 RentalCatalogueVerifyCommand::class,
                 RentalCatalogueVariantsImportCommand::class,

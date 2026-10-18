@@ -70,7 +70,7 @@ class TrailingSlashTest extends TestCase
     public function test_only_reads_are_redirected_and_files_are_left_alone(): void
     {
         $this->post($this->at('/category/namioty'))->assertStatus(405);
-        $this->get($this->at('/robots.txt'))->assertStatus(404);
+        $this->get($this->at('/no-such-file.txt'))->assertStatus(404);
     }
 
     public function test_url_format_path_using_cannot_add_the_slash_so_addresses_are_built_by_storefront_url(): void
