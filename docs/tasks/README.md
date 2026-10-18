@@ -405,15 +405,15 @@
 | P-348 | [Правило дати на вітрині](P-348-the-storefront-rule-guarded-in-substance.md) | porter | done |
 | P-349 | [Образи соцкарток](P-349-the-home-page-shares-without-a-picture.md) | porter | todo |
 | P-350 | [Краї опису](P-350-four-descriptions-end-with-a-stray-newline.md) | porter | todo |
-| P-351 | [Порядок у сторожі наявності](P-351-the-guard-is-green-by-luck-of-the-worker.md) | porter | review |
-| P-352 | [Форма в сторожі дати](P-352-the-date-guard-is-pinned-to-four-spaces.md) | porter | review |
+| P-351 | [Порядок у сторожі наявності](P-351-the-guard-is-green-by-luck-of-the-worker.md) | porter | done |
+| P-352 | [Форма в сторожі дати](P-352-the-date-guard-is-pinned-to-four-spaces.md) | porter | done |
 | P-353 | [Поля довідника](P-353-the-directory-fields-come-from-the-tree.md) | porter | done |
 | P-354 | [Стан довідника](P-354-a-directory-nobody-can-see.md) | porter | done |
 | P-355 | [Тривалість на екрані](P-355-how-long-the-executor-worked.md) | porter | done |
 | P-356 | [Відповіді мітки](P-356-two-tag-addresses-answer-the-wrong-thing.md) | porter | done |
 | P-357 | [Сховані товари й ключ](P-357-the-hidden-product-rule-and-the-key.md) | porter | todo |
-| P-358 | [Перелік через міста](P-358-the-directory-enumerates-by-city.md) | porter | review |
-| P-359 | [Присуд сліпої зони](P-359-the-blind-zone-row-pins-a-count.md) | porter | review |
+| P-358 | [Перелік через міста](P-358-the-directory-enumerates-by-city.md) | porter | done |
+| P-359 | [Присуд сліпої зони](P-359-the-blind-zone-row-pins-a-count.md) | porter | done |
 | P-360 | [JSON-LD поза каталогом](P-360-the-pages-that-publish-no-structured-data.md) | porter | todo |
 | P-361 | [Попередження видно](P-361-in-the-light-theme-the-warning-is-invisible.md) | porter | todo |
 | P-362 | [Межа тесту чиста](P-362-livewire-state-leaks-between-tests.md) | porter | todo |
