@@ -17,11 +17,23 @@ return [
         'groups' => ['Для груп', 'Шкільні походи, турклуби й корпоративи: спеціальні ціни від 10 осіб.'],
     ],
     'popular' => 'Популярні категорії',
-    // Legacy's theme settings: the heading of the first set is the setting's own value (Russian in both
-    // languages), the second one is a translated string of the theme.
+    // Legacy's theme settings. `bestsellers` (the first set) has NO Ukrainian heading anywhere: the theme
+    // has a single Russian value, "Хиты проката", and no translation of it - so the key is absent here on
+    // purpose, not forgotten, and a set without a heading in the page's language is not printed. (The set
+    // itself does not exist in production either: see `HomePage`.) `promo` is the theme's translated
+    // string `homepage_productset2_name`.
     'collections' => [
-        'bestsellers' => 'Хиты проката',
         'promo' => 'Найкращі пропозиції пункту прокату туристичного спорядження Київ',
+    ],
+    // The three service blocks; the source of each text is named in `HomePage::services()`.
+    'services' => [
+        'rules' => ['title' => 'Правила прокату', 'body' => 'Ціле, чисте, сухе'],
+        'payment' => ['title' => 'Способи оплати', 'body' => 'Готівкою, на картку'],
+        'faq' => [
+            'title' => 'Часті питання',
+            'body' => 'Як працює прокат? Які способи оплати? Правила повернення?',
+            'body2' => 'Всі відповіді',
+        ],
     ],
     'faq' => [
         'title' => 'Питання та відповіді про туристичний прокат',

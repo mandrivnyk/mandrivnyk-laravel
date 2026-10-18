@@ -1,4 +1,4 @@
-{{-- P-326: the home page. Variables: $jsonLd (App\Modules\Sites\Seo\HomeJsonLd), $intents (url, title, text),
+{{-- P-326: the home page. Variables: $jsonLd (App\Modules\Sites\Seo\HomeJsonLd), $services (title, body, body2, url), $intents (url, title, text),
      $rootCategories and $popularCategories (name, url, image), $collections (heading, products as in a category
      listing), $faq (title, items [question, answer html, answer text], link; null where the language has none).
      Nothing here may touch the park's stock or bookings (ADR 0010). --}}
@@ -8,6 +8,17 @@
 
 @section('content')
     <h1>{{ __('sites.home.h1') }}</h1>
+
+    <div class="home-services">
+        @foreach ($services as $service)
+            <figure class="home-service">
+                <a href="{{ $service['url'] }}" aria-label="{{ $service['title'] }}">
+                    <h3>{{ $service['title'] }}</h3>
+                    <p>{{ $service['body'] }}@if ($service['body2'] !== null) <span class="home-service__more">{{ $service['body2'] }} →</span>@endif</p>
+                </a>
+            </figure>
+        @endforeach
+    </div>
 
     <section class="home-intents" aria-label="{{ __('home.intents_label') }}">
         <ul>

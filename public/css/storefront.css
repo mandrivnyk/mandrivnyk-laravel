@@ -74,6 +74,12 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .title { margin: 28px 0 14px; color: #222222; font-size: 24px; font-weight: 600; line-height: 1.3; }
 .home-intents ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; margin: 0 0 8px; padding: 0; list-style: none; }
 .home-intents li { padding: 18px 20px; border: 1px solid #dce4da; border-radius: 12px; background: #f7faf6; }
+.home-services { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; margin: 0 0 16px; }
+.home-service { margin: 0; padding: 14px 18px; border: 1px solid #eeeeee; border-radius: 12px; background: #fff; }
+.home-service a { display: block; color: #222222; text-decoration: none; }
+.home-service h3 { margin: 0 0 4px; font-size: 1.05em; }
+.home-service p { margin: 0; color: #555555; }
+.home-service__more { color: #245f9f; font-weight: 600; white-space: nowrap; }
 .home-intents h3 { margin: 0 0 6px; font-size: 20px; }
 .home-intents p { margin: 0; color: #4b5563; }
 .faq-block details { border-bottom: 1px solid #e2e6e0; }

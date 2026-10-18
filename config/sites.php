@@ -66,7 +66,8 @@ return [
          * theme's `homepage_productset*_limit` (36; the template caps a set at 50). The FIRST set's id is
          * `bestsellers`, which is no set of production's database (it has `promo` and `123` only), so legacy
          * prints nothing for it and so do we: the entry stays because it is what the theme says, not because
-         * it shows. The headings are in `lang/<locale>/home.php`, under the same slug.
+         * it shows (P-332: and its Ukrainian heading does not exist, so that page could not print it anyway). The
+         * headings are in `lang/<locale>/home.php`, under the same slug.
          */
         'home' => [
             'collections' => [

@@ -97,7 +97,13 @@ class CatalogueImporter
             // across a run once legacy disagrees with it.
             $category = CatalogueCategory::updateOrCreate(
                 ['legacy_id' => $row->id],
-                ['is_active' => (bool) $row->status, 'slug' => $row->url],
+                [
+                    'is_active' => (bool) $row->status,
+                    'slug' => $row->url,
+                    // P-332: the nested-set position, the order the storefront lists categories in.
+                    // A source that does not carry it (a test double) leaves it empty.
+                    'tree_order' => isset($row->left_key) ? (int) $row->left_key : null,
+                ],
             );
 
             $idMap[(int) $row->id] = $category->id;
