@@ -246,6 +246,19 @@ final class PageMeta
         return mb_substr($cut, 0, $length);
     }
 
+    /**
+     * P-350: the edges of a description as the page prints it. Only the edges: PHP's `trim()`, the very
+     * normalisation the snapshot's parser applies to a `content` attribute (`HtmlPageParser::metaContent()`);
+     * a line break inside the text stays - production has 11 such descriptions. The own description of a record
+     * may end in the `\r\n` of an Enter pressed in the Webasyst admin (five pages, 2026-10-18), and
+     * the rule stands on the output, not on the data, so a text typed in our admin is covered too.
+     * Used once, in the storefront layout, for the meta description and the social ones together.
+     */
+    public static function trimEdges(string $text): string
+    {
+        return trim($text);
+    }
+
     private static function language(string $locale): string
     {
         return str_starts_with(strtolower($locale), 'uk') ? 'uk' : 'ru';

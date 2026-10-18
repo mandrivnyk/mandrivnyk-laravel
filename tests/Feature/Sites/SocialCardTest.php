@@ -171,6 +171,23 @@ class SocialCardTest extends TestCase
         $this->assertSame('http://'.config('sites.prokat.host').'/storage/categories/tents-400.jpg', $this->value($html, 'og:image'));
     }
 
+    /**
+     * P-350: production had five descriptions ending in the `\r\n` of an Enter pressed in the Webasyst admin. The edges
+     * are trimmed once, in the layout, for the meta description and both social tags; a break inside the text stays.
+     */
+    public function test_a_description_is_printed_without_its_edges_and_with_its_inside_untouched(): void
+    {
+        $text = 'Оренда наметів у Києві: двомісні, чотиримісні та сімейні моделі.'."\r\n".'Ціни за добу, акція Weekend, доставка по Україні та онлайн-бронювання.';
+        $category = $this->category('tents');
+        $category->translations()->where('locale', 'uk')->update(['seo_description' => "\r\n  ".$text."\r\n"]);
+
+        $html = $this->get200('/category/tents/');
+
+        $this->assertSame($text, $this->metaDescriptionOf($html));
+        $this->assertSame($text, $this->value($html, 'og:description'));
+        $this->assertSame($text, $this->value($html, 'twitter:description'));
+    }
+
     public function test_a_category_without_a_picture_shares_the_stand_in_picture(): void
     {
         $this->category('tents');

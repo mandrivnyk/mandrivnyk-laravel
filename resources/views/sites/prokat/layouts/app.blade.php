@@ -1,6 +1,10 @@
 {{-- P-304: the storefront frame. Variables: $title, $description (optional), $canonical and
      $alternates (both optional: the 404 page has neither), $noindex (optional: true for a plain `noindex`, or the exact directive, e.g. `noindex,follow`), $switch
      (language => absolute address of this same page). --}}
+{{-- P-350: the description is trimmed at its edges once, here, because both tags that print it (the meta description and the og:/twitter: ones) are made below from this one variable. --}}
+@php
+    $description = isset($description) ? \App\Modules\Sites\Seo\PageMeta::trimEdges($description) : null;
+@endphp
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">
 <head>
