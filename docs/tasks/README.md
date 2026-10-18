@@ -413,7 +413,7 @@
 | P-356 | [Відповіді мітки](P-356-two-tag-addresses-answer-the-wrong-thing.md) | porter | done |
 | P-357 | [Сховані товари й ключ](P-357-the-hidden-product-rule-and-the-key.md) | porter | todo |
 | P-358 | [Перелік через міста](P-358-the-directory-enumerates-by-city.md) | porter | review |
-| P-359 | [Присуд сліпої зони](P-359-the-blind-zone-row-pins-a-count.md) | porter | todo |
+| P-359 | [Присуд сліпої зони](P-359-the-blind-zone-row-pins-a-count.md) | porter | review |
 | P-360 | [JSON-LD поза каталогом](P-360-the-pages-that-publish-no-structured-data.md) | porter | todo |
 | P-361 | [Попередження видно](P-361-in-the-light-theme-the-warning-is-invisible.md) | porter | todo |
 
