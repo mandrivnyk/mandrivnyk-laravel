@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Mandrivnyk">
+    <title>Mandrivnyk</title>
+    <!--
+        P-349. One silhouette with two summits (it reads as peaks and as an M), a snow cap and a sun
+        behind it. Colours are the storefront's own (public/css/storefront.css): #265f2c accent,
+        #ffec64 highlight, #fff snow. Source of the numbers: tools/logo.py.
+    -->
+    <circle cx="44.5" cy="17" r="7" fill="#ffec64"/>
+    <path d="M4 46 L19 23.5 L28.5 37 L37 12.5 L58 46 Z" fill="#265f2c"/>
+    <circle cx="19" cy="23.5" r="1.5" fill="#265f2c"/>
+    <circle cx="37" cy="12.5" r="1.6" fill="#265f2c"/>
+    <path d="M34.6 20 L41.3 20 L45.1 26 L32.4 26 Z" fill="#ffffff"/>
+</svg>
