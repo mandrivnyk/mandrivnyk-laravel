@@ -99,14 +99,104 @@ class DateInputRuleTest extends TestCase
     {
         $scripts = [];
         foreach ((new Finder)->files()->in(public_path('js'))->name('*.js') as $file) {
-            if (preg_match('/addEventListener\(\s*[\'"]click[\'"]\s*,\s*function\s*\([^)]*\)\s*\{(?<body>.*?)\n\s{4}\}\);/s', $file->getContents(), $m)
-                && str_contains($m['body'], 'data-date-input')
-                && str_contains($m['body'], '.showPicker()')) {
+            if (self::opensThePickerOnTheHook($file->getContents())) {
                 $scripts[] = $file->getRelativePathname();
             }
         }
 
         $this->assertSame(['calculator.js'], $scripts, 'No script in public/js opens the picker on a click on [data-date-input]: the storefront date field lost its click-anywhere rule (P-340, P-348).');
+    }
+
+    /**
+     * P-352: the guard looks for the CONTRACT, not for a spelling. The block of a click handler is found by
+     * counting parentheses from `addEventListener('click'` to its closing one, so indentation and the form of
+     * the callback (`function (e)`, `(e) =>`, `e =>`) do not matter. The two atoms must sit in the SAME handler.
+     * Strings and comments are skipped while counting (a bracket or a `showPicker()` inside a comment is not
+     * code). Not handled: regex literals holding an unbalanced parenthesis, which public/js does not use.
+     *
+     * @return bool true when ONE click handler in $js mentions data-date-input and calls .showPicker()
+     */
+    private static function opensThePickerOnTheHook(string $js): bool
+    {
+        foreach (self::clickHandlerBodies($js) as $body) {
+            if (str_contains($body, 'data-date-input') && str_contains($body, '.showPicker()')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @return list<string> the code (comments removed, strings kept) of every addEventListener('click', ...) call */
+    private static function clickHandlerBodies(string $js): array
+    {
+        $bodies = [];
+        $length = strlen($js);
+        preg_match_all('/addEventListener\(\s*([\'"])click\1\s*,/', $js, $starts, PREG_OFFSET_CAPTURE);
+        foreach ($starts[0] as [$match, $offset]) {
+            $i = $offset + strlen($match);
+            $depth = 1;
+            $body = '';
+            while ($i < $length && $depth > 0) {
+                $c = $js[$i];
+                $next = $js[$i + 1] ?? '';
+                if ($c === '/' && $next === '/') {
+                    $end = strpos($js, "\n", $i);
+                    $i = $end === false ? $length : $end;
+                    continue;
+                }
+                if ($c === '/' && $next === '*') {
+                    $end = strpos($js, '*/', $i + 2);
+                    $i = $end === false ? $length : $end + 2;
+                    continue;
+                }
+                if ($c === "'" || $c === '"' || $c === '`') {
+                    $start = $i++;
+                    while ($i < $length && $js[$i] !== $c) {
+                        $i += $js[$i] === '\\' ? 2 : 1;
+                    }
+                    $body .= substr($js, $start, $i - $start + 1);
+                    $i++;
+                    continue;
+                }
+                $depth += $c === '(' ? 1 : ($c === ')' ? -1 : 0);
+                $body .= $c;
+                $i++;
+            }
+            if ($depth === 0) {
+                $bodies[] = $body;
+            }
+        }
+
+        return $bodies;
+    }
+
+    /**
+     * P-352: worlds the old regex answered alike. Only those marked false have lost the rule.
+     *
+     * @return array<string, array{string, bool}>
+     */
+    public static function clickHandlerShapes(): array
+    {
+        $body = "var f = event.target;\n        if (f.hasAttribute('data-date-input') && typeof f.showPicker === 'function') {\n            f.showPicker();\n        }\n";
+
+        return [
+            'as in calculator.js, 4 spaces, function' => ["(function () {\n    form.addEventListener('click', function (event) {\n        {$body}    });\n})();", true],
+            'indented with 2 spaces' => ["(function () {\n  form.addEventListener('click', function (event) {\n    {$body}  });\n})();", true],
+            'arrow function with parentheses' => ["form.addEventListener('click', (event) => {\n{$body}});", true],
+            'arrow function without parentheses' => ["form.addEventListener(\"click\", event => {\n{$body}});", true],
+            'a comment and a string hold brackets' => ["form.addEventListener('click', function (e) {\n // ) ) )\n var s = ')';\n{$body}});", true],
+            'listener removed altogether' => ["form.addEventListener('input', calculate);\nform.addEventListener('change', calculate);\n", false],
+            'the hook and the call in TWO click handlers' => ["form.addEventListener('click', function (e) {\n e.target.hasAttribute('data-date-input');\n});\nform.addEventListener('click', function (e) {\n e.target.showPicker();\n});\n", false],
+            'showPicker only in a comment' => ["form.addEventListener('click', function (e) {\n e.target.hasAttribute('data-date-input'); // .showPicker()\n});\n", false],
+            'the call in a listener of another event' => ["form.addEventListener('click', function (e) {\n e.target.hasAttribute('data-date-input');\n});\nform.addEventListener('focus', function (e) {\n e.target.showPicker();\n});\n", false],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('clickHandlerShapes')]
+    public function test_the_guard_judges_the_contract_and_not_the_spelling(string $js, bool $seen): void
+    {
+        $this->assertSame($seen, self::opensThePickerOnTheHook($js));
     }
 
     public function test_no_php_builds_a_date_input_as_a_text_input_of_type_date(): void
