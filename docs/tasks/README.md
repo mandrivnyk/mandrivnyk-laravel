@@ -411,6 +411,7 @@
 | P-354 | [Стан довідника](P-354-a-directory-nobody-can-see.md) | porter | todo |
 | P-355 | [Тривалість на екрані](P-355-how-long-the-executor-worked.md) | porter | done |
 | P-356 | [Відповіді мітки](P-356-two-tag-addresses-answer-the-wrong-thing.md) | porter | review |
+| P-357 | [Сховані товари й ключ](P-357-the-hidden-product-rule-and-the-key.md) | porter | todo |
 
 ## Порядок роботи
 
