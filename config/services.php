@@ -28,6 +28,16 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    /*
+    | P-343: Nova Poshta. The key is a secret: it is read here from the environment and nowhere else, and is
+    | never printed, logged or put in a message. `fresh_days` is how long a loaded directory is offered to the
+    | checkout; after it the checkout asks for plain text again (see App\Modules\Delivery\NovaPoshta\Directory).
+    */
+    'nova_poshta' => [
+        'key' => env('NOVA_POSHTA_API_KEY'),
+        'fresh_days' => 7,
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

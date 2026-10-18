@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Modules\Delivery\Console\Commands;
+
+use App\Modules\Delivery\Models\NovaPoshtaBranch;
+use App\Modules\Delivery\Models\NovaPoshtaCity;
+use App\Modules\Delivery\NovaPoshta\Directory;
+use App\Modules\Delivery\NovaPoshta\LoadFailed;
+use App\Modules\Delivery\NovaPoshta\Loader;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * P-343. Loads the cities and branches of Nova Poshta into our tables - the one thing in the application that
+ * asks the carrier's server, and never while a page is answered. Run daily by the scheduler (routes/console.php);
+ * by hand when needed. `--status` asks nothing of anyone: it prints how old the directory is and exits with
+ * failure when it is not fresh, which is how a stale directory is noticed.
+ *
+ * It prints counts and dates only. The key is never printed; a failed load is logged as a fixed reason code.
+ */
+class NovaPoshtaLoadCommand extends Command
+{
+    protected $signature = 'nova-poshta:load {--status : Only print the state of the directory; ask no one}';
+
+    protected $description = 'Load the cities and branches of Nova Poshta for the checkout (P-343), or print how fresh they are';
+
+    public function handle(Directory $directory, Loader $loader): int
+    {
+        if ($this->option('status')) {
+            return $this->status($directory);
+        }
+
+        try {
+            $r = $loader->load();
+        } catch (LoadFailed $e) {
+            Log::warning('The directory of Nova Poshta was not loaded', ['reason' => $e->reason]);
+            $this->components->error($e->getMessage());
+            $this->line('The directory was left as it was.');
+            $this->status($directory);
+
+            return self::FAILURE;
+        }
+
+        $this->line(sprintf('Loaded %d cities and %d branches (rows without a city name or a key: %d).', $r['cities'], $r['branches'], $r['skipped']));
+        $this->line(sprintf('Gone from the carrier\'s list and removed: %d cities, %d branches.', $r['removed_cities'], $r['removed_branches']));
+        $this->components->info('Done.');
+
+        return self::SUCCESS;
+    }
+
+    private function status(Directory $directory): int
+    {
+        $state = $directory->state();
+        $load = $directory->lastLoad();
+        $this->line(sprintf(
+            'State: %s. Last load: %s. In the directory: %d cities, %d branches. Offered to the checkout for %d days after a load.',
+            $state, $load?->finished_at?->toDateTimeString() ?? 'never', NovaPoshtaCity::query()->count(), NovaPoshtaBranch::query()->count(), $directory->freshDays(),
+        ));
+        if ($state !== 'fresh') {
+            $this->components->warn('The checkout asks for the city and the branch as plain text.');
+        }
+
+        return $state === 'fresh' ? self::SUCCESS : self::FAILURE;
+    }
+}

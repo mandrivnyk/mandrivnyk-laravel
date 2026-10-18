@@ -17,6 +17,7 @@ use App\Modules\Customers\Etl\LegacyContactRepository;
 use App\Modules\Customers\Etl\LegacyContactSource;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Customers\Policies\ClientPolicy;
+use App\Modules\Delivery\Console\Commands\NovaPoshtaLoadCommand;
 use App\Modules\Orders\Console\Commands\OrdersImportCommand;
 use App\Modules\Orders\Console\Commands\OrdersPruneVanishedCommand;
 use App\Modules\Orders\Console\Commands\OrdersVerifyCommand;
@@ -208,6 +209,7 @@ class AppServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([
                 DevLoginLinkCommand::class,
+                NovaPoshtaLoadCommand::class,
                 SeoBaselineCommand::class,
                 SeoBaselineCompareCommand::class,
                 SitesSnapshotParityCommand::class,

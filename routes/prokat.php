@@ -9,6 +9,7 @@ use App\Modules\Sites\Http\Controllers\Prokat\HomeController;
 use App\Modules\Sites\Http\Controllers\Prokat\IntentLandingController;
 use App\Modules\Sites\Http\Controllers\Prokat\LegacyUkrainianPrefixController;
 use App\Modules\Sites\Http\Controllers\Prokat\NotFoundController;
+use App\Modules\Sites\Http\Controllers\Prokat\NovaPoshtaController;
 use App\Modules\Sites\Http\Controllers\Prokat\ProductController;
 use App\Modules\Sites\Http\Controllers\Prokat\RetiredBlogAddressController;
 use App\Modules\Sites\Http\Controllers\Prokat\RetiredLandingAddressController;
@@ -36,6 +37,11 @@ use Illuminate\Support\Facades\Route;
 // P-336: what search engines read. Before the static-page route below, whose `{slug}` would take them for pages.
 Route::get('sitemap.xml', [SitemapController::class, 'sitemap'])->name('prokat.sitemap');
 Route::get('robots.txt', [SitemapController::class, 'robots'])->name('prokat.robots');
+
+// P-343: the lists of the delivery step - cities and branches of Nova Poshta, from our tables. No language, no session.
+// Outside `/checkout/` on purpose: a path under it is a step of the checkout to the guard of ADR 0010, and this is not one.
+Route::get('nova-poshta/cities', [NovaPoshtaController::class, 'cities'])->name('prokat.nova-poshta.cities');
+Route::get('nova-poshta/branches', [NovaPoshtaController::class, 'branches'])->name('prokat.nova-poshta.branches');
 
 foreach ((array) config('sites.locales') as $locale => $prefix) {
     Route::prefix($prefix)

@@ -1,15 +1,23 @@
 {{-- P-342: step 2 of the checkout, the delivery. Variables: $values (method, city, branch_name, branch_address, address),
      $problems (field => code), $deliveryUrl, $checkoutUrl. The three ways are DeliveryMethod's three cases; the city and the
-     branch are plain text (the reference book of Nova Poshta is P-343). Every field is shown, none is hidden by a script:
-     only those of the chosen way are kept. --}}
+     branch are text fields. Every field is shown, none is hidden by a script: only those of the chosen way are kept.
+     P-343: $directory is true when our copy of the carrier's directory is fresh. Then the city and the branch fields can
+     be picked from lists (public/js/checkout-delivery.js, which asks OUR two addresses, never the carrier) and two hidden
+     keys, $refs, carry the pick. When it is false there is no script, no hidden key and no list: the fields are plain text
+     and the request goes through all the same. --}}
 @extends('sites.prokat.layouts.app', ['title' => __('sites.checkout.title'), 'noindex' => true])
 
 @section('content')
     <h1>{{ __('sites.checkout.h1') }}</h1>
     @include('sites.prokat.checkout.steps')
 
-    <form method="post" action="{{ $deliveryUrl }}" class="checkout__form" novalidate>
+    <form method="post" action="{{ $deliveryUrl }}" class="checkout__form" novalidate
+          @if ($directory) data-np-cities="/nova-poshta/cities/" data-np-branches="/nova-poshta/branches/" @endif>
         @csrf
+        @if ($directory)
+            <input type="hidden" name="city_ref" value="{{ $refs['city_ref'] }}">
+            <input type="hidden" name="branch_ref" value="{{ $refs['branch_ref'] }}">
+        @endif
         <fieldset class="checkout__options">
             <legend>{{ __('sites.checkout.delivery_method') }}</legend>
             @foreach (['pickup', 'nova_poshta', 'address'] as $method)
@@ -42,10 +50,18 @@
             @isset($problems['address'])<span class="checkout__error" role="alert">{{ __('sites.checkout.errors.'.$problems['address']) }}</span>@endisset
         </p>
         <p class="checkout__note">{{ __('sites.checkout.delivery_hint') }}</p>
+        @if ($directory)
+            <p class="checkout__note">{{ __('sites.checkout.np_hint') }}</p>
+            <datalist id="np-cities"></datalist>
+            <datalist id="np-branches"></datalist>
+        @endif
 
         <p class="checkout__actions">
             <a href="{{ $checkoutUrl }}">{{ __('sites.checkout.back') }}</a>
             <button type="submit">{{ __('sites.checkout.next') }}</button>
         </p>
     </form>
+    @if ($directory)
+        <script src="/js/checkout-delivery.js?v={{ filemtime(public_path('js/checkout-delivery.js')) }}" defer></script>
+    @endif
 @endsection

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sites\Http\Controllers\Prokat;
 
+use App\Modules\Delivery\NovaPoshta\Directory;
 use App\Modules\Orders\Actions\DeliveryCorrection;
 use App\Modules\Orders\Actions\PlaceSiteRequest;
 use App\Modules\Orders\Enums\DeliveryMethod;
@@ -25,7 +26,10 @@ use Throwable;
  *   that is not a phone, a delivery with no place - the same whichever product is in the cart.
  * - It is a REQUEST, in every word the visitor reads. There is no online payment (ADR 0010): the page
  *   says the manager sends the payment details after the call, and offers no choice that leads nowhere.
- * - The city and the branch of Nova Poshta are taken as TEXT; the reference book of branches is P-343.
+ * - The city and the branch of Nova Poshta are TEXT that can be picked from a list (P-343): when our copy of the
+ *   carrier's directory is fresh ({@see Directory::isUsable()}) the page offers the list and a pick writes the
+ *   directory's own names into the same three fields; when it is empty or stale the page is exactly what it was
+ *   in P-342 - plain text - and the request goes through. The page never asks the carrier's server.
  *
  * Every step needs a cart with a line in it (else the cart page), and every step after the first needs
  * the one before it. `success` and `error` hold no state and answer the same to anyone.
@@ -74,7 +78,7 @@ class CheckoutController extends StorefrontController
         return $this->guarded($request, 'contact', fn (CartPage $cart, CheckoutStore $store) => $this->view($request, 'delivery', [
             'values' => $store->delivery() ?? self::emptyDelivery(),
             'problems' => [],
-        ]));
+        ] + $this->directoryFor()));
     }
 
     public function saveDelivery(Request $request): Response|RedirectResponse
@@ -87,6 +91,10 @@ class CheckoutController extends StorefrontController
 
             $problems = [];
             $method = DeliveryMethod::tryFrom($values['method']);
+            $refs = ['city_ref' => trim((string) $request->input('city_ref')), 'branch_ref' => trim((string) $request->input('branch_ref'))];
+            if ($method === DeliveryMethod::NovaPoshtaBranch) {
+                $values = $this->pickedFromDirectory($values, $refs);
+            }
             if ($method === null) {
                 $problems['method'] = 'method';
             } else {
@@ -108,7 +116,7 @@ class CheckoutController extends StorefrontController
             }
 
             if ($problems !== []) {
-                return $this->view($request, 'delivery', ['values' => $values, 'problems' => $problems])->setStatusCode(422);
+                return $this->view($request, 'delivery', ['values' => $values, 'problems' => $problems] + $this->directoryFor($refs))->setStatusCode(422);
             }
 
             $store->putDelivery($values);
@@ -188,6 +196,44 @@ class CheckoutController extends StorefrontController
         }
 
         return $step($cart, $store);
+    }
+
+    /**
+     * P-343: what the delivery step needs to offer the lists - or nothing, and then the page is the P-342 one.
+     *
+     * @param  array{city_ref?: string, branch_ref?: string}  $refs
+     * @return array{directory: bool, refs: array{city_ref: string, branch_ref: string}}
+     */
+    private function directoryFor(array $refs = []): array
+    {
+        return [
+            'directory' => app(Directory::class)->isUsable(),
+            'refs' => ['city_ref' => $refs['city_ref'] ?? '', 'branch_ref' => $refs['branch_ref'] ?? ''],
+        ];
+    }
+
+    /**
+     * P-343: a city and a branch picked from the list come as the carrier's keys; the directory's own names go into
+     * `city`, `branch_name` and `branch_address` (the fields of P-342, unchanged). A key that is not in a fresh
+     * directory picks nothing and the typed text stays, so a stale directory, a made-up key or a script that never
+     * ran leaves the request exactly what the visitor wrote.
+     *
+     * @param  array<string, string>  $values
+     * @param  array{city_ref: string, branch_ref: string}  $refs
+     * @return array<string, string>
+     */
+    private function pickedFromDirectory(array $values, array $refs): array
+    {
+        $picked = app(Directory::class)->pick($refs['city_ref'], $refs['branch_ref']);
+        if ($picked['city'] !== null) {
+            $values['city'] = $picked['city']->name;
+        }
+        if ($picked['branch'] !== null) {
+            $values['branch_name'] = $picked['branch']->name;
+            $values['branch_address'] = (string) $picked['branch']->address;
+        }
+
+        return $values;
     }
 
     /** @return array{method: string, city: string, branch_name: string, branch_address: string, address: string} */

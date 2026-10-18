@@ -1,0 +1,27 @@
+<?php
+
+namespace App\Modules\Delivery\NovaPoshta;
+
+use RuntimeException;
+
+/**
+ * P-343: the directory could not be loaded. The message is one of a fixed few and never repeats anything
+ * the carrier or the transport said: a log line made from it cannot carry the key (the key travels in the
+ * body of the request, and an echo of it would be the carrier's, not ours - so nothing is echoed).
+ */
+final class LoadFailed extends RuntimeException
+{
+    public const REASONS = [
+        'no_key' => 'The key of Nova Poshta is not set (services.nova_poshta.key).',
+        'key_expired' => 'The carrier says the key has expired.',
+        'transport' => 'The carrier did not answer.',
+        'bad_answer' => 'The carrier answered with something that is not a list of branches.',
+        'empty' => 'The carrier gave no working branch; the directory was kept as it was.',
+        'too_many_pages' => 'The carrier gave more pages than the limit; the directory was kept as it was.',
+    ];
+
+    public function __construct(public readonly string $reason)
+    {
+        parent::__construct(self::REASONS[$reason] ?? 'The directory was not loaded.');
+    }
+}
