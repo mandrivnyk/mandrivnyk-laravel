@@ -20,7 +20,8 @@ use Illuminate\Support\Facades\Log;
  */
 class NovaPoshtaLoadCommand extends Command
 {
-    protected $signature = 'nova-poshta:load {--status : Only print the state of the directory; ask no one}';
+    protected $signature = 'nova-poshta:load {--status : Only print the state of the directory; ask no one}
+        {--dry-run : Ask getCities only, write nothing, and say how many cities and calls a full load means}';
 
     protected $description = 'Load the cities and branches of Nova Poshta for the checkout (P-343), or print how fresh they are';
 
@@ -39,20 +40,43 @@ class NovaPoshtaLoadCommand extends Command
             return $this->status($directory);
         }
 
+        if ($this->option('dry-run')) {
+            return $this->dryRun($loader);
+        }
+
         try {
             $r = $loader->load();
         } catch (LoadFailed $e) {
             Log::warning('The directory of Nova Poshta was not loaded', ['reason' => $e->reason]);
             $this->components->error($e->getMessage());
+            if ($e->progress !== []) {
+                $this->line(sprintf(
+                    'Failed at %s: %d cities with a branch and %d branches had been read; none of it was kept.',
+                    $e->progress['stage'] === 'cities' ? 'getCities' : 'getWarehouses', $e->progress['cities'] ?? 0, $e->progress['branches'] ?? 0,
+                ));
+            }
             $this->line('The directory was left as it was.');
             $this->status($directory);
 
             return self::FAILURE;
         }
 
-        $this->line(sprintf('Loaded %d cities and %d branches (rows without a city name or a key: %d).', $r['cities'], $r['branches'], $r['skipped']));
+        $this->line(sprintf('Loaded %d cities and %d branches (skipped: %d).', $r['cities'], $r['branches'], $r['skipped']));
+        foreach ($r['skipped_why'] as $why => $n) {
+            $this->line(sprintf('  skipped, %s: %d', str_replace('_', ' ', $why), $n));
+        }
         $this->line(sprintf('Gone from the carrier\'s list and removed: %d cities, %d branches.', $r['removed_cities'], $r['removed_branches']));
         $this->secondNames($directory);
+        if ($r['failed_cities'] > 0) {
+            $this->components->error(sprintf(
+                '%d cities did not answer and were skipped; their earlier rows stay. First: %s.',
+                $r['failed_cities'], implode(', ', $r['failed_names']),
+            ));
+            $this->stale($directory);
+            Log::warning('Cities of Nova Poshta were skipped in a load', ['count' => $r['failed_cities']]);
+
+            return self::FAILURE;
+        }
         $this->components->info('Done.');
 
         return self::SUCCESS;
@@ -68,6 +92,30 @@ class NovaPoshtaLoadCommand extends Command
         ));
     }
 
+    /** P-358: how many cities carry rows older than the last load, and since when. */
+    private function stale(Directory $directory): void
+    {
+        $stale = $directory->staleCities();
+        $this->line(sprintf('Stale cities (rows older than the last load): %d%s.', $stale['count'], $stale['since'] === null ? '' : ', the oldest since '.$stale['since']->toDateTimeString()));
+    }
+
+    /** P-358: one call, to getCities; nothing is written. A full load walks each city: at least one call each, at most 30 pages each. */
+    private function dryRun(Loader $loader): int
+    {
+        try {
+            $r = $loader->dryRun();
+        } catch (LoadFailed $e) {
+            $this->components->error($e->getMessage());
+
+            return self::FAILURE;
+        }
+
+        $this->line(sprintf('Dry run: nothing was written. The carrier lists %d cities (%d rows without a key or a name left out).', $r['cities'], $r['skipped']));
+        $this->line(sprintf('A full load would make %d calls at least (one getCities and one getWarehouses a city) and %d at most (30 pages a city).', $r['calls_min'], $r['calls_max']));
+
+        return self::SUCCESS;
+    }
+
     private function status(Directory $directory): int
     {
         $state = $directory->state();
@@ -77,6 +125,7 @@ class NovaPoshtaLoadCommand extends Command
             $state, $load?->finished_at?->toDateTimeString() ?? 'never', NovaPoshtaCity::query()->count(), NovaPoshtaBranch::query()->count(), $directory->freshDays(),
         ));
         $this->secondNames($directory);
+        $this->stale($directory);
         if ($state !== 'fresh') {
             $this->components->warn('The checkout asks for the city and the branch as plain text.');
         }

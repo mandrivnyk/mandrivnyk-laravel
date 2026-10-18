@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Tests\Concerns\CreatesStorefrontRecords;
+use Tests\Support\Delivery\FakeCarrier;
 use Tests\TestCase;
 
 /**
@@ -75,7 +76,7 @@ class NovaPoshtaSecondNameTest extends TestCase
     {
         Http::swap(new HttpFactory);
         Http::preventStrayRequests();
-        Http::fake(['api.novaposhta.ua/*' => Http::response(['success' => true, 'data' => $rows])]);
+        Http::fake(['api.novaposhta.ua/*' => FakeCarrier::answering($rows)]);
         $this->assertSame(0, Artisan::call('nova-poshta:load'), Artisan::output());
     }
 
@@ -238,7 +239,7 @@ class NovaPoshtaSecondNameTest extends TestCase
     {
         $this->assertSame(0, NovaPoshtaLoad::query()->count());
 
-        foreach (['/nova-poshta/cities/?q=Ки&lang=ru', '/nova-poshta/cities/?q=Ки', '/nova-poshta/branches/?city='.self::KYIV.'&lang=ru'] as $path) {
+        foreach (['/nova-poshta/cities/?q=Ки&lang=ru', '/nova-poshta/cities/?q=Ки', '/nova-poshta/branches/?city='.self::KYIV.'&lang=ru', '/nova-poshta/branches/?city='.self::KYIV] as $path) {
             $this->get($this->at($path))->assertOk()->assertExactJson(['data' => []])->assertHeader('X-Robots-Tag', 'noindex');
         }
         $this->get($this->at('/sitemap.xml'))->assertOk();

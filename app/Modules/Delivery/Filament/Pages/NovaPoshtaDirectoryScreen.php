@@ -40,12 +40,14 @@ class NovaPoshtaDirectoryScreen extends Page
     }
 
     /**
-     * @return array{state: string, cities: int, branches: int, loaded: ?string, age_days: ?int, fresh_days: int}
+     * @return array{state: string, cities: int, branches: int, loaded: ?string, age_days: ?int, fresh_days: int, stale_cities: int, stale_since: ?string}
      */
     public function summary(): array
     {
         $directory = app(Directory::class);
         $loadedAt = $directory->lastLoad()?->finished_at;
+        // P-358: the cities the last load could not refresh keep their rows under an older load. The owner sees how many and since when.
+        $stale = $directory->staleCities();
 
         return [
             'state' => $directory->state(),
@@ -54,6 +56,8 @@ class NovaPoshtaDirectoryScreen extends Page
             'loaded' => $loadedAt ? ShopTime::format($loadedAt) : null,
             'age_days' => $loadedAt ? (int) $loadedAt->diffInDays(now(), true) : null,
             'fresh_days' => $directory->freshDays(),
+            'stale_cities' => $stale['count'],
+            'stale_since' => $stale['since'] ? ShopTime::format($stale['since']) : null,
         ];
     }
 }

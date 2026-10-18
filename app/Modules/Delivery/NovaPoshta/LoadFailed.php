@@ -15,12 +15,17 @@ final class LoadFailed extends RuntimeException
         'no_key' => 'The key of Nova Poshta is not set (services.nova_poshta.key).',
         'key_expired' => 'The carrier says the key has expired.',
         'transport' => 'The carrier did not answer.',
-        'bad_answer' => 'The carrier answered with something that is not a list of branches.',
+        'bad_answer' => 'The carrier answered with something that is not a list.',
+        'no_cities' => 'The carrier gave no city (getCities); the directory was kept as it was.',
         'empty' => 'The carrier gave no working branch; the directory was kept as it was.',
         'too_many_pages' => 'The carrier gave more pages than the limit; the directory was kept as it was.',
     ];
 
-    public function __construct(public readonly string $reason)
+    /**
+     * @param  array{stage?: string, cities?: int, branches?: int}  $progress  P-358: how far the load had got when it failed (the
+     *                                                                          call that failed and the numbers read before it), for the command to say as numbers
+     */
+    public function __construct(public readonly string $reason, public readonly array $progress = [])
     {
         parent::__construct(self::REASONS[$reason] ?? 'The directory was not loaded.');
     }

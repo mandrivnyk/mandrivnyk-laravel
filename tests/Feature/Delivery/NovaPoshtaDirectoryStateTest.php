@@ -8,6 +8,8 @@ use App\Modules\Delivery\Filament\Pages\NovaPoshtaDirectoryScreen;
 use App\Modules\Delivery\Models\NovaPoshtaBranch;
 use App\Modules\Delivery\Models\NovaPoshtaCity;
 use App\Modules\Delivery\Models\NovaPoshtaLoad;
+use App\Modules\Delivery\NovaPoshta\Directory;
+use App\Modules\Rental\ShopTime;
 use App\Access\Actions\CreateRole;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
@@ -118,6 +120,29 @@ class NovaPoshtaDirectoryStateTest extends TestCase
             ->assertSee('Довідника немає: міст 0, відділень 0.')
             ->assertSee('ніколи')
             ->assertSee('class="adm-np-warn"', false);
+    }
+
+    /** P-358: a city the night run could not refresh keeps its rows, and the screen says how many such cities there are and since when. */
+    public function test_the_screen_says_how_many_cities_are_stale_and_since_when(): void
+    {
+        $this->directory(1);
+        $this->actingAs($this->user(Power::Setup));
+
+        $this->get(NovaPoshtaDirectoryScreen::getUrl())->assertOk()
+            ->assertSee('data-np-stale>0<', false)
+            ->assertDontSee('data-np-stale-since', false);
+
+        // The next load got one city through and skipped the other, which keeps its rows under the older load.
+        $skipped = NovaPoshtaLoad::query()->sole();
+        $last = NovaPoshtaLoad::create(['finished_at' => now(), 'cities' => 1, 'branches' => 3]);
+        NovaPoshtaCity::query()->where('ref', 'b')->update(['load_id' => $last->id]);
+
+        $this->get(NovaPoshtaDirectoryScreen::getUrl())->assertOk()
+            ->assertSee('data-np-stale>1<', false)
+            ->assertSee('data-np-stale-since>'.ShopTime::format($skipped->finished_at).'<', false)
+            ->assertSee('і їх рядки лежать з '.ShopTime::format($skipped->finished_at));
+
+        $this->assertSame(1, app(Directory::class)->staleCities()['count'], 'the screen and the directory say the same');
     }
 
     public function test_the_screen_reads_the_rule_the_command_status_reads(): void

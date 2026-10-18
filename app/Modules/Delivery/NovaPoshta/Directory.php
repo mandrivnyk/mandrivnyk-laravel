@@ -146,6 +146,27 @@ final class Directory
         ];
     }
 
+    /**
+     * P-358: cities the last load could not refresh. Such a city keeps its rows from an earlier load and so carries an older `load_id`
+     * than the last finished load; `since` is when the oldest of those loads finished.
+     *
+     * @return array{count: int, since: ?\Illuminate\Support\Carbon}
+     */
+    public function staleCities(): array
+    {
+        $last = $this->lastLoad();
+        if ($last === null) {
+            return ['count' => 0, 'since' => null];
+        }
+        $ids = NovaPoshtaCity::query()->where('load_id', '!=', $last->id)->distinct()->pluck('load_id');
+        $since = $ids->isEmpty() ? null : NovaPoshtaLoad::query()->whereIn('id', $ids)->min('finished_at');
+
+        return [
+            'count' => NovaPoshtaCity::query()->where('load_id', '!=', $last->id)->count(),
+            'since' => $since === null ? null : \Illuminate\Support\Carbon::parse($since),
+        ];
+    }
+
     private static function key(string $text): string
     {
         return mb_strtolower(trim($text));
