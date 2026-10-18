@@ -397,12 +397,12 @@
 | P-340 | [Калькулятор](P-340-the-calculator-on-the-product-page.md) | porter | done |
 | P-341 | [Кошик](P-341-the-cart-that-never-refuses.md) | porter | done |
 | P-342 | [Чекаут і заявка](P-342-the-checkout-makes-a-request-not-a-booking.md) | porter | done |
-| P-343 | [Довідник НП](P-343-the-nova-poshta-directory.md) | porter | review |
+| P-343 | [Довідник НП](P-343-the-nova-poshta-directory.md) | porter | done |
 | P-344 | [Сторінки міток](P-344-tags-are-text-with-nowhere-to-go.md) | porter | todo |
 | P-345 | [Решта старих адрес](P-345-find-every-remaining-old-address.md) | porter | todo |
 | P-346 | [Заголовки статичних](P-346-static-pages-have-no-titles-of-their-own.md) | porter | todo |
 | P-347 | [Головна й блог у звірку](P-347-eighteen-addresses-already-agree.md) | porter | todo |
-| P-348 | [Правило дати на вітрині](P-348-the-storefront-rule-guarded-in-substance.md) | porter | review |
+| P-348 | [Правило дати на вітрині](P-348-the-storefront-rule-guarded-in-substance.md) | porter | done |
 | P-349 | [Образи соцкарток](P-349-the-home-page-shares-without-a-picture.md) | porter | todo |
 | P-350 | [Краї опису](P-350-four-descriptions-end-with-a-stray-newline.md) | porter | todo |
 | P-351 | [Порядок у сторожі наявності](P-351-the-guard-is-green-by-luck-of-the-worker.md) | porter | todo |
