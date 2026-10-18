@@ -417,6 +417,8 @@
 | P-360 | [JSON-LD поза каталогом](P-360-the-pages-that-publish-no-structured-data.md) | porter | todo |
 | P-361 | [Попередження видно](P-361-in-the-light-theme-the-warning-is-invisible.md) | porter | review |
 | P-362 | [Межа тесту чиста](P-362-livewire-state-leaks-between-tests.md) | porter | todo |
+| P-363 | [Автор поста](P-363-the-posts-have-no-author-name.md) | etl-builder | todo |
+| P-364 | [Одномовна сторінка](P-364-one-language-page-answers-500.md) | porter | todo |
 
 ## Порядок роботи
 
