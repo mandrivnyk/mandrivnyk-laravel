@@ -67,7 +67,9 @@ class SitesSnapshotParityCommand extends Command
         foreach (KnownAddressGaps::notCompared() as $class => [$listed, $reason]) {
             $this->line("  not compared, {$class}: ".count($result->blind[$class] ?? [])." (listed {$listed}) - {$reason}");
         }
-        foreach (array_unique([...array_keys($result->typesBlindMeasure), ...array_keys(KnownAddressGaps::typesNotCompared())]) as $class) {
+        $typesBlindClasses = array_unique([...array_keys($result->typesBlindMeasure), ...array_keys(KnownAddressGaps::typesNotCompared())]);
+        $typesBlindClasses === [] && $this->line('  types not compared: no class (every class with types is compared)');
+        foreach ($typesBlindClasses as $class) {
             $reason = KnownAddressGaps::typesNotCompared()[$class][1] ?? 'not listed';
             $this->line("  types not compared, {$class}: ".$result->typesVerdict($class)['line']." ({$reason})");
         }

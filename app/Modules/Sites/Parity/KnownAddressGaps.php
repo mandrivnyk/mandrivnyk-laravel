@@ -77,21 +77,16 @@ final class KnownAddressGaps
     }
 
     /**
-     * P-347: the same for the JSON-LD types, which are NOT the same set as the text. P-360: the static pages (13 with the
-     * eight types of the shop's block, the two FAQ pages with eleven) print theirs and are compared, so the class `static`
-     * has no row. The blog posts are the one class left: 14 of the 16 blog addresses carry BlogPosting, Organization, Person
-     * and WebPage in the snapshot, and our post prints BlogPosting, Organization and WebPage but NO Person - the author's name
-     * is not in our data (`author_name` is empty for all 14, legacy takes it from the contact the post belongs to), and a
-     * name is not made up. Bringing the posts in before the name is would turn the run red on fourteen addresses; the verdict
-     * on each run says how many print types and how many agree. The two blog indexes have none on either side and ARE compared.
-     * A class here that is dropped from the list while its pages are still not compared is drift, and fails the run.
+     * P-347: the same for the JSON-LD types, which are NOT the same set as the text. P-360: the static pages print theirs and
+     * are compared. P-363: the blog posts were the one class left, because our post printed no Person (`author_name` was empty);
+     * the name now comes from the contact the post belongs to, as legacy prints it, so the posts print the four types and are
+     * compared too. The list is empty and stays a list: a class that is not compared must be put here with a reason and a date,
+     * and a class here that is dropped while its pages are still not compared is drift, and fails the run.
      *
      * @return array<string, array{0: int, 1: string, 2: string}>
      */
     public static function typesNotCompared(): array
     {
-        return [
-            self::CLASS_BLOG => [14, 'the posts print BlogPosting, Organization and WebPage but not Person: the author name is not in our data (P-360); the verdict is measured on every run, not written here', '2026-10-18'],
-        ];
+        return [];
     }
 }

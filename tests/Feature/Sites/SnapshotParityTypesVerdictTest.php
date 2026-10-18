@@ -11,7 +11,8 @@ use Tests\TestCase;
  * P-359: the line about the JSON-LD types that are not compared says what THIS run measured - how many addresses of
  * the class are blind, how many print types here, how many have them in the snapshot - and a verdict in words,
  * from the HTML the comparison already holds. No pinned number: the day the posts print types, the verdict moves.
- * No database: the transport is a closure.
+ * No database: the transport is a closure. P-363: the posts are compared by type, so the blind class that carries the
+ * verdict here is `static` (the two pages, named to no run); the blog posts print no blind types any more.
  */
 class SnapshotParityTypesVerdictTest extends TestCase
 {
@@ -59,21 +60,21 @@ class SnapshotParityTypesVerdictTest extends TestCase
         config(['sites.blogs' => [['path' => 'news']]]);
         $result = $this->measured();
 
-        $this->assertSame(['blind' => 14, 'ours' => 0, 'theirs' => 14, 'same' => 0], $result->typesBlindMeasure['blog']);
+        $this->assertArrayNotHasKey('blog', $result->typesBlindMeasure, 'P-363: the posts are compared by type');
         $this->assertSame(['blind' => 2, 'ours' => 0, 'theirs' => 2, 'same' => 0], $result->typesBlindMeasure['static']);
-        $this->assertSame('у нас порожньо', $result->typesVerdict('blog')['verdict']);
+        $this->assertSame('немає сліпих', $result->typesVerdict('blog')['verdict']);
         $this->assertSame('у нас порожньо', $result->typesVerdict('static')['verdict']);
-        $this->assertStringContainsString('0 of 14 print types here, 14 of 14 have them in the snapshot', $result->typesVerdict('blog')['line']);
+        $this->assertStringContainsString('0 of 2 print types here, 2 of 2 have them in the snapshot', $result->typesVerdict('static')['line']);
     }
 
-    public function test_one_post_that_prints_a_type_moves_the_verdict_to_one_of_fourteen(): void
+    public function test_one_page_that_prints_a_type_moves_the_verdict_to_one_of_two(): void
     {
         config(['sites.blogs' => [['path' => 'news']]]);
-        $result = $this->measured(['/news/post-3/']);
+        $result = $this->measured(['/kontakti/']);
 
-        $this->assertSame('різняться', $result->typesVerdict('blog')['verdict']);
-        $this->assertStringContainsString('1 of 14 print types here', $result->typesVerdict('blog')['line']);
-        $this->assertSame('у нас порожньо', $result->typesVerdict('static')['verdict'], 'the other class does not move');
+        $this->assertSame('різняться', $result->typesVerdict('static')['verdict']);
+        $this->assertStringContainsString('1 of 2 print types here', $result->typesVerdict('static')['line']);
+        $this->assertSame('немає сліпих', $result->typesVerdict('blog')['verdict'], 'the other class does not move');
     }
 
     public function test_the_class_that_came_to_agree_is_named_a_candidate(): void
@@ -81,10 +82,10 @@ class SnapshotParityTypesVerdictTest extends TestCase
         config(['sites.blogs' => [['path' => 'news']]]);
         $result = $this->measured([...$this->posts(), '/kontakti/', '/faq/']);
 
-        $this->assertSame('збігаються', $result->typesVerdict('blog')['verdict']);
-        $this->assertTrue($result->typesVerdict('blog')['candidate']);
-        $this->assertStringContainsString('кандидат на введення в порівняння', $result->typesVerdict('blog')['line']);
-        $this->assertFalse($this->measured()->typesVerdict('blog')['candidate']);
+        $this->assertSame('збігаються', $result->typesVerdict('static')['verdict']);
+        $this->assertTrue($result->typesVerdict('static')['candidate']);
+        $this->assertStringContainsString('кандидат на введення в порівняння', $result->typesVerdict('static')['line']);
+        $this->assertFalse($this->measured()->typesVerdict('static')['candidate']);
     }
 
     public function test_a_class_with_nothing_blind_says_so(): void

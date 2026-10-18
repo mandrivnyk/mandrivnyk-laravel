@@ -165,7 +165,7 @@ final class SnapshotParity
                 }
 
                 if ($withTypes && $expected->status === 200) {
-                    if (self::isLanding($path) || in_array(ParityResult::kind($path), self::TYPE_KINDS, true) || in_array($path, $staticPages, true) || ($homeAndBlog && self::isHomeOrBlog($path) && ! self::isBlogPost($path))) {
+                    if (self::isLanding($path) || in_array(ParityResult::kind($path), self::TYPE_KINDS, true) || in_array($path, $staticPages, true) || ($homeAndBlog && self::isHomeOrBlog($path))) {
                         $typesCompared++;
                         $expectedTypes = array_values($expected->jsonLdTypes);
                         sort($expectedTypes, SORT_STRING);
@@ -255,13 +255,6 @@ final class SnapshotParity
         }
 
         return in_array($kind, array_column((array) config('sites.blogs'), 'path'), true) ? KnownAddressGaps::CLASS_BLOG : KnownAddressGaps::CLASS_STATIC;
-    }
-
-    /** P-347: a blog address below the blog's own index (`/news/<post>/`, `/turistichniy-prokat-mandrivnyk/<post>/`). */
-    public static function isBlogPost(string $path): bool
-    {
-        return self::blindClass($path) === KnownAddressGaps::CLASS_BLOG
-            && count(explode('/', trim((string) preg_replace('~^/ru(?=/|$)~', '', $path), '/'))) > 1;
     }
 
     /** P-347: the home page or a blog address - the two classes {@see self::blindClass()} names `home` and `blog`. */

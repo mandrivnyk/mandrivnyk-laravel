@@ -42,7 +42,7 @@ class SnapshotParityHomeAndBlogTest extends TestCase
         return (new SnapshotParity($fetch))->run($this->snapshot(), 'http://ours', withText: true, withTypes: true, homeAndBlog: $homeAndBlog, knownTypesBlind: $typesBlind);
     }
 
-    public function test_not_asked_they_stay_blind_and_asked_they_are_compared_but_the_posts_types(): void
+    public function test_not_asked_they_stay_blind_and_asked_they_are_compared_the_posts_types_too(): void
     {
         $blind = $this->parity(false);
         $this->assertSame([2, 2], [count($blind->blind['home']), count($blind->blind['blog'])]);
@@ -53,12 +53,12 @@ class SnapshotParityHomeAndBlogTest extends TestCase
         $this->assertSame([], $asked->blind['home'] ?? []);
         $this->assertSame([], $asked->blind['blog'] ?? []);
         $this->assertSame([4, 1], [$asked->textCompared, $asked->textSkipped]);
-        $this->assertSame([3, 2], [$asked->typesCompared, $asked->typesSkipped], 'home, ru home and the blog index; not the post, not the static page');
-        $this->assertSame(['blog' => ['/news/a-post/'], 'static' => ['/kontakti/']], $asked->typesBlind);
+        $this->assertSame([4, 1], [$asked->typesCompared, $asked->typesSkipped], 'P-363: home, ru home, the blog index and the post; not the static page');
+        $this->assertSame(['static' => ['/kontakti/']], $asked->typesBlind);
         $this->assertSame([], $asked->mismatches);
     }
 
-    public function test_a_wrong_home_title_or_blog_title_or_index_type_is_an_unexplained_mismatch_and_a_posts_type_is_not_looked_at(): void
+    public function test_a_wrong_home_title_or_blog_title_or_index_type_or_a_posts_type_is_an_unexplained_mismatch(): void
     {
         $home = $this->parity(true, ['/' => ['Another title', 'WebSite']]);
         $this->assertCount(1, $home->mismatches);
@@ -72,21 +72,23 @@ class SnapshotParityHomeAndBlogTest extends TestCase
         $this->assertCount(1, $index->mismatches);
         $this->assertSame(['json_ld_types'], array_keys($index->mismatches[0]['fields']));
 
-        $this->assertSame([], $this->parity(true, ['/news/a-post/' => ['Title /news/a-post/', 'Article']])->mismatches, 'the types of a post are the named blind zone');
+        $postType = $this->parity(true, ['/news/a-post/' => ['Title /news/a-post/', 'Article']]);
+        $this->assertCount(1, $postType->mismatches, 'P-363: the types of a post are compared now');
+        $this->assertSame(['json_ld_types'], array_keys($postType->mismatches[0]['fields']));
         $this->assertSame([], $this->parity(false, ['/' => ['Another title', 'WebSite']])->mismatches, 'not asked, nobody looks');
     }
 
     public function test_the_blind_zone_of_the_types_is_pinned_by_class_and_count(): void
     {
-        $pinned = ['blog' => [1, 'r', '2026-10-18'], 'static' => [1, 'r', '2026-10-18']];
+        $pinned = ['static' => [1, 'r', '2026-10-18']];
         $this->assertTrue($this->parity(true, [], $pinned)->clean());
 
-        $unlisted = $this->parity(true, [], ['static' => [1, 'r', '2026-10-18']]);
-        $this->assertSame(['blog' => ['expected' => 0, 'actual' => 1]], $unlisted->typesBlindDrift, 'a class dropped from the list while its pages are still not compared');
+        $unlisted = $this->parity(true, [], []);
+        $this->assertSame(['static' => ['expected' => 0, 'actual' => 1]], $unlisted->typesBlindDrift, 'a class dropped from the list while its pages are still not compared');
         $this->assertFalse($unlisted->clean());
 
-        $more = $this->parity(true, [], ['blog' => [2, 'r', '2026-10-18'], 'static' => [1, 'r', '2026-10-18']]);
-        $this->assertSame(['blog' => ['expected' => 2, 'actual' => 1]], $more->typesBlindDrift);
+        $more = $this->parity(true, [], ['static' => [2, 'r', '2026-10-18']]);
+        $this->assertSame(['static' => ['expected' => 2, 'actual' => 1]], $more->typesBlindDrift);
         $this->assertFalse($more->clean());
     }
 }
