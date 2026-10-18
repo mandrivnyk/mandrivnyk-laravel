@@ -386,7 +386,7 @@
 | P-329 | [Стара адреса поста](P-329-the-renamed-post-keeps-its-old-address.md) | porter | done |
 | P-330 | [Інверсія маршрутів](P-330-production-inverted-the-routes.md) | etl-builder | done |
 | P-331 | [Імпорт не прибирає](P-331-imports-keep-what-the-source-deleted.md) | etl-builder | done |
-| P-332 | [Доробка головної](P-332-the-home-page-owes-four-answers.md) | porter | todo |
+| P-332 | [Доробка головної](P-332-the-home-page-owes-four-answers.md) | porter | review |
 | P-333 | [Прибрати зникле](P-333-remove-what-the-source-no-longer-has.md) | etl-builder | todo |
 | P-334 | [Текст товару](P-334-the-product-text-is-never-printed.md) | porter | todo |
 | P-335 | [SEO-тексти категорій](P-335-nineteen-seo-templates-tied-to-category-ids.md) | porter | todo |
