@@ -408,7 +408,7 @@
 | P-351 | [Порядок у сторожі наявності](P-351-the-guard-is-green-by-luck-of-the-worker.md) | porter | todo |
 | P-352 | [Форма в сторожі дати](P-352-the-date-guard-is-pinned-to-four-spaces.md) | porter | todo |
 | P-353 | [Поля довідника](P-353-the-directory-fields-come-from-the-tree.md) | porter | done |
-| P-354 | [Стан довідника](P-354-a-directory-nobody-can-see.md) | porter | review |
+| P-354 | [Стан довідника](P-354-a-directory-nobody-can-see.md) | porter | done |
 | P-355 | [Тривалість на екрані](P-355-how-long-the-executor-worked.md) | porter | done |
 | P-356 | [Відповіді мітки](P-356-two-tag-addresses-answer-the-wrong-thing.md) | porter | done |
 | P-357 | [Сховані товари й ключ](P-357-the-hidden-product-rule-and-the-key.md) | porter | todo |
