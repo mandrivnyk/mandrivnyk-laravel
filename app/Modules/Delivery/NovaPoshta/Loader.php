@@ -10,6 +10,27 @@ use Illuminate\Support\Facades\Http;
 use Throwable;
 
 /**
+ * P-353: WHERE EACH FIELD COMES FROM. Checked against the carrier's client that production used for years
+ * (legacy/prokat, relative paths below; `API` = wa-plugins/shipping/novaposhta2/lib/classes/novaposhta2Api.class.php,
+ * `NP` = wa-apps/shop/plugins/prokat/lib/classes/shopProkatNovaPoshta.class.php, `SHIP` = wa-plugins/shipping/novaposhta2/lib/novaposhta2Shipping.class.php).
+ *
+ *   request: `Address` / `getWarehouses` (API:152-171, NP:63); `CityRef` (API:165, NP:63), `Page` (API:166, NP:63, 1-based in NP);
+ *            `Limit` 500 and `Language` UA (NP:63)                                          CONFIRMED
+ *   Ref (branch)                                       API:797, NP:67                       CONFIRMED
+ *   Description (branch)                               API:221, NP:67                       CONFIRMED
+ *   DescriptionRu (branch)                             API:222, SHIP:964                    CONFIRMED (read from the same row as Description, API:221-222)
+ *   Number                                             NP:67                                CONFIRMED
+ *   CategoryOfWarehouse = Postomat                     NP:65                                CONFIRMED
+ *   WarehouseStatus = Working                          NP:66                                CONFIRMED
+ *   CityRef (as a field of a branch row)               only ever sent, never read           NOT CONFIRMED (the city's own `Ref` from getCities is what SHIP:887 hands to getWarehouses)
+ *   CityDescription, CityDescriptionRu                 0 occurrences in the tree            NOT CONFIRMED (the tree takes a city's name from getCities: `Description` API:771, `DescriptionRu` SHIP:850)
+ *   SettlementAreaDescription                          0 occurrences                        NOT CONFIRMED (`AreaDescription` is read from getCities, NP:53)
+ *   ShortAddress                                       0 occurrences                        NOT CONFIRMED
+ *
+ * NOT CONFIRMED either: a `getWarehouses` WITHOUT `CityRef` - API:162 returns nothing for an empty city, NP always sends one, and
+ * SHIP:887 too; the whole-country call this loader makes is not in the tree. Pages: NP:62-69 asks 1..30 and stops at a page of
+ * fewer than 500 rows (this loader: up to {@see self::MAX_PAGES}, same stop). The first real load with the key is the only proof left.
+ *
  * P-343: the ONLY place in the application that speaks to the carrier's server. It is called by the console
  * command alone - never while a page is being answered (the checkout reads {@see Directory}).
  *
@@ -90,11 +111,15 @@ final class Loader
                     continue;
                 }
                 $area = trim((string) ($row['SettlementAreaDescription'] ?? $row['AreaDescription'] ?? ''));
-                $cities[$cityRef] = ['ref' => $cityRef, 'name' => mb_substr($cityName, 0, 255), 'area' => $area === '' ? null : mb_substr($area, 0, 255)];
+                $cities[$cityRef] = [
+                    'ref' => $cityRef, 'name' => mb_substr($cityName, 0, 255), 'name_ru' => self::second($row['CityDescriptionRu'] ?? null),
+                    'area' => $area === '' ? null : mb_substr($area, 0, 255),
+                ];
                 $address = trim((string) ($row['ShortAddress'] ?? ''));
                 $branches[$ref] = [
                     'ref' => $ref, 'city_ref' => $cityRef, 'number' => max(0, (int) ($row['Number'] ?? 0)),
-                    'name' => mb_substr($name, 0, 255), 'address' => $address === '' ? null : mb_substr($address, 0, 255),
+                    'name' => mb_substr($name, 0, 255), 'name_ru' => self::second($row['DescriptionRu'] ?? null),
+                    'address' => $address === '' ? null : mb_substr($address, 0, 255),
                 ];
             }
 
@@ -102,6 +127,14 @@ final class Loader
                 return [$cities, $branches, $skipped];
             }
         }
+    }
+
+    /** The Russian name of a row: what the carrier gave, trimmed; nothing (not the Ukrainian one) when it gave none. */
+    private static function second(mixed $value): ?string
+    {
+        $value = is_string($value) ? trim($value) : '';
+
+        return $value === '' ? null : mb_substr($value, 0, 255);
     }
 
     /** @return list<mixed> */
@@ -143,13 +176,13 @@ final class Loader
             foreach (array_chunk(array_values($cities), 500) as $chunk) {
                 NovaPoshtaCity::query()->upsert(
                     array_map(fn (array $r): array => $r + ['load_id' => $load->id, 'created_at' => $now, 'updated_at' => $now], $chunk),
-                    ['ref'], ['name', 'area', 'load_id', 'updated_at'],
+                    ['ref'], ['name', 'name_ru', 'area', 'load_id', 'updated_at'],
                 );
             }
             foreach (array_chunk(array_values($branches), 500) as $chunk) {
                 NovaPoshtaBranch::query()->upsert(
                     array_map(fn (array $r): array => $r + ['load_id' => $load->id, 'created_at' => $now, 'updated_at' => $now], $chunk),
-                    ['ref'], ['city_ref', 'number', 'name', 'address', 'load_id', 'updated_at'],
+                    ['ref'], ['city_ref', 'number', 'name', 'name_ru', 'address', 'load_id', 'updated_at'],
                 );
             }
 

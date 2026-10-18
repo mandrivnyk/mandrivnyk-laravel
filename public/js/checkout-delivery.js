@@ -5,6 +5,10 @@
  * directory is fresh; without them this file is not even loaded. The lists come from our own server, never from the
  * carrier's. The fields stay plain text: whatever fails here (no list, a slow answer, an old browser) leaves the
  * visitor typing, and the request goes through. A pick is remembered in two hidden keys the server checks again.
+ *
+ * P-353: the lists come in the language of the page (data-np-lang, sent as ?lang=). A name is matched to a row by its
+ * text, so when two rows show the same text (the server says `ambiguous`) NOTHING is picked: the text stays as it was
+ * written, no key and no address are set, and a note says so. It never takes "the first".
  */
 (function () {
     'use strict';
@@ -16,6 +20,8 @@
 
     var citiesUrl = form.getAttribute('data-np-cities');
     var branchesUrl = form.getAttribute('data-np-branches');
+    var lang = form.getAttribute('data-np-lang') === 'ru' ? 'ru' : 'uk';
+    var note = document.getElementById('np-ambiguous');
     var city = form.elements.city;
     var cityRef = form.elements.city_ref;
     var branch = form.elements.branch_name;
@@ -44,13 +50,24 @@
             option.value = valueOf(item);
             option.label = labelOf(item);
             list.appendChild(option);
-            map[option.value] = item;
+            if (map[option.value] || item.ambiguous) {
+                // the same text twice: remembered as a clash, never as one of the two
+                map[option.value] = {ambiguous: true};
+            } else {
+                map[option.value] = item;
+            }
         });
         return map;
     }
 
+    function say(on) {
+        if (note) {
+            note.hidden = !on;
+        }
+    }
+
     function loadBranches(ref) {
-        get(branchesUrl + '?city=' + encodeURIComponent(ref)).then(function (body) {
+        get(branchesUrl + '?city=' + encodeURIComponent(ref) + '&lang=' + lang).then(function (body) {
             if (cityRef.value === ref) {
                 branches = fill(branchList, body.data, function (b) { return b.name; }, function (b) { return b.address; });
             }
@@ -78,6 +95,13 @@
 
     city.addEventListener('input', function () {
         var picked = cities[city.value];
+        if (picked && picked.ambiguous) {
+            cityRef.value = '';
+            forgetBranch();
+            say(true);
+            return;
+        }
+        say(false);
         if (picked) {
             city.value = picked.name;
             if (cityRef.value !== picked.ref) {
@@ -95,7 +119,7 @@
             return;
         }
         timer = window.setTimeout(function () {
-            get(citiesUrl + '?q=' + encodeURIComponent(typed)).then(function (body) {
+            get(citiesUrl + '?q=' + encodeURIComponent(typed) + '&lang=' + lang).then(function (body) {
                 cities = fill(cityList, body.data, function (c) { return c.label; }, function (c) { return c.label; });
             }).catch(function () {});
         }, 200);
@@ -103,6 +127,12 @@
 
     branch.addEventListener('input', function () {
         var picked = branches[branch.value];
+        if (picked && picked.ambiguous) {
+            branchRef.value = '';
+            say(true);
+            return;
+        }
+        say(false);
         if (picked) {
             branchRef.value = picked.ref;
             address.value = picked.address;

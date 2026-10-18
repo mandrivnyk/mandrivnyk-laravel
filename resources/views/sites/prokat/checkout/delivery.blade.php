@@ -3,7 +3,8 @@
      branch are text fields. Every field is shown, none is hidden by a script: only those of the chosen way are kept.
      P-343: $directory is true when our copy of the carrier's directory is fresh. Then the city and the branch fields can
      be picked from lists (public/js/checkout-delivery.js, which asks OUR two addresses, never the carrier) and two hidden
-     keys, $refs, carry the pick. When it is false there is no script, no hidden key and no list: the fields are plain text
+     keys, $refs, carry the pick. P-353: data-np-lang is the language of the page (the lists come in it); #np-ambiguous is
+     shown by the script only when two rows have the same text and nothing was picked. When it is false there is no script, no hidden key and no list: the fields are plain text
      and the request goes through all the same. --}}
 @extends('sites.prokat.layouts.app', ['title' => __('sites.checkout.title'), 'noindex' => true])
 
@@ -12,7 +13,7 @@
     @include('sites.prokat.checkout.steps')
 
     <form method="post" action="{{ $deliveryUrl }}" class="checkout__form" novalidate
-          @if ($directory) data-np-cities="/nova-poshta/cities/" data-np-branches="/nova-poshta/branches/" @endif>
+          @if ($directory) data-np-cities="/nova-poshta/cities/" data-np-branches="/nova-poshta/branches/" data-np-lang="{{ app()->getLocale() === 'ru' ? 'ru' : 'uk' }}" @endif>
         @csrf
         @if ($directory)
             <input type="hidden" name="city_ref" value="{{ $refs['city_ref'] }}">
@@ -52,6 +53,7 @@
         <p class="checkout__note">{{ __('sites.checkout.delivery_hint') }}</p>
         @if ($directory)
             <p class="checkout__note">{{ __('sites.checkout.np_hint') }}</p>
+            <p class="checkout__note" id="np-ambiguous" role="status" hidden>{{ __('sites.checkout.np_ambiguous') }}</p>
             <datalist id="np-cities"></datalist>
             <datalist id="np-branches"></datalist>
         @endif

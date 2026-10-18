@@ -53,10 +53,22 @@ final class Directory
     }
 
     /**
-     * Cities whose name starts with the typed text (two letters at least; legacy asks for the same minimum
-     * and the same 30 at most), a name first and its region beside it, as legacy labels them.
+     * P-353: the language a list is shown in. The two lists live at ONE address for both pages (the route is shared and
+     * cacheable, and carries no language), so the page's script says which it is in `?lang=`; anything but `ru` is
+     * Ukrainian. Read from the request here because the controller answering is not this module's to change.
+     */
+    public function language(): string
+    {
+        return request()->query('lang') === 'ru' ? 'ru' : 'uk';
+    }
+
+    /**
+     * Cities whose name (in either language) starts with the typed text (two letters at least; legacy asks for the same
+     * minimum and the same 30 at most), a name first and its region beside it, as legacy labels them. `name` and `label`
+     * are in the language of the page; where the carrier gave no Russian name the Ukrainian one is shown. `ambiguous` is
+     * true when another city shows the very same label - the script then picks nothing by that label (P-353).
      *
-     * @return list<array{ref: string, name: string, label: string}>
+     * @return list<array{ref: string, name: string, label: string, ambiguous: bool}>
      */
     public function cities(string $query): array
     {
@@ -65,26 +77,78 @@ final class Directory
             return [];
         }
 
-        return NovaPoshtaCity::query()
-            ->where('name', 'like', str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $query).'%')
-            ->orderBy('name')->orderBy('area')->limit(self::FOUND_CITIES)->get()
-            ->map(fn (NovaPoshtaCity $c): array => [
-                'ref' => $c->ref, 'name' => $c->name,
-                'label' => $c->name.($c->area !== null && $c->area !== '' ? ' — '.$c->area.' обл.' : ''),
-            ])->all();
+        $ru = $this->language() === 'ru';
+        $shown = $ru ? 'coalesce(name_ru, name)' : 'name';
+        $like = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $query).'%';
+
+        $rows = NovaPoshtaCity::query()
+            ->where(fn ($q) => $q->where('name', 'like', $like)->orWhere('name_ru', 'like', $like))
+            ->orderByRaw($shown)->orderBy('area')->limit(self::FOUND_CITIES)->get();
+
+        $twins = [];
+        if ($rows->isNotEmpty()) {
+            $names = $rows->map(fn (NovaPoshtaCity $c): string => $ru ? ($c->name_ru ?? $c->name) : $c->name)->unique()->values()->all();
+            $found = NovaPoshtaCity::query()->selectRaw("$shown as shown, area, count(*) as n")
+                ->whereRaw("$shown in (".implode(',', array_fill(0, count($names), '?')).')', $names)
+                ->groupByRaw("$shown, area")->havingRaw('count(*) > 1')->get();
+            foreach ($found as $twin) {
+                $twins[self::key($twin->shown.'|'.($twin->area ?? ''))] = true;
+            }
+        }
+
+        return $rows->map(function (NovaPoshtaCity $c) use ($ru, $twins): array {
+            $name = $ru ? ($c->name_ru ?? $c->name) : $c->name;
+
+            return [
+                'ref' => $c->ref, 'name' => $name,
+                'label' => $name.($c->area !== null && $c->area !== '' ? ' — '.$c->area.' обл.' : ''),
+                'ambiguous' => isset($twins[self::key($name.'|'.($c->area ?? ''))]),
+            ];
+        })->all();
     }
 
-    /** @return list<array{ref: string, name: string, address: string, number: int}> by branch number, as legacy sorts them */
+    /**
+     * By branch number, as legacy sorts them. `name` is in the language of the page (the Ukrainian one where the carrier
+     * gave no Russian one). `ambiguous` is true when another branch of the SAME city shows the same name: the script then
+     * picks no key by that name, because a name cannot say which of the two the visitor meant (P-353).
+     *
+     * @return list<array{ref: string, name: string, address: string, number: int, ambiguous: bool}>
+     */
     public function branches(string $cityRef): array
     {
         if (! $this->isUsable() || ! self::isRef($cityRef)) {
             return [];
         }
 
-        return NovaPoshtaBranch::query()->where('city_ref', $cityRef)->orderBy('number')->orderBy('name')->get()
-            ->map(fn (NovaPoshtaBranch $b): array => [
-                'ref' => $b->ref, 'name' => $b->name, 'address' => (string) $b->address, 'number' => $b->number,
-            ])->all();
+        $ru = $this->language() === 'ru';
+        $rows = NovaPoshtaBranch::query()->where('city_ref', $cityRef)->orderBy('number')->orderBy('name')->get();
+        $named = $rows->map(fn (NovaPoshtaBranch $b): string => $ru ? ($b->name_ru ?? $b->name) : $b->name);
+        $count = array_count_values($named->map(fn (string $n): string => self::key($n))->all());
+
+        return $rows->map(fn (NovaPoshtaBranch $b, int $i): array => [
+            'ref' => $b->ref, 'name' => $named[$i], 'address' => (string) $b->address, 'number' => $b->number,
+            'ambiguous' => $count[self::key($named[$i])] > 1,
+        ])->all();
+    }
+
+    /**
+     * P-353: how many rows show their Ukrainian name for want of a Russian one - what a Russian page falls back on.
+     *
+     * @return array{cities: int, branches: int, cities_total: int, branches_total: int}
+     */
+    public function withoutSecondName(): array
+    {
+        return [
+            'cities' => NovaPoshtaCity::query()->whereNull('name_ru')->count(),
+            'branches' => NovaPoshtaBranch::query()->whereNull('name_ru')->count(),
+            'cities_total' => NovaPoshtaCity::query()->count(),
+            'branches_total' => NovaPoshtaBranch::query()->count(),
+        ];
+    }
+
+    private static function key(string $text): string
+    {
+        return mb_strtolower(trim($text));
     }
 
     /**
