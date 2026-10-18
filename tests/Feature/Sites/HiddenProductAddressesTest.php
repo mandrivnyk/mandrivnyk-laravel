@@ -190,4 +190,45 @@ class HiddenProductAddressesTest extends TestCase
 
         $this->get($this->at('/product/baff-neck-tube-1904092/'))->assertNotFound();
     }
+
+    public function test_the_frozen_set_is_294_slugs_with_one_target_written_by_the_rule_not_294_times(): void
+    {
+        $all = RetiredHiddenProductAddresses::all();
+
+        $this->assertCount(294, $all);
+        $this->assertSame([self::ROOT], array_values(array_unique($all)), 'one target for the whole set');
+        $this->assertSame(self::ROOT, config('sites.prokat.retired_categories_target'));
+        // The target is not in the frozen block: the block holds no category at all today.
+        $source = (string) file_get_contents(app_path('Modules/Sites/Support/RetiredHiddenProductAddresses.php'));
+        $this->assertSame(0, substr_count($source, "' => 'prokat-"), 'the root is the rule, not a column');
+        $this->assertMatchesRegularExpression('~private const OWN_CATEGORY = \[\s*\];~', $source);
+    }
+
+    public function test_a_hidden_product_with_an_active_category_goes_to_its_own_and_the_rest_to_the_root(): void
+    {
+        $this->category(self::ROOT);
+        $this->category('its-own-category');
+        $this->category('own-but-not-active', active: false);
+        RetiredHiddenProductAddresses::fake(
+            ['with-category-1', 'with-category-2', 'with-inactive-own', 'no-category'],
+            ['with-category-1' => 'its-own-category', 'with-category-2' => 'its-own-category', 'with-inactive-own' => 'own-but-not-active'],
+        );
+
+        try {
+            $this->assertSame('its-own-category', RetiredHiddenProductAddresses::targetFor('with-category-1'));
+            $this->assertSame(self::ROOT, RetiredHiddenProductAddresses::targetFor('no-category'));
+            $this->assertNull(RetiredHiddenProductAddresses::targetFor('not-on-the-list'));
+
+            foreach (['' => 'its-own-category', '/ru' => 'its-own-category'] as $prefix => $own) {
+                $this->get($this->at($prefix.'/product/with-category-1/'))->assertStatus(301)->assertRedirect($this->at($prefix.'/category/'.$own.'/'));
+                $this->get($this->at($prefix.'/product/WITH+Category-2/'))->assertStatus(301)->assertRedirect($this->at($prefix.'/category/'.$own.'/'));
+                $this->get($this->at($prefix.'/product/no-category/'))->assertStatus(301)->assertRedirect($this->at($prefix.'/category/'.self::ROOT.'/'));
+                // A category that is not active here gives no address of its own, as in legacy: the root.
+                $this->get($this->at($prefix.'/product/with-inactive-own/'))->assertStatus(301)->assertRedirect($this->at($prefix.'/category/'.self::ROOT.'/'));
+            }
+            $this->get($this->at('/product/not-on-the-list/'))->assertNotFound();
+        } finally {
+            RetiredHiddenProductAddresses::fake(null);
+        }
+    }
 }

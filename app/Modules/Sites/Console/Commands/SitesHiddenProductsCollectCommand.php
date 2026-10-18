@@ -102,9 +102,16 @@ class SitesHiddenProductsCollectCommand extends Command
 
         $file = app_path('Modules/Sites/Support/RetiredHiddenProductAddresses.php');
         $source = (string) file_get_contents($file);
-        $body = "    // BEGIN LIST (written by sites:hidden-products:collect)\n    private const LIST = [\n";
+        // P-365: a set of slugs, and a category only where it is the product's OWN; the root is the rule, not a column.
+        $body = "    // BEGIN LIST (written by sites:hidden-products:collect)\n    private const SLUGS = [\n";
+        foreach (array_keys($list) as $slug) {
+            $body .= '        '.$this->literal((string) $slug).",\n";
+        }
+        $body .= "    ];\n\n    private const OWN_CATEGORY = [\n";
         foreach ($list as $slug => $target) {
-            $body .= '        '.$this->literal((string) $slug).' => '.$this->literal($target).",\n";
+            if ($target !== $catalogue) {
+                $body .= '        '.$this->literal((string) $slug).' => '.$this->literal($target).",\n";
+            }
         }
         $body .= "    ];\n    // END LIST";
         $new = preg_replace('~    // BEGIN LIST.*?// END LIST~s', str_replace(['\\', '$'], ['\\\\', '\\$'], $body), $source, 1, $count);

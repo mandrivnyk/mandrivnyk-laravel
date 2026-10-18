@@ -79,7 +79,7 @@ class RenamedProductSlugsTest extends TestCase
     public function test_the_two_retired_forms_are_the_byte_exact_forms_of_the_sql_file(): void
     {
         $this->assertSame(self::OLD_458, "kotelok-fire-maple--FMC-\xD0\xA5202-1-7L");
-        $this->assertNull(RenamedProductSlugs::movedTo(strtolower(self::OLD_415)), 'no general normalisation');
+        $this->assertNull(RenamedProductSlugs::movedTo(strtolower(self::OLD_415)), 'movedTo() normalises nothing: it is byte for byte. The registry does one NAMED normalisation of the key for the frozen maps (movedToByKey(): lower case, Cyrillic "х" as "x", letters and digits only), deliberate and limited, and the controller asks it too');
         $this->assertSame(self::NEW_415, RenamedProductSlugs::movedTo(self::OLD_415));
     }
 
