@@ -100,6 +100,7 @@ final class SnapshotParity
         $typesSkipped = 0;
         $blind = [];
         $typesBlind = [];
+        $typesMeasure = [];
         $notPages = [];
         $pinBroken = [];
 
@@ -173,7 +174,16 @@ final class SnapshotParity
                         }
                     } else {
                         $typesSkipped++;
-                        $typesBlind[self::blindClass($path)][] = $path;
+                        $class = self::blindClass($path);
+                        $typesBlind[$class][] = $path;
+                        $expectedTypes = array_values($expected->jsonLdTypes);
+                        sort($expectedTypes, SORT_STRING);
+                        $measure = $typesMeasure[$class] ?? ['blind' => 0, 'ours' => 0, 'theirs' => 0, 'same' => 0];
+                        $measure['blind']++;
+                        $measure['ours'] += $page['json_ld_types'] === [] ? 0 : 1;
+                        $measure['theirs'] += $expectedTypes === [] ? 0 : 1;
+                        $measure['same'] += $page['json_ld_types'] === $expectedTypes ? 1 : 0;
+                        $typesMeasure[$class] = $measure;
                     }
                 }
             }
@@ -229,7 +239,7 @@ final class SnapshotParity
             }
         }
 
-        return new ParityResult(total: count($snapshot->pages), checked: $checked, unanswered: $unanswered, mismatches: $mismatches, textCompared: $textCompared, textSkipped: $textSkipped, extra: $extra, typesCompared: $typesCompared, typesSkipped: $typesSkipped, known: $explained, stale: $stale, unansweredUnexplained: $unansweredUnexplained, unansweredKnown: $unansweredKnown, unansweredStale: $unansweredStale, extraUnexplained: $extraUnexplained, extraKnown: $extraKnown, extraStale: $extraStale, blind: $blind, blindDrift: $drift, notPages: $notPages, typesBlind: $typesBlind, typesBlindDrift: $typesDrift);
+        return new ParityResult(total: count($snapshot->pages), checked: $checked, unanswered: $unanswered, mismatches: $mismatches, textCompared: $textCompared, textSkipped: $textSkipped, extra: $extra, typesCompared: $typesCompared, typesSkipped: $typesSkipped, known: $explained, stale: $stale, unansweredUnexplained: $unansweredUnexplained, unansweredKnown: $unansweredKnown, unansweredStale: $unansweredStale, extraUnexplained: $extraUnexplained, extraKnown: $extraKnown, extraStale: $extraStale, blind: $blind, blindDrift: $drift, notPages: $notPages, typesBlind: $typesBlind, typesBlindDrift: $typesDrift, typesBlindMeasure: $typesMeasure);
     }
 
     /**

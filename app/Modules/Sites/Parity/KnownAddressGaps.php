@@ -89,8 +89,8 @@ final class KnownAddressGaps
     public static function typesNotCompared(): array
     {
         return [
-            self::CLASS_BLOG => [14, 'blog posts do not print JSON-LD; the snapshot has 14 of 16 blog addresses with BlogPosting, Organization, Person, WebPage (the two indexes have none and are compared)', '2026-10-18'],
-            self::CLASS_STATIC => [15, 'the static pages came across by text (P-346); their JSON-LD types were left out of that card and are not compared', '2026-10-18'],
+            self::CLASS_BLOG => [14, 'the types of the posts are not compared: bringing them in turns the run red until the storefront prints them (P-360); the verdict is measured on every run, not written here', '2026-10-18'],
+            self::CLASS_STATIC => [15, 'the static pages came across by text (P-346); their types are not compared for the same reason (P-360); the verdict is measured on every run, not written here', '2026-10-18'],
         ];
     }
 }

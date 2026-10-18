@@ -25,6 +25,8 @@ final class ParityResult
      * @param  list<array{path: string, status: int}>  $notPages  P-323: the addresses that are not a 200 page at all (a probe that answers 404, redirects): compared by status and target, in neither count
      * @param  array<string, list<string>>  $typesBlind  P-347: class => the 200 pages whose JSON-LD types are not compared
      * @param  array<string, array{expected: int, actual: int}>  $typesBlindDrift  P-347: classes whose count differs from {@see KnownAddressGaps::typesNotCompared()}
+     * @param  array<string, array{blind: int, ours: int, theirs: int, same: int}>  $typesBlindMeasure  P-359: class => measured on this run from the HTML already in hand:
+     *                                  the blind pages, how many print JSON-LD types here, how many have them in the snapshot, how many have the same set
      */
     public function __construct(
         public readonly int $total,
@@ -49,6 +51,7 @@ final class ParityResult
         public readonly array $notPages = [],
         public readonly array $typesBlind = [],
         public readonly array $typesBlindDrift = [],
+        public readonly array $typesBlindMeasure = [],
     ) {}
 
     /**
@@ -61,6 +64,32 @@ final class ParityResult
             && $this->unansweredUnexplained === [] && $this->unansweredStale === []
             && $this->extraUnexplained === [] && $this->extraStale === []
             && $this->blindDrift === [] && $this->typesBlindDrift === [];
+    }
+
+    /**
+     * P-359: what this run measured about the JSON-LD types of a class that is not compared, in words. Nothing is pinned:
+     * the three numbers (blind, printing types here, having them in the snapshot) are counted on every run.
+     * 'збігаються' means every blind page has the very set the snapshot has (also: none here, none there) - the class
+     * is then a candidate to be brought into the comparison; 'у нас порожньо' - the snapshot has types, we print none.
+     *
+     * @return array{verdict: string, line: string, candidate: bool}
+     */
+    public function typesVerdict(string $class): array
+    {
+        $m = $this->typesBlindMeasure[$class] ?? ['blind' => 0, 'ours' => 0, 'theirs' => 0, 'same' => 0];
+        $numbers = "{$m['blind']} blind addresses; {$m['ours']} of {$m['blind']} print types here, {$m['theirs']} of {$m['blind']} have them in the snapshot";
+
+        if ($m['blind'] === 0) {
+            return ['verdict' => 'немає сліпих', 'line' => 'no blind addresses', 'candidate' => false];
+        }
+        if ($m['same'] === $m['blind']) {
+            return ['verdict' => 'збігаються', 'line' => "{$numbers} - збігаються: кандидат на введення в порівняння", 'candidate' => true];
+        }
+        if ($m['ours'] === 0) {
+            return ['verdict' => 'у нас порожньо', 'line' => "{$numbers} - у нас порожньо", 'candidate' => false];
+        }
+
+        return ['verdict' => 'різняться', 'line' => "{$numbers} - різняться", 'candidate' => false];
     }
 
     /**
