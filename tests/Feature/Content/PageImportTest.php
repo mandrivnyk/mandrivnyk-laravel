@@ -65,6 +65,33 @@ class PageImportTest extends TestCase
         }
     }
 
+    public function test_the_pages_own_description_comes_across_and_an_empty_one_is_stored_as_absent(): void
+    {
+        $source = $this->fixture()->add(19, '*', 'faq/', 'Часті питання', '<p>x</p>', 1, 3, 'Свій заголовок', description: 'Свій опис ☎ 093');
+        $source->add(20, 'ru/*', 'faq/', 'FAQ', '<p>y</p>', 1, 3, description: '');
+        (new PageImporter($source))->import();
+
+        $this->assertSame('Свій опис ☎ 093', StaticPageTranslation::where('legacy_id', 19)->value('description'));
+        $this->assertNull(StaticPageTranslation::where('legacy_id', 20)->value('description'), 'an empty row of shop_page_params is no description');
+        $this->assertNull(StaticPageTranslation::where('legacy_id', 15)->value('description'), 'a page with no such row is none either');
+    }
+
+    public function test_updating_a_row_keeps_the_legacy_times_even_when_only_another_field_changed(): void
+    {
+        $source = $this->fixture()->add(19, '*', 'faq/', 'Часті питання', '<p>x</p>', 1, 3, 'Заголовок', '2020-01-01 10:00:00', '2021-02-02 11:00:00');
+        (new PageImporter($source))->import();
+
+        // Only the description changes; legacy's `update_datetime` is the same as before.
+        $source->add(19, '*', 'faq/', 'Часті питання', '<p>x</p>', 1, 3, 'Заголовок', '2020-01-01 10:00:00', '2021-02-02 11:00:00', 'Новий опис');
+        $summary = (new PageImporter($source))->import();
+
+        $row = StaticPageTranslation::where('legacy_id', 19)->first();
+        $this->assertSame(1, $summary->translationsUpdated);
+        $this->assertSame('Новий опис', $row->description);
+        $this->assertSame('2021-02-02 11:00:00', $row->updated_at->format('Y-m-d H:i:s'), 'the time is legacy\'s, not the time of the import');
+        $this->assertSame('2020-01-01 10:00:00', $row->created_at->format('Y-m-d H:i:s'));
+    }
+
     public function test_a_second_run_changes_nothing(): void
     {
         $source = $this->fixture();

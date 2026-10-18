@@ -116,6 +116,8 @@ class PageImporter
                         'slug' => $row->url,
                         'name' => $row->name,
                         'title' => $row->title,
+                        // P-346: the page's own meta description; an empty one is stored as absent.
+                        'description' => ($row->description ?? '') === '' ? null : $row->description,
                         'content' => $row->content,
                         'created_at' => $row->create_datetime,
                         'updated_at' => $row->update_datetime,
@@ -178,6 +180,10 @@ class PageImporter
     {
         $created = ! $model->exists;
         $changed = $model->isDirty();
+        // The times are legacy's and are always given (see import()). Eloquent's own stamping would put
+        // now() into `updated_at` whenever a row changes but legacy's time is the one already stored
+        // (the column is then not dirty): found when P-346 first updated an existing row.
+        $model->timestamps = false;
         $model->save();
 
         $suffix = $created ? 'Created' : ($changed ? 'Updated' : 'Unchanged');

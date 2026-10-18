@@ -169,6 +169,35 @@ class PageMetaTest extends TestCase
         $this->assertSame('Коротко і ясно', PageMeta::product('uk', 'Намет', 450, null, 'Коротко і ясно')['description']);
     }
 
+    public function test_a_static_page_without_title_or_description_of_its_own_speaks_the_page_mask_in_each_language(): void
+    {
+        $this->assertSame(
+            ['title' => 'Контакти | Mandrivnyk', 'description' => 'Контакти. Умови оренди туристичного спорядження Mandrivnyk у Києві та доставка по Україні.'],
+            PageMeta::staticPage('uk', 'Контакти', '', null),
+        );
+        $this->assertSame(
+            ['title' => 'Контакты | Mandrivnyk', 'description' => 'Контакты. Условия аренды туристического снаряжения Mandrivnyk в Киеве и доставка по Украине.'],
+            PageMeta::staticPage('ru', 'Контакты', '', ''),
+        );
+    }
+
+    public function test_a_static_page_title_equal_to_the_name_is_no_title_of_its_own(): void
+    {
+        // Legacy `titlePage()` asks `name == title`: the framework fills an empty title with the name.
+        $this->assertSame('Гарантія | Mandrivnyk', PageMeta::staticPage('uk', 'Гарантія', 'Гарантія', null)['title']);
+    }
+
+    public function test_a_static_pages_own_values_are_kept_and_a_russian_one_is_kept_on_a_ukrainian_page(): void
+    {
+        $own = PageMeta::staticPage('uk', 'FAQ', 'FAQ - питання | Mandrivnyk', 'Свій опис');
+        $this->assertSame(['title' => 'FAQ - питання | Mandrivnyk', 'description' => 'Свій опис'], $own);
+
+        // `titlePage()` does not call `needsUkrainianFallback()`, unlike the product and the category.
+        $this->assertSame(['title' => 'Свой заголовок', 'description' => 'Своё описание'], PageMeta::staticPage('uk', 'FAQ', 'Свой заголовок', 'Своё описание'));
+        // PHP `empty('0')`.
+        $this->assertSame('Контакти | Mandrivnyk', PageMeta::staticPage('uk', 'Контакти', '0', '0')['title']);
+    }
+
     public function test_page_two_cuts_at_a_word_and_ends_with_the_page_number(): void
     {
         $own = str_repeat('сліво ', 40); // 240 characters, with a Ukrainian letter so the own value counts

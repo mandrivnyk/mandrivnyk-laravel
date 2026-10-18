@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sites\Parity;
 
+use App\Modules\Content\Models\StaticPageTranslation;
 use App\Modules\Seo\Baseline\HtmlPageParser;
 use App\Modules\Seo\Baseline\Snapshot;
 use App\Modules\Sites\Support\StorefrontUrl;
@@ -30,6 +31,9 @@ use Closure;
  * page and the static pages carry text of their own that is not in our data yet; comparing them
  * would only list what is known to be missing. They are counted apart (`textSkipped`), never
  * silently dropped. The comparison is exact: the same string, character for character.
+ *
+ * **The static pages (P-346)** are text kinds when the caller names them (`$staticPages`): their title and
+ * description are the page's own or the `page` mask of the plugin ({@see \App\Modules\Sites\Seo\PageMeta::staticPage()}).
  *
  * **The six intent landings (P-321)** are text kinds too, and the only pages whose `<h1>` is compared
  * as well: their `h1` (the SQL `name`), `<title>` (the SQL `title`) and description are three different
@@ -73,8 +77,11 @@ final class SnapshotParity
      * @param  ?array<string, array{0: string, 1: string}>  $knownExtra  P-323: the same for `$served` addresses the snapshot lacks
      * @param  ?array<string, array{0: int, 1: string, 2: string}>  $knownBlind  P-323: {@see KnownAddressGaps::notCompared()}; null -
      *                           the pages not compared are listed and not judged. Given: a class whose count differs from the listed one fails
+     * @param  list<string>  $staticPages  P-346: paths of the static pages the storefront serves ({@see self::staticPagePaths()});
+     *                           their title and description are compared like the category's. Empty: they stay in the
+     *                           not-compared class `static`, as before. Their JSON-LD types are still not compared
      */
-    public function run(Snapshot $snapshot, string $ourRoot, bool $withText = false, array $served = [], bool $withTypes = false, array $known = [], ?array $knownUnanswered = null, ?array $knownExtra = null, ?array $knownBlind = null): ParityResult
+    public function run(Snapshot $snapshot, string $ourRoot, bool $withText = false, array $served = [], bool $withTypes = false, array $known = [], ?array $knownUnanswered = null, ?array $knownExtra = null, ?array $knownBlind = null, array $staticPages = []): ParityResult
     {
         $theirRoot = $this->origin($snapshot->sourceUrl);
         $checked = 0;
@@ -132,7 +139,7 @@ final class SnapshotParity
 
                 if ($withText && $expected->status === 200) {
                     $landing = self::isLanding($path);
-                    if ($landing || in_array(ParityResult::kind($path), self::TEXT_KINDS, true)) {
+                    if ($landing || in_array(ParityResult::kind($path), self::TEXT_KINDS, true) || in_array($path, $staticPages, true)) {
                         $textCompared++;
                         if ($landing && $page['h1'] !== $expected->h1) {
                             $found['h1'] = [$expected->h1, $page['h1']];
@@ -237,6 +244,22 @@ final class SnapshotParity
             array_intersect_key($listed, array_flip($found)),
             array_diff_key($listed, array_flip($found)),
         ];
+    }
+
+    /**
+     * P-346: the addresses of the published static pages, both languages, as the storefront serves them
+     * (`/kontakti/`, `/ru/contact/`) - the slug is stored with its trailing slash.
+     *
+     * @return list<string>
+     */
+    public static function staticPagePaths(): array
+    {
+        $paths = [];
+        foreach (StaticPageTranslation::query()->whereHas('page', fn ($page) => $page->where('is_published', true))->get(['locale', 'slug']) as $translation) {
+            $paths[] = StorefrontUrl::path($translation->locale, rtrim($translation->slug, '/'));
+        }
+
+        return $paths;
     }
 
     /** P-321: whether the address is one of the intent landings' (config `sites.landings`), in either language. */

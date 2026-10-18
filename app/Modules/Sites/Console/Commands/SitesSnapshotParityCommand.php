@@ -48,7 +48,7 @@ class SitesSnapshotParityCommand extends Command
             ];
         };
 
-        $result = (new SnapshotParity($fetch))->run(Snapshot::fromJson((string) file_get_contents($file)), $root, withText: true, served: BlogAddresses::served(), withTypes: true, known: KnownSnapshotDivergences::all(), knownUnanswered: KnownAddressGaps::unanswered(), knownExtra: KnownAddressGaps::extra(), knownBlind: KnownAddressGaps::notCompared());
+        $result = (new SnapshotParity($fetch))->run(Snapshot::fromJson((string) file_get_contents($file)), $root, withText: true, served: BlogAddresses::served(), withTypes: true, known: KnownSnapshotDivergences::all(), knownUnanswered: KnownAddressGaps::unanswered(), knownExtra: KnownAddressGaps::extra(), knownBlind: KnownAddressGaps::notCompared(), staticPages: SnapshotParity::staticPagePaths());
         $list = (bool) $this->option('list');
         $blindCount = array_sum(array_map('count', $result->blind));
         $accounted = $result->textCompared + $blindCount + count($result->notPages) + count($result->unanswered);
@@ -60,7 +60,7 @@ class SitesSnapshotParityCommand extends Command
             $this->line("  {$kind}: {$count}");
         }
         $this->line('  not in the named list KnownAddressGaps::unanswered() (unexplained): '.count($result->unansweredUnexplained).'; listed rows no longer true: '.count($result->unansweredStale));
-        $this->line("title and description compared (category, product, the intent landings; the landings' h1 too): {$result->textCompared}; answered but not compared: {$result->textSkipped}");
+        $this->line("title and description compared (category, product, static pages, the intent landings; the landings' h1 too): {$result->textCompared}; answered but not compared: {$result->textSkipped}");
         $this->line("JSON-LD types compared (category, product, the intent landings): {$result->typesCompared}; answered but not compared: {$result->typesSkipped}");
         $this->line('served and not in the snapshot (blog): '.count($result->extra));
         $this->line('  not in the named list KnownAddressGaps::extra() (unexplained): '.count($result->extraUnexplained).'; listed rows no longer true: '.count($result->extraStale));

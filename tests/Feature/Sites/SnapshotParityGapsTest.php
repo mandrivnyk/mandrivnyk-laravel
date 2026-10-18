@@ -198,7 +198,7 @@ class SnapshotParityGapsTest extends TestCase
     {
         $this->assertSame([], KnownAddressGaps::unanswered(), 'nothing is unanswered and no row is kept for the future');
         $this->assertSame([], KnownAddressGaps::extra());
-        $this->assertSame(['home' => 2, 'blog' => 16, 'static' => 15], array_map(fn (array $row) => $row[0], KnownAddressGaps::notCompared()));
+        $this->assertSame(['home' => 2, 'blog' => 16], array_map(fn (array $row) => $row[0], KnownAddressGaps::notCompared()));
         foreach (KnownAddressGaps::notCompared() as $class => [, $reason, $date]) {
             $this->assertNotSame('', $reason, $class);
             $this->assertSame('2026-10-17', $date, $class);

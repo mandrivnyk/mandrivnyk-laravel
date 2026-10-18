@@ -239,13 +239,42 @@ class StaticPageTest extends TestCase
         $this->get($this->at('/ru/faq/'))->assertOk()->assertSee('href="http://'.config('sites.prokat.host').'/ru/faq/"', false);
     }
 
-    public function test_the_title_is_the_pages_own_or_its_name_when_it_has_none(): void
+    public function test_the_title_is_the_pages_own_or_the_page_mask_when_it_has_none(): void
     {
         $this->page('a/', null, ukName: 'Назва А', title: 'Заголовок А');
         $this->page('b/', null, ukName: 'Назва Б');
 
         $this->get($this->at('/a/'))->assertSee('<title>Заголовок А</title>', false);
-        $this->get($this->at('/b/'))->assertSee('<title>Назва Б</title>', false);
+        // P-346: no own title is the plugin's `page` mask, no longer the bare name (P-312).
+        $this->get($this->at('/b/'))->assertSee('<title>Назва Б | Mandrivnyk</title>', false);
+    }
+
+    public function test_the_title_and_description_of_the_fifteen_pages_are_the_snapshots_character_for_character(): void
+    {
+        foreach ($this->snapshotPages() as $p) {
+            $faq = $p['uk'] === 'faq/';
+            $page = $this->page($p['uk'], $p['ru'], ukName: $p['name'], ruName: $p['ruName']);
+            if ($faq) {
+                // The one page with a title and a description of its own (legacy shop_page 19).
+                $page->translations()->where('locale', 'uk')->update([
+                    'title' => $this->snapshot->pagesByUrl()['https://prokat.mandrivnyk.kiev.ua/faq/']->title,
+                    'description' => $this->snapshot->pagesByUrl()['https://prokat.mandrivnyk.kiev.ua/faq/']->metaDescription,
+                ]);
+            }
+        }
+
+        $parser = new \App\Modules\Seo\Baseline\HtmlPageParser;
+        $compared = 0;
+        foreach ($this->snapshotPages() as $p) {
+            foreach (array_filter(['/'.$p['uk'], $p['ru'] === null ? null : '/ru/'.$p['ru']]) as $path) {
+                $got = $parser->parse((string) $this->get($this->at($path))->assertOk()->getContent());
+                $expected = $this->snapshot->pagesByUrl()['https://prokat.mandrivnyk.kiev.ua'.$path];
+                $this->assertSame($expected->title, $got['title'], $path);
+                $this->assertSame($expected->metaDescription, $got['meta_description'], $path);
+                $compared++;
+            }
+        }
+        $this->assertSame(15, $compared);
     }
 
     public function test_another_spelling_of_the_slug_is_a_301_to_the_stored_one_and_no_slash_is_a_301_too(): void

@@ -14,7 +14,7 @@ class LegacyPageRepository implements LegacyPageSource
     public function pages(): Collection
     {
         return DB::connection('legacy_prokat')->table('shop_page')
-            ->selectRaw('id, parent_id, domain, route, name, title, url, full_url, content, create_datetime, update_datetime, sort, status, MD5(content) as content_md5')
+            ->selectRaw('id, parent_id, domain, route, name, title, url, full_url, content, create_datetime, update_datetime, sort, status, MD5(content) as content_md5, (select p.value from shop_page_params p where p.page_id = shop_page.id and p.name = \'description\') as description')
             ->orderBy('id')
             ->get();
     }

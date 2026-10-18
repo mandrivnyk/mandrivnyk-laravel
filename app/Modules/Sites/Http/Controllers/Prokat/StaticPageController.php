@@ -3,6 +3,7 @@
 namespace App\Modules\Sites\Http\Controllers\Prokat;
 
 use App\Modules\Content\Models\StaticPageTranslation;
+use App\Modules\Sites\Seo\PageMeta;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,6 +27,8 @@ use Illuminate\Http\Response;
  * The slug column is `utf8mb4_uca1400_ai_ci`, so the lookup is blind to case; the requested slug is
  * then compared with the stored one byte for byte and a different spelling answers 301 to the
  * stored one - the same rule as for products and categories ({@see CatalogueRecordController}).
+ *
+ * **Title and description (P-346)** are the page's own, else the `page` mask ({@see PageMeta::staticPage()}).
  *
  * The text is printed as stored. The one thing done to it is legacy's theme rule (`page.html`):
  * the page name is the only `<h1>`, so an `<h1>` inside the text becomes `<h2>`.
@@ -65,9 +68,12 @@ class StaticPageController extends StorefrontController
             }
         }
 
+        $meta = PageMeta::staticPage($locale, $translation->name, $translation->title, $translation->description);
+
         return $this->pageAt($request, 'sites.prokat.static-page', $paths, [
             'name' => $translation->name,
-            'title' => $translation->title !== '' ? $translation->title : $translation->name,
+            'title' => $meta['title'],
+            'description' => $meta['description'],
             'content' => preg_replace(['~<h1([^>]*)>~i', '~</h1>~i'], ['<h2$1>', '</h2>'], $translation->content),
         ]);
     }

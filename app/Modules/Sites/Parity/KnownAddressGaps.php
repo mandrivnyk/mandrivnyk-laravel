@@ -63,7 +63,9 @@ final class KnownAddressGaps
      * fifteen static pages do not (title and description of the page itself are not in our data yet,
      * P-314). So extending the text to home and blog would cost nothing and extending it to the static
      * pages would put fifteen rows in {@see KnownSnapshotDivergences}; that is the owner's call, not
-     * one made inside a card about counters.
+     * one made inside a card about counters. P-346: the static pages came across (their title and description are the
+     * page's own or the plugin's `page` mask) and are compared now, so the class `static` has no row here; the
+     * command names them to {@see SnapshotParity::run()} from our data. Their JSON-LD types are still not compared.
      *
      * @return array<string, array{0: int, 1: string, 2: string}>
      */
@@ -72,7 +74,6 @@ final class KnownAddressGaps
         return [
             self::CLASS_HOME => [2, 'outside the text and types comparison since P-314/P-315, which took category, product and the landings; measured 2026-10-17 its title and description agree with the snapshot, so the class is a candidate to be compared', self::MEASURED],
             self::CLASS_BLOG => [16, 'outside the text and types comparison since P-314/P-315; measured 2026-10-17 its title and description agree with the snapshot, so the class is a candidate to be compared', self::MEASURED],
-            self::CLASS_STATIC => [15, 'the text of the static pages is not in our data yet (P-314): measured 2026-10-17 all fifteen differ from the snapshot in title or description, so comparing them needs the owner to decide', self::MEASURED],
         ];
     }
 }

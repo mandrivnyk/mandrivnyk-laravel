@@ -33,8 +33,8 @@ namespace App\Modules\Sites\Seo;
  *
  * Not ported, because no mask that is in force uses them: `%store_name%` (it differs by language
  * in legacy and no active mask contains it), `%category_full%`, `%parent_category%`, `%count%`,
- * `%sku%`, `%feature.*%`, `%params.*%`, and the `tag`/`page`/`brand` scopes (this storefront
- * serves no such page with a mask: a static page's own description is not in our data).
+ * `%sku%`, `%feature.*%`, `%params.*%`, and the `brand` scope (the `tag` and `page` scopes are
+ * {@see self::tag()} and {@see self::staticPage()}).
  *
  * Nothing here may touch the park's stock or bookings (ADR 0010): the inputs are a name, a price
  * and two strings.
@@ -65,6 +65,15 @@ final class PageMeta
                 'description' => '%category% в аренду в Киеве. Актуальные цены на 1–14 дней, акция Weekend, доставка по Украине и удобное онлайн-бронирование.',
             ],
         ],
+    ];
+
+    /**
+     * P-346: the `page` scope of the same plugin (`getUkrainianMask()` 211-214, `getRussianMask()` 238-241).
+     * The two languages' masks of a static page differ only in the description.
+     */
+    private const PAGE_MASKS = [
+        'uk' => ['title' => '%page% | Mandrivnyk', 'description' => '%page%. Умови оренди туристичного спорядження Mandrivnyk у Києві та доставка по Україні.'],
+        'ru' => ['title' => '%page% | Mandrivnyk', 'description' => '%page%. Условия аренды туристического снаряжения Mandrivnyk в Киеве и доставка по Украине.'],
     ];
 
     /** The theme (see {@see self::category()}); the leading ". " is the theme's own punctuation. */
@@ -164,6 +173,29 @@ final class PageMeta
         return $uk
             ? ['title' => $name.' — оренда у Києві | Mandrivnyk'.$part, 'description' => $name.' в оренду у Києві. Актуальні ціни, доставка по Україні та онлайн-бронювання.'.$part]
             : ['title' => $name.' — аренда в Киеве | Mandrivnyk'.$part, 'description' => $name.' в аренду в Киеве. Актуальные цены, доставка по Украине и онлайн-бронирование.'.$part];
+    }
+
+    /**
+     * P-346: a static page (`titlePage()`, plugin lines 340-352). Not the three steps of the product:
+     * the plugin does not look at the letters here (`needsUkrainianFallback()` is called for the product and
+     * the category only), so a Russian own value on a Ukrainian page is kept. The title is the mask's when
+     * the page has no title of its own - legacy tells it by `name == title` (the framework fills an empty
+     * title with the name), here `''` or equal to the name; the description is the mask's when the page's own
+     * is `empty()` in PHP's sense (`''` or `'0'`).
+     *
+     * @return array{title: string, description: string}
+     */
+    public static function staticPage(string $locale, string $name, ?string $ownTitle, ?string $ownDescription): array
+    {
+        $locale = self::language($locale);
+        $replaces = ['%page%' => $name];
+        $hasTitle = $ownTitle !== null && $ownTitle !== '' && $ownTitle !== '0' && $ownTitle !== $name;
+        $hasDescription = $ownDescription !== null && $ownDescription !== '' && $ownDescription !== '0';
+
+        return [
+            'title' => $hasTitle ? $ownTitle : self::fill(self::PAGE_MASKS[$locale]['title'], $replaces),
+            'description' => $hasDescription ? $ownDescription : self::fill(self::PAGE_MASKS[$locale]['description'], $replaces),
+        ];
     }
 
     /**

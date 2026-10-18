@@ -67,6 +67,27 @@ class SnapshotParityTextTest extends TestCase
         $this->assertSame(1, $result->textSkipped, 'the static page is not compared, but it is counted');
     }
 
+    public function test_a_static_page_named_by_the_caller_is_compared_and_one_not_named_is_not(): void
+    {
+        $fetch = function (string $path): array {
+            $served = $this->served() + [];
+            [$title, $description] = $path === '/kontakti/' ? ['Contacts | Mandrivnyk', 'Contacts text'] : $served[$path];
+
+            return ['status' => 200, 'location' => null, 'body' => $this->html($path, $title, $description)];
+        };
+
+        $named = (new SnapshotParity($fetch))->run($this->snapshot(), 'http://ours', true, staticPages: ['/kontakti/']);
+        $this->assertSame(3, $named->textCompared);
+        $this->assertSame(0, $named->textSkipped);
+        $this->assertCount(1, $named->mismatches);
+        $this->assertSame(['Contacts', 'Contacts | Mandrivnyk'], $named->mismatches[0]['fields']['title']);
+        $this->assertArrayNotHasKey('meta_description', $named->mismatches[0]['fields']);
+
+        $unnamed = (new SnapshotParity($fetch))->run($this->snapshot(), 'http://ours', true);
+        $this->assertSame([], $unnamed->mismatches);
+        $this->assertSame(1, $unnamed->textSkipped);
+    }
+
     public function test_a_different_title_is_a_mismatch_and_names_both_values(): void
     {
         $result = $this->parity($this->served(categoryTitle: 'Tents titles'));

@@ -16,7 +16,8 @@ class StaticPagesMigrationRollbackTest extends TestCase
 {
     use RollsBackMigrationFiles;
 
-    private const MIGRATIONS = ['2026_10_17_000001_create_static_pages_tables'];
+    /** P-346: the description column is added to the table this one creates, so it goes back first. */
+    private const MIGRATIONS = ['2026_10_18_000004_add_description_to_static_page_translations', '2026_10_17_000001_create_static_pages_tables'];
 
     protected function tearDown(): void
     {
