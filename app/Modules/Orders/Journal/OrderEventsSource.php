@@ -64,7 +64,7 @@ final class OrderEventsSource implements JournalSource
     public function entries(array $ids): array
     {
         $out = [];
-        foreach (OrderEvent::query()->with(['actor', 'order:id,number,customer_id', 'order.customer:id,name'])->whereKey($ids)->get() as $event) {
+        foreach (OrderEvent::query()->with(['actor', 'order:id,number,customer_id,channel,legacy_id', 'order.customer:id,name'])->whereKey($ids)->get() as $event) {
             $text = match (true) {
                 $event->to_status === null => P::eventTypeLabel($event->type),
                 $event->from_status === null => 'Створено зі статусом «'.P::statusLabel($event->to_status).'»',
@@ -76,7 +76,7 @@ final class OrderEventsSource implements JournalSource
 
             $out[$event->id] = new JournalEntry(
                 $this->key(), $event->id, $event->occurred_at,
-                $event->actor?->name ?? ($event->legacy_id !== null ? self::IMPORTED_ACTOR : self::NO_PERSON),
+                $event->actor?->name ?? self::withoutActor($event),
                 $event->actor !== null,
                 self::subject($event->order),
                 $event->order === null ? null : OrderResource::getUrl('view', ['record' => $event->order->id]),
@@ -85,6 +85,19 @@ final class OrderEventsSource implements JournalSource
         }
 
         return $out;
+    }
+
+    /**
+     * P-342: an event of ours (not carried in from legacy) with no author on an order of the `site` channel of ours is the site's:
+     * the storefront's request has no person behind it by design. Without that channel the old words stand.
+     */
+    private static function withoutActor(OrderEvent $event): string
+    {
+        if ($event->legacy_id !== null) {
+            return self::IMPORTED_ACTOR;
+        }
+
+        return P::isSiteRequest($event->order) ? P::SITE_ACTOR : self::NO_PERSON;
     }
 
     /**

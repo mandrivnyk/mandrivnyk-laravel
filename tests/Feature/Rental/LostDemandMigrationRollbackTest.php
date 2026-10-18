@@ -19,6 +19,9 @@ class LostDemandMigrationRollbackTest extends TestCase
 
     private const FILE = '2026_10_10_000002_create_rental_lost_demand';
 
+    /** P-342: alters the table the file above makes, so it goes first and comes back after (see RollsBackMigrationFiles). */
+    private const ALTERED_BY = '2026_10_18_000002_make_lost_demand_actor_nullable';
+
     protected function tearDown(): void
     {
         try {
@@ -33,7 +36,7 @@ class LostDemandMigrationRollbackTest extends TestCase
         Artisan::call('migrate');
         $this->assertTrue(Schema::hasTable('rental_lost_demand'));
 
-        $this->rollBackMigrationFiles([self::FILE]);
+        $this->rollBackMigrationFiles([self::FILE, self::ALTERED_BY]);
 
         $this->assertFalse(Schema::hasTable('rental_lost_demand'));
         $this->assertTrue(Schema::hasTable('catalogue_products'));

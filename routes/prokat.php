@@ -4,6 +4,7 @@ use App\Modules\Sites\Http\Controllers\Prokat\BlogController;
 use App\Modules\Sites\Http\Controllers\Prokat\CalculateController;
 use App\Modules\Sites\Http\Controllers\Prokat\CartController;
 use App\Modules\Sites\Http\Controllers\Prokat\CategoryController;
+use App\Modules\Sites\Http\Controllers\Prokat\CheckoutController;
 use App\Modules\Sites\Http\Controllers\Prokat\HomeController;
 use App\Modules\Sites\Http\Controllers\Prokat\IntentLandingController;
 use App\Modules\Sites\Http\Controllers\Prokat\LegacyUkrainianPrefixController;
@@ -51,6 +52,15 @@ foreach ((array) config('sites.locales') as $locale => $prefix) {
             Route::post('cart/add', [CartController::class, 'add'])->middleware('prokat.cart')->name('cart.add');
             Route::post('cart/update', [CartController::class, 'update'])->middleware('prokat.cart.write')->name('cart.update');
             Route::post('cart/remove', [CartController::class, 'remove'])->middleware('prokat.cart.write')->name('cart.remove');
+            // P-342: the checkout - the request the manager takes in hand. The cart's session, nothing more; the POSTs carry the CSRF check too.
+            Route::get('checkout', [CheckoutController::class, 'contacts'])->middleware('prokat.cart')->name('checkout');
+            Route::post('checkout', [CheckoutController::class, 'saveContacts'])->middleware('prokat.cart.write')->name('checkout.contacts');
+            Route::get('checkout/delivery', [CheckoutController::class, 'delivery'])->middleware('prokat.cart')->name('checkout.delivery');
+            Route::post('checkout/delivery', [CheckoutController::class, 'saveDelivery'])->middleware('prokat.cart.write')->name('checkout.delivery.save');
+            Route::get('checkout/confirm', [CheckoutController::class, 'confirm'])->middleware('prokat.cart')->name('checkout.confirm');
+            Route::post('checkout/confirm', [CheckoutController::class, 'place'])->middleware('prokat.cart.write')->name('checkout.place');
+            Route::get('checkout/success', [CheckoutController::class, 'success'])->name('checkout.success');
+            Route::get('checkout/error', [CheckoutController::class, 'error'])->name('checkout.error');
         });
 }
 

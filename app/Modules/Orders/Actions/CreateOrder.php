@@ -48,6 +48,13 @@ use InvalidArgumentException;
  * P-221: the channel is what the caller names (`$channel`); not named, it is NULL ("unknown"),
  * never a guess from other signs. The booking of each line carries the same.
  *
+ * P-342: the storefront's request comes through here too, and is not a second way to make an order.
+ * `$actor` may be NULL - the visitor is no user and no service user stands in for them - but ONLY
+ * with the `site` channel; any other channel without an actor is refused, so the manager's way stays
+ * as strict as it was. A NULL actor is written as such on the `create` event. `$delivery` and
+ * `$comment` are what the visitor typed (text, as the manager's form takes it); not given, they are
+ * left empty as before.
+ *
  * P-217: the order gets a provisional number ({@see OrderNumber::PROVISIONAL_FROM}).
  *
  * The status is set at creation only; later it moves through
@@ -55,7 +62,7 @@ use InvalidArgumentException;
  * (ADR 0029, P-85).
  *
  * Each line: `['product_id' => int, 'date_from' => string, 'date_to' => string, 'quantity' => int]`.
- * The client: exactly one of `$clientId` and `$newClient` (`['name', 'phone']`).
+ * The client: exactly one of `$clientId` and `$newClient` (`['name', 'phone']`, `email` optional).
  */
 final class CreateOrder
 {
@@ -63,19 +70,24 @@ final class CreateOrder
 
     /**
      * @param  list<array{product_id: int|string, date_from: string, date_to: string, quantity: int|string}>  $lines
-     * @param  array{name?: ?string, phone?: ?string}|null  $newClient
+     * @param  array{name?: ?string, phone?: ?string, email?: ?string}|null  $newClient
      */
     public function __invoke(
-        User $actor,
+        ?User $actor,
         ?int $clientId,
         ?array $newClient,
         array $lines,
         OrderStatus $status = OrderStatus::Processing,
         ?CustomDeposit $customDeposit = null,
         ?OrderChannel $channel = null,
+        ?DeliveryCorrection $delivery = null,
+        ?string $comment = null,
     ): CreatedOrder {
-        if (! $actor->exists) {
+        if ($actor !== null && ! $actor->exists) {
             throw new InvalidArgumentException('Creating an order needs a stored actor.');
+        }
+        if ($actor === null && ! ($channel?->mayHaveNoActor() ?? false)) {
+            throw new InvalidArgumentException('Creating an order without an actor is for the site channel alone (P-342).');
         }
         if (($clientId === null) === ($newClient === null)) {
             throw new InvalidArgumentException('Name exactly one client: an existing one or a new one.');
@@ -88,7 +100,7 @@ final class CreateOrder
 
         $rule = RentalShopSetting::current()->depositRule();
 
-        return DB::transaction(function () use ($actor, $clientId, $newClient, $parsed, $status, $rule, $customDeposit, $channel): CreatedOrder {
+        return DB::transaction(function () use ($actor, $clientId, $newClient, $parsed, $status, $rule, $customDeposit, $channel, $delivery, $comment): CreatedOrder {
             $client = $clientId !== null ? Client::query()->findOrFail($clientId) : $this->newClient($newClient);
             $locationId = $this->soleCustomerLocationId();
 
@@ -102,7 +114,8 @@ final class CreateOrder
                 'total_amount' => '0',
                 'discount_amount' => '0',
                 'shipping_amount' => '0',
-            ] + CustomDeposit::termsOf($rule) + CustomDeposit::columns($customDeposit));
+                'comment' => $comment === null || trim($comment) === '' ? null : trim($comment),
+            ] + CustomDeposit::termsOf($rule) + CustomDeposit::columns($customDeposit) + ($delivery?->columns() ?? []));
 
             $total = '0';
             /** @var Collection<int, Collection> $found */
@@ -152,7 +165,7 @@ final class CreateOrder
             OrderEvent::create([
                 'order_id' => $order->id,
                 'type' => OrderEventType::Create,
-                'actor_id' => $actor->id,
+                'actor_id' => $actor?->id,
                 'from_status' => null,
                 'to_status' => $status,
                 'occurred_at' => now(),
@@ -175,6 +188,7 @@ final class CreateOrder
     {
         $name = trim((string) ($data['name'] ?? ''));
         $phone = trim((string) ($data['phone'] ?? ''));
+        $email = trim((string) ($data['email'] ?? ''));
 
         if ($name === '' || $phone === '') {
             throw new InvalidArgumentException('A new client needs at least a name and a phone (order-schema.md).');
@@ -184,6 +198,7 @@ final class CreateOrder
             'name' => $name,
             'phone' => $phone,
             'phone_key' => PhoneKey::of($phone),
+            'email' => $email === '' ? null : $email,
             'source_site' => ClientSource::Prokat,
         ]);
     }

@@ -18,6 +18,9 @@ class MissingTableScreenTest extends TestCase
 
     private const FILE = '2026_10_10_000002_create_rental_lost_demand';
 
+    /** P-342: alters that table, so it is rolled back with it and is pending with it: two files wait, not one. */
+    private const ALTERED_BY = '2026_10_18_000002_make_lost_demand_actor_nullable';
+
     protected function tearDown(): void
     {
         try {
@@ -30,7 +33,7 @@ class MissingTableScreenTest extends TestCase
     public function test_the_screen_says_the_table_is_missing_and_names_the_migration_instead_of_a_stack_trace(): void
     {
         $user = User::factory()->fullAccess()->create();
-        $this->rollBackMigrationFiles([self::FILE]);
+        $this->rollBackMigrationFiles([self::FILE, self::ALTERED_BY]);
         $this->assertFalse(Schema::hasTable('rental_lost_demand'));
 
         try {
@@ -43,7 +46,7 @@ class MissingTableScreenTest extends TestCase
             $response->assertDontSee('Internal Server Error');
             $response->assertDontSee('SQLSTATE');
 
-            $this->get('/admin')->assertOk()->assertSee('Ненакочених міграцій: 1.')->assertSee(self::FILE);
+            $this->get('/admin')->assertOk()->assertSee('Ненакочених міграцій: 2.')->assertSee(self::FILE)->assertSee(self::ALTERED_BY);
         } finally {
             Artisan::call('migrate');
         }

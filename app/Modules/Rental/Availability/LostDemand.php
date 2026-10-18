@@ -24,14 +24,20 @@ use Carbon\CarbonInterface;
  * null) is recorded too: the person knows the thing was not there. `capacity` and `shortfall` are
  * then null, "not known", not zero (P-107).
  *
+ * P-342: the storefront's request writes a row too, with no person: `$actorId` is NULL and reads "the
+ * site" (the visitor is not a user, and no service user stands in for them). That row is the system's
+ * statement, not a person's press - the owner asked for it: a collision on a request IS the demand the
+ * shop could not cover. Nothing here distinguishes the two but the empty actor.
+ *
  * NO FOLDING. Not pressed: no row. Pressed twice on two requests: two rows, even for the same
  * manager, the same model and the same hour. The page that offers the button does not offer it
  * again for a request it has already written down, but that is the screen's memory, not a rule
- * here.
+ * here. The site is no different: two requests for the same model and dates are two rows, and nothing
+ * here limits how many a public form may write (named in the P-342 report; no suppression is invented).
  */
 final class LostDemand
 {
-    public function record(int $actorId, CatalogueProduct $product, CarbonInterface $from, CarbonInterface $to, int $asked, ?int $exceptOrderId = null): RentalLostDemand
+    public function record(?int $actorId, CatalogueProduct $product, CarbonInterface $from, CarbonInterface $to, int $asked, ?int $exceptOrderId = null): RentalLostDemand
     {
         $capacity = $product->capacity();
         $taken = BookingConflicts::peakTaken(

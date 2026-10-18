@@ -241,3 +241,32 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .cart__line .cart__rent, .cart__line .cart__deposit { white-space: nowrap; }
 .cart__rent-total, .cart__deposit-total { color: #222222; }
 .cart__line img { display: block; max-width: 96px; height: auto; }
+
+/* ---- P-342: the checkout, a request the manager takes in hand ---- */
+.cart__checkout { margin: 12px 0 18px; }
+.cart__checkout a { display: inline-block; padding: 10px 22px; background: #2f6b3a; color: #ffffff; text-decoration: none; font-weight: 600; }
+.checkout__steps { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 12px 0 20px; padding: 0; list-style: none; counter-reset: checkout-step; }
+.checkout__step { color: #777777; counter-increment: checkout-step; }
+.checkout__step::before { content: counter(checkout-step) ". "; }
+.checkout__step--current { color: #222222; font-weight: 600; }
+.checkout__form { max-width: 520px; margin: 12px 0 24px; }
+.checkout__field { display: flex; flex-direction: column; gap: 4px; margin: 0 0 14px; }
+.checkout__field label { font-size: 14px; color: #555555; }
+.checkout__field input, .checkout__field textarea { padding: 8px 10px; font: inherit; border: 1px solid #c9d1c6; }
+.checkout__error { color: #7a2a2a; font-size: 14px; }
+.checkout__options { margin: 0 0 16px; padding: 0; border: 0; }
+.checkout__options legend { padding: 0; margin-bottom: 6px; color: #555555; font-size: 14px; }
+.checkout__option { display: block; margin: 4px 0; }
+.checkout__note { color: #555555; font-size: 14px; margin: 8px 0 14px; }
+.checkout__actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 18px 0 0; }
+.checkout__actions button { padding: 10px 22px; font: inherit; font-weight: 600; background: #2f6b3a; color: #ffffff; border: 0; cursor: pointer; }
+.checkout__lines { width: 100%; border-collapse: collapse; margin: 16px 0; }
+.checkout__lines th, .checkout__lines td { padding: 8px 10px; border-bottom: 1px solid #e3e8e1; text-align: left; vertical-align: top; }
+.checkout__lines th { font-size: 13px; color: #555555; font-weight: 600; }
+.checkout__line td:nth-child(n+4) { white-space: nowrap; }
+.checkout__totals { margin: 14px 0 8px; display: grid; grid-template-columns: max-content max-content; gap: 6px 24px; font-size: 18px; }
+.checkout__totals dt { color: #555555; }
+.checkout__totals dd { margin: 0; }
+.checkout__summary { margin: 4px 0 14px; }
+.checkout__result { margin: 28px 0; }
+@media (max-width: 767px) { .checkout__lines { display: block; overflow-x: auto; } }

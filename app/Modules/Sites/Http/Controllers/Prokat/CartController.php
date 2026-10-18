@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Validator;
  * only refusals are about the request itself - a date that is not a date, a return before the pickup,
  * a quantity that is not a whole number from 1, a product that is not on the site - and they are the
  * same whichever product is asked. A bad request changes nothing and the cart says "check the dates
- * and the quantity". It creates no order (P-342).
+ * and the quantity". It creates no order: the checkout does (P-342).
  */
 class CartController extends StorefrontController
 {
@@ -34,6 +34,7 @@ class CartController extends StorefrontController
             'invalid' => (bool) $request->session()->get('cart_invalid', false),
             'cartUrl' => StorefrontUrl::path(app()->getLocale(), 'cart'),
             'homeUrl' => StorefrontUrl::path(app()->getLocale()),
+            'checkoutUrl' => StorefrontUrl::path(app()->getLocale(), 'checkout'),
         ]);
     }
 

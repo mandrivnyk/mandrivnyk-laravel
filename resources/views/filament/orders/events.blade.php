@@ -33,7 +33,7 @@
                             {{ P::statusLabel($event->from_status) }} → {{ P::statusLabel($event->to_status) }}
                         @endif
                     </td>
-                    <td class="fi-orders-actor">{{ P::actorLabel($event) }}</td>
+                    <td class="fi-orders-actor">{{ P::actorLabel($event, $order) }}</td>
                     <td>{{ $event->note ?: '—' }}</td>
                 </tr>
             @endforeach

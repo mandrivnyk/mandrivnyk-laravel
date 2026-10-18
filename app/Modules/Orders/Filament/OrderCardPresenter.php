@@ -31,7 +31,9 @@ use Illuminate\Support\HtmlString;
  * emptiness with a reason, never as a number or a made-up name:
  *  - deposit `null`  -> {@see self::DEPOSIT_UNKNOWN}, never "0" (ADR 0014);
  *  - product gone    -> `name_snapshot` plus {@see self::PRODUCT_GONE};
- *  - no event actor  -> an empty cell ({@see self::NO_ACTOR}), not "system".
+ *  - no event actor  -> an empty cell ({@see self::NO_ACTOR}), not "system";
+ *    P-342: on an order of the `site` channel the same emptiness is the word {@see self::SITE_ACTOR},
+ *    because the storefront's request has no person behind it by design.
  *    A legacy employee (`legacy_actor_id`) is shown by the generic
  *    {@see self::STAFF_ACTOR}, never by a name: names were not migrated (P-63, P-75).
  */
@@ -91,6 +93,11 @@ final class OrderCardPresenter
     public const PRODUCT_GONE = 'товару більше немає';
 
     public const NO_ACTOR = '—';
+
+    /** P-342: the word for an event with no person on an order that came from the site. */
+    public const SITE_ACTOR = 'сайт';
+
+    public const SITE_ACTOR_NOTE = '«сайт» у стовпці «Хто» — запис зробив сам сайт: заявку подав відвідувач, який не є користувачем системи.';
 
     public const JOURNAL_ENDS_BEFORE_STATUS = 'Статус «%s» поставила міграція. У легасі це замовлення просто не закрили: прокат відбувся, але записів про закриття в журналі немає, і журнал закінчується раніше за статус.';
 
@@ -302,16 +309,28 @@ final class OrderCardPresenter
     }
 
     /**
+     * P-342: an order of ours (not carried in from legacy) that came by the `site` channel. Only such an order has no
+     * person behind its events by design; a legacy order of the same channel (1671 of them) keeps the old empty cell.
+     */
+    public static function isSiteRequest(?Order $order): bool
+    {
+        return $order !== null && $order->legacy_id === null && $order->channel === OrderChannel::Site;
+    }
+
+    /**
      * Who did it. A user wins; else a legacy employee is the generic name
      * (never a made-up one); else nobody is recorded (a client's own request).
      */
-    public static function actorLabel(OrderEvent $event): string
+    public static function actorLabel(OrderEvent $event, ?Order $order = null): string
     {
         if ($event->actor !== null) {
             return $event->actor->name;
         }
+        if ($event->legacy_actor_id !== null) {
+            return self::STAFF_ACTOR;
+        }
 
-        return $event->legacy_actor_id !== null ? self::STAFF_ACTOR : self::NO_ACTOR;
+        return self::isSiteRequest($order) ? self::SITE_ACTOR : self::NO_ACTOR;
     }
 
     /**
@@ -330,7 +349,7 @@ final class OrderCardPresenter
             $notes[] = self::STAFF_ACTOR_NOTE;
         }
         if ($order->events->contains(fn (OrderEvent $e) => $e->actor_id === null && $e->legacy_actor_id === null)) {
-            $notes[] = self::NO_ACTOR_NOTE;
+            $notes[] = self::isSiteRequest($order) ? self::SITE_ACTOR_NOTE : self::NO_ACTOR_NOTE;
         }
 
         return $notes;

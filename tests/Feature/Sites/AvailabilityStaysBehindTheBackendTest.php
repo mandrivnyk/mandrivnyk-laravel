@@ -680,6 +680,12 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         $this->assertContains('/ru/', $addresses);
         $this->assertContains('/product/guard-tracked/', $addresses);
         $this->assertContains('/ru/category/guard-category/', $addresses);
+        // P-342: the five steps of the checkout, in both languages.
+        foreach (['', '/ru'] as $prefix) {
+            foreach (['/checkout/', '/checkout/delivery/', '/checkout/confirm/', '/checkout/success/', '/checkout/error/'] as $step) {
+                $this->assertContains($prefix.$step, $addresses);
+            }
+        }
         // P-312: the static page route is in the walk (its parameter is filled with the page's slug).
         $this->assertContains('/guard-tracked/', $addresses);
         $this->assertContains('/ru/guard-tracked/', $addresses);
@@ -714,6 +720,76 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
     private function fillTheCart(): void
     {
         $this->post($this->at('/cart/add/'), ['product' => 'guard-tracked', 'from' => '2031-08-12', 'to' => '2031-08-15', 'quantity' => 3])->assertRedirect();
+    }
+
+    /**
+     * P-342: the checkout's later steps answer 200 only to a visitor who has done the earlier ones, so the walk must have
+     * done them - or it would meet a redirect and see no page at all (the guard has been blind six times, each time on a
+     * surface it never reached). Both languages, so both walks find their state.
+     */
+    private function fillTheCheckout(): void
+    {
+        foreach (['', '/ru'] as $prefix) {
+            $this->post($this->at($prefix.'/cart/add/'), ['product' => 'guard-tracked', 'from' => '2031-08-12', 'to' => '2031-08-15', 'quantity' => 3])->assertRedirect();
+            $this->post($this->at($prefix.'/checkout/'), ['name' => 'Guard Visitor', 'phone' => '+38 (050) 123-45-67', 'email' => ''])->assertStatus(303);
+            $this->post($this->at($prefix.'/checkout/delivery/'), ['method' => 'pickup'])->assertStatus(303);
+        }
+    }
+
+    public function test_the_checkout_answers_the_same_for_booked_and_free_dates_at_every_step_and_prints_nothing_of_the_fleet(): void
+    {
+        $normal = fn (string $html) => (string) preg_replace(
+            ['~value="[A-Za-z0-9]{40}"~', '~data-line="[a-z0-9]+"~', '~name="line" value="[a-z0-9]+"~', '~(\d\d)\.0[78]\b~', '~^(Date|Set-Cookie):.*$~m'],
+            ['value="TOKEN"', 'data-line="ID"', 'name="line" value="ID"', '$1.MM', '$1: -'],
+            $html,
+        );
+        $markers = ['contacts' => 'name="phone"', 'delivery' => 'name="method"', 'confirm' => 'checkout__line', 'success' => 'checkout__result', 'error' => 'checkout__result'];
+        $pages = 0;
+
+        foreach (['guard-tracked', 'guard-counted'] as $slug) {
+            foreach (['', '/ru'] as $prefix) {
+                $seen = [];
+                foreach ([['2031-07-12', '2031-07-15'], ['2031-08-12', '2031-08-15']] as $i => [$from, $to]) {
+                    $this->flushSession();
+                    $this->post($this->at($prefix.'/cart/add/'), ['product' => $slug, 'from' => $from, 'to' => $to, 'quantity' => 3])->assertRedirect();
+                    $responses = [
+                        'contacts' => $this->get($this->at($prefix.'/checkout/')),
+                        'contacts-sent' => $this->post($this->at($prefix.'/checkout/'), ['name' => 'Guard Visitor', 'phone' => '+38 (050) 123-45-67', 'email' => '']),
+                        'delivery' => $this->get($this->at($prefix.'/checkout/delivery/')),
+                        'delivery-sent' => $this->post($this->at($prefix.'/checkout/delivery/'), ['method' => 'pickup']),
+                        'confirm' => $this->get($this->at($prefix.'/checkout/confirm/')),
+                        'confirm-sent' => $this->post($this->at($prefix.'/checkout/confirm/'), ['comment' => '']),
+                        'success' => $this->get($this->at($prefix.'/checkout/success/')),
+                        'error' => $this->get($this->at($prefix.'/checkout/error/')),
+                    ];
+
+                    foreach ($responses as $step => $response) {
+                        $sent = str_ends_with($step, '-sent');
+                        $this->assertSame($sent ? 303 : 200, $response->getStatusCode(), "{$prefix}/checkout {$step} answered {$response->getStatusCode()}");
+                        $everything = $response->getContent()."\n".$response->headers;
+                        if (! $sent) {
+                            $this->assertNotSame('', trim($response->getContent()), "{$step}: an empty body");
+                            $this->assertStringContainsString($markers[$step], $response->getContent(), "{$step} was met without its content");
+                        }
+                        foreach ([self::INVENTORY_NO, self::NOTE, self::KIT_INVENTORY_NO, ...self::SECRET_NUMBERS] as $secret) {
+                            $this->assertDoesNotMatchRegularExpression('~(?<!\d)'.preg_quote($secret, '~').'(?!\d)~', $everything, "{$slug}: the checkout {$step} prints {$secret}");
+                        }
+                        foreach (self::STOCK_WORDS as $word) {
+                            $this->assertStringNotContainsString($word, strtolower($everything), "the checkout {$step} prints {$word}");
+                        }
+                        $seen[$i][$step] = $normal($everything);
+                        $pages++;
+                    }
+                }
+                foreach (array_keys($seen[0]) as $step) {
+                    $this->assertSame($seen[1][$step], $seen[0][$step], "{$slug}{$prefix}: the checkout {$step} differs between the booked dates and the free ones");
+                }
+            }
+        }
+
+        $this->assertSame(64, $pages, 'eight answers, two products, two languages, two sets of dates');
+        // The busy dates were not refused: the request exists, and the fleet's data stayed behind the backend.
+        $this->assertGreaterThanOrEqual(4, \App\Modules\Orders\Models\Order::query()->where('channel', 'site')->whereNotNull('number')->count());
     }
 
     public function test_the_cart_answers_the_same_for_booked_and_free_dates_and_for_the_fleets_own_numbers_as_quantities(): void
@@ -768,7 +844,9 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         $checked = 0;
         $withWebSite = [];
         $cartPages = 0;
+        $checkoutPages = [];
         $this->fillTheCart();
+        $this->fillTheCheckout();
 
         foreach ($this->storefrontAddresses() as $path) {
             foreach ([[], ['Accept' => 'application/json']] as $headers) {
@@ -786,6 +864,12 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
                     $this->assertStringContainsString('guard-tracked', $body);
                     $this->assertStringContainsString('cart__suggestions', $body);
                     $cartPages++;
+                }
+
+                // P-342: every step of the checkout met with its content, not with a redirect to an earlier step.
+                if (str_contains($path, '/checkout/')) {
+                    $this->assertStringContainsString('checkout__', $body, "{$path} was walked without its content");
+                    $checkoutPages[$path] = ($checkoutPages[$path] ?? 0) + 1;
                 }
 
                 foreach (self::SECRETS as $secret) {
@@ -806,6 +890,8 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
 
         // P-326: production prints `WebSite` on exactly one page of 454 - the Ukrainian home page.
         $this->assertSame(4, $cartPages, 'the cart was walked in both languages, as HTML and as JSON');
+        $this->assertSame(10, count($checkoutPages), 'five checkout addresses in each language');
+        $this->assertSame([2], array_values(array_unique($checkoutPages)), 'each as HTML and as JSON');
         $this->assertSame(['/'], $withWebSite, 'WebSite is on one page of the storefront, the Ukrainian home page');
 
         $this->assertGreaterThanOrEqual(14, $checked, 'the guard looked at too few responses to mean anything');

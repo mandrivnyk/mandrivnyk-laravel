@@ -27,4 +27,13 @@ enum OrderChannel: string
     {
         return $channel === null ? '—' : self::WORDS[$channel->value];
     }
+
+    /**
+     * P-342: the only channel whose order may have no person behind it - the visitor of the storefront is no user.
+     * A method, not a constant named in the action: the action guesses no channel (P-221).
+     */
+    public function mayHaveNoActor(): bool
+    {
+        return $this === self::Site;
+    }
 }

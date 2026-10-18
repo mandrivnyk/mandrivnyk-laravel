@@ -11,8 +11,8 @@ use Illuminate\Support\Str;
  * out when the cart is shown ({@see CartPage}), so a changed tariff never leaves a stale number here.
  *
  * It lives in the session (Redis here), not in a table: a visitor who only opens a catalogue page
- * writes nothing anywhere, an anonymous cart needs no row, and the order that follows (P-342) will
- * copy the lines it needs. It does not ask whether the gear is free, and it does not cap the
+ * writes nothing anywhere, an anonymous cart needs no row, and the order that follows (P-342) copies
+ * the lines it needs and then empties the cart. It does not ask whether the gear is free, and it does not cap the
  * quantity (ADR 0010): any whole number from 1 is a line.
  */
 final class CartStore
@@ -61,6 +61,12 @@ final class CartStore
         $lines = $this->all();
         unset($lines[$id]);
         $this->session->put(self::KEY, $lines);
+    }
+
+    /** P-342: the request has been sent, the cart is spent. */
+    public function clear(): void
+    {
+        $this->session->forget(self::KEY);
     }
 
     private static function sum(int $a, int $b): int

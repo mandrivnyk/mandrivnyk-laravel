@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Modules\Orders\Actions;
+
+use App\Modules\Orders\Enums\OrderChannel;
+use App\Modules\Orders\Enums\OrderEventType;
+use App\Modules\Orders\Enums\OrderStatus;
+use App\Modules\Orders\Models\OrderEvent;
+use App\Modules\Rental\Availability\LostDemand;
+use App\Modules\Rental\Models\RentalBooking;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * P-342: what the storefront's checkout does when the visitor presses "send the request". It is NOT a
+ * second way to make an order: the order, its bookings, its items and its `create` event are written
+ * by {@see CreateOrder}, the very action the manager's form calls, with three things said: no actor
+ * (the visitor is no user), the `site` channel (the only channel an actor-less order may have), and the
+ * status `request` - so every booking is a request of strength 0 that holds nothing (ADR 0010).
+ *
+ * Nothing is refused for availability, ever: no date and no quantity is checked here. What follows the
+ * write is the manager's side of ADR 0010, done by the system in the same transaction:
+ *  - a line that meets another live booking is written down as lost demand ({@see LostDemand}), with
+ *    no actor - the same trigger as the button on the manager's form (a shown collision);
+ *  - for every such line the manager gets a conclusion ({@see RequestConclusion}) as an event of the
+ *    order, `comment` with no actor, which the card's journal shows as the site's. The visitor is told
+ *    none of this.
+ */
+final class PlaceSiteRequest
+{
+    public function __construct(
+        private readonly CreateOrder $create = new CreateOrder,
+        private readonly LostDemand $lostDemand = new LostDemand,
+        private readonly RequestConclusion $conclusion = new RequestConclusion,
+    ) {}
+
+    /**
+     * @param  array{name: string, phone: string, email?: ?string}  $contact
+     * @param  list<array{product_id: int|string, date_from: string, date_to: string, quantity: int|string}>  $lines
+     */
+    public function __invoke(array $contact, array $lines, DeliveryCorrection $delivery, ?string $comment): CreatedOrder
+    {
+        return DB::transaction(function () use ($contact, $lines, $delivery, $comment): CreatedOrder {
+            $created = ($this->create)(null, null, $contact, $lines, OrderStatus::Request, null, OrderChannel::Site, $delivery, $comment);
+            $order = $created->order;
+
+            foreach (RentalBooking::query()->where('order_id', $order->id)->orderBy('id')->get() as $i => $booking) {
+                if ($created->conflictsByLine[$i]->isEmpty()) {
+                    continue;
+                }
+
+                $this->lostDemand->record(null, $booking->product, $booking->date_from, $booking->date_to, (int) $booking->quantity, $order->id);
+
+                $sentence = $this->conclusion->sentence($booking, $order->id);
+                if ($sentence !== null) {
+                    OrderEvent::create([
+                        'order_id' => $order->id,
+                        'type' => OrderEventType::Comment,
+                        'actor_id' => null,
+                        'note' => $sentence,
+                        'occurred_at' => now(),
+                    ]);
+                }
+            }
+
+            return $created;
+        });
+    }
+}

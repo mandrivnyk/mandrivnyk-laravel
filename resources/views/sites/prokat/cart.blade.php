@@ -1,6 +1,6 @@
 {{-- P-341: the rental cart. Variables: $lines (CartPage::lines: id, name, url, image, period, days, weekend,
      quantity, unit, total, depositUnit, deposit), $totals (rent and deposit: two numbers, never added),
-     $suggestions (CartPage::suggestions: listing cards), $invalid, $cartUrl, $homeUrl. Nothing here reads or shows
+     $suggestions (CartPage::suggestions: listing cards), $invalid, $cartUrl, $homeUrl, $checkoutUrl. Nothing here reads or shows
      the park (ADR 0010): the same page for gear that is busy and gear that is free. --}}
 @extends('sites.prokat.layouts.app', ['title' => __('sites.cart.title'), 'noindex' => true])
 
@@ -74,6 +74,8 @@
             <dd class="cart__deposit-total"><strong>{{ $money($totals['deposit']) }}</strong></dd>
         </dl>
         <p class="hint">{{ __('sites.cart.deposit_note') }}</p>
+        {{-- P-342: the way on. The same link for every cart; the checkout makes a request, not a booking. --}}
+        <p class="cart__checkout"><a href="{{ $checkoutUrl }}">{{ __('sites.cart.checkout') }}</a></p>
     @endif
 
     <p><a href="{{ $homeUrl }}">{{ __('sites.cart.continue') }}</a></p>

@@ -1,0 +1,239 @@
+<?php
+
+namespace App\Modules\Sites\Http\Controllers\Prokat;
+
+use App\Modules\Orders\Actions\DeliveryCorrection;
+use App\Modules\Orders\Actions\PlaceSiteRequest;
+use App\Modules\Orders\Enums\DeliveryMethod;
+use App\Modules\Sites\Cart\CartPage;
+use App\Modules\Sites\Cart\CartStore;
+use App\Modules\Sites\Checkout\CheckoutStore;
+use App\Modules\Sites\Support\StorefrontUrl;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Throwable;
+
+/**
+ * P-342: `/checkout/` - the way from the cart to a request the manager takes in hand: contacts, delivery,
+ * confirmation, then "success" or "error". Four things hold it together:
+ *
+ * - The request is made by {@see PlaceSiteRequest}, which calls the same `CreateOrder` the manager's form
+ *   calls. This class writes no order and no booking.
+ * - It never refuses for the park's sake (ADR 0010): no date and no quantity is checked, and nothing it
+ *   prints depends on the park. What it does refuse is the visitor's own typing - an empty name, a phone
+ *   that is not a phone, a delivery with no place - the same whichever product is in the cart.
+ * - It is a REQUEST, in every word the visitor reads. There is no online payment (ADR 0010): the page
+ *   says the manager sends the payment details after the call, and offers no choice that leads nowhere.
+ * - The city and the branch of Nova Poshta are taken as TEXT; the reference book of branches is P-343.
+ *
+ * Every step needs a cart with a line in it (else the cart page), and every step after the first needs
+ * the one before it. `success` and `error` hold no state and answer the same to anyone.
+ */
+class CheckoutController extends StorefrontController
+{
+    public function contacts(Request $request): Response|RedirectResponse
+    {
+        return $this->guarded($request, null, fn (CartPage $cart, CheckoutStore $store) => $this->view($request, 'contacts', [
+            'values' => $store->contact() ?? ['name' => '', 'phone' => '', 'email' => ''],
+            'problems' => [],
+        ]));
+    }
+
+    public function saveContacts(Request $request): Response|RedirectResponse
+    {
+        return $this->guarded($request, null, function (CartPage $cart, CheckoutStore $store) use ($request) {
+            $values = [
+                'name' => trim((string) $request->input('name')),
+                'phone' => trim((string) $request->input('phone')),
+                'email' => trim((string) $request->input('email')),
+            ];
+            $problems = [];
+            if ($values['name'] === '' || mb_strlen($values['name']) > 255) {
+                $problems['name'] = 'required';
+            }
+            if (mb_strlen($values['phone']) > 32 || strlen((string) preg_replace('/\D/', '', $values['phone'])) < 9) {
+                $problems['phone'] = 'phone';
+            }
+            if ($values['email'] !== '' && (mb_strlen($values['email']) > 255 || filter_var($values['email'], FILTER_VALIDATE_EMAIL) === false)) {
+                $problems['email'] = 'email';
+            }
+
+            if ($problems !== []) {
+                return $this->view($request, 'contacts', ['values' => $values, 'problems' => $problems])->setStatusCode(422);
+            }
+
+            $store->putContact($values);
+
+            return $this->go($request, 'checkout/delivery');
+        });
+    }
+
+    public function delivery(Request $request): Response|RedirectResponse
+    {
+        return $this->guarded($request, 'contact', fn (CartPage $cart, CheckoutStore $store) => $this->view($request, 'delivery', [
+            'values' => $store->delivery() ?? self::emptyDelivery(),
+            'problems' => [],
+        ]));
+    }
+
+    public function saveDelivery(Request $request): Response|RedirectResponse
+    {
+        return $this->guarded($request, 'contact', function (CartPage $cart, CheckoutStore $store) use ($request) {
+            $values = ['method' => (string) $request->input('method')];
+            foreach (['city', 'branch_name', 'branch_address', 'address'] as $field) {
+                $values[$field] = trim((string) $request->input($field));
+            }
+
+            $problems = [];
+            $method = DeliveryMethod::tryFrom($values['method']);
+            if ($method === null) {
+                $problems['method'] = 'method';
+            } else {
+                $required = match ($method) {
+                    DeliveryMethod::Pickup => [],
+                    DeliveryMethod::NovaPoshtaBranch => ['city', 'branch_name'],
+                    DeliveryMethod::Address => ['city', 'address'],
+                };
+                foreach ($required as $field) {
+                    if ($values[$field] === '') {
+                        $problems[$field] = 'required';
+                    }
+                }
+            }
+            foreach (['city', 'branch_name', 'branch_address', 'address'] as $field) {
+                if (mb_strlen($values[$field]) > 255) {
+                    $problems[$field] = 'long';
+                }
+            }
+
+            if ($problems !== []) {
+                return $this->view($request, 'delivery', ['values' => $values, 'problems' => $problems])->setStatusCode(422);
+            }
+
+            $store->putDelivery($values);
+
+            return $this->go($request, 'checkout/confirm');
+        });
+    }
+
+    public function confirm(Request $request): Response|RedirectResponse
+    {
+        return $this->guarded($request, 'delivery', fn (CartPage $cart, CheckoutStore $store) => $this->view($request, 'confirm', $this->summary($cart, $store) + ['comment' => '', 'problems' => []]));
+    }
+
+    public function place(Request $request): Response|RedirectResponse
+    {
+        return $this->guarded($request, 'delivery', function (CartPage $cart, CheckoutStore $store) use ($request) {
+            $comment = trim((string) $request->input('comment'));
+            if (mb_strlen($comment) > 2000) {
+                return $this->view($request, 'confirm', $this->summary($cart, $store) + ['comment' => $comment, 'problems' => ['comment' => 'long']])->setStatusCode(422);
+            }
+
+            $contact = $store->contact();
+            $delivery = $store->delivery();
+            $cartStore = new CartStore($request->session());
+            $shown = array_column($cart->lines(), 'id');
+            $lines = [];
+            foreach ($cartStore->all() as $id => $line) {
+                if (in_array((string) $id, $shown, true)) {
+                    $lines[] = ['product_id' => $line['product'], 'date_from' => $line['from'], 'date_to' => $line['to'], 'quantity' => $line['quantity']];
+                }
+            }
+
+            try {
+                (new PlaceSiteRequest)($contact, $lines, new DeliveryCorrection(
+                    DeliveryMethod::from($delivery['method']), $delivery['city'], $delivery['branch_name'], $delivery['branch_address'], $delivery['address'],
+                ), $comment === '' ? null : $comment);
+            } catch (Throwable $e) {
+                report($e);
+
+                return $this->go($request, 'checkout/error');
+            }
+
+            $cartStore->clear();
+            $store->forget();
+
+            return $this->go($request, 'checkout/success');
+        });
+    }
+
+    public function success(Request $request): Response
+    {
+        return $this->page($request, 'sites.prokat.checkout.success', 'checkout/success', $this->frame());
+    }
+
+    public function error(Request $request): Response
+    {
+        return $this->page($request, 'sites.prokat.checkout.error', 'checkout/error', $this->frame());
+    }
+
+    /**
+     * Runs `$step` when the cart has a line and the step before has been done (`$needs`: `contact` or
+     * `delivery`, null for the first step); otherwise sends the visitor to where to begin.
+     */
+    private function guarded(Request $request, ?string $needs, callable $step): Response|RedirectResponse
+    {
+        $cart = new CartPage(new CartStore($request->session()), app()->getLocale());
+        $store = new CheckoutStore($request->session());
+
+        if ($cart->lines() === []) {
+            return $this->go($request, 'cart');
+        }
+        if ($needs !== null && $store->contact() === null) {
+            return $this->go($request, 'checkout');
+        }
+        if ($needs === 'delivery' && $store->delivery() === null) {
+            return $this->go($request, 'checkout/delivery');
+        }
+
+        return $step($cart, $store);
+    }
+
+    /** @return array{method: string, city: string, branch_name: string, branch_address: string, address: string} */
+    private static function emptyDelivery(): array
+    {
+        return ['method' => '', 'city' => '', 'branch_name' => '', 'branch_address' => '', 'address' => ''];
+    }
+
+    /** @return array<string, mixed> */
+    private function summary(CartPage $cart, CheckoutStore $store): array
+    {
+        $delivery = $store->delivery();
+
+        return [
+            'lines' => $cart->lines(),
+            'totals' => $cart->totals(),
+            'contact' => $store->contact(),
+            'delivery' => $delivery,
+            'deliveryMethod' => DeliveryMethod::from($delivery['method']),
+        ];
+    }
+
+    /** @param array<string, mixed> $data */
+    private function view(Request $request, string $step, array $data): Response
+    {
+        $tail = $step === 'contacts' ? 'checkout' : 'checkout/'.$step;
+
+        return $this->page($request, 'sites.prokat.checkout.'.$step, $tail, $data + $this->frame() + ['step' => $step]);
+    }
+
+    /** @return array<string, mixed> */
+    private function frame(): array
+    {
+        $locale = app()->getLocale();
+
+        return [
+            'cartUrl' => StorefrontUrl::path($locale, 'cart'),
+            'homeUrl' => StorefrontUrl::path($locale),
+            'checkoutUrl' => StorefrontUrl::path($locale, 'checkout'),
+            'deliveryUrl' => StorefrontUrl::path($locale, 'checkout/delivery'),
+            'confirmUrl' => StorefrontUrl::path($locale, 'checkout/confirm'),
+        ];
+    }
+
+    private function go(Request $request, string $tail): RedirectResponse
+    {
+        return redirect()->to($request->getSchemeAndHttpHost().StorefrontUrl::path(app()->getLocale(), $tail), 303);
+    }
+}
