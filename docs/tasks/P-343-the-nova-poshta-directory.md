@@ -6,7 +6,7 @@ ID:           P-343
 Ярлик:        Довідник НП
 Мета:         Клієнт обирає своє відділення зі списку, а не вписує його з пам'яті.
 Вид:          функція
-Віха:         продаж
+Віха:         вітрина
 Контекст:     legacy/prokat/wa-apps/shop/plugins/prokat/lib/classes/shopProkatNovaPoshta.class.php — як це робить легасі;
               app/Modules/Orders/Enums/DeliveryMethod.php — три способи, уже описані;
               `orders`: delivery_city, delivery_branch_name, delivery_branch_address, shipping_amount;

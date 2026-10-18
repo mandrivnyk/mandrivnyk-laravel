@@ -6,7 +6,7 @@ ID:           P-342
 Ярлик:        Чекаут і заявка
 Мета:         Замовлення з сайту лягає менеджерові на стіл із готовим висновком.
 Вид:          функція
-Віха:         продаж
+Віха:         вітрина
 Контекст:     docs/decisions/0010-no-blocking-availability-private.md — сила статусів і «чекаут ніколи не відмовляє»;
               app/Modules/Orders/Actions/CreateOrder.php — шлях менеджера, який уже вживає BookingConflicts;
               app/Modules/Rental/Enums/BookingStatus.php — статус `Request`, сила 0;

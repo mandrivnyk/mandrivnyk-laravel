@@ -6,7 +6,7 @@ ID:           P-341
 Ярлик:        Кошик
 Мета:         Покупець збирає замовлення й бачить, за що платить, — без жодного «немає».
 Вид:          функція
-Віха:         продаж
+Віха:         вітрина
 Контекст:     docs/decisions/0010-no-blocking-availability-private.md — «підказки показуються ЗАВЖДИ»;
               legacy/prokat/wa-data/public/shop/themes/supreme/cart.html і product.cart.html;
               app/Modules/Rental/Pricing/ — ціна й застава вже рахуються (P-340);

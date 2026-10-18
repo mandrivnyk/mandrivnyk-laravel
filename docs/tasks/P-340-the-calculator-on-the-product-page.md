@@ -6,7 +6,7 @@ ID:           P-340
 Ярлик:        Калькулятор
 Мета:         Покупець бачить ціну за свої дати, не дізнаючись нічого про парк.
 Вид:          функція
-Віха:         продаж
+Віха:         вітрина
 Контекст:     docs/decisions/0010-no-blocking-availability-private.md — рішення, на якому стоїть увесь етап;
               app/Modules/Rental/Pricing/ — PriceCalculator, RentalQuote, DepositResolver, Tariff: правило вже написане;
               legacy/prokat/wa-apps/shop/plugins/prokat/templates/frontend/Calculator.html — вигляд і поля;
