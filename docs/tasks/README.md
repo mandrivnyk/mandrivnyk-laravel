@@ -391,10 +391,10 @@
 | P-334 | [Текст товару](P-334-the-product-text-is-never-printed.md) | porter | done |
 | P-335 | [SEO-тексти категорій](P-335-nineteen-seo-templates-tied-to-category-ids.md) | porter | done |
 | P-336 | [Sitemap і robots](P-336-the-sitemap-answers-404.md) | porter | done |
-| P-337 | [Картка посилання](P-337-no-card-when-a-link-is-shared.md) | porter | review |
+| P-337 | [Картка посилання](P-337-no-card-when-a-link-is-shared.md) | porter | done |
 | P-338 | [Ціни на сторінці товару](P-338-the-product-page-still-says-pokupka.md) | porter | done |
 | P-339 | [Гайд і супутні](P-339-the-other-half-of-the-product-page.md) | porter | done |
-| P-340 | [Калькулятор](P-340-the-calculator-on-the-product-page.md) | porter | review |
+| P-340 | [Калькулятор](P-340-the-calculator-on-the-product-page.md) | porter | done |
 | P-341 | [Кошик](P-341-the-cart-that-never-refuses.md) | porter | todo |
 | P-342 | [Чекаут і заявка](P-342-the-checkout-makes-a-request-not-a-booking.md) | porter | todo |
 | P-343 | [Довідник НП](P-343-the-nova-poshta-directory.md) | porter | todo |
