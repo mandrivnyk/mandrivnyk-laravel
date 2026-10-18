@@ -422,6 +422,7 @@
 | P-365 | [Правило замість копій](P-365-one-value-written-294-times.md) | porter | review |
 | P-366 | [Країна одним обходом](P-366-the-whole-country-answers.md) | porter | review |
 | P-367 | [Свіжий означає повний](P-367-a-load-that-missed-pages-reads-as-fresh.md) | porter | todo |
+| P-368 | [Ключ відділення в замовленні](P-368-the-order-throws-away-the-ref-it-receives.md) | porter | todo |
 
 ## Порядок роботи
 
