@@ -180,9 +180,9 @@ final class ProductPage
     }
 
     /**
-     * P-344: the tags with the address of their page. `url` is null when the tag has no name in this page's
-     * language - the page of a tag is addressed by that name, so there is none to go to (the tag is printed
-     * as text, with the name of another language, as before).
+     * P-344: the tags with the address of their page. The address is the name printed here (P-356): a tag with no
+     * Ukrainian name is printed with its Russian one, and its Ukrainian address carries that same name. `url` is
+     * null only when there is no name to print at all.
      *
      * @return list<array{name: string, url: ?string}>
      */
@@ -190,12 +190,11 @@ final class ProductPage
     {
         return $this->product->tags
             ->map(function ($tag) {
-                $own = $tag->translations->firstWhere('locale', $this->locale);
                 $name = $this->translated($tag->translations, 'name');
 
                 return [
                     'name' => $name,
-                    'url' => $own !== null && trim((string) $own->name) !== '' ? StorefrontUrl::catalogue($this->locale, 'tag', $own->name) : null,
+                    'url' => $name !== null && trim((string) $name) !== '' ? StorefrontUrl::catalogue($this->locale, 'tag', $name) : null,
                 ];
             })
             ->filter(fn (array $tag) => $tag['name'] !== null && $tag['name'] !== '')

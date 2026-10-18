@@ -123,18 +123,29 @@ class TagPageTest extends TestCase
         $this->assertStringNotContainsString('noindex', $this->get($this->at('/product/one/'))->getContent());
     }
 
-    public function test_an_unknown_tag_and_a_tag_with_nothing_to_list_are_404_as_in_legacy_but_a_page_past_the_end_is_an_empty_200(): void
+    public function test_an_unknown_tag_is_404_but_a_tag_with_nothing_to_list_is_an_empty_200_in_both_languages_and_so_is_a_page_past_the_end(): void
     {
         $this->tag('порожня', 'пустая', [$this->product('hidden', published: false)]);
+        $this->tag('без товарів', 'без товаров');
         $this->tag('одна', 'одна', [$this->product('one')]);
 
         $this->get($this->at('/tag/'.rawurlencode('немає').'/'))->assertNotFound();
-        // Legacy bug, ported (see TagController): the tag exists, its list is empty, the answer is 404.
-        $this->get($this->at('/tag/'.rawurlencode('порожня').'/'))->assertNotFound();
+        // P-356, owner's decision (departure from legacy's 404): every tag of the list answers 200.
+        foreach ([
+            '/tag/'.rawurlencode('порожня').'/',
+            '/ru/tag/'.rawurlencode('пустая').'/',
+            '/tag/'.rawurlencode('без товарів').'/',
+            '/ru/tag/'.rawurlencode('без товаров').'/',
+        ] as $path) {
+            $html = $this->get($this->at($path))->assertOk()->getContent();
+            $this->assertSame([], $this->listed($html), $path.': no cards');
+            $this->assertStringNotContainsString('class="products"', $html, $path);
+            $this->assertMatchesRegularExpression('~Товар(ів не знайдено|ов не найдено)\.~u', $html, $path.': the line is visible');
+            $this->assertStringContainsString('content="noindex,follow"', $html, $path);
+        }
         $html = $this->get($this->at('/tag/'.rawurlencode('одна').'/?page=5'))->assertOk()->getContent();
         $this->assertSame([], $this->listed($html));
         $this->assertStringContainsString('Товарів не знайдено.', $html);
-        $this->get($this->at('/tag/'.rawurlencode('пустая').'/'))->assertNotFound();
     }
 
     public function test_the_address_is_the_name_in_the_pages_language_and_a_case_variant_goes_to_the_stored_spelling(): void
@@ -176,21 +187,32 @@ class TagPageTest extends TestCase
         $this->assertSame([], $this->listed($this->get($this->at($path.'?page=9'))->assertOk()->getContent()));
     }
 
-    public function test_a_tag_without_a_ukrainian_name_has_no_ukrainian_page_and_prints_as_text_there(): void
+    public function test_a_tag_without_a_ukrainian_name_has_the_russian_name_as_its_ukrainian_address(): void
     {
         $product = $this->product('bag');
         $this->tag(null, 'рюкзак bison 100', [$product]);
         $this->tag('намети', 'палатки', [$product]);
+        $this->tag('лижі', 'лыжи', [$this->product('skis')]);
 
-        $this->get($this->at('/tag/'.rawurlencode('рюкзак bison 100').'/'))->assertNotFound();
-        $ru = $this->get($this->at('/ru/tag/'.rawurlencode('рюкзак bison 100').'/'))->assertOk()->getContent();
-        $this->assertSame(['bag'], $this->listed($ru));
-        $this->assertStringNotContainsString('hreflang', $ru, 'one language only: no pair to point at, and no x-default');
+        $address = rawurlencode('рюкзак bison 100');
+        $uk = $this->get($this->at('/tag/'.$address.'/'))->assertOk()->getContent();
+        $ru = $this->get($this->at('/ru/tag/'.$address.'/'))->assertOk()->getContent();
+        $this->assertSame(['bag'], $this->listed($uk));
+        $this->assertSame($this->listed($ru), $this->listed($uk), 'the same products as the Russian page');
+        $this->assertStringContainsString('<h1>рюкзак bison 100</h1>', $uk);
+        $this->assertStringContainsString('content="noindex,follow"', $uk);
+        $this->assertStringContainsString('hreflang="uk"', $uk, 'both languages have an address now');
+        $this->assertStringContainsString('hreflang="ru"', $uk);
 
-        $uk = $this->get($this->at('/product/bag/'))->assertOk()->getContent();
-        $this->assertStringContainsString('<a href="/tag/%D0%BD%D0%B0%D0%BC%D0%B5%D1%82%D0%B8/">намети</a>', $uk);
-        $this->assertStringContainsString('рюкзак bison 100', $uk);
-        $this->assertStringNotContainsString('/tag/'.rawurlencode('рюкзак bison 100'), $uk);
+        // A rule, not an exception for one tag: the Russian name of a tag that HAS a Ukrainian one is no Ukrainian address.
+        $this->get($this->at('/tag/'.rawurlencode('лыжи').'/'))->assertNotFound();
+        // A letter-case variant still goes to the stored spelling.
+        $this->get($this->at('/tag/'.rawurlencode('Рюкзак Bison 100').'/'))->assertStatus(301)->assertRedirect($this->at('/tag/'.$address.'/'));
+
+        // The product page prints the Russian name there, and now links it to the address that carries the same name.
+        $page = $this->get($this->at('/product/bag/'))->assertOk()->getContent();
+        $this->assertStringContainsString('<a href="/tag/'.$address.'/">рюкзак bison 100</a>', $page);
+        $this->assertStringContainsString('<a href="/tag/%D0%BD%D0%B0%D0%BC%D0%B5%D1%82%D0%B8/">намети</a>', $page);
     }
 
     public function test_the_tags_on_the_product_page_are_links_to_their_own_page_in_the_pages_language(): void
