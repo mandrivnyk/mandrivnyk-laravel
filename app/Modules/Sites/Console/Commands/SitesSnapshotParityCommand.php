@@ -61,7 +61,7 @@ class SitesSnapshotParityCommand extends Command
         }
         $this->line('  not in the named list KnownAddressGaps::unanswered() (unexplained): '.count($result->unansweredUnexplained).'; listed rows no longer true: '.count($result->unansweredStale));
         $this->line("title and description compared (home, blog, category, product, static pages, the intent landings; the landings' h1 too): {$result->textCompared}; answered but not compared: {$result->textSkipped}");
-        $this->line("JSON-LD types compared (home, blog, category, product, the intent landings): {$result->typesCompared}; answered but not compared: {$result->typesSkipped}");
+        $this->line("JSON-LD types compared (home, blog indexes, category, product, static pages, the intent landings): {$result->typesCompared}; answered but not compared: {$result->typesSkipped}");
         $this->line('served and not in the snapshot (blog): '.count($result->extra));
         $this->line('  not in the named list KnownAddressGaps::extra() (unexplained): '.count($result->extraUnexplained).'; listed rows no longer true: '.count($result->extraStale));
         foreach (KnownAddressGaps::notCompared() as $class => [$listed, $reason]) {

@@ -15,7 +15,7 @@ namespace App\Modules\Sites\Seo;
  * worse than leaving the field out.
  *
  * P-315: the category and the product pages print this same block, and add the types of their own
- * ({@see CatalogueJsonLd}); production prints it on every page, but the home page, the static pages
+ * ({@see CatalogueJsonLd}); production prints it on every page, but the home page (P-326), the static pages (P-360)
  * and the blog belong to other cards, so it is pushed by the pages that have been done, not by the
  * frame. Nothing about the park's stock or bookings is in it (ADR 0010).
  */

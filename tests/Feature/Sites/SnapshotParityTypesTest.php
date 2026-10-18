@@ -101,6 +101,27 @@ class SnapshotParityTypesTest extends TestCase
         $this->assertCount(1, $result->mismatches);
     }
 
+    public function test_a_named_static_page_is_a_compared_kind_and_a_wrong_type_on_it_is_a_mismatch(): void
+    {
+        $eight = ['City', 'ContactPoint', 'Country', 'LocalBusiness', 'OfferCatalog', 'Organization', 'PostalAddress', 'Store'];
+        $expected = ['/kontakti/' => $eight, '/faq/' => [...$eight, 'Answer', 'FAQPage', 'Question']];
+        $run = fn (array $served, array $named) => (new SnapshotParity(fn (string $path) => ['status' => 200, 'location' => null, 'body' => $this->html($path, $served[$path])]))
+            ->run($this->snapshot($expected), 'http://ours', withTypes: true, staticPages: $named);
+
+        $ok = $run($expected, ['/kontakti/', '/faq/']);
+        $this->assertSame([], $ok->mismatches);
+        $this->assertSame(2, $ok->typesCompared);
+        $this->assertSame([], $ok->typesBlind);
+
+        $broken = $run(['/kontakti/' => $eight, '/faq/' => $eight], ['/kontakti/', '/faq/']);
+        $this->assertCount(1, $broken->mismatches, 'the FAQ page without its FAQPage turns the run red');
+        $this->assertSame(self::ROOT.'/faq/', $broken->mismatches[0]['url']);
+
+        $unnamed = $run($expected, []);
+        $this->assertSame(0, $unnamed->typesCompared);
+        $this->assertSame(['static' => ['/kontakti/', '/faq/']], $unnamed->typesBlind, 'a static page the command did not name stays a named blind spot');
+    }
+
     public function test_the_types_are_not_compared_unless_asked(): void
     {
         $result = $this->parity(['/product/tent-one/' => ['Product']], ['/product/tent-one/' => []], withTypes: false);

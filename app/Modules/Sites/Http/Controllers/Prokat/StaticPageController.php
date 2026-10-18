@@ -4,6 +4,7 @@ namespace App\Modules\Sites\Http\Controllers\Prokat;
 
 use App\Modules\Content\Models\StaticPageTranslation;
 use App\Modules\Sites\Seo\PageMeta;
+use App\Modules\Sites\Seo\StaticPageJsonLd;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,6 +30,9 @@ use Illuminate\Http\Response;
  * stored one - the same rule as for products and categories ({@see CatalogueRecordController}).
  *
  * **Title and description (P-346)** are the page's own, else the `page` mask ({@see PageMeta::staticPage()}).
+ *
+ * **Structured data (P-360)** is the organisation block of the shop, the same as on the category, and on a page
+ * that holds a FAQ the `FAQPage` made from its questions ({@see StaticPageJsonLd}).
  *
  * The text is printed as stored. The one thing done to it is legacy's theme rule (`page.html`):
  * the page name is the only `<h1>`, so an `<h1>` inside the text becomes `<h2>`.
@@ -75,6 +79,7 @@ class StaticPageController extends StorefrontController
             'title' => $meta['title'],
             'description' => $meta['description'],
             'content' => preg_replace(['~<h1([^>]*)>~i', '~</h1>~i'], ['<h2$1>', '</h2>'], $translation->content),
+            'jsonLd' => StaticPageJsonLd::blocks($request->getSchemeAndHttpHost(), $translation->content),
         ]);
     }
 }

@@ -4,6 +4,7 @@ namespace App\Modules\Sites\Http\Controllers\Prokat;
 
 use App\Modules\Content\Models\Blog;
 use App\Modules\Content\Models\BlogPost;
+use App\Modules\Sites\Seo\BlogPostJsonLd;
 use App\Modules\Sites\Seo\BlogPostMeta;
 use App\Modules\Sites\Seo\BlogPostPair;
 use App\Modules\Sites\Support\RenamedBlogPosts;
@@ -31,6 +32,9 @@ use Illuminate\Http\Response;
  *
  * **Comments are not shown and not taken.** All 10 of legacy's are `deleted` and legacy's storefront
  * hides those; the page has no list and no form.
+ *
+ * **Structured data (P-360):** a post prints the one `BlogPosting` block of the blog ({@see BlogPostJsonLd}) and
+ * not the shop's organisation block - the snapshot gives it four types, not twelve.
  *
  * The post slug is looked up the way the column looks things up (blind to case), then compared byte
  * for byte; another spelling answers 301 to the stored one - the rule of products, categories and
@@ -112,6 +116,7 @@ class BlogController extends StorefrontController
             'datetime' => self::moment($post->published_at)?->format('Y-m-d\TH:i'),
             'content' => self::text($post->body),
             'indexHref' => StorefrontUrl::blog($locale),
+            'jsonLd' => [BlogPostJsonLd::block($request->getSchemeAndHttpHost(), $locale, StorefrontUrl::blog($locale, $post->slug), $post->title, $meta['description'], $post->published_at, $post->author_name)],
         ], hreflang: $pair !== null);
     }
 

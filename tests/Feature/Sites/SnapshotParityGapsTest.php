@@ -199,7 +199,7 @@ class SnapshotParityGapsTest extends TestCase
         $this->assertSame([], KnownAddressGaps::unanswered(), 'nothing is unanswered and no row is kept for the future');
         $this->assertSame([], KnownAddressGaps::extra());
         $this->assertSame([], KnownAddressGaps::notCompared(), 'P-347: home and blog are compared, no class is left blind');
-        $this->assertSame(['blog' => 14, 'static' => 15], array_map(fn (array $row) => $row[0], KnownAddressGaps::typesNotCompared()), 'P-347: the types stay blind on the blog posts and the static pages');
+        $this->assertSame(['blog' => 14], array_map(fn (array $row) => $row[0], KnownAddressGaps::typesNotCompared()), 'P-360: the static pages are compared by type now; the types stay blind on the blog posts only (no author name in our data)');
         foreach (KnownAddressGaps::typesNotCompared() as $class => [, $reason, $date]) {
             $this->assertNotSame('', $reason, $class);
             $this->assertSame('2026-10-18', $date, $class);

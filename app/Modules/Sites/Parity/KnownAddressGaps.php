@@ -77,20 +77,21 @@ final class KnownAddressGaps
     }
 
     /**
-     * P-347: the same for the JSON-LD types, which are NOT the same set as the text: the text of every page is
-     * compared now, the types of two classes are not. Measured 2026-10-18 on the snapshot: 14 of the 16 blog addresses
-     * carry BlogPosting, Organization, Person and WebPage while our post prints no `application/ld+json` block at all
-     * (a gap of the storefront, a card of its own; the two blog indexes have none on either side and ARE compared); the
-     * fifteen static pages are named by P-346, which brought their text and left their types. A class here that is
-     * dropped from the list while its pages are still not compared is drift, and fails the run.
+     * P-347: the same for the JSON-LD types, which are NOT the same set as the text. P-360: the static pages (13 with the
+     * eight types of the shop's block, the two FAQ pages with eleven) print theirs and are compared, so the class `static`
+     * has no row. The blog posts are the one class left: 14 of the 16 blog addresses carry BlogPosting, Organization, Person
+     * and WebPage in the snapshot, and our post prints BlogPosting, Organization and WebPage but NO Person - the author's name
+     * is not in our data (`author_name` is empty for all 14, legacy takes it from the contact the post belongs to), and a
+     * name is not made up. Bringing the posts in before the name is would turn the run red on fourteen addresses; the verdict
+     * on each run says how many print types and how many agree. The two blog indexes have none on either side and ARE compared.
+     * A class here that is dropped from the list while its pages are still not compared is drift, and fails the run.
      *
      * @return array<string, array{0: int, 1: string, 2: string}>
      */
     public static function typesNotCompared(): array
     {
         return [
-            self::CLASS_BLOG => [14, 'the types of the posts are not compared: bringing them in turns the run red until the storefront prints them (P-360); the verdict is measured on every run, not written here', '2026-10-18'],
-            self::CLASS_STATIC => [15, 'the static pages came across by text (P-346); their types are not compared for the same reason (P-360); the verdict is measured on every run, not written here', '2026-10-18'],
+            self::CLASS_BLOG => [14, 'the posts print BlogPosting, Organization and WebPage but not Person: the author name is not in our data (P-360); the verdict is measured on every run, not written here', '2026-10-18'],
         ];
     }
 }

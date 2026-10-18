@@ -35,7 +35,12 @@ class SnapshotParityTypesVerdictTest extends TestCase
         return Snapshot::fromJson((string) json_encode(['captured_at' => '2026-09-22', 'robots_txt_hash' => null, 'source_url' => self::ROOT.'/', 'pages' => $pages]));
     }
 
-    /** @param list<string> $printing paths on which we print the snapshot's types */
+    /**
+     * P-360: the static pages are NOT named to the run here (`staticPages: []`), so they stay a blind class, which is what the
+     * assertions on `static` are about: since P-360 a static page the command names is compared by type and is no longer blind.
+     *
+     * @param  list<string>  $printing  paths on which we print the snapshot's types
+     */
     private function measured(array $printing = [], array $theirs = ['BlogPosting', 'Person']): ParityResult
     {
         $fetch = function (string $path) use ($printing, $theirs): array {
@@ -46,7 +51,7 @@ class SnapshotParityTypesVerdictTest extends TestCase
             return ['status' => 200, 'location' => null, 'body' => '<html><head><title>T</title><meta name="description" content="D"><link rel="canonical" href="http://ours'.$path.'">'.$ld.'</head><body></body></html>'];
         };
 
-        return (new SnapshotParity($fetch))->run($this->snapshot($theirs), 'http://ours', withText: true, withTypes: true, staticPages: ['/kontakti/', '/faq/'], homeAndBlog: true);
+        return (new SnapshotParity($fetch))->run($this->snapshot($theirs), 'http://ours', withText: true, withTypes: true, staticPages: [], homeAndBlog: true);
     }
 
     public function test_the_empty_posts_read_as_empty_here_with_three_numbers(): void

@@ -181,7 +181,7 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         // languages - without it the walk would get a 404 there and see no page at all.
         $page = StaticPage::create(['is_published' => true, 'sort' => 0]);
         foreach (['uk', 'ru'] as $locale) {
-            $page->translations()->create(['locale' => $locale, 'slug' => 'guard-tracked/', 'name' => 'guard-static-'.$locale, 'content' => '<p>guard-static-text</p>']);
+            $page->translations()->create(['locale' => $locale, 'slug' => 'guard-tracked/', 'name' => 'guard-static-'.$locale, 'content' => '<p>guard-static-text</p><div class="faq-item"><div class="faq-question">guard-faq-question</div><div class="faq-answer">guard-faq-answer</div></div>']);
         }
 
         // P-320: a blog index and a blog post are the fifth and sixth kinds of page, reached by routes
@@ -319,6 +319,26 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         $this->assertStringContainsString('100 грн', $tracked, 'the unavailable variant is listed with its price, as the others are');
         $this->assertStringNotContainsString('class="price"', $tracked);
         $this->assertStringContainsString('250 грн', $this->get($this->at('/product/guard-counted/'))->getContent());
+    }
+
+    /**
+     * P-360: the static page and the blog post print structured data of their own now - the shop's block, a `FAQPage` made
+     * from the page's questions, a `BlogPosting`. The walk above fetches both pages in both languages, so the secrets are
+     * looked for in these blocks too; this test makes sure the blocks are THERE, so the walk is not looking at a page
+     * without them (the guard has been blind six times, each time on fixture data).
+     */
+    public function test_the_blocks_of_the_static_page_and_the_post_are_on_the_pages_the_guard_walks(): void
+    {
+        foreach (['uk' => ['/guard-tracked/', '/'.config('sites.blogs.uk.path').'/guard-post/'], 'ru' => ['/ru/guard-tracked/', '/'.config('sites.blogs.ru.path').'/guard-post/']] as $locale => [$static, $post]) {
+            $staticBlocks = $this->jsonLdBlocks($this->get($this->at($static))->assertOk()->getContent());
+            $this->assertContains('FAQPage', $this->jsonLdTypes($staticBlocks), "{$static} has its FAQ block");
+            $this->assertContains('LocalBusiness', $this->jsonLdTypes($staticBlocks), "{$static} has the shop's block");
+            $this->assertStringContainsString('guard-faq-answer', json_encode($staticBlocks, JSON_UNESCAPED_UNICODE));
+
+            $postBlocks = $this->jsonLdBlocks($this->get($this->at($post))->assertOk()->getContent());
+            $this->assertSame(['BlogPosting', 'Organization', 'WebPage'], $this->jsonLdTypes($postBlocks), "{$post} has its BlogPosting");
+            $this->assertSame('guard-blog-post-'.$locale, $postBlocks[0]['headline']);
+        }
     }
 
     /**

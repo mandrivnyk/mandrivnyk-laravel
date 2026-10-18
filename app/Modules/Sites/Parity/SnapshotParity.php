@@ -79,7 +79,7 @@ final class SnapshotParity
      *                           the pages not compared are listed and not judged. Given: a class whose count differs from the listed one fails
      * @param  list<string>  $staticPages  P-346: paths of the static pages the storefront serves ({@see self::staticPagePaths()});
      *                           their title and description are compared like the category's. Empty: they stay in the
-     *                           not-compared class `static`, as before. Their JSON-LD types are still not compared
+     *                           not-compared class `static`, as before. Their JSON-LD types are compared too (P-360)
      * @param  bool  $homeAndBlog  P-347: the home page and the blog addresses (config `sites.blogs`) are text and type kinds too:
      *                           their title, description and JSON-LD types are compared like the category's. False: they stay
      *                           in the not-compared classes `home` and `blog`, as before
@@ -165,7 +165,7 @@ final class SnapshotParity
                 }
 
                 if ($withTypes && $expected->status === 200) {
-                    if (self::isLanding($path) || in_array(ParityResult::kind($path), self::TYPE_KINDS, true) || ($homeAndBlog && self::isHomeOrBlog($path) && ! self::isBlogPost($path))) {
+                    if (self::isLanding($path) || in_array(ParityResult::kind($path), self::TYPE_KINDS, true) || in_array($path, $staticPages, true) || ($homeAndBlog && self::isHomeOrBlog($path) && ! self::isBlogPost($path))) {
                         $typesCompared++;
                         $expectedTypes = array_values($expected->jsonLdTypes);
                         sort($expectedTypes, SORT_STRING);
