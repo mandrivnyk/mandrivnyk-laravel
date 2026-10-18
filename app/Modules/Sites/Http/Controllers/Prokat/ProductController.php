@@ -11,6 +11,7 @@ use App\Modules\Sites\Catalogue\ProductGuide;
 use App\Modules\Sites\Catalogue\ProductPage;
 use App\Modules\Sites\Seo\CatalogueJsonLd;
 use App\Modules\Sites\Seo\PageMeta;
+use App\Modules\Sites\Support\RetiredHiddenProductAddresses;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -35,27 +36,41 @@ class ProductController extends CatalogueRecordController
     /** P-310: the two spellings production retired on 2026-09-22 answer 301 to the current ones. */
     protected function movedTo(string $slug): ?string
     {
-        $to = RenamedProductSlugs::movedTo($slug);
+        // P-357: byte for byte first, then by legacy's key of the map (`+`, `%20`, a line break, a Latin "x" for "х").
+        $to = RenamedProductSlugs::movedTo($slug) ?? RenamedProductSlugs::movedToByKey($slug);
 
         return $to !== null && $this->visible()->where('slug', $to)->exists() ? $to : null;
     }
 
     /**
-     * P-345: a hidden product (`is_published = false`, legacy `status = 0`) is not a page, but its
-     * address is not a 404 either: legacy's `redirectHiddenProduct()` sends visitors from search to
-     * the product's own category when that is active, else to the catalogue root. One hop, no query
-     * string, in the language asked. Only products WE HAVE: the 294 hidden legacy products that
-     * P-46 left out of the import have no row here (see the P-345 report).
+     * A hidden product (`is_published = false`, legacy `status = 0`) is not a page, but its address
+     * is not a 404 either. The rule is production's `redirectHiddenProduct()`
+     * (`legacy/prokat/wa-apps/shop/plugins/prokat/lib/shopProkat.plugin.php`, lines 881-893): 301 to
+     * the product's own category when that is active (`categoryUrl()`, lines 898-908), else to the
+     * catalogue root. One hop, no query string, in the language asked.
+     *
+     * Two sources, one rule (P-345, P-357): the products WE HAVE (39 on 2026-10-18), read from our
+     * rows; and the 294 hidden legacy products that P-46 left out of the import and that have no
+     * row here - their addresses are the frozen list {@see RetiredHiddenProductAddresses}.
+     *
+     * NOT carried over, on purpose: legacy's exception for XHR and for a signed-in user with the
+     * `backend` right (line 883), who keeps the product page. Our admin has no "view on the site"
+     * link (measured 2026-10-18), so nobody arrives here from the panel.
      */
     protected function retired(Request $request, string $slug): ?RedirectResponse
     {
         $hidden = CatalogueProduct::query()->where('slug', $slug)->where('is_published', false)->first();
-        if ($hidden === null) {
-            return null;
+        if ($hidden !== null) {
+            $target = $hidden->canonicalCategory()->where('is_active', true)->value('slug');
+        } else {
+            $target = RetiredHiddenProductAddresses::targetFor($slug);
+            if ($target === null) {
+                return null;
+            }
+            // The list holds a category of our catalogue; one that is not active here gives no address, as in legacy.
+            $target = CatalogueCategory::query()->where('is_active', true)->where('slug', $target)->value('slug');
         }
-
-        $target = $hidden->canonicalCategory()->where('is_active', true)->value('slug')
-            ?? CatalogueCategory::query()->where('is_active', true)->where('slug', (string) config('sites.prokat.retired_categories_target'))->value('slug');
+        $target ??= CatalogueCategory::query()->where('is_active', true)->where('slug', (string) config('sites.prokat.retired_categories_target'))->value('slug');
 
         return $target === null
             ? null

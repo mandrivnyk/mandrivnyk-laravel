@@ -51,4 +51,25 @@ final class RenamedProductSlugs
 
         return null;
     }
+
+    /**
+     * P-357: the same question asked with legacy's key (`productIdForSlug()`, line 77 of
+     * `shopProkatLegacyRedirect.class.php`): a spelling with `+`, `%20`, a line break, a capital or
+     * a Latin "x" for the Cyrillic one finds the retired form too. The key is of the MAP: it
+     * changes nothing in an address, and {@see self::movedTo()} stays byte for byte.
+     */
+    public static function movedToByKey(string $slug): ?string
+    {
+        $key = LegacyAddressKey::of($slug);
+        if ($key === '') {
+            return null;
+        }
+        foreach (self::RENAMES as $rename) {
+            if (LegacyAddressKey::of($rename['from']) === $key) {
+                return $rename['to'];
+            }
+        }
+
+        return null;
+    }
 }
