@@ -398,6 +398,10 @@
 | P-341 | [Кошик](P-341-the-cart-that-never-refuses.md) | porter | todo |
 | P-342 | [Чекаут і заявка](P-342-the-checkout-makes-a-request-not-a-booking.md) | porter | todo |
 | P-343 | [Довідник НП](P-343-the-nova-poshta-directory.md) | porter | todo |
+| P-344 | [Сторінки міток](P-344-tags-are-text-with-nowhere-to-go.md) | porter | todo |
+| P-345 | [Решта старих адрес](P-345-find-every-remaining-old-address.md) | porter | todo |
+| P-346 | [Заголовки статичних](P-346-static-pages-have-no-titles-of-their-own.md) | porter | todo |
+| P-347 | [Головна й блог у звірку](P-347-eighteen-addresses-already-agree.md) | porter | todo |
 
 ## Порядок роботи
 
