@@ -2,7 +2,7 @@
 
 namespace App\Modules\Orders\Filament;
 
-use App\Support\Admin\DateInput;
+use App\Support\DateInput;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;

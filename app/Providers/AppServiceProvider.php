@@ -88,7 +88,7 @@ use App\Modules\Seo\Console\Commands\SeoBaselineCommand;
 use App\Modules\Seo\Console\Commands\SeoBaselineCompareCommand;
 use App\Modules\Sites\Console\Commands\SitesSitemapVerifyCommand;
 use App\Modules\Sites\Console\Commands\SitesSnapshotParityCommand;
-use App\Support\Admin\DateInput;
+use App\Support\DateInput;
 use App\Support\Migrations\PendingMigrations;
 use Filament\Support\Assets\Css;
 use Filament\Support\Facades\FilamentAsset;
