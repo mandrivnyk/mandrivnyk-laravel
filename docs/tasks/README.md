@@ -387,6 +387,7 @@
 | P-330 | [Інверсія маршрутів](P-330-production-inverted-the-routes.md) | etl-builder | done |
 | P-331 | [Імпорт не прибирає](P-331-imports-keep-what-the-source-deleted.md) | etl-builder | done |
 | P-332 | [Доробка головної](P-332-the-home-page-owes-four-answers.md) | porter | todo |
+| P-333 | [Прибрати зникле](P-333-remove-what-the-source-no-longer-has.md) | etl-builder | todo |
 
 ## Порядок роботи
 
