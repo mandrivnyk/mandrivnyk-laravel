@@ -406,6 +406,9 @@
 | P-349 | [Образи соцкарток](P-349-the-home-page-shares-without-a-picture.md) | porter | todo |
 | P-350 | [Краї опису](P-350-four-descriptions-end-with-a-stray-newline.md) | porter | todo |
 | P-351 | [Порядок у сторожі наявності](P-351-the-guard-is-green-by-luck-of-the-worker.md) | porter | todo |
+| P-352 | [Форма в сторожі дати](P-352-the-date-guard-is-pinned-to-four-spaces.md) | porter | todo |
+| P-353 | [Поля довідника](P-353-the-directory-fields-come-from-the-tree.md) | porter | todo |
+| P-354 | [Стан довідника](P-354-a-directory-nobody-can-see.md) | porter | todo |
 
 ## Порядок роботи
 
