@@ -103,10 +103,12 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .variant-only { display: block; }
 
 /* ---- static page, blog (P-312, P-320): stored html, so it is contained ---- */
-#page, .post .text, .category-description { max-width: 880px; }
-#page img, .post img, .category-description img { max-width: 100%; height: auto; }
-#page table, .post table, .category-description table { display: block; max-width: 100%; overflow-x: auto; }
-#page pre, .post pre { max-width: 100%; overflow-x: auto; }
+#page, .post .text, .category-description, .product-description, .product-summary { max-width: 880px; }
+#page img, .post img, .category-description img, .product-description img { max-width: 100%; height: auto; }
+.product-description iframe, .product-description video { max-width: 100%; }
+#page table, .post table, .category-description table, .product-description table { display: block; max-width: 100%; overflow-x: auto; }
+#page pre, .post pre, .product-description pre { max-width: 100%; overflow-x: auto; }
+.product-summary { white-space: pre-line; color: #333333; font-size: 17px; }
 .post { margin: 0 0 28px; padding-bottom: 20px; border-bottom: 1px solid #eeeeee; }
 .post h1 { margin-top: 24px; }
 .post h3 { font-size: 22px; }

@@ -1,6 +1,6 @@
 {{-- P-306: a product page. Variables: $jsonLd (P-315, App\Modules\Sites\Seo\CatalogueJsonLd: the page's structured-data blocks), $name, $metaTitle and $metaDescription (P-314, App\Modules\Sites\Seo\PageMeta), $images (CatalogueImage, in data order), $price
      (whole hryvnias or null: ADR 0023), $variants (state, name, article, price), $attributes
-     (type, rows), $tags, $tariff (tiers, next, after, or null). A block with nothing to show is
+     (type, rows), $tags, $tariff (tiers, next, after, or null), $summary (P-334: plain text or null) and $description (html or null, own language only). A block with nothing to show is
      not printed. Nothing here may touch the park's stock or bookings (ADR 0010). --}}
 @extends('sites.prokat.layouts.app', ['title' => $metaTitle, 'description' => $metaDescription])
 
@@ -23,6 +23,14 @@
 
     @if ($tags !== [])
         <p class="tags">{{ __('sites.product.tags') }}: {{ implode(', ', $tags) }}</p>
+    @endif
+
+    @if ($summary !== null)
+        <p class="product-summary">{{ $summary }}</p>
+    @endif
+
+    @if ($description !== null)
+        <div class="product-description">{!! $description !!}</div>
     @endif
 
     @if ($tariff !== null)

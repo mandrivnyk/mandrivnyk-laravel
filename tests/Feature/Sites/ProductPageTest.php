@@ -349,6 +349,53 @@ class ProductPageTest extends TestCase
         $this->assertStringContainsString('<h1>Только русское</h1>', $this->page($product, 'ru'));
     }
 
+    /**
+     * P-334: the product's own text was never printed. The description is html as stored (an inner h1 becomes an
+     * h2: the page has one h1), the summary is plain text and escaped; each is in the asked language only.
+     */
+    public function test_the_description_and_the_summary_are_printed_in_the_pages_language_only(): void
+    {
+        $product = $this->product('texted');
+        $product->translations()->where('locale', 'uk')->update(['summary' => 'Коротко <b>uk</b>', 'description' => '<h1>Заголовок</h1><p>Опис-uk <em>тут</em></p><table><tr><td>t</td></tr></table>']);
+        $product->translations()->where('locale', 'ru')->update(['summary' => 'Кратко ru', 'description' => '<p>Описание-ru</p>']);
+
+        $uk = $this->page($product);
+        $this->assertStringContainsString('<div class="product-description"><h2>Заголовок</h2><p>Опис-uk <em>тут</em></p><table>', $uk, 'html stays html');
+        $this->assertStringContainsString('<p class="product-summary">Коротко &lt;b&gt;uk&lt;/b&gt;</p>', $uk, 'the summary is text');
+        $this->assertSame(1, substr_count($uk, '<h1'), 'the name is the only h1');
+        $this->assertStringNotContainsString('Описание-ru', $uk);
+        $this->assertStringNotContainsString('Кратко ru', $uk);
+
+        $ru = $this->page($product, 'ru');
+        $this->assertStringContainsString('<div class="product-description"><p>Описание-ru</p></div>', $ru);
+        $this->assertStringContainsString('<p class="product-summary">Кратко ru</p>', $ru);
+        $this->assertStringNotContainsString('Опис-uk', $ru);
+    }
+
+    public function test_a_missing_or_blank_text_leaves_empty_space_and_no_caption(): void
+    {
+        $product = $this->product('untexted');
+        $product->translations()->where('locale', 'uk')->update(['summary' => "  \n ", 'description' => '']);
+
+        foreach (['uk', 'ru'] as $locale) {
+            $html = $this->page($product, $locale);
+            $this->assertStringNotContainsString('product-description', $html);
+            $this->assertStringNotContainsString('product-summary', $html);
+        }
+    }
+
+    /** ADR 0009: unlike the name, the text is not borrowed from the other language. */
+    public function test_a_text_only_in_the_other_language_is_not_borrowed(): void
+    {
+        $product = CatalogueProduct::create(['slug' => 'half-text', 'is_rentable' => true, 'servicing_days' => 1, 'is_published' => true]);
+        $product->translations()->create(['locale' => 'ru', 'name' => 'Только русское', 'description' => '<p>Только-ru-текст</p>', 'summary' => 'Только-ru-кратко']);
+
+        $uk = $this->page($product);
+        $this->assertStringContainsString('<h1>Только русское</h1>', $uk);
+        $this->assertStringNotContainsString('Только-ru', $uk);
+        $this->assertStringContainsString('Только-ru-текст', $this->page($product, 'ru'));
+    }
+
     public function test_an_unpublished_product_is_not_found(): void
     {
         $this->get($this->at('/product/'.$this->product('secret', published: false)->slug.'/'))->assertNotFound();

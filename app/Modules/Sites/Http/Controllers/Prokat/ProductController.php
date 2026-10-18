@@ -71,6 +71,8 @@ class ProductController extends CatalogueRecordController
             'attributes' => $page->attributes(),
             'tags' => $page->tags(),
             'tariff' => $page->tariff(),
+            'summary' => $page->summary(),
+            'description' => $page->description(),
         ]);
     }
 }

@@ -54,6 +54,29 @@ final class ProductPage
     }
 
     /**
+     * P-334: the product's own short text, plain text as stored, in the page's language only. Unlike the name, no
+     * fallback to another language (ADR 0009: a text in the wrong language is worse than none, as on a category);
+     * `null` when the language has none or it is blank - the view then prints nothing.
+     */
+    public function summary(): ?string
+    {
+        $text = trim((string) $this->product->translations->firstWhere('locale', $this->locale)?->summary);
+
+        return $text === '' ? null : $text;
+    }
+
+    /**
+     * P-334: the product's own description, html as stored (the same as a category's), in the page's language only
+     * and `null` when it has none. An inner h1 becomes an h2: the page has one h1, its name.
+     */
+    public function description(): ?string
+    {
+        $html = trim((string) $this->product->translations->firstWhere('locale', $this->locale)?->description);
+
+        return $html === '' ? null : preg_replace(['~<h1([^>]*)>~i', '~</h1>~i'], ['<h2$1>', '</h2>'], $html);
+    }
+
+    /**
      * @return Collection<int, \App\Modules\Rental\Models\CatalogueImage> in the data's own order
      */
     public function images(): Collection

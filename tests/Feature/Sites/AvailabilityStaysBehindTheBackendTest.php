@@ -212,6 +212,13 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
             'catalogue_product_id' => $product->id, 'path' => "catalogue/{$product->id}/guard.jpg", 'original_filename' => 'guard.jpg',
             'ext' => 'jpg', 'width' => 900, 'height' => 600, 'sort' => 0,
         ]);
+        // P-334: the product's own text is stored html and may say anything; the guard must walk a page that prints it.
+        foreach (['uk', 'ru'] as $locale) {
+            $product->translations()->where('locale', $locale)->update([
+                'summary' => 'guard-summary-'.$locale,
+                'description' => '<p>guard-description-'.$locale.'</p>',
+            ]);
+        }
         $tariff = RentalTariff::create(['catalogue_product_id' => $product->id, 'currency' => 'UAH', 'price_next' => 55, 'tier_count' => 14]);
         foreach ([1 => 120, 2 => 200, 3 => 270] as $day => $price) {
             $tariff->tiers()->create(['day' => $day, 'price' => $price]);
@@ -258,6 +265,11 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
 
                     $this->assertStringContainsString('<picture', $body, "{$path} has its gallery");
                     $this->assertStringContainsString('guard-тег', $body);
+                    if ($headers === []) {
+                        $locale = str_starts_with($path, '/ru/') ? 'ru' : 'uk';
+                        $this->assertStringContainsString('<div class="product-description"><p>guard-description-'.$locale.'</p></div>', $body, "{$path} prints its description");
+                        $this->assertStringContainsString('guard-summary-'.$locale, $body, "{$path} prints its summary");
+                    }
                     $this->assertStringContainsString('guard-значення', $body);
                     $this->assertStringContainsString('270', $body, 'the tariff table is there');
                     $this->assertStringContainsString('<section class="variants">', $body);
