@@ -76,6 +76,8 @@ class AdminPanelProvider extends PanelProvider
             // Resources are auto-discovered from the module above, but pages
             // are not (P-06): the panel only ever looked at app/Filament/Pages.
             ->discoverPages(in: app_path('Modules/Rental/Filament/Pages'), for: 'App\Modules\Rental\Filament\Pages')
+            // P-354: Delivery shows the state of its directory on a screen of its own.
+            ->discoverPages(in: app_path('Modules/Delivery/Filament/Pages'), for: 'App\Modules\Delivery\Filament\Pages')
             ->pages([
                 Dashboard::class,
             ])

@@ -24,6 +24,15 @@ class NovaPoshtaLoadCommand extends Command
 
     protected $description = 'Load the cities and branches of Nova Poshta for the checkout (P-343), or print how fresh they are';
 
+    /**
+     * P-354: asked by the schedule (routes/console.php) to decide whether the night run starts at all. No key is a state of
+     * the setup, not a failure: the run is skipped and writes nothing. By hand, `handle()` still says it and fails.
+     */
+    public static function keyIsSet(): bool
+    {
+        return app(Loader::class)->hasKey();
+    }
+
     public function handle(Directory $directory, Loader $loader): int
     {
         if ($this->option('status')) {

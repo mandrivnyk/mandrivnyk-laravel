@@ -58,6 +58,12 @@ final class Loader
     /** 500 a page: 300 pages are 150 000 branches, many times the carrier's whole network. */
     public const MAX_PAGES = 300;
 
+    /** P-354: whether the key is set - a state of the setup, not a failure. The key itself is never handed out. */
+    public function hasKey(): bool
+    {
+        return (string) config('services.nova_poshta.key') !== '';
+    }
+
     /**
      * @return array{cities: int, branches: int, skipped: int, removed_cities: int, removed_branches: int}
      */

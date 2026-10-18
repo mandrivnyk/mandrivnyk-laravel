@@ -114,13 +114,13 @@ class PowerLayoutTest extends TestCase
         PowerLayout::opens(User::factory()->fullAccess()->create(), 'App\\Filament\\Pages\\NoSuchScreen');
     }
 
-    public function test_the_forty_one_abilities_and_eight_screens_are_laid_out_without_remainder(): void
+    public function test_the_forty_one_abilities_and_nine_screens_are_laid_out_without_remainder(): void
     {
         $abilities = array_filter($this->allHomed(), fn (string $item) => str_contains($item, '::'));
         $screens = array_filter($this->allHomed(), fn (string $item) => ! str_contains($item, '::'));
 
         $this->assertCount(41, $abilities);
-        $this->assertCount(8, $screens);
+        $this->assertCount(9, $screens); // P-354: + NovaPoshtaDirectoryScreen, under Setup
         $this->assertSame([], array_diff($this->discoveredAbilities(), $abilities));
         $this->assertSame([], array_diff($this->discoveredScreens(), $screens, PowerLayout::fullAccessOnly()));
         $this->assertCount(3, PowerLayout::fullAccessOnly(), 'P-258/P-259/P-280: the roles screen, the users screen and the journals screen are the three that only full access opens');
@@ -137,7 +137,7 @@ class PowerLayoutTest extends TestCase
             'deposits' => 3,
             'fleet' => 7,
             'catalogue' => 0,
-            'setup' => 12,
+            'setup' => 13,
             'development' => 1,
         ], $perPower, 'ADR 0031: a policy lives under the power named after its subject; the setup powers hold the status captions and the six setup screens; the board of bookings is rental');
     }
@@ -168,6 +168,7 @@ class PowerLayoutTest extends TestCase
             'App\\Modules\\Rental\\Filament\\Pages\\ModelCapacityScreen' => Power::Setup,
             'App\\Modules\\Rental\\Filament\\Pages\\FleetModelMapScreen' => Power::Setup,
             'App\\Modules\\Rental\\Filament\\Pages\\LostDemandScreen' => Power::Setup,
+            'App\\Modules\\Delivery\\Filament\\Pages\\NovaPoshtaDirectoryScreen' => Power::Setup,
             'App\\Modules\\Rental\\Filament\\Resources\\BoardGroups\\BoardGroupResource' => Power::Setup,
             'App\\Modules\\Rental\\Filament\\Resources\\BoardMarks\\BoardMarkResource' => Power::Setup,
             'App\\Filament\\Pages\\Development' => Power::Development,

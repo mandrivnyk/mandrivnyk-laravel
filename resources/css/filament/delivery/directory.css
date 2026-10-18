@@ -1,0 +1,59 @@
+/*
+ * docs/tasks/P-354-a-directory-nobody-can-see.md. Own `adm-np-` prefix, no Tailwind utilities (ADR 0019).
+ * Every colour is a variable written ONCE PER THEME (`:root` and `.dark`), as in catalogue-attributes.css, so the
+ * dark side exists by construction (EveryOwnRuleHasADarkSideTest).
+ */
+:root {
+    --adm-np-ok-bg: var(--success-50);
+    --adm-np-ok-ink: var(--success-900);
+    --adm-np-warn-bg: var(--warning-100);
+    --adm-np-warn-ink: var(--warning-900);
+    --adm-np-warn-edge: var(--warning-500);
+    --adm-np-muted: var(--gray-600);
+}
+
+.dark {
+    --adm-np-ok-bg: color-mix(in srgb, var(--success-500) 18%, transparent);
+    --adm-np-ok-ink: var(--success-200);
+    --adm-np-warn-bg: color-mix(in srgb, var(--warning-500) 22%, transparent);
+    --adm-np-warn-ink: var(--warning-100);
+    --adm-np-warn-edge: var(--warning-500);
+    --adm-np-muted: var(--gray-400);
+}
+
+.adm-np {
+    max-width: 48rem;
+}
+
+.adm-np-ok,
+.adm-np-warn {
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.adm-np-ok {
+    background: var(--adm-np-ok-bg);
+    color: var(--adm-np-ok-ink);
+}
+
+.adm-np-warn {
+    background: var(--adm-np-warn-bg);
+    color: var(--adm-np-warn-ink);
+    border: 1px solid var(--adm-np-warn-edge);
+}
+
+.adm-np-list {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.25rem 1.5rem;
+}
+
+.adm-np-list dt,
+.adm-np-note {
+    color: var(--adm-np-muted);
+}
+
+.adm-np-note {
+    margin-top: 1rem;
+}

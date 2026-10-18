@@ -43,8 +43,9 @@ class AdminStylesheetVersionTest extends TestCase
         // P-21 added the panel-wide `admin-base.css` to that list, P-28 added
         // the gallery-editing controls' own file, P-60 the order card's, and a
         // file outside this list would carry a version that never moves.
+        // P-354 added delivery-directory: the state of the Nova Poshta directory.
         $this->assertSame(
-            ['admin-base', 'admin-filters', 'customers-client-card', 'development', 'how-rental-works', 'orders-order-card', 'orders-order-form', 'rental-board-groups', 'rental-catalogue-attributes', 'rental-catalogue-gallery-editing', 'rental-catalogue-tree', 'rental-catalogue-variants', 'rental-issuance-row', 'rental-model-capacity', 'rental-occupancy-board', 'rental-shop-settings'],
+            ['admin-base', 'admin-filters', 'customers-client-card', 'delivery-directory', 'development', 'how-rental-works', 'orders-order-card', 'orders-order-form', 'rental-board-groups', 'rental-catalogue-attributes', 'rental-catalogue-gallery-editing', 'rental-catalogue-tree', 'rental-catalogue-variants', 'rental-issuance-row', 'rental-model-capacity', 'rental-occupancy-board', 'rental-shop-settings'],
             $ours->map(fn ($style) => $style->getId())->sort()->values()->all(),
         );
 
@@ -89,7 +90,7 @@ class AdminStylesheetVersionTest extends TestCase
         $ours = collect(FilamentAsset::getStyles())
             ->filter(fn ($style) => $style->getPackage() === 'app');
 
-        $this->assertCount(16, $ours, 'expected our sixteen registered admin stylesheets');
+        $this->assertCount(17, $ours, 'expected our seventeen registered admin stylesheets');
 
         $stale = $ours
             ->map(function ($style) {
@@ -124,7 +125,7 @@ class AdminStylesheetVersionTest extends TestCase
         $ours = collect(FilamentAsset::getStyles())
             ->filter(fn ($style) => $style->getPackage() === 'app');
 
-        $this->assertCount(16, $ours, 'expected our sixteen registered admin stylesheets');
+        $this->assertCount(17, $ours, 'expected our seventeen registered admin stylesheets');
 
         $missing = $ours
             ->reject(fn ($style) => is_file($style->getPublicPath()))

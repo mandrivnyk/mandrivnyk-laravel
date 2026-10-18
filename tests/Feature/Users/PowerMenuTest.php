@@ -106,7 +106,7 @@ class PowerMenuTest extends TestCase
             'deposits' => ['Застави'],
             'fleet' => ['Парк одиниць'],
             'catalogue' => [],
-            'setup' => ['Чого не вистачало', 'Налаштування прокату', 'Вкладки дошки', 'Статуси замовлень', 'Позначки дошки', 'Відповідність моделей', 'Місткість моделей'],
+            'setup' => ['Чого не вистачало', 'Налаштування прокату', 'Вкладки дошки', 'Статуси замовлень', 'Позначки дошки', 'Відповідність моделей', 'Місткість моделей', 'Довідник Нової пошти'],
             'development' => ['Розробка'],
         ], collect(Power::cases())->mapWithKeys(fn (Power $p) => [$p->value => PowerMenu::screensOf($p)])->all());
     }
@@ -149,7 +149,7 @@ class PowerMenuTest extends TestCase
         $this->assertStringContainsString('Застави Відкриває: Застави.', $body);
         $this->assertStringContainsString('Клієнти та їхні дані Відкриває: Клієнти.', $body);
         $this->assertStringContainsString('Парк одиниць Відкриває: Парк одиниць.', $body);
-        $this->assertStringContainsString('Наладка Відкриває: Чого не вистачало, Налаштування прокату, Вкладки дошки, Статуси замовлень, Позначки дошки, Відповідність моделей, Місткість моделей.', $body);
+        $this->assertStringContainsString('Наладка Відкриває: Чого не вистачало, Налаштування прокату, Вкладки дошки, Статуси замовлень, Позначки дошки, Відповідність моделей, Місткість моделей, Довідник Нової пошти.', $body);
     }
 
     public function test_catalogue_says_it_opens_nothing(): void

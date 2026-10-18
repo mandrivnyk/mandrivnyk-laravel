@@ -99,7 +99,7 @@ class PowersDecideAccessTest extends TestCase
         sort($everything);
 
         $full = $this->allowedFor(User::factory()->fullAccess()->create());
-        $this->assertCount(45, $full, '34 abilities and 8 screens, as before, and the roles screen of P-258, the users screen of P-259 and the journals screen of P-280 (full access only)');
+        $this->assertCount(46, $full, '34 abilities and 8 screens, as before, P-354 the directory screen under Setup, and the roles screen of P-258, the users screen of P-259 and the journals screen of P-280 (full access only)');
         $this->assertSame($everything, $full);
 
         $this->assertSame([], $this->allowedFor(User::factory()->staff()->create(['role' => UserRole::CatalogueOnly])), 'catalogue only: none of the 49, as before');
@@ -160,6 +160,7 @@ class PowersDecideAccessTest extends TestCase
             Development::class, ShopSettings::class, BoardMarkResource::class,
             'App\Modules\Orders\Policies\OrderStatusLabelPolicy::update',
             'App\Modules\Rental\Filament\Pages\ModelCapacityScreen',
+            'App\Modules\Delivery\Filament\Pages\NovaPoshtaDirectoryScreen',
             'App\Modules\Rental\Filament\Pages\FleetModelMapScreen',
             'App\Modules\Rental\Filament\Pages\LostDemandScreen',
             'App\Modules\Rental\Filament\Resources\BoardGroups\BoardGroupResource',

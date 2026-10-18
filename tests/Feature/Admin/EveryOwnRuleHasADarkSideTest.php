@@ -46,6 +46,13 @@ class EveryOwnRuleHasADarkSideTest extends TestCase
         // P-301, the screen of the attributes: written after this guard, with every colour a variable of its own
         // written once per theme. Measured on the page in Chromium: nothing below 4.5:1 in either theme.
         'css/filament/rental/catalogue-attributes.css',
+        // P-354, the state of the Nova Poshta directory: every colour a variable of its own per theme. NOT measured in a
+        // browser: the ratios were COMPUTED from the declared colours (WCAG relative luminance, Filament's own palette,
+        // 2026-10-18) and nobody has looked at the rendered page. Text pairs, light / dark (on gray-900, on gray-950):
+        // ok 8.67 / 10.74, 12.61; warning 8.17 / 10.45, 12.34; muted text 7.73 on white, 7.40 on gray-50 / 6.74, 7.56.
+        // The warning's border (warning-500 on warning-100) is 1.93:1 - a non-text edge, below 3:1; the words carry the
+        // meaning. Not covered: stacked transparency over the real card, inherited colours, Filament elements over ours.
+        'css/filament/delivery/directory.css',
     ];
 
     /**

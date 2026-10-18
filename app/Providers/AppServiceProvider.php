@@ -331,6 +331,8 @@ class AppServiceProvider extends ServiceProvider
         'admin-filters' => 'css/filament/admin-filters.css',
         // P-301: the read-only screen of the characteristics. Own file and `adm-attr-` prefix.
         'rental-catalogue-attributes' => 'css/filament/rental/catalogue-attributes.css',
+        // P-354: the state of the Nova Poshta directory. Own file and `adm-np-` prefix.
+        'delivery-directory' => 'css/filament/delivery/directory.css',
     ];
 
     /**

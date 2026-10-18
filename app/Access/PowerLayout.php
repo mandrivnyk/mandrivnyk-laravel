@@ -7,6 +7,7 @@ use App\Filament\Pages\Journal;
 use App\Filament\Resources\Roles\RoleResource;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
+use App\Modules\Delivery\Filament\Pages\NovaPoshtaDirectoryScreen;
 use App\Modules\Customers\Policies\ClientPolicy;
 use App\Modules\Orders\Policies\OrderPolicy;
 use App\Modules\Orders\Policies\OrderStatusLabelPolicy;
@@ -82,6 +83,7 @@ final class PowerLayout
                 ModelCapacityScreen::class,
                 LostDemandScreen::class,
                 ShopSettings::class,
+                NovaPoshtaDirectoryScreen::class,
                 BoardGroupResource::class,
                 BoardMarkResource::class,
             ],
