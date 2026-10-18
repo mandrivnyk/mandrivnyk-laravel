@@ -385,7 +385,7 @@
 | P-328 | [Пари постів](P-328-the-post-pairs-are-in-the-data-now.md) | etl-builder | done |
 | P-329 | [Стара адреса поста](P-329-the-renamed-post-keeps-its-old-address.md) | porter | review |
 | P-330 | [Інверсія маршрутів](P-330-production-inverted-the-routes.md) | etl-builder | review |
-| P-331 | [Імпорт не прибирає](P-331-imports-keep-what-the-source-deleted.md) | etl-builder | todo |
+| P-331 | [Імпорт не прибирає](P-331-imports-keep-what-the-source-deleted.md) | etl-builder | review |
 | P-332 | [Доробка головної](P-332-the-home-page-owes-four-answers.md) | porter | todo |
 
 ## Порядок роботи
