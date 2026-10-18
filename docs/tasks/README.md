@@ -405,6 +405,7 @@
 | P-348 | [Правило дати на вітрині](P-348-the-storefront-rule-guarded-in-substance.md) | porter | review |
 | P-349 | [Образи соцкарток](P-349-the-home-page-shares-without-a-picture.md) | porter | todo |
 | P-350 | [Краї опису](P-350-four-descriptions-end-with-a-stray-newline.md) | porter | todo |
+| P-351 | [Порядок у сторожі наявності](P-351-the-guard-is-green-by-luck-of-the-worker.md) | porter | todo |
 
 ## Порядок роботи
 
