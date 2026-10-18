@@ -399,7 +399,7 @@
 | P-342 | [Чекаут і заявка](P-342-the-checkout-makes-a-request-not-a-booking.md) | porter | done |
 | P-343 | [Довідник НП](P-343-the-nova-poshta-directory.md) | porter | done |
 | P-344 | [Сторінки міток](P-344-tags-are-text-with-nowhere-to-go.md) | porter | done |
-| P-345 | [Решта старих адрес](P-345-find-every-remaining-old-address.md) | porter | review |
+| P-345 | [Решта старих адрес](P-345-find-every-remaining-old-address.md) | porter | done |
 | P-346 | [Заголовки статичних](P-346-static-pages-have-no-titles-of-their-own.md) | porter | todo |
 | P-347 | [Головна й блог у звірку](P-347-eighteen-addresses-already-agree.md) | porter | todo |
 | P-348 | [Правило дати на вітрині](P-348-the-storefront-rule-guarded-in-substance.md) | porter | done |
@@ -409,7 +409,7 @@
 | P-352 | [Форма в сторожі дати](P-352-the-date-guard-is-pinned-to-four-spaces.md) | porter | todo |
 | P-353 | [Поля довідника](P-353-the-directory-fields-come-from-the-tree.md) | porter | todo |
 | P-354 | [Стан довідника](P-354-a-directory-nobody-can-see.md) | porter | todo |
-| P-355 | [Тривалість на екрані](P-355-how-long-the-executor-worked.md) | porter | review |
+| P-355 | [Тривалість на екрані](P-355-how-long-the-executor-worked.md) | porter | done |
 | P-356 | [Відповіді мітки](P-356-two-tag-addresses-answer-the-wrong-thing.md) | porter | review |
 
 ## Порядок роботи
