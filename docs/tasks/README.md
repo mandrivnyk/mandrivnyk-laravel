@@ -410,6 +410,7 @@
 | P-353 | [Поля довідника](P-353-the-directory-fields-come-from-the-tree.md) | porter | todo |
 | P-354 | [Стан довідника](P-354-a-directory-nobody-can-see.md) | porter | todo |
 | P-355 | [Тривалість на екрані](P-355-how-long-the-executor-worked.md) | porter | todo |
+| P-356 | [Відповіді мітки](P-356-two-tag-addresses-answer-the-wrong-thing.md) | porter | todo |
 
 ## Порядок роботи
 
