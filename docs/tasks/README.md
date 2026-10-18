@@ -403,7 +403,7 @@
 | P-346 | [Заголовки статичних](P-346-static-pages-have-no-titles-of-their-own.md) | porter | done |
 | P-347 | [Головна й блог у звірку](P-347-eighteen-addresses-already-agree.md) | porter | done |
 | P-348 | [Правило дати на вітрині](P-348-the-storefront-rule-guarded-in-substance.md) | porter | done |
-| P-349 | [Образи соцкарток](P-349-the-home-page-shares-without-a-picture.md) | porter | todo |
+| P-349 | [Образи соцкарток](P-349-the-home-page-shares-without-a-picture.md) | porter | review |
 | P-350 | [Краї опису](P-350-four-descriptions-end-with-a-stray-newline.md) | porter | todo |
 | P-351 | [Порядок у сторожі наявності](P-351-the-guard-is-green-by-luck-of-the-worker.md) | porter | done |
 | P-352 | [Форма в сторожі дати](P-352-the-date-guard-is-pinned-to-four-spaces.md) | porter | done |
@@ -416,7 +416,7 @@
 | P-359 | [Присуд сліпої зони](P-359-the-blind-zone-row-pins-a-count.md) | porter | done |
 | P-360 | [JSON-LD поза каталогом](P-360-the-pages-that-publish-no-structured-data.md) | porter | review |
 | P-361 | [Попередження видно](P-361-in-the-light-theme-the-warning-is-invisible.md) | porter | review |
-| P-362 | [Межа тесту чиста](P-362-livewire-state-leaks-between-tests.md) | porter | todo |
+| P-362 | [Межа тесту чиста](P-362-livewire-state-leaks-between-tests.md) | porter | review |
 | P-363 | [Автор поста](P-363-the-posts-have-no-author-name.md) | etl-builder | todo |
 | P-364 | [Одномовна сторінка](P-364-one-language-page-answers-500.md) | porter | todo |
 | P-365 | [Правило замість копій](P-365-one-value-written-294-times.md) | porter | todo |
