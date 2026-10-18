@@ -415,6 +415,7 @@
 | P-358 | [Перелік через міста](P-358-the-directory-enumerates-by-city.md) | porter | todo |
 | P-359 | [Присуд сліпої зони](P-359-the-blind-zone-row-pins-a-count.md) | porter | todo |
 | P-360 | [JSON-LD поза каталогом](P-360-the-pages-that-publish-no-structured-data.md) | porter | todo |
+| P-361 | [Попередження видно](P-361-in-the-light-theme-the-warning-is-invisible.md) | porter | todo |
 
 ## Порядок роботи
 
