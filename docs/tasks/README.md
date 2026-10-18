@@ -388,7 +388,7 @@
 | P-331 | [Імпорт не прибирає](P-331-imports-keep-what-the-source-deleted.md) | etl-builder | done |
 | P-332 | [Доробка головної](P-332-the-home-page-owes-four-answers.md) | porter | done |
 | P-333 | [Прибрати зникле](P-333-remove-what-the-source-no-longer-has.md) | etl-builder | done |
-| P-334 | [Текст товару](P-334-the-product-text-is-never-printed.md) | porter | todo |
+| P-334 | [Текст товару](P-334-the-product-text-is-never-printed.md) | porter | review |
 | P-335 | [SEO-тексти категорій](P-335-nineteen-seo-templates-tied-to-category-ids.md) | porter | todo |
 | P-336 | [Sitemap і robots](P-336-the-sitemap-answers-404.md) | porter | todo |
 | P-337 | [Картка посилання](P-337-no-card-when-a-link-is-shared.md) | porter | todo |
