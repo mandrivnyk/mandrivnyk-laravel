@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Modules\Sites\Cart;
+
+use Illuminate\Contracts\Session\Session;
+use Illuminate\Support\Str;
+
+/**
+ * P-341: the rental cart as the visitor's session keeps it - lines of (product, pickup date, return
+ * date, quantity) and nothing else. No price, no deposit, no flag about the park: those are worked
+ * out when the cart is shown ({@see CartPage}), so a changed tariff never leaves a stale number here.
+ *
+ * It lives in the session (Redis here), not in a table: a visitor who only opens a catalogue page
+ * writes nothing anywhere, an anonymous cart needs no row, and the order that follows (P-342) will
+ * copy the lines it needs. It does not ask whether the gear is free, and it does not cap the
+ * quantity (ADR 0010): any whole number from 1 is a line.
+ */
+final class CartStore
+{
+    public const KEY = 'prokat.cart';
+
+    public function __construct(private readonly Session $session) {}
+
+    /**
+     * @return array<string, array{product: int, from: string, to: string, quantity: int}> by line id, in the order added
+     */
+    public function all(): array
+    {
+        return (array) $this->session->get(self::KEY, []);
+    }
+
+    /** One more line - or, for the same product and the same period, more of the line already there. */
+    public function add(int $product, string $from, string $to, int $quantity): void
+    {
+        $lines = $this->all();
+
+        foreach ($lines as $id => $line) {
+            if ($line['product'] === $product && $line['from'] === $from && $line['to'] === $to) {
+                $lines[$id]['quantity'] = self::sum($line['quantity'], $quantity);
+                $this->session->put(self::KEY, $lines);
+
+                return;
+            }
+        }
+
+        $lines[Str::lower(Str::random(12))] = ['product' => $product, 'from' => $from, 'to' => $to, 'quantity' => $quantity];
+        $this->session->put(self::KEY, $lines);
+    }
+
+    public function setQuantity(string $id, int $quantity): void
+    {
+        $lines = $this->all();
+        if (isset($lines[$id])) {
+            $lines[$id]['quantity'] = $quantity;
+            $this->session->put(self::KEY, $lines);
+        }
+    }
+
+    public function remove(string $id): void
+    {
+        $lines = $this->all();
+        unset($lines[$id]);
+        $this->session->put(self::KEY, $lines);
+    }
+
+    private static function sum(int $a, int $b): int
+    {
+        $sum = $a + $b;
+
+        return is_int($sum) ? $sum : PHP_INT_MAX;
+    }
+}

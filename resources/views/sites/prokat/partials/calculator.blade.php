@@ -4,6 +4,7 @@
      inert. Words for the script travel as data attributes, in the page's language. --}}
 @push('head')
     <script src="/js/calculator.js?v={{ filemtime(public_path('js/calculator.js')) }}" defer></script>
+    <script src="/js/cart-add.js?v={{ filemtime(public_path('js/cart-add.js')) }}" defer></script>
 @endpush
 
 <section class="calculator"
@@ -41,4 +42,12 @@
         <dt>{{ __('sites.calculator.deposit') }}</dt>
         <dd data-calculator-deposit></dd>
     </dl>
+    {{-- P-341: puts the calculator's dates and quantity into the cart (public/js/cart-add.js fills the hidden fields). No token: this page has no session; see SitesServiceProvider. --}}
+    <form method="post" action="{{ $cartAddUrl }}" data-cart-add>
+        <input type="hidden" name="product" value="{{ $cartProduct }}">
+        <input type="hidden" name="from" value="">
+        <input type="hidden" name="to" value="">
+        <input type="hidden" name="quantity" value="1">
+        <button type="submit" class="btn">{{ __('sites.cart.add') }}</button>
+    </form>
 </section>

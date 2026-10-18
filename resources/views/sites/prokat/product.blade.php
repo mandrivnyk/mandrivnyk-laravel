@@ -1,6 +1,6 @@
 {{-- P-306: a product page. Variables: $jsonLd (P-315, App\Modules\Sites\Seo\CatalogueJsonLd: the page's structured-data blocks), $name, $metaTitle and $metaDescription (P-314, App\Modules\Sites\Seo\PageMeta), $images (CatalogueImage, in data order), $prices
      (P-338, CardPrices::of: deposit and used, whole hryvnias, each null when absent; the daily rates live only in the $tariff table), $variants (state, name, article, price), $attributes
-     (type, rows), $tags, $tariff (tiers, next, after, or null), $calculatorUrl and $closedDates (P-340: where the calculator asks, and the shop's closed dates, the same on every page), $guide (P-339, ProductGuide::for: url, title, ukrainianOnly), $related (P-339: cross and up, each a list of listing cards), $summary (P-334: plain text or null) and $description (html or null, own language only). A block with nothing to show is
+     (type, rows), $tags, $tariff (tiers, next, after, or null), $cartAddUrl and $cartProduct (P-341: where the calculator's dates go into the cart, and the product's slug), $calculatorUrl and $closedDates (P-340: where the calculator asks, and the shop's closed dates, the same on every page), $guide (P-339, ProductGuide::for: url, title, ukrainianOnly), $related (P-339: cross and up, each a list of listing cards), $summary (P-334: plain text or null) and $description (html or null, own language only). A block with nothing to show is
      not printed. Nothing here may touch the park's stock or bookings (ADR 0010). --}}
 @extends('sites.prokat.layouts.app', ['title' => $metaTitle, 'description' => $metaDescription])
 
@@ -63,7 +63,7 @@
         </section>
 
         {{-- P-340: prices a rental for the visitor's dates; asks nothing about the park (ADR 0010). --}}
-        @include('sites.prokat.partials.calculator', ['url' => $calculatorUrl, 'closedDates' => $closedDates])
+        @include('sites.prokat.partials.calculator', ['url' => $calculatorUrl, 'closedDates' => $closedDates, 'cartAddUrl' => $cartAddUrl, 'cartProduct' => $cartProduct])
     @endif
 
     @if ($variants !== [])

@@ -2,6 +2,7 @@
 
 use App\Modules\Sites\Http\Controllers\Prokat\BlogController;
 use App\Modules\Sites\Http\Controllers\Prokat\CalculateController;
+use App\Modules\Sites\Http\Controllers\Prokat\CartController;
 use App\Modules\Sites\Http\Controllers\Prokat\CategoryController;
 use App\Modules\Sites\Http\Controllers\Prokat\HomeController;
 use App\Modules\Sites\Http\Controllers\Prokat\IntentLandingController;
@@ -45,6 +46,11 @@ foreach ((array) config('sites.locales') as $locale => $prefix) {
             Route::get('product/{slug}', ProductController::class)->name('product');
             // P-340: the only route that answers a question - what a rental costs - and not with a page.
             Route::post('product/{slug}/calculate', CalculateController::class)->name('calculate');
+            // P-341: the cart, the only pages with a session (SitesServiceProvider). Before the static-page route.
+            Route::get('cart', [CartController::class, 'show'])->middleware('prokat.cart')->name('cart');
+            Route::post('cart/add', [CartController::class, 'add'])->middleware('prokat.cart')->name('cart.add');
+            Route::post('cart/update', [CartController::class, 'update'])->middleware('prokat.cart.write')->name('cart.update');
+            Route::post('cart/remove', [CartController::class, 'remove'])->middleware('prokat.cart.write')->name('cart.remove');
         });
 }
 

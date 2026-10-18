@@ -224,3 +224,20 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .calculator__result dt { color: #555555; }
 .calculator__result dd { margin: 0; color: #222222; }
 .calculator [hidden] { display: none; }
+
+/* ---- P-341: the rental cart ---- */
+.cart__lines { width: 100%; border-collapse: collapse; margin: 16px 0; }
+.cart__lines th, .cart__lines td { padding: 8px 10px; border-bottom: 1px solid #e3e8e1; text-align: left; vertical-align: top; }
+.cart__lines th { font-size: 13px; color: #555555; font-weight: 600; }
+.cart__quantity { display: flex; gap: 6px; }
+.cart__quantity input { width: 72px; padding: 4px 6px; font: inherit; }
+.cart__totals { margin: 18px 0 8px; display: grid; grid-template-columns: max-content max-content; gap: 6px 24px; font-size: 18px; }
+.cart__totals dt { color: #555555; }
+.cart__totals dd { margin: 0; }
+.cart__invalid { margin: 12px 0; padding: 10px 14px; border: 1px solid #e0b4b4; background: #fff6f6; color: #7a2a2a; }
+.cart__empty { margin: 18px 0; }
+.cart__suggestions { margin-top: 28px; }
+@media (max-width: 767px) { .cart__lines { display: block; overflow-x: auto; } }
+.cart__line .cart__rent, .cart__line .cart__deposit { white-space: nowrap; }
+.cart__rent-total, .cart__deposit-total { color: #222222; }
+.cart__line img { display: block; max-width: 96px; height: auto; }

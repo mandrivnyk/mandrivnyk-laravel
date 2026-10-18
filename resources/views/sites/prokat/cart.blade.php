@@ -1,0 +1,92 @@
+{{-- P-341: the rental cart. Variables: $lines (CartPage::lines: id, name, url, image, period, days, weekend,
+     quantity, unit, total, depositUnit, deposit), $totals (rent and deposit: two numbers, never added),
+     $suggestions (CartPage::suggestions: listing cards), $invalid, $cartUrl, $homeUrl. Nothing here reads or shows
+     the park (ADR 0010): the same page for gear that is busy and gear that is free. --}}
+@extends('sites.prokat.layouts.app', ['title' => __('sites.cart.title'), 'noindex' => true])
+
+@php($currency = __('sites.calculator.currency'))
+@php($money = fn ($value) => number_format($value, 0, '', ' ').' '.$currency)
+
+@section('content')
+    <h1>{{ __('sites.cart.h1') }}</h1>
+
+    @if ($invalid)
+        <p class="cart__invalid" role="alert">{{ __('sites.cart.invalid') }}</p>
+    @endif
+
+    @if ($lines === [])
+        <p class="cart__empty">{{ __('sites.cart.empty') }}</p>
+    @else
+        <table class="cart__lines">
+            <thead>
+                <tr>
+                    <th scope="col">{{ __('sites.cart.item') }}</th>
+                    <th scope="col">{{ __('sites.cart.period') }}</th>
+                    <th scope="col">{{ __('sites.cart.days') }}</th>
+                    <th scope="col">{{ __('sites.cart.quantity') }}</th>
+                    <th scope="col">{{ __('sites.cart.unit') }}</th>
+                    <th scope="col">{{ __('sites.cart.total') }}</th>
+                    <th scope="col">{{ __('sites.cart.deposit') }}</th>
+                    <th scope="col"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($lines as $line)
+                    <tr class="cart__line" data-line="{{ $line['id'] }}">
+                        <td>
+                            <a href="{{ $line['url'] }}">
+                                @if ($line['image'])
+                                    <x-catalogue.picture :image="$line['image']" :alt="$line['name']" />
+                                @endif
+                                <span>{{ $line['name'] }}</span>
+                            </a>
+                        </td>
+                        <td>{{ $line['period'] }}</td>
+                        <td>{{ $line['days'] }}@if ($line['weekend']) <span class="hint">{{ __('sites.cart.weekend') }}</span>@endif</td>
+                        <td>
+                            <form method="post" action="{{ $cartUrl }}update/" class="cart__quantity">
+                                @csrf
+                                <input type="hidden" name="line" value="{{ $line['id'] }}">
+                                <input type="number" name="quantity" min="1" step="1" value="{{ $line['quantity'] }}" required aria-label="{{ __('sites.cart.quantity') }}">
+                                <button type="submit">{{ __('sites.cart.update') }}</button>
+                            </form>
+                        </td>
+                        <td>{{ $money($line['unit']) }}</td>
+                        <td class="cart__rent">{{ $money($line['total']) }}</td>
+                        <td class="cart__deposit">{{ $money($line['deposit']) }}</td>
+                        <td>
+                            <form method="post" action="{{ $cartUrl }}remove/">
+                                @csrf
+                                <input type="hidden" name="line" value="{{ $line['id'] }}">
+                                <button type="submit">{{ __('sites.cart.remove') }}</button>
+                            </form>
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+
+        {{-- Two different sums on purpose: the customer pays the rent and leaves the deposit, which comes back. --}}
+        <dl class="cart__totals">
+            <dt>{{ __('sites.cart.rent_total') }}</dt>
+            <dd class="cart__rent-total"><strong>{{ $money($totals['rent']) }}</strong></dd>
+            <dt>{{ __('sites.cart.deposit_total') }}</dt>
+            <dd class="cart__deposit-total"><strong>{{ $money($totals['deposit']) }}</strong></dd>
+        </dl>
+        <p class="hint">{{ __('sites.cart.deposit_note') }}</p>
+    @endif
+
+    <p><a href="{{ $homeUrl }}">{{ __('sites.cart.continue') }}</a></p>
+
+    {{-- ADR 0010: shown whenever the cart's products have products tied to them by hand - a fact of the data, never of the park. --}}
+    @if ($suggestions !== [])
+        <section class="related cart__suggestions">
+            <h2>{{ __('sites.cart.suggestions') }}</h2>
+            <ul class="products">
+                @foreach ($suggestions as $product)
+                    @include('sites.prokat.partials.product-card', ['product' => $product])
+                @endforeach
+            </ul>
+        </section>
+    @endif
+@endsection

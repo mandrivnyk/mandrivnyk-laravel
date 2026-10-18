@@ -1,0 +1,324 @@
+<?php
+
+namespace Tests\Feature\Sites;
+
+use App\Modules\Rental\Enums\BookingStatus;
+use App\Modules\Rental\Enums\LocationRole;
+use App\Modules\Rental\Models\CatalogueProductRelation;
+use App\Modules\Rental\Models\CatalogueProductVariant;
+use App\Modules\Rental\Models\Location;
+use App\Modules\Rental\Models\RentalBooking;
+use App\Modules\Rental\Models\RentalTariff;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\Finder\Finder;
+use Tests\Concerns\CreatesRealOrder;
+use Tests\Concerns\CreatesStorefrontRecords;
+use Tests\TestCase;
+
+/**
+ * P-341: the rental cart. Every request is a real HTTP request through the router and its middleware.
+ * That the page prints nothing of the park is the business of `AvailabilityStaysBehindTheBackendTest`
+ * (it walks this page with a full cart); what is held here is what the cart does and does not do.
+ */
+class CartTest extends TestCase
+{
+    use CreatesRealOrder;
+    use CreatesStorefrontRecords;
+    use RefreshDatabase;
+
+    private const TARIFFS = [
+        'cart-tent' => ['next' => 90, 'deposit' => '12182', 'step' => 100],
+        'cart-bag' => ['next' => 35, 'deposit' => '4000', 'step' => 40],
+        'cart-stove' => ['next' => 20, 'deposit' => '1500', 'step' => 25],
+    ];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        foreach (self::TARIFFS as $slug => $t) {
+            $product = $this->product($slug);
+            $tariff = RentalTariff::create(['catalogue_product_id' => $product->id, 'currency' => 'UAH', 'price_next' => $t['next'], 'tier_count' => 14]);
+            for ($day = 1; $day <= 14; $day++) {
+                $tariff->tiers()->create(['day' => $day, 'price' => $t['step'] * $day - ($day > 2 ? $day * 3 : 0)]);
+            }
+            CatalogueProductVariant::create(['catalogue_product_id' => $product->id, 'condition' => 'new', 'price' => $t['deposit'], 'is_available' => true, 'sort' => 0]);
+        }
+    }
+
+    private function add(string $slug, string $from, string $to, int|string $quantity = 1, string $prefix = ''): TestResponse
+    {
+        return $this->post($this->at($prefix.'/cart/add/'), ['product' => $slug, 'from' => $from, 'to' => $to, 'quantity' => $quantity]);
+    }
+
+    private function cart(string $prefix = ''): string
+    {
+        return $this->get($this->at($prefix.'/cart/'))->assertOk()->getContent();
+    }
+
+    /** @return list<int> the whole numbers in the cells with the class, in order */
+    private function cells(string $html, string $class): array
+    {
+        preg_match_all('~class="'.preg_quote($class, '~').'">(?:<strong>)?([^<]*)~u', $html, $m);
+
+        return array_map(fn (string $cell) => (int) preg_replace('/\D/', '', $cell), $m[1]);
+    }
+
+    private function lineIds(string $html): array
+    {
+        preg_match_all('~data-line="([a-z0-9]+)"~', $html, $m);
+
+        return $m[1];
+    }
+
+    public function test_add_change_the_quantity_and_remove_are_real_requests_and_the_cart_survives_a_reload(): void
+    {
+        $this->assertCount(0, $this->lineIds($this->cart()), 'the cart starts empty');
+
+        $this->add('cart-tent', '2031-03-04', '2031-03-07', 2)->assertStatus(303)->assertRedirect($this->at('/cart/'));
+        $this->add('cart-bag', '2031-03-04', '2031-03-07', 1);
+        $before = $this->lineIds($this->cart());
+        $this->assertCount(2, $before);
+        $this->assertSame($before, $this->lineIds($this->cart()), 'a reload gives the same lines');
+
+        $this->post($this->at('/cart/update/'), ['line' => $before[0], 'quantity' => 5])->assertRedirect($this->at('/cart/'));
+        $html = $this->cart();
+        $this->assertStringContainsString('name="quantity" min="1" step="1" value="5"', $html);
+        $this->assertCount(2, $this->lineIds($html));
+
+        $this->post($this->at('/cart/remove/'), ['line' => $before[0]])->assertRedirect($this->at('/cart/'));
+        $this->assertSame([$before[1]], $this->lineIds($this->cart()));
+        $this->assertSame([$before[1]], $this->lineIds($this->cart('/ru')), 'the other language shows the same cart');
+    }
+
+    public function test_the_same_product_and_period_adds_to_its_line_and_another_period_is_another_line(): void
+    {
+        $this->add('cart-tent', '2031-03-04', '2031-03-07', 2);
+        $this->add('cart-tent', '2031-03-04', '2031-03-07', 3);
+        $this->add('cart-tent', '2031-03-10', '2031-03-12', 1);
+
+        $html = $this->cart();
+        $this->assertCount(2, $this->lineIds($html));
+        $this->assertStringContainsString('value="5"', $html);
+    }
+
+    public function test_a_request_that_is_not_a_request_changes_nothing_and_says_so_in_one_sentence(): void
+    {
+        $this->add('cart-tent', '2031-03-04', '2031-03-07', 2);
+        $before = $this->cart();
+
+        foreach ([
+            ['cart-tent', '2031-03-10', '2031-03-04', 1],
+            ['cart-tent', 'x', '2031-03-04', 1],
+            ['cart-tent', '2031-03-04', '2031-03-06', 0],
+            ['cart-tent', '2031-03-04', '2031-03-06', 'many'],
+            ['no-such-product', '2031-03-04', '2031-03-06', 1],
+        ] as [$slug, $from, $to, $quantity]) {
+            $this->add($slug, $from, $to, $quantity)->assertRedirect($this->at('/cart/'));
+            $page = $this->get($this->at('/cart/'))->assertOk()->getContent();
+            $this->assertStringContainsString('class="cart__invalid"', $page);
+            $this->assertCount(1, $this->lineIds($page));
+        }
+        $this->post($this->at('/cart/update/'), ['line' => $this->lineIds($before)[0], 'quantity' => 0]);
+        $this->assertStringContainsString('value="2"', $this->cart());
+        $this->assertStringNotContainsString('class="cart__invalid"', $this->cart(), 'the message is shown once');
+    }
+
+    public function test_an_unpublished_product_is_not_added(): void
+    {
+        $this->product('cart-hidden', published: false);
+
+        $this->add('cart-hidden', '2031-03-04', '2031-03-06');
+
+        $this->assertCount(0, $this->lineIds($this->cart()));
+    }
+
+    public function test_the_quantity_has_no_ceiling(): void
+    {
+        foreach ([4417, 7731, 1000000] as $quantity) {
+            $this->add('cart-bag', '2031-03-0'.($quantity === 4417 ? 4 : ($quantity === 7731 ? 5 : 6)), '2031-03-09', $quantity)->assertRedirect();
+        }
+
+        $html = $this->cart();
+        $this->assertCount(3, $this->lineIds($html));
+        $this->assertStringNotContainsString('cart__invalid', $html);
+        $this->assertContains(1000000 * 4000, $this->cells($html, 'cart__deposit'));
+    }
+
+    public function test_the_rent_total_and_the_deposit_total_are_two_numbers_each_the_sum_of_its_rows(): void
+    {
+        $this->add('cart-tent', '2031-03-04', '2031-03-07', 2);
+        $this->add('cart-bag', '2031-03-04', '2031-03-11', 3);
+        $this->add('cart-stove', '2031-03-07', '2031-03-10', 1);
+
+        foreach (['', '/ru'] as $prefix) {
+            $html = $this->cart($prefix);
+            $rent = $this->cells($html, 'cart__rent');
+            $deposit = $this->cells($html, 'cart__deposit');
+
+            $this->assertCount(3, $rent);
+            $this->assertSame(array_sum($rent), $this->cells($html, 'cart__rent-total')[0]);
+            $this->assertSame(array_sum($deposit), $this->cells($html, 'cart__deposit-total')[0]);
+            $this->assertSame(2 * 12182 + 3 * 4000 + 1500, array_sum($deposit), 'deposit is the per-unit deposit times the quantity');
+            $this->assertNotSame(array_sum($rent) + array_sum($deposit), $this->cells($html, 'cart__rent-total')[0], 'the two are never added');
+            $this->assertCount(1, $this->cells($html, 'cart__rent-total'));
+            $this->assertCount(1, $this->cells($html, 'cart__deposit-total'));
+        }
+    }
+
+    public function test_a_line_costs_what_the_calculator_says_on_three_lines(): void
+    {
+        // A plain stay, a long one (past the fourteenth day) and a Friday-to-Monday weekend.
+        $cases = [['cart-tent', '2031-03-04', '2031-03-07', 2], ['cart-bag', '2031-03-04', '2031-03-24', 3], ['cart-stove', '2031-03-07', '2031-03-10', 4]];
+        $answers = [];
+        foreach ($cases as [$slug, $from, $to, $quantity]) {
+            $answers[] = $this->postJson($this->at('/product/'.$slug.'/calculate/'), ['from' => $from, 'to' => $to, 'quantity' => $quantity])->assertOk()->json();
+            $this->add($slug, $from, $to, $quantity);
+        }
+
+        $html = $this->cart();
+        $this->assertSame(array_column($answers, 'total'), $this->cells($html, 'cart__rent'));
+        $this->assertSame(array_map(fn (array $a, array $c) => $a['deposit'] * $c[3], $answers, $cases), $this->cells($html, 'cart__deposit'));
+        $this->assertTrue($answers[2]['weekend']);
+        $this->assertStringContainsString(__('sites.cart.weekend', [], 'uk'), $html);
+        preg_match_all('~</td>\s*<td>(\d+)(?: <span class="hint">[^<]*</span>)?</td>~u', $html, $days);
+        $this->assertSame(array_column($answers, 'days'), array_map('intval', $days[1]));
+    }
+
+    public function test_the_line_shows_the_product_the_period_the_days_the_unit_price_and_the_deposit(): void
+    {
+        $this->add('cart-tent', '2031-03-04', '2031-03-07', 2);
+
+        $html = $this->cart();
+        $this->assertStringContainsString('Товар cart-tent', $html);
+        $this->assertStringContainsString('04.03 — 07.03.2031', $html);
+        $unit = $this->postJson($this->at('/product/cart-tent/calculate/'), ['from' => '2031-03-04', 'to' => '2031-03-07', 'quantity' => 1])->json('unit_price');
+        $this->assertStringContainsString(number_format($unit, 0, '', ' ').' грн', $html);
+        $this->assertStringContainsString('24 364 грн', $html, '2 x 12182 deposit');
+        $this->assertStringContainsString('Товар ru cart-tent', $this->cart('/ru'));
+    }
+
+    public function test_the_cart_page_is_noindex_and_an_empty_cart_is_a_page_not_a_refusal(): void
+    {
+        $html = $this->cart();
+
+        $this->assertStringContainsString('<meta name="robots" content="noindex">', $html);
+        $this->assertStringContainsString('cart__empty', $html);
+        $this->assertStringNotContainsString('cart__suggestions', $html);
+        $this->assertStringContainsString('<h1>Кошик</h1>', $html);
+        $this->assertStringContainsString('<h1>Корзина</h1>', $this->cart('/ru'));
+    }
+
+    public function test_the_session_exists_on_the_cart_routes_only(): void
+    {
+        foreach (['/', '/product/cart-tent/', '/ru/product/cart-tent/'] as $path) {
+            $response = $this->get($this->at($path))->assertOk();
+            $this->assertSame([], $response->headers->getCookies(), "{$path} must not set a cookie");
+        }
+        $this->assertNotSame([], $this->get($this->at('/cart/'))->headers->getCookies(), 'the cart is the page with a session');
+    }
+
+    public function test_the_product_page_carries_the_form_that_puts_the_calculator_into_the_cart(): void
+    {
+        $html = $this->get($this->at('/ru/product/cart-tent/'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('<form method="post" action="/ru/cart/add/" data-cart-add>', $html);
+        $this->assertStringContainsString('name="product" value="cart-tent"', $html);
+        $this->assertStringContainsString('/js/cart-add.js', $html);
+        $this->assertStringNotContainsString('_token', $html, 'no token on a page without a session');
+        $this->assertFileExists(public_path('js/cart-add.js'));
+    }
+
+    public function test_csrf_guards_the_two_forms_of_the_cart_page_and_leaves_the_add_and_the_calculator_alone(): void
+    {
+        // The framework skips the check under the `testing` environment; production does not.
+        $this->app->detectEnvironment(fn () => 'production');
+
+        $this->add('cart-tent', '2031-03-04', '2031-03-07')->assertStatus(303);
+        $this->postJson($this->at('/product/cart-tent/calculate/'), ['from' => '2031-03-04', 'to' => '2031-03-07', 'quantity' => 1])->assertOk();
+
+        $line = $this->lineIds($this->cart())[0];
+        $this->post($this->at('/cart/update/'), ['line' => $line, 'quantity' => 9])->assertStatus(419);
+        $this->post($this->at('/cart/remove/'), ['line' => $line])->assertStatus(419);
+
+        $token = $this->app['session.store']->token();
+        $this->post($this->at('/cart/update/'), ['line' => $line, 'quantity' => 9, '_token' => $token])->assertStatus(303);
+        $this->assertStringContainsString('value="9"', $this->cart());
+    }
+
+    public function test_the_suggestions_are_the_same_block_for_gear_that_is_busy_and_for_gear_that_is_free(): void
+    {
+        // Two products with the same suggestions; one of them is booked on exactly the dates of the cart.
+        $busy = $this->product('cart-busy');
+        $free = $this->product('cart-free');
+        foreach ([$busy, $free] as $product) {
+            RentalTariff::create(['catalogue_product_id' => $product->id, 'currency' => 'UAH', 'price_next' => 50, 'tier_count' => 14])->tiers()->create(['day' => 1, 'price' => 100]);
+        }
+        $busy->update(['tracks_units' => true]);
+        $depot = Location::create(['code' => 'cart', 'name' => 'Cart', 'role' => LocationRole::Customer, 'address' => 'Kyiv', 'is_active' => true]);
+        RentalBooking::create([
+            'order_id' => $this->realOrderId(), 'catalogue_product_id' => $busy->id,
+            'quantity' => 1, 'date_from' => '2031-05-10', 'date_to' => '2031-05-13',
+            'billed_days' => 3, 'is_weekend' => false, 'unit_price' => 1, 'total_price' => 3,
+            'status' => BookingStatus::Paid, 'channel' => 'site',
+            'pickup_location_id' => $depot->id, 'return_location_id' => $depot->id,
+        ]);
+        foreach ([$busy, $free] as $product) {
+            foreach (['cart-tent' => 'cross', 'cart-bag' => 'up'] as $slug => $kind) {
+                CatalogueProductRelation::create(['catalogue_product_id' => $product->id, 'related_product_id' => \App\Modules\Rental\Models\CatalogueProduct::where('slug', $slug)->value('id'), 'kind' => $kind]);
+            }
+        }
+
+        $blocks = [];
+        foreach (['cart-busy', 'cart-free'] as $slug) {
+            $this->flushSession();
+            $this->add($slug, '2031-05-10', '2031-05-13', 1);
+            $html = $this->cart();
+            preg_match('~<section class="related cart__suggestions">.*?</section>~s', $html, $block);
+            $this->assertNotEmpty($block, "{$slug}: the block is there");
+            $blocks[$slug] = $block[0];
+        }
+
+        $this->assertSame(2, substr_count($blocks['cart-busy'], '<li>'));
+        $this->assertSame(2, substr_count($blocks['cart-free'], '<li>'));
+        $this->assertSame($blocks['cart-free'], $blocks['cart-busy'], 'the same block, byte for byte');
+    }
+
+    public function test_a_product_already_in_the_cart_is_not_suggested_and_the_block_follows_the_links_not_the_park(): void
+    {
+        $tent = \App\Modules\Rental\Models\CatalogueProduct::where('slug', 'cart-tent')->first();
+        $bag = \App\Modules\Rental\Models\CatalogueProduct::where('slug', 'cart-bag')->first();
+        CatalogueProductRelation::create(['catalogue_product_id' => $tent->id, 'related_product_id' => $bag->id, 'kind' => 'cross']);
+
+        $this->add('cart-tent', '2031-03-04', '2031-03-07');
+        $this->assertStringContainsString('cart__suggestions', $this->cart());
+
+        $this->add('cart-bag', '2031-03-04', '2031-03-07');
+        $this->assertStringNotContainsString('cart__suggestions', $this->cart(), 'both are in the cart; nothing left to suggest');
+    }
+
+    /**
+     * ADR 0010 in the cart's own code. The source guard of `AvailabilityStaysBehindTheBackendTest` scans the
+     * whole Sites module; this one names the cart's files so that a moved file cannot slip out of both.
+     */
+    public function test_the_carts_own_sources_never_reach_for_the_park(): void
+    {
+        $files = Finder::create()->files()->in(app_path('Modules/Sites/Cart'))->name('*.php')
+            ->append([
+                app_path('Modules/Sites/Http/Controllers/Prokat/CartController.php'),
+                resource_path('views/sites/prokat/cart.blade.php'),
+                resource_path('views/sites/prokat/partials/calculator.blade.php'),
+                public_path('js/cart-add.js'),
+            ]);
+
+        $pattern = '~(BookingConflicts|OccupancyGrid|Occupancy|FleetUnit|UnitAvailability|LostDemand|RentalBooking|CatalogueVariantStock|CatalogueVariantSupplierStock|Rental\\\\(Availability|Fleet)\b|is_available|fleet_capacity|tracks_units|blocked_dates|stock|quantity_left|InStock|OutOfStock)~i';
+        $scanned = [];
+        foreach ($files as $file) {
+            $scanned[] = $file->getFilename();
+            $this->assertDoesNotMatchRegularExpression($pattern, $file->getContents(), "{$file->getPathname()} reaches for the park");
+        }
+
+        $this->assertEqualsCanonicalizing(['CartController.php', 'CartPage.php', 'CartStore.php', 'cart-add.js', 'cart.blade.php', 'calculator.blade.php'], $scanned);
+    }
+}

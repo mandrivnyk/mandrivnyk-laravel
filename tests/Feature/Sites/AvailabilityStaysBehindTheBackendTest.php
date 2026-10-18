@@ -703,10 +703,72 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         return array_values(array_unique($addresses));
     }
 
+    /**
+     * P-341: the cart is the page where the visitor's own choice meets the fleet's data. The walk below
+     * must therefore see it FULL: an empty cart prints nothing but its frame, and a guard that only ever
+     * met the empty cart would pass whatever the filled one printed (the guard has been blind six times,
+     * each time on a surface it never reached). One line of the tracked model - its dates are free ones,
+     * so the line may echo them without it being the fleet's - and with it the suggestions block: the
+     * counted model is tied to the tracked one (see setUp).
+     */
+    private function fillTheCart(): void
+    {
+        $this->post($this->at('/cart/add/'), ['product' => 'guard-tracked', 'from' => '2031-08-12', 'to' => '2031-08-15', 'quantity' => 3])->assertRedirect();
+    }
+
+    public function test_the_cart_answers_the_same_for_booked_and_free_dates_and_for_the_fleets_own_numbers_as_quantities(): void
+    {
+        $normal = fn (string $html) => (string) preg_replace(
+            ['~value="[A-Za-z0-9]{40}"~', '~data-line="[a-z0-9]+"~', '~name="line" value="[a-z0-9]+"~', '~(\d\d)\.0[78]\b~'],
+            ['value="TOKEN"', 'data-line="ID"', 'name="line" value="ID"', '$1.MM'],
+            $html,
+        );
+        $pages = 0;
+
+        foreach (['guard-tracked', 'guard-counted'] as $slug) {
+            foreach (['', '/ru'] as $prefix) {
+                $seen = [];
+                foreach ([['2031-07-12', '2031-07-15'], ['2031-08-12', '2031-08-15']] as $i => [$from, $to]) {
+                    $this->flushSession();
+                    $this->post($this->at($prefix.'/cart/add/'), ['product' => $slug, 'from' => $from, 'to' => $to, 'quantity' => 3])->assertRedirect();
+                    $response = $this->get($this->at($prefix.'/cart/'))->assertOk();
+                    $this->assertStringContainsString('cart__line', $response->getContent(), 'a full cart, not an empty frame');
+                    $this->assertStringContainsString('cart__suggestions', $response->getContent(), 'the block is there for the busy dates and for the free ones');
+                    $everything = $response->getContent()."\n".$response->headers;
+                    foreach ([self::INVENTORY_NO, self::NOTE, self::KIT_INVENTORY_NO, ...self::SECRET_NUMBERS] as $secret) {
+                        $this->assertDoesNotMatchRegularExpression('~(?<!\\d)'.preg_quote($secret, '~').'(?!\\d)~', $everything, "{$slug}: the cart prints {$secret}");
+                    }
+                    foreach (self::STOCK_WORDS as $word) {
+                        $this->assertStringNotContainsString($word, strtolower($everything), "the cart prints {$word}");
+                    }
+                    $seen[$i] = $normal($response->getContent());
+                    $pages++;
+                }
+                $this->assertSame($seen[1], $seen[0], "{$slug}: the cart differs between the booked dates and the free ones");
+
+                // The fleet's own numbers as quantities: a line of that many, priced like any other.
+                $this->flushSession();
+                foreach ([4417, 7731, 7732, 1000000] as $quantity) {
+                    $this->post($this->at($prefix.'/cart/add/'), ['product' => $slug, 'from' => '2031-08-12', 'to' => '2031-08-15', 'quantity' => $quantity])->assertRedirect();
+                }
+                $big = $this->get($this->at($prefix.'/cart/'))->assertOk()->getContent();
+                // Same product, same period: one line, the four quantities summed (4417 + 7731 + 7732 + 1000000).
+                $this->assertSame(1, substr_count($big, 'data-line='));
+                $this->assertStringNotContainsString('cart__invalid', $big);
+                $this->assertStringContainsString('value="1019880"', $big);
+                $this->assertStringContainsString(number_format(270 * 1019880, 0, '', ' ').' грн', $big);
+            }
+        }
+
+        $this->assertSame(8, $pages);
+    }
+
     public function test_no_storefront_address_prints_anything_about_the_fleet(): void
     {
         $checked = 0;
         $withWebSite = [];
+        $cartPages = 0;
+        $this->fillTheCart();
 
         foreach ($this->storefrontAddresses() as $path) {
             foreach ([[], ['Accept' => 'application/json']] as $headers) {
@@ -717,6 +779,14 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
                 // body-only walk could not see).
                 $body = $response->getContent()."\n".$response->headers;
                 $lower = strtolower($body);
+
+                // P-341: the cart pages must have been met FULL - 200 and a body that holds the line and the suggestions.
+                if (in_array($path, ['/cart/', '/ru/cart/'], true)) {
+                    $this->assertStringContainsString('cart__line', $body, "{$path} was walked with an empty cart");
+                    $this->assertStringContainsString('guard-tracked', $body);
+                    $this->assertStringContainsString('cart__suggestions', $body);
+                    $cartPages++;
+                }
 
                 foreach (self::SECRETS as $secret) {
                     $this->assertStringNotContainsString($secret, $body, "{$path} prints fleet data: {$secret}");
@@ -735,6 +805,7 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         }
 
         // P-326: production prints `WebSite` on exactly one page of 454 - the Ukrainian home page.
+        $this->assertSame(4, $cartPages, 'the cart was walked in both languages, as HTML and as JSON');
         $this->assertSame(['/'], $withWebSite, 'WebSite is on one page of the storefront, the Ukrainian home page');
 
         $this->assertGreaterThanOrEqual(14, $checked, 'the guard looked at too few responses to mean anything');
