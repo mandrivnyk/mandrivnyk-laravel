@@ -54,6 +54,28 @@ class OrderImportSummary
 
     public int $staleBookings = 0;
 
+    /**
+     * P-331: the same rows, named. shop_order.id / shop_order_items.id / shop_prokat_order_items.id /
+     * shop_order_log.id of what our table holds and the source no longer selects.
+     *
+     * @var list<int>
+     */
+    public array $staleOrderIds = [];
+
+    /** @var list<int> */
+    public array $staleItemIds = [];
+
+    /** @var list<int> */
+    public array $staleBookingIds = [];
+
+    /** @var list<int> */
+    public array $staleEventIds = [];
+
+    public function hasStale(): bool
+    {
+        return $this->staleOrders + $this->staleItems + $this->staleBookings + $this->staleEvents > 0;
+    }
+
     /** P-273: migrated orders that got a delivery fact written (set, not "changed"); the rest stay empty = unknown. */
     public int $deliveryMethodSet = 0;
 

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Etl;
 
+use App\Modules\Legacy\Etl\VanishedFromSource;
 use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
@@ -39,15 +40,21 @@ class VariantImporter
 {
     public function __construct(private readonly LegacyVariantSource $legacy) {}
 
-    public function import(): VariantImportSummary
+    /**
+     * @param  bool  $pruneStale  P-331: remove the variants the source no longer has. Off by default:
+     *                            a variant on a published card is something a buyer sees, so removing
+     *                            it waits for the owner's word. Off, they are named in the summary.
+     */
+    public function import(bool $pruneStale = false): VariantImportSummary
     {
         $summary = new VariantImportSummary;
 
-        DB::transaction(function () use ($summary) {
+        DB::transaction(function () use ($summary, $pruneStale) {
             $supplierIdMap = $this->importSuppliers($summary);
             $variantIdMap = $this->importVariants($summary);
             $this->importStocks($summary, $variantIdMap, $supplierIdMap);
             $this->importMainVariants($summary, $variantIdMap);
+            $this->handleVanished($summary, $variantIdMap, $pruneStale);
         });
 
         return $summary;
@@ -233,6 +240,68 @@ class VariantImporter
                 $summary->mainVariantsDangling[] = (int) $product->legacy_id;
             }
         }
+    }
+
+    /**
+     * P-331, the rule in {@see VanishedFromSource}: a variant of ours whose SKU the source no longer
+     * gives is named by `legacy_id` on every run. Variants are a copy of the source, so they are the
+     * kind of row that may be removed, but only when nothing refers to them or was spent on them:
+     * an order line, a variant-scoped attribute value, an own stock row or a gallery pick keeps the
+     * variant and puts its `legacy_id` in `vanishedVariantsBlocked`. Runs after `importMainVariants()`,
+     * which has already cleared `main_variant_id` on every product that pointed at a vanished one.
+     *
+     * @param  array<int, int>  $variantIdMap  legacy shop_product_skus.id => catalogue_product_variants.id
+     */
+    private function handleVanished(VariantImportSummary $summary, array $variantIdMap, bool $pruneStale): void
+    {
+        $ours = CatalogueProductVariant::whereNotNull('legacy_id')->get(['id', 'legacy_id', 'catalogue_product_id']);
+        $summary->vanishedVariants = VanishedFromSource::ids($ours->pluck('legacy_id'), array_keys($variantIdMap));
+        if ($summary->vanishedVariants === []) {
+            return;
+        }
+
+        $gone = $ours->whereIn('legacy_id', $summary->vanishedVariants);
+        $productIds = $gone->pluck('catalogue_product_id')->unique()->all();
+        $summary->vanishedVariantProducts = count($productIds);
+        $summary->vanishedVariantPublishedProducts = CatalogueProduct::whereIn('id', $productIds)->where('is_published', true)->count();
+
+        if (! $pruneStale) {
+            return;
+        }
+
+        foreach ($gone as $variant) {
+            $heldBy = $this->heldBy($variant->id);
+            if ($heldBy !== []) {
+                $summary->vanishedVariantsBlocked[(int) $variant->legacy_id] = $heldBy;
+
+                continue;
+            }
+            $variant->delete();
+            $summary->vanishedVariantsPruned++;
+        }
+    }
+
+    /**
+     * What keeps a variant from being removed. Translations and supplier stock are the import's own
+     * copy of the same SKU and go with it (ON DELETE CASCADE).
+     *
+     * @return list<string> table names, empty = free to remove
+     */
+    private function heldBy(int $variantId): array
+    {
+        $held = [];
+        foreach ([
+            'order_items' => 'catalogue_product_variant_id',
+            'catalogue_attribute_values' => 'catalogue_product_variant_id',
+            'catalogue_variant_stocks' => 'catalogue_product_variant_id',
+            'catalogue_variant_image' => 'catalogue_product_variant_id',
+        ] as $table => $column) {
+            if (DB::table($table)->where($column, $variantId)->exists()) {
+                $held[] = $table;
+            }
+        }
+
+        return $held;
     }
 
     private function blankToNull(?string $value): ?string

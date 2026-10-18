@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Etl;
 
+use App\Modules\Legacy\Etl\VanishedFromSource;
 use Closure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
@@ -93,6 +94,13 @@ class VariantReconciler
             ->whereNotNull('ov.legacy_id');
 
         $report->check('catalogue_product_variants (COUNT)', $variants->count(), $owned()->count());
+
+        // P-331: the COUNT above says the numbers differ; this says which rows and why. Both stay.
+        $vanished = VanishedFromSource::ids($owned()->pluck('legacy_id'), $variants->pluck('id'));
+        $report->check('варіантів, яких уже немає в легасі (мають лишатися 0)', 0, count($vanished));
+        if ($vanished !== []) {
+            $report->info('  '.VanishedFromSource::line('варіанти без SKU в легасі, shop_product_skus.id', $vanished));
+        }
 
         $expectedUsed = 0;
         $priceSum = '0';

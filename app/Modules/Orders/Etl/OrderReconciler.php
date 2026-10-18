@@ -4,6 +4,7 @@ namespace App\Modules\Orders\Etl;
 
 use App\Modules\Customers\Enums\ClientSource;
 use App\Modules\Customers\Models\ClientLegacyLink;
+use App\Modules\Legacy\Etl\VanishedFromSource;
 use App\Modules\Orders\Enums\DeliveryMethod;
 use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderStatus;
@@ -73,6 +74,16 @@ class OrderReconciler
             $present += DB::table('orders')->whereIn('legacy_id', $chunk)->count();
         }
         $report->check('виключених, що трапилися в застосунку', 0, $present);
+
+        // P-331: an order the source no longer selects (any reason: deleted, refunded, out of scope) is
+        // named here, in both directions the card cares about. The COUNT lines above say that numbers
+        // differ; this says which orders. The importer never removes them; the owner decides.
+        $selected = $orders->pluck('id');
+        $vanished = VanishedFromSource::ids($this->migratedOrders()->where('site', 'prokat')->pluck('legacy_id'), $selected);
+        $report->check('перенесених замовлень, яких легасі вже не віддає (мають лишатися 0)', 0, count($vanished));
+        if ($vanished !== []) {
+            $report->info('  '.VanishedFromSource::line('замовлення, shop_order.id', $vanished));
+        }
 
         $report->check('перенесених, де number ≠ legacy_id (P-98)', 0, $this->migratedOrders()->whereColumn('number', '<>', 'legacy_id')->count());
 

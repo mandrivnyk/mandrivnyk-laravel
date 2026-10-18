@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Console\Commands;
 
+use App\Modules\Legacy\Etl\VanishedFromSource;
 use App\Modules\Orders\Etl\OrderImporter;
 use App\Modules\Orders\Etl\OrderReconciler;
 use App\Modules\Orders\Etl\OrdersImportBlocked;
@@ -60,8 +61,20 @@ class OrdersImportCommand extends Command
         $this->components->info(sprintf('Stale events (no longer selected in legacy, left alone): %d', $s->staleEvents));
         $this->components->info(sprintf('Stale (no longer selected in legacy, left alone): orders %d, items %d, bookings %d', $s->staleOrders, $s->staleItems, $s->staleBookings));
 
+        $exit = self::SUCCESS;
+        if ($s->hasStale()) {
+            // P-331, the rule in VanishedFromSource: an order holds money and history, the import never
+            // removes one. It names them, leaves them, and ends red until the owner decides.
+            $this->components->warn(VanishedFromSource::line('Orders no longer selected in legacy, left alone (shop_order.id)', $s->staleOrderIds));
+            $this->line(VanishedFromSource::line('  items (shop_order_items.id)', $s->staleItemIds));
+            $this->line(VanishedFromSource::line('  bookings (shop_prokat_order_items.id)', $s->staleBookingIds));
+            $this->line(VanishedFromSource::line('  events (shop_order_log.id)', $s->staleEventIds));
+            $this->components->error('The import does not remove orders, items, bookings or events: they hold money and history. The owner decides what happens to the rows above.');
+            $exit = self::FAILURE;
+        }
+
         if (! $this->option('verify')) {
-            return self::SUCCESS;
+            return $exit;
         }
 
         $this->newLine();
@@ -71,7 +84,7 @@ class OrdersImportCommand extends Command
             $this->line($line);
         }
 
-        return $report->ok ? self::SUCCESS : self::FAILURE;
+        return $report->ok ? $exit : self::FAILURE;
     }
 
     /** @param array<int, int> $ids */

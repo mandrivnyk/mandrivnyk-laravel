@@ -34,4 +34,33 @@ class VariantImportSummary
      * @var list<int>
      */
     public array $mainVariantsDangling = [];
+
+    /**
+     * P-331: legacy_id of every variant of ours whose SKU the source no longer has, found by this
+     * run (before any removal). Named by id so a drop in the source shows up the day it happens.
+     *
+     * @var list<int>
+     */
+    public array $vanishedVariants = [];
+
+    public int $vanishedVariantProducts = 0;
+
+    /** Of those products, how many are published: a buyer sees these variants on the product page. */
+    public int $vanishedVariantPublishedProducts = 0;
+
+    /** Removed by this run (`--prune-stale` only). */
+    public int $vanishedVariantsPruned = 0;
+
+    /**
+     * Kept although vanished, because something refers to them: legacy_id => tables that hold them.
+     *
+     * @var array<int, list<string>>
+     */
+    public array $vanishedVariantsBlocked = [];
+
+    /** Vanished variants still in our table after this run. */
+    public function vanishedVariantsRemaining(): int
+    {
+        return count($this->vanishedVariants) - $this->vanishedVariantsPruned;
+    }
 }

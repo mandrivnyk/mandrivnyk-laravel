@@ -3,6 +3,7 @@
 namespace App\Modules\Orders\Etl;
 
 use App\Modules\Customers\Enums\ClientSource;
+use App\Modules\Legacy\Etl\VanishedFromSource;
 use App\Modules\Customers\Models\ClientLegacyLink;
 use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderItemKind;
@@ -28,7 +29,10 @@ use RuntimeException;
  * `shop_prokat_order_items.id`) and updates it, so a second run changes
  * nothing. The not yet corrected creation event is found by
  * (order, `type = create`, no `legacy_id`). Rows that legacy no longer selects are counted
- * (`stale*`) and left alone, as in P-55.
+ * (`stale*`) and left alone, as in P-55. P-331: left alone, but no longer silent: they are also
+ * named by `legacy_id` (`stale*Ids`) and the command ends red while any exists. An order holds money
+ * and history, so the importer never removes one; removing is the owner's word, see
+ * {@see VanishedFromSource}.
  *
  * Rules, each from the card:
  *  - every order is `returned`: legacy status carries one bit, "transferred
@@ -208,12 +212,16 @@ class OrderImporter
                 $transition === null ? $summary->eventsWithoutTransition++ : $summary->eventsWithTransition++;
                 $log->is_staff && $summary->eventsWithLegacyActor++;
             }
-            $summary->staleEvents = $existingEvents->keys()->diff(array_keys($seenEvents))->count();
+            $summary->staleEventIds = VanishedFromSource::ids($existingEvents->keys(), array_keys($seenEvents));
+            $summary->staleEvents = count($summary->staleEventIds);
 
             $summary->ordersWithoutCatalogueItems = count($withoutCatalogueOrders);
-            $summary->staleOrders = $existingOrders->keys()->diff(array_keys($seenOrders))->count();
-            $summary->staleItems = $existingItems->keys()->diff(array_keys($seenItems))->count();
-            $summary->staleBookings = $existingBookings->keys()->diff(array_keys($seenBookings))->count();
+            $summary->staleOrderIds = VanishedFromSource::ids($existingOrders->keys(), array_keys($seenOrders));
+            $summary->staleItemIds = VanishedFromSource::ids($existingItems->keys(), array_keys($seenItems));
+            $summary->staleBookingIds = VanishedFromSource::ids($existingBookings->keys(), array_keys($seenBookings));
+            $summary->staleOrders = count($summary->staleOrderIds);
+            $summary->staleItems = count($summary->staleItemIds);
+            $summary->staleBookings = count($summary->staleBookingIds);
         });
 
         return $summary;
