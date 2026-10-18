@@ -36,7 +36,12 @@ final class Hreflang
         foreach ($paths as $locale => $path) {
             $set[$locale] = rtrim($root, '/').$path;
         }
-        $set['x-default'] = $set[config('sites.default_locale')];
+        // P-364: `x-default` is the Ukrainian address; a page that has no Ukrainian one (a manager saved only the
+        // Russian text) names no `x-default` - none is invented, and no other language is passed off as it.
+        $default = (string) config('sites.default_locale');
+        if (isset($set[$default])) {
+            $set['x-default'] = $set[$default];
+        }
 
         return $set;
     }

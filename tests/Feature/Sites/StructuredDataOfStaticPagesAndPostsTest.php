@@ -100,11 +100,6 @@ HTML;
             $slug = substr($path, $locale === 'ru' ? 4 : 1);
             $page = StaticPage::create(['is_published' => true, 'sort' => 0]);
             $page->translations()->create(['locale' => $locale, 'slug' => $slug, 'name' => 'N', 'title' => '', 'content' => str_ends_with($slug, 'faq/') ? self::FAQ : '<p>text</p>']);
-            if ($locale === 'ru') {
-                // a page with a Russian translation only 500s in Hreflang (seen here; the data has none such): give it a Ukrainian one
-                $page->translations()->create(['locale' => 'uk', 'slug' => 'uk-of-'.$page->id.'/', 'name' => 'N', 'title' => '', 'content' => '<p>text</p>']);
-            }
-
             $expected = $record->jsonLdTypes;
             sort($expected, SORT_STRING);
             $this->assertSame($expected, $this->jsonLdTypes($this->jsonLdBlocks($this->get($this->at($path))->assertOk()->getContent())), $path);
