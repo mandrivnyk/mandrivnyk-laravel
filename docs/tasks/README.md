@@ -379,7 +379,7 @@
 | P-322 | [Чесний нуль у звірці](P-322-the-honest-zero.md) | porter | done |
 | P-323 | [Лічильники без сторожа](P-323-the-three-counters-that-cannot-redden.md) | porter | done |
 | P-324 | [Свіжий дамп](P-324-the-fresh-dump.md) | etl-builder | done |
-| P-325 | [Вигляд вітрини](P-325-the-storefront-has-no-look.md) | porter | review |
+| P-325 | [Вигляд вітрини](P-325-the-storefront-has-no-look.md) | porter | done |
 | P-326 | [Головна](P-326-the-home-page-is-a-heading.md) | porter | done |
 | P-327 | [Ціна в переліку](P-327-the-card-shows-the-wrong-price.md) | porter | done |
 | P-328 | [Пари постів](P-328-the-post-pairs-are-in-the-data-now.md) | etl-builder | done |
