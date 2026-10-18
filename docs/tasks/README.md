@@ -400,7 +400,7 @@
 | P-343 | [Довідник НП](P-343-the-nova-poshta-directory.md) | porter | done |
 | P-344 | [Сторінки міток](P-344-tags-are-text-with-nowhere-to-go.md) | porter | done |
 | P-345 | [Решта старих адрес](P-345-find-every-remaining-old-address.md) | porter | done |
-| P-346 | [Заголовки статичних](P-346-static-pages-have-no-titles-of-their-own.md) | porter | todo |
+| P-346 | [Заголовки статичних](P-346-static-pages-have-no-titles-of-their-own.md) | porter | review |
 | P-347 | [Головна й блог у звірку](P-347-eighteen-addresses-already-agree.md) | porter | todo |
 | P-348 | [Правило дати на вітрині](P-348-the-storefront-rule-guarded-in-substance.md) | porter | done |
 | P-349 | [Образи соцкарток](P-349-the-home-page-shares-without-a-picture.md) | porter | todo |
