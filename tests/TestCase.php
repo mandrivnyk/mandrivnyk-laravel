@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\ParallelTesting;
 use Illuminate\Support\Facades\Schema;
+use Livewire\Livewire;
 use Throwable;
 
 /**
@@ -35,8 +36,26 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
+        $this->startFromLivewiresCleanState();
         $this->moveOntoTheProcessDatabase();
         $this->warmThePendingMigrationsCheck();
+    }
+
+    /**
+     * P-362: Livewire keeps "a component was rendered" and "the assets were printed" in static
+     * properties, and statics outlive a test: every later test in the same process inherits them.
+     * After any earlier test that rendered a component (Livewire::test(), a Filament page) the FIRST
+     * storefront response carries Livewire's styles and script - with a session token inside - and
+     * the second one, the flags now spent, does not. A byte-for-byte comparison of two renderings
+     * then differs by the process and not by what it compares (P-351, P-359). Those flags are not
+     * state a test should inherit, so every test starts from Livewire's own clean one. It sits in
+     * setUp, after the application is built, and not in tearDown: setUp also covers a test that
+     * follows one which failed or died before its teardown, and one that is not ours at all.
+     * One place on purpose - a copy of this call in a single test is how the rule rots.
+     */
+    private function startFromLivewiresCleanState(): void
+    {
+        Livewire::flushState();
     }
 
     /**

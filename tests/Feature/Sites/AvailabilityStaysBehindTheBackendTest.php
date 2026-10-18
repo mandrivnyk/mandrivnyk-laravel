@@ -30,7 +30,6 @@ use App\Modules\Rental\Models\RentalBooking;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
-use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Finder\Finder;
 use Tests\Concerns\CreatesIntentLandingKits;
@@ -85,15 +84,6 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        // P-351: the byte-for-byte comparisons below hold only if the two renderings of a page differ by
-        // the fleet and by nothing else. Livewire keeps "a component was rendered" and "the assets were
-        // printed" in static properties, which outlive a test: after any earlier test in the same process
-        // that rendered a component (Livewire::test(), a Filament page), the FIRST storefront response
-        // carries Livewire's styles and script - script with a session token in it - and the second one,
-        // the flags now spent, does not. That is a difference of the process, not of the fleet. Starting
-        // from Livewire's own clean state removes the cause; the comparisons stay whole-body.
-        Livewire::flushState();
 
         $depot = Location::create(['code' => 'guard', 'name' => 'Guard', 'role' => LocationRole::Customer, 'address' => 'Kyiv', 'is_active' => true]);
 
