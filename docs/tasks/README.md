@@ -417,9 +417,9 @@
 | P-360 | [JSON-LD поза каталогом](P-360-the-pages-that-publish-no-structured-data.md) | porter | review |
 | P-361 | [Попередження видно](P-361-in-the-light-theme-the-warning-is-invisible.md) | porter | review |
 | P-362 | [Межа тесту чиста](P-362-livewire-state-leaks-between-tests.md) | porter | review |
-| P-363 | [Автор поста](P-363-the-posts-have-no-author-name.md) | etl-builder | todo |
-| P-364 | [Одномовна сторінка](P-364-one-language-page-answers-500.md) | porter | todo |
-| P-365 | [Правило замість копій](P-365-one-value-written-294-times.md) | porter | todo |
+| P-363 | [Автор поста](P-363-the-posts-have-no-author-name.md) | etl-builder | review |
+| P-364 | [Одномовна сторінка](P-364-one-language-page-answers-500.md) | porter | review |
+| P-365 | [Правило замість копій](P-365-one-value-written-294-times.md) | porter | review |
 | P-366 | [Країна одним обходом](P-366-the-whole-country-answers.md) | porter | review |
 | P-367 | [Свіжий означає повний](P-367-a-load-that-missed-pages-reads-as-fresh.md) | porter | todo |
 
