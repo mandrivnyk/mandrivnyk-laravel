@@ -23,6 +23,8 @@ final class ParityResult
      * @param  array<string, list<string>>  $blind  P-323: class (home, blog, static) => the 200 pages whose title, description and JSON-LD types are not compared
      * @param  array<string, array{expected: int, actual: int}>  $blindDrift  P-323: classes whose count differs from {@see KnownAddressGaps::notCompared()}
      * @param  list<array{path: string, status: int}>  $notPages  P-323: the addresses that are not a 200 page at all (a probe that answers 404, redirects): compared by status and target, in neither count
+     * @param  array<string, list<string>>  $typesBlind  P-347: class => the 200 pages whose JSON-LD types are not compared
+     * @param  array<string, array{expected: int, actual: int}>  $typesBlindDrift  P-347: classes whose count differs from {@see KnownAddressGaps::typesNotCompared()}
      */
     public function __construct(
         public readonly int $total,
@@ -45,6 +47,8 @@ final class ParityResult
         public readonly array $blind = [],
         public readonly array $blindDrift = [],
         public readonly array $notPages = [],
+        public readonly array $typesBlind = [],
+        public readonly array $typesBlindDrift = [],
     ) {}
 
     /**
@@ -56,7 +60,7 @@ final class ParityResult
         return $this->mismatches === [] && $this->stale === []
             && $this->unansweredUnexplained === [] && $this->unansweredStale === []
             && $this->extraUnexplained === [] && $this->extraStale === []
-            && $this->blindDrift === [];
+            && $this->blindDrift === [] && $this->typesBlindDrift === [];
     }
 
     /**

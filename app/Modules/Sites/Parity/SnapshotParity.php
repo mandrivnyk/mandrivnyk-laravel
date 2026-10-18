@@ -80,8 +80,14 @@ final class SnapshotParity
      * @param  list<string>  $staticPages  P-346: paths of the static pages the storefront serves ({@see self::staticPagePaths()});
      *                           their title and description are compared like the category's. Empty: they stay in the
      *                           not-compared class `static`, as before. Their JSON-LD types are still not compared
+     * @param  bool  $homeAndBlog  P-347: the home page and the blog addresses (config `sites.blogs`) are text and type kinds too:
+     *                           their title, description and JSON-LD types are compared like the category's. False: they stay
+     *                           in the not-compared classes `home` and `blog`, as before
+     * @param  ?array<string, array{0: int, 1: string, 2: string}>  $knownTypesBlind  P-347: {@see KnownAddressGaps::typesNotCompared()};
+     *                           the same judgement as `$knownBlind`, but for the JSON-LD types: the class (blog posts, static pages) whose
+     *                           count differs from the listed one - or is not listed at all - is drift and fails the run. null: listed, not judged
      */
-    public function run(Snapshot $snapshot, string $ourRoot, bool $withText = false, array $served = [], bool $withTypes = false, array $known = [], ?array $knownUnanswered = null, ?array $knownExtra = null, ?array $knownBlind = null, array $staticPages = []): ParityResult
+    public function run(Snapshot $snapshot, string $ourRoot, bool $withText = false, array $served = [], bool $withTypes = false, array $known = [], ?array $knownUnanswered = null, ?array $knownExtra = null, ?array $knownBlind = null, array $staticPages = [], bool $homeAndBlog = false, ?array $knownTypesBlind = null): ParityResult
     {
         $theirRoot = $this->origin($snapshot->sourceUrl);
         $checked = 0;
@@ -93,6 +99,7 @@ final class SnapshotParity
         $typesCompared = 0;
         $typesSkipped = 0;
         $blind = [];
+        $typesBlind = [];
         $notPages = [];
         $pinBroken = [];
 
@@ -139,7 +146,7 @@ final class SnapshotParity
 
                 if ($withText && $expected->status === 200) {
                     $landing = self::isLanding($path);
-                    if ($landing || in_array(ParityResult::kind($path), self::TEXT_KINDS, true) || in_array($path, $staticPages, true)) {
+                    if ($landing || in_array(ParityResult::kind($path), self::TEXT_KINDS, true) || in_array($path, $staticPages, true) || ($homeAndBlog && self::isHomeOrBlog($path))) {
                         $textCompared++;
                         if ($landing && $page['h1'] !== $expected->h1) {
                             $found['h1'] = [$expected->h1, $page['h1']];
@@ -157,7 +164,7 @@ final class SnapshotParity
                 }
 
                 if ($withTypes && $expected->status === 200) {
-                    if (self::isLanding($path) || in_array(ParityResult::kind($path), self::TYPE_KINDS, true)) {
+                    if (self::isLanding($path) || in_array(ParityResult::kind($path), self::TYPE_KINDS, true) || ($homeAndBlog && self::isHomeOrBlog($path) && ! self::isBlogPost($path))) {
                         $typesCompared++;
                         $expectedTypes = array_values($expected->jsonLdTypes);
                         sort($expectedTypes, SORT_STRING);
@@ -166,6 +173,7 @@ final class SnapshotParity
                         }
                     } else {
                         $typesSkipped++;
+                        $typesBlind[self::blindClass($path)][] = $path;
                     }
                 }
             }
@@ -210,7 +218,18 @@ final class SnapshotParity
             }
         }
 
-        return new ParityResult(total: count($snapshot->pages), checked: $checked, unanswered: $unanswered, mismatches: $mismatches, textCompared: $textCompared, textSkipped: $textSkipped, extra: $extra, typesCompared: $typesCompared, typesSkipped: $typesSkipped, known: $explained, stale: $stale, unansweredUnexplained: $unansweredUnexplained, unansweredKnown: $unansweredKnown, unansweredStale: $unansweredStale, extraUnexplained: $extraUnexplained, extraKnown: $extraKnown, extraStale: $extraStale, blind: $blind, blindDrift: $drift, notPages: $notPages);
+        $typesDrift = [];
+        if ($knownTypesBlind !== null) {
+            foreach (array_unique([...array_keys($typesBlind), ...array_keys($knownTypesBlind)]) as $class) {
+                $actual = count($typesBlind[$class] ?? []);
+                $expectedCount = $knownTypesBlind[$class][0] ?? 0;
+                if ($actual !== $expectedCount) {
+                    $typesDrift[$class] = ['expected' => $expectedCount, 'actual' => $actual];
+                }
+            }
+        }
+
+        return new ParityResult(total: count($snapshot->pages), checked: $checked, unanswered: $unanswered, mismatches: $mismatches, textCompared: $textCompared, textSkipped: $textSkipped, extra: $extra, typesCompared: $typesCompared, typesSkipped: $typesSkipped, known: $explained, stale: $stale, unansweredUnexplained: $unansweredUnexplained, unansweredKnown: $unansweredKnown, unansweredStale: $unansweredStale, extraUnexplained: $extraUnexplained, extraKnown: $extraKnown, extraStale: $extraStale, blind: $blind, blindDrift: $drift, notPages: $notPages, typesBlind: $typesBlind, typesBlindDrift: $typesDrift);
     }
 
     /**
@@ -226,6 +245,19 @@ final class SnapshotParity
         }
 
         return in_array($kind, array_column((array) config('sites.blogs'), 'path'), true) ? KnownAddressGaps::CLASS_BLOG : KnownAddressGaps::CLASS_STATIC;
+    }
+
+    /** P-347: a blog address below the blog's own index (`/news/<post>/`, `/turistichniy-prokat-mandrivnyk/<post>/`). */
+    public static function isBlogPost(string $path): bool
+    {
+        return self::blindClass($path) === KnownAddressGaps::CLASS_BLOG
+            && count(explode('/', trim((string) preg_replace('~^/ru(?=/|$)~', '', $path), '/'))) > 1;
+    }
+
+    /** P-347: the home page or a blog address - the two classes {@see self::blindClass()} names `home` and `blog`. */
+    public static function isHomeOrBlog(string $path): bool
+    {
+        return self::blindClass($path) !== KnownAddressGaps::CLASS_STATIC;
     }
 
     /**

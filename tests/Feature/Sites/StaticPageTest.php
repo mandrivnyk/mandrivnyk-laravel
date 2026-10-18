@@ -252,21 +252,21 @@ class StaticPageTest extends TestCase
     public function test_the_title_and_description_of_the_fifteen_pages_are_the_snapshots_character_for_character(): void
     {
         foreach ($this->snapshotPages() as $p) {
-            $faq = $p['uk'] === 'faq/';
-            $page = $this->page($p['uk'], $p['ru'], ukName: $p['name'], ruName: $p['ruName']);
-            if ($faq) {
-                // The one page with a title and a description of its own (legacy shop_page 19).
-                $page->translations()->where('locale', 'uk')->update([
-                    'title' => $this->snapshot->pagesByUrl()['https://prokat.mandrivnyk.kiev.ua/faq/']->title,
-                    'description' => $this->snapshot->pagesByUrl()['https://prokat.mandrivnyk.kiev.ua/faq/']->metaDescription,
-                ]);
-            }
+            $this->page($p['uk'], $p['ru'], ukName: $p['name'], ruName: $p['ruName']);
         }
 
         $parser = new \App\Modules\Seo\Baseline\HtmlPageParser;
         $compared = 0;
         foreach ($this->snapshotPages() as $p) {
             foreach (array_filter(['/'.$p['uk'], $p['ru'] === null ? null : '/ru/'.$p['ru']]) as $path) {
+                // /faq/ is left out on purpose: it is the one page with a title and a description of its own
+                // (legacy shop_page 19), so the only source of its expected text is the snapshot itself - writing
+                // it into the database from the snapshot and comparing it back would prove nothing (P-347). The
+                // parity command (sites:snapshot:parity) compares it against the real data. /ru/faq/ has no
+                // own text and is still compared: name -> mask -> snapshot.
+                if (in_array($path, ['/faq/'], true)) {
+                    continue;
+                }
                 $got = $parser->parse((string) $this->get($this->at($path))->assertOk()->getContent());
                 $expected = $this->snapshot->pagesByUrl()['https://prokat.mandrivnyk.kiev.ua'.$path];
                 $this->assertSame($expected->title, $got['title'], $path);
@@ -274,7 +274,7 @@ class StaticPageTest extends TestCase
                 $compared++;
             }
         }
-        $this->assertSame(15, $compared);
+        $this->assertSame(14, $compared, 'fifteen addresses less /faq/');
     }
 
     public function test_another_spelling_of_the_slug_is_a_301_to_the_stored_one_and_no_slash_is_a_301_too(): void

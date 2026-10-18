@@ -66,14 +66,31 @@ final class KnownAddressGaps
      * one made inside a card about counters. P-346: the static pages came across (their title and description are the
      * page's own or the plugin's `page` mask) and are compared now, so the class `static` has no row here; the
      * command names them to {@see SnapshotParity::run()} from our data. Their JSON-LD types are still not compared.
+     * P-347: home (2) and blog (16) came across too - the command asks for them (`homeAndBlog`), so this list is empty
+     * and a page of either class that is not compared fails the run as drift. The constants stay: `blindClass()` still names them.
      *
      * @return array<string, array{0: int, 1: string, 2: string}>
      */
     public static function notCompared(): array
     {
+        return [];
+    }
+
+    /**
+     * P-347: the same for the JSON-LD types, which are NOT the same set as the text: the text of every page is
+     * compared now, the types of two classes are not. Measured 2026-10-18 on the snapshot: 14 of the 16 blog addresses
+     * carry BlogPosting, Organization, Person and WebPage while our post prints no `application/ld+json` block at all
+     * (a gap of the storefront, a card of its own; the two blog indexes have none on either side and ARE compared); the
+     * fifteen static pages are named by P-346, which brought their text and left their types. A class here that is
+     * dropped from the list while its pages are still not compared is drift, and fails the run.
+     *
+     * @return array<string, array{0: int, 1: string, 2: string}>
+     */
+    public static function typesNotCompared(): array
+    {
         return [
-            self::CLASS_HOME => [2, 'outside the text and types comparison since P-314/P-315, which took category, product and the landings; measured 2026-10-17 its title and description agree with the snapshot, so the class is a candidate to be compared', self::MEASURED],
-            self::CLASS_BLOG => [16, 'outside the text and types comparison since P-314/P-315; measured 2026-10-17 its title and description agree with the snapshot, so the class is a candidate to be compared', self::MEASURED],
+            self::CLASS_BLOG => [14, 'blog posts do not print JSON-LD; the snapshot has 14 of 16 blog addresses with BlogPosting, Organization, Person, WebPage (the two indexes have none and are compared)', '2026-10-18'],
+            self::CLASS_STATIC => [15, 'the static pages came across by text (P-346); their JSON-LD types were left out of that card and are not compared', '2026-10-18'],
         ];
     }
 }

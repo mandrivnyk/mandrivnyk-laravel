@@ -48,7 +48,7 @@ class SitesSnapshotParityCommand extends Command
             ];
         };
 
-        $result = (new SnapshotParity($fetch))->run(Snapshot::fromJson((string) file_get_contents($file)), $root, withText: true, served: BlogAddresses::served(), withTypes: true, known: KnownSnapshotDivergences::all(), knownUnanswered: KnownAddressGaps::unanswered(), knownExtra: KnownAddressGaps::extra(), knownBlind: KnownAddressGaps::notCompared(), staticPages: SnapshotParity::staticPagePaths());
+        $result = (new SnapshotParity($fetch))->run(Snapshot::fromJson((string) file_get_contents($file)), $root, withText: true, served: BlogAddresses::served(), withTypes: true, known: KnownSnapshotDivergences::all(), knownUnanswered: KnownAddressGaps::unanswered(), knownExtra: KnownAddressGaps::extra(), knownBlind: KnownAddressGaps::notCompared(), staticPages: SnapshotParity::staticPagePaths(), homeAndBlog: true, knownTypesBlind: KnownAddressGaps::typesNotCompared());
         $list = (bool) $this->option('list');
         $blindCount = array_sum(array_map('count', $result->blind));
         $accounted = $result->textCompared + $blindCount + count($result->notPages) + count($result->unanswered);
@@ -60,12 +60,15 @@ class SitesSnapshotParityCommand extends Command
             $this->line("  {$kind}: {$count}");
         }
         $this->line('  not in the named list KnownAddressGaps::unanswered() (unexplained): '.count($result->unansweredUnexplained).'; listed rows no longer true: '.count($result->unansweredStale));
-        $this->line("title and description compared (category, product, static pages, the intent landings; the landings' h1 too): {$result->textCompared}; answered but not compared: {$result->textSkipped}");
-        $this->line("JSON-LD types compared (category, product, the intent landings): {$result->typesCompared}; answered but not compared: {$result->typesSkipped}");
+        $this->line("title and description compared (home, blog, category, product, static pages, the intent landings; the landings' h1 too): {$result->textCompared}; answered but not compared: {$result->textSkipped}");
+        $this->line("JSON-LD types compared (home, blog, category, product, the intent landings): {$result->typesCompared}; answered but not compared: {$result->typesSkipped}");
         $this->line('served and not in the snapshot (blog): '.count($result->extra));
         $this->line('  not in the named list KnownAddressGaps::extra() (unexplained): '.count($result->extraUnexplained).'; listed rows no longer true: '.count($result->extraStale));
         foreach (KnownAddressGaps::notCompared() as $class => [$listed, $reason]) {
             $this->line("  not compared, {$class}: ".count($result->blind[$class] ?? [])." (listed {$listed}) - {$reason}");
+        }
+        foreach (KnownAddressGaps::typesNotCompared() as $class => [$listed, $reason]) {
+            $this->line("  types not compared, {$class}: ".count($result->typesBlind[$class] ?? [])." (listed {$listed}) - {$reason}");
         }
         $this->line('  not a 200 page (compared by status and target, in neither count): '.count($result->notPages));
         $this->line("every address is in one place: {$result->textCompared} compared by text + {$blindCount} not compared + ".count($result->notPages).' not a 200 page + '.count($result->unanswered)." unanswered = {$accounted} of {$result->total}".($accounted === $result->total ? '' : ' - DOES NOT ADD UP'));
@@ -98,6 +101,9 @@ class SitesSnapshotParityCommand extends Command
         }
         foreach ($result->blindDrift as $class => ['expected' => $expectedCount, 'actual' => $actual]) {
             $this->line("  NOT COMPARED DRIFT {$class}: {$actual} addresses, KnownAddressGaps::notCompared() lists {$expectedCount}");
+        }
+        foreach ($result->typesBlindDrift as $class => ['expected' => $expectedCount, 'actual' => $actual]) {
+            $this->line("  TYPES NOT COMPARED DRIFT {$class}: {$actual} addresses, KnownAddressGaps::typesNotCompared() lists {$expectedCount}");
         }
         if ($list) {
             foreach ($result->blind as $class => $paths) {
