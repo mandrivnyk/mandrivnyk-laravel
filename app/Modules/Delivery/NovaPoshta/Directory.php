@@ -112,6 +112,9 @@ final class Directory
      * gave no Russian one). `ambiguous` is true when another branch of the SAME city shows the same name: the script then
      * picks no key by that name, because a name cannot say which of the two the visitor meant (P-353).
      *
+     * P-366: `address` follows the language of the page like `name` does - `address_ru` (the carrier's `ShortAddressRu`) on a Russian
+     * page, the Ukrainian one where the carrier gave none.
+     *
      * @return list<array{ref: string, name: string, address: string, number: int, ambiguous: bool}>
      */
     public function branches(string $cityRef): array
@@ -126,7 +129,7 @@ final class Directory
         $count = array_count_values($named->map(fn (string $n): string => self::key($n))->all());
 
         return $rows->map(fn (NovaPoshtaBranch $b, int $i): array => [
-            'ref' => $b->ref, 'name' => $named[$i], 'address' => (string) $b->address, 'number' => $b->number,
+            'ref' => $b->ref, 'name' => $named[$i], 'address' => (string) ($ru ? ($b->address_ru ?? $b->address) : $b->address), 'number' => $b->number,
             'ambiguous' => $count[self::key($named[$i])] > 1,
         ])->all();
     }
@@ -144,6 +147,15 @@ final class Directory
             'cities_total' => NovaPoshtaCity::query()->count(),
             'branches_total' => NovaPoshtaBranch::query()->count(),
         ];
+    }
+
+    /**
+     * P-366: how many branches show their Ukrainian address for want of a Russian one (`address_ru` empty). Apart from
+     * {@see self::withoutSecondName()} so that its shape, which the existing tests pin, stays as it was.
+     */
+    public function withoutSecondAddress(): int
+    {
+        return NovaPoshtaBranch::query()->whereNull('address_ru')->count();
     }
 
     /**

@@ -11,6 +11,8 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
 /**
+ * P-366: the load walks the country in pages of `getWarehouses` (see {@see Loader}); the cities come from the branch rows.
+ *
  * P-343. Loads the cities and branches of Nova Poshta into our tables - the one thing in the application that
  * asks the carrier's server, and never while a page is answered. Run daily by the scheduler (routes/console.php);
  * by hand when needed. `--status` asks nothing of anyone: it prints how old the directory is and exits with
@@ -21,7 +23,7 @@ use Illuminate\Support\Facades\Log;
 class NovaPoshtaLoadCommand extends Command
 {
     protected $signature = 'nova-poshta:load {--status : Only print the state of the directory; ask no one}
-        {--dry-run : Ask getCities only, write nothing, and say how many cities and calls a full load means}';
+        {--dry-run : Ask the first page only, write nothing, and say how many pages a full load means}';
 
     protected $description = 'Load the cities and branches of Nova Poshta for the checkout (P-343), or print how fresh they are';
 
@@ -51,8 +53,8 @@ class NovaPoshtaLoadCommand extends Command
             $this->components->error($e->getMessage());
             if ($e->progress !== []) {
                 $this->line(sprintf(
-                    'Failed at %s: %d cities with a branch and %d branches had been read; none of it was kept.',
-                    $e->progress['stage'] === 'cities' ? 'getCities' : 'getWarehouses', $e->progress['cities'] ?? 0, $e->progress['branches'] ?? 0,
+                    'Failed at getWarehouses, page %d: %d cities with a branch and %d branches had been read; none of it was kept.',
+                    $e->progress['page'] ?? 0, $e->progress['cities'] ?? 0, $e->progress['branches'] ?? 0,
                 ));
             }
             $this->line('The directory was left as it was.');
@@ -62,18 +64,22 @@ class NovaPoshtaLoadCommand extends Command
         }
 
         $this->line(sprintf('Loaded %d cities and %d branches (skipped: %d).', $r['cities'], $r['branches'], $r['skipped']));
+        $this->line(sprintf(
+            'Walked %d pages, %d rows; left out as legacy does: %d postomats, %d branches not Working.',
+            $r['pages'], $r['rows'], $r['postomats'], $r['not_working'],
+        ));
         foreach ($r['skipped_why'] as $why => $n) {
             $this->line(sprintf('  skipped, %s: %d', str_replace('_', ' ', $why), $n));
         }
         $this->line(sprintf('Gone from the carrier\'s list and removed: %d cities, %d branches.', $r['removed_cities'], $r['removed_branches']));
         $this->secondNames($directory);
-        if ($r['failed_cities'] > 0) {
+        if ($r['failed_pages'] > 0) {
             $this->components->error(sprintf(
-                '%d cities did not answer and were skipped; their earlier rows stay. First: %s.',
-                $r['failed_cities'], implode(', ', $r['failed_names']),
+                '%d pages did not answer and were skipped; nothing was removed, earlier rows stay. Pages: %s.',
+                $r['failed_pages'], implode(', ', $r['failed_page_numbers']),
             ));
             $this->stale($directory);
-            Log::warning('Cities of Nova Poshta were skipped in a load', ['count' => $r['failed_cities']]);
+            Log::warning('Pages of Nova Poshta were skipped in a load', ['count' => $r['failed_pages']]);
 
             return self::FAILURE;
         }
@@ -90,6 +96,7 @@ class NovaPoshtaLoadCommand extends Command
             'Without a Russian name (shown in Ukrainian on /ru/): %d of %d cities, %d of %d branches.',
             $n['cities'], $n['cities_total'], $n['branches'], $n['branches_total'],
         ));
+        $this->line(sprintf('Without a Russian address (shown in Ukrainian on /ru/): %d of %d branches.', $directory->withoutSecondAddress(), $n['branches_total']));
     }
 
     /** P-358: how many cities carry rows older than the last load, and since when. */
@@ -99,7 +106,7 @@ class NovaPoshtaLoadCommand extends Command
         $this->line(sprintf('Stale cities (rows older than the last load): %d%s.', $stale['count'], $stale['since'] === null ? '' : ', the oldest since '.$stale['since']->toDateTimeString()));
     }
 
-    /** P-358: one call, to getCities; nothing is written. A full load walks each city: at least one call each, at most 30 pages each. */
+    /** P-366: one call, the first page; nothing is written. A full load is that many pages, one call each. */
     private function dryRun(Loader $loader): int
     {
         try {
@@ -110,8 +117,13 @@ class NovaPoshtaLoadCommand extends Command
             return self::FAILURE;
         }
 
-        $this->line(sprintf('Dry run: nothing was written. The carrier lists %d cities (%d rows without a key or a name left out).', $r['cities'], $r['skipped']));
-        $this->line(sprintf('A full load would make %d calls at least (one getCities and one getWarehouses a city) and %d at most (30 pages a city).', $r['calls_min'], $r['calls_max']));
+        if ($r['pages'] === null) {
+            $this->line(sprintf('Dry run: nothing was written. The first page gave %d rows and no total, so the number of pages is not known.', $r['rows_on_page']));
+
+            return self::SUCCESS;
+        }
+        $this->line(sprintf('Dry run: nothing was written. The carrier lists %d branches (before postomats and closed ones are left out).', $r['total']));
+        $this->line(sprintf('A full load would make %d calls: %d pages of %d rows, one getWarehouses each.', $r['pages'], $r['pages'], Loader::PAGE_SIZE));
 
         return self::SUCCESS;
     }

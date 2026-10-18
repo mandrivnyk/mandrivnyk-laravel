@@ -10,55 +10,63 @@ use Illuminate\Support\Facades\Http;
 use Throwable;
 
 /**
- * P-358: THE LIST IS WALKED CITY BY CITY, the way the carrier's client in legacy does it, and no other way. Paths below are
- * relative to legacy/prokat; `API` = wa-plugins/shipping/novaposhta2/lib/classes/novaposhta2Api.class.php,
- * `NP` = wa-apps/shop/plugins/prokat/lib/classes/shopProkatNovaPoshta.class.php,
- * `SHIP` = wa-plugins/shipping/novaposhta2/lib/novaposhta2Shipping.class.php.
+ * P-366: THE COUNTRY IS WALKED IN ONE PASS, `getWarehouses` WITHOUT A `CityRef`, page by page, and the cities are made from the
+ * branch rows. This is the plan of P-343 again, and it replaces the walk city by city of P-358.
  *
- *   1. ONE `Address` / `getCities` call, no properties (SHIP:149, the whole list, cached two days there). Per row:
- *        Ref               SHIP:852, NP:52                                                      CONFIRMED
- *        Description       API:771, NP:52                                                       CONFIRMED
- *        DescriptionRu     SHIP:850                                                             CONFIRMED
- *        AreaDescription   NP:53                                                                CONFIRMED
- *   2. For EACH city, `Address` / `getWarehouses` with its `CityRef` (API:161-166, NP:63, SHIP:887), page by page:
- *        `Page` 1-based (NP:62), `Limit` 500, `Language` UA (NP:63), stop on a page of fewer than 500 rows (NP:69), at most 30 pages
- *        (NP:62). Per row:
- *        Ref               API:797, NP:67                                                       CONFIRMED
- *        Description       API:221, NP:67                                                       CONFIRMED
- *        DescriptionRu     API:222, SHIP:964                                                    CONFIRMED
- *        Number            NP:67                                                                CONFIRMED
- *        CategoryOfWarehouse = Postomat is out (NP:65); WarehouseStatus other than Working is out (NP:66)   CONFIRMED
+ * WHY IT WAS ABANDONED, AND WHY IT IS BACK. P-358 read the carrier's client in legacy (`getWarehouses` is `if ($cityRef<>'') { ... }`
+ * with no `else`, novaposhta2Api.class.php:162-169; the plugin refuses a non-UUID city too, NP:60) and concluded that the carrier
+ * does not answer a call without a city. That was a conclusion about OUR CLIENT'S CAUTION, not about the carrier: "our client does not
+ * ask so" and "the carrier does not answer so" are two different statements. The owner measured it with ONE request on 2026-10-18,
+ * after the key appeared: `getWarehouses` without `CityRef` gave `success: true`, 500 rows, `info.totalCount` 55 137, 54 fields to
+ * a row, 232 different `CityRef` on that one page. A walk city by city was 11 229 cities, 11 230 calls at least and 336 871 at most,
+ * about an hour a night; the walk of the country is 111 pages (55 137 / 500, rounded up). The tree stays the oracle for what the
+ * production DOES; it is not a proof of what the carrier CANNOT do.
  *
- * THERE IS NO CALL WITHOUT A CITY. `getWarehouses` in legacy is `if ($cityRef<>'') { ... }` with no `else` (API:162-169): an empty
- * city gets nothing back, so a whole-country call is not a thing the tree knows. This loader had one (P-343); P-358 removed it, and
- * no second path was left behind "in case": if it is ever proven to work, it is a saving and a card of its own, on that proof.
+ * `getCities` IS GONE. It was added by P-358 only to get a city's name and region, because the five fields below had "0 occurrences in
+ * the tree"; the 2026-10-18 measurement found all five in the branch row, so the second call has nothing left to give. Its only live
+ * use was the dry run of P-358, which counted 11 229 cities and so priced the walk city by city.
  *
- * Not read any more, because the tree never reads them (0 occurrences): `CityDescription`, `CityDescriptionRu`,
- * `SettlementAreaDescription`; the city comes from `getCities`. STILL read, NOT CONFIRMED (0 occurrences in the tree, kept from P-343
- * because the checkout shows `address` of a branch and P-358 does not touch the checkout): `ShortAddress`, empty when the carrier
- * does not give it.
+ * Paths below are relative to legacy/prokat; `API` = wa-plugins/shipping/novaposhta2/lib/classes/novaposhta2Api.class.php, `NP` =
+ * wa-apps/shop/plugins/prokat/lib/classes/shopProkatNovaPoshta.class.php. The call: `Address` / `getWarehouses`, `Page` 1-based (NP:62),
+ * `Limit` 500, `Language` UA (NP:63), stop on a page of fewer than 500 rows (NP:69). Per row:
  *
- * NOT PROVEN, and cannot be without the key: that one `getCities` call without `Limit` returns the whole list (legacy relied on it,
- * SHIP:149), how many cities there are, and how long one walk takes (one call per city; nothing in the tree says which city has no
- * branch - it has no such flag). The command prints the numbers of the first run.
+ *   Ref, Description, DescriptionRu, Number, CategoryOfWarehouse (Postomat is out, NP:65), WarehouseStatus (other than Working is
+ *     out, NP:66)                                                                      CONFIRMED BY THE TREE
+ *   CityRef, CityDescription, CityDescriptionRu, SettlementAreaDescription, ShortAddress, ShortAddressRu
+ *                                                                                       CONFIRMED BY THE ANSWER (the owner's request
+ *                                                                                       of 2026-10-18), not by the tree (0 occurrences)
+ *
+ * Russian names: the city (`CityDescriptionRu`), the branch (`DescriptionRu`) and its address (`ShortAddressRu`) are kept beside the
+ * Ukrainian ones; where the carrier gave none the Ukrainian one is shown and the command COUNTS such rows. The region has no Russian
+ * field in the row (`SettlementAreaDescription` only), so it stays Ukrainian on /ru/.
+ *
+ * THE CITIES are derived: a city exists in the directory iff the load saw at least one working branch (not a postomat, status Working)
+ * with a valid `CityRef` and a name for it. Its name, region and Russian name are the first non-empty ones among its rows. A branch
+ * with no valid city key or no city name is skipped and counted (`branch_without_city_key_or_name`).
+ *
+ * THE RULE OF SKIPPING (P-358, the owner's decision of 2026-10-18), moved from the city to the PAGE: a page that did not answer after its
+ * retries is skipped and counted, the rows of the pages before and after it are kept, and the command exits non-zero. What changed with
+ * it: a city is no longer a unit of failure, so a skipped page is not a named city, and rows that would have been on that page cannot
+ * be told from rows that left the carrier's list. Therefore a load with a skipped page REMOVES NOTHING (the old rows of anything not
+ * seen stay, under their older `load_id`), and a load without one removes what the carrier no longer lists, as before. Still: a failed
+ * run can only keep or improve the directory. Two additions of this card, both to stop an outage from costing hours: three skipped
+ * pages in a row fail the whole load (the carrier is evidently down; nothing is written), and the walk is cut at MAX_PAGES.
+ *
+ * NOT PROVEN, and cannot be without the live service: how many cities and branches the full walk keeps (55 137 is the carrier's own
+ * `totalCount`, before the postomats and closed branches are dropped), how many rows carry no Russian field, and how long 111 calls
+ * take. The command prints all of them after the first run.
  *
  * P-343: the ONLY place in the application that speaks to the carrier's server. It is called by the console
  * command alone - never while a page is being answered (the checkout reads {@see Directory}).
  *
  * What legacy does, and what is kept of it (shopProkatNovaPoshta::request): the same endpoint
  * `https://api.novaposhta.ua/v2.0/json/`, the same filters, the same timeouts (5 s to connect, 12 s in all), the same refusal on
- * "API key expired". What is NOT kept: the per-keystroke `getCities` search and the hour of cache - they are replaced by a load
- * of the whole list at once.
- *
- * THE BOUND of what is loaded: every city that has at least one working branch, and its branches. A city of `getCities` with none
- * is counted as skipped (and why), not stored: a village with no branch cannot be picked for a branch anyway.
+ * "API key expired". What is NOT kept: the per-keystroke search and the hour of cache - they are replaced by a load of the whole list.
  *
  * All of the answer is read first, then written in ONE transaction: either the directory becomes the new list or it stays the
- * old one - never half. A failure of `getCities`, an expired key and an answer with no branch at all never touch it: the load says
- * so with the numbers it had reached and fails. A city whose own calls failed (after their retries) is skipped and counted, and its
- * old rows stay (P-358, the owner's decision of 2026-10-18): a failed run can only keep or improve the directory, so no threshold
- * is needed, and the command exits non-zero when even one city was skipped. The key is never printed, logged or put in a message: errors are one
- * of the fixed {@see LoadFailed::REASONS}.
+ * old one - never half. An expired key, three skipped pages in a row and an answer with no branch at all never touch it: the load says
+ * so with the numbers it had reached and fails. The key is never printed, logged or put in a message: errors are one of the fixed
+ * {@see LoadFailed::REASONS}.
  */
 final class Loader
 {
@@ -66,8 +74,11 @@ final class Loader
 
     public const PAGE_SIZE = 500;
 
-    /** NP:62 asks 1..30 pages of 500 for one city. */
-    public const MAX_PAGES = 30;
+    /** A guard, not a bound of the data: 55 137 rows are 111 pages (2026-10-18); 300 pages are 150 000 rows. */
+    public const MAX_PAGES = 300;
+
+    /** Pages skipped one after another that mean the carrier is down, not that one page is bad. */
+    public const MAX_PAGES_FAILED_IN_A_ROW = 3;
 
     /** P-354: whether the key is set - a state of the setup, not a failure. The key itself is never handed out. */
     public function hasKey(): bool
@@ -76,7 +87,7 @@ final class Loader
     }
 
     /**
-     * @return array{cities: int, branches: int, skipped: int, skipped_why: array<string, int>, failed_cities: int, failed_names: list<string>, removed_cities: int, removed_branches: int}
+     * @return array{cities: int, branches: int, pages: int, rows: int, postomats: int, not_working: int, skipped: int, skipped_why: array<string, int>, failed_pages: int, failed_page_numbers: list<int>, removed_cities: int, removed_branches: int}
      */
     public function load(): array
     {
@@ -85,22 +96,27 @@ final class Loader
             throw new LoadFailed('no_key');
         }
 
-        [$cities, $branches, $skipped, $failed] = $this->fetch($key);
-        if ($branches === []) {
-            throw new LoadFailed('empty', ['stage' => 'branches', 'cities' => 0, 'branches' => 0]);
+        $walk = $this->fetch($key);
+        if ($walk['branches'] === []) {
+            throw new LoadFailed('empty', ['stage' => 'branches', 'cities' => 0, 'branches' => 0, 'page' => $walk['pages']]);
         }
 
-        return $this->write($cities, $branches, array_keys($failed)) + [
-            'skipped' => array_sum($skipped), 'skipped_why' => $skipped,
-            'failed_cities' => count($failed), 'failed_names' => array_slice(array_values($failed), 0, 10),
+        // A skipped page hides which old rows are gone from the carrier and which were only on that page: then nothing is removed.
+        $written = $this->write($walk['cities'], $walk['branches'], $walk['failed'] === []);
+
+        return $written + [
+            'pages' => $walk['pages'], 'rows' => $walk['rows'], 'postomats' => $walk['postomats'], 'not_working' => $walk['not_working'],
+            'skipped' => array_sum($walk['skipped']), 'skipped_why' => $walk['skipped'],
+            'failed_pages' => count($walk['failed']), 'failed_page_numbers' => array_slice($walk['failed'], 0, 10),
         ];
     }
 
     /**
-     * P-358, the dry run: asks `getCities` and nothing else, writes nothing (no row, no record of a load), and says how many cities a
-     * full load would walk and how many calls that is at most (30 pages a city, NP:62; at least one call a city).
+     * P-366, the dry run: asks the FIRST page of the walk (the very call the load starts with) and nothing else, writes nothing
+     * (no row, no record of a load), and says how many pages a full load would be: the carrier's `info.totalCount` over the page
+     * size, rounded up. `total` and `pages` are null when the answer carried no `totalCount`.
      *
-     * @return array{cities: int, calls_min: int, calls_max: int, skipped: int}
+     * @return array{total: ?int, pages: ?int, rows_on_page: int}
      */
     public function dryRun(): array
     {
@@ -109,114 +125,108 @@ final class Loader
             throw new LoadFailed('no_key');
         }
 
-        [$listed, $skipped] = $this->listCities($key);
+        $first = $this->page($key, 1, 0, 0);
+        $total = $first['total'];
 
-        return ['cities' => count($listed), 'calls_min' => count($listed) + 1, 'calls_max' => count($listed) * self::MAX_PAGES + 1, 'skipped' => $skipped];
+        return ['total' => $total, 'pages' => $total === null ? null : (int) ceil($total / self::PAGE_SIZE), 'rows_on_page' => count($first['rows'])];
     }
 
-    /** @return array{0: array<string, array>, 1: int} the cities of `getCities` that have a key and a name, and how many had not */
-    private function listCities(string $key): array
-    {
-        $listed = [];
-        $skipped = 0;
-        foreach ($this->call($key, 'getCities', null, 'cities', 0, 0) as $row) {
-            $ref = is_array($row) ? ($row['Ref'] ?? null) : null;
-            $name = is_array($row) ? trim((string) ($row['Description'] ?? '')) : '';
-            if (! is_string($ref) || ! Directory::isRef($ref) || $name === '') {
-                $skipped++;
-
-                continue;
-            }
-            $area = trim((string) ($row['AreaDescription'] ?? ''));
-            $listed[$ref] = [
-                'ref' => $ref, 'name' => mb_substr($name, 0, 255), 'name_ru' => self::second($row['DescriptionRu'] ?? null),
-                'area' => $area === '' ? null : mb_substr($area, 0, 255),
-            ];
-        }
-        if ($listed === []) {
-            throw new LoadFailed('no_cities', ['stage' => 'cities', 'cities' => 0, 'branches' => 0]);
-        }
-
-        return [$listed, $skipped];
-    }
-
-    /** @return array{0: array<string, array>, 1: array<string, array>, 2: array<string, int>, 3: array<string, string>} cities with a branch, branches, skipped by reason, failed cities (ref => name) */
+    /**
+     * @return array{cities: array<string, array>, branches: array<string, array>, skipped: array<string, int>, failed: list<int>, pages: int, rows: int, postomats: int, not_working: int}
+     */
     private function fetch(string $key): array
     {
         $cities = [];
+        $seenCities = [];
         $branches = [];
         $failed = [];
-        $skipped = ['city_without_key_or_name' => 0, 'city_without_working_branch' => 0, 'branch_without_key_or_name' => 0];
+        $inARow = 0;
+        $rows = $postomats = $notWorking = 0;
+        $skipped = ['branch_without_key_or_name' => 0, 'branch_without_city_key_or_name' => 0, 'city_without_working_branch' => 0];
 
-        [$listed, $skipped['city_without_key_or_name']] = $this->listCities($key);
-
-        foreach ($listed as $cityRef => $city) {
-            $found = 0;
-            $mine = [];
+        for ($page = 1; ; $page++) {
+            if ($page > self::MAX_PAGES) {
+                throw new LoadFailed('too_many_pages', ['stage' => 'branches', 'cities' => count($cities), 'branches' => count($branches), 'page' => $page]);
+            }
             try {
-                for ($page = 1; ; $page++) {
-                    if ($page > self::MAX_PAGES) {
-                        throw new LoadFailed('too_many_pages');
-                    }
-                    $rows = $this->call(
-                        $key, 'getWarehouses',
-                        ['CityRef' => $cityRef, 'Language' => 'UA', 'Limit' => (string) self::PAGE_SIZE, 'Page' => (string) $page],
-                        'branches', count($cities), count($branches),
-                    );
-
-                    foreach ($rows as $row) {
-                        if (! is_array($row)) {
-                            $skipped['branch_without_key_or_name']++;
-
-                            continue;
-                        }
-                        if (($row['CategoryOfWarehouse'] ?? null) === 'Postomat') {
-                            continue;
-                        }
-                        if (! empty($row['WarehouseStatus']) && $row['WarehouseStatus'] !== 'Working') {
-                            continue;
-                        }
-                        $ref = $row['Ref'] ?? null;
-                        $name = trim((string) ($row['Description'] ?? ''));
-                        if (! is_string($ref) || ! Directory::isRef($ref) || $name === '') {
-                            $skipped['branch_without_key_or_name']++;
-
-                            continue;
-                        }
-                        $address = trim((string) ($row['ShortAddress'] ?? ''));
-                        $mine[$ref] = [
-                            'ref' => $ref, 'city_ref' => $cityRef, 'number' => max(0, (int) ($row['Number'] ?? 0)),
-                            'name' => mb_substr($name, 0, 255), 'name_ru' => self::second($row['DescriptionRu'] ?? null),
-                            'address' => $address === '' ? null : mb_substr($address, 0, 255),
-                        ];
-                        $found++;
-                    }
-
-                    if (count($rows) < self::PAGE_SIZE) {
-                        break;
-                    }
-                }
+                $answer = $this->page($key, $page, count($cities), count($branches));
             } catch (LoadFailed $e) {
-                // An expired key fails every city alike: that is the load's failure, not a city's.
+                // An expired key fails every page alike: that is the load's failure, not a page's.
                 if ($e->reason === 'key_expired') {
                     throw $e;
                 }
-                // P-358: a city that did not answer after its retries is skipped and counted; its old rows stay where they are.
-                $failed[$cityRef] = $city['name'];
+                // P-366 (P-358 moved from the city to the page): a page that did not answer after its retries is skipped and counted.
+                $failed[] = $page;
+                if (++$inARow >= self::MAX_PAGES_FAILED_IN_A_ROW) {
+                    throw new LoadFailed($e->reason, $e->progress);
+                }
 
                 continue;
             }
-            $branches += $mine;
+            $inARow = 0;
 
-            if ($found === 0) {
-                $skipped['city_without_working_branch']++;
+            foreach ($answer['rows'] as $row) {
+                $rows++;
+                if (! is_array($row)) {
+                    $skipped['branch_without_key_or_name']++;
 
-                continue;
+                    continue;
+                }
+                $cityKey = $row['CityRef'] ?? null;
+                if (is_string($cityKey) && Directory::isRef($cityKey)) {
+                    $seenCities[$cityKey] = true;
+                }
+                if (($row['CategoryOfWarehouse'] ?? null) === 'Postomat') {
+                    $postomats++;
+
+                    continue;
+                }
+                if (! empty($row['WarehouseStatus']) && $row['WarehouseStatus'] !== 'Working') {
+                    $notWorking++;
+
+                    continue;
+                }
+                $ref = $row['Ref'] ?? null;
+                $name = trim((string) ($row['Description'] ?? ''));
+                if (! is_string($ref) || ! Directory::isRef($ref) || $name === '') {
+                    $skipped['branch_without_key_or_name']++;
+
+                    continue;
+                }
+                $cityName = trim((string) ($row['CityDescription'] ?? ''));
+                if (! is_string($cityKey) || ! Directory::isRef($cityKey) || $cityName === '') {
+                    $skipped['branch_without_city_key_or_name']++;
+
+                    continue;
+                }
+
+                $address = trim((string) ($row['ShortAddress'] ?? ''));
+                $branches[$ref] = [
+                    'ref' => $ref, 'city_ref' => $cityKey, 'number' => max(0, (int) ($row['Number'] ?? 0)),
+                    'name' => mb_substr($name, 0, 255), 'name_ru' => self::second($row['DescriptionRu'] ?? null),
+                    'address' => $address === '' ? null : mb_substr($address, 0, 255), 'address_ru' => self::second($row['ShortAddressRu'] ?? null),
+                ];
+
+                // The city is the first non-empty of what its rows say; a later row fills only what an earlier one left empty.
+                $area = trim((string) ($row['SettlementAreaDescription'] ?? ''));
+                $city = $cities[$cityKey] ?? ['ref' => $cityKey, 'name' => mb_substr($cityName, 0, 255), 'name_ru' => null, 'area' => null];
+                $city['name_ru'] ??= self::second($row['CityDescriptionRu'] ?? null);
+                $city['area'] ??= $area === '' ? null : mb_substr($area, 0, 255);
+                $cities[$cityKey] = $city;
             }
-            $cities[$cityRef] = $city;
+
+            if (count($answer['rows']) < self::PAGE_SIZE) {
+                break;
+            }
         }
 
-        return [$cities, $branches, $skipped, $failed];
+        // Cities met only as postomats, closed branches or branches with no name: not kept, a city with no working branch cannot be picked.
+        $skipped['city_without_working_branch'] = count(array_diff_key($seenCities, $cities));
+
+        return [
+            'cities' => $cities, 'branches' => $branches, 'skipped' => $skipped, 'failed' => $failed, 'pages' => $page,
+            'rows' => $rows, 'postomats' => $postomats, 'not_working' => $notWorking,
+        ];
     }
 
     /** The Russian name of a row: what the carrier gave, trimmed; nothing (not the Ukrainian one) when it gave none. */
@@ -228,18 +238,19 @@ final class Loader
     }
 
     /**
-     * One call of the carrier. A failure gives one of the fixed reasons, and `$stage` with the two numbers says how far the load had
-     * got, so that the command can print them: a failure is a number, not a silent zero.
+     * One page of the walk: `getWarehouses` with no `CityRef` (the carrier answers it, measured 2026-10-18). A failure gives one of the
+     * fixed reasons, and the progress says how far the load had got, so that the command can print it: a failure is a number, not a
+     * silent zero.
      *
-     * @param  array<string, string>|null  $properties
-     * @return list<mixed>
+     * @return array{rows: list<mixed>, total: ?int}
      */
-    private function call(string $key, string $method, ?array $properties, string $stage, int $cities, int $branches): array
+    private function page(string $key, int $page, int $cities, int $branches): array
     {
-        $progress = ['stage' => $stage, 'cities' => $cities, 'branches' => $branches];
+        $progress = ['stage' => 'branches', 'cities' => $cities, 'branches' => $branches, 'page' => $page];
         try {
             $response = Http::acceptJson()->asJson()->connectTimeout(5)->timeout(12)->retry(2, 1000, throw: false)->post(self::ENDPOINT, [
-                'apiKey' => $key, 'modelName' => 'Address', 'calledMethod' => $method, 'methodProperties' => $properties,
+                'apiKey' => $key, 'modelName' => 'Address', 'calledMethod' => 'getWarehouses',
+                'methodProperties' => ['Language' => 'UA', 'Limit' => (string) self::PAGE_SIZE, 'Page' => (string) $page],
             ]);
             $status = $response->status();
             $result = $response->json();
@@ -255,17 +266,20 @@ final class Loader
             throw new LoadFailed('bad_answer', $progress);
         }
 
-        return array_values($result['data']);
+        $total = $result['info']['totalCount'] ?? null;
+
+        return ['rows' => array_values($result['data']), 'total' => is_numeric($total) ? max(0, (int) $total) : null];
     }
 
     /**
      * @param  array<string, array>  $cities
      * @param  array<string, array>  $branches
+     * @param  bool  $removeGone  false when a page was skipped: what was not seen then is not known to be gone
      * @return array{cities: int, branches: int, removed_cities: int, removed_branches: int}
      */
-    private function write(array $cities, array $branches, array $keep = []): array
+    private function write(array $cities, array $branches, bool $removeGone): array
     {
-        return DB::transaction(function () use ($cities, $branches, $keep): array {
+        return DB::transaction(function () use ($cities, $branches, $removeGone): array {
             $load = NovaPoshtaLoad::query()->create(['finished_at' => null]);
             $now = now();
 
@@ -278,14 +292,13 @@ final class Loader
             foreach (array_chunk(array_values($branches), 500) as $chunk) {
                 NovaPoshtaBranch::query()->upsert(
                     array_map(fn (array $r): array => $r + ['load_id' => $load->id, 'created_at' => $now, 'updated_at' => $now], $chunk),
-                    ['ref'], ['city_ref', 'number', 'name', 'name_ru', 'address', 'load_id', 'updated_at'],
+                    ['ref'], ['city_ref', 'number', 'name', 'name_ru', 'address', 'address_ru', 'load_id', 'updated_at'],
                 );
             }
 
-            // A city that failed to answer keeps its city row and its branches (P-358): they carry an older load_id, which is how
-            // the directory knows how stale they are.
-            $removedBranches = NovaPoshtaBranch::query()->where('load_id', '!=', $load->id)->whereNotIn('city_ref', $keep)->delete();
-            $removedCities = NovaPoshtaCity::query()->where('load_id', '!=', $load->id)->whereNotIn('ref', $keep)->delete();
+            // Rows not seen keep their older load_id, which is how the directory knows how stale they are (P-358).
+            $removedBranches = $removeGone ? NovaPoshtaBranch::query()->where('load_id', '!=', $load->id)->delete() : 0;
+            $removedCities = $removeGone ? NovaPoshtaCity::query()->where('load_id', '!=', $load->id)->delete() : 0;
             $load->update(['finished_at' => $now, 'cities' => count($cities), 'branches' => count($branches)]);
 
             return ['cities' => count($cities), 'branches' => count($branches), 'removed_cities' => $removedCities, 'removed_branches' => $removedBranches];

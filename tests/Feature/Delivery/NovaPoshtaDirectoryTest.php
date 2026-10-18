@@ -155,7 +155,7 @@ class NovaPoshtaDirectoryTest extends TestCase
         $this->assertNotNull($load->finished_at);
     }
 
-    public function test_it_asks_for_the_cities_once_then_for_each_citys_warehouses_page_by_page_and_the_key_goes_in_the_body_only(): void
+    public function test_it_walks_the_country_page_by_page_with_no_city_and_the_key_goes_in_the_body_only(): void
     {
         $page1 = array_map(fn (int $i): array => $this->row($this->uuid(1000 + $i), self::KYIV, 'Київ', 'Київська', $i, "Відділення №$i"), range(1, 500));
         $page2 = [$this->row($this->uuid(2000), self::LVIV, 'Львів', 'Львівська', 1, 'Відділення №1')];
@@ -168,114 +168,116 @@ class NovaPoshtaDirectoryTest extends TestCase
         foreach (Http::recorded() as [$r]) {
             $calls[] = [$r['calledMethod'], $r['methodProperties']['CityRef'] ?? null, $r['methodProperties']['Page'] ?? null];
         }
-        $this->assertSame([
-            ['getCities', null, null],
-            ['getWarehouses', self::KYIV, '1'], ['getWarehouses', self::KYIV, '2'],
-            ['getWarehouses', self::LVIV, '1'],
-        ], $calls, 'one getCities, then each city on its own, a full page asking for the next');
+        $this->assertSame([['getWarehouses', null, '1'], ['getWarehouses', null, '2']], $calls, 'no getCities, no city: the pages, a full page asking for the next');
         Http::assertSent(fn (Request $r): bool => $r->url() === 'https://api.novaposhta.ua/v2.0/json/'
             && $r['modelName'] === 'Address' && $r['apiKey'] === self::KEY && ! str_contains($r->url(), self::KEY)
-            && ($r['calledMethod'] !== 'getWarehouses' || ($r['methodProperties']['Limit'] === '500' && $r['methodProperties']['Language'] === 'UA')));
+            && $r['methodProperties']['Limit'] === '500' && $r['methodProperties']['Language'] === 'UA');
     }
 
-    public function test_getwarehouses_is_never_asked_without_a_city(): void
+    public function test_getcities_is_never_asked(): void
     {
         $this->loaded();
 
-        $calls = FakeCarrier::warehouseCalls();
-        $this->assertCount(3, $calls, 'one city at a time: Kyiv, Lviv and Odesa; the city with no name is not asked at all');
-        foreach ($calls as $call) {
-            $ref = $call['methodProperties']['CityRef'] ?? '';
-            $this->assertTrue(is_string($ref) && $ref !== '', 'every getWarehouses carries a CityRef');
-        }
-        $this->assertSame([self::KYIV, self::LVIV, self::ODESA], array_map(fn (Request $r): string => $r['methodProperties']['CityRef'], $calls));
+        $this->assertCount(1, FakeCarrier::warehouseCalls());
+        Http::assertSentCount(1);
+        Http::assertNotSent(fn (Request $r): bool => $r['calledMethod'] === 'getCities');
     }
 
-    public function test_the_city_comes_from_getcities_with_both_names_and_the_area(): void
+    public function test_the_city_comes_from_the_branch_rows_with_both_names_and_the_area(): void
     {
-        $rows = [$this->row($this->uuid(1), self::KYIV, 'Київ', 'Київська', 1, 'Відділення №1', ['CityDescriptionRu' => 'Киев'])];
-        // The branch rows say something else about the city; the city is what getCities says, and nothing else.
-        $this->carrierAnswers(function (Request $r) use ($rows) {
-            if ($r['calledMethod'] === 'getCities') {
-                return Http::response(['success' => true, 'data' => [['Ref' => self::KYIV, 'Description' => 'Київ-Місто', 'DescriptionRu' => 'Киев-Город', 'AreaDescription' => 'Область-З-Міст']]]);
-            }
-
-            return Http::response(['success' => true, 'data' => $rows]);
-        });
+        $rows = [
+            $this->row($this->uuid(1), self::KYIV, 'Київ', '', 1, 'Відділення №1', ['CityDescriptionRu' => '', 'SettlementAreaDescription' => '']),
+            $this->row($this->uuid(2), self::KYIV, 'Київ-інший', 'Київська', 2, 'Відділення №2', ['CityDescriptionRu' => 'Киев', 'SettlementAreaDescription' => 'Київська']),
+        ];
+        $this->carrierSays($rows);
 
         $this->assertSame(0, $this->load(), Artisan::output());
 
         $city = NovaPoshtaCity::where('ref', self::KYIV)->sole();
-        $this->assertSame(['Київ-Місто', 'Киев-Город', 'Область-З-Міст'], [$city->name, $city->name_ru, $city->area]);
+        $this->assertSame(['Київ', 'Киев', 'Київська'], [$city->name, $city->name_ru, $city->area], 'the first name wins, an empty field is filled by a later row');
     }
 
-    public function test_a_failure_of_getcities_is_said_as_a_number_and_empties_nothing(): void
+    public function test_a_page_that_fails_three_times_in_a_row_fails_the_load_and_empties_nothing(): void
     {
         $this->loaded();
         $before = [NovaPoshtaCity::count(), NovaPoshtaBranch::count(), NovaPoshtaLoad::sole()->finished_at->toDateTimeString()];
-        $rest = FakeCarrier::answering($this->feed());
 
         foreach ([
-            'bad answer' => fn (Request $r) => $r['calledMethod'] === 'getCities' ? Http::response('<html>bad gateway</html>', 502) : $rest($r),
-            'transport' => fn (Request $r) => $r['calledMethod'] === 'getCities' ? throw new ConnectionException('timed out') : $rest($r),
-            'no city at all' => fn (Request $r) => Http::response(['success' => true, 'data' => []]),
+            'bad answer' => Http::response('<html>bad gateway</html>', 502),
+            'transport' => fn () => throw new ConnectionException('timed out'),
+            'no data' => Http::response(['success' => true]),
         ] as $case => $answer) {
             $this->carrierAnswers($answer);
             $this->assertSame(1, $this->load(), $case);
-            $this->assertStringContainsString('Failed at getCities: 0 cities with a branch and 0 branches had been read; none of it was kept.', Artisan::output(), $case);
+            $this->assertStringContainsString('Failed at getWarehouses, page 3: 0 cities with a branch and 0 branches had been read; none of it was kept.', Artisan::output(), $case);
             $this->assertSame($before, [NovaPoshtaCity::count(), NovaPoshtaBranch::count(), NovaPoshtaLoad::sole()->finished_at->toDateTimeString()], $case);
         }
     }
 
-    public function test_a_city_that_does_not_answer_is_skipped_and_counted_and_keeps_its_old_rows_while_the_rest_is_refreshed(): void
+    /** A country of $total rows, a city to every 5 rows, the page the stand-in fails on given by $failing. */
+    private function country(int $total): array
+    {
+        $rows = [];
+        for ($i = 1; $i <= $total; $i++) {
+            $city = intdiv($i - 1, 5) + 1;
+            $rows[] = $this->row($this->uuid(100000 + $i), $this->uuid(500000 + $city), "Місто $city", 'Область', $i, "Відділення №$i", [
+                'CityDescriptionRu' => "Город $city", 'DescriptionRu' => "Отделение №$i", 'ShortAddressRu' => "ул. Тестовая, $i",
+                'CategoryOfWarehouse' => $i % 11 === 0 ? 'Postomat' : 'Branch', 'WarehouseStatus' => $i % 13 === 0 ? 'NotWorking' : 'Working',
+            ]);
+        }
+
+        return $rows;
+    }
+
+    public function test_a_page_that_does_not_answer_is_skipped_and_counted_and_the_pages_around_it_are_kept_and_nothing_is_removed(): void
     {
         CarbonImmutable::setTestNow('2026-10-01 10:00:00');
-        $this->loaded();
+        $rows = $this->country(1200);
+        $this->carrierSays($rows);
+        $this->assertSame(0, $this->load(), Artisan::output());
         $first = NovaPoshtaLoad::sole();
-        $this->assertSame(0, NovaPoshtaCity::where('load_id', '!=', $first->id)->count());
+        $before = [NovaPoshtaCity::count(), NovaPoshtaBranch::count()];
 
+        // Two days on: the carrier renames a city on page 1 and page 2 does not answer.
         CarbonImmutable::setTestNow('2026-10-03 10:00:00');
-        $renamed = $this->feed();
-        $renamed[0]['CityDescription'] = $renamed[1]['CityDescription'] = 'Київ-Нове';
-        $fake = FakeCarrier::answering($renamed);
-        $this->carrierAnswers(fn (Request $r) => ($r['methodProperties']['CityRef'] ?? null) === self::ODESA ? Http::response('<html>bad gateway</html>', 502) : $fake($r));
+        $rows[0]['CityDescription'] = 'Місто-Нове';
+        $fake = FakeCarrier::answering($rows);
+        $this->carrierAnswers(fn (Request $r) => $r['methodProperties']['Page'] === '2' ? Http::response('<html>bad gateway</html>', 502) : $fake($r));
 
-        $this->assertSame(1, $this->load(), 'even one skipped city is a non-zero exit');
+        $this->assertSame(1, $this->load(), 'even one skipped page is a non-zero exit');
 
         $out = Artisan::output();
-        $this->assertStringContainsString('Loaded 2 cities and 4 branches', $out);
-        $this->assertStringContainsString('1 cities did not answer and were skipped; their earlier rows stay. First: Одеса.', $out);
-        $this->assertStringContainsString('Stale cities (rows older than the last load): 1, the oldest since 2026-10-01 10:00:00.', $out);
-        $this->assertSame('Київ-Нове', NovaPoshtaCity::where('ref', self::KYIV)->value('name'), 'the others are refreshed');
-        $this->assertSame(1, NovaPoshtaCity::where('ref', self::ODESA)->count(), 'the skipped city stays');
-        $this->assertSame(2, NovaPoshtaBranch::where('city_ref', self::ODESA)->count(), 'with its branches');
-        $this->assertSame($first->id, NovaPoshtaCity::where('ref', self::ODESA)->value('load_id'), 'under the older load');
+        $this->assertStringContainsString('1 pages did not answer and were skipped; nothing was removed, earlier rows stay. Pages: 2.', $out);
+        $this->assertSame('Місто-Нове', NovaPoshtaCity::where('ref', $this->uuid(500001))->value('name'), 'the pages around it are refreshed');
+        $this->assertSame($before, [NovaPoshtaCity::count(), NovaPoshtaBranch::count()], 'what was on the missing page stays');
         $stale = app(Directory::class)->staleCities();
-        $this->assertSame([1, '2026-10-01 10:00:00'], [$stale['count'], $stale['since']->toDateTimeString()]);
+        $this->assertGreaterThan(0, $stale['count']);
+        $this->assertSame('2026-10-01 10:00:00', $stale['since']->toDateTimeString());
+        $this->assertSame($first->id, NovaPoshtaCity::where('ref', $this->uuid(500150))->value('load_id'), 'a city of page 2 keeps the older load');
 
-        // The next run that gets the city through makes it current and the exit zero again.
-        $this->loaded();
+        // The next run that gets every page through makes all current and the exit zero again.
+        $this->carrierSays($rows);
+        $this->assertSame(0, $this->load());
         $this->assertSame(0, app(Directory::class)->staleCities()['count']);
     }
 
-    public function test_when_every_city_fails_nothing_is_changed_and_it_is_a_failure_of_the_load(): void
+    public function test_when_every_page_fails_nothing_is_changed_and_it_is_a_failure_of_the_load(): void
     {
         $this->loaded();
         $before = [NovaPoshtaCity::count(), NovaPoshtaBranch::count(), NovaPoshtaLoad::count()];
-        $fake = FakeCarrier::answering($this->feed());
-        $this->carrierAnswers(fn (Request $r) => $r['calledMethod'] === 'getWarehouses' ? Http::response('<html>bad gateway</html>', 502) : $fake($r));
+        $this->carrierAnswers(Http::response('<html>bad gateway</html>', 502));
 
         $this->assertSame(1, $this->load());
 
         $this->assertSame($before, [NovaPoshtaCity::count(), NovaPoshtaBranch::count(), NovaPoshtaLoad::count()]);
     }
 
-    public function test_an_expired_key_in_the_middle_is_the_loads_failure_not_a_cities(): void
+    public function test_an_expired_key_in_the_middle_is_the_loads_failure_not_a_pages(): void
     {
         $this->loaded();
         $before = [NovaPoshtaCity::count(), NovaPoshtaBranch::count(), NovaPoshtaLoad::count()];
-        $fake = FakeCarrier::answering($this->feed());
-        $this->carrierAnswers(fn (Request $r) => ($r['methodProperties']['CityRef'] ?? null) === self::LVIV ? Http::response(['success' => false, 'errors' => ['API key expired']]) : $fake($r));
+        $fake = FakeCarrier::answering($this->country(1200));
+        $this->carrierAnswers(fn (Request $r) => $r['methodProperties']['Page'] === '2' ? Http::response(['success' => false, 'errors' => ['API key expired']]) : $fake($r));
 
         $this->assertSame(1, $this->load());
 
@@ -283,18 +285,17 @@ class NovaPoshtaDirectoryTest extends TestCase
         $this->assertSame($before, [NovaPoshtaCity::count(), NovaPoshtaBranch::count(), NovaPoshtaLoad::count()]);
     }
 
-    public function test_the_dry_run_asks_getcities_once_writes_nothing_and_says_the_numbers(): void
+    public function test_the_dry_run_asks_the_first_page_once_writes_nothing_and_says_pages_not_cities(): void
     {
-        $this->carrierSays($this->feed());
+        $this->carrierSays($this->country(1200));
 
         $this->assertSame(0, Artisan::call('nova-poshta:load', ['--dry-run' => true]));
         $out = Artisan::output();
 
-        $this->assertStringContainsString('The carrier lists 3 cities (1 rows without a key or a name left out).', $out);
-        $this->assertStringContainsString('A full load would make 4 calls at least', $out);
-        $this->assertStringContainsString('and 91 at most (30 pages a city).', $out);
+        $this->assertStringContainsString('The carrier lists 1200 branches', $out);
+        $this->assertStringContainsString('A full load would make 3 calls: 3 pages of 500 rows', $out);
         Http::assertSentCount(1);
-        Http::assertSent(fn (Request $r): bool => $r['calledMethod'] === 'getCities');
+        Http::assertSent(fn (Request $r): bool => $r['calledMethod'] === 'getWarehouses' && $r['methodProperties']['Page'] === '1');
         $this->assertSame([0, 0, 0], [NovaPoshtaCity::count(), NovaPoshtaBranch::count(), NovaPoshtaLoad::count()]);
     }
 
@@ -315,9 +316,10 @@ class NovaPoshtaDirectoryTest extends TestCase
         $this->assertSame(0, $this->load());
 
         $out = Artisan::output();
-        $this->assertStringContainsString('skipped, city without key or name: 1', $out);
+        $this->assertStringContainsString('skipped, branch without city key or name: 1', $out);
         $this->assertStringContainsString('skipped, branch without key or name: 1', $out);
-        $this->assertStringContainsString('skipped, city without working branch: 0', $out);
+        $this->assertStringContainsString('skipped, city without working branch: 1', $out);
+        $this->assertStringContainsString('Walked 1 pages, 10 rows; left out as legacy does: 1 postomats, 1 branches not Working.', $out);
         $this->assertStringContainsString('Without a Russian name', $out);
     }
 
@@ -467,7 +469,7 @@ class NovaPoshtaDirectoryTest extends TestCase
         $this->loaded();
         $this->assertSame(0, Artisan::call('nova-poshta:load', ['--status' => true]));
         $this->assertStringContainsString('3 cities, 6 branches', Artisan::output());
-        Http::assertSentCount(4);
+        Http::assertSentCount(1);
     }
 
     // 3 and 4. the checkout without a directory
