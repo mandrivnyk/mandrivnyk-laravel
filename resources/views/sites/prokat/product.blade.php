@@ -1,6 +1,6 @@
 {{-- P-306: a product page. Variables: $jsonLd (P-315, App\Modules\Sites\Seo\CatalogueJsonLd: the page's structured-data blocks), $name, $metaTitle and $metaDescription (P-314, App\Modules\Sites\Seo\PageMeta), $images (CatalogueImage, in data order), $prices
      (P-338, CardPrices::of: deposit and used, whole hryvnias, each null when absent; the daily rates live only in the $tariff table), $variants (state, name, article, price), $attributes
-     (type, rows), $tags, $tariff (tiers, next, after, or null), $summary (P-334: plain text or null) and $description (html or null, own language only). A block with nothing to show is
+     (type, rows), $tags, $tariff (tiers, next, after, or null), $guide (P-339, ProductGuide::for: url, title, ukrainianOnly), $related (P-339: cross and up, each a list of listing cards), $summary (P-334: plain text or null) and $description (html or null, own language only). A block with nothing to show is
      not printed. Nothing here may touch the park's stock or bookings (ADR 0010). --}}
 @extends('sites.prokat.layouts.app', ['title' => $metaTitle, 'description' => $metaDescription])
 
@@ -123,4 +123,27 @@
     @elseif ($attributes['type'] !== null)
         <p class="product-type">{{ __('sites.product.type') }}: {{ $attributes['type'] }}</p>
     @endif
+
+    {{-- P-339: production's seo-product-guide.html: one link to an article, picked per category (ProductGuide). --}}
+    <aside class="seo-context-links seo-product-guide" aria-labelledby="seo-product-guide-title">
+        <h2 id="seo-product-guide-title">{{ __('sites.product.guide') }}</h2>
+        @if ($guide['ukrainianOnly'] && app()->getLocale() !== 'uk')
+            <p class="hint">{{ __('sites.product.guide_ukrainian') }}</p>
+        @endif
+        <a href="{{ $guide['url'] }}">{{ $guide['title'] }}</a>
+    </aside>
+
+    {{-- P-339: the products tied by hand, as production's two sliders; a list that is empty is not printed. --}}
+    @foreach (['cross' => 'also_bought', 'up' => 'see_also'] as $kind => $heading)
+        @if ($related[$kind] !== [])
+            <section class="related {{ $kind === 'cross' ? 'related-cross' : 'related-up' }}">
+                <h2>{{ __('sites.product.'.$heading) }}</h2>
+                <ul class="products">
+                    @foreach ($related[$kind] as $product)
+                        @include('sites.prokat.partials.product-card', ['product' => $product])
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+    @endforeach
 @endsection

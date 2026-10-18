@@ -194,3 +194,9 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
     .rental-price-table { margin: 26px 0; padding: 18px 14px; }
     .rental-price-table__header h2 { font-size: 23px; }
 }
+
+/* P-339: the guide link and the related products under a product. */
+.seo-context-links { margin: 28px 0; padding: 14px 18px; border: 1px solid #eeeeee; border-radius: 10px; background: #f7f7f7; max-width: 880px; }
+.seo-product-guide h2 { margin: 0 0 8px; font-size: 18px; }
+.hint { margin: 0 0 6px; color: #555555; font-size: 13px; }
+.related { margin: 8px 0 0; }

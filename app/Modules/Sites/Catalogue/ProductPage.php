@@ -7,7 +7,9 @@ use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
 use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
+use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * P-306: what the product page of the rental storefront shows, as plain arrays for the view.
@@ -224,6 +226,49 @@ final class ProductPage
             ->filter(fn (string $name) => $name !== '')
             ->values()
             ->all();
+    }
+
+    /** Production's `crossSelling(12)` / `upSelling(12)`: at most twelve of each. */
+    public const RELATED_LIMIT = 12;
+
+    /**
+     * P-339: the related products the owner tied by hand (legacy `shop_product_related`; 95 directed links, P-309).
+     * Two lists, never merged: `cross` ("with this product also rented") and `up` ("see also"). The direction is
+     * the data's own - a link product -> related is read from the product, never from the related one.
+     *
+     * As production's `related/<kind>/<id>` collection: only PUBLISHED related products (`p.status = 1`), newest
+     * first (`p.create_datetime DESC` - in the legacy data that is `id DESC` in all 484 products, 0 inversions, so
+     * the legacy id stands for it; an own product, with no legacy id, is newer than any), twelve at most. The
+     * cross list drops the product itself (production does; the up list does not). Nothing about the park's
+     * stock is read - ADR 0010.
+     *
+     * @return array{cross: list<array<string, mixed>>, up: list<array<string, mixed>>}
+     */
+    public function related(): array
+    {
+        $lists = [];
+        foreach (['cross', 'up'] as $kind) {
+            $query = DB::table('catalogue_product_relations as r')
+                ->join('catalogue_products as t', 't.id', '=', 'r.related_product_id')
+                ->where('r.catalogue_product_id', $this->product->id)
+                ->where('r.kind', $kind)
+                ->where('t.is_published', true);
+            if ($kind === 'cross') {
+                $query->where('t.id', '!=', $this->product->id);
+            }
+            $ids = $query->orderByRaw('t.legacy_id IS NULL DESC')->orderByDesc('t.legacy_id')->orderByDesc('t.id')
+                ->limit(self::RELATED_LIMIT)->pluck('t.id')->map(static fn ($id) => (int) $id);
+
+            $loaded = CatalogueProduct::query()->with(['translations', 'variants', 'images', 'tariff.tiers'])->whereIn('id', $ids)->get()->keyBy('id');
+            $lists[$kind] = $ids->map(fn (int $id) => [
+                'name' => $this->translated($loaded[$id]->translations, 'name') ?? $loaded[$id]->slug,
+                'url' => StorefrontUrl::catalogue($this->locale, 'product', $loaded[$id]->slug),
+                'image' => $loaded[$id]->images->first(),
+                'prices' => CardPrices::of($loaded[$id]),
+            ])->all();
+        }
+
+        return $lists;
     }
 
     /**

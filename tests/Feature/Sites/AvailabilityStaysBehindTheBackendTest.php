@@ -17,6 +17,7 @@ use App\Modules\Rental\Models\CatalogueAttributeValue;
 use App\Modules\Rental\Models\CatalogueAttributeValueOption;
 use App\Modules\Rental\Models\CatalogueImage;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CatalogueProductRelation;
 use App\Modules\Rental\Models\CatalogueProductType;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\CatalogueTag;
@@ -142,6 +143,12 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         // because its fixture category was empty).
         $this->fillProductPage($tracked, $variant);
         $this->fillProductPage($counted, null);
+
+        // P-339: the product page also lists the products tied by hand. Each fleet model points at the other
+        // (cross from the tracked one, up from the counted one), so both pages carry a block of cards with
+        // the fleet's products in them - not an absent block.
+        CatalogueProductRelation::create(['catalogue_product_id' => $tracked->id, 'related_product_id' => $counted->id, 'kind' => 'cross']);
+        CatalogueProductRelation::create(['catalogue_product_id' => $counted->id, 'related_product_id' => $tracked->id, 'kind' => 'up']);
 
         // P-307: the category page also prints a price table. The two models are in it (their own
         // category is the guard category, and they have tariffs), and the minimum is lowered to
@@ -273,6 +280,8 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
                     $this->assertStringContainsString('guard-значення', $body);
                     $this->assertStringContainsString('270', $body, 'the tariff table is there');
                     $this->assertStringContainsString('<section class="variants">', $body);
+                    $this->assertStringContainsString('seo-product-guide', $body, "{$path} has its guide link");
+                    $this->assertStringContainsString($slug === 'guard-tracked' ? 'related-cross' : 'related-up', $body, "{$path} has its related products");
 
                     $everything = $body."\n".$response->headers;
                     foreach ([...self::SECRETS, ...self::SECRET_NUMBERS] as $secret) {

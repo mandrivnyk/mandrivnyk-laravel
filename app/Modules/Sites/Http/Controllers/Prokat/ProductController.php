@@ -6,6 +6,7 @@ use App\Modules\Rental\Etl\RenamedProductSlugs;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Sites\Catalogue\CardPrices;
 use App\Modules\Sites\Catalogue\CategoryTrail;
+use App\Modules\Sites\Catalogue\ProductGuide;
 use App\Modules\Sites\Catalogue\ProductPage;
 use App\Modules\Sites\Seo\CatalogueJsonLd;
 use App\Modules\Sites\Seo\PageMeta;
@@ -74,6 +75,8 @@ class ProductController extends CatalogueRecordController
             'tariff' => $page->tariff(),
             'summary' => $page->summary(),
             'description' => $page->description(),
+            'guide' => ProductGuide::for($category?->slug, $locale),
+            'related' => $page->related(),
         ]);
     }
 }
