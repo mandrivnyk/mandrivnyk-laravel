@@ -427,6 +427,10 @@
 | P-370 | [Короткий номер замовлення](P-370-the-number-of-our-own-order-says-100-twice.md) | porter | review |
 | P-371 | [Залишок знає, що зроблено](P-371-the-remainder-says-the-storefront-does-not-exist.md) | porter | todo |
 | P-372 | [Прибирання дерев агентів](P-372-nothing-retires-the-tree-of-a-card-that-closed.md) | porter | todo |
+| P-373 | [Копія роботи поза сервером](P-373-two-days-of-work-exist-in-one-place.md) | porter | todo |
+| P-374 | [Перевірка чужих залежностей](P-374-nobody-ever-asked-whether-the-borrowed-code-has-holes.md) | porter | todo |
+| P-375 | [Перевірка після зведення](P-375-two-green-cards-made-one-red-build.md) | porter | todo |
+| P-376 | [Повідомлення про заявку](P-376-the-site-promises-a-call-and-wakes-nobody.md) | porter | todo |
 
 ## Порядок роботи
 
