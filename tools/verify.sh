@@ -16,7 +16,9 @@
 # The tests are NOT redefined here: this file calls tools/test-parallel.sh, never `artisan test`.
 # Needs no key of Nova Poshta and no legacy database; it does need the test database server
 # (`mariadb-test`) and the network for the advisory lookup of deps:audit.
-# Does not check that the container is quiet - that stays a separate command (CLAUDE.md).
+# Does not check that the container is quiet - that stays a separate command (CLAUDE.md) - but it
+# SAYS SO on every run, green ones included (owner's decision 19.10): a green run in a BUSY
+# container measures someone else's work along with its own and looks exactly like an honest one.
 set -uo pipefail
 
 cd "$(dirname "$0")/.."
@@ -58,5 +60,9 @@ for i in "${!names[@]}"; do
   if [[ "${codes[$i]}" -eq 0 ]]; then s=ok; else s="FAILED (exit ${codes[$i]})"; fail=1; fi
   printf '  %-6s %-18s %4ss\n' "${names[$i]}" "$s" "${secs[$i]}"
 done
+echo
+# P-375, owner's decision: what the entry did NOT check is named on every run, green ones included.
+echo 'тиші контейнера не перевірено; у шумному контейнері це «зелено» нічого не означає'
+echo '  (окремою командою: docker compose exec app ps ax | grep -E "paratest|artisan test")'
 if [[ $fail -ne 0 ]]; then echo "== verify: RED - do not push" >&2; exit 1; fi
 echo "== verify: green"
