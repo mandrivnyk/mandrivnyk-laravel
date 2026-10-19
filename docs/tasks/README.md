@@ -404,7 +404,7 @@
 | P-347 | [Головна й блог у звірку](P-347-eighteen-addresses-already-agree.md) | porter | done |
 | P-348 | [Правило дати на вітрині](P-348-the-storefront-rule-guarded-in-substance.md) | porter | done |
 | P-349 | [Образи соцкарток](P-349-the-home-page-shares-without-a-picture.md) | porter | done |
-| P-350 | [Краї опису](P-350-four-descriptions-end-with-a-stray-newline.md) | porter | review |
+| P-350 | [Краї опису](P-350-four-descriptions-end-with-a-stray-newline.md) | porter | done |
 | P-351 | [Порядок у сторожі наявності](P-351-the-guard-is-green-by-luck-of-the-worker.md) | porter | done |
 | P-352 | [Форма в сторожі дати](P-352-the-date-guard-is-pinned-to-four-spaces.md) | porter | done |
 | P-353 | [Поля довідника](P-353-the-directory-fields-come-from-the-tree.md) | porter | done |
@@ -421,7 +421,7 @@
 | P-364 | [Одномовна сторінка](P-364-one-language-page-answers-500.md) | porter | done |
 | P-365 | [Правило замість копій](P-365-one-value-written-294-times.md) | porter | done |
 | P-366 | [Країна одним обходом](P-366-the-whole-country-answers.md) | porter | done |
-| P-367 | [Свіжий означає повний](P-367-a-load-that-missed-pages-reads-as-fresh.md) | porter | review |
+| P-367 | [Свіжий означає повний](P-367-a-load-that-missed-pages-reads-as-fresh.md) | porter | done |
 | P-368 | [Ключ відділення в замовленні](P-368-the-order-throws-away-the-ref-it-receives.md) | porter | todo |
 
 ## Порядок роботи
