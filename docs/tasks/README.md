@@ -423,6 +423,7 @@
 | P-366 | [Країна одним обходом](P-366-the-whole-country-answers.md) | porter | done |
 | P-367 | [Свіжий означає повний](P-367-a-load-that-missed-pages-reads-as-fresh.md) | porter | done |
 | P-368 | [Ключ відділення в замовленні](P-368-the-order-throws-away-the-ref-it-receives.md) | porter | todo |
+| P-369 | [Час у зоні крамниці](P-369-half-past-three-is-not-night.md) | porter | todo |
 
 ## Порядок роботи
 
