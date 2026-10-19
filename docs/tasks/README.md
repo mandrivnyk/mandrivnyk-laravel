@@ -424,6 +424,9 @@
 | P-367 | [Свіжий означає повний](P-367-a-load-that-missed-pages-reads-as-fresh.md) | porter | done |
 | P-368 | [Ключ відділення в замовленні](P-368-the-order-throws-away-the-ref-it-receives.md) | porter | todo |
 | P-369 | [Час у зоні крамниці](P-369-half-past-three-is-not-night.md) | porter | review |
+| P-370 | [Короткий номер замовлення](P-370-the-number-of-our-own-order-says-100-twice.md) | porter | todo |
+| P-371 | [Залишок знає, що зроблено](P-371-the-remainder-says-the-storefront-does-not-exist.md) | porter | todo |
+| P-372 | [Прибирання дерев агентів](P-372-nothing-retires-the-tree-of-a-card-that-closed.md) | porter | todo |
 
 ## Порядок роботи
 
