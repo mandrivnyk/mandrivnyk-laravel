@@ -44,6 +44,7 @@
         "ability App\\Modules\\Rental\\Policies\\RentalBookingPolicy::view",
         "ability App\\Modules\\Rental\\Policies\\RentalBookingPolicy::viewAny",
         "screen App\\Filament\\Pages\\Development",
+        "screen App\\Filament\\Pages\\HowItIsBuilt",
         "screen App\\Filament\\Pages\\Journal",
         "screen App\\Filament\\Resources\\Roles\\RoleResource",
         "screen App\\Filament\\Resources\\Users\\UserResource",
@@ -182,6 +183,7 @@
     ],
     "only development": [
         "screen App\\Filament\\Pages\\Development",
+        "screen App\\Filament\\Pages\\HowItIsBuilt",
         "screen App\\Modules\\Rental\\Filament\\Pages\\CatalogueAttributesScreen",
         "screen App\\Modules\\Rental\\Filament\\Pages\\HowRentalWorks",
         "screen App\\Modules\\Rental\\Filament\\Pages\\RentalCatalogue",

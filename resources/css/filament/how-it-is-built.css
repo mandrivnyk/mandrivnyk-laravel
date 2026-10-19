@@ -1,0 +1,518 @@
+/*
+ * docs/tasks/P-380-the-project-explains-how-it-is-built.md, ADR 0019.
+ *
+ * Plain CSS for the page "Як влаштований проєкт". Own `adm-arch-` prefix and its own file: the panel loads no Tailwind
+ * build, and Filament's reset removes list markers, spacing and heading sizes from plain HTML.
+ *
+ * Colours. There is NOT ONE colour of our own in this file: no hexadecimal, no rgb/hsl, no colour name. Every colour
+ * is a variable of the theme (Filament's `--gray-*`, `--primary-*`, `--success-*`, `--warning-*`) or a mix of them with
+ * transparency, and it is read through a variable of ours that is written ONCE PER THEME below (`:root` and `.dark`),
+ * because Filament's grays do not turn over by themselves (P-298, P-301). The rules read only `--adm-arch-*`.
+ * NOT measured in a browser: contrast was not looked at on the rendered page, only inherited from tokens that other
+ * screens of the panel already use. That is the card's choice (P-361: contrast in the light theme cannot be checked
+ * on the server), and it is named in the report as unproven.
+ *
+ * Arrows are drawn here, not in the markup: a line and a head, so the page needs no geometry typed in the template and
+ * the arrow follows the theme. The kind of line says what the arrow means (see the legend on the page).
+ */
+:root {
+    --adm-arch-line: var(--gray-500);
+    --adm-arch-muted: var(--gray-600);
+    --adm-arch-surface: color-mix(in srgb, var(--gray-500) 8%, transparent);
+    --adm-arch-border: var(--gray-300);
+    --adm-arch-accent: var(--primary-700);
+    --adm-arch-accent-bg: color-mix(in srgb, var(--primary-500) 14%, transparent);
+    --adm-arch-badge-bg: var(--primary-700);
+    --adm-arch-badge-ink: var(--gray-50);
+    --adm-arch-always: var(--success-700);
+    --adm-arch-ondemand: var(--gray-500);
+    --adm-arch-warn-ink: var(--warning-800);
+    --adm-arch-warn-bg: color-mix(in srgb, var(--warning-500) 16%, transparent);
+}
+
+.dark {
+    --adm-arch-line: var(--gray-400);
+    --adm-arch-muted: var(--gray-400);
+    --adm-arch-surface: color-mix(in srgb, var(--gray-500) 8%, transparent);
+    --adm-arch-border: var(--gray-700);
+    --adm-arch-accent: var(--primary-300);
+    --adm-arch-accent-bg: color-mix(in srgb, var(--primary-500) 14%, transparent);
+    --adm-arch-badge-bg: var(--primary-300);
+    --adm-arch-badge-ink: var(--gray-950);
+    --adm-arch-always: var(--success-400);
+    --adm-arch-ondemand: var(--gray-500);
+    --adm-arch-warn-ink: var(--warning-300);
+    --adm-arch-warn-bg: color-mix(in srgb, var(--warning-500) 16%, transparent);
+}
+
+.adm-arch {
+    max-width: 64rem;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+}
+
+.adm-arch p {
+    margin: 0.5rem 0;
+}
+
+.adm-arch a {
+    text-decoration: underline;
+}
+
+.adm-arch code {
+    font-size: 0.8125rem;
+}
+
+.adm-arch-notice {
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--adm-arch-border);
+    border-radius: 0.5rem;
+    background-color: var(--adm-arch-surface);
+    margin-bottom: 1.5rem;
+}
+
+.adm-arch-section {
+    margin: 2.25rem 0;
+}
+
+.adm-arch-h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.adm-arch-h3 {
+    margin: 1.5rem 0 0.375rem;
+    font-size: 1.0625rem;
+    font-weight: 600;
+}
+
+.adm-arch-h4 {
+    margin: 1rem 0 0.25rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.adm-arch-level {
+    display: inline-block;
+    margin-right: 0.5rem;
+    padding: 0.0625rem 0.5rem;
+    border-radius: 0.375rem;
+    background-color: var(--adm-arch-accent-bg);
+    color: var(--adm-arch-accent);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.adm-arch-lead {
+    color: var(--adm-arch-muted);
+}
+
+.adm-arch-note {
+    color: var(--adm-arch-muted);
+    font-size: 0.8125rem;
+}
+
+/* ---- level: the stack of layers ---- */
+
+.adm-arch-stack {
+    margin: 1rem 0;
+    padding: 0;
+    list-style: none;
+}
+
+.adm-arch-layer {
+    margin: 0 0 0.5rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--adm-arch-border);
+    border-left-width: 0.375rem;
+    border-radius: 0.5rem;
+    background-color: var(--adm-arch-surface);
+}
+
+.adm-arch-layer-head {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+}
+
+.adm-arch-layer-head .adm-arch-h3 {
+    margin: 0;
+}
+
+.adm-arch-layer-no {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.5rem;
+    height: 1.5rem;
+    padding: 0 0.25rem;
+    border-radius: 999px;
+    background-color: var(--adm-arch-badge-bg);
+    color: var(--adm-arch-badge-ink);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.adm-arch-more {
+    font-size: 0.8125rem;
+}
+
+/* ---- facts: a read value with its source beside it ---- */
+
+.adm-arch-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem 0.75rem;
+    margin: 0.5rem 0;
+    padding: 0;
+    list-style: none;
+}
+
+.adm-arch-fact {
+    display: flex;
+    flex-direction: column;
+    padding: 0.375rem 0.625rem;
+    border: 1px dashed var(--adm-arch-border);
+    border-radius: 0.375rem;
+}
+
+.adm-arch-fact-label {
+    color: var(--adm-arch-muted);
+    font-size: 0.75rem;
+}
+
+.adm-arch-fact-value {
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.adm-arch-fact-source {
+    color: var(--adm-arch-muted);
+    font-size: 0.6875rem;
+}
+
+/* ---- level: containers ---- */
+
+.adm-arch-frame {
+    margin: 1rem 0;
+    padding: 0.75rem;
+    border: 2px solid var(--adm-arch-border);
+    border-radius: 0.625rem;
+}
+
+.adm-arch-frame-title {
+    margin-bottom: 0.5rem;
+    color: var(--adm-arch-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.adm-arch-services {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: 0.625rem;
+}
+
+.adm-arch-service {
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--adm-arch-border);
+    border-top-width: 0.25rem;
+    border-radius: 0.5rem;
+    background-color: var(--adm-arch-surface);
+}
+
+.adm-arch-service-always {
+    border-top-color: var(--adm-arch-always);
+}
+
+.adm-arch-service-ondemand {
+    border-top-color: var(--adm-arch-ondemand);
+    border-top-style: dashed;
+}
+
+.adm-arch-service-name {
+    font-weight: 600;
+}
+
+.adm-arch-service-mode {
+    color: var(--adm-arch-muted);
+    font-size: 0.75rem;
+}
+
+.adm-arch-service-role {
+    font-size: 0.8125rem;
+}
+
+.adm-arch-edges {
+    margin: 0.5rem 0;
+    padding: 0;
+    list-style: none;
+}
+
+.adm-arch-edge {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.375rem 0;
+    border-bottom: 1px solid var(--adm-arch-border);
+}
+
+.adm-arch-node {
+    display: inline-block;
+    padding: 0.125rem 0.5rem;
+    border: 1px solid var(--adm-arch-border);
+    border-radius: 0.375rem;
+    background-color: var(--adm-arch-surface);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.adm-arch-edge-label {
+    color: var(--adm-arch-muted);
+    font-size: 0.8125rem;
+}
+
+.adm-arch-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin: 0.5rem 0;
+    padding: 0;
+    list-style: none;
+}
+
+.adm-arch-chip {
+    padding: 0.125rem 0.625rem;
+    border-radius: 999px;
+    background-color: var(--adm-arch-accent-bg);
+    color: var(--adm-arch-accent);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+/* ---- arrows ---- */
+
+.adm-arch-arrow {
+    display: inline-flex;
+    align-items: center;
+    color: var(--adm-arch-line);
+    vertical-align: middle;
+}
+
+.adm-arch-arrow-line {
+    display: inline-block;
+    width: 3rem;
+    border-top: 2px solid currentColor;
+}
+
+.adm-arch-arrow-head {
+    display: inline-block;
+    border-top: 0.3125rem solid transparent;
+    border-bottom: 0.3125rem solid transparent;
+    border-left: 0.5rem solid currentColor;
+}
+
+.adm-arch-arrow-ro .adm-arch-arrow-line {
+    border-top-style: dashed;
+}
+
+.adm-arch-arrow-clock .adm-arch-arrow-line {
+    border-top-style: dotted;
+    border-top-width: 3px;
+}
+
+.adm-arch-arrow-out .adm-arch-arrow-line {
+    border-top-style: double;
+    border-top-width: 5px;
+}
+
+.adm-arch-arrow-cross {
+    color: var(--adm-arch-accent);
+}
+
+.adm-arch-arrow-cross .adm-arch-arrow-line {
+    border-top-style: dashed;
+    border-top-width: 3px;
+}
+
+.adm-arch-arrow-down {
+    flex-direction: column;
+}
+
+.adm-arch-arrow-down .adm-arch-arrow-line {
+    width: 0;
+    height: 1rem;
+    border-top: 0;
+    border-left: 2px solid currentColor;
+}
+
+.adm-arch-arrow-down .adm-arch-arrow-head {
+    border-top: 0.5rem solid currentColor;
+    border-bottom: 0;
+    border-left: 0.3125rem solid transparent;
+    border-right: 0.3125rem solid transparent;
+}
+
+.adm-arch-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+    margin: 0.75rem 0;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--adm-arch-border);
+    border-radius: 0.5rem;
+    font-size: 0.8125rem;
+}
+
+.adm-arch-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.adm-arch-swatch {
+    display: inline-block;
+    width: 1.25rem;
+    border-top: 0.25rem solid var(--adm-arch-always);
+}
+
+.adm-arch-swatch-ondemand {
+    border-top-color: var(--adm-arch-ondemand);
+    border-top-style: dashed;
+}
+
+/* ---- level: flows ---- */
+
+.adm-arch-steps {
+    margin: 0.5rem 0;
+    padding: 0;
+    list-style: none;
+}
+
+.adm-arch-step-body {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--adm-arch-border);
+    border-radius: 0.5rem;
+    background-color: var(--adm-arch-surface);
+}
+
+.adm-arch-step-who {
+    min-width: 11rem;
+    font-weight: 600;
+}
+
+.adm-arch-step-what {
+    flex: 1 1 18rem;
+}
+
+.adm-arch-step-next {
+    display: flex;
+    justify-content: center;
+    padding: 0.125rem 0;
+}
+
+.adm-arch-cross,
+.adm-arch-cross-sample {
+    align-self: center;
+    padding: 0.0625rem 0.5rem;
+    border: 1px dashed var(--adm-arch-accent);
+    border-radius: 999px;
+    color: var(--adm-arch-accent);
+    font-size: 0.75rem;
+    text-decoration: none;
+}
+
+/* ---- tables, definitions, boundaries, absences ---- */
+
+.adm-arch-table {
+    width: 100%;
+    margin: 0.5rem 0;
+    border-collapse: collapse;
+    font-size: 0.8125rem;
+}
+
+.adm-arch-table th,
+.adm-arch-table td {
+    padding: 0.375rem 0.625rem;
+    border-bottom: 1px solid var(--adm-grid-line);
+    text-align: left;
+    vertical-align: top;
+}
+
+.adm-arch-table th {
+    color: var(--adm-arch-muted);
+    font-weight: 600;
+}
+
+.adm-arch-publication {
+    margin: 0.5rem 0 0.5rem 1.5rem;
+    padding: 0;
+    list-style: decimal;
+}
+
+.adm-arch-publication li {
+    margin: 0.25rem 0;
+}
+
+.adm-arch-boundary,
+.adm-arch-absence {
+    margin: 0.75rem 0;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--adm-arch-border);
+    border-radius: 0.5rem;
+}
+
+.adm-arch-boundary-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.adm-arch-defs {
+    margin: 0.5rem 0;
+}
+
+.adm-arch-defs dt {
+    margin-top: 0.5rem;
+    color: var(--adm-arch-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.adm-arch-defs dd {
+    margin: 0.125rem 0 0;
+}
+
+.adm-arch-refs {
+    font-size: 0.8125rem;
+}
+
+.adm-arch-refs-label {
+    color: var(--adm-arch-muted);
+}
+
+.adm-arch-ref {
+    margin-right: 0.75rem;
+}
+
+.adm-arch-absence .adm-arch-h3 {
+    margin-top: 0;
+}
+
+.adm-arch-absence-stale {
+    background-color: var(--adm-arch-warn-bg);
+}
+
+.adm-arch-stale {
+    color: var(--adm-arch-warn-ink);
+    font-weight: 600;
+}

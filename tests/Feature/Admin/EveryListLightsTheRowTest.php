@@ -51,6 +51,7 @@ class EveryListLightsTheRowTest extends TestCase
      */
     private const EXEMPT = [
         'filament/rental/how-rental-works.blade.php' => ['adm-how-table' => 'a reference table in the manual of the rental, not records'],
+        'filament/pages/how-it-is-built.blade.php' => ['adm-arch-table' => 'reference tables of the page that explains the project (P-380): connections, places, agents, commands; facts to read, not records to open'],
         'filament/rental/fleet/occupancy-board.blade.php' => ['occ-board' => 'the occupancy grid: a cell is the crossing of two axes, not a record'],
         'filament/orders/items.blade.php' => ['fi-orders-table' => 'WRAPPER: `adm-rows` stands on the group `div.fi-orders-group`, which wraps the one table the loop draws for each of rental and sale (P-288)'],
         'filament/rental/fleet/model-capacity.blade.php' => ['adm-cap-table' => 'OWN RULE `.adm-cap-table tbody tr:hover` (P-171), a blue shade of its own, see the report of P-284'],

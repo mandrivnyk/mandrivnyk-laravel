@@ -53,6 +53,10 @@ class EveryOwnRuleHasADarkSideTest extends TestCase
         // The warning's border (warning-500 on warning-100) is 1.93:1 - a non-text edge, below 3:1; the words carry the
         // meaning. Not covered: stacked transparency over the real card, inherited colours, Filament elements over ours.
         'css/filament/delivery/directory.css',
+        // P-380, the page that explains how the project is built: not one colour of its own - every rule reads a variable
+        // of ours written once per theme from Filament's own tokens (HowItIsBuiltTest holds both). NOT measured in a
+        // browser: contrast is inherited from tokens other screens use, not looked at on the rendered page.
+        'css/filament/how-it-is-built.css',
     ];
 
     /**

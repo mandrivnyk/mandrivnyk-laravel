@@ -3,6 +3,7 @@
 namespace App\Access;
 
 use App\Filament\Pages\Development;
+use App\Filament\Pages\HowItIsBuilt;
 use App\Filament\Pages\Journal;
 use App\Filament\Resources\Roles\RoleResource;
 use App\Filament\Resources\Users\UserResource;
@@ -89,6 +90,7 @@ final class PowerLayout
             ],
             Power::Development->value => [
                 Development::class,
+                HowItIsBuilt::class,
             ],
         ];
     }

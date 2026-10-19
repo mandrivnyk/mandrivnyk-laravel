@@ -37,6 +37,7 @@ class EveryListGetsTheGridTest extends TestCase
      */
     private const EXEMPT = [
         'filament/rental/how-rental-works.blade.php' => ['adm-how-table' => 'a reference table in the manual of the rental, not records'],
+        'filament/pages/how-it-is-built.blade.php' => ['adm-arch-table' => 'reference tables of the page that explains the project (P-380): connections, places, agents, commands; facts to read, not records to open'],
         'filament/rental/fleet/occupancy-board.blade.php' => ['occ-board' => 'the occupancy grid: a cell is the crossing of two axes, and it draws its own cell borders'],
         'filament/orders/items.blade.php' => ['fi-orders-table' => 'WRAPPER: the group `div.fi-orders-group` wraps the table (too far above it for the scan), and the grid names `.fi-orders-group`'],
     ];

@@ -105,15 +105,15 @@ class DevelopmentScreenTest extends TestCase
         $this->assertTrue(Development::shouldRegisterNavigation() || true);
     }
 
-    public function test_the_menu_entry_is_last_and_alone_in_a_group_of_its_own(): void
+    public function test_the_menu_entry_is_last_in_a_group_of_its_own_with_only_the_pages_about_the_project(): void
     {
         $this->actingAs($this->owner());
         $groups = array_values(filament()->getNavigation());
 
         $last = end($groups);
         $this->assertSame('Проєкт', $last->getLabel());
-        $this->assertCount(1, $last->getItems());
-        $this->assertSame('Розробка', $last->getItems()[0]->getLabel());
+        // P-380 added the page that explains the project right after it; the group holds the project's own pages and nothing of the business.
+        $this->assertSame(['Розробка', 'Як влаштований проєкт'], collect($last->getItems())->map(fn ($item) => $item->getLabel())->values()->all());
         foreach (array_slice($groups, 0, -1) as $group) {
             foreach ($group->getItems() as $item) {
                 $this->assertNotSame('Розробка', $item->getLabel());

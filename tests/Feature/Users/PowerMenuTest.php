@@ -107,7 +107,7 @@ class PowerMenuTest extends TestCase
             'fleet' => ['Парк одиниць'],
             'catalogue' => [],
             'setup' => ['Чого не вистачало', 'Налаштування прокату', 'Вкладки дошки', 'Статуси замовлень', 'Позначки дошки', 'Відповідність моделей', 'Місткість моделей', 'Довідник Нової пошти'],
-            'development' => ['Розробка'],
+            'development' => ['Розробка', 'Як влаштований проєкт'],
         ], collect(Power::cases())->mapWithKeys(fn (Power $p) => [$p->value => PowerMenu::screensOf($p)])->all());
     }
 
@@ -145,7 +145,7 @@ class PowerMenuTest extends TestCase
         $body = $this->text($this->get(RoleResource::getUrl('edit', ['record' => $role]))->assertOk()->getContent());
 
         $this->assertStringContainsString('Прокат Відкриває: Видача й повернення, Дошка зайнятості.', $body);
-        $this->assertStringContainsString('Розробка Відкриває: Розробка.', $body);
+        $this->assertStringContainsString('Розробка Відкриває: Розробка, Як влаштований проєкт.', $body);
         $this->assertStringContainsString('Застави Відкриває: Застави.', $body);
         $this->assertStringContainsString('Клієнти та їхні дані Відкриває: Клієнти.', $body);
         $this->assertStringContainsString('Парк одиниць Відкриває: Парк одиниць.', $body);
