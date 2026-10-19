@@ -351,3 +351,95 @@ locale  varchar(5)  null=YES  default=NULL
   в журналі замовлення.
 - **Баг легасі не виправлений і не перенесений:** `sendEmail` пише в журнал «sent» лише при успіху,
   а невдачі не фіксує. У нас слід є.
+
+## Приймання переробки — три правки за рішенням власника
+
+Перевіряла серверна сесія **2026-10-19**, коміт `dc88a319`, виконавець `porter` (sonnet), 8 хв 33 с.
+Картка лишається в `review`.
+
+### Обидва місця через `defer`, і `always` обрано правильно
+
+```php
+PlaceSiteRequest:81   defer(fn () => $notify($placed->order, OrderMoment::Created), always: true);
+TransitionOrder:98    defer(fn () => app(OrderNotifier::class)($order, OrderMoment::TakenIntoWork), always: true);
+```
+
+Підставу для `always` я перевірив у коді фреймворка, а не взяв зі звіту:
+
+```php
+// InvokeDeferredCallbacks::terminate
+->invokeWhen(fn ($callback) => $response->getStatusCode() < 400 || $callback->always);
+```
+
+Отже **без** `always` відповідь 500 проглинула б повідомлення про заявку, яка **вже закомічена** —
+транзакція закривається до `defer`. «Не повідомити про створену заявку» дорожче за «повідомити, хоч
+відповідь зламалась». Вибір правильний.
+
+### Сторож мережі тепер каже правду, і поруч став той, якого іменем не заглушити
+
+Виняток лишився (ви це підтвердили), але причина кожного стоїть рядком:
+
+```php
+private const NETWORK_SPEAKERS = [
+    'Loader.php' => 'the carrier directory is loaded by a console command, never by a page',
+    'TelegramChannel.php' => 'P-376: tells the manager through Telegram, deferred until after the response …',
+];
+```
+
+Твердження: `no source of a page reaches for the network except the two in NETWORK_SPEAKERS: the
+loader (run by the console command, speaks to the carrier) and the Telegram channel (told after
+the response, never in it)`. Тобто воно більше не каже «лише завантажувач», коли їх двоє.
+
+**Поведінковий сторож** записує, що надіслано в момент події `RequestHandled` — коли відповідь
+готова, але **до** `terminate`. Власний прогін, 21 тест і 121 перевірка:
+
+```
+✓ the checkout sends nothing before the response and both messages after it
+✓ taking in hand sends nothing until the deferred work runs
+✓ the telling survives a response that breaks after the order is written
+✓ the letter of taking in hand survives a response that breaks too
+```
+
+**Уся збірка зелена** в тихому контейнері, свій префікс: **3970 тестів, 34 047 перевірок**.
+Дванадцять червоних у дереві виконавця були відсутніми опублікованими активами (усі про CSS
+списку), і повної збірки він не ганяв — прогнав я.
+
+### Моя підказка була хибною, і виконавець правильно не послухався
+
+Я написав у постановці, що `withoutDefer()` робить `defer` пустишкою, тож `assertNothingSent()`
+після запиту мусить проходити. Це **навпаки**. Перевірив сам:
+
+```php
+// InteractsWithContainer::withoutDefer() — «Execute deferred functions immediately»
+$this->swap(DeferredCallbackCollection::class, new class extends DeferredCallbackCollection {
+    public function offsetSet(mixed $offset, mixed $value): void { $value(); }
+});
+```
+
+Підміна виконує колбек **одразу**. Послухайся виконавець моєї підказки — сторож доводив би
+протилежне тому, що треба. Він пішов у код фреймворка й знайшов точніший спосіб: подія
+`RequestHandled`, бо тестовий клієнт кличе `terminate` **до** повернення з `$this->post()`, і
+`assertNothingSent()` після запиту завжди бачив би вже надіслане.
+
+Сімнадцять тестів першого кола дістали `withoutDefer()` у `setUp` — вони кличуть дії **напряму**,
+без відповіді, за якою могло б щось виконатись. Самі твердження не змінені.
+
+**Це третій раз за день, коли моє число або моя підказка були хибні, а відмова виконавця —
+правильною** (після «рівно трьох рядків» у `P-371` і межі в `P-370`).
+
+### Поломки
+
+| поломка | червоних |
+|---|---|
+| обидва `defer` замінено на прямий виклик | **3** (чекаут до відповіді, «у роботу», 500) |
+| `always` знято в обох місцях | **2** (обидва «500») |
+| `Http::get` у новому файлі `Orders/Sneaky.php` | сторож мережі |
+
+Перша поломка й доводить, що новий сторож ловить **поведінку**: решта 17 тестів лишились зеленими.
+
+### Чого не доведено
+
+- **Справжніх десяти секунд ніхто не бачив.** Тест доводить **порядок** (відповідь готова, тоді
+  надсилання), а не тривалість; для тривалості потрібні ваші токен і пошта.
+- **`defer` у Livewire-запиті менеджера** (кнопка «у роботу» в панелі) окремо не перевірений:
+  посередник той самий, але проходу через екран Filament у тестах немає.
