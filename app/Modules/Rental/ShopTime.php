@@ -54,6 +54,15 @@ final class ShopTime
         return self::local($moment)?->format($format);
     }
 
+    /**
+     * P-369: a moment for a person who reads it on a screen or in a console: the point's clock and the zone's name, so the
+     * reader does not have to guess which clock it is. Every place that shows "when it was loaded" takes this one spelling.
+     */
+    public static function stamp(?DateTimeInterface $moment, string $format = self::DISPLAY): ?string
+    {
+        return $moment === null ? null : self::format($moment, $format).' ('.self::zone().')';
+    }
+
     /** P-285: the twelve months in the genitive, the case a date is said in ("20 серпня"). */
     private const MONTHS = [
         1 => 'січня', 2 => 'лютого', 3 => 'березня', 4 => 'квітня', 5 => 'травня', 6 => 'червня',

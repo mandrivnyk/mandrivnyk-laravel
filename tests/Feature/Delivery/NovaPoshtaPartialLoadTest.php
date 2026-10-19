@@ -165,7 +165,7 @@ class NovaPoshtaPartialLoadTest extends TestCase
         [$code, $out] = $this->statusOf();
         $this->assertSame(0, $code, $out);
         $this->assertStringContainsString('State: fresh.', $out);
-        $this->assertStringContainsString('Last complete load (every page answered): 2031-03-01 10:05:00.', $out);
+        $this->assertStringContainsString('Last complete load (every page answered): 01.03.2031 12:05 (Europe/Kyiv).', $out);
     }
 
     public function test_the_status_exit_code_in_the_three_states_is_one_for_none_and_partial_and_zero_for_complete(): void

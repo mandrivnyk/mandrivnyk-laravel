@@ -184,7 +184,7 @@ class NovaPoshtaDirectoryStateTest extends TestCase
         $before = $this->lines($log);
 
         $this->assertFalse($event->filtersPass($this->app), 'the skip filter holds the event back');
-        $this->travelTo(now()->setTime(3, 30));
+        $this->travelTo(now(ShopTime::zone())->setTime(3, 30));
         $this->assertTrue($event->isDue($this->app), 'it is the hour, so only the key decides');
         $this->assertSame(0, Artisan::call('schedule:run'), 'the scheduler itself runs clean');
 

@@ -23,13 +23,13 @@
         <dl class="adm-np-list">
             <dt>Міст</dt><dd data-np-cities>{{ $s['cities'] }}</dd>
             <dt>Відділень</dt><dd data-np-branches>{{ $s['branches'] }}</dd>
-            <dt>Оновлено</dt><dd data-np-loaded>{{ $s['loaded'] ?? 'ніколи' }}</dd>
-            <dt>Останнє повне завантаження</dt><dd data-np-full-loaded>{{ $s['full_loaded'] ?? 'ніколи' }}</dd>
+            <dt>Оновлено ({{ \App\Modules\Rental\ShopTime::zone() }})</dt><dd data-np-loaded>{{ $s['loaded'] ?? 'ніколи' }}</dd>
+            <dt>Останнє повне завантаження ({{ \App\Modules\Rental\ShopTime::zone() }})</dt><dd data-np-full-loaded>{{ $s['full_loaded'] ?? 'ніколи' }}</dd>
             <dt>Сторінок без відповіді в останньому</dt><dd data-np-pages-failed>{{ $s['pages_failed'] }}</dd>
             <dt>Свіжий, днів</dt><dd data-np-fresh-days>{{ $s['fresh_days'] }}</dd>
             <dt>Застаріло міст</dt><dd data-np-stale>{{ $s['stale_cities'] }}</dd>
             @if ($s['stale_cities'] > 0)
-                <dt>Найдавніші рядки від</dt><dd data-np-stale-since>{{ $s['stale_since'] }}</dd>
+                <dt>Найдавніші рядки від ({{ \App\Modules\Rental\ShopTime::zone() }})</dt><dd data-np-stale-since>{{ $s['stale_since'] }}</dd>
             @endif
         </dl>
 

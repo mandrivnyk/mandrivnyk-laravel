@@ -7,6 +7,7 @@ use App\Modules\Delivery\Models\NovaPoshtaCity;
 use App\Modules\Delivery\NovaPoshta\Directory;
 use App\Modules\Delivery\NovaPoshta\LoadFailed;
 use App\Modules\Delivery\NovaPoshta\Loader;
+use App\Modules\Rental\ShopTime;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
@@ -104,7 +105,7 @@ class NovaPoshtaLoadCommand extends Command
     private function stale(Directory $directory): void
     {
         $stale = $directory->staleCities();
-        $this->line(sprintf('Stale cities (rows older than the last load): %d%s.', $stale['count'], $stale['since'] === null ? '' : ', the oldest since '.$stale['since']->toDateTimeString()));
+        $this->line(sprintf('Stale cities (rows older than the last load): %d%s.', $stale['count'], $stale['since'] === null ? '' : ', the oldest since '.ShopTime::stamp($stale['since'])));
     }
 
     /** P-366: one call, the first page; nothing is written. A full load is that many pages, one call each. */
@@ -135,12 +136,12 @@ class NovaPoshtaLoadCommand extends Command
         $load = $directory->lastLoad();
         $this->line(sprintf(
             'State: %s. Last load: %s. In the directory: %d cities, %d branches. Offered to the checkout for %d days after a load.',
-            $state, $load?->finished_at?->toDateTimeString() ?? 'never', NovaPoshtaCity::query()->count(), NovaPoshtaBranch::query()->count(), $directory->freshDays(),
+            $state, ShopTime::stamp($load?->finished_at) ?? 'never', NovaPoshtaCity::query()->count(), NovaPoshtaBranch::query()->count(), $directory->freshDays(),
         ));
         $this->secondNames($directory);
         $this->stale($directory);
         $full = $directory->lastFullLoad();
-        $this->line('Last complete load (every page answered): '.($full?->finished_at?->toDateTimeString() ?? 'never').'.');
+        $this->line('Last complete load (every page answered): '.(ShopTime::stamp($full?->finished_at) ?? 'never').'.');
         if ($state === 'partial') {
             $missed = $directory->missedPages();
             $this->components->warn(sprintf(
