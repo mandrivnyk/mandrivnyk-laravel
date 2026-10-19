@@ -27,6 +27,12 @@
             {{ $unpushed->sentence() }}
         </div>
 
+        {{-- P-374: holes declared in borrowed code, from the last deps:audit; only a measured zero reads as fine. --}}
+        @php [$depsVerdict, $depsSentence] = $this->dependencies; @endphp
+        <div class="{{ $depsVerdict === 'ok' ? 'dev-notice' : 'dev-notice dev-notice-warn' }}" data-dependencies="{{ $depsVerdict }}">
+            {{ $depsSentence }}
+        </div>
+
         {{-- M-14: the button rebuilds the commit data into storage/app and never into the repository. --}}
         @if ($dates === null)
             <div class="dev-notice">

@@ -9,6 +9,7 @@ use App\Support\Docs\TaskCatalogue;
 use App\Support\Docs\TaskCorpus;
 use App\Support\Docs\TaskDatesChoice;
 use App\Support\Docs\TaskDatesRefresh;
+use App\Support\Deps\DependencyAudit;
 use App\Support\Docs\UnpushedCommits;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -132,6 +133,13 @@ class Development extends Page
     public function unpushed(): UnpushedCommits
     {
         return UnpushedCommits::measure((string) config('development.git_root'));
+    }
+
+    /** P-374: [verdict, sentence] of the last `deps:audit`; read from its file, never a network call per request. */
+    #[Computed]
+    public function dependencies(): array
+    {
+        return DependencyAudit::verdict(DependencyAudit::stored((string) config('dependency-audit.result_file')));
     }
 
     /** P-82: waiting, modules and returns; independent of the filters of the card list. */
