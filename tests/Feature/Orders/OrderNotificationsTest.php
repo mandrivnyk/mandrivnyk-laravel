@@ -11,12 +11,15 @@ use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Messaging\Channel;
 use App\Modules\Orders\Messaging\CustomerLetter;
+use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Messaging\MailChannel;
+use App\Modules\Orders\Messaging\NoticeLedger;
 use App\Modules\Orders\Messaging\Notice;
 use App\Modules\Orders\Messaging\OrderMoment;
 use App\Modules\Orders\Messaging\Recipient;
 use App\Modules\Orders\Messaging\TelegramChannel;
 use App\Modules\Orders\Models\Order;
+use App\Modules\Orders\Models\OrderNotice;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Models\CatalogueProductVariant;
@@ -437,6 +440,149 @@ class OrderNotificationsTest extends TestCase
         $this->assertFalse((new MailChannel)->deliver($manager));
         $this->assertTrue((new TelegramChannel)->deliver($manager));
         $this->assertFalse((new TelegramChannel)->deliver($customer));
+    }
+
+    // ---- P-382: the state of telling is a fact, read by a query, and zero means zero ----
+
+    private function stateOf(Order $order): array
+    {
+        return $order->notices()->orderBy('recipient')->pluck('state', 'recipient')->map(fn ($s) => $s->value)->all();
+    }
+
+    public function test_three_requests_are_told_apart_by_a_query_told_failed_and_not_tried(): void
+    {
+        $told = $this->place('uk', 'Доставлена');
+
+        $this->telegramAnswers(fn () => throw new ConnectionException('down'));
+        $failed = $this->place('uk', 'Зламана');
+
+        $this->telegramAnswers(Http::response(['ok' => true]));
+        $this->withDefer(); // the process dies before the deferred work: it is never invoked
+        $abandoned = $this->place('uk', 'Обірвана');
+        $this->withoutDefer();
+
+        $this->assertSame(['customer' => 'handed', 'manager' => 'handed'], $this->stateOf($told));
+        $this->assertSame(['customer' => 'handed', 'manager' => 'failed'], $this->stateOf($failed));
+        $this->assertSame(['customer' => 'pending', 'manager' => 'pending'], $this->stateOf($abandoned));
+
+        $this->assertSame([$failed->id], NoticeLedger::undeliveredOrders()->pluck('id')->all(), 'only the broken one is undelivered');
+        $this->assertSame('ConnectionException', $failed->notices()->where('recipient', 'manager')->value('failure'));
+        $this->assertSame('Telegram', $failed->notices()->where('recipient', 'manager')->value('channel'));
+    }
+
+    public function test_every_new_request_has_a_recorded_result_and_the_unrecorded_are_zero(): void
+    {
+        $this->place('uk', 'Один');
+        $this->place('ru', 'Два', email: null);
+
+        $this->assertSame(0, NoticeLedger::unrecordedOrders()->count(), 'orders without a recorded result');
+        $this->assertSame(0, OrderNotice::query()->where('state', 'pending')->count());
+        $this->assertSame(4, OrderNotice::query()->count(), 'two recipients each');
+    }
+
+    public function test_success_leaves_a_trace_and_failure_does_not_depend_on_the_words_of_a_comment(): void
+    {
+        $order = $this->place('uk');
+        $this->assertSame(2, $order->notices()->where('state', 'handed')->count(), 'success is recorded too');
+
+        // A human comment that happens to say the same words changes no number.
+        $order->events()->create(['type' => 'comment', 'actor_id' => null, 'note' => 'Не вдалося повідомити менеджерові (Telegram)', 'occurred_at' => now()]);
+        $this->assertSame(0, NoticeLedger::standing()['undelivered']);
+    }
+
+    public function test_the_failure_comment_of_the_journal_stays_beside_the_state(): void
+    {
+        $this->telegramAnswers(Http::response(['ok' => false], 500));
+        $order = $this->place('uk');
+
+        $this->assertSame(1, $order->events()->where('note', 'like', 'Не вдалося повідомити менеджерові%')->count());
+        $this->assertSame(1, $order->notices()->where('state', 'failed')->count());
+    }
+
+    public function test_not_configured_is_unserved_and_counts_as_undelivered_for_the_manager_only(): void
+    {
+        config(['services.telegram.token' => '', 'services.telegram.chat_id' => '']);
+        $order = $this->place('uk');
+
+        $this->assertSame(['customer' => 'handed', 'manager' => 'unserved'], $this->stateOf($order));
+        $this->assertSame(1, NoticeLedger::standing()['undelivered']);
+
+        $noAddress = $this->place('uk', email: null);
+        $this->assertSame('unserved', $noAddress->notices()->where('recipient', 'customer')->value('state')->value);
+        $this->assertSame(2, NoticeLedger::standing()['undelivered'], 'one more, for the manager, not for the missing address');
+    }
+
+    public function test_the_standing_reads_zero_only_when_everything_has_a_result(): void
+    {
+        $this->assertSame('ok', NoticeLedger::standing()['reading'], 'nothing placed, nothing open');
+
+        $this->place('uk');
+        $this->assertSame(['undelivered' => 0, 'not_tried' => 0, 'being_sent' => 0, 'reading' => 'ok'], NoticeLedger::standing());
+    }
+
+    public function test_a_process_that_died_before_the_deferred_work_reads_unknown_never_zero(): void
+    {
+        $this->withDefer();
+        $this->place('uk');
+        $this->withoutDefer();
+
+        $this->assertSame('unknown', NoticeLedger::standing()['reading'], 'a fresh promise is being sent, not told');
+        $this->assertSame(1, NoticeLedger::standing()['being_sent']);
+
+        $this->travel(NoticeLedger::GRACE_MINUTES + 1)->minutes();
+        $standing = NoticeLedger::standing();
+        $this->assertSame('unknown', $standing['reading']);
+        $this->assertSame(1, $standing['not_tried']);
+        $this->assertSame(0, $standing['undelivered'], 'not tried is not failed');
+    }
+
+    public function test_orders_from_before_p376_are_neither_failed_nor_unknown(): void
+    {
+        $old = [$this->realOrderId(), $this->realOrderId(), $this->realOrderId()]; // no locale, no rows: the 1 720 of dev
+
+        $this->assertSame(0, OrderNotice::query()->whereIn('order_id', $old)->count());
+        $this->assertSame(0, NoticeLedger::undeliveredOrders()->whereIn('id', $old)->count());
+        $this->assertSame(0, NoticeLedger::unrecordedOrders()->whereIn('id', $old)->count());
+        $this->assertSame('ok', NoticeLedger::standing()['reading']);
+    }
+
+    public function test_an_order_of_the_new_kind_with_no_row_at_all_is_unknown(): void
+    {
+        $id = $this->realOrderId();
+        DB::table('orders')->where('id', $id)->update(['locale' => 'uk']);
+
+        $this->assertSame(1, NoticeLedger::unrecordedOrders()->count());
+        $this->assertSame('unknown', NoticeLedger::standing()['reading']);
+    }
+
+    public function test_taking_in_hand_is_promised_and_settled_too(): void
+    {
+        $order = $this->place('uk');
+        $user = User::factory()->create();
+
+        (new TransitionOrder)($order, OrderStatus::Processing, $user);
+
+        $this->assertSame('handed', $order->notices()->where('moment', 'taken')->where('recipient', 'customer')->value('state')->value);
+        $this->assertSame(0, NoticeLedger::unrecordedOrders()->count());
+    }
+
+    public function test_the_orders_screen_shows_the_number_over_a_real_request_in_all_three_readings(): void
+    {
+        $this->actingAs(User::factory()->fullAccess()->create());
+        $url = OrderResource::getUrl('index');
+
+        $this->place('uk');
+        $this->get($url)->assertOk()->assertSee('data-notices="ok"', false)->assertSee('Не повідомлено: 0');
+
+        $this->telegramAnswers(fn () => throw new ConnectionException('down'));
+        $this->place('uk', 'Зламана');
+        $this->get($url)->assertOk()->assertSee('data-notices="undelivered"', false)->assertSee('Не повідомлено: 1.')->assertDontSee('Не повідомлено: 0');
+
+        $this->withDefer();
+        $this->place('uk', 'Обірвана');
+        $this->withoutDefer();
+        $this->travel(NoticeLedger::GRACE_MINUTES + 1)->minutes();
+        $this->get($url)->assertOk()->assertSee('data-notices="unknown"', false)->assertSee('Невідомо: 1')->assertSee('не пробували: 1')->assertDontSee('Не повідомлено: 0');
     }
 }
 

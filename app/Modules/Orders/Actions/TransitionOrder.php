@@ -5,6 +5,7 @@ namespace App\Modules\Orders\Actions;
 use App\Models\User;
 use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderStatus;
+use App\Modules\Orders\Messaging\NoticeLedger;
 use App\Modules\Orders\Messaging\OrderMoment;
 use App\Modules\Orders\Messaging\OrderNotifier;
 use App\Modules\Orders\Models\Order;
@@ -88,6 +89,11 @@ final class TransitionOrder
             });
 
             $order->setRawAttributes($current->getAttributes(), true);
+
+            // P-382: the letter is promised with the transition, in its transaction; a promise nobody settles is "not tried".
+            if ($to === OrderStatus::Processing && $from === OrderStatus::Request) {
+                NoticeLedger::promise($current, OrderMoment::TakenIntoWork);
+            }
 
             return $event;
         });

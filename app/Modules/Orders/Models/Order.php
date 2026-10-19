@@ -76,6 +76,12 @@ class Order extends Model
         ];
     }
 
+    /** P-382: the recorded state of telling about this order; none for an order from before P-376. */
+    public function notices(): HasMany
+    {
+        return $this->hasMany(OrderNotice::class);
+    }
+
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Client::class, 'customer_id');

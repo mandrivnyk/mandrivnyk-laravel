@@ -5,6 +5,7 @@ namespace App\Modules\Orders\Actions;
 use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderStatus;
+use App\Modules\Orders\Messaging\NoticeLedger;
 use App\Modules\Orders\Messaging\OrderMoment;
 use App\Modules\Orders\Messaging\OrderNotifier;
 use App\Modules\Orders\Models\OrderEvent;
@@ -52,6 +53,8 @@ final class PlaceSiteRequest
             $created = ($this->create)(null, null, $contact, $lines, OrderStatus::Request, null, OrderChannel::Site, $delivery, $comment);
             $order = $created->order;
             $order->update(['locale' => OrderNotifier::known(app()->getLocale())]);
+            // P-382: the telling is promised with the order; a promise nobody settles is "not tried".
+            NoticeLedger::promise($order, OrderMoment::Created);
 
             foreach (RentalBooking::query()->where('order_id', $order->id)->orderBy('id')->get() as $i => $booking) {
                 if ($created->conflictsByLine[$i]->isEmpty()) {

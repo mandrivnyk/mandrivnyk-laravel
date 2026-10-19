@@ -21,6 +21,10 @@ use Throwable;
  * channel failed for whom. It names the CLASS of the exception and never its message: the message of a failed
  * HTTP call to Telegram may contain the address, and the token is in the address.
  *
+ * P-382: the RESULT is a fact of its own, {@see NoticeLedger}: promised when the order is written, settled here for
+ * every recipient as handed (the call did not throw), failed, or unserved. The `comment` above stays as the word for
+ * the manager who opens the order; it is not the state and nothing counts it.
+ *
  * A channel that is not configured (no token) is not a failure and leaves no trace: development and the tests
  * are in that state on purpose. If NO channel served a recipient the log says so once, with no data in it.
  *
@@ -46,17 +50,29 @@ final class OrderNotifier
             foreach ($moment->recipients() as $recipient) {
                 $notice = new Notice($moment, $recipient, $order, $locale);
                 $served = false;
+                $threw = null;
+                $servedBy = null;
 
                 foreach ($this->channels() as $channel) {
                     try {
                         if ($channel->deliver($notice)) {
                             $served = true;
+                            $servedBy ??= $channel->name();
                             $done[] = $channel->name().':'.$recipient->value;
                         }
                     } catch (Throwable $e) {
+                        $threw ??= [$channel->name(), class_basename($e)];
                         $this->leaveTrace($order, $channel, $recipient, $e);
                     }
                 }
+
+                // P-382: the result is recorded for every recipient, the good one too. Only the CALL is known to have not
+                // thrown; that is "handed", not "delivered".
+                $this->record($order, $moment, $recipient, match (true) {
+                    $threw !== null => [NoticeState::Failed, $threw[0], $threw[1]],
+                    $served => [NoticeState::Handed, $servedBy, null],
+                    default => [NoticeState::Unserved, null, null],
+                });
 
                 if (! $served && $recipient === Recipient::Manager) {
                     Log::warning('P-376: no channel told the manager of order '.$order->id.' (none configured).');
@@ -84,6 +100,17 @@ final class OrderNotifier
     private function channels(): array
     {
         return array_map(fn (string $class): Channel => app($class), (array) config('orders.channels'));
+    }
+
+    /** @param array{0: NoticeState, 1: ?string, 2: ?string} $result */
+    private function record(Order $order, OrderMoment $moment, Recipient $recipient, array $result): void
+    {
+        try {
+            NoticeLedger::settle($order, $moment, $recipient, $result[0], $result[1], $result[2]);
+        } catch (Throwable $e) {
+            // Left pending, which reads as "not tried": the honest side to err on. The log is the second trace.
+            Log::error('P-382: the result of telling order '.$order->id.' was not recorded: '.class_basename($e));
+        }
     }
 
     private function leaveTrace(Order $order, Channel $channel, Recipient $recipient, Throwable $e): void

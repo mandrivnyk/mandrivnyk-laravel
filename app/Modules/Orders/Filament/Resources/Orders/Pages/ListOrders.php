@@ -6,6 +6,7 @@ use App\Modules\Orders\Filament\Concerns\LeavesOrderNote;
 use App\Modules\Orders\Filament\Concerns\TransitionsOrder;
 use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
+use App\Modules\Orders\Messaging\NoticeLedger;
 use App\Modules\Orders\Models\Order;
 use Filament\Actions\CreateAction;
 use Filament\Notifications\Notification;
@@ -162,7 +163,7 @@ class ListOrders extends ListRecords
 
         return $schema->components([
             Group::make([
-                Group::make([EmbeddedTable::make(), View::make('filament.orders.list-edge')])->extraAttributes(['class' => 'fi-orders-col fi-orders-col-list']),
+                Group::make([View::make('filament.orders.notices')->viewData(fn (): array => ['standing' => NoticeLedger::standing()]), EmbeddedTable::make(), View::make('filament.orders.list-edge')])->extraAttributes(['class' => 'fi-orders-col fi-orders-col-list']),
                 Group::make([
                     View::make('filament.orders.empty')->visible(fn (): bool => ! $has())
                         ->viewData(fn (): array => ['message' => OrderCardPresenter::EMPTY_SELECTION]),
