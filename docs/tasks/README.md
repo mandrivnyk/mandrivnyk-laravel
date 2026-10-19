@@ -434,7 +434,7 @@
 | P-377 | [Мертва умова в кроці доставки](P-377-the-script-header-lies-about-where-the-match-comes-from.md) | porter | done |
 | P-378 | [Звіт на диску не бреше](P-378-the-report-on-disk-says-sixty-four-cards.md) | porter | done |
 | P-379 | [Рядок міграції без файла](P-379-a-migration-row-with-no-file-and-no-history.md) | porter | done |
-| P-380 | [Як влаштований проєкт](P-380-the-project-explains-how-it-is-built.md) | porter | todo |
+| P-380 | [Як влаштований проєкт](P-380-the-project-explains-how-it-is-built.md) | porter | review |
 | P-381 | [Збірка JS без ужитку](P-381-the-javascript-toolchain-builds-nothing-anyone-serves.md) | porter | todo |
 | P-382 | [Недоставлене повідомлення видно](P-382-a-notice-that-never-went-looks-like-one-that-did.md) | porter | review |
 
