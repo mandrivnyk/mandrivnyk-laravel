@@ -51,6 +51,22 @@ class NovaPoshtaShopClockTest extends TestCase
         $this->assertSame('03:30', $after->setTimezone('Europe/Kyiv')->format('H:i'));
     }
 
+    /**
+     * The owner's decision of 2026-10-19: the zone belongs to the SCHEDULE, not to one task of it. There is one task
+     * today, so the difference is invisible - which is why it would still be invisible when someone adds a second one.
+     */
+    public function test_a_task_nobody_gave_a_zone_to_is_read_on_the_shop_clock_as_well(): void
+    {
+        $added = app(Schedule::class)->command('inspire')->dailyAt('03:30');
+
+        $this->assertSame('Europe/Kyiv', (string) $added->timezone);
+        $this->assertSame(
+            '2026-10-29 01:30:00',
+            $added->nextRunDate(CarbonImmutable::parse('2026-10-28 12:00:00', 'UTC'))->setTimezone('UTC')->toDateTimeString(),
+            'after the clocks change its local 03:30 has moved in UTC too',
+        );
+    }
+
     public function test_the_console_and_the_screen_name_one_load_by_one_time_and_the_zone(): void
     {
         // 21:18 UTC on the 18th is 00:18 on the 19th in Kyiv: the pair that parted by a day.

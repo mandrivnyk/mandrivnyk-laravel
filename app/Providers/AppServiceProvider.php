@@ -24,6 +24,7 @@ use App\Modules\Orders\Console\Commands\OrdersVerifyCommand;
 use App\Modules\Orders\Etl\LegacyOrderRepository;
 use App\Modules\Orders\Etl\LegacyOrderSource;
 use App\Modules\Orders\Labels\OrderStatusLabels;
+use App\Modules\Rental\ShopTime;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderStatusLabel;
 use App\Modules\Orders\Policies\OrderPolicy;
@@ -111,6 +112,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // P-369: "at night" is counted on the clock of the shop, so the whole SCHEDULE is read in that
+        // zone, not one task of it: Illuminate\Foundation\Console\Kernel::scheduleTimezone() reads this
+        // key, so every task gets the zone, including the next one someone adds. The zone itself still
+        // lives in one place (config/shop.php, through ShopTime), and `app.timezone` stays UTC, which is
+        // the zone time is STORED in. Set here rather than in config/app.php: a config file cannot read
+        // another one, and a second literal would be a second source.
+        config(['app.schedule_timezone' => ShopTime::zone()]);
+
         // M-15: on dev `migrate` runs only with --path. Replacing the binding rather
         // than adding a command keeps every option of the original and leaves no second
         // `migrate` to pick the wrong one from.
