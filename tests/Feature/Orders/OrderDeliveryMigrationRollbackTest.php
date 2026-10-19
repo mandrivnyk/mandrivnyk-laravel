@@ -20,7 +20,10 @@ class OrderDeliveryMigrationRollbackTest extends TestCase
 {
     use RollsBackMigrationFiles;
 
-    private const MIGRATIONS = ['2026_10_02_000002_add_delivery_to_orders'];
+    // P-368: 000001 of 2026_10_19 hangs its two key columns after these, so it goes back with them (the helper's contract).
+    private const MIGRATIONS = ['2026_10_02_000002_add_delivery_to_orders', '2026_10_19_000001_add_directory_keys_to_orders_delivery'];
+
+    private const KEYS = ['delivery_city_ref', 'delivery_branch_ref'];
 
     private const COLUMNS = ['delivery_method', 'delivery_city', 'delivery_branch_name', 'delivery_branch_address', 'delivery_address'];
 
@@ -51,7 +54,7 @@ class OrderDeliveryMigrationRollbackTest extends TestCase
         foreach (self::COLUMNS as $c) {
             $this->assertNotContains($c, $after);
         }
-        $this->assertSame(array_values(array_diff($orderColumnsBefore, self::COLUMNS)), $after, 'only the five columns are gone');
+        $this->assertSame(array_values(array_diff($orderColumnsBefore, self::COLUMNS, self::KEYS)), $after, 'only the five columns and the two keys are gone');
         $this->assertSame($clientColumns, Schema::getColumnListing('clients'));
         $this->assertSame('Відділення 1', DB::table('clients')->where('id', $client->id)->value('np_branch'));
 

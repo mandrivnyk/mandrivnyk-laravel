@@ -126,6 +126,9 @@ final class OrderCardPresenter
 
     public const DELIVERY_NOT_RECORDED = 'не вказано';
 
+    /** P-368: what the manager reads when the visitor picked the city or the branch from the list, not typed it; the key itself is not shown. */
+    public const DELIVERY_PICKED = 'уточнено зі списку Нової Пошти';
+
     private const DELIVERY_METHOD = [
         'pickup' => 'Самовивіз',
         'nova_poshta' => 'Відділення Нової Пошти',
@@ -449,6 +452,7 @@ final class OrderCardPresenter
             'Місто' => $order->delivery_city,
             'Відділення' => $order->delivery_branch_name,
             'Адреса відділення' => $order->delivery_branch_address,
+            'Вибір' => filled($order->delivery_city_ref) || filled($order->delivery_branch_ref) ? self::DELIVERY_PICKED : null,
             'Адреса доставки' => $order->delivery_address,
         ], fn ($value) => filled($value));
 

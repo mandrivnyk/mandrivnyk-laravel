@@ -43,7 +43,7 @@ use LogicException;
 #[Fillable([
     'site', 'customer_id', 'status', 'channel', 'pickup_location_id', 'return_location_id',
     'currency', 'total_amount', 'discount_amount', 'discount_reason', 'shipping_amount',
-    'delivery_method', 'delivery_city', 'delivery_branch_name', 'delivery_branch_address', 'delivery_address',
+    'delivery_method', 'delivery_city', 'delivery_city_ref', 'delivery_branch_name', 'delivery_branch_ref', 'delivery_branch_address', 'delivery_address',
     'comment', 'legacy_id', 'number',
     'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'deposit_custom_amount', 'deposit_custom_note',
 ])]

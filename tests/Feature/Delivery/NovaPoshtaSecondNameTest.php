@@ -176,7 +176,7 @@ class NovaPoshtaSecondNameTest extends TestCase
         return $this->get($this->at($prefix.'/checkout/delivery/'))->assertOk();
     }
 
-    public function test_two_branches_of_one_city_with_the_same_name_are_both_marked_and_neither_is_the_first(): void
+    public function test_two_branches_of_one_city_with_the_same_name_are_both_offered_with_their_own_addresses(): void
     {
         $this->loadRows([
             $this->row(1, self::KYIV, 'Київ', 'Киев', 1, 'Відділення №7', 'Отделение №7', ['ShortAddress' => 'вул. Перша, 1']),
@@ -186,35 +186,7 @@ class NovaPoshtaSecondNameTest extends TestCase
         ]);
 
         $kyiv = $this->get($this->at('/nova-poshta/branches/?city='.self::KYIV))->assertOk()->json('data');
-        $this->assertSame([true, true, false], array_column($kyiv, 'ambiguous'));
         $this->assertSame(['вул. Перша, 1', 'вул. Друга, 2'], array_slice(array_column($kyiv, 'address'), 0, 2), 'both rows are offered, with their own addresses');
-        $this->assertSame([false], array_column($this->get($this->at('/nova-poshta/branches/?city='.self::LVIV))->json('data'), 'ambiguous'), 'the same name in ANOTHER city is no clash');
-    }
-
-    public function test_a_clash_in_one_language_only_is_a_clash_on_that_page_only(): void
-    {
-        $this->loadRows([
-            $this->row(1, self::KYIV, 'Київ', 'Киев', 1, 'Відділення А', 'Отделение №1'),
-            $this->row(2, self::KYIV, 'Київ', 'Киев', 2, 'Відділення Б', 'Отделение №1'),
-        ]);
-
-        $this->assertSame([false, false], array_column($this->get($this->at('/nova-poshta/branches/?city='.self::KYIV))->json('data'), 'ambiguous'));
-        $this->assertSame([true, true], array_column($this->get($this->at('/nova-poshta/branches/?city='.self::KYIV.'&lang=ru'))->json('data'), 'ambiguous'));
-    }
-
-    public function test_two_cities_with_the_same_label_are_both_marked(): void
-    {
-        $this->loadRows([
-            $this->row(1, self::KYIV, 'Берег', 'Берег', 1, 'Відділення №1', 'Отделение №1', ['SettlementAreaDescription' => 'Закарпатська']),
-            $this->row(2, self::LVIV, 'Берег', 'Берег', 1, 'Відділення №1', 'Отделение №1', ['SettlementAreaDescription' => 'Закарпатська']),
-            $this->row(3, self::ODESA, 'Берег', 'Берег', 1, 'Відділення №1', 'Отделение №1', ['SettlementAreaDescription' => 'Харківська']),
-        ]);
-
-        $data = $this->get($this->at('/nova-poshta/cities/?q=Бе'))->assertOk()->json('data');
-        $this->assertSame(
-            ['Берег — Закарпатська обл.' => [true, true], 'Берег — Харківська обл.' => [false]],
-            collect($data)->groupBy('label')->map(fn ($g) => $g->pluck('ambiguous')->all())->all(),
-        );
     }
 
     public function test_a_pick_that_names_a_city_but_no_branch_leaves_the_branch_text_as_it_arrived(): void

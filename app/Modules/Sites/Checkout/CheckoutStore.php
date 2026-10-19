@@ -33,7 +33,7 @@ final class CheckoutStore
         $this->session->put(self::KEY.'.contact', $contact);
     }
 
-    /** @param array{method: string, city: string, branch_name: string, branch_address: string, address: string} $delivery */
+    /** @param array{method: string, city: string, branch_name: string, branch_address: string, address: string, city_ref?: string, branch_ref?: string} $delivery P-368: the keys ride along with the text */
     public function putDelivery(array $delivery): void
     {
         $this->session->put(self::KEY.'.delivery', $delivery);

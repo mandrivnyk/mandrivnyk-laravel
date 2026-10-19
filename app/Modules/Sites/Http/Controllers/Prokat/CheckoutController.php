@@ -31,6 +31,10 @@ use Throwable;
  *   directory's own names into the same three fields; when it is empty or stale the page is exactly what it was
  *   in P-342 - plain text - and the request goes through. The page never asks the carrier's server.
  *
+ * P-368: the keys of a pick that the directory knows ({@see self::pickedFromDirectory()}) go on into the order
+ * (`delivery_city_ref`, `delivery_branch_ref`); typed text, a stale directory or a key nobody knows leaves them empty. Nothing
+ * here asks the carrier to check the pair (legacy did, and refused the order when the carrier did not answer; ADR 0010 does not).
+ *
  * Every step needs a cart with a line in it (else the cart page), and every step after the first needs
  * the one before it. `success` and `error` hold no state and answer the same to anyone.
  */
@@ -78,7 +82,7 @@ class CheckoutController extends StorefrontController
         return $this->guarded($request, 'contact', fn (CartPage $cart, CheckoutStore $store) => $this->view($request, 'delivery', [
             'values' => $store->delivery() ?? self::emptyDelivery(),
             'problems' => [],
-        ] + $this->directoryFor()));
+        ] + $this->directoryFor($store->delivery() ?? [])));
     }
 
     public function saveDelivery(Request $request): Response|RedirectResponse
@@ -92,6 +96,7 @@ class CheckoutController extends StorefrontController
             $problems = [];
             $method = DeliveryMethod::tryFrom($values['method']);
             $refs = ['city_ref' => trim((string) $request->input('city_ref')), 'branch_ref' => trim((string) $request->input('branch_ref'))];
+            $values += ['city_ref' => '', 'branch_ref' => ''];
             if ($method === DeliveryMethod::NovaPoshtaBranch) {
                 $values = $this->pickedFromDirectory($values, $refs);
             }
@@ -152,6 +157,7 @@ class CheckoutController extends StorefrontController
             try {
                 (new PlaceSiteRequest)($contact, $lines, new DeliveryCorrection(
                     DeliveryMethod::from($delivery['method']), $delivery['city'], $delivery['branch_name'], $delivery['branch_address'], $delivery['address'],
+                    ($delivery['city_ref'] ?? '') === '' ? null : $delivery['city_ref'], ($delivery['branch_ref'] ?? '') === '' ? null : $delivery['branch_ref'],
                 ), $comment === '' ? null : $comment);
             } catch (Throwable $e) {
                 report($e);
@@ -227,10 +233,12 @@ class CheckoutController extends StorefrontController
         $picked = app(Directory::class)->pick($refs['city_ref'], $refs['branch_ref']);
         if ($picked['city'] !== null) {
             $values['city'] = $picked['city']->name;
+            $values['city_ref'] = $picked['city']->ref;
         }
         if ($picked['branch'] !== null) {
             $values['branch_name'] = $picked['branch']->name;
             $values['branch_address'] = (string) $picked['branch']->address;
+            $values['branch_ref'] = $picked['branch']->ref;
         }
 
         return $values;

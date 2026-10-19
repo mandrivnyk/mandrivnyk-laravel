@@ -263,6 +263,14 @@ final class EditOrder
         ]);
         $now = self::deliveryWords($to['delivery_method'], $to);
 
+        // P-368: a hand edit says nothing of the carrier's keys. A key still belongs to the text it was picked with, so it
+        // stays while that text (the city for the city's key, the branch name for the branch's) is unchanged, else it goes.
+        if (! $delivery->saysRefs()) {
+            $kept = $to['delivery_method'] === DeliveryMethod::NovaPoshtaBranch->value;
+            $to['delivery_city_ref'] = $kept && $order->delivery_city === $to['delivery_city'] ? $order->delivery_city_ref : null;
+            $to['delivery_branch_ref'] = $kept && $order->delivery_branch_name === $to['delivery_branch_name'] ? $order->delivery_branch_ref : null;
+        }
+
         if ($was === $now && $order->delivery_method?->value === $to['delivery_method']) {
             return null;
         }
