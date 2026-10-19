@@ -99,7 +99,7 @@ class PowersDecideAccessTest extends TestCase
         sort($everything);
 
         $full = $this->allowedFor(User::factory()->fullAccess()->create());
-        $this->assertCount(47, $full, '34 abilities and 8 screens, as before, P-380 the page about how the project is built under Development, P-354 the directory screen under Setup, and the roles screen of P-258, the users screen of P-259 and the journals screen of P-280 (full access only)');
+        $this->assertCount(48, $full, '34 abilities and 8 screens, as before, P-383 the instruction page and P-380 the page about how the project is built under Development, P-354 the directory screen under Setup, and the roles screen of P-258, the users screen of P-259 and the journals screen of P-280 (full access only)');
         $this->assertSame($everything, $full);
 
         $this->assertSame([], $this->allowedFor(User::factory()->staff()->create(['role' => UserRole::CatalogueOnly])), 'catalogue only: none of the 49, as before');

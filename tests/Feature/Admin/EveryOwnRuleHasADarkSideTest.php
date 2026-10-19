@@ -77,6 +77,8 @@ class EveryOwnRuleHasADarkSideTest extends TestCase
     private const NO_PAINT = [
         'css/filament/admin-filters.css',
         'css/filament/how-rental-works.css',
+        // P-383: the instruction page paints no colour at all (opacity and currentColor only).
+        'css/filament/new-project.css',
         'css/filament/orders/order-form.css',
         'css/filament/rental/board-groups.css',
         'css/filament/rental/issuance-row.css',

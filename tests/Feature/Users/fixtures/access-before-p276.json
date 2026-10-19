@@ -46,6 +46,7 @@
         "screen App\\Filament\\Pages\\Development",
         "screen App\\Filament\\Pages\\HowItIsBuilt",
         "screen App\\Filament\\Pages\\Journal",
+        "screen App\\Filament\\Pages\\NewProjectInstruction",
         "screen App\\Filament\\Resources\\Roles\\RoleResource",
         "screen App\\Filament\\Resources\\Users\\UserResource",
         "screen App\\Modules\\Customers\\Filament\\Resources\\Clients\\ClientResource",
@@ -184,6 +185,7 @@
     "only development": [
         "screen App\\Filament\\Pages\\Development",
         "screen App\\Filament\\Pages\\HowItIsBuilt",
+        "screen App\\Filament\\Pages\\NewProjectInstruction",
         "screen App\\Modules\\Rental\\Filament\\Pages\\CatalogueAttributesScreen",
         "screen App\\Modules\\Rental\\Filament\\Pages\\HowRentalWorks",
         "screen App\\Modules\\Rental\\Filament\\Pages\\RentalCatalogue",

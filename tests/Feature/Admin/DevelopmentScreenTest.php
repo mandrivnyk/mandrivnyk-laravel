@@ -113,7 +113,7 @@ class DevelopmentScreenTest extends TestCase
         $last = end($groups);
         $this->assertSame('Проєкт', $last->getLabel());
         // P-380 added the page that explains the project right after it; the group holds the project's own pages and nothing of the business.
-        $this->assertSame(['Розробка', 'Як влаштований проєкт'], collect($last->getItems())->map(fn ($item) => $item->getLabel())->values()->all());
+        $this->assertSame(['Розробка', 'Як влаштований проєкт', 'Інструкція нового проекту'], collect($last->getItems())->map(fn ($item) => $item->getLabel())->values()->all());
         foreach (array_slice($groups, 0, -1) as $group) {
             foreach ($group->getItems() as $item) {
                 $this->assertNotSame('Розробка', $item->getLabel());
