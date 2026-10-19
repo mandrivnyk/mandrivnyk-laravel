@@ -9,6 +9,7 @@ use App\Support\Docs\TaskCatalogue;
 use App\Support\Docs\TaskCorpus;
 use App\Support\Docs\TaskDatesChoice;
 use App\Support\Docs\TaskDatesRefresh;
+use App\Support\Docs\UnpushedCommits;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -124,6 +125,13 @@ class Development extends Page
 
         $notification = Notification::make()->body($result->message);
         $result->ok ? $notification->success()->send() : $notification->danger()->persistent()->send();
+    }
+
+    /** P-373: commits of main that exist only here; read from git on every request, never cached. */
+    #[Computed]
+    public function unpushed(): UnpushedCommits
+    {
+        return UnpushedCommits::measure((string) config('development.git_root'));
     }
 
     /** P-82: waiting, modules and returns; independent of the filters of the card list. */

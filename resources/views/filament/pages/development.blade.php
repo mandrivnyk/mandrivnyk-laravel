@@ -21,6 +21,12 @@
             Каталог карток <code>docs/tasks</code> не знайдено ({{ $catalogue->dir }}). Це не означає, що карток нуль: екран просто не має звідки їх прочитати.
         </div>
     @else
+        {{-- P-373: the lag of the copy in GitHub, as a number and a sentence; zero reads as fine, "unknown" is not zero. --}}
+        @php $unpushed = $this->unpushed; @endphp
+        <div class="{{ $unpushed->state === 'fresh' ? 'dev-notice' : 'dev-notice dev-notice-warn' }}" data-unpushed="{{ $unpushed->state }}">
+            {{ $unpushed->sentence() }}
+        </div>
+
         {{-- M-14: the button rebuilds the commit data into storage/app and never into the repository. --}}
         @if ($dates === null)
             <div class="dev-notice">

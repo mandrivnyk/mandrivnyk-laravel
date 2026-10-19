@@ -26,4 +26,7 @@ return [
     // derive it from. Empty means no links, only text.
     'repo_url' => env('DEVELOPMENT_REPO_URL'),
     'repo_branch' => env('DEVELOPMENT_REPO_BRANCH', 'main'),
+    // P-373: the repository whose `main` is compared with `origin/main` for the lag counter.
+    // A setting only so that tests can point at a throwaway repository.
+    'git_root' => base_path(),
 ];
