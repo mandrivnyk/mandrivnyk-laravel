@@ -3,7 +3,7 @@
 namespace App\Support\Docs;
 
 /**
- * docs/tasks/M-01-tasks-check-command.md, "Правила перевірки". Rules 1-9, 16, 17, 19, 21-26 are
+ * docs/tasks/M-01-tasks-check-command.md, "Правила перевірки". Rules 1-9, 16, 17, 19, 21-29 are
  * blocking, 10-15 are warnings. Rule numbers are labels, not a priority.
  *
  * A defect is reported by exactly one rule, so one broken thing is one
@@ -75,6 +75,7 @@ final class TaskChecker
         $this->ruleClosedNotBeforeCreated($corpus, $dates, $f);
         $this->ruleDatesMatchCards($corpus, $dates, $f);
         $this->ruleCardReferencesExist($corpus, $f);
+        $this->ruleRemainderWaitsForOpenCard($corpus, $f);
 
         return $f;
     }
@@ -707,6 +708,31 @@ final class TaskChecker
                         $f[] = new Finding('27', Finding::BLOCK, TaskCorpus::displayPath($path), $i + 1,
                             "names card [{$id}], which does not exist");
                     }
+                }
+            }
+        }
+    }
+
+    /**
+     * Rule 29 (P-371): a row of the remainder (docs/tasks/BACKLOG.md) whose blocker names a card
+     * waits for that card, so the card must still be unfinished. BACKLOG is in NOT_CARDS, which
+     * made every other check pass it by; its own rule (a row goes when it becomes a card) had no
+     * guard and the volume diverged sixteen times. A done or cancelled card is no blocker.
+     * A card that does not exist is rule 27's. Reads files only (M-03).
+     */
+    private function ruleRemainderWaitsForOpenCard(TaskCorpus $corpus, array &$f): void
+    {
+        $remainder = BacklogRemainder::load($corpus->dir);
+        if ($remainder === null) {
+            return;
+        }
+        $byId = $corpus->byId();
+        foreach ($remainder->rows as $row) {
+            foreach ($row['cards'] as $id) {
+                $status = isset($byId[$id]) ? $byId[$id]->status() : null;
+                if ($status === 'done' || $status === 'скасовано') {
+                    $f[] = new Finding('29', Finding::BLOCK, TaskCorpus::displayPath($corpus->dir.'/'.BacklogRemainder::FILE), $row['line'],
+                        "row [{$row['item']}] waits for [{$id}], which is {$status}: the blocker is gone, so the row is either done or has another blocker");
                 }
             }
         }

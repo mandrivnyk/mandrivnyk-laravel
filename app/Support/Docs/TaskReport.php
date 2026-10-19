@@ -34,6 +34,9 @@ final class TaskReport
 
         $out = ["# Звіт про стан робіт\n", 'Прочитано карток: '.count($cards).".\n"];
         $out[] = $this->milestones($cards, $milestones, $kinds);
+        if (($remainder = $this->remainder($corpus, $cards)) !== '') {
+            $out[] = $remainder;
+        }
         $out[] = $this->kinds($cards, $kinds);
         $out[] = $this->returns($cards);
         $out[] = $this->time($cards, $dates, $datesSkipReason, $today);
@@ -81,6 +84,38 @@ final class TaskReport
             }
             $s .= "| {$m} | ".implode(' | ', $row)." |\n";
         }
+
+        return $s;
+    }
+
+    /**
+     * P-371: the remainder is not cards. "How much is left" has two answers that are not the same
+     * thing, so the report prints both with their formulas and never one under that name. The
+     * second is printed only where the directory has a BACKLOG.md to count.
+     *
+     * @param  list<TaskCard>  $cards
+     */
+    private function remainder(TaskCorpus $corpus, array $cards): string
+    {
+        $remainder = BacklogRemainder::load($corpus->dir);
+        if ($remainder === null) {
+            return '';
+        }
+
+        $total = count($cards);
+        $done = count(array_filter($cards, fn (TaskCard $c) => $c->status() === 'done'));
+        $cancelled = count(array_filter($cards, fn (TaskCard $c) => $c->status() === self::CANCELLED));
+        $open = $total - $done - $cancelled;
+
+        $by = [];
+        foreach ($remainder->bySection() as $section => $n) {
+            $by[] = "{$section} {$n}";
+        }
+
+        $s = "### Скільки лишилося: два різні числа\n\n";
+        $s .= "- відкритих карток: {$open} = {$total} усього − {$done} done − {$cancelled} скасовано (робота, що вже має «Готово, коли»)\n";
+        $s .= '- пунктів залишку: '.$remainder->count().' = рядків таблиць у BACKLOG.md з колонкою «Блокувальник», довідник блокувальників не рахується (робота, що ще не стала карткою'.($by === [] ? '' : '; за розділами: '.implode(', ', $by)).")\n\n";
+        $s .= "Це різні величини: пункт залишку не є карткою, а відкрита картка не є пунктом залишку. Жодне з двох чисел саме по собі не відповідає на «скільки лишилося».\n";
 
         return $s;
     }
