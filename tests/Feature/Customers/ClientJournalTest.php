@@ -218,7 +218,7 @@ class ClientJournalTest extends TestCase
         $text = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($html))));
 
         $this->assertStringContainsString('Виправлення даних', $text);
-        $this->assertStringContainsString('15.01.2026 12:00 Марія Менеджер Телефон: «+38 (050) 000-00-01» → «+38 (067) 111-22-33» #100100000 (провізорний)', $text);
+        $this->assertStringContainsString('15.01.2026 12:00 Марія Менеджер Телефон: «+38 (050) 000-00-01» → «+38 (067) 111-22-33» 100000 (провізорний)', $text);
         $this->assertStringContainsString(\App\Modules\Orders\Filament\Resources\Orders\OrderResource::getUrl('view', ['record' => $order]), $html, 'the order is a link to its card');
     }
 

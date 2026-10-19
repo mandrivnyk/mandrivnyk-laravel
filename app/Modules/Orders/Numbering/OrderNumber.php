@@ -48,6 +48,12 @@ final class OrderNumber
             return null;
         }
 
+        // P-370: the prefix is the shop's format of a number the shop has issued; a provisional
+        // number is not yet the shop's, so it is shown bare (100000, not #100100000).
+        if (self::isProvisional($number)) {
+            return (string) $number;
+        }
+
         $format ??= RentalShopSetting::current()->order_number_format;
 
         if (! str_contains($format, RentalShopSetting::ORDER_ID_PLACEHOLDER)) {
@@ -89,6 +95,7 @@ final class OrderNumber
             }
         }
 
-        return array_values(array_unique($found));
+        // P-370: no order has a number below 1; the prefix `100` stripped from `100000` leaves `000`.
+        return array_values(array_unique(array_filter($found, fn (int $n): bool => $n >= 1)));
     }
 }

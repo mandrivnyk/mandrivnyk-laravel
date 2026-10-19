@@ -136,13 +136,14 @@ class OrderProvisionalNumberTest extends TestCase
         session()->forget('filament.notifications');
 
         $list = $this->get(OrderResource::getUrl('index'))->assertOk()->getContent();
-        $this->assertStringContainsString('#100100000', $list);
+        $this->assertMatchesRegularExpression('/100000\s*\(провізорний\)/u', $list);
+        $this->assertStringNotContainsString('#100100000', $list, 'P-370: no prefix on a provisional number');
         $this->assertStringContainsString('(провізорний)', $list);
         $this->assertSame(1, substr_count($list, '(провізорний)'), 'only the order of ours is marked, not the migrated one');
         $this->assertStringContainsString('#1002047', $list);
 
         $card = $this->get(OrderResource::getUrl('index').'?order='.$order->id)->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('/data-order-heading-number>\s*Замовлення #100100000 \(провізорний\)\s*</', $card);
+        $this->assertMatchesRegularExpression('/data-order-heading-number>\s*Замовлення 100000 \(провізорний\)\s*</', $card);
         $this->assertStringContainsString(e(OrderCardPresenter::NUMBER_PROVISIONAL_NOTE), $card);
         $this->assertStringNotContainsString('<dt>Номер</dt>', $card, 'P-240: the number is in the title only');
         $this->assertStringContainsString('зміниться при перемиканні', $card);

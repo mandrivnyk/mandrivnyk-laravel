@@ -76,6 +76,28 @@ class OrderNumberTest extends TestCase
         $this->get(OrderResource::getUrl('view', ['record' => $order]))->assertSee('#1002050');
     }
 
+    public function test_a_provisional_number_is_shown_bare_six_digits_and_the_boundary_is_where_it_says(): void
+    {
+        $bare = OrderNumber::format(100000);
+        $this->assertSame('100000', $bare);
+        $this->assertSame(6, strlen($bare));
+        $this->assertSame('#1002047', OrderNumber::format(2047));
+        $this->assertSame('#10099999', OrderNumber::format(99999), 'below the range: still the shop number, with the prefix');
+        $this->assertSame('999999', OrderNumber::format(999999));
+        $this->assertSame('1000000', OrderNumber::format(1000000));
+        $this->assertSame(100000, OrderNumber::PROVISIONAL_FROM);
+    }
+
+    public function test_search_by_three_writings_finds_2047_and_never_yields_zero(): void
+    {
+        foreach (['#1002047', '1002047', '2047'] as $q) {
+            $this->assertContains(2047, OrderNumber::candidates($q), $q);
+        }
+        foreach (['100000', '#100000'] as $q) {
+            $this->assertSame([100000], OrderNumber::candidates($q), $q);
+        }
+    }
+
     public function test_the_format_is_the_setting_not_a_constant(): void
     {
         RentalShopSetting::current()->update(['order_number_format' => 'M-{$order.id}-X']);
