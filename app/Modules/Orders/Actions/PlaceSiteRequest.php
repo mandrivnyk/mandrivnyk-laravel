@@ -11,6 +11,7 @@ use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Rental\Availability\LostDemand;
 use App\Modules\Rental\Models\RentalBooking;
 use Illuminate\Support\Facades\DB;
+use function Illuminate\Support\defer;
 
 /**
  * P-342: what the storefront's checkout does when the visitor presses "send the request". It is NOT a
@@ -74,7 +75,10 @@ final class PlaceSiteRequest
             return $created;
         });
 
-        ($this->notify ?? app(OrderNotifier::class))($placed->order, OrderMoment::Created);
+        // P-376: after the response, not in it - two foreign services at 5 s each must not keep the buyer waiting.
+        // always: the order is already committed, so a response that breaks must not also lose the telling.
+        $notify = $this->notify ?? app(OrderNotifier::class);
+        defer(fn () => $notify($placed->order, OrderMoment::Created), always: true);
 
         return $placed;
     }

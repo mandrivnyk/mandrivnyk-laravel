@@ -24,11 +24,13 @@ use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalBooking;
 use App\Modules\Rental\Models\RentalTariff;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Mail\MailManager;
 use Illuminate\Mail\Transport\LogTransport;
+use Illuminate\Support\Defer\DeferredCallbackCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
@@ -85,6 +87,10 @@ class OrderNotificationsTest extends TestCase
         Mail::fake();
         Http::preventStrayRequests();
         $this->telegramAnswers(Http::response(['ok' => true]));
+
+        // P-376: the telling is deferred until after the response. The tests that call an action directly have no
+        // response to wait for, so here it runs at once; the tests of WHEN it runs call withDefer() themselves.
+        $this->withoutDefer();
     }
 
     private function telegramAnswers(mixed $answer): void
@@ -360,6 +366,65 @@ class OrderNotificationsTest extends TestCase
         $this->assertCount(1, $this->letters());
         $this->assertSame('Мы получили вашу заявку', $this->letters()[0]->envelope()->subject);
         $this->assertCount(1, $this->telegramRequests());
+    }
+
+    public function test_the_checkout_sends_nothing_before_the_response_and_both_messages_after_it(): void
+    {
+        $this->withDefer();
+        $seenWhenTheResponseWasReady = null;
+        Event::listen(RequestHandled::class, function (RequestHandled $e) use (&$seenWhenTheResponseWasReady) {
+            if ($e->request->is('*checkout/confirm*')) {
+                $seenWhenTheResponseWasReady = ['http' => Http::recorded()->count(), 'mail' => count(Mail::sent(CustomerLetter::class))];
+            }
+        });
+
+        $this->post($this->at('/ru/cart/add/'), ['product' => 'nt-tent', 'from' => self::FROM, 'to' => self::TO, 'quantity' => 1])->assertRedirect();
+        $this->post($this->at('/ru/checkout/'), ['name' => 'Тест', 'phone' => '+38 (050) 123-45-67', 'email' => 'buyer@example.test'])->assertStatus(303);
+        $this->post($this->at('/ru/checkout/delivery/'), ['method' => 'pickup'])->assertStatus(303);
+        $this->post($this->at('/ru/checkout/confirm/'), ['comment' => ''])->assertRedirect($this->at('/ru/checkout/success/'));
+
+        $this->assertSame(['http' => 0, 'mail' => 0], $seenWhenTheResponseWasReady, 'when the response was ready nothing had been sent');
+        $this->assertCount(1, $this->telegramRequests(), 'after the response the manager is told');
+        $this->assertCount(1, $this->letters(), 'after the response the buyer is told');
+    }
+
+    public function test_taking_in_hand_sends_nothing_until_the_deferred_work_runs(): void
+    {
+        $order = $this->place('uk');
+        $user = User::factory()->create();
+        $this->assertCount(1, $this->letters());
+
+        $this->withDefer();
+        (new TransitionOrder)($order, OrderStatus::Processing, $user);
+        $this->assertCount(1, $this->letters(), 'the transition is written, the letter is not yet sent');
+
+        app(DeferredCallbackCollection::class)->invoke();
+        $this->assertCount(2, $this->letters());
+    }
+
+    public function test_the_telling_survives_a_response_that_breaks_after_the_order_is_written(): void
+    {
+        $this->withDefer();
+        $this->place('uk');
+        $this->assertCount(0, $this->telegramRequests());
+
+        // What the middleware does for a response of 500: only the callbacks marked always are run.
+        app(DeferredCallbackCollection::class)->invokeWhen(fn ($callback) => $callback->always);
+
+        $this->assertCount(1, $this->telegramRequests());
+        $this->assertCount(1, $this->letters());
+    }
+
+    public function test_the_letter_of_taking_in_hand_survives_a_response_that_breaks_too(): void
+    {
+        $order = $this->place('uk');
+        $user = User::factory()->create();
+        $this->withDefer();
+        (new TransitionOrder)($order, OrderStatus::Processing, $user);
+
+        app(DeferredCallbackCollection::class)->invokeWhen(fn ($callback) => $callback->always);
+
+        $this->assertCount(2, $this->letters());
     }
 
     public function test_the_channels_serve_only_their_own_recipient(): void

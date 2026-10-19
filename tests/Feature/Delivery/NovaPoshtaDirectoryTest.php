@@ -555,6 +555,12 @@ class NovaPoshtaDirectoryTest extends TestCase
         $this->assertSame(15, $asked, 'two delivery pages, two lists and a pick, in each of three states');
     }
 
+    /** Each exception to the guard below, with its reason; a file joins the list only with a reason in a line. */
+    private const NETWORK_SPEAKERS = [
+        'Loader.php' => 'the carrier directory is loaded by a console command, never by a page',
+        'TelegramChannel.php' => 'P-376: tells the manager through Telegram, deferred until after the response (defer in PlaceSiteRequest and TransitionOrder)',
+    ];
+
     public function test_no_source_of_a_page_reaches_for_the_network(): void
     {
         $files = Finder::create()->files()
@@ -564,8 +570,9 @@ class NovaPoshtaDirectoryTest extends TestCase
         $offenders = [];
         foreach ($files as $file) {
             $scanned++;
-            // P-376: the manager's Telegram message is told after a request is written, it is no page and not the carrier.
-            if (in_array($file->getFilename(), ['Loader.php', 'TelegramChannel.php'], true)) {
+            // Two files speak to the network, each with its reason in NETWORK_SPEAKERS. The name alone proves nothing
+            // about the Telegram one: that it is told only after the response is held by OrderNotificationsTest.
+            if (array_key_exists($file->getFilename(), self::NETWORK_SPEAKERS)) {
                 continue;
             }
             if (preg_match('~\bHttp::|\bcurl_|GuzzleHttp|novaposhta\.ua|fsockopen|stream_socket_client|file_get_contents\(\s*[\'"]https?:~', $file->getContents()) === 1) {
@@ -573,7 +580,7 @@ class NovaPoshtaDirectoryTest extends TestCase
             }
         }
 
-        $this->assertSame([], $offenders, 'only the loader (called by the console command) speaks to the carrier');
+        $this->assertSame([], $offenders, 'no source of a page reaches for the network except the two in NETWORK_SPEAKERS: the loader (run by the console command, speaks to the carrier) and the Telegram channel (told after the response, never in it)');
         $this->assertGreaterThan(40, $scanned);
     }
 

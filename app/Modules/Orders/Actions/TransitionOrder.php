@@ -12,6 +12,7 @@ use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Exceptions\ImportedOrderIsReadOnly;
 use Closure;
 use Illuminate\Support\Facades\DB;
+use function Illuminate\Support\defer;
 use InvalidArgumentException;
 
 /**
@@ -92,7 +93,9 @@ final class TransitionOrder
         });
 
         if ($event !== null && $to === OrderStatus::Processing && $event->from_status === OrderStatus::Request) {
-            app(OrderNotifier::class)($order, OrderMoment::TakenIntoWork);
+            // P-376: after the response, not in it, so the manager does not wait for the letter; always, because the
+            // transition is already committed and must be told even if the response then breaks.
+            defer(fn () => app(OrderNotifier::class)($order, OrderMoment::TakenIntoWork), always: true);
         }
 
         return $event;
