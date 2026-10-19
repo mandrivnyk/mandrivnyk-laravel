@@ -437,7 +437,7 @@
 | P-380 | [Як влаштований проєкт](P-380-the-project-explains-how-it-is-built.md) | porter | done |
 | P-381 | [Збірка JS без ужитку](P-381-the-javascript-toolchain-builds-nothing-anyone-serves.md) | porter | done |
 | P-382 | [Недоставлене повідомлення видно](P-382-a-notice-that-never-went-looks-like-one-that-did.md) | porter | done |
-| P-383 | [Інструкція нового проєкту](P-383-the-page-says-what-transfers-to-a-new-project.md) | porter | review |
+| P-383 | [Інструкція нового проєкту](P-383-the-page-says-what-transfers-to-a-new-project.md) | porter | done |
 
 ## Порядок роботи
 
