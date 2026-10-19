@@ -564,7 +564,8 @@ class NovaPoshtaDirectoryTest extends TestCase
         $offenders = [];
         foreach ($files as $file) {
             $scanned++;
-            if ($file->getFilename() === 'Loader.php') {
+            // P-376: the manager's Telegram message is told after a request is written, it is no page and not the carrier.
+            if (in_array($file->getFilename(), ['Loader.php', 'TelegramChannel.php'], true)) {
                 continue;
             }
             if (preg_match('~\bHttp::|\bcurl_|GuzzleHttp|novaposhta\.ua|fsockopen|stream_socket_client|file_get_contents\(\s*[\'"]https?:~', $file->getContents()) === 1) {

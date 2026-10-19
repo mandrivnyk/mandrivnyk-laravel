@@ -45,7 +45,10 @@ return [
             'port' => env('MAIL_PORT', 2525),
             'username' => env('MAIL_USERNAME'),
             'password' => env('MAIL_PASSWORD'),
-            'timeout' => null,
+            // P-376: the letter to the buyer is sent INSIDE the request that places the order, so an
+            // unanswering mail server would hold the checkout's answer for as long as PHP allows it.
+            // Five seconds, the same bound the Telegram channel takes; `null` here means "no bound".
+            'timeout' => 5,
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
 

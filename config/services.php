@@ -38,6 +38,16 @@ return [
         'fresh_days' => 7,
     ],
 
+    /*
+    | P-376: the Telegram bot that tells the manager of a new request. Both values are secrets: they are read
+    | here from the environment and nowhere else, and are never printed, logged or put in a message. Empty =
+    | the channel is not configured and sends nothing (development, tests).
+    */
+    'telegram' => [
+        'token' => env('TELEGRAM_BOT_TOKEN'),
+        'chat_id' => env('TELEGRAM_CHAT_ID'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

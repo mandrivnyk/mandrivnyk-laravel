@@ -5,6 +5,8 @@ namespace App\Modules\Orders\Actions;
 use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderStatus;
+use App\Modules\Orders\Messaging\OrderMoment;
+use App\Modules\Orders\Messaging\OrderNotifier;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Rental\Availability\LostDemand;
 use App\Modules\Rental\Models\RentalBooking;
@@ -24,6 +26,11 @@ use Illuminate\Support\Facades\DB;
  *  - for every such line the manager gets a conclusion ({@see RequestConclusion}) as an event of the
  *    order, `comment` with no actor, which the card's journal shows as the site's. The visitor is told
  *    none of this.
+ *
+ * P-376: the request is also TOLD, after the write is committed: the buyer gets a letter and the manager a
+ * Telegram message ({@see OrderNotifier}). The language of the page it was placed from is recorded on the order
+ * (`orders.locale`, the application's locale, which the storefront sets from the URL prefix), and the letter is
+ * written in it. A channel that fails costs the request nothing (ADR 0010): the notifier does not throw.
  */
 final class PlaceSiteRequest
 {
@@ -31,6 +38,7 @@ final class PlaceSiteRequest
         private readonly CreateOrder $create = new CreateOrder,
         private readonly LostDemand $lostDemand = new LostDemand,
         private readonly RequestConclusion $conclusion = new RequestConclusion,
+        private readonly ?OrderNotifier $notify = null,
     ) {}
 
     /**
@@ -39,9 +47,10 @@ final class PlaceSiteRequest
      */
     public function __invoke(array $contact, array $lines, DeliveryCorrection $delivery, ?string $comment): CreatedOrder
     {
-        return DB::transaction(function () use ($contact, $lines, $delivery, $comment): CreatedOrder {
+        $placed = DB::transaction(function () use ($contact, $lines, $delivery, $comment): CreatedOrder {
             $created = ($this->create)(null, null, $contact, $lines, OrderStatus::Request, null, OrderChannel::Site, $delivery, $comment);
             $order = $created->order;
+            $order->update(['locale' => OrderNotifier::known(app()->getLocale())]);
 
             foreach (RentalBooking::query()->where('order_id', $order->id)->orderBy('id')->get() as $i => $booking) {
                 if ($created->conflictsByLine[$i]->isEmpty()) {
@@ -64,5 +73,9 @@ final class PlaceSiteRequest
 
             return $created;
         });
+
+        ($this->notify ?? app(OrderNotifier::class))($placed->order, OrderMoment::Created);
+
+        return $placed;
     }
 }

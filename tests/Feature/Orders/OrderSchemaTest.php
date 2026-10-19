@@ -51,7 +51,7 @@ class OrderSchemaTest extends TestCase
     public function test_each_table_has_exactly_the_documented_columns(): void
     {
         $expected = [
-            'orders' => ['id', 'number', 'site', 'customer_id', 'status', 'channel', 'pickup_location_id', 'return_location_id',
+            'orders' => ['id', 'number', 'site', 'customer_id', 'status', 'channel', 'locale', 'pickup_location_id', 'return_location_id', // P-376
                 'currency', 'total_amount', 'discount_amount', 'discount_reason', 'shipping_amount', 'comment',
                 'delivery_method', 'delivery_city', 'delivery_branch_name', 'delivery_branch_address', 'delivery_address',
                 'delivery_city_ref', 'delivery_branch_ref', // P-368
@@ -112,7 +112,7 @@ class OrderSchemaTest extends TestCase
     public function test_nullability_matches_the_document(): void
     {
         $nullable = [
-            'orders' => ['channel', 'pickup_location_id', 'return_location_id', 'discount_reason', 'comment', 'legacy_id',
+            'orders' => ['channel', 'locale', 'pickup_location_id', 'return_location_id', 'discount_reason', 'comment', 'legacy_id',
                 'delivery_method', 'delivery_city', 'delivery_branch_name', 'delivery_branch_address', 'delivery_address', 'number',
                 'delivery_city_ref', 'delivery_branch_ref', // P-368
                 'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'deposit_custom_amount', 'deposit_custom_note'],

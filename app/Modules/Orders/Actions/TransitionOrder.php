@@ -5,6 +5,8 @@ namespace App\Modules\Orders\Actions;
 use App\Models\User;
 use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderStatus;
+use App\Modules\Orders\Messaging\OrderMoment;
+use App\Modules\Orders\Messaging\OrderNotifier;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Exceptions\ImportedOrderIsReadOnly;
@@ -29,6 +31,10 @@ use InvalidArgumentException;
  *
  * Only our own orders (`legacy_id IS NULL`) may change status here (P-85,
  * ADR 0029): an imported one is refused, whatever the target status.
+ *
+ * P-376: taking a request in hand (`request` into `processing`, nothing else) tells the buyer - legacy's
+ * `order.process`, row 3. It is said after the transaction has committed, and the notifier never throws, so
+ * a channel that fails does not undo the transition. Any other step tells nobody (legacy keeps those off).
  *
  * Order's `updating` hook refuses a dirty `status` unless {@see self::isOpenFor()}
  * says this class opened the window for that very order.
@@ -84,6 +90,10 @@ final class TransitionOrder
 
             return $event;
         });
+
+        if ($event !== null && $to === OrderStatus::Processing && $event->from_status === OrderStatus::Request) {
+            app(OrderNotifier::class)($order, OrderMoment::TakenIntoWork);
+        }
 
         return $event;
     }

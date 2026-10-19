@@ -42,7 +42,7 @@ Shop-Script `new → processing → paid → shipped → completed`, і прок
 
 ### `orders`
 
-`id`, `site`, `customer_id`, `status`, `channel`, `pickup_location_id`, `return_location_id`,
+`id`, `site`, `customer_id`, `status`, `channel`, `locale`, `pickup_location_id`, `return_location_id`,
 `currency`, `total_amount`, `discount_amount`, `shipping_amount`, `delivery_method`,
 `delivery_city`, `delivery_branch_name`, `delivery_branch_address`, `delivery_address`, `comment`,
 `legacy_id`, `number`, часові позначки. Поля доставки додані `P-70`, див. розділ «Доставка належить замовленню».
@@ -67,6 +67,9 @@ Shop-Script `new → processing → paid → shipped → completed`, і прок
   поля немає, але розрізнення є в `ADR 0010` («заявка з сайту» проти «підтверджено по
   телефону»), і без нього драбинка нерозрізненна. P-221: nullable — `NULL` значить «канал не названо»,
   а не вгаданий `phone`.
+- **`locale`** (`P-376`) — `varchar(5)`, nullable: мова, якою замовлення оформлено на вітрині (`uk`, `ru`).
+  Лист покупцеві пишеться нею (`ADR 0009`). У перенесених замовлень і в тих, що менеджер прийняв по
+  телефону, порожня, і нічого не дописується заднім числом.
 - **Гроші** — `decimal(15,4)`, як `shop_order` і `rental_bookings`. Не 15,2: `ADR 0015` і
   `rental_bookings.unit_price` уже на чотирьох знаках, а звужувати при перенесенні означає
   втрачати.
