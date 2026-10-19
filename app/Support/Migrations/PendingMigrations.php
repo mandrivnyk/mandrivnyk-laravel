@@ -39,6 +39,22 @@ class PendingMigrations
         return $this->compute($this->files());
     }
 
+    /**
+     * P-379: the opposite direction: rows of the `migrations` table that have no file in the tree.
+     * A fresh database never gets such a row, so it means this database and the repository have
+     * parted. Never cached and not part of the banner: it is asked for by the console only, and
+     * the cache key above is untouched. @return list<string> migration names, sorted
+     */
+    public function orphans(): array
+    {
+        $repository = $this->migrator->getRepository();
+        $ran = $repository->repositoryExists() ? $repository->getRan() : [];
+        $orphans = array_values(array_diff($ran, array_keys($this->files())));
+        sort($orphans);
+
+        return $orphans;
+    }
+
     private function compute(array $files): array
     {
         $repository = $this->migrator->getRepository();

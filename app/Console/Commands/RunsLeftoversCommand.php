@@ -179,19 +179,27 @@ class RunsLeftoversCommand extends Command
         $this->line('== Міграції ==');
         try {
             $pending = app(PendingMigrations::class)->fresh();
+            $orphans = app(PendingMigrations::class)->orphans();
         } catch (\Throwable $e) {
-            $this->warn('Не вдалося прочитати таблицю migrations: про ненакочені міграції нічого сказати не можна.');
+            $this->warn('Не вдалося прочитати таблицю migrations: про міграції нічого сказати не можна.');
 
             return;
         }
+
+        $this->line(sprintf('Рядків migrations без файла: %d. Файлів, не накочених: %d. Нуль і нуль — гаразд.', count($orphans), count($pending)));
         if ($pending === []) {
             $this->line('Ненакочених міграцій немає.');
-
-            return;
+        } else {
+            $this->warn(sprintf('Ненакочених міграцій: %d. Екрани, що спираються на них, дадуть помилку, поки їх не накотять (на dev — лише з --path, M-15):', count($pending)));
+            foreach ($pending as $name) {
+                $this->line('    '.$name);
+            }
         }
-        $this->warn(sprintf('Ненакочених міграцій: %d. Екрани, що спираються на них, дадуть помилку, поки їх не накотять (на dev — лише з --path, M-15):', count($pending)));
-        foreach ($pending as $name) {
-            $this->line('    '.$name);
+        if ($orphans !== []) {
+            $this->warn('P-379: рядки без файла — база й репозиторій розійшлися (свіжа база такого рядка не дістане). Команда їх не прибирає:');
+            foreach ($orphans as $name) {
+                $this->line('    '.$name);
+            }
         }
     }
 

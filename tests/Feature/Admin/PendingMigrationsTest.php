@@ -171,4 +171,38 @@ class PendingMigrationsTest extends TestCase
             ->expectsOutputToContain(self::PROBE)
             ->assertSuccessful();
     }
+
+    /**
+     * P-379: rows of `migrations` with no file. In a test database the migrations build the schema,
+     * so the honest answer there is always zero; the test therefore seeds a row and proves the
+     * mechanism, the state of the real database is read by `runs:leftovers`.
+     */
+    public function test_a_row_with_no_file_is_counted_and_a_clean_database_says_zero(): void
+    {
+        $this->assertSame([], app(PendingMigrations::class)->orphans());
+        $this->artisan('runs:leftovers')
+            ->expectsOutputToContain('Рядків migrations без файла: 0. Файлів, не накочених: 0.')
+            ->assertSuccessful();
+
+        DB::table('migrations')->insert(['migration' => '2099_01_01_000000_p379_no_such_file', 'batch' => 1]);
+
+        $this->assertSame(['2099_01_01_000000_p379_no_such_file'], app(PendingMigrations::class)->orphans());
+        $this->artisan('runs:leftovers')
+            ->expectsOutputToContain('Рядків migrations без файла: 1. Файлів, не накочених: 0.')
+            ->expectsOutputToContain('2099_01_01_000000_p379_no_such_file')
+            ->assertSuccessful();
+    }
+
+    public function test_both_counts_are_independent_and_the_banner_cache_ignores_orphans(): void
+    {
+        $this->openAdmin();   // warm cache: "nothing waits"
+        DB::table('migrations')->insert(['migration' => '2099_01_01_000000_p379_no_such_file', 'batch' => 1]);
+        DB::table('migrations')->where('migration', self::LOST_DEMAND_FILE)->delete();
+
+        $this->assertSame([self::LOST_DEMAND_FILE], app(PendingMigrations::class)->fresh());
+        $this->assertSame(['2099_01_01_000000_p379_no_such_file'], app(PendingMigrations::class)->orphans());
+        $this->artisan('runs:leftovers')
+            ->expectsOutputToContain('Рядків migrations без файла: 1. Файлів, не накочених: 1.')
+            ->assertSuccessful();
+    }
 }
