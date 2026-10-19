@@ -429,14 +429,14 @@
 | P-372 | [Прибирання дерев агентів](P-372-nothing-retires-the-tree-of-a-card-that-closed.md) | porter | todo |
 | P-373 | [Копія роботи поза сервером](P-373-two-days-of-work-exist-in-one-place.md) | porter | done |
 | P-374 | [Перевірка чужих залежностей](P-374-nobody-ever-asked-whether-the-borrowed-code-has-holes.md) | porter | done |
-| P-375 | [Перевірка після зведення](P-375-two-green-cards-made-one-red-build.md) | porter | review |
+| P-375 | [Перевірка після зведення](P-375-two-green-cards-made-one-red-build.md) | porter | done |
 | P-376 | [Повідомлення про заявку](P-376-the-site-promises-a-call-and-wakes-nobody.md) | porter | done |
 | P-377 | [Мертва умова в кроці доставки](P-377-the-script-header-lies-about-where-the-match-comes-from.md) | porter | done |
 | P-378 | [Звіт на диску не бреше](P-378-the-report-on-disk-says-sixty-four-cards.md) | porter | done |
 | P-379 | [Рядок міграції без файла](P-379-a-migration-row-with-no-file-and-no-history.md) | porter | done |
-| P-380 | [Як влаштований проєкт](P-380-the-project-explains-how-it-is-built.md) | porter | review |
+| P-380 | [Як влаштований проєкт](P-380-the-project-explains-how-it-is-built.md) | porter | done |
 | P-381 | [Збірка JS без ужитку](P-381-the-javascript-toolchain-builds-nothing-anyone-serves.md) | porter | todo |
-| P-382 | [Недоставлене повідомлення видно](P-382-a-notice-that-never-went-looks-like-one-that-did.md) | porter | review |
+| P-382 | [Недоставлене повідомлення видно](P-382-a-notice-that-never-went-looks-like-one-that-did.md) | porter | done |
 
 ## Порядок роботи
 
