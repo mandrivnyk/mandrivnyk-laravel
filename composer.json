@@ -47,8 +47,7 @@
             "@php artisan dev"
         ],
         "test": [
-            "@php artisan config:clear --ansi @no_additional_args",
-            "@php artisan test"
+            "@php -r \"fwrite(STDERR, 'P-375: nothing was run here. The one entry for checking everything is tools/verify.sh, run on the HOST: it does the dates, the board check, deps:audit and the suite via tools/test-parallel.sh. This script cannot call it - composer runs inside the container and the entry runs outside it.' . PHP_EOL); exit(1);\""
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
