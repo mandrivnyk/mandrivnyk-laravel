@@ -422,7 +422,7 @@
 | P-365 | [Правило замість копій](P-365-one-value-written-294-times.md) | porter | done |
 | P-366 | [Країна одним обходом](P-366-the-whole-country-answers.md) | porter | done |
 | P-367 | [Свіжий означає повний](P-367-a-load-that-missed-pages-reads-as-fresh.md) | porter | done |
-| P-368 | [Ключ відділення в замовленні](P-368-the-order-throws-away-the-ref-it-receives.md) | porter | todo |
+| P-368 | [Ключ відділення в замовленні](P-368-the-order-throws-away-the-ref-it-receives.md) | porter | review |
 | P-369 | [Час у зоні крамниці](P-369-half-past-three-is-not-night.md) | porter | review |
 | P-370 | [Короткий номер замовлення](P-370-the-number-of-our-own-order-says-100-twice.md) | porter | todo |
 | P-371 | [Залишок знає, що зроблено](P-371-the-remainder-says-the-storefront-does-not-exist.md) | porter | todo |
