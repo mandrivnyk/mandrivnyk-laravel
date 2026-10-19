@@ -7,8 +7,8 @@
  * visitor typing, and the request goes through. A pick is remembered in two hidden keys the server checks again.
  *
  * P-353: the lists come in the language of the page (data-np-lang, sent as ?lang=). A name is matched to a row by its
- * text, so when two rows show the same text (the server says `ambiguous`) NOTHING is picked: the text stays as it was
- * written, no key and no address are set, and a note says so. It never takes "the first".
+ * text, so when two rows show the same text (this script notices it itself, by the text of the option, in fill()) NOTHING
+ * is picked: the text stays as it was written, no key and no address are set, and a note says so. It never takes "the first".
  */
 (function () {
     'use strict';
@@ -50,7 +50,7 @@
             option.value = valueOf(item);
             option.label = labelOf(item);
             list.appendChild(option);
-            if (map[option.value] || item.ambiguous) {
+            if (map[option.value]) {
                 // the same text twice: remembered as a clash, never as one of the two
                 map[option.value] = {ambiguous: true};
             } else {
