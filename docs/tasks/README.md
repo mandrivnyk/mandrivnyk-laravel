@@ -428,12 +428,12 @@
 | P-371 | [Залишок знає, що зроблено](P-371-the-remainder-says-the-storefront-does-not-exist.md) | porter | done |
 | P-372 | [Прибирання дерев агентів](P-372-nothing-retires-the-tree-of-a-card-that-closed.md) | porter | todo |
 | P-373 | [Копія роботи поза сервером](P-373-two-days-of-work-exist-in-one-place.md) | porter | done |
-| P-374 | [Перевірка чужих залежностей](P-374-nobody-ever-asked-whether-the-borrowed-code-has-holes.md) | porter | review |
+| P-374 | [Перевірка чужих залежностей](P-374-nobody-ever-asked-whether-the-borrowed-code-has-holes.md) | porter | done |
 | P-375 | [Перевірка після зведення](P-375-two-green-cards-made-one-red-build.md) | porter | todo |
 | P-376 | [Повідомлення про заявку](P-376-the-site-promises-a-call-and-wakes-nobody.md) | porter | done |
 | P-377 | [Мертва умова в кроці доставки](P-377-the-script-header-lies-about-where-the-match-comes-from.md) | porter | done |
-| P-378 | [Звіт на диску не бреше](P-378-the-report-on-disk-says-sixty-four-cards.md) | porter | review |
-| P-379 | [Рядок міграції без файла](P-379-a-migration-row-with-no-file-and-no-history.md) | porter | todo |
+| P-378 | [Звіт на диску не бреше](P-378-the-report-on-disk-says-sixty-four-cards.md) | porter | done |
+| P-379 | [Рядок міграції без файла](P-379-a-migration-row-with-no-file-and-no-history.md) | porter | review |
 | P-380 | [Як влаштований проєкт](P-380-the-project-explains-how-it-is-built.md) | porter | todo |
 
 ## Порядок роботи
