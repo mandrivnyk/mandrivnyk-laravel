@@ -14,7 +14,7 @@ class DepsAudit extends Command
 {
     protected $signature = 'deps:audit';
 
-    protected $description = 'Check composer (and npm, if a lock file exists) for declared security advisories';
+    protected $description = 'Check composer (and npm, if package.json declares dependencies) for declared security advisories';
 
     public function handle(): int
     {

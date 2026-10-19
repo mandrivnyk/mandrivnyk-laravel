@@ -104,15 +104,6 @@ services:
     volumes:
       - redis-data:/data
 
-  # Збірка фронтенду на вимогу: docker compose run --rm node npm install
-  node:
-    image: node:24-alpine
-    profiles: ["build"]
-    user: "${UID:-1000}:${GID:-1000}"
-    working_dir: /app
-    volumes:
-      - .:/app
-
   # Легасі-БД піднімається лише на час ETL: docker compose --profile legacy up -d legacy-db
   legacy-db:
     image: mariadb:11.8

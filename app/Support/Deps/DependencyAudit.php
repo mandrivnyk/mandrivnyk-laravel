@@ -23,6 +23,11 @@ use Throwable;
  * passes it counts again. A waiver without a date is ignored: a waiver without a date is
  * silence with a signature. Tolerated holes stay in the count and in the text.
  *
+ * JS has a fourth, honest answer: "no JS dependencies" (docs/tasks/P-381). The project builds no JS
+ * and package.json is gone; with nothing declared there is nothing to audit, and that is a zero that
+ * reads as zero. The moment package.json declares a dependency without a lock file the answer goes
+ * back to "unknown": a declared-but-unlocked dependency is exactly what cannot be checked.
+ *
  * Composer is read with --locked: it reads composer.lock and never touches vendor/.
  */
 final class DependencyAudit
@@ -110,6 +115,10 @@ final class DependencyAudit
     private static function js(string $root, Closure $runner, string $bin): array
     {
         if (! is_file($root.'/package-lock.json')) {
+            if (! self::declaresJsDependencies($root)) {
+                return ['state' => self::CLEAN, 'count' => 0, 'tolerated' => 0, 'active' => 0, 'max' => null, 'lines' => [], 'none' => true, 'message' => 'Залежностей JS немає: package.json відсутній чи нічого не оголошує, перевіряти нема що.'];
+            }
+
             return self::unknown('НЕ ПЕРЕВІРЕНО: package-lock.json немає, npm audit без замка не має що читати. Це не нуль дір.');
         }
 
@@ -130,6 +139,25 @@ final class DependencyAudit
         return $holes === []
             ? ['state' => self::CLEAN, 'count' => 0, 'tolerated' => 0, 'active' => 0, 'max' => null, 'lines' => [], 'message' => 'Заявлених дір 0.']
             : self::holes($holes, []);
+    }
+
+    /** Does package.json exist and declare at least one dependency of any kind. An unreadable one counts as declaring: silence is not zero. */
+    private static function declaresJsDependencies(string $root): bool
+    {
+        if (! is_file($root.'/package.json')) {
+            return false;
+        }
+        $manifest = json_decode((string) file_get_contents($root.'/package.json'), true);
+        if (! is_array($manifest)) {
+            return true;
+        }
+        foreach (['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'] as $kind) {
+            if (! empty($manifest[$kind])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** The version composer.lock pins for a package, so the answer can name what was actually audited. */
@@ -220,7 +248,7 @@ final class DependencyAudit
         $c = $r['composer'];
         $j = $r['js'];
         $when = ' Виміряно '.($r['measured_at'] ?? '?').'.';
-        $js = $j['state'] === self::CLEAN ? ' JS: дір 0.' : ($j['state'] === self::HOLES ? " JS: {$j['message']}" : ' JS: '.$j['message']);
+        $js = $j['state'] === self::CLEAN ? (($j['none'] ?? false) ? ' JS: залежностей немає.' : ' JS: дір 0.') : ($j['state'] === self::HOLES ? " JS: {$j['message']}" : ' JS: '.$j['message']);
 
         if ($c['state'] === self::UNKNOWN) {
             return ['unknown', 'PHP: '.$c['message'].' Це не нуль.'.$js.$when];

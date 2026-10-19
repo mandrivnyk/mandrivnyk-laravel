@@ -54,5 +54,5 @@
    й перерахувати історію (ADR 0013).
 
 
-`app`, `queue`, `scheduler`, `mariadb`, `redis` у Docker; `node` (профіль `build`) для Vite;
+`app`, `queue`, `scheduler`, `mariadb`, `redis` у Docker (збірки фронтенду немає: ADR 0019, 0033, `P-381`);
 `legacy-db` (профіль `legacy`) з двома легасі-базами лише на читання. Деталі у `CLAUDE.md`.

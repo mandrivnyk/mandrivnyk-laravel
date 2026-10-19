@@ -29,7 +29,6 @@ PHP, Composer і Node на хості не встановлені. Не запу
 docker compose exec app php artisan <команда>
 docker compose exec app composer <команда>
 docker compose exec app php artisan test
-docker compose run --rm node npm install
 docker compose --profile legacy up -d --wait legacy-db
 docker compose --profile legacy stop legacy-db
 ```
@@ -48,7 +47,12 @@ docker compose exec app ps ax | grep -E 'artisan|paratest'
 І правило, яке вже стояло вище, тепер із причиною: **не знаєш, хто ще нею користується — лиши
 піднятою.** Піднята база коштує памʼяті; зупинена посеред чужого прогону коштує прогону.
 
-- Compose-проєкт `mandrivnyk`; сервіси: app, queue, scheduler, mariadb, redis, node (профіль build), legacy-db (профіль legacy).
+- Compose-проєкт `mandrivnyk`; сервіси: app, queue, scheduler, mariadb, redis,
+  mariadb-test (профіль `test`), legacy-db (профіль `legacy`) — **сім**.
+  Служби `node` більше немає (`P-381`): інструментарій JS нічого не збирав, бо адмінка бере
+  18 стилів із сирих файлів через `FilamentAsset` (`ADR 0019`), вітрина — рукописний
+  `css/storefront.css` (`ADR 0033`), а єдиний споживач `@vite` — стартова сторінка Laravel —
+  має власний запасний шлях і віддає 200 без збірки. **`npm` у цьому проєкті не потрібен.**
 - Тести йдуть на MariaDB, не на SQLite: база `mandrivnyk_app_test`, налаштована в `phpunit.xml`.
   Колація скрізь `utf8mb4_uca1400_ai_ci` — як типова для MariaDB 11.8; вона нечутлива до
   діакритики, тож звірки ETL порівнюють кирилицю через `LIKE BINARY`.

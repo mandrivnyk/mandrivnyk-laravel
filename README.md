@@ -49,12 +49,11 @@ curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/up    # очік�
 Паролі БД треба вписати **до** першого запуску: `mariadb` створює базу під час ініціалізації тому.
 
 Сервіси: `app` (порт 8080), `queue`, `scheduler`, `mariadb` 11.8, `redis`.
-Окремо за профілями: `node` (`build`) для Vite і `legacy-db` (`legacy`) з двома легасі-базами
-лише на читання — його тримають зупиненим.
+Окремо за профілем: `legacy-db` (`legacy`) з двома легасі-базами лише на читання — його тримають
+зупиненим. Збірки фронтенду немає (ADR 0019, 0033): `node` у compose і `package.json` прибрано (`P-381`).
 
 ```bash
 docker compose exec app php artisan test
-docker compose run --rm node npm install
 docker compose --profile legacy up -d --wait legacy-db
 docker compose --profile legacy stop legacy-db
 ```

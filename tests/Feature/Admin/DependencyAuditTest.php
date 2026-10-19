@@ -103,9 +103,33 @@ class DependencyAuditTest extends TestCase
         $this->assertStringContainsString('без дати чи причини терпіння не існує', implode("\n", $r['composer']['lines']));
     }
 
-    public function test_js_without_a_lock_file_is_not_checked_and_not_zero(): void
+    public function test_no_js_dependencies_reads_as_zero_and_says_so(): void
     {
         $r = $this->run_('{"advisories": []}', exit: 0);
+        $this->assertSame('clean', $r['js']['state'], 'no package.json: nothing declared, nothing to check');
+        $this->assertSame(0, $r['js']['count']);
+        $this->assertStringContainsString('Залежностей JS немає', $r['js']['message']);
+        $this->assertStringNotContainsString('НЕ ПЕРЕВІРЕНО', $r['js']['message']);
+        $this->assertFalse(DependencyAudit::failing($r));
+        [$verdict, $sentence] = DependencyAudit::verdict($r);
+        $this->assertSame('ok', $verdict, 'clean PHP and no JS dependencies is "ok", not "partial"');
+        $this->assertStringContainsString('JS: залежностей немає.', $sentence);
+
+        file_put_contents($this->root.'/package.json', '{"private": true, "devDependencies": {}}');
+        $this->assertSame('ok', DependencyAudit::verdict($this->run_('{"advisories": []}', exit: 0))[0], 'a package.json that declares nothing is still nothing');
+    }
+
+    public function test_an_unreadable_package_json_is_not_zero(): void
+    {
+        file_put_contents($this->root.'/package.json', '{not json');
+        $r = $this->run_('{"advisories": []}', exit: 0);
+        $this->assertSame('unknown', $r['js']['state'], 'silence is not zero');
+    }
+
+    public function test_js_without_a_lock_file_is_not_checked_and_not_zero(): void
+    {
+        file_put_contents($this->root.'/package.json', '{"devDependencies": {"vite": "^8.0.0"}}');
+        $r =$this->run_('{"advisories": []}', exit: 0);
         $this->assertSame('unknown', $r['js']['state']);
         $this->assertNull($r['js']['count']);
         $this->assertStringContainsString('НЕ ПЕРЕВІРЕНО', $r['js']['message']);
@@ -140,6 +164,11 @@ class DependencyAuditTest extends TestCase
         $this->assertStringContainsString('data-dependencies="holes"', $html);
         $this->assertStringContainsString('Заявлених дір: 2, найвища вага: high', $html);
 
+        file_put_contents($file, json_encode($this->run_('{"advisories": []}', exit: 0)));
+        $this->assertStringContainsString('data-dependencies="ok"', $get(), 'no JS dependencies and clean PHP: the screen can say ok');
+        $this->assertStringContainsString('JS: залежностей немає.', $get());
+
+        file_put_contents($this->root.'/package.json', '{"devDependencies": {"vite": "^8.0.0"}}');
         file_put_contents($file, json_encode($this->run_('{"advisories": []}', exit: 0)));
         $html = $get();
         $this->assertStringContainsString('data-dependencies="partial"', $html);
