@@ -3,7 +3,7 @@
 namespace App\Support\Docs;
 
 /**
- * docs/tasks/M-01-tasks-check-command.md, "Правила перевірки". Rules 1-9, 16, 17, 19, 21-29 are
+ * docs/tasks/M-01-tasks-check-command.md, "Правила перевірки". Rules 1-9, 16, 17, 19, 21-30 are
  * blocking, 10-15 are warnings. Rule numbers are labels, not a priority.
  *
  * A defect is reported by exactly one rule, so one broken thing is one
@@ -17,10 +17,13 @@ final class TaskChecker
      * @param  ?string  $docsRoot  P-256: directory whose *.md files rule 27 reads; null = the rule does not run
      * @param  ?string  $orderNumberFormat  the order number format from the shop settings (rule 27 must not take
      *                                      `M-2050-X` for a card); null = the built-in default of the setting
+     * @param  bool  $reportFreshness  P-378: run rule 30. Off for the report itself, which prints these findings: a report
+     *                                 that listed its own staleness would be fresh the moment it was written and wrong about itself
      */
     public function __construct(
         private readonly ?string $docsRoot = null,
         private readonly ?string $orderNumberFormat = null,
+        private readonly bool $reportFreshness = false,
     ) {}
 
     /**
@@ -76,6 +79,9 @@ final class TaskChecker
         $this->ruleDatesMatchCards($corpus, $dates, $f);
         $this->ruleCardReferencesExist($corpus, $f);
         $this->ruleRemainderWaitsForOpenCard($corpus, $f);
+        if ($this->reportFreshness) {
+            $this->ruleReportIsFresh($corpus, $f);
+        }
 
         return $f;
     }
@@ -736,6 +742,34 @@ final class TaskChecker
                 }
             }
         }
+    }
+
+    /**
+     * Rule 30 (P-378): REPORT.md is generated (`docs:tasks:report --out`) and stands in NOT_CARDS, so
+     * nothing read it: on 2026-10-19 it said 64 cards for 19 days while the command said 414. The
+     * rule compares the NUMBER on the line `Прочитано карток: N.` with the number of cards read, not the
+     * file date (a date says nothing about the content). No file, or no such line, is not this rule's
+     * (a directory without a report is no failure; a file with the line gone is reported). Reads files only (M-03).
+     */
+    private function ruleReportIsFresh(TaskCorpus $corpus, array &$f): void
+    {
+        $file = $corpus->dir.'/REPORT.md';
+        if (! is_file($file)) {
+            return;
+        }
+        $path = TaskCorpus::displayPath($file);
+        $actual = count($corpus->cards);
+        foreach (preg_split('/\R/u', (string) file_get_contents($file)) as $i => $line) {
+            if (preg_match('/^Прочитано карток: (\d+)\.\s*$/u', $line, $m) === 1) {
+                if ((int) $m[1] !== $actual) {
+                    $f[] = new Finding('30', Finding::BLOCK, $path, $i + 1,
+                        "the report says {$m[1]} cards read, the cards on disk are {$actual}: regenerate it (docs:tasks:report --dates=<file> --out docs/tasks/REPORT.md)");
+                }
+
+                return;
+            }
+        }
+        $f[] = new Finding('30', Finding::BLOCK, $path, 1, 'no line `Прочитано карток: N.` in the report: the freshness cannot be told');
     }
 
     private function statusKnown(TaskCard $card, TaskCorpus $corpus): bool

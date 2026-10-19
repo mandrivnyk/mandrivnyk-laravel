@@ -55,6 +55,7 @@ class DocsTasksCheckCommand extends Command
         '27' => [Finding::BLOCK, 'Кожен ID картки, названий у docs/**.md, існує (номер замовлення не береться за ID)'],
         '28' => [Finding::BLOCK, 'Розділ «Перевірка в браузері» без рядка підсумку («Власникові не лишається нічого.» або «Лишається власникові:»)'],
         '29' => [Finding::BLOCK, 'Рядок залишку (BACKLOG.md) чекає на картку, яка вже done або скасована'],
+        '30' => [Finding::BLOCK, 'Число карток у REPORT.md = число карток, яке дає docs:tasks:report'],
         '10' => [Finding::WARN, 'Картка done, залежність не done'],
         '11a' => [Finding::WARN, 'Вид: невизначено'],
         '11b' => [Finding::WARN, 'Віха: невизначено'],
@@ -180,7 +181,7 @@ class DocsTasksCheckCommand extends Command
         $root = $docs !== null && $docs !== '' ? (string) $docs
             : ($this->option('path') !== null && $this->option('path') !== '' ? null : base_path('docs'));
 
-        return new TaskChecker($root, OrderNumberShape::formatFromSettings());
+        return new TaskChecker($root, OrderNumberShape::formatFromSettings(), true);
     }
 
     /**

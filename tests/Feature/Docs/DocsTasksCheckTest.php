@@ -1075,7 +1075,7 @@ class DocsTasksCheckTest extends TestCase
     {
         [, $out] = $this->run_();
 
-        $this->assertStringContainsString('прочитано 4 карток; блокувальних розбіжностей 0 із 29 правил; 6 пропущено (перевірка неповна); попереджень 0', $out);
+        $this->assertStringContainsString('прочитано 4 карток; блокувальних розбіжностей 0 із 30 правил; 6 пропущено (перевірка неповна); попереджень 0', $out);
     }
 
     public function test_m07_the_summary_does_not_mention_skipping_when_nothing_is_skipped(): void
@@ -1310,7 +1310,8 @@ class DocsTasksCheckTest extends TestCase
     public function test_m12_the_known_non_cards_are_not_mentioned(): void
     {
         foreach (['MILESTONES', 'REPORT', 'BACKLOG', 'DATES', 'OWNER-CHECKS'] as $name) {
-            file_put_contents($this->dir.'/'.$name.'.md', "# {$name}\n");
+            // P-378: REPORT.md is read by rule 30, so the stub carries the line it reads (the fixture holds 4 cards).
+            file_put_contents($this->dir.'/'.$name.'.md', "# {$name}\n".($name === 'REPORT' ? "\nПрочитано карток: 4.\n" : ''));
         }
         file_put_contents($this->dir.'/DATES.tsv', "# built\n");
         $dates = $this->datesFile([['A-01', 0]]);
