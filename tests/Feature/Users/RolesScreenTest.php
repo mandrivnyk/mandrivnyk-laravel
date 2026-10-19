@@ -261,17 +261,29 @@ class RolesScreenTest extends TestCase
         $this->actingAs($user);
 
         $page = Livewire::test(EditRolePage::class, ['record' => $lesser->code]);
-        // Between opening and saving the actor is given a lesser role: the screen is shut to them
-        // (403 on the update request) before any action runs, and nothing is raised.
+        // Between opening and saving the actor is given a lesser role. What is proved is the
+        // consequence, whatever the framework does with the refused request: with APP_DEBUG on
+        // Livewire throws (it has no snapshot to read in a 403 answer), with it off it does not.
         $user->role = $lesser->code;
         try {
             $page->fillForm(['name' => 'Скромна', 'powers' => Power::values()])->call('save');
-            $this->fail('a lesser role saved a role');
         } catch (\InvalidArgumentException) {
-            // Livewire has no snapshot to read in a 403 answer.
+            // The framework's way of reporting the refused request; not the proof.
         }
 
-        $this->assertSame([Power::Orders], $lesser->fresh()->powers());
+        $this->assertSame([Power::Orders], $lesser->fresh()->powers(), 'a lesser role changed a role');
+        $this->assertSame('Скромна', $lesser->fresh()->name);
+        $this->assertSame(1, DB::table('role_powers')->where('role', $lesser->code)->count());
+
+        // Additional, and named as additional: WHICH of the two layers shut the path. Measured with
+        // the screen's guard lifted (canAccess true): the data above stays unchanged anyway, because
+        // UpdateRole refuses as well - but its refusal is SENT, as a notification by
+        // RoleResource::refusal(). Shut by the screen's guard instead, handleRecordUpdate never runs
+        // and nothing is sent. So silence here says the screen's guard did it, and the five
+        // assertNotified() of this file are the same assertion in the positive.
+        // The layer is named by that trace and not by a status: the 403 of the update request cannot
+        // be read from a Livewire test, and the comment this replaced claimed it could.
+        $page->assertNotNotified();
     }
 
     public function test_the_resource_decides_nothing_and_writes_nothing_itself(): void
