@@ -431,7 +431,7 @@
 | P-374 | [Перевірка чужих залежностей](P-374-nobody-ever-asked-whether-the-borrowed-code-has-holes.md) | porter | todo |
 | P-375 | [Перевірка після зведення](P-375-two-green-cards-made-one-red-build.md) | porter | todo |
 | P-376 | [Повідомлення про заявку](P-376-the-site-promises-a-call-and-wakes-nobody.md) | porter | review |
-| P-377 | [Мертва умова в кроці доставки](P-377-the-script-header-lies-about-where-the-match-comes-from.md) | porter | review |
+| P-377 | [Мертва умова в кроці доставки](P-377-the-script-header-lies-about-where-the-match-comes-from.md) | porter | done |
 | P-378 | [Звіт на диску не бреше](P-378-the-report-on-disk-says-sixty-four-cards.md) | porter | todo |
 | P-379 | [Рядок міграції без файла](P-379-a-migration-row-with-no-file-and-no-history.md) | porter | todo |
 | P-380 | [Як влаштований проєкт](P-380-the-project-explains-how-it-is-built.md) | porter | todo |
