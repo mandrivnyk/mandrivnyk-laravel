@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    P-395: the browser tests, apart from the build. phpunit.xml does not list tests/Browser, so
+    `artisan test` never starts a browser; tools/browser.sh runs this file. There is NO <env> block
+    on purpose: the environment is .env.dusk.local, passed by the script, and a value written here
+    could win over it quietly.
+-->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+         backupGlobals="false"
+         processIsolation="false"
+         stopOnFailure="false"
+         cacheDirectory="storage/browser/.phpunit.cache">
+    <testsuites>
+        <testsuite name="Browser">
+            <directory suffix="Test.php">tests/Browser</directory>
+        </testsuite>
+    </testsuites>
+</phpunit>

@@ -1,0 +1,71 @@
+<?php
+
+namespace Tests\Browser;
+
+use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Rental\Models\RentalTariff;
+use Laravel\Dusk\Browser;
+use Tests\Concerns\CreatesStorefrontRecords;
+use Tests\DuskTestCase;
+
+/**
+ * P-395, the first debt: tests/Feature/Sites/RentalPriceTableTest::test_the_ninth_column_fits_a_narrow_screen_by_scrolling_the_box_not_the_page
+ * READS storefront.css and says the rule is there. Here the page is opened at 375 px in a real Chrome and
+ * asked what it measures: the page itself must not slide sideways, and the box around the nine-column table
+ * must be the one that scrolls.
+ */
+class NarrowStorefrontTest extends DuskTestCase
+{
+    use CreatesStorefrontRecords;
+
+    private function categoryWithPricedProducts(string $slug, int $count): CatalogueCategory
+    {
+        $category = $this->category($slug);
+
+        foreach (range(1, $count) as $i) {
+            $product = $this->product(sprintf('%s-m%02d', $slug, $i), uk: "Назва {$slug} {$i}");
+            $category->products()->attach($product->id, ['sort' => $i]);
+            $product->update(['catalogue_category_id' => $category->id]);
+
+            $tariff = RentalTariff::create(['catalogue_product_id' => $product->id, 'currency' => 'UAH', 'price_next' => 55, 'tier_count' => 7]);
+            foreach (range(1, 7) as $day) {
+                $tariff->tiers()->create(['day' => $day, 'price' => $day * 100]);
+            }
+        }
+
+        return $category;
+    }
+
+    public function test_at_375_px_the_page_stays_put_and_the_price_table_box_is_what_scrolls(): void
+    {
+        $this->categoryWithPricedProducts('narrow', 5);
+
+        $this->browse(function (Browser $browser) {
+            $this->viewport($browser, 375, 812);
+            $browser->visit('http://'.config('sites.prokat.host').':8000/category/narrow/')
+                ->assertPresent('.rental-price-table__scroll');
+
+            [[$pageWidth, $viewport, $boxScroll, $boxClient, $tableWidth, $overflowX]] = $browser->script(<<<'JS'
+                const box = document.querySelector('.rental-price-table__scroll');
+                const table = box.querySelector('table');
+                return [
+                    document.documentElement.scrollWidth,
+                    window.innerWidth,
+                    box.scrollWidth,
+                    box.clientWidth,
+                    table.getBoundingClientRect().width,
+                    getComputedStyle(box).overflowX,
+                ];
+            JS);
+
+            $browser->scrollIntoView('.rental-price-table__scroll')->screenshot('narrow-storefront-price-table');
+
+            $this->assertSame(375, $viewport, 'the window really is 375 px wide, so the rest means what it says');
+            $this->assertLessThanOrEqual($viewport, $pageWidth, "the page slides sideways: it is {$pageWidth} px wide in a {$viewport} px window");
+            $this->assertGreaterThan($boxClient, $boxScroll, "the price table box does not scroll: scrollWidth {$boxScroll}, clientWidth {$boxClient} (the table is {$tableWidth} px)");
+            // scrollWidth > clientWidth alone is true of a box that CLIPS (overflow: hidden) just as well, and a
+            // clipped ninth column is the very thing this scenario is about: the box must be one a visitor can scroll.
+            $this->assertContains($overflowX, ['auto', 'scroll'], "the box is wider inside than outside but not scrollable: overflow-x is {$overflowX}");
+        });
+    }
+}

@@ -31,3 +31,6 @@ Homestead.yaml
 Thumbs.db
 .claude/settings.local.json
 .claude/worktrees/
+
+# P-395: what the browser tests leave (screenshots, console logs, page sources)
+/storage/browser
