@@ -209,7 +209,12 @@ class OrderFormWidthSwitchTest extends TestCase
         $this->assertSame(md5_file(resource_path('css/filament/orders/order-form.css')), md5_file(public_path('css/app/orders-order-form.css')), 'published copy is current (M-19)');
     }
 
-    /** The absolute number of queries one open of the edit page costs, two saved lines (measured, see the report of P-242). */
+    /**
+     * The absolute number of queries one open of the edit page costs, two saved lines (measured,
+     * see the report of P-242). P-392 took twelve of them away: the weekend rule became a
+     * constant, so `RentalQuote::for()` and `TariffFactory::make()` no longer read
+     * `rental_settings` once each per priced line. 67 -> 55, measured 2026-10-20.
+     */
     public function test_the_edit_page_costs_this_many_queries(): void
     {
         $user = User::factory()->fullAccess()->create();
@@ -221,6 +226,6 @@ class OrderFormWidthSwitchTest extends TestCase
         DB::enableQueryLog();
         $this->get(OrderResource::getUrl('edit', ['record' => $order]))->assertOk();
 
-        $this->assertSame(67, count(DB::getQueryLog()));
+        $this->assertSame(55, count(DB::getQueryLog()));
     }
 }

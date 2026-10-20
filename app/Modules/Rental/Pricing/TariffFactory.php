@@ -3,12 +3,11 @@
 namespace App\Modules\Rental\Pricing;
 
 use App\Modules\Rental\Enums\WeekendMode;
-use App\Modules\Rental\Models\RentalSetting;
 use App\Modules\Rental\Models\RentalTariff;
 
 /**
  * Builds the {@see Tariff} value object from `rental_tariffs`,
- * `rental_tariff_tiers` and the single-row `rental_settings` (P-86).
+ * `rental_tariff_tiers` (P-86); the weekend rule is {@see WeekendRule} (P-392).
  *
  * Mapping only, no arithmetic: the number is still `PriceCalculator`'s.
  * Arguments to `Tariff` are named on purpose (rental-schema.md, "Тариф"):
@@ -16,23 +15,20 @@ use App\Modules\Rental\Models\RentalTariff;
  *
  * The weekend flag follows `shopProkatProductPolicy::applyToSettings()`: a
  * tariff mode of `enabled`/`disabled` overrides the settings, `null` inherits.
- * With no `rental_settings` row the legacy defaults of
- * `shopProkatDatePolicy::defaults()` apply (Friday -> Monday, 2 billed days,
- * tier day 2), the same ones `Tariff` itself defaults to.
+ * The settings are the constants of {@see WeekendRule} (Friday -> Monday, 2 billed
+ * days, tier day 2): no table is read for the weekend, and there is no fallback.
  */
 final class TariffFactory
 {
     /** @return array{enabled: bool, pickup_weekday: int, return_weekday: int, billed_days: int, tier_day: int} */
     public function weekendSettings(): array
     {
-        $row = RentalSetting::query()->first();
-
         return [
-            'enabled' => $row ? (bool) $row->weekend_enabled : true,
-            'pickup_weekday' => $row ? (int) $row->weekend_pickup_weekday : 5,
-            'return_weekday' => $row ? (int) $row->weekend_return_weekday : 1,
-            'billed_days' => $row ? (int) $row->weekend_billed_days : 2,
-            'tier_day' => $row ? (int) $row->weekend_tier_day : 2,
+            'enabled' => WeekendRule::ENABLED,
+            'pickup_weekday' => WeekendRule::PICKUP_WEEKDAY,
+            'return_weekday' => WeekendRule::RETURN_WEEKDAY,
+            'billed_days' => WeekendRule::BILLED_DAYS,
+            'tier_day' => WeekendRule::TIER_DAY,
         ];
     }
 
