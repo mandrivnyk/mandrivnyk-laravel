@@ -448,7 +448,7 @@
 | P-391 | [Застава в таблиці цін](P-391-the-price-table-hides-what-the-client-pays-on-the-spot.md) | porter | done |
 | P-392 | [Правило вікенду в коді](P-392-the-weekend-rule-is-right-by-coincidence.md) | porter | done |
 | P-393 | [Вимикач вікенд-акції](P-393-the-weekend-promo-cannot-be-switched-off-for-the-shop.md) | porter | done |
-| P-394 | [Смуга вкладок налаштувань](P-394-the-settings-tabs-no-longer-fit-in-one-row.md) | porter | review |
+| P-394 | [Смуга вкладок налаштувань](P-394-the-settings-tabs-no-longer-fit-in-one-row.md) | porter | done |
 | P-395 | [Браузерні тести](P-395-nobody-looks-at-the-screens.md) | porter | in progress |
 | P-396 | [Місто в текстах вітрини](P-396-the-town-in-prose-cannot-follow-the-data.md) | porter | todo |
 | P-397 | [Дерево під час прогону](P-397-verify-does-not-notice-the-tree-moving.md) | porter | todo |
