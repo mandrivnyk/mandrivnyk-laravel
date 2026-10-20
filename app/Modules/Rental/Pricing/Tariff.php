@@ -42,9 +42,9 @@ final class Tariff
         array $steps,
         private readonly int $tierCount,
         private readonly float $priceNext = 0.0,
-        private readonly bool $weekendEnabled = true,
-        private readonly int $weekendTierDay = 2,
-        private readonly int $weekendBilledDays = 2,
+        private readonly bool $weekendEnabled = WeekendRule::ENABLED,
+        private readonly int $weekendTierDay = WeekendRule::TIER_DAY,
+        private readonly int $weekendBilledDays = WeekendRule::BILLED_DAYS,
     ) {
         $normalized = [];
         foreach ($steps as $day => $price) {
@@ -82,8 +82,9 @@ final class Tariff
 
     /**
      * Day whose step price is used for the whole weekend-promo period.
-     * Legacy hard-codes `price_2` (ADR 0014, deviation 1); default here is
-     * still 2, so behaviour is unchanged unless a caller overrides it.
+     * Legacy hard-codes `price_2` (ADR 0014, deviation 1); the default here is
+     * {@see WeekendRule::TIER_DAY}, the one source for it (P-392), so behaviour
+     * is unchanged unless a caller overrides it.
      */
     public function weekendTierDay(): int
     {

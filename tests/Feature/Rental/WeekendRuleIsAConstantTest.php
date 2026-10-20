@@ -7,16 +7,26 @@ use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\RentalSetting;
 use App\Modules\Rental\Models\RentalTariff;
 use App\Modules\Rental\Pricing\RentalQuote;
+use App\Modules\Rental\Pricing\Tariff;
 use App\Modules\Rental\Pricing\TariffFactory;
 use App\Modules\Rental\Pricing\WeekendRule;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\TestCase;
 
 /**
- * P-392: the weekend rule is `WeekendRule`, and a row in `rental_settings` changes nothing. The
- * row written here disagrees with the rule on every value; the quote and the factory must not notice.
+ * P-392: the weekend rule is `WeekendRule` and nothing else.
+ *
+ * This test used to say "a row in `rental_settings` changes neither the settings nor the quote",
+ * and it proved that by writing a row whose five values all disagreed with the rule. After the
+ * owner's decision of 2026-10-20 that assertion is IMPOSSIBLE TO MAKE: the five `weekend_*`
+ * columns are gone, so there is nowhere to write the disagreement. Do not go looking for the
+ * missing test - the stronger statement took its place: the mistake can no longer be expressed.
+ *
+ * What guards the rule now is here and in one grep: zero mentions of `rental_settings` in
+ * `TariffFactory`.
  */
 class WeekendRuleIsAConstantTest extends TestCase
 {
@@ -51,7 +61,49 @@ class WeekendRuleIsAConstantTest extends TestCase
         $this->assertSame(5, WeekendRule::PICKUP_WEEKDAY);
     }
 
-    public function test_a_row_in_the_table_changes_neither_the_settings_nor_the_quote(): void
+    /**
+     * The one source, read from the other end: `Tariff`'s own constructor defaults.
+     *
+     * Comparing the VALUES would prove nothing here - a literal `2` equals `WeekendRule::TIER_DAY`
+     * today, so such a test stays green with two sources and only looks like a guard. Reflection
+     * is asked for the NAME of the default instead, which is the thing the card is about: one
+     * source, not two. The values are checked as well, because a wrong constant would still be a
+     * constant.
+     */
+    public function test_the_defaults_of_the_tariff_name_the_rule_instead_of_repeating_its_numbers(): void
+    {
+        $expected = [
+            'weekendEnabled' => 'App\Modules\Rental\Pricing\WeekendRule::ENABLED',
+            'weekendTierDay' => 'App\Modules\Rental\Pricing\WeekendRule::TIER_DAY',
+            'weekendBilledDays' => 'App\Modules\Rental\Pricing\WeekendRule::BILLED_DAYS',
+        ];
+
+        $named = [];
+        foreach ((new \ReflectionMethod(Tariff::class, '__construct'))->getParameters() as $parameter) {
+            if (! array_key_exists($parameter->getName(), $expected)) {
+                continue;
+            }
+            $this->assertTrue($parameter->isDefaultValueConstant(), $parameter->getName().' defaults to a literal, so the rule has a second home');
+            $named[$parameter->getName()] = $parameter->getDefaultValueConstantName();
+        }
+
+        $this->assertSame($expected, $named);
+
+        $bare = new Tariff([], tierCount: 0);
+        $this->assertSame([WeekendRule::ENABLED, WeekendRule::TIER_DAY, WeekendRule::BILLED_DAYS],
+            [$bare->isWeekendEnabled(), $bare->weekendTierDay(), $bare->weekendBilledDays()]);
+    }
+
+    public function test_the_table_has_nowhere_left_to_disagree_with_the_rule(): void
+    {
+        foreach (['weekend_enabled', 'weekend_pickup_weekday', 'weekend_return_weekday', 'weekend_billed_days', 'weekend_tier_day'] as $column) {
+            $this->assertFalse(Schema::hasColumn('rental_settings', $column), $column.' is gone, so no row can set it');
+        }
+        $this->assertTrue(Schema::hasColumn('rental_settings', 'blocked_dates'), 'closed days are data and stay');
+        $this->assertSame(['blocked_dates'], (new RentalSetting)->getFillable(), 'and the model accepts nothing else');
+    }
+
+    public function test_a_row_in_the_table_still_leaves_the_quote_priced_by_the_rule(): void
     {
         $product = $this->makeProduct();
         $before = RentalQuote::for($product->fresh(), $this->friday(), $this->friday()->addDays(3), 1);
@@ -59,10 +111,7 @@ class WeekendRuleIsAConstantTest extends TestCase
         $this->assertSame(2, $before->billedDays);
         $this->assertSame(150.0, $before->unitPrice);
 
-        RentalSetting::create([
-            'weekend_enabled' => false, 'weekend_pickup_weekday' => 3, 'weekend_return_weekday' => 6,
-            'weekend_billed_days' => 5, 'weekend_tier_day' => 4, 'blocked_dates' => [],
-        ]);
+        RentalSetting::create(['blocked_dates' => []]);
 
         $this->assertSame(self::SETTINGS, (new TariffFactory)->weekendSettings());
         $after = RentalQuote::for($product->fresh(), $this->friday(), $this->friday()->addDays(3), 1);

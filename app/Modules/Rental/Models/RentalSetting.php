@@ -6,21 +6,20 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * docs/architecture/rental-schema.md, "Тариф": single-row defaults table.
+ * P-392: the closed days of the shop, and nothing else. The weekend rule is
+ * {@see \App\Modules\Rental\Pricing\WeekendRule} - a constant, by the owner's decision of
+ * 2026-10-20 - and the five `weekend_*` columns went with it, as did the three nothing read
+ * before them. Closed days stay because they are DATA: they change, and `ClosedDates` reads them.
  *
- * P-392: only `blocked_dates` is read (by `ClosedDates`). The `weekend_*` columns are read by
- * nothing - the weekend rule is `Pricing\WeekendRule` - so a row written here changes no price.
+ * There is therefore nothing here a row could say about pricing. That is the point of the card,
+ * not an omission.
  */
-#[Fillable([
-    'weekend_enabled', 'weekend_pickup_weekday', 'weekend_return_weekday',
-    'weekend_billed_days', 'weekend_tier_day', 'blocked_dates',
-])]
+#[Fillable(['blocked_dates'])]
 class RentalSetting extends Model
 {
     protected function casts(): array
     {
         return [
-            'weekend_enabled' => 'boolean',
             'blocked_dates' => 'array',
         ];
     }

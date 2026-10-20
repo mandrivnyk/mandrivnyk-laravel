@@ -11,12 +11,21 @@ use Tests\TestCase;
 /**
  * P-392: `down()` of the migration that dropped three unread columns, by file name. No
  * `RefreshDatabase` (DDL commits implicitly in MariaDB); rows made here go in tearDown.
+ *
+ * BOTH migrations of 2026-10-20 are named, in file order, and that is not padding: this one's
+ * `down()` puts the three columns back `after('weekend_tier_day')`, and the later migration
+ * dropped that column, so rolling this one back ALONE now fails with `Unknown column`. Naming
+ * both is what a real `migrate:rollback` does anyway - it unwinds the stack newest first - and
+ * the trait asks for exactly this: the file's own migration plus any later one tied to it.
  */
 class RentalSettingsUnreadColumnsMigrationRollbackTest extends TestCase
 {
     use RollsBackMigrationFiles;
 
-    private const MIGRATIONS = ['2026_10_20_000001_drop_unread_columns_from_rental_settings'];
+    private const MIGRATIONS = [
+        '2026_10_20_000001_drop_unread_columns_from_rental_settings',
+        '2026_10_20_000002_drop_the_weekend_columns_from_rental_settings',
+    ];
 
     private const DEAD = ['min_rental_days', 'min_lead_days', 'max_advance_days'];
 
@@ -43,8 +52,7 @@ class RentalSettingsUnreadColumnsMigrationRollbackTest extends TestCase
     {
         Artisan::call('migrate');
         DB::table('rental_settings')->insert([
-            'weekend_enabled' => 1, 'weekend_pickup_weekday' => 5, 'weekend_return_weekday' => 1,
-            'weekend_billed_days' => 2, 'weekend_tier_day' => 2, 'blocked_dates' => '["2031-05-01"]',
+            'blocked_dates' => '["2031-05-01"]',
             'created_at' => now(), 'updated_at' => now(),
         ]);
 

@@ -214,9 +214,14 @@ N зайвих запитів. `CatalogueProductResource::table()` і `RentalCat
 
 ## Тариф
 
-**`rental_settings`** — одиничний рядок із значеннями за замовчуванням: `weekend_enabled`,
-`weekend_pickup_weekday`, `weekend_return_weekday`, `weekend_billed_days`, `weekend_tier_day`,
-`min_rental_days`, `min_lead_days`, `max_advance_days`, `blocked_dates`.
+**`rental_settings`** — одиничний рядок із **закритими днями** прокату: `blocked_dates`, і
+більше нічого. Правило вікенду — **константи** `App\Modules\Rental\Pricing\WeekendRule`
+(рішення власника 20.10, картка `P-392`), а не рядок у цій таблиці: вісім колонок, які тут були —
+пʼять `weekend_*`, `min_rental_days`, `min_lead_days`, `max_advance_days` — **прибрані двома
+міграціями того ж дня**, бо їх не читало ніщо, а порожня таблиця мовчки підмінювалася літералами,
+і правильна поведінка тримáлася на збігу. Закриті дні лишились тому, що вони **дані**: вони
+змінюються, і `ClosedDates` їх читає. Однойменна колонка `min_rental_days` **у товара** — інша
+колонка, вона жива й вживана.
 
 **`rental_tariffs`** — `id`, `catalogue_product_id`, `currency`, `price_next`,
 `tier_count` (довжина сходів, за замовчуванням 14), `weekend_mode` (nullable: успадкувати,
