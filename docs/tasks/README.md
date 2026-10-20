@@ -444,11 +444,12 @@
 | P-387 | [Минулі дати на вітрині](P-387-the-storefront-prices-dates-that-have-already-passed.md) | porter | done |
 | P-388 | [Налаштування доходять до вітрини](P-388-the-manager-edits-settings-nobody-reads.md) | porter | done |
 | P-389 | [Пропозиція викупу](P-389-the-storefront-never-says-buying-might-be-cheaper.md) | porter | done |
-| P-390 | [Інфоблоки кроку доставки](P-390-the-step-never-says-where-to-collect-the-gear.md) | porter | review |
+| P-390 | [Інфоблоки кроку доставки](P-390-the-step-never-says-where-to-collect-the-gear.md) | porter | done |
 | P-391 | [Застава в таблиці цін](P-391-the-price-table-hides-what-the-client-pays-on-the-spot.md) | porter | done |
 | P-392 | [Правило вікенду в коді](P-392-the-weekend-rule-is-right-by-coincidence.md) | porter | done |
 | P-393 | [Вимикач вікенд-акції](P-393-the-weekend-promo-cannot-be-switched-off-for-the-shop.md) | porter | done |
 | P-394 | [Смуга вкладок налаштувань](P-394-the-settings-tabs-no-longer-fit-in-one-row.md) | porter | todo |
+| P-395 | [Браузерні тести](P-395-nobody-looks-at-the-screens.md) | porter | todo |
 
 ## Порядок роботи
 
