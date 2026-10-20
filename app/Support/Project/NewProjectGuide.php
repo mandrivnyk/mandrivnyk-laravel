@@ -134,6 +134,7 @@ final class NewProjectGuide
             'checker-lines' => ['Рядків у TaskChecker', 'app/Support/Docs/TaskChecker.php', $this->lineCount('app/Support/Docs/TaskChecker.php'), '/`TaskChecker`\s*—\s*\*\*(\d+)\s+рядків\*\*/u'],
             'tools-scripts' => ['Скрипти tools/'.($excluded !== null ? ' без '.$excluded : ''), 'файли теки tools'.($excluded !== null ? ', крім названого в документі' : ''), count(array_diff($tools, $excluded !== null ? [$excluded] : [])), '/`tools\/`\s+без\s+`[^`]+`\s*\|\s*(\d+)\s+скрипт/u'],
             'tools-all' => ['Скрипти tools/ разом', 'файли теки tools', count($tools), null],
+            'browser-files' => ['Файли браузерних сценаріїв', 'файли *Test.php теки tests/Browser', $this->files('tests/Browser/*Test.php'), '/`tests\/Browser`\)\s*\|\s*(\d+)\s+файл/u'],
             'agents' => ['Ролі агентів', '.claude/agents/*.md', count($blueprint->agents()), '/агенти\s+`porter`[^|]*\|\s*\d+\s+з\s+(\d+)\s*\|/u'],
             'claude-lines' => ['Рядки CLAUDE.md', 'CLAUDE.md', $this->lineCount('CLAUDE.md'), '/`CLAUDE\.md`\s*\|\s*(\d+)\s+рядків/u'],
             'decisions' => ['Рішення в docs/decisions', 'файли NNNN-*.md', $blueprint->decisions(), '/`docs\/decisions`\s*\|\s*(\d+)\s+ADR/u'],

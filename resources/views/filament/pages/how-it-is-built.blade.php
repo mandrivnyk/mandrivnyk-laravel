@@ -146,6 +146,31 @@
                     Запланованих задач немає.
                 @endforelse
             </p>
+
+            {{-- test runs --}}
+            <h3 class="adm-arch-h3" id="runs">Два роди прогону: що доводить швидкий і що доводить браузерний</h3>
+            <p>Прогонів два роди, і другий не входить у перший. Вони різні не швидкістю, а тим, що вміють довести.</p>
+            <table class="adm-arch-table" data-run-kinds>
+                <thead><tr><th>рід</th><th>як іде</th><th>що вміє довести</th><th>чого не доводить</th><th>ціна</th></tr></thead>
+                <tbody>
+                    @foreach ($this->runKinds() as $kind)
+                        <tr data-run-kind="{{ $kind['key'] }}">
+                            <td>{{ $kind['title'] }}</td>
+                            <td>{{ $kind['how'] }}</td>
+                            <td>{{ $kind['can'] }}</td>
+                            <td data-run-cannot>{{ $kind['cannot'] }}</td>
+                            <td>{{ $kind['cost'] }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+            @php($lesson = $this->runLesson())
+            <p data-run-lesson="class">{{ $lesson['class'] }}</p>
+            <p data-run-lesson="history">{{ $lesson['history'] }}</p>
+            <p data-run-lesson="finding">{{ $lesson['finding'] }}</p>
+            @include('filament.pages.how-it-is-built.refs', ['refs' => $this->refs([$lesson['ref']])])
+            <p data-run-lesson="price">{{ $lesson['price'] }}</p>
+            <p data-run-lesson="rule"><strong>{{ $lesson['rule'] }}</strong></p>
         </section>
 
         {{-- ===== level: flows ===== --}}

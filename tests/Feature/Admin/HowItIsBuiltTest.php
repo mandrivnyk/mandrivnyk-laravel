@@ -707,6 +707,39 @@ class HowItIsBuiltTest extends TestCase
         }
     }
 
+    // ---- P-400: two kinds of run ----------------------------------------------------------------------------
+
+    public function test_the_page_names_two_kinds_of_run_and_each_says_what_it_does_not_prove(): void
+    {
+        $html = $this->html();
+
+        $this->assertSame(2, preg_match_all('/data-run-kind="(fast|browser)"/', $html));
+        $this->assertSame(2, preg_match_all('#<td data-run-cannot>\s*([^<]{40,})</td>#u', $html), 'both kinds say what they do not prove');
+        $this->assertStringContainsString('не входить у перший', $html, 'the browser run is outside the ordinary one');
+        $this->assertStringContainsString('знімок і твердження про видимість', $html, 'for display the proof is a screenshot and a statement of visibility');
+        $this->assertStringContainsString('не «екран цілий»', $html);
+    }
+
+    public function test_the_lesson_the_finding_the_price_and_the_rule_are_on_the_page_not_only_the_tool(): void
+    {
+        $html = $this->html();
+
+        foreach (['class', 'history', 'finding', 'price', 'rule'] as $part) {
+            $this->assertSame(1, preg_match('#data-run-lesson="'.$part.'">(?:<strong>)?\s*([^<]{60,})#u', $html), "the lesson has its part {$part}");
+        }
+        $this->assertSame(1, preg_match('#data-ref="P-398" data-ref-found="yes"#', $html), 'the first finding of the eye is named and found');
+        $this->assertStringContainsString('2026-10-20', $html, 'the measured figures carry the date');
+        $this->assertStringContainsString('швидка збірка зробити неспроможна', $html);
+    }
+
+    public function test_the_count_of_browser_scenario_files_is_the_directory_and_chrome_has_its_edge(): void
+    {
+        $html = $this->html();
+
+        $this->assertSame((string) count(glob(base_path('tests/Browser/*Test.php'))), $this->fact($html, 'browser_files'));
+        $this->assertSame(1, preg_match('/data-edge-from="chrome" data-edge-to="app"/', $html));
+    }
+
     public function test_the_stylesheet_is_registered_and_its_file_is_the_one_on_disk(): void
     {
         $ids = collect(\Filament\Support\Facades\FilamentAsset::getStyles())->map(fn ($s) => $s->getId())->all();

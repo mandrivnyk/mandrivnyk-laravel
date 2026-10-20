@@ -248,7 +248,7 @@ class NewProjectInstructionTest extends TestCase
         $this->assertCount(1, $reading['dates']);
 
         $snap = collect($guide->figures($reading['text']))->mapWithKeys(fn ($f) => [$f['key'] => $f['snapshot']]);
-        foreach (['docs-classes', 'other-classes', 'tool-classes', 'checker-lines', 'tools-scripts', 'agents', 'claude-lines', 'decisions', 'architecture', 'cards', 'migration-docs'] as $key) {
+        foreach (['docs-classes', 'other-classes', 'tool-classes', 'checker-lines', 'tools-scripts', 'browser-files', 'agents', 'claude-lines', 'decisions', 'architecture', 'cards', 'migration-docs'] as $key) {
             $this->assertNotNull($snap[$key], "the document's figure for {$key} is found; if it is null the document was reworded and the page can no longer compare it");
         }
     }
@@ -278,6 +278,7 @@ class NewProjectInstructionTest extends TestCase
             'checker-lines' => ['checker-lines', fn () => count(file(base_path('app/Support/Docs/TaskChecker.php')))],
             'tools-scripts' => ['tools-scripts', fn () => count(array_diff(scandir(base_path('tools')), ['.', '..', 'logo.py']))],
             'tools-all' => ['tools-all', fn () => count(array_diff(scandir(base_path('tools')), ['.', '..']))],
+            'browser-files' => ['browser-files', fn () => count(preg_grep('/Test\.php$/', scandir(base_path('tests/Browser'))))],
             'agents' => ['agents', fn () => count(glob(base_path('.claude/agents/*.md')))],
             'claude-lines' => ['claude-lines', fn () => count(file(base_path('CLAUDE.md')))],
             'decisions' => ['decisions', fn () => count(preg_grep('/^\d{4}-.*\.md$/', scandir(base_path('docs/decisions'))))],
