@@ -29,4 +29,6 @@ return [
     // P-373: the repository whose `main` is compared with `origin/main` for the lag counter.
     // A setting only so that tests can point at a throwaway repository.
     'git_root' => base_path(),
+    // P-399: the directory whose test files the screen lists. A setting only so that a test can point at a throwaway tree.
+    'tests_dir' => base_path('tests'),
 ];

@@ -8,6 +8,7 @@
 @php
     use App\Filament\Pages\Development as D;
     use App\Support\Docs\RepoLinks;
+    use App\Support\Docs\TestCorpus;
     $catalogue = $this->catalogue;
     $dates = $catalogue->dates;
     $datesChoice = $this->datesChoice();
@@ -251,6 +252,47 @@
                 @empty
                     <p class="dev-muted">Карток у review немає, перевіряти нічого.</p>
                 @endforelse
+            </section>
+
+            {{-- P-399: the test files as they lie on disk, read by TestCorpus on every request; nothing is run and nothing is cached. Every group is a native details, closed, with its count in the summary (the mechanism of P-180 above). The browser tests are a section of their own: no ordinary run includes them. --}}
+            @php $tests = $this->tests; @endphp
+            <section class="dev-standing-tests" data-tests>
+                <h2 class="dev-title">Тести</h2>
+                @if ($tests->missing)
+                    <div class="dev-notice dev-notice-warn">Каталог <code>tests</code> не знайдено ({{ $tests->dir }}): екран не має звідки прочитати тести.</div>
+                @else
+                    @php $ordinary = $tests->methodCount('Unit') + $tests->methodCount('Feature'); @endphp
+                    <p class="dev-muted" data-tests-numbers>
+                        У файлах написано <strong>{{ $tests->methodCount() }}</strong> методів-тестів у {{ $tests->fileCount() }} файлах; з них у звичайному прогоні (<code>artisan test</code>: Unit і Feature) — {{ $ordinary }}, браузерних — {{ $tests->methodCount(TestCorpus::BROWSER) }}.
+                        Це не число тестів, які покаже прогін: він рахує <strong>випадки</strong>, а метод із провайдером даних дає їх кілька, і таких методів у файлах {{ $tests->providerCount() }}. Скільки випадків вони дають, з файлів не видно: це знає лише <code>artisan test --list-tests</code>, а екран нічого не запускає. Тверджень (assert) у цьому переліку немає з тієї ж причини.
+                    </p>
+                    @foreach (TestCorpus::SUITES as $suite)
+                        @php $isBrowser = $suite === TestCorpus::BROWSER; @endphp
+                        <details class="dev-details{{ $isBrowser ? ' dev-details-browser' : '' }}" data-test-suite="{{ $suite }}">
+                            <summary class="dev-toggle">{{ $suite }} <span class="dev-muted">{{ $tests->methodCount($suite) }} методів у {{ $tests->fileCount($suite) }} файлах@if ($tests->providerCount($suite)), з них із провайдером даних: {{ $tests->providerCount($suite) }}@endif</span>@if ($isBrowser) <span class="dev-road-marker" data-test-browser-mark>браузерні</span>@endif</summary>
+                            @if ($isBrowser)
+                                <p class="dev-muted" data-test-browser-note>У звичайний прогін <code>artisan test</code> ці тести не входять: <code>phpunit.xml</code> їх не називає. Їх ганяє <code>tools/browser.sh</code> (<code>phpunit.dusk.xml</code>), окремим прогоном у справжньому Chrome.</p>
+                            @endif
+                            @forelse ($tests->catalogues($suite) as $dirName => $dirFiles)
+                                <details class="dev-details dev-details-nested" data-test-group="{{ $suite }}/{{ $dirName }}">
+                                    <summary class="dev-toggle">{{ $dirName === '' ? '(без каталогу, прямо в '.$suite.')' : $dirName }} <span class="dev-muted">{{ TestCorpus::methodsIn($dirFiles) }} методів у {{ count($dirFiles) }} файлах</span></summary>
+                                    <ul class="dev-list">
+                                        @foreach ($dirFiles as $f)
+                                            <li data-test-file="{{ $f['path'] }}">
+                                                <details class="dev-details dev-details-nested">
+                                                    <summary class="dev-toggle"><code>{{ basename($f['path']) }}</code> <span class="dev-muted">{{ count($f['methods']) }}</span></summary>
+                                                    <ul class="dev-list">@foreach ($f['methods'] as $m)<li data-test-method>{{ $m['name'] }}{{ $m['provider'] ? ' (провайдер даних: випадків більше)' : '' }}</li>@endforeach</ul>
+                                                </details>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </details>
+                            @empty
+                                <p class="dev-muted">Файлів немає.</p>
+                            @endforelse
+                        </details>
+                    @endforeach
+                @endif
             </section>
 
             {{-- P-215: read from the Дорожня карта section of MILESTONES.md and nowhere else. No number is drawn from the steps and no state from the cards (ADR 0030). --}}

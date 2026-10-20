@@ -9,6 +9,7 @@ use App\Support\Docs\TaskCatalogue;
 use App\Support\Docs\TaskCorpus;
 use App\Support\Docs\TaskDatesChoice;
 use App\Support\Docs\TaskDatesRefresh;
+use App\Support\Docs\TestCorpus;
 use App\Support\Deps\DependencyAudit;
 use App\Support\Docs\UnpushedCommits;
 use BackedEnum;
@@ -161,6 +162,17 @@ class Development extends Page
     public function ownerChecks(): array
     {
         return OwnerCheckList::group(TaskCorpus::load(rtrim((string) config('development.tasks_dir'), '/')));
+    }
+
+    /**
+     * P-399: the test files as they lie on disk now. Read from the files on every request and
+     * never cached, and nothing is started: the number it gives is "methods in the files", not
+     * the cases of a run (see TestCorpus).
+     */
+    #[Computed]
+    public function tests(): TestCorpus
+    {
+        return TestCorpus::load((string) config('development.tests_dir'));
     }
 
     /** P-231: a screen address only for a group keyed by one; "Дивитися нічого", "Інше" and a quoted name have none. */

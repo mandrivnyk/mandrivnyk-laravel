@@ -388,3 +388,21 @@
 .dark .dev-where-text {
     color: var(--gray-200);
 }
+
+/* P-399: groups of the test list; native details, closed by default, the browser group set apart. */
+.dev-details {
+    margin: 0.4rem 0;
+}
+
+.dev-details-nested {
+    margin-left: 1.25rem;
+}
+
+.dev-details-browser {
+    border-left: 3px solid var(--warning-500);
+    padding-left: 0.75rem;
+}
+
+.dev-details[open] > .dev-toggle::after {
+    content: " \25B4";
+}

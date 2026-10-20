@@ -52,6 +52,8 @@ MD);
             'development.tasks_dir' => $this->dir,
             'development.dates_file' => $this->dir.'/DATES.tsv',
             'development.milestones_file' => $this->milestones,
+            // P-399: the section "Тести" lists the real tests/, whose catalogue names (Rental...) are not what these tests look for.
+            'development.tests_dir' => $this->dir.'/no-tests',
         ]);
     }
 
