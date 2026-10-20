@@ -145,14 +145,24 @@ class CalculatorTest extends TestCase
         }
     }
 
+    /**
+     * P-389 added a sixth key, `offer`, and this test still says FIVE on purpose: this fixture
+     * sits BELOW the threshold, so the offer does not show. The two numbers that make that true
+     * are asserted here rather than written in a comment, so they are measured by the run and
+     * not by memory - and when someone moves the fixture past the threshold, this goes red and
+     * the new key has to be declared instead of appearing quietly.
+     */
     public function test_the_answer_has_exactly_five_fields_in_both_languages(): void
     {
+        $used = (int) self::TARIFFS['calc-tent']['deposit'] - 1000;
+
         foreach (['', '/ru'] as $prefix) {
             $answer = $this->ask('calc-tent', '2031-03-04', '2031-03-07', 2, $prefix);
             $keys = array_keys($answer);
             sort($keys);
 
-            $this->assertSame(['days', 'deposit', 'total', 'unit_price', 'weekend'], $keys);
+            $this->assertLessThan($used * 2 * 70, $answer['total'] * 100, 'the rental stays below 70 % of the used price x quantity, so there is no offer');
+            $this->assertSame(['days', 'deposit', 'total', 'unit_price', 'weekend'], $keys, 'no correction and no purchase offer: exactly these five');
         }
     }
 
@@ -225,9 +235,7 @@ class CalculatorTest extends TestCase
     public function test_the_calendar_knows_the_shops_closed_dates_and_not_the_product(): void
     {
         RentalSetting::create([
-            'weekend_enabled' => true, 'weekend_pickup_weekday' => 5, 'weekend_return_weekday' => 1,
-            'weekend_billed_days' => 2, 'weekend_tier_day' => 2, 'min_rental_days' => 1, 'min_lead_days' => 0,
-            'max_advance_days' => 0, 'blocked_dates' => ['2031-05-01', '02.05.2031', 'not a date', '2031-05-01'],
+            'blocked_dates' => ['2031-05-01', '02.05.2031', 'not a date', '2031-05-01'],
         ]);
 
         $sets = [];

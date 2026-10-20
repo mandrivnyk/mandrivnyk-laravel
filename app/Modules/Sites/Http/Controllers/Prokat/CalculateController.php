@@ -5,6 +5,7 @@ namespace App\Modules\Sites\Http\Controllers\Prokat;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Pricing\RentalQuote;
 use App\Modules\Sites\Catalogue\CardPrices;
+use App\Modules\Sites\Catalogue\PurchaseOffer;
 use App\Modules\Sites\Support\PastDates;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -25,7 +26,14 @@ use Illuminate\Support\Facades\Validator;
  * the park, whichever product is asked.
  *
  * The answer has exactly five keys (eight when the dates were corrected): `unit_price`, `total`, `deposit`, `days` (billed days) and
- * `weekend`. The arithmetic is {@see RentalQuote} and through it `PriceCalculator`; the deposit
+ * `weekend`. P-389 adds a sixth, `offer`, when the rental has reached 70 % of the used price
+ * ({@see PurchaseOffer}); it is absent with no used price or below the threshold. The owner's
+ * decision of 2026-10-20 put it in the BODY and not in a response header: the body is the
+ * declared contract and the tests that pin its key set can see it, while a header is invisible
+ * to them - `AvailabilityStaysBehindTheBackendTest` would have let `X-Purchase-Offer` through
+ * only because that word is not in its list of forbidden ones, and a guard that holds by the
+ * incompleteness of a list is no guard. "Buying may be cheaper" is content, a header is transport.
+ * The arithmetic is {@see RentalQuote} and through it `PriceCalculator`; the deposit
  * is the number the product page prints (`CardPrices`, P-338). A product without a tariff prices
  * at 0, as legacy's `calculate` did. Money is whole hryvnias (the owner's rule of 2026-10-02).
  */
@@ -61,13 +69,19 @@ class CalculateController extends Controller
             (float) $request->input('quantity'),
         );
 
+        $total = self::whole($quote->totalPrice);
+        $prices = CardPrices::of($product);
+        $offer = is_int($total) && PurchaseOffer::applies($total, $prices['used'], (int) $request->input('quantity'));
+
         return response()->json([
             'unit_price' => self::whole($quote->unitPrice),
-            'total' => self::whole($quote->totalPrice),
-            'deposit' => CardPrices::of($product)['deposit'],
+            'total' => $total,
+            'deposit' => $prices['deposit'],
             'days' => $quote->billedDays,
             'weekend' => $quote->weekend,
-        ] + ($dates['corrected'] ? ['corrected' => true, 'from' => $dates['from'], 'to' => $dates['to']] : []));
+        ]
+        + ($dates['corrected'] ? ['corrected' => true, 'from' => $dates['from'], 'to' => $dates['to']] : [])
+        + ($offer ? ['offer' => true] : []));
     }
 
     private static function whole(float $money): int|float

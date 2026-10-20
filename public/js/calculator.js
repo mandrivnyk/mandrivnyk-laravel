@@ -19,6 +19,7 @@
 
     var form = root.querySelector('form');
     var note = root.querySelector('[data-calculator-note]');
+    var offer = root.querySelector('[data-calculator-offer]');
     var result = root.querySelector('[data-calculator-result]');
     var closed = JSON.parse(root.dataset.closedDates || '[]');
     var currency = root.dataset.currency;
@@ -46,6 +47,9 @@
         var to = form.elements.to.value;
         var quantity = form.elements.quantity.value;
         result.hidden = true;
+        if (offer) {
+            offer.hidden = true;
+        }
         say('');
         if (!from || !to || !/^[1-9][0-9]*$/.test(quantity)) {
             return;
@@ -75,6 +79,10 @@
                 root.querySelector('[data-calculator-days]').textContent = String(data.days);
                 root.querySelector('[data-calculator-deposit]').textContent = money(data.deposit);
                 result.hidden = false;
+                // P-389: the server decides (70 % of the used price) and says so with `offer` in the body; the block exists only when the product has a used price.
+                if (offer && data.offer) {
+                    offer.hidden = false;
+                }
                 if (data.corrected) {
                     form.elements.from.value = data.from;
                     form.elements.to.value = data.to;

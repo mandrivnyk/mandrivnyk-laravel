@@ -63,7 +63,7 @@
         </section>
 
         {{-- P-340: prices a rental for the visitor's dates; asks nothing about the park (ADR 0010). --}}
-        @include('sites.prokat.partials.calculator', ['url' => $calculatorUrl, 'closedDates' => $closedDates, 'cartAddUrl' => $cartAddUrl, 'cartProduct' => $cartProduct])
+        @include('sites.prokat.partials.calculator', ['url' => $calculatorUrl, 'closedDates' => $closedDates, 'cartAddUrl' => $cartAddUrl, 'cartProduct' => $cartProduct, 'hasUsedPrice' => $prices['used'] !== null])
     @endif
 
     @if ($variants !== [])

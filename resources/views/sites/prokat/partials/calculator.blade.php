@@ -1,4 +1,4 @@
-{{-- P-340: the rental calculator. Variables: $url (where it asks: POST, answers five numbers), $closedDates
+{{-- P-340: the rental calculator. Variables: $hasUsedPrice (P-389), $url (where it asks: POST, answers five numbers), $closedDates
      (list of Y-m-d, the shop's own closed dates, identical on every product page). It asks for a price and
      nothing else: no field here reads or shows the park (ADR 0010). Without JavaScript the form is simply
      inert. Words for the script travel as data attributes, in the page's language. --}}
@@ -43,6 +43,13 @@
         <dt>{{ __('sites.calculator.deposit') }}</dt>
         <dd data-calculator-deposit></dd>
     </dl>
+    {{-- P-389: legacy's buyTitle and buy. Printed only for a product that has a used price; the script shows it when the answer says `offer`. Words about the price, none about the park (ADR 0010). --}}
+    @if ($hasUsedPrice)
+        <div class="calculator__offer" data-calculator-offer hidden>
+            <strong>{{ __('sites.calculator.offer_title') }}</strong>
+            <p>{{ __('sites.calculator.offer_text') }}</p>
+        </div>
+    @endif
     {{-- P-341: puts the calculator's dates and quantity into the cart (public/js/cart-add.js fills the hidden fields). No token: this page has no session; see SitesServiceProvider. --}}
     <form method="post" action="{{ $cartAddUrl }}" data-cart-add>
         <input type="hidden" name="product" value="{{ $cartProduct }}">

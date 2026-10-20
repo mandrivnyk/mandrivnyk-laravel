@@ -271,3 +271,5 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .checkout__summary { margin: 4px 0 14px; }
 .checkout__result { margin: 28px 0; }
 @media (max-width: 767px) { .checkout__lines { display: block; overflow-x: auto; } }
+.calculator__offer { margin: 12px 0 0; padding: 10px 12px; border: 1px solid #cccccc; background: #f7f7f7; }
+.calculator__offer p { margin: 4px 0 0; font-size: 14px; color: #333333; }
