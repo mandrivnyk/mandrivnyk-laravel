@@ -2,6 +2,8 @@
 
 namespace App\Modules\Orders\Messaging;
 
+use App\Modules\Rental\Models\RentalShopSetting;
+use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -19,7 +21,13 @@ final class CustomerLetter extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: __('order_mail.'.$this->notice->moment->value.'.subject', [], $this->notice->locale));
+        // P-388: the sender is the shop's address from the settings; `MAIL_FROM_ADDRESS` is only the fallback
+        // for a shop whose settings row has none.
+        $sender = trim((string) RentalShopSetting::current()->sender_email);
+
+        return new Envelope(
+            from: $sender === '' ? null : new Address($sender, (string) config('mail.from.name')),
+            subject: __('order_mail.'.$this->notice->moment->value.'.subject', [], $this->notice->locale));
     }
 
     public function content(): Content

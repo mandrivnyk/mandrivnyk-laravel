@@ -108,6 +108,19 @@ class IntentLandingTest extends TestCase
         return array_map(fn (int $day) => array_sum(array_map(fn (int $id, int $qty) => $this->kitTierPrice($id, $day) * $qty, array_keys($items), $items)), $days);
     }
 
+    /** P-388: the phone of a landing is the settings row's; the messengers are not in the table and stay in the config. */
+    public function test_the_phone_of_a_landing_is_the_one_in_the_shop_settings(): void
+    {
+        \App\Modules\Rental\Models\RentalShopSetting::fetch()->update(['phone' => 'тел. 050 111 22 33']);
+
+        $html = html_entity_decode($this->body(self::PAGES['hike'][0]));
+
+        $this->assertStringContainsString('<a href="tel:+380501112233">050-111-22-33</a>', $html);
+        $this->assertStringContainsString('050-111-22-33', $html);
+        $this->assertStringNotContainsString('936624936', $html);
+        $this->assertStringContainsString('viber://chat?number='.config('sites.landings.phone.viber'), $html);
+    }
+
     #[DataProvider('addresses')]
     public function test_every_address_answers_200_is_self_canonical_and_pairs_with_the_other_language(string $kind, string $path): void
     {

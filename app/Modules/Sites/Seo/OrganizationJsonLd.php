@@ -2,6 +2,8 @@
 
 namespace App\Modules\Sites\Seo;
 
+use App\Modules\Rental\Settings\ShopPhone;
+
 /**
  * P-321: the one structured-data block the intent landings carry - the organisation. It is the block
  * of legacy's `head.html` (theme `supreme`, lines 10-55), which prints it on every page; the snapshot
@@ -25,6 +27,7 @@ final class OrganizationJsonLd
     public static function data(string $root): array
     {
         $root = rtrim($root, '/');
+        $phone = ShopPhone::current()->e164;
 
         return [
             '@context' => 'https://schema.org',
@@ -33,7 +36,7 @@ final class OrganizationJsonLd
             'name' => 'Mandrivnyk',
             'alternateName' => ['Mandrivnyk ПРОКАТ', 'Мандрівник'],
             'url' => $root.'/',
-            'telephone' => '+380936624936',
+            'telephone' => $phone,
             'email' => 'shop@mandrivnyk.kiev.ua',
             'address' => [
                 '@type' => 'PostalAddress',
@@ -52,7 +55,7 @@ final class OrganizationJsonLd
             'contactPoint' => [[
                 '@type' => 'ContactPoint',
                 'contactType' => 'customer support',
-                'telephone' => '+380936624936',
+                'telephone' => $phone,
                 'email' => 'shop@mandrivnyk.kiev.ua',
                 'availableLanguage' => ['uk', 'ru'],
                 'areaServed' => 'UA',

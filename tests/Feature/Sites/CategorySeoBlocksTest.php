@@ -189,16 +189,16 @@ class CategorySeoBlocksTest extends TestCase
         $this->assertStringNotContainsString('самовивіз', html_entity_decode($this->get($this->at('/category/bags/'))->getContent()));
     }
 
-    public function test_the_advice_block_carries_the_phone_from_the_config_and_its_five_links_in_the_page_language(): void
+    public function test_the_advice_block_carries_the_phone_from_the_settings_and_its_five_links_in_the_page_language(): void
     {
         $this->withLegacyId('tents', 40);
-        config(['sites.landings.phone.display' => '000-00-00', 'sites.landings.phone.e164' => '+3800000000']);
+        \App\Modules\Rental\Models\RentalShopSetting::fetch()->update(['phone' => 'тел. 050 111 22 33']);
 
         $uk = html_entity_decode($this->get($this->at('/category/tents/'))->getContent());
         $ru = html_entity_decode($this->get($this->at('/ru/category/tents/'))->getContent());
 
         $this->assertStringContainsString('<div class="seo-landing__contact">', $uk);
-        $this->assertSame(2, substr_count($uk, '<a href="tel:+3800000000">000-00-00</a>'), 'the advice block and the booking question');
+        $this->assertSame(2, substr_count($uk, '<a href="tel:+380501112233">050-111-22-33</a>'), 'the advice block and the booking question');
         $this->assertStringContainsString('<a href="/prokat-na-vykhidni/">Прокат на вихідні та 3–7 днів</a>', $uk);
         $this->assertStringContainsString('<a href="/ru/prokat-na-vykhodnye/">Прокат на выходные и 3–7 дней</a>', $ru);
         preg_match('~<nav class="seo-landing__links".*?</nav>~s', $ru, $nav);

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sites\Catalogue;
 
+use App\Modules\Rental\Settings\ShopPhone;
 use App\Modules\Sites\Support\StorefrontUrl;
 
 /**
@@ -147,8 +148,8 @@ final class CategorySeo
             'acc' => is_array($nouns) ? $nouns[0] : '',
             'gen' => is_array($nouns) ? $nouns[1] : '',
             'address' => (string) trans('category_seo.pickup_address', [], $locale),
-            'phone' => (string) config('sites.landings.phone.display'),
-            'e164' => (string) config('sites.landings.phone.e164'),
+            'phone' => ShopPhone::current()->display,
+            'e164' => ShopPhone::current()->e164,
             'pickup_on' => config('sites.landings.pickup') ? '1' : '',
             'locale' => $locale,
         ];

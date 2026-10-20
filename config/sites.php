@@ -107,7 +107,7 @@ return [
      */
     'landings' => [
         'pickup' => true,
-        'phone' => ['display' => '093-662-49-36', 'e164' => '+380936624936', 'viber' => '+380936008890', 'telegram' => 'https://t.me/artem_r19999'],
+        'phone' => ['viber' => '+380936008890', 'telegram' => 'https://t.me/artem_r19999'],
         'pages' => [
             'hike' => [
                 'slug' => ['uk' => 'prokat-sporyadzhennya-dlya-pokhodu', 'ru' => 'prokat-snaryazheniya-dlya-pokhoda'],
