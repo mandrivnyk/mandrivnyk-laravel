@@ -11,6 +11,8 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditLocation extends EditRecord
 {
+    use AnnouncesTownChange;
+
     protected static string $resource = LocationResource::class;
 
     /**
