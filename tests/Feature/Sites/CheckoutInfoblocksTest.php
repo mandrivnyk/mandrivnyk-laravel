@@ -165,6 +165,20 @@ class CheckoutInfoblocksTest extends TestCase
         }
     }
 
+    /**
+     * P-402: the sentence over the fields stays in the markup, with its text, and is hidden by one `:has` rule only
+     * (the pickup), so a browser without `:has` shows it, and there the fields are on the screen. Read, not walked.
+     */
+    public function test_the_caption_of_the_fields_stays_in_the_markup_and_only_a_has_rule_hides_it(): void
+    {
+        $html = $this->deliveryStep('');
+
+        $this->assertStringContainsString('<p class="checkout__note" data-hint="fields">'.__('sites.checkout.delivery_hint', [], 'uk').'</p>', $html);
+
+        $rules = array_filter(explode("\n", file_get_contents(base_path('public/css/storefront.css'))), fn ($l) => str_contains($l, '[data-hint'));
+        $this->assertSame(['.checkout__form:has(input[name="method"][value="pickup"]:checked) .checkout__note[data-hint="fields"] { display: none; }'], array_values($rules));
+    }
+
     public function test_the_texts_say_nothing_about_availability(): void
     {
         $forbidden = ['брон', 'наявн', 'зайнят', 'вільн', 'свободн', 'доступн', 'залишил', 'осталос', 'налич', 'занят', 'свобод', 'доступ', 'вільні', 'в наявності'];

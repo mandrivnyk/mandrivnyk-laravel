@@ -267,6 +267,8 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .checkout__form:has(input[name="method"][value="pickup"]:checked) .checkout__field[data-way] { display: none; }
 .checkout__form:has(input[name="method"][value="nova_poshta"]:checked) .checkout__field[data-way="address"] { display: none; }
 .checkout__form:has(input[name="method"][value="address"]:checked) .checkout__field[data-way="nova_poshta"] { display: none; }
+/* P-402: the sentence is the caption of those fields, so it goes when they all go; without :has it stays and is true again */
+.checkout__form:has(input[name="method"][value="pickup"]:checked) .checkout__note[data-hint="fields"] { display: none; }
 .calculator__subtitle { margin: 0 0 10px; font-size: 14px; color: #555555; }
 .checkout__actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 18px 0 0; }
 .checkout__actions button { padding: 10px 22px; font: inherit; font-weight: 600; background: #2f6b3a; color: #ffffff; border: 0; cursor: pointer; }

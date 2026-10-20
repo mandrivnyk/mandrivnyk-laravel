@@ -105,4 +105,24 @@ class CheckoutDeliveryBlocksTest extends DuskTestCase
             }
         });
     }
+
+    /**
+     * P-402: the sentence "fill the fields of the chosen way" is the caption of the fields, so it is not DISPLAYED
+     * when the pickup (no fields) is chosen; it stays in the markup (without :has everything shows, it is true there).
+     */
+    public function test_the_caption_of_the_fields_is_shown_only_where_there_are_fields(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->viewport($browser, 1280, 900);
+            $this->reachTheDeliveryStep($browser);
+
+            $hint = '[data-hint="fields"]';
+            $expect = ['pickup' => false, 'nova_poshta' => true, 'address' => true];
+            foreach ($expect as $way => $visible) {
+                $browser->radio('method', $way);
+                $this->assertSame($visible, $this->shown($browser, $hint), "{$way} chosen: the caption must ".($visible ? 'be shown' : 'be hidden'));
+                $browser->screenshot("checkout-delivery-caption-{$way}");
+            }
+        });
+    }
 }

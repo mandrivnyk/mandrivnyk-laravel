@@ -57,7 +57,7 @@
             <input type="text" id="checkout-address" name="address" value="{{ $values['address'] }}" maxlength="255">
             @isset($problems['address'])<span class="checkout__error" role="alert">{{ __('sites.checkout.errors.'.$problems['address']) }}</span>@endisset
         </p>
-        <p class="checkout__note">{{ __('sites.checkout.delivery_hint') }}</p>
+        <p class="checkout__note" data-hint="fields">{{ __('sites.checkout.delivery_hint') }}</p>
         @if ($directory)
             <p class="checkout__note">{{ __('sites.checkout.np_hint') }}</p>
             <p class="checkout__note" id="np-ambiguous" role="status" hidden>{{ __('sites.checkout.np_ambiguous') }}</p>
