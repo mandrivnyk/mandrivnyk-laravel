@@ -156,12 +156,36 @@ class CalculatorTest extends TestCase
         }
     }
 
-    public function test_dates_are_not_judged_a_past_period_is_priced_like_any_other(): void
+    /**
+     * P-387: the storefront moves a period that begins in the past to start today, so "price it
+     * where it lies" is no longer reachable through this address at all. The only place left for
+     * the old behaviour is a direct {@see \App\Modules\Rental\Pricing\RentalQuote::for()},
+     * which prices what it is given and which the storefront never calls with a past date.
+     *
+     * The day is pinned on purpose. The LENGTH survives the move, but the BILLED days need not:
+     * a moved period running Friday -> Monday is the weekend, and the weekend rule bills it as
+     * two days. Taking "today" from the clock made this test green six days a week and red on
+     * Fridays - measured on every weekday while P-387 was being merged.
+     */
+    public function test_a_period_that_begins_in_the_past_is_moved_to_today_before_it_is_priced(): void
     {
-        $answer = $this->ask('calc-bag', '2001-03-05', '2001-03-08');
+        $this->travelTo('2026-10-23 12:00:00');
+        $friday = $this->ask('calc-bag', '2001-03-05', '2001-03-08');
 
-        $this->assertSame(3, $answer['days']);
-        $this->assertGreaterThan(0, $answer['total']);
+        $this->assertTrue($friday['corrected'], 'the answer says it moved the period');
+        $this->assertSame(['2026-10-23', '2026-10-26'], [$friday['from'], $friday['to']], 'three days, starting today');
+        $this->assertTrue($friday['weekend'], 'Friday to Monday is the weekend');
+        $this->assertSame(2, $friday['days'], 'the weekend is billed as two days, not three');
+        $this->assertGreaterThan(0, $friday['total']);
+
+        $this->travelTo('2026-10-21 12:00:00');
+        $wednesday = $this->ask('calc-bag', '2001-03-05', '2001-03-08');
+
+        $this->assertTrue($wednesday['corrected'], 'the answer says it moved the period');
+        $this->assertSame(['2026-10-21', '2026-10-24'], [$wednesday['from'], $wednesday['to']], 'the same three days, moved');
+        $this->assertFalse($wednesday['weekend'], 'Wednesday to Saturday is not the weekend');
+        $this->assertSame(3, $wednesday['days'], 'and then all three are billed');
+        $this->assertGreaterThan(0, $wednesday['total']);
     }
 
     public function test_a_request_that_is_not_a_request_is_refused_with_a_message_and_nothing_else(): void
