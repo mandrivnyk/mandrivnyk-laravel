@@ -449,9 +449,12 @@
 | P-392 | [Правило вікенду в коді](P-392-the-weekend-rule-is-right-by-coincidence.md) | porter | done |
 | P-393 | [Вимикач вікенд-акції](P-393-the-weekend-promo-cannot-be-switched-off-for-the-shop.md) | porter | done |
 | P-394 | [Смуга вкладок налаштувань](P-394-the-settings-tabs-no-longer-fit-in-one-row.md) | porter | done |
-| P-395 | [Браузерні тести](P-395-nobody-looks-at-the-screens.md) | porter | review |
+| P-395 | [Браузерні тести](P-395-nobody-looks-at-the-screens.md) | porter | done |
 | P-396 | [Місто в текстах вітрини](P-396-the-town-in-prose-cannot-follow-the-data.md) | porter | review |
 | P-397 | [Дерево під час прогону](P-397-verify-does-not-notice-the-tree-moving.md) | porter | review |
+| P-398 | [Поля чужого способу доставки](P-398-the-delivery-step-shows-every-method-s-fields.md) | porter | todo |
+| P-399 | [Інвентар тестів](P-399-the-development-screen-does-not-know-our-tests.md) | porter | todo |
+| P-400 | [Браузерні тести в документах](P-400-the-documents-do-not-know-we-have-an-eye.md) | porter | todo |
 
 ## Порядок роботи
 
