@@ -440,7 +440,7 @@
 | P-383 | [Інструкція нового проєкту](P-383-the-page-says-what-transfers-to-a-new-project.md) | porter | done |
 | P-384 | [Доказ у тесті ролей](P-384-the-test-proves-the-framework-not-the-guard.md) | porter | done |
 | P-385 | [Чинні налаштування вітрини](P-385-the-settings-production-actually-runs-on.md) | porter | done |
-| P-386 | [Налаштування з живої бази](P-386-the-settings-were-read-from-a-dump-five-weeks-old.md) | porter | todo |
+| P-386 | [Налаштування з живої бази](P-386-the-settings-were-read-from-a-dump-five-weeks-old.md) | porter | review |
 | P-387 | [Минулі дати на вітрині](P-387-the-storefront-prices-dates-that-have-already-passed.md) | porter | review |
 | P-388 | [Налаштування доходять до вітрини](P-388-the-manager-edits-settings-nobody-reads.md) | porter | review |
 | P-389 | [Пропозиція викупу](P-389-the-storefront-never-says-buying-might-be-cheaper.md) | porter | todo |
