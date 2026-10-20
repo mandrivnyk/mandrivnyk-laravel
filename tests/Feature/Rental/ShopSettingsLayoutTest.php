@@ -146,6 +146,17 @@ class ShopSettingsLayoutTest extends TestCase
         $this->assertStringNotContainsString('columns(7)', file_get_contents(app_path('Modules/Rental/Filament/Pages/ShopSettings.php')));
     }
 
+    /** P-394: seven tabs do not fit in one row; the strip wraps under the page root instead of scrolling sideways. */
+    public function test_the_tab_strip_wraps_under_the_page_root_and_the_global_rule_is_untouched(): void
+    {
+        $css = file_get_contents(resource_path('css/filament/rental/shop-settings.css'));
+
+        $this->assertMatchesRegularExpression('/(?<![\w-])\.adm-set \.fi-tabs\s*\{[^}]*flex-wrap:\s*wrap/s', $css);
+        $this->assertMatchesRegularExpression('/(?<![\w-])\.adm-set \.fi-tabs\s*\{[^}]*overflow-x:\s*visible/s', $css);
+        $this->assertDoesNotMatchRegularExpression('/(^|\})\s*\.fi-tabs[\s,{]/', $css, 'no rule on the global .fi-tabs');
+        $this->assertStringNotContainsString('vertical()', file_get_contents(app_path('Modules/Rental/Filament/Pages/ShopSettings.php')), 'vertical tabs are the owner decision');
+    }
+
     public function test_every_field_is_saved_into_its_own_column(): void
     {
         $this->actingAs(User::factory()->fullAccess()->create());

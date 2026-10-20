@@ -31,3 +31,15 @@
 .adm-set-narrow {
     max-width: 10rem;
 }
+
+/*
+ * docs/tasks/P-394-the-settings-tabs-no-longer-fit-in-one-row.md
+ * Seven tabs no longer fit in one row (P-393 added the seventh): the strip of this page wraps to
+ * a second row instead of scrolling sideways, which cut the first tab. Under the page root only;
+ * the global .fi-tabs is Filament's and stays as it is.
+ */
+.adm-set .fi-tabs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    row-gap: 0.25rem;
+}
