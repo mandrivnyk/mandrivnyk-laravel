@@ -446,7 +446,7 @@
 | P-389 | [Пропозиція викупу](P-389-the-storefront-never-says-buying-might-be-cheaper.md) | porter | todo |
 | P-390 | [Інфоблоки кроку доставки](P-390-the-step-never-says-where-to-collect-the-gear.md) | porter | todo |
 | P-391 | [Застава в таблиці цін](P-391-the-price-table-hides-what-the-client-pays-on-the-spot.md) | porter | todo |
-| P-392 | [Правило вікенду в коді](P-392-the-weekend-rule-is-right-by-coincidence.md) | porter | todo |
+| P-392 | [Правило вікенду в коді](P-392-the-weekend-rule-is-right-by-coincidence.md) | porter | review |
 
 ## Порядок роботи
 
