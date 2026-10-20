@@ -443,6 +443,8 @@
 | P-386 | [Налаштування з живої бази](P-386-the-settings-were-read-from-a-dump-five-weeks-old.md) | porter | todo |
 | P-387 | [Минулі дати на вітрині](P-387-the-storefront-prices-dates-that-have-already-passed.md) | porter | todo |
 | P-388 | [Налаштування доходять до вітрини](P-388-the-manager-edits-settings-nobody-reads.md) | porter | todo |
+| P-389 | [Пропозиція викупу](P-389-the-storefront-never-says-buying-might-be-cheaper.md) | porter | todo |
+| P-390 | [Інфоблоки кроку доставки](P-390-the-step-never-says-where-to-collect-the-gear.md) | porter | todo |
 
 ## Порядок роботи
 
