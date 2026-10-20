@@ -276,8 +276,17 @@ class NewProjectInstructionTest extends TestCase
                 return $n;
             }],
             'checker-lines' => ['checker-lines', fn () => count(file(base_path('app/Support/Docs/TaskChecker.php')))],
-            'tools-scripts' => ['tools-scripts', fn () => count(array_diff(scandir(base_path('tools')), ['.', '..', 'logo.py']))],
-            'tools-all' => ['tools-all', fn () => count(array_diff(scandir(base_path('tools')), ['.', '..']))],
+            // P-401 put a DIRECTORY in tools/ (tools/screen-tour/), and a directory is not a script:
+            // the page counts files only, so this independent count has to as well. Until that card
+            // there were no directories there and scandir() happened to agree.
+            'tools-scripts' => ['tools-scripts', fn () => count(array_filter(
+                array_diff(scandir(base_path('tools')), ['.', '..', 'logo.py']),
+                fn (string $f) => is_file(base_path('tools/'.$f)),
+            ))],
+            'tools-all' => ['tools-all', fn () => count(array_filter(
+                array_diff(scandir(base_path('tools')), ['.', '..']),
+                fn (string $f) => is_file(base_path('tools/'.$f)),
+            ))],
             'browser-files' => ['browser-files', fn () => count(preg_grep('/Test\.php$/', scandir(base_path('tests/Browser'))))],
             'agents' => ['agents', fn () => count(glob(base_path('.claude/agents/*.md')))],
             'claude-lines' => ['claude-lines', fn () => count(file(base_path('CLAUDE.md')))],

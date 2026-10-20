@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    P-401: the screen tour, apart from the build AND apart from the browser tests. phpunit.xml does not list it,
+    phpunit.dusk.xml (tools/browser.sh) lists tests/Browser only; tools/screen-tour.sh runs this file by hand.
+    There is NO <env> block on purpose, for the same reason as in phpunit.dusk.xml.
+-->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+         backupGlobals="false"
+         processIsolation="false"
+         stopOnFailure="false"
+         cacheDirectory="storage/browser/.phpunit.cache">
+    <testsuites>
+        <testsuite name="ScreenTour">
+            <directory suffix="Test.php">tools/screen-tour</directory>
+        </testsuite>
+    </testsuites>
+</phpunit>
