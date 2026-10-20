@@ -1,0 +1,123 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\AssertionFailedError;
+use Tests\TestCase;
+
+/**
+ * docs/tasks/P-403. The screen "Розробка" lists every test method (P-399) in markup that closed
+ * <details> still carry, so the page grows with the tests. The owner kept it as it is; "fine for
+ * now" without a guard is a sign, not a rule, so this is the guard.
+ *
+ * What is measured and what is not. BYTES are measured: the markup of the same corpus is the same
+ * byte for byte in a quiet container and in a noisy one. TIME is only PRINTED, never a reason to
+ * fail: in a shared container it also counts a neighbour's run (the same stance as tools/verify.sh,
+ * which prints that it did not check the container for quiet instead of pretending it knows).
+ *
+ * The ceiling is 1 MiB, the owner's figure, and lives here on purpose: a setting nobody reads is
+ * worse than none (P-388). Do not raise it to turn this green; being red is its job.
+ *
+ * Today's number (P-403, 2026-10-20): MEASURED_BYTES below, one request as a full-access user over
+ * the real tests/ and docs/tasks. P-399 had measured 736 KB / 114 ms on 3 783 methods before more
+ * cards merged; its rejected first variant gave 1.4 MB and does not fit under the ceiling.
+ */
+class DevelopmentPageWeightTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const CEILING_BYTES = 1048576;
+
+    /** The page size on 2026-10-20 (P-403): 744 KB, about 73% of the ceiling, so a reader sees where the ceiling stands, not only the ceiling. */
+    private const MEASURED_BYTES = 762209;
+
+    private ?string $fixture = null;
+
+    protected function tearDown(): void
+    {
+        if ($this->fixture !== null) {
+            foreach (glob($this->fixture.'/*/*/*') ?: [] as $f) {
+                @unlink($f);
+            }
+            foreach (glob($this->fixture.'/*/*') ?: [] as $d) {
+                @rmdir($d);
+            }
+            foreach (glob($this->fixture.'/*') ?: [] as $d) {
+                @rmdir($d);
+            }
+            @rmdir($this->fixture);
+        }
+
+        parent::tearDown();
+    }
+
+    /** @return array{0: int, 1: float} bytes of the markup and milliseconds the request took */
+    private function openThePage(): array
+    {
+        $user = User::factory()->fullAccess()->create();
+        $start = hrtime(true);
+        $html = $this->actingAs($user)->get('/admin/development')->assertOk()->getContent();
+        $ms = (hrtime(true) - $start) / 1e6;
+
+        return [strlen($html), $ms];
+    }
+
+    private function assertWithinCeiling(int $bytes, float $ms): void
+    {
+        // Printed, not asserted: this also measures whatever else runs in the container beside us.
+        fwrite(STDERR, sprintf(
+            "\n[P-403] Розробка: %d байт (%.0f КБ) при стелі %d; запит %.0f мс - час лише друкується, "
+            .'бо в спільному контейнері він містить і чужу роботу, тому підставою для червоного не є.'."\n",
+            $bytes, $bytes / 1024, self::CEILING_BYTES, $ms
+        ));
+
+        if ($bytes > self::CEILING_BYTES) {
+            $this->fail(sprintf(
+                'Розмітка сторінки «Розробка» %d байт (%.0f КБ) - понад стелю 1 МБ (%d). Перелік тестів став завеликий. '
+                .'Два виходи: (1) ліниве довантаження назв методів - вони не їдуть у розмітці, поки групу не розкрили; '
+                .'(2) показ лише каталогів без назв методів. Вибір за власником, не за цим тестом: стелю не піднімати й '
+                .'не виносити в налаштування, щоб зеленіло (docs/tasks/P-403).',
+                $bytes, $bytes / 1024, self::CEILING_BYTES
+            ));
+        }
+    }
+
+    public function test_the_development_page_markup_stays_under_one_mebibyte(): void
+    {
+        [$bytes, $ms] = $this->openThePage();
+
+        $this->assertWithinCeiling($bytes, $ms);
+        $this->assertGreaterThan(100000, $bytes, 'the page is suspiciously small: the list of tests is not on it');
+        // the recorded number is a note, not a limit: it only has to be a number that fits, or the note lies
+        $this->assertLessThan(self::CEILING_BYTES, self::MEASURED_BYTES);
+    }
+
+    public function test_a_swollen_corpus_turns_the_guard_red_and_the_message_names_both_ways_out(): void
+    {
+        $this->fixture = sys_get_temp_dir().'/dev-weight-'.bin2hex(random_bytes(6));
+        for ($f = 0; $f < 80; $f++) {
+            $dir = $this->fixture.'/Feature/Group'.$f;
+            mkdir($dir, 0777, true);
+            $body = "<?php\nclass W{$f}Test {\n";
+            for ($m = 0; $m < 100; $m++) {
+                $body .= "    public "."function test_a_rather_long_descriptive_method_name_number_{$f}_{$m}_that_reads_like_a_sentence() {}\n";
+            }
+            file_put_contents($dir.'/W'.$f.'Test.php', $body."}\n");
+        }
+        config(['development.tests_dir' => $this->fixture]);
+
+        [$bytes, $ms] = $this->openThePage();
+        $this->assertGreaterThan(self::CEILING_BYTES, $bytes, 'the fixture is too small to prove anything');
+
+        try {
+            $this->assertWithinCeiling($bytes, $ms);
+            $this->fail('the guard stayed green over 1 MiB');
+        } catch (AssertionFailedError $e) {
+            $this->assertStringContainsString('ліниве довантаження', $e->getMessage());
+            $this->assertStringContainsString('лише каталогів', $e->getMessage());
+            $this->assertStringContainsString('Вибір за власником', $e->getMessage());
+        }
+    }
+}
