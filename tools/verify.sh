@@ -10,15 +10,24 @@
 #   2. board     artisan docs:tasks:check --dates=…                      (~1 s, no --write)
 #   3. deps      artisan deps:audit                                      (~1 s, needs the network)
 #   4. tests     tools/test-parallel.sh <prefix>                         (~2 min, quiet container)
+#   5. tree      (P-397) the tree at the end equals the tree at the start
 # A failed step does NOT stop the rest: all four run, so one red does not hide another.
 # Each failure is printed as it happens, and again in the closing table. The exit code is 0
-# only when every step gave 0; otherwise 1 - `tools/verify.sh && git push origin main`.
+# only when every row gave ok; otherwise 1 - `tools/verify.sh && git push origin main`.
 # The tests are NOT redefined here: this file calls tools/test-parallel.sh, never `artisan test`.
 # Needs no key of Nova Poshta and no legacy database; it does need the test database server
 # (`mariadb-test`) and the network for the advisory lookup of deps:audit.
 # Does not check that the container is quiet - that stays a separate command (CLAUDE.md) - but it
 # SAYS SO on every run, green ones included (owner's decision 19.10): a green run in a BUSY
 # container measures someone else's work along with its own and looks exactly like an honest one.
+#
+# P-397: the same candour about the TREE. A snapshot is taken before step 1 and after step 4: HEAD plus
+# every path git reports (tracked changes and untracked files), each with the hash of its CONTENT - a
+# second edit of an already-dirty file keeps its status line, and only the hash shows it. If the two
+# differ the "tree" row is RED, the exit code is 1, and the paths (and whether HEAD moved) are named:
+# a green that cannot be ascribed to one state of the tree gives no right to push. What the detector
+# does NOT see is named on every run: whatever git ignores (public/css/app/, vendor/, and this file's own
+# storage/app/task-dates.tsv, which is why verify's own trace never counts as movement).
 set -uo pipefail
 
 cd "$(dirname "$0")/.."
@@ -26,6 +35,27 @@ cd "$(dirname "$0")/.."
 prefix="${1:-mandrivnyk_app_test_verify}"
 dates="storage/app/task-dates.tsv"
 names=(); codes=(); secs=()
+
+snap_dir="$(mktemp -d)"
+trap 'rm -rf "$snap_dir"' EXIT
+
+# snapshot <file>: "HEAD <sha>", then one line per path git reports: "<XY> <path><TAB><content hash>".
+snapshot() {
+  {
+    echo "HEAD $(git rev-parse HEAD 2>/dev/null || echo none)"
+    local entry xy path skip=0
+    while IFS= read -r -d '' entry; do
+      if [[ $skip -eq 1 ]]; then skip=0; continue; fi # the original path of a rename or copy
+      xy="${entry:0:2}"; path="${entry:3}"
+      if [[ "$xy" == R* || "$xy" == C* || "$xy" == ?R || "$xy" == ?C ]]; then skip=1; fi
+      if [[ -f "$path" || -L "$path" ]]; then
+        printf '%s %s\t%s\n' "$xy" "$path" "$(git hash-object --no-filters -- "$path" 2>/dev/null)"
+      else
+        printf '%s %s\t-\n' "$xy" "$path"
+      fi
+    done < <(git status --porcelain -z --untracked-files=all 2>/dev/null)
+  } > "$1"
+}
 
 # step <name> <command…>: run, remember the exit code, never abort.
 step() {
@@ -43,6 +73,8 @@ dates_step() { tools/task-dates.sh > "$dates"; }
 board_step() { docker compose exec -T app php artisan docs:tasks:check --dates="$dates" </dev/null; }
 deps_step() { docker compose exec -T app php artisan deps:audit </dev/null; }
 
+snapshot "$snap_dir/before"
+
 step dates dates_step
 if [[ "${codes[0]}" -eq 0 ]]; then
   step board board_step
@@ -53,6 +85,16 @@ fi
 step deps deps_step
 step tests tools/test-parallel.sh "$prefix"
 
+# P-397: the fifth row.
+snapshot "$snap_dir/after"
+head_before="$(sed -n 1p "$snap_dir/before")"
+head_after="$(sed -n 1p "$snap_dir/after")"
+tail -n +2 "$snap_dir/before" | LC_ALL=C sort > "$snap_dir/b"
+tail -n +2 "$snap_dir/after" | LC_ALL=C sort > "$snap_dir/a"
+tree_code=0
+if [[ "$head_before" != "$head_after" ]] || ! cmp -s "$snap_dir/b" "$snap_dir/a"; then tree_code=1; fi
+names+=(tree); codes+=("$tree_code"); secs+=(0)
+
 fail=0
 echo
 echo "== verify: result"
@@ -61,8 +103,24 @@ for i in "${!names[@]}"; do
   printf '  %-6s %-18s %4ss\n' "${names[$i]}" "$s" "${secs[$i]}"
 done
 echo
+if [[ $tree_code -ne 0 ]]; then
+  {
+    echo "!! verify: the tree MOVED under the run - this result describes no single state of it"
+    if [[ "$head_before" != "$head_after" ]]; then
+      echo "   HEAD changed: ${head_before#HEAD } -> ${head_after#HEAD }"
+    else
+      echo "   HEAD did not change"
+    fi
+    echo "   paths that differ between the start and the end of the run:"
+    paths="$(LC_ALL=C comm -3 "$snap_dir/b" "$snap_dir/a" | sed -e 's/^[[:space:]]*//' -e 's/^.. //' -e 's/\t.*$//' | LC_ALL=C sort -u)"
+    if [[ -n "$paths" ]]; then echo "$paths" | sed 's/^/     /'; else echo "     (none - only HEAD moved)"; fi
+  } >&2
+fi
 # P-375, owner's decision: what the entry did NOT check is named on every run, green ones included.
 echo 'тиші контейнера не перевірено; у шумному контейнері це «зелено» нічого не означає'
 echo '  (окремою командою: docker compose exec app ps ax | grep -E "paratest|artisan test")'
+# P-397: and the limit of the tree detector, in the same way.
+echo 'дерево перевірено лише в межах того, що бачить git (HEAD, змінене й нове, разом із вмістом);'
+echo '  ігноровані git-ом файли (public/css/app/, vendor/, storage/app/task-dates.tsv) пройдуть повз'
 if [[ $fail -ne 0 ]]; then echo "== verify: RED - do not push" >&2; exit 1; fi
 echo "== verify: green"
