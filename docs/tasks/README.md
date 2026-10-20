@@ -454,10 +454,10 @@
 | P-397 | [Дерево під час прогону](P-397-verify-does-not-notice-the-tree-moving.md) | porter | done |
 | P-398 | [Поля чужого способу доставки](P-398-the-delivery-step-shows-every-method-s-fields.md) | porter | done |
 | P-399 | [Інвентар тестів](P-399-the-development-screen-does-not-know-our-tests.md) | porter | done |
-| P-400 | [Браузерні тести в документах](P-400-the-documents-do-not-know-we-have-an-eye.md) | porter | todo |
+| P-400 | [Браузерні тести в документах](P-400-the-documents-do-not-know-we-have-an-eye.md) | porter | done |
 | P-401 | [Обхід екранів](P-401-nobody-has-seen-twenty-six-of-our-screens.md) | porter | todo |
 | P-402 | [Речення над порожніми полями](P-402-the-sentence-stands-over-nothing.md) | porter | todo |
-| P-403 | [Бюджет сторінки Розробка](P-403-well-enough-for-now-is-a-sign-not-a-rule.md) | porter | todo |
+| P-403 | [Бюджет сторінки Розробка](P-403-well-enough-for-now-is-a-sign-not-a-rule.md) | porter | review |
 
 ## Порядок роботи
 
