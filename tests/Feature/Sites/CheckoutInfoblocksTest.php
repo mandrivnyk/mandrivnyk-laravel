@@ -145,6 +145,26 @@ class CheckoutInfoblocksTest extends TestCase
         $this->assertStringContainsString('input[name="method"][value="address"]:checked) .checkout__info[data-info="pickup"] { display: none; }', $css);
     }
 
+    /**
+     * P-398: every field stays in the markup, tied to its way; only the stylesheet's `:has` rules hide, so a browser
+     * without `:has` shows them all. Read, not walked: the screen is CheckoutDeliveryBlocksTest.
+     */
+    public function test_every_field_stays_in_the_markup_and_only_has_rules_hide_it(): void
+    {
+        $html = $this->deliveryStep('');
+
+        foreach (['city' => 'nova_poshta', 'branch-name' => 'nova_poshta', 'branch-address' => 'nova_poshta', 'address' => 'address'] as $id => $way) {
+            $this->assertMatchesRegularExpression('/<p class="checkout__field" data-way="'.$way.'">\s*<label for="checkout-'.$id.'">/', $html, $id);
+        }
+        $this->assertStringNotContainsString('data-way="pickup"', $html);
+
+        $rules = array_filter(explode("\n", file_get_contents(base_path('public/css/storefront.css'))), fn ($l) => str_contains($l, '.checkout__field[data-way'));
+        $this->assertCount(3, $rules);
+        foreach ($rules as $rule) {
+            $this->assertMatchesRegularExpression('/^\.checkout__form:has\(input\[name="method"\]\[value="[a-z_]+"\]:checked\) \.checkout__field\[data-way(="[a-z_]+")?\] \{ display: none; \}$/', $rule);
+        }
+    }
+
     public function test_the_texts_say_nothing_about_availability(): void
     {
         $forbidden = ['брон', 'наявн', 'зайнят', 'вільн', 'свободн', 'доступн', 'залишил', 'осталос', 'налич', 'занят', 'свобод', 'доступ', 'вільні', 'в наявності'];

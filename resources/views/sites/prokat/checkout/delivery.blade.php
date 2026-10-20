@@ -35,22 +35,24 @@
         <p class="checkout__note checkout__info" data-info="pickup">@if ($pickupTown){{ __('sites.checkout.pickup_place', ['town' => $pickupTown]) }}<br>@endif{{ __('sites.checkout.pickup_info') }}</p>
         <p class="checkout__note checkout__info" data-info="delivery">{{ __('sites.checkout.delivery_info') }}</p>
 
-        <p class="checkout__field">
+        {{-- P-398: every field belongs to one way (data-way), as the explanations above (data-info). The pickup has none; the
+             stylesheet hides the fields of the ways not chosen, :has again, so without it all stay and delivery_hint says why. --}}
+        <p class="checkout__field" data-way="nova_poshta">
             <label for="checkout-city">{{ __('sites.checkout.city') }}</label>
             <input type="text" id="checkout-city" name="city" value="{{ $values['city'] }}" maxlength="255">
             @isset($problems['city'])<span class="checkout__error" role="alert">{{ __('sites.checkout.errors.'.$problems['city']) }}</span>@endisset
         </p>
-        <p class="checkout__field">
+        <p class="checkout__field" data-way="nova_poshta">
             <label for="checkout-branch-name">{{ __('sites.checkout.branch_name') }}</label>
             <input type="text" id="checkout-branch-name" name="branch_name" value="{{ $values['branch_name'] }}" maxlength="255">
             @isset($problems['branch_name'])<span class="checkout__error" role="alert">{{ __('sites.checkout.errors.'.$problems['branch_name']) }}</span>@endisset
         </p>
-        <p class="checkout__field">
+        <p class="checkout__field" data-way="nova_poshta">
             <label for="checkout-branch-address">{{ __('sites.checkout.branch_address') }}</label>
             <input type="text" id="checkout-branch-address" name="branch_address" value="{{ $values['branch_address'] }}" maxlength="255">
             @isset($problems['branch_address'])<span class="checkout__error" role="alert">{{ __('sites.checkout.errors.'.$problems['branch_address']) }}</span>@endisset
         </p>
-        <p class="checkout__field">
+        <p class="checkout__field" data-way="address">
             <label for="checkout-address">{{ __('sites.checkout.address') }}</label>
             <input type="text" id="checkout-address" name="address" value="{{ $values['address'] }}" maxlength="255">
             @isset($problems['address'])<span class="checkout__error" role="alert">{{ __('sites.checkout.errors.'.$problems['address']) }}</span>@endisset

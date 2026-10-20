@@ -79,4 +79,30 @@ class CheckoutDeliveryBlocksTest extends DuskTestCase
             }
         });
     }
+
+    /**
+     * P-398: the fields of a way not chosen are not DISPLAYED (they stay in the markup: without :has everything shows).
+     */
+    public function test_only_the_fields_of_the_chosen_way_are_shown(): void
+    {
+        $nova = ['#checkout-city', '#checkout-branch-name', '#checkout-branch-address'];
+        $address = ['#checkout-address'];
+
+        $this->browse(function (Browser $browser) use ($nova, $address) {
+            $this->viewport($browser, 1280, 900);
+            $this->reachTheDeliveryStep($browser);
+
+            $expect = ['pickup' => [[], [...$nova, ...$address]], 'nova_poshta' => [$nova, $address], 'address' => [$address, $nova]];
+            foreach ($expect as $way => [$shown, $hidden]) {
+                $browser->radio('method', $way);
+                foreach ($shown as $field) {
+                    $this->assertTrue($this->shown($browser, $field), "{$way} chosen: {$field} must be shown");
+                }
+                foreach ($hidden as $field) {
+                    $this->assertFalse($this->shown($browser, $field), "{$way} chosen: {$field} must be hidden");
+                }
+                $browser->screenshot("checkout-delivery-fields-{$way}");
+            }
+        });
+    }
 }
