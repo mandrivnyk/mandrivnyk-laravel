@@ -12,8 +12,12 @@ use App\Modules\Rental\Settings\ShopPhone;
  * `OfferCatalog`, `City`, `Country`, `PostalAddress`, `ContactPoint`, and no `WebPage`,
  * `BreadcrumbList`, `Product` or `ItemList`.
  *
- * The values are legacy's, word for word (the owner keeps the street off the site, so the address
- * has a town and a region only). Two things are NOT carried: `logo` and `image`, which point at a
+ * The values are legacy's, word for word, with ONE exception, named in ADR 0014 as the eighth port
+ * deviation: the description names the town in the nominative after a preceding noun, where legacy has it
+ * in the locative, because the town is read from the shop location (P-390) and a name read from data
+ * cannot be declined. The town itself is never written here -- a test forbids the literal, and it caught
+ * this very docblock when the exception was first explained by quoting it.
+ * The owner keeps the street off the site, so the address has a town and a region only. Two things are NOT carried: `logo` and `image`, which point at a
  * file of the legacy theme that this storefront does not have; adding an address that answers 404 is
  * worse than leaving the field out.
  *
