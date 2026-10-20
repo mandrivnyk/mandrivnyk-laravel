@@ -29,11 +29,21 @@ use Illuminate\Support\Facades\DB;
  * printed `0 грн`: the data has no such case (179 of 187 tariffs hold all seven days, the other 8
  * hold none), so the choice cannot be seen today.
  *
+ * **Deposit (P-391).** The last column, as legacy's `price_table_show_deposit` = 1 (production). The
+ * number is the card's own, {@see CardPrices::of()}['deposit'] (the main variant's price, whole
+ * hryvnias), not a second calculation. Legacy's table computed `shopProkatProductPolicy::depositPrice()`
+ * on the used price (`shopProkat.plugin.php:1049-1053`), the card prints `{$p.price}`; the owner chose
+ * the card's number (20.10). A product without one prints a dash, never `0 грн`.
+ *
+ * **Header and exclusion follow the code (P-391, ADR 0034).** The header is printed once on top and
+ * again before every `repeat_header_every`-th product (`shopProkat.plugin.php:1031-1033`); legacy has
+ * no header at the end of the table (no `$output .= $tableHead` anywhere), so neither do we. The excluded
+ * category gives no table (`:940-943`) and is skipped as a block (`:1022-1024`).
+ *
  * **Settings.** Legacy keeps them in the plugin's settings, which are not carried over; the
  * production values (dump of 2026-09-14, `price_table_*`) live in `config('sites.prokat.price_table')`.
  *
- * **Not ported:** the 24-hour file cache (`price-table-v9-*`), the deposit column
- * (`price_table_show_deposit` = 1 in production; the card asks for eight columns), the
+ * **Not ported:** the 24-hour file cache (`price-table-v9-*`; the build time is measured in P-391, no cache), the
  * `sort_price_table` order of the category blocks (not carried: the category itself comes first,
  * then its children by `sort`). Nothing here reads the park's stock or bookings (ADR 0010).
  */
@@ -45,7 +55,7 @@ final class RentalPriceTable
 
     /**
      * @return ?array{
-     *     groups: list<array{name: string, url: string, rows: list<array{name: string, url: string, prices: list<?int>, head_before: bool}>}>,
+     *     groups: list<array{name: string, url: string, rows: list<array{name: string, url: string, prices: list<?int>, deposit: ?int, head_before: bool}>}>,
      *     count: int, collapsible: bool
      * } null when the table is not shown (excluded category, or fewer products than the minimum)
      */
@@ -69,7 +79,7 @@ final class RentalPriceTable
             ->values();
 
         $products = CatalogueProduct::query()
-            ->with(['translations', 'tariff.tiers' => fn ($q) => $q->whereBetween('day', [1, self::DAYS])])
+            ->with(['translations', 'variants', 'tariff.tiers' => fn ($q) => $q->whereBetween('day', [1, self::DAYS])])
             ->where('is_published', true)
             ->where('is_rentable', true)
             ->whereIn('catalogue_category_id', $categories->pluck('id'))
@@ -81,6 +91,8 @@ final class RentalPriceTable
             ->whereIn('catalogue_product_id', $products->pluck('id'))
             ->get()
             ->mapWithKeys(fn ($link) => [$link->catalogue_category_id.'-'.$link->catalogue_product_id => (int) $link->sort]);
+
+        $categories = $categories->reject(fn ($c) => in_array($c->slug, (array) ($settings['excluded_categories'] ?? []), true))->values();
 
         $every = (int) ($settings['repeat_header_every'] ?? 0);
         $count = 0;
@@ -96,6 +108,7 @@ final class RentalPriceTable
                     'name' => $this->translated($product->translations, 'name') ?? $product->slug,
                     'url' => StorefrontUrl::catalogue($this->locale, 'product', $product->slug),
                     'prices' => $this->prices($product->tariff->tiers),
+                    'deposit' => CardPrices::of($product)['deposit'],
                     'head_before' => $every > 0 && $count > 0 && $count % $every === 0,
                 ];
                 $count++;

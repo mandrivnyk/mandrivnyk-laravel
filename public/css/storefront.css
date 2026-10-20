@@ -139,7 +139,7 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .seo-hub__table th, .seo-hub__table td { padding: 10px 12px; border-bottom: 1px solid #e2e6e0; text-align: left; vertical-align: top; }
 .seo-hub__table thead th { background: #f2f7f0; color: #265f2c; font-size: 14px; font-weight: 600; }
 .seo-hub__table td { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.seo-hub__table--wide { min-width: 720px; }
+.seo-hub__table--wide { min-width: 800px; }
 .seo-hub-faq details { border-bottom: 1px solid #e2e6e0; }
 .seo-kit__card { display: flex; flex-direction: column; }
 .seo-kit__items { margin: 0 0 14px; padding-left: 18px; }
@@ -156,7 +156,7 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .rental-price-table__scroll { overflow: auto; border: 1px solid #d8e1d5; }
 .rental-price-table__scroll.is-collapsed { max-height: 400px; }
 .rental-price-table__fold:checked ~ .rental-price-table__scroll.is-collapsed { max-height: none; }
-.rental-price-table__table { width: 100%; min-width: 720px; border-collapse: collapse; }
+.rental-price-table__table { width: 100%; min-width: 800px; border-collapse: collapse; }
 .rental-price-table__table th, .rental-price-table__table td { padding: 8px 12px; border-bottom: 1px solid #e1e7df; text-align: center; }
 .rental-price-table__table th[scope="row"], .rental-price-table__table .rental-price-table__repeat-head th:first-child { text-align: left; }
 .rental-price-table__table .rental-price-table__repeat-head th { background: #eaf3e8; }

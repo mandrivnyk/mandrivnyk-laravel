@@ -4,6 +4,8 @@ namespace Tests\Feature\Sites;
 
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CatalogueProductVariant;
+use App\Modules\Sites\Catalogue\CardPrices;
 use App\Modules\Rental\Models\RentalTariff;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesStorefrontRecords;
@@ -96,13 +98,13 @@ class RentalPriceTableTest extends TestCase
         $table = $this->table($this->get($this->at('/category/days/'))->getContent());
 
         preg_match('~<thead>(.*?)</thead>~s', $table, $head);
-        $this->assertSame(8, substr_count($head[1], '<th'), 'name + seven days');
-        $this->assertStringContainsString('colspan="8"', $table);
+        $this->assertSame(9, substr_count($head[1], '<th'), 'name + seven days + deposit');
+        $this->assertStringContainsString('colspan="9"', $table);
 
         preg_match_all('~<tr><th scope="row">.*?</tr>~s', $table, $rows);
         $this->assertCount(5, $rows[0]);
         foreach ($rows[0] as $row) {
-            $this->assertSame(7, substr_count($row, '<td>'));
+            $this->assertSame(8, substr_count($row, '<td>'), 'seven days and the deposit');
             foreach (range(1, 7) as $day) {
                 $this->assertStringContainsString('<td>'.($day * 100).' грн</td>', $row);
             }
@@ -114,10 +116,11 @@ class RentalPriceTableTest extends TestCase
         $this->assertStringNotContainsString('за 8 ', $table);
     }
 
-    public function test_the_header_repeats_every_eight_products_and_once_more_at_the_end(): void
+    public function test_the_header_repeats_every_eight_products_and_not_at_the_end(): void
     {
-        // [products, header rows in all]: one on top, one before the 9th, 17th..., one at the end
-        foreach ([[5, 2], [8, 2], [9, 3], [16, 3], [17, 4], [20, 4]] as [$products, $heads]) {
+        // [products, header rows in all]: one on top, one before the 9th, 17th...; none at the end
+        // (P-391: legacy has no `$output .= $tableHead`; shopProkat.plugin.php:1031-1033 is the only repeat)
+        foreach ([[5, 1], [8, 1], [9, 2], [16, 2], [17, 3], [20, 3]] as [$products, $heads]) {
             $category = $this->category("heads-{$products}");
             $this->many($category, $products);
 
@@ -252,5 +255,82 @@ class RentalPriceTableTest extends TestCase
         preg_match('~<tr><th scope="row"><a href="/product/odd/".*?</tr>~s', $table, $row);
         $this->assertStringContainsString('<td>1 235 грн</td><td>2 000 грн</td><td>—</td><td>3 999 грн</td><td>—</td>', $row[0]);
         $this->assertStringNotContainsString('.50', $table);
+    }
+
+    private function deposit(CatalogueProduct $product, ?string $price, bool $withUsed = false): void
+    {
+        if ($price !== null) {
+            CatalogueProductVariant::create(['catalogue_product_id' => $product->id, 'condition' => 'new', 'price' => $price, 'is_available' => true, 'sort' => 0]);
+        }
+        if ($withUsed) {
+            CatalogueProductVariant::create(['catalogue_product_id' => $product->id, 'condition' => 'used', 'price' => '111', 'is_available' => true, 'sort' => 1]);
+        }
+    }
+
+    /** @return array<string, string> product slug => text of its deposit cell */
+    private function deposits(string $table): array
+    {
+        preg_match_all('~<tr><th scope="row"><a href="/product/([^"/]+)/"[^>]*>[^<]*</a></th>(?:<td>[^<]*</td>){7}<td>([^<]*)</td></tr>~', $table, $m);
+
+        return array_combine($m[1], $m[2]);
+    }
+
+    public function test_the_deposit_is_the_last_column_and_a_missing_one_is_a_dash_never_zero(): void
+    {
+        $category = $this->category('dep');
+        foreach (['a' => '3800.00', 'b' => '12500.40', 'c' => '0', 'd' => null] as $slug => $price) {
+            $this->deposit($this->priced($category, "dep-{$slug}"), $price);
+        }
+
+        $table = $this->table($this->get($this->at('/category/dep/'))->getContent());
+
+        $this->assertSame(['dep-a' => '3 800 грн', 'dep-b' => '12 500 грн', 'dep-c' => '—', 'dep-d' => '—'], $this->deposits($table));
+        $this->assertSame(1, substr_count($table, 'Застава, грн</th>'), 'one header, nine columns');
+        $this->assertSame(9, substr_count($table, '<th scope="col">'));
+        $this->assertStringContainsString('colspan="9"', $table);
+        $ru = $this->table($this->get($this->at('/ru/category/dep/'))->getContent());
+        $this->assertStringContainsString('Залог, грн</th>', $ru);
+    }
+
+    public function test_the_number_is_the_one_the_product_card_prints_character_for_character(): void
+    {
+        $category = $this->category('same');
+        foreach (['x' => ['4500.00', true], 'y' => ['999.50', false], 'z' => ['20000', true], 'w' => ['500', false]] as $slug => [$price, $used]) {
+            $this->deposit($this->priced($category, "same-{$slug}"), $price, $used);
+        }
+
+        $list = $this->get($this->at('/category/same/'))->getContent();
+        $table = $this->deposits($this->table($list));
+
+        foreach ($table as $slug => $text) {
+            $product = CatalogueProduct::where('slug', $slug)->first()->load('variants', 'tariff.tiers');
+            $this->assertSame(number_format(CardPrices::of($product)['deposit'], 0, '', ' ').' грн', $text);
+            $this->assertStringContainsString($text, preg_replace('~<section class="rental-price-table">.*?</section>~s', '', $list), 'the card prints it too');
+        }
+        $this->assertSame(['same-x' => '4 500 грн', 'same-y' => '1 000 грн', 'same-z' => '20 000 грн', 'same-w' => '500 грн'], $table);
+    }
+
+    public function test_the_ninth_column_fits_a_narrow_screen_by_scrolling_the_box_not_the_page(): void
+    {
+        $css = file_get_contents(public_path('css/storefront.css'));
+
+        $this->assertMatchesRegularExpression('~\.rental-price-table__scroll \{ overflow: auto;~', $css);
+        preg_match('~\.rental-price-table__table \{[^}]*min-width: (\d+)px~', $css, $m);
+        $this->assertGreaterThanOrEqual(800, (int) $m[1], 'nine columns of 88px at least');
+    }
+
+    public function test_the_excluded_category_is_no_block_even_when_it_has_products(): void
+    {
+        config(['sites.prokat.price_table.minimum_products' => 1]);
+        $category = $this->category('keep');
+        $root = $this->category('prokat-turisticheskogo-snaryazheniya-Kiev');
+        $root->update(['parent_id' => $category->id]);
+        $this->priced($category, 'keep-a');
+        $this->priced($root, 'root-a');
+
+        $table = $this->table($this->get($this->at('/category/keep/'))->getContent());
+
+        $this->assertStringContainsString('keep-a', $table);
+        $this->assertStringNotContainsString('root-a', $table, 'shopProkat.plugin.php:1022-1024');
     }
 }

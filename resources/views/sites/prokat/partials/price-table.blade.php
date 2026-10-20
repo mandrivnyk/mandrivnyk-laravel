@@ -5,7 +5,7 @@
 @php
     $days = trans('sites.price_table.days');
     $head = '<tr class="rental-price-table__repeat-head"><th scope="col">'.e(__('sites.price_table.name')).'</th>'
-        .collect($days)->map(fn ($day) => '<th scope="col">'.e($day).'</th>')->implode('').'</tr>';
+        .collect($days)->map(fn ($day) => '<th scope="col">'.e($day).'</th>')->implode('').'<th scope="col">'.e(__('sites.price_table.deposit')).'</th></tr>';
 @endphp
 <section class="rental-price-table">
     <header class="rental-price-table__header">
@@ -20,7 +20,7 @@
             <thead>{!! $head !!}</thead>
             <tbody>
                 @foreach ($table['groups'] as $group)
-                    <tr><th colspan="8" class="price-table-tr"><h3><a href="{{ $group['url'] }}">{{ $group['name'] }}</a></h3></th></tr>
+                    <tr><th colspan="9" class="price-table-tr"><h3><a href="{{ $group['url'] }}">{{ $group['name'] }}</a></h3></th></tr>
                     @foreach ($group['rows'] as $row)
                         @if ($row['head_before']){!! $head !!}@endif
                         <tr>
@@ -28,10 +28,10 @@
                             @foreach ($row['prices'] as $price)
                                 <td>{{ $price === null ? '—' : number_format($price, 0, '', ' ').' '.__('sites.category.currency') }}</td>
                             @endforeach
+                            <td>{{ $row['deposit'] === null ? '—' : number_format($row['deposit'], 0, '', ' ').' '.__('sites.category.currency') }}</td>
                         </tr>
                     @endforeach
                 @endforeach
-                {!! $head !!}
             </tbody>
         </table>
     </div>
