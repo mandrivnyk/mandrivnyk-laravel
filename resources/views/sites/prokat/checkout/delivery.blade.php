@@ -29,6 +29,11 @@
             @endforeach
             @isset($problems['method'])<span class="checkout__error" role="alert">{{ __('sites.checkout.errors.method') }}</span>@endisset
         </fieldset>
+        {{-- P-390: what each way means, said where it is chosen. The block of the chosen way stays, the other is hidden by
+             the stylesheet alone (:has); where the browser does not know it, or nothing is chosen, both stay. The town is
+             the shop location's address (PickupPlace), the words around it are this file's language. --}}
+        <p class="checkout__note checkout__info" data-info="pickup">@if ($pickupTown){{ __('sites.checkout.pickup_place', ['town' => $pickupTown]) }}<br>@endif{{ __('sites.checkout.pickup_info') }}</p>
+        <p class="checkout__note checkout__info" data-info="delivery">{{ __('sites.checkout.delivery_info') }}</p>
 
         <p class="checkout__field">
             <label for="checkout-city">{{ __('sites.checkout.city') }}</label>

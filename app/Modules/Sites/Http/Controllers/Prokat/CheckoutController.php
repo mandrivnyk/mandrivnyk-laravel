@@ -6,6 +6,7 @@ use App\Modules\Delivery\NovaPoshta\Directory;
 use App\Modules\Orders\Actions\DeliveryCorrection;
 use App\Modules\Orders\Actions\PlaceSiteRequest;
 use App\Modules\Orders\Enums\DeliveryMethod;
+use App\Modules\Rental\Settings\PickupPlace;
 use App\Modules\Sites\Cart\CartPage;
 use App\Modules\Sites\Cart\CartStore;
 use App\Modules\Sites\Checkout\CheckoutStore;
@@ -278,6 +279,7 @@ class CheckoutController extends StorefrontController
         $locale = app()->getLocale();
 
         return [
+            'pickupTown' => PickupPlace::town(),
             'cartUrl' => StorefrontUrl::path($locale, 'cart'),
             'homeUrl' => StorefrontUrl::path($locale),
             'checkoutUrl' => StorefrontUrl::path($locale, 'checkout'),

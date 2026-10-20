@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sites\Seo;
 
+use App\Modules\Rental\Settings\PickupPlace;
 use App\Modules\Rental\Settings\ShopPhone;
 
 /**
@@ -28,6 +29,7 @@ final class OrganizationJsonLd
     {
         $root = rtrim($root, '/');
         $phone = ShopPhone::current()->e164;
+        $town = PickupPlace::town();
 
         return [
             '@context' => 'https://schema.org',
@@ -38,18 +40,15 @@ final class OrganizationJsonLd
             'url' => $root.'/',
             'telephone' => $phone,
             'email' => 'shop@mandrivnyk.kiev.ua',
-            'address' => [
-                '@type' => 'PostalAddress',
-                'addressLocality' => 'Буча',
-                'addressRegion' => 'Київська область',
-                'addressCountry' => 'UA',
-            ],
+            'address' => ['@type' => 'PostalAddress']
+                + ($town === null ? [] : ['addressLocality' => $town])
+                + ['addressRegion' => 'Київська область', 'addressCountry' => 'UA'],
             'hasMap' => 'https://maps.google.com/?cid=10385598911716003171',
             'sameAs' => ['https://maps.google.com/?cid=10385598911716003171'],
-            'description' => 'Прокат туристичного спорядження з доставкою по Україні (Нова Пошта) і самовивозом у Бучі. Туристичний, похідний та кемпінговий інвентар.',
+            'description' => 'Прокат туристичного спорядження з доставкою по Україні (Нова Пошта) і самовивозом'.($town === null ? '' : ' у місті '.$town).'. Туристичний, похідний та кемпінговий інвентар.',
             'areaServed' => [
                 ['@type' => 'City', 'name' => 'Київ'],
-                ['@type' => 'City', 'name' => 'Буча'],
+                ...($town === null ? [] : [['@type' => 'City', 'name' => $town]]),
                 ['@type' => 'Country', 'name' => 'Україна'],
             ],
             'contactPoint' => [[

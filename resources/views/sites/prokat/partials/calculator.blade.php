@@ -18,6 +18,7 @@
          data-text-invalid="{{ __('sites.calculator.invalid') }}"
          data-text-failed="{{ __('sites.calculator.failed') }}">
     <h2>{{ __('sites.calculator.title') }}</h2>
+    <p class="calculator__subtitle">{{ __('sites.calculator.subtitle') }}</p>
     <form class="calculator__form" onsubmit="return false">
         <label>{{ __('sites.calculator.from') }}
             <x-storefront.date-input name="from" required />
