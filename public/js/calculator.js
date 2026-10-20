@@ -3,8 +3,11 @@
  *
  * It sends the dates and the quantity to the page's own `calculate` address and prints the five
  * numbers that come back. It never asks whether the gear is free and never limits the quantity
- * (ADR 0010). The shop's closed dates only produce a note; they do not stop the calculation -
- * the storefront does not judge dates.
+ * (ADR 0010). The shop's closed dates only produce a note; they do not stop the calculation.
+ * P-387: when the answer says the period began in the past and was moved (`corrected`, `from`,
+ * `to`), the fields are set to those dates and the note says so - the number on the screen is
+ * always the price of the dates in the fields. Setting a value raises no input event, so the
+ * correction does not ask again.
  */
 (function () {
     'use strict';
@@ -49,9 +52,6 @@
         }
 
         var notes = [];
-        if (closed.indexOf(from) !== -1 || closed.indexOf(to) !== -1) {
-            notes.push(root.dataset.textClosed);
-        }
 
         var ticket = ++serial;
         var body = new URLSearchParams({ from: from, to: to, quantity: quantity });
@@ -75,6 +75,16 @@
                 root.querySelector('[data-calculator-days]').textContent = String(data.days);
                 root.querySelector('[data-calculator-deposit]').textContent = money(data.deposit);
                 result.hidden = false;
+                if (data.corrected) {
+                    form.elements.from.value = data.from;
+                    form.elements.to.value = data.to;
+                    notes.push(root.dataset.textPast);
+                    from = data.from;
+                    to = data.to;
+                }
+                if (closed.indexOf(from) !== -1 || closed.indexOf(to) !== -1) {
+                    notes.push(root.dataset.textClosed);
+                }
                 if (data.weekend) {
                     notes.push(root.dataset.textWeekend);
                 }

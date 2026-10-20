@@ -24,6 +24,8 @@ return [
         'deposit' => 'Залог',
         'closed' => 'В эти даты мы не работаем:',
         'closed_chosen' => 'Одна из выбранных дат — нерабочая.',
+        // P-387: legacy's `message_past_corrected` (lib/config/messages.php, `pastCorrected`), word for word.
+        'past_corrected' => 'Нельзя оформить аренду на прошедшие даты. Мы перенесли выбранный период на ближайшие доступные даты.',
         'invalid' => 'Проверьте даты и количество.',
         'failed' => 'Не удалось рассчитать. Попробуйте ещё раз.',
         'not_found' => 'Товар не найден.',

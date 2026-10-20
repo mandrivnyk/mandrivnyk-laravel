@@ -1,6 +1,6 @@
 {{-- P-341: the rental cart. Variables: $lines (CartPage::lines: id, name, url, image, period, days, weekend,
      quantity, unit, total, depositUnit, deposit), $totals (rent and deposit: two numbers, never added),
-     $suggestions (CartPage::suggestions: listing cards), $invalid, $cartUrl, $homeUrl, $checkoutUrl. Nothing here reads or shows
+     $suggestions (CartPage::suggestions: listing cards), $invalid, $datesCorrected (P-387), $cartUrl, $homeUrl, $checkoutUrl. Nothing here reads or shows
      the park (ADR 0010): the same page for gear that is busy and gear that is free. --}}
 @extends('sites.prokat.layouts.app', ['title' => __('sites.cart.title'), 'noindex' => true])
 
@@ -12,6 +12,10 @@
 
     @if ($invalid)
         <p class="cart__invalid" role="alert">{{ __('sites.cart.invalid') }}</p>
+    @endif
+
+    @if ($datesCorrected)
+        <p class="cart__corrected" role="status">{{ __('sites.calculator.past_corrected') }}</p>
     @endif
 
     @if ($lines === [])

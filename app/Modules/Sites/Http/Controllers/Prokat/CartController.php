@@ -5,6 +5,7 @@ namespace App\Modules\Sites\Http\Controllers\Prokat;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Sites\Cart\CartPage;
 use App\Modules\Sites\Cart\CartStore;
+use App\Modules\Sites\Support\PastDates;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,6 +33,7 @@ class CartController extends StorefrontController
             'totals' => $page->totals(),
             'suggestions' => $page->suggestions(),
             'invalid' => (bool) $request->session()->get('cart_invalid', false),
+            'datesCorrected' => (bool) $request->session()->get('cart_dates_corrected', false),
             'cartUrl' => StorefrontUrl::path(app()->getLocale(), 'cart'),
             'homeUrl' => StorefrontUrl::path(app()->getLocale()),
             'checkoutUrl' => StorefrontUrl::path(app()->getLocale(), 'checkout'),
@@ -55,7 +57,14 @@ class CartController extends StorefrontController
             return $this->back($request, true);
         }
 
-        (new CartStore($request->session()))->add($product->id, (string) $request->input('from'), (string) $request->input('to'), (int) $request->input('quantity'));
+        // P-387: the page's script has already put corrected dates in the fields; this is the same rule for a
+        // request that did not pass through it. The cart says so, and the request goes through either way.
+        $dates = PastDates::fix((string) $request->input('from'), (string) $request->input('to'));
+        if ($dates['corrected']) {
+            $request->session()->flash('cart_dates_corrected', true);
+        }
+
+        (new CartStore($request->session()))->add($product->id, $dates['from'], $dates['to'], (int) $request->input('quantity'));
 
         return $this->back($request, false);
     }

@@ -234,6 +234,7 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .cart__totals { margin: 18px 0 8px; display: grid; grid-template-columns: max-content max-content; gap: 6px 24px; font-size: 18px; }
 .cart__totals dt { color: #555555; }
 .cart__totals dd { margin: 0; }
+.cart__corrected { margin: 12px 0; padding: 10px 14px; border: 1px solid #e6d9a8; background: #fffbe9; color: #5c4a14; }
 .cart__invalid { margin: 12px 0; padding: 10px 14px; border: 1px solid #e0b4b4; background: #fff6f6; color: #7a2a2a; }
 .cart__empty { margin: 18px 0; }
 .cart__suggestions { margin-top: 28px; }

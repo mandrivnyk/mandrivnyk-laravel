@@ -24,6 +24,8 @@ return [
         'deposit' => 'Застава',
         'closed' => 'У ці дати ми не працюємо:',
         'closed_chosen' => 'Одна з обраних дат — неробоча.',
+        // P-387: legacy's `message_past_corrected` (lib/config/messages.php, `pastCorrected`), word for word.
+        'past_corrected' => 'Неможливо оформити оренду на минулі дати. Ми перенесли вибраний період на найближчі доступні дати.',
         'invalid' => 'Перевірте дати й кількість.',
         'failed' => 'Не вдалося розрахувати. Спробуйте ще раз.',
         'not_found' => 'Товар не знайдено.',

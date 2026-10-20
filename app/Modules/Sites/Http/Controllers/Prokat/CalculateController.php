@@ -5,6 +5,7 @@ namespace App\Modules\Sites\Http\Controllers\Prokat;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Pricing\RentalQuote;
 use App\Modules\Sites\Catalogue\CardPrices;
+use App\Modules\Sites\Support\PastDates;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,13 +15,16 @@ use Illuminate\Support\Facades\Validator;
 /**
  * P-340: `POST /product/<slug>/calculate/` - the price of a rental for the visitor's dates.
  *
- * It prices and nothing else (ADR 0010). It does not ask whether the product is free, does not
- * cap the quantity and does not judge the dates: no past-date check, no lead time, no working
- * days. The only refusals are about the request itself - a date that is not a date, a return
+ * It prices and nothing else (ADR 0010). It does not ask whether the product is free and does not
+ * cap the quantity; the pricing ({@see RentalQuote}) judges no date. The one thing this address does
+ * with the dates is P-387: a period that begins in the past is moved to start today before it is
+ * priced ({@see PastDates}, production's `auto_correct_dates`), and the answer then also carries the
+ * dates it priced (`from`, `to`, `corrected`) so the page puts them in the fields. That is a calendar
+ * fact, not a fact about the park; there is no lead time and no working-days rule. The only refusals are about the request itself - a date that is not a date, a return
  * before the pickup, a quantity that is not a whole number from 1 - and they say nothing about
  * the park, whichever product is asked.
  *
- * The answer has exactly five keys: `unit_price`, `total`, `deposit`, `days` (billed days) and
+ * The answer has exactly five keys (eight when the dates were corrected): `unit_price`, `total`, `deposit`, `days` (billed days) and
  * `weekend`. The arithmetic is {@see RentalQuote} and through it `PriceCalculator`; the deposit
  * is the number the product page prints (`CardPrices`, P-338). A product without a tariff prices
  * at 0, as legacy's `calculate` did. Money is whole hryvnias (the owner's rule of 2026-10-02).
@@ -48,10 +52,12 @@ class CalculateController extends Controller
             return response()->json(['message' => __('sites.calculator.invalid')], 422);
         }
 
+        $dates = PastDates::fix((string) $request->input('from'), (string) $request->input('to'));
+
         $quote = RentalQuote::for(
             $product,
-            CarbonImmutable::createFromFormat('!Y-m-d', (string) $request->input('from')),
-            CarbonImmutable::createFromFormat('!Y-m-d', (string) $request->input('to')),
+            CarbonImmutable::createFromFormat('!Y-m-d', $dates['from']),
+            CarbonImmutable::createFromFormat('!Y-m-d', $dates['to']),
             (float) $request->input('quantity'),
         );
 
@@ -61,7 +67,7 @@ class CalculateController extends Controller
             'deposit' => CardPrices::of($product)['deposit'],
             'days' => $quote->billedDays,
             'weekend' => $quote->weekend,
-        ]);
+        ] + ($dates['corrected'] ? ['corrected' => true, 'from' => $dates['from'], 'to' => $dates['to']] : []));
     }
 
     private static function whole(float $money): int|float
