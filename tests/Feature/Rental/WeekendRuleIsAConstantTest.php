@@ -94,10 +94,18 @@ class WeekendRuleIsAConstantTest extends TestCase
             [$bare->isWeekendEnabled(), $bare->weekendTierDay(), $bare->weekendBilledDays()]);
     }
 
+    /**
+     * P-393 changed this test: it used to say `weekend_enabled` was gone from `rental_settings` and the model
+     * took `['blocked_dates']` alone. The first still holds (the column came back in `rental_shop_settings`, where
+     * the screen writes it); the second holds too. The FOUR other columns stay gone, and that is what it guards.
+     */
     public function test_the_table_has_nowhere_left_to_disagree_with_the_rule(): void
     {
         foreach (['weekend_enabled', 'weekend_pickup_weekday', 'weekend_return_weekday', 'weekend_billed_days', 'weekend_tier_day'] as $column) {
-            $this->assertFalse(Schema::hasColumn('rental_settings', $column), $column.' is gone, so no row can set it');
+            $this->assertFalse(Schema::hasColumn('rental_settings', $column), $column.' is not in the price rules table');
+        }
+        foreach (['weekend_pickup_weekday', 'weekend_return_weekday', 'weekend_billed_days', 'weekend_tier_day'] as $column) {
+            $this->assertFalse(Schema::hasColumn('rental_shop_settings', $column), $column.' is a constant, so no row can set it');
         }
         $this->assertTrue(Schema::hasColumn('rental_settings', 'blocked_dates'), 'closed days are data and stay');
         $this->assertSame(['blocked_dates'], (new RentalSetting)->getFillable(), 'and the model accepts nothing else');

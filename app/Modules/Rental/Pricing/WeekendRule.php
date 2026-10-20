@@ -3,6 +3,11 @@
 namespace App\Modules\Rental\Pricing;
 
 /**
+ * P-393: ONE value of the rule is a setting again - whether the promo is on for the shop
+ * ({@see TariffFactory::weekendSettings()}, the `weekend_enabled` column of `rental_shop_settings`, a field on the settings
+ * screen and a line in its journal). The constant {@see ENABLED} is its default for a table with
+ * no row. The four other values stay constants: the owner never changed them.
+ *
  * P-392: the weekend rule is a constant, not a setting. The owner decided on 2026-10-20 that it
  * has never changed, so it lives here, in one place, and nothing reads it from the database.
  *

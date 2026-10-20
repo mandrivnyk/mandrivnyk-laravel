@@ -95,6 +95,8 @@ class DepositTermsMigrationRollbackTest extends TestCase
     {
         Artisan::call('migrate');
         $this->rollBackMigrationFiles([
+            // P-393: the weekend switch is a column of the same table, so it goes down first, for the same reason.
+            '2026_10_20_000003_add_weekend_enabled_to_rental_shop_settings',
             // P-285: a later migration of the same table goes down with it, or it stays marked as run on the re-made table.
             '2026_10_14_000006_add_term_tones_to_rental_shop_settings',
             '2026_10_14_000005_add_list_grid_to_rental_shop_settings',

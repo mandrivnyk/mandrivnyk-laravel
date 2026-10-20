@@ -124,11 +124,11 @@ class SetupMenuGroupTest extends TestCase
         $tabs = Livewire::test(ShopSettings::class)->instance()->form->getComponents()[0];
         $this->assertInstanceOf(Tabs::class, $tabs);
         $this->assertSame(
-            ['Назва й контакти', 'Години роботи', 'Замовлення', 'Застава', 'Вигляд строку', 'Вигляд списків'],
+            ['Назва й контакти', 'Години роботи', 'Замовлення', 'Застава', 'Вигляд строку', 'Вигляд списків', 'Акція'],
             collect($tabs->getChildComponents())->map(fn ($t) => $t->getLabel())->all()
         );
         preg_match_all('/fi-tabs-item-label">\s*([^<]+?)\s*</u', $html, $m);
-        $this->assertSame(['Назва й контакти', 'Години роботи', 'Замовлення', 'Застава', 'Вигляд строку', 'Вигляд списків'], $m[1], 'the tab bar the person sees');
+        $this->assertSame(['Назва й контакти', 'Години роботи', 'Замовлення', 'Застава', 'Вигляд строку', 'Вигляд списків', 'Акція'], $m[1], 'the tab bar the person sees');
     }
 
     public function test_thirteen_different_values_land_each_in_its_own_column_through_the_tabs(): void

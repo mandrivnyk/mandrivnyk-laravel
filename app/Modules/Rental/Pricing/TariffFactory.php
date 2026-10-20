@@ -3,6 +3,7 @@
 namespace App\Modules\Rental\Pricing;
 
 use App\Modules\Rental\Enums\WeekendMode;
+use App\Modules\Rental\Models\CurrentShopSetting;
 use App\Modules\Rental\Models\RentalTariff;
 
 /**
@@ -16,7 +17,7 @@ use App\Modules\Rental\Models\RentalTariff;
  * The weekend flag follows `shopProkatProductPolicy::applyToSettings()`: a
  * tariff mode of `enabled`/`disabled` overrides the settings, `null` inherits.
  * The settings are the constants of {@see WeekendRule} (Friday -> Monday, 2 billed
- * days, tier day 2): no table is read for the weekend, and there is no fallback.
+ * days, tier day 2) except `enabled` (P-393): the shop's switch, read from its settings row.
  */
 final class TariffFactory
 {
@@ -24,7 +25,7 @@ final class TariffFactory
     public function weekendSettings(): array
     {
         return [
-            'enabled' => WeekendRule::ENABLED,
+            'enabled' => app(CurrentShopSetting::class)->weekendEnabled(),
             'pickup_weekday' => WeekendRule::PICKUP_WEEKDAY,
             'return_weekday' => WeekendRule::RETURN_WEEKDAY,
             'billed_days' => WeekendRule::BILLED_DAYS,

@@ -3,6 +3,7 @@
 namespace App\Modules\Rental\Models;
 
 use App\Modules\Rental\Deposit\DepositRule;
+use App\Modules\Rental\Pricing\WeekendRule;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -17,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 #[Fillable([
     'phone', 'sender_email', 'hours_mode', 'hours_days', 'hours_from', 'hours_to', 'order_number_format',
-    'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'term_format', 'term_days_place', 'list_grid', 'term_tones', 'term_repeat',
+    'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'term_format', 'term_days_place', 'list_grid', 'term_tones', 'term_repeat', 'weekend_enabled',
 ])]
 class RentalShopSetting extends Model
 {
@@ -93,11 +94,13 @@ class RentalShopSetting extends Model
         // P-287: what the order card did before the owner could choose: different terms painted, every line with its term.
         'term_tones' => true,
         'term_repeat' => self::REPEAT_EACH,
+        // P-393: the weekend promo is on, as production runs; the constant of the rule says the same.
+        'weekend_enabled' => WeekendRule::ENABLED,
     ];
 
     protected function casts(): array
     {
-        return ['hours_days' => 'array', 'deposit_documents' => 'array', 'deposit_forms' => 'array', 'deposit_document_percent' => 'integer', 'term_tones' => 'boolean'];
+        return ['hours_days' => 'array', 'deposit_documents' => 'array', 'deposit_forms' => 'array', 'deposit_document_percent' => 'integer', 'term_tones' => 'boolean', 'weekend_enabled' => 'boolean'];
     }
 
     protected static function booted(): void

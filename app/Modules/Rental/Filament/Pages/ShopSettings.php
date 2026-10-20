@@ -67,7 +67,7 @@ class ShopSettings extends Page
 
         $this->form->fill($row->only([
             'phone', 'sender_email', 'hours_mode', 'hours_days', 'hours_from', 'hours_to', 'order_number_format',
-            'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'term_format', 'term_days_place', 'list_grid', 'term_tones', 'term_repeat',
+            'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'term_format', 'term_days_place', 'list_grid', 'term_tones', 'term_repeat', 'weekend_enabled',
         ]) + ['name_uk' => $row->nameIn('uk'), 'name_ru' => $row->nameIn('ru')]);
     }
 
@@ -211,6 +211,12 @@ class ShopSettings extends Page
                         ])
                         ->helperText('Діє на всі списки адмінки одразу: журнали, події, застава, позиції замовлення, парк, розробка. Лінія тієї самої ледь помітної барви, що й досі, товщиною 1 піксель. Після збереження сторінка перечитується.'),
                 ]),
+                Tab::make('Акція')->schema([
+                    // P-393: the one switch of the promo; the days and the billed days are not a setting.
+                    Checkbox::make('weekend_enabled')
+                        ->label('Акція «Вікенд»')
+                        ->helperText('Увімкнено: оренда з пʼятниці до понеділка рахується як дві доби. Вимкнено: як звичайна оренда, три доби, і на вітрині акції в розрахунку немає. Товар із власним налаштуванням акції (увімкнено чи вимкнено) йде за ним, а не за цим полем.'),
+                ]),
             ]),
         ]);
     }
@@ -298,7 +304,7 @@ class ShopSettings extends Page
         }
 
         // P-285: a radio always has a choice on the screen; a payload without one leaves what is stored, never a hole in a NOT NULL column.
-        foreach (['term_format', 'term_days_place', 'list_grid', 'term_repeat', 'term_tones'] as $key) {
+        foreach (['term_format', 'term_days_place', 'list_grid', 'term_repeat', 'term_tones', 'weekend_enabled'] as $key) {
             if (($data[$key] ?? null) === null) {
                 unset($data[$key]);
             }
