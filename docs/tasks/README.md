@@ -453,7 +453,7 @@
 | P-396 | [Місто в текстах вітрини](P-396-the-town-in-prose-cannot-follow-the-data.md) | porter | done |
 | P-397 | [Дерево під час прогону](P-397-verify-does-not-notice-the-tree-moving.md) | porter | done |
 | P-398 | [Поля чужого способу доставки](P-398-the-delivery-step-shows-every-method-s-fields.md) | porter | review |
-| P-399 | [Інвентар тестів](P-399-the-development-screen-does-not-know-our-tests.md) | porter | todo |
+| P-399 | [Інвентар тестів](P-399-the-development-screen-does-not-know-our-tests.md) | porter | review |
 | P-400 | [Браузерні тести в документах](P-400-the-documents-do-not-know-we-have-an-eye.md) | porter | todo |
 | P-401 | [Обхід екранів](P-401-nobody-has-seen-twenty-six-of-our-screens.md) | porter | todo |
 
