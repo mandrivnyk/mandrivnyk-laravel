@@ -476,6 +476,7 @@
 | P-419 | [Заголовки адмінки](P-419-the-admin-headings-are-written-as-in-english.md) | porter | done |
 | P-420 | [Обрізані стовпці видачі](P-420-the-issuance-screen-loses-columns-past-the-edge.md) | porter | done |
 | P-421 | [Контакти в шапці](P-421-a-buyer-on-a-product-page-cannot-ask.md) | porter | todo |
+| P-422 | [Ключ входу не впізнає людину](P-422-one-number-belongs-to-several-people.md) | legacy-scout | todo |
 
 ## Порядок роботи
 
