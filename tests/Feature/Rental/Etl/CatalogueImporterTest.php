@@ -29,7 +29,7 @@ class CatalogueImporterTest extends TestCase
     {
         $source = new FakeLegacyCatalogueSource;
 
-        $source->addCategory(1, 0, 'Палатки', true, 'Намети')
+        $source->addCategory(1, 0, 'Палатки', true, 'Намети', sortPriceTable: 300)
             ->addCategory(2, 1, 'Двухместные', true); // no uk translation on purpose
 
         // A: prokat_name/description win over the base product fields;
@@ -125,6 +125,15 @@ class CatalogueImporterTest extends TestCase
         $source->setStoreProductTotal(6)->addStoreOnlyProduct(500, 0);
 
         return $source;
+    }
+
+    /** P-407: `sort_price_table` arrives as `price_table_order`; a source without one leaves it empty. */
+    public function test_it_carries_the_price_table_order_of_a_category(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+
+        $this->assertSame(300, CatalogueCategory::where('legacy_id', 1)->value('price_table_order'));
+        $this->assertNull(CatalogueCategory::where('legacy_id', 2)->value('price_table_order'));
     }
 
     public function test_it_imports_categories_with_parent_links_and_translations(): void

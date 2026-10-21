@@ -103,6 +103,8 @@ class CatalogueImporter
                     // P-332: the nested-set position, the order the storefront lists categories in.
                     // A source that does not carry it (a test double) leaves it empty.
                     'tree_order' => isset($row->left_key) ? (int) $row->left_key : null,
+                    // P-407: `shop_category.sort_price_table`, the order of the blocks in the price table.
+                    'price_table_order' => isset($row->sort_price_table) ? (int) $row->sort_price_table : null,
                 ],
             );
 

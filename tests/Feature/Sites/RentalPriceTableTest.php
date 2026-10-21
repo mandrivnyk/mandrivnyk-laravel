@@ -207,6 +207,61 @@ class RentalPriceTableTest extends TestCase
         $this->assertNotSame('', $this->table($this->get($this->at('/category/prokat-turisticheskogo-snaryazheniya-Kiev/'))->getContent()));
     }
 
+    /**
+     * P-407: the blocks follow `price_table_order`, whatever the alphabet, the ids or `sort` say. The
+     * category itself stays first even with the largest value; a child without a value stands after
+     * every child that has one, and equal values break by id.
+     *
+     * @return list<string> slugs of the category blocks, top to bottom
+     */
+    private function blocks(string $path): array
+    {
+        $table = $this->table($this->get($this->at($path))->getContent());
+        preg_match_all('~<h3><a href="/(?:ru/)?category/([^"/]+)/"~', $table, $headings);
+
+        return $headings[1];
+    }
+
+    public function test_the_blocks_follow_the_price_table_order_of_the_categories(): void
+    {
+        config(['sites.prokat.price_table.minimum_products' => 1]);
+        $category = $this->category('ord');
+        $category->update(['price_table_order' => 900]);
+        $names = ['ord-b' => 20, 'ord-a' => 10, 'ord-c' => 30, 'ord-none' => null, 'ord-tie' => 20];
+        foreach ($names as $slug => $order) {
+            $child = $this->category($slug);
+            $child->update(['parent_id' => $category->id, 'price_table_order' => $order, 'sort' => 7]);
+            $this->priced($child, $slug.'-p');
+        }
+        $this->priced($category, 'ord-own');
+
+        // own first, then by value; the tie (20) by id (ord-b was made before ord-tie); no value last
+        $this->assertSame(['ord', 'ord-a', 'ord-b', 'ord-tie', 'ord-c', 'ord-none'], $this->blocks('/category/ord/'));
+        $this->assertSame(['ord', 'ord-a', 'ord-b', 'ord-tie', 'ord-c', 'ord-none'], $this->blocks('/ru/category/ord/'));
+
+        // swapping the values swaps the blocks on the page
+        CatalogueCategory::where('slug', 'ord-a')->update(['price_table_order' => 40]);
+        CatalogueCategory::where('slug', 'ord-c')->update(['price_table_order' => 5]);
+        $this->assertSame(['ord', 'ord-c', 'ord-b', 'ord-tie', 'ord-a', 'ord-none'], $this->blocks('/category/ord/'));
+
+        // the value of a category with no value, once set, moves it
+        CatalogueCategory::where('slug', 'ord-none')->update(['price_table_order' => 1]);
+        $this->assertSame(['ord', 'ord-none', 'ord-c', 'ord-b', 'ord-tie', 'ord-a'], $this->blocks('/category/ord/'));
+    }
+
+    public function test_the_category_itself_stays_first_whatever_its_own_value(): void
+    {
+        config(['sites.prokat.price_table.minimum_products' => 1]);
+        $category = $this->category('own');
+        $category->update(['price_table_order' => 500]);
+        $child = $this->category('own-kid');
+        $child->update(['parent_id' => $category->id, 'price_table_order' => 1]);
+        $this->priced($category, 'own-p');
+        $this->priced($child, 'kid-p');
+
+        $this->assertSame(['own', 'own-kid'], $this->blocks('/category/own/'));
+    }
+
     public function test_who_is_in_the_table(): void
     {
         config(['sites.prokat.price_table.minimum_products' => 1]);

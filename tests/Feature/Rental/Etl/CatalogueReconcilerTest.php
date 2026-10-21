@@ -29,7 +29,7 @@ class CatalogueReconcilerTest extends TestCase
     private function fixture(): FakeLegacyCatalogueSource
     {
         return (new FakeLegacyCatalogueSource)
-            ->addCategory(1, 0, 'Палатки', true, 'Намети')
+            ->addCategory(1, 0, 'Палатки', true, 'Намети', sortPriceTable: 300)
             ->addProduct(
                 productId: 100, prokatId: 900, categoryId: 1, url: 'tent-a',
                 enabled: true,
@@ -159,6 +159,20 @@ class CatalogueReconcilerTest extends TestCase
 
         $this->assertFalse($report->ok);
         $this->assertStringContainsString('slug категорії', implode("\n", $report->lines));
+    }
+
+    /** P-407: the price-table order is reconciled, a value changed by hand fails the run. */
+    public function test_reconciliation_fails_on_a_changed_price_table_order(): void
+    {
+        (new CatalogueImporter($this->fixture()))->import();
+        $this->assertTrue((new CatalogueReconciler($this->fixture()))->run()->ok);
+
+        CatalogueCategory::where('legacy_id', 1)->update(['price_table_order' => 301]);
+
+        $report = (new CatalogueReconciler($this->fixture()))->run();
+
+        $this->assertFalse($report->ok);
+        $this->assertStringContainsString('[MISMATCH] sort_price_table розходиться, legacy category 1', implode("\n", $report->lines));
     }
 
     /**

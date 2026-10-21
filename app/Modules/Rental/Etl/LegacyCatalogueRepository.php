@@ -65,7 +65,7 @@ class LegacyCatalogueRepository implements LegacyCatalogueSource
                 INNER JOIN rental_tree t ON c.parent_id = t.id
             )
             SELECT sc.id, sc.parent_id, sc.name, sc.status, sc.url, sc.left_key,
-                   sc.description, sc.meta_title, sc.meta_description
+                   sc.description, sc.meta_title, sc.meta_description, sc.sort_price_table
             FROM shop_category sc
             INNER JOIN rental_tree t ON t.id = sc.id
             ORDER BY sc.id

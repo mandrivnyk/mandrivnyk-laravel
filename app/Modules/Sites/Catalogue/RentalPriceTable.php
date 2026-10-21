@@ -43,9 +43,20 @@ use Illuminate\Support\Facades\DB;
  * **Settings.** Legacy keeps them in the plugin's settings, which are not carried over; the
  * production values (dump of 2026-09-14, `price_table_*`) live in `config('sites.prokat.price_table')`.
  *
- * **Not ported:** the 24-hour file cache (`price-table-v9-*`; the build time is measured in P-391, no cache), the
- * `sort_price_table` order of the category blocks (not carried: the category itself comes first,
- * then its children by `sort`). Nothing here reads the park's stock or bookings (ADR 0010).
+ * **Order of the blocks (P-407).** Legacy reads `SELECT * FROM shop_category ORDER BY sort_price_table`
+ * (shopProkat.plugin.php:991), an integer the manager sets per category, and walks the result
+ * keeping the category and its direct children (:1017-1021). Here the value is `price_table_order`
+ * (carried by `rental:catalogue:import`, and checked by its reconciliation). The rule, in words:
+ * 1. the category itself first (P-391; legacy has no such rule, it sorts the category among its
+ *    children by value, and in production only ties at 1000 could put a child ahead of it);
+ * 2. then the children by `price_table_order`, smallest first;
+ * 3. a child with NO value (null: made by hand after the import) after every child that has one;
+ * 4. equal values, and several without a value, by the category's id. Legacy leaves a tie to the
+ *    engine (production has 4 values shared by 2 to 36 categories, measured 2026-10-21).
+ * Rules 3 and 4 are ours: legacy's column is never null in production and has a default of 100.
+ *
+ * **Not ported:** the 24-hour file cache (`price-table-v9-*`; the build time is measured in P-391, no cache).
+ * Nothing here reads the park's stock or bookings (ADR 0010).
  */
 final class RentalPriceTable
 {
@@ -75,7 +86,12 @@ final class RentalPriceTable
                     ->whereNotIn('slug', CategoryListing::closedSlugs()),
             ))
             ->get()
-            ->sortBy([fn ($a, $b) => ($b->id === $this->category->id) <=> ($a->id === $this->category->id), ['sort', 'asc'], ['id', 'asc']])
+            ->sortBy([
+                fn ($a, $b) => ($b->id === $this->category->id) <=> ($a->id === $this->category->id),
+                fn ($a, $b) => ($a->price_table_order === null) <=> ($b->price_table_order === null),
+                ['price_table_order', 'asc'],
+                ['id', 'asc'],
+            ])
             ->values();
 
         $products = CatalogueProduct::query()

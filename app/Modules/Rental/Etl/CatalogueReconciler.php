@@ -119,6 +119,26 @@ class CatalogueReconciler
             DB::table('catalogue_categories')->whereNotNull('legacy_id'),
         );
 
+        // P-407: `sort_price_table` -> `price_table_order`, per category, both directions (a NULL on either
+        // side is a value too). Integers, so a plain comparison, not the binary text check.
+        $expectedOrder = [];
+        foreach ($categories as $row) {
+            $expectedOrder[(int) $row->id] = isset($row->sort_price_table) ? (int) $row->sort_price_table : null;
+        }
+        $appOrder = DB::table('catalogue_categories')->whereNotNull('legacy_id')->pluck('price_table_order', 'legacy_id')
+            ->map(fn ($v) => $v === null ? null : (int) $v)->all();
+        $orderMismatches = [];
+        foreach ($expectedOrder as $legacyId => $order) {
+            if (! array_key_exists($legacyId, $appOrder) || $appOrder[$legacyId] !== $order) {
+                $orderMismatches[] = $legacyId;
+            }
+        }
+        sort($orderMismatches);
+        $report->check('порядок блоків таблиці цін (sort_price_table): збігається', count($expectedOrder), count($expectedOrder) - count($orderMismatches));
+        foreach ($orderMismatches as $legacyId) {
+            $report->fail("sort_price_table розходиться, legacy category {$legacyId}");
+        }
+
         $ru = [];
         foreach ($categories as $row) {
             $ru[(int) $row->id] = $row->name;

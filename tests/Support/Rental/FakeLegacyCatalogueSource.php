@@ -51,7 +51,7 @@ class FakeLegacyCatalogueSource implements LegacyCatalogueSource
      * the address specifically — distinct per legacy id, same as the real
      * `shop_category.url`'s measured global uniqueness.
      */
-    public function addCategory(int $id, int $parentId, string $name, bool $status, ?string $ukName = null, ?string $url = null, ?int $leftKey = null): static
+    public function addCategory(int $id, int $parentId, string $name, bool $status, ?string $ukName = null, ?string $url = null, ?int $leftKey = null, ?int $sortPriceTable = null): static
     {
         $this->categories[] = (object) [
             'id' => $id,
@@ -63,6 +63,7 @@ class FakeLegacyCatalogueSource implements LegacyCatalogueSource
             'meta_title' => null,
             'meta_description' => null,
             'left_key' => $leftKey,
+            'sort_price_table' => $sortPriceTable,
         ];
         if ($ukName !== null) {
             $this->categoryUkNames[$id] = $ukName;
