@@ -461,8 +461,8 @@
 | P-404 | [Закриті дати](P-404-the-storefront-obeys-closed-dates-nobody-can-change.md) | porter | done |
 | P-405 | [Аналітика легасі](P-405-production-has-analytics-and-we-do-not-know-what-it-counts.md) | legacy-scout | done |
 | P-406 | [Тексти message_*](P-406-thirty-four-texts-and-we-do-not-know-which-live.md) | legacy-scout | done |
-| P-407 | [Порядок блоків цінника](P-407-the-price-table-blocks-ignore-the-order-the-manager-set.md) | porter | todo |
-| P-408 | [Стан каналів назовні](P-408-a-channel-without-a-key-is-silent-about-being-silent.md) | porter | todo |
+| P-407 | [Порядок блоків цінника](P-407-the-price-table-blocks-ignore-the-order-the-manager-set.md) | porter | done |
+| P-408 | [Стан каналів назовні](P-408-a-channel-without-a-key-is-silent-about-being-silent.md) | porter | done |
 | P-409 | [Небезпечний down()](P-409-a-rollback-that-can-eat-data-in-silence.md) | porter | todo |
 | P-410 | [Походження бази легасі](P-410-we-measure-from-the-legacy-database-and-do-not-know-when-it-was-loaded.md) | porter | done |
 | P-411 | [Калькулятор у браузері](P-411-the-calculator-counts-in-the-browser-and-nobody-has-seen-it.md) | porter | todo |
@@ -471,6 +471,8 @@
 | P-414 | [Повтор в описі обходу](P-414-the-tour-index-repeats-one-line-dozens-of-times.md) | porter | done |
 | P-415 | [Локаль браузера обходу](P-415-the-screenshots-lie-about-dates.md) | porter | done |
 | P-416 | [Який годинник у адмінці](P-416-two-clocks-and-nobody-knows-which-one-the-manager-sees.md) | porter | done |
+| P-417 | [Заголовок калькулятора](P-417-the-calculator-heading-was-swapped-and-nobody-wrote-it-down.md) | porter | todo |
+| P-418 | [Зниклий постачальник](P-418-a-supplier-legacy-no-longer-has-lives-on-in-ours.md) | porter | todo |
 
 ## Порядок роботи
 
