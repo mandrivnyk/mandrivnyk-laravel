@@ -471,8 +471,8 @@
 | P-414 | [Повтор в описі обходу](P-414-the-tour-index-repeats-one-line-dozens-of-times.md) | porter | done |
 | P-415 | [Локаль браузера обходу](P-415-the-screenshots-lie-about-dates.md) | porter | done |
 | P-416 | [Який годинник у адмінці](P-416-two-clocks-and-nobody-knows-which-one-the-manager-sees.md) | porter | done |
-| P-417 | [Заголовок калькулятора](P-417-the-calculator-heading-was-swapped-and-nobody-wrote-it-down.md) | porter | todo |
-| P-418 | [Зниклий постачальник](P-418-a-supplier-legacy-no-longer-has-lives-on-in-ours.md) | porter | todo |
+| P-417 | [Заголовок калькулятора](P-417-the-calculator-heading-was-swapped-and-nobody-wrote-it-down.md) | porter | done |
+| P-418 | [Зниклий постачальник](P-418-a-supplier-legacy-no-longer-has-lives-on-in-ours.md) | porter | done |
 | P-419 | [Заголовки адмінки](P-419-the-admin-headings-are-written-as-in-english.md) | porter | todo |
 | P-420 | [Обрізані стовпці видачі](P-420-the-issuance-screen-loses-columns-past-the-edge.md) | porter | todo |
 
