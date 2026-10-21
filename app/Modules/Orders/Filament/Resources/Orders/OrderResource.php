@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Filament\Resources\Orders;
 
+use App\Filament\Resources\SentenceCaseResource;
 use App\Enums\OrderCardBlock;
 use App\Enums\OrderItemColumn;
 use App\Enums\OrderCardWidth;
@@ -31,7 +32,6 @@ use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ToggleButtons;
-use Filament\Resources\Resource;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
@@ -53,7 +53,7 @@ use Illuminate\Support\Facades\Auth;
  * on imported orders (P-85). P-86 adds the one way in: an order taken by
  * phone ({@see CreateOrder}); `OrderPolicy::create` gates it.
  */
-class OrderResource extends Resource
+class OrderResource extends SentenceCaseResource
 {
     protected static ?string $model = Order::class;
 

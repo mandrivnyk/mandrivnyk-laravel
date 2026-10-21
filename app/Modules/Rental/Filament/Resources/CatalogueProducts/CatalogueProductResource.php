@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Filament\Resources\CatalogueProducts;
 
+use App\Filament\Resources\SentenceCaseResource;
 use App\Modules\Rental\Catalogue\AttributesBlockPresenter;
 use App\Modules\Rental\Catalogue\CatalogueJournal;
 use App\Modules\Rental\Catalogue\VariantPriceImpact;
@@ -27,7 +28,6 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
-use Filament\Resources\Resource;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
@@ -44,7 +44,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 
-class CatalogueProductResource extends Resource
+class CatalogueProductResource extends SentenceCaseResource
 {
     protected static ?string $model = CatalogueProduct::class;
 

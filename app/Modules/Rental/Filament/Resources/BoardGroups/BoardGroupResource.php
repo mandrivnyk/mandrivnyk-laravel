@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Filament\Resources\BoardGroups;
 
+use App\Filament\Resources\SentenceCaseResource;
 use App\Access\PowerLayout;
 use App\Modules\Rental\Availability\OccupancyGrid;
 use App\Modules\Rental\Filament\Resources\BoardGroups\Pages\BoardModelOrder;
@@ -16,7 +17,6 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -34,7 +34,7 @@ use Illuminate\Support\Facades\DB;
  * that way; the `models` page orders the models inside a tab the same way.
  * A group is a view of the board; nothing here touches the category tree or a product.
  */
-class BoardGroupResource extends Resource
+class BoardGroupResource extends SentenceCaseResource
 {
     protected static ?string $model = BoardGroup::class;
 

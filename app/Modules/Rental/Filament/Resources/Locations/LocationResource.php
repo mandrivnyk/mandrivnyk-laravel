@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Filament\Resources\Locations;
 
+use App\Filament\Resources\SentenceCaseResource;
 use App\Modules\Rental\Deletion\DeletionGuard;
 use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Filament\Resources\Locations\Pages\CreateLocation;
@@ -16,7 +17,6 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
-use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -24,7 +24,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 
-class LocationResource extends Resource
+class LocationResource extends SentenceCaseResource
 {
     protected static ?string $model = Location::class;
 
@@ -37,7 +37,7 @@ class LocationResource extends Resource
 
     protected static ?int $navigationSort = 891;
 
-    protected static ?string $modelLabel = 'локація';
+    protected static ?string $modelLabel = 'локацію';
 
     protected static ?string $pluralModelLabel = 'локації';
 

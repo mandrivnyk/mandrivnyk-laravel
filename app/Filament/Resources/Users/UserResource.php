@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users;
 
+use App\Filament\Resources\SentenceCaseResource;
 use App\Access\AccessJournal;
 use App\Access\AccessRefused;
 use App\Access\Actions\AssignRole;
@@ -15,7 +16,6 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
-use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -32,7 +32,7 @@ use InvalidArgumentException;
  * The view preferences of a user (card width, block order...) are not shown or edited here (item 8).
  * Opened by full access only, not by a power ({@see PowerLayout::fullAccessOnly()}).
  */
-class UserResource extends Resource
+class UserResource extends SentenceCaseResource
 {
     protected static ?string $model = User::class;
 

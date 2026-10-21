@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Filament\Resources\BoardMarks;
 
+use App\Filament\Resources\SentenceCaseResource;
 use App\Access\PowerLayout;
 use App\Modules\Rental\Filament\Resources\BoardMarks\Pages\EditBoardMark;
 use App\Modules\Rental\Filament\Resources\BoardMarks\Pages\ListBoardMarks;
@@ -9,7 +10,6 @@ use App\Modules\Rental\Models\BoardMark;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
-use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Model;
  * never edited. A letter is required, has no spaces, is at most {@see BoardMark::MAX_LENGTH}
  * characters and is not the letter of another row.
  */
-class BoardMarkResource extends Resource
+class BoardMarkResource extends SentenceCaseResource
 {
     protected static ?string $model = BoardMark::class;
 

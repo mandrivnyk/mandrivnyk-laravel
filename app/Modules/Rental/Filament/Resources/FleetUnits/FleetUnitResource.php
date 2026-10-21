@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Filament\Resources\FleetUnits;
 
+use App\Filament\Resources\SentenceCaseResource;
 use App\Modules\Rental\Actions\InspectUnit;
 use App\Modules\Rental\Actions\ReinstateUnit;
 use App\Modules\Rental\Actions\TransitionUnit;
@@ -22,7 +23,6 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
-use Filament\Resources\Resource;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -44,7 +44,7 @@ use Illuminate\Validation\Rule;
  * Filament re-checks it on each request); it is the one that applies the day a policy method parts from `viewAny`.
  * Proved by FleetUnitActionsAskThePolicyTest.
  */
-class FleetUnitResource extends Resource
+class FleetUnitResource extends SentenceCaseResource
 {
     protected static ?string $model = FleetUnit::class;
 
@@ -52,7 +52,7 @@ class FleetUnitResource extends Resource
 
     protected static ?string $navigationLabel = 'Парк одиниць';
 
-    protected static ?string $modelLabel = 'одиниця парку';
+    protected static ?string $modelLabel = 'одиницю парку';
 
     protected static ?string $pluralModelLabel = 'парк одиниць';
 

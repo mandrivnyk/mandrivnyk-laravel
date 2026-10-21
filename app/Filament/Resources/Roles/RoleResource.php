@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Roles;
 
+use App\Filament\Resources\SentenceCaseResource;
 use App\Access\AccessJournal;
 use App\Access\AccessRefused;
 use App\Access\Actions\DeleteRole;
@@ -18,7 +19,6 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
-use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -34,7 +34,7 @@ use Illuminate\Database\Eloquent\Builder;
  * role tables. The code of a role is never shown: a person named the role, not the key.
  * Opened by full access only, not by a power ({@see PowerLayout::fullAccessOnly()}).
  */
-class RoleResource extends Resource
+class RoleResource extends SentenceCaseResource
 {
     protected static ?string $model = Role::class;
 

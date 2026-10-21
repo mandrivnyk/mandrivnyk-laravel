@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Filament\Resources\OrderStatusLabels;
 
+use App\Filament\Resources\SentenceCaseResource;
 use App\Modules\Orders\Exceptions\OrderStatusesAreFixed;
 use App\Modules\Orders\Filament\Resources\OrderStatusLabels\Pages\EditOrderStatusLabel;
 use App\Modules\Orders\Filament\Resources\OrderStatusLabels\Pages\ListOrderStatusLabels;
@@ -11,7 +12,6 @@ use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Model;
  * Edit only: no create page, no delete, and the code is shown, never edited.
  * What the screen says about it is {@see OrderStatusesAreFixed::MESSAGE}.
  */
-class OrderStatusLabelResource extends Resource
+class OrderStatusLabelResource extends SentenceCaseResource
 {
     protected static ?string $model = OrderStatusLabel::class;
 

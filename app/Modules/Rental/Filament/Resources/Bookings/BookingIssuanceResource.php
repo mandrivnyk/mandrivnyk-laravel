@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Filament\Resources\Bookings;
 
+use App\Filament\Resources\SentenceCaseResource;
 use App\Modules\Orders\Numbering\OrderNumber;
 use App\Modules\Rental\Actions\AnswerReplacement;
 use App\Modules\Rental\Actions\CancelBooking;
@@ -52,7 +53,6 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
-use Filament\Resources\Resource;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
@@ -80,7 +80,7 @@ use Illuminate\Support\Facades\DB;
  * re-checks it on each request), so a user without the role never reaches a button; each is the one that
  * applies the day a policy method parts from `viewAny`. Proved by BookingActionsAskThePolicyTest.
  */
-class BookingIssuanceResource extends Resource
+class BookingIssuanceResource extends SentenceCaseResource
 {
     protected static ?string $model = RentalBooking::class;
 

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Filament\Resources\Deposits;
 
+use App\Filament\Resources\SentenceCaseResource;
 use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Numbering\OrderNumber;
@@ -12,7 +13,6 @@ use App\Modules\Rental\Filament\DepositActions;
 use App\Modules\Rental\Filament\Resources\Deposits\Pages\ListDeposits;
 use App\Modules\Rental\Models\Deposit;
 use BackedEnum;
-use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Model;
  * ones still on hand, oldest first. A deposit is taken from the order's card and closed here or
  * there; the list creates and deletes nothing. Sums are whole hryvnias.
  */
-class DepositResource extends Resource
+class DepositResource extends SentenceCaseResource
 {
     protected static ?string $model = Deposit::class;
 

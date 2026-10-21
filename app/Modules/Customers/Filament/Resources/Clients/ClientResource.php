@@ -2,6 +2,7 @@
 
 namespace App\Modules\Customers\Filament\Resources\Clients;
 
+use App\Filament\Resources\SentenceCaseResource;
 use App\Modules\Customers\ClientJournal;
 use App\Modules\Customers\Filament\ClientCardPresenter;
 use App\Modules\Customers\Filament\ClientSearch;
@@ -10,7 +11,6 @@ use App\Modules\Customers\Filament\Resources\Clients\Pages\ViewClient;
 use App\Modules\Customers\Models\Client;
 use BackedEnum;
 use Filament\Actions\ViewAction;
-use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\Model;
  * P-67 / ADR 0028: access is narrower than the panel's gate (any role with a power),
  * `ClientPolicy` lets in only the roles that hold the Clients power.
  */
-class ClientResource extends Resource
+class ClientResource extends SentenceCaseResource
 {
     protected static ?string $model = Client::class;
 
@@ -34,7 +34,7 @@ class ClientResource extends Resource
 
     protected static ?string $navigationLabel = 'Клієнти';
 
-    protected static ?string $modelLabel = 'клієнт';
+    protected static ?string $modelLabel = 'клієнта';
 
     protected static ?string $pluralModelLabel = 'клієнти';
 
