@@ -57,6 +57,9 @@ class EveryOwnRuleHasADarkSideTest extends TestCase
         // of ours written once per theme from Filament's own tokens (HowItIsBuiltTest holds both). NOT measured in a
         // browser: contrast is inherited from tokens other screens use, not looked at on the rendered page.
         'css/filament/how-it-is-built.css',
+        // P-420: the scroll strip of the issuance table, a light and a dark colour of its own. Colours chosen, not measured
+        // in a browser; a non-text control, so no 4.5:1 is claimed.
+        'css/filament/rental/issuance-row.css',
     ];
 
     /**
@@ -81,7 +84,6 @@ class EveryOwnRuleHasADarkSideTest extends TestCase
         'css/filament/new-project.css',
         'css/filament/orders/order-form.css',
         'css/filament/rental/board-groups.css',
-        'css/filament/rental/issuance-row.css',
         'css/filament/rental/shop-settings.css',
     ];
 

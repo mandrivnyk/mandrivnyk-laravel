@@ -32,3 +32,39 @@
 .adm-iss-flow :where(div, p) {
     white-space: normal;
 }
+
+/*
+ * docs/tasks/P-420-the-issuance-screen-loses-columns-past-the-edge.md
+ *
+ * The table was never cut off: Filament wraps it in `.fi-ta-content-ctn { overflow-x: auto }`, so the
+ * columns past the edge can be scrolled to. What was missing is the SIGN: on a desktop Chrome the
+ * scrollbar is an overlay and stays invisible until the first movement, so the eleventh column looked
+ * like a cut. Styling the webkit scrollbar makes it a classic one that takes its own strip and is drawn
+ * all the time, and only while the table is wider than its box. The columns stay, and so does their
+ * default show (the toggle above the table is the other way out, and it is already there).
+ * Scoped by `:has(.adm-iss-rare-head)`, a class only this table carries, so no other list is touched.
+ * No standard `scrollbar-color`/`scrollbar-width` here: Chrome then ignores the webkit pseudo-elements.
+ */
+.fi-ta-content-ctn:has(.adm-iss-rare-head)::-webkit-scrollbar {
+    height: 14px;
+}
+
+.fi-ta-content-ctn:has(.adm-iss-rare-head)::-webkit-scrollbar-track {
+    background: #e5e7eb;
+}
+
+.fi-ta-content-ctn:has(.adm-iss-rare-head)::-webkit-scrollbar-thumb {
+    background: #6b7280;
+    border: 3px solid #e5e7eb;
+    border-radius: 7px;
+}
+
+/* The dark side of the strip (EveryOwnRuleHasADarkSideTest): a light track and a dark thumb are two light-theme colours. */
+.dark .fi-ta-content-ctn:has(.adm-iss-rare-head)::-webkit-scrollbar-track {
+    background: #27272a;
+}
+
+.dark .fi-ta-content-ctn:has(.adm-iss-rare-head)::-webkit-scrollbar-thumb {
+    background: #a1a1aa;
+    border: 3px solid #27272a;
+}
