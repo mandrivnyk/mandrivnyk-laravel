@@ -463,7 +463,7 @@
 | P-406 | [Тексти message_*](P-406-thirty-four-texts-and-we-do-not-know-which-live.md) | legacy-scout | done |
 | P-407 | [Порядок блоків цінника](P-407-the-price-table-blocks-ignore-the-order-the-manager-set.md) | porter | done |
 | P-408 | [Стан каналів назовні](P-408-a-channel-without-a-key-is-silent-about-being-silent.md) | porter | done |
-| P-409 | [Небезпечний down()](P-409-a-rollback-that-can-eat-data-in-silence.md) | porter | todo |
+| P-409 | [Небезпечний down()](P-409-a-rollback-that-can-eat-data-in-silence.md) | porter | done |
 | P-410 | [Походження бази легасі](P-410-we-measure-from-the-legacy-database-and-do-not-know-when-it-was-loaded.md) | porter | done |
 | P-411 | [Калькулятор у браузері](P-411-the-calculator-counts-in-the-browser-and-nobody-has-seen-it.md) | porter | done |
 | P-412 | [Довідник у браузері](P-412-the-nova-poshta-directory-only-comes-alive-in-a-browser.md) | porter | done |
