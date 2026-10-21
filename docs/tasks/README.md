@@ -475,6 +475,7 @@
 | P-418 | [Зниклий постачальник](P-418-a-supplier-legacy-no-longer-has-lives-on-in-ours.md) | porter | done |
 | P-419 | [Заголовки адмінки](P-419-the-admin-headings-are-written-as-in-english.md) | porter | done |
 | P-420 | [Обрізані стовпці видачі](P-420-the-issuance-screen-loses-columns-past-the-edge.md) | porter | done |
+| P-421 | [Контакти в шапці](P-421-a-buyer-on-a-product-page-cannot-ask.md) | porter | todo |
 
 ## Порядок роботи
 
