@@ -467,9 +467,9 @@
 | P-410 | [Походження бази легасі](P-410-we-measure-from-the-legacy-database-and-do-not-know-when-it-was-loaded.md) | porter | todo |
 | P-411 | [Калькулятор у браузері](P-411-the-calculator-counts-in-the-browser-and-nobody-has-seen-it.md) | porter | todo |
 | P-412 | [Довідник у браузері](P-412-the-nova-poshta-directory-only-comes-alive-in-a-browser.md) | porter | todo |
-| P-413 | [Порожні ретро](P-413-a-warning-that-fires-267-times-is-not-a-warning.md) | porter | review |
-| P-414 | [Повтор в описі обходу](P-414-the-tour-index-repeats-one-line-dozens-of-times.md) | porter | todo |
-| P-415 | [Локаль браузера обходу](P-415-the-screenshots-lie-about-dates.md) | porter | todo |
+| P-413 | [Порожні ретро](P-413-a-warning-that-fires-267-times-is-not-a-warning.md) | porter | done |
+| P-414 | [Повтор в описі обходу](P-414-the-tour-index-repeats-one-line-dozens-of-times.md) | porter | done |
+| P-415 | [Локаль браузера обходу](P-415-the-screenshots-lie-about-dates.md) | porter | done |
 | P-416 | [Який годинник у адмінці](P-416-two-clocks-and-nobody-knows-which-one-the-manager-sees.md) | porter | done |
 
 ## Порядок роботи
