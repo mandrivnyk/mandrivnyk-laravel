@@ -73,9 +73,9 @@ class ShopNameTwoLanguagesTest extends TestCase
         $keys = array_keys(Livewire::test(ShopSettings::class)->get('data'));
         sort($keys);
         $this->assertSame(
-            ['deposit_document_percent', 'deposit_documents', 'deposit_forms', 'hours_days', 'hours_from', 'hours_mode', 'hours_to', 'list_grid', 'name_ru', 'name_uk', 'order_number_format', 'phone', 'sender_email', 'term_days_place', 'term_format', 'term_repeat', 'term_tones', 'weekend_enabled'],
+            ['blocked_dates', 'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'hours_days', 'hours_from', 'hours_mode', 'hours_to', 'list_grid', 'name_ru', 'name_uk', 'order_number_format', 'phone', 'sender_email', 'term_days_place', 'term_format', 'term_repeat', 'term_tones', 'weekend_enabled'],
             $keys,
-            'only the name has two fields on the screen (P-149 adds the three deposit settings, P-285 the two of the term, P-286 the lines of the lists, P-287 the tick and the choice of the term, one value each)'
+            'only the name has two fields on the screen (P-149 adds the three deposit settings, P-285 the two of the term, P-286 the lines of the lists, P-287 the tick and the choice of the term, one value each, P-404 the closed days)'
         );
         $this->assertSame(1, DB::table('rental_shop_setting_translations')->count());
     }

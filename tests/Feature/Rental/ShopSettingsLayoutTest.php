@@ -73,7 +73,7 @@ class ShopSettingsLayoutTest extends TestCase
     {
         $blocks = $this->blocks();
 
-        $this->assertSame(['Назва', 'Контакти', 'Години роботи', 'Замовлення', 'Застава', 'Вигляд строку', 'Вигляд списків', 'Акція'], array_keys($blocks)); // P-393: the eighth block is the tab "Акція", alone; P-285/P-286: the sixth and the seventh blocks are the tabs "Вигляд строку" and "Вигляд списків", alone
+        $this->assertSame(['Назва', 'Контакти', 'Години роботи', 'Замовлення', 'Застава', 'Вигляд строку', 'Вигляд списків', 'Акція', 'Закриті дні'], array_keys($blocks)); // P-393: the eighth block is the tab "Акція", alone; P-285/P-286: the sixth and the seventh blocks are the tabs "Вигляд строку" and "Вигляд списків", alone
         $this->assertSame([
             'Назва' => ['name_uk', 'name_ru'],
             'Контакти' => ['phone', 'sender_email'],
@@ -83,6 +83,7 @@ class ShopSettingsLayoutTest extends TestCase
             'Вигляд строку' => ['term_format', 'term_days_place', 'term_tones', 'term_repeat'], // P-287 adds the tick and the choice to this tab
             'Вигляд списків' => ['list_grid'],
             'Акція' => ['weekend_enabled'], // P-393
+            'Закриті дні' => ['blocked_dates'], // P-404
         ], array_map(fn ($b) => $this->fieldNames($b), $blocks));
     }
 

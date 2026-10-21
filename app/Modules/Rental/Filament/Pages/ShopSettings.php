@@ -4,6 +4,7 @@ namespace App\Modules\Rental\Filament\Pages;
 
 use App\Access\PowerLayout;
 use App\Modules\Rental\Models\RentalShopSetting;
+use App\Modules\Rental\Settings\ClosedDatesEditor;
 use App\Modules\Rental\Settings\ShopSettingsJournal;
 use App\Modules\Rental\ShopTime;
 use BackedEnum;
@@ -68,7 +69,7 @@ class ShopSettings extends Page
         $this->form->fill($row->only([
             'phone', 'sender_email', 'hours_mode', 'hours_days', 'hours_from', 'hours_to', 'order_number_format',
             'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'term_format', 'term_days_place', 'list_grid', 'term_tones', 'term_repeat', 'weekend_enabled',
-        ]) + ['name_uk' => $row->nameIn('uk'), 'name_ru' => $row->nameIn('ru')]);
+        ]) + ['name_uk' => $row->nameIn('uk'), 'name_ru' => $row->nameIn('ru'), 'blocked_dates' => ClosedDatesEditor::forForm()]);
     }
 
     public function defaultForm(Schema $schema): Schema
@@ -217,6 +218,18 @@ class ShopSettings extends Page
                         ->label('Акція «Вікенд»')
                         ->helperText('Увімкнено: оренда з пʼятниці до понеділка рахується як дві доби. Вимкнено: як звичайна оренда, три доби, і на вітрині акції в розрахунку немає. Товар із власним налаштуванням акції (увімкнено чи вимкнено) йде за ним, а не за цим полем.'),
                 ]),
+                Tab::make('Закриті дні')->schema([
+                    // P-404: the days the shop gives nothing out, the same for every product; the storefront calendar reads them.
+                    TagsInput::make('blocked_dates')
+                        ->label('Закриті дні')
+                        ->placeholder('25.12.2026')
+                        ->nestedRecursiveRules([fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail): void {
+                            if (! is_string($value) || ClosedDatesEditor::parse($value) === null) {
+                                $fail('«'.(is_string($value) ? $value : '').'» — не дата. Пишіть так: 25.12.2026.');
+                            }
+                        }])
+                        ->helperText('Порожньо — закритих днів немає. Кожен день — окремий запис (Enter), у вигляді 25.12.2026. Дні однакові для всіх товарів; на вітрині покупець бачить їх у календарі. Минулі дні лишаються в переліку, доки їх не прибрати самому.'),
+                ]),
             ]),
         ]);
     }
@@ -310,6 +323,9 @@ class ShopSettings extends Page
             }
         }
 
+        $closed = $data['blocked_dates'] ?? null; // a payload without the list leaves what is stored
+        unset($data['blocked_dates']);
+
         $row = RentalShopSetting::current();
         $before = ShopSettingsJournal::snapshot($row);
         $gridChanged = isset($data['list_grid']) && $data['list_grid'] !== $row->list_grid;
@@ -319,8 +335,11 @@ class ShopSettings extends Page
         $row->setNameIn('ru', $data['name_ru'] ?? null);
         unset($data['name_uk'], $data['name_ru']);
 
-        DB::transaction(function () use ($row, $data, $before): void {
+        DB::transaction(function () use ($row, $data, $before, $closed): void {
             $row->update($data);
+            if ($closed !== null) {
+                ClosedDatesEditor::store($closed);
+            }
 
             // P-277: one line per setting that really changed, none when nothing did. The words are the
             // labels of this form; the comparison is of what the form shows, which includes the two names.

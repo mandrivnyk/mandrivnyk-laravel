@@ -26,6 +26,7 @@ final class ShopSettingsJournal
         'name_uk', 'name_ru', 'phone', 'sender_email', 'hours_mode', 'hours_days', 'hours_from', 'hours_to',
         'order_number_format', 'deposit_document_percent', 'deposit_documents', 'deposit_forms',
         'term_format', 'term_days_place', 'term_tones', 'term_repeat', 'list_grid', 'weekend_enabled',
+        'blocked_dates',
     ];
 
     /**
@@ -38,8 +39,8 @@ final class ShopSettingsJournal
     public static function snapshot(RentalShopSetting $row): array
     {
         $row->loadMissing('translations');
-        $values = $row->only(array_diff(self::FIELDS, ['name_uk', 'name_ru']))
-            + ['name_uk' => $row->nameIn('uk'), 'name_ru' => $row->nameIn('ru')];
+        $values = $row->only(array_diff(self::FIELDS, ['name_uk', 'name_ru', 'blocked_dates']))
+            + ['name_uk' => $row->nameIn('uk'), 'name_ru' => $row->nameIn('ru'), 'blocked_dates' => ClosedDates::all()];
 
         $days = array_values(array_unique(array_map('intval', (array) $values['hours_days'])));
         sort($days);
@@ -74,12 +75,17 @@ final class ShopSettingsJournal
                 continue;
             }
 
+            // P-404: closed days live in `rental_settings`, not in the row; the words are dates as on the screen.
+            $note = $key === 'blocked_dates'
+                ? self::named($key, $fields).': '.ClosedDatesEditor::said($before[$key]).' → '.ClosedDatesEditor::said($after[$key])
+                : self::named($key, $fields).': '.self::said($before[$key], $fields[$key]['options'])
+                    .' → '.self::said($after[$key], $fields[$key]['options']);
+
             RentalShopSettingEvent::create([
                 'actor_id' => $actor?->id,
                 'field' => $key,
                 'occurred_at' => $now,
-                'note' => self::named($key, $fields).': '.self::said($before[$key], $fields[$key]['options'])
-                    .' → '.self::said($after[$key], $fields[$key]['options']),
+                'note' => $note,
             ]);
             $written++;
         }
