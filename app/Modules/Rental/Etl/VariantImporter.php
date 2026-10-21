@@ -55,6 +55,7 @@ class VariantImporter
             $this->importStocks($summary, $variantIdMap, $supplierIdMap);
             $this->importMainVariants($summary, $variantIdMap);
             $this->handleVanished($summary, $variantIdMap, $pruneStale);
+            $this->handleVanishedSuppliers($summary, $supplierIdMap, $pruneStale);
         });
 
         return $summary;
@@ -278,6 +279,35 @@ class VariantImporter
             }
             $variant->delete();
             $summary->vanishedVariantsPruned++;
+        }
+    }
+
+    /**
+     * P-418, the same rule as for variants ({@see VanishedFromSource}): a supplier of ours whose
+     * `shop_stocksync_supplier` row the source no longer has is named by `legacy_id` on every run.
+     * A supplier is a copy of the source, so it may be removed, but only when nothing refers to it:
+     * a supplier stock row keeps it (`catalogue_variant_supplier_stocks.supplier_id`, the one foreign
+     * key onto `suppliers`). Removal waits for the same `--prune-stale` word as variants.
+     *
+     * @param  array<int, int>  $supplierIdMap  legacy shop_stocksync_supplier.id => suppliers.id
+     */
+    private function handleVanishedSuppliers(VariantImportSummary $summary, array $supplierIdMap, bool $pruneStale): void
+    {
+        $ours = Supplier::whereNotNull('legacy_id')->get(['id', 'legacy_id', 'name']);
+        $summary->vanishedSuppliers = VanishedFromSource::ids($ours->pluck('legacy_id'), array_keys($supplierIdMap));
+        if ($summary->vanishedSuppliers === [] || ! $pruneStale) {
+            return;
+        }
+
+        foreach ($ours->whereIn('legacy_id', $summary->vanishedSuppliers) as $supplier) {
+            if (DB::table('catalogue_variant_supplier_stocks')->where('supplier_id', $supplier->id)->exists()) {
+                $summary->vanishedSuppliersBlocked[(int) $supplier->legacy_id] = ['catalogue_variant_supplier_stocks'];
+
+                continue;
+            }
+            $supplier->delete();
+            $summary->vanishedSuppliersPruned++;
+            $summary->vanishedSuppliersPrunedNames[(int) $supplier->legacy_id] = (string) $supplier->name;
         }
     }
 

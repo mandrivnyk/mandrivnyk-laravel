@@ -63,4 +63,30 @@ class VariantImportSummary
     {
         return count($this->vanishedVariants) - $this->vanishedVariantsPruned;
     }
+
+    /**
+     * P-418, the same rule for the suppliers this importer brings: legacy_id of every supplier of
+     * ours whose `shop_stocksync_supplier` row the source no longer has, found before any removal.
+     *
+     * @var list<int>
+     */
+    public array $vanishedSuppliers = [];
+
+    /** Removed by this run (`--prune-stale` only). */
+    public int $vanishedSuppliersPruned = 0;
+
+    /**
+     * Kept although vanished, because something refers to them: legacy_id => tables that hold them.
+     *
+     * @var array<int, list<string>>
+     */
+    public array $vanishedSuppliersBlocked = [];
+
+    /** Names of the suppliers removed by this run, by legacy_id: so a removal is never silent. */
+    public array $vanishedSuppliersPrunedNames = [];
+
+    public function vanishedSuppliersRemaining(): int
+    {
+        return count($this->vanishedSuppliers) - $this->vanishedSuppliersPruned;
+    }
 }
