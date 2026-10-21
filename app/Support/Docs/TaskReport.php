@@ -25,6 +25,7 @@ final class TaskReport
         ?TaskDates $dates,
         ?string $datesSkipReason,
         DateTimeImmutable $today,
+        int $retroBeforeRule = 0,
     ): string {
         $cards = array_values($corpus->byId());
         usort($cards, fn (TaskCard $a, TaskCard $b) => strcmp($a->id, $b->id));
@@ -41,7 +42,7 @@ final class TaskReport
         $out[] = $this->returns($cards);
         $out[] = $this->time($cards, $dates, $datesSkipReason, $today);
         $out[] = $this->waiting($cards);
-        $out[] = $this->problems($corpus, $cards, $findings, $kinds, $milestones);
+        $out[] = $this->problems($corpus, $cards, $findings, $kinds, $milestones, $retroBeforeRule);
 
         return implode("\n", $out);
     }
@@ -285,7 +286,7 @@ final class TaskReport
      * @param  list<TaskCard>  $cards
      * @param  list<Finding>  $findings
      */
-    private function problems(TaskCorpus $corpus, array $cards, array $findings, array $kinds, array $milestones): string
+    private function problems(TaskCorpus $corpus, array $cards, array $findings, array $kinds, array $milestones, int $retroBeforeRule = 0): string
     {
         $s = "## 6. Проблеми\n\nТі самі попередження, що їх бачить `docs:tasks:check` (правило 13 — розділ 5).\n\n";
 
@@ -318,6 +319,9 @@ final class TaskReport
             $ids = array_keys($ids);
             sort($ids);
             $s .= "- {$titles[$rule]} [{$rule}]: ".count($ids).' ('.$this->ids($ids).")\n";
+            if ($rule === '15') {
+                $s .= '- написаних до правила 15 (закритих до '.TaskChecker::RETRO_RULE_FROM.', у попередженнях не рахуються) [15]: '.$retroBeforeRule."\n";
+            }
         }
 
         return $s;

@@ -61,8 +61,9 @@ class DocsTasksReportCommand extends Command
         }
 
         $corpus = TaskCorpus::load($dir);
-        $findings = (new TaskChecker)->check($corpus);
-        $text = (new TaskReport)->render($corpus, $findings, $dates, $reason, $today);
+        $checker = new TaskChecker(retroDates: $dates);
+        $findings = $checker->check($corpus);
+        $text = (new TaskReport)->render($corpus, $findings, $dates, $reason, $today, $checker->retroBeforeRule);
 
         $out = $this->option('out');
         if ($out !== null && $out !== '') {

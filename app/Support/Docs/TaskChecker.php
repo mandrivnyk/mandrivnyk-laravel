@@ -24,7 +24,23 @@ final class TaskChecker
         private readonly ?string $docsRoot = null,
         private readonly ?string $orderNumberFormat = null,
         private readonly bool $reportFreshness = false,
+        /** P-413: the dates for rule 15 only, when check() is called without them (the report must not start running rules 19-25). */
+        private readonly ?TaskDates $retroDates = null,
     ) {}
+
+    /**
+     * P-413: rule 15 does not count a card CLOSED before this day. The rule appeared with P-413 on
+     * 2026-10-20; 277 of the 307 warnings measured on 2026-10-21 were this one, and the retro of a
+     * card closed a month ago cannot be filled in honestly after the fact (a plausible text is worse
+     * than an empty field). The border is the closing date from the dates file, so no card is
+     * edited: the rule knows the border, the files do not. One constant, not a setting (P-388).
+     * A card without a close date (open, cancelled, no dates file, or a row with an empty date) is
+     * NOT exempt: the rule speaks where it cannot tell.
+     */
+    public const RETRO_RULE_FROM = '2026-10-20';
+
+    /** P-413: how many cards rule 15 skipped on the last check(): done before RETRO_RULE_FROM and with an empty retro. */
+    public int $retroBeforeRule = 0;
 
     /**
      * Fields rule 6 demands: the bold "Обовʼязкові поля" line of TEMPLATE.md,
@@ -41,6 +57,7 @@ final class TaskChecker
     public function check(TaskCorpus $corpus, ?TaskDates $dates = null): array
     {
         $f = $corpus->loadFindings;
+        $this->retroBeforeRule = 0;
         $cards = $corpus->cards;
         $byId = $corpus->byId();
 
@@ -66,7 +83,7 @@ final class TaskChecker
             $this->warnUndefined($card, $f);
             $this->warnAwaitingHuman($card, $f);
             $this->warnReturnWithoutLink($card, $f);
-            $this->warnEmptyRetro($card, $f);
+            $this->warnEmptyRetro($card, $dates ?? $this->retroDates, $f);
         }
         $this->warnOverview($corpus, $f);
         $this->ruleOverviewMatchesCards($corpus, $f);
@@ -378,9 +395,15 @@ final class TaskChecker
      * with value ''. Not a blocker (see TEMPLATE.md): the 14 empty ones measured on
      * 2026-09-30 would keep the command red until someone wrote 14 retros after the fact.
      */
-    private function warnEmptyRetro(TaskCard $card, array &$f): void
+    private function warnEmptyRetro(TaskCard $card, ?TaskDates $dates, array &$f): void
     {
         if ($card->value('Після картки') === '') {
+            $closed = $dates?->rows[$card->id]['closed'] ?? null;
+            if ($closed !== null && $closed->format('Y-m-d') < self::RETRO_RULE_FROM) {
+                $this->retroBeforeRule++;
+
+                return;
+            }
             $f[] = new Finding('15', Finding::WARN, $card->path, $card->line('Після картки'),
                 "{$card->id} has an empty [Після картки]");
         }

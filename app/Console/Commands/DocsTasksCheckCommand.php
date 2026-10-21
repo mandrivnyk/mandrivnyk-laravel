@@ -132,7 +132,8 @@ class DocsTasksCheckCommand extends Command
         }
 
         $corpus = TaskCorpus::load($dir);
-        $findings = $this->checker($dir)->check($corpus, $dates);
+        $checker = $this->checker($dir);
+        $findings = $checker->check($corpus, $dates);
 
         $blocking = 0;
         $warnings = 0;
@@ -148,6 +149,11 @@ class DocsTasksCheckCommand extends Command
             $this->line(sprintf('[%s] %s (%s): %d', $rule, $title, $label, count($group)));
             foreach ($group as $finding) {
                 $this->line("    {$finding->location()} — {$finding->message}");
+            }
+            if ((string) $rule === '15') {
+                $this->line($dates === null
+                    ? '    межа за датою не застосована: немає файлу дат (--dates), тож правило рахує всі картки'
+                    : sprintf('    написаних до правила (закритих до %s): %d — не рахуються в попередженнях', TaskChecker::RETRO_RULE_FROM, $checker->retroBeforeRule));
             }
         }
 

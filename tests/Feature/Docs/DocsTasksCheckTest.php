@@ -922,6 +922,50 @@ class DocsTasksCheckTest extends TestCase
         $this->assertStringContainsString('попереджень 2', $out);
     }
 
+    /**
+     * P-413: rule 15 is bounded by the CLOSE date from the dates file, never by editing a card. The
+     * fixture's two done cards are closed 2026-09-02, before the border (TaskChecker::RETRO_RULE_FROM).
+     */
+    public function test_rule_15_does_not_count_a_card_closed_before_the_border_but_shows_how_many_it_skipped(): void
+    {
+        $this->mutate('A-02-second.md', 'Після картки: нічого', 'Після картки:');
+        $this->mutate('A-03-third.md', "Після картки: нічого\n", '');
+
+        $dates = $this->datesFile([['A-01', 0]]);
+        [$code, $out] = $this->run_(['--dates' => $dates]);
+        unlink($dates);
+
+        $this->assertSame(0, $code, $out);
+        $this->assertStringContainsString('[15] Порожнє «Після картки» (попередження): 1', $out);
+        $this->assertStringNotContainsString('A-02 has an empty', $out);
+        $this->assertStringContainsString('A-03 has an empty', $out);
+        $this->assertStringContainsString('написаних до правила (закритих до '.TaskChecker::RETRO_RULE_FROM.'): 1', $out);
+    }
+
+    public function test_rule_15_still_counts_a_card_closed_on_or_after_the_border(): void
+    {
+        $this->mutate('A-02-second.md', 'Після картки: нічого', 'Після картки:');
+
+        $dates = $this->datesFile([['A-01', 0]]);
+        file_put_contents($dates, preg_replace('/^(A-02\t\S+\t)\S+/m', '${1}'.TaskChecker::RETRO_RULE_FROM, file_get_contents($dates)));
+        [$code, $out] = $this->run_(['--dates' => $dates]);
+        unlink($dates);
+
+        $this->assertSame(0, $code, $out);
+        $this->assertStringContainsString('[15] Порожнє «Після картки» (попередження): 1', $out);
+        $this->assertStringContainsString('A-02 has an empty', $out);
+        $this->assertStringContainsString('(закритих до '.TaskChecker::RETRO_RULE_FROM.'): 0', $out);
+    }
+
+    public function test_rule_15_without_a_dates_file_counts_every_card_and_says_the_border_was_not_applied(): void
+    {
+        $this->mutate('A-02-second.md', 'Після картки: нічого', 'Після картки:');
+
+        $out = $this->assertNotBlocked('[15] Порожнє «Після картки» (попередження): 1');
+        $this->assertStringContainsString('A-02 has an empty', $out);
+        $this->assertStringContainsString('межа за датою не застосована', $out);
+    }
+
     public function test_write_regenerates_the_table_byte_for_byte_and_keeps_the_rest_of_the_file(): void
     {
         copy(self::FIXTURES.'/write/README.input.md', $this->dir.'/README.md');
