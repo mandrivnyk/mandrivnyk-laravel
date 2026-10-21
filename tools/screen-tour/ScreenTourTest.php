@@ -411,8 +411,9 @@ class ScreenTourTest extends DuskTestCase
     private function listTablesWithRows(): void
     {
         $filled = [];
-        foreach (Schema::getTableListing() as $table) {
-            $table = preg_replace('/^[^.]+\./', '', $table);
+        // Only the connection's own database: with no schema given, getTableListing() lists every database of the
+        // server (one per test process and per prefix), and the same table name was counted once for each of them.
+        foreach (Schema::getTableListing(DB::connection()->getDatabaseName(), false) as $table) {
             if ($table === 'migrations') {
                 continue;
             }
