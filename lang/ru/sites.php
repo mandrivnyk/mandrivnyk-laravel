@@ -13,7 +13,7 @@ return [
     // P-344: legacy's search.html says "No products were found." on a tag page with nothing to list.
     'tag' => ['empty' => 'Товаров не найдено.'],
     'calculator' => [
-        'title' => 'Рассчитать стоимость проката',
+        'title' => 'Калькулятор аренды',
         'subtitle' => 'Выберите даты получения и возврата',
         'from' => 'Получить',
         'to' => 'Вернуть',
