@@ -455,10 +455,10 @@
 | P-398 | [Поля чужого способу доставки](P-398-the-delivery-step-shows-every-method-s-fields.md) | porter | done |
 | P-399 | [Інвентар тестів](P-399-the-development-screen-does-not-know-our-tests.md) | porter | done |
 | P-400 | [Браузерні тести в документах](P-400-the-documents-do-not-know-we-have-an-eye.md) | porter | done |
-| P-401 | [Обхід екранів](P-401-nobody-has-seen-twenty-six-of-our-screens.md) | porter | review |
-| P-402 | [Речення над порожніми полями](P-402-the-sentence-stands-over-nothing.md) | porter | review |
-| P-403 | [Бюджет сторінки Розробка](P-403-well-enough-for-now-is-a-sign-not-a-rule.md) | porter | review |
-| P-404 | [Закриті дати](P-404-the-storefront-obeys-closed-dates-nobody-can-change.md) | porter | todo |
+| P-401 | [Обхід екранів](P-401-nobody-has-seen-twenty-six-of-our-screens.md) | porter | done |
+| P-402 | [Речення над порожніми полями](P-402-the-sentence-stands-over-nothing.md) | porter | done |
+| P-403 | [Бюджет сторінки Розробка](P-403-well-enough-for-now-is-a-sign-not-a-rule.md) | porter | done |
+| P-404 | [Закриті дати](P-404-the-storefront-obeys-closed-dates-nobody-can-change.md) | porter | review |
 | P-405 | [Аналітика легасі](P-405-production-has-analytics-and-we-do-not-know-what-it-counts.md) | legacy-scout | todo |
 | P-406 | [Тексти message_*](P-406-thirty-four-texts-and-we-do-not-know-which-live.md) | legacy-scout | todo |
 | P-407 | [Порядок блоків цінника](P-407-the-price-table-blocks-ignore-the-order-the-manager-set.md) | porter | todo |
@@ -468,6 +468,9 @@
 | P-411 | [Калькулятор у браузері](P-411-the-calculator-counts-in-the-browser-and-nobody-has-seen-it.md) | porter | todo |
 | P-412 | [Довідник у браузері](P-412-the-nova-poshta-directory-only-comes-alive-in-a-browser.md) | porter | todo |
 | P-413 | [Порожні ретро](P-413-a-warning-that-fires-267-times-is-not-a-warning.md) | porter | todo |
+| P-414 | [Повтор в описі обходу](P-414-the-tour-index-repeats-one-line-dozens-of-times.md) | porter | todo |
+| P-415 | [Локаль браузера обходу](P-415-the-screenshots-lie-about-dates.md) | porter | todo |
+| P-416 | [Який годинник у адмінці](P-416-two-clocks-and-nobody-knows-which-one-the-manager-sees.md) | porter | todo |
 
 ## Порядок роботи
 
