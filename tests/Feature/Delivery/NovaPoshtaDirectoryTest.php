@@ -431,7 +431,9 @@ class NovaPoshtaDirectoryTest extends TestCase
             }
         }
         sort($reads);
-        $this->assertSame(['app/Modules/Delivery/NovaPoshta/LoadFailed.php', 'app/Modules/Delivery/NovaPoshta/Loader.php', 'config/services.php'], $reads, 'the key is read by the loader, from the config (LoadFailed only names it in a message), and by no one else');
+        // P-408: OutwardChannels names the key only to ask whether it is EMPTY (the screen "Розробка" says "set" or "not set");
+        // it never hands the value out, which the leak test of that screen proves.
+        $this->assertSame(['app/Modules/Delivery/NovaPoshta/LoadFailed.php', 'app/Modules/Delivery/NovaPoshta/Loader.php', 'app/Support/Docs/OutwardChannels.php', 'config/services.php'], $reads, 'the key is read by the loader, from the config (LoadFailed only names it in a message), by the presence check of the screen "Розробка", and by no one else');
     }
 
     // 3. freshness

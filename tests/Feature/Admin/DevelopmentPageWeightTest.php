@@ -30,8 +30,16 @@ class DevelopmentPageWeightTest extends TestCase
 
     private const CEILING_BYTES = 1048576;
 
-    /** The page size on 2026-10-20 (P-403): 744 KB, about 73% of the ceiling, so a reader sees where the ceiling stands, not only the ceiling. */
-    private const MEASURED_BYTES = 762209;
+    /**
+     * The page size on 2026-10-21 (P-408, with the block of the channels): 773 644 bytes, 756 KB, about 74% of
+     * the ceiling - 762 209 on 2026-10-20, and 769 568 on this tree on 2026-10-21 before the block, so the
+     * block itself is about 2.5 KB. A reader sees where the ceiling stands, not only the ceiling.
+     *
+     * Measured HERE, in the main tree, on purpose: the same page in an agent's worktree gives 773 608, 36 bytes
+     * less, because git cannot be read from a worktree inside the container and the notice of P-373 falls back
+     * to its "unknown" sentence, which is shorter than "N commits are not pushed".
+     */
+    private const MEASURED_BYTES = 773644;
 
     private ?string $fixture = null;
 

@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Access\PowerLayout;
+use App\Support\Docs\OutwardChannels;
 use App\Support\Docs\OwnerCheckList;
 use App\Support\Docs\ProjectStanding;
 use App\Support\Docs\TaskCatalogue;
@@ -134,6 +135,13 @@ class Development extends Page
     public function unpushed(): UnpushedCommits
     {
         return UnpushedCommits::measure((string) config('development.git_root'));
+    }
+
+    /** P-408: whether each way out has its values; presence only, no network, never a value. @return list<OutwardChannels> */
+    #[Computed]
+    public function channels(): array
+    {
+        return OutwardChannels::all();
     }
 
     /** P-374: [verdict, sentence] of the last `deps:audit`; read from its file, never a network call per request. */

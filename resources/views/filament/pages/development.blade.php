@@ -34,6 +34,21 @@
             {{ $depsSentence }}
         </div>
 
+        {{-- P-408: the ways out, by the presence of their values alone. Nothing here connects anywhere, so the word for a working channel is not used: the check by connection is "not done" for every row. --}}
+        <section class="dev-channels" data-channels>
+            <h2 class="dev-title">Канали назовні</h2>
+            <p class="dev-muted" data-channels-note>Показано лише, чи задано значення в <code>.env</code>; самих значень екран не бачить і не показує. Зв’язком канали не перевіряли (ні пінгу, ні тестового повідомлення), тому слова «працює» тут немає навмисно: «налаштований» означає «значення є», а не «відповідає».</p>
+            <ul class="dev-list">
+                @foreach ($this->channels as $ch)
+                    <li data-channel="{{ $ch->key }}" data-channel-state="{{ $ch->state }}" data-channel-check="{{ \App\Support\Docs\OutwardChannels::UNCHECKED }}">
+                        <strong>{{ $ch->title }}</strong>: <span class="{{ $ch->configured() ? '' : 'dev-bad' }}">{{ $ch->stateWord() }}</span>;
+                        {{ \App\Support\Docs\OutwardChannels::checkWord() }}.
+                        <span class="dev-muted">{{ $ch->sentence() }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+
         {{-- M-14: the button rebuilds the commit data into storage/app and never into the repository. --}}
         @if ($dates === null)
             <div class="dev-notice">
