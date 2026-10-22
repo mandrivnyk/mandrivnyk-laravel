@@ -118,7 +118,7 @@ class IntentLandingTest extends TestCase
         $this->assertStringContainsString('<a href="tel:+380501112233">050-111-22-33</a>', $html);
         $this->assertStringContainsString('050-111-22-33', $html);
         $this->assertStringNotContainsString('936624936', $html);
-        $this->assertStringContainsString('viber://chat?number='.config('sites.landings.phone.viber'), $html);
+        $this->assertStringContainsString('viber://chat?number='.config('sites.contacts.viber'), $html);
     }
 
     #[DataProvider('addresses')]

@@ -8,8 +8,7 @@
 @php
     $currency = __('sites.category.currency');
     $pickup = config('sites.landings.pickup');
-    $shopPhone = \App\Modules\Rental\Settings\ShopPhone::current();
-    $phone = [...config('sites.landings.phone'), 'display' => $shopPhone->display, 'e164' => $shopPhone->e164];
+    $phone = \App\Modules\Sites\Support\ShopContacts::current();
     $fill = static fn (string $text, array $replace = []): string => strtr($text, collect($replace)->mapWithKeys(fn ($value, $key) => [':'.$key => e($value)])->all());
     $money = static fn (int $amount): string => number_format($amount, 0, ',', ' ');
     $terms = __('landings.terms');

@@ -198,7 +198,9 @@ class CategorySeoBlocksTest extends TestCase
         $ru = html_entity_decode($this->get($this->at('/ru/category/tents/'))->getContent());
 
         $this->assertStringContainsString('<div class="seo-landing__contact">', $uk);
-        $this->assertSame(2, substr_count($uk, '<a href="tel:+380501112233">050-111-22-33</a>'), 'the advice block and the booking question');
+        // P-421: the header of every page now carries the same phone link; the count below is of the page's own content.
+        preg_match('~<main>.*</main>~s', $uk, $main);
+        $this->assertSame(2, substr_count($main[0], '<a href="tel:+380501112233">050-111-22-33</a>'), 'the advice block and the booking question');
         $this->assertStringContainsString('<a href="/prokat-na-vykhidni/">Прокат на вихідні та 3–7 днів</a>', $uk);
         $this->assertStringContainsString('<a href="/ru/prokat-na-vykhodnye/">Прокат на выходные и 3–7 дней</a>', $ru);
         preg_match('~<nav class="seo-landing__links".*?</nav>~s', $ru, $nav);

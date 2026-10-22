@@ -39,6 +39,7 @@ small { color: #555555; }
 body > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; max-width: 1140px; margin: 0 auto; padding: 14px 16px; border-bottom: 1px solid #eeeeee; }
 body > header > a:first-child { color: #222222; font-size: 22px; font-weight: 700; text-decoration: none; }
 body > header ul { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; list-style: none; }
+body > header nav[aria-label="contacts"] { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 body > header nav[aria-label="language"] { display: flex; gap: 12px; margin-left: auto; }
 body > header nav[aria-label="language"] span { color: #222222; font-weight: 600; }
 body > footer { margin-top: 24px; border-top: 1px solid #eeeeee; background: #f7faf6; color: #555555; font-size: 14px; }

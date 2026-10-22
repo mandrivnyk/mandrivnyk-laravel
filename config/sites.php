@@ -91,6 +91,14 @@ return [
     ],
 
     /*
+     * P-421: the messengers of the shop, shown in the header of every page and in the landings' contact block
+     * ({@see \App\Modules\Sites\Support\ShopContacts}). They are public links, not secrets, and the table
+     * of settings does not hold them (it holds the phone only). Moved here from `landings.phone`: they are a
+     * fact about the site, not about one group of pages.
+     */
+    'contacts' => ['viber' => '+380936008890', 'telegram' => 'https://t.me/artem_r19999'],
+
+    /*
      * P-321: the three intent landings (legacy step 18 of the SEO plan, `tools/seo/intent-landings.sql`
      * and the theme's `seo-intent-landing.html`). Their texts (name, title, description, body) are in
      * `lang/<locale>/landings.php`; here are what is not text:
@@ -107,7 +115,6 @@ return [
      */
     'landings' => [
         'pickup' => true,
-        'phone' => ['viber' => '+380936008890', 'telegram' => 'https://t.me/artem_r19999'],
         'pages' => [
             'hike' => [
                 'slug' => ['uk' => 'prokat-sporyadzhennya-dlya-pokhodu', 'ru' => 'prokat-snaryazheniya-dlya-pokhoda'],

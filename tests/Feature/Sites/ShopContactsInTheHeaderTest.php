@@ -1,0 +1,142 @@
+<?php
+
+namespace Tests\Feature\Sites;
+
+use App\Modules\Content\Models\Blog;
+use App\Modules\Content\Models\StaticPage;
+use App\Modules\Rental\Models\CatalogueTag;
+use App\Modules\Rental\Models\RentalShopSetting;
+use App\Modules\Rental\Models\RentalTariff;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\Finder\Finder;
+use Tests\Concerns\CreatesIntentLandingKits;
+use Tests\Concerns\CreatesStorefrontRecords;
+use Tests\TestCase;
+
+/**
+ * P-421: a buyer on ANY page of the storefront can phone or write. The phone, the Viber and the Telegram links
+ * stand in the header, which the layout includes into every view. The list of views is built from the files on
+ * disk, so a view added later has no answer in this test until someone says how to open it - it cannot slip by.
+ */
+class ShopContactsInTheHeaderTest extends TestCase
+{
+    use CreatesIntentLandingKits;
+    use CreatesStorefrontRecords;
+    use RefreshDatabase;
+
+    private function contactsOf(TestResponse $response): string
+    {
+        preg_match('~<header>.*?<nav aria-label="contacts">(.*?)</nav>.*?</header>~s', $response->getContent(), $m);
+
+        return $m[1] ?? '';
+    }
+
+    /** @return list<string> view names such as `sites.prokat.checkout.confirm` */
+    private function viewsOnDisk(): array
+    {
+        $names = [];
+        foreach ((new Finder)->files()->in(resource_path('views/sites/prokat'))->name('*.blade.php') as $file) {
+            if (str_contains($file->getContents(), "@extends('sites.prokat.layouts.app'")) {
+                $names[] = 'sites.prokat.'.str_replace('/', '.', substr($file->getRelativePathname(), 0, -strlen('.blade.php')));
+            }
+        }
+        sort($names);
+
+        return $names;
+    }
+
+    /** view => how to open it: a path, after the fixture is made */
+    private function openings(): array
+    {
+        $this->kitProducts();
+        $category = $this->category('ctc');
+        $product = $this->product('ctc-tent');
+        $category->products()->attach($product->id, ['sort' => 0]);
+        $product->update(['catalogue_category_id' => $category->id]);
+        $tariff = RentalTariff::create(['catalogue_product_id' => $product->id, 'currency' => 'UAH', 'price_next' => 90, 'tier_count' => 3]);
+        foreach ([1, 2, 3] as $day) {
+            $tariff->tiers()->create(['day' => $day, 'price' => 100 * $day]);
+        }
+
+        $tag = CatalogueTag::create([]);
+        $tag->translations()->create(['locale' => 'uk', 'name' => 'мітка']);
+        $tag->translations()->create(['locale' => 'ru', 'name' => 'метка']);
+        $tag->products()->attach([$product->id]);
+
+        $page = StaticPage::create(['is_published' => true, 'sort' => 0]);
+        $page->translations()->create(['locale' => 'uk', 'slug' => 'pro-nas/', 'name' => 'Про нас', 'title' => '', 'content' => '<p>text</p>']);
+
+        $blog = Blog::create(['locale' => 'uk', 'slug' => 'turistichniy-prokat-mandrivnyk', 'name' => 'Блог', 'status' => 'public', 'sort' => 0]);
+        $blog->posts()->create(['slug' => 'a-post', 'title' => 'Допис', 'status' => 'published', 'published_at' => '2024-02-19 10:00:00', 'body' => '<p>b</p>']);
+
+        // The cart and the three steps of the checkout need a cart; the buyer walks them in order.
+        $this->post($this->at('/cart/add/'), ['product' => 'ctc-tent', 'from' => '2031-07-12', 'to' => '2031-07-15', 'quantity' => 1])->assertRedirect();
+        $this->post($this->at('/checkout/'), ['name' => 'Тест', 'phone' => '+38 (050) 123-45-67', 'email' => 'b@example.test'])->assertStatus(303);
+        $this->post($this->at('/checkout/delivery/'), ['method' => 'pickup'])->assertStatus(303);
+
+        return [
+            'sites.prokat.home' => '/',
+            'sites.prokat.category' => '/category/ctc/',
+            'sites.prokat.product' => '/product/ctc-tent/',
+            'sites.prokat.tag' => '/tag/'.rawurlencode('мітка').'/',
+            'sites.prokat.static-page' => '/pro-nas/',
+            'sites.prokat.blog-index' => '/turistichniy-prokat-mandrivnyk/',
+            'sites.prokat.blog-post' => '/turistichniy-prokat-mandrivnyk/a-post/',
+            'sites.prokat.landing' => '/prokat-na-vykhidni/',
+            'sites.prokat.cart' => '/cart/',
+            'sites.prokat.checkout.contacts' => '/checkout/',
+            'sites.prokat.checkout.delivery' => '/checkout/delivery/',
+            'sites.prokat.checkout.confirm' => '/checkout/confirm/',
+            'sites.prokat.checkout.success' => '/checkout/success/',
+            'sites.prokat.checkout.error' => '/checkout/error/',
+            'sites.prokat.errors.404' => '/no-such-page-anywhere/',
+        ];
+    }
+
+    public function test_every_view_of_the_storefront_shows_the_contacts_in_its_header(): void
+    {
+        $openings = $this->openings();
+        $views = $this->viewsOnDisk();
+
+        $this->assertSame($views, collect($openings)->keys()->sort()->values()->all(), 'the views on disk and the views opened here must be the same list');
+        $this->assertCount(15, $views, 'fifteen views on disk on 2026-10-22 (the card said fourteen)');
+
+        $shown = [];
+        foreach ($openings as $view => $path) {
+            $response = $this->get($this->at($path));
+            $this->assertSame($view === 'sites.prokat.errors.404' ? 404 : 200, $response->getStatusCode(), "{$view} at {$path}");
+            $response->assertViewIs($view);
+
+            $contacts = $this->contactsOf($response);
+            $this->assertStringContainsString('<a href="tel:+', $contacts, "{$view}: no tel: link in the header");
+            $this->assertStringContainsString('viber://chat?number='.config('sites.contacts.viber'), $contacts, "{$view}: no Viber");
+            $this->assertStringContainsString('href="'.config('sites.contacts.telegram').'"', $contacts, "{$view}: no Telegram");
+            $shown[] = $view;
+        }
+
+        $this->assertSame($views, collect($shown)->sort()->values()->all());
+    }
+
+    public function test_the_number_in_the_tel_link_is_the_one_in_the_settings_and_follows_a_change(): void
+    {
+        RentalShopSetting::fetch()->update(['phone' => 'тел. 050 111 22 33']);
+        $first = $this->contactsOf($this->get($this->at('/')));
+        $this->assertStringContainsString('<a href="tel:+380501112233">050-111-22-33</a>', $first);
+
+        RentalShopSetting::fetch()->update(['phone' => '067 444 55 66']);
+        $second = $this->contactsOf($this->get($this->at('/ru/')));
+        $this->assertStringContainsString('<a href="tel:+380674445566">067-444-55-66</a>', $second);
+        $this->assertStringNotContainsString('380501112233', $second);
+    }
+
+    public function test_the_messengers_come_from_one_key_of_the_config_and_the_landing_keeps_its_old_one_out(): void
+    {
+        $this->assertNull(config('sites.landings.phone'), 'the messengers no longer live under a group of pages');
+        $this->assertSame(['viber', 'telegram'], array_keys(config('sites.contacts')));
+
+        $landing = file_get_contents(resource_path('views/sites/prokat/landing.blade.php'));
+        $this->assertStringNotContainsString('ShopPhone', $landing, 'the landing no longer assembles the contacts itself');
+        $this->assertStringNotContainsString('sites.landings.phone', $landing);
+    }
+}
