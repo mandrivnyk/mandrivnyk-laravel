@@ -3,7 +3,9 @@
 namespace App\Modules\Sites\Http\Controllers\Prokat;
 
 use App\Modules\Customers\AccountOrders;
-use App\Modules\Customers\Claim\HistoryClaim;
+use App\Modules\Customers\Claim\ClaimProof;
+use App\Modules\Customers\Claim\ClaimResult;
+use App\Modules\Customers\Claim\ProvenClaim;
 use App\Modules\Customers\Models\AccountClaim;
 use App\Modules\Customers\Models\CustomerAccount;
 use App\Modules\Customers\Notifications\AccountAlreadyExists;
@@ -220,24 +222,37 @@ class AccountController extends StorefrontController
     /** P-426: the form where the buyer names the number of the old orders. */
     public function claimForm(Request $request): Response
     {
-        return $this->form($request, 'claim', ['phone' => '', 'name' => '']);
+        return $this->form($request, 'claim', ['phone' => '', 'name' => '', 'order' => '', 'item' => '', 'month' => '']);
     }
 
     /**
-     * P-426: the number is named, the rule of P-422 decides ({@see HistoryClaim}). The answer is the cabinet, which shows
-     * the orders now found and says when the history is incomplete; a number with fewer than nine digits stays on the form.
+     * P-426: the number is named, the rule of P-422 decides ({@see \App\Modules\Customers\Claim\HistoryClaim}). The answer is the
+     * cabinet, which shows the orders now found and says when the history is incomplete; a number with fewer than nine digits stays
+     * on the form. P-430: the number alone gives nothing: a fact from the history on it is asked first ({@see ProvenClaim}; the fact
+     * proves taking part in an order, not owning the number). A wrong fact stays on the form; the two limits go to the cabinet.
      */
     public function claim(Request $request): Response|RedirectResponse
     {
-        $values = ['phone' => trim((string) $request->input('phone')), 'name' => trim((string) $request->input('name'))];
-        $problems = $this->problems($request, ['phone' => ['required', 'max:32'], 'name' => ['nullable', 'max:255']], $values);
+        $values = [
+            'phone' => trim((string) $request->input('phone')), 'name' => trim((string) $request->input('name')),
+            'order' => trim((string) $request->input('order')), 'item' => trim((string) $request->input('item')), 'month' => trim((string) $request->input('month')),
+        ];
+        $problems = $this->problems($request, [
+            'phone' => ['required', 'max:32'], 'name' => ['nullable', 'max:255'],
+            'order' => ['nullable', 'max:32'], 'item' => ['nullable', 'max:255'], 'month' => ['nullable', 'max:16'],
+        ], $values);
+        $proof = ClaimProof::fromInput($values['order'], $values['item'], $values['month']);
+        $problems += $proof->shapeProblems();
         if ($problems !== []) {
             return $this->form($request, 'claim', $values, $problems)->setStatusCode(422);
         }
 
-        $result = (new HistoryClaim)->claim($this->guard()->user(), $values['phone'], $values['name']);
-        if ($result->status === 'short') {
+        $result = (new ProvenClaim)->claim($this->guard()->user(), $values['phone'], $values['name'], $proof);
+        if ($result->status === ClaimResult::SHORT) {
             return $this->form($request, 'claim', $values, ['phone' => 'short'])->setStatusCode(422);
+        }
+        if ($result->status === ClaimResult::UNPROVEN) {
+            return $this->form($request, 'claim', $values, ['fact' => 'unproven'])->setStatusCode(422);
         }
 
         $request->session()->flash('claim_status', $result->status);

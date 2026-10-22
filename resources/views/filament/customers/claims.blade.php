@@ -39,3 +39,24 @@
         </tbody>
     </table>
 @endif
+
+{{-- P-430: refused attempts on this number (the fact did not match, the number was locked, the account was over its numbers). The typed values are not kept. --}}
+@if (isset($attempts) && $attempts->isNotEmpty())
+    <p class="fi-clients-muted" data-client-attempts-title>Невдалі спроби привласнити історію за цим номером:</p>
+    <table class="fi-clients-table adm-rows" data-client-attempts>
+        <thead>
+            <tr><th>Акаунт</th><th>Хибний факт</th><th>Номер закрито</th><th>Понад межу номерів</th><th>Остання спроба</th></tr>
+        </thead>
+        <tbody>
+            @foreach ($attempts as $row)
+                <tr data-attempt-account="{{ $row->account->id }}">
+                    <td>{{ $row->account->name }}, {{ $row->account->email }}</td>
+                    <td>{{ $row->wrong }}</td>
+                    <td>{{ $row->locked }}</td>
+                    <td>{{ $row->over_limit }}</td>
+                    <td>{{ ShopTime::format($row->last) }}</td>
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
+@endif

@@ -28,10 +28,11 @@ class AccountClaimTest extends DuskTestCase
             ->press('Увійти')->waitForText('Вітаємо');
     }
 
-    private function claimFromTheCabinet(Browser $browser, string $phone, string $name = ''): void
+    /** P-430: the number alone gives nothing, so the number of an order on it goes with it. */
+    private function claimFromTheCabinet(Browser $browser, string $phone, string $order, string $name = ''): void
     {
         $browser->clickLink('Знайти давні замовлення')->waitForText('Знайти давні замовлення', 5)
-            ->type('#account-phone', $phone);
+            ->type('#account-phone', $phone)->type('#account-claim-order', $order);
         if ($name !== '') {
             $browser->type('#account-claim-name', $name);
         }
@@ -50,7 +51,7 @@ class AccountClaimTest extends DuskTestCase
             $browser->resize(1280, 900);
             $this->signIn($browser, 'orest@example.com');
             $browser->assertSee('Замовлень поки немає');
-            $this->claimFromTheCabinet($browser, '+38 (050) 111-00-08');
+            $this->claimFromTheCabinet($browser, '+38 (050) 111-00-08', OrderNumber::format($orders[0]->number));
 
             $browser->assertPathIs('/account/')->assertSee('Знайшли ваші замовлення за цим номером');
             foreach ($orders as $order) {
@@ -72,7 +73,7 @@ class AccountClaimTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($first, $second) {
             $browser->resize(1280, 900);
             $this->signIn($browser, 'anna@example.com');
-            $this->claimFromTheCabinet($browser, '0501110005', 'Анна Перша');
+            $this->claimFromTheCabinet($browser, '0501110005', OrderNumber::format($first->number), 'Анна Перша');
 
             $browser->assertSee('Історія неповна')->assertSee('…005')->assertSee('Замовлень поки немає')
                 ->assertDontSee(OrderNumber::format($first->number))->assertDontSee(OrderNumber::format($second->number))
@@ -85,18 +86,18 @@ class AccountClaimTest extends DuskTestCase
     public function test_naming_the_same_number_again_changes_nothing(): void
     {
         $row = $this->clientRow('Одинак', '501110008');
-        $this->orderOf($row);
+        $fact = OrderNumber::format($this->orderOf($row)->number);
         $this->orderOf($row, '2023-05-01 10:00:00');
         $this->accountFor('twice@example.com');
 
-        $this->browse(function (Browser $browser) {
+        $this->browse(function (Browser $browser) use ($fact) {
             $browser->resize(1280, 900);
             $this->signIn($browser, 'twice@example.com');
-            $this->claimFromTheCabinet($browser, '0501110008');
+            $this->claimFromTheCabinet($browser, '0501110008', $fact);
             $this->assertSame(2, count($browser->elements('.cabinet__order-link')));
             $links = \Illuminate\Support\Facades\DB::table('customer_account_client')->get()->all();
 
-            $this->claimFromTheCabinet($browser, '+380501110008');
+            $this->claimFromTheCabinet($browser, '+380501110008', $fact);
             $browser->assertSee('вже вказували')->screenshot('claim-again-1280');
             $this->assertSame(2, count($browser->elements('.cabinet__order-link')), 'each order once');
             $this->assertEquals($links, \Illuminate\Support\Facades\DB::table('customer_account_client')->get()->all());

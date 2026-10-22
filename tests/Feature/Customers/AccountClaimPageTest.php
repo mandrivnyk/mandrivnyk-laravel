@@ -28,9 +28,10 @@ class AccountClaimPageTest extends TestCase
         return OrderNumber::format($order->number);
     }
 
-    private function named(CustomerAccount $account, string $phone, string $name = '', string $path = '/account/claim/'): \Illuminate\Testing\TestResponse
+    /** P-430: the number alone gives nothing, so every claim here names the number of an order on it as the fact. */
+    private function named(CustomerAccount $account, string $phone, string $name = '', string $path = '/account/claim/', ?Order $fact = null): \Illuminate\Testing\TestResponse
     {
-        return $this->actingAs($account, 'customer')->post($this->at($path), ['phone' => $phone, 'name' => $name]);
+        return $this->actingAs($account, 'customer')->post($this->at($path), ['phone' => $phone, 'name' => $name, 'order' => $fact === null ? '' : $this->numberOf($fact)]);
     }
 
     public function test_a_guest_is_sent_to_the_sign_in_and_a_staff_user_is_a_stranger_here(): void
@@ -48,6 +49,9 @@ class AccountClaimPageTest extends TestCase
 
         $this->assertStringContainsString('name="phone"', $html);
         $this->assertStringContainsString('name="name"', $html);
+        $this->assertStringContainsString('name="order"', $html);
+        $this->assertStringContainsString('name="item"', $html);
+        $this->assertStringContainsString('name="month"', $html);
         $this->assertStringContainsString('Номер ми не підтверджуємо кодом', $html);
         $this->assertStringContainsString('_token', $html, 'the form carries the CSRF token');
         $this->assertStringContainsString('<nav aria-label="contacts">', $html, 'where to turn is in the header of every page');
@@ -61,7 +65,7 @@ class AccountClaimPageTest extends TestCase
         $account = $this->accountFor();
         $before = $this->untouchedNumbers();
 
-        $this->named($account, '+38 (050) 111-00-08')->assertStatus(303)->assertRedirect($this->at('/account/'));
+        $this->named($account, '+38 (050) 111-00-08', '', '/account/claim/', $orders[0])->assertStatus(303)->assertRedirect($this->at('/account/'));
         $html = $this->actingAs($account, 'customer')->get($this->at('/account/'))->assertOk()->getContent();
 
         foreach ($orders as $order) {
@@ -74,10 +78,10 @@ class AccountClaimPageTest extends TestCase
 
     public function test_the_page_after_the_claim_shows_the_answer_once(): void
     {
-        $this->orderOf($this->clientRow('Одинак', '501110008'));
+        $order = $this->orderOf($this->clientRow('Одинак', '501110008'));
         $account = $this->accountFor();
 
-        $first = $this->actingAs($account, 'customer')->followingRedirects()->post($this->at('/account/claim/'), ['phone' => '0501110008'])->getContent();
+        $first = $this->actingAs($account, 'customer')->followingRedirects()->post($this->at('/account/claim/'), ['phone' => '0501110008', 'order' => $this->numberOf($order)])->getContent();
         $second = $this->actingAs($account, 'customer')->get($this->at('/account/'))->getContent();
 
         $this->assertStringContainsString('data-claim-status="granted"', $first);
@@ -112,7 +116,7 @@ class AccountClaimPageTest extends TestCase
         ];
         foreach ($cases as $i => [$phone, $name, $mustNotShow]) {
             $account = $this->accountFor("buyer$i@example.test");
-            $this->named($account, $phone, $name)->assertStatus(303);
+            $this->named($account, $phone, $name, '/account/claim/', $mustNotShow[0])->assertStatus(303);
             $html = $this->actingAs($account, 'customer')->get($this->at('/account/'))->assertOk()->getContent();
 
             foreach ($mustNotShow as $order) {
@@ -126,42 +130,47 @@ class AccountClaimPageTest extends TestCase
 
     public function test_the_notice_follows_the_language_of_the_page(): void
     {
-        $this->orderOf($this->clientRow('Анна Перша', '501110005'));
+        $anna = $this->orderOf($this->clientRow('Анна Перша', '501110005'));
         $this->orderOf($this->clientRow('Богдан Другий', '501110005'));
         $account = $this->accountFor();
 
-        $this->named($account, '0501110005', '', '/ru/account/claim/')->assertStatus(303)->assertRedirect($this->at('/ru/account/'));
+        $this->named($account, '0501110005', '', '/ru/account/claim/', $anna)->assertStatus(303)->assertRedirect($this->at('/ru/account/'));
         $html = $this->actingAs($account, 'customer')->get($this->at('/ru/account/'))->getContent();
 
         $this->assertStringContainsString('История неполная', $html);
         $this->assertStringContainsString('Найти прежние заказы', $html);
     }
 
-    public function test_a_number_with_nothing_on_it_and_a_short_number_are_answered_without_recording_anything(): void
+    public function test_a_number_with_nothing_on_it_is_answered_like_a_wrong_fact_and_a_short_number_leaves_no_trace(): void
     {
         $account = $this->accountFor();
 
-        $this->named($account, '0509990000')->assertStatus(303);
-        $html = $this->actingAs($account, 'customer')->get($this->at('/account/'))->getContent();
-        $this->assertStringContainsString('data-claim-status="nothing"', $html);
+        // P-430: "nothing found" would tell a stranger which numbers have rented; it is the answer of a wrong fact
+        $response = $this->named($account, '0509990000', '', '/account/claim/', null)->assertStatus(422);
+        $this->assertSame(0, AccountClaim::count());
 
-        $response = $this->named($account, '12345')->assertStatus(422);
+        $response = $this->actingAs($account, 'customer')->post($this->at('/account/claim/'), ['phone' => '0509990000', 'order' => '777'])->assertStatus(422);
+        $this->assertStringContainsString('data-claim-fact-error="unproven"', $response->getContent());
+        $this->assertSame(1, DB::table('account_claim_attempts')->where('outcome', 'wrong_fact')->count());
+
+        $response = $this->actingAs($account, 'customer')->post($this->at('/account/claim/'), ['phone' => '12345', 'order' => '777'])->assertStatus(422);
         $this->assertStringContainsString('щонайменше дев', $response->getContent());
         $this->named($account, '')->assertStatus(422);
         $this->assertSame(0, AccountClaim::count());
+        $this->assertSame(1, DB::table('account_claim_attempts')->count(), 'a short number is not an attempt at a fact');
     }
 
     public function test_the_same_number_twice_is_one_claim_and_the_second_run_adds_nothing(): void
     {
         $row = $this->clientRow('Одинак', '501110008');
-        $this->orderOf($row);
+        $fact = $this->orderOf($row);
         $this->orderOf($row, '2023-05-01 10:00:00');
         $account = $this->accountFor();
 
-        $this->named($account, '0501110008')->assertStatus(303);
+        $this->named($account, '0501110008', '', '/account/claim/', $fact)->assertStatus(303);
         $links = DB::table('customer_account_client')->get()->all();
         $claims = DB::table('account_claims')->get()->all();
-        $this->named($account, '+380501110008')->assertStatus(303);
+        $this->named($account, '+380501110008', '', '/account/claim/', $fact)->assertStatus(303);
         $html = $this->actingAs($account, 'customer')->get($this->at('/account/'))->getContent();
 
         $this->assertEquals($links, DB::table('customer_account_client')->get()->all());
@@ -173,7 +182,7 @@ class AccountClaimPageTest extends TestCase
     {
         $account = $this->accountFor();
         for ($i = 0; $i < 5; $i++) {
-            $this->named($account, '05099900'.$i.'0')->assertStatus(303);
+            $this->assertNotSame(429, $this->named($account, '05099900'.$i.'0')->getStatusCode());
         }
 
         $this->named($account, '0509990099')->assertStatus(429);

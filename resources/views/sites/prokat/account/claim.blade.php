@@ -17,6 +17,20 @@
             <span class="checkout__note">{{ __('account.claim.name_hint') }}</span>
             @isset($problems['name'])<span class="checkout__error" role="alert">{{ __('account.errors.'.$problems['name']) }}</span>@endisset
         </p>
+        <fieldset class="checkout__field" data-claim-fact>
+            <legend>{{ __('account.claim.fact_legend') }}</legend>
+            <span class="checkout__note">{{ __('account.claim.fact_hint') }}</span>
+            <label for="account-claim-order">{{ __('account.claim.order') }}</label>
+            <input type="text" id="account-claim-order" name="order" value="{{ $values['order'] }}" maxlength="32" autocomplete="off">
+            @isset($problems['order'])<span class="checkout__error" role="alert">{{ __('account.errors.'.$problems['order']) }}</span>@endisset
+            <label for="account-claim-item">{{ __('account.claim.item') }}</label>
+            <input type="text" id="account-claim-item" name="item" value="{{ $values['item'] }}" maxlength="255" autocomplete="off">
+            @isset($problems['item'])<span class="checkout__error" role="alert">{{ __('account.errors.'.$problems['item']) }}</span>@endisset
+            <label for="account-claim-month">{{ __('account.claim.month') }}</label>
+            <input type="text" id="account-claim-month" name="month" value="{{ $values['month'] }}" maxlength="16" placeholder="06.2022" autocomplete="off">
+            @isset($problems['month'])<span class="checkout__error" role="alert">{{ __('account.errors.'.$problems['month']) }}</span>@endisset
+            @isset($problems['fact'])<span class="checkout__error" role="alert" data-claim-fact-error="{{ $problems['fact'] }}">{{ __('account.errors.'.$problems['fact']) }}</span>@endisset
+        </fieldset>
         <p class="checkout__note">{{ __('account.claim.limit') }}</p>
         <p class="checkout__actions">
             <a href="{{ $urls['account'] }}">{{ __('account.claim.back') }}</a>

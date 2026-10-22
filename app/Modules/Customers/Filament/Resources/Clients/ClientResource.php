@@ -9,6 +9,7 @@ use App\Modules\Customers\Filament\ClientSearch;
 use App\Modules\Customers\Filament\Resources\Clients\Pages\ListClients;
 use App\Modules\Customers\Filament\Resources\Clients\Pages\ViewClient;
 use App\Modules\Customers\Models\AccountClaim;
+use App\Modules\Customers\Models\AccountClaimAttempt;
 use App\Modules\Customers\Models\Client;
 use BackedEnum;
 use Filament\Actions\ViewAction;
@@ -82,7 +83,7 @@ class ClientResource extends SentenceCaseResource
             Section::make('Привласнення історії')
                 ->columnSpanFull()
                 ->schema([
-                    View::make('filament.customers.claims')->viewData(fn (?Client $record): array => ['claims' => self::claimsOn($record)]),
+                    View::make('filament.customers.claims')->viewData(fn (?Client $record): array => ['claims' => self::claimsOn($record), 'attempts' => self::attemptsOn($record)]),
                 ]),
             Section::make('Замовлення')
                 ->columnSpanFull()
@@ -100,6 +101,27 @@ class ClientResource extends SentenceCaseResource
         }
 
         return AccountClaim::query()->where('phone_key', $client->phone_key)->with(['account', 'revokedBy'])->orderByDesc('id')->get();
+    }
+
+    /**
+     * P-430: the REFUSED attempts on the number of this client, one line per account: who, how many, what came of them, the last time.
+     *
+     * @return \Illuminate\Support\Collection<int, object>
+     */
+    public static function attemptsOn(?Client $client): \Illuminate\Support\Collection
+    {
+        if ($client?->phone_key === null) {
+            return collect();
+        }
+
+        return AccountClaimAttempt::query()->where('phone_key', $client->phone_key)->with('account')->orderBy('id')->get()
+            ->groupBy('customer_account_id')->map(fn ($rows) => (object) [
+                'account' => $rows->first()->account,
+                'wrong' => $rows->where('outcome', AccountClaimAttempt::WRONG_FACT)->count(),
+                'locked' => $rows->where('outcome', AccountClaimAttempt::LOCKED)->count(),
+                'over_limit' => $rows->where('outcome', AccountClaimAttempt::OVER_LIMIT)->count(),
+                'last' => $rows->last()->created_at,
+            ])->sortByDesc('last')->values();
     }
 
     public static function table(Table $table): Table
