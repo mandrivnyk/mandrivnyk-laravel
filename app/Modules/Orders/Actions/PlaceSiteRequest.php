@@ -106,8 +106,13 @@ final class PlaceSiteRequest
         CustomerAccount::query()->whereKey($account->getKey())->lockForUpdate()->first();
         $clientId = AccountClients::ownedByPhone($account, (string) ($contact['phone'] ?? ''));
 
+        // P-428: a row is linked only when the account owns none yet (its own first number); any other new row
+        // is made for the order and stays free. Read BEFORE the order is made.
+        $ownsNone = $clientId === null && ! $account->clients()->exists();
+
         $created = ($this->create)(null, $clientId, $clientId === null ? $contact : null, $lines, OrderStatus::Request, null, OrderChannel::Site, $delivery, $comment);
-        if ($clientId === null) {
+        $created->order->update(['placed_by_account_id' => $account->getKey()]);
+        if ($ownsNone) {
             AccountClients::link($account, (int) $created->order->customer_id);
         }
 

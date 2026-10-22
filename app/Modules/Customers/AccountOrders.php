@@ -14,8 +14,8 @@ use App\Modules\Rental\Enums\BookingStatus;
  * P-424 / ADR 0036: what the signed-in buyer's cabinet may read about orders. READ ONLY: nothing here saves,
  * and no route of the cabinet is anything but GET.
  *
- * WHOSE: the orders of the client rows the account owns (`customer_account_client`, P-423/P-425) and of no one
- * else. {@see self::find()} answers null for an order of another client exactly as for one that does not exist,
+ * WHOSE: the orders of the client rows the account owns (`customer_account_client`, P-423/P-425) AND the orders the
+ * account placed (`placed_by_account_id`, P-428), and of no one else. {@see self::find()} answers null for an order of another client exactly as for one that does not exist,
  * so a number typed into the address opens nobody's but the buyer's own. Old history is not handed over here:
  * that is the claim by phone (P-426), which fills the same link.
  *
@@ -37,7 +37,7 @@ final class AccountOrders
     public static function listFor(CustomerAccount $account): array
     {
         return Order::query()
-            ->whereIn('customer_id', $account->clients()->select('clients.id'))
+            ->where(fn ($q) => self::theirs($q, $account))
             ->with(['items.rentalBooking'])
             ->orderByDesc('created_at')->orderByDesc('id')
             ->get()
@@ -50,11 +50,22 @@ final class AccountOrders
     {
         $order = Order::query()
             ->whereKey($id)
-            ->whereIn('customer_id', $account->clients()->select('clients.id'))
+            ->where(fn ($q) => self::theirs($q, $account))
             ->with(['items.rentalBooking'])
             ->first();
 
         return $order === null ? null : self::row($order) + self::detail($order);
+    }
+
+    /**
+     * P-428: ONE condition, two ways in: the order of a client row the account owns, OR an order the account placed
+     * (a number typed for someone else leaves a free row, P-428). OR inside one query, so an order that fits both
+     * is one row of the list, never two.
+     */
+    private static function theirs($query, CustomerAccount $account): void
+    {
+        $query->whereIn('customer_id', $account->clients()->select('clients.id'))
+            ->orWhere('placed_by_account_id', $account->getKey());
     }
 
     /** @return array<string, mixed> */

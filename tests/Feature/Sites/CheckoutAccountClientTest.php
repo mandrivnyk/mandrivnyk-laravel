@@ -10,6 +10,8 @@ use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalTariff;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Modules\Customers\AccountOrders;
+use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\TestCase;
 
@@ -77,17 +79,57 @@ class CheckoutAccountClientTest extends TestCase
         $this->assertSame([$owned[0], $owned[0]], $orders->pluck('customer_id')->all());
     }
 
-    public function test_another_number_does_not_lose_the_order_it_gets_its_own_row_linked_to_the_account(): void
+    /**
+     * P-428 (replaces P-425's test of the same place, which held the OLD rule: two rows for the account).
+     * A number typed for someone else leaves a FREE row; the account keeps one row; the orders are still its own
+     * through `placed_by_account_id`, and the list of the cabinet holds each exactly once.
+     */
+    public function test_another_number_leaves_a_free_row_and_the_order_stays_the_placers_through_the_order_itself(): void
     {
         $account = $this->account();
         $this->actingAs($account, 'customer');
         $this->order($this->typed());
+        $ownRows = $account->clients()->count();
+        $this->assertSame(1, $ownRows);
+
         $this->order($this->typed('+38 (067) 765-43-21', 'Для друга'));
         $this->order($this->typed('067 765 43 21', 'Для друга'));
 
-        $this->assertSame(2, $account->clients()->count(), 'own number and the friend number, one row each');
-        $this->assertSame(2, Client::count());
-        $this->assertSame(3, Order::query()->whereIn('customer_id', $account->clients()->pluck('clients.id'))->count(), 'all three orders are the account\'s');
+        $this->assertSame($ownRows, $account->clients()->count(), 'the account has as many rows as before the friend orders');
+        $friendRows = Client::query()->where('phone_key', '677654321')->get();
+        $this->assertCount(2, $friendRows, 'two orders, two rows, as for a guest');
+        foreach ($friendRows as $row) {
+            $this->assertSame(0, DB::table('customer_account_client')->where('client_id', $row->id)->count(), 'the row is free');
+        }
+        $this->assertSame(3, Order::query()->where('placed_by_account_id', $account->id)->count());
+        $this->assertCount(3, AccountOrders::listFor($account), 'all three in the cabinet, the own one once although two ways fit it');
+    }
+
+    public function test_an_order_that_fits_both_ways_is_one_row_of_the_list(): void
+    {
+        $account = $this->account();
+        $this->actingAs($account, 'customer');
+        $this->order($this->typed());
+        $this->order($this->typed());
+
+        $this->assertSame(2, Order::query()->whereIn('customer_id', $account->clients()->select('clients.id'))->where('placed_by_account_id', $account->id)->count(), 'both ways fit');
+        $this->assertCount(2, AccountOrders::listFor($account));
+    }
+
+    public function test_the_first_order_links_its_own_row_and_a_guest_order_has_no_placer(): void
+    {
+        $account = $this->account();
+        $this->actingAs($account, 'customer');
+        $this->order($this->typed());
+        $first = Order::query()->where('channel', 'site')->firstOrFail();
+        $this->assertSame([(int) $first->customer_id], $account->clients()->pluck('clients.id')->map(fn ($i) => (int) $i)->all());
+        $this->assertSame($account->id, (int) $first->placed_by_account_id);
+
+        auth('customer')->logout();
+        $this->order($this->typed('+38 (063) 111-22-33', 'Гість'));
+        $guest = Order::query()->where('channel', 'site')->orderByDesc('id')->firstOrFail();
+        $this->assertNull($guest->placed_by_account_id);
+        $this->assertSame(1, $account->clients()->count());
     }
 
     public function test_a_row_the_account_does_not_own_is_never_taken_even_on_the_same_number(): void

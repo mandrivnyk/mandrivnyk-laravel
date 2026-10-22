@@ -42,7 +42,7 @@ Shop-Script `new → processing → paid → shipped → completed`, і прок
 
 ### `orders`
 
-`id`, `site`, `customer_id`, `status`, `channel`, `locale`, `pickup_location_id`, `return_location_id`,
+`id`, `site`, `customer_id`, `placed_by_account_id`, `status`, `channel`, `locale`, `pickup_location_id`, `return_location_id`,
 `currency`, `total_amount`, `discount_amount`, `shipping_amount`, `delivery_method`,
 `delivery_city`, `delivery_branch_name`, `delivery_branch_address`, `delivery_address`, `comment`,
 `legacy_id`, `number`, часові позначки. Поля доставки додані `P-70`, див. розділ «Доставка належить замовленню».
@@ -53,6 +53,10 @@ Shop-Script `new → processing → paid → shipped → completed`, і прок
   легасі досі видає номери (`ADR 0029`), а номер — обіцянка клієнтові, яку двоє видавців не
   стримають. Унікальність лишається: `NULL` у unique-індексі можна багато. Префікс `#100` у даних не живе: він накладається показом (`P-93`).
 
+- **`placed_by_account_id`** (`P-428`, ADR 0036) — `FK` на `customer_accounts`, `ON DELETE SET NULL`, **nullable**:
+  акаунт покупця, що оформив замовлення на вітрині. Порожнє для гостя й для всього, що було до акаунтів.
+  Рядок клієнта описує орендаря, тож замовлення на чужий номер не замикає чужу картку на платника;
+  кабінет читає і клієнтів акаунта, і це поле.
 - **`site`** — `varchar(16)`, код сайту (`prokat`, `shop`). За `ADR 0002` бекенд один на дві
   вітрини, тож замовлення без сайту стає двозначним у день, коли зʼявиться друга. Код, не
   зовнішній ключ: модуля `Sites` ще немає, а коли буде — код лишається читабельним ключем.

@@ -9,6 +9,7 @@ use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalTariff;
+use Illuminate\Support\Facades\DB;
 use Laravel\Dusk\Browser;
 use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\DuskTestCase;
@@ -41,7 +42,7 @@ class CheckoutAccountClientTest extends DuskTestCase
             ->press('button[type=submit]')->waitForLocation('/checkout/success/');
     }
 
-    public function test_two_orders_of_one_signed_in_buyer_share_one_client_and_the_form_remembers_them(): void
+    private function seedShop(): void
     {
         Location::create(['code' => 'shop', 'name' => 'Магазин', 'role' => LocationRole::Customer, 'address' => 'м.Буча', 'is_active' => true]);
         $product = $this->product('ac-tent');
@@ -50,6 +51,11 @@ class CheckoutAccountClientTest extends DuskTestCase
             $tariff->tiers()->create(['day' => $day, 'price' => 100 * $day]);
         }
         CatalogueProductVariant::create(['catalogue_product_id' => $product->id, 'condition' => 'new', 'price' => 3000, 'is_available' => true, 'sort' => 0]);
+    }
+
+    public function test_two_orders_of_one_signed_in_buyer_share_one_client_and_the_form_remembers_them(): void
+    {
+        $this->seedShop();
         $account = CustomerAccount::create(['name' => 'Орест', 'email' => 'orest@example.com', 'password' => 'long-enough-1']);
         $account->markEmailAsVerified();
         $clientsBefore = Client::count();
@@ -81,6 +87,42 @@ class CheckoutAccountClientTest extends DuskTestCase
             $owned = $account->clients()->pluck('clients.id');
             $this->assertCount(1, $owned);
             $this->assertSame([$owned[0], $owned[0]], Order::query()->where('channel', 'site')->orderBy('id')->pluck('customer_id')->all());
+        });
+    }
+
+    /**
+     * P-428: from the checkout to the list. The buyer orders on their own number and then on a friend's; the friend's
+     * row stays FREE (no link), the account still has one row, and the cabinet's list, read by the browser, holds BOTH
+     * orders, each once.
+     */
+    public function test_an_order_on_a_friends_number_leaves_a_free_row_and_shows_in_the_cabinet(): void
+    {
+        $this->seedShop();
+        $account = CustomerAccount::create(['name' => 'Орест', 'email' => 'orest2@example.com', 'password' => 'long-enough-1']);
+        $account->markEmailAsVerified();
+
+        $this->browse(function (Browser $browser) use ($account) {
+            $this->viewport($browser, 1280, 900);
+            $browser->visit(self::ORIGIN.'/')->driver->manage()->deleteAllCookies();
+            $browser->visit(self::ORIGIN.'/account/login/')
+                ->type('#account-email', 'orest2@example.com')->type('#account-password', 'long-enough-1')
+                ->press('Увійти')->waitForText('Вітаємо, Орест!');
+
+            $this->placeOne($browser);
+            $browser->type('#checkout-name', 'Орест Покупець')->type('#checkout-phone', '+38 (050) 123-45-67');
+            $this->finish($browser);
+            $this->assertSame(1, $account->clients()->count());
+
+            $this->placeOne($browser);
+            $browser->type('#checkout-name', 'Для друга')->type('#checkout-phone', '+38 (067) 765-43-21');
+            $this->finish($browser);
+
+            $this->assertSame(1, $account->clients()->count(), 'the friend row is not the account\'s');
+            $friend = Client::query()->where('phone_key', '677654321')->firstOrFail();
+            $this->assertSame(0, DB::table('customer_account_client')->where('client_id', $friend->id)->count(), 'the row stays free');
+
+            $browser->visit(self::ORIGIN.'/account/')->assertSee('Ваші замовлення')->screenshot('cabinet-after-friend-order');
+            $this->assertCount(2, $browser->elements('li.cabinet__order'), 'both orders, each once');
         });
     }
 }

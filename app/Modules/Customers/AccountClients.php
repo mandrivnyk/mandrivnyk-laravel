@@ -17,17 +17,24 @@ use App\Modules\Customers\Models\CustomerAccount;
  *     rows THE ACCOUNT ALREADY OWNS. A match: the order goes to that row, and no row is made. With several
  *     matches (a claim by P-426 may one day give an account two rows of one number) the oldest link wins.
  *     The row is NOT edited: the name and e-mail typed this time are not written over what the row holds.
- *  2. No match, because the account owns nothing yet or because the buyer typed ANOTHER number (ordering
- *     for someone else is allowed, never an error): a NEW row is made for this order, exactly as for a
- *     guest, and it is linked to the account. The buyer made the order, so the buyer sees it in the cabinet.
+ *  2. No match AND the account owns no row yet: this is the buyer's own first number. A NEW row is made for
+ *     this order, exactly as for a guest, and it is linked to the account. Without this rule the account
+ *     would never get a row of its own.
  *  3. A row the account does not own is NEVER taken, even when its number is the typed one. Finding an
  *     existing, unowned row by number is the claim of P-426, which proves the number first; 183 numbers are
  *     shared by several rows, 21 groups of them by different people (P-422, 2026-10-22), so a number alone
  *     proves nothing. Only a row made by this very order is linked here, and it holds nothing but this order.
+ *  4. No match while the account ALREADY owns a row (the buyer typed ANOTHER number: ordering for someone else
+ *     is allowed, never an error): a new row is made for the order and is NOT linked. It stays free, so the
+ *     person it describes can claim it later (P-426). The buyer does not lose the order: it remembers the
+ *     account that placed it (`orders.placed_by_account_id`), and the cabinet reads both ways
+ *     ({@see AccountOrders}), each order once.
  *
- * Consequence to know: a number typed for someone else becomes a row owned by this account, so that person,
- * registering later, cannot claim THAT row (a client row has one owner). It is a row of one order made by
- * someone else's hand; the owner of the project decides whether that is right (reported with P-425).
+ * WHAT CHANGED against P-425 (owner's decision of 2026-10-22, ADR 0036): old rule 2 linked EVERY new row to the
+ * account, so a row typed for a friend became the buyer's and the friend could never claim it. Now only the
+ * first row is linked (rule 2); a row for another number is free (rule 4). Rule 1 and rule 3 are unchanged.
+ * Not moved: `customer_account_client` held no links when this changed (measured 2026-10-22), so no row was
+ * re-assigned.
  *
  * Why not {@see Etl\ClientReconciler}: it works over legacy contacts and `client_legacy_links`, and merges
  * rows by the origin it finds there. A checkout has no origin to compare, and merging by number alone is
