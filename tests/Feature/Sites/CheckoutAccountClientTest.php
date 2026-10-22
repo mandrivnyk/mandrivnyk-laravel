@@ -16,10 +16,11 @@ use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\TestCase;
 
 /**
- * P-425: an order placed signed in lands on a client row the account OWNS instead of making a fresh row, and the
- * contacts step starts from the account. The rule (written in {@see \App\Modules\Customers\AccountClients}):
- * same number as an owned row -> that row; no owned row or ANOTHER number -> a new row linked to the account;
- * a row the account does not own is never taken, whatever its number. A guest is unchanged (CheckoutTest).
+ * P-425, as P-429 left it: an order placed signed in lands on a client row one of ITS OWN earlier orders stands on
+ * instead of making a fresh row, and the contacts step starts from the account. The rule (written in
+ * {@see \App\Modules\Customers\AccountClients}): same number as a row of the account's own orders -> that row;
+ * otherwise a new FREE row, nothing is ever linked (`customer_account_client` is the claim's alone, P-426);
+ * a row not made by the account's own order is never taken, whatever its number. A guest is unchanged (CheckoutTest).
  * Every request is a real HTTP request through the router.
  */
 class CheckoutAccountClientTest extends TestCase
@@ -57,6 +58,12 @@ class CheckoutAccountClientTest extends TestCase
         $this->post($this->at('/checkout/confirm/'), ['comment' => ''])->assertRedirect($this->at('/checkout/success/'));
     }
 
+    /** Client rows the account's own orders stand on (P-429: the only thing that makes a row "its own"). */
+    private function placedOn(CustomerAccount $account): array
+    {
+        return Order::query()->where('placed_by_account_id', $account->id)->orderBy('id')->pluck('customer_id')->map(fn ($i) => (int) $i)->unique()->values()->all();
+    }
+
     private function typed(string $phone = '+38 (050) 123-45-67', string $name = 'Орест Покупець'): array
     {
         return ['name' => $name, 'phone' => $phone, 'email' => 'buyer@example.com'];
@@ -72,8 +79,9 @@ class CheckoutAccountClientTest extends TestCase
         $this->order($this->typed('050 123 45 67'));
 
         $this->assertSame($before + 1, Client::count(), 'one row for both orders, not one per order');
-        $owned = $account->clients()->pluck('clients.id');
+        $owned = collect($this->placedOn($account));
         $this->assertCount(1, $owned);
+        $this->assertSame(0, DB::table('customer_account_client')->count(), 'checkout links nothing (P-429)');
         $orders = Order::query()->where('channel', 'site')->get();
         $this->assertCount(2, $orders);
         $this->assertSame([$owned[0], $owned[0]], $orders->pluck('customer_id')->all());
@@ -89,15 +97,15 @@ class CheckoutAccountClientTest extends TestCase
         $account = $this->account();
         $this->actingAs($account, 'customer');
         $this->order($this->typed());
-        $ownRows = $account->clients()->count();
-        $this->assertSame(1, $ownRows);
+        $this->assertCount(1, $this->placedOn($account));
 
         $this->order($this->typed('+38 (067) 765-43-21', 'Для друга'));
         $this->order($this->typed('067 765 43 21', 'Для друга'));
 
-        $this->assertSame($ownRows, $account->clients()->count(), 'the account has as many rows as before the friend orders');
+        $this->assertSame(0, DB::table('customer_account_client')->count(), 'no row is linked, the own one included');
         $friendRows = Client::query()->where('phone_key', '677654321')->get();
-        $this->assertCount(2, $friendRows, 'two orders, two rows, as for a guest');
+        // P-429: the first friend order made the row, so the second one stands on the SAME row (an own order is on it)
+        $this->assertCount(1, $friendRows, 'the second order of the same number sits on the row the first one made');
         foreach ($friendRows as $row) {
             $this->assertSame(0, DB::table('customer_account_client')->where('client_id', $row->id)->count(), 'the row is free');
         }
@@ -112,24 +120,43 @@ class CheckoutAccountClientTest extends TestCase
         $this->order($this->typed());
         $this->order($this->typed());
 
-        $this->assertSame(2, Order::query()->whereIn('customer_id', $account->clients()->select('clients.id'))->where('placed_by_account_id', $account->id)->count(), 'both ways fit');
+        $this->assertSame(2, Order::query()->whereIn('customer_id', $this->placedOn($account))->where('placed_by_account_id', $account->id)->count(), 'both orders stand on the row of the account\'s own orders');
+        $this->assertSame(0, $account->clients()->count(), 'and the claim\'s source is empty: the cabinet\'s first way finds nothing');
         $this->assertCount(2, AccountOrders::listFor($account));
     }
 
-    public function test_the_first_order_links_its_own_row_and_a_guest_order_has_no_placer(): void
+    /** P-429 (replaces P-428's test that the first order LINKS its row: that link is cancelled). */
+    public function test_no_order_links_anything_and_a_guest_order_has_no_placer(): void
     {
         $account = $this->account();
         $this->actingAs($account, 'customer');
         $this->order($this->typed());
         $first = Order::query()->where('channel', 'site')->firstOrFail();
-        $this->assertSame([(int) $first->customer_id], $account->clients()->pluck('clients.id')->map(fn ($i) => (int) $i)->all());
+        $this->assertSame(0, DB::table('customer_account_client')->count(), 'even the first order links nothing');
+        $this->assertSame(0, $account->clients()->count());
         $this->assertSame($account->id, (int) $first->placed_by_account_id);
+
+        $this->order($this->typed('067 765 43 21', 'Для друга'));
+        $this->order($this->typed());
+        $this->assertSame(0, DB::table('customer_account_client')->count(), 'after any number of orders');
 
         auth('customer')->logout();
         $this->order($this->typed('+38 (063) 111-22-33', 'Гість'));
         $guest = Order::query()->where('channel', 'site')->orderByDesc('id')->firstOrFail();
         $this->assertNull($guest->placed_by_account_id);
-        $this->assertSame(1, $account->clients()->count());
+        $this->assertSame(0, DB::table('customer_account_client')->count());
+    }
+
+    /** P-429: the FIRST order on a number that is not the buyer's leaves that row free, so its holder can still claim it. */
+    public function test_the_first_order_on_someone_elses_number_leaves_the_row_free(): void
+    {
+        $account = $this->account();
+        $this->actingAs($account, 'customer');
+        $this->order($this->typed('+38 (067) 765-43-21', 'Для друга'));
+
+        $row = Client::query()->where('phone_key', '677654321')->firstOrFail();
+        $this->assertSame(0, DB::table('customer_account_client')->where('client_id', $row->id)->count());
+        $this->assertSame((int) $row->id, (int) Order::query()->where('channel', 'site')->firstOrFail()->customer_id);
     }
 
     public function test_a_row_the_account_does_not_own_is_never_taken_even_on_the_same_number(): void
@@ -142,8 +169,27 @@ class CheckoutAccountClientTest extends TestCase
         $order = Order::query()->where('channel', 'site')->firstOrFail();
         $this->assertNotSame($stranger->id, (int) $order->customer_id);
         $this->assertSame(0, Order::query()->where('customer_id', $stranger->id)->count());
-        $this->assertSame([(int) $order->customer_id], $account->clients()->pluck('clients.id')->map(fn ($i) => (int) $i)->all());
-        $this->assertFalse($stranger->fresh()->is($account->clients()->first()));
+        $this->assertSame([(int) $order->customer_id], $this->placedOn($account), 'its own order made a new row; the stranger\'s stays untouched');
+        $this->assertSame(0, DB::table('customer_account_client')->count());
+    }
+
+    /** P-429: a row another ACCOUNT's order stands on is not this account's own either, even on the same number. */
+    public function test_a_row_another_accounts_order_stands_on_is_not_taken(): void
+    {
+        $other = $this->account('other@example.com');
+        $this->actingAs($other, 'customer');
+        $this->order($this->typed());
+        $theirs = (int) Order::query()->where('channel', 'site')->firstOrFail()->customer_id;
+        auth('customer')->logout();
+
+        $account = $this->account();
+        $this->actingAs($account, 'customer');
+        $this->order($this->typed());
+
+        $mine = $this->placedOn($account);
+        $this->assertCount(1, $mine);
+        $this->assertNotSame($theirs, $mine[0]);
+        $this->assertSame(1, Order::query()->where('customer_id', $theirs)->count());
     }
 
     public function test_the_contacts_step_starts_from_the_account(): void

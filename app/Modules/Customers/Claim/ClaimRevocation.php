@@ -9,7 +9,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * P-426: the manager takes a claim back. Exactly the links this act made go ({@see AccountClientLink} rows with its
- * `claim_id`); a link the checkout made (P-425) is not touched. The act stays, marked with who and when, so the undo is
+ * `claim_id`); a link with none is not touched - the checkout made such links until P-429 stopped linking at all, so
+ * today only a fixture creates one, and the distinction is kept because it is what says "take back only this act". The act stays, marked with who and when, so the undo is
  * as visible as the claim was, and the same account cannot name the number again (unique (account, number)).
  * `clients` and `orders` are not touched here either: the orders were never moved.
  */

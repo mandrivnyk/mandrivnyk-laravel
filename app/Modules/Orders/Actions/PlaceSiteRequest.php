@@ -95,8 +95,8 @@ final class PlaceSiteRequest
     }
 
     /**
-     * P-425: the order of a signed-in buyer lands on a client row the account owns ({@see AccountClients} holds the
-     * rule). Locking the account row keeps two orders at once from making two rows.
+     * P-425: the order of a signed-in buyer lands on a client row its own earlier order stands on, else on a new free row
+     * (P-429; {@see AccountClients} holds the rule). Nothing is linked to the account here. Locking the account row keeps two orders at once from making two rows.
      *
      * @param  array{name: string, phone: string, email?: ?string}  $contact
      * @param  list<array{product_id: int|string, date_from: string, date_to: string, quantity: int|string}>  $lines
@@ -104,17 +104,10 @@ final class PlaceSiteRequest
     private function forAccount(CustomerAccount $account, array $contact, array $lines, DeliveryCorrection $delivery, ?string $comment): CreatedOrder
     {
         CustomerAccount::query()->whereKey($account->getKey())->lockForUpdate()->first();
-        $clientId = AccountClients::ownedByPhone($account, (string) ($contact['phone'] ?? ''));
-
-        // P-428: a row is linked only when the account owns none yet (its own first number); any other new row
-        // is made for the order and stays free. Read BEFORE the order is made.
-        $ownsNone = $clientId === null && ! $account->clients()->exists();
+        $clientId = AccountClients::placedOnByPhone($account, (string) ($contact['phone'] ?? ''));
 
         $created = ($this->create)(null, $clientId, $clientId === null ? $contact : null, $lines, OrderStatus::Request, null, OrderChannel::Site, $delivery, $comment);
         $created->order->update(['placed_by_account_id' => $account->getKey()]);
-        if ($ownsNone) {
-            AccountClients::link($account, (int) $created->order->customer_id);
-        }
 
         return $created;
     }

@@ -84,8 +84,10 @@ class CheckoutAccountClientTest extends DuskTestCase
             $browser->visit(self::ORIGIN.'/account/')->assertSee('Вітаємо, Орест!');
 
             $this->assertSame($clientsBefore + 1, Client::count(), 'two orders, one new client row');
-            $owned = $account->clients()->pluck('clients.id');
+            // P-429: the checkout links nothing; "my row" is the row my own orders stand on.
+            $owned = Order::query()->where('placed_by_account_id', $account->id)->pluck('customer_id')->unique()->values();
             $this->assertCount(1, $owned);
+            $this->assertSame(0, DB::table('customer_account_client')->count(), 'checkout links nothing (P-429)');
             $this->assertSame([$owned[0], $owned[0]], Order::query()->where('channel', 'site')->orderBy('id')->pluck('customer_id')->all());
         });
     }
@@ -111,15 +113,18 @@ class CheckoutAccountClientTest extends DuskTestCase
             $this->placeOne($browser);
             $browser->type('#checkout-name', 'Орест Покупець')->type('#checkout-phone', '+38 (050) 123-45-67');
             $this->finish($browser);
-            $this->assertSame(1, $account->clients()->count());
+            $this->assertCount(1, Order::query()->where('placed_by_account_id', $account->id)->pluck('customer_id')->unique());
 
             $this->placeOne($browser);
             $browser->type('#checkout-name', 'Для друга')->type('#checkout-phone', '+38 (067) 765-43-21');
             $this->finish($browser);
 
-            $this->assertSame(1, $account->clients()->count(), 'the friend row is not the account\'s');
+            // P-429: nothing is linked at all now, so the friend's row is free and so is the buyer's own.
+            $this->assertSame(0, DB::table('customer_account_client')->count(), 'the checkout links nothing');
             $friend = Client::query()->where('phone_key', '677654321')->firstOrFail();
-            $this->assertSame(0, DB::table('customer_account_client')->where('client_id', $friend->id)->count(), 'the row stays free');
+            $mine = Order::query()->where('placed_by_account_id', $account->id)->orderBy('id')->pluck('customer_id')->all();
+            $this->assertNotSame($friend->id, $mine[0], 'my own order does not stand on the friend row');
+            $this->assertSame($friend->id, $mine[1], 'the friend order does, and that row is still nobody\'s');
 
             $browser->visit(self::ORIGIN.'/account/')->assertSee('Ваші замовлення')->screenshot('cabinet-after-friend-order');
             $this->assertCount(2, $browser->elements('li.cabinet__order'), 'both orders, each once');
