@@ -26,6 +26,13 @@
                     <td>
                         @if ($claim->isRevoked())
                             скасовано {{ ShopTime::format($claim->revoked_at) }}, {{ $claim->revokedBy?->name ?? 'з оболонки сервера' }}
+                        @elseif ($claim->isResolved())
+                            {{-- P-431 --}}
+                            @if ($claim->resolution === AccountClaim::REFUSED)
+                                менеджер відмовив {{ ShopTime::format($claim->resolved_at) }}, {{ $claim->resolvedBy?->name ?? '—' }}: {{ $claim->resolution_reason }}
+                            @else
+                                менеджер віддав {{ count($claim->resolved_clients ?? []) }} рядків {{ ShopTime::format($claim->resolved_at) }}, {{ $claim->resolvedBy?->name ?? '—' }}: {{ $claim->resolution_reason }}
+                            @endif
                         @elseif ($claim->outcome === AccountClaim::REFERRED)
                             нічого не віддано, чекає на менеджера
                         @elseif ($claim->outcome === AccountClaim::PARTIAL)

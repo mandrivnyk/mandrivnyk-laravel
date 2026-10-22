@@ -9,6 +9,9 @@
         <p class="checkout__note" role="status" data-claim-status="{{ $claimStatus }}">{{ __('account.claim.status.'.$claimStatus) }}</p>
     @endif
     @foreach ($claims as $claim)
+        @if ($claim->managerState() !== null)
+            <p class="checkout__note" role="status" data-claim-manager-state="{{ $claim->managerState() }}" data-claim="{{ $claim->id }}">{{ __('account.claim.manager.'.$claim->managerState(), ['tail' => substr($claim->phone_key, -3)]) }}</p>
+        @endif
         @if ($claim->isIncomplete())
             <p class="checkout__note" role="status" data-history-incomplete data-claim="{{ $claim->id }}">{{ __('account.claim.incomplete', ['tail' => substr($claim->phone_key, -3)]) }}</p>
         @endif

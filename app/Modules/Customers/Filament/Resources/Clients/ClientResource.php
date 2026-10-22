@@ -6,6 +6,7 @@ use App\Filament\Resources\SentenceCaseResource;
 use App\Modules\Customers\ClientJournal;
 use App\Modules\Customers\Filament\ClientCardPresenter;
 use App\Modules\Customers\Filament\ClientSearch;
+use App\Modules\Customers\Filament\Resources\Clients\Pages\ClaimsAwaiting;
 use App\Modules\Customers\Filament\Resources\Clients\Pages\ListClients;
 use App\Modules\Customers\Filament\Resources\Clients\Pages\ViewClient;
 use App\Modules\Customers\Models\AccountClaim;
@@ -180,6 +181,7 @@ class ClientResource extends SentenceCaseResource
     {
         return [
             'index' => ListClients::route('/'),
+            'claims' => ClaimsAwaiting::route('/claims'),
             'view' => ViewClient::route('/{record}'),
         ];
     }
