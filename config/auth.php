@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Modules\Customers\Models\CustomerAccount;
 
 return [
 
@@ -42,6 +43,14 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // P-423 / ADR 0036: the buyer's account on the storefront. A guard of its own over a table of its own:
+        // `users` is the staff (role, panel settings), and one wrong `role` would make a renter an employee.
+        // The admin panel asks `web` and nobody else, so this guard never opens it.
+        'customer' => [
+            'driver' => 'session',
+            'provider' => 'customer_accounts',
+        ],
     ],
 
     /*
@@ -65,6 +74,11 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
+        ],
+
+        'customer_accounts' => [
+            'driver' => 'eloquent',
+            'model' => CustomerAccount::class,
         ],
 
         // 'users' => [
@@ -96,6 +110,13 @@ return [
         'users' => [
             'provider' => 'users',
             'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
+            'expire' => 60,
+            'throttle' => 60,
+        ],
+
+        'customer_accounts' => [
+            'provider' => 'customer_accounts',
+            'table' => 'customer_account_password_reset_tokens',
             'expire' => 60,
             'throttle' => 60,
         ],

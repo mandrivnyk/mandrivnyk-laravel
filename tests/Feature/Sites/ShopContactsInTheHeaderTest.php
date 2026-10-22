@@ -3,6 +3,7 @@
 namespace Tests\Feature\Sites;
 
 use App\Modules\Content\Models\Blog;
+use App\Modules\Customers\Models\CustomerAccount;
 use App\Modules\Content\Models\StaticPage;
 use App\Modules\Rental\Models\CatalogueTag;
 use App\Modules\Rental\Models\RentalShopSetting;
@@ -91,6 +92,23 @@ class ShopContactsInTheHeaderTest extends TestCase
             'sites.prokat.checkout.success' => '/checkout/success/',
             'sites.prokat.checkout.error' => '/checkout/error/',
             'sites.prokat.errors.404' => '/no-such-page-anywhere/',
+
+            // P-423 brought six views of its own. Two of them are only reachable in a given state, so an opening
+            // may carry the act that reaches it; the rest are plain addresses like the ones above.
+            'sites.prokat.account.register' => '/account/register/',
+            'sites.prokat.account.login' => '/account/login/',
+            'sites.prokat.account.forgot' => '/account/forgot-password/',
+            'sites.prokat.account.reset' => '/account/reset-password/a-token-of-the-letter/',
+            'sites.prokat.account.verify' => ['/account/verify/', fn () => $this->actingAs(CustomerAccount::create([
+                'name' => 'Не підтвердив', 'email' => 'unverified@example.test', 'password' => 'secret-of-the-buyer',
+            ]), 'customer')],
+            'sites.prokat.account.home' => ['/account/', function () {
+                // `email_verified_at` is not fillable, so the account marks itself verified through its own API.
+                $account = CustomerAccount::create(['name' => 'Підтвердив', 'email' => 'verified@example.test', 'password' => 'secret-of-the-buyer']);
+                $account->markEmailAsVerified();
+
+                return $this->actingAs($account, 'customer');
+            }],
         ];
     }
 
@@ -100,10 +118,14 @@ class ShopContactsInTheHeaderTest extends TestCase
         $views = $this->viewsOnDisk();
 
         $this->assertSame($views, collect($openings)->keys()->sort()->values()->all(), 'the views on disk and the views opened here must be the same list');
-        $this->assertCount(15, $views, 'fifteen views on disk on 2026-10-22 (the card said fourteen)');
+        $this->assertCount(21, $views, 'fifteen views on 2026-10-22 plus the six of the account (P-423); the card said fourteen');
 
         $shown = [];
-        foreach ($openings as $view => $path) {
+        foreach ($openings as $view => $opening) {
+            [$path, $reach] = is_array($opening) ? $opening : [$opening, null];
+            if ($reach !== null) {
+                $reach();
+            }
             $response = $this->get($this->at($path));
             $this->assertSame($view === 'sites.prokat.errors.404' ? 404 : 200, $response->getStatusCode(), "{$view} at {$path}");
             $response->assertViewIs($view);

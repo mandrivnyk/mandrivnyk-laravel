@@ -7,6 +7,9 @@ use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
@@ -32,6 +35,13 @@ class SitesServiceProvider extends ServiceProvider
         $session = [EncryptCookies::class, AddQueuedCookiesToResponse::class, StartSession::class];
         Route::middlewareGroup('prokat.cart', $session);
         Route::middlewareGroup('prokat.cart.write', [...$session, PreventRequestForgery::class]);
+
+        // P-423: attempts at the buyer's account - sign-in, registration, both letters. Five a minute for one address
+        // from one place AND one kind of attempt: the guesser is slowed, a household behind one address is not shut
+        // out, and a buyer who registered, mistyped once and asked for a new password is not counted as one guesser.
+        RateLimiter::for('customer-account', fn (Request $request) => Limit::perMinute(5)->by(
+            $request->route()?->getName().'|'.mb_strtolower((string) $request->input('email')).'|'.$request->ip(),
+        ));
 
         Route::middleware([RedirectToTrailingSlash::class])
             ->domain((string) config('sites.prokat.host'))

@@ -39,6 +39,12 @@ class RedirectToTrailingSlash
             return $next($request);
         }
 
+        // P-423: a signed address (the link in a letter) is the one exact string its signature covers; a slash added
+        // to it would void it. It is a message, not a page: nothing is indexed under it, so nothing doubles.
+        if ($request->query->has('signature')) {
+            return $next($request);
+        }
+
         $query = $request->getQueryString();
 
         return redirect()->to(

@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Sites\Http\Controllers\Prokat\AccountController;
 use App\Modules\Sites\Http\Controllers\Prokat\BlogController;
 use App\Modules\Sites\Http\Controllers\Prokat\CalculateController;
 use App\Modules\Sites\Http\Controllers\Prokat\CartController;
@@ -18,6 +19,7 @@ use App\Modules\Sites\Http\Controllers\Prokat\RetiredTagAddressController;
 use App\Modules\Sites\Http\Controllers\Prokat\SitemapController;
 use App\Modules\Sites\Http\Controllers\Prokat\StaticPageController;
 use App\Modules\Sites\Http\Controllers\Prokat\TagController;
+use App\Modules\Sites\Http\Middleware\EnsureCustomerAccount;
 use App\Modules\Sites\Http\Middleware\SetStorefrontLocale;
 use App\Modules\Sites\Support\RetiredBlogAddresses;
 use App\Modules\Sites\Support\RetiredLandingAddresses;
@@ -73,6 +75,23 @@ foreach ((array) config('sites.locales') as $locale => $prefix) {
             Route::post('checkout/confirm', [CheckoutController::class, 'place'])->middleware('prokat.cart.write')->name('checkout.place');
             Route::get('checkout/success', [CheckoutController::class, 'success'])->name('checkout.success');
             Route::get('checkout/error', [CheckoutController::class, 'error'])->name('checkout.error');
+            // P-423 / ADR 0036: the buyer's account. The session is the cart's group (SitesServiceProvider); the forms carry the
+            // CSRF check, and the ones that can be hammered the limiter `customer-account`. Before the static-page route below.
+            Route::prefix('account')->name('account.')->group(function () {
+                Route::get('register', [AccountController::class, 'registerForm'])->middleware('prokat.cart')->name('register');
+                Route::post('register', [AccountController::class, 'register'])->middleware(['prokat.cart.write', 'throttle:customer-account'])->name('register.store');
+                Route::get('verify', [AccountController::class, 'verifyNotice'])->middleware('prokat.cart')->name('verify.notice');
+                Route::post('verify/resend', [AccountController::class, 'resend'])->middleware(['prokat.cart.write', 'throttle:customer-account'])->name('verify.resend');
+                Route::get('verify/{id}/{hash}', [AccountController::class, 'verify'])->middleware(['prokat.cart', 'signed'])->whereNumber('id')->name('verify');
+                Route::get('login', [AccountController::class, 'loginForm'])->middleware('prokat.cart')->name('login');
+                Route::post('login', [AccountController::class, 'login'])->middleware(['prokat.cart.write', 'throttle:customer-account'])->name('login.store');
+                Route::post('logout', [AccountController::class, 'logout'])->middleware('prokat.cart.write')->name('logout');
+                Route::get('forgot-password', [AccountController::class, 'forgotForm'])->middleware('prokat.cart')->name('forgot');
+                Route::post('forgot-password', [AccountController::class, 'forgot'])->middleware(['prokat.cart.write', 'throttle:customer-account'])->name('forgot.store');
+                Route::get('reset-password/{token}', [AccountController::class, 'resetForm'])->middleware('prokat.cart')->name('reset');
+                Route::post('reset-password/{token}', [AccountController::class, 'reset'])->middleware(['prokat.cart.write', 'throttle:customer-account'])->name('reset.store');
+                Route::get('/', [AccountController::class, 'home'])->middleware(['prokat.cart', EnsureCustomerAccount::class])->name('home');
+            });
         });
 }
 
