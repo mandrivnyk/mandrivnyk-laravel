@@ -12,6 +12,7 @@ use App\Modules\Content\Etl\LegacyBlogSource;
 use App\Modules\Content\Etl\LegacyPageRepository;
 use App\Modules\Content\Etl\LegacyPageSource;
 use App\Modules\Customers\Console\Commands\ClientsImportCommand;
+use App\Modules\Customers\Console\Commands\ClientsPhoneGroupsCommand;
 use App\Modules\Customers\Console\Commands\ClientsVerifyCommand;
 use App\Modules\Customers\Etl\LegacyContactRepository;
 use App\Modules\Customers\Etl\LegacyContactSource;
@@ -263,6 +264,7 @@ class AppServiceProvider extends ServiceProvider
                 RentalFleetApplySheetCommand::class,
                 RentalDemoStatesCommand::class,
                 ClientsImportCommand::class,
+                ClientsPhoneGroupsCommand::class,
                 ClientsVerifyCommand::class,
                 OrdersImportCommand::class,
                 OrdersVerifyCommand::class,
