@@ -32,8 +32,23 @@ class VerifyAccountEmail extends Notification
         return URL::temporarySignedRoute(
             "prokat.{$locale}.account.verify",
             now()->addMinutes(self::TERM_MINUTES),
-            ['id' => $account->getKey(), 'hash' => sha1($account->getEmailForVerification())],
+            ['id' => $account->getKey(), 'hash' => self::hashFor($account)],
         );
+    }
+
+    /**
+     * What the link must carry: the address AND the password hash the row holds now (P-427). An address nobody has
+     * confirmed can be registered again and the row is taken over (P-423), with the same id and the same address -
+     * so a hash of the address alone would stay good for the first applicant's letter. Registering again sets a new
+     * password, and bcrypt salts every hash, so the link of the earlier letter dies even when the new password is
+     * the same text. A letter sent again for the same row keeps the hash, so it is good. No new column, no crypto
+     * of our own: the same sha1 the framework uses, over a longer string - and the framework's own reset link is
+     * tied to the password the same way. (The framework's verify link is tied to the address only because there a
+     * row never passes to another person.)
+     */
+    public static function hashFor(CustomerAccount $account): string
+    {
+        return sha1($account->getEmailForVerification().'|'.$account->getAuthPassword());
     }
 
     public function toMail(CustomerAccount $account): MailMessage

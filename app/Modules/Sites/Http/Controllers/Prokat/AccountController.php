@@ -3,6 +3,8 @@
 namespace App\Modules\Sites\Http\Controllers\Prokat;
 
 use App\Modules\Customers\Models\CustomerAccount;
+use App\Modules\Customers\Notifications\AccountAlreadyExists;
+use App\Modules\Customers\Notifications\VerifyAccountEmail;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +23,7 @@ use Illuminate\Support\Str;
  *
  * Nothing here says whether an address has an account where it can be avoided: the letter for a new password and
  * the letter for a new confirmation get the same answer whoever the address belongs to. (Registering an address
- * that is already confirmed does say so - the form has to.)
+ * that is already confirmed answers as for a new one, and the letter goes to the address's owner - P-427.)
  */
 class AccountController extends StorefrontController
 {
@@ -45,11 +47,17 @@ class AccountController extends StorefrontController
         ], $values);
 
         $existing = $problems === [] ? CustomerAccount::where('email', $values['email'])->first() : null;
-        if ($existing?->hasVerifiedEmail()) {
-            $problems['email'] = 'taken';
-        }
         if ($problems !== []) {
             return $this->form($request, 'register', $values, $problems)->setStatusCode(422);
+        }
+
+        // An address somebody confirmed is theirs: nothing changes on the row, the form answers as for a new address
+        // (so nobody can ask which addresses have an account), and the letter to the address says what to do (P-427).
+        if ($existing?->hasVerifiedEmail()) {
+            $existing->notify(new AccountAlreadyExists(app()->getLocale()));
+            $request->session()->flash('account_email', $values['email']);
+
+            return $this->go($request, 'account/verify');
         }
 
         // An address nobody confirmed is not an owner: whoever registers it again takes it over, so a stranger who
@@ -82,11 +90,11 @@ class AccountController extends StorefrontController
         return $this->go($request, 'account/verify');
     }
 
-    /** The link of the letter. Signed and with a term (middleware `signed`); the hash is the framework's own, of the address. */
+    /** The link of the letter. Signed and with a term (middleware `signed`); the hash ties the link to the address and to the password the row holds (P-427), so a link from before a re-registration is dead. */
     public function verify(Request $request, int $id, string $hash): RedirectResponse
     {
         $account = CustomerAccount::find($id);
-        if ($account === null || ! hash_equals(sha1($account->getEmailForVerification()), $hash)) {
+        if ($account === null || ! hash_equals(VerifyAccountEmail::hashFor($account), $hash)) {
             abort(403);
         }
 

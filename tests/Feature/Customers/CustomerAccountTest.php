@@ -190,8 +190,11 @@ class CustomerAccountTest extends TestCase
         $this->assertSame('Хазяїн', $squatter->fresh()->name);
         Notification::assertSentToTimes($squatter, VerifyAccountEmail::class, 1);
 
+        // P-427: a confirmed address is no longer refused aloud - the answer is the new-address one and the row stays
+        // as it was (AccountRecaptureTest compares the answers); the take-over above is what P-423 keeps.
         $squatter->markEmailAsVerified();
-        $this->post($this->at('/account/register/'), $this->registration())->assertStatus(422)->assertSee('вже зареєстрована');
+        $this->post($this->at('/account/register/'), ['name' => 'Інший'] + $this->registration())->assertRedirect($this->at('/account/verify/'));
+        $this->assertSame('Хазяїн', $squatter->fresh()->name);
     }
 
     public function test_registration_checks_the_form(): void
