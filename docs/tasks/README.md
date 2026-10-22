@@ -483,9 +483,9 @@
 | P-426 | [Привласнення історії за номером](P-426-last-year-s-renter-wants-their-history.md) | porter | review |
 | P-427 | [Перезахоплення непідтвердженої пошти](P-427-an-old-link-outlives-the-recapture.md) | porter | review |
 | P-428 | [Замовлення на чужий номер](P-428-an-order-on-someone-elses-number.md) | porter | review |
-| P-429 | [Володіння лише через привласнення](P-429-the-first-order-still-locks-someone-elses-row.md) | porter | todo |
-| P-430 | [Привласнення без доказу](P-430-knowing-a-number-is-still-enough.md) | porter | todo |
-| P-431 | [Менеджер не має чим віддати](P-431-half-the-dispositions-lead-nowhere.md) | porter | todo |
+| P-429 | [Володіння лише через привласнення](P-429-the-first-order-still-locks-someone-elses-row.md) | porter | review |
+| P-430 | [Привласнення без доказу](P-430-knowing-a-number-is-still-enough.md) | porter | review |
+| P-431 | [Менеджер не має чим віддати](P-431-half-the-dispositions-lead-nowhere.md) | porter | review |
 
 ## Порядок роботи
 
