@@ -475,12 +475,13 @@
 | P-418 | [Зниклий постачальник](P-418-a-supplier-legacy-no-longer-has-lives-on-in-ours.md) | porter | done |
 | P-419 | [Заголовки адмінки](P-419-the-admin-headings-are-written-as-in-english.md) | porter | done |
 | P-420 | [Обрізані стовпці видачі](P-420-the-issuance-screen-loses-columns-past-the-edge.md) | porter | done |
-| P-421 | [Контакти в шапці](P-421-a-buyer-on-a-product-page-cannot-ask.md) | porter | todo |
-| P-422 | [Номер не доводить, чия історія](P-422-one-number-belongs-to-several-people.md) | legacy-scout | todo |
-| P-423 | [Акаунт покупця](P-423-nobody-can-sign-in-to-the-storefront.md) | porter | todo |
+| P-421 | [Контакти в шапці](P-421-a-buyer-on-a-product-page-cannot-ask.md) | porter | review |
+| P-422 | [Номер не доводить, чия історія](P-422-one-number-belongs-to-several-people.md) | legacy-scout | review |
+| P-423 | [Акаунт покупця](P-423-nobody-can-sign-in-to-the-storefront.md) | porter | review |
 | P-424 | [Кабінет покупця](P-424-the-client-cannot-see-when-to-bring-it-back.md) | porter | todo |
 | P-425 | [Замовлення увійшовшого клієнта](P-425-every-site-order-breeds-a-new-client.md) | porter | todo |
 | P-426 | [Привласнення історії за номером](P-426-last-year-s-renter-wants-their-history.md) | porter | todo |
+| P-427 | [Перезахоплення непідтвердженої пошти](P-427-an-old-link-outlives-the-recapture.md) | porter | todo |
 
 ## Порядок роботи
 
