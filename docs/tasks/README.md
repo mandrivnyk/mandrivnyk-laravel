@@ -477,6 +477,10 @@
 | P-420 | [Обрізані стовпці видачі](P-420-the-issuance-screen-loses-columns-past-the-edge.md) | porter | done |
 | P-421 | [Контакти в шапці](P-421-a-buyer-on-a-product-page-cannot-ask.md) | porter | todo |
 | P-422 | [Номер не доводить, чия історія](P-422-one-number-belongs-to-several-people.md) | legacy-scout | todo |
+| P-423 | [Акаунт покупця](P-423-nobody-can-sign-in-to-the-storefront.md) | porter | todo |
+| P-424 | [Кабінет покупця](P-424-the-client-cannot-see-when-to-bring-it-back.md) | porter | todo |
+| P-425 | [Замовлення увійшовшого клієнта](P-425-every-site-order-breeds-a-new-client.md) | porter | todo |
+| P-426 | [Привласнення історії за номером](P-426-last-year-s-renter-wants-their-history.md) | porter | todo |
 
 ## Порядок роботи
 
