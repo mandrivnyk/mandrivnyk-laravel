@@ -486,6 +486,7 @@
 | P-429 | [Володіння лише через привласнення](P-429-the-first-order-still-locks-someone-elses-row.md) | porter | review |
 | P-430 | [Привласнення без доказу](P-430-knowing-a-number-is-still-enough.md) | porter | review |
 | P-431 | [Менеджер не має чим віддати](P-431-half-the-dispositions-lead-nowhere.md) | porter | review |
+| P-432 | [Відмова без вороття](P-432-a-refusal-with-no-way-back.md) | porter | todo |
 
 ## Порядок роботи
 
