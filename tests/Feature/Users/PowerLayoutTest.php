@@ -114,12 +114,12 @@ class PowerLayoutTest extends TestCase
         PowerLayout::opens(User::factory()->fullAccess()->create(), 'App\\Filament\\Pages\\NoSuchScreen');
     }
 
-    public function test_the_forty_one_abilities_and_eleven_screens_are_laid_out_without_remainder(): void
+    public function test_the_forty_two_abilities_and_eleven_screens_are_laid_out_without_remainder(): void
     {
         $abilities = array_filter($this->allHomed(), fn (string $item) => str_contains($item, '::'));
         $screens = array_filter($this->allHomed(), fn (string $item) => ! str_contains($item, '::'));
 
-        $this->assertCount(41, $abilities);
+        $this->assertCount(42, $abilities); // P-426: + ClientPolicy::revokeClaim, under Clients
         $this->assertCount(11, $screens); // P-383: + NewProjectInstruction, under Development; P-354: + NovaPoshtaDirectoryScreen, under Setup; P-380: + HowItIsBuilt, under Development
         $this->assertSame([], array_diff($this->discoveredAbilities(), $abilities));
         $this->assertSame([], array_diff($this->discoveredScreens(), $screens, PowerLayout::fullAccessOnly()));
@@ -131,7 +131,7 @@ class PowerLayoutTest extends TestCase
         $perPower = array_map('count', PowerLayout::homes());
 
         $this->assertSame([
-            'clients' => 2,
+            'clients' => 3,
             'orders' => 6,
             'rental' => 18,
             'deposits' => 3,

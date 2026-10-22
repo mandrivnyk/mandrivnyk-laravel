@@ -9,6 +9,7 @@
         "screen Filament\\Pages\\Dashboard"
     ],
     "full access": [
+        "ability App\\Modules\\Customers\\Policies\\ClientPolicy::revokeClaim",
         "ability App\\Modules\\Customers\\Policies\\ClientPolicy::view",
         "ability App\\Modules\\Customers\\Policies\\ClientPolicy::viewAny",
         "ability App\\Modules\\Orders\\Policies\\OrderPolicy::create",
@@ -72,6 +73,7 @@
         "screen Filament\\Pages\\Dashboard"
     ],
     "only clients": [
+        "ability App\\Modules\\Customers\\Policies\\ClientPolicy::revokeClaim",
         "ability App\\Modules\\Customers\\Policies\\ClientPolicy::view",
         "ability App\\Modules\\Customers\\Policies\\ClientPolicy::viewAny",
         "screen App\\Modules\\Customers\\Filament\\Resources\\Clients\\ClientResource",

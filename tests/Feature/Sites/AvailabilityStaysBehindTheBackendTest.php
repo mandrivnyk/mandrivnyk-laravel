@@ -914,8 +914,8 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
                 // `/ua/...` and the retired landing address (P-319) are redirects and print no page.
                 // P-345: ONLY the brand walk may be a 404 (no brand page); a tag page must stay a 200 (P-344).
                 $expected = str_starts_with($path, '/ua/') || $path === '/ru/prokat-na-vykhidni/' ? 301 : (preg_match('~^(/ru)?/brand/~', $path) === 1 ? 404 : 200);
-                // P-423 / P-424: the pages behind the sign-in (the cabinet and one of its orders) send a stranger to the sign-in form; an unsigned letter link is refused.
-                if (preg_match('~^(/ru)?/account/(orders/\d+/)?$~', $path) === 1) {
+                // P-423 / P-424 / P-426: the pages behind the sign-in (the cabinet, one of its orders and the claim form) send a stranger to the sign-in form; an unsigned letter link is refused.
+                if (preg_match('~^(/ru)?/account/(orders/\d+/|claim/)?$~', $path) === 1) {
                     $expected = 303;
                 } elseif (preg_match('~^(/ru)?/account/verify/\d+/~', $path) === 1) {
                     $expected = 403;

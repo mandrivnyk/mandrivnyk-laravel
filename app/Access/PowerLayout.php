@@ -58,7 +58,7 @@ final class PowerLayout
     {
         return [
             Power::Clients->value => [
-                ...self::policy(ClientPolicy::class, 'viewAny', 'view'),
+                ...self::policy(ClientPolicy::class, 'viewAny', 'view', 'revokeClaim'),
             ],
             Power::Orders->value => [
                 ...self::policy(OrderPolicy::class, 'viewAny', 'view', 'create', 'transition', 'update', 'leaveNote'),

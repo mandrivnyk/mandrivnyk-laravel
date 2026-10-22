@@ -91,6 +91,10 @@ foreach ((array) config('sites.locales') as $locale => $prefix) {
                 Route::get('reset-password/{token}', [AccountController::class, 'resetForm'])->middleware('prokat.cart')->name('reset');
                 Route::post('reset-password/{token}', [AccountController::class, 'reset'])->middleware(['prokat.cart.write', 'throttle:customer-account'])->name('reset.store');
                 Route::get('/', [AccountController::class, 'home'])->middleware(['prokat.cart', EnsureCustomerAccount::class])->name('home');
+                // P-426: the buyer names a number once, and the rule of P-422 decides what it hands over. The POST is the only write
+                // of the cabinet; it is slowed per account and carries the CSRF check.
+                Route::get('claim', [AccountController::class, 'claimForm'])->middleware(['prokat.cart', EnsureCustomerAccount::class])->name('claim');
+                Route::post('claim', [AccountController::class, 'claim'])->middleware(['prokat.cart.write', EnsureCustomerAccount::class, 'throttle:customer-claim'])->name('claim.store');
                 // P-424: one order of the buyer. GET only: the cabinet reads, it never writes.
                 Route::get('orders/{order}', [AccountController::class, 'order'])->middleware(['prokat.cart', EnsureCustomerAccount::class])->whereNumber('order')->name('order');
             });

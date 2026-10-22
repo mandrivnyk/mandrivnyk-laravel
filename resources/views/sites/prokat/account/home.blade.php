@@ -1,9 +1,18 @@
-{{-- P-423 / P-424: the cabinet. Who is in, the buyer's orders newest first with their dates, the way out. Reads only. Variables: $values (name, email), $orders (AccountOrders::listFor), $urls. --}}
+{{-- P-423 / P-424: the cabinet. Who is in, the buyer's orders newest first with their dates, the way out. Reads only. P-426: what a claim of an old number handed over, and the notice that the history is incomplete when it is. Variables: $values (name, email), $orders (AccountOrders::listFor), $claims (AccountClaim of the account), $claimStatus (flash), $urls. --}}
 @extends('sites.prokat.layouts.app', ['title' => __('account.home.title'), 'noindex' => true])
 
 @section('content')
     <h1>{{ __('account.home.h1', ['name' => $values['name']]) }}</h1>
     <p>{{ __('account.home.text', ['email' => $values['email']]) }}</p>
+
+    @if (!empty($claimStatus))
+        <p class="checkout__note" role="status" data-claim-status="{{ $claimStatus }}">{{ __('account.claim.status.'.$claimStatus) }}</p>
+    @endif
+    @foreach ($claims as $claim)
+        @if ($claim->isIncomplete())
+            <p class="checkout__note" role="status" data-history-incomplete data-claim="{{ $claim->id }}">{{ __('account.claim.incomplete', ['tail' => substr($claim->phone_key, -3)]) }}</p>
+        @endif
+    @endforeach
 
     <h2>{{ __('account.orders.h2') }}</h2>
     @if ($orders === [])
@@ -23,6 +32,8 @@
             @endforeach
         </ul>
     @endif
+
+    <p data-claim-invite>{{ __('account.claim.invite') }} <a href="{{ $urls['claim'] }}">{{ __('account.claim.invite_link') }}</a></p>
 
     <form method="post" action="{{ $urls['logout'] }}" class="checkout__form">
         @csrf

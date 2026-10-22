@@ -3,6 +3,8 @@
 namespace App\Modules\Sites\Http\Controllers\Prokat;
 
 use App\Modules\Customers\AccountOrders;
+use App\Modules\Customers\Claim\HistoryClaim;
+use App\Modules\Customers\Models\AccountClaim;
 use App\Modules\Customers\Models\CustomerAccount;
 use App\Modules\Customers\Notifications\AccountAlreadyExists;
 use App\Modules\Customers\Notifications\VerifyAccountEmail;
@@ -205,7 +207,42 @@ class AccountController extends StorefrontController
     {
         $account = $this->guard()->user();
 
-        return $this->form($request, 'home', ['name' => $account->name, 'email' => $account->email], [], ['orders' => AccountOrders::listFor($account)]);
+        // P-426: what the claims of this account left out or took back is told on the page: the history may be incomplete.
+        $claims = AccountClaim::query()->where('customer_account_id', $account->getKey())->orderBy('id')->get();
+
+        return $this->form($request, 'home', ['name' => $account->name, 'email' => $account->email], [], [
+            'orders' => AccountOrders::listFor($account),
+            'claims' => $claims,
+            'claimStatus' => $request->session()->get('claim_status'),
+        ]);
+    }
+
+    /** P-426: the form where the buyer names the number of the old orders. */
+    public function claimForm(Request $request): Response
+    {
+        return $this->form($request, 'claim', ['phone' => '', 'name' => '']);
+    }
+
+    /**
+     * P-426: the number is named, the rule of P-422 decides ({@see HistoryClaim}). The answer is the cabinet, which shows
+     * the orders now found and says when the history is incomplete; a number with fewer than nine digits stays on the form.
+     */
+    public function claim(Request $request): Response|RedirectResponse
+    {
+        $values = ['phone' => trim((string) $request->input('phone')), 'name' => trim((string) $request->input('name'))];
+        $problems = $this->problems($request, ['phone' => ['required', 'max:32'], 'name' => ['nullable', 'max:255']], $values);
+        if ($problems !== []) {
+            return $this->form($request, 'claim', $values, $problems)->setStatusCode(422);
+        }
+
+        $result = (new HistoryClaim)->claim($this->guard()->user(), $values['phone'], $values['name']);
+        if ($result->status === 'short') {
+            return $this->form($request, 'claim', $values, ['phone' => 'short'])->setStatusCode(422);
+        }
+
+        $request->session()->flash('claim_status', $result->status);
+
+        return $this->go($request, 'account');
     }
 
     /** One order of the buyer (P-424). Another client's order answers 404, the same as one that does not exist. */
@@ -252,6 +289,7 @@ class AccountController extends StorefrontController
             'login' => 'account/login',
             'forgot' => 'account/forgot-password',
             'home' => 'account',
+            'claim' => 'account/claim',
             default => 'account/forgot-password',
         };
         $status = $request->hasSession() ? $request->session()->get('account_status') : null;
@@ -269,6 +307,7 @@ class AccountController extends StorefrontController
                 'logout' => $path('account/logout'),
                 'home' => $path(''),
                 'account' => $path('account'),
+                'claim' => $path('account/claim'),
                 'reset' => $path('account/reset-password/'.($values['token'] ?? '')),
             ],
         ]);

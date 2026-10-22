@@ -1,0 +1,26 @@
+{{-- P-426: the buyer names the number of the old orders, once. The rule of P-422 decides what it hands over (HistoryClaim). Variables: $values (phone, name), $problems, $urls. --}}
+@extends('sites.prokat.layouts.app', ['title' => __('account.claim.title'), 'noindex' => true])
+
+@section('content')
+    <h1>{{ __('account.claim.h1') }}</h1>
+    <p>{{ __('account.claim.text') }}</p>
+    <form method="post" action="{{ $urls['claim'] }}" class="checkout__form" novalidate>
+        @csrf
+        <p class="checkout__field">
+            <label for="account-phone">{{ __('account.claim.phone') }}</label>
+            <input type="tel" id="account-phone" name="phone" value="{{ $values['phone'] }}" maxlength="32" autocomplete="tel" required>
+            @isset($problems['phone'])<span class="checkout__error" role="alert">{{ __('account.errors.'.$problems['phone']) }}</span>@endisset
+        </p>
+        <p class="checkout__field">
+            <label for="account-claim-name">{{ __('account.claim.name') }}</label>
+            <input type="text" id="account-claim-name" name="name" value="{{ $values['name'] }}" maxlength="255" autocomplete="off">
+            <span class="checkout__note">{{ __('account.claim.name_hint') }}</span>
+            @isset($problems['name'])<span class="checkout__error" role="alert">{{ __('account.errors.'.$problems['name']) }}</span>@endisset
+        </p>
+        <p class="checkout__note">{{ __('account.claim.limit') }}</p>
+        <p class="checkout__actions">
+            <a href="{{ $urls['account'] }}">{{ __('account.claim.back') }}</a>
+            <button type="submit">{{ __('account.claim.submit') }}</button>
+        </p>
+    </form>
+@endsection

@@ -20,4 +20,10 @@ class ClientPolicy
     {
         return PowerLayout::grants($user, self::class, __FUNCTION__);
     }
+
+    /** P-426: take back a claim that gave this client's history to an account. A write, so its own ability, under the same power. */
+    public function revokeClaim(User $user, Client $client): bool
+    {
+        return PowerLayout::grants($user, self::class, __FUNCTION__);
+    }
 }

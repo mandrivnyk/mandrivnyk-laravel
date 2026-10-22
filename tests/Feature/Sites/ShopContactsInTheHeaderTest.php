@@ -109,6 +109,13 @@ class ShopContactsInTheHeaderTest extends TestCase
 
                 return $this->actingAs($account, 'customer');
             }],
+            // P-426: the form where the buyer names the number of the old orders. Behind the sign-in, like the cabinet.
+            'sites.prokat.account.claim' => ['/account/claim/', function () {
+                $account = CustomerAccount::create(['name' => 'Підтвердив', 'email' => 'claimant@example.test', 'password' => 'secret-of-the-buyer']);
+                $account->markEmailAsVerified();
+
+                return $this->actingAs($account, 'customer');
+            }],
             // P-424: the order page of the cabinet. The opening makes an account that owns an order and signs in; the
             // address is the order's, which only the closure knows, so the order is made here with a fixed id.
             'sites.prokat.account.order' => ['/account/orders/777/', function () {
@@ -132,7 +139,7 @@ class ShopContactsInTheHeaderTest extends TestCase
         $views = $this->viewsOnDisk();
 
         $this->assertSame($views, collect($openings)->keys()->sort()->values()->all(), 'the views on disk and the views opened here must be the same list');
-        $this->assertCount(22, $views, 'fifteen views on 2026-10-22 plus the six of the account (P-423) and the order page of the cabinet (P-424); the card said fourteen');
+        $this->assertCount(23, $views, 'fifteen views on 2026-10-22 plus the six of the account (P-423) and the order page of the cabinet (P-424), and the claim form (P-426); the card said fourteen');
 
         $shown = [];
         foreach ($openings as $view => $opening) {

@@ -33,8 +33,8 @@ class CustomerAccountsMigrationRollbackTest extends TestCase
             $this->assertTrue(Schema::hasTable($table), "$table before");
         }
 
-        // P-428: orders keeps a key to the accounts, so its migration goes with them
-        $this->rollBackMigrationFiles(['2026_10_22_000001_create_customer_accounts_tables', '2026_10_22_000002_add_placed_by_account_to_orders']);
+        // P-428: orders keeps a key to the accounts, so its migration goes with them; P-426: so does the claims table
+        $this->rollBackMigrationFiles(['2026_10_22_000001_create_customer_accounts_tables', '2026_10_22_000002_add_placed_by_account_to_orders', '2026_10_22_000003_create_account_claims_table']);
         foreach (self::TABLES as $table) {
             $this->assertFalse(Schema::hasTable($table), "$table must be gone after rollback");
         }

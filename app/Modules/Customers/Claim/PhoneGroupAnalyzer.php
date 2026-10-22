@@ -420,29 +420,51 @@ class PhoneGroupAnalyzer
         ];
     }
 
-    /** Loads the rows with plain queries; used by the command. */
-    public function load(): array
+    /**
+     * The relation between two names by the SAME yardstick that told the classes apart: same | variant | overlap | none.
+     * A typo counts as `variant`, as it does inside a group. P-426 asks it of the name the claimant gave against the
+     * name on a client row, so the "second" question is measured exactly as the class was.
+     */
+    public function nameRelation(?string $a, ?string $b): string
     {
+        $rel = $this->pair($this->key($a), $this->key($b));
+
+        return $rel === 'typo' ? 'variant' : $rel;
+    }
+
+    /**
+     * Loads the rows with plain queries; used by the command. With a `$phoneKey` (P-426) only the rows of that one
+     * number and their orders are read: the analysis of one number is the same as it is inside the whole database,
+     * because a row is judged by its own orders and the group is made of the rows that share the key.
+     */
+    public function load(?string $phoneKey = null): array
+    {
+        $ids = $phoneKey === null ? null : DB::table('clients')->where('phone_key', $phoneKey)->pluck('id')->all();
+
         $links = DB::table('client_legacy_links')
+            ->when($ids !== null, fn ($q) => $q->whereIn('client_id', $ids))
             ->select('client_id', DB::raw('MIN(legacy_contact_id) as anchor'))
             ->groupBy('client_id')->pluck('anchor', 'client_id');
 
         $clients = [];
-        foreach (DB::table('clients')->select('id', 'name', 'email', 'phone_key', 'source_site')->orderBy('id')->get() as $c) {
+        foreach (DB::table('clients')->when($ids !== null, fn ($q) => $q->whereIn('id', $ids))->select('id', 'name', 'email', 'phone_key', 'source_site')->orderBy('id')->get() as $c) {
             $clients[(int) $c->id] = [
                 'name' => $c->name, 'email' => $c->email, 'phone_key' => $c->phone_key,
                 'source' => (string) $c->source_site, 'legacy' => isset($links[$c->id]) ? (int) $links[$c->id] : null,
             ];
         }
 
-        $withItems = DB::table('order_items')->distinct()->pluck('order_id')->flip();
-        $withDates = DB::table('rental_bookings')->whereNotNull('date_from')->distinct()->pluck('order_id')->flip();
-
-        $orders = [];
         $rows = DB::table('orders as o')
             ->leftJoin('order_events as e', fn ($j) => $j->on('e.order_id', '=', 'o.id')->where('e.type', 'create'))
+            ->when($ids !== null, fn ($q) => $q->whereIn('o.customer_id', $ids))
             ->select('o.id', 'o.number', 'o.customer_id', 'o.created_at', 'o.channel', 'o.delivery_city', 'o.delivery_address', 'e.legacy_actor_id')
             ->orderBy('o.id')->get();
+        $orderIds = $ids === null ? null : $rows->pluck('id')->all();
+
+        $withItems = DB::table('order_items')->when($orderIds !== null, fn ($q) => $q->whereIn('order_id', $orderIds))->distinct()->pluck('order_id')->flip();
+        $withDates = DB::table('rental_bookings')->when($orderIds !== null, fn ($q) => $q->whereIn('order_id', $orderIds))->whereNotNull('date_from')->distinct()->pluck('order_id')->flip();
+
+        $orders = [];
         foreach ($rows as $o) {
             $orders[] = [
                 'id' => (int) $o->id, 'number' => (int) $o->number, 'client' => (int) $o->customer_id,

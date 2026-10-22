@@ -8,6 +8,7 @@ use App\Modules\Customers\Filament\ClientCardPresenter;
 use App\Modules\Customers\Filament\ClientSearch;
 use App\Modules\Customers\Filament\Resources\Clients\Pages\ListClients;
 use App\Modules\Customers\Filament\Resources\Clients\Pages\ViewClient;
+use App\Modules\Customers\Models\AccountClaim;
 use App\Modules\Customers\Models\Client;
 use BackedEnum;
 use Filament\Actions\ViewAction;
@@ -77,12 +78,28 @@ class ClientResource extends SentenceCaseResource
                 ->schema([
                     View::make('filament.customers.journal')->viewData(fn (?Client $record): array => ['journal' => ClientJournal::about($record)]),
                 ]),
+            // P-426: who claimed the history on this number, what was given and kept back, and whether it was taken back.
+            Section::make('Привласнення історії')
+                ->columnSpanFull()
+                ->schema([
+                    View::make('filament.customers.claims')->viewData(fn (?Client $record): array => ['claims' => self::claimsOn($record)]),
+                ]),
             Section::make('Замовлення')
                 ->columnSpanFull()
                 ->schema([
                     View::make('filament.customers.orders')->viewData(fn (?Client $record): array => ['client' => $record]),
                 ]),
         ]);
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Collection<int, AccountClaim> the claims made on the number of this client */
+    public static function claimsOn(?Client $client): \Illuminate\Database\Eloquent\Collection
+    {
+        if ($client?->phone_key === null) {
+            return new \Illuminate\Database\Eloquent\Collection;
+        }
+
+        return AccountClaim::query()->where('phone_key', $client->phone_key)->with(['account', 'revokedBy'])->orderByDesc('id')->get();
     }
 
     public static function table(Table $table): Table

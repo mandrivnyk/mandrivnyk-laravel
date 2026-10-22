@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Collection;
  * to what, and from which order. One line per CHANGED field; a correction that changes nothing writes
  * nothing. Called by the action INSIDE its transaction: a correction that is undone leaves no line.
  * Replacing the client of an order with another is not a correction of anybody's data and is not here.
+ * Nor is the claim of a client's history by an account (P-426): that is an act with a decision, not a changed field, and it
+ * has its own record ({@see Models\AccountClaim}, shown on the same card). The journal keeps its meaning: one line per corrected field.
  */
 final class ClientJournal
 {

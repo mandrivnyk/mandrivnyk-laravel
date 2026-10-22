@@ -25,6 +25,7 @@ class ClientsMigrationRollbackTest extends TestCase
         '2026_10_14_000001_create_client_events_table', // P-278: holds a key to `clients`, goes first
         '2026_10_22_000001_create_customer_accounts_tables', // P-423: `customer_account_client` holds a key to `clients`, goes first
         '2026_10_22_000002_add_placed_by_account_to_orders', // P-428: `orders` holds a key to the accounts, so it goes before them
+        '2026_10_22_000003_create_account_claims_table', // P-426: `customer_account_client.claim_id` points at the claims, so it goes before them
     ];
 
     private const TABLES = ['clients', 'client_legacy_links'];

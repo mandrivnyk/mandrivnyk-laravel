@@ -43,6 +43,9 @@ class SitesServiceProvider extends ServiceProvider
             $request->route()?->getName().'|'.mb_strtolower((string) $request->input('email')).'|'.$request->ip(),
         ));
 
+        // P-426: naming numbers is slowed per account, not per address typed: the number is what a guesser changes.
+        RateLimiter::for('customer-claim', fn (Request $request) => Limit::perMinute(5)->by('account:'.(string) $request->user('customer')?->getAuthIdentifier().'|'.$request->ip()));
+
         Route::middleware([RedirectToTrailingSlash::class])
             ->domain((string) config('sites.prokat.host'))
             ->group(base_path('routes/prokat.php'));

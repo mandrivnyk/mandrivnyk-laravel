@@ -99,10 +99,10 @@ class PowersDecideAccessTest extends TestCase
         sort($everything);
 
         $full = $this->allowedFor(User::factory()->fullAccess()->create());
-        $this->assertCount(48, $full, '34 abilities and 8 screens, as before, P-383 the instruction page and P-380 the page about how the project is built under Development, P-354 the directory screen under Setup, and the roles screen of P-258, the users screen of P-259 and the journals screen of P-280 (full access only)');
+        $this->assertCount(49, $full, '35 abilities (P-426: + ClientPolicy::revokeClaim) and 8 screens, as before, P-383 the instruction page and P-380 the page about how the project is built under Development, P-354 the directory screen under Setup, and the roles screen of P-258, the users screen of P-259 and the journals screen of P-280 (full access only)');
         $this->assertSame($everything, $full);
 
-        $this->assertSame([], $this->allowedFor(User::factory()->staff()->create(['role' => UserRole::CatalogueOnly])), 'catalogue only: none of the 49, as before');
+        $this->assertSame([], $this->allowedFor(User::factory()->staff()->create(['role' => UserRole::CatalogueOnly])), 'catalogue only: none of the 50, as before');
         $this->assertSame([], $this->allowedFor(User::factory()->staff()->create()), 'no role: none, as before');
     }
 
@@ -144,7 +144,7 @@ class PowersDecideAccessTest extends TestCase
 
         $this->assertSame($this->homedUnder([Power::Clients, Power::Orders, Power::Rental, Power::Deposits, Power::Fleet]), $allowed);
         $this->assertFalse($manager->hasFullAccess());
-        $this->assertCount(2 + 6 + 14 + 1 + 3 + 6, $allowed, 'clients 2, orders 6, rental 14 abilities + the board, deposits 3, fleet 6 (delete is for nobody)');
+        $this->assertCount(3 + 6 + 14 + 1 + 3 + 6, $allowed, 'clients 3 (P-426: + revokeClaim), orders 6, rental 14 abilities + the board, deposits 3, fleet 6 (delete is for nobody)');
 
         foreach ([
             'App\Modules\Customers\Policies\ClientPolicy::view',
