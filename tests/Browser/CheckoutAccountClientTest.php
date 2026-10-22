@@ -17,9 +17,9 @@ use Tests\DuskTestCase;
  * P-425 in a real Chrome: a buyer signs in through the form, makes two orders by the pages, and both stand on ONE
  * client row; the second contacts step opens with the name and number typed the first time.
  *
- * What this does NOT show: the cabinet's list of orders. That page is P-424 and does not exist yet; the only page
- * behind the sign-in today is `/account/`, which is opened at the end to show the buyer is still in. That both orders
- * are the account's is read from the data (the rows), not from a page.
+ * What this does NOT show: the cabinet's list of orders. P-424 has since built it (AccountCabinetTest walks it);
+ * here `/account/` is opened at the end only to show the buyer is still signed in, and that both orders are the
+ * account's is read from the data (the rows), not from a page.
  */
 class CheckoutAccountClientTest extends DuskTestCase
 {

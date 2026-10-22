@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sites\Http\Controllers\Prokat;
 
+use App\Modules\Customers\AccountOrders;
 use App\Modules\Customers\Models\CustomerAccount;
 use App\Modules\Customers\Notifications\AccountAlreadyExists;
 use App\Modules\Customers\Notifications\VerifyAccountEmail;
@@ -18,7 +19,7 @@ use Illuminate\Support\Str;
 /**
  * P-423 / ADR 0036: the buyer's account - register, confirm the address, sign in, sign out, get a new password.
  * Everything is the framework's: the `customer` guard, the password broker, signed URLs, the rate limiter
- * (SitesServiceProvider) and the notifications. No cabinet here (P-424) and no claim of old orders (P-426): the
+ * (SitesServiceProvider) and the notifications. The cabinet (P-424) only reads; no claim of old orders (P-426): the
  * only page behind the sign-in says who is signed in and offers to leave.
  *
  * Nothing here says whether an address has an account where it can be avoided: the letter for a new password and
@@ -199,10 +200,24 @@ class AccountController extends StorefrontController
         return $this->go($request, 'account/login');
     }
 
-    /** The one page behind the sign-in. Not the cabinet (P-424): who is in, and the way out. */
+    /** The cabinet (P-424): who is in, the orders of the buyer with their dates, and the way out. Read only. */
     public function home(Request $request): Response
     {
-        return $this->form($request, 'home', ['name' => $this->guard()->user()->name, 'email' => $this->guard()->user()->email]);
+        $account = $this->guard()->user();
+
+        return $this->form($request, 'home', ['name' => $account->name, 'email' => $account->email], [], ['orders' => AccountOrders::listFor($account)]);
+    }
+
+    /** One order of the buyer (P-424). Another client's order answers 404, the same as one that does not exist. */
+    public function order(Request $request, int $order): Response
+    {
+        $found = AccountOrders::find($this->guard()->user(), $order);
+        abort_if($found === null, 404);
+
+        return $this->page($request, 'sites.prokat.account.order', 'account/orders/'.$order, [
+            'order' => $found,
+            'urls' => ['home' => StorefrontUrl::path(app()->getLocale(), 'account')],
+        ]);
     }
 
     /**
@@ -253,6 +268,7 @@ class AccountController extends StorefrontController
                 'resend' => $path('account/verify/resend'),
                 'logout' => $path('account/logout'),
                 'home' => $path(''),
+                'account' => $path('account'),
                 'reset' => $path('account/reset-password/'.($values['token'] ?? '')),
             ],
         ]);

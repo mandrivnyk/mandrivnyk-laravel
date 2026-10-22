@@ -91,6 +91,8 @@ foreach ((array) config('sites.locales') as $locale => $prefix) {
                 Route::get('reset-password/{token}', [AccountController::class, 'resetForm'])->middleware('prokat.cart')->name('reset');
                 Route::post('reset-password/{token}', [AccountController::class, 'reset'])->middleware(['prokat.cart.write', 'throttle:customer-account'])->name('reset.store');
                 Route::get('/', [AccountController::class, 'home'])->middleware(['prokat.cart', EnsureCustomerAccount::class])->name('home');
+                // P-424: one order of the buyer. GET only: the cabinet reads, it never writes.
+                Route::get('orders/{order}', [AccountController::class, 'order'])->middleware(['prokat.cart', EnsureCustomerAccount::class])->whereNumber('order')->name('order');
             });
         });
 }

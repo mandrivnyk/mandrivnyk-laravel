@@ -285,3 +285,12 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 @media (max-width: 767px) { .checkout__lines { display: block; overflow-x: auto; } }
 .calculator__offer { margin: 12px 0 0; padding: 10px 12px; border: 1px solid #cccccc; background: #f7f7f7; }
 .calculator__offer p { margin: 4px 0 0; font-size: 14px; color: #333333; }
+
+/* P-424: the buyer's cabinet - a list of orders and one order, as stacked blocks so 375 px needs no sideways scroll. */
+.cabinet__orders, .cabinet__lines { list-style: none; margin: 12px 0; padding: 0; }
+.cabinet__order, .cabinet__line { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 10px 0; border-bottom: 1px solid #e3e8e1; }
+.cabinet__order-link, .cabinet__line-name { font-weight: 600; overflow-wrap: anywhere; }
+.cabinet__order-total, .cabinet__line-sum { margin-left: auto; font-weight: 600; }
+.cabinet__order-status, .cabinet__order-dates, .cabinet__line-dates, .cabinet__line-deposit, .cabinet__line-note, .cabinet__return, .cabinet__total { color: #555555; }
+.cabinet__return, .cabinet__total { font-size: 18px; color: inherit; }
+.cabinet__empty { color: #555555; }

@@ -713,6 +713,10 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
                 if (in_array($m[1], ['id', 'hash', 'token'], true)) {
                     return $m[1] === 'id' ? '1' : 'walk';
                 }
+                // P-424: an order of the cabinet. A stranger is sent to the sign-in form before the number is looked at.
+                if ($m[1] === 'order') {
+                    return '1';
+                }
                 $this->assertSame('slug', $m[1], "Route {$route->uri()} has a parameter the availability guard does not know how to fill; teach it here, do not skip it.");
 
                 // P-320: a blog post is found by the slug of the fixture's post, not of a product.
@@ -910,8 +914,8 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
                 // `/ua/...` and the retired landing address (P-319) are redirects and print no page.
                 // P-345: ONLY the brand walk may be a 404 (no brand page); a tag page must stay a 200 (P-344).
                 $expected = str_starts_with($path, '/ua/') || $path === '/ru/prokat-na-vykhidni/' ? 301 : (preg_match('~^(/ru)?/brand/~', $path) === 1 ? 404 : 200);
-                // P-423: the page behind the sign-in sends a stranger to the sign-in form; an unsigned letter link is refused.
-                if (preg_match('~^(/ru)?/account/$~', $path) === 1) {
+                // P-423 / P-424: the pages behind the sign-in (the cabinet and one of its orders) send a stranger to the sign-in form; an unsigned letter link is refused.
+                if (preg_match('~^(/ru)?/account/(orders/\d+/)?$~', $path) === 1) {
                     $expected = 303;
                 } elseif (preg_match('~^(/ru)?/account/verify/\d+/~', $path) === 1) {
                     $expected = 403;

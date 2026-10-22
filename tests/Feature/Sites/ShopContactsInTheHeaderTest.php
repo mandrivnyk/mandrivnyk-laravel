@@ -109,6 +109,20 @@ class ShopContactsInTheHeaderTest extends TestCase
 
                 return $this->actingAs($account, 'customer');
             }],
+            // P-424: the order page of the cabinet. The opening makes an account that owns an order and signs in; the
+            // address is the order's, which only the closure knows, so the order is made here with a fixed id.
+            'sites.prokat.account.order' => ['/account/orders/777/', function () {
+                $account = CustomerAccount::create(['name' => 'Власник', 'email' => 'owner@example.test', 'password' => 'secret-of-the-buyer']);
+                $account->markEmailAsVerified();
+                $client = \App\Modules\Customers\Models\Client::create(['name' => 'Власник', 'phone' => '0501112233', 'phone_key' => '501112233', 'source_site' => 'prokat']);
+                $account->clients()->attach($client->id);
+                $order = new \App\Modules\Orders\Models\Order(['site' => 'prokat', 'customer_id' => $client->id, 'status' => 'paid', 'channel' => 'site', 'currency' => 'UAH',
+                    'total_amount' => 100, 'discount_amount' => 0, 'shipping_amount' => 0]);
+                $order->id = 777;
+                $order->save();
+
+                return $this->actingAs($account, 'customer');
+            }],
         ];
     }
 
@@ -118,7 +132,7 @@ class ShopContactsInTheHeaderTest extends TestCase
         $views = $this->viewsOnDisk();
 
         $this->assertSame($views, collect($openings)->keys()->sort()->values()->all(), 'the views on disk and the views opened here must be the same list');
-        $this->assertCount(21, $views, 'fifteen views on 2026-10-22 plus the six of the account (P-423); the card said fourteen');
+        $this->assertCount(22, $views, 'fifteen views on 2026-10-22 plus the six of the account (P-423) and the order page of the cabinet (P-424); the card said fourteen');
 
         $shown = [];
         foreach ($openings as $view => $opening) {
