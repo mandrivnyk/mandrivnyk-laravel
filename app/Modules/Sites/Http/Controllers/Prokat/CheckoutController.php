@@ -2,6 +2,8 @@
 
 namespace App\Modules\Sites\Http\Controllers\Prokat;
 
+use App\Modules\Customers\AccountClients;
+use App\Modules\Customers\Models\CustomerAccount;
 use App\Modules\Delivery\NovaPoshta\Directory;
 use App\Modules\Orders\Actions\DeliveryCorrection;
 use App\Modules\Orders\Actions\PlaceSiteRequest;
@@ -44,7 +46,8 @@ class CheckoutController extends StorefrontController
     public function contacts(Request $request): Response|RedirectResponse
     {
         return $this->guarded($request, null, fn (CartPage $cart, CheckoutStore $store) => $this->view($request, 'contacts', [
-            'values' => $store->contact() ?? ['name' => '', 'phone' => '', 'email' => ''],
+            // P-425: a signed-in buyer starts from the account, so the name and number are typed as last time.
+            'values' => $store->contact() ?? ($this->account() !== null ? AccountClients::contactsFor($this->account()) : ['name' => '', 'phone' => '', 'email' => '']),
             'problems' => [],
         ]));
     }
@@ -159,7 +162,7 @@ class CheckoutController extends StorefrontController
                 (new PlaceSiteRequest)($contact, $lines, new DeliveryCorrection(
                     DeliveryMethod::from($delivery['method']), $delivery['city'], $delivery['branch_name'], $delivery['branch_address'], $delivery['address'],
                     ($delivery['city_ref'] ?? '') === '' ? null : $delivery['city_ref'], ($delivery['branch_ref'] ?? '') === '' ? null : $delivery['branch_ref'],
-                ), $comment === '' ? null : $comment);
+                ), $comment === '' ? null : $comment, $this->account());
             } catch (Throwable $e) {
                 report($e);
 
@@ -271,6 +274,14 @@ class CheckoutController extends StorefrontController
         $tail = $step === 'contacts' ? 'checkout' : 'checkout/'.$step;
 
         return $this->page($request, 'sites.prokat.checkout.'.$step, $tail, $data + $this->frame() + ['step' => $step]);
+    }
+
+    /** P-425: the signed-in buyer, if any (guard `customer`); staff on guard `web` is not one. */
+    private function account(): ?CustomerAccount
+    {
+        $user = auth('customer')->user();
+
+        return $user instanceof CustomerAccount ? $user : null;
     }
 
     /** @return array<string, mixed> */

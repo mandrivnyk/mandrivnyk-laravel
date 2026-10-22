@@ -1,0 +1,136 @@
+<?php
+
+namespace Tests\Feature\Sites;
+
+use App\Modules\Customers\Models\Client;
+use App\Modules\Customers\Models\CustomerAccount;
+use App\Modules\Orders\Models\Order;
+use App\Modules\Rental\Enums\LocationRole;
+use App\Modules\Rental\Models\CatalogueProductVariant;
+use App\Modules\Rental\Models\Location;
+use App\Modules\Rental\Models\RentalTariff;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\CreatesStorefrontRecords;
+use Tests\TestCase;
+
+/**
+ * P-425: an order placed signed in lands on a client row the account OWNS instead of making a fresh row, and the
+ * contacts step starts from the account. The rule (written in {@see \App\Modules\Customers\AccountClients}):
+ * same number as an owned row -> that row; no owned row or ANOTHER number -> a new row linked to the account;
+ * a row the account does not own is never taken, whatever its number. A guest is unchanged (CheckoutTest).
+ * Every request is a real HTTP request through the router.
+ */
+class CheckoutAccountClientTest extends TestCase
+{
+    use CreatesStorefrontRecords;
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Location::create(['code' => 'ac', 'name' => 'Ac', 'role' => LocationRole::Customer, 'address' => 'Kyiv', 'is_active' => true]);
+        $product = $this->product('ac-tent');
+        $tariff = RentalTariff::create(['catalogue_product_id' => $product->id, 'currency' => 'UAH', 'price_next' => 90, 'tier_count' => 14]);
+        for ($day = 1; $day <= 14; $day++) {
+            $tariff->tiers()->create(['day' => $day, 'price' => 100 * $day]);
+        }
+        CatalogueProductVariant::create(['catalogue_product_id' => $product->id, 'condition' => 'new', 'price' => 3000, 'is_available' => true, 'sort' => 0]);
+    }
+
+    private function account(string $email = 'buyer@example.com'): CustomerAccount
+    {
+        $account = CustomerAccount::create(['name' => 'Орест', 'email' => $email, 'password' => 'correct-horse-9']);
+        $account->markEmailAsVerified();
+
+        return $account;
+    }
+
+    /** The whole way through as the browser goes it, with the contacts as typed. */
+    private function order(array $contact): void
+    {
+        $this->post($this->at('/cart/add/'), ['product' => 'ac-tent', 'from' => '2031-08-12', 'to' => '2031-08-14', 'quantity' => 1])->assertRedirect();
+        $this->post($this->at('/checkout/'), $contact)->assertStatus(303);
+        $this->post($this->at('/checkout/delivery/'), ['method' => 'pickup'])->assertStatus(303);
+        $this->post($this->at('/checkout/confirm/'), ['comment' => ''])->assertRedirect($this->at('/checkout/success/'));
+    }
+
+    private function typed(string $phone = '+38 (050) 123-45-67', string $name = 'Орест Покупець'): array
+    {
+        return ['name' => $name, 'phone' => $phone, 'email' => 'buyer@example.com'];
+    }
+
+    public function test_two_orders_of_one_account_stand_on_the_same_single_client_row(): void
+    {
+        $account = $this->account();
+        $before = Client::count();
+
+        $this->actingAs($account, 'customer');
+        $this->order($this->typed());
+        $this->order($this->typed('050 123 45 67'));
+
+        $this->assertSame($before + 1, Client::count(), 'one row for both orders, not one per order');
+        $owned = $account->clients()->pluck('clients.id');
+        $this->assertCount(1, $owned);
+        $orders = Order::query()->where('channel', 'site')->get();
+        $this->assertCount(2, $orders);
+        $this->assertSame([$owned[0], $owned[0]], $orders->pluck('customer_id')->all());
+    }
+
+    public function test_another_number_does_not_lose_the_order_it_gets_its_own_row_linked_to_the_account(): void
+    {
+        $account = $this->account();
+        $this->actingAs($account, 'customer');
+        $this->order($this->typed());
+        $this->order($this->typed('+38 (067) 765-43-21', 'Для друга'));
+        $this->order($this->typed('067 765 43 21', 'Для друга'));
+
+        $this->assertSame(2, $account->clients()->count(), 'own number and the friend number, one row each');
+        $this->assertSame(2, Client::count());
+        $this->assertSame(3, Order::query()->whereIn('customer_id', $account->clients()->pluck('clients.id'))->count(), 'all three orders are the account\'s');
+    }
+
+    public function test_a_row_the_account_does_not_own_is_never_taken_even_on_the_same_number(): void
+    {
+        $stranger = Client::create(['name' => 'Хтось', 'phone' => '0501234567', 'phone_key' => '501234567', 'source_site' => 'prokat']);
+        $account = $this->account();
+        $this->actingAs($account, 'customer');
+        $this->order($this->typed());
+
+        $order = Order::query()->where('channel', 'site')->firstOrFail();
+        $this->assertNotSame($stranger->id, (int) $order->customer_id);
+        $this->assertSame(0, Order::query()->where('customer_id', $stranger->id)->count());
+        $this->assertSame([(int) $order->customer_id], $account->clients()->pluck('clients.id')->map(fn ($i) => (int) $i)->all());
+        $this->assertFalse($stranger->fresh()->is($account->clients()->first()));
+    }
+
+    public function test_the_contacts_step_starts_from_the_account(): void
+    {
+        $account = $this->account();
+        $this->actingAs($account, 'customer');
+        $this->post($this->at('/cart/add/'), ['product' => 'ac-tent', 'from' => '2031-08-12', 'to' => '2031-08-14', 'quantity' => 1]);
+
+        // no order yet: the account's name and e-mail, an empty number
+        $html = $this->get($this->at('/checkout/'))->assertOk()->getContent();
+        $this->assertStringContainsString('value="Орест"', $html);
+        $this->assertStringContainsString('value="buyer@example.com"', $html);
+
+        // after an order: the name and number as typed that time
+        $this->order($this->typed());
+        $this->post($this->at('/cart/add/'), ['product' => 'ac-tent', 'from' => '2031-08-12', 'to' => '2031-08-14', 'quantity' => 1]);
+        $html = $this->get($this->at('/checkout/'))->assertOk()->getContent();
+        $this->assertStringContainsString('value="Орест Покупець"', $html);
+        $this->assertStringContainsString('value="+38 (050) 123-45-67"', $html);
+    }
+
+    public function test_a_guest_still_gets_an_empty_form_and_a_row_per_order(): void
+    {
+        $this->post($this->at('/cart/add/'), ['product' => 'ac-tent', 'from' => '2031-08-12', 'to' => '2031-08-14', 'quantity' => 1]);
+        $this->assertStringContainsString('name="name" value=""', $this->get($this->at('/checkout/'))->getContent());
+        $this->order($this->typed());
+        $this->order($this->typed());
+
+        $this->assertSame(2, Client::count());
+        $this->assertSame(0, \DB::table('customer_account_client')->count());
+    }
+}

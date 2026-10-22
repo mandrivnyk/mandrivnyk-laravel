@@ -2,6 +2,8 @@
 
 namespace App\Modules\Orders\Actions;
 
+use App\Modules\Customers\AccountClients;
+use App\Modules\Customers\Models\CustomerAccount;
 use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderStatus;
@@ -29,6 +31,9 @@ use function Illuminate\Support\defer;
  *    order, `comment` with no actor, which the card's journal shows as the site's. The visitor is told
  *    none of this.
  *
+ * P-425: with an `$account` (a signed-in buyer) the order is put on a client row the account owns instead of a fresh
+ * row each time; the rule, including another number typed, is written in {@see AccountClients}.
+ *
  * P-376: the request is also TOLD, after the write is committed: the buyer gets a letter and the manager a
  * Telegram message ({@see OrderNotifier}). The language of the page it was placed from is recorded on the order
  * (`orders.locale`, the application's locale, which the storefront sets from the URL prefix), and the letter is
@@ -47,10 +52,13 @@ final class PlaceSiteRequest
      * @param  array{name: string, phone: string, email?: ?string}  $contact
      * @param  list<array{product_id: int|string, date_from: string, date_to: string, quantity: int|string}>  $lines
      */
-    public function __invoke(array $contact, array $lines, DeliveryCorrection $delivery, ?string $comment): CreatedOrder
+    public function __invoke(array $contact, array $lines, DeliveryCorrection $delivery, ?string $comment, ?CustomerAccount $account = null): CreatedOrder
     {
-        $placed = DB::transaction(function () use ($contact, $lines, $delivery, $comment): CreatedOrder {
-            $created = ($this->create)(null, null, $contact, $lines, OrderStatus::Request, null, OrderChannel::Site, $delivery, $comment);
+        $placed = DB::transaction(function () use ($contact, $lines, $delivery, $comment, $account): CreatedOrder {
+            // P-425: a guest: as before, a new client row for the order. A signed-in buyer: see forAccount().
+            $created = $account === null
+                ? ($this->create)(null, null, $contact, $lines, OrderStatus::Request, null, OrderChannel::Site, $delivery, $comment)
+                : $this->forAccount($account, $contact, $lines, $delivery, $comment);
             $order = $created->order;
             $order->update(['locale' => OrderNotifier::known(app()->getLocale())]);
             // P-382: the telling is promised with the order; a promise nobody settles is "not tried".
@@ -84,5 +92,25 @@ final class PlaceSiteRequest
         defer(fn () => $notify($placed->order, OrderMoment::Created), always: true);
 
         return $placed;
+    }
+
+    /**
+     * P-425: the order of a signed-in buyer lands on a client row the account owns ({@see AccountClients} holds the
+     * rule). Locking the account row keeps two orders at once from making two rows.
+     *
+     * @param  array{name: string, phone: string, email?: ?string}  $contact
+     * @param  list<array{product_id: int|string, date_from: string, date_to: string, quantity: int|string}>  $lines
+     */
+    private function forAccount(CustomerAccount $account, array $contact, array $lines, DeliveryCorrection $delivery, ?string $comment): CreatedOrder
+    {
+        CustomerAccount::query()->whereKey($account->getKey())->lockForUpdate()->first();
+        $clientId = AccountClients::ownedByPhone($account, (string) ($contact['phone'] ?? ''));
+
+        $created = ($this->create)(null, $clientId, $clientId === null ? $contact : null, $lines, OrderStatus::Request, null, OrderChannel::Site, $delivery, $comment);
+        if ($clientId === null) {
+            AccountClients::link($account, (int) $created->order->customer_id);
+        }
+
+        return $created;
     }
 }
