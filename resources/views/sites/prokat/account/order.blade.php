@@ -1,9 +1,10 @@
 {{-- P-424: one order of the buyer. Prints only what AccountOrders gives; every sum is the stored one. Variables: $order, $urls. --}}
-@extends('sites.prokat.layouts.app', ['title' => __('account.order.title', ['number' => $order['number'] ?? __('account.orders.no_number')]), 'noindex' => true])
+@extends('sites.prokat.layouts.app', ['title' => filled($order['number']) ? __('account.order.title', ['number' => $order['number']]) : __('account.order.title_no_number'), 'noindex' => true])
 
 @section('content')
     <p><a href="{{ $urls['home'] }}">{{ __('account.order.back') }}</a></p>
-    <h1>{{ __('account.order.h1', ['number' => $order['number'] ?? __('account.orders.no_number')]) }}</h1>
+    {{-- P-434: an order with no number to show says so in one phrase; "Замовлення :number" with the phrase put into :number read "Замовлення Замовлення без номера". --}}
+    <h1>{{ filled($order['number']) ? __('account.order.h1', ['number' => $order['number']]) : __('account.order.h1_no_number') }}</h1>
     <p class="cabinet__order-status">{{ __('account.order.status') }}: {{ $order['status'] }}</p>
     @if ($order['to'] !== null)
         <p class="cabinet__return">{{ __('account.order.return_by') }}: <strong>{{ $order['to'] }}</strong></p>

@@ -30,6 +30,17 @@ use App\Modules\Rental\Enums\BookingStatus;
  *
  * DATES ARE DATES: `d.m.Y`, from the `date` columns, never "in N days" (that depends on a clock and a zone).
  * The status is the caption of `order_status_labels` in the page's language ({@see OrderStatusLabels}).
+ *
+ * P-434, THE NUMBER: a provisional number is NOT given to the page ({@see OrderNumber::isProvisional()}, the one place
+ * that knows the boundary; this class has no definition of its own). The page then prints its existing "order without a
+ * number" line, as it already does for an order that has none. Why this and not a caveat or a second, stable mark:
+ *  - the rule is written in words by P-217: "it will change at the cutover, do not promise it to the client";
+ *  - the letter (P-376 `CustomerLetter`) and the page "done" (P-342) already follow it by printing NO number, so the cabinet
+ *    joins them rather than inventing a third behaviour; the admin keeps the number WITH its mark, the manager needs it;
+ *  - a caveat beside the number is still a number the client can remember and quote by phone, and the next owner of
+ *    that number is another order; a separate stable mark would be a new numbering, which is the cutover's business;
+ *  - the branch exists (13 orders of ours have no number at all), nothing new is designed.
+ * Imported numbers (< 100 000) are legacy ids and stay: the cutover renumbering counts from the largest migrated one (P-99).
  */
 final class AccountOrders
 {
@@ -76,7 +87,7 @@ final class AccountOrders
 
         return [
             'id' => $order->id,
-            'number' => OrderNumber::format($order->number),
+            'number' => OrderNumber::isProvisional($order->number) ? null : OrderNumber::format($order->number),
             'status' => app(OrderStatusLabels::class)->label($order->status),
             'from' => self::date($bookings->min('date_from')),
             'to' => self::date($bookings->max('date_to')),
