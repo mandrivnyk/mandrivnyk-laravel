@@ -543,14 +543,21 @@ final class OrderCardPresenter
         return filled($name) ? $name : null;
     }
 
-    /** True only when both names exist and differ after trimming. */
+    /**
+     * True only when both names exist and the snapshot is none of the product's names today (P-435: a snapshot may be
+     * written in the language of the buyer's page, so it equals the uk name as well as the ru one; "differs" means renamed).
+     */
     public static function nameDiffers(OrderItem $item): bool
     {
         $current = self::currentName($item);
 
-        return $current !== null
-            && filled($item->name_snapshot)
-            && trim($current) !== trim($item->name_snapshot);
+        if ($current === null || ! filled($item->name_snapshot)) {
+            return false;
+        }
+
+        $snapshot = trim($item->name_snapshot);
+
+        return ! $item->product->translations->contains(fn ($t) => trim((string) $t->name) === $snapshot);
     }
 
     /**

@@ -82,6 +82,7 @@ final class CreateOrder
         ?OrderChannel $channel = null,
         ?DeliveryCorrection $delivery = null,
         ?string $comment = null,
+        ?string $locale = null,
     ): CreatedOrder {
         if ($actor !== null && ! $actor->exists) {
             throw new InvalidArgumentException('Creating an order needs a stored actor.');
@@ -100,7 +101,7 @@ final class CreateOrder
 
         $rule = RentalShopSetting::current()->depositRule();
 
-        return DB::transaction(function () use ($actor, $clientId, $newClient, $parsed, $status, $rule, $customDeposit, $channel, $delivery, $comment): CreatedOrder {
+        return DB::transaction(function () use ($actor, $clientId, $newClient, $parsed, $status, $rule, $customDeposit, $channel, $delivery, $comment, $locale): CreatedOrder {
             $client = $clientId !== null ? Client::query()->findOrFail($clientId) : $this->newClient($newClient);
             $locationId = $this->soleCustomerLocationId();
 
@@ -110,6 +111,7 @@ final class CreateOrder
                 'customer_id' => $client->id,
                 'status' => $status,
                 'channel' => $channel,
+                'locale' => $locale,
                 'currency' => 'UAH',
                 'total_amount' => '0',
                 'discount_amount' => '0',
@@ -149,7 +151,7 @@ final class CreateOrder
                     'catalogue_product_variant_id' => null,
                     'rental_booking_id' => $booking->id,
                     'kind' => OrderItemKind::Rental,
-                    'name_snapshot' => OrderLineParser::nameSnapshot($line['product']),
+                    'name_snapshot' => OrderLineParser::nameSnapshot($line['product'], $locale),
                     'unit_price' => $unit,
                     'quantity' => $line['quantity'],
                     'total_price' => $lineTotal,

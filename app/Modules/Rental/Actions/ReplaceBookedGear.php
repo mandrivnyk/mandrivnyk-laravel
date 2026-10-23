@@ -166,7 +166,7 @@ final class ReplaceBookedGear
             foreach ($items as $item) {
                 $item->update([
                     'catalogue_product_id' => $new->getKey(),
-                    'name_snapshot' => OrderLineParser::nameSnapshot($new),
+                    'name_snapshot' => OrderLineParser::nameSnapshot($new, $order?->locale),
                     'unit_price' => $unitPrice,
                     'total_price' => $nowTotal,
                 ]);

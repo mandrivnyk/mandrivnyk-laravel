@@ -445,11 +445,11 @@ final class EditOrder
                     'order_id' => $order->id,
                     'catalogue_product_variant_id' => null,
                     'kind' => OrderItemKind::Rental,
-                    'name_snapshot' => OrderLineParser::nameSnapshot($line['product']),
+                    'name_snapshot' => OrderLineParser::nameSnapshot($line['product'], $order->locale),
                 ]);
             } else {
                 if ((int) $item->catalogue_product_id !== $line['product']->id) {
-                    $itemValues['name_snapshot'] = OrderLineParser::nameSnapshot($line['product']);
+                    $itemValues['name_snapshot'] = OrderLineParser::nameSnapshot($line['product'], $order->locale);
                 }
                 $item->update($itemValues);
             }

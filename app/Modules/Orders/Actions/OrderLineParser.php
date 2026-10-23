@@ -45,15 +45,19 @@ final class OrderLineParser
     }
 
     /**
-     * Same order as the card's "current name" (ru, then uk), so a fresh order
-     * never shows a name that "differs" from its own snapshot.
+     * P-435: the name a line remembers, in the language the order was placed in (`orders.locale`, P-376), so the buyer's
+     * cabinet shows the name of the page he ordered from. That language first, then the other of ru/uk, then the slug.
+     * With no language (an order a manager types: the admin screens read ru first, and so does the snapshot) the old
+     * order stays: ru, then uk. The snapshot still is one: it is written once and survives the product going away.
      */
-    public static function nameSnapshot(CatalogueProduct $product): string
+    public static function nameSnapshot(CatalogueProduct $product, ?string $locale = null): string
     {
         $product->loadMissing('translations');
 
-        return $product->translations->firstWhere('locale', 'ru')?->name
-            ?? $product->translations->firstWhere('locale', 'uk')?->name
+        $order = in_array($locale, ['ru', 'uk'], true) ? [$locale, $locale === 'uk' ? 'ru' : 'uk'] : ['ru', 'uk'];
+
+        return $product->translations->firstWhere('locale', $order[0])?->name
+            ?? $product->translations->firstWhere('locale', $order[1])?->name
             ?? $product->slug;
     }
 }

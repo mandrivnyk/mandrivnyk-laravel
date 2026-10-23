@@ -54,13 +54,13 @@ final class PlaceSiteRequest
      */
     public function __invoke(array $contact, array $lines, DeliveryCorrection $delivery, ?string $comment, ?CustomerAccount $account = null): CreatedOrder
     {
-        $placed = DB::transaction(function () use ($contact, $lines, $delivery, $comment, $account): CreatedOrder {
+        $locale = OrderNotifier::known(app()->getLocale());
+        $placed = DB::transaction(function () use ($contact, $lines, $delivery, $comment, $account, $locale): CreatedOrder {
             // P-425: a guest: as before, a new client row for the order. A signed-in buyer: see forAccount().
             $created = $account === null
-                ? ($this->create)(null, null, $contact, $lines, OrderStatus::Request, null, OrderChannel::Site, $delivery, $comment)
-                : $this->forAccount($account, $contact, $lines, $delivery, $comment);
+                ? ($this->create)(null, null, $contact, $lines, OrderStatus::Request, null, OrderChannel::Site, $delivery, $comment, $locale)
+                : $this->forAccount($account, $contact, $lines, $delivery, $comment, $locale);
             $order = $created->order;
-            $order->update(['locale' => OrderNotifier::known(app()->getLocale())]);
             // P-382: the telling is promised with the order; a promise nobody settles is "not tried".
             NoticeLedger::promise($order, OrderMoment::Created);
 
@@ -101,12 +101,12 @@ final class PlaceSiteRequest
      * @param  array{name: string, phone: string, email?: ?string}  $contact
      * @param  list<array{product_id: int|string, date_from: string, date_to: string, quantity: int|string}>  $lines
      */
-    private function forAccount(CustomerAccount $account, array $contact, array $lines, DeliveryCorrection $delivery, ?string $comment): CreatedOrder
+    private function forAccount(CustomerAccount $account, array $contact, array $lines, DeliveryCorrection $delivery, ?string $comment, string $locale): CreatedOrder
     {
         CustomerAccount::query()->whereKey($account->getKey())->lockForUpdate()->first();
         $clientId = AccountClients::placedOnByPhone($account, (string) ($contact['phone'] ?? ''));
 
-        $created = ($this->create)(null, $clientId, $clientId === null ? $contact : null, $lines, OrderStatus::Request, null, OrderChannel::Site, $delivery, $comment);
+        $created = ($this->create)(null, $clientId, $clientId === null ? $contact : null, $lines, OrderStatus::Request, null, OrderChannel::Site, $delivery, $comment, $locale);
         $created->order->update(['placed_by_account_id' => $account->getKey()]);
 
         return $created;
