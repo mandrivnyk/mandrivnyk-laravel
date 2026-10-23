@@ -478,16 +478,16 @@
 | P-421 | [Контакти в шапці](P-421-a-buyer-on-a-product-page-cannot-ask.md) | porter | done |
 | P-422 | [Номер не доводить, чия історія](P-422-one-number-belongs-to-several-people.md) | legacy-scout | done |
 | P-423 | [Акаунт покупця](P-423-nobody-can-sign-in-to-the-storefront.md) | porter | done |
-| P-424 | [Кабінет покупця](P-424-the-client-cannot-see-when-to-bring-it-back.md) | porter | review |
-| P-425 | [Замовлення увійшовшого клієнта](P-425-every-site-order-breeds-a-new-client.md) | porter | review |
-| P-426 | [Привласнення історії за номером](P-426-last-year-s-renter-wants-their-history.md) | porter | review |
-| P-427 | [Перезахоплення непідтвердженої пошти](P-427-an-old-link-outlives-the-recapture.md) | porter | review |
-| P-428 | [Замовлення на чужий номер](P-428-an-order-on-someone-elses-number.md) | porter | review |
-| P-429 | [Володіння лише через привласнення](P-429-the-first-order-still-locks-someone-elses-row.md) | porter | review |
-| P-430 | [Привласнення без доказу](P-430-knowing-a-number-is-still-enough.md) | porter | review |
-| P-431 | [Менеджер не має чим віддати](P-431-half-the-dispositions-lead-nowhere.md) | porter | review |
+| P-424 | [Кабінет покупця](P-424-the-client-cannot-see-when-to-bring-it-back.md) | porter | done |
+| P-425 | [Замовлення увійшовшого клієнта](P-425-every-site-order-breeds-a-new-client.md) | porter | done |
+| P-426 | [Привласнення історії за номером](P-426-last-year-s-renter-wants-their-history.md) | porter | done |
+| P-427 | [Перезахоплення непідтвердженої пошти](P-427-an-old-link-outlives-the-recapture.md) | porter | done |
+| P-428 | [Замовлення на чужий номер](P-428-an-order-on-someone-elses-number.md) | porter | done |
+| P-429 | [Володіння лише через привласнення](P-429-the-first-order-still-locks-someone-elses-row.md) | porter | done |
+| P-430 | [Привласнення без доказу](P-430-knowing-a-number-is-still-enough.md) | porter | done |
+| P-431 | [Менеджер не має чим віддати](P-431-half-the-dispositions-lead-nowhere.md) | porter | done |
 | P-432 | [Відмова без вороття](P-432-a-refusal-with-no-way-back.md) | porter | todo |
-| P-433 | [Вхід у шапці](P-433-the-cabinet-exists-with-no-way-to-reach-it.md) | porter | review |
+| P-433 | [Вхід у шапці](P-433-the-cabinet-exists-with-no-way-to-reach-it.md) | porter | done |
 | P-434 | [Провізорний номер у кабінеті](P-434-the-cabinet-promises-a-number-we-cannot-keep.md) | porter | todo |
 | P-435 | [Мова назви в замовленні](P-435-the-order-remembers-the-product-in-russian.md) | porter | todo |
 
