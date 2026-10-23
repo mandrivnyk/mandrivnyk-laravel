@@ -3,6 +3,7 @@
 namespace App\Modules\Sites;
 
 use App\Modules\Sites\Http\Middleware\RedirectToTrailingSlash;
+use App\Modules\Sites\Http\Middleware\StartSessionWhereCookieIs;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -46,7 +47,8 @@ class SitesServiceProvider extends ServiceProvider
         // P-426: naming numbers is slowed per account, not per address typed: the number is what a guesser changes.
         RateLimiter::for('customer-claim', fn (Request $request) => Limit::perMinute(5)->by('account:'.(string) $request->user('customer')?->getAuthIdentifier().'|'.$request->ip()));
 
-        Route::middleware([RedirectToTrailingSlash::class])
+        // P-433 / ADR 0037: the session joins a catalogue page only where the visitor's cookie already is.
+        Route::middleware([RedirectToTrailingSlash::class, StartSessionWhereCookieIs::class])
             ->domain((string) config('sites.prokat.host'))
             ->group(base_path('routes/prokat.php'));
     }

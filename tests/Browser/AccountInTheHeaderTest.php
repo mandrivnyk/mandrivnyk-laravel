@@ -1,0 +1,77 @@
+<?php
+
+namespace Tests\Browser;
+
+use App\Modules\Customers\Models\CustomerAccount;
+use Laravel\Dusk\Browser;
+use Tests\Concerns\CreatesStorefrontRecords;
+use Tests\DuskTestCase;
+
+/**
+ * P-433 in a real Chrome at 375 px: a guest SEES the way in on a catalogue page; after a real sign-in through the
+ * form the buyer, on a catalogue page, sees his name (the way to the cabinet) and the way out, both drawn, inside the
+ * window and on top; the way out, pressed there, signs him out (the token of a page that had no session of its own).
+ */
+class AccountInTheHeaderTest extends DuskTestCase
+{
+    use CreatesStorefrontRecords;
+
+    private const ORIGIN = 'http://prokat.mandrivnyk.test:8000';
+
+    /** @return list<array> per link/button of the account nav: label, width, height, left, right, top, bottom, on top, visibility, display */
+    private function seen(Browser $browser): array
+    {
+        return $browser->script(<<<'JS'
+            return Array.from(document.querySelectorAll('body > header nav[aria-label="account"] a, body > header nav[aria-label="account"] button')).map(e => {
+                const r = e.getBoundingClientRect();
+                const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+                return [e.textContent.trim(), r.width, r.height, r.left, r.right, r.top, r.bottom, top === e || e.contains(top), getComputedStyle(e).visibility, getComputedStyle(e).display, document.documentElement.scrollWidth, window.innerWidth, window.innerHeight];
+            });
+        JS)[0];
+    }
+
+    private function assertReachable(array $seen, array $labels): void
+    {
+        $this->assertSame($labels, array_column($seen, 0));
+        foreach ($seen as [$label, $w, $h, $left, $right, $top, $bottom, $onTop, $visibility, $display, $pageWidth, $viewport, $height]) {
+            $this->assertSame(375, $viewport);
+            $this->assertLessThanOrEqual($viewport, $pageWidth, 'the page slides sideways');
+            $this->assertGreaterThan(0, $w, "{$label} has no width");
+            $this->assertGreaterThan(0, $h, "{$label} has no height");
+            $this->assertGreaterThanOrEqual(0, $left);
+            $this->assertLessThanOrEqual($viewport, $right, "{$label} sticks out on the right");
+            $this->assertGreaterThanOrEqual(0, $top);
+            $this->assertLessThanOrEqual($height, $bottom, "{$label} is below the first screen");
+            $this->assertTrue($onTop, "{$label} is covered by something else");
+            $this->assertSame('visible', $visibility);
+            $this->assertNotSame('none', $display);
+        }
+    }
+
+    public function test_at_375_px_the_guest_sees_the_way_in_and_the_signed_in_buyer_the_cabinet_and_the_way_out(): void
+    {
+        $this->category('hdr');
+        $account = CustomerAccount::create(['name' => 'Орест', 'email' => 'orest-hdr@example.com', 'password' => 'long-enough-1']);
+        $account->markEmailAsVerified();
+
+        $this->browse(function (Browser $browser) {
+            $this->viewport($browser, 375, 812);
+            $browser->visit(self::ORIGIN.'/')->driver->manage()->deleteAllCookies();
+
+            $browser->visit(self::ORIGIN.'/category/hdr/');
+            $this->assertReachable($this->seen($browser), ['Вхід']);
+            $browser->screenshot('account-in-the-header-guest-375');
+
+            $browser->clickLink('Вхід')->waitForLocation('/account/login/')
+                ->type('#account-email', 'orest-hdr@example.com')->type('#account-password', 'long-enough-1')
+                ->press('Увійти')->waitForText('Вітаємо, Орест!');
+
+            $browser->visit(self::ORIGIN.'/category/hdr/');
+            $this->assertReachable($this->seen($browser), ['Орест', 'Вийти']);
+            $browser->screenshot('account-in-the-header-signed-in-375');
+
+            $browser->press('Вийти')->waitForLocation('/');
+            $this->assertReachable($this->seen($browser), ['Вхід']);
+        });
+    }
+}
