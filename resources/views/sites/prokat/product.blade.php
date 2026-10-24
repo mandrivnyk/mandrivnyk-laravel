@@ -1,6 +1,6 @@
 {{-- P-306: a product page. Variables: $jsonLd (P-315, App\Modules\Sites\Seo\CatalogueJsonLd: the page's structured-data blocks), $name, $metaTitle and $metaDescription (P-314, App\Modules\Sites\Seo\PageMeta), $images (CatalogueImage, in data order), $prices
      (P-338, CardPrices::of: deposit and used, whole hryvnias, each null when absent; the daily rates live only in the $tariff table), $variants (state, name, article, price), $attributes
-     (type, rows), $tags (P-344: each name and url - the url is null for a tag with no page in this language), $tariff (tiers, next, after, or null), $cartAddUrl and $cartProduct (P-341: where the calculator's dates go into the cart, and the product's slug), $calculatorUrl and $closedDates (P-340: where the calculator asks, and the shop's closed dates, the same on every page), $guide (P-339, ProductGuide::for: url, title, ukrainianOnly), $related (P-339: cross and up, each a list of listing cards), $summary (P-334: plain text or null) and $description (html or null, own language only). A block with nothing to show is
+     (type, rows), $tags (P-344: each name and url - the url is null for a tag with no page in this language), $tariff (tiers, next, after, or null), $cartAddUrl and $cartProduct (P-341: where the calculator's dates go into the cart, and the product's slug), $canBuyUsed and $buyUrl (P-447: the used piece can be bought, and where the button posts), $calculatorUrl and $closedDates (P-340: where the calculator asks, and the shop's closed dates, the same on every page), $guide (P-339, ProductGuide::for: url, title, ukrainianOnly), $related (P-339: cross and up, each a list of listing cards), $summary (P-334: plain text or null) and $description (html or null, own language only). A block with nothing to show is
      not printed. Nothing here may touch the park's stock or bookings (ADR 0010). --}}
 @extends('sites.prokat.layouts.app', ['title' => $metaTitle, 'description' => $metaDescription])
 
@@ -50,6 +50,13 @@
     @endif
     @if ($prices['used'] !== null)
         <p class="used">{{ __('sites.card.used') }}: {{ number_format($prices['used'], 0, '', ' ') }} {{ __('sites.category.currency') }}</p>
+        {{-- P-447: the sentence above is now also an act. A plain form, no token (this page has no session); the cart takes the product and picks the used piece. --}}
+        @if ($canBuyUsed)
+            <form class="buy-used" method="post" action="{{ $buyUrl }}" data-buy-used>
+                <input type="hidden" name="product" value="{{ $cartProduct }}">
+                <button type="submit" class="btn">{{ __('sites.cart.buy_used') }}</button>
+            </form>
+        @endif
     @endif
 
     @if ($tags !== [])

@@ -1,6 +1,6 @@
 {{-- P-341: the rental cart. Variables: $lines (CartPage::lines: id, name, url, image, period, days, weekend,
      quantity, unit, total, depositUnit, deposit), $totals (rent and deposit: two numbers, never added),
-     $suggestions (CartPage::suggestions: listing cards), $invalid, $datesCorrected (P-387), $cartUrl, $homeUrl, $checkoutUrl. Nothing here reads or shows
+     $suggestions (CartPage::suggestions: listing cards), $sale (P-447, SaleCartPage::lines: id, name, url, image, price - used pieces to buy, no dates, no deposit), $saleTotal, $saleTaken, $invalid, $datesCorrected (P-387), $cartUrl, $homeUrl, $checkoutUrl. Nothing here reads or shows
      the park (ADR 0010): the same page for gear that is busy and gear that is free. --}}
 @extends('sites.prokat.layouts.app', ['title' => __('sites.cart.title'), 'noindex' => true])
 
@@ -18,9 +18,15 @@
         <p class="cart__corrected" role="status">{{ __('sites.calculator.past_corrected') }}</p>
     @endif
 
-    @if ($lines === [])
+    @if ($saleTaken)
+        <p class="cart__sale-taken" role="alert">{{ __('sites.cart.sale_taken') }}</p>
+    @endif
+
+    @if ($lines === [] && $sale === [])
         <p class="cart__empty">{{ __('sites.cart.empty') }}</p>
-    @else
+    @endif
+
+    @if ($lines !== [])
         <table class="cart__lines">
             <thead>
                 <tr>
@@ -78,6 +84,50 @@
             <dd class="cart__deposit-total"><strong>{{ $money($totals['deposit']) }}</strong></dd>
         </dl>
         <p class="hint">{{ __('sites.cart.deposit_note') }}</p>
+    @endif
+
+    {{-- P-447: used pieces to buy. Apart from the rental table because they have none of its columns: no period, no days, no quantity (a piece is one), no deposit. --}}
+    @if ($sale !== [])
+        <h2>{{ __('sites.cart.sale_heading') }}</h2>
+        <table class="cart__sale">
+            <thead>
+                <tr>
+                    <th scope="col">{{ __('sites.cart.item') }}</th>
+                    <th scope="col">{{ __('sites.cart.sale_price') }}</th>
+                    <th scope="col"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($sale as $piece)
+                    <tr class="cart__sale-line" data-piece="{{ $piece['id'] }}">
+                        <td>
+                            <a href="{{ $piece['url'] }}">
+                                @if ($piece['image'])
+                                    <x-catalogue.picture :image="$piece['image']" :alt="$piece['name']" />
+                                @endif
+                                <span>{{ $piece['name'] }}</span>
+                            </a>
+                        </td>
+                        <td class="cart__sale-price">{{ $money($piece['price']) }}</td>
+                        <td>
+                            <form method="post" action="{{ $cartUrl }}unbuy/">
+                                @csrf
+                                <input type="hidden" name="piece" value="{{ $piece['id'] }}">
+                                <button type="submit">{{ __('sites.cart.remove') }}</button>
+                            </form>
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+        <dl class="cart__totals">
+            <dt>{{ __('sites.cart.sale_total') }}</dt>
+            <dd class="cart__sale-total"><strong>{{ $money($saleTotal) }}</strong></dd>
+        </dl>
+        <p class="hint">{{ __('sites.cart.sale_note') }}</p>
+    @endif
+
+    @if ($lines !== [] || $sale !== [])
         {{-- P-342: the way on. The same link for every cart; the checkout makes a request, not a booking. --}}
         <p class="cart__checkout"><a href="{{ $checkoutUrl }}">{{ __('sites.cart.checkout') }}</a></p>
     @endif

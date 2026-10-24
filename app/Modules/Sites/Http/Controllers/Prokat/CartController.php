@@ -4,7 +4,10 @@ namespace App\Modules\Sites\Http\Controllers\Prokat;
 
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Sites\Cart\CartPage;
+use App\Modules\Orders\Sale\UsedForSale;
 use App\Modules\Sites\Cart\CartStore;
+use App\Modules\Sites\Cart\SaleCartPage;
+use App\Modules\Sites\Cart\SaleCartStore;
 use App\Modules\Sites\Support\PastDates;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Http\RedirectResponse;
@@ -21,17 +24,25 @@ use Illuminate\Support\Facades\Validator;
  * a quantity that is not a whole number from 1, a product that is not on the site - and they are the
  * same whichever product is asked. A bad request changes nothing and the cart says "check the dates
  * and the quantity". It creates no order: the checkout does (P-342).
+ *
+ * P-447: the same cart also holds used pieces to buy (`buy`, `unbuy`; {@see SaleCartStore}), in a part of its own.
+ * A piece somebody else's unfinished request already holds is not put in ("someone has just asked for it"); the
+ * rental half above is untouched and still asks nothing about the park.
  */
 class CartController extends StorefrontController
 {
     public function show(Request $request): Response
     {
         $page = new CartPage(new CartStore($request->session()), app()->getLocale());
+        $sale = new SaleCartPage(new SaleCartStore($request->session()), app()->getLocale());
 
         return $this->page($request, 'sites.prokat.cart', 'cart', [
             'lines' => $page->lines(),
             'totals' => $page->totals(),
             'suggestions' => $page->suggestions(),
+            'sale' => $sale->lines(),
+            'saleTotal' => $sale->total(),
+            'saleTaken' => (bool) $request->session()->get('cart_sale_taken', false),
             'invalid' => (bool) $request->session()->get('cart_invalid', false),
             'datesCorrected' => (bool) $request->session()->get('cart_dates_corrected', false),
             'cartUrl' => StorefrontUrl::path(app()->getLocale(), 'cart'),
@@ -65,6 +76,39 @@ class CartController extends StorefrontController
         }
 
         (new CartStore($request->session()))->add($product->id, $dates['from'], $dates['to'], (int) $request->input('quantity'));
+
+        return $this->back($request, false);
+    }
+
+    /**
+     * P-447: "Buy second hand" on a product page. The product's slug in, the first used piece of it nobody holds out:
+     * a product with no used piece for sale, or none free, changes nothing and says so.
+     */
+    public function buy(Request $request): RedirectResponse
+    {
+        $slug = $request->input('product');
+        $product = is_string($slug) && $slug !== ''
+            ? CatalogueProduct::query()->with('variants')->where('is_published', true)->where('slug', $slug)->first()
+            : null;
+        if ($product === null || UsedForSale::variantsOf($product)->isEmpty()) {
+            return $this->back($request, true);
+        }
+
+        $free = UsedForSale::firstFree($product);
+        if ($free === null) {
+            $request->session()->flash('cart_sale_taken', true);
+
+            return $this->back($request, false);
+        }
+
+        (new SaleCartStore($request->session()))->add($free->id);
+
+        return $this->back($request, false);
+    }
+
+    public function unbuy(Request $request): RedirectResponse
+    {
+        (new SaleCartStore($request->session()))->remove((int) $request->input('piece'));
 
         return $this->back($request, false);
     }

@@ -17,6 +17,7 @@ return [
     ],
     'lines' => 'Что вы заказали',
     'line' => ':name, :quantity шт., :span',
+    'sale' => 'покупка',
     'delivery_heading' => 'Как получить',
     'delivery' => [
         'pickup' => 'Самовывоз',

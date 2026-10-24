@@ -3,7 +3,9 @@
 namespace App\Modules\Orders\Messaging;
 
 use App\Modules\Orders\Enums\DeliveryMethod;
+use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Models\Order;
+use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Rental\Models\RentalBooking;
 use App\Modules\Rental\ShopTime;
 
@@ -29,6 +31,12 @@ final class OrderSummary
                 'span' => ShopTime::span($booking->date_from, $booking->date_to),
                 'quantity' => (int) $booking->quantity,
             ];
+        }
+
+        // P-447: a used piece bought on the site has no dates; its "span" is the one word "purchase".
+        $sales = OrderItem::query()->where('order_id', $order->id)->where('kind', OrderItemKind::Sale->value)->orderBy('id')->get();
+        foreach ($sales as $item) {
+            $lines[] = ['name' => $item->name_snapshot, 'span' => __('order_mail.sale', [], $locale), 'quantity' => (int) $item->quantity];
         }
 
         return $lines;

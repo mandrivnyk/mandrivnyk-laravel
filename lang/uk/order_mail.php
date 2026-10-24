@@ -19,6 +19,7 @@ return [
     ],
     'lines' => 'Що ви замовили',
     'line' => ':name, :quantity шт., :span',
+    'sale' => 'купівля',
     'delivery_heading' => 'Як отримати',
     'delivery' => [
         'pickup' => 'Самовивіз',

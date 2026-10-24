@@ -1,0 +1,28 @@
+<?php
+
+namespace App\Modules\Orders\Sale;
+
+use InvalidArgumentException;
+
+/**
+ * P-447: a used piece the order cannot hold. Two causes, both named: somebody else's request already holds it
+ * ({@see UsedForSale::held()}), or it is no longer for sale (no used variant with a price, any more).
+ * Thrown inside the order's transaction, so nothing of the order is left behind.
+ */
+final class SaleRefused extends InvalidArgumentException
+{
+    public function __construct(string $message, public readonly int $variantId)
+    {
+        parent::__construct($message);
+    }
+
+    public static function taken(int $variantId): self
+    {
+        return new self("Б/у позицію (варіант {$variantId}) уже тримає інша заявка: двом покупцям її не продати.", $variantId);
+    }
+
+    public static function notForSale(int $variantId): self
+    {
+        return new self("Варіант {$variantId} не продається як б/у: його немає, він недоступний, це не б/у або в нього немає ціни.", $variantId);
+    }
+}

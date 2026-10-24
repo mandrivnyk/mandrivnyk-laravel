@@ -319,6 +319,6 @@ class CartTest extends TestCase
             $this->assertDoesNotMatchRegularExpression($pattern, $file->getContents(), "{$file->getPathname()} reaches for the park");
         }
 
-        $this->assertEqualsCanonicalizing(['CartController.php', 'CartPage.php', 'CartStore.php', 'cart-add.js', 'cart.blade.php', 'calculator.blade.php'], $scanned);
+        $this->assertEqualsCanonicalizing(['CartController.php', 'CartPage.php', 'CartStore.php', 'SaleCartPage.php', 'SaleCartStore.php', 'cart-add.js', 'cart.blade.php', 'calculator.blade.php'], $scanned);
     }
 }

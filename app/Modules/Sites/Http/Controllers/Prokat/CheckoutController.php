@@ -10,7 +10,10 @@ use App\Modules\Orders\Actions\PlaceSiteRequest;
 use App\Modules\Orders\Enums\DeliveryMethod;
 use App\Modules\Rental\Settings\PickupPlace;
 use App\Modules\Sites\Cart\CartPage;
+use App\Modules\Orders\Sale\SaleRefused;
 use App\Modules\Sites\Cart\CartStore;
+use App\Modules\Sites\Cart\SaleCartPage;
+use App\Modules\Sites\Cart\SaleCartStore;
 use App\Modules\Sites\Checkout\CheckoutStore;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Http\RedirectResponse;
@@ -37,6 +40,11 @@ use Throwable;
  * P-368: the keys of a pick that the directory knows ({@see self::pickedFromDirectory()}) go on into the order
  * (`delivery_city_ref`, `delivery_branch_ref`); typed text, a stale directory or a key nobody knows leaves them empty. Nothing
  * here asks the carrier to check the pair (legacy did, and refused the order when the carrier did not answer; ADR 0010 does not).
+ *
+ * P-447: the cart may also hold used pieces to buy ({@see SaleCartPage}); they travel in the same request, as `sale`
+ * items of the same order, with no dates and no deposit. A cart of pieces alone is a cart with a line in it. When
+ * another unfinished request holds a piece by the time this one is sent, nothing is written, the piece leaves the
+ * cart, and the visitor is told so on the cart page.
  *
  * Every step needs a cart with a line in it (else the cart page), and every step after the first needs
  * the one before it. `success` and `error` hold no state and answer the same to anyone.
@@ -158,11 +166,18 @@ class CheckoutController extends StorefrontController
                 }
             }
 
+            $sale = (new SaleCartPage(new SaleCartStore($request->session()), app()->getLocale()))->variantIds();
+
             try {
                 (new PlaceSiteRequest)($contact, $lines, new DeliveryCorrection(
                     DeliveryMethod::from($delivery['method']), $delivery['city'], $delivery['branch_name'], $delivery['branch_address'], $delivery['address'],
                     ($delivery['city_ref'] ?? '') === '' ? null : $delivery['city_ref'], ($delivery['branch_ref'] ?? '') === '' ? null : $delivery['branch_ref'],
-                ), $comment === '' ? null : $comment, $this->account());
+                ), $comment === '' ? null : $comment, $this->account(), $sale);
+            } catch (SaleRefused $e) {
+                (new SaleCartStore($request->session()))->remove($e->variantId);
+                $request->session()->flash('cart_sale_taken', true);
+
+                return $this->go($request, 'cart');
             } catch (Throwable $e) {
                 report($e);
 
@@ -170,6 +185,7 @@ class CheckoutController extends StorefrontController
             }
 
             $cartStore->clear();
+            (new SaleCartStore($request->session()))->clear();
             $store->forget();
 
             return $this->go($request, 'checkout/success');
@@ -195,7 +211,7 @@ class CheckoutController extends StorefrontController
         $cart = new CartPage(new CartStore($request->session()), app()->getLocale());
         $store = new CheckoutStore($request->session());
 
-        if ($cart->lines() === []) {
+        if ($cart->lines() === [] && (new SaleCartPage(new SaleCartStore($request->session()), app()->getLocale()))->lines() === []) {
             return $this->go($request, 'cart');
         }
         if ($needs !== null && $store->contact() === null) {
@@ -259,9 +275,13 @@ class CheckoutController extends StorefrontController
     {
         $delivery = $store->delivery();
 
+        $sale = new SaleCartPage(new SaleCartStore(request()->session()), app()->getLocale());
+
         return [
             'lines' => $cart->lines(),
             'totals' => $cart->totals(),
+            'sale' => $sale->lines(),
+            'saleTotal' => $sale->total(),
             'contact' => $store->contact(),
             'delivery' => $delivery,
             'deliveryMethod' => DeliveryMethod::from($delivery['method']),

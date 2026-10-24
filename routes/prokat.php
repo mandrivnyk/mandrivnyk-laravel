@@ -64,6 +64,9 @@ foreach ((array) config('sites.locales') as $locale => $prefix) {
             // P-341: the cart, the only pages with a session (SitesServiceProvider). Before the static-page route.
             Route::get('cart', [CartController::class, 'show'])->middleware('prokat.cart')->name('cart');
             Route::post('cart/add', [CartController::class, 'add'])->middleware('prokat.cart')->name('cart.add');
+            // P-447: a used piece to buy; the page it comes from has no session, so no token here either, as for `cart/add`.
+            Route::post('cart/buy', [CartController::class, 'buy'])->middleware('prokat.cart')->name('cart.buy');
+            Route::post('cart/unbuy', [CartController::class, 'unbuy'])->middleware('prokat.cart.write')->name('cart.unbuy');
             Route::post('cart/update', [CartController::class, 'update'])->middleware('prokat.cart.write')->name('cart.update');
             Route::post('cart/remove', [CartController::class, 'remove'])->middleware('prokat.cart.write')->name('cart.remove');
             // P-342: the checkout - the request the manager takes in hand. The cart's session, nothing more; the POSTs carry the CSRF check too.

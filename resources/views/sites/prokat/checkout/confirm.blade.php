@@ -1,4 +1,4 @@
-{{-- P-342: step 3 of the checkout, the confirmation. Variables: $lines and $totals (CartPage), $contact, $delivery,
+{{-- P-342: step 3 of the checkout, the confirmation. Variables: $lines and $totals (CartPage), $sale and $saleTotal (P-447: used pieces to buy), $contact, $delivery,
      $deliveryMethod, $comment, $problems, $confirmUrl, $deliveryUrl. It shows what the visitor chose, the same page for
      every product (ADR 0010), and says the manager sends the payment details: no online payment, no choice of one. --}}
 @extends('sites.prokat.layouts.app', ['title' => __('sites.checkout.title'), 'noindex' => true])
@@ -10,6 +10,7 @@
     <h1>{{ __('sites.checkout.h1') }}</h1>
     @include('sites.prokat.checkout.steps')
 
+    @if ($lines !== [])
     <table class="checkout__lines">
         <thead>
             <tr>
@@ -39,6 +40,26 @@
         <dd><strong>{{ $money($totals['deposit']) }}</strong></dd>
     </dl>
     <p class="checkout__note">{{ __('sites.cart.deposit_note') }}</p>
+    @endif
+
+    {{-- P-447: the used pieces to buy; the price is the whole of it. --}}
+    @if ($sale !== [])
+        <h2>{{ __('sites.cart.sale_heading') }}</h2>
+        <table class="checkout__sale">
+            <tbody>
+                @foreach ($sale as $piece)
+                    <tr class="checkout__sale-line">
+                        <td>{{ $piece['name'] }}</td>
+                        <td>{{ $money($piece['price']) }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+        <dl class="checkout__totals">
+            <dt>{{ __('sites.cart.sale_total') }}</dt>
+            <dd><strong>{{ $money($saleTotal) }}</strong></dd>
+        </dl>
+    @endif
 
     <h2>{{ __('sites.checkout.steps.contacts') }}</h2>
     <p class="checkout__summary">{{ $contact['name'] }}, {{ $contact['phone'] }}@if ($contact['email'] !== ''), {{ $contact['email'] }}@endif</p>

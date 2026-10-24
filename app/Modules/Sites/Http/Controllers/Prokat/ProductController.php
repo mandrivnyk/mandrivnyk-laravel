@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sites\Http\Controllers\Prokat;
 
+use App\Modules\Orders\Sale\UsedForSale;
 use App\Modules\Rental\Etl\RenamedProductSlugs;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
@@ -117,6 +118,9 @@ class ProductController extends CatalogueRecordController
             'calculatorUrl' => StorefrontUrl::catalogue($locale, 'product', $record->slug).'calculate/',
             'cartAddUrl' => StorefrontUrl::path($locale, 'cart').'add/',
             'cartProduct' => $record->slug,
+            // P-447: the used piece can be bought; true whenever the product has one for sale, whoever holds it - the page is the same for every visitor.
+            'canBuyUsed' => UsedForSale::variantsOf($record)->isNotEmpty(),
+            'buyUrl' => StorefrontUrl::path($locale, 'cart').'buy/',
             'closedDates' => $page->closedDates(),
             'summary' => $page->summary(),
             'description' => $page->description(),

@@ -14,6 +14,7 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Orders\Numbering\OrderNumber;
+use App\Modules\Orders\Sale\UsedForSale;
 use App\Modules\Rental\Availability\BookingConflicts;
 use App\Modules\Rental\Deposit\DepositRule;
 use App\Modules\Rental\Deposit\ProductDeposit;
@@ -55,6 +56,13 @@ use InvalidArgumentException;
  * `$comment` are what the visitor typed (text, as the manager's form takes it); not given, they are
  * left empty as before.
  *
+ * P-447: a request from the storefront may also carry used pieces to buy (`$saleVariantIds`, variant ids). Each becomes a
+ * `sale` item - quantity 1 at the variant's own price - with NO booking, no dates and no deposit; its price is in the
+ * order total. The variant's row is locked first and the piece is refused when another unfinished order holds it
+ * ({@see UsedForSale}). The park is not touched: the order does not take a unit out of it, and says so in a `comment`
+ * event with no actor, which the journal shows as the site's - the manager writes the unit off himself, once he has
+ * confirmed. A request may be sale alone: an order needs at least one line of either kind.
+ *
  * P-217: the order gets a provisional number ({@see OrderNumber::PROVISIONAL_FROM}).
  *
  * The status is set at creation only; later it moves through
@@ -83,6 +91,7 @@ final class CreateOrder
         ?DeliveryCorrection $delivery = null,
         ?string $comment = null,
         ?string $locale = null,
+        array $saleVariantIds = [],
     ): CreatedOrder {
         if ($actor !== null && ! $actor->exists) {
             throw new InvalidArgumentException('Creating an order needs a stored actor.');
@@ -93,7 +102,7 @@ final class CreateOrder
         if (($clientId === null) === ($newClient === null)) {
             throw new InvalidArgumentException('Name exactly one client: an existing one or a new one.');
         }
-        if ($lines === []) {
+        if ($lines === [] && $saleVariantIds === []) {
             throw new InvalidArgumentException('An order needs at least one line.');
         }
 
@@ -101,7 +110,7 @@ final class CreateOrder
 
         $rule = RentalShopSetting::current()->depositRule();
 
-        return DB::transaction(function () use ($actor, $clientId, $newClient, $parsed, $status, $rule, $customDeposit, $channel, $delivery, $comment, $locale): CreatedOrder {
+        return DB::transaction(function () use ($actor, $clientId, $newClient, $parsed, $status, $rule, $customDeposit, $channel, $delivery, $comment, $locale, $saleVariantIds): CreatedOrder {
             $client = $clientId !== null ? Client::query()->findOrFail($clientId) : $this->newClient($newClient);
             $locationId = $this->soleCustomerLocationId();
 
@@ -161,6 +170,28 @@ final class CreateOrder
                 $found->push($this->conflicts->find($line['product']->id, $line['from'], $line['to'], $order->id));
             }
 
+            $saleNotes = [];
+            if ($saleVariantIds !== []) {
+                $variants = UsedForSale::lockAndAssertFree($saleVariantIds);
+                foreach ($variants as $variant) {
+                    $price = number_format((float) $variant->price, 4, '.', '');
+                    $name = OrderLineParser::nameSnapshot($variant->product, $locale).' (Б/У)';
+                    OrderItem::create([
+                        'order_id' => $order->id,
+                        'catalogue_product_id' => $variant->catalogue_product_id,
+                        'catalogue_product_variant_id' => $variant->id,
+                        'rental_booking_id' => null,
+                        'kind' => OrderItemKind::Sale,
+                        'name_snapshot' => $name,
+                        'unit_price' => $price,
+                        'quantity' => 1,
+                        'total_price' => $price,
+                    ]);
+                    $total = bcadd($total, $price, 4);
+                    $saleNotes[] = "Купівля б/у: «{$name}», ".OrderTotal::show($price).' грн. Одиницю з парку це замовлення не знімає: після підтвердження її списує менеджер.';
+                }
+            }
+
             OrderDiscountLimit::assertWithin($total, (string) $order->discount_amount);
             OrderTotal::set($order, OrderTotal::payable($total, (string) $order->discount_amount), 'Створення замовлення');
 
@@ -172,6 +203,16 @@ final class CreateOrder
                 'to_status' => $status,
                 'occurred_at' => now(),
             ]);
+
+            foreach ($saleNotes as $note) {
+                OrderEvent::create([
+                    'order_id' => $order->id,
+                    'type' => OrderEventType::Comment,
+                    'actor_id' => null,
+                    'note' => $note,
+                    'occurred_at' => now(),
+                ]);
+            }
 
             return new CreatedOrder($order, $found->values()->all());
         });
