@@ -7,6 +7,7 @@ use App\Modules\Content\Models\StaticPage;
 use App\Modules\Rental\Models\CatalogueCategoryImage;
 use App\Modules\Rental\Models\CatalogueImage;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\CatalogueTag;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesStorefrontRecords;
@@ -27,7 +28,7 @@ class SocialCardTest extends TestCase
     /** @return list<array{string, string}> [key, content] in page order */
     private function cards(string $html): array
     {
-        preg_match_all('~<meta (?:property|name)="((?:og|twitter):[a-z:_]+)" content="([^"]*)">~', $html, $m, PREG_SET_ORDER);
+        preg_match_all('~<meta (?:property|name)="((?:og|twitter|product):[a-z:_]+)" content="([^"]*)">~', $html, $m, PREG_SET_ORDER);
 
         return array_map(fn (array $row) => [$row[1], html_entity_decode($row[2])], $m);
     }
@@ -114,17 +115,129 @@ class SocialCardTest extends TestCase
 
         $html = $this->get200('/product/tent-one/');
 
-        $this->assertSame($this->titleOf($html), $this->value($html, 'og:title'));
+        // P-448: og:title is the name of the thing, here the page's own name (the product has no plain one); twitter:title stays the <title>.
+        $this->assertSame('Намет "Альфа"', $this->value($html, 'og:title'));
         $this->assertSame($this->titleOf($html), $this->value($html, 'twitter:title'));
         $this->assertNotSame('', $this->metaDescriptionOf($html));
         $this->assertSame($this->metaDescriptionOf($html), $this->value($html, 'og:description'));
         $this->assertSame($this->metaDescriptionOf($html), $this->value($html, 'twitter:description'));
         $this->assertSame($this->canonicalOf($html), $this->value($html, 'og:url'));
-        $this->assertSame('website', $this->value($html, 'og:type'));
+        $this->assertSame('og:product', $this->value($html, 'og:type'));
         $this->assertSame('summary_large_image', $this->value($html, 'twitter:card'));
         $this->assertSame('Mandrivnyk', $this->value($html, 'og:site_name'));
         $this->assertSame($this->value($html, 'og:image'), $this->value($html, 'twitter:image'));
         $this->assertSame('http://'.config('sites.prokat.host').'/storage/catalogue/'.$product->id.'/tent-800.jpg', $this->value($html, 'og:image'));
+    }
+
+    private function priced(string $slug, ?string $itemUk, ?string $itemRu, array $variants = [], ?string $video = null): CatalogueProduct
+    {
+        $product = $this->product($slug, uk: "Оренда {$slug} на прокат", ru: "Аренда {$slug} на прокат");
+        $product->translations()->where('locale', 'uk')->update(['item_name' => $itemUk]);
+        $product->translations()->where('locale', 'ru')->update(['item_name' => $itemRu]);
+        $product->update(['video_url' => $video]);
+        foreach ($variants as $sort => [$condition, $price]) {
+            CatalogueProductVariant::create(['catalogue_product_id' => $product->id, 'condition' => $condition, 'price' => $price, 'is_available' => true, 'sort' => $sort]);
+        }
+
+        return $product;
+    }
+
+    public function test_og_title_is_the_name_of_the_thing_and_the_visible_names_do_not_move(): void
+    {
+        $this->priced('bag', 'Чохол на коліщатках', 'Чехол на колесиках');
+
+        $uk = $this->get200('/product/bag/');
+        $ru = $this->get200('/ru/product/bag/');
+
+        $this->assertSame('Чохол на коліщатках', $this->value($uk, 'og:title'));
+        $this->assertSame('Чехол на колесиках', $this->value($ru, 'og:title'));
+        // What the page says stays rental: <title>, h1 and the twitter title.
+        $this->assertStringContainsString('Оренда bag на прокат', $this->titleOf($uk));
+        $this->assertStringContainsString('<h1', $uk);
+        $this->assertMatchesRegularExpression('~<h1[^>]*>\s*Оренда bag на прокат\s*</h1>~u', $uk);
+        $this->assertSame($this->titleOf($uk), $this->value($uk, 'twitter:title'));
+        $this->assertNotSame($this->titleOf($uk), $this->value($uk, 'og:title'));
+    }
+
+    public function test_a_hand_written_meta_title_wins_and_a_uk_page_without_one_takes_the_ru_one(): void
+    {
+        $product = $this->priced('seo', 'Намет', 'Палатка');
+        $product->translations()->where('locale', 'ru')->update(['seo_title' => 'Прокат палатки в Киеве | Mandrivnyk']);
+
+        $this->assertSame('Прокат палатки в Киеве | Mandrivnyk', $this->value($this->get200('/ru/product/seo/'), 'og:title'));
+        $this->assertSame('Прокат палатки в Киеве | Mandrivnyk', $this->value($this->get200('/product/seo/'), 'og:title'), 'production prints the ru title on the uk page');
+
+        $product->translations()->where('locale', 'uk')->update(['seo_title' => 'Оренда намету | Mandrivnyk']);
+        $this->assertSame('Оренда намету | Mandrivnyk', $this->value($this->get200('/product/seo/'), 'og:title'));
+
+        $product->translations()->where('locale', 'ru')->update(['seo_title' => null]);
+        $this->assertSame('Палатка', $this->value($this->get200('/ru/product/seo/'), 'og:title'), 'a ru page never takes the uk title');
+    }
+
+    public function test_a_product_without_a_plain_name_names_its_stand_in_the_page_name_not_the_title(): void
+    {
+        $this->priced('hand-made', null, null);
+
+        $html = $this->get200('/product/hand-made/');
+
+        $this->assertSame('Оренда hand-made на прокат', $this->value($html, 'og:title'), 'the plain name of the page, without the mask of <title>');
+        $this->assertNotSame($this->titleOf($html), $this->value($html, 'og:title'));
+    }
+
+    public function test_a_language_without_a_plain_name_prints_the_other_one_as_production_does(): void
+    {
+        $this->priced('half', null, 'Чехол русский');
+
+        $this->assertSame('Чехол русский', $this->value($this->get200('/product/half/'), 'og:title'));
+    }
+
+    public function test_the_price_is_the_used_one_in_whole_hryvnias_and_the_new_one_is_not_taken(): void
+    {
+        $this->priced('chekhol', 'Чохол', 'Чехол', [0 => ['used', '3600.00'], 1 => ['new', '5130.00']]);
+
+        $html = $this->get200('/product/chekhol/');
+
+        $this->assertSame('3600', $this->value($html, 'product:price:amount'));
+        $this->assertSame('UAH', $this->value($html, 'product:price:currency'));
+        $this->assertSame('og:product', $this->value($html, 'og:type'));
+    }
+
+    public function test_a_product_with_only_a_new_variant_prints_the_price_the_page_shows(): void
+    {
+        $this->priced('fresh', 'Новий', 'Новый', [0 => ['new', '789.00']]);
+
+        $this->assertSame('789', $this->value($this->get200('/product/fresh/'), 'product:price:amount'));
+    }
+
+    public function test_a_product_without_a_price_prints_no_price_tag_at_all(): void
+    {
+        $this->priced('free', 'Без ціни', 'Без цены', [0 => ['new', null]]);
+
+        $html = $this->get200('/product/free/');
+
+        $this->assertNull($this->value($html, 'product:price:amount'));
+        $this->assertNull($this->value($html, 'product:price:currency'), 'a currency with no amount says nothing');
+        $this->assertSame('og:product', $this->value($html, 'og:type'));
+    }
+
+    public function test_the_video_is_printed_only_when_the_product_has_one(): void
+    {
+        $this->priced('with-video', 'А', 'А', video: 'https://www.youtube.com/watch?v=abc');
+        $this->priced('no-video', 'Б', 'Б');
+
+        $this->assertSame('https://www.youtube.com/watch?v=abc', $this->value($this->get200('/product/with-video/'), 'og:video'));
+        $this->assertNull($this->value($this->get200('/product/no-video/'), 'og:video'));
+    }
+
+    public function test_the_other_pages_keep_their_type_and_get_no_product_tags(): void
+    {
+        $this->priced('chekhol', 'Чохол', 'Чехол', [0 => ['used', '3600.00']]);
+
+        $home = $this->get200('/');
+
+        $this->assertSame('website', $this->value($home, 'og:type'));
+        $this->assertNull($this->value($home, 'product:price:amount'));
+        $this->assertNull($this->value($home, 'og:video'));
     }
 
     public function test_a_product_without_a_photo_shares_the_stand_in_picture(): void

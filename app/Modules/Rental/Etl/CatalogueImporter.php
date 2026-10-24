@@ -275,6 +275,8 @@ class CatalogueImporter
                 ['catalogue_product_id' => $product->id, 'locale' => 'ru'],
                 [
                     'name' => $ruName,
+                    // P-448: the plain name of the item, apart from the rental name of the page above.
+                    'item_name' => $this->filled($row->product_name) ? trim($row->product_name) : null,
                     'summary' => $row->product_summary,
                     'description' => $ruDescription,
                     // P-96: hand-written SEO, 1:1, blank -> NULL (never
@@ -298,6 +300,9 @@ class CatalogueImporter
                     ['catalogue_product_id' => $product->id, 'locale' => 'uk'],
                     [
                         'name' => $ukName,
+                        // P-448: `mylang` `name` is the plain name of the item (`prokat_name`, above, is the page's).
+                        // None in uk -> NULL, never the ru text (ADR 0009).
+                        'item_name' => isset($ukTexts['name'][(int) $row->product_id]) ? trim($ukTexts['name'][(int) $row->product_id]) : null,
                         'summary' => $ukTexts['summary'][(int) $row->product_id] ?? null,
                         'description' => $ukDescription,
                         // P-96: uk SEO stands on its own. It exists whether

@@ -340,6 +340,56 @@ class CatalogueProduct extends Model
     }
 
     /**
+     * P-448: the name of the THING (`item_name`), as against `name`, the rental name of the page ("Оренда чохла ...",
+     * "... на прокат ..."). Production prints it in `og:title`, and a sale line reads it.
+     *
+     * The page's language first, then the other of ru/uk: production does the same when uk has no plain name (one page
+     * in 151 measured, 2026-10-24: the ru name is printed). `$locale` null: ru, then uk, as an order a manager types.
+     * Whitespace is collapsed, as for the page's name.
+     *
+     * **`null` when the product has no plain name in either language** (made by hand, without `legacy_id`, or a name
+     * legacy leaves blank). This method does not pick a stand-in: the caller names its own, so that the old rental name
+     * is never put in silently - {@see \App\Modules\Sites\Support\SocialCard} falls back to the page's name,
+     * {@see \App\Modules\Orders\Actions\OrderLineParser::itemNameSnapshot()} to the old line name.
+     */
+    public function itemName(?string $locale = null): ?string
+    {
+        $this->loadMissing('translations');
+
+        $order = in_array($locale, ['ru', 'uk'], true) ? [$locale, $locale === 'uk' ? 'ru' : 'uk'] : ['ru', 'uk'];
+
+        foreach ($order as $code) {
+            $name = trim((string) preg_replace('/\s+/u', ' ', (string) $this->translations->firstWhere('locale', $code)?->item_name));
+            if ($name !== '') {
+                return $name;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * P-448: the `og:title` of the product's card, by the rule of production (`shopFrontendProduct::getMetafields`): the
+     * product's own `meta_title` when it has one (`seo_title`, 4 products of 484), else the name of the thing
+     * ({@see self::itemName()}). A uk page takes the uk `meta_title` and, when uk has none, the ru one - that is what
+     * production prints (Babyweavers: the ru title on the uk page); a ru page takes the ru one only. `null` when
+     * there is neither; the caller names the stand-in.
+     */
+    public function shareTitle(string $locale): ?string
+    {
+        $this->loadMissing('translations');
+
+        foreach ($locale === 'uk' ? ['uk', 'ru'] : ['ru'] as $code) {
+            $title = trim((string) $this->translations->firstWhere('locale', $code)?->seo_title);
+            if ($title !== '') {
+                return $title;
+            }
+        }
+
+        return $this->itemName($locale);
+    }
+
+    /**
      * The product's variants, ordered by `sort` (the storefront switcher
      * order) then by id — docs/architecture/rental-schema.md, "Варіанти
      * товару" (P-14, ADR 0021).

@@ -13,6 +13,7 @@ use App\Modules\Sites\Catalogue\ProductPage;
 use App\Modules\Sites\Seo\CatalogueJsonLd;
 use App\Modules\Sites\Seo\PageMeta;
 use App\Modules\Sites\Support\RetiredHiddenProductAddresses;
+use App\Modules\Sites\Support\SocialCard;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -106,6 +107,12 @@ class ProductController extends CatalogueRecordController
             'jsonLd' => $jsonLd,
             'name' => $page->name(),
             'socialKind' => 'product',
+            // P-448: what the product card prints that the page's own title does not carry.
+            'socialProduct' => [
+                'title' => $record->shareTitle($locale) ?? $page->name(),
+                'price' => SocialCard::amount($record->price),
+                'video' => filled($record->video_url) ? trim($record->video_url) : null,
+            ],
             'socialPicture' => $page->images()->first(),
             'metaTitle' => $meta['title'],
             'metaDescription' => $meta['description'],

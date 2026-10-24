@@ -175,7 +175,7 @@ final class CreateOrder
                 $variants = UsedForSale::lockAndAssertFree($saleVariantIds);
                 foreach ($variants as $variant) {
                     $price = number_format((float) $variant->price, 4, '.', '');
-                    $name = OrderLineParser::nameSnapshot($variant->product, $locale).' (Б/У)';
+                    $name = OrderLineParser::itemNameSnapshot($variant->product, $locale).' (Б/У)';
                     OrderItem::create([
                         'order_id' => $order->id,
                         'catalogue_product_id' => $variant->catalogue_product_id,

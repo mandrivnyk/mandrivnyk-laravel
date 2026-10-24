@@ -451,4 +451,59 @@ class BuyUsedTest extends TestCase
         $this->assertSame('купівля', $lines[0]['span']);
         $this->assertSame('покупка', \App\Modules\Orders\Messaging\OrderSummary::lines($placed->order, 'ru')[0]['span']);
     }
+
+    private function plainNames(string $slug, ?string $uk, ?string $ru): void
+    {
+        $product = \App\Modules\Rental\Models\CatalogueProduct::query()->where('slug', $slug)->firstOrFail();
+        $product->translations()->where('locale', 'uk')->update(['item_name' => $uk]);
+        $product->translations()->where('locale', 'ru')->update(['item_name' => $ru]);
+    }
+
+    public function test_a_sale_line_reads_the_name_of_the_thing_in_the_language_of_the_order_not_the_rental_name(): void
+    {
+        $this->plainNames('bu-tent', 'Намет простий', 'Палатка простая');
+        $this->plainNames('bu-bag', 'Сумка проста', 'Сумка простая');
+
+        $this->buy('bu-tent');
+        $this->walk()->assertRedirect($this->at('/checkout/success/'));
+        $this->flushSession();
+        $this->buy('bu-bag', '/ru');
+        $this->walk('/ru')->assertRedirect($this->at('/ru/checkout/success/'));
+
+        $names = OrderItem::query()->where('kind', 'sale')->orderBy('id')->pluck('name_snapshot')->all();
+        $this->assertSame(['Намет простий (Б/У)', 'Сумка простая (Б/У)'], $names);
+        $this->assertStringNotContainsString('Товар', implode(' ', $names), 'the rental name of the page is not on a sale line');
+    }
+
+    public function test_a_product_with_no_plain_name_keeps_the_old_line_name_and_says_so_here(): void
+    {
+        $this->plainNames('bu-tent', null, null);
+
+        $this->buy('bu-tent');
+        $this->walk()->assertRedirect($this->at('/checkout/success/'));
+
+        $this->assertSame('Товар bu-tent (Б/У)', OrderItem::query()->where('kind', 'sale')->value('name_snapshot'));
+    }
+
+    public function test_a_rental_line_keeps_the_rental_name_of_the_page(): void
+    {
+        $this->plainNames('bu-tent', 'Намет простий', 'Палатка простая');
+        $product = \App\Modules\Rental\Models\CatalogueProduct::query()->where('slug', 'bu-tent')->firstOrFail();
+
+        $this->assertSame('Товар bu-tent', \App\Modules\Orders\Actions\OrderLineParser::nameSnapshot($product, 'uk'));
+        $this->assertSame('Намет простий', \App\Modules\Orders\Actions\OrderLineParser::itemNameSnapshot($product, 'uk'));
+        $this->assertSame('Палатка простая', \App\Modules\Orders\Actions\OrderLineParser::itemNameSnapshot($product, 'ru'));
+    }
+
+    public function test_a_line_already_written_is_a_snapshot_and_does_not_follow_a_later_name(): void
+    {
+        $this->buy('bu-tent');
+        $this->walk()->assertRedirect($this->at('/checkout/success/'));
+        $line = OrderItem::query()->where('kind', 'sale')->firstOrFail();
+        $this->assertSame('Товар bu-tent (Б/У)', $line->name_snapshot);
+
+        $this->plainNames('bu-tent', 'Намет простий', 'Палатка простая');
+
+        $this->assertSame('Товар bu-tent (Б/У)', $line->fresh()->name_snapshot, 'what the order called the thing on its day stays');
+    }
 }

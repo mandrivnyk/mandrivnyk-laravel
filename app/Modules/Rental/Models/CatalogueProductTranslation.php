@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * docs/architecture/rental-schema.md, "Каталог".
  */
-#[Fillable(['catalogue_product_id', 'locale', 'name', 'summary', 'description', 'seo_title', 'seo_description'])]
+#[Fillable(['catalogue_product_id', 'locale', 'name', 'item_name', 'summary', 'description', 'seo_title', 'seo_description'])]
 class CatalogueProductTranslation extends Model
 {
     public function product(): BelongsTo

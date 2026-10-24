@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\DB;
  */
 class CatalogueReconciler
 {
-    private const PRODUCT_TEXT_FIELDS = ['name', 'summary', 'description', 'extra_info', 'seo_title', 'seo_description'];
+    private const PRODUCT_TEXT_FIELDS = ['name', 'item_name', 'summary', 'description', 'extra_info', 'seo_title', 'seo_description'];
 
     public function __construct(private readonly LegacyCatalogueSource $legacy) {}
 
@@ -681,6 +681,7 @@ class CatalogueReconciler
 
             $expected['ru'][$id] = [
                 'name' => $this->filled($row->prokat_name) ? $row->prokat_name : $row->product_name,
+                'item_name' => $this->filled($row->product_name) ? trim($row->product_name) : null,
                 'summary' => $row->product_summary,
                 'description' => $this->filled($row->prokat_description) ? $row->prokat_description : $row->product_description,
                 'extra_info' => $row->prokat_extra_info,
@@ -692,6 +693,7 @@ class CatalogueReconciler
             if ($ukName !== null) {
                 $expected['uk'][$id] = [
                     'name' => $ukName,
+                    'item_name' => isset($ukTexts['name'][$id]) ? trim($ukTexts['name'][$id]) : null,
                     'summary' => $ukTexts['summary'][$id] ?? null,
                     'description' => $ukTexts['prokat_description'][$id] ?? $ukTexts['description'][$id] ?? null,
                     'extra_info' => $ukTexts['prokat_extra_info'][$id] ?? null,

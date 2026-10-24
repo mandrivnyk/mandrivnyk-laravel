@@ -60,4 +60,16 @@ final class OrderLineParser
             ?? $product->translations->firstWhere('locale', $order[1])?->name
             ?? $product->slug;
     }
+
+    /**
+     * P-448: the name a SALE line remembers - the name of the thing ({@see CatalogueProduct::itemName()}), not the
+     * rental name of the page, so a second-hand line reads "Чохол на коліщатках ... " and not "Оренда чохла ...".
+     * A product with no plain name in either language (made by hand, no `legacy_id`) falls back to the line name a rental
+     * line has ({@see self::nameSnapshot()}): the only name such a product has. Rental lines do not use this: renting
+     * is what they are, and they keep the page's rental name.
+     */
+    public static function itemNameSnapshot(CatalogueProduct $product, ?string $locale = null): string
+    {
+        return $product->itemName($locale) ?? self::nameSnapshot($product, $locale);
+    }
 }
