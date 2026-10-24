@@ -7,7 +7,7 @@
  * rental-price-table.css); the rules are ours and name our classes.
  * Text colours, WCAG ratio against the real opaque background (no colour here is translucent), all >= 4.5:1:
  *   #333 on #fff 12.63 (body)   #222 on #fff 15.91 (headings)   #555 on #fff 7.46 / on #f7faf6 7.09 (secondary)
- *   #245f9f on #fff 6.54 / #f7faf6 6.21 / #f2f7f0 6.02 / #eaf3e8 5.75 (links)   #27313a on #f2f7f0 12.19 (landings)
+ *   #2e7d32 on #fff 5.13 / #f7faf6 4.87 / #f2f7f0 4.72 / #eaf3e8 4.51 (links; P-452: was blue #245f9f)   #27313a on #f2f7f0 12.19 (landings)
  *   #265f2c on #f2f7f0 7.02   #4b5563 on #f7faf6 7.18   #2a394a on #ffec64 9.78   #8a1c1c on #fff 9.28
  * (#777, production's grey, is 4.48:1 on white: it is used for no text here.)
  * Sideways scroll at 375px is ruled out by rule, not by hope: no width is a bare pixel number on a block
@@ -23,8 +23,8 @@ body { margin: 0; color: #333333; background: #fff; font: 16px/1.6 "Open Sans", 
 img, video, iframe, svg { max-width: 100%; }
 img { height: auto; }
 picture { display: block; }
-a { color: #245f9f; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-a:hover, a:focus { color: #1f2933; }
+a { color: #2e7d32; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover, a:focus { color: #265f2c; }
 a:focus-visible, summary:focus-visible { outline: 2px solid #253345; outline-offset: 2px; }
 h1, h2, h3 { color: #222222; line-height: 1.3; }
 h1 { margin: 24px 0 16px; font-size: 30px; font-weight: 600; }
@@ -42,8 +42,8 @@ body > header ul { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; pad
 body > header nav[aria-label="contacts"] { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 body > header nav[aria-label="account"] { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
 body > header nav[aria-label="account"] form { margin: 0; }
-body > header nav[aria-label="account"] button { padding: 0; border: 0; background: none; color: #245f9f; font: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
-body > header nav[aria-label="account"] button:hover, body > header nav[aria-label="account"] button:focus { color: #1f2933; }
+body > header nav[aria-label="account"] button { padding: 0; border: 0; background: none; color: #2e7d32; font: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
+body > header nav[aria-label="account"] button:hover, body > header nav[aria-label="account"] button:focus { color: #265f2c; }
 body > header nav[aria-label="language"] { display: flex; gap: 12px; margin-left: auto; }
 body > header nav[aria-label="language"] span { color: #222222; font-weight: 600; }
 body > footer { margin-top: 24px; border-top: 1px solid #eeeeee; background: #f7faf6; color: #555555; font-size: 14px; }
@@ -55,7 +55,7 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .subcategories, .home-categories { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
 .products > li, .subcategories > li, .home-categories > li { display: flex; flex-direction: column; min-width: 0; padding: 12px; border: 1px solid #eeeeee; border-radius: 10px; background: #fff; }
 .products > li > a, .subcategories a, .home-categories a { display: block; color: #222222; font-weight: 600; text-decoration: none; }
-.products > li > a:hover, .subcategories a:hover, .home-categories a:hover { color: #245f9f; }
+.products > li > a:hover, .subcategories a:hover, .home-categories a:hover { color: #2e7d32; }
 .products picture, .subcategories picture, .home-categories picture { margin-bottom: 8px; }
 .products img, .subcategories img, .home-categories img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: contain; }
 .products > li > a > span, .subcategories a > span, .home-categories a > span { display: block; }
@@ -88,7 +88,7 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .home-service a { display: block; color: #222222; text-decoration: none; }
 .home-service h3 { margin: 0 0 4px; font-size: 1.05em; }
 .home-service p { margin: 0; color: #555555; }
-.home-service__more { color: #245f9f; font-weight: 600; white-space: nowrap; }
+.home-service__more { color: #2e7d32; font-weight: 600; white-space: nowrap; }
 .home-intents h3 { margin: 0 0 6px; font-size: 20px; }
 .home-intents p { margin: 0; color: #4b5563; }
 .faq-block details { border-bottom: 1px solid #e2e6e0; }
@@ -116,6 +116,7 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .gallery-lightbox button { position: absolute; width: 44px; height: 44px; border: 0; border-radius: 22px; background: #ffffff; color: #111111; font: 28px/44px Arial, sans-serif; text-align: center; cursor: pointer; }
 .gallery-lightbox button[hidden] { display: none; }
 .gallery-lightbox__close { top: 8px; right: 8px; }
+.gallery-lightbox__prev, .gallery-lightbox__next { background: #ffec64; }
 .gallery-lightbox__prev { top: 50%; left: 6px; margin-top: -22px; }
 .gallery-lightbox__next { top: 50%; right: 6px; margin-top: -22px; }
 .gallery-lock { overflow: hidden; }
@@ -361,9 +362,11 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .cabinet__empty { color: #555555; }
 
 /* ---- P-451: the way round the shop - the bar under the header, the catalogue and the blog beside the content ---- */
-.catalogue-bar { max-width: 1140px; margin: 0 auto; padding: 0 16px; border-bottom: 1px solid #eeeeee; background: #f7faf6; }
-.catalogue-bar > ul { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; margin: 0; padding: 0; list-style: none; }
-.catalogue-bar > ul > li > a, .catalogue-bar summary { display: block; padding: 10px 0; color: #222222; font-weight: 600; text-decoration: none; cursor: pointer; }
+.catalogue-bar { background: #3f8237; }
+.catalogue-bar > ul { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; max-width: 1140px; margin: 0 auto; padding: 0 16px; list-style: none; }
+.catalogue-bar > ul > li > a, .catalogue-bar summary { display: block; padding: 10px 0; color: #ffffff; font-weight: 600; text-decoration: none; cursor: pointer; }
+.catalogue-bar > ul > li > a:hover, .catalogue-bar summary:hover { color: #ffec64; }
+.catalogue-bar > ul > li > a:focus-visible, .catalogue-bar summary:focus-visible { outline-color: #ffec64; }
 .catalogue-bar__more { position: relative; }
 .catalogue-bar__more ul { position: absolute; z-index: 5; right: 0; min-width: 220px; max-width: calc(100vw - 32px); margin: 0; padding: 8px 14px; border: 1px solid #dedede; background: #fff; list-style: none; }
 .catalogue-bar__more li a { display: block; padding: 6px 0; }
@@ -373,6 +376,7 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .side nav { margin: 20px 0 0; }
 .side ul { margin: 0; padding: 0; list-style: none; }
 .side__title { margin-bottom: 8px; color: #222222; font-size: 18px; font-weight: 600; }
+.side__catalogue > .side__title { padding: 8px 12px; border-bottom: 2px solid #f0c808; background: linear-gradient(to bottom, #f5dd2f, #ffec64); }
 .side li { padding: 4px 0; }
 .side li ul { padding-left: 16px; }
 .side summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; list-style: none; }
@@ -389,4 +393,33 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
     .frame { grid-template-columns: 250px minmax(0, 1fr); grid-template-areas: "side main"; }
     .frame > main { grid-area: main; }
     .frame > .side { grid-area: side; padding-top: 0; }
+}
+
+/* ---- P-452: the mark, the icons, the colours of the shop.
+   THE PALETTE - every use of a colour that came from production's theme, by name. Measured 2026-10-24 on production's
+   css (supreme: site.css, critical-src.css, themes/green1/theme-flat.css); the choice of the shades is the owner's, where each goes is ours.
+   Contrast against what each is drawn on is in the head of this file's list; white on #3f8237 is 4.71, #2e7d32 on white 5.13.
+   GREEN #3f8237  (theme green1: the bar, the buttons)      -> the bar under the header (.catalogue-bar), the buttons (below)
+   GREEN #2e7d32  (site.css .faq-highlight; 5.13 on white)   -> every link, instead of the blue #245f9f; production's links are #3f8237 (4.71 on white) but
+                                                              that falls under 4.5 on our pale panels (#eaf3e8), so the darker of the two greens takes links
+   GREEN #265f2c  (ours, kept)                               -> table heads, the "+" of the questions, the hover of a link
+   YELLOW #f5dd2f -> #ffec64 (site.css .side_menu_wrap .title: the gradient of the title "Katalog") -> the title of the catalogue beside the content (.side__catalogue > .side__title)
+   YELLOW #ffec64 (site.css .slick-arrow)                    -> the arrows of the picture viewer (.gallery-lightbox__prev/next), the hover of the bar, and, from before, the current page and the price-table button
+   YELLOW #f0c808 (critical-src.css, stars and the slider handle) -> the edge under the yellow title only; production uses it for stars, we have none
+   NOT TAKEN: #1d9622 (production's badges, 3.86 on white - under 4.5 for text) and #288418 (the tick on its checkout result - we have another page). */
+.brand-mark { display: block; width: auto; height: 72px; }
+/* The cart and the person: icons drawn by hand as SVG and set into the stylesheet as a mask, so they take the link's own colour and the markup of
+   the link stays its words alone (tests/Feature/Sites/AccountInTheHeaderTest pins `<a href="/account/login/">Вхід</a>` as it is, and P-452 may not edit it).
+   Decorative by nature (a pseudo-element has no name): the words are always beside the icon, so no icon ever stands alone. The person is OUR decision. */
+body > header nav[aria-label="menu"] a[href$="/cart/"]::before, body > header nav[aria-label="account"] a::before { content: ""; display: inline-block; width: 20px; height: 20px; margin-right: 6px; vertical-align: -4px; background-color: currentColor; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+body > header nav[aria-label="menu"] a[href$="/cart/"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 3.5h3l2.4 11.5h10.2l2.4-8.5H6.2'/%3E%3Ccircle cx='9.5' cy='19.5' r='1.6'/%3E%3Ccircle cx='17' cy='19.5' r='1.6'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 3.5h3l2.4 11.5h10.2l2.4-8.5H6.2'/%3E%3Ccircle cx='9.5' cy='19.5' r='1.6'/%3E%3Ccircle cx='17' cy='19.5' r='1.6'/%3E%3C/svg%3E"); }
+body > header nav[aria-label="account"] a::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7'/%3E%3C/svg%3E"); }
+main button[type="submit"], .btn { padding: 8px 18px; border: 0; border-radius: 6px; background: #3f8237; color: #ffffff; font: inherit; font-weight: 600; cursor: pointer; }
+main button[type="submit"]:hover, main button[type="submit"]:focus, .btn:hover, .btn:focus { background: #265f2c; color: #ffffff; }
+.btn { display: inline-block; text-decoration: none; }
+.btn-default { border: 1px solid #3f8237; background: #ffffff; color: #265f2c; }
+.btn-default:hover, .btn-default:focus { background: #f2f7f0; color: #265f2c; }
+.checkout__actions button { background: #3f8237; }
+@media (max-width: 600px) {
+    .brand-mark { height: 52px; }
 }

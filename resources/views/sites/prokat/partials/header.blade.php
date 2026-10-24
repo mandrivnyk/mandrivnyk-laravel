@@ -1,5 +1,6 @@
 <header>
-    <a href="{{ \App\Modules\Sites\Support\StorefrontUrl::path(app()->getLocale()) }}">{{ __('sites.brand') }}</a>
+    {{-- P-452: the mark of the shop (the file production has served for years), a link to the home page; its alt is production's own. --}}
+    <a href="{{ \App\Modules\Sites\Support\StorefrontUrl::path(app()->getLocale()) }}"><img class="brand-mark" src="/images/mandrivnyk-logo.png" width="150" height="137" alt="{{ __('sites.brand_alt') }}"></a>
     @include('sites.prokat.partials.menu')
     {{-- P-421: the contacts of the shop on every page; assembled in ShopContacts, shared with the landings. --}}
     @php($contacts = \App\Modules\Sites\Support\ShopContacts::current())

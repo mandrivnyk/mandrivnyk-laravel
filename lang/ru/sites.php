@@ -2,6 +2,8 @@
 
 return [
     'brand' => 'Mandrivnyk',
+    // P-452: the alt of the mark in the header - production's own, word for word, on both languages (measured 2026-10-24).
+    'brand_alt' => 'Mandrivnyk - Мандрівник Київ',
     'home' => [
         'title' => 'Туристический прокат Mandrivnyk в Киеве — аренда снаряжения',
         'h1' => 'Туристический прокат Mandrivnyk в Киеве',

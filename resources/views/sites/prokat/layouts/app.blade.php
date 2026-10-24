@@ -29,6 +29,8 @@
     @foreach (\App\Modules\Sites\Support\SocialCard::tags($socialKind ?? null, $title, $description ?? null, $canonical ?? null, $alternates ?? null, $socialImage ?? null, $socialProduct ?? null) as [$attribute, $key, $value])
         <meta {{ $attribute }}="{{ $key }}" content="{{ $value }}">
     @endforeach
+    {{-- P-452: the icon is named, not left to the browser's guess at /favicon.ico; the version is the file's time, so the old empty one is not kept. --}}
+    <link rel="icon" href="/favicon.ico?v={{ filemtime(public_path('favicon.ico')) }}">
     <link rel="stylesheet" href="/css/storefront.css?v={{ filemtime(public_path('css/storefront.css')) }}">
     @stack('head')
 </head>
