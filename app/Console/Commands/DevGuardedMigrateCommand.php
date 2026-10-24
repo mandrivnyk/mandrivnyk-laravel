@@ -24,6 +24,37 @@ use Symfony\Component\Process\Process;
  *
  * No escape hatch, deliberately: a flag that switches the guard off switches it
  * off for good. Naming the file is the whole point, and it costs one argument.
+ *
+ * P-441, what changed and why. The rehearsal of the deployment (P-437) found two things.
+ *
+ * 1. The guard judges the database NAME, and production's database is called
+ *    `mandrivnyk_app` too (.env.production.example), i.e. exactly like dev. So on the
+ *    production server a plain `migrate --force` was refused, and the deployment steps had
+ *    to carry a ritual (`--path=database/migrations`). Now `APP_ENV=production` lifts the
+ *    guard. This is NOT the escape hatch refused above, and the difference is the whole
+ *    point: a flag is something a person types to get past the guard on the machine in
+ *    front of them, at the moment the guard is in the way, so it is available exactly where
+ *    the guard exists to protect. The environment is a property of the machine, set once in
+ *    its `.env` (dev has APP_ENV=local, and nothing in the workflow sets it otherwise), so
+ *    a dev session never finds it in its way and never has a reason to reach for it. The name
+ *    cannot decide here, because it is the same in both places; the environment is the only
+ *    signal that is not. Residual risk, stated rather than hidden: `APP_ENV=production php
+ *    artisan migrate` typed by hand on dev would pass. That is a deliberate act with a
+ *    different name, not the forgotten-attention case this guard exists for.
+ *
+ *    When the two disagree: the test prefix is judged first and stays unguarded in any
+ *    environment (production environment + test-named database changes nothing). A
+ *    non-production environment with a non-test name stays guarded (staging, local, dev).
+ *    So the environment can only ever relax the guard where the name would have refused.
+ *
+ * 2. The guard accepted any non-empty `--path`, but `--path=database/migrations` applies
+ *    EXACTLY every pending migration — the very thing it was written to stop. The form
+ *    satisfied the letter and defeated the purpose, and the deployment document would have
+ *    handed it to dev as the blessed command. Now a `--path` that is a directory (the
+ *    migrations directory in any spelling: relative, absolute, trailing slash, `./`) is
+ *    refused on a guarded database just like no path at all. Named files, alone or several,
+ *    pass as before. Any directory is refused, not only the migrations one: a directory is
+ *    "everything in it", whoever wrote it, and none other is ever used.
  */
 class DevGuardedMigrateCommand extends BaseMigrateCommand
 {
@@ -38,9 +69,10 @@ class DevGuardedMigrateCommand extends BaseMigrateCommand
     {
         $database = (string) $this->laravel['db']->connection($this->option('database'))->getDatabaseName();
 
-        if (self::isGuarded($database) && $this->option('path') === []) {
+        if (self::isGuarded($database) && ! $this->laravel->environment('production') && ! $this->namesOnlyFiles()) {
             $this->components->error("Відмова: на dev-базі ({$database}) `migrate` виконується лише з --path.");
             $this->line('  Без нього приїдуть УСІ незастосовані міграції, зокрема чужі незакомічені.');
+            $this->line('  --path на всю теку (напр. database/migrations) — те саме, що без нього: він теж не приймається.');
             $this->line('  Накотіть названу: <options=bold>php artisan migrate --path=database/migrations/<файл>.php</>');
             $this->line('  Тестова база цього не стосується: DB_DATABASE='.self::TEST_PREFIX.'… працює як працювала.');
 
@@ -57,6 +89,35 @@ class DevGuardedMigrateCommand extends BaseMigrateCommand
         }
 
         return parent::handle();
+    }
+
+    /**
+     * P-441: true when `--path` is given and every entry is a file, not a directory.
+     * A directory means "everything in it", which is what the guard refuses; the
+     * check is on what the path resolves to, so `./database/migrations/`, an absolute
+     * path with `--realpath` and a path with `..` in it are all caught alike.
+     * An entry that does not resolve is not a directory, so it passes and fails later
+     * in the migrator, which applies nothing for a path that does not exist.
+     */
+    private function namesOnlyFiles(): bool
+    {
+        $paths = (array) $this->option('path');
+
+        if ($paths === []) {
+            return false;
+        }
+
+        foreach ($paths as $path) {
+            $full = $this->option('realpath') || str_starts_with((string) $path, '/')
+                ? (string) $path
+                : $this->laravel->basePath((string) $path);
+
+            if (is_dir($full)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** True when this database is not a test one, i.e. it is dev. */

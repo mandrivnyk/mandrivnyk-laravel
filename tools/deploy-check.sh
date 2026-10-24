@@ -114,7 +114,7 @@ check_stack() {
     fi
     pending="$(dc exec -T app php artisan migrate:status </dev/null 2>/dev/null | grep -c 'Pending' || true)"
     if dc exec -T app php artisan migrate:status </dev/null >/dev/null 2>&1; then
-        [ "${pending:-0}" = "0" ] && ok "no pending migrations" || bad "${pending} pending migrations: php artisan migrate --force --path=database/migrations"
+        [ "${pending:-0}" = "0" ] && ok "no pending migrations" || bad "${pending} pending migrations: php artisan migrate --force"
     else
         bad "migrate:status failed: no database connection or the migrations table is missing"
     fi

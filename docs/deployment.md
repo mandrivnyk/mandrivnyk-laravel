@@ -98,9 +98,9 @@ Compose 5.4.0, `main` на `7a1dc9ce`) у **окремому** Compose-проє�
    ```
    docker compose up -d --wait mariadb redis
    ```
-7. **Міграції** — форма **з `--path`**, інакше сторож відмовить (розділ 9, п. 1):
+7. **Міграції** — звичайна команда; сторож не втручається, бо `.env` несе `APP_ENV=production` (розділ 9, п. 1):
    ```
-   docker compose run --rm --no-deps app php artisan migrate --force --path=database/migrations
+   docker compose run --rm --no-deps app php artisan migrate --force
    ```
    На порожній базі: 142 файли, 142 рядки в `migrations`, **18 с** (виміряно).
 8. **Посилання на сховище, ресурси, довідкові дані.**
@@ -155,7 +155,7 @@ Compose 5.4.0, `main` на `7a1dc9ce`) у **окремому** Compose-проє�
   `filament:upgrade`, виміряно: після кроку 4 вони вже на місці). Але **`git pull` без `composer install` їх не оновить**,
   а `composer install --no-scripts` не опублікує зовсім: адмінка тоді малюється без стилів, мовчки, без помилки. Тому
   `filament:assets` у кроці 8 і в оновленні (розділ 7) стоїть явно, а `deploy-check` перевіряє два файли.
-- **Міграції** — з `--path=database/migrations` (розділ 9, п. 1).
+- **Міграції** — звичайний `migrate --force`: `APP_ENV=production` знімає сторожа (розділ 9, п. 1).
 - **Права на `storage/` і `bootstrap/cache`.** Власник — UID 1000. Якщо хоч один файл у `storage/` належить root
   (наприклад, після `docker compose exec -u root` чи `sudo artisan`), **`/` віддає 200, а `/admin/login` — 500**
   (спостереження першої спроби; `deploy-check` ловить це і названо виправлення: `chown -R 1000:1000 storage bootstrap/cache`.
@@ -184,7 +184,7 @@ Compose 5.4.0, `main` на `7a1dc9ce`) у **окремому** Compose-проє�
 ```
 git pull --ff-only origin main
 docker compose run --rm --no-deps app composer install --no-dev --optimize-autoloader --no-interaction
-docker compose run --rm --no-deps app php artisan migrate --force --path=database/migrations
+docker compose run --rm --no-deps app php artisan migrate --force
 docker compose run --rm --no-deps app php artisan filament:assets
 docker compose exec app php artisan queue:restart
 docker compose up -d --build --wait
@@ -235,11 +235,11 @@ docker compose exec -T mariadb sh -c 'mariadb-dump -uroot -p"$MARIADB_ROOT_PASSW
 
 ## 9. Знахідки репетиції (не виправлені, бо виходять за картку)
 
-1. **`php artisan migrate --force` відмовляє на будь-якій базі, не названій `mandrivnyk_app_test…`.** Це сторож
-   `DevGuardedMigrateCommand`; `--force` його не знімає, отже на продакшні він відмовить так само. Форма
-   `migrate --force --path=database/migrations` проходить (142 з 142, 18 с) — вона й стоїть у кроках. **Питання власнику:**
-   (а) лишити форму з текою як постійний ритуал, чи (б) навчити сторожа про `APP_ENV=production`. Сторож писали
-   свідомо «без обхідного прапорця» (докблок класу), тож (б) — переглядання цього рішення.
+1. **ЗАКРИТО (P-441).** `php artisan migrate --force` відмовляв на будь-якій базі, не названій `mandrivnyk_app_test…`
+   (сторож `DevGuardedMigrateCommand`), а форма `--path=database/migrations` його обходила, хоч застосовує рівно всі
+   міграції — те, від чого сторож беріг. Тепер: `APP_ENV=production` знімає сторожа (ім'я бази продакшну збігається
+   з dev, тож розрізняє лише оточення), а `--path` на теку відхиляється на dev так само, як відсутність `--path`.
+   Обхідного прапорця немає; пояснення — у докблоці класу.
 2. **За HTTPS-проксі канонічні посилання й редирект `/admin` лишаються `http://`** (немає `trustProxies`). Не виправлено.
 3. **`php artisan db:seed` без `--class`** створив би `test@example.com` через фабрику в `DatabaseSeeder`. На продакшні
    лише `db:seed --class=LocationSeeder --force`. Не виправлено.

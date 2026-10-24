@@ -123,6 +123,64 @@ class MigrateOnDevNeedsAPathTest extends TestCase
         }
     }
 
+    public function test_on_dev_a_path_to_the_whole_directory_is_refused_in_every_spelling(): void
+    {
+        $this->pointAtDevShapedDatabase();
+        config(['migrate_guard.repository' => sys_get_temp_dir().'/p441-no-such-repo-'.getmypid()]);
+
+        foreach ([
+            ['--path' => 'database/migrations'],
+            ['--path' => 'database/migrations/'],
+            ['--path' => './database/migrations'],
+            ['--path' => 'database/../database/migrations'],
+            ['--path' => base_path('database/migrations'), '--realpath' => true],
+            ['--path' => base_path('database/migrations')],
+            ['--path' => ['database/migrations/'.basename((string) glob(base_path('database/migrations/*.php'))[0]), 'database/migrations']],
+        ] as $options) {
+            $code = Artisan::call('migrate', ['--force' => true] + $options);
+            $this->assertSame(1, $code, json_encode($options));
+            $this->assertStringContainsString('Відмова', Artisan::output(), json_encode($options));
+        }
+    }
+
+    public function test_on_dev_a_named_file_or_several_pass_the_guard(): void
+    {
+        $this->pointAtDevShapedDatabase();
+        $file = 'database/migrations/'.basename((string) glob(base_path('database/migrations/*.php'))[0]);
+
+        // Past the guard the command tries to connect to a database that does not exist and
+        // fails there, not with the refusal: the refusal is what this asserts is absent.
+        foreach ([['--path' => $file], ['--path' => [$file, $file]]] as $options) {
+            try {
+                Artisan::call('migrate', ['--force' => true] + $options);
+            } catch (\Throwable) {
+            }
+            $this->assertStringNotContainsString('Відмова', Artisan::output());
+        }
+    }
+
+    public function test_production_environment_lifts_the_guard_by_environment_not_by_name(): void
+    {
+        $this->pointAtDevShapedDatabase();
+        $this->app['env'] = 'production';
+
+        try {
+            Artisan::call('migrate', ['--force' => true]);
+        } catch (\Throwable) {
+        }
+        $this->assertStringNotContainsString('Відмова', Artisan::output(), 'production with a dev-shaped name is not refused');
+
+        $this->app['env'] = 'staging';
+        $this->assertSame(1, Artisan::call('migrate', ['--force' => true]), 'any other environment still is');
+    }
+
+    public function test_production_on_a_test_database_migrates_exactly_as_before(): void
+    {
+        $this->app['env'] = 'production';
+
+        $this->assertSame(0, Artisan::call('migrate', ['--force' => true]));
+    }
+
     public function test_the_git_listing_keeps_only_migration_files(): void
     {
         $output = " M database/migrations/2026_10_04_000016_move_shop_setting_name_to_translations.php\n"
