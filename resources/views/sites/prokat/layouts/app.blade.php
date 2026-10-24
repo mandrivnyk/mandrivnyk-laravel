@@ -39,7 +39,8 @@
 <body>
     @include('sites.prokat.partials.header')
     {{-- P-451: the way round the shop - the bar under the header, the catalogue and the blog beside the content, on every page. --}}
-    @php($menu = \App\Modules\Sites\Support\StorefrontMenu::for(app()->getLocale()))
+    {{-- P-451: the menu is told where the visitor stands (the slug of a category page, null elsewhere) so it can open that branch. --}}
+    @php($menu = \App\Modules\Sites\Support\StorefrontMenu::for(app()->getLocale(), str_ends_with((string) request()->route()?->getName(), '.category') ? (string) request()->route('slug') : null))
     @include('sites.prokat.partials.catalogue-bar')
     <div class="frame">
         <main>

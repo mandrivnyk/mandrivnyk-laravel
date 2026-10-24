@@ -12,7 +12,7 @@
             @if ($menu['apart'] !== [])
                 <ul class="side__apart">
                     @foreach ($menu['apart'] as $item)
-                        <li><a href="{{ $item['url'] }}">{{ $item['name'] }}</a></li>
+                        <li><a href="{{ $item['url'] }}"{!! $item['current'] ? ' aria-current="page"' : '' !!}>{{ $item['name'] }}</a></li>
                     @endforeach
                 </ul>
             @endif

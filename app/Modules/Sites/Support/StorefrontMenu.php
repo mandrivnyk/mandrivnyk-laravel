@@ -16,6 +16,10 @@ use App\Modules\Rental\Models\CatalogueCategory;
  *
  * - `bar`: the first {@see BAR_SIZE} roots, then `more` - the rest of the roots, behind "...";
  * - `tree`: all roots with their sub-sections; the roots named in `sites.prokat.menu.apart` go last, apart.
+ *
+ * P-451 (returned 24.10): the page the visitor stands on is passed in as the slug of its category (the layout knows it from the
+ * route; null on any other page). Every node then says whether it IS that page (`current`) and whether the branch it heads must be
+ * shown open (`open`): an ancestor of the current category, and the current one itself when it has sub-sections to look at.
  */
 final class StorefrontMenu
 {
@@ -26,9 +30,9 @@ final class StorefrontMenu
     /**
      * @return array{bar: list<array<string, mixed>>, more: list<array<string, mixed>>, tree: list<array<string, mixed>>, apart: list<array<string, mixed>>, posts: list<array<string, mixed>>, blog: ?string}
      */
-    public static function for(string $locale): array
+    public static function for(string $locale, ?string $currentCategory = null): array
     {
-        $roots = self::roots($locale);
+        $roots = self::roots($locale, $currentCategory);
         $apartSlugs = (array) config('sites.prokat.menu.apart', []);
         $apart = array_values(array_filter($roots, fn (array $root) => in_array($root['slug'], $apartSlugs, true)));
         $main = array_values(array_filter($roots, fn (array $root) => ! in_array($root['slug'], $apartSlugs, true)));
@@ -44,20 +48,25 @@ final class StorefrontMenu
     }
 
     /** @return list<array<string, mixed>> */
-    private static function roots(string $locale): array
+    private static function roots(string $locale, ?string $currentCategory): array
     {
         $active = CatalogueCategory::query()->with('translations')->where('is_active', true)
             ->orderByRaw('tree_order is null')->orderBy('tree_order')->orderBy('sort')->orderBy('id')->get();
         $byParent = $active->groupBy(fn (CatalogueCategory $category) => $category->parent_id ?? 0);
 
-        $node = function (CatalogueCategory $category) use (&$node, $byParent, $locale): array {
+        $node = function (CatalogueCategory $category) use (&$node, $byParent, $locale, $currentCategory): array {
             $translation = $category->translations->firstWhere('locale', $locale) ?? $category->translations->first();
+
+            $children = ($byParent->get($category->id) ?? collect())->map($node)->values()->all();
+            $current = $currentCategory !== null && $category->slug === $currentCategory;
 
             return [
                 'slug' => $category->slug,
                 'name' => $translation?->name ?? $category->slug,
                 'url' => StorefrontUrl::catalogue($locale, 'category', $category->slug),
-                'children' => ($byParent->get($category->id) ?? collect())->map($node)->values()->all(),
+                'current' => $current,
+                'open' => $children !== [] && ($current || array_filter($children, fn (array $child) => $child['current'] || $child['open']) !== []),
+                'children' => $children,
             ];
         };
 

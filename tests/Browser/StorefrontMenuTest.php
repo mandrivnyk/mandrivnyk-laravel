@@ -92,4 +92,110 @@ class StorefrontMenuTest extends DuskTestCase
             $browser->click('.side__catalogue a[href="/category/mn-tent-2/"]')->assertPathIs('/category/mn-tent-2/');
         });
     }
+
+    /**
+     * P-451 (returned 24.10): the bar on a phone is one row. Measured on the shop's own five roots (the long names are the point: with one short
+     * name the bar was one line in the test and five on the live page, 228 px at 375). All of them stay reachable: the dots open the others as a list.
+     */
+    public function test_on_a_phone_the_bar_is_one_row_and_the_dots_open_every_other_root(): void
+    {
+        $roots = array_keys($this->realCatalogue());
+        $this->product('mn-prod');
+
+        $this->browse(function (Browser $browser) use ($roots) {
+            $this->viewport($browser, 375, 812);
+            $browser->visit($this->base().'/product/mn-prod/')->assertPresent('.catalogue-bar');
+
+            $measure = <<<'JS'
+                const bar = document.querySelector('.catalogue-bar');
+                const visible = [...bar.querySelectorAll('a')].filter(a => a.checkVisibility()).map(a => a.getAttribute('href'));
+                const dots = document.querySelector('.catalogue-bar__more summary').getBoundingClientRect();
+                return [{height: Math.round(bar.getBoundingClientRect().height), visible: visible, scroll: document.documentElement.scrollWidth, dotsInside: dots.right <= window.innerWidth && dots.left >= 0}];
+            JS;
+            $closed = $browser->script($measure)[0][0];
+            fwrite(STDERR, sprintf("\nP-451 phone bar, closed: %d px high, %d links to be seen: %s\n", $closed['height'], count($closed['visible']), json_encode($closed['visible'])));
+            $browser->screenshot('p451-bar-375-closed');
+
+            $this->assertLessThanOrEqual(40, $closed['height'], 'one row, not a line per root');
+            $this->assertSame(["/category/{$roots[0]}/"], $closed['visible'], 'what fits is shown: the first root');
+            $this->assertTrue($closed['dotsInside'], 'the dots are inside the screen');
+            $this->assertLessThanOrEqual(375, $closed['scroll'], 'the page does not slide sideways');
+
+            $browser->click('.catalogue-bar__more summary');
+            $open = $browser->script($measure)[0][0];
+            $this->assertSame(array_map(fn ($slug) => "/category/{$slug}/", $roots), $open['visible'], 'the dots open the other four, and all five are reachable, in the order of the catalogue (the repair last)');
+            $this->assertLessThanOrEqual(375, $open['scroll']);
+            $browser->screenshot('p451-bar-375-open');
+
+            $browser->click('.catalogue-bar__more summary');
+            $this->assertSame(1, count($browser->script($measure)[0][0]['visible']), 'the dots close it again');
+
+            // a wider screen is the bar as before: every root of the bar in one line, the repair behind the dots
+            $this->viewport($browser, 1280, 800);
+            $wide = $browser->script($measure)[0][0];
+            $this->assertCount(4, $wide['visible'], 'on a desktop the bar shows four roots');
+            $browser->screenshot('p451-bar-1280');
+        });
+    }
+
+    public function test_the_catalogue_beside_the_page_opens_the_visitors_branch_and_shows_where_he_stands(): void
+    {
+        $roots = array_keys($this->realCatalogue());
+        $tourist = $roots[0];
+
+        $this->browse(function (Browser $browser) use ($roots, $tourist) {
+            $this->viewport($browser, 1280, 900);
+            $browser->visit($this->base()."/category/{$tourist}-3/")->assertPresent('.side__catalogue');
+
+            // markup as the browser holds it: the details that are open, and the page that is marked
+            [$open, $current] = $browser->script(<<<'JS'
+                return [[...document.querySelectorAll('.side__catalogue details[open] > summary > a')].map(a => a.getAttribute('href')), [...document.querySelectorAll('.side__catalogue [aria-current="page"]')].map(a => a.getAttribute('href'))];
+            JS)[0];
+            $this->assertSame(["/category/{$tourist}/"], $open, 'the root of the branch is open and nothing else is');
+            $this->assertSame(["/category/{$tourist}-3/"], $current);
+            $browser->assertVisible(".side__catalogue a[href=\"/category/{$tourist}-3/\"]")->assertMissing(".side__catalogue a[href=\"/category/{$roots[1]}-1/\"]");
+
+            $style = <<<'JS'
+                const pick = href => { const a = document.querySelector('.side__catalogue a[href="' + href + '"]'); const c = getComputedStyle(a); return {line: c.textDecorationLine, weight: c.fontWeight, border: c.borderLeftWidth, background: c.backgroundColor, current: a.getAttribute('aria-current')}; };
+                return arguments[0].map(pick);
+            JS;
+            $hrefs = ["/category/{$roots[1]}/", "/category/{$tourist}-1/", "/category/{$tourist}-3/"];
+            $at = fn () => $browser->driver->executeScript($style, [$hrefs]);
+
+            // at rest: the section (a summary link), a leaf and the current leaf - none of them underlined
+            [$section, $leaf, $here] = $at();
+            $this->assertSame('none', $section['line'], 'a section: no line at rest');
+            $this->assertSame('none', $leaf['line'], 'a leaf: no line at rest (the browser gave it one before)');
+            $this->assertSame('none', $here['line']);
+            // the page the visitor stands on is not told by colour alone: a bar at the edge, a ground and a heavier weight, and the attribute
+            $this->assertSame('page', $here['current']);
+            $this->assertSame('3px', $here['border']);
+            $this->assertSame('0px', $leaf['border']);
+            $this->assertGreaterThan((int) $leaf['weight'], (int) $here['weight']);
+            $this->assertNotSame($leaf['background'], $here['background']);
+
+            // on hover - both levels get the line
+            $browser->mouseover(".side__catalogue a[href=\"{$hrefs[0]}\"]");
+            $this->assertSame('underline', $at()[0]['line'], 'a section on hover');
+            $browser->mouseover(".side__catalogue a[href=\"{$hrefs[1]}\"]");
+            [$sectionAway, $leafHover] = $at();
+            $this->assertSame('none', $sectionAway['line'], 'and loses it when the pointer leaves');
+            $this->assertSame('underline', $leafHover['line'], 'a leaf on hover');
+
+            // on focus from the keyboard: the line, and the ring is kept (outline-style not none)
+            $browser->script("document.querySelector('.side__catalogue a[href=\"/category/{$tourist}-1/\"]').focus();");
+            $browser->driver->getKeyboard()->sendKeys(\Facebook\WebDriver\WebDriverKeys::TAB);
+            [$focused] = $browser->script("const a = document.activeElement; const c = getComputedStyle(a); return [{href: a.getAttribute('href'), line: c.textDecorationLine, outline: c.outlineStyle, width: c.outlineWidth}];")[0];
+            $this->assertSame("/category/{$tourist}-2/", $focused['href'], 'the next leaf has the keyboard focus');
+            $this->assertSame('underline', $focused['line'], 'the focused leaf is underlined');
+            $this->assertNotSame('none', $focused['outline'], 'and keeps its focus ring');
+            $this->assertNotSame('0px', $focused['width']);
+            $browser->screenshot('p451-side-1280-branch');
+
+            // the same on a phone: the branch is open there too, below the page
+            $this->viewport($browser, 375, 812);
+            $browser->scrollIntoView('.side__catalogue')->screenshot('p451-side-375-branch');
+            $this->assertLessThanOrEqual(375, $browser->script('return document.documentElement.scrollWidth')[0]);
+        });
+    }
 }

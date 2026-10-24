@@ -99,4 +99,81 @@ class StorefrontMenuTest extends TestCase
         $this->assertStringContainsString('href="/ru/category/mn-tents/"', $html);
         $this->assertStringContainsString('Категория mn-tents', $html);
     }
+
+    /** The side catalogue of a page: the <details> that are open, as the slugs of the sections that head them, and the links that say they are the page. */
+    private function sideState(string $path): array
+    {
+        $html = $this->get($this->at($path))->assertOk()->getContent();
+        preg_match('~<nav class="side__catalogue".*?</nav>~s', $html, $side);
+        preg_match_all('~<details open>\s*<summary><a href="/category/([^/"]+)/"~', $side[0], $open);
+        preg_match_all('~<a href="/category/([^/"]+)/" aria-current="page"~', $side[0], $current);
+
+        return ['open' => $open[1], 'current' => $current[1], 'all' => preg_match_all('~<details>|<details open>~', $side[0])];
+    }
+
+    public function test_a_category_page_opens_the_branch_the_visitor_stands_in_and_only_that_one(): void
+    {
+        $this->menuFixture();
+        $other = $this->category('mn-other', uk: 'Інший розділ');
+        $this->category('mn-other-child', uk: 'Дитина іншого')->update(['parent_id' => $other->id]);
+
+        // a sub-section with sub-sections of its own: the section above it and it itself are open, the other section is closed
+        $state = $this->sideState('/category/mn-tent-2/');
+        $this->assertSame(['mn-tents', 'mn-tent-2'], $state['open']);
+        $this->assertSame(['mn-tent-2'], $state['current']);
+        $this->assertSame(3, $state['all'], 'three branches in the catalogue; two of them open, mn-other stays closed');
+
+        // a leaf: its two ancestors are open, and the leaf is marked
+        $state = $this->sideState('/category/mn-tent-2-light/');
+        $this->assertSame(['mn-tents', 'mn-tent-2'], $state['open']);
+        $this->assertSame(['mn-tent-2-light'], $state['current']);
+
+        // a root with sub-sections: it opens, nothing else does
+        $state = $this->sideState('/category/mn-other/');
+        $this->assertSame(['mn-other'], $state['open']);
+        $this->assertSame(['mn-other'], $state['current']);
+        // and a root that stands in the bar says so there too (the bar and the side are two lists of the same pages)
+        $html = $this->get($this->at('/category/mn-tents/'))->assertOk()->getContent();
+        preg_match('~<nav class="catalogue-bar".*?</nav>~s', $html, $bar);
+        $this->assertSame(1, preg_match_all('~aria-current="page"~', $bar[0]));
+    }
+
+    public function test_a_page_that_is_not_a_category_opens_nothing_and_marks_nothing(): void
+    {
+        $this->menuFixture();
+        $this->product('mn-prod');
+
+        foreach (['/', '/product/mn-prod/', '/cart/'] as $path) {
+            $state = $this->sideState($path);
+            $this->assertSame([], $state['open'], $path);
+            $this->assertSame([], $state['current'], $path);
+        }
+    }
+
+    public function test_the_russian_category_page_opens_its_branch_too(): void
+    {
+        $this->menuFixture();
+        $html = $this->get($this->at('/ru/category/mn-tent-2-light/'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('<a href="/ru/category/mn-tent-2-light/" aria-current="page">', $html);
+        $this->assertSame(2, preg_match_all('~<details open>~', $html));
+    }
+
+    public function test_the_bar_keeps_its_dots_on_a_phone_when_only_roots_are_in_it_and_has_none_for_a_single_root(): void
+    {
+        // two roots, no apart one: nothing is behind the dots on a wide screen, but on a phone the dots are the way to the second root
+        $this->category('one', uk: 'Перший');
+        $this->category('two', uk: 'Другий');
+        $html = $this->get($this->at('/'))->assertOk()->getContent();
+        $this->assertStringContainsString('catalogue-bar__more catalogue-bar__more--phone-only', $html);
+    }
+
+    public function test_a_single_root_is_the_whole_bar_and_has_no_dots(): void
+    {
+        $this->category('only-one');
+        $html = $this->get($this->at('/'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('catalogue-bar', $html);
+        $this->assertStringNotContainsString('catalogue-bar__more', $html);
+    }
 }

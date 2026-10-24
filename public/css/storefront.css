@@ -384,11 +384,37 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .side__toggle { flex: none; width: 32px; height: 28px; text-align: center; color: #555555; line-height: 28px; }
 .side__toggle::before { content: "\25B8"; }
 .side details[open] > summary > .side__toggle::before { content: "\25BE"; }
-.side summary a { color: #222222; font-weight: 600; text-decoration: none; }
+.side summary a { color: #222222; font-weight: 600; }
+/* P-451 (returned 24.10): the links of the side catalogue are a list of navigation, so they carry no line at rest (the sections and the sub-sections
+   alike: only the sections had none, the others fell back to the browser's underline) and carry it on hover and on focus. The focus ring is kept. */
+.side__catalogue a { text-decoration: none; }
+.side__catalogue a:hover, .side__catalogue a:focus-visible { text-decoration: underline; }
+/* Where the visitor stands: not by colour alone - a bar at the edge, a pale ground and the heavier weight. */
+.side__catalogue a[aria-current="page"] { display: block; flex: 1 1 auto; padding: 2px 8px; border-left: 3px solid #3f8237; background: #eaf3e8; font-weight: 700; }
+.catalogue-bar a[aria-current="page"] { text-decoration: underline; text-underline-offset: 6px; }
+.catalogue-bar__more--phone-only { display: none; }
 .side__catalogue > ul { margin-bottom: 0; }
 .side__apart { margin-top: 8px; padding-top: 8px; border-top: 1px solid #eeeeee; }
 .side__blog time { display: block; color: #555555; font-size: 13px; }
 .side__all { display: inline-block; margin-top: 6px; }
+/* P-451 (returned 24.10): on a phone the bar is ONE row. Five roots with long names wrapped onto five lines (228 px at 375) and pushed the price of a
+   product below the first screen. As on production's own bar, what fits stays (the first root, cut with an ellipsis if it must) and the rest is behind the
+   dots; the dots open the other roots as a list under the row, and every root stays reachable. No script: the open state of the details is read with :has. */
+@media (max-width: 700px) {
+    .catalogue-bar { position: relative; font-size: 15px; line-height: 1.4; }
+    .catalogue-bar > ul > li > a, .catalogue-bar summary { padding: 8px 0; }
+    .catalogue-bar > ul { display: block; margin: 0; padding: 0 64px 0 16px; }
+    .catalogue-bar > ul > li:not(.catalogue-bar__more) { display: none; }
+    .catalogue-bar > ul > li:first-child, .catalogue-bar:has(details[open]) > ul > li { display: block; }
+    .catalogue-bar > ul > li:first-child > a { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .catalogue-bar:has(details[open]) > ul > li:first-child > a { white-space: normal; }
+    .catalogue-bar__more { position: static; }
+    .catalogue-bar__more--phone-only { display: block; }
+    .catalogue-bar__more summary { position: absolute; top: 0; right: 8px; width: 48px; text-align: center; }
+    .catalogue-bar__more ul { position: static; min-width: 0; max-width: none; padding: 0; border: 0; background: none; }
+    .catalogue-bar__more li a { padding: 8px 0; color: #ffffff; font-weight: 600; text-decoration: none; }
+    .catalogue-bar__more li a:hover { color: #ffec64; }
+}
 @media (min-width: 900px) {
     .frame { grid-template-columns: 250px minmax(0, 1fr); grid-template-areas: "side main"; }
     .frame > main { grid-area: main; }
