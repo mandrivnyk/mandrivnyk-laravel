@@ -5,6 +5,8 @@ namespace Tests\Browser;
 use App\Modules\Rental\Images\ImageDerivativeService;
 use App\Modules\Rental\Models\CatalogueImage;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CatalogueProductVariant;
+use App\Modules\Rental\Models\CatalogueTag;
 use App\Modules\Rental\Models\RentalTariff;
 use Facebook\WebDriver\WebDriverKeys;
 use Illuminate\Support\Facades\Storage;
@@ -87,6 +89,41 @@ class ProductCardTest extends DuskTestCase
             foreach (range(1, $tiers) as $day) {
                 $tariff->tiers()->create(['day' => $day, 'price' => 100 + $day * 40]);
             }
+        }
+
+        return $product;
+    }
+
+    /**
+     * P-450: the product as the real page has it. P-446's fixture was bare (photos and a tariff), so "the price is on the first
+     * screen" was true of a page nobody visits: the owner measured the real one at 1075 px with 28 photos while this test was green.
+     * What stands between the photos and the price on a real page: the deposit (3 lines), the used price, the "buy used" button, the tags,
+     * the short text. All of them are here, and the test asserts they are PRESENT on the page it measures.
+     *
+     * The tags are the 8 of the owner's own product (chekhol-na-kolesikakh-...-freeride), with its real names. That is the MAXIMUM in the
+     * catalogue, not a typical product (measured 2026-10-24 on the dev data, all 198 products: 0 tags 70, 1 tag 34, 2 tags 67, 3 tags 22,
+     * 4 tags 2, 5 tags 2, 8 tags 1), so this fixture is the hardest case on purpose: if the price is on the first screen here,
+     * it is there for every product. The summary is that product's too (100 characters).
+     */
+    private const TAGS = [
+        'чохол для лижів', 'чохол на коліщатках для сноуборду', 'чохол для сноуборду на колесах', 'чохол для лиж на колесах',
+        'чохол на коліщатках на прокат', 'чохол для лиж на прокат', 'чохол в оренду', 'чохол для сноуборду в оренду',
+    ];
+
+    private function realProduct(string $slug, int $photos, int $tags = 8): CatalogueProduct
+    {
+        $product = $this->productWithPhotos($slug, $photos, tiers: 14);
+        $product->translations()->where('locale', 'uk')->update(['name' => 'Оренда чохла для сноуборду або лиж Travel Extreme FreeRide']);
+        $product->translations()->where('locale', 'uk')->update([
+            'summary' => 'Чохол на коліщатках на прокат для транспортування лиж/сноуборду з черевиками Travel-Extreme FreeRide',
+            'description' => '<p>Чохол Travel-Extreme FreeRide вміщує лижі або сноуборд разом з черевиками.</p><p>Колеса і ручка для візка.</p>',
+        ]);
+        CatalogueProductVariant::create(['catalogue_product_id' => $product->id, 'condition' => 'new', 'price' => 7000, 'is_available' => true, 'sort' => 0]);
+        CatalogueProductVariant::create(['catalogue_product_id' => $product->id, 'condition' => 'used', 'price' => 3600, 'is_available' => true, 'sort' => 1]);
+        foreach (array_slice(self::TAGS, 0, $tags) as $name) {
+            $tag = CatalogueTag::create();
+            $tag->translations()->create(['locale' => 'uk', 'name' => $name]);
+            $product->tags()->attach($tag->id);
         }
 
         return $product;
@@ -213,13 +250,16 @@ class ProductCardTest extends DuskTestCase
 
     /**
      * P-446, the owner's own criterion: "no scrolling to read a price". That is a DISTANCE from the top of the page, not the
-     * height of the block. Measured at 375 x 812 with 28 photos (the owner's product: 7 rows of thumbnails, price at 1413 px) and
-     * with one photo (615 px, must not get worse). "Before" is the same page with the old wall of thumbnails put back by a style.
+     * height of the block. P-450: measured on the page the owner really opens (realProduct: deposit, used price and its button, the
+     * 8 tags of the heaviest product, the short text), at 375 x 812, with 28 photos and with one. The owner's numbers on the real
+     * product, taken with this very measure (the bottom of the first price cell): 28 photos 1075 px, one photo 743 px.
+     * "Before" for the photos is the same page with the old wall of thumbnails put back by a style.
      */
     public function test_the_price_is_on_the_first_screen_however_many_photos_there_are(): void
     {
-        $this->productWithPhotos('p446-many28', 28, tiers: 14);
-        $this->productWithPhotos('p446-single', 1, tiers: 14);
+        $this->realProduct('p450-many28', 28);
+        $this->realProduct('p450-single', 1, tags: 0);
+        $this->realProduct('p450-single8', 1);
 
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 375, 812);
@@ -227,15 +267,21 @@ class ProductCardTest extends DuskTestCase
             $price = <<<'JS'
                 const cell = document.querySelector('.tariff td');
                 const r = cell.getBoundingClientRect();
-                return [{top: Math.round(r.top + window.scrollY), bottom: Math.round(r.bottom + window.scrollY), scroll: document.documentElement.scrollWidth, strip: Math.round(document.querySelector('.gallery').getBoundingClientRect().height)}];
+                return [{top: Math.round(r.top + window.scrollY), bottom: Math.round(r.bottom + window.scrollY), scroll: document.documentElement.scrollWidth, strip: Math.round(document.querySelector('.gallery').getBoundingClientRect().height),
+                    tags: document.querySelectorAll('.tags a').length, hasDeposit: !!document.querySelector('.deposit'), hasUsed: !!document.querySelector('.used'), hasBuy: !!document.querySelector('.buy-used button'), hasSummary: !!document.querySelector('.product-summary'), hasDescription: !!document.querySelector('.product-description'),
+                    blocks: Object.fromEntries(['h1', '.gallery', '.deposit', '.used', '.buy-used', '.tags', '.product-summary', '.tariff h2', '.tariff td', '.calculator'].map(q => { const e = document.querySelector(q); if (!e) { return [q, null]; } const b = e.getBoundingClientRect(); return [q, Math.round(b.top + window.scrollY) + '-' + Math.round(b.bottom + window.scrollY)]; }))}];
             JS;
 
-            $browser->visit($this->page('p446-single'))->assertPresent('.tariff td');
+            $browser->visit($this->page('p450-single'))->assertPresent('.tariff td');
             $single = $browser->script($price)[0][0];
+            $browser->screenshot('p450-price-375-1photo');
 
-            $browser->visit($this->page('p446-many28'))->assertPresent('.tariff td');
+            $browser->visit($this->page('p450-single8'))->assertPresent('.tariff td');
+            $single8 = $browser->script($price)[0][0];
+
+            $browser->visit($this->page('p450-many28'))->assertPresent('.tariff td');
             $after = $browser->script($price)[0][0];
-            $browser->screenshot('p446-price-375-28photos');
+            $browser->screenshot('p450-price-375-28photos-top');
 
             $browser->script(<<<'JS'
                 const style = document.createElement('style');
@@ -246,12 +292,20 @@ class ProductCardTest extends DuskTestCase
             $before = $browser->script($price)[0][0];
             $browser->script("document.getElementById('p446-wall').remove();");
 
-            fwrite(STDERR, sprintf("\nP-446 price at 375 px: 28 photos before %d px (list %d px), after %d px (list %d px); one photo %d px\n", $before['top'], $before['strip'], $after['top'], $after['strip'], $single['top']));
+            fwrite(STDERR, sprintf("\nP-450 price at 375 px: 28 photos with the wall %d px, now top %d / bottom %d px (list %d px); one photo, no tags: top %d / bottom %d px; one photo, 8 tags: bottom %d px\n", $before['bottom'], $after['top'], $after['bottom'], $after['strip'], $single['top'], $single['bottom'], $single8['bottom']));
 
-            $this->assertGreaterThan(1000, $before['top'], 'the check is real: with the wall of thumbnails the price is far below the first screen');
+            $this->assertSame(0, $single['tags']);
+            fwrite(STDERR, 'P-450 blocks (top-bottom, px from the top of the document), 28 photos: '.json_encode($after['blocks'], JSON_UNESCAPED_UNICODE).PHP_EOL.'P-450 blocks, one photo, no tags: '.json_encode($single['blocks'], JSON_UNESCAPED_UNICODE).PHP_EOL);
+            foreach ([$single, $single8, $after] as $page) {
+                $this->assertSame($page === $single ? 0 : 8, $page['tags'], 'the fixture is the real page: its tags are on it');
+                $this->assertTrue($page['hasDeposit'] && $page['hasUsed'] && $page['hasBuy'] && $page['hasSummary'] && $page['hasDescription'], 'the fixture is the real page: deposit, used price, the buy button, the short text and the description are on it');
+            }
+            $this->assertGreaterThan(1000, $before['bottom'], 'the check is real: with the wall of thumbnails the price is far below the first screen');
             $this->assertLessThanOrEqual(375, $after['scroll'], 'the page does not slide sideways');
             $this->assertLessThan(812, $after['bottom'], '28 photos: the price is read on the first 812 px screen, no scrolling for it');
-            $this->assertLessThanOrEqual(615, $single['top'], 'one photo: the price is no further down than it was (615 px)');
+            $this->assertLessThan(812, $single['bottom'], 'one photo: the same');
+            $this->assertLessThan(812, $single8['bottom'], 'one photo with the heaviest set of tags: the same');
+            $this->assertLessThanOrEqual(743, $single['bottom'], 'one photo: no further down than the owner measured (743 px)');
             $this->assertLessThanOrEqual($single['top'] + 150, $after['top'], '28 photos cost one row of thumbnails, not seven');
         });
     }

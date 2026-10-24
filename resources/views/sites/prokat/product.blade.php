@@ -43,12 +43,14 @@
     {{-- P-338: the same numbers and words as a card in a listing (partials/product-card), minus the four daily
          rates: the tariff table below is their one place. "Used" is the used variant's own price, not
          price() (ADR 0023: that falls back to the first new variant, which the label would misname). --}}
-    @if ($prices['deposit'] !== null)
-        <p class="deposit">{{ __('sites.card.deposit') }}: {{ number_format($prices['deposit'], 0, '', ' ') }} {{ __('sites.category.currency') }}<br>
-            - {{ __('sites.card.license') }}<br>
-            - {{ __('sites.card.passport') }}</p>
-    @endif
+    {{-- P-450: the ORDER below is the point. Between the photos and the rental price stands only the used price with its button, side by
+         side in one row (P-447 wants the button on the first screen). The deposit, the short text and the tags used to stand there
+         (57 + 82 + 112 px at 375 px, measured on the owner's own product), and with 28 photos the price was 1075 px down. Production
+         (prokat.mandrivnyk.kiev.ua, theme supreme, product.html + product.cart.html) has the same shape: the purchase price and button,
+         then the calculator with the deposit INSIDE it, and the tags last of all, under the whole column, the description in a tab below.
+         Nothing is dropped: every block is still on the page, only lower. --}}
     @if ($prices['used'] !== null)
+        <div class="used-offer">
         <p class="used">{{ __('sites.card.used') }}: {{ number_format($prices['used'], 0, '', ' ') }} {{ __('sites.category.currency') }}</p>
         {{-- P-447: the sentence above is now also an act. A plain form, no token (this page has no session); the cart takes the product and picks the used piece. --}}
         @if ($canBuyUsed)
@@ -57,14 +59,7 @@
                 <button type="submit" class="btn">{{ __('sites.cart.buy_used') }}</button>
             </form>
         @endif
-    @endif
-
-    @if ($tags !== [])
-        <p class="tags">{{ __('sites.product.tags') }}: @foreach ($tags as $tag)@if ($tag['url'] !== null)<a href="{{ $tag['url'] }}">{{ $tag['name'] }}</a>@else{{ $tag['name'] }}@endif{{ $loop->last ? '' : ', ' }}@endforeach</p>
-    @endif
-
-    @if ($summary !== null)
-        <p class="product-summary">{{ $summary }}</p>
+        </div>
     @endif
 
     @if ($tariff !== null)
@@ -88,9 +83,26 @@
                 </tbody>
             </table>
         </section>
+    @endif
 
+    {{-- P-450: the deposit follows the tariff it belongs to (it printed above it before). --}}
+    @if ($prices['deposit'] !== null)
+        <p class="deposit">{{ __('sites.card.deposit') }}: {{ number_format($prices['deposit'], 0, '', ' ') }} {{ __('sites.category.currency') }}<br>
+            - {{ __('sites.card.license') }}<br>
+            - {{ __('sites.card.passport') }}</p>
+    @endif
+
+    @if ($tariff !== null)
         {{-- P-340: prices a rental for the visitor's dates; asks nothing about the park (ADR 0010). --}}
         @include('sites.prokat.partials.calculator', ['url' => $calculatorUrl, 'closedDates' => $closedDates, 'cartAddUrl' => $cartAddUrl, 'cartProduct' => $cartProduct, 'hasUsedPrice' => $prices['used'] !== null])
+    @endif
+
+    @if ($summary !== null)
+        <p class="product-summary">{{ $summary }}</p>
+    @endif
+
+    @if ($tags !== [])
+        <p class="tags">{{ __('sites.product.tags') }}: @foreach ($tags as $tag)@if ($tag['url'] !== null)<a href="{{ $tag['url'] }}">{{ $tag['name'] }}</a>@else{{ $tag['name'] }}@endif{{ $loop->last ? '' : ', ' }}@endforeach</p>
     @endif
 
     {{-- P-446: the description follows the price and the calculator, not the other way round: a long text no longer pushes the price off the screen. --}}
