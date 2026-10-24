@@ -201,6 +201,42 @@ class TrustedProxyTest extends TestCase
         ];
     }
 
+    /**
+     * P-442, measured 24.10: the `secure` flag arrives on its own behind a trusted proxy, so the variable is not what
+     * makes it work - it is what keeps it from vanishing in silence when the proxy list is wrong. And set before TLS
+     * it breaks the sign-in outright, because the browser never sends that cookie back over http.
+     *
+     * @return array<string, array{0: string, 1: string, 2: string}>
+     */
+    public static function cookies(): array
+    {
+        return [
+            'https and the variable set' => ['https://x.example', 'true', 'ok    SESSION_SECURE_COOKIE=true'],
+            'https and the variable unset' => ['https://x.example', '', 'warn  SESSION_SECURE_COOKIE is not true'],
+            'http and the variable set' => ['http://x.example', 'true', 'FAIL  SESSION_SECURE_COOKIE=true while APP_URL is not https'],
+        ];
+    }
+
+    #[DataProvider('cookies')]
+    public function test_the_deployment_check_reads_the_secure_cookie_against_the_scheme(string $appUrl, string $cookie, string $line): void
+    {
+        $dir = sys_get_temp_dir().'/p442c-'.bin2hex(random_bytes(4));
+        mkdir($dir.'/tools', 0777, true);
+        copy(base_path('tools/deploy-check.sh'), $dir.'/tools/deploy-check.sh');
+        file_put_contents($dir.'/.env', "APP_URL={$appUrl}\nTRUSTED_PROXIES=172.18.0.1\nSITE_PROKAT_HOST=x.example\nSESSION_SECURE_COOKIE={$cookie}\n");
+
+        try {
+            $run = new Process(['bash', $dir.'/tools/deploy-check.sh', 'env']);
+            $run->run();
+            $this->assertStringContainsString($line, $run->getOutput());
+        } finally {
+            @unlink($dir.'/.env');
+            @unlink($dir.'/tools/deploy-check.sh');
+            @rmdir($dir.'/tools');
+            @rmdir($dir);
+        }
+    }
+
     #[DataProvider('envs')]
     public function test_the_deployment_check_reads_the_list_against_the_address(string $appUrl, string $list, string $line): void
     {

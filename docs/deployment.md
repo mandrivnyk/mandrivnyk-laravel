@@ -247,6 +247,9 @@ docker compose exec -T mariadb sh -c 'mariadb-dump -uroot -p"$MARIADB_ROOT_PASSW
   - `tools/deploy-check.sh env` бачить **лише `.env`**: зірочку (FAIL), порожній список при `APP_URL=https` (FAIL),
     порожній при `http` (попередження), кількість адрес. Чи збігається адреса зі справжньою адресою проксі, він
     не бачить — це доводить перший запит крізь TLS: `rel="canonical"` сторінки має бути `https://`.
+  - Він же звіряє `SESSION_SECURE_COOKIE` зі схемою `APP_URL`: `https` без `true` — попередження (прапорець тоді
+    висить на правильності `TRUSTED_PROXIES`), `true` при `http` — **FAIL** (вхід не спрацює). На машині без TLS,
+    де змінної немає, перевірка мовчить.
 - **`SESSION_SECURE_COOKIE` — не вимикач прапорця `secure`, а страховка від мовчазної його втрати (зміряно 24.10).**
   Змінна **не виставлена**, тож `config/session.php` віддає `null`, і Symfony (`Response::prepare()`) ставить
   `secure` **сам** кожній такій cookie, щойно `$request->isSecure()`. Заміряно справжніми запитами: без

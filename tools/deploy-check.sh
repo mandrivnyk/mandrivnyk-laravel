@@ -85,6 +85,15 @@ check_env() {
             esac ;;
         *) ok "TRUSTED_PROXIES names $(printf '%s' "$proxies" | tr ',' '\n' | grep -c .) address(es)" ;;
     esac
+    # P-442, measured 24.10: the `secure` flag is put on the session cookie BY ITSELF once the application sees
+    # https (Symfony Response::prepare sets it on every cookie whose own value is null, and SESSION_SECURE_COOKIE
+    # unset means null). So this is not about making the flag appear - it is about not losing it in silence: the
+    # automatic flag rides on TRUSTED_PROXIES naming the right address, and the variable does not.
+    case "$(val APP_URL)/$(val SESSION_SECURE_COOKIE)" in
+        https://*/true) ok "SESSION_SECURE_COOKIE=true (the cookie stays secure even if the proxy list is wrong)" ;;
+        https://*) warn "SESSION_SECURE_COOKIE is not true: the secure flag then hangs on TRUSTED_PROXIES being right, and a wrong list hands the session cookie out without it, silently (docs/deployment.md, section 8)" ;;
+        */true) bad "SESSION_SECURE_COOKIE=true while APP_URL is not https: the browser will not send that cookie back over http and the sign-in will not work" ;;
+    esac
     [ -n "$(val NOVA_POSHTA_API_KEY)" ] && ok "NOVA_POSHTA_API_KEY is set" \
         || warn "NOVA_POSHTA_API_KEY is empty: the checkout asks for the branch as plain text, the night load does not run"
     if [ -n "$(val TELEGRAM_BOT_TOKEN)" ] && [ -n "$(val TELEGRAM_CHAT_ID)" ]; then ok "Telegram token and chat are set"
