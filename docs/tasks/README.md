@@ -495,8 +495,8 @@
 | P-438 | [README описує інший проєкт](P-438-the-readme-describes-another-project.md) | porter | done |
 | P-439 | [Невдале надсилання викриває адресу](P-439-a-failed-send-reveals-the-address.md) | porter | done |
 | P-440 | [Обгортка листа не перекладена](P-440-the-letter-wrapper-is-not-translated.md) | porter | done |
-| P-441 | [Сторож міграцій і продакшн](P-441-the-migration-guard-and-production.md) | porter | todo |
-| P-442 | [Довіра до проксі не налаштована](P-442-no-trust-in-the-proxy.md) | porter | todo |
+| P-441 | [Сторож міграцій і продакшн](P-441-the-migration-guard-and-production.md) | porter | done |
+| P-442 | [Довіра до проксі не налаштована](P-442-no-trust-in-the-proxy.md) | porter | done |
 
 ## Порядок роботи
 
