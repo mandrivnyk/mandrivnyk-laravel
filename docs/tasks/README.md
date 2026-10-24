@@ -494,7 +494,7 @@
 | P-437 | [Розгортання не описане](P-437-nothing-says-how-this-gets-deployed.md) | porter | todo |
 | P-438 | [README описує інший проєкт](P-438-the-readme-describes-another-project.md) | porter | done |
 | P-439 | [Невдале надсилання викриває адресу](P-439-a-failed-send-reveals-the-address.md) | porter | done |
-| P-440 | [Обгортка листа не перекладена](P-440-the-letter-wrapper-is-not-translated.md) | porter | todo |
+| P-440 | [Обгортка листа не перекладена](P-440-the-letter-wrapper-is-not-translated.md) | porter | done |
 
 ## Порядок роботи
 
