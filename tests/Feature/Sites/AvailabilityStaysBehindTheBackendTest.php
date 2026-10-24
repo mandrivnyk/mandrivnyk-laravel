@@ -72,7 +72,7 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
     /** Values that exist only in the fleet fixture; none of them may be printed. */
     private const SECRETS = [
         self::INVENTORY_NO, self::NOTE, self::KIT_INVENTORY_NO,
-        '2031-07-12', '2031-07-15', '12.07.2031', '15.07.2031', '12/07/2031', '2031-07-1',
+        '2031-05-12', '2031-05-15', '12.05.2031', '15.05.2031', '12/05/2031', '2031-05-1',
     ];
 
     /** Numbers that are distinctive enough to look for as whole numbers. */
@@ -96,7 +96,7 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         ]);
         $booking = RentalBooking::create([
             'order_id' => $this->realOrderId(), 'catalogue_product_id' => $tracked->id,
-            'quantity' => 7, 'date_from' => '2031-07-12', 'date_to' => '2031-07-15',
+            'quantity' => 7, 'date_from' => '2031-05-12', 'date_to' => '2031-05-15',
             'billed_days' => 3, 'is_weekend' => false, 'unit_price' => 1, 'total_price' => 3,
             'status' => BookingStatus::Paid, 'channel' => 'site',
             'pickup_location_id' => $depot->id, 'return_location_id' => $depot->id,
@@ -104,7 +104,7 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         Occupancy::create([
             'catalogue_product_id' => $tracked->id, 'fleet_unit_id' => $unit->id, 'location_id' => $depot->id,
             'cause' => OccupancyCause::Booking, 'booking_id' => $booking->id,
-            'planned_from' => '2031-07-12', 'planned_to' => '2031-07-15',
+            'planned_from' => '2031-05-12', 'planned_to' => '2031-05-15',
         ]);
         $variant = CatalogueProductVariant::create([
             'catalogue_product_id' => $tracked->id, 'condition' => 'new', 'price' => 100, 'is_available' => false, 'sort' => 0,
@@ -208,7 +208,7 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         ]);
         $bagBooking = RentalBooking::create([
             'order_id' => $this->realOrderId(), 'catalogue_product_id' => $bag->id,
-            'quantity' => 10, 'date_from' => '2031-07-12', 'date_to' => '2031-07-15',
+            'quantity' => 10, 'date_from' => '2031-05-12', 'date_to' => '2031-05-15',
             'billed_days' => 3, 'is_weekend' => false, 'unit_price' => 1, 'total_price' => 3,
             'status' => BookingStatus::Paid, 'channel' => 'site',
             'pickup_location_id' => $depot->id, 'return_location_id' => $depot->id,
@@ -216,7 +216,7 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         Occupancy::create([
             'catalogue_product_id' => $bag->id, 'fleet_unit_id' => $bagUnit->id, 'location_id' => $depot->id,
             'cause' => OccupancyCause::Booking, 'booking_id' => $bagBooking->id,
-            'planned_from' => '2031-07-12', 'planned_to' => '2031-07-15',
+            'planned_from' => '2031-05-12', 'planned_to' => '2031-05-15',
         ]);
         CatalogueVariantStock::create(['catalogue_product_variant_id' => $kitProducts[388]->variants()->first()->id, 'location_id' => $depot->id, 'quantity' => 7731]);
         $kitProducts[490]->update(['fleet_capacity' => 4417]);
@@ -628,8 +628,9 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
             foreach (['', '/ru'] as $prefix) {
                 $url = $this->at($prefix.'/product/'.$slug.'/calculate/');
 
-                // 2031-07-12..15 is the fixture's booking; 2031-08-12..15 is free. Both are three days.
-                $booked = $this->postJson($url, ['from' => '2031-07-12', 'to' => '2031-07-15', 'quantity' => 3]);
+                // P-454: the booking moved from 2031-07-12..15 (a Saturday to a Tuesday, which the shop now moves to the Monday) to 2031-05-12..15, a Monday to a
+                // Thursday, so that it is still the same day numbers as the free dates and the pages still read alike. 2031-05-12..15 is the fixture's booking; 2031-08-12..15 is free. Both are three days.
+                $booked = $this->postJson($url, ['from' => '2031-05-12', 'to' => '2031-05-15', 'quantity' => 3]);
                 $free = $this->postJson($url, ['from' => '2031-08-12', 'to' => '2031-08-15', 'quantity' => 3]);
 
                 foreach ([$booked, $free] as $response) {
@@ -798,7 +799,7 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
     public function test_the_checkout_answers_the_same_for_booked_and_free_dates_at_every_step_and_prints_nothing_of_the_fleet(): void
     {
         $normal = fn (string $html) => (string) preg_replace(
-            ['~value="[A-Za-z0-9]{40}"~', '~data-line="[a-z0-9]+"~', '~name="line" value="[a-z0-9]+"~', '~(\d\d)\.0[78]\b~', '~^(Date|Set-Cookie):.*$~m'],
+            ['~value="[A-Za-z0-9]{40}"~', '~data-line="[a-z0-9]+"~', '~name="line" value="[a-z0-9]+"~', '~(\d\d)\.0[578]\b~', '~^(Date|Set-Cookie):.*$~m'],
             ['value="TOKEN"', 'data-line="ID"', 'name="line" value="ID"', '$1.MM', '$1: -'],
             $html,
         );
@@ -808,7 +809,7 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         foreach (['guard-tracked', 'guard-counted'] as $slug) {
             foreach (['', '/ru'] as $prefix) {
                 $seen = [];
-                foreach ([['2031-07-12', '2031-07-15'], ['2031-08-12', '2031-08-15']] as $i => [$from, $to]) {
+                foreach ([['2031-05-12', '2031-05-15'], ['2031-08-12', '2031-08-15']] as $i => [$from, $to]) {
                     $this->flushSession();
                     $this->post($this->at($prefix.'/cart/add/'), ['product' => $slug, 'from' => $from, 'to' => $to, 'quantity' => 3])->assertRedirect();
                     $responses = [
@@ -854,7 +855,7 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
     public function test_the_cart_answers_the_same_for_booked_and_free_dates_and_for_the_fleets_own_numbers_as_quantities(): void
     {
         $normal = fn (string $html) => (string) preg_replace(
-            ['~value="[A-Za-z0-9]{40}"~', '~data-line="[a-z0-9]+"~', '~name="line" value="[a-z0-9]+"~', '~(\d\d)\.0[78]\b~'],
+            ['~value="[A-Za-z0-9]{40}"~', '~data-line="[a-z0-9]+"~', '~name="line" value="[a-z0-9]+"~', '~(\d\d)\.0[578]\b~'],
             ['value="TOKEN"', 'data-line="ID"', 'name="line" value="ID"', '$1.MM'],
             $html,
         );
@@ -863,7 +864,7 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         foreach (['guard-tracked', 'guard-counted'] as $slug) {
             foreach (['', '/ru'] as $prefix) {
                 $seen = [];
-                foreach ([['2031-07-12', '2031-07-15'], ['2031-08-12', '2031-08-15']] as $i => [$from, $to]) {
+                foreach ([['2031-05-12', '2031-05-15'], ['2031-08-12', '2031-08-15']] as $i => [$from, $to]) {
                     $this->flushSession();
                     $this->post($this->at($prefix.'/cart/add/'), ['product' => $slug, 'from' => $from, 'to' => $to, 'quantity' => 3])->assertRedirect();
                     $response = $this->get($this->at($prefix.'/cart/'))->assertOk();

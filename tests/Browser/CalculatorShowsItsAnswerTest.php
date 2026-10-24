@@ -109,7 +109,13 @@ class CalculatorShowsItsAnswerTest extends DuskTestCase
         $this->productWithUsedPrice();
         $server = $this->serverSays('2001-03-05', '2001-03-08');
         $this->assertTrue($server['corrected'], 'the fixture really is a past period');
-        $this->assertSame(date('Y-m-d'), $server['from'], 'moved to today');
+        // P-454: "the earliest day" is today only on a day the shop is open; on a Saturday or a Sunday it is the Monday. The app under the
+        // browser runs on the real clock, so the expectation is computed from it instead of being pinned.
+        $earliest = new \DateTimeImmutable('today', new \DateTimeZone(config('shop.timezone')));
+        while (! in_array((int) $earliest->format('w'), [1, 2, 3, 4, 5], true)) {
+            $earliest = $earliest->modify('+1 day');
+        }
+        $this->assertSame($earliest->format('Y-m-d'), $server['from'], 'moved to the earliest open day');
 
         $this->browse(function (Browser $browser) use ($server) {
             $browser->visit($this->page());

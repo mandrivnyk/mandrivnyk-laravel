@@ -45,9 +45,9 @@ class CheckoutTest extends TestCase
     use CreatesStorefrontRecords;
     use RefreshDatabase;
 
-    private const BUSY_FROM = '2031-07-12';
+    private const BUSY_FROM = '2031-07-14';
 
-    private const BUSY_TO = '2031-07-15';
+    private const BUSY_TO = '2031-07-17';
 
     private Location $depot;
 
@@ -245,7 +245,7 @@ class CheckoutTest extends TestCase
         $this->assertSame($liveBefore, RentalBooking::query()->where('status', '!=', 'request')->orderBy('id')->get(['id', 'status', 'quantity'])->toArray());
         $this->assertSame($occupanciesBefore, Occupancy::count());
         // The board (P-105) draws every booking that is not cancelled, a request too: the manager sees it there. So the
-        // board is NOT identical after; what is, is everything but the request's own four cells (12-15.07) in one seat.
+        // board is NOT identical after; what is, is everything but the request's own four cells (14-17.07) in one seat.
         $after = $this->unitCells(withRequests: false);
         $this->assertSame($before['units'], $after['units'], 'the board without the request is as before');
         $this->assertSame(4, $this->unitCells()['requestCells'], 'and the request is drawn: four days, one seat');
@@ -269,7 +269,7 @@ class CheckoutTest extends TestCase
         $note = $order->events()->where('type', 'comment')->sole();
         $this->assertNull($note->actor_id);
         $this->assertSame(
-            'Позиція «Товар ck-tent» зайнята 12.07 — 15.07.2031 (просять 2, у цей період вже 4 з 5). Вільні на ці дати: Товар ck-bag, Товар ck-tent-b.',
+            'Позиція «Товар ck-tent» зайнята 14.07 — 17.07.2031 (просять 2, у цей період вже 4 з 5). Вільні на ці дати: Товар ck-bag, Товар ck-tent-b.',
             $note->note,
             'the busy third tent is not offered; the bag tied by hand comes first',
         );
@@ -277,7 +277,7 @@ class CheckoutTest extends TestCase
 
         $page = $this->actingAs(User::factory()->fullAccess()->create())->get(OrderResource::getUrl('view', ['record' => $order]))->assertOk()->getContent();
         $text = html_entity_decode(strip_tags($page), ENT_QUOTES);
-        $this->assertStringContainsString('зайнята 12.07 — 15.07.2031', $text);
+        $this->assertStringContainsString('зайнята 14.07 — 17.07.2031', $text);
         $this->assertStringContainsString('Вільні на ці дати: Товар ck-bag, Товар ck-tent-b.', $text);
     }
 

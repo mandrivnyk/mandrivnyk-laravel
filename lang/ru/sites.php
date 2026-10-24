@@ -29,6 +29,12 @@ return [
         'closed_chosen' => 'Одна из выбранных дат — нерабочая.',
         // P-387: legacy's `message_past_corrected` (lib/config/messages.php, `pastCorrected`), word for word.
         'past_corrected' => 'Нельзя оформить аренду на прошедшие даты. Мы перенесли выбранный период на ближайшие доступные даты.',
+        // P-454: legacy's messages (lib/config/messages.php: `schedule`, `weekend`, `pastRejected`, `weekendDisabled`, `scheduleDisabled`), word for word with the weekend's days filled in (Fri -> Mon, 2 days: WeekendRule).
+        'schedule_corrected' => 'Выбранная дата недоступна. Мы перенесли период на ближайшие рабочие дни.',
+        'weekend_corrected' => 'Обратите внимание: в выходные снаряжение можно арендовать минимум на 2 дня. Мы автоматически выбрали период с пятницы по понедельник по тарифу Weekend — вы платите только за 2 дня.',
+        'past_rejected' => 'Нельзя оформить аренду на прошедшие даты. Выберите доступный будущий период.',
+        'weekend_rejected' => 'В выходные снаряжение можно арендовать минимум на 2 дня. Выберите полный период акции Weekend.',
+        'schedule_rejected' => 'Выбранная дата недоступна по графику проката. Выберите другой рабочий день.',
         'invalid' => 'Проверьте даты и количество.',
         'failed' => 'Не удалось рассчитать. Попробуйте ещё раз.',
         'not_found' => 'Товар не найден.',

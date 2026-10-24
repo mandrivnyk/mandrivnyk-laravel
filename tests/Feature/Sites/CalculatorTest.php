@@ -188,12 +188,14 @@ class CalculatorTest extends TestCase
         $this->assertSame(2, $friday['days'], 'the weekend is billed as two days, not three');
         $this->assertGreaterThan(0, $friday['total']);
 
-        $this->travelTo('2026-10-21 12:00:00');
+        // P-454: this was Wednesday 2026-10-21 -> Saturday 10-24. The shop does not take things back on a Saturday, so the
+        // return would now be moved to the Monday (WorkingDaysTest holds that); a Monday start keeps the point of this case.
+        $this->travelTo('2026-10-19 12:00:00');
         $wednesday = $this->ask('calc-bag', '2001-03-05', '2001-03-08');
 
         $this->assertTrue($wednesday['corrected'], 'the answer says it moved the period');
-        $this->assertSame(['2026-10-21', '2026-10-24'], [$wednesday['from'], $wednesday['to']], 'the same three days, moved');
-        $this->assertFalse($wednesday['weekend'], 'Wednesday to Saturday is not the weekend');
+        $this->assertSame(['2026-10-19', '2026-10-22'], [$wednesday['from'], $wednesday['to']], 'the same three days, moved');
+        $this->assertFalse($wednesday['weekend'], 'Monday to Thursday is not the weekend');
         $this->assertSame(3, $wednesday['days'], 'and then all three are billed');
         $this->assertGreaterThan(0, $wednesday['total']);
     }

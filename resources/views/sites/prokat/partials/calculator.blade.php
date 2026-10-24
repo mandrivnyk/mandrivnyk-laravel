@@ -14,6 +14,8 @@
          data-currency="{{ __('sites.calculator.currency') }}"
          data-text-weekend="{{ __('sites.calculator.weekend') }}"
          data-text-past="{{ __('sites.calculator.past_corrected') }}"
+         data-text-schedule="{{ __('sites.calculator.schedule_corrected') }}"
+         data-text-weekend-moved="{{ __('sites.calculator.weekend_corrected') }}"
          data-text-closed="{{ __('sites.calculator.closed_chosen') }}"
          data-text-invalid="{{ __('sites.calculator.invalid') }}"
          data-text-failed="{{ __('sites.calculator.failed') }}">

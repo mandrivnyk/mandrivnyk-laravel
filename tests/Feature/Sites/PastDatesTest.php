@@ -10,7 +10,7 @@ use App\Modules\Rental\ShopTime;
 use App\Modules\Rental\Models\RentalBooking;
 use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Rental\Models\RentalTariff;
-use App\Modules\Sites\Support\PastDates;
+use App\Modules\Sites\Support\RentalDates;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesStorefrontRecords;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -49,6 +49,12 @@ class PastDatesTest extends TestCase
         CatalogueProductVariant::create(['catalogue_product_id' => $product->id, 'condition' => 'new', 'price' => 3000, 'is_available' => true, 'sort' => 0]);
     }
 
+    /** P-454: PastDates became {@see RentalDates}; what these assertions hold is the same three keys. */
+    private function fix(string $from, string $to): array
+    {
+        return \Illuminate\Support\Arr::only(RentalDates::normalize($from, $to), ['from', 'to', 'corrected']);
+    }
+
     /** @return array<string, mixed> */
     private function ask(string $from, string $to, string $prefix = ''): array
     {
@@ -60,7 +66,8 @@ class PastDatesTest extends TestCase
     {
         return [
             'both dates in the past' => ['2031-02-20', '2031-02-23', '2031-03-04', '2031-03-07', 3],
-            'only the pickup in the past' => ['2031-03-02', '2031-03-06', '2031-03-04', '2031-03-08', 4],
+            // P-454: 03-02 -> 03-05 (was 03-06): the moved end must not fall on the Saturday 03-08, a day the shop is shut.
+            'only the pickup in the past' => ['2031-03-02', '2031-03-05', '2031-03-04', '2031-03-07', 3],
             'both dates in the future' => ['2031-03-10', '2031-03-12', '2031-03-10', '2031-03-12', 2],
         ];
     }
@@ -94,13 +101,13 @@ class PastDatesTest extends TestCase
 
     public function test_today_and_the_edges_around_it(): void
     {
-        $this->assertSame(['from' => '2031-03-04', 'to' => '2031-03-06', 'corrected' => false], PastDates::fix('2031-03-04', '2031-03-06'), 'today is not the past');
-        $this->assertSame(['from' => '2031-03-04', 'to' => '2031-03-04', 'corrected' => true], PastDates::fix('2031-03-03', '2031-03-03'), 'a one-day period keeps being one day');
-        $this->assertSame(['from' => '2031-03-04', 'to' => '2031-03-06', 'corrected' => true], PastDates::fix('2031-03-03', '2031-03-05'), 'a pickup yesterday');
+        $this->assertSame(['from' => '2031-03-04', 'to' => '2031-03-06', 'corrected' => false], $this->fix('2031-03-04', '2031-03-06'), 'today is not the past');
+        $this->assertSame(['from' => '2031-03-04', 'to' => '2031-03-04', 'corrected' => true], $this->fix('2031-03-03', '2031-03-03'), 'a one-day period keeps being one day');
+        $this->assertSame(['from' => '2031-03-04', 'to' => '2031-03-06', 'corrected' => true], $this->fix('2031-03-03', '2031-03-05'), 'a pickup yesterday');
 
         // 23:30 UTC on the 4th is already the 5th at the rental point (Kyiv): "today" is the point's day.
         $this->travelTo('2031-03-04 23:30:00');
-        $this->assertSame('2031-03-05', PastDates::fix('2031-03-04', '2031-03-05')['from']);
+        $this->assertSame('2031-03-05', $this->fix('2031-03-04', '2031-03-05')['from']);
     }
 
     public function test_the_request_goes_through_the_cart_and_the_checkout_with_the_moved_dates(): void

@@ -8,6 +8,8 @@
  * `to`), the fields are set to those dates and the note says so - the number on the screen is
  * always the price of the dates in the fields. Setting a value raises no input event, so the
  * correction does not ask again.
+ * P-454: the same answer carries the `reason` (`past`, `weekend_minimum`, `schedule`) and the note says that reason's sentence; the
+ * server owns the rule (the shop is open Monday to Friday, the weekend is Friday to Monday), the script only shows the result.
  */
 (function () {
     'use strict';
@@ -70,7 +72,8 @@
                     return;
                 }
                 if (!answer.ok) {
-                    say(answer.status === 422 ? root.dataset.textInvalid : root.dataset.textFailed);
+                    // P-454: a 422 may carry the sentence of a refused date (`auto_correct_dates` off); a plain bad request has the usual one.
+                    say(answer.status === 422 ? (answer.data.reason ? answer.data.message : root.dataset.textInvalid) : root.dataset.textFailed);
                     return;
                 }
                 var data = answer.data;
@@ -86,14 +89,15 @@
                 if (data.corrected) {
                     form.elements.from.value = data.from;
                     form.elements.to.value = data.to;
-                    notes.push(root.dataset.textPast);
+                    // P-454: the sentence goes with the reason the server moved the dates.
+                    notes.push(data.reason === 'weekend_minimum' ? root.dataset.textWeekendMoved : (data.reason === 'past' ? root.dataset.textPast : root.dataset.textSchedule));
                     from = data.from;
                     to = data.to;
                 }
                 if (closed.indexOf(from) !== -1 || closed.indexOf(to) !== -1) {
                     notes.push(root.dataset.textClosed);
                 }
-                if (data.weekend) {
+                if (data.weekend && data.reason !== 'weekend_minimum') {
                     notes.push(root.dataset.textWeekend);
                 }
                 say(notes.join(' '));

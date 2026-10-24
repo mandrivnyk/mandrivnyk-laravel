@@ -6,7 +6,9 @@ use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Pricing\RentalQuote;
 use App\Modules\Sites\Catalogue\CardPrices;
 use App\Modules\Sites\Catalogue\PurchaseOffer;
-use App\Modules\Sites\Support\PastDates;
+use App\Modules\Rental\Calendar\DateRefused;
+use App\Modules\Rental\Pricing\TariffFactory;
+use App\Modules\Sites\Support\RentalDates;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,13 +21,14 @@ use Illuminate\Support\Facades\Validator;
  * It prices and nothing else (ADR 0010). It does not ask whether the product is free and does not
  * cap the quantity; the pricing ({@see RentalQuote}) judges no date. The one thing this address does
  * with the dates is P-387: a period that begins in the past is moved to start today before it is
- * priced ({@see PastDates}, production's `auto_correct_dates`), and the answer then also carries the
- * dates it priced (`from`, `to`, `corrected`) so the page puts them in the fields. That is a calendar
- * fact, not a fact about the park; there is no lead time and no working-days rule. The only refusals are about the request itself - a date that is not a date, a return
+ * priced ({@see RentalDates}, production's `auto_correct_dates`), and the answer then also carries the
+ * dates it priced (`from`, `to`, `corrected`, and the `reason` it moved them: `past`, `weekend_minimum`, `schedule`) so the page puts them in
+ * the fields and says why. P-454 adds the days the shop is open and the weekend minimum to that same step. They are calendar
+ * facts, not facts about the park. With `auto_correct_dates` off the answer is 422 with `message` and `reason` instead. The only refusals are about the request itself - a date that is not a date, a return
  * before the pickup, a quantity that is not a whole number from 1 - and they say nothing about
  * the park, whichever product is asked.
  *
- * The answer has exactly five keys (eight when the dates were corrected): `unit_price`, `total`, `deposit`, `days` (billed days) and
+ * The answer has exactly five keys (nine when the dates were corrected): `unit_price`, `total`, `deposit`, `days` (billed days) and
  * `weekend`. P-389 adds a sixth, `offer`, when the rental has reached 70 % of the used price
  * ({@see PurchaseOffer}); it is absent with no used price or below the threshold. The owner's
  * decision of 2026-10-20 put it in the BODY and not in a response header: the body is the
@@ -60,7 +63,16 @@ class CalculateController extends Controller
             return response()->json(['message' => __('sites.calculator.invalid')], 422);
         }
 
-        $dates = PastDates::fix((string) $request->input('from'), (string) $request->input('to'));
+        try {
+            $dates = RentalDates::normalize(
+                (string) $request->input('from'),
+                (string) $request->input('to'),
+                (new TariffFactory)->make($product->tariff)->isWeekendEnabled(),
+            );
+        } catch (DateRefused $refused) {
+            // P-454: `auto_correct_dates` off - the dates break a rule and the visitor is told which, not given a price for other dates.
+            return response()->json(['message' => __('sites.calculator.'.$refused->reason), 'reason' => $refused->reason], 422);
+        }
 
         $quote = RentalQuote::for(
             $product,
@@ -80,7 +92,7 @@ class CalculateController extends Controller
             'days' => $quote->billedDays,
             'weekend' => $quote->weekend,
         ]
-        + ($dates['corrected'] ? ['corrected' => true, 'from' => $dates['from'], 'to' => $dates['to']] : [])
+        + ($dates['corrected'] ? ['corrected' => true, 'from' => $dates['from'], 'to' => $dates['to'], 'reason' => $dates['reason']] : [])
         + ($offer ? ['offer' => true] : []));
     }
 

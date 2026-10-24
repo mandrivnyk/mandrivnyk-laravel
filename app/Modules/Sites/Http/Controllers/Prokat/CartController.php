@@ -8,7 +8,9 @@ use App\Modules\Orders\Sale\UsedForSale;
 use App\Modules\Sites\Cart\CartStore;
 use App\Modules\Sites\Cart\SaleCartPage;
 use App\Modules\Sites\Cart\SaleCartStore;
-use App\Modules\Sites\Support\PastDates;
+use App\Modules\Rental\Calendar\DateRefused;
+use App\Modules\Rental\Pricing\TariffFactory;
+use App\Modules\Sites\Support\RentalDates;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,7 +46,8 @@ class CartController extends StorefrontController
             'saleTotal' => $sale->total(),
             'saleTaken' => (bool) $request->session()->get('cart_sale_taken', false),
             'invalid' => (bool) $request->session()->get('cart_invalid', false),
-            'datesCorrected' => (bool) $request->session()->get('cart_dates_corrected', false),
+            'datesCorrected' => $request->session()->get('cart_dates_corrected'),
+            'datesRefused' => $request->session()->get('cart_dates_refused'),
             'cartUrl' => StorefrontUrl::path(app()->getLocale(), 'cart'),
             'homeUrl' => StorefrontUrl::path(app()->getLocale()),
             'checkoutUrl' => StorefrontUrl::path(app()->getLocale(), 'checkout'),
@@ -61,7 +64,7 @@ class CartController extends StorefrontController
         ])->passes();
 
         $product = $valid
-            ? CatalogueProduct::query()->where('is_published', true)->where('slug', (string) $request->input('product'))->first()
+            ? CatalogueProduct::query()->with('tariff.tiers')->where('is_published', true)->where('slug', (string) $request->input('product'))->first()
             : null;
 
         if ($product === null) {
@@ -70,9 +73,20 @@ class CartController extends StorefrontController
 
         // P-387: the page's script has already put corrected dates in the fields; this is the same rule for a
         // request that did not pass through it. The cart says so, and the request goes through either way.
-        $dates = PastDates::fix((string) $request->input('from'), (string) $request->input('to'));
+        // P-454: the same rule for the open days and the weekend minimum, and with `auto_correct_dates` off the line is refused with the reason.
+        try {
+            $dates = RentalDates::normalize(
+                (string) $request->input('from'),
+                (string) $request->input('to'),
+                (new TariffFactory)->make($product->tariff)->isWeekendEnabled(),
+            );
+        } catch (DateRefused $refused) {
+            $request->session()->flash('cart_dates_refused', $refused->reason);
+
+            return $this->back($request, false);
+        }
         if ($dates['corrected']) {
-            $request->session()->flash('cart_dates_corrected', true);
+            $request->session()->flash('cart_dates_corrected', $dates['reason']);
         }
 
         (new CartStore($request->session()))->add($product->id, $dates['from'], $dates['to'], (int) $request->input('quantity'));

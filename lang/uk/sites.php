@@ -29,6 +29,12 @@ return [
         'closed_chosen' => 'Одна з обраних дат — неробоча.',
         // P-387: legacy's `message_past_corrected` (lib/config/messages.php, `pastCorrected`), word for word.
         'past_corrected' => 'Неможливо оформити оренду на минулі дати. Ми перенесли вибраний період на найближчі доступні дати.',
+        // P-454: legacy's messages (lib/config/messages.php: `schedule`, `weekend`, `pastRejected`, `weekendDisabled`, `scheduleDisabled`), word for word with the weekend's days filled in (Fri -> Mon, 2 days: WeekendRule).
+        'schedule_corrected' => 'Вибрана дата недоступна. Ми перенесли період на найближчі робочі дні.',
+        'weekend_corrected' => 'Зверніть увагу: у вихідні спорядження можна орендувати щонайменше на 2 дні. Ми автоматично вибрали період із п’ятниці до понеділка за тарифом Weekend — ви сплачуєте лише за 2 дні.',
+        'past_rejected' => 'Неможливо оформити оренду на минулі дати. Оберіть доступний майбутній період.',
+        'weekend_rejected' => 'У вихідні спорядження можна орендувати щонайменше на 2 дні. Оберіть повний період акції Weekend.',
+        'schedule_rejected' => 'Вибрана дата недоступна за графіком прокату. Оберіть інший робочий день.',
         'invalid' => 'Перевірте дати й кількість.',
         'failed' => 'Не вдалося розрахувати. Спробуйте ще раз.',
         'not_found' => 'Товар не знайдено.',
