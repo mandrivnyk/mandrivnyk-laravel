@@ -46,6 +46,10 @@ use Illuminate\Support\Facades\Storage;
  *   **33 differ and are known**: production prints the core's raw `shop_product.price`, the price of the product's
  *   MAIN variant, which on these is the new one (302: production 5190, used 3700), while the page - and the owner,
  *   P-448 - speak of the second-hand price. The card says what the page says.
+ *   **A deliberate departure, decided by the owner after the measurement (2026-10-24), not a debt: these 66 pages (33
+ *   products x 2 languages, `sites:snapshot:content` "product:price:amount differs: product 66") differ from production
+ *   for good.** The reason, in his words: the tag advertises what the buyer CAN BUY from the page (P-447), not the price
+ *   of a variant that is not on sale. Do not "bring it to production" - that would break P-447.
  * - `og:video` is the product's `video_url`, when it has one: 41 products, the same 41 production prints (82 pages).
  *
  * **Still different from production, named (P-448 did not touch them).** `og:description` of a product: production

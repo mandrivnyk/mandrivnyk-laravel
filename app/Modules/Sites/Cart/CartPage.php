@@ -67,6 +67,9 @@ final class CartPage
 
             $lines[] = [
                 'id' => (string) $id,
+                // P-448: deliberately the page's rental name ("Прокат тримісного намету ..."), NOT itemName(): this is the
+                // RENTAL cart, and it shows what the person chose on the rental page. Only the sale cart
+                // (SaleCartPage) shows the plain name of the thing. Not an oversight; do not "fix" it.
                 'name' => (new ProductPage($product, $this->locale))->name(),
                 'url' => StorefrontUrl::catalogue($this->locale, 'product', $product->slug),
                 'image' => $product->images->first(),

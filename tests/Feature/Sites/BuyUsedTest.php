@@ -506,4 +506,27 @@ class BuyUsedTest extends TestCase
 
         $this->assertSame('Товар bu-tent (Б/У)', $line->fresh()->name_snapshot, 'what the order called the thing on its day stays');
     }
+
+    public function test_the_cart_and_the_confirmation_show_the_name_the_order_line_will_remember(): void
+    {
+        $this->plainNames('bu-tent', 'Намет простий', 'Палатка простая');
+        $this->plainNames('bu-bag', null, null);
+
+        $this->buy('bu-tent');
+        $this->buy('bu-bag');
+        $this->get($this->at('/cart/'))->assertSee('Намет простий')->assertSee('Товар bu-bag');
+        $this->post($this->at('/checkout/'), ['name' => 'Тест Покупець', 'phone' => '+38 (050) 123-45-67', 'email' => ''])->assertStatus(303);
+        $this->post($this->at('/checkout/delivery/'), ['method' => 'pickup'])->assertStatus(303);
+        $confirm = $this->get($this->at('/checkout/confirm/'))->assertOk();
+
+        $shown = collect((new \App\Modules\Sites\Cart\SaleCartPage($this->app->make(\App\Modules\Sites\Cart\SaleCartStore::class), 'uk'))->lines())->pluck('name')->all();
+        $this->assertSame(['Намет простий', 'Товар bu-bag'], $shown);
+        foreach ($shown as $name) {
+            $confirm->assertSee($name);
+        }
+        $this->walk()->assertRedirect($this->at('/checkout/success/'));
+
+        $remembered = OrderItem::query()->where('kind', 'sale')->orderBy('id')->pluck('name_snapshot')->all();
+        $this->assertSame(array_map(fn ($n) => $n.' (Б/У)', $shown), $remembered, 'the cart and the order line read the same');
+    }
 }

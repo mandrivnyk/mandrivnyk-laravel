@@ -2,9 +2,9 @@
 
 namespace App\Modules\Sites\Cart;
 
+use App\Modules\Orders\Actions\OrderLineParser;
 use App\Modules\Orders\Sale\UsedForSale;
 use App\Modules\Rental\Models\CatalogueProductVariant;
-use App\Modules\Sites\Catalogue\ProductPage;
 use App\Modules\Sites\Support\StorefrontUrl;
 
 /**
@@ -40,7 +40,9 @@ final class SaleCartPage
             }
             $lines[] = [
                 'id' => $id,
-                'name' => (new ProductPage($variant->product, $this->locale))->name(),
+                // P-448: the name of the thing, with the same fallback the order line remembers; the cart and the
+                // order must not read differently (BuyUsedTest compares the two sources).
+                'name' => OrderLineParser::itemNameSnapshot($variant->product, $this->locale),
                 'url' => StorefrontUrl::catalogue($this->locale, 'product', $variant->product->slug),
                 'image' => $variant->product->images->first(),
                 'price' => (int) round((float) $variant->price),
