@@ -184,3 +184,43 @@ redirect /admin ->   http://prokat.mandrivnyk.test/admin/login
   не повертає.
 - **Лист відновлення пароля** перевірено лише тестом; очима дивились лист підтвердження.
 - **`tools/verify.sh`** не ганявся в агентському оточенні.
+
+## Звірено 24.10 на прохання власника: `SESSION_SECURE_COOKIE` і розділ 8
+
+**Розбіжність справжня, і вона в документі, а не в коді.** Розділ 8 і `.env.production.example`
+радили «ввімкнути `SESSION_SECURE_COOKIE=true` **разом** із TLS» — тобто обіцяли роботу, яку система
+робить сама.
+
+**Як це влаштовано** (прочитано в коді, не вгадано): `config/session.php` віддає
+`env('SESSION_SECURE_COOKIE')`, тобто **`null`**, коли змінної немає; `StartSession` передає цей
+`null` далі як є; а `Symfony\Component\HttpFoundation\Response::prepare()` робить
+
+```php
+if ($request->isSecure()) {
+    foreach ($headers->getCookies() as $cookie) { $cookie->setSecureDefault(true); }
+}
+```
+
+і `Cookie::isSecure()` повертає `$this->secure ?? $this->secureDefault`. Отже прапорець зʼявляється
+**сам**.
+
+**Заміряно справжніми запитами** (пробний сервер у контейнері, `TRUSTED_PROXIES=127.0.0.1`, змінної
+`SESSION_SECURE_COOKIE` немає ніде):
+
+```
+без X-Forwarded-Proto   Set-Cookie: mandrivnyk-session=…; path=/; httponly; samesite=lax
+з  X-Forwarded-Proto    Set-Cookie: mandrivnyk-session=…; path=/; secure; httponly; samesite=lax
+```
+
+**Але порада лишається — з іншої причини, і це головне.** Автоматичний прапорець **залежить від
+довіри до проксі**: якщо `TRUSTED_PROXIES` порожній або вказує не ту адресу, застосунок за HTTPS
+бачить `http` і віддає cookie сесії **без `secure` — мовчки**. Явна змінна цієї залежності не має.
+Тому її виставляють **після** того, як TLS став і перший запит крізь нього показав `https://` у
+`rel="canonical"`.
+
+**Раніше за TLS не вмикати** — браузер не поверне таку cookie по `http`. Це ж пояснює `419` на
+першому прогоні реєстрації в цій картці: запит із `X-Forwarded-Proto: https` дістав `secure`-cookie,
+якої наступний запит по `http` уже не ніс. Причина була не в CSRF.
+
+Розділ 8 і шаблон переписані під цей замір; збірка після правки — **4 398 тестів, 41 208 перевірок,
+нуль падінь**.
