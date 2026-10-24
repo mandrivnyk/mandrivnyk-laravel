@@ -508,6 +508,7 @@
 | P-451 | [Вітрина без меню каталогу](P-451-the-storefront-has-no-catalogue-menu.md) | porter | todo |
 | P-452 | [Лого, значки і кольори](P-452-the-storefront-does-not-look-like-the-shop.md) | porter | todo |
 | P-453 | [Пошук по вітрині](P-453-nothing-can-be-found-on-the-storefront.md) | porter | todo |
+| P-454 | [Правила дат оренди](P-454-the-rental-date-rules-were-never-ported.md) | porter | todo |
 
 ## Порядок роботи
 
