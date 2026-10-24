@@ -207,7 +207,52 @@ class ProductCardTest extends DuskTestCase
 
             $browser->scrollIntoView('.tariff')->screenshot('p446-tariff-375');
             $inside = $browser->script("const r = document.querySelector('.tariff').getBoundingClientRect(); return [r.height < window.innerHeight];")[0][0];
-            $this->assertTrue($inside, 'the whole tariff fits one 812 px screen: no scrolling to read a price');
+            $this->assertTrue($inside, 'the tariff block is shorter than one 812 px screen (its HEIGHT; how far down the page it starts is the next test)');
+        });
+    }
+
+    /**
+     * P-446, the owner's own criterion: "no scrolling to read a price". That is a DISTANCE from the top of the page, not the
+     * height of the block. Measured at 375 x 812 with 28 photos (the owner's product: 7 rows of thumbnails, price at 1413 px) and
+     * with one photo (615 px, must not get worse). "Before" is the same page with the old wall of thumbnails put back by a style.
+     */
+    public function test_the_price_is_on_the_first_screen_however_many_photos_there_are(): void
+    {
+        $this->productWithPhotos('p446-many28', 28, tiers: 14);
+        $this->productWithPhotos('p446-single', 1, tiers: 14);
+
+        $this->browse(function (Browser $browser) {
+            $this->viewport($browser, 375, 812);
+            // The distance of the first price (the first tier's amount) from the top of the DOCUMENT, and the bottom of it: the number a person scrolls to.
+            $price = <<<'JS'
+                const cell = document.querySelector('.tariff td');
+                const r = cell.getBoundingClientRect();
+                return [{top: Math.round(r.top + window.scrollY), bottom: Math.round(r.bottom + window.scrollY), scroll: document.documentElement.scrollWidth, strip: Math.round(document.querySelector('.gallery').getBoundingClientRect().height)}];
+            JS;
+
+            $browser->visit($this->page('p446-single'))->assertPresent('.tariff td');
+            $single = $browser->script($price)[0][0];
+
+            $browser->visit($this->page('p446-many28'))->assertPresent('.tariff td');
+            $after = $browser->script($price)[0][0];
+            $browser->screenshot('p446-price-375-28photos');
+
+            $browser->script(<<<'JS'
+                const style = document.createElement('style');
+                style.id = 'p446-wall';
+                style.textContent = '.gallery{display:flex!important;flex-wrap:wrap!important;overflow:visible!important;container-type:normal!important}.gallery>li{flex:0 0 72px!important;grid-row:auto!important}.gallery>li.is-active{flex:0 0 100%!important;position:static!important;width:auto!important;order:-1!important}';
+                document.head.appendChild(style);
+            JS);
+            $before = $browser->script($price)[0][0];
+            $browser->script("document.getElementById('p446-wall').remove();");
+
+            fwrite(STDERR, sprintf("\nP-446 price at 375 px: 28 photos before %d px (list %d px), after %d px (list %d px); one photo %d px\n", $before['top'], $before['strip'], $after['top'], $after['strip'], $single['top']));
+
+            $this->assertGreaterThan(1000, $before['top'], 'the check is real: with the wall of thumbnails the price is far below the first screen');
+            $this->assertLessThanOrEqual(375, $after['scroll'], 'the page does not slide sideways');
+            $this->assertLessThan(812, $after['bottom'], '28 photos: the price is read on the first 812 px screen, no scrolling for it');
+            $this->assertLessThanOrEqual(615, $single['top'], 'one photo: the price is no further down than it was (615 px)');
+            $this->assertLessThanOrEqual($single['top'] + 150, $after['top'], '28 photos cost one row of thumbnails, not seven');
         });
     }
 }

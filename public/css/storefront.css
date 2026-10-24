@@ -116,6 +116,20 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .gallery-lightbox__prev { top: 50%; left: 6px; margin-top: -22px; }
 .gallery-lightbox__next { top: 50%; right: 6px; margin-top: -22px; }
 .gallery-lock { overflow: hidden; }
+/*
+ * P-446 (the owner's measure, 28 photos at 375 px: the strip of thumbnails was 552 px and the price sat at 1413 px, 1.7 screens
+ * down). Production's gallery (legacy theme supreme, product.html + product.js) is ONE row of thumbnails in a slick carousel,
+ * infinite: false, three at a time on a phone, with arrows - never a wall of rows. Same here, without a library: from six photos
+ * on, at phone width, the <ul> becomes a grid of two rows (the big photo; one row of 72 px thumbnails) that scrolls sideways by
+ * a finger. The big photo spans five columns (5 x 72 + 4 x 8 = 392 px, a little wider than the phone, so the fifth thumbnail is
+ * cut by the edge and shows there is more), is exactly as wide as the list (100cqw) and sticks to its left edge, so it stays put
+ * while the row under it moves. Up to five photos nothing changes: one or two rows, as before.
+ */
+@media (max-width: 640px) {
+    .gallery:has(> li:nth-child(6)) { display: grid; grid-auto-flow: column; grid-auto-columns: 72px; grid-template-rows: auto auto; align-content: start; container-type: inline-size; overflow-x: auto; scrollbar-width: thin; }
+    .gallery:has(> li:nth-child(6)) > li { grid-row: 2; }
+    .gallery:has(> li:nth-child(6)) > li.is-active { grid-row: 1; grid-column: 1 / span 5; position: sticky; left: 0; width: 100cqw; }
+}
 @media (max-width: 640px) {
     .gallery-lightbox { padding: 56px 8px 68px; }
     .gallery-lightbox__prev, .gallery-lightbox__next { top: auto; bottom: 12px; margin-top: 0; }
