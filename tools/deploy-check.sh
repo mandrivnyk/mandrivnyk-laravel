@@ -74,6 +74,17 @@ check_env() {
         '') ;;
         *) warn "APP_URL is not https: links in letters will be http; fine only until TLS stands (docs/deployment.md, section 8)" ;;
     esac
+    # P-442: whose X-Forwarded-Proto the app believes. The check sees the .env, not the proxy: it cannot tell that the
+    # address listed is the one the app container sees the proxy under - that is proved by the first request through TLS.
+    proxies="$(val TRUSTED_PROXIES)"
+    case "$proxies" in
+        *'*'*) bad "TRUSTED_PROXIES holds a wildcard: any caller could then print https or its own client address into a signed link" ;;
+        '') case "$(val APP_URL)" in
+                https://*) bad "APP_URL is https but TRUSTED_PROXIES is empty: the app would print http:// into canonical links and signed links of letters (docs/deployment.md, section 8)" ;;
+                *) warn "TRUSTED_PROXIES is empty: fine until a TLS proxy stands; name it before (docs/deployment.md, section 8)" ;;
+            esac ;;
+        *) ok "TRUSTED_PROXIES names $(printf '%s' "$proxies" | tr ',' '\n' | grep -c .) address(es)" ;;
+    esac
     [ -n "$(val NOVA_POSHTA_API_KEY)" ] && ok "NOVA_POSHTA_API_KEY is set" \
         || warn "NOVA_POSHTA_API_KEY is empty: the checkout asks for the branch as plain text, the night load does not run"
     if [ -n "$(val TELEGRAM_BOT_TOKEN)" ] && [ -n "$(val TELEGRAM_CHAT_ID)" ]; then ok "Telegram token and chat are set"

@@ -14,7 +14,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // P-442: WHOM to believe comes from config/trustedproxy.php (the framework reads
+        // `trustedproxy.proxies` itself, so it survives `config:cache`; an empty list trusts nobody).
+        // WHICH headers is fixed here - the config is not loaded yet at this point.
+        $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR
+            | Request::HEADER_X_FORWARDED_PORT
+            | Request::HEADER_X_FORWARDED_PROTO);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // P-209: a screen whose table does not exist yet (its migration waits) says so in words.
