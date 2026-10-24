@@ -77,6 +77,15 @@ final class RentalDates
         return ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'corrected' => $reason !== null, 'reason' => $reason];
     }
 
+    /**
+     * P-455: the earliest day a visitor can pick up on - today when the shop is open today, else the next open day. The same
+     * `$earliest` that {@see normalize()} moves a past period to, so a field filled with it is never corrected.
+     */
+    public static function earliest(): string
+    {
+        return self::nextOpenDay(ShopTime::today())->toDateString();
+    }
+
     /** The key under `sites.calculator.*` of the sentence that tells the visitor why the dates were moved. */
     public static function noticeKey(string $reason): string
     {

@@ -1,4 +1,5 @@
-{{-- P-340: the rental calculator. Variables: $hasUsedPrice (P-389), $url (where it asks: POST, answers five numbers), $closedDates
+{{-- P-455: `data-earliest` (the first day that can be picked up) and `data-working-days` (Carbon weekdays) let the script fill the pickup field and check the dates it remembers; the server still judges every period.
+     P-340: the rental calculator. Variables: $hasUsedPrice (P-389), $url (where it asks: POST, answers five numbers), $closedDates
      (list of Y-m-d, the shop's own closed dates, identical on every product page). It asks for a price and
      nothing else: no field here reads or shows the park (ADR 0010). Without JavaScript the form is simply
      inert. Words for the script travel as data attributes, in the page's language. --}}
@@ -11,6 +12,8 @@
          data-calculator
          data-url="{{ $url }}"
          data-closed-dates="{{ json_encode($closedDates) }}"
+         data-earliest="{{ \App\Modules\Sites\Support\RentalDates::earliest() }}"
+         data-working-days="{{ json_encode(\App\Modules\Rental\Calendar\DateRules::WORKING_DAYS) }}"
          data-currency="{{ __('sites.calculator.currency') }}"
          data-text-weekend="{{ __('sites.calculator.weekend') }}"
          data-text-past="{{ __('sites.calculator.past_corrected') }}"
