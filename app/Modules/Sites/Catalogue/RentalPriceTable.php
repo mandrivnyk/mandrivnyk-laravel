@@ -55,6 +55,11 @@ use Illuminate\Support\Facades\DB;
  *    engine (production has 4 values shared by 2 to 36 categories, measured 2026-10-21).
  * Rules 3 and 4 are ours: legacy's column is never null in production and has a default of 100.
  *
+ * **The home page (P-456).** Legacy's `home.html` calls `showProkatPricesTable()` with no category: the
+ * filter is off and every category that is not excluded is a block, in the same order (`sort_price_table`),
+ * under the same minimum. Here that is `new RentalPriceTable(null, $locale)`: same class, same rule.
+ * Legacy wraps the call in `{if !$wa->isMobile()}`; we have no device detection, so every visitor gets it.
+ *
  * **Not ported:** the 24-hour file cache (`price-table-v9-*`; the build time is measured in P-391, no cache).
  * Nothing here reads the park's stock or bookings (ADR 0010).
  */
@@ -62,7 +67,7 @@ final class RentalPriceTable
 {
     public const DAYS = 7;
 
-    public function __construct(private readonly CatalogueCategory $category, private readonly string $locale) {}
+    public function __construct(private readonly ?CatalogueCategory $category, private readonly string $locale) {}
 
     /**
      * @return ?array{
@@ -74,20 +79,22 @@ final class RentalPriceTable
     {
         $settings = (array) config('sites.prokat.price_table');
 
-        if (in_array($this->category->slug, (array) ($settings['excluded_categories'] ?? []), true)) {
+        if ($this->category !== null && in_array($this->category->slug, (array) ($settings['excluded_categories'] ?? []), true)) {
             return null;
         }
 
         $categories = CatalogueCategory::query()
             ->with('translations')
-            ->where(fn ($q) => $q->where('id', $this->category->id)->orWhere(
-                fn ($q) => $q->where('parent_id', $this->category->id)
-                    ->where('is_active', true)
-                    ->whereNotIn('slug', CategoryListing::closedSlugs()),
-            ))
+            ->where(fn ($q) => $this->category === null
+                ? $q->where('is_active', true)->whereNotIn('slug', CategoryListing::closedSlugs())
+                : $q->where('id', $this->category->id)->orWhere(
+                    fn ($q) => $q->where('parent_id', $this->category->id)
+                        ->where('is_active', true)
+                        ->whereNotIn('slug', CategoryListing::closedSlugs()),
+                ))
             ->get()
             ->sortBy([
-                fn ($a, $b) => ($b->id === $this->category->id) <=> ($a->id === $this->category->id),
+                fn ($a, $b) => ($b->id === $this->category?->id) <=> ($a->id === $this->category?->id),
                 fn ($a, $b) => ($a->price_table_order === null) <=> ($b->price_table_order === null),
                 ['price_table_order', 'asc'],
                 ['id', 'asc'],

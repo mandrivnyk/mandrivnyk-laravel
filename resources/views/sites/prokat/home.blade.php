@@ -1,5 +1,5 @@
 {{-- P-326: the home page. Variables: $jsonLd (App\Modules\Sites\Seo\HomeJsonLd), $services (title, body, body2, url), $intents (url, title, text),
-     $rootCategories and $popularCategories (name, url, image), $collections (heading, products as in a category
+     $rootCategories and $popularCategories (name, url, image), $priceTable (RentalPriceTable::build() with no category, or null), $collections (heading, products as in a category
      listing), $faq (title, items [question, answer html, answer text], link; null where the language has none).
      Nothing here may touch the park's stock or bookings (ADR 0010). --}}
 @extends('sites.prokat.layouts.app', ['title' => __('sites.home.title'), 'description' => __('sites.home.description')])
@@ -43,6 +43,10 @@
                 @include('sites.prokat.partials.home-category', ['category' => $category])
             @endforeach
         </ul>
+    @endif
+
+    @if ($priceTable !== null)
+        @include('sites.prokat.partials.price-table', ['table' => $priceTable])
     @endif
 
     @foreach ($collections as $collection)

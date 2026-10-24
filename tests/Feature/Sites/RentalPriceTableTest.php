@@ -388,4 +388,75 @@ class RentalPriceTableTest extends TestCase
         $this->assertStringContainsString('keep-a', $table);
         $this->assertStringNotContainsString('root-a', $table, 'shopProkat.plugin.php:1022-1024');
     }
+
+    /**
+     * P-456: legacy's `home.html` calls `showProkatPricesTable()` with no category. Every category
+     * that is not excluded is a block, whatever its parent; the minimum is the same four.
+     */
+    public function test_the_home_page_holds_every_category_and_the_same_minimum_as_a_category(): void
+    {
+        $a = $this->category('home-a');
+        $b = $this->category('home-b');
+        $this->priced($a, 'ha-1');
+        $this->priced($a, 'ha-2');
+        $this->priced($b, 'hb-1');
+
+        $this->assertSame('', $this->table($this->get($this->at('/'))->assertOk()->getContent()), '3 products: no table, as on a category');
+
+        $this->priced($b, 'hb-2');
+        $table = $this->table($this->get($this->at('/'))->assertOk()->getContent());
+
+        $this->assertNotSame('', $table, '4 products: the table');
+        foreach (['ha-1', 'ha-2', 'hb-1', 'hb-2'] as $slug) {
+            $this->assertStringContainsString("/product/{$slug}/", $table);
+        }
+        $this->assertStringNotContainsString('rental-price-table__toggle"', $table, 'at the minimum: no fold, as on a category');
+
+        $this->priced($b, 'hb-3');
+        $this->assertStringContainsString('rental-price-table__toggle"', $this->table($this->get($this->at('/'))->getContent()));
+    }
+
+    public function test_the_home_page_skips_the_excluded_category_and_the_closed_and_follows_the_order_of_the_blocks(): void
+    {
+        config(['sites.prokat.price_table.minimum_products' => 1]);
+        $first = $this->category('home-first');
+        $second = $this->category('home-second');
+        $root = $this->category('prokat-turisticheskogo-snaryazheniya-Kiev');
+        $off = $this->category('home-off', active: false);
+        $first->update(['price_table_order' => 20]);
+        $second->update(['price_table_order' => 10]);
+        foreach ([$first, $second, $root, $off] as $category) {
+            $this->priced($category, 'in-'.$category->slug);
+        }
+
+        $table = $this->table($this->get($this->at('/'))->getContent());
+        preg_match_all('~<h3><a href="/category/([^"/]+)/"~', $table, $m);
+
+        $this->assertSame(['home-second', 'home-first'], $m[1]);
+    }
+
+    public function test_the_russian_home_page_has_the_table_in_russian(): void
+    {
+        $category = $this->category('home-ru');
+        $this->many($category, 4);
+
+        $table = $this->table($this->get($this->at('/ru/'))->assertOk()->getContent());
+
+        $this->assertStringContainsString('Цены аренды снаряжения в Киеве', $table);
+        $this->assertStringContainsString('/ru/product/', $table);
+    }
+
+    public function test_the_category_page_still_holds_only_its_own_blocks_when_the_home_page_has_a_table(): void
+    {
+        config(['sites.prokat.price_table.minimum_products' => 1]);
+        $mine = $this->category('mine');
+        $other = $this->category('other');
+        $this->priced($mine, 'mine-1');
+        $this->priced($other, 'other-1');
+
+        $this->assertStringContainsString('other-1', $this->table($this->get($this->at('/'))->getContent()));
+        $category = $this->table($this->get($this->at('/category/mine/'))->getContent());
+        $this->assertStringContainsString('mine-1', $category);
+        $this->assertStringNotContainsString('other-1', $category);
+    }
 }
