@@ -505,6 +505,7 @@
 | P-448 | [Картка соцмереж за продакшном](P-448-the-social-card-follows-production.md) | porter | in progress |
 | P-449 | [Одночасні заявки падають](P-449-two-at-once-and-one-sees-an-error.md) | porter | todo |
 | P-450 | [Ціна оренди за згином](P-450-the-rental-price-sits-below-the-fold.md) | porter | todo |
+| P-451 | [Вітрина без меню каталогу](P-451-the-storefront-has-no-catalogue-menu.md) | porter | todo |
 
 ## Порядок роботи
 
