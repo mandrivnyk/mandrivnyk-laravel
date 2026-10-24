@@ -192,6 +192,6 @@ esac
 
 echo
 if [ "$fails" -eq 0 ]; then echo "deploy-check: no FAIL"; else echo "deploy-check: $fails FAIL"; fi
-echo "Not checked here, and cannot be from inside the machine: TLS and the firewall from outside, the DNS, where the letter lands"
-echo "(inbox or spam), backups. They are named in docs/deployment.md, section 10."
+echo "Not checked here, and cannot be from inside the machine: TLS and the firewall from outside, the DNS, where the letter"
+echo "lands (inbox or spam). They are named in docs/deployment.md, section 10."
 [ "$fails" -eq 0 ]
