@@ -16,6 +16,7 @@ use App\Modules\Sites\Http\Controllers\Prokat\RetiredBlogAddressController;
 use App\Modules\Sites\Http\Controllers\Prokat\RetiredLandingAddressController;
 use App\Modules\Sites\Http\Controllers\Prokat\RetiredPageAddressController;
 use App\Modules\Sites\Http\Controllers\Prokat\RetiredTagAddressController;
+use App\Modules\Sites\Http\Controllers\Prokat\SearchController;
 use App\Modules\Sites\Http\Controllers\Prokat\SitemapController;
 use App\Modules\Sites\Http\Controllers\Prokat\StaticPageController;
 use App\Modules\Sites\Http\Controllers\Prokat\TagController;
@@ -59,6 +60,8 @@ foreach ((array) config('sites.locales') as $locale => $prefix) {
             Route::get('tag/{tag}', TagController::class)->name('tag');
             // P-345: the brand archives production sends to a category (RetiredTagAddresses). Any other brand is a 404: there is no brand page.
             Route::get('brand/{brand}', RetiredTagAddressController::class)->where('brand', '[^/]+')->name('brand');
+            // P-453: the search; the word is in the query string, as in production. Before the static-page route, which would take `search` for a page.
+            Route::get('search', SearchController::class)->name('search');
             // P-340: the only route that answers a question - what a rental costs - and not with a page.
             Route::post('product/{slug}/calculate', CalculateController::class)->name('calculate');
             // P-341: the cart, the only pages with a session (SitesServiceProvider). Before the static-page route.

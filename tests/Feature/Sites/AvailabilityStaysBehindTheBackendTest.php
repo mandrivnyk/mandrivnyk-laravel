@@ -762,6 +762,14 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
             }
         }
 
+        // P-453: the search has no parameter in its address (the word is in the query string), so the walk meets it without help -
+        // but empty. It is walked FULL: the word is in the names of both fleet models, so the page lists their cards.
+        $this->assertContains('/search/', $addresses);
+        $this->assertContains('/ru/search/', $addresses);
+        foreach (['/search/', '/ru/search/'] as $search) {
+            $addresses[] = $search.'?query=guard';
+        }
+
         // The second seeded product is a counted model; its page is reached through the same route.
         $addresses[] = '/product/guard-counted/';
         $addresses[] = '/ru/product/guard-counted/';
@@ -940,6 +948,12 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
                     $this->assertStringContainsString('/product/guard-tracked/', $body, "{$path} was walked without its list");
                     $this->assertStringContainsString('/product/guard-counted/', $body);
                     $tagPages++;
+                }
+
+                // P-453: the search met with a word: both fleet models in the list, not the frame that asks for a word.
+                if (str_contains($path, '/search/?query=guard') && $headers === []) {
+                    $this->assertStringContainsString('/product/guard-tracked/', $body, "{$path} was walked without its list");
+                    $this->assertStringContainsString('/product/guard-counted/', $body);
                 }
 
                 // P-342: every step of the checkout met with its content, not with a redirect to an earlier step.

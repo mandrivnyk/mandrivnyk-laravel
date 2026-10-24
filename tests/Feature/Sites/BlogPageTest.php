@@ -183,7 +183,10 @@ class BlogPageTest extends TestCase
         $this->assertStringNotContainsString('COMMENT-BODY', $body);
         $this->assertStringNotContainsString('COMMENTER-NAME', $body);
         $this->assertStringNotContainsString('DELETED-BODY', $body);
-        $this->assertStringNotContainsString('<form', $body);
+        // P-453: the header of EVERY page now holds the search form, so "no form at all" became "no form but that one": the post takes
+        // nothing from a reader (no comment form, no textarea, no POST), and the only <form> is the search, a GET to /search/.
+        $this->assertSame(1, substr_count($body, '<form'));
+        $this->assertStringContainsString('<form class="site-search" role="search" method="get" action="/search/">', $body);
         $this->assertStringNotContainsString('<textarea', $body);
         $this->post_forbids('/'.self::UK.'/a-post/');
         $this->assertStringContainsString('<link rel="canonical" href="http://'.config('sites.prokat.host').'/'.self::UK.'/a-post/">', $body);

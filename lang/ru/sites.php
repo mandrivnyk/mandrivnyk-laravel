@@ -14,6 +14,20 @@ return [
     'menu' => ['home' => 'Главная'],
     'language' => ['uk' => 'Українська', 'ru' => 'Русский'],
     'category' => ['empty' => 'В этой категории пока нет товаров.', 'currency' => 'грн'],
+    // P-453: the search. The title, the heading and the line for nothing found are production's own, word for word (measured 2026-10-24).
+    'search' => [
+        'title' => ':query — Туристический прокат Mandrivnyk в Киеве — аренда снаряжения',
+        'title_empty' => 'Поиск — Туристический прокат Mandrivnyk в Киеве',
+        'h1' => 'По запросу ":query"',
+        'h1_empty' => 'Поиск',
+        'ask' => 'Введите слово, которое ищете: название вещи, бренд или категорию.',
+        'none' => 'Не найдено ни одного товара.',
+        'hint' => 'Попробуйте слово покороче или его начало, например «палатка» вместо «двухместная палатка Tramp», или посмотрите каталог.',
+        'count' => 'Найдено товаров: :count',
+        'placeholder' => 'Поиск',
+        'button' => 'Искать',
+        'label' => 'Поиск по сайту',
+    ],
     // P-344: legacy's search.html says "No products were found." on a tag page with nothing to list.
     'tag' => ['empty' => 'Товаров не найдено.'],
     'calculator' => [

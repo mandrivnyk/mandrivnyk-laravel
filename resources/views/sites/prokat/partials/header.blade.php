@@ -26,6 +26,11 @@
             <a href="{{ \App\Modules\Sites\Support\StorefrontUrl::path(app()->getLocale(), 'account/login') }}">{{ __('sites.account.login') }}</a>
         @endif
     </nav>
+    {{-- P-453: the search, a GET form to production's own address. Its own node between the account and the language switch: the navs are pinned word for word by tests, and on a wide screen it fits the row between them; on a phone CSS puts it after the language switch (`order`), where it shares that row, so the first screen of a product still holds its price (P-450). The button is an icon (a mask, as the cart's and the person's, P-452) with the word in its aria-label. --}}
+    <form class="site-search" role="search" method="get" action="{{ \App\Modules\Sites\Support\StorefrontUrl::path(app()->getLocale(), 'search') }}">
+        <input class="site-search__field" type="search" name="query" value="{{ request()->routeIs('prokat.*.search') ? \Illuminate\Support\Str::limit((string) (is_string(request()->query('query')) ? request()->query('query') : ''), 100, '') : '' }}" maxlength="100" autocomplete="off" placeholder="{{ __('sites.search.placeholder') }}" aria-label="{{ __('sites.search.label') }}">
+        <button class="site-search__button" aria-label="{{ __('sites.search.button') }}"></button>
+    </form>
     <nav aria-label="language">
         @foreach ($switch as $locale => $href)
             @if ($locale === app()->getLocale())

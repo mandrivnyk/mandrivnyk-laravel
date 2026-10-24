@@ -81,6 +81,8 @@ class ShopContactsInTheHeaderTest extends TestCase
             'sites.prokat.category' => '/category/ctc/',
             'sites.prokat.product' => '/product/ctc-tent/',
             'sites.prokat.tag' => '/tag/'.rawurlencode('мітка').'/',
+            // P-453: the page of a search result; the guard of the views on disk asks for every view, and the search is one.
+            'sites.prokat.search' => '/search/?query=%D0%BC%D1%96%D1%82%D0%BA%D0%B0',
             'sites.prokat.static-page' => '/pro-nas/',
             'sites.prokat.blog-index' => '/turistichniy-prokat-mandrivnyk/',
             'sites.prokat.blog-post' => '/turistichniy-prokat-mandrivnyk/a-post/',
@@ -139,7 +141,7 @@ class ShopContactsInTheHeaderTest extends TestCase
         $views = $this->viewsOnDisk();
 
         $this->assertSame($views, collect($openings)->keys()->sort()->values()->all(), 'the views on disk and the views opened here must be the same list');
-        $this->assertCount(23, $views, 'fifteen views on 2026-10-22 plus the six of the account (P-423) and the order page of the cabinet (P-424), and the claim form (P-426); the card said fourteen');
+        $this->assertCount(24, $views, 'fifteen views on 2026-10-22 plus the six of the account (P-423) and the order page of the cabinet (P-424), and the claim form (P-426), and the search (P-453); the card said fourteen');
 
         $shown = [];
         foreach ($openings as $view => $opening) {
