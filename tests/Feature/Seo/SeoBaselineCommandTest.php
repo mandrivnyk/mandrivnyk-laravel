@@ -68,7 +68,8 @@ class SeoBaselineCommandTest extends TestCase
                 '<html lang="uk-UA"><head><title>Намети</title>'
                 .'<link rel="canonical" href="'.self::BASE.'/category/prokat-arenda-palatok-kiev/">'
                 .'<script type="application/ld+json">{"@type":"ItemList"}</script>'
-                .'</head><body><h1>Прокат наметів</h1></body></html>',
+                .'<meta property="og:title" content="Намети для походу">'
+                .'</head><body><h1>Прокат наметів</h1><h2>Порівняння</h2><h3>Двомісні</h3></body></html>',
                 200
             ),
             self::BASE.'/ua/' => Http::response('', 301, ['Location' => self::BASE.'/']),
@@ -128,6 +129,11 @@ class SeoBaselineCommandTest extends TestCase
         $category = $byUrl[self::BASE.'/category/prokat-arenda-palatok-kiev/'];
         $this->assertSame(['ItemList'], $category['json_ld_types']);
         $this->assertSame('Прокат наметів', $category['h1']);
+        // P-445: the crawl records the card and the outline; a page that prints none records an empty object, not a missing key.
+        $this->assertSame(['og:title' => ['Намети для походу']], $category['og']);
+        $this->assertSame(['h2' => ['Порівняння'], 'h3' => ['Двомісні']], $category['headings']);
+        $this->assertSame([], $byUrl[self::BASE.'/']['og']);
+        $this->assertSame(['h2' => [], 'h3' => []], $byUrl[self::BASE.'/']['headings']);
 
         $this->assertSame(301, $byUrl[self::BASE.'/ua/']['status']);
         $this->assertSame(self::BASE.'/', $byUrl[self::BASE.'/ua/']['redirect_to']);
@@ -139,9 +145,10 @@ class SeoBaselineCommandTest extends TestCase
         $this->assertTrue($missing['noindex']);
         $this->assertSame('Сторінку не знайдено | Mandrivnyk', $missing['title']);
 
-        // Keys of a page object are sorted alphabetically, for a readable git diff.
+        // Keys of a page object are sorted alphabetically, for a readable git diff. P-445 added `headings` and `og`
+        // to what a crawl records; every other key is the one it always was.
         $this->assertSame(
-            ['canonical', 'h1', 'hreflang', 'json_ld_types', 'meta_description', 'noindex', 'redirect_to', 'status', 'text_length', 'title', 'url'],
+            ['canonical', 'h1', 'headings', 'hreflang', 'json_ld_types', 'meta_description', 'noindex', 'og', 'redirect_to', 'status', 'text_length', 'title', 'url'],
             array_keys($byUrl[self::BASE.'/'])
         );
     }

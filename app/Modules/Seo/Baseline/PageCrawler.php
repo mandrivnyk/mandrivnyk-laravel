@@ -57,6 +57,8 @@ class PageCrawler
             jsonLdTypes: $fields['json_ld_types'],
             noindex: $fields['noindex'],
             textLength: $fields['text_length'],
+            og: $fields['og'],
+            headings: $fields['headings'],
         );
     }
 }

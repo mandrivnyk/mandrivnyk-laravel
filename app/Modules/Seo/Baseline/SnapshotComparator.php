@@ -17,6 +17,10 @@ namespace App\Modules\Seo\Baseline;
  * - "JSON-LD type" flags a type that disappeared (blocking) separately from a type that
  *   is new (informational) — two categories, not one.
  * - "URL" flags a removed address (blocking) separately from a new one (informational).
+ * - (P-445) "social card" flags an `og:`/`twitter:` tag that disappeared, appeared or changed its value (blocking
+ *   for the first and the last, as for a title); "heading" flags an `<h2>`/`<h3>` that disappeared (blocking, as a
+ *   lost JSON-LD type) or appeared (informational). **A snapshot taken before P-445 has neither field (null), and a
+ *   page whose either side is null is skipped for it** - no record is not a record of nothing.
  */
 class SnapshotComparator
 {
@@ -33,6 +37,9 @@ class SnapshotComparator
         $jsonLdTypesLost = [];
         $jsonLdTypesAdded = [];
         $textDropped = [];
+        $cardChanges = [];
+        $headingsLost = [];
+        $headingsAdded = [];
 
         $commonUrls = array_intersect_key($beforePages, $afterPages);
         $urls = array_keys($commonUrls);
@@ -80,6 +87,31 @@ class SnapshotComparator
                 }
             }
 
+            if ($b->og !== null && $a->og !== null) {
+                foreach (array_unique([...array_keys($b->og), ...array_keys($a->og)]) as $key) {
+                    $was = $b->og[$key] ?? null;
+                    $now = $a->og[$key] ?? null;
+                    if ($was !== $now) {
+                        $cardChanges[] = ['url' => $url, 'tag' => $key, 'before' => $was === null ? null : implode(' | ', $was), 'after' => $now === null ? null : implode(' | ', $now)];
+                    }
+                }
+            }
+
+            if ($b->headings !== null && $a->headings !== null) {
+                foreach (['h2', 'h3'] as $level) {
+                    foreach (array_unique($b->headings[$level]) as $text) {
+                        if (! in_array($text, $a->headings[$level], true)) {
+                            $headingsLost[] = ['url' => $url, 'level' => $level, 'text' => $text];
+                        }
+                    }
+                    foreach (array_unique($a->headings[$level]) as $text) {
+                        if (! in_array($text, $b->headings[$level], true)) {
+                            $headingsAdded[] = ['url' => $url, 'level' => $level, 'text' => $text];
+                        }
+                    }
+                }
+            }
+
             if ($b->textLength > 0) {
                 $drop = ($b->textLength - $a->textLength) / $b->textLength;
                 if ($drop > 0.20) {
@@ -116,6 +148,9 @@ class SnapshotComparator
             textDropped: $textDropped,
             urlsAdded: $urlsAdded,
             jsonLdTypesAdded: $jsonLdTypesAdded,
+            cardChanges: $cardChanges,
+            headingsLost: $headingsLost,
+            headingsAdded: $headingsAdded,
         );
     }
 }

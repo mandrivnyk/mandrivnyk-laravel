@@ -95,6 +95,7 @@ use App\Modules\Seo\Console\Commands\SeoBaselineCompareCommand;
 use App\Modules\Sites\Console\Commands\SitesHiddenProductsCollectCommand;
 use App\Modules\Sites\Console\Commands\SitesHiddenProductsVerifyCommand;
 use App\Modules\Sites\Console\Commands\SitesSitemapVerifyCommand;
+use App\Modules\Sites\Console\Commands\SitesSnapshotContentCommand;
 use App\Modules\Sites\Console\Commands\SitesSnapshotParityCommand;
 use App\Support\DateInput;
 use App\Support\Migrations\PendingMigrations;
@@ -228,6 +229,7 @@ class AppServiceProvider extends ServiceProvider
                 LegacyDbOriginCommand::class,
                 SeoBaselineCommand::class,
                 SeoBaselineCompareCommand::class,
+                SitesSnapshotContentCommand::class,
                 SitesSnapshotParityCommand::class,
                 SitesSitemapVerifyCommand::class,
                 SitesHiddenProductsCollectCommand::class,

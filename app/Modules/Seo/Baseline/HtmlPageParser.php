@@ -23,6 +23,8 @@ class HtmlPageParser
      *     h1: ?string,
      *     json_ld_types: list<string>,
      *     noindex: bool,
+     *     og: array<string, list<string>>,
+     *     headings: array{h2: list<string>, h3: list<string>},
      *     text_length: int,
      * }
      */
@@ -57,6 +59,9 @@ class HtmlPageParser
             'h1' => $this->h1($document),
             'json_ld_types' => $this->jsonLdTypes($document),
             'noindex' => $this->isNoindex($xpath),
+            'og' => $this->socialTags($xpath),
+            // before text_length: that one strips nodes out of the document
+            'headings' => $this->headings($document),
             'text_length' => $this->textLength($document),
         ];
     }
@@ -70,6 +75,8 @@ class HtmlPageParser
      *     h1: ?string,
      *     json_ld_types: list<string>,
      *     noindex: bool,
+     *     og: array<string, list<string>>,
+     *     headings: array{h2: list<string>, h3: list<string>},
      *     text_length: int,
      * }
      */
@@ -83,6 +90,8 @@ class HtmlPageParser
             'h1' => null,
             'json_ld_types' => [],
             'noindex' => false,
+            'og' => [],
+            'headings' => ['h2' => [], 'h3' => []],
             'text_length' => 0,
         ];
     }
@@ -234,6 +243,57 @@ class HtmlPageParser
         }
 
         return str_contains(strtolower($content), 'noindex');
+    }
+
+    /**
+     * P-445: the tags a messenger reads to unfold a link - `<meta property="og:*">` and `product:*`, and
+     * `<meta name="twitter:*">`. Key => values, sorted by key and within a key (`og:locale:alternate`
+     * may repeat); a tag with an empty `content` is not a tag a messenger shows, so it is not kept.
+     *
+     * @return array<string, list<string>>
+     */
+    private function socialTags(DOMXPath $xpath): array
+    {
+        $found = [];
+        foreach ($xpath->query('//meta[@content]') ?: [] as $node) {
+            if (! $node instanceof DOMElement) {
+                continue;
+            }
+            $key = strtolower(trim($node->hasAttribute('property') ? $node->getAttribute('property') : $node->getAttribute('name')));
+            if (! (str_starts_with($key, 'og:') || str_starts_with($key, 'product:') || str_starts_with($key, 'twitter:'))) {
+                continue;
+            }
+            $value = $this->normalizeWhitespace($node->getAttribute('content'));
+            if ($value !== '') {
+                $found[$key][] = $value;
+            }
+        }
+        ksort($found, SORT_STRING);
+        foreach ($found as &$values) {
+            sort($values, SORT_STRING);
+        }
+
+        return $found;
+    }
+
+    /**
+     * P-445: the texts of `<h2>` and `<h3>` in document order - the outline a reader sees. `<h1>` has its own field.
+     *
+     * @return array{h2: list<string>, h3: list<string>}
+     */
+    private function headings(DOMDocument $document): array
+    {
+        $result = ['h2' => [], 'h3' => []];
+        foreach (array_keys($result) as $tag) {
+            foreach ($document->getElementsByTagName($tag) as $node) {
+                $text = $this->normalizeWhitespace($node->textContent);
+                if ($text !== '') {
+                    $result[$tag][] = $text;
+                }
+            }
+        }
+
+        return $result;
     }
 
     private function textLength(DOMDocument $document): int

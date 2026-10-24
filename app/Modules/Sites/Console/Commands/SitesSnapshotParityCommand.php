@@ -20,6 +20,11 @@ use Illuminate\Http\Request;
  * {@see KnownSnapshotDivergences} explains are listed, not failed. P-323: the unanswered and the extra addresses and the
  * pages that are not compared have their named lists ({@see KnownAddressGaps}) and fail the same way, and every number
  * of the output unfolds into addresses with `--list`.
+ *
+ * **What this command does not look at (P-445):** the `<h1>` of the pages that are not landings, the `og:`/`twitter:` card
+ * and the outline of `<h2>`/`<h3>` headings. A green run here says nothing about them - on 2026-10-24 it was green (zero
+ * unexplained) while every one of the 451 pages differed in one of the three. `sites:snapshot:content` holds the storefront
+ * against the snapshot on exactly those; it is red until each difference is closed or explained.
  */
 class SitesSnapshotParityCommand extends Command
 {

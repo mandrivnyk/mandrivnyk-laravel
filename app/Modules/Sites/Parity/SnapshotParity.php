@@ -20,7 +20,8 @@ use Closure;
  * category or a product missing from our data lands there too. It is not a mismatch, but it is
  * never hidden: callers see the list and its kinds.
  *
- * Text length is deliberately not compared: this is the frame.
+ * Text length is deliberately not compared: this is the frame. Nor are the `og:`/`twitter:` card, the `<h1>` of the pages
+ * that are not landings and the heading outline: {@see SnapshotContentParity} (P-445) holds those.
  *
  * **Known divergences (P-322).** A mismatch the named list {@see KnownSnapshotDivergences} explains - the same
  * address and exactly the same fields - is counted apart (`known`) and does not fail the run; the aim is zero

@@ -26,12 +26,15 @@ final class SnapshotDiff
         'titleOrH1Changes',
         'jsonLdTypesLost',
         'textDropped',
+        'cardChanges',
+        'headingsLost',
     ];
 
     /** @var list<string> property names that are reported but never block the exit code */
     private const INFORMATIONAL_PROPERTIES = [
         'urlsAdded',
         'jsonLdTypesAdded',
+        'headingsAdded',
     ];
 
     /**
@@ -45,6 +48,9 @@ final class SnapshotDiff
      * @param  list<array{url: string, before: int, after: int, percent: float}>  $textDropped
      * @param  list<array{url: string}>  $urlsAdded
      * @param  list<array{url: string, type: string}>  $jsonLdTypesAdded
+     * @param  list<array{url: string, tag: string, before: ?string, after: ?string}>  $cardChanges  P-445
+     * @param  list<array{url: string, level: string, text: string}>  $headingsLost  P-445
+     * @param  list<array{url: string, level: string, text: string}>  $headingsAdded  P-445
      */
     public function __construct(
         public readonly array $urlsRemoved = [],
@@ -57,6 +63,9 @@ final class SnapshotDiff
         public readonly array $textDropped = [],
         public readonly array $urlsAdded = [],
         public readonly array $jsonLdTypesAdded = [],
+        public readonly array $cardChanges = [],
+        public readonly array $headingsLost = [],
+        public readonly array $headingsAdded = [],
     ) {}
 
     public function hasBlockingChanges(): bool
@@ -113,11 +122,20 @@ final class SnapshotDiff
         $lines[] = $this->section('Text volume dropped more than 20% [blocking]', $this->textDropped, static function (array $c) {
             return sprintf('%s: %d -> %d chars (-%.1f%%)', $c['url'], $c['before'], $c['after'], $c['percent']);
         });
+        $lines[] = $this->section('Social card tag disappeared, appeared or changed [blocking]', $this->cardChanges, static function (array $c) {
+            return sprintf('%s [%s]: %s -> %s', $c['url'], $c['tag'], $c['before'] ?? '(none)', $c['after'] ?? '(none)');
+        });
+        $lines[] = $this->section('Heading disappeared [blocking]', $this->headingsLost, static function (array $c) {
+            return sprintf('%s [%s]: %s', $c['url'], $c['level'], $c['text']);
+        });
         $lines[] = $this->section('URL added [informational]', $this->urlsAdded, static function (array $c) {
             return $c['url'];
         });
         $lines[] = $this->section('JSON-LD type added [informational]', $this->jsonLdTypesAdded, static function (array $c) {
             return sprintf('%s: %s', $c['url'], $c['type']);
+        });
+        $lines[] = $this->section('Heading added [informational]', $this->headingsAdded, static function (array $c) {
+            return sprintf('%s [%s]: %s', $c['url'], $c['level'], $c['text']);
         });
 
         return implode("\n", array_filter($lines))."\n";
