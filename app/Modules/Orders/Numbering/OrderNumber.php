@@ -42,6 +42,32 @@ final class OrderNumber
         return $last === null ? self::PROVISIONAL_FROM : (int) $last + 1;
     }
 
+    /**
+     * P-449: the number is taken FIRST in a transaction, before any plain read, and by queueing on one row
+     * (`order_number_lock`), not on the range of `orders`.
+     *
+     * First: under REPEATABLE READ the first plain read pins the snapshot, and a locking read after it that meets a
+     * row another request committed since is refused with 1020 "Record has changed since last read" (MariaDB 11.8,
+     * snapshot isolation on). A locking read as the very first statement pins nothing, waits for the previous
+     * holder to commit and sees what it wrote.
+     *
+     * One row: locking the range of `orders` above the provisional line instead gave 1213 deadlocks (all gap locks
+     * agree with each other, then every insert waits on someone else's gap).
+     *
+     * The lock lasts to the end of the transaction, so the later {@see self::nextProvisional()} of the same
+     * transaction reads under it. Call inside a transaction, before anything else is read; calling again is harmless.
+     */
+    public static function holdTheCounter(): void
+    {
+        if (DB::table('order_number_lock')->where('id', 1)->lockForUpdate()->exists()) {
+            return;
+        }
+
+        // The row is made by the migration; a base without it is mended here, then locked like any other.
+        DB::table('order_number_lock')->insertOrIgnore(['id' => 1]);
+        DB::table('order_number_lock')->where('id', 1)->lockForUpdate()->exists();
+    }
+
     public static function format(?int $number, ?string $format = null): ?string
     {
         if ($number === null) {

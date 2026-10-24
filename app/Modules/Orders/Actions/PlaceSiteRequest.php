@@ -10,6 +10,7 @@ use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Messaging\NoticeLedger;
 use App\Modules\Orders\Messaging\OrderMoment;
 use App\Modules\Orders\Messaging\OrderNotifier;
+use App\Modules\Orders\Numbering\OrderNumber;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Rental\Availability\LostDemand;
 use App\Modules\Rental\Models\RentalBooking;
@@ -57,6 +58,9 @@ final class PlaceSiteRequest
     {
         $locale = OrderNotifier::known(app()->getLocale());
         $placed = DB::transaction(function () use ($contact, $lines, $delivery, $comment, $account, $locale, $saleVariantIds): CreatedOrder {
+            // P-449: before anything is read, see OrderNumber::holdTheCounter(). Six visitors at once were 10 orders and 50 errors.
+            OrderNumber::holdTheCounter();
+
             // P-425: a guest: as before, a new client row for the order. A signed-in buyer: see forAccount().
             $created = $account === null
                 ? ($this->create)(null, null, $contact, $lines, OrderStatus::Request, null, OrderChannel::Site, $delivery, $comment, $locale, $saleVariantIds)

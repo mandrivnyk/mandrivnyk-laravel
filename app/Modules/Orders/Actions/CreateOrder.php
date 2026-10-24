@@ -111,6 +111,8 @@ final class CreateOrder
         $rule = RentalShopSetting::current()->depositRule();
 
         return DB::transaction(function () use ($actor, $clientId, $newClient, $parsed, $status, $rule, $customDeposit, $channel, $delivery, $comment, $locale, $saleVariantIds): CreatedOrder {
+            // P-449: the number's lock before the client or anything else is read.
+            OrderNumber::holdTheCounter();
             $client = $clientId !== null ? Client::query()->findOrFail($clientId) : $this->newClient($newClient);
             $locationId = $this->soleCustomerLocationId();
 
