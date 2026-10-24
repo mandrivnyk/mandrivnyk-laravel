@@ -35,19 +35,25 @@ class BrandMarkAndIconsTest extends TestCase
             foreach (['/', '/category/mark/', '/cart/', '/account/login/', '/no-such-page-anywhere/'] as $path) {
                 $header = $this->header($this->get($this->at($prefix.$path)));
 
-                $this->assertMatchesRegularExpression('~<a href="'.preg_quote($prefix.'/', '~').'"><img class="brand-mark" src="/images/mandrivnyk-logo\.png" width="150" height="137" alt="Mandrivnyk - Мандрівник Київ"></a>~', $header, "{$locale} {$path}");
+                $this->assertMatchesRegularExpression('~<a href="'.preg_quote($prefix.'/', '~').'"><img class="brand-mark" src="/images/logo\.svg" width="64" height="64" alt="Mandrivnyk - Мандрівник Київ"></a>~', $header, "{$locale} {$path}");
             }
         }
     }
 
     public function test_the_favicon_is_a_real_image_named_in_the_head_and_the_mark_is_ours(): void
     {
+        // P-452, owner 24.10: the mark is our vector from P-349, so the icon has no ceiling of 16 px; the raster stays only as the fallback.
+        $vector = (string) file_get_contents(public_path('images/logo.svg'));
+        $this->assertStringContainsString('<svg', $vector, 'the mark named in the head is not an SVG');
+        $this->assertStringContainsString('viewBox="0 0 64 64"', $vector, 'without a viewBox an SVG icon has no shape to scale');
+        $this->assertFileDoesNotExist(public_path('images/mandrivnyk-logo.png'), 'the legacy raster is not kept beside our own mark');
+
         $this->assertGreaterThan(0, filesize(public_path('favicon.ico')), 'a file of 0 bytes is answered with 200 and shown as nothing');
-        $this->assertSame([16, 16], array_slice(getimagesize(public_path('favicon.ico')), 0, 2), 'production\'s icon: 16 x 16');
-        $this->assertSame([150, 137], array_slice(getimagesize(public_path('images/mandrivnyk-logo.png')), 0, 2));
+        $this->assertSame([16, 16], array_slice(getimagesize(public_path('favicon.ico')), 0, 2), 'the fallback is production\'s 16 x 16');
 
         $html = $this->get($this->at('/'))->getContent();
-        $this->assertSame(1, preg_match_all('~<link rel="icon" href="/favicon\.ico\?v='.filemtime(public_path('favicon.ico')).'">~', $html));
+        $this->assertSame(1, preg_match_all('~<link rel="icon" href="/images/logo\.svg\?v='.filemtime(public_path('images/logo.svg')).'" type="image/svg\+xml">~', $html), 'the vector icon is not named first');
+        $this->assertSame(1, preg_match_all('~<link rel="icon" href="/favicon\.ico\?v='.filemtime(public_path('favicon.ico')).'" sizes="16x16">~', $html), 'the raster fallback is not named');
     }
 
     public function test_nothing_is_read_from_the_legacy_copy_and_no_icon_library_is_added(): void

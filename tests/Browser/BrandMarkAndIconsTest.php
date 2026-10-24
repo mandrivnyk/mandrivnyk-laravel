@@ -10,7 +10,7 @@ use Tests\DuskTestCase;
 /**
  * P-452 in a real Chrome, at a computer's width and at 375 px: the mark of the shop is DRAWN (the file loaded, it has a
  * size), inside the window and on top, and leads home; the page does not slide sideways with it; the favicon the head
- * names loads as an image of 16 px (the empty file would not); the cart and the person icons are drawn beside their
+ * names (our vector, P-349) really loads, and the 16x16 raster stays after it as the fallback; the cart and the person icons are drawn beside their
  * words, for a guest and for the one signed in; the bar under the header is production's green and the title of the
  * catalogue its yellow. The Feature test holds the markup; only a browser can say it is seen and coloured.
  */
@@ -31,8 +31,9 @@ class BrandMarkAndIconsTest extends DuskTestCase
             const bar = document.querySelector('.catalogue-bar');
             const title = document.querySelector('.side__catalogue > .side__title');
             return {
-                logo: Object.assign(box(logo), {natural: logo.naturalWidth, alt: logo.alt, href: logo.parentElement.getAttribute('href')}),
+                logo: Object.assign(box(logo), {src: logo.getAttribute('src'), alt: logo.alt, href: logo.parentElement.getAttribute('href')}),
                 favicon: icon.getAttribute('href'),
+                favicons: Array.from(document.querySelectorAll('link[rel="icon"]')).map(l => ({href: l.getAttribute('href'), type: l.getAttribute('type'), sizes: l.getAttribute('sizes')})),
                 icons: icons,
                 pageWidth: document.documentElement.scrollWidth, viewport: window.innerWidth, height: window.innerHeight,
                 bar: bar ? getComputedStyle(bar).backgroundColor : null,
@@ -47,9 +48,11 @@ class BrandMarkAndIconsTest extends DuskTestCase
         $this->assertLessThanOrEqual($seen['viewport'], $seen['pageWidth'], 'the page slides sideways');
 
         $logo = $seen['logo'];
-        $this->assertGreaterThan(0, $logo['natural'], 'the mark did not load');
-        $this->assertSame(150, $logo['natural']);
+        // P-452, owner 24.10: our vector, not the legacy raster. An SVG has no intrinsic pixel size, so "it loaded" is
+        // proved by the Image() probe below, not by naturalWidth, which is 0 for a viewBox-only file.
+        $this->assertStringStartsWith('/images/logo.svg', (string) $logo['src'], 'the mark is not our vector');
         $this->assertGreaterThan(40, $logo['h'], 'the mark is not drawn');
+        $this->assertGreaterThan(40, $logo['w'], 'the mark has no width');
         $this->assertGreaterThanOrEqual(0, $logo['left']);
         $this->assertLessThanOrEqual($seen['viewport'], $logo['right'], 'the mark sticks out on the right');
         $this->assertLessThanOrEqual($seen['height'], $logo['bottom'], 'the mark is below the first screen');
@@ -95,9 +98,16 @@ class BrandMarkAndIconsTest extends DuskTestCase
             $this->assertStringContainsString('rgb(255, 236, 100)', (string) $seen['title']);
             $this->assertSame('rgb(46, 125, 50)', $seen['link'], 'links are #2e7d32');
 
-            // The favicon the head names is an image of 16 px, as the browser loads it.
-            $favicon = $browser->script("return new Promise(done => { const i = new Image(); i.onload = () => done([i.naturalWidth, i.naturalHeight]); i.onerror = () => done([0, 0]); i.src = document.querySelector('link[rel=\"icon\"]').href; });")[0];
-            $this->assertSame([16, 16], $favicon, 'the favicon does not load as an image');
+            // What the head names really loads - the mark and both icons - asked of the browser itself. An SVG reports no
+            // natural size, so the answer is the event: loaded or failed.
+            $loads = $browser->script("return Promise.all(['img.brand-mark', 'link[rel=\"icon\"][type=\"image/svg+xml\"]', 'link[rel=\"icon\"][sizes=\"16x16\"]'].map(s => new Promise(done => { const e = document.querySelector(s); if (!e) { done('missing'); return; } const i = new Image(); i.onload = () => done('loaded'); i.onerror = () => done('failed'); i.src = e.href || e.src; })));")[0];
+            $this->assertSame(['loaded', 'loaded', 'loaded'], $loads, 'the mark or an icon the head names does not load');
+
+            // The vector is named first and the raster stays after it: 16 px is no longer the only size.
+            $this->assertSame([
+                ['type' => 'image/svg+xml', 'sizes' => null],
+                ['type' => null, 'sizes' => '16x16'],
+            ], array_map(fn (array $l): array => ['type' => $l['type'], 'sizes' => $l['sizes']], $seen['favicons']));
 
             // The mark leads home.
             $browser->click('> header > a:first-child')->waitForLocation('/');

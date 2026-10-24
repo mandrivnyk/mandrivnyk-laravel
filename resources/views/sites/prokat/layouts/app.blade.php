@@ -29,8 +29,10 @@
     @foreach (\App\Modules\Sites\Support\SocialCard::tags($socialKind ?? null, $title, $description ?? null, $canonical ?? null, $alternates ?? null, $socialImage ?? null, $socialProduct ?? null) as [$attribute, $key, $value])
         <meta {{ $attribute }}="{{ $key }}" content="{{ $value }}">
     @endforeach
-    {{-- P-452: the icon is named, not left to the browser's guess at /favicon.ico; the version is the file's time, so the old empty one is not kept. --}}
-    <link rel="icon" href="/favicon.ico?v={{ filemtime(public_path('favicon.ico')) }}">
+    {{-- P-452: the icon is named, not left to the browser's guess at /favicon.ico; the version is the file's time, so the old empty one is not kept.
+         Owner 24.10: the icon is OUR vector (P-349), so it is not blurred on a dense screen; the 16x16 raster stays after it for whoever cannot read an SVG icon. --}}
+    <link rel="icon" href="/images/logo.svg?v={{ filemtime(public_path('images/logo.svg')) }}" type="image/svg+xml">
+    <link rel="icon" href="/favicon.ico?v={{ filemtime(public_path('favicon.ico')) }}" sizes="16x16">
     <link rel="stylesheet" href="/css/storefront.css?v={{ filemtime(public_path('css/storefront.css')) }}">
     @stack('head')
 </head>

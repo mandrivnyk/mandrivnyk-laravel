@@ -1,6 +1,6 @@
 <header>
-    {{-- P-452: the mark of the shop (the file production has served for years), a link to the home page; its alt is production's own. --}}
-    <a href="{{ \App\Modules\Sites\Support\StorefrontUrl::path(app()->getLocale()) }}"><img class="brand-mark" src="/images/mandrivnyk-logo.png" width="150" height="137" alt="{{ __('sites.brand_alt') }}"></a>
+    {{-- P-452, owner 24.10: the mark is OUR vector from P-349 (public/images/logo.svg), not the legacy raster - it scales to any size, so 16 px is no longer the ceiling. A link to the home page; the alt is production's own wording. --}}
+    <a href="{{ \App\Modules\Sites\Support\StorefrontUrl::path(app()->getLocale()) }}"><img class="brand-mark" src="/images/logo.svg" width="64" height="64" alt="{{ __('sites.brand_alt') }}"></a>
     @include('sites.prokat.partials.menu')
     {{-- P-421: the contacts of the shop on every page; assembled in ShopContacts, shared with the landings. --}}
     @php($contacts = \App\Modules\Sites\Support\ShopContacts::current())
