@@ -93,4 +93,45 @@ class BackupScriptTest extends TestCase
         $this->assertStringContainsString('Persistent=true', $timer);
         $this->assertStringContainsString('backup.sh run', (string) file_get_contents(base_path('tools/systemd/mandrivnyk-backup.service')));
     }
+
+    /**
+     * P-444: a backup that quietly stopped looks exactly like one that is working, so `tools/backup.sh status` is now
+     * part of `deploy-check.sh` instead of waiting for someone to think of it. The stub stands in for the real copies:
+     * what is tested here is that the check carries the lines through and lets the exit code decide.
+     */
+    public function test_the_deployment_check_carries_the_backup_status_through(): void
+    {
+        $dir = sys_get_temp_dir().'/p444dc-'.bin2hex(random_bytes(4));
+        mkdir($dir, 0777, true);
+
+        $stub = function (string $out, int $code) use ($dir): string {
+            $path = $dir.'/stub-'.$code.'.sh';
+            file_put_contents($path, "#!/bin/sh\ncat <<'EOF'\n{$out}\nEOF\nexit {$code}\n");
+            chmod($path, 0755);
+
+            return $path;
+        };
+
+        try {
+            $green = new Process(['bash', base_path('tools/deploy-check.sh'), 'backups'], base_path(), [
+                'DEPLOY_CHECK_BACKUP' => $stub("ok    newest copy is 3 h old\nok    last carry-off 3 h ago", 0),
+            ]);
+            $green->run();
+            $this->assertSame(0, $green->getExitCode(), $green->getOutput());
+            $this->assertStringContainsString('ok    newest copy is 3 h old', $green->getOutput());
+
+            $red = new Process(['bash', base_path('tools/deploy-check.sh'), 'backups'], base_path(), [
+                'DEPLOY_CHECK_BACKUP' => $stub("FAIL  newest copy is 51 h old (more than 26)", 1),
+            ]);
+            $red->run();
+            $this->assertSame(1, $red->getExitCode(), 'a stopped backup must fail the check');
+            $this->assertStringContainsString('newest copy is 51 h old', $red->getOutput());
+            $this->assertStringContainsString('FAIL  backups:', $red->getOutput(), 'the check says it was the backups');
+        } finally {
+            foreach (glob($dir.'/*') ?: [] as $f) {
+                @unlink($f);
+            }
+            @rmdir($dir);
+        }
+    }
 }

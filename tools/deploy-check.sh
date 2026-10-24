@@ -162,13 +162,32 @@ check_stack() {
     echo "== mail"
     if dc exec -T app php artisan mail:check </dev/null >/dev/null 2>&1; then ok "mail:check: the SMTP server answered and took the login"
     else bad "mail:check failed - run it by hand to read why: docker compose exec app php artisan mail:check"; fi
+
+    check_backups
+}
+
+# P-444: a backup that quietly stopped looks exactly like one that is working, and `tools/backup.sh status` was
+# visible only to whoever thought to run it. It prints its own `ok`/`FAIL` lines - how old the newest copy is, and
+# whether the last run carried it off the machine - so they are passed through as they come and its exit code decides.
+# A stage of its own as well as part of `stack`, because "are the copies still happening" is a question worth asking
+# on its own. DEPLOY_CHECK_BACKUP points it at a stub instead of the real copies, which is how it is tested.
+check_backups() {
+    echo "== backups"
+    local out
+    if out="$(${DEPLOY_CHECK_BACKUP:-tools/backup.sh status} 2>&1)"; then
+        printf '%s\n' "$out" | sed 's/^/  /'
+    else
+        printf '%s\n' "$out" | sed 's/^/  /'
+        bad "backups: the lines above are from tools/backup.sh status (docs/backups.md)"
+    fi
 }
 
 case "$stage" in
     env) check_env ;;
     stack) check_stack ;;
+    backups) check_backups ;;
     all) check_env; check_stack ;;
-    *) echo "usage: tools/deploy-check.sh [env|stack]" >&2; exit 2 ;;
+    *) echo "usage: tools/deploy-check.sh [env|stack|backups]" >&2; exit 2 ;;
 esac
 
 echo
