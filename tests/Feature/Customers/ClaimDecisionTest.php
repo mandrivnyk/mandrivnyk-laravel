@@ -65,7 +65,10 @@ class ClaimDecisionTest extends TestCase
         $this->assertStringContainsString('data-claims-awaiting-count="2"', $html);
         $this->assertStringContainsString('waiting@example.test', $html);
         $this->assertStringContainsString('staff-asker@example.test', $html);
-        $this->assertStringNotContainsString('fine@example.test', $html);
+        // P-432: the page now also lists what was handed over automatically, in its OWN section; it is still not a claim that waits
+        $fine = AccountClaim::query()->where('customer_account_id', $fine->id)->firstOrFail();
+        $this->assertStringNotContainsString('data-awaiting-claim="'.$fine->id.'"', $html);
+        $this->assertStringContainsString('data-automatic-claim="'.$fine->id.'"', $html);
         $this->assertStringContainsString('Назване імʼя: Анна Перша', $html);
         $this->assertStringContainsString('На номері 2 рядків, з замовленнями 2, замовлень 2.', $html);
         $this->assertStringContainsString('імена без спільної частини', $html);

@@ -1,4 +1,4 @@
-{{-- P-423 / P-424: the cabinet. Who is in, the buyer's orders newest first with their dates, the way out. Reads only. P-426: what a claim of an old number handed over, and the notice that the history is incomplete when it is. Variables: $values (name, email), $orders (AccountOrders::listFor), $claims (AccountClaim of the account), $claimStatus (flash), $urls. --}}
+{{-- P-423 / P-424: the cabinet. Who is in, the buyer's orders newest first with their dates, the way out. Reads only. P-426: what a claim of an old number handed over, and the notice that the history is incomplete when it is. P-432: the numbers shut for the account, with whom to ask ($closures). Variables: $values (name, email), $orders (AccountOrders::listFor), $claims (AccountClaim of the account), $claimStatus (flash), $urls. --}}
 @extends('sites.prokat.layouts.app', ['title' => __('account.home.title'), 'noindex' => true])
 
 @section('content')
@@ -8,6 +8,9 @@
     @if (!empty($claimStatus))
         <p class="checkout__note" role="status" data-claim-status="{{ $claimStatus }}">{{ __('account.claim.status.'.$claimStatus) }}</p>
     @endif
+    @foreach ($closures as $closure)
+        <p class="checkout__note" role="status" data-claim-closed="{{ $closure['state'] }}">{{ __('account.claim.closed.'.$closure['state'], ['tail' => substr($closure['phone_key'], -3)]) }}</p>
+    @endforeach
     @foreach ($claims as $claim)
         @if ($claim->managerState() !== null)
             <p class="checkout__note" role="status" data-claim-manager-state="{{ $claim->managerState() }}" data-claim="{{ $claim->id }}">{{ __('account.claim.manager.'.$claim->managerState(), ['tail' => substr($claim->phone_key, -3)]) }}</p>

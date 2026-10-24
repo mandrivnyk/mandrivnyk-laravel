@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 #[Fillable([
     'customer_account_id', 'phone_key', 'class', 'disposition', 'outcome', 'name_given',
-    'rows_given', 'rows_withheld', 'orders_given', 'orders_withheld', 'revoked_at', 'revoked_by_id',
+    'rows_given', 'rows_withheld', 'orders_given', 'orders_withheld', 'revoked_at', 'revoked_by_id', 'revoked_clients',
     'resolution', 'resolution_reason', 'resolved_clients', 'resolved_at', 'resolved_by_id',
 ])]
 class AccountClaim extends Model
@@ -38,7 +38,7 @@ class AccountClaim extends Model
 
     protected function casts(): array
     {
-        return ['revoked_at' => 'datetime', 'resolved_at' => 'datetime', 'resolved_clients' => 'array'];
+        return ['revoked_at' => 'datetime', 'resolved_at' => 'datetime', 'resolved_clients' => 'array', 'revoked_clients' => 'array'];
     }
 
     public function account(): BelongsTo
@@ -54,6 +54,12 @@ class AccountClaim extends Model
     public function revokedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'revoked_by_id');
+    }
+
+    /** P-432: the times a manager put this act back after taking it back (the trace of the undo of the undo) */
+    public function reinstatements(): HasMany
+    {
+        return $this->hasMany(AccountClaimReopening::class, 'account_claim_id')->where('kind', AccountClaimReopening::CLAIM);
     }
 
     /** the links this act made (the pivot rows carry `claim_id`) */

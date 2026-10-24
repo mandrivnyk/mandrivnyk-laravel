@@ -35,7 +35,7 @@ class AccountClaimsMigrationRollbackTest extends TestCase
         DB::table('customer_account_client')->insert(['customer_account_id' => $account, 'client_id' => $client, 'created_at' => now(), 'updated_at' => now()]);
         $this->assertTrue(Schema::hasColumn('customer_account_client', 'claim_id'));
 
-        $this->rollBackMigrationFiles(['2026_10_22_000003_create_account_claims_table', '2026_10_22_000005_add_manager_decision_to_account_claims']);
+        $this->rollBackMigrationFiles(['2026_10_22_000003_create_account_claims_table', '2026_10_22_000005_add_manager_decision_to_account_claims', '2026_10_23_000001_create_account_claim_reopenings']);
 
         $this->assertFalse(Schema::hasTable('account_claims'));
         $this->assertFalse(Schema::hasColumn('customer_account_client', 'claim_id'));

@@ -15,11 +15,14 @@ class ListClients extends ListRecords
     {
         // P-431: the way to the one list of claims that wait for a person, with how many there are.
         $waiting = AccountClaim::query()->awaiting()->count();
+        // P-432: and how many numbers are shut for an account - nobody asked the manager about them, so the button says so
+        $shut = count(\App\Modules\Customers\Claim\ClaimClosures::all());
+        $label = 'Заявки на історію'.($waiting + $shut === 0 ? '' : ': '.implode(', ', array_filter([$waiting > 0 ? "чекають $waiting" : null, $shut > 0 ? "закритих номерів $shut" : null])));
 
         return [
             Action::make('claimsAwaiting')
-                ->label($waiting === 0 ? 'Заявки на історію' : "Заявки на історію, що чекають: $waiting")
-                ->color($waiting === 0 ? 'gray' : 'warning')
+                ->label($label)
+                ->color($waiting + $shut === 0 ? 'gray' : 'warning')
                 ->url(ClientResource::getUrl('claims')),
         ];
     }

@@ -3,11 +3,15 @@
 namespace App\Modules\Customers\Filament\Resources\Clients\Pages;
 
 use App\Models\User;
+use App\Modules\Customers\Claim\ClaimClosures;
 use App\Modules\Customers\Claim\ClaimDecision;
+use App\Modules\Customers\Claim\ClaimReopening;
+use App\Modules\Customers\Claim\ClaimRevocation;
 use App\Modules\Customers\Claim\PhoneGroupClass;
 use App\Modules\Customers\Filament\Resources\Clients\ClientResource;
 use App\Modules\Customers\Models\AccountClaim;
 use App\Modules\Customers\Models\Client;
+use App\Modules\Customers\Models\CustomerAccount;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Textarea;
@@ -21,6 +25,12 @@ use Illuminate\Support\Facades\Gate;
  * answers: hand over the rows the manager names, or refuse. Reading the list is the Clients power (`viewAny`); the two answers
  * are `ClientPolicy::revokeClaim`, the same ability that takes a claim back (the hand-over is undone by it, so it weighs no more,
  * and no ninth power or new ability is added). Asked on the press, not only hidden.
+ *
+ * P-432: the same page also shows what used to be found only on the card of a client one already knew to look for, in three
+ * sections: the claims that wait; the numbers SHUT for an account (three wrong facts, or the limit of numbers: no claim exists
+ * for them, so the list of claims never held them) with the manager's "open"; and what was handed over AUTOMATICALLY or taken
+ * back, with "take back" / "put back". All three answers are `revokeClaim`, asked on the press, and none needs a client row
+ * on the number (a number nobody rented from is shut too, and the manager must be able to open it).
  */
 class ClaimsAwaiting extends Page
 {
@@ -28,11 +38,11 @@ class ClaimsAwaiting extends Page
 
     protected string $view = 'filament.customers.claims-awaiting';
 
-    protected static ?string $title = 'Заявки на історію, що чекають';
+    protected static ?string $title = 'Заявки на історію';
 
     public function getBreadcrumb(): string
     {
-        return 'Заявки, що чекають';
+        return 'Заявки на історію';
     }
 
     /** @return list<array<string, mixed>> */
@@ -49,6 +59,79 @@ class ClaimsAwaiting extends Page
                 'can_hand' => array_filter($rows, fn (array $r): bool => $r['state'] === ClaimDecision::FREE) !== [],
             ];
         })->all();
+    }
+
+    /** @return list<array<string, mixed>> the numbers shut for an account ({@see ClaimClosures::all()}) */
+    public function closures(): array
+    {
+        return ClaimClosures::all();
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Collection<int, AccountClaim> what was handed over without a person, and what was taken back */
+    public function automatic(): \Illuminate\Database\Eloquent\Collection
+    {
+        return AccountClaim::query()
+            ->where(fn ($q) => $q->where(fn ($w) => $w->where('rows_given', '>', 0)->whereNull('resolved_at'))->orWhereNotNull('revoked_at'))
+            ->with(['account', 'revokedBy', 'reinstatements.user'])->orderByDesc('id')->get();
+    }
+
+    public function openNumberAction(): Action
+    {
+        return Action::make('openNumber')
+            ->label('Відчинити номер')
+            ->requiresConfirmation()
+            ->modalHeading('Відчинити номер для акаунта')
+            ->modalDescription('Лічильник хибних фактів за цим номером починається знову: ще три спроби, межа та сама. Для номера понад межу номерів акаунт зможе вказати саме цей номер. Слід лишиться: хто, коли, для якого акаунта й номера.')
+            ->action(function (array $arguments): void {
+                $user = $this->manager();
+                $account = CustomerAccount::query()->findOrFail((int) ($arguments['account'] ?? 0));
+                $done = ClaimReopening::openNumber($account, (string) ($arguments['key'] ?? ''), $user);
+                Notification::make()->{$done ? 'success' : 'warning'}()->title($done ? 'Номер відчинено' : 'Номер уже не замкнений')->send();
+            });
+    }
+
+    public function reinstateAction(): Action
+    {
+        return Action::make('reinstate')
+            ->label('Повернути')
+            ->requiresConfirmation()
+            ->modalHeading('Повернути скасоване привласнення')
+            ->modalDescription('Акаунт знову побачить рівно ті рядки, які скасування зняло. Якщо їх не можна визначити напевно, нічого не повертається.')
+            ->action(function (array $arguments): void {
+                $user = $this->manager();
+                $claim = AccountClaim::query()->findOrFail((int) ($arguments['claim'] ?? 0));
+                try {
+                    $done = ClaimReopening::reinstate($claim, $user);
+                } catch (\DomainException $e) {
+                    Notification::make()->danger()->title($e->getMessage())->send();
+
+                    return;
+                }
+                Notification::make()->{$done ? 'success' : 'warning'}()->title($done ? 'Привласнення повернуто' : 'Привласнення не було скасоване')->send();
+            });
+    }
+
+    public function cancelClaimAction(): Action
+    {
+        return Action::make('cancelClaim')
+            ->label('Скасувати привласнення')
+            ->color('danger')
+            ->requiresConfirmation()
+            ->modalDescription('Акаунт перестане бачити замовлення, які йому віддало це привласнення. Клієнти й замовлення не змінюються. Скасування можна повернути.')
+            ->action(function (array $arguments): void {
+                $user = $this->manager();
+                $done = ClaimRevocation::revoke(AccountClaim::query()->findOrFail((int) ($arguments['claim'] ?? 0)), $user);
+                Notification::make()->{$done ? 'success' : 'warning'}()->title($done ? 'Привласнення скасовано' : 'Уже скасовано')->send();
+            });
+    }
+
+    /** P-432: the ability is asked of a stand-in client (the policy ignores which one): a shut number may have no client row at all. */
+    private function manager(): User
+    {
+        $user = auth()->user();
+        abort_unless($user instanceof User && Gate::allows('revokeClaim', new Client), 403);
+
+        return $user;
     }
 
     public function handAction(): Action

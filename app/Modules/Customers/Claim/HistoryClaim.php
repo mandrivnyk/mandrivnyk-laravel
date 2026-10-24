@@ -71,6 +71,19 @@ final class HistoryClaim
     }
 
     /**
+     * P-432, READ ONLY: the rows the rule of P-422 would hand to this account on this number now, for putting a claim back.
+     *
+     * @return list<int>
+     */
+    public function given(CustomerAccount $account, string $key, ?string $name): array
+    {
+        [$clients, $orders] = $this->analyzer->load($key);
+        [, $given] = $this->decide($account, $clients, $orders, trim((string) $name), $this->ownedElsewhere($account, array_keys($clients)));
+
+        return $given;
+    }
+
+    /**
      * READ ONLY. What the number could EVER hand over: the union, over every input a claimant could give for this number
      * (no name; each name on its rows; each e-mail on its rows, as the confirmed e-mail), of the rows given. Writes nothing and
      * reads no account: the question is about the data, "can any claimant get this order", not about one claim. Used by

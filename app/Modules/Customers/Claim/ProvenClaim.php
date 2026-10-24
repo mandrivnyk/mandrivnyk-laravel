@@ -30,6 +30,10 @@ use Illuminate\Support\Facades\DB;
  *     to the manager. The limit is per ACCOUNT; one person with several accounts is not stopped here (the registration
  *     and sign-in throttles of P-423 are what slow that), and that is named, not closed.
  *
+ * P-432: the manager is the way back ({@see ClaimReopening}). Opening a number starts the count of wrong facts for it again (three more, the
+ * same rule, not a second one) and lets the account name it although it has named {@see self::MAX_NUMBERS} others; the limits themselves
+ * are untouched, and the attempts already written stay as they are ({@see ClaimClosures}).
+ *
  * A number with no history answers as a wrong fact, so the answer is no way to ask "has this number rented".
  * The typed values are not stored; only who, which number, what came of it, when.
  */
@@ -53,13 +57,13 @@ final class ProvenClaim
             return new ClaimResult(ClaimResult::REPEAT, $existing);
         }
 
-        if ($this->attempts($account, $key, AccountClaimAttempt::WRONG_FACT) >= self::MAX_WRONG_PER_NUMBER) {
+        if (ClaimClosures::wrongSince($account->getKey(), $key) >= self::MAX_WRONG_PER_NUMBER) {
             $this->leave($account, $key, AccountClaimAttempt::LOCKED);
 
             return new ClaimResult(ClaimResult::LOCKED);
         }
 
-        if (! $this->alreadyNamed($account, $key) && $this->numbersNamed($account) >= self::MAX_NUMBERS) {
+        if (! $this->alreadyNamed($account, $key) && ! ClaimClosures::isOpened($account->getKey(), $key) && $this->numbersNamed($account) >= self::MAX_NUMBERS) {
             $this->leave($account, $key, AccountClaimAttempt::OVER_LIMIT);
 
             return new ClaimResult(ClaimResult::OVER_LIMIT);
@@ -77,11 +81,6 @@ final class ProvenClaim
     private function leave(CustomerAccount $account, string $key, string $outcome): void
     {
         AccountClaimAttempt::create(['customer_account_id' => $account->getKey(), 'phone_key' => $key, 'outcome' => $outcome]);
-    }
-
-    private function attempts(CustomerAccount $account, string $key, string $outcome): int
-    {
-        return AccountClaimAttempt::query()->where('customer_account_id', $account->getKey())->where('phone_key', $key)->where('outcome', $outcome)->count();
     }
 
     private function alreadyNamed(CustomerAccount $account, string $key): bool

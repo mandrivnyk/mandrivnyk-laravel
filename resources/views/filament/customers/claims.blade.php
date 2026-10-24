@@ -40,6 +40,9 @@
                         @else
                             віддано
                         @endif
+                        @foreach ($claim->reinstatements as $back)
+                            <br>раніше скасовано {{ $back->was_revoked_at ? ShopTime::format($back->was_revoked_at) : '—' }}, повернуто {{ ShopTime::format($back->created_at) }}, {{ $back->user?->name ?? '—' }}
+                        @endforeach
                     </td>
                 </tr>
             @endforeach

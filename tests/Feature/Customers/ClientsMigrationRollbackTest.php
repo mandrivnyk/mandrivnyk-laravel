@@ -28,6 +28,7 @@ class ClientsMigrationRollbackTest extends TestCase
         '2026_10_22_000003_create_account_claims_table', // P-426: `customer_account_client.claim_id` points at the claims, so it goes before them
         '2026_10_22_000004_create_account_claim_attempts_table', // P-430: holds a key to the accounts, so it goes before them
         '2026_10_22_000005_add_manager_decision_to_account_claims', // P-431: columns of the claims, so they go before the claims
+        '2026_10_23_000001_create_account_claim_reopenings', // P-432: holds keys to the accounts and the claims, so it goes before them
     ];
 
     private const TABLES = ['clients', 'client_legacy_links'];

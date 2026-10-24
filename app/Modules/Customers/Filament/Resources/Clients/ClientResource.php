@@ -101,7 +101,7 @@ class ClientResource extends SentenceCaseResource
             return new \Illuminate\Database\Eloquent\Collection;
         }
 
-        return AccountClaim::query()->where('phone_key', $client->phone_key)->with(['account', 'revokedBy'])->orderByDesc('id')->get();
+        return AccountClaim::query()->where('phone_key', $client->phone_key)->with(['account', 'revokedBy', 'reinstatements.user'])->orderByDesc('id')->get();
     }
 
     /**

@@ -1,8 +1,11 @@
-{{-- P-426: the buyer names the number of the old orders, once. The rule of P-422 decides what it hands over (HistoryClaim). Variables: $values (phone, name), $problems, $urls. --}}
+{{-- P-426: the buyer names the number of the old orders, once. The rule of P-422 decides what it hands over (HistoryClaim). P-432: $closures says which numbers are shut and whom to ask. Variables: $values (phone, name), $problems, $urls. --}}
 @extends('sites.prokat.layouts.app', ['title' => __('account.claim.title'), 'noindex' => true])
 
 @section('content')
     <h1>{{ __('account.claim.h1') }}</h1>
+    @foreach ($closures as $closure)
+        <p class="checkout__note" role="status" data-claim-closed="{{ $closure['state'] }}">{{ __('account.claim.closed.'.$closure['state'], ['tail' => substr($closure['phone_key'], -3)]) }}</p>
+    @endforeach
     <p>{{ __('account.claim.text') }}</p>
     <form method="post" action="{{ $urls['claim'] }}" class="checkout__form" novalidate>
         @csrf

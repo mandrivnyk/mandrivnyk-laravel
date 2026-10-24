@@ -311,6 +311,8 @@ class AccountController extends StorefrontController
 
         return $this->page($request, 'sites.prokat.account.'.$view, $tail, $extra + [
             'values' => $values,
+            // P-432: the numbers shut for this account are told on the claim form and in the cabinet, every time, not once as a flash
+            'closures' => in_array($view, ['home', 'claim'], true) ? \App\Modules\Customers\Claim\ClaimClosures::forAccount($this->guard()->user()) : [],
             'problems' => $problems,
             'status' => $status,
             'urls' => [
