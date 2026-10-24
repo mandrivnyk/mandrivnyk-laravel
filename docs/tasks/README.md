@@ -499,8 +499,8 @@
 | P-442 | [Довіра до проксі не налаштована](P-442-no-trust-in-the-proxy.md) | porter | done |
 | P-443 | [Знімок продакшну застарів](P-443-the-production-snapshot-is-a-month-old.md) | legacy-scout | done |
 | P-444 | [Резервних копій немає](P-444-nobody-will-back-us-up.md) | porter | done |
-| P-445 | [Що лишилось від SEO продакшну](P-445-what-is-left-of-production-seo.md) | legacy-scout | todo |
-| P-446 | [Вигляд картки товару](P-446-the-product-card-cannot-be-looked-at.md) | porter | todo |
+| P-445 | [Що лишилось від SEO продакшну](P-445-what-is-left-of-production-seo.md) | legacy-scout | review |
+| P-446 | [Вигляд картки товару](P-446-the-product-card-cannot-be-looked-at.md) | porter | in progress |
 | P-447 | [Купівля б/у у вітрині](P-447-the-storefront-cannot-sell.md) | porter | todo |
 
 ## Порядок роботи
