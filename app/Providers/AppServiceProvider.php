@@ -15,6 +15,7 @@ use App\Modules\Customers\Console\Commands\ClaimsReachCommand;
 use App\Modules\Customers\Console\Commands\ClientsImportCommand;
 use App\Modules\Customers\Console\Commands\ClientsPhoneGroupsCommand;
 use App\Modules\Customers\Console\Commands\ClientsVerifyCommand;
+use App\Modules\Customers\Console\Commands\MailCheckCommand;
 use App\Modules\Customers\Etl\LegacyContactRepository;
 use App\Modules\Customers\Etl\LegacyContactSource;
 use App\Modules\Customers\Models\Client;
@@ -267,6 +268,7 @@ class AppServiceProvider extends ServiceProvider
                 ClientsImportCommand::class,
                 ClientsPhoneGroupsCommand::class,
                 ClaimsReachCommand::class,
+                MailCheckCommand::class,
                 ClientsVerifyCommand::class,
                 OrdersImportCommand::class,
                 OrdersVerifyCommand::class,
