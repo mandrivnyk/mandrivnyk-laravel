@@ -509,7 +509,7 @@
 | P-452 | [Лого, значки і кольори](P-452-the-storefront-does-not-look-like-the-shop.md) | porter | review |
 | P-453 | [Пошук по вітрині](P-453-nothing-can-be-found-on-the-storefront.md) | porter | review |
 | P-454 | [Правила дат оренди](P-454-the-rental-date-rules-were-never-ported.md) | porter | done |
-| P-455 | [Дати не вводити двічі](P-455-the-dates-must-be-typed-again-for-every-product.md) | porter | todo |
+| P-455 | [Дати не вводити двічі](P-455-the-dates-must-be-typed-again-for-every-product.md) | porter | review |
 | P-456 | [Таблиця цін на головній](P-456-the-price-table-is-missing-from-the-home-page.md) | porter | todo |
 | P-457 | [Плавучий тест у збірці](P-457-the-green-suite-is-not-always-green.md) | porter | todo |
 | P-458 | [Хлібні крихти](P-458-the-visitor-cannot-see-where-he-is.md) | porter | todo |
