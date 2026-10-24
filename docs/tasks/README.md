@@ -486,13 +486,14 @@
 | P-429 | [Володіння лише через привласнення](P-429-the-first-order-still-locks-someone-elses-row.md) | porter | done |
 | P-430 | [Привласнення без доказу](P-430-knowing-a-number-is-still-enough.md) | porter | done |
 | P-431 | [Менеджер не має чим віддати](P-431-half-the-dispositions-lead-nowhere.md) | porter | done |
-| P-432 | [Відмова без вороття](P-432-a-refusal-with-no-way-back.md) | porter | todo |
+| P-432 | [Відмова без вороття](P-432-a-refusal-with-no-way-back.md) | porter | done |
 | P-433 | [Вхід у шапці](P-433-the-cabinet-exists-with-no-way-to-reach-it.md) | porter | done |
 | P-434 | [Провізорний номер у кабінеті](P-434-the-cabinet-promises-a-number-we-cannot-keep.md) | porter | done |
 | P-435 | [Мова назви в замовленні](P-435-the-order-remembers-the-product-in-russian.md) | porter | done |
-| P-436 | [Жоден лист ще не виходив назовні](P-436-no-letter-has-ever-left-the-machine.md) | porter | todo |
-| P-437 | [Розгортання не описане](P-437-nothing-says-how-this-gets-deployed.md) | legacy-scout | todo |
-| P-438 | [README описує інший проєкт](P-438-the-readme-describes-another-project.md) | porter | todo |
+| P-436 | [Жоден лист ще не виходив назовні](P-436-no-letter-has-ever-left-the-machine.md) | porter | review |
+| P-437 | [Розгортання не описане](P-437-nothing-says-how-this-gets-deployed.md) | porter | todo |
+| P-438 | [README описує інший проєкт](P-438-the-readme-describes-another-project.md) | porter | done |
+| P-439 | [Невдале надсилання викриває адресу](P-439-a-failed-send-reveals-the-address.md) | porter | todo |
 
 ## Порядок роботи
 
