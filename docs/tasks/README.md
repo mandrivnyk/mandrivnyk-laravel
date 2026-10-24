@@ -497,6 +497,8 @@
 | P-440 | [Обгортка листа не перекладена](P-440-the-letter-wrapper-is-not-translated.md) | porter | done |
 | P-441 | [Сторож міграцій і продакшн](P-441-the-migration-guard-and-production.md) | porter | done |
 | P-442 | [Довіра до проксі не налаштована](P-442-no-trust-in-the-proxy.md) | porter | done |
+| P-443 | [Знімок продакшну застарів](P-443-the-production-snapshot-is-a-month-old.md) | legacy-scout | todo |
+| P-444 | [Резервних копій немає](P-444-nobody-will-back-us-up.md) | porter | todo |
 
 ## Порядок роботи
 
