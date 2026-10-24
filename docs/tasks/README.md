@@ -501,8 +501,9 @@
 | P-444 | [Резервних копій немає](P-444-nobody-will-back-us-up.md) | porter | done |
 | P-445 | [Що лишилось від SEO продакшну](P-445-what-is-left-of-production-seo.md) | legacy-scout | done |
 | P-446 | [Вигляд картки товару](P-446-the-product-card-cannot-be-looked-at.md) | porter | in progress |
-| P-447 | [Купівля б/у у вітрині](P-447-the-storefront-cannot-sell.md) | porter | todo |
+| P-447 | [Купівля б/у у вітрині](P-447-the-storefront-cannot-sell.md) | porter | review |
 | P-448 | [Картка соцмереж за продакшном](P-448-the-social-card-follows-production.md) | porter | todo |
+| P-449 | [Одночасні заявки падають](P-449-two-at-once-and-one-sees-an-error.md) | porter | todo |
 
 ## Порядок роботи
 
