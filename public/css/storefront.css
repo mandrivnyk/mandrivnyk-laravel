@@ -359,3 +359,34 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .cabinet__order-status, .cabinet__order-dates, .cabinet__line-dates, .cabinet__line-deposit, .cabinet__line-note, .cabinet__return, .cabinet__total { color: #555555; }
 .cabinet__return, .cabinet__total { font-size: 18px; color: inherit; }
 .cabinet__empty { color: #555555; }
+
+/* ---- P-451: the way round the shop - the bar under the header, the catalogue and the blog beside the content ---- */
+.catalogue-bar { max-width: 1140px; margin: 0 auto; padding: 0 16px; border-bottom: 1px solid #eeeeee; background: #f7faf6; }
+.catalogue-bar > ul { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; margin: 0; padding: 0; list-style: none; }
+.catalogue-bar > ul > li > a, .catalogue-bar summary { display: block; padding: 10px 0; color: #222222; font-weight: 600; text-decoration: none; cursor: pointer; }
+.catalogue-bar__more { position: relative; }
+.catalogue-bar__more ul { position: absolute; z-index: 5; right: 0; min-width: 220px; max-width: calc(100vw - 32px); margin: 0; padding: 8px 14px; border: 1px solid #dedede; background: #fff; list-style: none; }
+.catalogue-bar__more li a { display: block; padding: 6px 0; }
+.frame { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 1140px; margin: 0 auto; }
+.frame > main { margin: 0; max-width: none; }
+.side { padding: 0 16px 24px; }
+.side nav { margin: 20px 0 0; }
+.side ul { margin: 0; padding: 0; list-style: none; }
+.side__title { margin-bottom: 8px; color: #222222; font-size: 18px; font-weight: 600; }
+.side li { padding: 4px 0; }
+.side li ul { padding-left: 16px; }
+.side summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; list-style: none; }
+.side summary::-webkit-details-marker { display: none; }
+.side__toggle { flex: none; width: 32px; height: 28px; text-align: center; color: #555555; line-height: 28px; }
+.side__toggle::before { content: "\25B8"; }
+.side details[open] > summary > .side__toggle::before { content: "\25BE"; }
+.side summary a { color: #222222; font-weight: 600; text-decoration: none; }
+.side__catalogue > ul { margin-bottom: 0; }
+.side__apart { margin-top: 8px; padding-top: 8px; border-top: 1px solid #eeeeee; }
+.side__blog time { display: block; color: #555555; font-size: 13px; }
+.side__all { display: inline-block; margin-top: 6px; }
+@media (min-width: 900px) {
+    .frame { grid-template-columns: 250px minmax(0, 1fr); grid-template-areas: "side main"; }
+    .frame > main { grid-area: main; }
+    .frame > .side { grid-area: side; padding-top: 0; }
+}

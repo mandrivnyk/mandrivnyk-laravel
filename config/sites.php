@@ -13,6 +13,9 @@ return [
     'prokat' => [
         'host' => env('SITE_PROKAT_HOST', 'prokat.mandrivnyk.test'),
 
+        // P-451: the roots the side catalogue lists apart, at the bottom, as production does with the repair (slugs of catalogue_categories).
+        'menu' => ['apart' => ['remont-turisticheskogo-snaryazheniya']],
+
         // P-305: products on one page of a category. Legacy: `products_per_page` = 30 in
         // wa-config/apps/shop/config.php. Its `products_per_page` cookie (a visitor's own choice,
         // set by the theme's selector) is not ported.

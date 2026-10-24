@@ -168,4 +168,6 @@ return [
     ],
     'footer' => 'Туристичний прокат у Києві',
     'not_found' => ['title' => 'Сторінку не знайдено | Mandrivnyk', 'h1' => 'Сторінку не знайдено'],
+    // P-451: the way round the shop on every page.
+    'nav' => ['catalogue' => 'Каталог', 'blog' => 'Блог', 'all_posts' => 'Усі записи', 'more' => 'Ще', 'more_label' => 'Інші розділи', 'bar' => 'Розділи каталогу'],
 ];

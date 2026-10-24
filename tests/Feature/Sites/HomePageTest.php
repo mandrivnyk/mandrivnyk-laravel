@@ -135,7 +135,9 @@ class HomePageTest extends TestCase
         $faq = $this->jsonLdObjects($this->jsonLdBlocks($uk), 'FAQPage');
         $this->assertCount(1, $faq);
         $this->assertCount(6, $faq[0]['mainEntity']);
-        $this->assertSame(6, substr_count($uk, '<details'));
+        // P-451: the questions are the page's own block (<main>); the menu beside it opens its sections with the same element.
+        preg_match('~<main>.*?</main>~s', $uk, $main);
+        $this->assertSame(6, substr_count($main[0], '<details'));
         foreach ($faq[0]['mainEntity'] as $question) {
             $this->assertStringContainsString($question['name'], $uk, 'the structured question is a visible one');
         }
@@ -143,7 +145,8 @@ class HomePageTest extends TestCase
 
         $ru = $this->get($this->at('/ru/'))->getContent();
         $this->assertSame([], $this->jsonLdObjects($this->jsonLdBlocks($ru), 'FAQPage'));
-        $this->assertStringNotContainsString('<details', $ru);
+        preg_match('~<main>.*?</main>~s', $ru, $ruMain);
+        $this->assertStringNotContainsString('<details', $ruMain[0]);
     }
 
     public function test_website_is_on_the_ukrainian_home_page_alone(): void

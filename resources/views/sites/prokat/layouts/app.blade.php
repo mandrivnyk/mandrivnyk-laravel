@@ -34,9 +34,15 @@
 </head>
 <body>
     @include('sites.prokat.partials.header')
-    <main>
-        @yield('content')
-    </main>
+    {{-- P-451: the way round the shop - the bar under the header, the catalogue and the blog beside the content, on every page. --}}
+    @php($menu = \App\Modules\Sites\Support\StorefrontMenu::for(app()->getLocale()))
+    @include('sites.prokat.partials.catalogue-bar')
+    <div class="frame">
+        <main>
+            @yield('content')
+        </main>
+        @include('sites.prokat.partials.side')
+    </div>
     @include('sites.prokat.partials.footer')
 </body>
 </html>

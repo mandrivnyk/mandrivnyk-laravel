@@ -92,7 +92,9 @@ class HomePageAnswersTest extends TestCase
             preg_match_all('~/category/(c-[a-z]+)/~', $this->get($this->at($path))->getContent(), $found);
             $this->assertSame(['c-first', 'c-second', 'c-third', 'c-unplaced'], array_values(array_unique($found[1])), $path);
         }
-        preg_match_all('~/category/(p-[a-z]+)/~', $this->get($this->at('/'))->getContent(), $found);
+        // P-451: the page's own block (<main>); the catalogue beside it lists these categories again, by design.
+        preg_match('~<main>.*?</main>~s', $this->get($this->at('/'))->getContent(), $main);
+        preg_match_all('~/category/(p-[a-z]+)/~', $main[0], $found);
         $this->assertSame(['p-a', 'p-b'], $found[1], 'popular: tree_order wins over sort');
     }
 
