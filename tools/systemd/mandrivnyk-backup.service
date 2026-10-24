@@ -1,0 +1,11 @@
+[Unit]
+Description=Mandrivnyk backup (P-444)
+After=docker.service
+
+[Service]
+Type=oneshot
+# Adjust WorkingDirectory to the clone and put BACKUP_REMOTE into the environment file (owner's decision, docs/backups.md).
+WorkingDirectory=/opt/mandrivnyk
+EnvironmentFile=-/etc/mandrivnyk/backup.env
+ExecStart=/opt/mandrivnyk/tools/backup.sh run
+# Exit code 2 = the copy is made but not carried off: the unit shows as failed, which is what we want to see.
