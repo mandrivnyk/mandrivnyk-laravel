@@ -490,7 +490,7 @@
 | P-433 | [Вхід у шапці](P-433-the-cabinet-exists-with-no-way-to-reach-it.md) | porter | done |
 | P-434 | [Провізорний номер у кабінеті](P-434-the-cabinet-promises-a-number-we-cannot-keep.md) | porter | done |
 | P-435 | [Мова назви в замовленні](P-435-the-order-remembers-the-product-in-russian.md) | porter | done |
-| P-436 | [Жоден лист ще не виходив назовні](P-436-no-letter-has-ever-left-the-machine.md) | porter | review |
+| P-436 | [Жоден лист ще не виходив назовні](P-436-no-letter-has-ever-left-the-machine.md) | porter | done |
 | P-437 | [Розгортання не описане](P-437-nothing-says-how-this-gets-deployed.md) | porter | todo |
 | P-438 | [README описує інший проєкт](P-438-the-readme-describes-another-project.md) | porter | done |
 | P-439 | [Невдале надсилання викриває адресу](P-439-a-failed-send-reveals-the-address.md) | porter | todo |
