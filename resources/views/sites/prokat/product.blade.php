@@ -9,12 +9,35 @@
 @section('content')
     <h1>{{ $name }}</h1>
 
+    {{-- P-446: one big photo and the rest as thumbnails. Every photo is a link to its large file, so without the script a
+         click still opens it; /js/gallery.js (plain, no library) swaps the clicked thumbnail into the big place, and a click on the
+         big photo opens it in a lightbox. The markup stays one <picture> per photo (the first is the big one, is-active). --}}
     @if ($images->isNotEmpty())
-        <ul class="gallery">
+        @php
+            $derivatives = app(\App\Modules\Rental\Images\ImageDerivativeService::class);
+            $disk = \Illuminate\Support\Facades\Storage::disk('public');
+            $sizesMain = '(min-width: 640px) 640px, 100vw';
+            $sizesThumb = '72px';
+        @endphp
+        <ul class="gallery{{ $images->count() === 1 ? ' gallery-single' : '' }}" data-gallery data-sizes-main="{{ $sizesMain }}" data-sizes-thumb="{{ $sizesThumb }}" data-close="{{ __('sites.product.gallery_close') }}" data-prev="{{ __('sites.product.gallery_prev') }}" data-next="{{ __('sites.product.gallery_next') }}">
             @foreach ($images as $image)
-                <li><x-catalogue.picture :image="$image" :alt="$name" :eager="$loop->first" /></li>
+                @php
+                    // P-446: the link goes to the ORIGINAL file (catalogue_images.path), the one the derivatives are cut from: on the real data no
+                    // derivative is wider than 400 px, so "the widest derivative" would open a picture smaller than the one on the page.
+                    // An original that is not on the disk falls back to the widest derivative.
+                    if ($disk->exists($image->path)) {
+                        $large = $disk->url($image->path);
+                    } else {
+                        $widths = $derivatives->applicableWidths($image->width);
+                        $large = $widths === [] ? $disk->url($image->path) : $disk->url($derivatives->derivativePath($image->path, max($widths), 'jpeg'));
+                    }
+                @endphp
+                <li{!! $loop->first ? ' class="is-active"' : '' !!}>
+                    <a href="{{ $large }}"><x-catalogue.picture :image="$image" :alt="$name" :eager="$loop->first" :sizes="$loop->first ? $sizesMain : $sizesThumb" /></a>
+                </li>
             @endforeach
         </ul>
+        <script src="/js/gallery.js?v={{ filemtime(public_path('js/gallery.js')) }}" defer></script>
     @endif
 
     {{-- P-338: the same numbers and words as a card in a listing (partials/product-card), minus the four daily
@@ -37,15 +60,12 @@
         <p class="product-summary">{{ $summary }}</p>
     @endif
 
-    @if ($description !== null)
-        <div class="product-description">{!! $description !!}</div>
-    @endif
-
     @if ($tariff !== null)
         <section class="tariff">
             <h2>{{ __('sites.product.tariff') }}</h2>
+            {{-- P-446: has-next lets the stylesheet make the last row (the rate of every next day) a full-width line; the rows themselves stay plain. --}}
             <table>
-                <tbody>
+                <tbody{!! $tariff['next'] !== null ? ' class="has-next"' : '' !!}>
                     @foreach ($tariff['tiers'] as $tier)
                         <tr>
                             <th scope="row">{{ trans_choice('sites.product.days', $tier['day'], ['count' => $tier['day']]) }}</th>
@@ -64,6 +84,11 @@
 
         {{-- P-340: prices a rental for the visitor's dates; asks nothing about the park (ADR 0010). --}}
         @include('sites.prokat.partials.calculator', ['url' => $calculatorUrl, 'closedDates' => $closedDates, 'cartAddUrl' => $cartAddUrl, 'cartProduct' => $cartProduct, 'hasUsedPrice' => $prices['used'] !== null])
+    @endif
+
+    {{-- P-446: the description follows the price and the calculator, not the other way round: a long text no longer pushes the price off the screen. --}}
+    @if ($description !== null)
+        <div class="product-description">{!! $description !!}</div>
     @endif
 
     @if ($variants !== [])

@@ -137,6 +137,9 @@ return [
         'attributes' => 'Характеристики',
         'type' => 'Тип товара',
         'variant_only' => 'только для варианта',
+        'gallery_close' => 'Закрыть',
+        'gallery_prev' => 'Предыдущее фото',
+        'gallery_next' => 'Следующее фото',
     ],
     'price_table' => [
         'title' => 'Цены аренды снаряжения в Киеве',

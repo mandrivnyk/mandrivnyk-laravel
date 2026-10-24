@@ -1,0 +1,213 @@
+<?php
+
+namespace Tests\Browser;
+
+use App\Modules\Rental\Images\ImageDerivativeService;
+use App\Modules\Rental\Models\CatalogueImage;
+use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\RentalTariff;
+use Facebook\WebDriver\WebDriverKeys;
+use Illuminate\Support\Facades\Storage;
+use Laravel\Dusk\Browser;
+use Tests\Concerns\CreatesStorefrontRecords;
+use Tests\DuskTestCase;
+
+/**
+ * P-446: the product page in a real Chrome. tests/Feature/Sites/ProductPageTest reads the HTML; what a visitor
+ * can DO with it - enlarge a photo, read the price without scrolling for it - is only visible here.
+ *
+ * The photos are real files (drawn with GD, with their derivatives made by the same service the importer uses),
+ * because a broken <img> has no size and the claims about size would mean nothing. They are removed afterwards.
+ * Four claims: a click on a thumbnail makes that photo the big one; a click on the big one opens a larger file in a
+ * lightbox that Esc closes; a product with one photo is that photo alone, with no empty strip of thumbnails; the
+ * 14-tier tariff at 375 px is a handful of lines and the page does not slide sideways.
+ */
+class ProductCardTest extends DuskTestCase
+{
+    use CreatesStorefrontRecords;
+
+    private const DIR = 'catalogue/p446-browser';
+
+    private bool $madeLink = false;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $link = public_path('storage');
+        if (! file_exists($link) && ! is_link($link)) {
+            symlink(storage_path('app/public'), $link);
+            $this->madeLink = true;
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        Storage::disk('public')->deleteDirectory(self::DIR);
+        if ($this->madeLink) {
+            @unlink(public_path('storage'));
+        }
+
+        parent::tearDown();
+    }
+
+    /** One JPEG of 750 x 562, the shape of the real data (an original beside -160 and -400 derivatives, none wider than 400): a flat colour, a diagonal and the number, so two photos never look alike. */
+    private function photo(CatalogueProduct $product, int $sort): void
+    {
+        $colours = [[203, 224, 196], [214, 205, 232], [240, 215, 180], [180, 214, 230], [232, 190, 190], [200, 200, 200]];
+        [$r, $g, $b] = $colours[($sort - 1) % count($colours)];
+        $canvas = imagecreatetruecolor(750, 562);
+        imagefill($canvas, 0, 0, imagecolorallocate($canvas, $r, $g, $b));
+        imagesetthickness($canvas, 12);
+        imageline($canvas, 0, 562, 750, 0, imagecolorallocate($canvas, 60, 60, 60));
+        imagefilledrectangle($canvas, 280, 180, 470, 380, imagecolorallocate($canvas, 255, 255, 255));
+        imagestring($canvas, 5, 370, 275, (string) $sort, imagecolorallocate($canvas, 0, 0, 0));
+
+        $path = self::DIR."/{$product->slug}-{$sort}.jpg";
+        ob_start();
+        imagejpeg($canvas, null, 80);
+        Storage::disk('public')->put($path, (string) ob_get_clean());
+        imagedestroy($canvas);
+
+        CatalogueImage::create([
+            'catalogue_product_id' => $product->id, 'path' => $path, 'original_filename' => basename($path), 'ext' => 'jpg',
+            'width' => 750, 'height' => 562, 'sort' => $sort,
+        ]);
+        app(ImageDerivativeService::class)->generate($path);
+    }
+
+    private function productWithPhotos(string $slug, int $count, int $tiers = 0): CatalogueProduct
+    {
+        $product = $this->product($slug);
+        foreach (range(1, $count) as $sort) {
+            $this->photo($product, $sort);
+        }
+        if ($tiers > 0) {
+            $tariff = RentalTariff::create(['catalogue_product_id' => $product->id, 'currency' => 'UAH', 'price_next' => 55, 'tier_count' => $tiers]);
+            foreach (range(1, $tiers) as $day) {
+                $tariff->tiers()->create(['day' => $day, 'price' => 100 + $day * 40]);
+            }
+        }
+
+        return $product;
+    }
+
+    private function page(string $slug): string
+    {
+        return 'http://'.config('sites.prokat.host').':8000/product/'.$slug.'/';
+    }
+
+    public function test_a_thumbnail_becomes_the_big_photo_and_the_big_photo_opens_a_larger_file(): void
+    {
+        $this->productWithPhotos('p446-many', 6);
+
+        $this->browse(function (Browser $browser) {
+            $this->viewport($browser, 375, 812);
+            $browser->visit($this->page('p446-many'))->assertPresent('.gallery > li.is-active');
+
+            $state = fn () => $browser->script(<<<'JS'
+                const items = [...document.querySelectorAll('.gallery > li')];
+                return [items.map(li => li.classList.contains('is-active')), items.map(li => Math.round(li.querySelector('img').getBoundingClientRect().width)), document.documentElement.scrollWidth];
+            JS)[0];
+
+            [$active, $widths, $pageWidth] = $state();
+            $this->assertSame([true, false, false, false, false, false], $active, 'the first photo is the big one');
+            $this->assertLessThanOrEqual(375, $pageWidth, 'the page does not slide sideways');
+            $this->assertGreaterThan(300, $widths[0], 'the big photo fills the narrow screen');
+            $this->assertSame([72, 72, 72, 72, 72], array_slice($widths, 1), 'five thumbnails of one size');
+            $browser->screenshot('p446-gallery-375-first');
+
+            $browser->click('.gallery > li:nth-child(4) a');
+            [$active, $widths] = $state();
+            $this->assertSame([false, false, false, true, false, false], $active, 'the clicked thumbnail is the big one now');
+            $this->assertGreaterThan(300, $widths[3]);
+            $this->assertSame(72, $widths[0], 'and the former big one went back to being a thumbnail');
+            $this->assertSame('', $browser->script("return document.querySelector('.gallery-lightbox') ? 'built' : '';")[0], 'a click on a thumbnail opens nothing');
+            $browser->screenshot('p446-gallery-375-fourth');
+
+            $href = $browser->attribute('.gallery > li:nth-child(4) a', 'href');
+            $browser->waitUsing(5, 100, fn () => $browser->script("return document.querySelector('.gallery > li.is-active img').naturalWidth;")[0] > 0);
+            ['natural' => $shownNatural, 'css' => $shownCss] = $browser->script(<<<'JS'
+                const big = document.querySelector('.gallery > li.is-active img');
+                return [{natural: big.naturalWidth, css: big.getBoundingClientRect().width}];
+            JS)[0][0];
+            $browser->click('.gallery > li.is-active a')->waitFor('.gallery-lightbox:not([hidden])', 5);
+            $browser->screenshot('p446-lightbox-375');
+            $browser->waitUsing(5, 100, fn () => $browser->script("return document.querySelector('.gallery-lightbox img').naturalWidth;")[0] > 0);
+            ['natural' => $natural, 'src' => $src] = $browser->script(<<<'JS'
+                const light = document.querySelector('.gallery-lightbox img');
+                return [{natural: light.naturalWidth, src: light.currentSrc}];
+            JS)[0][0];
+            $this->assertStringEndsWith(parse_url($href, PHP_URL_PATH), parse_url($src, PHP_URL_PATH), 'the lightbox shows the file the link points to');
+            $this->assertStringNotContainsString('-400.', $src, 'the original, not a derivative');
+            // The aim, not the mechanism: what opens is BIGGER than what the page shows (the widest derivative here is 400 px).
+            $this->assertSame(750, $natural);
+            $this->assertGreaterThan($shownNatural, $natural, 'the opened picture is wider than the file the page shows');
+            $this->assertGreaterThan($shownCss, $natural, 'and wider than the width it is shown at');
+
+            $browser->driver->getKeyboard()->sendKeys(WebDriverKeys::ESCAPE);
+            $browser->waitUntilMissing('.gallery-lightbox:not([hidden])', 5);
+        });
+    }
+
+    public function test_a_product_with_one_photo_is_that_photo_alone(): void
+    {
+        $this->productWithPhotos('p446-one', 1);
+
+        $this->browse(function (Browser $browser) {
+            $this->viewport($browser, 375, 812);
+            $browser->visit($this->page('p446-one'))->assertPresent('.gallery.gallery-single');
+            [$items, $width, $pageWidth] = $browser->script(<<<'JS'
+                return [document.querySelectorAll('.gallery > li').length, Math.round(document.querySelector('.gallery img').getBoundingClientRect().width), document.documentElement.scrollWidth];
+            JS)[0];
+            $this->assertSame(1, $items);
+            $this->assertGreaterThan(300, $width);
+            $this->assertLessThanOrEqual(375, $pageWidth);
+            $browser->screenshot('p446-gallery-375-single');
+
+            $browser->click('.gallery a')->waitFor('.gallery-lightbox:not([hidden])', 5);
+            $this->assertSame(0, $browser->script("return [...document.querySelectorAll('.gallery-lightbox button')].filter(b => b.offsetParent !== null && !/close|Закрити/i.test(b.getAttribute('aria-label'))).length;")[0], 'one photo: no arrows');
+            $browser->screenshot('p446-lightbox-375-single');
+        });
+    }
+
+    public function test_the_fourteen_tier_tariff_is_a_few_lines_at_375_px_not_fourteen(): void
+    {
+        $this->productWithPhotos('p446-tariff', 2, tiers: 14);
+
+        $this->browse(function (Browser $browser) {
+            $this->viewport($browser, 375, 812);
+            $browser->visit($this->page('p446-tariff'))->assertPresent('.tariff');
+
+            // The "before": the same markup with the table's own display restored and the old paddings, measured in this very page.
+            $measure = <<<'JS'
+                const table = document.querySelector('.tariff table');
+                const rows = [...table.querySelectorAll('tr')];
+                const lines = new Set(rows.map(tr => Math.round(tr.getBoundingClientRect().top))).size;
+                return [{rows: rows.length, lines: lines, height: Math.round(table.getBoundingClientRect().height), scroll: document.documentElement.scrollWidth, texts: rows.map(tr => tr.textContent.replace(/\s+/g, ' ').trim())}];
+            JS;
+            $after = $browser->script($measure)[0][0];
+
+            $browser->script(<<<'JS'
+                const style = document.createElement('style');
+                style.id = 'p446-before';
+                style.textContent = '.tariff table{display:table!important;max-width:420px!important}.tariff tbody{display:table-row-group!important}.tariff tr{display:table-row!important;border:0!important;background:none!important}.tariff th,.tariff td{display:table-cell!important;padding:8px 12px!important;border-bottom:1px solid #eee!important;text-align:left!important;font-size:16px!important;white-space:normal!important}.tariff th[scope=row]{width:40%!important;color:#333!important;font-weight:600!important}';
+                document.head.appendChild(style);
+            JS);
+            $before = $browser->script($measure)[0][0];
+            $browser->script("document.getElementById('p446-before').remove();");
+
+            $this->assertSame(15, $before['rows'], '14 tiers and the rate of the next day');
+            $this->assertSame($before['texts'], $after['texts'], 'the same numbers in the same order');
+            $this->assertSame(15, $before['lines'], 'before: a line per row');
+            fwrite(STDERR, sprintf("\nP-446 tariff at 375 px: before %d lines, %d px; after %d lines, %d px\n", $before['lines'], $before['height'], $after['lines'], $after['height']));
+            $this->assertLessThanOrEqual(5, $after['lines'], 'after: a few lines');
+            $this->assertLessThan($before['height'] / 2, $after['height'], 'and less than half the height');
+            $this->assertLessThanOrEqual(375, $after['scroll'], 'the page does not slide sideways for the price');
+
+            $browser->scrollIntoView('.tariff')->screenshot('p446-tariff-375');
+            $inside = $browser->script("const r = document.querySelector('.tariff').getBoundingClientRect(); return [r.height < window.innerHeight];")[0][0];
+            $this->assertTrue($inside, 'the whole tariff fits one 812 px screen: no scrolling to read a price');
+        });
+    }
+}

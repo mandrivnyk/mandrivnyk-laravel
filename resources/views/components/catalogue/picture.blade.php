@@ -17,6 +17,9 @@
       above the fold (the card: "loading=\"lazy\" за замовчуванням і
       можливість вимкнути його для першого екрана").
 
+    - sizes (string|null, default null; P-446): the `sizes` attribute for the <source>s and the <img>. Null
+      prints none, as before. The product gallery uses it, so a thumbnail does not fetch the 1600 px file.
+
     Source order is AVIF, WebP, JPEG (the card's required order) — browsers
     pick the first `<source>` they can decode, so this is not cosmetic.
 --}}
@@ -24,6 +27,7 @@
     'image',
     'alt',
     'eager' => false,
+    'sizes' => null,
 ])
 
 @php
@@ -44,12 +48,13 @@
 @endphp
 
 <picture {{ $attributes }}>
-    <source type="image/avif" srcset="{{ $srcset('avif') }}">
-    <source type="image/webp" srcset="{{ $srcset('webp') }}">
-    <source type="image/jpeg" srcset="{{ $srcset('jpeg') }}">
+    <source type="image/avif" srcset="{{ $srcset('avif') }}"@if($sizes !== null) sizes="{{ $sizes }}"@endif>
+    <source type="image/webp" srcset="{{ $srcset('webp') }}"@if($sizes !== null) sizes="{{ $sizes }}"@endif>
+    <source type="image/jpeg" srcset="{{ $srcset('jpeg') }}"@if($sizes !== null) sizes="{{ $sizes }}"@endif>
     <img
         src="{{ $fallbackSrc }}"
         alt="{{ $alt }}"
+        @if($sizes !== null) sizes="{{ $sizes }}" @endif
         @if($image->width !== null) width="{{ $image->width }}" @endif
         @if($image->height !== null) height="{{ $image->height }}" @endif
         @unless($eager) loading="lazy" @endunless

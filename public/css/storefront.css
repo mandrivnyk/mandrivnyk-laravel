@@ -95,8 +95,32 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .faq-block details p, .seo-hub-faq details p { max-width: 880px; margin: 0 0 14px; }
 
 /* ---- product (P-306) ---- */
-.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; margin: 0 0 20px; padding: 0; list-style: none; }
-.gallery img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; border: 1px solid #eeeeee; border-radius: 8px; }
+/*
+ * P-446: the gallery is one big photo (the li that has is-active) and the rest as 72 px thumbnails, in the data order.
+ * The box is 640 px at most and the big stage is a fixed 4:3, so swapping photos does not move the page. A product
+ * with one photo is that stage alone (gallery-single). Without gallery.js the first photo is still the big one.
+ */
+.gallery { display: flex; flex-wrap: wrap; gap: 8px; max-width: 640px; margin: 0 0 20px; padding: 0; list-style: none; }
+.gallery > li { flex: 0 0 72px; min-width: 0; }
+.gallery > li.is-active { flex: 0 0 100%; order: -1; }
+.gallery a { display: block; }
+.gallery img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: contain; border: 1px solid #eeeeee; border-radius: 6px; }
+.gallery > li.is-active img { aspect-ratio: 4 / 3; border-radius: 8px; cursor: zoom-in; }
+.gallery-lightbox { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 48px 56px; background: #111111; }
+.gallery-lightbox[hidden] { display: none; }
+.gallery-lightbox img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
+.gallery-lightbox button { position: absolute; width: 44px; height: 44px; border: 0; border-radius: 22px; background: #ffffff; color: #111111; font: 28px/44px Arial, sans-serif; text-align: center; cursor: pointer; }
+.gallery-lightbox button[hidden] { display: none; }
+.gallery-lightbox__close { top: 8px; right: 8px; }
+.gallery-lightbox__prev { top: 50%; left: 6px; margin-top: -22px; }
+.gallery-lightbox__next { top: 50%; right: 6px; margin-top: -22px; }
+.gallery-lock { overflow: hidden; }
+@media (max-width: 640px) {
+    .gallery-lightbox { padding: 56px 8px 68px; }
+    .gallery-lightbox__prev, .gallery-lightbox__next { top: auto; bottom: 12px; margin-top: 0; }
+    .gallery-lightbox__prev { left: 12px; }
+    .gallery-lightbox__next { right: 12px; }
+}
 .price { color: #222222; font-size: 22px; font-weight: 700; }
 .tags, .product-type { color: #555555; font-size: 14px; }
 .tariff table, .variants table, .attributes table { width: 100%; margin: 0 0 20px; }
@@ -104,6 +128,22 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .tariff table { max-width: 420px; }
 .variants thead th { background: #f2f7f0; color: #265f2c; font-size: 14px; }
 .attributes th[scope="row"], .tariff th[scope="row"] { width: 40%; color: #333333; font-weight: 600; }
+/*
+ * P-446: the tariff is a row of small cells, not a column of fourteen lines. The markup is still a table of
+ * "за N днів / price" rows (so the numbers and their order are the page's, untouched); here every row becomes a cell
+ * and the cells wrap, four to a line at 375 px. The "each next day" rate is a full-width cell at the end.
+ */
+.tariff table, .tariff tbody { display: block; max-width: none; }
+.tariff tbody { display: flex; flex-wrap: wrap; gap: 6px; }
+.tariff tr { display: flex; flex-direction: column; flex: 0 0 90px; min-width: 0; border: 1px solid #dce5d9; border-radius: 8px; background: #f7faf6; text-align: center; }
+.tariff th[scope="row"], .tariff td { display: block; width: auto; padding: 5px 4px; border: 0; text-align: center; }
+.tariff th[scope="row"] { padding-bottom: 0; color: #555555; font-size: 12px; font-weight: 400; line-height: 1.3; }
+.tariff td { color: #222222; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.tariff tr { max-width: 100%; }
+@media (max-width: 480px) { .tariff tr { flex-basis: calc((100% - 18px) / 4); } }
+.tariff .has-next tr:last-child { flex: 1 1 100%; flex-direction: row; align-items: baseline; justify-content: space-between; padding: 0 8px; }
+.tariff .has-next tr:last-child th[scope="row"] { padding: 6px 4px; color: #333333; font-size: 14px; }
+.tariff .has-next tr:last-child td { padding: 6px 4px; }
 .attributes ul { margin: 0; padding: 0; list-style: none; }
 .variant-only { display: block; }
 

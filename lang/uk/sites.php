@@ -137,6 +137,9 @@ return [
         'attributes' => 'Характеристики',
         'type' => 'Тип товару',
         'variant_only' => 'лише для варіанта',
+        'gallery_close' => 'Закрити',
+        'gallery_prev' => 'Попереднє фото',
+        'gallery_next' => 'Наступне фото',
     ],
     'price_table' => [
         'title' => 'Ціни оренди спорядження у Києві',
