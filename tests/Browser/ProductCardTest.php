@@ -320,7 +320,9 @@ class ProductCardTest extends DuskTestCase
             $this->assertLessThanOrEqual(40, $after['h1Top'] - $withoutBar['h1Top'], 'and the title of the page too (the owner measured +184 on the live page)');
             // The 812 px of the 28-photo page is kept for the page WITHOUT the bar, as P-450 set it. With the bar the total is not under 812 any more: the
             // header of P-452 (a taller mark) took 33 px of the margin P-450 had (761 -> 794) and the one row of the bar is more than the 18 px that was left.
-            // That is named in the card's report and is the owner's to decide; it is not hidden by loosening 812.
+            // DECIDED by the owner 2026-10-24, after the measurement: the 831 px of a 28-photo page is accepted, and the header is NOT to be cut any further
+            // to win those 19 px. So this pair of claims is the settled state, not a gap waiting to be closed: the page itself stays under 812, and the bar
+            // above it may cost one row and no more. Do not "tighten" it back to a single total without the owner.
             $this->assertLessThan(812, $withoutBar['bottom'], '28 photos: the price is read on the first 812 px screen, no scrolling for it - the page itself, without the bar');
             $this->assertLessThan(812, $single['bottom'], 'one photo: the same');
             $this->assertLessThan(812, $single8['bottom'], 'one photo with the heaviest set of tags: the same');
