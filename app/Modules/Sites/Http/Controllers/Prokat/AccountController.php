@@ -9,6 +9,7 @@ use App\Modules\Customers\Claim\ProvenClaim;
 use App\Modules\Customers\Models\AccountClaim;
 use App\Modules\Customers\Models\CustomerAccount;
 use App\Modules\Customers\Notifications\AccountAlreadyExists;
+use App\Modules\Customers\Notifications\AccountLetter;
 use App\Modules\Customers\Notifications\VerifyAccountEmail;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Auth\Events\Verified;
@@ -59,7 +60,7 @@ class AccountController extends StorefrontController
         // An address somebody confirmed is theirs: nothing changes on the row, the form answers as for a new address
         // (so nobody can ask which addresses have an account), and the letter to the address says what to do (P-427).
         if ($existing?->hasVerifiedEmail()) {
-            $existing->notify(new AccountAlreadyExists(app()->getLocale()));
+            AccountLetter::attempt($existing, AccountLetter::EXISTS, fn () => $existing->notify(new AccountAlreadyExists(app()->getLocale())));
             $request->session()->flash('account_email', $values['email']);
 
             return $this->go($request, 'account/verify');
@@ -69,7 +70,7 @@ class AccountController extends StorefrontController
         // typed your address first cannot keep you out of it. Confirmation is what makes an account somebody's.
         $account = $existing ?? new CustomerAccount;
         $account->forceFill(['name' => $values['name'], 'email' => $values['email'], 'password' => (string) $request->input('password')])->save();
-        $account->sendEmailVerificationNotification();
+        AccountLetter::attempt($account, AccountLetter::VERIFY, fn () => $account->sendEmailVerificationNotification());
 
         $request->session()->flash('account_email', $values['email']);
 
@@ -86,7 +87,7 @@ class AccountController extends StorefrontController
         $email = trim((string) $request->input('email'));
         $account = $email === '' ? null : CustomerAccount::where('email', $email)->first();
         if ($account !== null && ! $account->hasVerifiedEmail()) {
-            $account->sendEmailVerificationNotification();
+            AccountLetter::attempt($account, AccountLetter::VERIFY, fn () => $account->sendEmailVerificationNotification());
         }
 
         $request->session()->flash('account_email', $email);
@@ -166,7 +167,14 @@ class AccountController extends StorefrontController
             return $this->form($request, 'forgot', $values, $problems)->setStatusCode(422);
         }
 
-        Password::broker('customer_accounts')->sendResetLink(['email' => $values['email']]);
+        // P-439: the same answer whether the address has an account or not - and whatever becomes of the letter. The
+        // boundary is the whole broker call (token, link, letter, transport), not the transport: for a known address
+        // all of it runs, for an unknown one none of it, so anything that can fail would tell them apart.
+        AccountLetter::attempt(
+            CustomerAccount::where('email', $values['email'])->first(),
+            AccountLetter::RESET,
+            fn () => Password::broker('customer_accounts')->sendResetLink(['email' => $values['email']]),
+        );
 
         // The same answer whether the address has an account or not.
         return $this->form($request, 'forgot', ['email' => ''], [], ['sent' => true]);

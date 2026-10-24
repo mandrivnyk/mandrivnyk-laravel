@@ -65,15 +65,17 @@ class MailCheckCommandTest extends TestCase
         $this->artisan('mail:check')->expectsOutputToContain('no DMARC record')->expectsOutputToContain('NOT KNOWN')->assertExitCode(0);
     }
 
-    public function test_forgot_password_on_a_dead_mail_server_throws_for_a_known_address_and_answers_for_an_unknown_one(): void
+    /** P-436 measured that a dead mail server made the form answer a known address with an exception and an unknown one with the page; P-439 closed it: the same answer, and a trace of the letter that failed. */
+    public function test_forgot_password_on_a_dead_mail_server_answers_a_known_and_an_unknown_address_alike_and_leaves_a_trace(): void
     {
         config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => 1]);
-        CustomerAccount::create(['name' => 'Орест', 'email' => 'buyer@example.com', 'password' => 'correct-horse-9'])->markEmailAsVerified();
+        $account = CustomerAccount::create(['name' => 'Орест', 'email' => 'buyer@example.com', 'password' => 'correct-horse-9']);
+        $account->markEmailAsVerified();
 
-        $this->post($this->at('/account/forgot-password/'), ['email' => 'nobody@example.com'])->assertOk();
+        $unknown = $this->post($this->at('/account/forgot-password/'), ['email' => 'nobody@example.com'])->assertOk();
+        $known = $this->post($this->at('/account/forgot-password/'), ['email' => 'buyer@example.com'])->assertOk();
 
-        $this->withoutExceptionHandling();
-        $this->expectException(\Symfony\Component\Mailer\Exception\TransportException::class);
-        $this->post($this->at('/account/forgot-password/'), ['email' => 'buyer@example.com']);
+        $this->assertSame($unknown->getStatusCode(), $known->getStatusCode());
+        $this->assertSame(1, \App\Modules\Orders\Models\OrderNotice::query()->where('customer_account_id', $account->getKey())->where('state', 'failed')->count());
     }
 }

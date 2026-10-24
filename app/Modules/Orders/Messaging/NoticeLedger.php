@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Messaging;
 
+use App\Modules\Customers\Models\CustomerAccount;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderNotice;
 use Carbon\CarbonInterface;
@@ -43,6 +44,25 @@ final class NoticeLedger
             ['order_id' => $order->id, 'moment' => $moment->value, 'recipient' => $recipient->value],
             ['state' => $state->value, 'channel' => $channel, 'failure' => $failure, 'settled_at' => now()],
         );
+    }
+
+    /**
+     * P-439: a letter of a visitor's action to an account could not be sent. The row has no order; it is a fact in the
+     * same vocabulary (`failed`, the channel, the class of the exception) and is read by `customer_account_id`.
+     * Not counted by {@see self::standing()}, which speaks of orders.
+     */
+    public static function failAccountLetter(CustomerAccount $account, string $moment, string $failure): void
+    {
+        OrderNotice::query()->create([
+            'customer_account_id' => $account->getKey(),
+            'moment' => $moment,
+            'recipient' => Recipient::Customer->value,
+            'state' => NoticeState::Failed->value,
+            'channel' => 'mail',
+            'failure' => $failure,
+            'created_at' => now(),
+            'settled_at' => now(),
+        ]);
     }
 
     /** @return Builder<Order> orders where a channel threw, or nobody was there for the manager */

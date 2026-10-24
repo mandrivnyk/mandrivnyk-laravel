@@ -31,7 +31,7 @@ class OrderNoticesMigrationRollbackTest extends TestCase
         Artisan::call('migrate');
         $this->assertTrue(Schema::hasTable('order_notices'));
 
-        $this->rollBackMigrationFiles([self::FILE]);
+        $this->rollBackMigrationFiles(['2026_10_24_000001_let_order_notices_hold_account_letters', self::FILE]); // P-439: the later migration alters this table, so it goes first
         $this->assertFalse(Schema::hasTable('order_notices'));
         $this->assertTrue(Schema::hasTable('orders'), 'the orders stay');
 
