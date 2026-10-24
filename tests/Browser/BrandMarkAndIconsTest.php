@@ -43,7 +43,11 @@ class BrandMarkAndIconsTest extends DuskTestCase
         JS)[0];
     }
 
-    private function assertMarkAndIcons(array $seen, array $words): void
+    /**
+     * @param  int  $minSide  how small the mark may be at this width: 72 px on a computer, and on a phone 32 px, where the
+     *                        owner shrank it on 24.10 so that the price of a product stays on the first screen (P-450).
+     */
+    private function assertMarkAndIcons(array $seen, array $words, int $minSide = 40): void
     {
         $this->assertLessThanOrEqual($seen['viewport'], $seen['pageWidth'], 'the page slides sideways');
 
@@ -51,8 +55,8 @@ class BrandMarkAndIconsTest extends DuskTestCase
         // P-452, owner 24.10: our vector, not the legacy raster. An SVG has no intrinsic pixel size, so "it loaded" is
         // proved by the Image() probe below, not by naturalWidth, which is 0 for a viewBox-only file.
         $this->assertStringStartsWith('/images/logo.svg', (string) $logo['src'], 'the mark is not our vector');
-        $this->assertGreaterThan(40, $logo['h'], 'the mark is not drawn');
-        $this->assertGreaterThan(40, $logo['w'], 'the mark has no width');
+        $this->assertGreaterThanOrEqual($minSide, $logo['h'], 'the mark is not drawn');
+        $this->assertGreaterThanOrEqual($minSide, $logo['w'], 'the mark has no width');
         $this->assertGreaterThanOrEqual(0, $logo['left']);
         $this->assertLessThanOrEqual($seen['viewport'], $logo['right'], 'the mark sticks out on the right');
         $this->assertLessThanOrEqual($seen['height'], $logo['bottom'], 'the mark is below the first screen');
@@ -80,12 +84,12 @@ class BrandMarkAndIconsTest extends DuskTestCase
         $this->browse(function (Browser $browser) {
             $browser->visit(self::ORIGIN.'/')->driver->manage()->deleteAllCookies();
 
-            foreach ([[1280, 900, 'computer'], [375, 812, '375']] as [$width, $height, $name]) {
+            foreach ([[1280, 900, 'computer', 48], [375, 812, '375', 30]] as [$width, $height, $name, $minSide]) {
                 $this->viewport($browser, $width, $height);
                 $browser->visit(self::ORIGIN.'/category/brand/');
                 $seen = $this->seen($browser);
                 $this->assertSame($width, $seen['viewport']);
-                $this->assertMarkAndIcons($seen, ['Кошик', 'Вхід']);
+                $this->assertMarkAndIcons($seen, ['Кошик', 'Вхід'], $minSide);
                 $browser->screenshot("brand-mark-guest-{$name}");
             }
 
@@ -119,7 +123,7 @@ class BrandMarkAndIconsTest extends DuskTestCase
                 ->press('Увійти')->waitForText('Вітаємо, Орест!');
             $browser->visit(self::ORIGIN.'/category/brand/');
             $seen = $this->seen($browser);
-            $this->assertMarkAndIcons($seen, ['Кошик', 'Орест']);
+            $this->assertMarkAndIcons($seen, ['Кошик', 'Орест'], 30);
             $browser->screenshot('brand-mark-signed-in-375');
         });
     }

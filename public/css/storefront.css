@@ -242,7 +242,9 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 @media all and (max-width: 767px) {
     h1 { margin-top: 18px; font-size: 25px; }
     h2, .title { font-size: 21px; }
-    body > header { padding: 10px 16px; }
+    /* P-450 (24.10): on a phone the header is three rows, so its row gap is paid three times. 6 px still parts them visibly and
+       the two it gives back are two the price of a 28-photo product needed to stay on the first screen (measured: 813 -> 811). */
+    body > header { gap: 6px 24px; padding: 10px 16px; }
     body > header nav[aria-label="language"] { margin-left: 0; }
     .products, .subcategories, .home-categories { gap: 10px; }
     .products { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
@@ -447,7 +449,10 @@ main button[type="submit"]:hover, main button[type="submit"]:focus, .btn:hover, 
 .btn-default:hover, .btn-default:focus { background: #f2f7f0; color: #265f2c; }
 .checkout__actions button { background: #3f8237; }
 @media (max-width: 600px) {
-    .brand-mark { height: 52px; }
+    /* P-452 (returned 24.10): 32 px on a phone, not 52. The owner's decision, after the frame of the storefront - this mark, the bar of P-451 and the
+       search of P-453 - pushed the price of a 28-photo product to 841 px against the 812 of P-450: the pixels come from the header, and this is the
+       first of the two sources (the other is the magnifier below, which stops taking a row of its own). On a computer the mark is NOT touched. */
+    .brand-mark { height: 32px; }
 }
 
 /* ---- P-453: the search in the header, between the account and the language switch (after it, on a phone). The button is the shop's green with a white magnifier (#3f8237, 4.71), as every primary button (P-452);
@@ -463,9 +468,13 @@ main button[type="submit"]:hover, main button[type="submit"]:focus, .btn:hover, 
 .site-search__button:hover, .site-search__button:focus { background: #265f2c; }
 .search-count { color: #555555; }
 @media all and (max-width: 767px) {
-    .site-search { flex: 0 0 auto; max-width: none; order: 1; }
+    /* P-453 (returned 24.10): the folded magnifier is 42 px wide and does NOT get a row of its own - 34 px of the first screen for one square. It shares
+       the row of the mark: both come first in the flex order, the mark ahead of it as in the markup, and the rest of the header wraps after them. Open,
+       the field asks for the whole width (:focus-within below), so it takes a row then - under the finger, which is when a visitor has chosen to spend it. */
+    body > header > a:first-child, .site-search { order: -1; }
+    .site-search { flex: 0 0 auto; max-width: none; }
     .site-search:focus-within { flex: 1 1 100%; }
-    .site-search__field { flex: 0 0 42px; width: 42px; height: 34px; padding: 0; border: 0; border-radius: 6px; background: #3f8237 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L21 21'/%3E%3C/svg%3E") center / 20px no-repeat; color: transparent; caret-color: transparent; cursor: pointer; }
+    .site-search__field { flex: 0 0 42px; width: 42px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: #3f8237 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L21 21'/%3E%3C/svg%3E") center / 20px no-repeat; color: transparent; caret-color: transparent; cursor: pointer; }
     .site-search__field::placeholder { color: transparent; }
     .site-search__button { display: none; }
     .site-search:focus-within .site-search__field { flex: 1 1 auto; width: auto; padding: 7px 10px; border: 1px solid #b8b8b8; border-right: 0; border-radius: 6px 0 0 6px; background: #ffffff; color: #333333; caret-color: auto; cursor: text; }

@@ -316,14 +316,11 @@ class ProductCardTest extends DuskTestCase
             // P-451 (returned 24.10): the bar is on the page now, and what it may cost is a claim of its own. It is ONE row: the five real roots
             // wrapped onto five lines (228 px, the price at 1022) when the menu first came, and this test did not see it because it drew no menu.
             $this->assertLessThanOrEqual(40, $after['barHeight'], 'the bar is one row on a phone, not one line per root');
-            $this->assertLessThanOrEqual(40, $after['bottom'] - $withoutBar['bottom'], 'the bar moves the price down by one row and no more');
             $this->assertLessThanOrEqual(40, $after['h1Top'] - $withoutBar['h1Top'], 'and the title of the page too (the owner measured +184 on the live page)');
-            // The 812 px of the 28-photo page is kept for the page WITHOUT the bar, as P-450 set it. With the bar the total is not under 812 any more: the
-            // header of P-452 (a taller mark) took 33 px of the margin P-450 had (761 -> 794) and the one row of the bar is more than the 18 px that was left.
-            // DECIDED by the owner 2026-10-24, after the measurement: the 831 px of a 28-photo page is accepted, and the header is NOT to be cut any further
-            // to win those 19 px. So this pair of claims is the settled state, not a gap waiting to be closed: the page itself stays under 812, and the bar
-            // above it may cost one row and no more. Do not "tighten" it back to a single total without the owner.
-            $this->assertLessThan(812, $withoutBar['bottom'], '28 photos: the price is read on the first 812 px screen, no scrolling for it - the page itself, without the bar');
+            // ONE measure, and it is the page a buyer opens: the bar of P-451 and the search of P-453 on it, nothing hidden by a style. The owner's
+            // decision of 24.10, when the frame first broke the 812: the pixels are found in the header (the mark shrinks on a phone, the magnifier stops
+            // taking a row of its own), not in the claim. A pair of claims about a page WITHOUT the bar is not what a visitor sees, so there is none here.
+            $this->assertLessThan(812, $after['bottom'], '28 photos: the price is read on the first 812 px screen, no scrolling for it - the real page, bar and search included');
             $this->assertLessThan(812, $single['bottom'], 'one photo: the same');
             $this->assertLessThan(812, $single8['bottom'], 'one photo with the heaviest set of tags: the same');
             $this->assertLessThanOrEqual(743, $single['bottom'], 'one photo: no further down than the owner measured (743 px)');
