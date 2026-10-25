@@ -61,7 +61,11 @@ class ProductPriceColumnTest extends TestCase
 
             $this->assertStringContainsString('1 200 грн', $html, "{$screen}: 1200.49 is shown as whole hryvnias");
             $this->assertStringContainsString('12 250 грн', $html, "{$screen}: thousands separated by a space");
-            $this->assertStringNotContainsString('UAH', $html, "{$screen}: no currency code");
+            // P-457: `UAH` used to be looked for in the WHOLE page, and the page carries RANDOM Livewire
+            // component ids - on 2026-10-25 one came out `UAHGK4OezE2oO1vA7eDH` and turned this red in a
+            // run that had nothing to do with money. The rule (P-78) is about a code NEXT TO a price, and
+            // that is what is asked for now; the two exact strings above already hold the format itself.
+            $this->assertDoesNotMatchRegularExpression('/\d\s*UAH|UAH\s*\d/u', $html, "{$screen}: no currency code by a price");
             $this->assertStringNotContainsString(',00', $html, "{$screen}: no kopecks");
             $this->assertDoesNotMatchRegularExpression('/\d[,.]\d{2}\s*грн/u', $html, "{$screen}: no kopecks before грн");
         }
