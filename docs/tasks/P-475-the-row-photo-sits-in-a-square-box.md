@@ -368,8 +368,7 @@ min(50%, calc(100% - 350px))
 ## Прогони після зведення (у `main`, тихий контейнер)
 
 ```
-збірка   OK (4568 tests, 42926 assertions)
-```
+збірка     OK (4568 tests, 42926 assertions)
 браузерна  OK (71 tests, 1323 assertions)
 ```
 
