@@ -345,3 +345,10 @@ dates  ok 10 с    board  ok    deps  ok    tests  ok 171 с    tree  ok
 браузер    OK (71 tests, 1263 assertions)
 P-450      низ ціни 807 px — не зрушив
 ```
+
+### `verify.sh` після доробки
+
+```
+dates  ok 11 с    board  ok    deps  ok    tests  ok 183 с    tree  ok
+== verify: green
+```
