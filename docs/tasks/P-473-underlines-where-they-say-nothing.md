@@ -260,3 +260,18 @@ content    both 322, poorer 127, richer 2; h1 differs 0
 У дереві агента збірка дала `4568 тестів, 42929 перевірок` із двома відомими падіннями дерева
 (`TaskDatesRefreshTest`, `RunsLeftoversCommandTest` — git із дерева в контейнері не читається).
 Повна збірка в `main` — нижче, рядком `verify.sh`.
+
+## `verify.sh` після публікації дошки
+
+```
+dates  ok    10s
+board  ok     1s
+deps   ok     1s
+tests  ok   200s      OK (4568 tests, 42932 assertions)
+tree   ok     0s
+== verify: green
+```
+
+Тестів стільки ж, скільки до картки (4 568): браузерні в `artisan test` не входять, а перевірок
+на три більше — це нове твердження про обведення 2 px у `StorefrontMenuTest`. Контейнер перевірено
+окремою командою до прогону — тихий. Пуш лишається за власником.
