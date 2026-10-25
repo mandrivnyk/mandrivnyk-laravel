@@ -1,0 +1,112 @@
+<?php
+
+namespace Tests\Browser;
+
+use App\Modules\Rental\Enums\AttributeValueType;
+use App\Modules\Rental\Models\RentalTariff;
+use Laravel\Dusk\Browser;
+use Tests\Concerns\CreatesFilterableCategory;
+use Tests\Concerns\CreatesStorefrontRecords;
+use Tests\DuskTestCase;
+
+/**
+ * P-469: the storefront told nothing apart. A section button, a product tile and the closed filter were three white boxes with a
+ * hairline, and the rows of the price table were told apart by a line almost as pale as the page. tests/Feature/Sites reads the
+ * stylesheet; this asks a real Chrome what the page MEASURES, because "the button is not a tile" is a thing of computed pixels.
+ *
+ * The sections are the seven of production's tents category (its own names, the longest and the shortest among them), so the
+ * ragged row of the owner's screenshot is reproduced rather than imagined.
+ */
+class SectionButtonsTest extends DuskTestCase
+{
+    use CreatesFilterableCategory;
+    use CreatesStorefrontRecords;
+
+    private const SECTIONS = ['Прокат зимових наметів', 'Прокат кемпінгових наметів', '2-м намети', '3-м намети', '4-м намети', '1-м намети', 'Тенти, шатри'];
+
+    private function page(): void
+    {
+        $parent = $this->category('p469-tents', uk: 'Прокат наметів');
+        foreach (self::SECTIONS as $i => $name) {
+            $this->category("p469-section-{$i}", uk: $name)->update(['parent_id' => $parent->id, 'sort' => $i]);
+        }
+
+        $class = $this->characteristic($parent, 'klass_palatki', AttributeValueType::Varchar, 'Клас палатки');
+        $options = [$this->option($class, 'Легка'), $this->option($class, 'Туристична')];
+        foreach (range(1, 5) as $n) {
+            $product = $this->product("p469-m{$n}", uk: "Намет {$n}");
+            $parent->products()->attach($product->id, ['sort' => $n]);
+            $product->update(['catalogue_category_id' => $parent->id]);
+            $this->give($product, $class, $options[$n % 2]);
+            $tariff = RentalTariff::create(['catalogue_product_id' => $product->id, 'currency' => 'UAH', 'price_next' => 55, 'tier_count' => 7]);
+            foreach (range(1, 7) as $day) {
+                $tariff->tiers()->create(['day' => $day, 'price' => $day * 100]);
+            }
+        }
+    }
+
+    private const READ = <<<'JS'
+        const css = (e, p) => getComputedStyle(e)[p];
+        const buttons = [...document.querySelectorAll('ul.subcategories > li')];
+        const heights = buttons.map(a => Math.round(a.getBoundingClientRect().height));
+        const first = buttons[0].querySelector('a');
+        const summary = document.querySelector('details.filter > summary');
+        const filter = document.querySelector('details.filter');
+        const cell = document.querySelector('.rental-price-table__table tbody th[scope=row]');
+        const price = document.querySelector('.rental-price-table__table tbody td');
+        const channels = c => c.match(/\d+/g).slice(0, 3).map(Number);
+        const saturation = c => { const [r, g, b] = channels(c).map(v => v / 255); const hi = Math.max(r, g, b), lo = Math.min(r, g, b); return hi === lo ? 0 : (hi - lo) / (1 - Math.abs(hi + lo - 1)); };
+        return [{
+            count: buttons.length,
+            heights: heights,
+            spread: Math.max(...heights) - Math.min(...heights),
+            border: css(first, 'borderTopWidth') + ' ' + css(first, 'borderTopColor'),
+            minHeight: css(first, 'minHeight'),
+            textAlign: css(first, 'textAlign'),
+            justify: css(first, 'justifyContent'),
+            filterBackground: css(filter, 'backgroundColor'),
+            filterBorder: css(filter, 'borderTopWidth') + ' ' + css(filter, 'borderTopColor'),
+            summaryBackground: css(summary, 'backgroundColor'),
+            summarySaturation: Math.round(saturation(css(summary, 'backgroundColor')) * 100),
+            summaryHeight: Math.round(summary.getBoundingClientRect().height),
+            filterOpen: filter.open,
+            sides: ['Top', 'Right', 'Bottom', 'Left'].map(s => css(cell, 'border' + s + 'Width')).join(' '),
+            priceSides: ['Top', 'Right', 'Bottom', 'Left'].map(s => css(price, 'border' + s + 'Width')).join(' '),
+            scroll: document.documentElement.scrollWidth,
+        }];
+    JS;
+
+    public function test_the_section_buttons_are_buttons_of_one_height_the_closed_filter_is_a_control_and_every_cell_of_the_price_table_is_boxed(): void
+    {
+        $this->page();
+
+        foreach ([[1280, 900], [375, 812]] as [$width, $height]) {
+            $this->browse(function (Browser $browser) use ($width, $height) {
+                $this->viewport($browser, $width, $height);
+                $browser->visit('http://'.config('sites.prokat.host').':8000/category/p469-tents/')->assertPresent('details.filter');
+                $m = $browser->script(self::READ)[0][0];
+                $browser->screenshot("p469-section-buttons-{$width}");
+                $browser->scrollIntoView('.rental-price-table')->screenshot("p469-price-table-{$width}");
+
+                fwrite(STDERR, sprintf(
+                    "\nP-469 at %d px: sections %d, heights %s, spread %d px; border %s; min-height %s; align %s/%s; filter box %s border %s, summary %s (saturation %d%%, %d px high); cell borders %s / %s\n",
+                    $width, $m['count'], implode(',', $m['heights']), $m['spread'], $m['border'], $m['minHeight'], $m['textAlign'], $m['justify'], $m['filterBackground'], $m['filterBorder'],
+                    $m['summaryBackground'], $m['summarySaturation'], $m['summaryHeight'], $m['sides'], $m['priceSides'],
+                ));
+
+                $this->assertSame(7, $m['count']);
+                $this->assertSame('1px rgb(204, 204, 204)', $m['border'], 'the edge of production\'s .btn, #ccc');
+                $this->assertSame('64px', $m['minHeight']);
+                $this->assertSame('center', $m['textAlign']);
+                $this->assertLessThanOrEqual(8, $m['spread'], 'a row of buttons is not ragged: '.implode(',', $m['heights']));
+                $this->assertGreaterThanOrEqual(64, min($m['heights']));
+                $this->assertFalse($m['filterOpen'], 'the filter stays closed - an open one pushes the products down a screen');
+                $this->assertGreaterThan(0, $m['summarySaturation'], 'the closed line is tinted, not white on white');
+                $this->assertLessThanOrEqual($width === 375 ? 34 : 40, $m['summaryHeight'], 'and still one line');
+                $this->assertSame('1px 1px 1px 1px', $m['sides'], 'a cell of the price table is boxed on every side, as production\'s table-bordered');
+                $this->assertSame('1px 1px 1px 1px', $m['priceSides']);
+                $this->assertLessThanOrEqual($width, $m['scroll']);
+            });
+        }
+    }
+}

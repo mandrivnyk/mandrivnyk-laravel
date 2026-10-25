@@ -49,16 +49,35 @@ body > header nav[aria-label="language"] span { color: #222222; font-weight: 600
 body > footer { margin-top: 24px; border-top: 1px solid #eeeeee; background: #f7faf6; color: #555555; font-size: 14px; }
 body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 
-/* ---- lists of cards: products, subcategories, home categories ---- */
-.products, .subcategories, .home-categories { display: grid; gap: 16px; margin: 0 0 24px; padding: 0; list-style: none; }
-.products { grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
-.subcategories, .home-categories { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
-.products > li, .subcategories > li, .home-categories > li { display: flex; flex-direction: column; min-width: 0; padding: 12px; border: 1px solid #eeeeee; border-radius: 10px; background: #fff; }
-.products > li > a, .subcategories a, .home-categories a { display: block; color: #222222; font-weight: 600; text-decoration: none; }
-.products > li > a:hover, .subcategories a:hover, .home-categories a:hover { color: #2e7d32; }
-.products picture, .subcategories picture, .home-categories picture { margin-bottom: 8px; }
-.products img, .subcategories img, .home-categories img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: contain; }
-.products > li > a > span, .subcategories a > span, .home-categories a > span { display: block; }
+/* ---- lists of cards: products, home categories; and the section buttons (P-469) ----
+   P-469: the three used to be ONE set of rules, so a section button could not look unlike a product tile. They are apart now, each in its
+   own block: whoever restyles .products (a list of rows, P-470) touches neither the buttons nor the home page. */
+.products { display: grid; gap: 16px; margin: 0 0 24px; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+.products > li { display: flex; flex-direction: column; min-width: 0; padding: 12px; border: 1px solid #eeeeee; border-radius: 10px; background: #fff; }
+.products > li > a { display: block; color: #222222; font-weight: 600; text-decoration: none; }
+.products > li > a:hover { color: #2e7d32; }
+.products picture { margin-bottom: 8px; }
+.products img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: contain; }
+.products > li > a > span { display: block; }
+
+.home-categories { display: grid; gap: 16px; margin: 0 0 24px; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
+.home-categories > li { display: flex; flex-direction: column; min-width: 0; padding: 12px; border: 1px solid #eeeeee; border-radius: 10px; background: #fff; }
+.home-categories a { display: block; color: #222222; font-weight: 600; text-decoration: none; }
+.home-categories a:hover { color: #2e7d32; }
+.home-categories picture { margin-bottom: 8px; }
+.home-categories img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: contain; }
+.home-categories a > span { display: block; }
+
+/* The section buttons: production's `.btn.btn-default` in `.categories_compact` - edge #ccc, 64 px at least, text in the middle, line-height 1.3.
+   The grid stays ours (auto-fill from 150 px, five a row on a desktop; production has two): that is the owner's to decide. Every row is as high as
+   the tallest button (grid-auto-rows: 1fr), so a long name does not leave the row beside it ragged. */
+.subcategories { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); grid-auto-rows: 1fr; gap: 12px; margin: 0 0 24px; padding: 0; list-style: none; }
+.subcategories > li { display: flex; min-width: 0; }
+.subcategories a { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; min-width: 0; min-height: 64px; padding: 10px 8px; border: 1px solid #cccccc; border-radius: 10px; background: #fff; color: #222222; font-weight: 600; line-height: 1.3; text-align: center; text-decoration: none; }
+.subcategories a:hover, .subcategories a:focus { border-color: #2e7d32; color: #2e7d32; }
+.subcategories picture { margin-bottom: 8px; }
+.subcategories img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: contain; }
+.subcategories a > span { display: block; }
 
 /* the card's prices (P-327) */
 .rent-prices { margin-top: 10px; color: #555555; font-size: 14px; }
@@ -217,11 +236,11 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .seo-kit__unavailable { color: #8a1c1c; font-weight: 600; }
 
 /* ---- rental price table (P-307): moved from the partial's <style>, rules unchanged ---- */
-.rental-price-table__scroll { overflow: auto; border: 1px solid #d8e1d5; }
+.rental-price-table__scroll { overflow: auto; }
 .rental-price-table__scroll.is-collapsed { max-height: 400px; }
 .rental-price-table__fold:checked ~ .rental-price-table__scroll.is-collapsed { max-height: none; }
 .rental-price-table__table { width: 100%; min-width: 800px; border-collapse: collapse; }
-.rental-price-table__table th, .rental-price-table__table td { padding: 8px 12px; border-bottom: 1px solid #e1e7df; text-align: center; }
+.rental-price-table__table th, .rental-price-table__table td { padding: 8px 12px; border: 1px solid #d8e1d5; text-align: center; }
 .rental-price-table__table th[scope="row"], .rental-price-table__table .rental-price-table__repeat-head th:first-child { text-align: left; }
 .rental-price-table__table .rental-price-table__repeat-head th { background: #eaf3e8; }
 .rental-price-table__fold { position: absolute; opacity: 0; pointer-events: none; }
@@ -248,9 +267,9 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
        the two it gives back are two the price of a 28-photo product needed to stay on the first screen (measured: 813 -> 811). */
     body > header { gap: 6px 24px; padding: 10px 16px; }
     body > header nav[aria-label="language"] { margin-left: 0; }
-    .products, .subcategories, .home-categories { gap: 10px; }
+    .products, .home-categories, .subcategories { gap: 10px; }
     .products { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
-    .products > li, .subcategories > li, .home-categories > li { padding: 8px; }
+    .products > li, .home-categories > li { padding: 8px; }
     .seo-landing h2 { font-size: 23px; }
     .seo-landing--intro { padding: 18px; }
     .seo-landing__facts, .seo-landing__grid, .seo-landing__expert { grid-template-columns: 1fr; }
@@ -513,9 +532,11 @@ main button[type="submit"]:hover, main button[type="submit"]:focus, .btn:hover, 
 
 /* P-460: the filter of a category - a <details> (no script) over a GET form. Closed it is ONE line (34 px on a phone, measured by tests/Browser/CategoryFilterTest), open it is a grid of
    groups, one column on a phone. The summary carries the look of a control, because it is the only thing of the filter a visitor sees before he opens it. */
-.filter { margin: 0 0 16px; border: 1px solid #dddddd; border-radius: 10px; background: #ffffff; }
-.filter > summary { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 14px; color: #265f2c; font-weight: 600; cursor: pointer; }
-.filter-picked { padding: 1px 8px; border-radius: 10px; background: #e8f3e6; font-size: 13px; font-weight: 400; color: #265f2c; }
+.filter { margin: 0 0 16px; border: 1px solid #9cc596; border-radius: 10px; background: #ffffff; }
+.filter > summary { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 14px; color: #265f2c; font-weight: 600; cursor: pointer; border-radius: 9px; background: #e3f1df; }
+.filter > summary:hover { background: #d6eacf; }
+.filter[open] > summary { border-radius: 9px 9px 0 0; }
+.filter-picked { padding: 1px 8px; border-radius: 10px; background: #265f2c; font-size: 13px; font-weight: 400; color: #ffffff; }
 .filter-form { padding: 4px 14px 14px; border-top: 1px solid #eeeeee; }
 .filter-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 4px 20px; }
 .filter-group { min-width: 0; margin: 8px 0 0; padding: 0; border: 0; }
