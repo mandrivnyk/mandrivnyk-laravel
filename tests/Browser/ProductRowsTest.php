@@ -53,17 +53,17 @@ class ProductRowsTest extends DuskTestCase
 
     private function photo(string $slug): void
     {
-        $canvas = imagecreatetruecolor(750, 562);
+        $canvas = imagecreatetruecolor(750, 441);
         imagefill($canvas, 0, 0, imagecolorallocate($canvas, 203, 224, 196));
         imagesetthickness($canvas, 12);
-        imageline($canvas, 0, 562, 750, 0, imagecolorallocate($canvas, 60, 60, 60));
+        imageline($canvas, 0, 441, 750, 0, imagecolorallocate($canvas, 60, 60, 60));
         $path = self::DIR."/{$slug}.jpg";
         ob_start();
         imagejpeg($canvas, null, 80);
         Storage::disk('public')->put($path, (string) ob_get_clean());
         imagedestroy($canvas);
         $product = \App\Modules\Rental\Models\CatalogueProduct::where('slug', $slug)->firstOrFail();
-        CatalogueImage::create(['catalogue_product_id' => $product->id, 'path' => $path, 'original_filename' => basename($path), 'ext' => 'jpg', 'width' => 750, 'height' => 562, 'sort' => 1]);
+        CatalogueImage::create(['catalogue_product_id' => $product->id, 'path' => $path, 'original_filename' => basename($path), 'ext' => 'jpg', 'width' => 750, 'height' => 441, 'sort' => 1]);
         app(ImageDerivativeService::class)->generate($path);
     }
 
@@ -98,14 +98,16 @@ class ProductRowsTest extends DuskTestCase
     }
 
     private const READ = <<<'JS'
-        const rect = e => { const r = e.getBoundingClientRect(); return {top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width)}; };
+        const rect = e => { const r = e.getBoundingClientRect(); return {top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width), height: Math.round(r.height)}; };
         const rows = [...document.querySelectorAll('ul.products > li')].map(li => {
             const chips = [...li.querySelectorAll('.tariff--row tr')];
             const pic = li.querySelector('picture img');
             const name = li.querySelector(':scope > a > span');
             const button = li.querySelector('a.btn');
             const box = rect(li);
+            const css = getComputedStyle(li);
             return {
+                inner: Math.round(box.width - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - parseFloat(css.borderLeftWidth) - parseFloat(css.borderRightWidth)),
                 slug: li.querySelector(':scope > a').getAttribute('href'),
                 box: box,
                 picture: rect(pic), name: rect(name), button: button ? rect(button) : null,
@@ -137,12 +139,25 @@ class ProductRowsTest extends DuskTestCase
                 $this->assertLessThan($row['picture']['top'] + 40, $row['name']['top'], $row['slug'].': and at the top of it');
                 $this->assertLessThanOrEqual(1, $row['chipTops'], $row['slug'].': the chips stand in one line');
                 $this->assertGreaterThan($row['picture']['right'] - 1, $row['button']['left'], $row['slug'].': the button is on the right of the picture');
+                // P-475: the photo takes HALF of the row's inner width (not the old 200 px) and its box is the photo's own - 750x441 is 1.70:1, so 417 wide is 245 high, not a 417 square.
+                $this->assertEqualsWithDelta($row['inner'] / 2, $row['picture']['width'], 1.5, $row['slug'].': the photo is half of the row');
+                $this->assertGreaterThan(400, $row['picture']['width'], $row['slug'].': and that is more than the old 200 px');
+                $this->assertEqualsWithDelta($row['picture']['width'] / (750 / 441), $row['picture']['height'], 1.5, $row['slug'].': the box is the photo\'s own shape, no empty square under it');
             }
             $this->assertSame([3, 3, 3, 1, 0], array_map(fn ($r) => count($r['chips']), [$wide['rows'][0], $wide['rows'][1], $wide['rows'][2], $wide['rows'][3], $wide['rows'][4]]));
             $this->assertSame('Вага: 3,74 кг', $wide['rows'][0]['weight']);
             $this->assertStringStartsNotWith('Вага', (string) $wide['rows'][2]['weight'], 'no weight, no line');
             $this->assertSame(1, count(array_unique(array_filter(array_column($wide['rows'], 'chipStyle')))), 'every chip is drawn the same');
 
+            // P-475: between the phone layout and the full frame the half of the row would leave the text under the three chips' width (they wrapped in two lines at 900 and 700).
+            foreach ([700, 900] as $width) {
+                $this->viewport($browser, $width, 900);
+                $browser->visit('http://'.config('sites.prokat.host').':8000/category/p470-tents/')->assertPresent('ul.products');
+                foreach ($browser->script(self::READ)[0][0]['rows'] as $row) {
+                    $this->assertLessThanOrEqual(1, $row['chipTops'], $row['slug'].": the chips stand in one line at {$width}");
+                    $this->assertGreaterThan(200, $row['picture']['width'], $row['slug'].": the photo is still bigger than the old 200 px at {$width}");
+                }
+            }
             $this->viewport($browser, 375, 812);
             $browser->visit('http://'.config('sites.prokat.host').':8000/category/p470-tents/')->assertPresent('ul.products');
             $browser->screenshot('p470-rows-375');
@@ -151,7 +166,10 @@ class ProductRowsTest extends DuskTestCase
             foreach ($narrow['rows'] as $row) {
                 $this->assertTrue($row['inside'], $row['slug'].': nothing sticks out of its row at 375');
                 $this->assertLessThanOrEqual(1, $row['chipTops'], $row['slug'].': three chips still stand in one line at 375');
-                $this->assertGreaterThan($row['picture']['right'] - 1, $row['name']['left'], $row['slug'].': the name is beside the picture on a phone');
+                // P-475 (owner, 25.10): on a phone the photo is the whole width of the row and the name stands UNDER it (it was a 96 px thumbnail beside the name, P-470).
+                $this->assertEqualsWithDelta($row['inner'], $row['picture']['width'], 1.5, $row['slug'].': the photo takes the whole row width on a phone');
+                $this->assertGreaterThanOrEqual($row['picture']['bottom'] - 1, $row['name']['top'], $row['slug'].': the name is under the photo on a phone');
+                $this->assertEqualsWithDelta($row['picture']['width'] / (750 / 441), $row['picture']['height'], 1.5, $row['slug'].': and no empty square under it');
             }
 
             $browser->visit('http://'.config('sites.prokat.host').':8000/product/p470-light/');

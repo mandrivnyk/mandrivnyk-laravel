@@ -199,9 +199,14 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
  * phone the picture and the name share the first line and the offer takes the whole width below.
  */
 .product-rows .products { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.product-rows .products > li { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); grid-template-areas: "image name" "image offer"; grid-template-rows: auto 1fr; column-gap: 20px; row-gap: 6px; align-items: start; }
+.product-rows .products > li { display: grid; grid-template-columns: minmax(0, min(50%, calc(100% - 350px))) minmax(0, 1fr); grid-template-areas: "image name" "image offer"; grid-template-rows: auto 1fr; column-gap: 20px; row-gap: 6px; align-items: start; }
 .product-rows .products > li > a { display: contents; }
 .product-rows .products picture { grid-area: image; margin: 0; }
+/* P-475 (owner, 25.10): "the photo is what the buyer chooses by", so it takes HALF the row - 416 px of the 832 the li holds at the full frame, against 200 px before.
+   The half is capped so the text column never falls under 330 px: the three chips of P-474 need ~314 px, and between 641 and ~1100 px a plain 50% left them wrapping into two lines.
+   The box is the PHOTO'S own shape now: the square of `.products img` left 82 px empty under a 1.70:1 picture (41 % of its height). Only inside `.product-rows` - the tile,
+   the home page and the sliders keep the square. `max-height` stops a portrait photo (4 of 151 are taller than wide) from making the row taller than the text beside it. */
+.product-rows .products img { aspect-ratio: auto; height: auto; max-height: 260px; }
 .product-rows .products > li > a > span { grid-area: name; color: #2e7d32; font-size: 18px; line-height: 1.3; }
 .product-rows .products > li > a:hover > span { color: #265f2c; }
 .row-offer { grid-area: offer; min-width: 0; }
@@ -211,8 +216,10 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .row-offer .deposit { margin-top: 0; }
 .row-offer .btn { margin-top: 4px; }
 @media (max-width: 640px) {
-    .product-rows .products > li { grid-template-columns: 96px minmax(0, 1fr); grid-template-areas: "image name" "offer offer"; grid-template-rows: auto; row-gap: 8px; column-gap: 12px; }
-    .product-rows .products > li > a > span { align-self: center; font-size: 16px; }
+    /* P-475 (owner, 25.10): on a phone the photo takes the whole width of the row and the name goes under it; it was a 96 px thumbnail beside the name. */
+    .product-rows .products > li { grid-template-columns: minmax(0, 1fr); grid-template-areas: "image" "name" "offer"; grid-template-rows: auto; row-gap: 8px; }
+    .product-rows .products > li > a > span { font-size: 16px; }
+    .product-rows .products img { max-height: 300px; }
 }
 .attributes ul { margin: 0; padding: 0; list-style: none; }
 .variant-only { display: block; }
