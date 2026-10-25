@@ -202,6 +202,30 @@ class BuyUsedTest extends TestCase
         $this->assertStringContainsString('3 700 грн', $text);
         $this->assertSame(1, $xpath->query('//div[@data-group="rental"][@data-group-empty]')->length, 'the rental block is empty');
         $this->assertStringContainsString('Одиницю з парку це замовлення не знімає', html_entity_decode($html));
+        $this->assertStringNotContainsString('Актуальна назва:', $html, 'P-466: our own suffix is not a rename');
+    }
+
+    /** P-466: a fresh purchase carries no "current name" label on the day it is made, whichever name of the product it remembered. */
+    public function test_a_fresh_purchase_is_not_called_renamed_on_the_card(): void
+    {
+        $this->plainNames('bu-tent', 'Намет простий', 'Палатка простая');
+        $this->plainNames('bu-bag', null, null);
+
+        $this->buy('bu-tent');
+        $this->buy('bu-bag');
+        $this->walk()->assertRedirect($this->at('/checkout/success/'));
+        $order = $this->lastOrder();
+        $this->assertSame(['Намет простий (Б/У)', 'Товар bu-bag (Б/У)'], OrderItem::query()->where('order_id', $order->id)->orderBy('id')->pluck('name_snapshot')->all());
+
+        $html = $this->flushSession()->actingAs(User::factory()->fullAccess()->create())
+            ->get(OrderResource::getUrl('view', ['record' => $order]))->assertOk()->getContent();
+        $this->assertStringNotContainsString('Актуальна назва:', $html);
+
+        // the permissive side: rename the page of the product the line was made from, and the label is back
+        $line = OrderItem::query()->where('order_id', $order->id)->orderBy('id')->firstOrFail();
+        $line->product->translations()->update(['name' => 'Інша сторінка', 'item_name' => 'Інша річ']);
+        $html = $this->get(OrderResource::getUrl('view', ['record' => $order]))->assertOk()->getContent();
+        $this->assertSame(1, substr_count($html, 'Актуальна назва:'), 'only the renamed product');
     }
 
     public function test_the_park_is_not_touched_by_a_purchase(): void

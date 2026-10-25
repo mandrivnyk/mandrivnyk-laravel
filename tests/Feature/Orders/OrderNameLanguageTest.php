@@ -142,4 +142,38 @@ class OrderNameLanguageTest extends TestCase
         $item->load('product.translations');
         $this->assertTrue(OrderCardPresenter::nameDiffers($item), 'a real rename is still shown');
     }
+
+    private function lineOf(CatalogueProduct $p, string $snapshot, \App\Modules\Orders\Enums\OrderItemKind $kind): OrderItem
+    {
+        $item = new OrderItem(['name_snapshot' => $snapshot, 'kind' => $kind]);
+        $item->setRelation('product', $p->load('translations'));
+
+        return $item;
+    }
+
+    /** P-466: what is not a rename (measured on dev, 25.10) and what still is. */
+    public function test_what_is_not_a_rename_stays_quiet_and_a_rename_is_still_shown(): void
+    {
+        $p = $this->product('x', 'Прокат намету Х', 'Прокат палатки Х');
+        $p->translations()->where('locale', 'ru')->update(['item_name' => 'Палатка Х']);
+        $sale = \App\Modules\Orders\Enums\OrderItemKind::Sale;
+        $rent = \App\Modules\Orders\Enums\OrderItemKind::Rental;
+
+        // quiet
+        $this->assertFalse(OrderCardPresenter::nameDiffers($this->lineOf($p, 'Палатка Х', $sale)), 'the name of the thing');
+        $this->assertFalse(OrderCardPresenter::nameDiffers($this->lineOf($p, 'Палатка Х (Б/У)', $sale)), 'ours suffix on a sale line');
+        $this->assertFalse(OrderCardPresenter::nameDiffers($this->lineOf($p, 'Прокат намету Х (Б/У)', $sale)), 'suffix on the page name');
+        $this->assertFalse(OrderCardPresenter::nameDiffers($this->lineOf($p, 'Палатка Х (б/у, цвет: хаки (зеленый))', $rent)), 'legacy: the name and the variant');
+        $this->assertFalse(OrderCardPresenter::nameDiffers($this->lineOf($p, 'Палатка Х', $rent)), 'legacy rental line holds the name of the thing');
+
+        // shown
+        $this->assertTrue(OrderCardPresenter::nameDiffers($this->lineOf($p, 'Палатка Старая (Б/У)', $sale)), 'another name under our suffix');
+        $this->assertTrue(OrderCardPresenter::nameDiffers($this->lineOf($p, 'Палатка Старая (б/у, цвет: хаки)', $rent)), 'another name with a variant');
+        $this->assertTrue(OrderCardPresenter::nameDiffers($this->lineOf($p, 'Палатка Х і ще щось', $rent)), 'text after the name that is not a bracket');
+        $this->assertTrue(OrderCardPresenter::nameDiffers($this->lineOf($p, 'Палатка Х (хаки) ще', $rent)), 'a bracket that does not close the name');
+
+        // the real rename of the thing, the permissive side
+        $p->translations()->where('locale', 'ru')->update(['item_name' => 'Палатка Новая']);
+        $this->assertTrue(OrderCardPresenter::nameDiffers($this->lineOf($p->refresh(), 'Палатка Х (Б/У)', $sale)), 'the thing was renamed');
+    }
 }

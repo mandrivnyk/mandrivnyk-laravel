@@ -13,6 +13,7 @@ use App\Modules\Orders\Labels\OrderStatusLabels;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
+use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Orders\Numbering\OrderNumber;
 use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
 use App\Modules\Rental\Models\RentalShopSetting;
@@ -544,8 +545,18 @@ final class OrderCardPresenter
     }
 
     /**
-     * True only when both names exist and the snapshot is none of the product's names today (P-435: a snapshot may be
-     * written in the language of the buyer's page, so it equals the uk name as well as the ru one; "differs" means renamed).
+     * True only when both names exist and the snapshot is none of the names the product carries today (P-435: a
+     * snapshot may be written in the language of the buyer's page, so it equals the uk name as well as the ru one;
+     * "differs" means renamed).
+     *
+     * P-466: two things that are not a rename no longer count as one (measured 2026-10-25 on dev: 3 609 of 3 960
+     * lines printed the label, 91 %, so the real renames drowned):
+     *  - a name of the THING (`item_name`, P-448) counts as a name of the product beside the page's name: a sale line
+     *    remembers it by design, and a line imported from legacy remembers it too;
+     *  - a name of the product plus ONE trailing bracket is the product with its variant, not another product. Legacy
+     *    wrote "Назва (б/у, цвет: хаки)"; CreateOrder writes "Назва (Б/У)" on a sale line (P-447). One rule covers both,
+     *    and the suffix of P-447 stays as it is: the manager still reads that the thing is used.
+     * The snapshot itself is never touched; only the comparison changed.
      */
     public static function nameDiffers(OrderItem $item): bool
     {
@@ -557,7 +568,33 @@ final class OrderCardPresenter
 
         $snapshot = trim($item->name_snapshot);
 
-        return ! $item->product->translations->contains(fn ($t) => trim((string) $t->name) === $snapshot);
+        foreach (self::namesToday($item->product) as $name) {
+            if ($snapshot === $name) {
+                return false;
+            }
+
+            if (str_starts_with($snapshot, $name.' (') && str_ends_with($snapshot, ')')) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** @return list<string> every non-empty name the product carries today: the page's and the thing's, every language */
+    private static function namesToday(CatalogueProduct $product): array
+    {
+        $names = [];
+
+        foreach ($product->translations as $t) {
+            foreach ([(string) $t->name, (string) preg_replace('/\s+/u', ' ', (string) $t->item_name)] as $name) {
+                if (trim($name) !== '') {
+                    $names[] = trim($name);
+                }
+            }
+        }
+
+        return $names;
     }
 
     /**
