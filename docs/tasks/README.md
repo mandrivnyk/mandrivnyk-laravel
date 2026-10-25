@@ -520,6 +520,7 @@
 | P-463 | [Суцільний шлях замовлення](P-463-the-seam-between-the-two-halves.md) | porter | review |
 | P-464 | [Застава не від тієї ціни](P-464-the-deposit-is-taken-from-the-wrong-price.md) | porter | todo |
 | P-465 | [Типографіка вітрини](P-465-the-typography-of-the-storefront.md) | porter | todo |
+| P-466 | [«Актуальна назва» майже скрізь](P-466-the-card-says-renamed-about-almost-every-line.md) | porter | todo |
 
 ## Порядок роботи
 
