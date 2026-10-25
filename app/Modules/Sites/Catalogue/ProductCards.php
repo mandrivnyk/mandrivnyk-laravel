@@ -23,13 +23,21 @@ final class ProductCards
      */
     public static function load(Collection $ids): Collection
     {
-        return CatalogueProduct::query()->with(['translations', 'variants', 'images', 'tariff.tiers'])->whereIn('id', $ids)->get()->keyBy('id');
+        return CatalogueProduct::query()
+            ->with([
+                'translations', 'variants', 'images', 'tariff.tiers',
+                'attributeValues' => fn ($values) => $values
+                    ->whereNull('catalogue_product_variant_id')
+                    ->whereHas('attribute', fn ($attribute) => $attribute->whereIn('code', ProductWeight::CODES))
+                    ->with(['attribute', 'option']),
+            ])
+            ->whereIn('id', $ids)->get()->keyBy('id');
     }
 
     /**
      * @param  Collection<int, int>  $ids  product ids, in the order to print
      * @param  ?Collection<int, CatalogueProduct>  $loaded  the result of {@see self::load()} when the caller has it already
-     * @return list<array{name: string, url: string, image: mixed, prices: array<string, mixed>}>
+     * @return list<array{name: string, url: string, image: mixed, prices: array<string, mixed>, weight: ?string}>
      */
     public static function of(Collection $ids, string $locale, ?Collection $loaded = null): array
     {
@@ -45,6 +53,7 @@ final class ProductCards
                 'url' => StorefrontUrl::catalogue($locale, 'product', $product->slug),
                 'image' => $product->images->first(),
                 'prices' => self::withDepositPart(CardPrices::of($product), $rule),
+                'weight' => ProductWeight::of($product),
             ];
         })->values()->all();
     }

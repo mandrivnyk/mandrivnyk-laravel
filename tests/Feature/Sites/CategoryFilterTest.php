@@ -70,7 +70,7 @@ class CategoryFilterTest extends TestCase
     private function listed(string $html): array
     {
         preg_match('~<ul class="products">(.*?)</ul>~s', $html, $block);
-        preg_match_all('~href="(?:/ru)?/product/([^"/]+)/"~', $block[1] ?? '', $m);
+        preg_match_all('~<li>\s*<a href="(?:/ru)?/product/([^"/]+)/"~', $block[1] ?? '', $m);
 
         return $m[1];
     }

@@ -2,6 +2,9 @@
 
 namespace Tests\Feature\Sites;
 
+use App\Modules\Rental\Models\CatalogueAttribute;
+use App\Modules\Rental\Models\CatalogueAttributeValue;
+use App\Modules\Rental\Models\CatalogueAttributeValueOption;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueCategoryImage;
 use App\Modules\Rental\Models\CatalogueImage;
@@ -43,7 +46,7 @@ class CategoryPageTest extends TestCase
     private function listed(string $html): array
     {
         preg_match('~<ul class="products">(.*?)</ul>~s', $html, $block);
-        preg_match_all('~href="(?:/ru)?/product/([^"/]+)/"~', $block[1] ?? '', $m);
+        preg_match_all('~<li>\s*<a href="(?:/ru)?/product/([^"/]+)/"~', $block[1] ?? '', $m);
 
         return $m[1];
     }
@@ -84,7 +87,7 @@ class CategoryPageTest extends TestCase
         return preg_replace('~\s+~', ' ', $m[0] ?? '');
     }
 
-    public function test_the_card_shows_the_four_daily_rates_the_deposit_of_the_main_variant_and_the_used_price_never_a_purchase(): void
+    public function test_the_row_shows_three_chips_the_deposit_of_the_main_variant_and_the_used_price_never_a_purchase(): void
     {
         $category = $this->category('prices');
         $product = $this->product('tent');
@@ -95,21 +98,25 @@ class CategoryPageTest extends TestCase
 
         $uk = $this->card($this->get($this->at('/category/prices/'))->assertOk()->getContent(), 'tent');
 
-        $this->assertStringContainsString('<dt>за 1 день</dt> <dd>150 грн</dd>', $uk);
-        $this->assertStringContainsString('<dt title="* Вікенд: отримання у п’ятницю та повернення у понеділок рахується як 2 доби.">за 2*</dt> <dd>250 грн</dd>', $uk);
-        $this->assertStringContainsString('<dt>за 7</dt> <dd>500 грн</dd>', $uk);
-        $this->assertStringContainsString('<dt>за 14</dt> <dd>870 грн</dd>', $uk);
-        $this->assertSame(4, substr_count($uk, '<dd>'), 'day 3 and the next-day rate are not on the card');
+        $this->assertStringContainsString('<th scope="row">1 доба</th><td>150 грн</td>', $uk);
+        $this->assertStringContainsString('<th scope="row">Вихідні (Пт–Пн)</th><td>250 грн</td>', $uk);
+        $this->assertStringContainsString('<th scope="row">7 діб</th><td>500 грн</td>', $uk);
+        $this->assertSame(3, substr_count($uk, '<td>'), 'P-470: three chips - day 3, day 14 and the next-day rate are not on the row');
+        $this->assertStringNotContainsString('870', $uk);
+        $this->assertStringNotContainsString('rent-prices', $uk, 'the tile\'s list of four rates is not on the row');
         $this->assertStringContainsString('Застава: 1 800 грн АБО вод. посв. + 900 грн АБО закорд. паспорт (біом.) + 900 грн', $uk, 'P-464: the used price, as legacy depositPrice - not the new 2 449; P-467: the list says the money, as production\'s list does');
         $this->assertStringNotContainsString('+ гроші', $uk, 'P-467: no "plus money" on a list - that is the grid\'s way');
         $this->assertStringContainsString('Купити б/у: 1 800 грн', $uk, 'the used variant, whole hryvnias');
         $this->assertStringNotContainsString('Купівля', $uk);
         $this->assertStringNotContainsString('.40', $uk);
+        $this->assertStringContainsString('<a class="btn" href="/product/tent/">Обрати дати</a>', $uk, 'the button leads to the product, nothing goes to the cart');
+        $this->assertSame(1, substr_count($uk, 'Товар tent'), 'P-470: the name is printed once - production prints it twice for two screens of the old bootstrap');
 
         $ru = $this->card($this->get($this->at('/ru/category/prices/'))->assertOk()->getContent(), 'tent');
         $this->assertStringContainsString('Залог: 1 800 грн ИЛИ вод. права + 900 грн ИЛИ загр. паспорт (биом.) + 900 грн', $ru);
         $this->assertStringContainsString('Купить б/у: 1 800 грн', $ru);
-        $this->assertStringContainsString('<dd>870 грн</dd>', $ru);
+        $this->assertStringContainsString('<th scope="row">Выходные (Пт–Пн)</th><td>250 грн</td>', $ru);
+        $this->assertStringContainsString('>Выбрать даты</a>', $ru);
         $this->assertStringNotContainsString('Покупка', $ru);
     }
 
@@ -141,18 +148,81 @@ class CategoryPageTest extends TestCase
         $this->assertSame(0, substr_count($html, 'Купівля'));
     }
 
-    public function test_a_day_without_a_tier_prints_a_dash_and_not_zero(): void
+    /** P-470, production's `hub-offer.html`: the day chip needs a day rate; the weekend and the week each need their own. No day rate - a sentence. */
+    public function test_a_chip_is_printed_only_for_a_rate_above_zero_and_without_a_day_rate_there_is_the_phone_sentence(): void
     {
         $category = $this->category('gaps');
-        $product = $this->product('gappy');
-        $this->tariff($product, [1 => 100, 14 => 900]);
-        $this->link($category, $product);
+        $gappy = $this->product('gappy');
+        $this->tariff($gappy, [1 => 100, 14 => 900]);
+        $weekendOnly = $this->product('weekend-only');
+        $this->tariff($weekendOnly, [2 => 300, 7 => 700]);
+        $bare = $this->product('bare-row');
+        foreach ([$gappy, $weekendOnly, $bare] as $one) {
+            $this->link($category, $one);
+        }
 
-        $card = $this->card($this->get($this->at('/category/gaps/'))->assertOk()->getContent(), 'gappy');
+        $html = $this->get($this->at('/category/gaps/'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('<dd>100 грн</dd>', $card);
-        $this->assertSame(2, substr_count($card, '<dd>—</dd>'));
-        $this->assertStringNotContainsString('0 грн', str_replace(['100 грн', '900 грн'], '', $card));
+        $one = $this->card($html, 'gappy');
+        $this->assertSame(1, substr_count($one, '<td>'), 'a day rate and nothing else: one chip, no dash, no zero');
+        $this->assertStringContainsString('<th scope="row">1 доба</th><td>100 грн</td>', $one);
+        $this->assertStringNotContainsString('—', $one);
+
+        foreach (['weekend-only', 'bare-row'] as $slug) {
+            $row = $this->card($html, $slug);
+            $this->assertStringNotContainsString('<td>', $row, $slug.': no day rate - no chips at all, even where the weekend has one');
+            $this->assertStringContainsString('Вартість оренди уточнюйте за телефоном <a href="tel:', $row, $slug);
+            $this->assertStringContainsString('>Обрати дати</a>', $row, $slug.': the button stays');
+        }
+    }
+
+    public function test_a_row_prints_the_weight_from_the_characteristics_in_a_fixed_order_and_nothing_where_there_is_none(): void
+    {
+        $category = $this->category('weights');
+        $kg = $this->weighed('ves', 'Вага', 'kg', 'kg');
+        $text = $this->weighed('ves1', 'Вага', null, null);
+        $second = $this->weighed('weight', 'Вага', 'kg', 'kg');
+        $without = $this->weighed('ves_bez_kolyshkov_i_upakovki_', 'Вага (без кілочків та упаковки)', 'kg', 'kg');
+
+        $cases = [
+            'w-two' => [[$kg, '3.74 kg', 3.74], [$without, '3.25 kg', 3.25]],
+            'w-grams' => [[$kg, '200 g', 0.2]],
+            'w-second' => [[$second, '540 g', 0.54]],
+            'w-text' => [[$text, 'M: 140 г, L: 170 г (з чохлом)', null]],
+            'w-only-without' => [[$without, '3.25 kg', 3.25]],
+            'w-all' => [[$text, 'M: 1 г', null], [$second, '9 kg', 9.0], [$kg, '1.5 kg', 1.5]],
+            'w-second-text' => [[$text, 'M: 1 г', null], [$second, '9 kg', 9.0]],
+            'w-none' => [],
+        ];
+        foreach ($cases as $slug => $values) {
+            $product = $this->product($slug);
+            $this->link($category, $product);
+            foreach ($values as [$attribute, $label, $numeric]) {
+                $option = CatalogueAttributeValueOption::firstOrCreate(['catalogue_attribute_id' => $attribute->id, 'value' => $label], ['value_numeric' => $numeric]);
+                CatalogueAttributeValue::create(['catalogue_product_id' => $product->id, 'catalogue_attribute_id' => $attribute->id, 'catalogue_attribute_value_option_id' => $option->id, 'sort' => 0]);
+            }
+        }
+
+        $html = $this->get($this->at('/category/weights/'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('Вага: 3,74 кг', $this->card($html, 'w-two'), '`ves` first, and its dot is the language\'s comma');
+        $this->assertStringNotContainsString('3,25', $this->card($html, 'w-two'), 'the weight without pegs is a different weight');
+        $this->assertStringContainsString('Вага: 1,5 кг', $this->card($html, 'w-all'), 'all three: `ves` wins, whatever the order they were written in');
+        $this->assertStringContainsString('Вага: 9 кг', $this->card($html, 'w-second-text'), '`weight` before the text `ves1`');
+        $this->assertStringContainsString('Вага: 0,2 кг', $this->card($html, 'w-grams'), 'the number is kg, whatever unit the option was entered in');
+        $this->assertStringContainsString('Вага: 0,54 кг', $this->card($html, 'w-second'));
+        $this->assertStringContainsString('Вага: M: 140 г, L: 170 г</p>', $this->card($html, 'w-text'), 'a text is printed as it is, with the bracket cut off as production does');
+        $this->assertStringNotContainsString('Вага', $this->card($html, 'w-only-without'));
+        $this->assertStringNotContainsString('Вага', $this->card($html, 'w-none'), 'no weight - no line, not "0" and not a dash');
+        $this->assertStringContainsString('Вес: 3,74 кг', $this->card($this->get($this->at('/ru/category/weights/'))->getContent(), 'w-two'));
+    }
+
+    private function weighed(string $code, string $name, ?string $unit, ?string $_): CatalogueAttribute
+    {
+        $attribute = CatalogueAttribute::create(['code' => $code, 'value_type' => $unit === null ? 'varchar' : 'dimension.weight', 'unit' => $unit, 'status' => 'public', 'sort' => 0]);
+        $attribute->translations()->create(['locale' => 'uk', 'name' => $name]);
+
+        return $attribute;
     }
 
     public function test_a_product_is_drawn_with_the_picture_component_and_its_name_as_the_alt(): void

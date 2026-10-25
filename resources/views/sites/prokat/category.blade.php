@@ -38,10 +38,10 @@
     @endif
 
     @if ($products !== [])
-        <div id="product-list">
+        <div id="product-list" class="product-rows">
             <ul class="products">
                 @foreach ($products as $product)
-                    @include('sites.prokat.partials.product-card', ['product' => $product, 'depositAs' => 'sum'])
+                    @include('sites.prokat.partials.product-row', ['product' => $product])
                 @endforeach
             </ul>
         </div>

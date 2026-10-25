@@ -77,7 +77,8 @@ class TagPageTest extends TestCase
         $this->assertStringContainsString('палатки в аренду в Киеве. Актуальные цены, доставка по Украине и онлайн-бронирование.', $ru);
     }
 
-    public function test_the_card_is_the_same_markup_as_the_category_page_prints(): void
+    /** P-470: the category page is a list of ROWS now; the tag keeps the tile it shares with the search (and the home page). */
+    public function test_the_card_is_the_same_markup_as_the_search_page_prints(): void
     {
         $product = $this->priced($this->product('card'));
         $this->tag('мітка', 'метка', [$product]);
@@ -86,10 +87,11 @@ class TagPageTest extends TestCase
 
         $card = fn (string $html) => trim(preg_replace('/\s+/', ' ', preg_match('~<ul class="products">(.*?)</ul>~s', $html, $m) ? $m[1] : ''));
         $fromTag = $card($this->get($this->at('/tag/'.rawurlencode('мітка').'/'))->getContent());
-        $fromCategory = $card($this->get($this->at('/category/cat/'))->getContent());
+        $fromSearch = $card($this->get($this->at('/search/?query=card'))->getContent());
 
         $this->assertNotSame('', $fromTag);
-        $this->assertSame($fromCategory, $fromTag);
+        $this->assertSame($fromSearch, $fromTag);
+        $this->assertStringNotContainsString('class="btn"', $fromTag, 'the row of a category (P-470) is not the tile');
     }
 
     public function test_noindex_follow_stands_on_the_page_in_both_languages_and_nofollow_does_not(): void

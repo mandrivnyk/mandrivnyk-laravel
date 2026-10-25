@@ -70,7 +70,7 @@ class CategoryFilterTest extends DuskTestCase
         const form = document.querySelector('form.filter-form');
         return [{
             products: document.querySelectorAll('ul.products > li').length,
-            names: [...document.querySelectorAll('ul.products > li a')].map(a => a.getAttribute('href')),
+            names: [...document.querySelectorAll('ul.products > li > a')].map(a => a.getAttribute('href')),
             legends: [...document.querySelectorAll('fieldset.filter-group > legend')].map(l => l.textContent.trim()),
             open: document.querySelector('details.filter').open,
             summaryTop: Math.round(rect(summary).top + window.scrollY),
