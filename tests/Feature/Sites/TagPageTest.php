@@ -38,7 +38,7 @@ class TagPageTest extends TestCase
     private function priced(CatalogueProduct $product): CatalogueProduct
     {
         $tariff = RentalTariff::create(['catalogue_product_id' => $product->id, 'currency' => 'UAH', 'price_next' => 55, 'tier_count' => 14]);
-        $tariff->tiers()->create(['day' => 1, 'price' => 120]);
+        $tariff->tiers()->create(['day' => 2, 'price' => 120]);
         CatalogueProductVariant::create(['catalogue_product_id' => $product->id, 'condition' => 'new', 'price' => 3800, 'is_available' => true, 'sort' => 0]);
 
         return $product;

@@ -113,7 +113,7 @@ class SectionButtonsTest extends DuskTestCase
     /**
      * P-469, returned by the owner 25.10: the screenshot that asked for lines was the TILE's price list, not the table of
      * the product page - it says "за 2*" (sites.card.days), the table says "за 2 доби*". Not one of the five `.rent-prices`
-     * rules drew a line, so the four rates read as one grey mass. Measured where the tile still lives after P-470 made the
+     * rules drew a line, so the rates read as one grey mass. Measured where the tile still lives after P-470 made the
      * category a list of rows: the search. The last row carries none - a line under the last is a line to nothing.
      */
     public function test_the_rows_of_the_tiles_price_list_are_parted_by_a_line_and_the_last_one_is_not(): void
@@ -136,7 +136,7 @@ class SectionButtonsTest extends DuskTestCase
 
             fwrite(STDERR, "\nP-469 tile price list: rows {$m['rows']}; terms ".implode(' | ', $m['terms']).'; values '.implode(' | ', $m['values'])."\n");
 
-            $this->assertSame(4, $m['rows'], 'the tile prints the four rates of the card');
+            $this->assertSame(3, $m['rows'], 'P-474: the tile prints the three rates the owner asked for (2, 5, 10)');
             foreach ([$m['terms'], $m['values']] as $column) {
                 foreach (array_slice($column, 0, -1) as $i => $cell) {
                     $this->assertSame('1px rgb(220, 229, 217)', $cell, "row {$i} is parted from the next by a line");

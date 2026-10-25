@@ -190,6 +190,8 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .tariff--row table, .tariff--row tbody { margin: 0; }
 .tariff--row tr { flex: 0 1 auto; min-width: 84px; }
 .tariff--row th[scope="row"], .tariff--row td { padding-right: 10px; padding-left: 10px; }
+/* P-474: the chips say "за 2 дні (Weekend)", "за 5 днів", "за 10 днів" - wider than the old "1 доба"; on a phone the three still have to stand in one line. */
+@media (max-width: 480px) { .tariff--row tr { min-width: 0; } .tariff--row th[scope="row"], .tariff--row td { padding-right: 6px; padding-left: 6px; } }
 /*
  * P-470: a category is a list of ROWS (production's `products_view_list`), not a grid of tiles. `.product-rows` is the class of the list's box
  * on the category page only; the tile of the home page, a tag, a search and the sliders is `.products` as before. A row: the picture on the

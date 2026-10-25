@@ -3,11 +3,13 @@
      weight (ProductWeight: text or null), prices (CardPrices::of + deposit_part).
      Not the tile: `partials/product-card` is shared by six pages and stays what it is. The chips are the product page's own `.tariff` cells
      (one rule, `.tariff--row` is a modifier of it); the name is printed ONCE - production prints it twice for the old bootstrap's two screens.
-     Chips as in production: the day when its rate is above zero; the weekend and the week each only when theirs is. No day rate, no chips at
-     all - the sentence with the phone instead. The 14-day rate is not on the row. --}}
+     P-474, A DEPARTURE FROM PRODUCTION on purpose (owner's decision, 2026-10-25): production's chips are 1 day / weekend / 7 days (P-470 ported
+     them 1:1); the owner asked for 2 days (Weekend), 5 days and 10 days. Do not put production's three back. The tiers come from
+     CardPrices::SHOWN_DAYS (`prices.shown`); the tile takes the same three, with shorter labels. Each chip only when its own rate is above zero; no chip at all - the
+     sentence with the phone instead (it used to depend on the day rate, which the row no longer prints). --}}
 @php($currency = __('sites.category.currency'))
-@php($rates = $product['prices']['rates'] ?? [])
-@php($chips = ($rates[1] ?? null) ? array_filter([1 => __('sites.card.row_day'), 2 => __('sites.card.row_weekend'), 7 => __('sites.card.row_week')], fn ($label, $day) => ($rates[$day] ?? null) !== null, ARRAY_FILTER_USE_BOTH) : [])
+@php($rates = $product['prices']['shown'] ?? [])
+@php($chips = array_filter([2 => __('sites.card.row_weekend'), 5 => __('sites.card.row_five'), 10 => __('sites.card.row_ten')], fn ($label, $day) => ($rates[$day] ?? null) !== null, ARRAY_FILTER_USE_BOTH))
 <li>
     <a href="{{ $product['url'] }}">
         @if ($product['image'])

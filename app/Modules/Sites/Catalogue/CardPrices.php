@@ -31,30 +31,63 @@ use App\Modules\Rental\Models\CatalogueProduct;
  */
 final class CardPrices
 {
-    public const DAYS = [1, 2, 7, 14];
+    /**
+     * What `rates` holds: the three tiers the storefront shows plus day 1, which stays in the data because
+     * {@see CategorySeo} reads `rates[1]` ("from N UAH", the count of models) and `rates[2]` (the weekend minimum).
+     * Nobody prints day 1 any more, and nobody iterates `rates` blindly: the tile and the row each name their three.
+     */
+    public const DAYS = [1, 2, 5, 10];
+
+    /**
+     * P-474: the three tiers a person is shown, on the tile AND on the row of a category list; both views ask for
+     * them by name through `shown`.
+     *
+     * DEPARTURE FROM LEGACY, on purpose - the owner's decision of 2026-10-25, for both views. Production's tile
+     * prints four lines (1 day, 2*, 7, 14) and its row (`hub-offer.html`, ported 1:1 by P-470) 1 day / weekend /
+     * 7 days. The owner asked for 2, 5 and 10 days in both. Do not "fix" this back to production: the difference
+     * from the live site is the point. Labels differ by design: the narrow tile (14 on the home page) says
+     * "za 2*" (the star carries the weekend note), "za 5", "za 10"; the row says "za 2 dni (Weekend)", "za 5 dniv",
+     * "za 10 dniv". Prices are not touched, only which tiers are taken.
+     */
+    public const SHOWN_DAYS = [2, 5, 10];
 
     /**
      * Expects `variants` and `tariff.tiers` loaded.
      *
-     * @return array{rates: ?array<int, ?int>, deposit: ?int, used: ?int}
+     * @return array{rates: ?array<int, ?int>, shown: ?array<int, ?int>, deposit: ?int, used: ?int}
      */
     public static function of(CatalogueProduct $product): array
     {
         $rates = null;
+        $shown = null;
         if ($product->tariff !== null) {
             $tiers = $product->tariff->tiers->pluck('price', 'day');
-            $rates = [];
-            foreach (self::DAYS as $day) {
-                $price = (float) ($tiers[$day] ?? 0);
-                $rates[$day] = $price > 0 ? (int) round($price) : null;
-            }
+            $rates = self::pick($tiers, self::DAYS);
+            $shown = self::pick($tiers, self::SHOWN_DAYS);
         }
 
         return [
             'rates' => $rates,
+            'shown' => $shown,
             'deposit' => self::whole(ProductDeposit::for($product)->unit),
             'used' => self::whole($product->usedPrice),
         ];
+    }
+
+    /**
+     * @param  iterable<int, mixed>  $tiers  price by day
+     * @param  list<int>  $days
+     * @return array<int, ?int>
+     */
+    private static function pick($tiers, array $days): array
+    {
+        $out = [];
+        foreach ($days as $day) {
+            $price = (float) ($tiers[$day] ?? 0);
+            $out[$day] = $price > 0 ? (int) round($price) : null;
+        }
+
+        return $out;
     }
 
     private static function whole(mixed $price): ?int

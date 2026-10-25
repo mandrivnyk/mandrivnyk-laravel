@@ -93,16 +93,18 @@ class CategoryPageTest extends TestCase
         $product = $this->product('tent');
         $this->variant($product, 'new', '2449.00', sort: 0);
         $this->variant($product, 'used', '1800.40', sort: 1);
-        $this->tariff($product, [1 => 150, 2 => 250, 3 => 330, 7 => 500, 14 => 870]);
+        $this->tariff($product, [1 => 150, 2 => 250, 3 => 330, 5 => 400, 7 => 500, 10 => 640, 14 => 870]);
         $this->link($category, $product);
 
         $uk = $this->card($this->get($this->at('/category/prices/'))->assertOk()->getContent(), 'tent');
 
-        $this->assertStringContainsString('<th scope="row">1 доба</th><td>150 грн</td>', $uk);
-        $this->assertStringContainsString('<th scope="row">Вихідні (Пт–Пн)</th><td>250 грн</td>', $uk);
-        $this->assertStringContainsString('<th scope="row">7 діб</th><td>500 грн</td>', $uk);
-        $this->assertSame(3, substr_count($uk, '<td>'), 'P-470: three chips - day 3, day 14 and the next-day rate are not on the row');
-        $this->assertStringNotContainsString('870', $uk);
+        $this->assertStringContainsString('<th scope="row">за 2 дні (Weekend)</th><td>250 грн</td>', $uk);
+        $this->assertStringContainsString('<th scope="row">за 5 днів</th><td>400 грн</td>', $uk);
+        $this->assertStringContainsString('<th scope="row">за 10 днів</th><td>640 грн</td>', $uk);
+        $this->assertSame(3, substr_count($uk, '<td>'), 'P-474: three chips (2, 5, 10) - days 1, 3, 7, 14 and the next-day rate are not on the row');
+        foreach (['150 грн', '500 грн', '870', '1 доба', '7 діб'] as $absent) {
+            $this->assertStringNotContainsString($absent, $uk, 'P-474: production\'s day and week chips are gone from the row');
+        }
         $this->assertStringNotContainsString('rent-prices', $uk, 'the tile\'s list of four rates is not on the row');
         $this->assertStringContainsString('Застава: 1 800 грн АБО вод. посв. + 900 грн АБО закорд. паспорт (біом.) + 900 грн', $uk, 'P-464: the used price, as legacy depositPrice - not the new 2 449; P-467: the list says the money, as production\'s list does');
         $this->assertStringNotContainsString('+ гроші', $uk, 'P-467: no "plus money" on a list - that is the grid\'s way');
@@ -115,7 +117,8 @@ class CategoryPageTest extends TestCase
         $ru = $this->card($this->get($this->at('/ru/category/prices/'))->assertOk()->getContent(), 'tent');
         $this->assertStringContainsString('Залог: 1 800 грн ИЛИ вод. права + 900 грн ИЛИ загр. паспорт (биом.) + 900 грн', $ru);
         $this->assertStringContainsString('Купить б/у: 1 800 грн', $ru);
-        $this->assertStringContainsString('<th scope="row">Выходные (Пт–Пн)</th><td>250 грн</td>', $ru);
+        $this->assertStringContainsString('<th scope="row">за 2 дня (Weekend)</th><td>250 грн</td>', $ru);
+        $this->assertStringContainsString('<th scope="row">за 10 дней</th><td>640 грн</td>', $ru);
         $this->assertStringContainsString('>Выбрать даты</a>', $ru);
         $this->assertStringNotContainsString('Покупка', $ru);
     }
@@ -148,32 +151,84 @@ class CategoryPageTest extends TestCase
         $this->assertSame(0, substr_count($html, 'Купівля'));
     }
 
-    /** P-470, production's `hub-offer.html`: the day chip needs a day rate; the weekend and the week each need their own. No day rate - a sentence. */
-    public function test_a_chip_is_printed_only_for_a_rate_above_zero_and_without_a_day_rate_there_is_the_phone_sentence(): void
+    /**
+     * P-474: a chip is printed only for a rate above zero, and the block stands on the tiers the row PRINTS (2, 5, 10) - a product with no
+     * day-1 price still shows its chips; a product with none of the three gets the phone sentence, even where it has day 1, 7 and 14.
+     */
+    public function test_a_chip_is_printed_only_for_a_rate_above_zero_and_the_block_stands_on_the_tiers_the_row_prints(): void
     {
         $category = $this->category('gaps');
         $gappy = $this->product('gappy');
-        $this->tariff($gappy, [1 => 100, 14 => 900]);
-        $weekendOnly = $this->product('weekend-only');
-        $this->tariff($weekendOnly, [2 => 300, 7 => 700]);
+        $this->tariff($gappy, [1 => 100, 5 => 350, 14 => 900]);
+        $noDay = $this->product('no-day');
+        $this->tariff($noDay, [2 => 300, 7 => 700, 10 => 800]);
+        $oldThree = $this->product('old-three');
+        $this->tariff($oldThree, [1 => 100, 7 => 700, 14 => 900]);
         $bare = $this->product('bare-row');
-        foreach ([$gappy, $weekendOnly, $bare] as $one) {
+        foreach ([$gappy, $noDay, $oldThree, $bare] as $one) {
             $this->link($category, $one);
         }
 
         $html = $this->get($this->at('/category/gaps/'))->assertOk()->getContent();
 
         $one = $this->card($html, 'gappy');
-        $this->assertSame(1, substr_count($one, '<td>'), 'a day rate and nothing else: one chip, no dash, no zero');
-        $this->assertStringContainsString('<th scope="row">1 доба</th><td>100 грн</td>', $one);
+        $this->assertSame(1, substr_count($one, '<td>'), 'one tier of the three: one chip, no dash, no zero');
+        $this->assertStringContainsString('<th scope="row">за 5 днів</th><td>350 грн</td>', $one);
         $this->assertStringNotContainsString('—', $one);
 
-        foreach (['weekend-only', 'bare-row'] as $slug) {
+        $two = $this->card($html, 'no-day');
+        $this->assertSame(2, substr_count($two, '<td>'), 'no day-1 price, and the chips are still there');
+        $this->assertStringContainsString('<th scope="row">за 2 дні (Weekend)</th><td>300 грн</td>', $two);
+        $this->assertStringContainsString('<th scope="row">за 10 днів</th><td>800 грн</td>', $two);
+        $this->assertStringNotContainsString('уточнюйте', $two);
+
+        foreach (['old-three', 'bare-row'] as $slug) {
             $row = $this->card($html, $slug);
-            $this->assertStringNotContainsString('<td>', $row, $slug.': no day rate - no chips at all, even where the weekend has one');
+            $this->assertStringNotContainsString('<td>', $row, $slug.': none of 2, 5, 10 - no chips');
             $this->assertStringContainsString('Вартість оренди уточнюйте за телефоном <a href="tel:', $row, $slug);
             $this->assertStringContainsString('>Обрати дати</a>', $row, $slug.': the button stays');
         }
+    }
+
+    /** P-474: both views name their three (2, 5, 10); day 1 and 2 stay in `rates` for the SEO sentence, and 7 and 14 are nowhere. */
+    public function test_the_data_keeps_day_one_and_two_for_the_seo_and_names_the_three_that_are_shown(): void
+    {
+        $product = $this->product('tiled');
+        $this->tariff($product, [1 => 150, 2 => 250, 5 => 400, 7 => 500, 10 => 640, 14 => 870]);
+        $prices = \App\Modules\Sites\Catalogue\CardPrices::of($product->fresh(['tariff.tiers', 'variants']));
+
+        $this->assertSame([1 => 150, 2 => 250, 5 => 400, 10 => 640], $prices['rates']);
+        $this->assertSame([2 => 250, 5 => 400, 10 => 640], $prices['shown']);
+    }
+
+    /** P-474: the tile (the search still lists tiles) prints three lines, short labels, the weekend star with its note; no 1, 7, 14. */
+    public function test_the_tile_prints_the_three_shown_rates_with_short_labels_and_a_product_without_any_has_no_block(): void
+    {
+        $tiled = $this->product('tiled');
+        $this->tariff($tiled, [1 => 150, 2 => 250, 5 => 400, 7 => 500, 10 => 640, 14 => 870]);
+        $old = $this->product('old-three');
+        $this->tariff($old, [1 => 100, 7 => 700, 14 => 900]);
+
+        foreach ([$tiled, $old] as $one) {
+            $one->unsetRelation('tariff');
+        }
+        app()->setLocale('uk');
+        $html = view('sites.prokat.partials.product-card', [
+            'product' => ['name' => 'T', 'url' => '/product/tiled/', 'image' => null, 'prices' => \App\Modules\Sites\Catalogue\CardPrices::of($tiled->fresh(['tariff.tiers', 'variants']))],
+        ])->render();
+        $html = preg_replace('~\s+~', ' ', $html);
+
+        $this->assertSame(3, substr_count($html, '<dt'));
+        $this->assertStringContainsString('>за 2*</dt> <dd>250 грн</dd>', $html);
+        $this->assertStringContainsString('>за 5</dt> <dd>400 грн</dd>', $html);
+        $this->assertStringContainsString('>за 10</dt> <dd>640 грн</dd>', $html);
+        $this->assertStringNotContainsString('за 1 день', $html);
+        $this->assertStringNotContainsString('870', $html);
+
+        $bare = preg_replace('~\s+~', ' ', view('sites.prokat.partials.product-card', [
+            'product' => ['name' => 'T', 'url' => '/product/old/', 'image' => null, 'prices' => \App\Modules\Sites\Catalogue\CardPrices::of($old->fresh(['tariff.tiers', 'variants']))],
+        ])->render());
+        $this->assertStringNotContainsString('rent-prices', $bare, 'only 1, 7 and 14: nothing the tile prints, so no empty block');
     }
 
     public function test_a_row_prints_the_weight_from_the_characteristics_in_a_fixed_order_and_nothing_where_there_is_none(): void

@@ -1,6 +1,6 @@
 {{-- P-305, P-327: one product in a listing. $product: name, url, image (CatalogueImage or null), prices
-     (CardPrices::of: rates by day or null, deposit, used - whole hryvnias, each null when absent). The
-     card tells what a person pays: the daily rates first (legacy's four, days 1, 2, 7 and 14), then the
+     (CardPrices::of: shown by day or null, deposit, used - whole hryvnias, each null when absent). The
+     card tells what a person pays: the rates first (P-474, a departure from legacy's four by the owner's decision of 2026-10-25: days 2, 5 and 10, CardPrices::SHOWN_DAYS; the short labels "za 2*", "za 5", "za 10" because the column is narrow), then the
      deposit with its alternative of documents, then the used price when there is one.
      P-467: the deposit is written in one of two ways, as production writes it, and the caller says which with
      `$depositAs` ('words' when it is not given): 'sum' is the list of a category, a search and a tag - production's
@@ -16,12 +16,13 @@
         @endif
         <span>{{ $product['name'] }}</span>
     </a>
-    @if ($product['prices']['rates'] !== null)
+    @php($shown = array_filter($product['prices']['shown'] ?? [], fn ($rate) => $rate !== null))
+    @if ($shown !== [])
         <div class="rent-prices">
             <p>{{ __('sites.card.rent') }}:</p>
             <dl>
-                @foreach ($product['prices']['rates'] as $day => $rate)
-                    <dt{!! $day === 2 ? ' title="'.e(__('sites.price_table.weekend_note')).'"' : '' !!}>{{ $day === 1 ? __('sites.card.day') : __('sites.card.days', ['count' => $day]).($day === 2 ? '*' : '') }}</dt>
+                @foreach ($product['prices']['shown'] as $day => $rate)
+                    <dt{!! $day === 2 ? ' title="'.e(__('sites.price_table.weekend_note')).'"' : '' !!}>{{ __('sites.card.days', ['count' => $day]).($day === 2 ? '*' : '') }}</dt>
                     <dd>{{ $rate === null ? '—' : number_format($rate, 0, '', ' ').' '.$currency }}</dd>
                 @endforeach
             </dl>

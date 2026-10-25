@@ -72,10 +72,10 @@ class ProductRowsTest extends DuskTestCase
         $category = $this->category('p470-tents', uk: 'Прокат наметів');
         $weight = CatalogueAttribute::create(['code' => 'ves', 'value_type' => 'dimension.weight', 'unit' => 'kg', 'status' => 'public', 'sort' => 0]);
         $sheet = [
-            'p470-long' => ['Намет трисезонний туристичний чотиримісний з двома тамбурами та захисною спідницею Terra Incognita Pharaon 4 Alu', '3.74', [1 => 250, 2 => 390, 7 => 800]],
-            'p470-light' => ['Намет Tramp Lite', '2.01', [1 => 150, 2 => 250, 7 => 500]],
-            'p470-noweight' => ['Намет без ваги', null, [1 => 200, 2 => 300, 7 => 700]],
-            'p470-day' => ['Намет лише за добу', '1.2', [1 => 120]],
+            'p470-long' => ['Намет трисезонний туристичний чотиримісний з двома тамбурами та захисною спідницею Terra Incognita Pharaon 4 Alu', '3.74', [2 => 390, 5 => 600, 10 => 1150]],
+            'p470-light' => ['Намет Tramp Lite', '2.01', [2 => 250, 5 => 400, 10 => 640]],
+            'p470-noweight' => ['Намет без ваги', null, [2 => 300, 5 => 450, 10 => 800]],
+            'p470-day' => ['Намет лише за добу', '1.2', [5 => 120]],
             'p470-notariff' => ['Намет без тарифу', '4.4', []],
         ];
         $n = 0;
