@@ -524,7 +524,7 @@
 | P-467 | [Застава в плитці без суми](P-467-the-list-tile-does-not-say-how-much-money.md) | porter | done |
 | P-468 | [Рядок замовлення без назви](P-468-the-line-has-no-name-that-legacy-still-holds.md) | porter | done |
 | P-469 | [Вітрина пласка](P-469-the-storefront-separates-nothing.md) | porter | review |
-| P-470 | [Розділ списком, не сіткою](P-470-a-category-is-a-list-of-rows.md) | porter | todo |
+| P-470 | [Розділ списком, не сіткою](P-470-a-category-is-a-list-of-rows.md) | porter | review |
 | P-471 | [Застава російською з українськими документами](P-471-the-russian-page-asks-for-ukrainian-documents.md) | porter | todo |
 | P-472 | [Звʼязок рядка за артикулом](P-472-bind-the-line-by-its-sku.md) | porter | done |
 
