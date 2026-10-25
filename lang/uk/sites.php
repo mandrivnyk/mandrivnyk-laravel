@@ -159,7 +159,6 @@ return [
         'deposit' => 'Застава (або)',
         'license' => 'вод. посв.',
         'passport' => 'закорд. паспорт (біом.)',
-        'plus_money' => '+ гроші',
         'kg' => 'кг',
         'weight' => 'Вага',
         'row_weekend' => 'за 2 дні (Weekend)',

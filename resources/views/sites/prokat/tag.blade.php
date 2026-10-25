@@ -10,7 +10,7 @@
         <div id="product-list">
             <ul class="products">
                 @foreach ($products as $product)
-                    @include('sites.prokat.partials.product-card', ['product' => $product, 'depositAs' => 'sum'])
+                    @include('sites.prokat.partials.product-card', ['product' => $product])
                 @endforeach
             </ul>
         </div>

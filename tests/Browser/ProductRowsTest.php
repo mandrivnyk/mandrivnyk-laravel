@@ -177,4 +177,35 @@ class ProductRowsTest extends DuskTestCase
             $this->assertSame($product, $wide['rows'][0]['chipStyle'], 'the chip of a row is the cell of the product page: the same border, radius and ground');
         });
     }
+
+    private const DEPOSIT = <<<'JS'
+        return [...document.querySelectorAll('ul.products > li')].map(li => {
+            const p = li.querySelector('.row-offer .deposit');
+            const range = document.createRange();
+            range.selectNodeContents(p);
+            const tops = [...new Set([...range.getClientRects()].map(r => Math.round(r.top / 4)))];
+            return {column: Math.round(li.querySelector('.row-offer').getBoundingClientRect().width), lines: tops.length, text: p.innerText.replace(/\s+/g, ' ').trim()};
+        });
+    JS;
+
+    /**
+     * P-477: the deposit of a row is three lines with sums. The visual lines are counted from the rects of the text itself: three, not
+     * four or five where a line wraps in the text column (397 px at 1280 after P-475, narrower on the way down to a phone).
+     */
+    public function test_the_deposit_of_a_row_stands_in_exactly_three_lines_at_every_width(): void
+    {
+        $this->rows();
+
+        $this->browse(function (Browser $browser) {
+            foreach ([1280, 900, 700, 375] as $width) {
+                $this->viewport($browser, $width, 900);
+                $browser->visit('http://'.config('sites.prokat.host').':8000/category/p470-tents/')->assertPresent('ul.products');
+                foreach ($browser->script(self::DEPOSIT)[0] as $row) {
+                    $this->assertSame(3, $row['lines'], "{$width}: the deposit is three visual lines in a text column of {$row['column']} px");
+                    $this->assertStringStartsWith('Застава (або): 7 000 грн - вод. посв. + 3 500 грн - закорд. паспорт (біом.) + 3 500 грн', $row['text']);
+                }
+                fwrite(STDERR, "P-477 {$width}: column ".$browser->script(self::DEPOSIT)[0][0]['column']." px, 3 lines\n");
+            }
+        });
+    }
 }

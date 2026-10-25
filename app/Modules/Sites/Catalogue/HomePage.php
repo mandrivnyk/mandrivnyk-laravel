@@ -152,7 +152,7 @@ final class HomePage
                     'name' => $this->name($loaded[$id]->translations) ?? $loaded[$id]->slug,
                     'url' => StorefrontUrl::catalogue($this->locale, 'product', $loaded[$id]->slug),
                     'image' => $loaded[$id]->images->first(),
-                    'prices' => CardPrices::of($loaded[$id]),
+                    'prices' => ProductCards::pricesOf($loaded[$id]),
                 ])->all(),
             ];
         }

@@ -35,13 +35,7 @@
             @php($phone = \App\Modules\Sites\Support\ShopContacts::current())
             <p class="row-weight">{{ __('sites.card.row_ask') }} <a href="tel:{{ $phone['e164'] }}">{{ $phone['display'] }}</a>.</p>
         @endif
-        @if ($product['prices']['deposit'] !== null)
-            @if ($product['prices']['deposit_part'] !== null)
-                <p class="deposit">{{ __('sites.calculator.deposit') }}: {{ number_format($product['prices']['deposit'], 0, '', ' ') }} {{ $currency }} {{ __('sites.calculator.or') }} {{ __('sites.card.license') }} + {{ number_format($product['prices']['deposit_part'], 0, '', ' ') }} {{ $currency }} {{ __('sites.calculator.or') }} {{ __('sites.card.passport') }} + {{ number_format($product['prices']['deposit_part'], 0, '', ' ') }} {{ $currency }}</p>
-            @else
-                <p class="deposit">{{ __('sites.card.deposit') }}: {{ number_format($product['prices']['deposit'], 0, '', ' ') }} {{ $currency }}</p>
-            @endif
-        @endif
+        @include('sites.prokat.partials.deposit-lines', ['prices' => $product['prices']])
         @if ($product['prices']['used'] !== null)
             <p class="used">{{ __('sites.card.used') }}: {{ number_format($product['prices']['used'], 0, '', ' ') }} {{ $currency }}</p>
         @endif

@@ -70,4 +70,15 @@ final class ProductCards
     {
         return $prices + ['deposit_part' => DepositLine::part($prices['deposit'], $rule)];
     }
+
+    /**
+     * P-477: the prices of one tile outside a list of cards (the home page's collections, a product's two sliders and the cart's
+     * suggestions): every tile and row prints the deposit as three lines with sums, so each needs the share too.
+     *
+     * @return array{rates: ?array<int, ?int>, deposit: ?int, used: ?int, deposit_part: ?int}
+     */
+    public static function pricesOf(CatalogueProduct $product): array
+    {
+        return self::withDepositPart(CardPrices::of($product), RentalShopSetting::current()->depositRule());
+    }
 }

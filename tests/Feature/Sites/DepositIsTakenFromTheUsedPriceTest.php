@@ -110,7 +110,7 @@ class DepositIsTakenFromTheUsedPriceTest extends TestCase
 
         foreach ($this->expected() as $slug => $deposit) {
             preg_match('~<li>\s*<a href="/product/'.$slug.'/">.*?</li>~s', $html, $card);
-            $this->assertStringContainsString('Застава: '.number_format($deposit, 0, '', ' ').' грн АБО вод. посв. + ', $this->text($card[0]), $slug.': card');
+            $this->assertStringContainsString('Застава (або): '.number_format($deposit, 0, '', ' ').' грн - вод. посв. + ', $this->text($card[0]), $slug.': card');
             preg_match('~<th scope="row"><a href="/product/'.$slug.'/"[^>]*>[^<]*</a></th>(?:<td>[^<]*</td>){7}<td>([^<]*)</td>~', $table, $row);
             $this->assertSame(number_format($deposit, 0, '', ' ').' грн', trim(str_replace("\u{00a0}", ' ', $row[1])), $slug.': price table');
         }

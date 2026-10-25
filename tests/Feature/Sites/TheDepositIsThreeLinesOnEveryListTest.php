@@ -13,21 +13,18 @@ use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\TestCase;
 
 /**
- * P-467: production has two tiles for the deposit and chooses between them by the SURFACE. Measured on the working
- * site 2026-10-25: the list of a category, the search and a tag write the money
- * (`Застава: 3700 грн АБО вод. посв. + 1850 грн АБО закорд. паспорт (біом.) + 1850 грн`, `zalog-prokat-line`);
- * the home page, the two sliders of a product page and the cart's suggestions write the words
- * (`Застава (або): 4000 грн / - вод. посв. + гроші`). Every surface here is a real request, and the same product
- * is on all of them, so the two ways are told apart by the surface alone.
+ * P-477, the owner's decision of 2026-10-25 (it replaces P-467's two tiles): every LIST - the row of a category, and the tile of the home
+ * page, the two sliders of a product, the cart's suggestions, a search and a tag - writes the deposit as three lines with the sums
+ * (`Застава (або): 2 000 грн / - вод. посв. + 1 000 грн / - закорд. паспорт (біом.) + 1 000 грн`); the product page's main block keeps
+ * its one line (it matches production). The word "гроші" is not on the storefront at all. Every surface here is a real request,
+ * and the same product is on all of them.
  */
-class TheTileSaysTheMoneyOnListsOnlyTest extends TestCase
+class TheDepositIsThreeLinesOnEveryListTest extends TestCase
 {
     use CreatesStorefrontRecords;
     use RefreshDatabase;
 
-    private const MONEY = 'Застава: 2 000 грн АБО вод. посв. + 1 000 грн АБО закорд. паспорт (біом.) + 1 000 грн';
-
-    private const WORDS = 'Застава (або): 2 000 грн - вод. посв. + гроші - закорд. паспорт (біом.) + гроші';
+    private const THREE = 'Застава (або): 2 000 грн - вод. посв. + 1 000 грн - закорд. паспорт (біом.) + 1 000 грн';
 
     private function priced(string $slug): CatalogueProduct
     {
@@ -54,7 +51,7 @@ class TheTileSaysTheMoneyOnListsOnlyTest extends TestCase
         return $this->get($this->at($path))->assertOk()->getContent();
     }
 
-    public function test_a_category_a_search_and_a_tag_write_the_money_in_both_languages(): void
+    public function test_a_category_a_search_and_a_tag_write_three_lines_in_both_languages(): void
     {
         $product = $this->priced('tile');
         $this->category('cat')->products()->attach($product->id, ['sort' => 0]);
@@ -64,15 +61,16 @@ class TheTileSaysTheMoneyOnListsOnlyTest extends TestCase
         $tag->products()->attach([$product->id]);
 
         foreach (['/category/cat/', '/search/?query=tile', '/tag/'.rawurlencode('мітка').'/'] as $path) {
-            $this->assertSame([self::MONEY], $this->deposits($this->page($path)), $path);
-            $this->assertStringNotContainsString('+ гроші', $this->page($path), $path);
+            $this->assertSame([self::THREE], $this->deposits($this->page($path)), $path);
+            $this->assertStringNotContainsString('гроші', $this->page($path), $path);
+            $this->assertStringNotContainsString('АБО', $this->page($path), $path);
         }
-        $ru = 'Залог: 2 000 грн ИЛИ вод. права + 1 000 грн ИЛИ загр. паспорт (биом.) + 1 000 грн';
+        $ru = 'Залог (или): 2 000 грн - вод. права + 1 000 грн - загр. паспорт (биом.) + 1 000 грн';
         $this->assertSame([$ru], $this->deposits($this->page('/ru/category/cat/')));
         $this->assertSame([$ru], $this->deposits($this->page('/ru/tag/'.rawurlencode('метка').'/')));
     }
 
-    public function test_the_home_page_the_two_sliders_and_the_cart_keep_the_words(): void
+    public function test_the_home_page_the_two_sliders_and_the_cart_write_three_lines_too(): void
     {
         $tile = $this->priced('tile');
         $main = $this->priced('main');
@@ -83,13 +81,15 @@ class TheTileSaysTheMoneyOnListsOnlyTest extends TestCase
         CatalogueProductRelation::create(['catalogue_product_id' => $main->id, 'related_product_id' => $tile->id, 'kind' => 'cross']);
         CatalogueProductRelation::create(['catalogue_product_id' => $main->id, 'related_product_id' => $up->id, 'kind' => 'up']);
 
-        $this->assertSame([self::WORDS], $this->deposits($this->page('/')), 'home');
+        $home = $this->page('/');
+        $this->assertSame([self::THREE], $this->deposits($home), 'home');
+        $this->assertStringNotContainsString('гроші', $home, 'P-477: the word is gone from the home page');
 
         $product = $this->deposits($this->page('/product/main/'));
-        $this->assertSame(['Застава: 2 000 грн АБО Водійські права + 1 000 грн АБО Закордонний паспорт (біометричний) + 1 000 грн', self::WORDS, self::WORDS], $product, 'the main block (full names, P-464) and then the two sliders');
+        $this->assertSame(['Застава: 2 000 грн АБО Водійські права + 1 000 грн АБО Закордонний паспорт (біометричний) + 1 000 грн', self::THREE, self::THREE], $product, 'the main block (full names, P-464) and then the two sliders');
 
         $this->post($this->at('/cart/add/'), ['product' => 'main', 'from' => '2031-03-04', 'to' => '2031-03-07', 'quantity' => 1]);
         $cart = $this->deposits($this->page('/cart/'));
-        $this->assertSame([self::WORDS, self::WORDS], $cart, 'the cart suggestions');
+        $this->assertSame([self::THREE, self::THREE], $cart, 'the cart suggestions');
     }
 }

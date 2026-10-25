@@ -298,7 +298,7 @@ final class ProductPage
                 'name' => $this->translated($loaded[$id]->translations, 'name') ?? $loaded[$id]->slug,
                 'url' => StorefrontUrl::catalogue($this->locale, 'product', $loaded[$id]->slug),
                 'image' => $loaded[$id]->images->first(),
-                'prices' => CardPrices::of($loaded[$id]),
+                'prices' => ProductCards::pricesOf($loaded[$id]),
             ])->all();
         }
 
