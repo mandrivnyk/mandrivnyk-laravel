@@ -81,7 +81,7 @@ class DepositIsTakenFromTheUsedPriceTest extends TestCase
             );
         }
         $ru = $this->get($this->at('/ru/product/dep-both/'))->getContent();
-        $this->assertStringContainsString('Залог: 3 600 грн ИЛИ Водійські права + 1 800 грн ИЛИ', $ru);
+        $this->assertStringContainsString('Залог: 3 600 грн ИЛИ Водительские права + 1 800 грн ИЛИ', $ru);
     }
 
     public function test_a_product_with_no_priced_variant_has_no_deposit_never_zero_and_the_calculator_says_a_dash(): void

@@ -273,7 +273,7 @@ class ProductPageTest extends TestCase
 
         $this->assertStringContainsString('<p class="deposit">Застава: 8 800 грн АБО Водійські права + 4 400 грн АБО Закордонний паспорт (біометричний) + 4 400 грн</p>', $uk);
         $this->assertStringContainsString('<p class="used">Купити б/у: 8 800 грн</p>', $uk);
-        $this->assertStringContainsString('<p class="deposit">Залог: 8 800 грн ИЛИ Водійські права + 4 400 грн ИЛИ Закордонний паспорт (біометричний) + 4 400 грн</p>', $ru);
+        $this->assertStringContainsString('<p class="deposit">Залог: 8 800 грн ИЛИ Водительские права + 4 400 грн ИЛИ Загранпаспорт (биометрический) + 4 400 грн</p>', $ru);
         $this->assertStringContainsString('<p class="used">Купить б/у: 8 800 грн</p>', $ru);
         $this->assertSame(0, substr_count($uk, 'Купівля') + substr_count($ru, 'Покупка'));
         $this->assertStringNotContainsString('class="rent-prices"', $uk, 'the daily rates live in the tariff table only');

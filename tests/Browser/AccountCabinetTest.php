@@ -87,6 +87,35 @@ class AccountCabinetTest extends DuskTestCase
         });
     }
 
+    /**
+     * P-471: the cabinet reads the order's SAVED lines. A Russian page names the documents and the forms in Russian, a text
+     * the dictionary does not know (a third document added later) stays as saved, and the saved values are not touched.
+     */
+    public function test_the_russian_cabinet_names_the_saved_documents_and_forms_in_russian(): void
+    {
+        $mine = $this->buyer('ru-orest@example.com');
+        $order = $this->orderOf($mine, 7, '0502223344', 'Мій намет', 'ru-tent');
+        $saved = ['Водійські права', 'Закордонний паспорт (біометричний)', 'Посвідка на проживання'];
+        $order->update(['deposit_documents' => $saved, 'deposit_forms' => ['Готівка', 'Переказ на рахунок']]);
+
+        $this->browse(function (Browser $browser) use ($order) {
+            $this->viewport($browser, 1280, 900);
+            $browser->visit(self::ORIGIN.'/')->driver->manage()->deleteAllCookies();
+            $browser->visit(self::ORIGIN.'/ru/account/login/')
+                ->type('#account-email', 'ru-orest@example.com')->type('#account-password', 'long-enough-1')
+                ->press('Войти')->waitForText('Здравствуйте, Орест!');
+            $browser->visit(self::ORIGIN.'/ru/account/orders/'.$order->id.'/')->waitForText('Документы, которые принимаем');
+            $text = $browser->text('main') ?: $browser->driver->findElement(\Facebook\WebDriver\WebDriverBy::tagName('body'))->getText();
+            fwrite(STDERR, "\nP471-RU-CABINET: ".preg_replace('/\s+/u', ' ', $text)."\n");
+            $browser->assertSee('Документы, которые принимаем: Водительские права, Загранпаспорт (биометрический), Посвідка на проживання')
+                ->assertSee('Вносите: Наличные, Перевод на счёт')
+                ->assertDontSee('Водійські права')->assertDontSee('Готівка');
+        });
+
+        $this->assertSame(['Водійські права', 'Закордонний паспорт (біометричний)', 'Посвідка на проживання'], $order->fresh()->deposit_documents, 'the snapshot is not rewritten');
+        $this->assertSame(['Готівка', 'Переказ на рахунок'], $order->fresh()->deposit_forms);
+    }
+
     public function test_an_empty_cabinet_says_why_and_what_to_do(): void
     {
         $this->buyer('empty@example.com');

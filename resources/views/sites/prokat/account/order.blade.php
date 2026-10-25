@@ -34,10 +34,10 @@
         @if ($order['deposit']['recorded'])
             <p>{{ __('account.order.deposit_percent', ['percent' => $order['deposit']['percent']]) }}</p>
             @if ($order['deposit']['documents'] !== [])
-                <p>{{ __('account.order.deposit_documents') }}: {{ implode(', ', $order['deposit']['documents']) }}</p>
+                <p>{{ __('account.order.deposit_documents') }}: {{ implode(', ', \App\Modules\Sites\Catalogue\DepositNames::all($order['deposit']['documents'])) }}</p>
             @endif
             @if ($order['deposit']['forms'] !== [])
-                <p>{{ __('account.order.deposit_forms') }}: {{ implode(', ', $order['deposit']['forms']) }}</p>
+                <p>{{ __('account.order.deposit_forms') }}: {{ implode(', ', \App\Modules\Sites\Catalogue\DepositNames::all($order['deposit']['forms'])) }}</p>
             @endif
         @else
             <p class="cabinet__empty">{{ __('account.order.deposit_unrecorded') }}</p>

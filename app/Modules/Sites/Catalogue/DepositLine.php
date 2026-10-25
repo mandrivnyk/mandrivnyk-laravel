@@ -29,6 +29,6 @@ final class DepositLine
     {
         $part = self::part($total, $rule);
 
-        return $part === null ? null : ['total' => $total, 'part' => $part, 'documents' => $rule->documents];
+        return $part === null ? null : ['total' => $total, 'part' => $part, 'documents' => DepositNames::all($rule->documents)];
     }
 }
