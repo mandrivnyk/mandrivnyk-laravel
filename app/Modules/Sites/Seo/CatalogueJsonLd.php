@@ -192,6 +192,24 @@ final class CatalogueJsonLd
     }
 
     /**
+     * P-458: the links of the trail, home first and the page itself last (no address) - the ONE list that both the structured data above
+     * and the visible trail on the page are made from, so the two cannot differ.
+     *
+     * @param  list<array{name: string, url: string}>  $trail
+     * @return list<array{name: string, url: string|null}>
+     */
+    public static function crumbs(array $trail, string $current, string $homeName, string $homePath): array
+    {
+        $crumbs = [['name' => $homeName, 'url' => $homePath]];
+        foreach ($trail as $crumb) {
+            $crumbs[] = ['name' => $crumb['name'], 'url' => $crumb['url']];
+        }
+        $crumbs[] = ['name' => $current, 'url' => null];
+
+        return $crumbs;
+    }
+
+    /**
      * The `BreadcrumbList`: home, the categories above, and the page itself - which, as on production,
      * is a name without an address (the page is the one being read).
      *
@@ -200,11 +218,10 @@ final class CatalogueJsonLd
      */
     public function breadcrumbs(string $url, string $current, array $trail, string $homeName, string $homePath): array
     {
-        $crumbs = [['name' => $homeName, 'item' => $this->root.$homePath]];
-        foreach ($trail as $crumb) {
-            $crumbs[] = ['name' => $crumb['name'], 'item' => $this->root.$crumb['url']];
+        $crumbs = [];
+        foreach (self::crumbs($trail, $current, $homeName, $homePath) as $crumb) {
+            $crumbs[] = $crumb['url'] === null ? ['name' => $crumb['name']] : ['name' => $crumb['name'], 'item' => $this->root.$crumb['url']];
         }
-        $crumbs[] = ['name' => $current];
 
         $elements = [];
         foreach ($crumbs as $index => $crumb) {

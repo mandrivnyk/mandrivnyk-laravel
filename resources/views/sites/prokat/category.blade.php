@@ -8,6 +8,7 @@
 @include('sites.prokat.partials.json-ld', ['blocks' => $jsonLd])
 
 @section('content')
+    @include('sites.prokat.partials.trail', ['crumbs' => $crumbs])
     <h1>{{ $name }}</h1>
 
     @foreach ($seo['before'] as $block)

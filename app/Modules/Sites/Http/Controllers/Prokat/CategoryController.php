@@ -156,6 +156,7 @@ class CategoryController extends CatalogueRecordController
 
         return $this->page($request, 'sites.prokat.category', 'category/'.$record->slug, [
             'jsonLd' => $jsonLd,
+            'crumbs' => CatalogueJsonLd::crumbs(CategoryTrail::of($record, $locale, false), $name, __('sites.menu.home'), StorefrontUrl::path($locale)),
             'name' => $name,
             'socialKind' => 'category',
             'socialPicture' => $record->image,

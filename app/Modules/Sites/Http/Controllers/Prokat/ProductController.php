@@ -105,6 +105,7 @@ class ProductController extends CatalogueRecordController
 
         return $this->page($request, 'sites.prokat.product', 'product/'.$record->slug, [
             'jsonLd' => $jsonLd,
+            'crumbs' => CatalogueJsonLd::crumbs($category === null ? [] : CategoryTrail::of($category, $locale, true), $page->name(), __('sites.menu.home'), StorefrontUrl::path($locale)),
             'name' => $page->name(),
             'socialKind' => 'product',
             // P-448: what the product card prints that the page's own title does not carry.

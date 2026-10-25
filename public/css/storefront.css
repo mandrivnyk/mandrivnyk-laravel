@@ -481,3 +481,27 @@ main button[type="submit"]:hover, main button[type="submit"]:focus, .btn:hover, 
     .site-search:focus-within .site-search__field::placeholder { color: #6b6b6b; }
     .site-search:focus-within .site-search__button { display: block; }
 }
+
+/* P-458: the trail above the title of a category and of a product. One row; on a wide screen the whole chain, with the page itself last and unlinked.
+   On a phone only the link one level up is shown ("< Parent"), because the price of a product has to stay on the first 812 px (ProductCardTest) and
+   a chain of long names wraps onto lines of its own. The row is 16 px high and the title's top margin is cut to pay for it; the link is padded
+   for a finger and the padding is taken back by a negative margin, so it costs no height. */
+.trail { margin: 8px 0 0; font-size: 14px; line-height: 20px; color: #555555; }
+.trail ol { display: flex; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+/* The separator belongs to the link BEFORE it, not the one after: the row is a wrapping flex, so a break falls BETWEEN items, and a
+   separator drawn on the next one starts the second line (seen at 1280 px on a long product name). Drawn on the previous one it stays
+   at the end of the first line. Found at the merge of P-458, not by the card. */
+.trail li:not(:last-child)::after { content: "\203A"; padding: 0 8px; color: #767676; }
+.trail a { text-decoration: none; }
+.trail a:hover { text-decoration: underline; }
+.trail + h1 { margin-top: 6px; }
+@media (max-width: 700px) {
+    .trail { margin-top: 4px; line-height: 16px; }
+    .trail ol { display: block; }
+    .trail li { display: none; }
+    .trail li:nth-last-child(2) { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .trail li:not(:last-child)::after { content: none; }
+    .trail li:nth-last-child(2)::before { content: "\2039"; padding: 0 6px 0 0; }
+    .trail a { display: inline-block; padding: 4px 0; margin: -4px 0; }
+    .trail + h1 { margin-top: 0; }
+}
