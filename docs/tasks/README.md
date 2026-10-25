@@ -509,10 +509,10 @@
 | P-452 | [Лого, значки і кольори](P-452-the-storefront-does-not-look-like-the-shop.md) | porter | in progress |
 | P-453 | [Пошук по вітрині](P-453-nothing-can-be-found-on-the-storefront.md) | porter | review |
 | P-454 | [Правила дат оренди](P-454-the-rental-date-rules-were-never-ported.md) | porter | done |
-| P-455 | [Дати не вводити двічі](P-455-the-dates-must-be-typed-again-for-every-product.md) | porter | review |
+| P-455 | [Дати не вводити двічі](P-455-the-dates-must-be-typed-again-for-every-product.md) | porter | done |
 | P-456 | [Таблиця цін на головній](P-456-the-price-table-is-missing-from-the-home-page.md) | porter | done |
 | P-457 | [Плавучий тест у збірці](P-457-the-green-suite-is-not-always-green.md) | porter | in progress |
-| P-458 | [Хлібні крихти](P-458-the-visitor-cannot-see-where-he-is.md) | porter | review |
+| P-458 | [Хлібні крихти](P-458-the-visitor-cannot-see-where-he-is.md) | porter | done |
 | P-459 | [Порядок блоків картки товару](P-459-the-product-page-is-a-third-specification-table.md) | porter | in progress |
 | P-460 | [Фільтри по характеристиках](P-460-nothing-can-be-filtered-in-a-category.md) | porter | in progress |
 | P-461 | [Прощення діри в livewire](P-461-a-waiver-that-could-outlive-its-reason.md) | porter | done |
