@@ -174,22 +174,23 @@ class StorefrontMenuTest extends DuskTestCase
             $this->assertGreaterThan((int) $leaf['weight'], (int) $here['weight']);
             $this->assertNotSame($leaf['background'], $here['background']);
 
-            // on hover - both levels get the line
+            // on hover - no line at either level (P-473, the owner's decision: a line on hover said nothing; the hover answers in colour)
             $browser->mouseover(".side__catalogue a[href=\"{$hrefs[0]}\"]");
-            $this->assertSame('underline', $at()[0]['line'], 'a section on hover');
+            $this->assertSame('none', $at()[0]['line'], 'a section on hover: no line (P-473)');
             $browser->mouseover(".side__catalogue a[href=\"{$hrefs[1]}\"]");
             [$sectionAway, $leafHover] = $at();
             $this->assertSame('none', $sectionAway['line'], 'and loses it when the pointer leaves');
-            $this->assertSame('underline', $leafHover['line'], 'a leaf on hover');
+            $this->assertSame('none', $leafHover['line'], 'a leaf on hover: no line (P-473)');
 
-            // on focus from the keyboard: the line, and the ring is kept (outline-style not none)
+            // on focus from the keyboard: no line (P-473) - the focus is told by the ring (a:focus-visible, 2px solid), which is kept (outline-style not none)
             $browser->script("document.querySelector('.side__catalogue a[href=\"/category/{$tourist}-1/\"]').focus();");
             $browser->driver->getKeyboard()->sendKeys(\Facebook\WebDriver\WebDriverKeys::TAB);
             [$focused] = $browser->script("const a = document.activeElement; const c = getComputedStyle(a); return [{href: a.getAttribute('href'), line: c.textDecorationLine, outline: c.outlineStyle, width: c.outlineWidth}];")[0];
             $this->assertSame("/category/{$tourist}-2/", $focused['href'], 'the next leaf has the keyboard focus');
-            $this->assertSame('underline', $focused['line'], 'the focused leaf is underlined');
+            $this->assertSame('none', $focused['line'], 'the focused leaf has no line (P-473); the ring below is its mark');
             $this->assertNotSame('none', $focused['outline'], 'and keeps its focus ring');
             $this->assertNotSame('0px', $focused['width']);
+            $this->assertSame('2px', $focused['width'], 'the ring is the 2px of a:focus-visible, now the only mark of the focus (P-473)');
             $browser->screenshot('p451-side-1280-branch');
 
             // the same on a phone: the branch is open there too, below the page

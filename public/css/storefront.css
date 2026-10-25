@@ -45,6 +45,7 @@ body > header nav[aria-label="account"] form { margin: 0; }
 body > header nav[aria-label="account"] button { padding: 0; border: 0; background: none; color: #2e7d32; font: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
 body > header nav[aria-label="account"] button:hover, body > header nav[aria-label="account"] button:focus { color: #265f2c; }
 body > header nav[aria-label="language"] { display: flex; gap: 12px; margin-left: auto; }
+body > header nav[aria-label="language"] a { text-decoration: none; }
 body > header nav[aria-label="language"] span { color: #222222; font-weight: 600; }
 body > footer { margin-top: 24px; border-top: 1px solid #eeeeee; background: #f7faf6; color: #555555; font-size: 14px; }
 body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
@@ -448,9 +449,8 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .side details[open] > summary > .side__toggle::before { content: "\25BE"; }
 .side summary a { color: #222222; font-weight: 600; }
 /* P-451 (returned 24.10): the links of the side catalogue are a list of navigation, so they carry no line at rest (the sections and the sub-sections
-   alike: only the sections had none, the others fell back to the browser's underline) and carry it on hover and on focus. The focus ring is kept. */
+   alike: only the sections had none, the others fell back to the browser's underline). P-473: and none on hover or on focus either - the line said nothing there; the hover answers in colour (a:hover) and the keyboard focus in the ring (a:focus-visible, 2px). */
 .side__catalogue a { text-decoration: none; }
-.side__catalogue a:hover, .side__catalogue a:focus-visible { text-decoration: underline; }
 /* Where the visitor stands: not by colour alone - a bar at the edge, a pale ground and the heavier weight. */
 .side__catalogue a[aria-current="page"] { display: block; flex: 1 1 auto; padding: 2px 8px; border-left: 3px solid #3f8237; background: #eaf3e8; font-weight: 700; }
 .catalogue-bar a[aria-current="page"] { text-decoration: underline; text-underline-offset: 6px; }
@@ -553,7 +553,6 @@ main button[type="submit"]:hover, main button[type="submit"]:focus, .btn:hover, 
    at the end of the first line. Found at the merge of P-458, not by the card. */
 .trail li:not(:last-child)::after { content: "\203A"; padding: 0 8px; color: #767676; }
 .trail a { text-decoration: none; }
-.trail a:hover { text-decoration: underline; }
 .trail + h1 { margin-top: 6px; }
 @media (max-width: 700px) {
     .trail { margin-top: 4px; line-height: 16px; }
