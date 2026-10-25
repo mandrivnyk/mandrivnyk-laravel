@@ -25,14 +25,37 @@ use Illuminate\Support\Facades\DB;
  * `app/`, where a guard forbids it). ru from `shop_category`, uk from `mylang`, measured
  * 2026-10-17: description 1 669 / 1 645 bytes, uk name 35, meta_title 87, meta_description 238.
  * A blank ru `meta_title` is NULL, as the importer writes blanks.
+ *
+ * **The picture (P-462).** The legacy twin of this row is `shop_category` 58 (same url, parent_id 0,
+ * status 1), and it has a `shop_wmimageincat_images` row (57). P-311 kept the row out of the ETL on
+ * purpose, and that reason still stands (prune, the COUNT and "left store categories" checks, the
+ * text the owner decides on - `KnownSnapshotDivergences`), so the row stays `legacy_id` NULL and
+ * does NOT become owned. Instead the category-image import is told about this one pair:
+ * `LEGACY_ID` lets `LegacyCategoryImageRepository` include image rows of legacy 58, and
+ * `localId()` lets `CategoryImageImporter` / `CategoryImageReconciler` resolve it by slug.
+ * Nothing else about the category is imported.
  */
 final class RepairServiceCategory
 {
     public const SLUG = 'remont-turisticheskogo-snaryazheniya';
 
+    /** `shop_category.id` of the legacy twin (measured 2026-10-25). Used for its picture only. */
+    public const LEGACY_ID = 58;
+
     public static function exists(): bool
     {
         return DB::table('catalogue_categories')->whereRaw('BINARY slug = ?', [self::SLUG])->exists();
+    }
+
+    /**
+     * Our id of the hand-made row, or null when it is absent or has become owned (`legacy_id` set -
+     * then the ordinary legacy_id map already resolves it).
+     */
+    public static function localId(): ?int
+    {
+        $id = DB::table('catalogue_categories')->whereRaw('BINARY slug = ?', [self::SLUG])->whereNull('legacy_id')->value('id');
+
+        return $id === null ? null : (int) $id;
     }
 
     /**

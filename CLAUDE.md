@@ -971,11 +971,11 @@ docker compose exec app php artisan db:seed --class=LocationSeeder
 docker compose exec app php artisan rental:catalogue:import
 docker compose exec app php artisan rental:catalogue:variants:import
 docker compose exec app php artisan rental:catalogue:images:import
+docker compose exec app php artisan rental:catalogue:repair-category:seed --apply
 docker compose exec app php artisan rental:catalogue:category-images:import
 docker compose exec app php artisan rental:catalogue:features:import
 docker compose exec app php artisan rental:catalogue:tags:import
 docker compose exec app php artisan rental:catalogue:category-fields:import
-docker compose exec app php artisan rental:catalogue:repair-category:seed --apply
 docker compose exec app php artisan rental:catalogue:verify-all
 docker compose exec app php artisan orders:import --verify
 docker compose exec app php artisan db:seed --class=ProductShortNamesSeeder
@@ -1002,6 +1002,14 @@ unchanged 1707`. Власних замовлень (без `legacy_id`) вона
 `features:import` іде перед `category-fields:import`. Список вище відстав двічі — звірка
 додавалася, а імпорт у рецепт не дописували, — тому правило просте: **додав команду імпорту —
 додай її сюди**, інакше наступне відновлення dev дасть червону `verify-all` на порожній таблиці.
+
+**І `repair-category:seed` тепер стоїть ПЕРЕД `category-images:import` (`P-462`, 25.10).** Картинка
+категорії ремонту приїжджає наявним імпортером зображень, бо легасі-двійник 58 доданий йому в засяг
+одним названим числом; але рядок, у який її класти, робить саме сидер. Запущений після імпорту
+зображень, він лишає в засязі 44 рядки проти 43 перенесених — і `category-images:verify` червоніє на
+свіжому відновленні, не кажучи, чому. Порядок це закриває, а тримає його тест
+(`CategoryImageImporterTest`, «reconciliation is red while the repair category is not seeded yet»):
+він червоніє саме в тому стані, який давав неправильний порядок.
 
 Не відновлюється одне — **облікові записи адмінки**: у них паролі, тож їх створює людина,
 а потім видає доступ роллю: `php artisan user:role <email> full_access`. Окремого прапорця

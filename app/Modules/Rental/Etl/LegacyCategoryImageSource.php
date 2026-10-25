@@ -15,7 +15,8 @@ interface LegacyCategoryImageSource
 {
     /**
      * `shop_wmimageincat_images` rows of the categories we carry over — 43
-     * of 63 (measured 2026-10-01). Fields: id, category_id, type_image,
+     * of 63 (measured 2026-10-01), plus the picture of the repair category's
+     * legacy twin 58 (P-462; 44 of 63, measured 2026-10-25). Fields: id, category_id, type_image,
      * file_name, ext, width, height, size. `width`/`height`/`size` describe
      * the legacy original and are not trusted for a file on our side.
      *

@@ -66,6 +66,12 @@ class CategoryImageImporter
 
         $categoryIds = CatalogueCategory::whereNotNull('legacy_id')->pluck('id', 'legacy_id');
 
+        // P-462: the repair category is hand-made (legacy_id NULL, P-311) but its legacy twin's
+        // picture is carried over; resolved by slug, and only while the row is not owned.
+        if (! $categoryIds->has(RepairServiceCategory::LEGACY_ID) && ($repairId = RepairServiceCategory::localId()) !== null) {
+            $categoryIds->put(RepairServiceCategory::LEGACY_ID, $repairId);
+        }
+
         // P-57: a picture a human removed stays removed, as for products (P-52).
         $removed = CatalogueImageRemoval::where('source', ImageSource::Category->value)
             ->pluck('legacy_id')->map(fn ($id) => (int) $id)->flip();

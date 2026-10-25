@@ -5,6 +5,7 @@ namespace Tests\Feature\Rental\Etl;
 use App\Modules\Rental\Etl\CategoryImageImporter;
 use App\Modules\Rental\Etl\CategoryImageReconciler;
 use App\Modules\Rental\Etl\LegacyCategoryImageFiles;
+use App\Modules\Rental\Etl\RepairServiceCategory;
 use App\Modules\Rental\Images\ImageDerivativeService;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueCategoryImage;
@@ -352,5 +353,96 @@ class CategoryImageImporterTest extends TestCase
 
         $this->assertSame([104], $summary->skippedOccupiedLegacyIds);
         $this->assertSame([$mine->id], CatalogueCategoryImage::pluck('id')->all());
+    }
+
+    /**
+     * P-462: the hand-made repair category (legacy_id NULL, P-311) gets the picture of its legacy
+     * twin 58, resolved by slug, and stays outside the ETL's ownership.
+     */
+    private function repairCategory(): int
+    {
+        RepairServiceCategory::create();
+
+        return RepairServiceCategory::localId();
+    }
+
+    public function test_the_hand_made_repair_category_gets_the_picture_of_its_legacy_twin(): void
+    {
+        $repairId = $this->repairCategory();
+        $this->category(40);
+        $this->putFile('public', 58, 57, $this->jpeg(200, 200));
+        $this->putFile('protected', 40, 104, $this->jpeg(300));
+        $source = (new FakeLegacyCategoryImageSource)->addRow(57, RepairServiceCategory::LEGACY_ID, 'prokat-remont.jpg', 'jpg', 2000, 1000)->addRow(104, 40, 'a.jpg');
+
+        $summary = $this->importer($source)->import();
+
+        $this->assertSame(2, $summary->imported);
+        $image = CatalogueCategoryImage::where('catalogue_category_id', $repairId)->firstOrFail();
+        $this->assertSame(57, (int) $image->legacy_id);
+        $this->assertSame('derivative', $image->source);
+        $this->assertSame(200, (int) $image->width);
+        $this->assertNull(CatalogueCategory::findOrFail($repairId)->legacy_id, 'the row must not become owned by the ETL');
+    }
+
+    public function test_the_repair_picture_import_is_idempotent_and_the_reconciliation_is_green(): void
+    {
+        $this->repairCategory();
+        $this->putFile('public', 58, 57, $this->jpeg(200, 200));
+        $source = (new FakeLegacyCategoryImageSource)->addRow(57, 58, 'prokat-remont.jpg', 'jpg', 2000, 1000);
+        $this->importer($source)->import();
+        $before = CatalogueCategoryImage::count();
+
+        $second = $this->importer($source)->import();
+
+        $this->assertSame($before, CatalogueCategoryImage::count());
+        $this->assertSame(1, $before);
+        $this->assertSame(0, $second->filesCopied);
+        $report = $this->reconciler($source)->run();
+        $this->assertTrue($report->ok, implode("\n", $report->lines));
+    }
+
+    public function test_a_legacy_58_row_without_the_repair_category_is_named_not_imported(): void
+    {
+        $this->putFile('public', 58, 57, $this->jpeg(200, 200));
+        $source = (new FakeLegacyCategoryImageSource)->addRow(57, 58, 'prokat-remont.jpg');
+
+        $summary = $this->importer($source)->import();
+
+        $this->assertSame([57], $summary->skippedNoCategory);
+        $this->assertSame(0, CatalogueCategoryImage::count());
+    }
+
+    /**
+     * P-462, found at the merge and not by the card: the scope holds legacy 58 whether our row
+     * exists or not, so a restore that imports the pictures BEFORE `repair-category:seed` leaves
+     * 44 rows in scope and 43 imported - and THIS check is what says so. That is why the recipe
+     * in CLAUDE.md now seeds the category before the category images.
+     */
+    public function test_the_reconciliation_is_red_while_the_repair_category_is_not_seeded_yet(): void
+    {
+        $this->category(40);
+        $this->putFile('protected', 40, 104, $this->jpeg(300));
+        $this->putFile('public', 58, 57, $this->jpeg(200, 200));
+        $source = (new FakeLegacyCategoryImageSource)->addRow(104, 40, 'a.jpg')->addRow(57, RepairServiceCategory::LEGACY_ID, 'prokat-remont.jpg', 'jpg', 2000, 1000);
+
+        $summary = $this->importer($source)->import();
+        $report = $this->reconciler($source)->run();
+
+        $this->assertSame([57], $summary->skippedNoCategory);
+        $this->assertFalse($report->ok, 'the picture of 58 has nowhere to go yet, and the count must say so');
+    }
+
+    public function test_the_reconciliation_still_catches_the_repair_picture_on_a_wrong_category(): void
+    {
+        $repairId = $this->repairCategory();
+        $other = $this->category(40);
+        $this->putFile('public', 58, 57, $this->jpeg(200, 200));
+        $source = (new FakeLegacyCategoryImageSource)->addRow(57, 58, 'prokat-remont.jpg');
+        $this->importer($source)->import();
+        CatalogueCategoryImage::where('catalogue_category_id', $repairId)->update(['catalogue_category_id' => $other->id]);
+
+        $report = $this->reconciler($source)->run();
+
+        $this->assertFalse($report->ok);
     }
 }

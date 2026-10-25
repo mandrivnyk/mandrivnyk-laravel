@@ -28,9 +28,10 @@ class LegacyCategoryImageRepository implements LegacyCategoryImageSource
     {
         $ids = $this->catalogue->categories()->pluck('id')->map(fn ($id) => (int) $id)->all();
 
-        if ($ids === []) {
-            return collect();
-        }
+        // P-462: the hand-made repair category is outside the rental tree on purpose (P-311), but
+        // its legacy twin's picture is carried over. One named id, nothing else widens.
+        $ids[] = RepairServiceCategory::LEGACY_ID;
+        $ids = array_values(array_unique($ids));
 
         return $this->connection()->table('shop_wmimageincat_images')
             ->whereIn('category_id', $ids)

@@ -46,7 +46,7 @@ class CategoryImageReconciler
             ->join('catalogue_categories as c', 'c.id', '=', 'i.catalogue_category_id')
             ->select([
                 'i.id', 'i.catalogue_category_id', 'i.legacy_id as image_legacy_id', 'i.path', 'i.ext', 'i.width', 'i.height', 'i.size',
-                'i.source', 'c.legacy_id as category_legacy_id',
+                'i.source', 'c.legacy_id as category_legacy_id', 'c.slug as category_slug',
             ])
             ->get();
 
@@ -151,7 +151,11 @@ class CategoryImageReconciler
                 continue;
             }
 
-            if ((int) $app->category_legacy_id !== (int) $row->category_id) {
+            // P-462: the hand-made repair category has no legacy_id; its twin is 58 by slug.
+            $categoryLegacyId = $app->category_legacy_id ?? (
+                $app->category_slug === RepairServiceCategory::SLUG ? RepairServiceCategory::LEGACY_ID : null
+            );
+            if ($categoryLegacyId === null || (int) $categoryLegacyId !== (int) $row->category_id) {
                 $bad['категорія'][] = $id;
             }
 
