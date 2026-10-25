@@ -265,6 +265,9 @@ class CatalogueJournalTest extends TestCase
 
     public function test_the_journal_opens_from_the_list_and_reads_without_codes(): void
     {
+        // P-457: the line carries the MINUTE of the moment it was written, and the assertion at the end asks the clock again. Left running, the minute
+        // can turn between the two (the window is a few tenths of a second wide, measured with a probe that waited for the edge). A frozen clock makes both the same minute.
+        $this->freezeTime();
         $product = $this->product();
         $this->get(\App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource::getUrl('index'))->assertOk()->assertSee('Журнал');
 

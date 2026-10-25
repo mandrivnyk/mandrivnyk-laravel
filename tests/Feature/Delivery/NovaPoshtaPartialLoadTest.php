@@ -215,6 +215,9 @@ class NovaPoshtaPartialLoadTest extends TestCase
 
     public function test_the_screen_over_http_says_partial_with_the_date_of_the_last_full_load_apart(): void
     {
+        // P-457: the line carries the MINUTE of the moment it was written, and the assertion at the end asks the clock again. Left running, the minute
+        // can turn between the two (the window is a few tenths of a second wide, measured with a probe that waited for the edge). A frozen clock makes both the same minute.
+        $this->freezeTime();
         $full = NovaPoshtaLoad::create(['finished_at' => now()->subDays(2), 'cities' => 2, 'branches' => 3]);
         NovaPoshtaCity::create(['ref' => 'a', 'name' => 'Місто', 'area' => 'Область', 'load_id' => $full->id]);
         NovaPoshtaLoad::create([
