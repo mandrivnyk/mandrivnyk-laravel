@@ -530,6 +530,7 @@
 | P-473 | [Зайві підкреслення](P-473-underlines-where-they-say-nothing.md) | porter | todo |
 | P-474 | [Інші три строки в рядку](P-474-the-row-shows-the-wrong-three-tiers.md) | porter | todo |
 | P-475 | [Фото в рядку завелика коробка](P-475-the-row-photo-sits-in-a-square-box.md) | porter | todo |
+| P-476 | [Креслення у лупі](P-476-the-drawing-already-opens.md) | porter | todo |
 
 ## Порядок роботи
 
