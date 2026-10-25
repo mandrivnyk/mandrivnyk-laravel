@@ -12,6 +12,12 @@
 # the databases the workers use. Do not put --processes in the artisan args. The run has a ceiling, TEST_RUN_TIMEOUT seconds (default 1200):
 # past it the run is killed with a named message instead of hanging for hours.
 #
+# P-457: the prefix now separates the FILES as well. Under `APP_ENV=testing` bootstrap/app.php moves
+# storage_path() to storage/framework/testing/runs/<prefix>, because Storage::fake() cleans
+# <storage>/framework/testing/disks/<disk>_test_<worker> at every call and the worker numbers repeat in
+# every run - two runs at once used to wipe each other's files mid-test. Nothing to pass: the prefix this
+# script already exports as DB_DATABASE is the key.
+#
 # P-201: the tests run against the in-memory instance `mariadb-test` (compose
 # profile `test`), not against the real `mariadb`: 289 s -> see CLAUDE.md. If it
 # is not running the script says so and stops; it does NOT fall back silently.

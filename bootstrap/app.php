@@ -7,7 +7,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 
-return Application::configure(basePath: dirname(__DIR__))
+$app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
@@ -43,3 +43,36 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
     })->create();
+
+/*
+ * P-457: a run under tests gets its OWN storage, named after its database prefix.
+ *
+ * `Storage::fake()` roots the fake disk at `storage_path('framework/testing/disks/<disk>')` plus the
+ * PARALLEL TOKEN - the worker number, 1..6 in every run - and calls `cleanDirectory()` on it at every
+ * call, that is in the setUp of every such test. Inside one run that separates the workers; between two
+ * runs it does not, because the numbers are the same in both. A second run therefore wiped the first
+ * one's files MID-TEST, and the failure read "rows in the database, nothing on disk" - measured 2026-10-25,
+ * reproduced on demand (the same file, two runs at once, red in both; alone, green).
+ *
+ * The database prefix (`M-11`) never reached this: the token is not the prefix. Now the same knob moves
+ * both - the storage path becomes `storage/framework/testing/runs/<DB_DATABASE>`, which the tooling
+ * already passes per run, and the file side separates with the databases.
+ *
+ * The browser tests are deliberately NOT touched: `.env.dusk.local` keeps `APP_ENV=local`, so a Dusk run
+ * stays on the real storage, the one `public/storage` points at. Only `APP_ENV=testing` moves.
+ */
+if (($_SERVER['APP_ENV'] ?? $_ENV['APP_ENV'] ?? null) === 'testing') {
+    $run = (string) ($_SERVER['DB_DATABASE'] ?? $_ENV['DB_DATABASE'] ?? 'mandrivnyk_app_test');
+    $path = dirname(__DIR__).'/storage/framework/testing/runs/'.preg_replace('/[^A-Za-z0-9_]/', '', $run);
+
+    // The framework creates some of these on demand and not others; six mkdir calls cost nothing and
+    // remove the question. `storage/framework/testing` is ignored by git whole, so nothing here is seen
+    // by `git status` or by the tree check of tools/verify.sh.
+    foreach (['app/public', 'app/private', 'framework/cache/data', 'framework/sessions', 'framework/testing/disks', 'framework/views', 'logs'] as $dir) {
+        is_dir($path.'/'.$dir) || @mkdir($path.'/'.$dir, 0775, true);
+    }
+
+    $app->useStoragePath($path);
+}
+
+return $app;
