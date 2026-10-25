@@ -523,13 +523,13 @@
 | P-466 | [«Актуальна назва» майже скрізь](P-466-the-card-says-renamed-about-almost-every-line.md) | porter | review |
 | P-467 | [Застава в плитці без суми](P-467-the-list-tile-does-not-say-how-much-money.md) | porter | done |
 | P-468 | [Рядок замовлення без назви](P-468-the-line-has-no-name-that-legacy-still-holds.md) | porter | done |
-| P-469 | [Вітрина пласка](P-469-the-storefront-separates-nothing.md) | porter | review |
+| P-469 | [Вітрина пласка](P-469-the-storefront-separates-nothing.md) | porter | done |
 | P-470 | [Розділ списком, не сіткою](P-470-a-category-is-a-list-of-rows.md) | porter | done |
-| P-471 | [Застава російською з українськими документами](P-471-the-russian-page-asks-for-ukrainian-documents.md) | porter | review |
+| P-471 | [Застава російською з українськими документами](P-471-the-russian-page-asks-for-ukrainian-documents.md) | porter | done |
 | P-472 | [Звʼязок рядка за артикулом](P-472-bind-the-line-by-its-sku.md) | porter | done |
 | P-473 | [Зайві підкреслення](P-473-underlines-where-they-say-nothing.md) | porter | todo |
 | P-474 | [Інші три строки в рядку](P-474-the-row-shows-the-wrong-three-tiers.md) | porter | review |
-| P-475 | [Фото в рядку завелика коробка](P-475-the-row-photo-sits-in-a-square-box.md) | porter | todo |
+| P-475 | [Фото в рядку завелика коробка](P-475-the-row-photo-sits-in-a-square-box.md) | porter | review |
 | P-476 | [Креслення у лупі](P-476-the-drawing-already-opens.md) | porter | todo |
 | P-477 | [Застава трьома рядками](P-477-the-deposit-in-three-lines-with-sums.md) | porter | todo |
 | P-478 | [Застава на товарі, який не орендують](P-478-a-thing-that-is-sold-shows-a-deposit.md) | porter | todo |
