@@ -532,7 +532,7 @@
 | P-475 | [Фото в рядку завелика коробка](P-475-the-row-photo-sits-in-a-square-box.md) | porter | done |
 | P-476 | [Креслення у лупі](P-476-the-drawing-already-opens.md) | porter | review |
 | P-477 | [Застава трьома рядками](P-477-the-deposit-in-three-lines-with-sums.md) | porter | review |
-| P-478 | [Застава на товарі, який не орендують](P-478-a-thing-that-is-sold-shows-a-deposit.md) | porter | todo |
+| P-478 | [Застава на товарі, який не орендують](P-478-a-thing-that-is-sold-shows-a-deposit.md) | porter | review |
 | P-479 | [Вкладки на картці товару](P-479-the-tabs-nobody-requires.md) | porter | todo |
 | P-480 | [Блок порівняння](P-480-the-comparison-block-stayed-named.md) | porter | todo |
 | P-481 | [Порожня кнопка завелика](P-481-an-empty-section-button-is-as-tall.md) | porter | todo |
