@@ -242,6 +242,10 @@ class AccountInTheHeaderTest extends TestCase
     public function test_a_page_that_has_a_session_of_its_own_reads_it_once_not_twice(): void
     {
         config(['session.driver' => 'database']);
+        // P-457: the collector of old sessions runs on a lottery (2 requests in 100) and its sweep is a `delete from `sessions``, which the count
+        // below reads as a second touch. One run in fifty went red on that and on nothing else. The question here is about reads, not about the
+        // sweep, so the lottery is turned off and the count stays wide enough to see a second read.
+        config(['session.lottery' => [0, 100]]);
         $this->carry($this->get($this->at('/account/login/')));
 
         DB::enableQueryLog();
