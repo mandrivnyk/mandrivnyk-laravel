@@ -211,3 +211,17 @@ sale і для орендних товарів        червоніє тест 
 parity     unexplained mismatches: 0 (відомих 1)
 content    both 322, poorer 127, richer 2; h1 differs 0
 ```
+
+## `verify.sh` після публікації дошки
+
+```
+dates  ok    11s
+board  ok     1s
+deps   ok     1s
+tests  ok   217s      OK (4571 tests, 42998 assertions)
+tree   ok     0s
+== verify: green
+```
+
+Тестів +3 проти 4 568 — три нові `Feature`-тести картки; браузерний у `artisan test` не входить.
+Контейнер перевірено окремою командою до прогону. Пуш лишається за власником.
