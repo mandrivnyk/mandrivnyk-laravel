@@ -512,7 +512,7 @@
 | P-455 | [Дати не вводити двічі](P-455-the-dates-must-be-typed-again-for-every-product.md) | porter | review |
 | P-456 | [Таблиця цін на головній](P-456-the-price-table-is-missing-from-the-home-page.md) | porter | review |
 | P-457 | [Плавучий тест у збірці](P-457-the-green-suite-is-not-always-green.md) | porter | review |
-| P-458 | [Хлібні крихти](P-458-the-visitor-cannot-see-where-he-is.md) | porter | todo |
+| P-458 | [Хлібні крихти](P-458-the-visitor-cannot-see-where-he-is.md) | porter | review |
 | P-459 | [Порядок блоків картки товару](P-459-the-product-page-is-a-third-specification-table.md) | porter | todo |
 | P-460 | [Фільтри по характеристиках](P-460-nothing-can-be-filtered-in-a-category.md) | porter | todo |
 | P-461 | [Прощення діри в livewire](P-461-a-waiver-that-could-outlive-its-reason.md) | porter | todo |
