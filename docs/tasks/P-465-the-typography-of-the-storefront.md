@@ -180,3 +180,12 @@ content    бідніших 127, h1 differs 0, richer 2 — як було
 
 Збірки й зовнішніх шрифтів не додано: у дереві лише `storefront.css` і новий тест, `node_modules`
 немає.
+
+## `verify.sh` 25.10
+
+```
+dates  ok 10 с    board  ok    deps  ok    tests  ok 163 с    tree  ok
+== verify: green
+```
+
+Пуша немає: картка в `review`.
