@@ -522,6 +522,7 @@
 | P-465 | [Типографіка вітрини](P-465-the-typography-of-the-storefront.md) | porter | todo |
 | P-466 | [«Актуальна назва» майже скрізь](P-466-the-card-says-renamed-about-almost-every-line.md) | porter | todo |
 | P-467 | [Застава в плитці без суми](P-467-the-list-tile-does-not-say-how-much-money.md) | porter | todo |
+| P-468 | [Рядок замовлення без назви](P-468-the-line-has-no-name-that-legacy-still-holds.md) | porter | todo |
 
 ## Порядок роботи
 
