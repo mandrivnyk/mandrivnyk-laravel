@@ -85,6 +85,11 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .rent-prices dl { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 0; padding: 8px 10px; border-radius: 8px; background: #f7faf6; }
 .rent-prices dt { margin: 0; }
 .rent-prices dd { margin: 0; color: #222222; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+/* P-469 (owner, 25.10): a line between the rows of the tile's price list. The owner's screenshot was THIS block - it says
+   "за 2*" (sites.card.days), the product page's table says "за 2 доби*" - and not one of the five rules here drew a line,
+   so the four rates read as one grey mass. The last row keeps none: a line under the last is a line to nothing. */
+.rent-prices dt, .rent-prices dd { padding-bottom: 3px; border-bottom: 1px solid #dce5d9; }
+.rent-prices dt:last-of-type, .rent-prices dd:last-of-type { padding-bottom: 0; border-bottom: 0; }
 .deposit { margin: 10px 0 0; color: #555555; font-size: 13px; line-height: 1.45; }
 .used { margin: 8px 0 0; color: #333333; font-size: 14px; font-weight: 600; }
 .buy-used { margin: 6px 0 14px; }

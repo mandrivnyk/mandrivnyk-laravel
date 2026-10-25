@@ -109,4 +109,41 @@ class SectionButtonsTest extends DuskTestCase
             });
         }
     }
+
+    /**
+     * P-469, returned by the owner 25.10: the screenshot that asked for lines was the TILE's price list, not the table of
+     * the product page - it says "за 2*" (sites.card.days), the table says "за 2 доби*". Not one of the five `.rent-prices`
+     * rules drew a line, so the four rates read as one grey mass. Measured where the tile still lives after P-470 made the
+     * category a list of rows: the search. The last row carries none - a line under the last is a line to nothing.
+     */
+    public function test_the_rows_of_the_tiles_price_list_are_parted_by_a_line_and_the_last_one_is_not(): void
+    {
+        $this->page();
+
+        $this->browse(function (Browser $browser) {
+            $this->viewport($browser, 1280, 900);
+            $browser->visit('http://'.config('sites.prokat.host').':8000/search/?query='.rawurlencode('Намет'))
+                ->assertPresent('.rent-prices dl');
+            $m = $browser->script(<<<'JS'
+                const dl = document.querySelector('.rent-prices dl');
+                const read = (el) => { const s = getComputedStyle(el); return s.borderBottomWidth + ' ' + s.borderBottomColor; };
+                return {
+                    rows: dl.querySelectorAll('dt').length,
+                    terms: [...dl.querySelectorAll('dt')].map(read),
+                    values: [...dl.querySelectorAll('dd')].map(read),
+                };
+            JS)[0];
+
+            fwrite(STDERR, "\nP-469 tile price list: rows {$m['rows']}; terms ".implode(' | ', $m['terms']).'; values '.implode(' | ', $m['values'])."\n");
+
+            $this->assertSame(4, $m['rows'], 'the tile prints the four rates of the card');
+            foreach ([$m['terms'], $m['values']] as $column) {
+                foreach (array_slice($column, 0, -1) as $i => $cell) {
+                    $this->assertSame('1px rgb(220, 229, 217)', $cell, "row {$i} is parted from the next by a line");
+                }
+                // the colour of a border of width 0 is `currentColor`, and the term and the value are coloured differently: the WIDTH is the claim.
+                $this->assertStringStartsWith('0px ', end($column), 'the last row has none');
+            }
+        });
+    }
 }
