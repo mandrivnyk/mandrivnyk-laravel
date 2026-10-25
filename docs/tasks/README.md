@@ -518,9 +518,10 @@
 | P-461 | [Прощення діри в livewire](P-461-a-waiver-that-could-outlive-its-reason.md) | porter | done |
 | P-462 | [Категорія ремонту без зображення](P-462-the-repair-category-was-created-anew.md) | porter | done |
 | P-463 | [Суцільний шлях замовлення](P-463-the-seam-between-the-two-halves.md) | porter | done |
-| P-464 | [Застава не від тієї ціни](P-464-the-deposit-is-taken-from-the-wrong-price.md) | porter | review |
+| P-464 | [Застава не від тієї ціни](P-464-the-deposit-is-taken-from-the-wrong-price.md) | porter | done |
 | P-465 | [Типографіка вітрини](P-465-the-typography-of-the-storefront.md) | porter | todo |
 | P-466 | [«Актуальна назва» майже скрізь](P-466-the-card-says-renamed-about-almost-every-line.md) | porter | todo |
+| P-467 | [Застава в плитці без суми](P-467-the-list-tile-does-not-say-how-much-money.md) | porter | todo |
 
 ## Порядок роботи
 
