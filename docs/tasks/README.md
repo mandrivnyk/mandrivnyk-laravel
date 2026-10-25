@@ -528,6 +528,7 @@
 | P-471 | [Застава російською з українськими документами](P-471-the-russian-page-asks-for-ukrainian-documents.md) | porter | review |
 | P-472 | [Звʼязок рядка за артикулом](P-472-bind-the-line-by-its-sku.md) | porter | done |
 | P-473 | [Зайві підкреслення](P-473-underlines-where-they-say-nothing.md) | porter | todo |
+| P-474 | [Інші три строки в рядку](P-474-the-row-shows-the-wrong-three-tiers.md) | porter | todo |
 
 ## Порядок роботи
 
