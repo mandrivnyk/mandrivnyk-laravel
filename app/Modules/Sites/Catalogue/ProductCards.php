@@ -2,7 +2,9 @@
 
 namespace App\Modules\Sites\Catalogue;
 
+use App\Modules\Rental\Deposit\DepositRule;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Support\Collection;
 
@@ -32,8 +34,9 @@ final class ProductCards
     public static function of(Collection $ids, string $locale, ?Collection $loaded = null): array
     {
         $loaded ??= self::load($ids);
+        $rule = RentalShopSetting::current()->depositRule();
 
-        return $ids->map(function (int $id) use ($loaded, $locale) {
+        return $ids->map(function (int $id) use ($loaded, $locale, $rule) {
             $product = $loaded[$id];
             $row = $product->translations->firstWhere('locale', $locale) ?? $product->translations->first();
 
@@ -41,8 +44,21 @@ final class ProductCards
                 'name' => $row?->name ?? $product->slug,
                 'url' => StorefrontUrl::catalogue($locale, 'product', $product->slug),
                 'image' => $product->images->first(),
-                'prices' => CardPrices::of($product),
+                'prices' => self::withDepositPart(CardPrices::of($product), $rule),
             ];
         })->values()->all();
+    }
+
+    /**
+     * P-467: a list prints the money that stays when a document is left ("OR licence + 1850 грн"). The share is the
+     * one {@see DepositLine::part()} computes for the product page and the calculator - no second arithmetic; the
+     * card needs only the number, its document names are production's short ones, from the language files.
+     *
+     * @param  array{rates: ?array<int, ?int>, deposit: ?int, used: ?int}  $prices
+     * @return array{rates: ?array<int, ?int>, deposit: ?int, used: ?int, deposit_part: ?int}
+     */
+    private static function withDepositPart(array $prices, DepositRule $rule): array
+    {
+        return $prices + ['deposit_part' => DepositLine::part($prices['deposit'], $rule)];
     }
 }

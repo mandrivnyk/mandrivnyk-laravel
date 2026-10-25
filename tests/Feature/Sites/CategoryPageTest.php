@@ -100,15 +100,14 @@ class CategoryPageTest extends TestCase
         $this->assertStringContainsString('<dt>за 7</dt> <dd>500 грн</dd>', $uk);
         $this->assertStringContainsString('<dt>за 14</dt> <dd>870 грн</dd>', $uk);
         $this->assertSame(4, substr_count($uk, '<dd>'), 'day 3 and the next-day rate are not on the card');
-        $this->assertStringContainsString('Застава (або): 1 800 грн', $uk, 'P-464: the used price, as legacy depositPrice - not the new 2 449');
-        $this->assertStringContainsString('- вод. посв. + гроші', $uk);
-        $this->assertStringContainsString('- закорд. паспорт (біом.) + гроші', $uk);
+        $this->assertStringContainsString('Застава: 1 800 грн АБО вод. посв. + 900 грн АБО закорд. паспорт (біом.) + 900 грн', $uk, 'P-464: the used price, as legacy depositPrice - not the new 2 449; P-467: the list says the money, as production\'s list does');
+        $this->assertStringNotContainsString('+ гроші', $uk, 'P-467: no "plus money" on a list - that is the grid\'s way');
         $this->assertStringContainsString('Купити б/у: 1 800 грн', $uk, 'the used variant, whole hryvnias');
         $this->assertStringNotContainsString('Купівля', $uk);
         $this->assertStringNotContainsString('.40', $uk);
 
         $ru = $this->card($this->get($this->at('/ru/category/prices/'))->assertOk()->getContent(), 'tent');
-        $this->assertStringContainsString('Залог (или): 1 800 грн', $ru);
+        $this->assertStringContainsString('Залог: 1 800 грн ИЛИ вод. права + 900 грн ИЛИ загр. паспорт (биом.) + 900 грн', $ru);
         $this->assertStringContainsString('Купить б/у: 1 800 грн', $ru);
         $this->assertStringContainsString('<dd>870 грн</dd>', $ru);
         $this->assertStringNotContainsString('Покупка', $ru);
@@ -131,7 +130,7 @@ class CategoryPageTest extends TestCase
         $html = $this->get($this->at('/category/mains/'))->assertOk()->getContent();
 
         $linked = $this->card($html, 'linked');
-        $this->assertStringContainsString('Застава (або): 5 000 грн', $linked, 'P-464: no used variant - the first new one, as the order takes it, not the linked main');
+        $this->assertStringContainsString('Застава: 5 000 грн АБО вод. посв. + 2 500 грн', $linked, 'P-464: no used variant - the first new one, as the order takes it, not the linked main');
         $this->assertStringNotContainsString('Купити б/у', $linked, 'no used variant, no line - not the deposit number repeated');
         $this->assertStringNotContainsString('rent-prices', $linked, 'no tariff, no rates');
         foreach (['no-price', 'bare'] as $slug) {
