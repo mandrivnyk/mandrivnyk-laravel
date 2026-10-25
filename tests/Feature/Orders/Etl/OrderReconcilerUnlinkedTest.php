@@ -40,8 +40,8 @@ class OrderReconcilerUnlinkedTest extends TestCase
             ->addOrder(1, 501, total: '700.0000')
             ->addRentalItem(1001, 1, 9001, 10, 100, price: '500.0000')
             ->addRentalItem(1002, 1, 9002, 10, 999, price: '100.0000')   // sku gone everywhere
-            ->addSaleItem(1003, 1, 77, 100, price: '100.0000')           // product not ours, sku known to legacy
-            ->legacyHasSkus([100]);
+            ->addSaleItem(1003, 1, 77, 101, price: '100.0000')           // product not ours, sku known to legacy but not to us
+            ->legacyHasSkus([100, 101]);
 
         (new OrderImporter($this->source))->import();
     }
@@ -135,5 +135,23 @@ class OrderReconcilerUnlinkedTest extends TestCase
 
         $this->assertTrue($ok, $text);
         $this->assertStringContainsString('позицій без сліду взагалі', $text);
+    }
+
+    /**
+     * P-472: the SKU is believed over a `product_id` we do not have. The
+     * reconciler reads the same rule as the importer, so this line is
+     * EXPECTED linked, and an importer that left it empty goes red.
+     */
+    public function test_a_line_whose_product_is_not_ours_but_whose_sku_is_is_expected_linked(): void
+    {
+        $this->source->addSaleItem(1004, 1, 77, 100, price: '100.0000');
+        (new OrderImporter($this->source))->import();
+
+        [$ok, $text] = $this->report();
+        $this->assertTrue($ok, $text);
+        $this->assertNotNull(DB::table('order_items')->where('legacy_id', 1004)->value('catalogue_product_variant_id'));
+
+        DB::table('order_items')->where('legacy_id', 1004)->update(['catalogue_product_id' => null, 'catalogue_product_variant_id' => null]);
+        $this->assertRed('позицій без відповідника в каталозі');
     }
 }

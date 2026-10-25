@@ -13,8 +13,6 @@ use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\LocationRole;
-use App\Modules\Rental\Models\CatalogueProduct;
-use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalBooking;
 use Illuminate\Database\Eloquent\Model;
@@ -74,9 +72,10 @@ use RuntimeException;
  * run (owner's decision 2026-10-02, order-schema.md): it is written with
  * empty catalogue keys (item: product and variant; its booking: product) and
  * counted in the summary. `name_snapshot` is then the only trace, so it is
- * always filled. An item is "unlinked" when the product is unknown, the
- * variant is unknown, or the variant belongs to another product: both keys
- * are then empty, never one half of a contradiction.
+ * always filled. An item is "unlinked" when the variant (its `sku_id`) is
+ * unknown or the product it names is another one than the variant's: both keys
+ * are then empty, never one half of a contradiction. The rule lives in
+ * `OrderLineCatalogueLink` (P-472), shared with the reconciler.
  */
 class OrderImporter
 {
@@ -92,13 +91,12 @@ class OrderImporter
         $deliveries = $this->legacy->deliveries()->keyBy(fn ($d) => (int) $d->order_id);
 
         $clients = ClientLegacyLink::where('source', ClientSource::Prokat->value)->pluck('client_id', 'legacy_contact_id');
-        $products = CatalogueProduct::whereNotNull('legacy_id')->pluck('id', 'legacy_id');
-        $variants = CatalogueProductVariant::whereNotNull('legacy_id')->get(['id', 'legacy_id', 'catalogue_product_id'])->keyBy('legacy_id');
+        $link = OrderLineCatalogueLink::fromCatalogue();
 
         $this->preflight($orders, $itemsByOrder, $clients, $events, $deliveries);
         $locationId = $this->soleCustomerLocationId();
 
-        DB::transaction(function () use ($summary, $orders, $events, $itemsByOrder, $clients, $products, $variants, $locationId, $deliveries) {
+        DB::transaction(function () use ($summary, $orders, $events, $itemsByOrder, $clients, $link, $locationId, $deliveries) {
             $existingOrders = Order::whereNotNull('legacy_id')->get()->keyBy('legacy_id');
             $existingItems = OrderItem::whereNotNull('legacy_id')->get()->keyBy('legacy_id');
             $existingBookings = RentalBooking::whereNotNull('legacy_id')->get()->keyBy('legacy_id');
@@ -135,7 +133,7 @@ class OrderImporter
                 $appOrderIds[(int) $row->id] = $order->id;
 
                 foreach ($itemsByOrder[(int) $row->id] ?? [] as $item) {
-                    $keys = self::catalogueKeys($item, $products, $variants);
+                    $keys = $link->keys($item);
                     $bookingId = null;
 
                     if ($item->rental_id !== null) {
@@ -277,24 +275,6 @@ class OrderImporter
         } else {
             $unchanged++;
         }
-    }
-
-    /**
-     * Both keys or neither: a product that exists next to a variant that does
-     * not (or belongs elsewhere) would be half of a contradiction.
-     *
-     * @return array{product: ?int, variant: ?int}
-     */
-    public static function catalogueKeys(object $item, $products, $variants): array
-    {
-        $variant = $variants[(int) $item->sku_id] ?? null;
-        $productId = $products[(int) $item->product_id] ?? null;
-
-        if ($productId === null || $variant === null || (int) $variant->catalogue_product_id !== (int) $productId) {
-            return ['product' => null, 'variant' => null];
-        }
-
-        return ['product' => (int) $productId, 'variant' => (int) $variant->id];
     }
 
     private function preflight($orders, $itemsByOrder, $clients, $events, $deliveries): void

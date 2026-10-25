@@ -484,8 +484,7 @@ class OrderReconciler
                 ->when(
                     $this->isLinked($i),
                     fn ($q) => $q
-                        ->whereExists(fn ($q) => $q->selectRaw('1')->from('catalogue_products as p')->whereColumn('p.id', 'oi.catalogue_product_id')->where('p.legacy_id', (int) $i->product_id))
-                        ->whereExists(fn ($q) => $q->selectRaw('1')->from('catalogue_product_variants as v')->whereColumn('v.id', 'oi.catalogue_product_variant_id')->where('v.legacy_id', (int) $i->sku_id)),
+                        ->whereExists(fn ($q) => $q->selectRaw('1')->from('catalogue_product_variants as v')->whereColumn('v.id', 'oi.catalogue_product_variant_id')->whereColumn('v.catalogue_product_id', 'oi.catalogue_product_id')->where('v.legacy_id', (int) $i->sku_id)),
                     fn ($q) => $q->whereNull('oi.catalogue_product_id')->whereNull('oi.catalogue_product_variant_id'),
                 )
                 ->exists();
@@ -494,7 +493,7 @@ class OrderReconciler
                     ->where('oi.legacy_id', (int) $i->item_id)->where('b.legacy_id', (int) $i->rental_id)
                     ->when(
                         $this->isLinked($i),
-                        fn ($q) => $q->whereExists(fn ($q) => $q->selectRaw('1')->from('catalogue_products as p')->whereColumn('p.id', 'b.catalogue_product_id')->where('p.legacy_id', (int) $i->product_id)),
+                        fn ($q) => $q->whereExists(fn ($q) => $q->selectRaw('1')->from('catalogue_product_variants as v')->whereColumn('v.catalogue_product_id', 'b.catalogue_product_id')->where('v.legacy_id', (int) $i->sku_id)),
                         fn ($q) => $q->whereNull('b.catalogue_product_id'),
                     )
                     ->where('b.quantity', (int) $i->rental_quantity)->where('b.unit_price', $i->rental_price)
@@ -520,33 +519,19 @@ class OrderReconciler
         }
     }
 
-    /** @var array<int, int>|null our variant legacy sku => legacy product id of the product it belongs to */
-    private ?array $variantProduct = null;
-
-    /** @var array<int, true>|null */
-    private ?array $productLegacy = null;
+    private ?OrderLineCatalogueLink $link = null;
 
     /**
-     * Would this legacy item find its product AND its variant, and the variant
-     * under that very product, in OUR catalogue? Read from the catalogue
-     * tables (not from `order_items`), so it is independent of what the
-     * importer wrote.
+     * Would this legacy item find its variant, and that variant's product, in
+     * OUR catalogue? The rule is `OrderLineCatalogueLink` (P-472), the very
+     * one the importer calls; here it reads the catalogue tables (not
+     * `order_items`), so it is independent of what the importer wrote.
      */
     private function isLinked(object $item): bool
     {
-        if ($this->variantProduct === null) {
-            // aliases: both tables have `legacy_id`, and PDO collapses same-named columns (CLAUDE.md)
-            $this->variantProduct = DB::table('catalogue_product_variants as v')
-                ->join('catalogue_products as p', 'p.id', '=', 'v.catalogue_product_id')
-                ->whereNotNull('v.legacy_id')->whereNotNull('p.legacy_id')
-                ->select('v.legacy_id as variant_legacy_id', 'p.legacy_id as product_legacy_id')->get()
-                ->mapWithKeys(fn ($r) => [(int) $r->variant_legacy_id => (int) $r->product_legacy_id])->all();
-            $this->productLegacy = DB::table('catalogue_products')->whereNotNull('legacy_id')->pluck('legacy_id')
-                ->mapWithKeys(fn ($id) => [(int) $id => true])->all();
-        }
+        $this->link ??= OrderLineCatalogueLink::fromCatalogue();
 
-        return isset($this->productLegacy[(int) $item->product_id])
-            && ($this->variantProduct[(int) $item->sku_id] ?? null) === (int) $item->product_id;
+        return $this->link->isLinked($item);
     }
 
     /**

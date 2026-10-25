@@ -213,7 +213,7 @@ class OrderImporterTest extends TestCase
     {
         $source = $this->source()
             ->addRentalItem(1200, 1, 9200, 10, 999, name: 'Зниклий намет')
-            ->addSaleItem(1201, 3, 77, 100, name: 'Зниклий товар');
+            ->addSaleItem(1201, 3, 77, 999, name: 'Зниклий товар');
 
         $summary = $this->run_($source);
 
@@ -243,9 +243,41 @@ class OrderImporterTest extends TestCase
         $this->assertNull($item->catalogue_product_variant_id);
     }
 
+    /**
+     * P-472: the five lines of legacy order 129. The product the line names is
+     * not in our catalogue, the SKU is — the article is believed and the
+     * product is taken from the variant. The name stays empty: it was never
+     * stored, and a snapshot dated backwards would be a forgery.
+     */
+    public function test_a_sku_we_have_is_believed_when_the_named_product_is_not_ours(): void
+    {
+        $source = $this->source()->addRentalItem(1400, 1, 9400, 77, 100, name: '')->addSaleItem(1401, 3, 78, 110, name: '');
+        $this->run_($source);
+
+        $rental = OrderItem::where('legacy_id', 1400)->first();
+        $this->assertSame(CatalogueProduct::where('legacy_id', 10)->value('id'), $rental->catalogue_product_id);
+        $this->assertSame(CatalogueProductVariant::where('legacy_id', 100)->value('id'), $rental->catalogue_product_variant_id);
+        $this->assertSame(CatalogueProduct::where('legacy_id', 10)->value('id'), RentalBooking::find($rental->rental_booking_id)->catalogue_product_id);
+        $this->assertSame('', (string) $rental->name_snapshot);
+
+        $sale = OrderItem::where('legacy_id', 1401)->first();
+        $this->assertSame(CatalogueProduct::where('legacy_id', 11)->value('id'), $sale->catalogue_product_id);
+        $this->assertSame(CatalogueProductVariant::where('legacy_id', 110)->value('id'), $sale->catalogue_product_variant_id);
+    }
+
+    /** P-472: a sku we do not have binds nothing, whatever `product_id` says. */
+    public function test_a_known_product_does_not_save_a_line_whose_sku_is_not_ours(): void
+    {
+        $this->run_($this->source()->addSaleItem(1402, 3, 10, 999));
+
+        $item = OrderItem::where('legacy_id', 1402)->first();
+        $this->assertNull($item->catalogue_product_id);
+        $this->assertNull($item->catalogue_product_variant_id);
+    }
+
     public function test_a_second_run_with_unlinked_items_changes_nothing(): void
     {
-        $source = $this->source()->addRentalItem(1200, 1, 9200, 10, 999)->addSaleItem(1201, 3, 77, 100);
+        $source = $this->source()->addRentalItem(1200, 1, 9200, 10, 999)->addSaleItem(1201, 3, 77, 999);
         $this->run_($source);
         $second = $this->run_($source);
 
