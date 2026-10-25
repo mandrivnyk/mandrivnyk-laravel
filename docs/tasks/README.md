@@ -519,10 +519,12 @@
 | P-462 | [Категорія ремонту без зображення](P-462-the-repair-category-was-created-anew.md) | porter | done |
 | P-463 | [Суцільний шлях замовлення](P-463-the-seam-between-the-two-halves.md) | porter | done |
 | P-464 | [Застава не від тієї ціни](P-464-the-deposit-is-taken-from-the-wrong-price.md) | porter | done |
-| P-465 | [Типографіка вітрини](P-465-the-typography-of-the-storefront.md) | porter | review |
+| P-465 | [Типографіка вітрини](P-465-the-typography-of-the-storefront.md) | porter | done |
 | P-466 | [«Актуальна назва» майже скрізь](P-466-the-card-says-renamed-about-almost-every-line.md) | porter | todo |
 | P-467 | [Застава в плитці без суми](P-467-the-list-tile-does-not-say-how-much-money.md) | porter | todo |
 | P-468 | [Рядок замовлення без назви](P-468-the-line-has-no-name-that-legacy-still-holds.md) | porter | todo |
+| P-469 | [Вітрина пласка](P-469-the-storefront-separates-nothing.md) | porter | todo |
+| P-470 | [Розділ списком, не сіткою](P-470-a-category-is-a-list-of-rows.md) | porter | todo |
 
 ## Порядок роботи
 
