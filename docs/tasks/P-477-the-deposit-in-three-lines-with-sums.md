@@ -286,3 +286,17 @@ DepositIsTakenFromTheUsedPriceTest   рядок 113 — префікс напи�
 parity     unexplained mismatches: 0 (відомих 1)
 content    both 322, poorer 127, richer 2; h1 differs 0
 ```
+
+## `verify.sh` після публікації дошки
+
+```
+dates  ok    10s
+board  ok     1s
+deps   ok     1s
+tests  ok   213s      OK (4568 tests, 42952 assertions)
+tree   ok     0s
+== verify: green
+```
+
+Тестів стільки ж (4 568) — перейменований клас лишився одним класом; перевірок +15 проти 42 937.
+Контейнер перевірено окремою командою до прогону. Пуш лишається за власником.
