@@ -434,4 +434,49 @@ class ProductPageTest extends TestCase
     {
         $this->get($this->at('/product/'.$this->product('secret', published: false)->slug.'/'))->assertNotFound();
     }
+
+    /** P-459: seven rows on the first pass, the rest behind a <details> (no script); a product with seven or fewer has no <details> at all. */
+    public function test_characteristics_beyond_the_seventh_row_wait_behind_a_details_and_none_is_dropped(): void
+    {
+        $type = $this->type();
+        $many = $this->product('many-rows');
+        $seven = $this->product('seven-rows');
+        foreach (range(1, 10) as $n) {
+            $attribute = $this->attribute($type, "Ознака $n", "Признак $n");
+            $this->give($many, $attribute, "Значення $n", "Значение $n");
+            if ($n <= 7) {
+                $this->give($seven, $attribute, "Інше $n", "Другое $n");
+            }
+        }
+        $many->update(['catalogue_product_type_id' => $type->id]);
+
+        $html = $this->page($many);
+
+        $this->assertCount(10, $this->values($html), 'every value is on the page');
+        $this->assertSame(1, substr_count($html, '<details class="attributes-more">'));
+        $this->assertStringContainsString('Усі характеристики (ще 3)', $html);
+        [$before, $inside] = explode('<details class="attributes-more">', $html, 2);
+        $this->assertCount(7, $this->values($before), 'seven rows stand before the link');
+        $this->assertCount(3, $this->values(explode('</details>', $inside, 2)[0]), 'the rest are inside it');
+        $this->assertStringContainsString('Все характеристики (ещё 3)', $this->page($many, 'ru'));
+
+        $htmlSeven = $this->page($seven);
+        $this->assertStringNotContainsString('attributes-more', $htmlSeven);
+        $this->assertCount(7, $this->values($htmlSeven));
+    }
+
+    public function test_the_short_text_stands_after_the_price_table_and_before_the_deposit_and_the_calculator(): void
+    {
+        $product = $this->product('order-summary');
+        $product->translations()->where('locale', 'uk')->update(['summary' => 'Коротко-тут']);
+        $tariff = RentalTariff::create(['catalogue_product_id' => $product->id, 'currency' => 'UAH', 'price_next' => 55, 'tier_count' => 1]);
+        $tariff->tiers()->create(['day' => 1, 'price' => 100]);
+        $this->variant($product, 'new', '5000');
+
+        $html = $this->page($product);
+
+        $this->assertLessThan(strpos($html, 'Коротко-тут'), strpos($html, 'class="tariff"'));
+        $this->assertLessThan(strpos($html, 'class="deposit"'), strpos($html, 'Коротко-тут'));
+        $this->assertLessThan(strpos($html, 'class="calculator'), strpos($html, 'Коротко-тут'));
+    }
 }

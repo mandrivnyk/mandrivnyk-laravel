@@ -86,6 +86,12 @@
         </section>
     @endif
 
+    {{-- P-459: the short text stands right after the price table, as it stands right under the title in production (nothing may go between
+         the title and the price: P-450 keeps the price on the first 812 px screen). It used to come after the calculator, at 1541 px. --}}
+    @if ($summary !== null)
+        <p class="product-summary">{{ $summary }}</p>
+    @endif
+
     {{-- P-450: the deposit follows the tariff it belongs to (it printed above it before). --}}
     @if ($prices['deposit'] !== null)
         <p class="deposit">{{ __('sites.card.deposit') }}: {{ number_format($prices['deposit'], 0, '', ' ') }} {{ __('sites.category.currency') }}<br>
@@ -96,10 +102,6 @@
     @if ($tariff !== null)
         {{-- P-340: prices a rental for the visitor's dates; asks nothing about the park (ADR 0010). --}}
         @include('sites.prokat.partials.calculator', ['url' => $calculatorUrl, 'closedDates' => $closedDates, 'cartAddUrl' => $cartAddUrl, 'cartProduct' => $cartProduct, 'hasUsedPrice' => $prices['used'] !== null])
-    @endif
-
-    @if ($summary !== null)
-        <p class="product-summary">{{ $summary }}</p>
     @endif
 
     @if ($tags !== [])
@@ -146,27 +148,18 @@
             @if ($attributes['type'] !== null)
                 <p class="product-type">{{ __('sites.product.type') }}: {{ $attributes['type'] }}</p>
             @endif
-            <table>
-                <tbody>
-                    @foreach ($attributes['rows'] as $row)
-                        <tr>
-                            <th scope="row">{{ $row['name'] }}</th>
-                            <td>
-                                <ul>
-                                    @foreach ($row['entries'] as $entry)
-                                        <li class="attribute-value">
-                                            <span class="value-text">{{ $entry['text'] }}</span>
-                                            @if ($entry['variant'] !== null)
-                                                <small class="variant-only">({{ __('sites.product.variant_only') }}: {{ implode(', ', array_filter([__('sites.product.state_'.$entry['variant']['state']), $entry['variant']['name'], $entry['variant']['article'] === null ? null : __('sites.product.article_short').' '.$entry['variant']['article']])) }})</small>
-                                            @endif
-                                        </li>
-                                    @endforeach
-                                </ul>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+            @php
+                // P-459: seven rows on the first pass (production's number); the rest behind a <details> that needs no script. Nothing is dropped.
+                $firstRows = array_slice($attributes['rows'], 0, 7);
+                $moreRows = array_slice($attributes['rows'], 7);
+            @endphp
+            @include('sites.prokat.partials.attribute-rows', ['rows' => $firstRows])
+            @if ($moreRows !== [])
+                <details class="attributes-more">
+                    <summary>{{ __('sites.product.attributes_all', ['count' => count($moreRows)]) }}</summary>
+                    @include('sites.prokat.partials.attribute-rows', ['rows' => $moreRows])
+                </details>
+            @endif
         </section>
     @elseif ($attributes['type'] !== null)
         <p class="product-type">{{ __('sites.product.type') }}: {{ $attributes['type'] }}</p>

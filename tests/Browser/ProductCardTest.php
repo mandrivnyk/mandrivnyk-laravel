@@ -2,7 +2,16 @@
 
 namespace Tests\Browser;
 
+use App\Modules\Rental\Enums\AttributeStatus;
+use App\Modules\Rental\Enums\AttributeValueType;
 use App\Modules\Rental\Images\ImageDerivativeService;
+use App\Modules\Rental\Models\CatalogueAttribute;
+use App\Modules\Rental\Models\CatalogueAttributeTranslation;
+use App\Modules\Rental\Models\CatalogueAttributeValue;
+use App\Modules\Rental\Models\CatalogueAttributeValueOption;
+use App\Modules\Rental\Models\CatalogueAttributeValueOptionTranslation;
+use App\Modules\Rental\Models\CatalogueProductType;
+use App\Modules\Rental\Models\CatalogueProductTypeTranslation;
 use App\Modules\Rental\Models\CatalogueImage;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
@@ -325,6 +334,86 @@ class ProductCardTest extends DuskTestCase
             $this->assertLessThan(812, $single8['bottom'], 'one photo with the heaviest set of tags: the same');
             $this->assertLessThanOrEqual(743, $single['bottom'], 'one photo: no further down than the owner measured (743 px)');
             $this->assertLessThanOrEqual($single['top'] + 150, $after['top'], '28 photos cost one row of thumbnails, not seven');
+        });
+    }
+
+    /** P-459: $count characteristic rows on the product, like the heaviest real one (41 rows); every third row has two values, as the real data does. */
+    private function characteristics(CatalogueProduct $product, int $count): void
+    {
+        $type = CatalogueProductType::create(['code' => 'p459-type', 'sort' => 1]);
+        CatalogueProductTypeTranslation::create(['catalogue_product_type_id' => $type->id, 'locale' => 'uk', 'name' => 'Чохли']);
+        $product->update(['catalogue_product_type_id' => $type->id]);
+        $sort = 0;
+        foreach (range(1, $count) as $n) {
+            $attribute = CatalogueAttribute::create(['code' => "p459-attr-$n", 'value_type' => AttributeValueType::Varchar, 'is_selectable' => true, 'is_multiple' => true, 'status' => AttributeStatus::Public, 'sort' => $n]);
+            CatalogueAttributeTranslation::create(['catalogue_attribute_id' => $attribute->id, 'locale' => 'uk', 'name' => "Характеристика номер $n"]);
+            $type->attributes()->attach($attribute->id, ['sort' => $n]);
+            foreach (range(1, $n % 3 === 0 ? 2 : 1) as $k) {
+                $option = CatalogueAttributeValueOption::create(['catalogue_attribute_id' => $attribute->id, 'value' => "v$n-$k", 'sort' => ++$sort]);
+                CatalogueAttributeValueOptionTranslation::create(['catalogue_attribute_value_option_id' => $option->id, 'locale' => 'uk', 'value' => "Значення $n.$k для перевірки"]);
+                CatalogueAttributeValue::create(['catalogue_product_id' => $product->id, 'catalogue_attribute_id' => $attribute->id, 'catalogue_attribute_value_option_id' => $option->id, 'sort' => $sort]);
+            }
+        }
+    }
+
+    /**
+     * P-459: the order of the information blocks. Production shows the short text right under the title and only seven characteristic rows with
+     * a link to the rest; ours printed 41 rows (a third of the page) and the short text after the calculator. Now: seven rows, the rest behind a
+     * <details> (no script), the short text straight after the price table. The first screen is P-450's test above, not touched.
+     */
+    public function test_the_characteristics_open_on_seven_rows_and_the_short_text_stands_after_the_price(): void
+    {
+        $this->realCatalogue();
+        $this->characteristics($this->realProduct('p459-many28', 28), 41);
+
+        $this->browse(function (Browser $browser) {
+            foreach ([1280, 375] as $width) {
+                $this->viewport($browser, $width, 812);
+                $browser->visit($this->page('p459-many28'))->assertPresent('.attributes');
+                $m = $browser->script(<<<'JS'
+                    const top = q => { const e = document.querySelector(q); return e ? Math.round(e.getBoundingClientRect().top + window.scrollY) : null; };
+                    const open = document.querySelector('.attributes details');
+                    const sec = document.querySelector('.attributes').getBoundingClientRect();
+                    const visibleRows = [...document.querySelectorAll('.attributes tr')].filter(r => r.checkVisibility()).length;
+                    return [{height: document.documentElement.scrollHeight, section: Math.round(sec.height), visibleRows, allRows: document.querySelectorAll('.attributes tr').length,
+                        summaryTop: top('.product-summary'), tariffBottom: Math.round(document.querySelector('.tariff').getBoundingClientRect().bottom + window.scrollY), depositTop: top('.deposit'), calcTop: top('.calculator'), attrTop: top('.attributes'),
+                        hasDetails: !!open, detailsOpen: open ? open.open : null, sum: open ? open.querySelector('summary').textContent.trim() : null, scroll: document.documentElement.scrollWidth}];
+                JS)[0][0];
+                fwrite(STDERR, "\nP-459 at $width px: ".json_encode($m, JSON_UNESCAPED_UNICODE).' share '.round(100 * $m['section'] / $m['height']).'%'.PHP_EOL);
+                $browser->script("document.querySelector('.attributes').scrollIntoView();");
+                $browser->screenshot("p459-$width-closed");
+
+                $this->assertSame(41, $m['allRows'], 'no characteristic is dropped from the page');
+                $this->assertSame(7, $m['visibleRows'], 'seven rows on the first pass');
+                $this->assertTrue($m['hasDetails'] && $m['detailsOpen'] === false, 'the rest is behind a closed <details>');
+                $this->assertLessThanOrEqual($m['tariffBottom'] + 40, $m['summaryTop'], 'the short text follows the price table');
+                $this->assertLessThan($m['calcTop'], $m['summaryTop'], 'and stands above the calculator');
+                if ($width === 375) {
+                    $this->assertLessThanOrEqual(375, $m['scroll']);
+                }
+
+                $browser->click('.attributes summary');
+                $opened = $browser->script("return [[...document.querySelectorAll('.attributes tr')].filter(r => r.checkVisibility()).length, document.documentElement.scrollHeight];")[0];
+                fwrite(STDERR, "P-459 at $width px opened: {$opened[0]} rows visible, page {$opened[1]} px\n");
+                $browser->script("document.querySelector('.attributes details').scrollIntoView();");
+                $browser->screenshot("p459-$width-opened");
+                $this->assertSame(41, $opened[0], 'one click on the link shows every row');
+            }
+        });
+    }
+
+    public function test_a_product_without_characteristics_prints_no_empty_block(): void
+    {
+        $this->realCatalogue();
+        $this->realProduct('p459-bare', 1, tags: 0);
+
+        $this->browse(function (Browser $browser) {
+            $this->viewport($browser, 375, 812);
+            $browser->visit($this->page('p459-bare'))->assertPresent('.tariff');
+            $found = $browser->script("return [document.querySelectorAll('.attributes, .attributes-more').length, [...document.querySelectorAll('h2')].some(h => h.textContent.includes('Характеристики'))];")[0];
+            $browser->script('window.scrollTo(0, document.body.scrollHeight);');
+            $browser->screenshot('p459-bare-375');
+            $this->assertSame([0, false], $found, 'no heading, no table, no <details> over nothing');
         });
     }
 }

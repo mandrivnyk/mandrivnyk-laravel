@@ -505,3 +505,6 @@ main button[type="submit"]:hover, main button[type="submit"]:focus, .btn:hover, 
     .trail a { display: inline-block; padding: 4px 0; margin: -4px 0; }
     .trail + h1 { margin-top: 0; }
 }
+
+/* P-459: the rest of the characteristics behind a <details> (no script); the second table sits flush under the first. */
+.attributes-more > summary { cursor: pointer; margin: 0 0 12px; color: #265f2c; font-weight: 600; }
