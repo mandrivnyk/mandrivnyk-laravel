@@ -514,11 +514,12 @@
 | P-457 | [Плавучий тест у збірці](P-457-the-green-suite-is-not-always-green.md) | porter | in progress |
 | P-458 | [Хлібні крихти](P-458-the-visitor-cannot-see-where-he-is.md) | porter | review |
 | P-459 | [Порядок блоків картки товару](P-459-the-product-page-is-a-third-specification-table.md) | porter | in progress |
-| P-460 | [Фільтри по характеристиках](P-460-nothing-can-be-filtered-in-a-category.md) | porter | review |
+| P-460 | [Фільтри по характеристиках](P-460-nothing-can-be-filtered-in-a-category.md) | porter | in progress |
 | P-461 | [Прощення діри в livewire](P-461-a-waiver-that-could-outlive-its-reason.md) | porter | review |
 | P-462 | [Категорія ремонту без зображення](P-462-the-repair-category-was-created-anew.md) | porter | review |
 | P-463 | [Суцільний шлях замовлення](P-463-the-seam-between-the-two-halves.md) | porter | review |
 | P-464 | [Застава не від тієї ціни](P-464-the-deposit-is-taken-from-the-wrong-price.md) | porter | todo |
+| P-465 | [Типографіка вітрини](P-465-the-typography-of-the-storefront.md) | porter | todo |
 
 ## Порядок роботи
 
