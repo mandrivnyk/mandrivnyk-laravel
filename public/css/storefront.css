@@ -508,3 +508,27 @@ main button[type="submit"]:hover, main button[type="submit"]:focus, .btn:hover, 
 
 /* P-459: the rest of the characteristics behind a <details> (no script); the second table sits flush under the first. */
 .attributes-more > summary { cursor: pointer; margin: 0 0 12px; color: #265f2c; font-weight: 600; }
+
+/* P-460: the filter of a category - a <details> (no script) over a GET form. Closed it is ONE line (34 px on a phone, measured by tests/Browser/CategoryFilterTest), open it is a grid of
+   groups, one column on a phone. The summary carries the look of a control, because it is the only thing of the filter a visitor sees before he opens it. */
+.filter { margin: 0 0 16px; border: 1px solid #dddddd; border-radius: 10px; background: #ffffff; }
+.filter > summary { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 14px; color: #265f2c; font-weight: 600; cursor: pointer; }
+.filter-picked { padding: 1px 8px; border-radius: 10px; background: #e8f3e6; font-size: 13px; font-weight: 400; color: #265f2c; }
+.filter-form { padding: 4px 14px 14px; border-top: 1px solid #eeeeee; }
+.filter-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 4px 20px; }
+.filter-group { min-width: 0; margin: 8px 0 0; padding: 0; border: 0; }
+.filter-group legend { padding: 0; font-size: 14px; font-weight: 600; color: #333333; }
+.filter-option { display: block; padding: 5px 0; line-height: 20px; }
+.filter-option input { margin: 0 6px 0 0; vertical-align: -2px; }
+.filter-range { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-top: 4px; }
+.filter-range label { display: flex; align-items: center; gap: 6px; }
+.filter-range input { width: 72px; padding: 6px 8px; border: 1px solid #bbbbbb; border-radius: 6px; font: inherit; }
+.filter-unit { color: #555555; }
+.filter-buttons { display: flex; align-items: center; gap: 18px; margin-top: 14px; }
+.filter-reset { color: #555555; }
+.filter-none { margin: 0 0 24px; padding: 14px; border-radius: 10px; background: #fff7e8; }
+@media all and (max-width: 767px) {
+    .filter { margin: 0 0 10px; }
+    .filter > summary { min-height: 34px; }
+    .filter-option { padding: 7px 0; }
+}

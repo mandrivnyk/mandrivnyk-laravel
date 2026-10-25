@@ -14,6 +14,21 @@ return [
     'menu' => ['home' => 'Главная'],
     'language' => ['uk' => 'Українська', 'ru' => 'Русский'],
     'category' => ['empty' => 'В этой категории пока нет товаров.', 'currency' => 'грн'],
+    // P-460: the filter of a category (a plain GET form; legacy's own words, `filter_lib` aside).
+    'filter' => [
+        'title' => 'Фильтр',
+        'picked' => 'выбрано: :count',
+        'apply' => 'Показать',
+        'reset' => 'Сбросить',
+        'reset_all' => 'сбросьте фильтр',
+        'any' => 'Любое',
+        'yes' => 'Да',
+        'no' => 'Нет',
+        'from' => 'от',
+        'to' => 'до',
+        'none' => 'По выбранным параметрам ничего не найдено. Ослабьте условия или',
+        'units' => ['kg' => 'кг', 'g' => 'г', 'l' => 'л', 'm' => 'м', 'cm' => 'см'],
+    ],
     // P-453: the search. The title, the heading and the line for nothing found are production's own, word for word (measured 2026-10-24).
     'search' => [
         'title' => ':query — Туристический прокат Mandrivnyk в Киеве — аренда снаряжения',

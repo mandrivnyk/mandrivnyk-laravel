@@ -1,6 +1,6 @@
 {{-- P-305: a category page. Variables: $jsonLd (P-315, App\Modules\Sites\Seo\CatalogueJsonLd: the page's structured-data blocks), $name, $metaTitle and $metaDescription (P-314, App\Modules\Sites\Seo\PageMeta), $products (name, url, image, price), $subcategories
      (name, url, image), $description (html or null), $pageLinks (see PageLinks), $priceTable
-     (RentalPriceTable::build(), first page only, or null), $seo (P-335, CategorySeo::for(): the theme's text blocks of nine categories,
+     (RentalPriceTable::build(), first page only, or null), $filter (P-460: the form of the category's filter, or null where the category has none) and $narrowedToNothing (the picked values leave no product), $seo (P-335, CategorySeo::for(): the theme's text blocks of nine categories,
      `before` the list and `after` the price table, empty for the rest). Nothing here
      may touch the park's stock or bookings (ADR 0010). --}}
 @extends('sites.prokat.layouts.app', ['title' => $metaTitle, 'description' => $metaDescription])
@@ -33,6 +33,10 @@
         </ul>
     @endif
 
+    @if ($filter !== null)
+        @include('sites.prokat.partials.category-filter', ['filter' => $filter])
+    @endif
+
     @if ($products !== [])
         <div id="product-list">
             <ul class="products">
@@ -43,6 +47,8 @@
         </div>
 
         @include('sites.prokat.partials.pagination', ['links' => $pageLinks])
+    @elseif ($narrowedToNothing)
+        <p class="filter-none">{{ __('sites.filter.none') }} <a href="{{ $filter['action'] }}">{{ __('sites.filter.reset_all') }}</a>.</p>
     @elseif ($subcategories === [])
         <p>{{ __('sites.category.empty') }}</p>
     @endif

@@ -3,6 +3,7 @@
 namespace App\Modules\Sites\Http\Controllers\Prokat;
 
 use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Sites\Catalogue\CategoryFilter;
 use App\Modules\Sites\Catalogue\CategoryListing;
 use App\Modules\Sites\Catalogue\CategorySeo;
 use App\Modules\Sites\Catalogue\CategoryTrail;
@@ -33,6 +34,13 @@ use Illuminate\Http\Response;
  * to the same address without `page` (legacy `shopProkatLegacyRedirect::isOutOfRangePage`).
  * The sources are the theme's `index.head.html` (the canonical and the robots rule) and
  * `shopProkat.plugin.php:832-848` (the redirect).
+ *
+ * **The filter (P-460, {@see CategoryFilter}).** A category with a filter list narrows its products by the query
+ * (`?brand[]=12&ves[max]=3`). A narrowed address is the same page for a search engine: `noindex,follow` (the rule
+ * above, which every query but a bare `page=N` already meets) and the canonical AND every hreflang of the
+ * BASE category, with no `page` either - production's rule for a filtered address, and the only thing that keeps
+ * the filter from making endless twins. The text blocks, the description and the rate table describe the whole
+ * category, so a narrowed page does not print them.
  */
 class CategoryController extends CatalogueRecordController
 {
@@ -100,7 +108,10 @@ class CategoryController extends CatalogueRecordController
         $locale = app()->getLocale();
         $listing = new CategoryListing($record);
 
-        $ids = $listing->productIds();
+        $all = $listing->productIds();
+        $filter = CategoryFilter::of($record, $all, $locale, $request->query->all());
+        $ids = $filter->narrow($all);
+        $narrowed = $filter->active();
         $perPage = max(1, (int) config('sites.prokat.per_page'));
         $pages = (int) ceil($ids->count() / $perPage);
 
@@ -140,7 +151,7 @@ class CategoryController extends CatalogueRecordController
 
         $root = $request->getSchemeAndHttpHost();
         $jsonLd = (new CatalogueJsonLd($root, $locale))->category(
-            $root.StorefrontUrl::catalogue($locale, 'category', $record->slug).($page > 1 ? '?page='.$page : ''),
+            $root.StorefrontUrl::catalogue($locale, 'category', $record->slug).($page > 1 && ! $narrowed ? '?page='.$page : ''),
             $name,
             $meta['description'],
             CategoryTrail::of($record, $locale, false),
@@ -166,13 +177,21 @@ class CategoryController extends CatalogueRecordController
             'subcategories' => $subcategories,
             // Legacy prints the description above or below the list on page one only, and
             // always when the list is empty.
-            'description' => $products === [] || $page === 1 ? $description : null,
+            'description' => $narrowed ? null : ($products === [] || $page === 1 ? $description : null),
             // Legacy: `$seo_is_first_category_page` - no `page` or page 1, not on `?page=2`.
-            'priceTable' => $page === 1 ? (new RentalPriceTable($record, $locale))->build() : null,
+            'priceTable' => $page === 1 && ! $narrowed ? (new RentalPriceTable($record, $locale))->build() : null,
             // P-335: the theme's text blocks of nine categories, bound by legacy_id (see CategorySeo).
-            'seo' => CategorySeo::for($record->legacy_id === null ? null : (int) $record->legacy_id, $locale, $page, $products),
+            'seo' => CategorySeo::for($record->legacy_id === null || $narrowed ? null : (int) $record->legacy_id, $locale, $page, $products),
+            // P-460: the form, and what a visitor sees when the picked values leave nothing.
+            'filter' => $filter->exists() ? [
+                'facets' => $filter->facets(),
+                'active' => $narrowed,
+                'count' => $filter->pickedCount(),
+                'action' => StorefrontUrl::catalogue($locale, 'category', $record->slug),
+            ] : null,
+            'narrowedToNothing' => $narrowed && $products === [],
             'pageLinks' => PageLinks::for($pages, $page, StorefrontUrl::catalogue($locale, 'category', $record->slug), $request->query->all()),
             'noindex' => $rawQuery !== '' && preg_match('/^page=[2-9][0-9]*$/', $rawQuery) !== 1 ? 'noindex,follow' : false,
-        ], $page > 1 ? '?page='.$page : '');
+        ], $page > 1 && ! $narrowed ? '?page='.$page : '');
     }
 }
