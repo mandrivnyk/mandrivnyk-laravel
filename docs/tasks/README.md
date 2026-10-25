@@ -517,6 +517,7 @@
 | P-460 | [Фільтри по характеристиках](P-460-nothing-can-be-filtered-in-a-category.md) | porter | review |
 | P-461 | [Прощення діри в livewire](P-461-a-waiver-that-could-outlive-its-reason.md) | porter | review |
 | P-462 | [Категорія ремонту без зображення](P-462-the-repair-category-was-created-anew.md) | porter | todo |
+| P-463 | [Суцільний шлях замовлення](P-463-the-seam-between-the-two-halves.md) | porter | todo |
 
 ## Порядок роботи
 
