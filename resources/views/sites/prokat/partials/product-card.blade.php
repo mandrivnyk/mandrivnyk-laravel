@@ -24,6 +24,7 @@
         </div>
     @endif
     @include('sites.prokat.partials.deposit-lines', ['prices' => $product['prices']])
+    @include('sites.prokat.partials.sale-price', ['prices' => $product['prices']])
     @if ($product['prices']['used'] !== null)
         <p class="used">{{ __('sites.card.used') }}: {{ number_format($product['prices']['used'], 0, '', ' ') }} {{ $currency }}</p>
     @endif

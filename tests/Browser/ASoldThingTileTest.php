@@ -1,0 +1,80 @@
+<?php
+
+namespace Tests\Browser;
+
+use App\Modules\Rental\Models\CatalogueCollection;
+use App\Modules\Rental\Models\CatalogueProductVariant;
+use App\Modules\Rental\Models\RentalTariff;
+use Laravel\Dusk\Browser;
+use Tests\Concerns\CreatesStorefrontRecords;
+use Tests\DuskTestCase;
+
+/**
+ * P-478, a debt P-477 named: the three-line deposit was measured in a ROW in a real Chrome, not in a TILE of the home page, whose column is
+ * `minmax(min(100%, 230px), 1fr)`. Counted here from the rects of the text itself, on the longest realistic sum, at 1280 and at 375 px; and on the same
+ * page a sold thing (a cylinder) has no deposit block and has its price. The numbers are printed to STDERR so a review sees the column and the lines.
+ */
+class ASoldThingTileTest extends DuskTestCase
+{
+    use CreatesStorefrontRecords;
+
+    private const READ = <<<'JS'
+        const out = {tiles: []};
+        for (const li of document.querySelectorAll('ul.products > li')) {
+            const dep = li.querySelector('.deposit');
+            let lines = null;
+            if (dep) { const r = document.createRange(); r.selectNodeContents(dep); lines = new Set([...r.getClientRects()].map(x => Math.round(x.top / 4))).size; }
+            out.tiles.push({name: li.querySelector(':scope > a > span').textContent.trim(), column: Math.round(li.getBoundingClientRect().width), deposit: dep ? dep.innerText.replace(/\s+/g, ' ').trim() : null, lines: lines, sale: li.querySelector('.sale') ? li.querySelector('.sale').innerText.trim() : null, depositBlocks: li.querySelectorAll('.deposit').length});
+        }
+        out.scroll = document.documentElement.scrollWidth;
+        return [out];
+    JS;
+
+    private function home(): void
+    {
+        $promo = CatalogueCollection::create(['legacy_id' => 'promo', 'slug' => 'promo', 'sort' => 1]);
+        $promo->translations()->create(['locale' => 'uk', 'name' => 'Промо']);
+        $n = 0;
+        foreach ([['tent', 'Намет Terra Incognita Pharaon 4 Alu', 7000, true], ['cyl', 'Купити Tramp балон газовий 450гр', 361, false]] as [$slug, $name, $price, $rentable]) {
+            $product = $this->product($slug, uk: $name);
+            $product->update(['is_rentable' => $rentable]);
+            $variant = CatalogueProductVariant::create(['catalogue_product_id' => $product->id, 'condition' => 'new', 'price' => $price, 'is_available' => true, 'sort' => 0]);
+            $product->update(['main_variant_id' => $variant->id]);
+            if ($rentable) {
+                $tariff = RentalTariff::create(['catalogue_product_id' => $product->id, 'currency' => 'UAH', 'price_next' => 55, 'tier_count' => 14]);
+                foreach ([2 => 390, 5 => 600, 10 => 1150] as $day => $p) {
+                    $tariff->tiers()->create(['day' => $day, 'price' => $p]);
+                }
+            }
+            $promo->entries()->create(['catalogue_product_id' => $product->id, 'sort' => $n, 'legacy_id' => 'promo:'.$n++]);
+        }
+    }
+
+    public function test_a_tile_of_the_home_page_writes_three_lines_and_a_sold_thing_has_a_price_and_no_deposit(): void
+    {
+        $this->home();
+
+        $this->browse(function (Browser $browser) {
+            foreach ([1280, 900, 700, 375] as $width) {
+                $this->viewport($browser, $width, 900);
+                $browser->visit('http://'.config('sites.prokat.host').':8000/')->assertPresent('ul.products');
+                $browser->screenshot("p478-home-{$width}");
+                $read = $browser->script(self::READ)[0][0];
+                $tent = collect($read['tiles'])->firstWhere('name', 'Намет Terra Incognita Pharaon 4 Alu');
+                $cyl = collect($read['tiles'])->firstWhere('name', 'Купити Tramp балон газовий 450гр');
+
+                fwrite(STDERR, "P-478 {$width}: tile column {$tent['column']} px, deposit lines {$tent['lines']}\n");
+                $this->assertSame(1, $tent['depositBlocks']);
+                // MEASURED, NOT FIXED (the owner's call, P-478): the tile column is `minmax(min(100%, 230px), 1fr)`; at 375 px two columns of 159 px
+                // make the long document names wrap, so the count there is 6, not 3. It is printed above and asserted only where the column is wide.
+                if ($tent['column'] >= 230) {
+                    $this->assertSame(3, $tent['lines'], "{$width}: the deposit of a tile is three visual lines in a column of {$tent['column']} px");
+                }
+                $this->assertStringStartsWith('Застава (або): 7 000 грн - вод. посв. + 3 500 грн - закорд. паспорт (біом.) + 3 500 грн', $tent['deposit']);
+                $this->assertSame(0, $cyl['depositBlocks'], "{$width}: the cylinder has no deposit block");
+                $this->assertSame('Ціна: 361 грн', $cyl['sale']);
+                $this->assertLessThanOrEqual($width, $read['scroll'], 'the page does not slide sideways');
+            }
+        });
+    }
+}

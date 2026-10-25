@@ -54,7 +54,7 @@ final class CardPrices
     /**
      * Expects `variants` and `tariff.tiers` loaded.
      *
-     * @return array{rates: ?array<int, ?int>, shown: ?array<int, ?int>, deposit: ?int, used: ?int}
+     * @return array{rates: ?array<int, ?int>, shown: ?array<int, ?int>, deposit: ?int, used: ?int, sale: ?int}
      */
     public static function of(CatalogueProduct $product): array
     {
@@ -66,11 +66,18 @@ final class CardPrices
             $shown = self::pick($tiers, self::SHOWN_DAYS);
         }
 
+        // P-478: a thing that is not let out for rent asks no deposit - ProductDeposit hands back the price of the thing when it has no
+        // value of its own, and printing that as a "deposit" is the defect. `is_rentable` is the one marker (it agrees with "has a tariff"
+        // on all 151 published products, measured 2026-10-25). Such a thing shows `sale` instead: the price of the MAIN variant, the one
+        // legacy's `{$p.price}` takes (not the cheapest, not the first: 220 g has two variants, 129 and 511). A rentable thing has no `sale`.
+        $rentable = (bool) $product->is_rentable;
+
         return [
             'rates' => $rates,
             'shown' => $shown,
-            'deposit' => self::whole(ProductDeposit::for($product)->unit),
+            'deposit' => $rentable ? self::whole(ProductDeposit::for($product)->unit) : null,
             'used' => self::whole($product->usedPrice),
+            'sale' => $rentable ? null : self::whole($product->mainVariant()?->price),
         ];
     }
 

@@ -93,6 +93,7 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .rent-prices dt:last-of-type, .rent-prices dd:last-of-type { padding-bottom: 0; border-bottom: 0; }
 .deposit { margin: 10px 0 0; color: #555555; font-size: 13px; line-height: 1.45; }
 .used { margin: 8px 0 0; color: #333333; font-size: 14px; font-weight: 600; }
+.sale { margin: 8px 0 0; color: #333333; font-size: 14px; font-weight: 600; }
 .buy-used { margin: 6px 0 14px; }
 /* P-450: on the product page the used price and its button share one row (a row of 25 px, not two of 23 + 25 + margins), so the rental price below them stays on the first screen. */
 .used-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 8px 0 14px; }

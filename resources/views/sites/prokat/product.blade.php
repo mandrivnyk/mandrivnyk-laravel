@@ -50,6 +50,7 @@
          (prokat.mandrivnyk.kiev.ua, theme supreme, product.html + product.cart.html) has the same shape: the purchase price and button,
          then the calculator with the deposit INSIDE it, and the tags last of all, under the whole column, the description in a tab below.
          Nothing is dropped: every block is still on the page, only lower. --}}
+    @include('sites.prokat.partials.sale-price', ['prices' => $prices])
     @if ($prices['used'] !== null)
         <div class="used-offer">
         <p class="used">{{ __('sites.card.used') }}: {{ number_format($prices['used'], 0, '', ' ') }} {{ __('sites.category.currency') }}</p>
