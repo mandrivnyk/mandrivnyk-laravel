@@ -93,15 +93,14 @@
     @endif
 
     {{-- P-450: the deposit follows the tariff it belongs to (it printed above it before). --}}
-    @if ($prices['deposit'] !== null)
-        <p class="deposit">{{ __('sites.card.deposit') }}: {{ number_format($prices['deposit'], 0, '', ' ') }} {{ __('sites.category.currency') }}<br>
-            - {{ __('sites.card.license') }}<br>
-            - {{ __('sites.card.passport') }}</p>
+    {{-- P-464: production's line, the sum and then "OR document + the share" for each document of the settings. --}}
+    @if ($depositLine !== null)
+        <p class="deposit">{{ __('sites.calculator.deposit') }}: {{ number_format($depositLine['total'], 0, '', ' ') }} {{ __('sites.category.currency') }}@foreach ($depositLine['documents'] as $document) {{ __('sites.calculator.or') }} {{ $document }} + {{ number_format($depositLine['part'], 0, '', ' ') }} {{ __('sites.category.currency') }}@endforeach</p>
     @endif
 
     @if ($tariff !== null)
         {{-- P-340: prices a rental for the visitor's dates; asks nothing about the park (ADR 0010). --}}
-        @include('sites.prokat.partials.calculator', ['url' => $calculatorUrl, 'closedDates' => $closedDates, 'cartAddUrl' => $cartAddUrl, 'cartProduct' => $cartProduct, 'hasUsedPrice' => $prices['used'] !== null])
+        @include('sites.prokat.partials.calculator', ['url' => $calculatorUrl, 'closedDates' => $closedDates, 'cartAddUrl' => $cartAddUrl, 'cartProduct' => $cartProduct, 'hasUsedPrice' => $prices['used'] !== null, 'depositDocuments' => $depositLine['documents'] ?? []])
     @endif
 
     @if ($tags !== [])

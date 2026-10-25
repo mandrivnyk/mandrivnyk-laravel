@@ -95,12 +95,20 @@ class CalculatorShowsItsAnswerTest extends DuskTestCase
             $this->pick($browser, $from, $to);
             $browser->waitFor('[data-calculator-result]:not([hidden])', 10)->scrollIntoView('[data-calculator]')->screenshot('calculator-plain-period');
 
-            $this->assertSame(['days' => 3, 'unit' => 300, 'total' => 300, 'deposit' => 4000], ['days' => $server['days'], 'unit' => $server['unit_price'], 'total' => $server['total'], 'deposit' => $server['deposit']], 'the reference itself is the fixture');
+            $this->assertSame(['days' => 3, 'unit' => 300, 'total' => 300, 'deposit' => 1000], ['days' => $server['days'], 'unit' => $server['unit_price'], 'total' => $server['total'], 'deposit' => $server['deposit']], 'the reference itself is the fixture');
             $this->assertSame((string) $server['days'], $this->shown($browser, '[data-calculator-days]'));
             $this->assertSame($this->money($server['unit_price']), $this->shown($browser, '[data-calculator-unit]'));
             $this->assertSame($this->money($server['total']), $this->shown($browser, '[data-calculator-total]'));
             $this->assertSame($this->money($server['deposit']), $this->shown($browser, '[data-calculator-deposit]'));
             $this->assertFalse($browser->element('[data-calculator-note]')->isDisplayed(), 'a plain period has nothing to say');
+
+            // P-464 (owner, 25.10): the deposit line as production prints it, and the deposit multiplied by the quantity (fixture: used 1 000).
+            $this->assertSame('АБО Водійські права + 500 грн АБО Закордонний паспорт (біометричний) + 500 грн', $this->shown($browser, '[data-calculator-deposit-docs]'));
+            $this->assertSame('1 000 грн', $this->shown($browser, '[data-calculator-deposit]'));
+            $browser->script("const q = document.querySelector('[data-calculator] form').elements.quantity; q.value = '2'; q.dispatchEvent(new Event('input', { bubbles: true })); q.dispatchEvent(new Event('change', { bubbles: true }));");
+            $browser->waitUsing(10, 100, fn () => $this->shown($browser, '[data-calculator-deposit]') === '2 000 грн', 'the deposit follows the quantity');
+            $this->assertSame('АБО Водійські права + 1 000 грн АБО Закордонний паспорт (біометричний) + 1 000 грн', $this->shown($browser, '[data-calculator-deposit-docs]'));
+            $browser->screenshot('calculator-deposit-quantity-2');
         });
     }
 

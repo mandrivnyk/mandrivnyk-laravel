@@ -642,8 +642,8 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
                     $keys = collect($response->json())->keys()->sort()->values()->all();
                     $this->assertTrue(
                         in_array($keys, [
-                            ['days', 'deposit', 'total', 'unit_price', 'weekend'],
-                            ['days', 'deposit', 'offer', 'total', 'unit_price', 'weekend'],
+                            ['days', 'deposit', 'deposit_part', 'total', 'unit_price', 'weekend'],
+                            ['days', 'deposit', 'deposit_part', 'offer', 'total', 'unit_price', 'weekend'],
                         ], true),
                         $url.': the five declared fields, plus `offer` and nothing else; got: '.implode(', ', $keys)
                     );
@@ -665,7 +665,8 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
                     $big = $this->postJson($url, ['from' => '2031-08-12', 'to' => '2031-08-15', 'quantity' => $quantity])->assertOk();
                     $this->assertSame(270 * $quantity, $big->json('total'));
                     $this->assertSame($free->json('unit_price'), $big->json('unit_price'));
-                    $this->assertSame($free->json('deposit'), $big->json('deposit'));
+                    // P-464 (owner, 25.10): the deposit is multiplied by the quantity, so it is the free answer's per-unit deposit (it was asked for 3) times this one - arithmetic, not stock.
+                    $this->assertSame($free->json('deposit') === null ? null : intdiv($free->json('deposit'), 3) * $quantity, $big->json('deposit'));
                 }
             }
         }

@@ -56,6 +56,7 @@ return [
         'days' => 'Оплачиваемых дней',
         'weekend' => 'Уикенд: действует цена за 2 суток.',
         'deposit' => 'Залог',
+        'or' => 'ИЛИ',
         'closed' => 'В эти даты мы не работаем:',
         'closed_chosen' => 'Одна из выбранных дат — нерабочая.',
         // P-387: legacy's `message_past_corrected` (lib/config/messages.php, `pastCorrected`), word for word.

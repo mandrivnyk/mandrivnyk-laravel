@@ -180,7 +180,7 @@ class ProductPageTest extends TestCase
         $html = $this->page($product);
 
         $this->assertStringContainsString('<p class="used">Купити б/у: 6 600 грн</p>', $html, 'the b/v variant, not the cheapest (4 000) and not the first');
-        $this->assertStringContainsString('Застава (або): 4 000 грн', $html, 'P-338: the deposit is the main variant price, as on the listing card');
+        $this->assertStringContainsString('Застава: 6 600 грн АБО Водійські права + 3 300 грн АБО Закордонний паспорт (біометричний) + 3 300 грн', $html, 'P-464: the deposit is the used price (legacy depositPrice on the used price), not the new one (4 000)');
         $this->assertStringNotContainsString('Купівля', $html, 'P-338: the word is gone from the top block and from the variants column');
         preg_match('~<section class="variants">(.*?)</section>~s', $html, $block);
         preg_match_all('~<tr>\s*<td>(.*?)</td>\s*<td>(.*?)</td>\s*<td>(.*?)</td>\s*<td>(.*?)</td>~s', $block[1], $rows, PREG_SET_ORDER);
@@ -199,7 +199,7 @@ class ProductPageTest extends TestCase
         $none = $this->product('no-variants');
 
         $html = $this->page($new);
-        $this->assertStringContainsString('Застава (або): 500 грн', $html);
+        $this->assertStringContainsString('Застава: 500 грн АБО Водійські права + 250 грн АБО Закордонний паспорт (біометричний) + 250 грн', $html);
         $this->assertStringNotContainsString('class="used"', $html, 'P-338: no used variant, so no "Купити б/у" - the label must not name a new price');
         $html = $this->page($none);
         $this->assertStringNotContainsString('class="deposit"', $html);
@@ -255,7 +255,7 @@ class ProductPageTest extends TestCase
         $html = $this->page($product);
 
         $this->assertStringNotContainsString('class="tariff"', $html);
-        $this->assertStringContainsString('Застава (або): 126 грн', $html);
+        $this->assertStringContainsString('Застава: 126 грн АБО Водійські права + 63 грн АБО Закордонний паспорт (біометричний) + 63 грн', $html);
     }
 
     public function test_the_deposit_block_matches_the_card_prints_no_rates_and_names_the_column_price(): void
@@ -271,10 +271,9 @@ class ProductPageTest extends TestCase
         $uk = $this->page($product);
         $ru = $this->page($product, 'ru');
 
-        $this->assertStringContainsString('<p class="deposit">Застава (або): 12 182 грн<br>', $uk);
-        $this->assertStringContainsString('- вод. посв. + гроші<br>', $uk);
+        $this->assertStringContainsString('<p class="deposit">Застава: 8 800 грн АБО Водійські права + 4 400 грн АБО Закордонний паспорт (біометричний) + 4 400 грн</p>', $uk);
         $this->assertStringContainsString('<p class="used">Купити б/у: 8 800 грн</p>', $uk);
-        $this->assertStringContainsString('<p class="deposit">Залог (или): 12 182 грн<br>', $ru);
+        $this->assertStringContainsString('<p class="deposit">Залог: 8 800 грн ИЛИ Водійські права + 4 400 грн ИЛИ Закордонний паспорт (біометричний) + 4 400 грн</p>', $ru);
         $this->assertStringContainsString('<p class="used">Купить б/у: 8 800 грн</p>', $ru);
         $this->assertSame(0, substr_count($uk, 'Купівля') + substr_count($ru, 'Покупка'));
         $this->assertStringNotContainsString('class="rent-prices"', $uk, 'the daily rates live in the tariff table only');

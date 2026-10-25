@@ -362,7 +362,8 @@ class RentalPriceTableTest extends TestCase
             $this->assertSame(number_format(CardPrices::of($product)['deposit'], 0, '', ' ').' грн', $text);
             $this->assertStringContainsString($text, preg_replace('~<section class="rental-price-table">.*?</section>~s', '', $list), 'the card prints it too');
         }
-        $this->assertSame(['same-x' => '4 500 грн', 'same-y' => '1 000 грн', 'same-z' => '20 000 грн', 'same-w' => '500 грн'], $table);
+        // P-464: a product with a used variant (x, z) shows its price (111), the rest keep the new one.
+        $this->assertSame(['same-x' => '111 грн', 'same-y' => '1 000 грн', 'same-z' => '111 грн', 'same-w' => '500 грн'], $table);
     }
 
     public function test_the_ninth_column_fits_a_narrow_screen_by_scrolling_the_box_not_the_page(): void

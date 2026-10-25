@@ -56,6 +56,7 @@ return [
         'days' => 'Оплачуваних днів',
         'weekend' => 'Вікенд: діє ціна за 2 доби.',
         'deposit' => 'Застава',
+        'or' => 'АБО',
         'closed' => 'У ці дати ми не працюємо:',
         'closed_chosen' => 'Одна з обраних дат — неробоча.',
         // P-387: legacy's `message_past_corrected` (lib/config/messages.php, `pastCorrected`), word for word.

@@ -179,7 +179,7 @@ class CartTest extends TestCase
 
         $html = $this->cart();
         $this->assertSame(array_column($answers, 'total'), $this->cells($html, 'cart__rent'));
-        $this->assertSame(array_map(fn (array $a, array $c) => $a['deposit'] * $c[3], $answers, $cases), $this->cells($html, 'cart__deposit'));
+        $this->assertSame(array_column($answers, 'deposit'), $this->cells($html, 'cart__deposit'), 'P-464: the calculator deposit is already multiplied by the quantity, as the cart line is');
         $this->assertTrue($answers[2]['weekend']);
         $this->assertStringContainsString(__('sites.cart.weekend', [], 'uk'), $html);
         preg_match_all('~</td>\s*<td>(\d+)(?: <span class="hint">[^<]*</span>)?</td>~u', $html, $days);

@@ -15,8 +15,8 @@ use Carbon\CarbonImmutable;
  * P-341: what the cart page shows, as plain arrays for the view.
  *
  * Every number comes from the same two places the product page's calculator reads (P-340): the
- * arithmetic from {@see RentalQuote}, the deposit from {@see CardPrices} - the main variant's price,
- * per unit; a line's deposit is that times the quantity, as legacy summed `deposit_price * quantity`.
+ * arithmetic from {@see RentalQuote}, the deposit from {@see CardPrices} - the order's own rule (P-464,
+ * {@see \App\Modules\Rental\Deposit\ProductDeposit}), per unit; a line's deposit is that times the quantity, as legacy summed `deposit_price * quantity`.
  * The period is written by {@see ShopTime::span()} (P-281: one spelling of a pair of dates), in the
  * `year_once` format fixed here - `04.03 — 07.03.2031`: the storefront does not follow the admin's
  * choice of format, whose word forms are Ukrainian. There is no formula here. Money is whole hryvnias.

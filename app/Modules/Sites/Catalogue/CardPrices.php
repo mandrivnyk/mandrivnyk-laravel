@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sites\Catalogue;
 
+use App\Modules\Rental\Deposit\ProductDeposit;
 use App\Modules\Rental\Models\CatalogueProduct;
 
 /**
@@ -14,12 +15,15 @@ use App\Modules\Rental\Models\CatalogueProduct;
  * without a tariff has no rates at all - the whole block is `null`. The weekend stays a fixed label,
  * `weekend_mode` is empty in all 187 tariffs (P-307).
  *
- * **Deposit.** Legacy prints `{$p.price}`, i.e. `shop_product.price`. That column is Webasyst's price
- * of the product's *default* SKU (`shop_product.sku_id`); ours is the product's **main variant**
- * (P-34/P-76), not {@see CatalogueProduct::price()} (ADR 0023: the used variant first). Measured
- * 2026-10-17 against the legacy dump: the main variant's price equals `shop_product.price` for 188 of
- * the 190 migrated products, `price()` for 109. It is the *card's* number as legacy shows it, not the
- * deposit rule of the order ({@see \App\Modules\Rental\Deposit\ProductDeposit}).
+ * **Deposit (P-464).** The deposit of ONE unit as the shop asks it: {@see ProductDeposit} - the
+ * product's own value, else the price of the used variant, else the price of the new one. This is
+ * legacy's `depositPrice($tariff, $used_price > 0 ? $used_price : <product price>)`, which all six of
+ * its callers (product page, calculator, price table, cart, add-to-cart, diagnostics) use. Only the
+ * theme's grid template (`prokat-products.grid.html:23`) printed the bare `{$p.price}` (the price of
+ * the default SKU, i.e. our main variant); P-327 ported that and so asked for the NEW variant's price
+ * on every card, 79 products too much or too little against what the order stores. One source now:
+ * the card, the page, the calculator, the cart and the order all read the same number. Prices are
+ * not touched, only which one is taken.
  *
  * **Used.** Legacy prints the same `{$p.price}` under "Buy second hand". Here it is the used variant's
  * own price ({@see CatalogueProduct::usedPrice()}), shown only when there is one: the label has to
@@ -48,7 +52,7 @@ final class CardPrices
 
         return [
             'rates' => $rates,
-            'deposit' => self::whole($product->mainVariant()?->price),
+            'deposit' => self::whole(ProductDeposit::for($product)->unit),
             'used' => self::whole($product->usedPrice),
         ];
     }

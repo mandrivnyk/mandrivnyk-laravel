@@ -32,6 +32,8 @@
     var closed = JSON.parse(root.dataset.closedDates || '[]');
     var currency = root.dataset.currency;
     var serial = 0;
+    var documents = JSON.parse(root.dataset.documents || '[]');
+    var orWord = root.dataset.textOr || '';
     var earliest = root.dataset.earliest || '';
     var workingDays = JSON.parse(root.dataset.workingDays || '[1,2,3,4,5]');
     var STORAGE_KEY = 'prokat-v2-rental-dates';
@@ -136,7 +138,11 @@
                 root.querySelector('[data-calculator-total]').textContent = money(data.total);
                 root.querySelector('[data-calculator-unit]').textContent = money(data.unit_price);
                 root.querySelector('[data-calculator-days]').textContent = String(data.days);
+                // P-464: the deposit is the sum for the chosen quantity; "OR document + the share" follows it, one pair for each document of the settings.
                 root.querySelector('[data-calculator-deposit]').textContent = money(data.deposit);
+                root.querySelector('[data-calculator-deposit-docs]').textContent = data.deposit === null || data.deposit_part === null ? '' : documents.map(function (name) {
+                    return orWord + ' ' + name + ' + ' + money(data.deposit_part);
+                }).join(' ');
                 result.hidden = false;
                 // P-389: the server decides (70 % of the used price) and says so with `offer` in the body; the block exists only when the product has a used price.
                 if (offer && data.offer) {

@@ -42,7 +42,8 @@ final class ProductDeposit
         public readonly bool $fellBack,
     ) {}
 
-    public static function for(CatalogueProduct $product, DepositRule $rule): self
+    /** `$rule` is not read by the unit (the rule only shapes the document share); the storefront has no use for it, so it may be omitted (P-464). */
+    public static function for(CatalogueProduct $product, ?DepositRule $rule = null): self
     {
         if ($product->deposit_amount !== null) {
             return new self((new DepositResolver)->resolve((float) $product->deposit_amount, 0.0), self::SOURCE_OWN, false);

@@ -106,7 +106,7 @@ class RentalDatesRuleTest extends TestCase
     {
         foreach ([['2031-03-04', '2031-03-07', 3], ['2031-03-10', '2031-03-14', 4], ['2031-03-10', '2031-03-10', 1]] as [$from, $to, $days]) {
             $answer = $this->ask($from, $to);
-            $this->assertSame(['days', 'deposit', 'total', 'unit_price', 'weekend'], collect($answer)->keys()->sort()->values()->all(), "{$from} - {$to}: nothing changed, nothing added");
+            $this->assertSame(['days', 'deposit', 'deposit_part', 'total', 'unit_price', 'weekend'], collect($answer)->keys()->sort()->values()->all(), "{$from} - {$to}: nothing changed, nothing added");
             $this->assertSame($days, $answer['days']);
         }
     }

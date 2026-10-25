@@ -30,10 +30,11 @@ use Illuminate\Support\Facades\DB;
  * hold none), so the choice cannot be seen today.
  *
  * **Deposit (P-391).** The last column, as legacy's `price_table_show_deposit` = 1 (production). The
- * number is the card's own, {@see CardPrices::of()}['deposit'] (the main variant's price, whole
- * hryvnias), not a second calculation. Legacy's table computed `shopProkatProductPolicy::depositPrice()`
- * on the used price (`shopProkat.plugin.php:1049-1053`), the card prints `{$p.price}`; the owner chose
- * the card's number (20.10). A product without one prints a dash, never `0 грн`.
+ * number is the card's own, {@see CardPrices::of()}['deposit'], not a second calculation. P-464: that
+ * is the deposit rule of legacy (own value, else the used price, else the new one), which is what
+ * legacy's table computed (`shopProkatProductPolicy::depositPrice()`, `shopProkat.plugin.php:1049-1053`);
+ * until P-464 the card gave the new variant's price, the number the owner chose on 20.10 without
+ * knowing it differed from the page's. A product without one prints a dash, never `0 грн`.
  *
  * **Header and exclusion follow the code (P-391, ADR 0034).** The header is printed once on top and
  * again before every `repeat_header_every`-th product (`shopProkat.plugin.php:1031-1033`); legacy has

@@ -4,7 +4,9 @@ namespace App\Modules\Sites\Http\Controllers\Prokat;
 
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Pricing\RentalQuote;
+use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Sites\Catalogue\CardPrices;
+use App\Modules\Sites\Catalogue\DepositLine;
 use App\Modules\Sites\Catalogue\PurchaseOffer;
 use App\Modules\Rental\Calendar\DateRefused;
 use App\Modules\Rental\Pricing\TariffFactory;
@@ -85,10 +87,14 @@ class CalculateController extends Controller
         $prices = CardPrices::of($product);
         $offer = is_int($total) && PurchaseOffer::applies($total, $prices['used'], (int) $request->input('quantity'));
 
+        // P-464 (owner, 25.10): the deposit is multiplied by the quantity, as the cart does; the share left in money when a document is left is a share of that sum.
+        $deposit = $prices['deposit'] === null ? null : $prices['deposit'] * (int) $request->input('quantity');
+
         return response()->json([
             'unit_price' => self::whole($quote->unitPrice),
             'total' => $total,
-            'deposit' => $prices['deposit'],
+            'deposit' => $deposit,
+            'deposit_part' => DepositLine::part($deposit, RentalShopSetting::current()->depositRule()),
             'days' => $quote->billedDays,
             'weekend' => $quote->weekend,
         ]

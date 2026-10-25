@@ -38,7 +38,7 @@ class CalculatorTest extends TestCase
                 $tariff->tiers()->create(['day' => $day, 'price' => $t['step'] * $day - ($day > 2 ? $day * 3 : 0)]);
             }
             CatalogueProductVariant::create(['catalogue_product_id' => $product->id, 'condition' => 'new', 'price' => $t['deposit'], 'is_available' => true, 'sort' => 0]);
-            // A cheaper used variant: `price()` would prefer it, the deposit must not (P-338: the main variant).
+            // A cheaper used variant: since P-464 the deposit IS its price (legacy: used price, else the product's).
             CatalogueProductVariant::create(['catalogue_product_id' => $product->id, 'condition' => 'used', 'price' => (string) ((int) $t['deposit'] - 1000), 'is_available' => true, 'sort' => 1]);
         }
     }
@@ -140,7 +140,7 @@ class CalculatorTest extends TestCase
     public function test_the_deposit_is_the_number_the_page_prints_on_three_products(): void
     {
         foreach (self::TARIFFS as $slug => $t) {
-            $this->assertSame((int) $t['deposit'], $this->depositOnThePage($slug));
+            $this->assertSame((int) $t['deposit'] - 1000, $this->depositOnThePage($slug), 'P-464: the used variant, not the new one');
             $this->assertSame($this->depositOnThePage($slug), $this->ask($slug, '2031-03-04', '2031-03-05')['deposit']);
         }
     }
@@ -162,7 +162,7 @@ class CalculatorTest extends TestCase
             sort($keys);
 
             $this->assertLessThan($used * 2 * 70, $answer['total'] * 100, 'the rental stays below 70 % of the used price x quantity, so there is no offer');
-            $this->assertSame(['days', 'deposit', 'total', 'unit_price', 'weekend'], $keys, 'no correction and no purchase offer: exactly these five');
+            $this->assertSame(['days', 'deposit', 'deposit_part', 'total', 'unit_price', 'weekend'], $keys, 'no correction and no purchase offer: exactly these five');
         }
     }
 

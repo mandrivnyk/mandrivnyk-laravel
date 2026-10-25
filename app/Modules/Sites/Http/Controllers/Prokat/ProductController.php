@@ -6,7 +6,9 @@ use App\Modules\Orders\Sale\UsedForSale;
 use App\Modules\Rental\Etl\RenamedProductSlugs;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Sites\Catalogue\CardPrices;
+use App\Modules\Sites\Catalogue\DepositLine;
 use App\Modules\Sites\Catalogue\CategoryTrail;
 use App\Modules\Sites\Catalogue\ProductGuide;
 use App\Modules\Sites\Catalogue\ProductPage;
@@ -119,6 +121,7 @@ class ProductController extends CatalogueRecordController
             'metaDescription' => $meta['description'],
             'images' => $page->images(),
             'prices' => CardPrices::of($record),
+            'depositLine' => DepositLine::of(CardPrices::of($record)['deposit'], RentalShopSetting::current()->depositRule()),
             'variants' => $page->variants(),
             'attributes' => $page->attributes(),
             'tags' => $page->tagLinks(),
