@@ -561,6 +561,7 @@
 | P-504 | [Кеш таблиць на 4000](P-504-the-table-cache-goes-to-four-thousand.md) | porter | review |
 | P-505 | [Дошка і правило 23](P-505-the-board-writes-while-one-card-is-unexplained.md) | porter | todo |
 | P-506 | [Примітка перевідкриття окремо](P-506-the-reopen-note-moves-into-a-field-of-its-own.md) | porter | todo |
+| P-507 | [Один перелік купівлі](P-507-one-list-of-variants-with-one-buy-button.md) | porter | todo |
 
 ## Порядок роботи
 
