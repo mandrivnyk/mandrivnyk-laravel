@@ -538,6 +538,7 @@
 | P-481 | [Порожня кнопка завелика](P-481-an-empty-section-button-is-as-tall.md) | porter | todo |
 | P-482 | [Кошик бере неорендне](P-482-the-cart-takes-what-is-not-rented.md) | porter | review |
 | P-483 | [Нове не продається](P-483-new-is-not-for-sale.md) | porter | todo |
+| P-484 | [Аналіз stocksync](P-484-porting-the-stock-sync.md) | — | todo |
 
 ## Порядок роботи
 
