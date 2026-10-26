@@ -559,6 +559,7 @@
 | P-502 | [Зміст сторінки](P-502-a-table-of-contents.md) | porter | done |
 | P-503 | [Кеш таблиць](P-503-the-table-cache-of-the-test-server.md) | porter | done |
 | P-504 | [Кеш таблиць на 4000](P-504-the-table-cache-goes-to-four-thousand.md) | porter | review |
+| P-505 | [Дошка і правило 23](P-505-the-board-writes-while-one-card-is-unexplained.md) | porter | todo |
 
 ## Порядок роботи
 
