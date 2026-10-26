@@ -172,7 +172,7 @@ class BuyNewTest extends TestCase
         $this->buyNew($this->newId('bn-cheap-one'))->assertStatus(303);
         $cart = $this->get($this->at('/cart/'))->getContent();
         $this->assertStringContainsString('cart__empty', $cart);
-        $this->assertStringContainsString('Нового вже не лишилось', $cart);
+        $this->assertStringContainsString('Це нове зараз купити не можна', $cart);
 
         // ... and so does the order, which asks again under its lock.
         try {
@@ -287,7 +287,7 @@ class BuyNewTest extends TestCase
             $this->buyNew($variant)->assertStatus(303);
             $cart = $this->get($this->at('/cart/'))->getContent();
             $this->assertStringContainsString('cart__empty', $cart, (string) $variant);
-            $this->assertStringContainsString('Нового вже не лишилось', $cart, (string) $variant);
+            $this->assertStringContainsString('Це нове зараз купити не можна', $cart, (string) $variant);
         }
         $this->post($this->at('/cart/buy-new/'), [])->assertStatus(303);
     }
@@ -336,7 +336,7 @@ class BuyNewTest extends TestCase
 
         $this->assertSame($before + 1, Order::count(), 'only the competing buyer\'s order exists');
         $page = $this->get($this->at('/cart/'))->getContent();
-        $this->assertStringContainsString('Нового вже не лишилось', $page);
+        $this->assertStringContainsString('Це нове зараз купити не можна', $page);
         $this->assertStringNotContainsString('Цю річ уже замовив', $page, 'not the used piece\'s sentence');
         $this->assertStringContainsString('cart__empty', $page);
     }
@@ -351,7 +351,7 @@ class BuyNewTest extends TestCase
         $this->post($this->at('/cart/buy/'), ['product' => 'bn-mix']);
         $page = $this->get($this->at('/cart/'))->getContent();
         $this->assertStringContainsString('Цю річ уже замовив', $page);
-        $this->assertStringNotContainsString('Нового вже не лишилось', $page);
+        $this->assertStringNotContainsString('Це нове зараз купити не можна', $page);
     }
 
     /** A sale line of the whole stock on somebody else's open order. */
