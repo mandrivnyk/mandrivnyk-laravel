@@ -38,6 +38,11 @@ small { color: #555555; }
 /* ---- frame: header, menu, language switch, footer ---- */
 body > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; max-width: 1140px; margin: 0 auto; padding: 14px 16px; border-bottom: 1px solid #eeeeee; }
 body > header > a:first-child { color: #222222; font-size: 22px; font-weight: 700; text-decoration: none; }
+/* P-473, owner 26.10: no line under the links of the header - every one of them is a control, and there the line said neither "this is a link"
+   nor "you are here". Tied to the header's navs ON PURPOSE: a sweeping `a` would take the line off the links inside a text, which is the one
+   place it still carries meaning (tests/Browser/UnderlinesTest), and it must not reach the bar's `a[aria-current]` (a state, P-451) - that one
+   lives outside the header anyway. The way out below is a BUTTON and declares its own line, which is all that says it behaves like a link. */
+body > header nav a { text-decoration: none; }
 body > header ul { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; list-style: none; }
 body > header nav[aria-label="contacts"] { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 body > header nav[aria-label="account"] { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
@@ -45,7 +50,6 @@ body > header nav[aria-label="account"] form { margin: 0; }
 body > header nav[aria-label="account"] button { padding: 0; border: 0; background: none; color: #2e7d32; font: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
 body > header nav[aria-label="account"] button:hover, body > header nav[aria-label="account"] button:focus { color: #265f2c; }
 body > header nav[aria-label="language"] { display: flex; gap: 12px; margin-left: auto; }
-body > header nav[aria-label="language"] a { text-decoration: none; }
 body > header nav[aria-label="language"] span { color: #222222; font-weight: 600; }
 body > footer { margin-top: 24px; border-top: 1px solid #eeeeee; background: #f7faf6; color: #555555; font-size: 14px; }
 body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }

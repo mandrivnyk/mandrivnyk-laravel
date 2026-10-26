@@ -74,6 +74,38 @@ class UnderlinesTest extends DuskTestCase
         });
     }
 
+    /** P-473, owner 26.10: the whole header, not only the language switch. The count is read from the page, and what is kept is read beside it. */
+    public function test_not_one_link_in_the_header_carries_a_line_while_the_way_out_still_does(): void
+    {
+        $this->tree();
+
+        $this->browse(function (Browser $browser) {
+            foreach ([[1280, 900], [375, 812]] as [$width, $height]) {
+                $this->viewport($browser, $width, $height);
+                $browser->visit($this->at8000('/product/p473-tent/'))->assertPresent('header nav[aria-label="account"]');
+
+                [$drawn, $lined] = $browser->driver->executeScript(<<<'JS'
+                    const links = [...document.querySelectorAll('body > header a')].filter(a => a.getBoundingClientRect().height > 0);
+                    return [links.length, links.filter(a => getComputedStyle(a).textDecorationLine !== 'none').length];
+                JS);
+                $this->assertGreaterThanOrEqual(7, $drawn, "the scan found the header at {$width} px");
+                $this->assertSame(0, $lined, "no link of the header carries a line at {$width} px (P-473, owner 26.10)");
+
+                // The way out is a BUTTON, so a rule about `a` cannot reach it - injected here the way a text link is injected below.
+                $line = $browser->script(<<<'JS'
+                    const b = document.createElement('button');
+                    b.textContent = 'x';
+                    document.querySelector('body > header nav[aria-label="account"]').appendChild(b);
+                    const line = getComputedStyle(b).textDecorationLine;
+                    b.remove();
+                    return line;
+                JS)[0];
+                $this->assertSame('underline', $line, "the way out keeps its declared line at {$width} px: it is all that says the button behaves like a link");
+                $browser->screenshot("p473-header-{$width}");
+            }
+        });
+    }
+
     public function test_a_link_inside_a_text_keeps_its_line(): void
     {
         $this->tree();
