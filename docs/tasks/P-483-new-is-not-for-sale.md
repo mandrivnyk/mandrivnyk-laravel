@@ -439,3 +439,22 @@ tests/Unit             OK (149, 405)
 
 **Друге.** Відмова на неіснуючий варіант каже «нового вже не лишилось». Це неправда в буквальному
 сенсі — рівно та сама дрібниця, що й `cart__invalid` у `P-482`.
+
+### Ворота проганялись і дали червоне — не через цю картку
+
+Зміряно 26.10, щойно дерево виглядало чистим: `tools/verify.sh` — `dates` ok (11 с), `board` ok,
+`deps` ok, **`tests` червоні (4 624 тести, 3 падіння)**, **`tree` червоний**.
+
+```
+Admin/ListGridIsASettingTest::test_the_line_is_one_pixel_of_one_variable_and_the_block_paints_no_background
+Admin/EveryOwnRuleHasADarkSideTest::test_the_rules_without_a_dark_side_in_pending_files_do_not_grow
+Admin/EveryListGetsTheGridTest::test_the_filament_rules_keep_the_width_of_the_line_and_paint_nothing_else
+```
+
+Усі три — про правила CSS адмінки, яких ця картка не торкалася, і `tree` каже чому прямо: **`HEAD`
+зрушив під прогоном** (`7f630036` → `4778cf3c`, «the contents get their own stylesheet»). Тобто
+збірка зміряла половину сусідньої картки, а не цю. Другого разу я не запускав навмисно: сусідня
+сесія в роботі, і гнатися за її комітами означає палити ядра на числа, які не описують нічого.
+
+**Ворота лишаються боргом цієї картки, і він не мій і не чужий — він про годинник.** Проганяти їх
+має сенс, коли дерево стоїть.
