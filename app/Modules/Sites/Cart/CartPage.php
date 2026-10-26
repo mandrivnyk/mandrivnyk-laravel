@@ -33,7 +33,7 @@ final class CartPage
     public function __construct(private readonly CartStore $store, private readonly string $locale) {}
 
     /**
-     * A line whose product has been unpublished or deleted since it was added is not shown: there is
+     * A line whose product has been unpublished, deleted or (P-482) is not rented out is not shown: there is
      * no page to link and no tariff to price.
      *
      * @return list<array{id: string, name: string, url: string, image: mixed, period: string, days: int, weekend: bool, quantity: int, unit: int|float, total: int|float, depositUnit: int, deposit: int|float, product: CatalogueProduct}>
@@ -48,6 +48,7 @@ final class CartPage
         $products = CatalogueProduct::query()
             ->with(['translations', 'images', 'tariff.tiers', 'variants'])
             ->where('is_published', true)
+            ->where('is_rentable', true)
             ->whereIn('id', array_values(array_unique(array_column($stored, 'product'))))
             ->get()->keyBy('id');
 

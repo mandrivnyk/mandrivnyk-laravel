@@ -90,15 +90,16 @@ class AThingThatIsSoldShowsItsPriceNotADepositTest extends TestCase
         $this->assertSame([], $this->text($this->get($this->at('/product/tent/'))->getContent(), 'sale'), 'a rented thing has no sale price');
     }
 
-    public function test_a_hand_made_request_that_puts_the_sold_thing_in_the_cart_finds_no_deposit_there(): void
+    public function test_a_hand_made_request_cannot_put_the_sold_thing_in_the_rental_cart_at_all(): void
     {
         $this->cylinder();
         $this->post($this->at('/cart/add/'), ['product' => 'cyl', 'from' => '2031-03-04', 'to' => '2031-03-07', 'quantity' => 1]);
         $cart = $this->get($this->at('/cart/'))->assertOk()->getContent();
 
-        // The page has no button that puts a sold thing in the cart (no calculator), so only a hand-made POST gets here; the line is priced 0 and its deposit is 0.
-        preg_match('~class="cart__deposit">(.*?)</td>~s', $cart, $m);
-        $this->assertSame('0 грн', trim($m[1] ?? ''));
+        // The page has no button that puts a sold thing in the cart (no calculator), so only a hand-made POST gets here.
+        // P-482: it used to land as a line priced 0 with deposit 0; now the cart does not take it at all, so no deposit cell exists.
+        $this->assertStringNotContainsString('cart__line', $cart);
+        $this->assertStringNotContainsString('class="cart__deposit"', $cart);
         $this->assertStringNotContainsString('511', $cart);
         $this->assertStringNotContainsString('129', $cart);
     }

@@ -64,7 +64,7 @@ class CartController extends StorefrontController
         ])->passes();
 
         $product = $valid
-            ? CatalogueProduct::query()->with('tariff.tiers')->where('is_published', true)->where('slug', (string) $request->input('product'))->first()
+            ? CatalogueProduct::query()->with('tariff.tiers')->where('is_published', true)->where('is_rentable', true)->where('slug', (string) $request->input('product'))->first()
             : null;
 
         if ($product === null) {

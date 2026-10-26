@@ -6,8 +6,10 @@ use App\Modules\Customers\AccountClients;
 use App\Modules\Customers\Models\CustomerAccount;
 use App\Modules\Delivery\NovaPoshta\Directory;
 use App\Modules\Orders\Actions\DeliveryCorrection;
+use App\Modules\Orders\Actions\OrderLineRefused;
 use App\Modules\Orders\Actions\PlaceSiteRequest;
 use App\Modules\Orders\Enums\DeliveryMethod;
+use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Settings\PickupPlace;
 use App\Modules\Sites\Cart\CartPage;
 use App\Modules\Orders\Sale\SaleRefused;
@@ -176,6 +178,17 @@ class CheckoutController extends StorefrontController
             } catch (SaleRefused $e) {
                 (new SaleCartStore($request->session()))->remove($e->variantId);
                 $request->session()->flash('cart_sale_taken', true);
+
+                return $this->go($request, 'cart');
+            } catch (OrderLineRefused $e) {
+                // P-482: a line whose product stopped being rented out between the cart view and the order is not a fault of the
+                // application: no report(), and the visitor goes to the cart, which no longer shows that line. A refusal for any other
+                // cause (no tariff for the dates) is still the error page: the cart would show the same line again.
+                if (! CatalogueProduct::query()->whereIn('id', array_column($lines, 'product_id'))->where('is_rentable', false)->exists()) {
+                    report($e);
+
+                    return $this->go($request, 'checkout/error');
+                }
 
                 return $this->go($request, 'cart');
             } catch (Throwable $e) {

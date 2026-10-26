@@ -387,6 +387,39 @@ class CheckoutTest extends TestCase
         $this->get($this->at('/checkout/error/'))->assertOk()->assertSee('Не вдалося надіслати заявку');
     }
 
+    public function test_a_line_that_stopped_being_rented_out_on_the_last_step_goes_back_to_the_cart_and_is_no_fault(): void
+    {
+        $this->inCart('ck-bag', '2031-08-12', '2031-08-15', 1);
+        $this->inCart('ck-tent-b', '2031-08-12', '2031-08-15', 1);
+        $this->contacts()->assertStatus(303);
+        $this->delivery()->assertStatus(303);
+        $this->get($this->at('/checkout/confirm/'))->assertOk();
+
+        // P-482: the product leaves the rental after the cart has been read and before the order is written.
+        $flipped = false;
+        DB::listen(function ($query) use (&$flipped) {
+            if (! $flipped && str_contains($query->sql, 'is_rentable') && str_contains($query->sql, 'from `catalogue_products`')) {
+                $flipped = true;
+                DB::table('catalogue_products')->where('slug', 'ck-bag')->update(['is_rentable' => false]);
+            }
+        });
+        \Illuminate\Support\Facades\Exceptions::fake();
+
+        $this->post($this->at('/checkout/confirm/'), ['comment' => ''])->assertStatus(303)->assertRedirect($this->at('/cart/'));
+
+        $this->assertTrue($flipped, 'the fixture reached the race');
+        \Illuminate\Support\Facades\Exceptions::assertNothingReported();
+        $this->assertSame(0, $this->siteOrders()->count());
+        $this->assertCount(1, $this->lineIdsOfCart(), 'the cart shows the line that can still be rented');
+    }
+
+    private function lineIdsOfCart(): array
+    {
+        preg_match_all('~data-line="([a-z0-9]+)"~', $this->get($this->at('/cart/'))->assertOk()->getContent(), $m);
+
+        return $m[1];
+    }
+
     public function test_the_russian_checkout_is_the_same_way_in_its_own_language(): void
     {
         $this->inCart('ck-bag', '2031-08-12', '2031-08-15', 1, '/ru');

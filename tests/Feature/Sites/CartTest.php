@@ -134,6 +134,30 @@ class CartTest extends TestCase
         $this->assertCount(0, $this->lineIds($this->cart()));
     }
 
+    public function test_a_product_that_is_not_rented_out_is_not_added_and_the_rented_one_is(): void
+    {
+        $this->product('cart-gas')->update(['is_rentable' => false]);
+
+        $this->add('cart-gas', '2031-03-04', '2031-03-06', 2)->assertRedirect($this->at('/cart/'));
+        $this->assertCount(0, $this->lineIds($this->cart()));
+        $this->assertSame([], session(\App\Modules\Sites\Cart\CartStore::KEY, []), 'nothing was even stored: the cart view hides rows, so the view alone would not tell');
+
+        $this->add('cart-tent', '2031-03-04', '2031-03-06', 2);
+        $this->add('cart-bag', '2031-03-04', '2031-03-06', 1);
+        $this->assertCount(2, $this->lineIds($this->cart()), 'P-482: a rented-out product still goes in');
+    }
+
+    public function test_a_line_whose_product_stopped_being_rented_out_is_not_shown(): void
+    {
+        $this->add('cart-tent', '2031-03-04', '2031-03-07', 2);
+        $this->add('cart-bag', '2031-03-04', '2031-03-07', 1);
+        $this->assertCount(2, $this->lineIds($this->cart()));
+
+        \App\Modules\Rental\Models\CatalogueProduct::query()->where('slug', 'cart-bag')->update(['is_rentable' => false]);
+
+        $this->assertCount(1, $this->lineIds($this->cart()), 'the line stays in the session store but is not shown');
+    }
+
     public function test_the_quantity_has_no_ceiling(): void
     {
         foreach ([4417, 7731, 1000000] as $quantity) {
