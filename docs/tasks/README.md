@@ -552,7 +552,7 @@
 | P-495 | [Час тестів на екрані](P-495-the-measured-test-time-on-the-screen.md) | porter | todo |
 | P-496 | [Швидкість збірки](P-496-three-levers-on-the-suite.md) | porter | review |
 | P-497 | [Дамп схеми](P-497-the-schema-dump-against-the-ddl-queue.md) | porter | review |
-| P-498 | [Розклад за тривалістю](P-498-scheduling-the-suite-by-duration.md) | porter | todo |
+| P-498 | [Розклад за тривалістю](P-498-scheduling-the-suite-by-duration.md) | porter | review |
 | P-499 | [Покинуті бази](P-499-the-leftover-databases.md) | porter | in progress |
 | P-500 | [Ізоляція на розкладі](P-500-isolation-rests-on-the-schedule.md) | porter | todo |
 | P-501 | [Глава про оптимізацію](P-501-the-chapter-on-the-suite.md) | porter | review |
