@@ -535,7 +535,7 @@
 | P-478 | [Застава на товарі, який не орендують](P-478-a-thing-that-is-sold-shows-a-deposit.md) | porter | done |
 | P-479 | [Вкладки на картці товару](P-479-the-tabs-nobody-requires.md) | porter | todo |
 | P-480 | [Блок порівняння](P-480-the-comparison-block-stayed-named.md) | porter | todo |
-| P-481 | [Порожня кнопка завелика](P-481-an-empty-section-button-is-as-tall.md) | porter | review |
+| P-481 | [Порожня кнопка завелика](P-481-an-empty-section-button-is-as-tall.md) | porter | done |
 | P-482 | [Кошик бере неорендне](P-482-the-cart-takes-what-is-not-rented.md) | porter | review |
 | P-483 | [Нове не продається](P-483-new-is-not-for-sale.md) | porter | todo |
 | P-484 | [Аналіз stocksync](P-484-porting-the-stock-sync.md) | — | todo |
