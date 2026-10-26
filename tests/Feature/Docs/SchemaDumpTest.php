@@ -61,6 +61,7 @@ class SchemaDumpTest extends TestCase
 
         $default = DB::table('information_schema.columns')
             ->where('table_schema', DB::connection()->getDatabaseName())
+            ->where('table_name', 'rental_shop_settings')  // P-497: the orders table carries a column of the same name whose default IS null, so the table has to be said
             ->where('column_name', 'deposit_documents')
             ->value('column_default');
 
