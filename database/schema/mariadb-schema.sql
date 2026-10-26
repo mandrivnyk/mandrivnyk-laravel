@@ -1082,7 +1082,7 @@ CREATE TABLE `migrations` (
   `migration` varchar(255) NOT NULL,
   `batch` int(11) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=146 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=149 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `nova_poshta_branches`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1642,6 +1642,113 @@ CREATE TABLE `static_pages` (
   UNIQUE KEY `static_pages_legacy_id_unique` (`legacy_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `stock_sync_items`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `stock_sync_items` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `stock_sync_run_id` bigint(20) unsigned NOT NULL,
+  `stock_sync_supplier_id` bigint(20) unsigned NOT NULL,
+  `row_number` int(10) unsigned NOT NULL DEFAULT 0,
+  `match_key` varchar(64) NOT NULL DEFAULT '',
+  `barcode` varchar(64) NOT NULL DEFAULT '',
+  `vendor_code` varchar(64) NOT NULL DEFAULT '',
+  `name` varchar(255) NOT NULL DEFAULT '',
+  `brand` varchar(100) NOT NULL DEFAULT '',
+  `color` varchar(100) NOT NULL DEFAULT '',
+  `size` varchar(50) NOT NULL DEFAULT '',
+  `price` decimal(15,4) NOT NULL DEFAULT 0.0000,
+  `price_opt` decimal(15,4) NOT NULL DEFAULT 0.0000,
+  `quantity` int(10) unsigned NOT NULL DEFAULT 0,
+  `catalogue_product_id` bigint(20) unsigned DEFAULT NULL,
+  `catalogue_product_variant_id` bigint(20) unsigned DEFAULT NULL,
+  `used_variant_id` bigint(20) unsigned DEFAULT NULL,
+  `used_price` decimal(15,4) NOT NULL DEFAULT 0.0000,
+  `status` varchar(16) NOT NULL DEFAULT 'unmatched',
+  `message` varchar(255) NOT NULL DEFAULT '',
+  PRIMARY KEY (`id`),
+  KEY `stock_sync_items_stock_sync_run_id_foreign` (`stock_sync_run_id`),
+  KEY `stock_sync_items_catalogue_product_id_foreign` (`catalogue_product_id`),
+  KEY `stock_sync_items_used_variant_id_foreign` (`used_variant_id`),
+  KEY `stock_sync_items_supplier_key` (`stock_sync_supplier_id`,`match_key`),
+  KEY `stock_sync_items_variant` (`catalogue_product_variant_id`),
+  CONSTRAINT `stock_sync_items_catalogue_product_id_foreign` FOREIGN KEY (`catalogue_product_id`) REFERENCES `catalogue_products` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `stock_sync_items_catalogue_product_variant_id_foreign` FOREIGN KEY (`catalogue_product_variant_id`) REFERENCES `catalogue_product_variants` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `stock_sync_items_stock_sync_run_id_foreign` FOREIGN KEY (`stock_sync_run_id`) REFERENCES `stock_sync_runs` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `stock_sync_items_stock_sync_supplier_id_foreign` FOREIGN KEY (`stock_sync_supplier_id`) REFERENCES `stock_sync_suppliers` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `stock_sync_items_used_variant_id_foreign` FOREIGN KEY (`used_variant_id`) REFERENCES `catalogue_product_variants` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `stock_sync_runs`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `stock_sync_runs` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `stock_sync_supplier_id` bigint(20) unsigned NOT NULL,
+  `mode` varchar(16) NOT NULL DEFAULT 'preview',
+  `source_type` varchar(16) NOT NULL DEFAULT 'upload',
+  `file_name` varchar(255) NOT NULL DEFAULT '',
+  `status` varchar(16) NOT NULL DEFAULT 'running',
+  `rows_total` int(10) unsigned NOT NULL DEFAULT 0,
+  `rows_valid` int(10) unsigned NOT NULL DEFAULT 0,
+  `rows_matched` int(10) unsigned NOT NULL DEFAULT 0,
+  `rows_unmatched` int(10) unsigned NOT NULL DEFAULT 0,
+  `rows_ambiguous` int(10) unsigned NOT NULL DEFAULT 0,
+  `skus_stock` int(10) unsigned NOT NULL DEFAULT 0,
+  `skus_price` int(10) unsigned NOT NULL DEFAULT 0,
+  `skus_used` int(10) unsigned NOT NULL DEFAULT 0,
+  `skus_zeroed` int(10) unsigned NOT NULL DEFAULT 0,
+  `user_id` bigint(20) unsigned DEFAULT NULL,
+  `error` text DEFAULT NULL,
+  `started_at` datetime NOT NULL,
+  `finished_at` datetime DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `stock_sync_runs_user_id_foreign` (`user_id`),
+  KEY `stock_sync_runs_stock_sync_supplier_id_started_at_index` (`stock_sync_supplier_id`,`started_at`),
+  CONSTRAINT `stock_sync_runs_stock_sync_supplier_id_foreign` FOREIGN KEY (`stock_sync_supplier_id`) REFERENCES `stock_sync_suppliers` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `stock_sync_runs_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `stock_sync_suppliers`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `stock_sync_suppliers` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `code` varchar(32) NOT NULL,
+  `name` varchar(255) NOT NULL DEFAULT '',
+  `is_enabled` tinyint(1) NOT NULL DEFAULT 1,
+  `sort` int(10) unsigned NOT NULL DEFAULT 0,
+  `source_type` varchar(16) NOT NULL DEFAULT 'upload',
+  `source_path` varchar(255) NOT NULL DEFAULT '',
+  `source_url` varchar(255) NOT NULL DEFAULT '',
+  `media_url` varchar(255) NOT NULL DEFAULT '',
+  `auth_type` varchar(16) NOT NULL DEFAULT 'none',
+  `auth_login` varchar(255) NOT NULL DEFAULT '',
+  `auth_password` text DEFAULT NULL,
+  `auth_url` varchar(255) NOT NULL DEFAULT '',
+  `auth_extra` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`auth_extra`)),
+  `sheet_index` int(10) unsigned NOT NULL DEFAULT 0,
+  `skip_rows` int(10) unsigned NOT NULL DEFAULT 0,
+  `column_map` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`column_map`)),
+  `brands` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`brands`)),
+  `variant_rules` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`variant_rules`)),
+  `price_multiplier` decimal(15,6) NOT NULL DEFAULT 1.000000,
+  `price_round` int(10) unsigned NOT NULL DEFAULT 0,
+  `default_quantity` int(10) unsigned NOT NULL DEFAULT 0,
+  `update_price` tinyint(1) NOT NULL DEFAULT 1,
+  `update_stock` tinyint(1) NOT NULL DEFAULT 1,
+  `zero_missing` tinyint(1) NOT NULL DEFAULT 1,
+  `used_update` tinyint(1) NOT NULL DEFAULT 1,
+  `used_multiplier` decimal(15,6) NOT NULL DEFAULT 0.700000,
+  `used_round` int(10) unsigned NOT NULL DEFAULT 100,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `stock_sync_suppliers_code_unique` (`code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `suppliers`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1851,17 +1958,20 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1,'0001_01_01_0000
 (142,'2026_10_24_000001_let_order_notices_hold_account_letters',1),
 (143,'2026_10_24_000002_add_item_name_to_catalogue_product_translations',1),
 (144,'2026_10_24_000003_create_order_number_lock',1),
-(145,'2026_10_26_000001_add_stock_to_catalogue_product_variants',1);
+(145,'2026_10_26_000001_add_stock_to_catalogue_product_variants',1),
+(146,'2026_10_26_000002_create_stock_sync_suppliers',1),
+(147,'2026_10_26_000003_create_stock_sync_runs',1),
+(148,'2026_10_26_000004_create_stock_sync_items',1);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
 
 SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 /*!40000 ALTER TABLE `board_marks` DISABLE KEYS */;
-INSERT INTO `board_marks` (`id`, `code`, `mark`, `name_uk`, `name_ru`, `created_at`, `updated_at`) VALUES (1,'start','З','видано (перший день броні)','выдано (первый день брони)','2026-10-26 11:25:35','2026-10-26 11:25:35'),
-(2,'end','С','здано (останній день броні)','сдано (последний день брони)','2026-10-26 11:25:35','2026-10-26 11:25:35'),
-(3,'verbal','УБ','усна бронь','устная бронь','2026-10-26 11:25:35','2026-10-26 11:25:35'),
-(4,'pinned','П','річ закріплено за бронню, але ще не видано (пунктирна рамка)','вещь закреплена за бронью, но ещё не выдана (пунктирная рамка)','2026-10-26 11:25:35','2026-10-26 11:25:35');
+INSERT INTO `board_marks` (`id`, `code`, `mark`, `name_uk`, `name_ru`, `created_at`, `updated_at`) VALUES (1,'start','З','видано (перший день броні)','выдано (первый день брони)','2026-10-26 22:08:42','2026-10-26 22:08:42'),
+(2,'end','С','здано (останній день броні)','сдано (последний день брони)','2026-10-26 22:08:42','2026-10-26 22:08:42'),
+(3,'verbal','УБ','усна бронь','устная бронь','2026-10-26 22:08:42','2026-10-26 22:08:42'),
+(4,'pinned','П','річ закріплено за бронню, але ще не видано (пунктирна рамка)','вещь закреплена за бронью, но ещё не выдана (пунктирная рамка)','2026-10-26 22:08:42','2026-10-26 22:08:42');
 /*!40000 ALTER TABLE `board_marks` ENABLE KEYS */;
 COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
@@ -1875,8 +1985,8 @@ SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
 
 SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 /*!40000 ALTER TABLE `roles` DISABLE KEYS */;
-INSERT INTO `roles` (`code`, `name`, `is_builtin`, `created_at`, `updated_at`) VALUES ('catalogue_only','Лише каталог',0,'2026-10-26 11:25:35','2026-10-26 11:25:35'),
-('full_access','Повний доступ',1,'2026-10-26 11:25:35','2026-10-26 11:25:35');
+INSERT INTO `roles` (`code`, `name`, `is_builtin`, `created_at`, `updated_at`) VALUES ('catalogue_only','Лише каталог',0,'2026-10-26 22:08:42','2026-10-26 22:08:42'),
+('full_access','Повний доступ',1,'2026-10-26 22:08:42','2026-10-26 22:08:42');
 /*!40000 ALTER TABLE `roles` ENABLE KEYS */;
 COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
@@ -1890,27 +2000,27 @@ SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
 
 SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 /*!40000 ALTER TABLE `rental_shop_setting_translations` DISABLE KEYS */;
-INSERT INTO `rental_shop_setting_translations` (`id`, `rental_shop_setting_id`, `locale`, `name`, `created_at`, `updated_at`) VALUES (1,1,'ru','Туристический прокат Mandrivnyk','2026-10-26 11:25:35','2026-10-26 11:25:35');
+INSERT INTO `rental_shop_setting_translations` (`id`, `rental_shop_setting_id`, `locale`, `name`, `created_at`, `updated_at`) VALUES (1,1,'ru','Туристический прокат Mandrivnyk','2026-10-26 22:08:41','2026-10-26 22:08:41');
 /*!40000 ALTER TABLE `rental_shop_setting_translations` ENABLE KEYS */;
 COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
 
 SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 /*!40000 ALTER TABLE `order_status_labels` DISABLE KEYS */;
-INSERT INTO `order_status_labels` (`id`, `code`, `name_uk`, `name_ru`, `color`, `icon`, `sort_order`, `created_at`, `updated_at`) VALUES (1,'request','Заявка','Заявка','gray',NULL,1,'2026-10-26 11:25:35','2026-10-26 11:25:35'),
-(2,'processing','У роботі','В работе','gray',NULL,2,'2026-10-26 11:25:35','2026-10-26 11:25:35'),
-(3,'verbal','Підтверджено по телефону','Подтверждено по телефону','gray',NULL,3,'2026-10-26 11:25:35','2026-10-26 11:25:35'),
-(4,'paid','Оплачена бронь','Оплаченная бронь','gray',NULL,4,'2026-10-26 11:25:35','2026-10-26 11:25:35'),
-(5,'issued','Видано','Выдано','gray',NULL,5,'2026-10-26 11:25:35','2026-10-26 11:25:35'),
-(6,'shipped','Відправлено','Отправлено','gray',NULL,6,'2026-10-26 11:25:35','2026-10-26 11:25:35'),
-(7,'returned','Здано','Сдано','gray',NULL,7,'2026-10-26 11:25:35','2026-10-26 11:25:35');
+INSERT INTO `order_status_labels` (`id`, `code`, `name_uk`, `name_ru`, `color`, `icon`, `sort_order`, `created_at`, `updated_at`) VALUES (1,'request','Заявка','Заявка','gray',NULL,1,'2026-10-26 22:08:41','2026-10-26 22:08:41'),
+(2,'processing','У роботі','В работе','gray',NULL,2,'2026-10-26 22:08:41','2026-10-26 22:08:41'),
+(3,'verbal','Підтверджено по телефону','Подтверждено по телефону','gray',NULL,3,'2026-10-26 22:08:41','2026-10-26 22:08:41'),
+(4,'paid','Оплачена бронь','Оплаченная бронь','gray',NULL,4,'2026-10-26 22:08:41','2026-10-26 22:08:41'),
+(5,'issued','Видано','Выдано','gray',NULL,5,'2026-10-26 22:08:41','2026-10-26 22:08:41'),
+(6,'shipped','Відправлено','Отправлено','gray',NULL,6,'2026-10-26 22:08:41','2026-10-26 22:08:41'),
+(7,'returned','Здано','Сдано','gray',NULL,7,'2026-10-26 22:08:41','2026-10-26 22:08:41');
 /*!40000 ALTER TABLE `order_status_labels` ENABLE KEYS */;
 COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
 
 SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 /*!40000 ALTER TABLE `rental_shop_settings` DISABLE KEYS */;
-INSERT INTO `rental_shop_settings` (`id`, `phone`, `sender_email`, `hours_mode`, `hours_days`, `hours_from`, `hours_to`, `order_number_format`, `created_at`, `updated_at`, `deposit_document_percent`, `deposit_documents`, `deposit_forms`, `term_format`, `term_days_place`, `list_grid`, `term_tones`, `term_repeat`, `weekend_enabled`) VALUES (1,'тел. 093 662 49 36','shop@mandrivnyk.kiev.ua','days','[1,2,3,4,5]','10:00','19:00','#100{$order.id}','2026-10-26 11:25:35','2026-10-26 11:25:35',50,'[\"Водійські права\",\"Закордонний паспорт (біометричний)\"]','[\"Готівка\",\"Переказ на рахунок\"]','year_once','under','rows',1,'each',1);
+INSERT INTO `rental_shop_settings` (`id`, `phone`, `sender_email`, `hours_mode`, `hours_days`, `hours_from`, `hours_to`, `order_number_format`, `created_at`, `updated_at`, `deposit_document_percent`, `deposit_documents`, `deposit_forms`, `term_format`, `term_days_place`, `list_grid`, `term_tones`, `term_repeat`, `weekend_enabled`) VALUES (1,'тел. 093 662 49 36','shop@mandrivnyk.kiev.ua','days','[1,2,3,4,5]','10:00','19:00','#100{$order.id}','2026-10-26 22:08:41','2026-10-26 22:08:41',50,'[\"Водійські права\",\"Закордонний паспорт (біометричний)\"]','[\"Готівка\",\"Переказ на рахунок\"]','year_once','under','rows',1,'each',1);
 /*!40000 ALTER TABLE `rental_shop_settings` ENABLE KEYS */;
 COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
