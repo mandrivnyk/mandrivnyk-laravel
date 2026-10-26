@@ -378,6 +378,8 @@
 | P-460 Фільтри по характеристиках | in progress | porter |
 | P-473 Зайві підкреслення | in progress | porter |
 | P-474 Інші три строки в рядку | in progress | porter |
+| P-483 Нове не продається | in progress | porter |
+| P-496 Швидкість збірки | in progress | porter |
 | P-480 Блок порівняння | review | porter |
 | P-482 Кошик бере неорендне | review | porter |
 

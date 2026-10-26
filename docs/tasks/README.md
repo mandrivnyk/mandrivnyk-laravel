@@ -537,7 +537,7 @@
 | P-480 | [Блок порівняння](P-480-the-comparison-block-stayed-named.md) | porter | review |
 | P-481 | [Порожня кнопка завелика](P-481-an-empty-section-button-is-as-tall.md) | porter | done |
 | P-482 | [Кошик бере неорендне](P-482-the-cart-takes-what-is-not-rented.md) | porter | review |
-| P-483 | [Нове не продається](P-483-new-is-not-for-sale.md) | porter | todo |
+| P-483 | [Нове не продається](P-483-new-is-not-for-sale.md) | porter | in progress |
 | P-484 | [Аналіз stocksync](P-484-porting-the-stock-sync.md) | — | todo |
 | P-485 | [Схема stocksync](P-485-the-schema-of-the-stock-sync.md) | porter | todo |
 | P-486 | [Читачі прайсів](P-486-reading-a-suppliers-price-list.md) | porter | todo |
