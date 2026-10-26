@@ -6,7 +6,7 @@ ID:           P-495
 Ярлик:        Час тестів на екрані
 Мета:         Видно, скільки часу картка справді забрала на прогонах тестів.
 Вид:          функція
-Віха:         інструменти
+Віха:         процес
 Контекст:     app/Filament/Pages/Development.php:98 — екран читає картки з
               `development.tasks_dir` і файл дат (`dates_file` = docs/tasks/DATES.tsv,
               `dates_file_fresh` = storage/app/task-dates.tsv);
