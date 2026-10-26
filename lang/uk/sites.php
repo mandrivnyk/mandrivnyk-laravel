@@ -81,6 +81,10 @@ return [
         'empty' => 'У кошику поки нічого немає.',
         'continue' => 'Продовжити вибір',
         'invalid' => 'Перевірте дати й кількість.',
+        // P-509: changing the quantity of a line sends `line` and `quantity` only, so the refusal names the
+        // quantity and nothing else. `invalid` above stays word for word: `add` still says it, and there the
+        // dates are real fields of the request.
+        'check_quantity' => 'Перевірте кількість.',
         // P-482: the dates and the quantity are not the cause here, and the thing not being let out is.
         'not_rentable' => 'Цю річ напрокат не здають, тож у кошику її немає. Менеджер підкаже, чи є щось подібне.',
         'item' => 'Товар',

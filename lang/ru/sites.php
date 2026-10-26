@@ -81,6 +81,10 @@ return [
         'empty' => 'В корзине пока ничего нет.',
         'continue' => 'Продолжить выбор',
         'invalid' => 'Проверьте даты и количество.',
+        // P-509: changing the quantity of a line sends `line` and `quantity` only, so the refusal names the
+        // quantity and nothing else. `invalid` above stays word for word: `add` still says it, and there the
+        // dates are real fields of the request.
+        'check_quantity' => 'Проверьте количество.',
         // P-482: the dates and the quantity are not the cause here, and the thing not being let out is.
         'not_rentable' => 'Эту вещь напрокат не сдают, поэтому в корзине её нет. Менеджер подскажет, есть ли что-то похожее.',
         'item' => 'Товар',

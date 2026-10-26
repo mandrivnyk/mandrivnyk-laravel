@@ -55,6 +55,7 @@ class CartController extends StorefrontController
             'saleTaken' => (bool) $request->session()->get('cart_sale_taken', false),
             'invalid' => (bool) $request->session()->get('cart_invalid', false),
             'notRentable' => (bool) $request->session()->get('cart_not_rentable', false),
+            'quantityInvalid' => (bool) $request->session()->get('cart_quantity_invalid', false),
             'datesCorrected' => $request->session()->get('cart_dates_corrected'),
             'datesRefused' => $request->session()->get('cart_dates_refused'),
             'cartUrl' => StorefrontUrl::path(app()->getLocale(), 'cart'),
@@ -180,9 +181,16 @@ class CartController extends StorefrontController
 
         if ($valid) {
             (new CartStore($request->session()))->setQuantity((string) $request->input('line'), (int) $request->input('quantity'));
+
+            return $this->back($request, false);
         }
 
-        return $this->back($request, ! $valid);
+        // P-509: this request carries `line` and `quantity` and NOTHING else, so "check the dates and the
+        // quantity" sends a person to look for a mistake in a field they never filled in. The behaviour is
+        // untouched - a wrong quantity is still not applied - only the sentence is its own.
+        $request->session()->flash('cart_quantity_invalid', true);
+
+        return $this->back($request, false);
     }
 
     public function remove(Request $request): RedirectResponse

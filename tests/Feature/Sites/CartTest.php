@@ -125,6 +125,34 @@ class CartTest extends TestCase
         $this->assertStringNotContainsString('class="cart__invalid"', $this->cart(), 'the message is shown once');
     }
 
+    /**
+     * P-509, the owner's decision of 26.10: the third and last branch of one untrue sentence. `update` carries
+     * `line` and `quantity` and nothing else, so it says so - and `sites.cart.invalid` stays where the dates
+     * are real fields of the request.
+     */
+    public function test_a_wrong_quantity_is_told_about_the_quantity_and_the_dates_keep_their_own_sentence(): void
+    {
+        $this->add('cart-tent', '2031-03-04', '2031-03-07', 2);
+        $line = $this->lineIds($this->cart())[0];
+
+        foreach ([0, -3, 'many'] as $quantity) {
+            $this->post($this->at('/cart/update/'), ['line' => $line, 'quantity' => $quantity])->assertRedirect($this->at('/cart/'));
+            $page = $this->cart();
+            $this->assertStringContainsString('Перевірте кількість.', $page, (string) $quantity);
+            $this->assertStringNotContainsString('Перевірте дати й кількість.', $page, (string) $quantity.': the request has no dates in it');
+            $this->assertStringContainsString('value="2"', $page, 'and the quantity is still what it was');
+        }
+
+        $this->post($this->at('/ru/cart/update/'), ['line' => $line, 'quantity' => 0]);
+        $this->assertStringContainsString('Проверьте количество.', $this->cart('/ru'));
+
+        // The dates sentence is untouched where it is true: `add` carries dates, and a backwards period is its business.
+        $this->add('cart-tent', '2031-03-10', '2031-03-04', 1);
+        $page = $this->cart();
+        $this->assertStringContainsString('Перевірте дати й кількість.', $page);
+        $this->assertStringNotContainsString('Перевірте кількість.', $page);
+    }
+
     public function test_an_unpublished_product_is_not_added(): void
     {
         $this->product('cart-hidden', published: false);
