@@ -561,9 +561,9 @@
 | P-504 | [Кеш таблиць на 4000](P-504-the-table-cache-goes-to-four-thousand.md) | porter | done |
 | P-505 | [Дошка і правило 23](P-505-the-board-writes-while-one-card-is-unexplained.md) | porter | done |
 | P-506 | [Примітка перевідкриття окремо](P-506-the-reopen-note-moves-into-a-field-of-its-own.md) | porter | done |
-| P-507 | [Один перелік купівлі](P-507-one-list-of-variants-with-one-buy-button.md) | porter | todo |
-| P-508 | [Калькулятор як картка](P-508-the-rental-block-becomes-a-card.md) | porter | todo |
-| P-509 | [Відмова на зміну кількості](P-509-the-quantity-refusal-names-the-quantity.md) | porter | todo |
+| P-507 | [Один перелік купівлі](P-507-one-list-of-variants-with-one-buy-button.md) | porter | review |
+| P-508 | [Калькулятор як картка](P-508-the-rental-block-becomes-a-card.md) | porter | review |
+| P-509 | [Відмова на зміну кількості](P-509-the-quantity-refusal-names-the-quantity.md) | porter | review |
 | P-510 | [Денні звіти](P-510-the-daily-report-and-its-instrument.md) | porter | todo |
 
 ## Порядок роботи
