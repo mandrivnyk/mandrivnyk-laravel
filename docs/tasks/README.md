@@ -551,7 +551,7 @@
 | P-494 | [Оренда без вибору варіанта](P-494-renting-without-choosing-a-variant.md) | porter | todo |
 | P-495 | [Час тестів на екрані](P-495-the-measured-test-time-on-the-screen.md) | porter | todo |
 | P-496 | [Швидкість збірки](P-496-three-levers-on-the-suite.md) | porter | review |
-| P-497 | [Дамп схеми](P-497-the-schema-dump-against-the-ddl-queue.md) | porter | todo |
+| P-497 | [Дамп схеми](P-497-the-schema-dump-against-the-ddl-queue.md) | porter | review |
 
 ## Порядок роботи
 
