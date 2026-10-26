@@ -563,6 +563,7 @@
 | P-506 | [Примітка перевідкриття окремо](P-506-the-reopen-note-moves-into-a-field-of-its-own.md) | porter | review |
 | P-507 | [Один перелік купівлі](P-507-one-list-of-variants-with-one-buy-button.md) | porter | todo |
 | P-508 | [Калькулятор як картка](P-508-the-rental-block-becomes-a-card.md) | porter | todo |
+| P-509 | [Відмова на зміну кількості](P-509-the-quantity-refusal-names-the-quantity.md) | porter | todo |
 
 ## Порядок роботи
 
