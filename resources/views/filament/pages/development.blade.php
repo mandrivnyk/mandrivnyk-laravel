@@ -422,7 +422,7 @@
                  docblock: they are measurements of runs that happened once, on a named day, against a tree that has
                  moved. Each carries that date and the card that holds its proof. Nothing here is read live. --}}
             <section class="dev-standing-suite" data-suite-optimisation>
-                <h2 class="dev-title">Швидкість збірки: що з нею робили</h2>
+                <h2 class="dev-title">Ціна повної збірки: що з нею робили</h2>
                 <p class="dev-muted">
                     Повна збірка — ворота перед кожним пушем, тож її ціна множиться на кожен пуш. Усе нижче зміряно
                     <strong>{{ \App\Support\Project\SuiteOptimisation::MEASURED }}</strong>, і це <em>заміри</em>, а не
@@ -434,9 +434,26 @@
                 <p class="dev-muted" data-suite-total>
                     Разом: <strong>{{ \App\Support\Project\SuiteOptimisation::before() }} с</strong> &rarr;
                     <strong>{{ \App\Support\Project\SuiteOptimisation::after() }} с</strong>,
-                    тобто мінус {{ \App\Support\Project\SuiteOptimisation::savedPercent() }} %.
+                    тобто на {{ \App\Support\Project\SuiteOptimisation::saved() }} секунд коротше.
                 </p>
 
+                <h3 class="dev-title dev-title-sub">З чого починали</h3>
+                <p class="dev-muted" data-suite-origin>
+                    Найраніший прогін, що лишив по собі рядок у журналі —
+                    <strong>{{ \App\Support\Project\SuiteOptimisation::ORIGIN_DATE }}</strong>:
+                    {{ \App\Support\Project\SuiteOptimisation::ORIGIN_TESTS }} тестів за
+                    {{ \App\Support\Project\SuiteOptimisation::ORIGIN_SECONDS }} с. Сьогодні тестів
+                    {{ \App\Support\Project\SuiteOptimisation::TESTS_NOW }} — майже вдвічі більше — за
+                    {{ \App\Support\Project\SuiteOptimisation::after() }} с. Що було до того рядка, ніхто не міряв,
+                    і цей блок цього не вигадує.
+                </p>
+                <ul class="dev-list" data-suite-earlier>
+                    @foreach (\App\Support\Project\SuiteOptimisation::earlier() as $step)
+                        <li data-suite-earlier-card="{{ $step['card'] }}"><strong>{{ $step['title'] }}.</strong> {{ $step['text'] }} <span class="dev-muted">({{ $step['card'] }})</span></li>
+                    @endforeach
+                </ul>
+
+                <h3 class="dev-title dev-title-sub">Чотири щаблі одного дня</h3>
                 <ol class="dev-list">
                     @foreach (\App\Support\Project\SuiteOptimisation::stages() as $stage)
                         <li data-suite-stage="{{ $stage['card'] }}">
@@ -455,7 +472,7 @@
 
                 <h3 class="dev-title dev-title-sub">Знайдене дорогою, і воно важить більше за секунди</h3>
                 <p class="dev-muted">
-                    Робота йшла по швидкість. Найцінніше з неї — те, на що наткнулись, шукаючи інше: жодна з цих вад не
+                    Робота йшла по секунди. Найцінніше з неї — те, на що наткнулись, шукаючи інше: жодна з цих вад не
                     червонила збірку, і жодну не видно з самого коду.
                 </p>
                 <ul class="dev-list" data-suite-aside>

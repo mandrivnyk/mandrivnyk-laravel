@@ -21,6 +21,47 @@ final class SuiteOptimisation
     public const MEASURED = '2026-10-26';
 
     /**
+     * The earliest line the run log holds, which is where this story starts: everything before it is
+     * unmeasured, and the card says so rather than guessing. The suite has roughly DOUBLED in tests
+     * since, which is why the seconds of then and of now are shown with their test counts beside them.
+     */
+    public const ORIGIN_DATE = '2026-10-12';
+
+    public const ORIGIN_SECONDS = 152;
+
+    public const ORIGIN_TESTS = 2694;
+
+    public const TESTS_NOW = 4596;
+
+    /**
+     * What was done BEFORE the day of the four stages below. These are not part of that chain - they were
+     * measured against other trees with other test counts - so they carry no seconds of their own here:
+     * the card named in each holds its own figures.
+     *
+     * @return list<array{card: string, title: string, text: string}>
+     */
+    public static function earlier(): array
+    {
+        return [
+            [
+                'card' => 'P-201',
+                'title' => 'Збірку вперше зміряли, а не оцінили',
+                'text' => 'Доти «довго» було враженням. Картка зміряла, де прогін витрачає час, і перенесла тестовий сервер у памʼять: tmpfs замість диска, `innodb-flush-log-at-trx-commit=0`, без подвійного запису. Диск перестав диктувати ціну.',
+            ],
+            [
+                'card' => 'P-245',
+                'title' => 'Чотири процеси були зміряні на диску',
+                'text' => 'Число процесів лишилось від заміру на диску — а машина вже була інша. Переміряли на базі в памʼяті й перейшли з чотирьох на шість. Саме це шість і простояло потім 187 повних збірок, поки його не переміряли знову.',
+            ],
+            [
+                'card' => 'CLAUDE.md',
+                'title' => 'Повна збірка перестала бути кроком кожної правки',
+                'text' => 'Рішення власника 26.10: збірка ганялась ТРИЧІ на картку (агент, зведення, ворота) — 11–12 хвилин, із яких дві третини не додавали нічого. Лишились одні ворота перед пушем, а під час картки — тека картки плюс постійний набір. Це найбільший виграш дня, і він не в секундах прогону, а в тому, скільки разів його ганяти.',
+            ],
+        ];
+    }
+
+    /**
      * Each stage: what was wrong, what was done, what it cost before and after, and the card
      * that carries the measurement. `seconds` is the full suite through tools/verify.sh.
      *
@@ -41,7 +82,7 @@ final class SuiteOptimisation
             [
                 'card' => 'P-497',
                 'title' => 'Кожен воркер переживав усю історію проєкту',
-                'problem' => 'Стеля була не в ядрах: 20 одночасних migrate:fresh коштували 24,8 с проти 2,2 с для однієї. Воркери стояли в спільній черзі за DDL, і на 20 воркерах 85 % усіх тестів ставали повільнішими, ніж на 6.',
+                'problem' => 'Стеля була не в ядрах: 20 одночасних migrate:fresh коштували 24,8 с проти 2,2 с для однієї. Воркери стояли в спільній черзі за DDL, і на 20 воркерах 3 096 тестів із 3 631 ставали повільнішими, ніж на 6.',
                 'done' => 'Підсумкова схема одним файлом: 87 CREATE замість 87 CREATE плюс 188 ALTER історії. Черга впала вдесятеро — до 2,5 с.',
                 'before' => 107,
                 'after' => 89,
@@ -59,11 +100,11 @@ final class SuiteOptimisation
             [
                 'card' => 'P-499',
                 'title' => 'Покинуті бази, яких ніхто не рахував',
-                'problem' => 'Невдалий прогін лишає свої бази навмисно (P-253: саме в них треба дивитись), і за день їх набігає сотня з гаком. На 168 базах сховище було забите на 55 %, і та сама збірка коштувала 96 секунд замість 71.',
+                'problem' => 'Невдалий прогін лишає свої бази навмисно (P-253: саме в них треба дивитись), і за день їх набігає сотня з гаком. На 168 базах сховище тримало 2,2 ГБ із чотирьох, і та сама збірка коштувала 96 секунд замість 71.',
                 'done' => 'Поки прибирання робиться рукою; картка вимагає спершу розрізнити причину — тіснота сховища чи словник даних — і лише тоді ставити межу.',
                 'before' => 82,
                 'after' => 72,
-                'proof' => 'три прогони на 11 % сховища проти трьох на 55 %',
+                'proof' => 'три прогони на майже порожньому сховищі проти трьох на забитому',
             ],
         ];
     }
@@ -80,9 +121,14 @@ final class SuiteOptimisation
         return self::stages()[array_key_last(self::stages())]['after'];
     }
 
-    public static function savedPercent(): int
+    /**
+     * How many seconds shorter, NOT what share: DevelopmentStandingTest forbids this screen to put a
+     * percent in its own voice (only a card's text may), so that the board never drifts into saying
+     * "the project is N per cent done". An absolute figure is the sharper claim here anyway.
+     */
+    public static function saved(): int
     {
-        return (int) round((self::before() - self::after()) * 100 / self::before());
+        return self::before() - self::after();
     }
 
     /**
@@ -107,7 +153,7 @@ final class SuiteOptimisation
             ],
             [
                 'card' => 'P-498',
-                'text' => 'Два важелі зміряно й ВІДХИЛЕНО: `--functional` дає 8 %, але червоніє, а пакетування, що повертає зелений колір, з’їдає весь виграш. `--order-by=duration` працював би проти нас — PHPUnit сортує за зростанням, тож найдовший файл пішов би останнім.',
+                'text' => 'Два важелі зміряно й ВІДХИЛЕНО: `--functional` дає пʼять секунд, але червоніє, а пакетування, що повертає зелений колір, з’їдає весь виграш. `--order-by=duration` працював би проти нас — PHPUnit сортує за зростанням, тож найдовший файл пішов би останнім.',
             ],
         ];
     }

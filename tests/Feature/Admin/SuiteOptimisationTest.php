@@ -30,11 +30,20 @@ class SuiteOptimisationTest extends TestCase
             ->getContent();
     }
 
+    private function block(): string
+    {
+        $blade = (string) file_get_contents(resource_path('views/filament/pages/development.blade.php'));
+        $start = strpos($blade, 'data-suite-optimisation');
+        $this->assertNotFalse($start);
+
+        return substr($blade, $start, (int) strpos($blade, '</section>', $start) - $start);
+    }
+
     public function test_the_screen_tells_the_whole_story_stage_by_stage(): void
     {
         $html = $this->page();
 
-        $this->assertStringContainsString('Швидкість збірки: що з нею робили', $html);
+        $this->assertStringContainsString('Ціна повної збірки: що з нею робили', $html);
         $this->assertStringContainsString(SuiteOptimisation::MEASURED, $html, 'P-501: a typed measurement without its date is a number nobody can check.');
 
         foreach (SuiteOptimisation::stages() as $stage) {
@@ -47,6 +56,26 @@ class SuiteOptimisationTest extends TestCase
 
         foreach (SuiteOptimisation::byTheWay() as $aside) {
             $this->assertStringContainsString('data-suite-aside-card="'.$aside['card'].'"', $html);
+        }
+    }
+
+    public function test_the_story_starts_where_the_run_log_does(): void
+    {
+        $html = $this->page();
+
+        $this->assertStringContainsString(SuiteOptimisation::ORIGIN_DATE, $html, 'P-501: the beginning has to be dated, or it is a memory rather than a record.');
+        $this->assertStringContainsString((string) SuiteOptimisation::ORIGIN_TESTS, $html);
+        $this->assertStringContainsString((string) SuiteOptimisation::ORIGIN_SECONDS, $html);
+        $this->assertGreaterThan(
+            SuiteOptimisation::ORIGIN_TESTS,
+            SuiteOptimisation::TESTS_NOW,
+            'P-501: the seconds of then and of now are only comparable beside their test counts.'
+        );
+
+        foreach (SuiteOptimisation::earlier() as $step) {
+            $this->assertStringContainsString($step['title'], $html);
+            $this->assertStringContainsString($step['text'], $html);
+            $this->assertStringContainsString('data-suite-earlier-card="'.$step['card'].'"', $html);
         }
     }
 
@@ -69,15 +98,25 @@ class SuiteOptimisationTest extends TestCase
         $html = $this->page();
         $this->assertStringContainsString(SuiteOptimisation::before().' с', $html);
         $this->assertStringContainsString(SuiteOptimisation::after().' с', $html);
-        $this->assertStringContainsString('мінус '.SuiteOptimisation::savedPercent().' %', $html);
+        $this->assertStringContainsString('на '.SuiteOptimisation::saved().' секунд коротше', $html);
+        $this->assertSame(SuiteOptimisation::before() - SuiteOptimisation::after(), SuiteOptimisation::saved());
+    }
+
+    public function test_the_chapter_says_no_percent_in_the_screens_own_voice(): void
+    {
+        $block = $this->block();
+
+        $this->assertDoesNotMatchRegularExpression(
+            '/\\d\\s*%/u',
+            strip_tags($block),
+            'P-501: DevelopmentStandingTest forbids a percent in this screen\'s own voice - only a card\'s text may carry one, '
+            .'so that the board never drifts into saying how done the project is. Say the seconds instead.'
+        );
     }
 
     public function test_the_template_types_none_of_it_itself(): void
     {
-        $blade = (string) file_get_contents(resource_path('views/filament/pages/development.blade.php'));
-        $start = strpos($blade, 'data-suite-optimisation');
-        $this->assertNotFalse($start);
-        $block = substr($blade, $start, (int) strpos($blade, '</section>', $start) - $start);
+        $block = $this->block();
 
         foreach (SuiteOptimisation::stages() as $stage) {
             foreach ([$stage['before'], $stage['after']] as $second) {
