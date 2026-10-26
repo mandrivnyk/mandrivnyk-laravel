@@ -376,6 +376,29 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 @media (max-width: 767px) { .seo-landing__actions .btn { width: 100%; } }
 
 /* ---- P-340: the rental calculator on the product page ---- */
+/* ---- P-459 (owner's return, 25.10): the three tabs of a product page. Radio + CSS, no library and no script
+   (ADR 0033): the radios are off-screen but focusable, the labels are the tabs, and the checked radio shows its
+   panel. With CSS off all three panels simply show one under another - the content is always in the markup. */
+.tabs { margin: 24px 0; }
+.tabs__radio { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.tabs__strip { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid #d8e1d5; }
+.tabs__tab { padding: 10px 16px; border: 1px solid transparent; border-bottom: 0; border-radius: 10px 10px 0 0; color: #2e7d32; font-weight: 600; cursor: pointer; }
+.tabs__tab:hover { background: #f7faf6; }
+.tabs__panel { padding: 16px 0 0; }
+#tab-overview:checked ~ .tabs__strip label[for="tab-overview"],
+#tab-specs:checked ~ .tabs__strip label[for="tab-specs"],
+#tab-reviews:checked ~ .tabs__strip label[for="tab-reviews"] { border-color: #d8e1d5; background: #ffffff; color: #222222; margin-bottom: -1px; }
+.tabs__radio:focus-visible ~ .tabs__strip label[for="tab-overview"],
+#tab-specs.tabs__radio:focus-visible ~ .tabs__strip label[for="tab-specs"],
+#tab-reviews.tabs__radio:focus-visible ~ .tabs__strip label[for="tab-reviews"] { outline: 2px solid #253345; outline-offset: 2px; }
+.tabs__panel--specs, .tabs__panel--reviews { display: none; }
+#tab-specs:checked ~ .tabs__panel--overview, #tab-reviews:checked ~ .tabs__panel--overview { display: none; }
+#tab-specs:checked ~ .tabs__panel--specs, #tab-reviews:checked ~ .tabs__panel--reviews { display: block; }
+.product-why { margin: 16px 0 0; padding: 0; list-style: none; }
+.product-why li { margin: 0 0 8px; padding-left: 14px; border-left: 3px solid #d8e1d5; color: #333333; font-size: 14px; }
+.product-why strong { color: #222222; }
+.attributes-more__link { display: inline-block; margin: 8px 0 0; color: #2e7d32; font-size: 14px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
+
 /* ---- P-508: the rental block is a CARD - the structure of the owner's mock-up of 26.10, in the colours of this
    site. The mock-up is blue; the storefront is green (#3f8237 on the button, #f7faf6 tinted, #d8e1d5 and #eeeeee
    borders), and the owner confirmed that day that the palette stays ours, so not one colour of the mock-up is here.
@@ -629,7 +652,7 @@ main button[type="submit"]:hover, main button[type="submit"]:focus, .btn:hover, 
 }
 
 /* P-459: the rest of the characteristics behind a <details> (no script); the second table sits flush under the first. */
-.attributes-more > summary { cursor: pointer; margin: 0 0 12px; color: #265f2c; font-weight: 600; }
+/* P-459 (owner's return): the <details> of the first pass gave way to the «Характеристики» tab; its link is `.attributes-more__link` above. */
 
 /* P-460: the filter of a category - a <details> (no script) over a GET form. Closed it is ONE line (34 px on a phone, measured by tests/Browser/CategoryFilterTest), open it is a grid of
    groups, one column on a phone. The summary carries the look of a control, because it is the only thing of the filter a visitor sees before he opens it. */

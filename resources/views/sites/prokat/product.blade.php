@@ -127,33 +127,78 @@
         <p class="tags">{{ __('sites.product.tags') }}: @foreach ($tags as $tag)@if ($tag['url'] !== null)<a href="{{ $tag['url'] }}">{{ $tag['name'] }}</a>@else{{ $tag['name'] }}@endif{{ $loop->last ? '' : ', ' }}@endforeach</p>
     @endif
 
-    {{-- P-446: the description follows the price and the calculator, not the other way round: a long text no longer pushes the price off the screen. --}}
-    @if ($description !== null)
-        <div class="product-description">{!! $description !!}</div>
-    @endif
-
+    {{-- P-459 (first pass, accepted): SEVEN rows on the first pass - production's number, and measured on our own
+         data (25.10: 186 of 198 products have characteristics, median 13 rows, 120 products above seven). The road to
+         the whole list is now the tab below, and it is a LABEL, so one tap opens that tab without a line of script. --}}
     @if ($attributes['rows'] !== [])
         <section class="attributes">
             <h2>{{ __('sites.product.attributes') }}</h2>
             @if ($attributes['type'] !== null)
                 <p class="product-type">{{ __('sites.product.type') }}: {{ $attributes['type'] }}</p>
             @endif
-            @php
-                // P-459: seven rows on the first pass (production's number); the rest behind a <details> that needs no script. Nothing is dropped.
-                $firstRows = array_slice($attributes['rows'], 0, 7);
-                $moreRows = array_slice($attributes['rows'], 7);
-            @endphp
-            @include('sites.prokat.partials.attribute-rows', ['rows' => $firstRows])
-            @if ($moreRows !== [])
-                <details class="attributes-more">
-                    <summary>{{ __('sites.product.attributes_all', ['count' => count($moreRows)]) }}</summary>
-                    @include('sites.prokat.partials.attribute-rows', ['rows' => $moreRows])
-                </details>
+            @include('sites.prokat.partials.attribute-rows', ['rows' => array_slice($attributes['rows'], 0, 7)])
+            @if (count($attributes['rows']) > 7)
+                <label class="attributes-more__link" for="tab-specs">{{ __('sites.product.attributes_all', ['count' => count($attributes['rows']) - 7]) }}</label>
             @endif
         </section>
     @elseif ($attributes['type'] !== null)
         <p class="product-type">{{ __('sites.product.type') }}: {{ $attributes['type'] }}</p>
     @endif
+
+    {{-- P-459 (the owner's return of 25.10): the three tabs of production's product page - Огляд, Характеристики,
+         Відгуки. Radio buttons and CSS, no library and no script (ADR 0033): the tabs work with JavaScript off,
+         and the content of ALL THREE is in the markup, so a search engine loses nothing (that is why it is not
+         loaded on demand). With CSS off every panel simply shows, one under another.
+
+         What is in «Огляд», and why: the short text and the description (what this thing IS) plus the four
+         explanations of HOW renting works - payment by days, pickup, Nova Poshta, the FAQ. Those four stand in
+         production right under the buying block, and they answer the questions a person asks before deciding;
+         the specifications are a reference, so they get a tab of their own, whole and uncut. --}}
+    <section class="tabs" id="product-tabs" aria-label="{{ __('sites.product.tabs') }}">
+        <input class="tabs__radio" type="radio" name="product-tab" id="tab-overview" checked>
+        <input class="tabs__radio" type="radio" name="product-tab" id="tab-specs">
+        <input class="tabs__radio" type="radio" name="product-tab" id="tab-reviews">
+        <div class="tabs__strip">
+            <label class="tabs__tab" for="tab-overview">{{ __('sites.product.tab_overview') }}</label>
+            <label class="tabs__tab" for="tab-specs">{{ __('sites.product.tab_specs') }}</label>
+            {{-- The count is zero and says so: the legacy has no reviews at all (P-445), and the FORM is not this
+                 card's work - it is moderation and spam, named as separate work. --}}
+            <label class="tabs__tab" for="tab-reviews">{{ __('sites.product.tab_reviews', ['count' => 0]) }}</label>
+        </div>
+
+        <div class="tabs__panel tabs__panel--overview">
+            @if ($description !== null)
+                <div class="product-description">{!! $description !!}</div>
+            @endif
+            {{-- P-459: the four explanations production prints under the buying block. The words are quoted from our
+                 own approved copy (the landing kits and the delivery words of P-390), not written here. --}}
+            <ul class="product-why">
+                <li><strong>{{ __('sites.product.why_pay') }}</strong> {{ __('sites.product.why_pay_text') }}</li>
+                <li><strong>{{ __('sites.product.why_pickup') }}</strong> {{ __('category_seo.pickup_address') }}</li>
+                <li><strong>{{ __('sites.product.why_post') }}</strong> {{ __('sites.product.why_post_text') }}</li>
+                <li><strong>{{ __('sites.product.why_faq') }}</strong> <a href="{{ \App\Modules\Sites\Support\StorefrontUrl::path(app()->getLocale(), (string) config('sites.landings.links.'.app()->getLocale().'.faq')) }}">{{ __('sites.product.why_faq_link') }}</a></li>
+            </ul>
+        </div>
+
+        <div class="tabs__panel tabs__panel--specs">
+            @if ($attributes['rows'] !== [])
+                @if ($attributes['type'] !== null)
+                    <p class="product-type">{{ __('sites.product.type') }}: {{ $attributes['type'] }}</p>
+                @endif
+                {{-- The WHOLE table here: the tab IS the road to the full list, so the <details> of the first pass
+                     is gone from it - and with it the oddity of hiding a single row behind a disclosure. --}}
+                @include('sites.prokat.partials.attribute-rows', ['rows' => $attributes['rows']])
+            @elseif ($attributes['type'] !== null)
+                <p class="product-type">{{ __('sites.product.type') }}: {{ $attributes['type'] }}</p>
+            @else
+                <p class="hint">{{ __('sites.product.attributes_none') }}</p>
+            @endif
+        </div>
+
+        <div class="tabs__panel tabs__panel--reviews">
+            <p class="hint">{{ __('sites.product.reviews_none') }}</p>
+        </div>
+    </section>
 
     {{-- P-339: production's seo-product-guide.html: one link to an article, picked per category (ProductGuide). --}}
     <aside class="seo-context-links seo-product-guide" aria-labelledby="seo-product-guide-title">

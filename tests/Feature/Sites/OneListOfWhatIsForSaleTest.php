@@ -55,6 +55,14 @@ class OneListOfWhatIsForSaleTest extends TestCase
         return (int) CatalogueProductVariant::query()->whereHas('product', fn ($q) => $q->where('slug', $slug))->where('condition', 'used')->firstOrFail()->id;
     }
 
+    /** P-459 put tab radios on the page, so what belongs to the purchase list is counted inside its own form. */
+    private function list(string $html): string
+    {
+        preg_match('~<form[^>]*class="sale-offers".*?</form>~s', $html, $m);
+
+        return $m[0] ?? '';
+    }
+
     public function test_the_page_lists_every_variant_once_under_the_calculator_with_one_button(): void
     {
         $this->sleepingBag();
@@ -90,7 +98,7 @@ class OneListOfWhatIsForSaleTest extends TestCase
 
         // the default is the first AVAILABLE row - the used piece here - and never just the first row
         $this->assertStringContainsString('value="'.$this->usedId().'" required  checked', $page);
-        $this->assertSame(1, substr_count($page, 'checked'));
+        $this->assertSame(1, substr_count($this->list($page), 'checked'), 'exactly one row of the list is checked');
     }
 
     public function test_with_nothing_available_the_list_stands_and_the_button_does_not(): void
@@ -103,8 +111,8 @@ class OneListOfWhatIsForSaleTest extends TestCase
 
         $this->assertSame(1, substr_count($page, 'class="sale-offers"'), 'the list is there');
         $this->assertSame(2, substr_count($page, 'type="radio" name="variant"'));
-        $this->assertStringNotContainsString('type="submit"', $page, 'a button that always refuses is worse than none');
-        $this->assertStringNotContainsString('checked', $page);
+        $this->assertStringNotContainsString('type="submit"', $this->list($page), 'a button that always refuses is worse than none');
+        $this->assertStringNotContainsString('checked', $this->list($page));
     }
 
     public function test_the_three_refusals_of_the_one_door_are_three_different_sentences(): void

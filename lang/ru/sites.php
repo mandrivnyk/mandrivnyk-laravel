@@ -199,6 +199,24 @@ return [
         'variant' => 'Вариант',
         // P-507: the legend of the ONE list of what can be bought, and the mark on a row that cannot be
         // chosen right now. The mark is its own key on purpose: `cart.new_taken` is a sentence about the CART.
+        // P-459 (owner's return of 25.10): the three tabs of production's product page, handwritten, no library
+        // and no script (radio + CSS). The reviews tab shows a COUNT and no form: the legacy has zero reviews
+        // (shop_product_reviews empty, measured in P-445), and a form is moderation and spam - separate work.
+        'tabs' => 'Закладки товара',
+        'tab_overview' => 'Обзор',
+        'tab_specs' => 'Характеристики',
+        'tab_reviews' => 'Отзывы (:count)',
+        'attributes_none' => 'Характеристики для этой вещи мы ещё не записали. Спросите по телефону — подскажем.',
+        'reviews_none' => 'Отзывов пока нет. Спросить об этой вещи можно по телефону.',
+        // The explanations block. Every sentence is QUOTED from our own approved copy - the landing kits
+        // (lang/*/landings.php, P-404) and the delivery words of P-390 - and not written for this card.
+        'why_pay' => 'Оплата только за дни проката',
+        'why_pay_text' => 'В тарифе указана стоимость аренды на 1, 2, 3 и больше дней, поэтому каждые следующие сутки дешевле предыдущих.',
+        'why_pickup' => 'Самовывоз',
+        'why_post' => 'Доставка Новой Почтой',
+        'why_post_text' => 'Отправим Новой Почтой в любой город Украины. После похода есть ещё один день, чтобы отправить снаряжение обратно.',
+        'why_faq' => 'Частые вопросы',
+        'why_faq_link' => 'Все ответы',
         'buy_choice' => 'Что купить',
         'not_for_sale' => 'Сейчас купить нельзя',
         'state_new' => 'Новый',
