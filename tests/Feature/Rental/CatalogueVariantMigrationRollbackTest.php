@@ -53,6 +53,8 @@ class CatalogueVariantMigrationRollbackTest extends TestCase
         // P-184: changes `order_items` after it is created, so it goes down with it
         // (left out, the re-created table stayed NOT NULL while this was marked as run).
         '2026_10_02_000001_make_order_catalogue_keys_nullable',
+        // P-483: adds `stock` to `catalogue_product_variants`, which goes down with it.
+        '2026_10_26_000001_add_stock_to_catalogue_product_variants',
     ];
 
     private const TABLES = [

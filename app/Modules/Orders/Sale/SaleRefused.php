@@ -25,4 +25,16 @@ final class SaleRefused extends InvalidArgumentException
     {
         return new self("Варіант {$variantId} не продається як б/у: його немає, він недоступний, це не б/у або в нього немає ціни.", $variantId);
     }
+
+    /** P-483: a new variant of which the orders have already taken everything that was declared. */
+    public static function soldOut(int $variantId): self
+    {
+        return new self("Нового товару (варіант {$variantId}) не лишилось: усе вже тримають інші заявки.", $variantId);
+    }
+
+    /** P-483: a variant that is not on offer as NEW (not new, unavailable, no price, or no stock to offer). */
+    public static function notNewForSale(int $variantId): self
+    {
+        return new self("Варіант {$variantId} не продається як новий: його немає, він недоступний, це не новий, немає ціни або залишку.", $variantId);
+    }
 }

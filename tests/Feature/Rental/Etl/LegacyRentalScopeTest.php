@@ -65,6 +65,7 @@ class LegacyRentalScopeTest extends TestCase
             $t->string('sku')->nullable();
             $t->string('scanbarcode_barcode')->nullable();
             $t->integer('price')->default(0);
+            $t->integer('count')->nullable();
             $t->integer('available')->default(1);
             $t->integer('sort')->default(0);
             $t->integer('image_id')->nullable();

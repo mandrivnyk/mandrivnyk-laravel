@@ -114,6 +114,10 @@ class VariantReconciler
         $prices = [];
         $conditions = [];
         $availability = [];
+        $stocks = [];
+        $stockPositive = 0;
+        $stockZero = 0;
+        $stockNull = 0;
         $expectedUkCount = 0;
 
         foreach ($variants as $row) {
@@ -131,6 +135,17 @@ class VariantReconciler
 
             $conditions[(int) $row->id] = $used ? 'used' : 'new';
             $availability[(int) $row->id] = ((bool) $row->available) ? '1' : '0';
+
+            // P-483: the stock, row by row. NULL is a value (a used piece, not counted) and is never read as zero.
+            $stock = $row->count === null ? null : (int) $row->count;
+            $stocks[(int) $row->id] = $stock === null ? null : (string) $stock;
+            if ($stock === null) {
+                $stockNull++;
+            } elseif ($stock > 0) {
+                $stockPositive++;
+            } else {
+                $stockZero++;
+            }
 
             $article = $this->blankToNull($row->sku);
             $articles[(int) $row->id] = $article;
@@ -160,6 +175,10 @@ class VariantReconciler
 
         $report->check('is_available=true (COUNT)', $availableCount, $owned()->where('is_available', true)->count());
 
+        $report->check('stock > 0 (COUNT)', $stockPositive, $owned()->whereNotNull('stock')->where('stock', '>', 0)->count());
+        $report->check('stock = 0 (COUNT)', $stockZero, $owned()->whereNotNull('stock')->where('stock', 0)->count());
+        $report->check('stock IS NULL (COUNT)', $stockNull, $owned()->whereNull('stock')->count());
+
         $report->check('варіантів із заповненою price', $priceFilled, $owned()->whereNotNull('price')->count());
         $report->check('сума price варіантів, грн', bcadd($priceSum, '0', 2), bcadd((string) $owned()->sum('price'), '0', 2));
 
@@ -174,6 +193,7 @@ class VariantReconciler
         $this->checkValues($report, 'price', $prices, 'price');
         $this->checkValues($report, 'condition', $conditions, 'condition');
         $this->checkValues($report, 'is_available', $availability, 'is_available');
+        $this->checkValues($report, 'stock', $stocks, 'stock');
 
         $report->check(
             'catalogue_variant_translations, locale=ru (COUNT)',

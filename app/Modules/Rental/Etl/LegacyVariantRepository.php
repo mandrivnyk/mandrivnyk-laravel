@@ -25,7 +25,7 @@ class LegacyVariantRepository implements LegacyVariantSource
             ->tap(fn ($q) => LegacyRentalScope::apply($q))
             ->select([
                 's.id', 's.product_id', 's.name', 's.sku',
-                's.scanbarcode_barcode', 's.price', 's.available', 's.sort',
+                's.scanbarcode_barcode', 's.price', 's.available', 's.sort', 's.count',
             ])
             ->orderBy('s.id')
             ->get();

@@ -17,9 +17,10 @@ interface LegacyVariantSource
      * `shop_product_skus` of the 201 rental products already in
      * `catalogue_products` — **664 rows** (measured 2026-09-25). Fields:
      * id, product_id, name, sku, scanbarcode_barcode, price, available,
-     * sort.
+     * sort, count. `count` (P-483) is `shop_product_skus.count`: NULL on the
+     * 176 used SKUs (stock not kept), a number on the rest (measured 2026-10-26).
      *
-     * @return Collection<int, object{id:int, product_id:int, name:?string, sku:?string, scanbarcode_barcode:?string, price:mixed, available:mixed, sort:int}>
+     * @return Collection<int, object{id:int, product_id:int, name:?string, sku:?string, scanbarcode_barcode:?string, price:mixed, available:mixed, sort:int, count:?int}>
      */
     public function variants(): Collection;
 

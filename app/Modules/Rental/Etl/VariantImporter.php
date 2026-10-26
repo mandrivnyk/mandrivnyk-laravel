@@ -120,6 +120,8 @@ class VariantImporter
                     'barcode' => $this->blankToNull($row->scanbarcode_barcode),
                     'price' => (float) $row->price > 0 ? $row->price : null,
                     'is_available' => (bool) $row->available,
+                    // P-483: NULL stays NULL (a used piece, stock not kept); a number is a new variant's gate.
+                    'stock' => $row->count === null ? null : (int) $row->count,
                     'sort' => (int) $row->sort,
                 ],
             );

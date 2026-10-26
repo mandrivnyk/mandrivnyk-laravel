@@ -42,6 +42,7 @@ class FakeLegacyVariantSource implements LegacyVariantSource
         float $price,
         bool $available = true,
         int $sort = 0,
+        ?int $count = null,
     ): static {
         $this->variants[] = (object) [
             'id' => $id,
@@ -52,6 +53,7 @@ class FakeLegacyVariantSource implements LegacyVariantSource
             'price' => $price,
             'available' => $available ? 1 : 0,
             'sort' => $sort,
+            'count' => $count,
         ];
 
         return $this;

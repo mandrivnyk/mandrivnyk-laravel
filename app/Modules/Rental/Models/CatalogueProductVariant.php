@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 #[Fillable([
     'catalogue_product_id', 'condition', 'article', 'barcode',
-    'price', 'is_available', 'sort', 'legacy_id',
+    'price', 'is_available', 'stock', 'sort', 'legacy_id',
 ])]
 class CatalogueProductVariant extends Model
 {
@@ -30,6 +30,7 @@ class CatalogueProductVariant extends Model
             'condition' => VariantCondition::class,
             'price' => 'decimal:2',
             'is_available' => 'boolean',
+            'stock' => 'integer',
         ];
     }
 
