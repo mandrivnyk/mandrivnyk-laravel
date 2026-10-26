@@ -28,7 +28,6 @@ use App\Modules\Orders\Console\Commands\OrdersVerifyCommand;
 use App\Modules\Orders\Etl\LegacyOrderRepository;
 use App\Modules\Orders\Etl\LegacyOrderSource;
 use App\Modules\Orders\Labels\OrderStatusLabels;
-use App\Modules\Rental\ShopTime;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderStatusLabel;
 use App\Modules\Orders\Policies\OrderPolicy;
@@ -50,8 +49,8 @@ use App\Modules\Rental\Console\Commands\RentalCatalogueLanguageGuardCommand;
 use App\Modules\Rental\Console\Commands\RentalCataloguePruneNonRentalCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueRepairCategorySeedCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueShortNamesFillCommand;
-use App\Modules\Rental\Console\Commands\RentalCatalogueTagsImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueSlugsVerifyCommand;
+use App\Modules\Rental\Console\Commands\RentalCatalogueTagsImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueTagsVerifyCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueVariantsImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueVariantsVerifyCommand;
@@ -90,6 +89,7 @@ use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Rental\Policies\DepositPolicy;
 use App\Modules\Rental\Policies\FleetUnitPolicy;
 use App\Modules\Rental\Policies\RentalBookingPolicy;
+use App\Modules\Rental\ShopTime;
 use App\Modules\Seo\Console\Commands\SeoBaselineCommand;
 use App\Modules\Seo\Console\Commands\SeoBaselineCompareCommand;
 use App\Modules\Sites\Console\Commands\SitesHiddenProductsCollectCommand;
@@ -97,6 +97,7 @@ use App\Modules\Sites\Console\Commands\SitesHiddenProductsVerifyCommand;
 use App\Modules\Sites\Console\Commands\SitesSitemapVerifyCommand;
 use App\Modules\Sites\Console\Commands\SitesSnapshotContentCommand;
 use App\Modules\Sites\Console\Commands\SitesSnapshotParityCommand;
+use App\Modules\Suppliers\Console\Commands\SuppliersPriceReadCommand;
 use App\Support\DateInput;
 use App\Support\Migrations\PendingMigrations;
 use Filament\Support\Assets\Css;
@@ -275,6 +276,7 @@ class AppServiceProvider extends ServiceProvider
                 ClientsVerifyCommand::class,
                 OrdersImportCommand::class,
                 OrdersVerifyCommand::class,
+                SuppliersPriceReadCommand::class,
             ]);
         }
 
