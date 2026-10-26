@@ -354,6 +354,9 @@ class AppServiceProvider extends ServiceProvider
         'how-it-is-built' => 'css/filament/how-it-is-built.css',
         // P-383: the page "Інструкція нового проекту". Own file and `adm-np-` prefix.
         'new-project' => 'css/filament/new-project.css',
+        // P-502: the contents of a long page of the "Проєкт" group. Own file and `adm-toc-` prefix;
+        // it must not live in admin-base.css, whose own rules it would break.
+        'toc' => 'css/filament/toc.css',
         // P-102: the occupancy board. Own file and `occ-` prefix.
         'rental-occupancy-board' => 'css/filament/rental/occupancy-board.css',
         // P-115: the height of the category list on the board-tab form. Own file, one screen.

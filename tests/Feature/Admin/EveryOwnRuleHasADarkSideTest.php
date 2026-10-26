@@ -42,6 +42,10 @@ class EveryOwnRuleHasADarkSideTest extends TestCase
     /** Files that are clean: no rule without a dark side, but the exemptions below. */
     private const COVERED = [
         'css/filament/rental/occupancy-board.css',
+        // P-502, the contents of a long page of the group 'Проєкт': every rule that sets a colour has its dark
+        // side beside it, and every colour is a variable of the panel. It is a nav of links over a card background,
+        // the same pair the panel uses for its own cards, so nothing new was invented to look at.
+        'css/filament/toc.css',
         'css/filament/orders/order-card.css',
         // P-301, the screen of the attributes: written after this guard, with every colour a variable of its own
         // written once per theme. Measured on the page in Chromium: nothing below 4.5:1 in either theme.
