@@ -99,6 +99,51 @@ class TocBrowserTest extends DuskTestCase
         });
     }
 
+    /**
+     * P-502: the second thing the first version got wrong, and the second guard that was missing.
+     * Making the nav opaque only moved the problem: it then HID the last column of the card table
+     * instead of showing the page through itself. So the page reserves the width now, and this asks
+     * the only question that settles it - does anything of the page end up underneath the nav.
+     */
+    public function test_the_contents_cover_nothing_of_the_page(): void
+    {
+        $owner = User::factory()->fullAccess()->create();
+
+        $this->browse(function (Browser $browser) use ($owner) {
+            $browser->resize(1680, 1000)
+                ->loginAs($owner)
+                ->visit('/admin/development')
+                ->waitFor('.adm-toc', 10)
+                ->pause(300);
+
+            $read = <<<'JS'
+                const nav = document.querySelector('.adm-toc').getBoundingClientRect();
+                let worst = null;
+                document.querySelectorAll('[data-toc] table, [data-toc] p, [data-toc] h2, [data-toc] li').forEach(el => {
+                    const r = el.getBoundingClientRect();
+                    if (r.width === 0 || r.height === 0) return;
+                    if (r.right > nav.left && r.bottom > nav.top && r.top < nav.bottom) {
+                        const over = Math.round(r.right - nav.left);
+                        if (worst === null || over > worst.over) {
+                            worst = { over: over, tag: el.tagName, text: (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40) };
+                        }
+                    }
+                });
+                return [{ navLeft: Math.round(nav.left), worst: worst }];
+            JS;
+
+            $m = $browser->script($read)[0][0];
+            $worst = $m['worst'];
+            fwrite(STDERR, "\nP-502: nav starts at {$m['navLeft']} px, nothing of the page reaches it\n");
+
+            $this->assertNull(
+                $worst,
+                'P-502: the page runs under the nav by '.($worst['over'] ?? 0).' px ('.($worst['tag'] ?? '').': "'.($worst['text'] ?? '').'"). '
+                .'The nav is fixed, so the page has to reserve the width - padding-right on [data-toc] - rather than be covered.'
+            );
+        });
+    }
+
     public function test_a_link_takes_the_reader_to_its_section(): void
     {
         $owner = User::factory()->fullAccess()->create();

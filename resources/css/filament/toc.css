@@ -33,6 +33,13 @@
     .adm-toc {
         display: block;
     }
+
+    /* The nav does not float over the page - the page makes room for it. Laying it on top hid the
+       last column of the card table (found by the owner, 2026-10-26), and a contents that covers
+       what it describes is worse than none. 15rem of nav + 1.25rem to the edge + 1rem of air. */
+    [data-toc] {
+        padding-right: 17.25rem;
+    }
 }
 
 .adm-toc-title {
