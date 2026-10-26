@@ -15,6 +15,8 @@
 картка без перевірюваних критеріїв — не постановка, а намір. Пункт стає карткою — рядок із
 `BACKLOG.md` зникає.
 
+**Спірних рядків: 2** — ці картки заявляють статус, якого їх історія не підтверджує (правило 23); статус показаний як є, позначка стоїть поряд — і доки вона там, `docs:tasks:check` вертає 1.
+
 | ID | Ярлик | Виконавець | Статус |
 |---|---|---|---|
 | R-01 | [Період зайнятості одиниці](R-01-occupancy-period.md) | legacy-scout | done |
@@ -527,8 +529,8 @@
 | P-470 | [Розділ списком, не сіткою](P-470-a-category-is-a-list-of-rows.md) | porter | done |
 | P-471 | [Застава російською з українськими документами](P-471-the-russian-page-asks-for-ukrainian-documents.md) | porter | done |
 | P-472 | [Звʼязок рядка за артикулом](P-472-bind-the-line-by-its-sku.md) | porter | done |
-| P-473 | [Зайві підкреслення](P-473-underlines-where-they-say-nothing.md) | porter | review |
-| P-474 | [Інші три строки в рядку](P-474-the-row-shows-the-wrong-three-tiers.md) | porter | review |
+| P-473 | [Зайві підкреслення](P-473-underlines-where-they-say-nothing.md) | porter | review ⚠ правило 23 |
+| P-474 | [Інші три строки в рядку](P-474-the-row-shows-the-wrong-three-tiers.md) | porter | review ⚠ правило 23 |
 | P-475 | [Фото в рядку завелика коробка](P-475-the-row-photo-sits-in-a-square-box.md) | porter | done |
 | P-476 | [Креслення у лупі](P-476-the-drawing-already-opens.md) | porter | done |
 | P-477 | [Застава трьома рядками](P-477-the-deposit-in-three-lines-with-sums.md) | porter | done |
@@ -559,9 +561,10 @@
 | P-502 | [Зміст сторінки](P-502-a-table-of-contents.md) | porter | done |
 | P-503 | [Кеш таблиць](P-503-the-table-cache-of-the-test-server.md) | porter | done |
 | P-504 | [Кеш таблиць на 4000](P-504-the-table-cache-goes-to-four-thousand.md) | porter | review |
-| P-505 | [Дошка і правило 23](P-505-the-board-writes-while-one-card-is-unexplained.md) | porter | todo |
+| P-505 | [Дошка і правило 23](P-505-the-board-writes-while-one-card-is-unexplained.md) | porter | review |
 | P-506 | [Примітка перевідкриття окремо](P-506-the-reopen-note-moves-into-a-field-of-its-own.md) | porter | todo |
 | P-507 | [Один перелік купівлі](P-507-one-list-of-variants-with-one-buy-button.md) | porter | todo |
+| P-508 | [Калькулятор як картка](P-508-the-rental-block-becomes-a-card.md) | porter | todo |
 
 ## Порядок роботи
 
