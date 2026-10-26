@@ -280,9 +280,9 @@ class ProductCardTest extends DuskTestCase
                 const cell = document.querySelector('.tariff td');
                 const r = cell.getBoundingClientRect();
                 return [{top: Math.round(r.top + window.scrollY), bottom: Math.round(r.bottom + window.scrollY), scroll: document.documentElement.scrollWidth, strip: Math.round(document.querySelector('.gallery').getBoundingClientRect().height),
-                    tags: document.querySelectorAll('.tags a').length, hasDeposit: !!document.querySelector('.deposit'), hasUsed: !!document.querySelector('.used'), hasBuy: !!document.querySelector('.buy-used button'), hasSummary: !!document.querySelector('.product-summary'), hasDescription: !!document.querySelector('.product-description'),
+                    tags: document.querySelectorAll('.tags a').length, hasDeposit: !!document.querySelector('.deposit'), hasUsed: !!document.querySelector('.sale-offers__price'), hasBuy: !!document.querySelector('.sale-offers button'), hasSummary: !!document.querySelector('.product-summary'), hasDescription: !!document.querySelector('.product-description'),
                     barLinks: document.querySelectorAll('.catalogue-bar a').length, barHeight: Math.round(document.querySelector('.catalogue-bar').getBoundingClientRect().height), h1Top: Math.round(document.querySelector('h1').getBoundingClientRect().top + window.scrollY),
-                    blocks: Object.fromEntries(['h1', '.gallery', '.deposit', '.used', '.buy-used', '.tags', '.product-summary', '.tariff h2', '.tariff td', '.calculator'].map(q => { const e = document.querySelector(q); if (!e) { return [q, null]; } const b = e.getBoundingClientRect(); return [q, Math.round(b.top + window.scrollY) + '-' + Math.round(b.bottom + window.scrollY)]; }))}];
+                    blocks: Object.fromEntries(['h1', '.gallery', '.deposit', '.sale-offers', '.tags', '.product-summary', '.tariff h2', '.tariff td', '.calculator'].map(q => { const e = document.querySelector(q); if (!e) { return [q, null]; } const b = e.getBoundingClientRect(); return [q, Math.round(b.top + window.scrollY) + '-' + Math.round(b.bottom + window.scrollY)]; }))}];
             JS;
 
             $browser->visit($this->page('p450-single'))->assertPresent('.tariff td');
@@ -317,7 +317,7 @@ class ProductCardTest extends DuskTestCase
             foreach ([$single, $single8, $after] as $page) {
                 $this->assertSame($page === $single ? 0 : 8, $page['tags'], 'the fixture is the real page: its tags are on it');
                 $this->assertGreaterThanOrEqual(1, $page['barLinks'], 'the fixture is the real page: the catalogue bar is on it');
-                $this->assertTrue($page['hasDeposit'] && $page['hasUsed'] && $page['hasBuy'] && $page['hasSummary'] && $page['hasDescription'], 'the fixture is the real page: deposit, used price, the buy button, the short text and the description are on it');
+                $this->assertTrue($page['hasDeposit'] && $page['hasUsed'] && $page['hasBuy'] && $page['hasSummary'] && $page['hasDescription'], 'the fixture is the real page: the deposit, the purchase list with its price and button, the short text and the description are on it (P-507: the used price moved INTO that list)');
             }
             fwrite(STDERR, sprintf("P-451 frame at 375 px: the bar %d px high with %d links; 28 photos: the title at %d px (%d without the bar), the price bottom at %d px (%d without the bar)\n", $after['barHeight'], $after['barLinks'], $after['h1Top'], $withoutBar['h1Top'], $after['bottom'], $withoutBar['bottom']));
             $this->assertGreaterThan(1000, $before['bottom'], 'the check is real: with the wall of thumbnails the price is far below the first screen');

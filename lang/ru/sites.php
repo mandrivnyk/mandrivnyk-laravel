@@ -85,6 +85,7 @@ return [
         // quantity and nothing else. `invalid` above stays word for word: `add` still says it, and there the
         // dates are real fields of the request.
         'check_quantity' => 'Проверьте количество.',
+        'no_such_piece' => 'Такой вещи здесь нет, поэтому в корзине ничего не изменилось.',
         // P-482: the dates and the quantity are not the cause here, and the thing not being let out is.
         'not_rentable' => 'Эту вещь напрокат не сдают, поэтому в корзине её нет. Менеджер подскажет, есть ли что-то похожее.',
         'item' => 'Товар',
@@ -102,12 +103,11 @@ return [
         'deposit_note' => 'Залог не входит в стоимость аренды: его оставляют и забирают обратно.',
         'checkout' => 'Оформить заявку',
         'suggestions' => 'Также подойдёт',
-        'buy_used' => 'Купить б/у',
+        'buy' => 'Купить',
         'sale_heading' => 'Покупка б/у',
         'sale_price' => 'Цена',
         'sale_total' => 'Итого покупка',
         'sale_taken' => 'Эту вещь уже заказал кто-то другой, поэтому в корзине её нет. Менеджер подскажет, есть ли такая же.',
-        'buy_new' => 'Купить новое',
         'sale_heading_new' => 'Покупка нового',
         'sale_heading_mixed' => 'Покупка',
         'sale_note_new' => 'Новое покупают без дат и залога: менеджер позвонит, подтвердит наличие и договорится об оплате и получении.',
@@ -191,13 +191,13 @@ return [
         'tariff' => 'Цена проката',
         'days' => '{1} за :count день|[2,4] за :count дня|[5,*] за :count дней',
         'next_day' => 'За каждый следующий день',
-        'variants' => 'Варианты',
-        'variant_price' => 'Цена',
         'variant' => 'Вариант',
-        'state' => 'Состояние',
+        // P-507: the legend of the ONE list of what can be bought, and the mark on a row that cannot be
+        // chosen right now. The mark is its own key on purpose: `cart.new_taken` is a sentence about the CART.
+        'buy_choice' => 'Что купить',
+        'not_for_sale' => 'Сейчас купить нельзя',
         'state_new' => 'Новый',
         'state_used' => 'Б/у',
-        'article' => 'Артикул',
         'article_short' => 'арт.',
         'attributes' => 'Характеристики',
         'attributes_all' => 'Все характеристики (ещё :count)',

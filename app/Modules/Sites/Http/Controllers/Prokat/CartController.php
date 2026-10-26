@@ -56,6 +56,7 @@ class CartController extends StorefrontController
             'invalid' => (bool) $request->session()->get('cart_invalid', false),
             'notRentable' => (bool) $request->session()->get('cart_not_rentable', false),
             'quantityInvalid' => (bool) $request->session()->get('cart_quantity_invalid', false),
+            'noSuchPiece' => (bool) $request->session()->get('cart_no_such_piece', false),
             'datesCorrected' => $request->session()->get('cart_dates_corrected'),
             'datesRefused' => $request->session()->get('cart_dates_refused'),
             'cartUrl' => StorefrontUrl::path(app()->getLocale(), 'cart'),
@@ -115,46 +116,41 @@ class CartController extends StorefrontController
     }
 
     /**
-     * P-447: "Buy second hand" on a product page. The product's slug in, the first used piece of it nobody holds out:
-     * a product with no used piece for sale, or none free, changes nothing and says so.
+     * P-507 (owner, 26.10): ONE entrance for buying. The id of a VARIANT comes in - the visitor picked a row of
+     * the page's one list - and the rule that answers is the rule of that variant's own kind:
+     *
+     *   used - {@see UsedForSale::isOffered()} and nobody holding it, else `cart_sale_taken`;
+     *   new  - in {@see NewForSale::offersOf()}, else `cart_new_taken`;
+     *   neither - there is no such thing here: an id of another product, of an unpublished one, or of nothing
+     *             at all. That answer used to be "check the dates and the quantity", and this request carries
+     *             NEITHER - the third branch of the defect P-482 fixed, and the owner's decision of 26.10 is to
+     *             fix it here, since this entrance is rewritten anyway. The sentence says the one thing we know.
+     *
+     * The page now prints the id of a row that cannot be bought (it shows everything and disables what is not
+     * available), so this is the first time an unavailable id can reach the server from our own markup.
+     * `disabled` is a hint to a browser; the guard is here, and the two phrases stay apart (P-447, P-483).
      */
     public function buy(Request $request): RedirectResponse
-    {
-        $slug = $request->input('product');
-        $product = is_string($slug) && $slug !== ''
-            ? CatalogueProduct::query()->with('variants')->where('is_published', true)->where('slug', $slug)->first()
-            : null;
-        if ($product === null || UsedForSale::variantsOf($product)->isEmpty()) {
-            return $this->back($request, true);
-        }
-
-        $free = UsedForSale::firstFree($product);
-        if ($free === null) {
-            $request->session()->flash('cart_sale_taken', true);
-
-            return $this->back($request, false);
-        }
-
-        (new SaleCartStore($request->session()))->add($free->id);
-
-        return $this->back($request, false);
-    }
-
-    /**
-     * P-483: "Buy new" on a product page. The VARIANT's id in (the visitor chose it, the product's slug cannot say which),
-     * and it goes into the cart only if its product offers exactly that variant right now ({@see NewForSale::offersOf()}).
-     * Anything else - an id that is no variant, a used one, an unpublished product, a variant with nothing left or with a
-     * price held back - changes nothing and says so with a sentence of its own (`cart_new_taken`), not the used piece's.
-     */
-    public function buyNew(Request $request): RedirectResponse
     {
         $id = $request->input('variant');
         $variant = is_string($id) && ctype_digit($id) && strlen($id) < 10
             ? CatalogueProductVariant::query()->with(['product' => fn ($q) => $q->where('is_published', true)])->find((int) $id)
             : null;
+        $product = $variant?->product;
 
-        if ($variant === null || $variant->product === null || $variant->condition !== VariantCondition::New
-            || ! NewForSale::offersOf($variant->product)->contains('id', $variant->id)) {
+        if ($variant === null || $product === null) {
+            $request->session()->flash('cart_no_such_piece', true);
+
+            return $this->back($request, false);
+        }
+
+        if ($variant->condition === VariantCondition::Used) {
+            if (! UsedForSale::isOffered($variant) || UsedForSale::held([(int) $variant->id]) !== []) {
+                $request->session()->flash('cart_sale_taken', true);
+
+                return $this->back($request, false);
+            }
+        } elseif (! NewForSale::offersOf($product)->contains('id', $variant->id)) {
             $request->session()->flash('cart_new_taken', true);
 
             return $this->back($request, false);

@@ -124,7 +124,8 @@ class PurchaseOfferTest extends TestCase
     {
         $this->make('offer-source', 70, 100);
         $html = $this->get($this->at('/product/offer-source/'))->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('~<p class="used">[^:]*:\s*100~u', $html);
+        // P-507: the used price stands in its row of the one purchase list now, not in a line of its own.
+        $this->assertMatchesRegularExpression('~<span class="sale-offers__price">100~u', $html);
 
         $this->assertFalse(PurchaseOffer::applies(69, 100, 1));
         $this->assertTrue(PurchaseOffer::applies(70, 100, 1));

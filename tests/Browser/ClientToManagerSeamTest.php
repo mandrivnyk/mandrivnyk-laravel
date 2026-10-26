@@ -338,8 +338,8 @@ class ClientToManagerSeamTest extends DuskTestCase
             $browser->visit(self::ORIGIN.'/')->driver->manage()->deleteAllCookies();
 
             // ---- the client: the button, the cart, the checkout ----
-            $browser->visit(self::ORIGIN.'/product/seam-tent/')->waitFor('.buy-used button');
-            $browser->click('.buy-used button')->waitForLocation('/cart/')->assertPresent('.cart__sale-line');
+            $browser->visit(self::ORIGIN.'/product/seam-tent/')->waitFor('.sale-offers button');
+            $browser->click('.sale-offers button')->waitForLocation('/cart/')->assertPresent('.cart__sale-line');
             $cartRow = $browser->text('.cart__sale-line');
             $cartName = trim($browser->text('.cart__sale-line td:nth-child(1)'));
             $browser->screenshot('seam-sale-1-cart');

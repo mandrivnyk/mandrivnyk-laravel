@@ -57,12 +57,18 @@ class BuyNewTest extends TestCase
         }
     }
 
-    /** The "buy new" form of a product page: the page also lists every variant in its variants block, which is not the offer. */
+    /** P-507: the ONE list of what can be bought. It holds every variant of the product - what cannot be bought is in it too, disabled. */
     private function buyForm(string $page): string
     {
-        $this->assertSame(1, preg_match('~<form[^>]*class="buy-new".*?</form>~s', $page, $m), 'the product page has a buy-new form');
+        $this->assertSame(1, preg_match('~<form[^>]*class="sale-offers".*?</form>~s', $page, $m), 'the product page has the one purchase list');
 
         return $m[0];
+    }
+
+    /** P-507: the used piece of a shelf, which is bought by its own id now. */
+    private function usedId(string $slug): int
+    {
+        return (int) CatalogueProductVariant::query()->whereHas('product', fn ($q) => $q->where('slug', $slug))->where('condition', 'used')->orderBy('sort')->orderBy('id')->firstOrFail()->id;
     }
 
     private function newId(string $slug, int $nth = 0): int
@@ -72,7 +78,7 @@ class BuyNewTest extends TestCase
 
     private function buyNew(int|string $variant, string $prefix = '')
     {
-        return $this->post($this->at($prefix.'/cart/buy-new/'), ['variant' => (string) $variant]);
+        return $this->post($this->at($prefix.'/cart/buy/'), ['variant' => (string) $variant]);
     }
 
     private function walk()
@@ -97,17 +103,18 @@ class BuyNewTest extends TestCase
 
         $page = $this->get($this->at('/product/bn-tent/'))->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('~<form[^>]*class="buy-new"[^>]*method="post"[^>]*action="[^"]*/cart/buy-new/"~', $page);
+        $this->assertMatchesRegularExpression('~<form[^>]*class="sale-offers"[^>]*method="post"[^>]*action="[^"]*/cart/buy/"~', $page);
         $this->assertStringContainsString('name="variant" value="'.$this->newId('bn-tent').'"', $page);
-        $this->assertStringContainsString('Купити нове</button>', $page);
+        $this->assertStringContainsString('Купити</button>', $page);
         $this->assertStringContainsString('9 000', $page);
         $this->assertStringContainsString('Колір: Blue', $page);
         $this->assertStringNotContainsString('7347', $page, 'the stock is a gate, not a figure for a page');
-        $this->assertStringNotContainsString('type="radio"', $page, 'one variant is not a choice');
+        // P-507: one variant is a row of the one list as any other - a radio that is already checked, not a special shape.
+        $this->assertSame(2, substr_count($page, 'type="radio" name="variant"'), 'the used piece of the shelf and the one new variant - one list');
 
         $ru = $this->get($this->at('/ru/product/bn-tent/'))->assertOk()->getContent();
-        $this->assertStringContainsString('/ru/cart/buy-new/', $ru);
-        $this->assertStringContainsString('Купить новое</button>', $ru);
+        $this->assertStringContainsString('/ru/cart/buy/', $ru);
+        $this->assertStringContainsString('Купить</button>', $ru);
         $this->assertStringContainsString('Колір: Blue (ru)', $ru, 'the name is the variant\'s in the page language');
     }
 
@@ -117,13 +124,21 @@ class BuyNewTest extends TestCase
 
         $page = $this->buyForm($this->get($this->at('/product/bn-bag/'))->assertOk()->getContent());
 
-        $this->assertSame(2, substr_count($page, 'type="radio" name="variant"'));
-        $this->assertStringContainsString('value="'.$this->newId('bn-bag', 0).'" required checked', $page);
-        $this->assertStringContainsString('value="'.$this->newId('bn-bag', 2).'" required>', $page);
-        $this->assertStringContainsString('Розмір: L: 7 000 грн</span>', $page, 'the name and its own price are printed');
+        $this->assertSame(5, substr_count($page, 'type="radio" name="variant"'), 'every variant is a row: the used piece and the four new ones');
+        $this->assertSame(2, substr_count($page, 'disabled'), 'and two of them cannot be chosen');
+        // P-507: the row checked by default is the first AVAILABLE one - here the shelf's used piece, which stands first.
+        $this->assertStringContainsString('value="'.$this->usedId('bn-bag').'" required  checked', $page);
+        $this->assertSame(1, substr_count($page, 'checked'), 'exactly one row is checked');
+        $this->assertStringContainsString('value="'.$this->newId('bn-bag', 2).'" required', $page);
+        $this->assertStringContainsString('<span class="sale-offers__name">Розмір: L</span>', $page, 'the name is printed');
+        $this->assertStringContainsString('<span class="sale-offers__price">7 000 грн</span>', $page, 'and its own price beside it');
         $this->assertStringContainsString('7 500', $page);
-        $this->assertStringNotContainsString('Розмір: S<', $page, 'a zero is not offered');
-        $this->assertStringNotContainsString('Розмір: XS', $page, 'NULL is not an offer of a new one');
+        // P-507 (owner, 26.10): what cannot be bought is SHOWN and cannot be chosen - the zero and the NULL are rows with
+        // the mark, out of the choice. Before this card they were missing from the page altogether.
+        $this->assertStringContainsString('Розмір: S', $page);
+        $this->assertStringContainsString('Розмір: XS', $page);
+        $this->assertSame(2, substr_count($page, 'is-off'), 'two rows nobody can buy');
+        $this->assertSame(2, substr_count($page, 'Зараз купити не можна'), 'and each says so in words');
         $this->assertStringNotContainsString('>100<', $page);
     }
 
@@ -137,10 +152,16 @@ class BuyNewTest extends TestCase
         $this->shelf('bn-away', [[3, 9000, null]]);
         CatalogueProductVariant::query()->whereHas('product', fn ($q) => $q->where('slug', 'bn-away'))->where('condition', 'new')->update(['is_available' => false]);
 
+        // P-507: every one of these shelves has a used piece for sale, so the one button is there - what changes is
+        // whether the NEW row can be chosen. A page where NOTHING can be bought has no button, and that is the next test.
         foreach (['bn-zero', 'bn-null', 'bn-unpriced', 'bn-away'] as $slug) {
-            $this->assertStringNotContainsString('buy-new', $this->get($this->at("/product/{$slug}/"))->assertOk()->getContent(), $slug);
+            $page = $this->buyForm($this->get($this->at("/product/{$slug}/"))->assertOk()->getContent());
+            $this->assertStringContainsString('value="'.$this->newId($slug).'" required disabled', $page, $slug.': the new row cannot be chosen');
+            $this->assertStringContainsString('Зараз купити не можна', $page, $slug.': and it says so');
         }
-        $this->assertStringContainsString('class="buy-new"', $this->get($this->at('/product/bn-full/'))->getContent());
+        $full = $this->buyForm($this->get($this->at('/product/bn-full/'))->getContent());
+        $this->assertStringContainsString('value="'.$this->newId('bn-full').'" required  ', $full, 'with something left it can be chosen');
+        $this->assertStringContainsString('type="submit"', $full);
     }
 
     public function test_what_a_buyer_took_is_no_longer_offered_and_a_finished_order_gives_it_back(): void
@@ -150,10 +171,12 @@ class BuyNewTest extends TestCase
         $this->walk()->assertRedirect($this->at('/checkout/success/'));
         $this->flushSession();
 
-        $this->assertStringNotContainsString('buy-new', $this->get($this->at('/product/bn-last/'))->getContent(), 'the last unit is sold');
+        $sold = $this->buyForm($this->get($this->at('/product/bn-last/'))->getContent());
+        $this->assertStringContainsString('value="'.$this->newId('bn-last').'" required disabled', $sold, 'the last unit is sold: the row stays, the choice goes');
 
         Order::query()->update(['status' => 'returned']);
-        $this->assertStringContainsString('class="buy-new"', $this->get($this->at('/product/bn-last/'))->getContent());
+        $back = $this->buyForm($this->get($this->at('/product/bn-last/'))->getContent());
+        $this->assertStringContainsString('value="'.$this->newId('bn-last').'" required  ', $back, 'returned, so it can be chosen again');
     }
 
     public function test_a_new_variant_cheaper_than_the_used_one_is_not_offered_and_that_is_one_rule(): void
@@ -163,10 +186,14 @@ class BuyNewTest extends TestCase
         $this->shelf('bn-cheap-one', [[5, 931, null]], used: 8600);
 
         $page = $this->buyForm($this->get($this->at('/product/bn-cheap/'))->getContent());
-        $this->assertStringNotContainsString('Колір: Green', $page, 'cheaper than the used one: held back');
+        // P-507: the row is SHOWN - the name without a number - and cannot be chosen; the held-back price is nowhere.
+        $this->assertStringContainsString('Колір: Green', $page, 'the row stands');
+        $this->assertStringNotContainsString('931', $page, 'the price P-483 holds back is not printed, not even struck out');
+        $this->assertStringContainsString('value="'.$this->newId('bn-cheap').'" required disabled', $page, 'cheaper than the used one: not a choice');
         $this->assertStringContainsString('Колір: Red', $page, 'equal to the used one is not cheaper');
         $this->assertStringContainsString('Колір: Blue', $page);
-        $this->assertStringNotContainsString('buy-new', $this->get($this->at('/product/bn-cheap-one/'))->getContent());
+        $cheapOne = $this->buyForm($this->get($this->at('/product/bn-cheap-one/'))->getContent());
+        $this->assertStringContainsString('value="'.$this->newId('bn-cheap-one').'" required disabled', $cheapOne);
 
         // by every door: the cart refuses it with the new sentence ...
         $this->buyNew($this->newId('bn-cheap-one'))->assertStatus(303);
@@ -188,7 +215,7 @@ class BuyNewTest extends TestCase
     {
         $this->shelf('bn-only-new', [[5, 931, null]], used: null);
 
-        $this->assertStringContainsString('class="buy-new"', $this->get($this->at('/product/bn-only-new/'))->getContent());
+        $this->assertStringContainsString('class="sale-offers"', $this->get($this->at('/product/bn-only-new/'))->getContent());
     }
 
     public function test_the_offer_is_in_the_models_order_and_reads_the_sold_lines_once(): void
@@ -247,7 +274,7 @@ class BuyNewTest extends TestCase
     public function test_used_and_new_in_one_cart_are_two_items_with_two_notes_and_the_used_one_is_as_before(): void
     {
         $this->shelf('bn-mix', [[5, 9000, 'Колір: Blue']], used: 4000);
-        $this->post($this->at('/cart/buy/'), ['product' => 'bn-mix']);
+        $this->post($this->at('/cart/buy/'), ['variant' => (string) $this->usedId('bn-mix')]);
         $this->buyNew($this->newId('bn-mix'));
 
         $cart = $this->get($this->at('/cart/'))->getContent();
@@ -283,13 +310,28 @@ class BuyNewTest extends TestCase
         $this->shelf('bn-used', [[5, 9000, null]]);
         $used = (int) CatalogueProductVariant::query()->whereHas('product', fn ($q) => $q->where('slug', 'bn-used'))->where('condition', 'used')->value('id');
 
-        foreach ([$this->newId('bn-gone'), $this->newId('bn-hidden'), $used, 999999, 'abc', '', '-1', '1; drop'] as $variant) {
+        // P-507: ONE door, and the refusal is the refusal of the thing's own kind. A NEW variant with nothing left
+        // is "this new one cannot be bought"; a USED piece nobody offers is the used sentence; an id that is of no
+        // variant of this page at all is neither, and says the one thing we know.
+        $this->buyNew($this->newId('bn-gone'))->assertStatus(303);
+        $cart = $this->get($this->at('/cart/'))->getContent();
+        $this->assertStringContainsString('cart__empty', $cart);
+        $this->assertStringContainsString('Це нове зараз купити не можна', $cart, 'a new variant with nothing left');
+
+        // An unpublished product has no page, so its variant is not a row of any list: that is the third refusal,
+        // the one that used to say "check the dates and the quantity" (P-507, the owner's decision of 26.10).
+        foreach ([$this->newId('bn-hidden'), 999999, 'abc', '', '-1', '1; drop'] as $variant) {
             $this->buyNew($variant)->assertStatus(303);
             $cart = $this->get($this->at('/cart/'))->getContent();
             $this->assertStringContainsString('cart__empty', $cart, (string) $variant);
-            $this->assertStringContainsString('Це нове зараз купити не можна', $cart, (string) $variant);
+            $this->assertStringContainsString('Такої речі тут немає', $cart, (string) $variant.': an id of nothing is not an id of a new thing');
+            $this->assertStringNotContainsString('Перевірте дати', $cart, (string) $variant.': this request has no dates in it');
         }
-        $this->post($this->at('/cart/buy-new/'), [])->assertStatus(303);
+        // And the same door buys a USED piece when one is free - that is the point of one door (P-507). The refusal
+        // for a used piece somebody holds is its own test, in OneListOfWhatIsForSaleTest.
+        $this->buyNew($used)->assertStatus(303);
+        $this->assertStringNotContainsString('cart__empty', $this->get($this->at('/cart/'))->getContent(), 'the used piece went in by the same door');
+        $this->post($this->at('/cart/buy/'), [])->assertStatus(303);
     }
 
     public function test_the_same_variant_twice_is_one_line(): void
@@ -344,11 +386,11 @@ class BuyNewTest extends TestCase
     public function test_the_used_piece_taken_says_the_used_sentence_still(): void
     {
         $this->shelf('bn-mix', [[5, 9000, null]], used: 4000);
-        $this->post($this->at('/cart/buy/'), ['product' => 'bn-mix']);
+        $this->post($this->at('/cart/buy/'), ['variant' => (string) $this->usedId('bn-mix')]);
         $this->walk()->assertRedirect($this->at('/checkout/success/'));
         $this->flushSession();
 
-        $this->post($this->at('/cart/buy/'), ['product' => 'bn-mix']);
+        $this->post($this->at('/cart/buy/'), ['variant' => (string) $this->usedId('bn-mix')]);
         $page = $this->get($this->at('/cart/'))->getContent();
         $this->assertStringContainsString('Цю річ уже замовив', $page);
         $this->assertStringNotContainsString('Це нове зараз купити не можна', $page);

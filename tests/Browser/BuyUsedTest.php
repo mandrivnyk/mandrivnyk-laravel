@@ -42,8 +42,8 @@ class BuyUsedTest extends DuskTestCase
     private function toTheConfirmation(Browser $browser, string $name): void
     {
         $browser->visit(self::ORIGIN.'/product/bu-tent/')
-            ->waitFor('.buy-used button');
-        $browser->click('.buy-used button')
+            ->waitFor('.sale-offers button');
+        $browser->click('.sale-offers button')
             ->waitForLocation('/cart/')
             ->assertPresent('.cart__sale-line')
             ->assertSee('3 700');
@@ -67,9 +67,9 @@ class BuyUsedTest extends DuskTestCase
             $this->viewport($browser, 1280, 900);
             $this->shop();
 
-            $browser->visit(self::ORIGIN.'/product/bu-tent/')->waitFor('.buy-used button');
-            $this->assertTrue($browser->element('.buy-used button')->isDisplayed(), 'the button is on the screen');
-            $this->assertSame('Купити б/у', trim($browser->text('.buy-used button')));
+            $browser->visit(self::ORIGIN.'/product/bu-tent/')->waitFor('.sale-offers button');
+            $this->assertTrue($browser->element('.sale-offers button')->isDisplayed(), 'the button is on the screen');
+            $this->assertSame('Купити', trim($browser->text('.sale-offers button')));
             $browser->screenshot('buy-used-product');
 
             $this->toTheConfirmation($browser, 'Браузерний Покупець');

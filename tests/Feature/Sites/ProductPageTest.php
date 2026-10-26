@@ -179,16 +179,31 @@ class ProductPageTest extends TestCase
 
         $html = $this->page($product);
 
-        $this->assertStringContainsString('<p class="used">Купити б/у: 6 600 грн</p>', $html, 'the b/v variant, not the cheapest (4 000) and not the first');
+        $this->assertStringContainsString('<span class="sale-offers__price">6 600 грн</span>', $html, 'P-507: the used price is a row of the one list - the b/v variant, not the cheapest (4 000) and not the first');
         $this->assertStringContainsString('Застава: <span class="deposit__sum">6 600 грн</span> <span class="deposit__part">АБО <span class="deposit__name">вод. посв.</span> + 3 300 грн</span> <span class="deposit__part">АБО <span class="deposit__name">закорд. паспорт (біом.)</span> + 3 300 грн</span>', $html, 'P-464: the deposit is the used price (legacy depositPrice on the used price), not the new one (4 000)');
         $this->assertStringNotContainsString('Купівля', $html, 'P-338: the word is gone from the top block and from the variants column');
-        preg_match('~<section class="variants">(.*?)</section>~s', $html, $block);
-        preg_match_all('~<tr>\s*<td>(.*?)</td>\s*<td>(.*?)</td>\s*<td>(.*?)</td>\s*<td>(.*?)</td>~s', $block[1], $rows, PREG_SET_ORDER);
+        // P-507: the table is gone and the ONE purchase list carries the same facts - the state as a word, the name and
+        // the price - with the used piece FIRST and the new ones in data order. The article is no longer on the storefront
+        // page: it was a column of that table, and the card let it go (it lives in the admin).
+        preg_match('~<form[^>]*class="sale-offers".*?</form>~s', $html, $block);
+        preg_match_all('~<label class="sale-offers__option.*?</label>~s', $block[0], $labels);
+        $rows = array_map(function (string $label): array {
+            foreach (['mark', 'name', 'price'] as $part) {
+                preg_match('~sale-offers__'.$part.'">(.*?)</span>~s', $label, $m);
+                $cells[] = trim($m[1] ?? '');
+            }
+
+            return $cells;
+        }, $labels[0]);
         $this->assertSame([
-            ['Новий', 'Синій', 'N-1', '4 000 грн'],
-            ['Б/в', 'чорний', '—', '6 600 грн'],
-            ['Новий', '—', 'N-2', '—'],
-        ], array_map(fn (array $row) => [trim($row[1]), trim($row[2]), trim($row[3]), trim($row[4])], $rows), 'state, name without the state word, article, price - in the data order; a missing price is a dash, not a zero');
+            ['Б/в', 'чорний', '6 600 грн'],
+            // 4 000 is CHEAPER than the used piece, so P-483 holds that price back and the row shows the name alone -
+            // the rule and its consequence meeting on the page for the first time, which is what P-507 asked for.
+            ['Новий', 'Синій', ''],
+            // no name of its own: the row falls back to the article, as the old table's column did
+            ['Новий', 'N-2', ''],
+        ], $rows, 'a variant with no price of its own shows no number at all, and no zero');
+        $this->assertStringNotContainsString('4 000', $html, 'the held-back price is nowhere on the page');
     }
 
     public function test_a_product_with_only_new_variants_shows_the_first_new_price_and_none_shows_no_price(): void
@@ -272,15 +287,15 @@ class ProductPageTest extends TestCase
         $ru = $this->page($product, 'ru');
 
         $this->assertStringContainsString('<p class="deposit">Застава: <span class="deposit__sum">8 800 грн</span> <span class="deposit__part">АБО <span class="deposit__name">вод. посв.</span> + 4 400 грн</span> <span class="deposit__part">АБО <span class="deposit__name">закорд. паспорт (біом.)</span> + 4 400 грн</span></p>', $uk);
-        $this->assertStringContainsString('<p class="used">Купити б/у: 8 800 грн</p>', $uk);
+        $this->assertStringContainsString('<span class="sale-offers__price">8 800 грн</span>', $uk);
         $this->assertStringContainsString('<p class="deposit">Залог: <span class="deposit__sum">8 800 грн</span> <span class="deposit__part">ИЛИ <span class="deposit__name">вод. права</span> + 4 400 грн</span> <span class="deposit__part">ИЛИ <span class="deposit__name">загр. паспорт (биом.)</span> + 4 400 грн</span></p>', $ru);
-        $this->assertStringContainsString('<p class="used">Купить б/у: 8 800 грн</p>', $ru);
+        $this->assertStringContainsString('<span class="sale-offers__price">8 800 грн</span>', $ru);
         $this->assertSame(0, substr_count($uk, 'Купівля') + substr_count($ru, 'Покупка'));
         $this->assertStringNotContainsString('class="rent-prices"', $uk, 'the daily rates live in the tariff table only');
         preg_match('~<section class="tariff">(.*?)</section>~s', $uk, $block);
         $this->assertSame(5, substr_count($block[1], '<tr>'), 'four stored days and the next-day rate: the one place for rates');
-        $this->assertMatchesRegularExpression('~<th>Ціна</th>~', $uk);
-        $this->assertMatchesRegularExpression('~<th>Цена</th>~', $ru);
+        // P-507: there is no price COLUMN any more - the price stands in its row of the one list, asserted above.
+        $this->assertStringNotContainsString('<th>Ціна</th>', $uk);
     }
 
     public function test_tags_are_listed_in_the_pages_language(): void

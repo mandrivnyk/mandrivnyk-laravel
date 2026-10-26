@@ -97,6 +97,21 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
    so the four rates read as one grey mass. The last row keeps none: a line under the last is a line to nothing. */
 .rent-prices dt, .rent-prices dd { padding-bottom: 3px; border-bottom: 1px solid #dce5d9; }
 .rent-prices dt:last-of-type, .rent-prices dd:last-of-type { padding-bottom: 0; border-bottom: 0; }
+/* ---- P-507: the ONE list of what can be bought, under the calculator. The used row is told apart by its MARK and a
+   band of colour, never by colour alone; a row that cannot be bought is dimmed AND says so in words. No number of
+   units is here, because none reaches the page (ADR 0010). */
+.sale-offers { margin: 16px 0 0; }
+.sale-offers__choice { margin: 0; padding: 0; border: 0; }
+.sale-offers__choice > legend { padding: 0; color: #222222; font-weight: 600; }
+.sale-offers__option { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 8px 0 0; padding: 10px 12px; border: 1px solid #cccccc; border-radius: 10px; background: #fff; cursor: pointer; }
+.sale-offers__option.is-used { border-color: #2e7d32; background: #f3f8f1; }
+.sale-offers__option.is-off { border-style: dashed; background: #fafafa; color: #777777; cursor: default; }
+.sale-offers__mark { padding: 2px 8px; border-radius: 999px; background: #eceff1; color: #37474f; font-size: 12px; font-weight: 600; }
+.sale-offers__option.is-used .sale-offers__mark { background: #2e7d32; color: #ffffff; }
+.sale-offers__name { font-weight: 600; }
+.sale-offers__price { margin-left: auto; white-space: nowrap; }
+.sale-offers__off { flex-basis: 100%; color: #7a2a2a; font-size: 13px; }
+.sale-offers > .btn { margin-top: 12px; }
 .deposit { margin: 10px 0 0; color: #555555; font-size: 13px; line-height: 1.45; }
 /* P-492: the deposit is one text everywhere, and WIDTH decides where it breaks - never a <br>. Each part is
    unbreakable, so a narrow box moves "АБО закорд. паспорт (біом.) + 2 950 грн" to its own line whole and never tears it
@@ -106,18 +121,8 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .deposit--lines .deposit__part { display: block; }
 .used { margin: 8px 0 0; color: #333333; font-size: 14px; font-weight: 600; }
 .sale { margin: 8px 0 0; color: #333333; font-size: 14px; font-weight: 600; }
-.buy-used { margin: 6px 0 14px; }
-/* P-450: on the product page the used price and its button share one row (a row of 25 px, not two of 23 + 25 + margins), so the rental price below them stays on the first screen. */
-.used-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 8px 0 14px; }
-.used-offer .used, .used-offer .buy-used { margin: 0; }
-
-/* P-483: "Buy new" under the used offer: one variant is a line and a button, several are a choice of radio rows, each with its own price. */
-.buy-new { margin: 0 0 14px; }
-.buy-new .btn { margin-top: 6px; }
-.buy-new__price { margin: 0 0 6px; color: #333333; font-size: 14px; font-weight: 600; }
-.buy-new__choice { margin: 0; padding: 0; border: 0; }
-.buy-new__choice legend { padding: 0; color: #333333; font-size: 14px; font-weight: 600; }
-.buy-new__option { display: flex; align-items: baseline; gap: 8px; margin: 4px 0; font-size: 14px; cursor: pointer; }
+/* P-507: the rules of `.used-offer`, `.buy-used` and `.buy-new*` went with the two blocks they painted - one list
+   (`.sale-offers`, above) replaced both. `.used` stays: a LISTING card still prints the used price as a line. */
 
 .pagination { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 24px; padding: 0; list-style: none; }
 .pagination li > a, .pagination li > span { display: block; min-width: 40px; padding: 8px 12px; border: 1px solid #dedede; border-radius: 6px; text-align: center; text-decoration: none; }

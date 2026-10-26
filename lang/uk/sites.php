@@ -85,6 +85,10 @@ return [
         // quantity and nothing else. `invalid` above stays word for word: `add` still says it, and there the
         // dates are real fields of the request.
         'check_quantity' => 'Перевірте кількість.',
+        // P-507: an id that is of no variant of this page - another product's, an unpublished one's, or none at all.
+        // We know exactly one thing, so the sentence says exactly it: nothing about whether it will be, whether
+        // there is a similar one, or whether it can be bought (P-482 walked that edge already).
+        'no_such_piece' => 'Такої речі тут немає, тож у кошику нічого не змінилось.',
         // P-482: the dates and the quantity are not the cause here, and the thing not being let out is.
         'not_rentable' => 'Цю річ напрокат не здають, тож у кошику її немає. Менеджер підкаже, чи є щось подібне.',
         'item' => 'Товар',
@@ -102,12 +106,12 @@ return [
         'deposit_note' => 'Застава не входить у вартість оренди: її лишають і забирають назад.',
         'checkout' => 'Оформити заявку',
         'suggestions' => 'Також підходить',
-        'buy_used' => 'Купити б/у',
+        // P-507: one button buys both, so one word on it.
+        'buy' => 'Купити',
         'sale_heading' => 'Купівля б/у',
         'sale_price' => 'Ціна',
         'sale_total' => 'Разом купівля',
         'sale_taken' => 'Цю річ уже замовив хтось інший, тож у кошику її немає. Менеджер підкаже, чи є така сама.',
-        'buy_new' => 'Купити нове',
         'sale_heading_new' => 'Купівля нового',
         'sale_heading_mixed' => 'Купівля',
         'sale_note_new' => 'Нове купують без дат і застави: менеджер зателефонує, підтвердить наявність і домовиться про оплату та отримання.',
@@ -192,13 +196,13 @@ return [
         'tariff' => 'Ціна прокату',
         'days' => '{1} за :count день|[2,4] за :count дні|[5,*] за :count днів',
         'next_day' => 'За кожен наступний день',
-        'variants' => 'Варіанти',
-        'variant_price' => 'Ціна',
         'variant' => 'Варіант',
-        'state' => 'Стан',
+        // P-507: the legend of the ONE list of what can be bought, and the mark on a row that cannot be
+        // chosen right now. The mark is its own key on purpose: `cart.new_taken` is a sentence about the CART.
+        'buy_choice' => 'Що купити',
+        'not_for_sale' => 'Зараз купити не можна',
         'state_new' => 'Новий',
         'state_used' => 'Б/в',
-        'article' => 'Артикул',
         'article_short' => 'арт.',
         'attributes' => 'Характеристики',
         'attributes_all' => 'Усі характеристики (ще :count)',

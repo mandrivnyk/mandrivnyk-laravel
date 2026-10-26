@@ -288,7 +288,8 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
                     }
                     $this->assertStringContainsString('guard-значення', $body);
                     $this->assertStringContainsString('270', $body, 'the tariff table is there');
-                    $this->assertStringContainsString('<section class="variants">', $body);
+                    // P-507: the table of variants is gone - the ONE purchase list replaced it, under the calculator.
+                    $this->assertStringContainsString('class="sale-offers"', $body);
                     $this->assertStringContainsString('seo-product-guide', $body, "{$path} has its guide link");
                     $this->assertStringContainsString($slug === 'guard-tracked' ? 'related-cross' : 'related-up', $body, "{$path} has its related products");
 

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Sites;
 
 use App\Modules\Orders\Actions\CreateOrder;
+use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Orders\Actions\PlaceSiteRequest;
 use App\Modules\Orders\Actions\DeliveryCorrection;
 use App\Modules\Orders\Enums\DeliveryMethod;
@@ -78,9 +79,13 @@ class BuyUsedTest extends TestCase
         return (int) CatalogueProductVariant::query()->whereHas('product', fn ($q) => $q->where('slug', $slug))->where('condition', 'used')->orderBy('sort')->orderBy('id')->get()[$nth]->id;
     }
 
+    /** P-507: one address, and the id of the VARIANT the visitor picked - no longer the product's slug. */
     private function buy(string $slug, string $prefix = '')
     {
-        return $this->post($this->at($prefix.'/cart/buy/'), ['product' => $slug]);
+        $product = CatalogueProduct::query()->where('slug', $slug)->first();
+        $variant = $product === null ? null : $product->variants()->where('condition', 'used')->orderBy('sort')->orderBy('id')->first();
+
+        return $this->post($this->at($prefix.'/cart/buy/'), ['variant' => (string) ($variant->id ?? 0)]);
     }
 
     private function walk(string $prefix = '')
@@ -107,13 +112,13 @@ class BuyUsedTest extends TestCase
         $page = $this->get($this->at('/product/bu-tent/'))->assertOk()->getContent();
 
         $this->assertStringContainsString('3 700', $page);
-        $this->assertMatchesRegularExpression('~<form[^>]*class="buy-used"[^>]*method="post"[^>]*action="[^"]*/cart/buy/"~', $page);
-        $this->assertStringContainsString('name="product" value="bu-tent"', $page);
-        $this->assertStringContainsString('Купити б/у</button>', $page);
+        $this->assertMatchesRegularExpression('~<form[^>]*class="sale-offers"[^>]*method="post"[^>]*action="[^"]*/cart/buy/"~', $page);
+        $this->assertStringContainsString('name="variant" value="'.$this->usedId('bu-tent').'"', $page, 'P-507: the row carries the id of the piece, and the visitor picks it');
+        $this->assertStringContainsString('Купити</button>', $page, 'one button buys used and new alike');
 
         $ru = $this->get($this->at('/ru/product/bu-tent/'))->assertOk()->getContent();
         $this->assertStringContainsString('/ru/cart/buy/', $ru);
-        $this->assertStringContainsString('Купить б/у</button>', $ru);
+        $this->assertStringContainsString('Купить</button>', $ru);
     }
 
     public function test_a_product_with_no_used_piece_has_no_button(): void
@@ -127,15 +132,28 @@ class BuyUsedTest extends TestCase
         $this->assertStringNotContainsString('buy-used', $this->get($this->at('/product/bu-tent/'))->getContent());
     }
 
-    public function test_the_page_is_the_same_whether_somebody_holds_the_piece_or_not(): void
+    /**
+     * P-507 (owner, 26.10) changed this on purpose: the page used to be byte for byte the same whether somebody held
+     * the piece or not, because the old block only asked whether the product had one at all. The one list shows every
+     * variant AND says which of them cannot be bought right now - "show everything that could be, but what is not
+     * there cannot be chosen" - so a held piece is now a row that stands and cannot be chosen. The park is still not
+     * on the page: this is about a thing already sold, as P-483 made the stock of a new variant a gate.
+     */
+    public function test_a_piece_somebody_holds_stands_on_the_page_and_cannot_be_chosen(): void
     {
         $free = $this->get($this->at('/product/bu-tent/'))->getContent();
+        $this->assertStringContainsString('value="'.$this->usedId('bu-tent').'" required  checked', $free);
 
         $this->buy('bu-tent');
         $this->walk()->assertRedirect($this->at('/checkout/success/'));
         $this->flushSession();
 
-        $this->assertSame($free, $this->get($this->at('/product/bu-tent/'))->getContent(), 'the product page says nothing about who holds the piece');
+        $held = $this->get($this->at('/product/bu-tent/'))->getContent();
+        $this->assertStringContainsString('value="'.$this->usedId('bu-tent').'" required disabled', $held, 'the row stands, the choice goes');
+        $this->assertStringContainsString('Зараз купити не можна', $held);
+        // The button may still stand: this product has a new variant to sell as well, and "no button at all" is the
+        // claim of a page where NOTHING can be bought - its own test, in OneListOfWhatIsForSaleTest.
+        $this->assertStringNotContainsString('value="'.$this->usedId('bu-tent').'" required  checked', $held);
     }
 
     public function test_a_purchase_alone_goes_to_an_order_with_a_sale_item_and_nothing_of_a_rental(): void
@@ -442,13 +460,15 @@ class BuyUsedTest extends TestCase
         $first = $this->usedId('bu-tent', 0);
         $second = $this->usedId('bu-tent', 1);
 
-        $this->buy('bu-tent');
+        // P-507: the buyer picks the piece, so the next buyer picks the next one - the server no longer chooses
+        // (UsedForSale::firstFree has no reader on this path any more, and the report says so).
+        $this->post($this->at('/cart/buy/'), ['variant' => (string) $first]);
         $this->walk()->assertRedirect($this->at('/checkout/success/'));
         $this->flushSession();
-        $this->buy('bu-tent');
+        $this->post($this->at('/cart/buy/'), ['variant' => (string) $second]);
         $this->walk()->assertRedirect($this->at('/checkout/success/'));
         $this->flushSession();
-        $this->buy('bu-tent');
+        $this->post($this->at('/cart/buy/'), ['variant' => (string) $first]);
 
         $this->assertEqualsCanonicalizing([$first, $second], OrderItem::query()->where('kind', 'sale')->pluck('catalogue_product_variant_id')->map(fn ($i) => (int) $i)->all());
         $this->assertStringContainsString('cart__sale-taken', $this->get($this->at('/cart/'))->getContent(), 'the third buyer finds none left');

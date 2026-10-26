@@ -1,6 +1,6 @@
 {{-- P-306: a product page. Variables: $jsonLd (P-315, App\Modules\Sites\Seo\CatalogueJsonLd: the page's structured-data blocks), $name, $metaTitle and $metaDescription (P-314, App\Modules\Sites\Seo\PageMeta), $images (CatalogueImage, in data order), $prices
-     (P-338, CardPrices::of: deposit and used, whole hryvnias, each null when absent; the daily rates live only in the $tariff table), $variants (state, name, article, price), $attributes
-     (type, rows), $tags (P-344: each name and url - the url is null for a tag with no page in this language), $tariff (tiers, next, after, or null), $cartAddUrl and $cartProduct (P-341: where the calculator's dates go into the cart, and the product's slug), $canBuyUsed and $buyUrl (P-447: the used piece can be bought, and where the button posts), $calculatorUrl and $closedDates (P-340: where the calculator asks, and the shop's closed dates, the same on every page), $guide (P-339, ProductGuide::for: url, title, ukrainianOnly), $related (P-339: cross and up, each a list of listing cards), $summary (P-334: plain text or null) and $description (html or null, own language only). A block with nothing to show is
+     (P-338, CardPrices::of: deposit and used, whole hryvnias, each null when absent; the daily rates live only in the $tariff table), $offers and $firstOffer (P-507, SaleOffers::of: every variant of the product with its state, name, price and whether it can be bought, used first - and the id checked by default, or null when nothing can), $attributes
+     (type, rows), $tags (P-344: each name and url - the url is null for a tag with no page in this language), $tariff (tiers, next, after, or null), $cartAddUrl and $cartProduct (P-341: where the calculator's dates go into the cart, and the product's slug), $buyUrl (P-507: the ONE address the one purchase button posts a variant's id to), $calculatorUrl and $closedDates (P-340: where the calculator asks, and the shop's closed dates, the same on every page), $guide (P-339, ProductGuide::for: url, title, ukrainianOnly), $related (P-339: cross and up, each a list of listing cards), $summary (P-334: plain text or null) and $description (html or null, own language only). A block with nothing to show is
      not printed. Nothing here may touch the park's stock or bookings (ADR 0010). --}}
 @extends('sites.prokat.layouts.app', ['title' => $metaTitle, 'description' => $metaDescription])
 
@@ -44,47 +44,14 @@
     {{-- P-338: the same numbers and words as a card in a listing (partials/product-card), minus the four daily
          rates: the tariff table below is their one place. "Used" is the used variant's own price, not
          price() (ADR 0023: that falls back to the first new variant, which the label would misname). --}}
-    {{-- P-450: the ORDER below is the point. Between the photos and the rental price stands only the used price with its button, side by
-         side in one row (P-447 wants the button on the first screen). The deposit, the short text and the tags used to stand there
-         (57 + 82 + 112 px at 375 px, measured on the owner's own product), and with 28 photos the price was 1075 px down. Production
-         (prokat.mandrivnyk.kiev.ua, theme supreme, product.html + product.cart.html) has the same shape: the purchase price and button,
-         then the calculator with the deposit INSIDE it, and the tags last of all, under the whole column, the description in a tab below.
-         Nothing is dropped: every block is still on the page, only lower. --}}
+    {{-- P-450: the ORDER below is the point. Between the photos and the rental price stands only the PRICE of a thing that is
+         sold (P-478), nothing else: the deposit, the short text and the tags used to stand there (57 + 82 + 112 px at 375 px,
+         measured on the owner's own product), and with 28 photos the price was 1075 px down.
+         P-507 (owner, 26.10) moved the buying itself DOWN, under the calculator: production keeps the purchase button on the
+         first screen (theme supreme, product.html + product.cart.html) and P-447 followed it, but a list of nine variants is
+         not a button and would push the rental price off the screen again. So the first screen keeps the price, and the choice
+         of what to buy stands under the calculator, where there is room for it. Nothing is dropped - only lower. --}}
     @include('sites.prokat.partials.sale-price', ['prices' => $prices])
-    @if ($prices['used'] !== null)
-        <div class="used-offer">
-        <p class="used">{{ __('sites.card.used') }}: {{ number_format($prices['used'], 0, '', ' ') }} {{ __('sites.category.currency') }}</p>
-        {{-- P-447: the sentence above is now also an act. A plain form, no token (this page has no session); the cart takes the product and picks the used piece. --}}
-        @if ($canBuyUsed)
-            <form class="buy-used" method="post" action="{{ $buyUrl }}" data-buy-used>
-                <input type="hidden" name="product" value="{{ $cartProduct }}">
-                <button type="submit" class="btn">{{ __('sites.cart.buy_used') }}</button>
-            </form>
-        @endif
-        </div>
-    @endif
-
-    {{-- P-483: buy NEW. Shown only when a new variant is in stock and its price is sane (NewForSale::offersOf); the number of units is never printed.
-         A plain form that works without a script: one variant is a price and a button, several are a choice (radio) with each one's own price. --}}
-    @if ($newOffers !== [])
-        <form class="buy-new" method="post" action="{{ $buyNewUrl }}" data-buy-new>
-            @if (count($newOffers) === 1)
-                <p class="buy-new__price">{{ __('sites.cart.new_mark') }}: {{ number_format($newOffers[0]['price'], 0, '', ' ') }} {{ __('sites.category.currency') }}@if ($newOffers[0]['name'] !== null) ({{ $newOffers[0]['name'] }})@endif</p>
-                <input type="hidden" name="variant" value="{{ $newOffers[0]['id'] }}">
-            @else
-                <fieldset class="buy-new__choice">
-                    <legend>{{ __('sites.cart.new_variant') }}</legend>
-                    @foreach ($newOffers as $offer)
-                        <label class="buy-new__option">
-                            <input type="radio" name="variant" value="{{ $offer['id'] }}" required{{ $loop->first ? ' checked' : '' }}>
-                            <span>{{ $offer['name'] ?? __('sites.cart.new_mark') }}: {{ number_format($offer['price'], 0, '', ' ') }} {{ __('sites.category.currency') }}</span>
-                        </label>
-                    @endforeach
-                </fieldset>
-            @endif
-            <button type="submit" class="btn">{{ __('sites.cart.buy_new') }}</button>
-        </form>
-    @endif
 
     @if ($tariff !== null)
         <section class="tariff">
@@ -126,6 +93,36 @@
         @include('sites.prokat.partials.calculator', ['url' => $calculatorUrl, 'closedDates' => $closedDates, 'cartAddUrl' => $cartAddUrl, 'cartProduct' => $cartProduct, 'hasUsedPrice' => $prices['used'] !== null])
     @endif
 
+    {{-- P-507 (owner, 26.10): ONE list of what can be bought - used pieces and new variants together, under the
+         calculator, with ONE button. Every variant is here, available or not ("show everything that could be, but
+         what is not there cannot be chosen"); the list comes ready from SaleOffers, so nothing is decided here.
+         `disabled` is a hint to the browser - the guard is CartController::buy. A row with no price is a new variant
+         whose price P-483 holds back: the name stands, the number never does. No availability, no counts (ADR 0010). --}}
+    @if ($offers !== [])
+        <form class="sale-offers" method="post" action="{{ $buyUrl }}" data-sale-offers>
+            <fieldset class="sale-offers__choice">
+                <legend>{{ __('sites.product.buy_choice') }}</legend>
+                @foreach ($offers as $offer)
+                    <label class="sale-offers__option{{ $offer['state'] === 'used' ? ' is-used' : '' }}{{ $offer['available'] ? '' : ' is-off' }}">
+                        <input type="radio" name="variant" value="{{ $offer['id'] }}" required @disabled(! $offer['available']) @checked($offer['id'] === $firstOffer)>
+                        <span class="sale-offers__mark">{{ __('sites.product.state_'.$offer['state']) }}</span>
+                        <span class="sale-offers__name">{{ $offer['name'] ?? __('sites.product.variant') }}</span>
+                        @if ($offer['price'] !== null)
+                            <span class="sale-offers__price">{{ number_format($offer['price'], 0, '', ' ') }} {{ __('sites.category.currency') }}</span>
+                        @endif
+                        @unless ($offer['available'])
+                            <span class="sale-offers__off">{{ __('sites.product.not_for_sale') }}</span>
+                        @endunless
+                    </label>
+                @endforeach
+            </fieldset>
+            {{-- A button that always refuses is worse than no button: when nothing can be bought, the list stands alone. --}}
+            @if ($firstOffer !== null)
+                <button type="submit" class="btn">{{ __('sites.cart.buy') }}</button>
+            @endif
+        </form>
+    @endif
+
     @if ($tags !== [])
         <p class="tags">{{ __('sites.product.tags') }}: @foreach ($tags as $tag)@if ($tag['url'] !== null)<a href="{{ $tag['url'] }}">{{ $tag['name'] }}</a>@else{{ $tag['name'] }}@endif{{ $loop->last ? '' : ', ' }}@endforeach</p>
     @endif
@@ -133,35 +130,6 @@
     {{-- P-446: the description follows the price and the calculator, not the other way round: a long text no longer pushes the price off the screen. --}}
     @if ($description !== null)
         <div class="product-description">{!! $description !!}</div>
-    @endif
-
-    @if ($variants !== [])
-        <section class="variants">
-            <h2>{{ __('sites.product.variants') }}</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th>{{ __('sites.product.state') }}</th>
-                        <th>{{ __('sites.product.variant') }}</th>
-                        <th>{{ __('sites.product.article') }}</th>
-                        {{-- P-338, a deliberate name: the column holds each variant's own price, whatever the variant is
-                             (new or used), so it says "Price". It used to share the key sites.category.price ("Purchase") with
-                             the top line, which mislabelled the used price; now a key of its own. --}}
-                        <th>{{ __('sites.product.variant_price') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($variants as $variant)
-                        <tr>
-                            <td>{{ __('sites.product.state_'.$variant['state']) }}</td>
-                            <td>{{ $variant['name'] ?? '—' }}</td>
-                            <td>{{ $variant['article'] ?? '—' }}</td>
-                            <td>{{ $variant['price'] === null ? '—' : number_format($variant['price'], 0, '', ' ').' '.__('sites.category.currency') }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </section>
     @endif
 
     @if ($attributes['rows'] !== [])
