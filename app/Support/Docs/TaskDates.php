@@ -111,7 +111,7 @@ final class TaskDates
                 continue;
             }
             $cols = explode("\t", $line);
-            $shaped = in_array(count($cols), [4, 6, 7], true);
+            $shaped = in_array(count($cols), [4, 6, 7, 9], true);
             $created = $shaped ? self::date($cols[1]) : null;
             $closed = $shaped && $cols[2] !== '' ? self::date($cols[2]) : null;
             if ($created === null || ($cols[2] !== '' && $closed === null)
@@ -127,7 +127,12 @@ final class TaskDates
                 'commits' => (int) $cols[3],
                 'codeCommits' => count($cols) >= 6 ? (int) $cols[4] : null,
                 'codeHashes' => count($cols) >= 6 && $cols[5] !== '' ? explode(',', $cols[5]) : [],
-                'work' => count($cols) === 7 ? self::parseTrailers($cols[6]) : null,
+                'work' => count($cols) >= 7 ? self::parseTrailers($cols[6]) : null,
+                // P-495: seconds spent in test runs and how many there were, from the run log. Empty is
+                // NOT zero: a card with no run we know of says nothing, a card with zero would be a claim.
+                'tested' => count($cols) >= 9 && ctype_digit($cols[7]) && ctype_digit($cols[8])
+                    ? ['seconds' => (int) $cols[7], 'runs' => (int) $cols[8]]
+                    : null,
             ];
         }
 

@@ -510,7 +510,7 @@
                 </h2>
                 @if ($isOpen)
                 <table class="adm-rows dev-table" data-section-rows="{{ D::sectionKey($milestone) }}">
-                    <thead><tr><th>Картка</th><th>Ярлик</th><th>Вид</th><th>Статус</th><th>Виконавець</th><th>Закрито</th><th>Тривалість <span class="dev-muted">(самозвіт)</span></th></tr></thead>
+                    <thead><tr><th>Картка</th><th>Ярлик</th><th>Вид</th><th>Статус</th><th>Виконавець</th><th>Закрито</th><th>Тривалість <span class="dev-muted">(самозвіт)</span></th><th>Тести <span class="dev-muted">(зміряно)</span></th></tr></thead>
                     <tbody>
                         @foreach ($cards as $c)
                             <tr>
@@ -523,6 +523,11 @@
                                 <td>{{ $fmt($c['history']['closed'] ?? null) }}</td>
                                 @php $w = $c['history']['work'] ?? null; @endphp
                                 <td data-card-duration="{{ $c['id'] }}">{{ D::duration($w['seconds'] ?? null) }}@if (($w['seconds'] ?? null) !== null && $w['missing'] > 0) <span class="dev-muted">не всі прогони</span>@endif</td>
+                                {{-- P-495: not the executor's word about himself but what the runs cost, from the run log. A card
+                                     no run NAMED is empty, never nought: the prefix that joins them is a convention, and a run
+                                     that named no card belongs to nobody rather than to its neighbour. --}}
+                                @php $tst = $c['history']['tested'] ?? null; @endphp
+                                <td data-card-tested="{{ $c['id'] }}">@if ($tst === null)@else{{ D::duration($tst['seconds']) }} <span class="dev-muted">за {{ $tst['runs'] }}</span>@endif</td>
                             </tr>
                         @endforeach
                     </tbody>

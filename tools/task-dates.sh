@@ -279,6 +279,30 @@ while IFS= read -r line; do
     fi
 done < <(git -c core.quotepath=off log --reverse --no-renames -U0 -p --format='%x01%as' -G"$done_re" -- "$tasks/[A-Z]-[0-9][0-9]*-*.md")
 
+# P-495: how long a card cost in test RUNS, read from the log every run already leaves
+# (tools/test-parallel.sh, P-244). The log lives on the HOST, which is where this script runs; the
+# `app` container never sees it. The join is the database prefix - `mandrivnyk_app_test_p481v` names
+# P-481 - and that is a CONVENTION, so three things are deliberate here:
+#   * a prefix that names no card (`_q`, `_verify`, `_srv`) belongs to NOBODY and is not given to a
+#     neighbour because it ran next to one;
+#   * a card with no run gets an EMPTY field, never 0: nought would claim the runs did not happen,
+#     while the truth is that we do not know of any;
+#   * a run that went red cost its time too and is counted - hiding it would make a card that fell
+#     over five times look cheap.
+declare -A test_seconds test_runs
+run_log="${TEST_RUN_LOG:-$HOME/.local/state/mandrivnyk/test-runs.log}"
+if [[ -r "$run_log" ]]; then
+  while IFS=$'\t' read -r _when prefix _host _procs _tests _asserts _failed secs _code _outcome; do
+    # the card id comes out of BASH_REMATCH NOW: the next match would overwrite it, and that
+    # pattern has no group at all, so ${BASH_REMATCH[1]} would be unset under set -u
+    [[ "$prefix" =~ _p([0-9]+) ]] || continue
+    card="P-${BASH_REMATCH[1]}"
+    [[ "$secs" =~ ^[0-9]+$ ]] || continue
+    test_seconds[$card]=$(( ${test_seconds[$card]:-0} + secs ))
+    test_runs[$card]=$(( ${test_runs[$card]:-0} + 1 ))
+  done < "$run_log"
+fi
+
 for path in "$tasks"/[A-Z]-[0-9][0-9]*-*.md; do
     file="$(basename "$path")"
     [[ "$file" =~ ^([A-Z]-[0-9]{2,})-.+\.md$ ]] || continue
@@ -288,5 +312,5 @@ for path in "$tasks"/[A-Z]-[0-9][0-9]*-*.md; do
     count=0
     [ -z "$hashes" ] || { local_h="${hashes//[^,]/}"; count=$(( ${#local_h} + 1 )); }
 
-    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "${created[$path]:-}" "${closed[$path]:-}" "${commits[$path]:-0}" "$count" "$hashes" "${code_trailers[$id]:-}"
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "${created[$path]:-}" "${closed[$path]:-}" "${commits[$path]:-0}" "$count" "$hashes" "${code_trailers[$id]:-}" "${test_seconds[$id]:-}" "${test_runs[$id]:-}"
 done

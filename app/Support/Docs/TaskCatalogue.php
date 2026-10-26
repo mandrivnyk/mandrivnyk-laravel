@@ -162,6 +162,9 @@ final class TaskCatalogue
             'commits' => $row['commits'],
             'codeHashes' => $row['codeHashes'],
             'work' => $work,
+            // P-495: seconds spent in test RUNS and how many there were, from the run log. Null, never
+            // a nought: a card we know of no run for says nothing, a card with 0 would be making a claim.
+            'tested' => $row['tested'] ?? null,
         ];
     }
 
