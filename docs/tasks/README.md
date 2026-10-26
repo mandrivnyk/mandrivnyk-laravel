@@ -527,7 +527,7 @@
 | P-470 | [Розділ списком, не сіткою](P-470-a-category-is-a-list-of-rows.md) | porter | done |
 | P-471 | [Застава російською з українськими документами](P-471-the-russian-page-asks-for-ukrainian-documents.md) | porter | done |
 | P-472 | [Звʼязок рядка за артикулом](P-472-bind-the-line-by-its-sku.md) | porter | done |
-| P-473 | [Зайві підкреслення](P-473-underlines-where-they-say-nothing.md) | porter | in progress |
+| P-473 | [Зайві підкреслення](P-473-underlines-where-they-say-nothing.md) | porter | review |
 | P-474 | [Інші три строки в рядку](P-474-the-row-shows-the-wrong-three-tiers.md) | porter | in progress |
 | P-475 | [Фото в рядку завелика коробка](P-475-the-row-photo-sits-in-a-square-box.md) | porter | done |
 | P-476 | [Креслення у лупі](P-476-the-drawing-already-opens.md) | porter | done |
@@ -553,11 +553,11 @@
 | P-496 | [Швидкість збірки](P-496-three-levers-on-the-suite.md) | porter | done |
 | P-497 | [Дамп схеми](P-497-the-schema-dump-against-the-ddl-queue.md) | porter | done |
 | P-498 | [Розклад за тривалістю](P-498-scheduling-the-suite-by-duration.md) | porter | done |
-| P-499 | [Покинуті бази](P-499-the-leftover-databases.md) | porter | review |
+| P-499 | [Покинуті бази](P-499-the-leftover-databases.md) | porter | done |
 | P-500 | [Ізоляція на розкладі](P-500-isolation-rests-on-the-schedule.md) | porter | done |
 | P-501 | [Глава про оптимізацію](P-501-the-chapter-on-the-suite.md) | porter | done |
 | P-502 | [Зміст сторінки](P-502-a-table-of-contents.md) | porter | done |
-| P-503 | [Кеш таблиць](P-503-the-table-cache-of-the-test-server.md) | porter | review |
+| P-503 | [Кеш таблиць](P-503-the-table-cache-of-the-test-server.md) | porter | done |
 | P-504 | [Кеш таблиць на 4000](P-504-the-table-cache-goes-to-four-thousand.md) | porter | todo |
 
 ## Порядок роботи
