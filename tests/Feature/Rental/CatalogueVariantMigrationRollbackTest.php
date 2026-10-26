@@ -55,6 +55,12 @@ class CatalogueVariantMigrationRollbackTest extends TestCase
         '2026_10_02_000001_make_order_catalogue_keys_nullable',
         // P-483: adds `stock` to `catalogue_product_variants`, which goes down with it.
         '2026_10_26_000001_add_stock_to_catalogue_product_variants',
+        // P-485: `stock_sync_items` points at `catalogue_product_variants` and `catalogue_products` (what a price
+        // list row was matched to), so MariaDB will not let the variants table go while it stands. Its own two
+        // parents go down with it, in the order a cascade needs: items, then runs, then the profile.
+        '2026_10_26_000004_create_stock_sync_items',
+        '2026_10_26_000003_create_stock_sync_runs',
+        '2026_10_26_000002_create_stock_sync_suppliers',
     ];
 
     private const TABLES = [
