@@ -46,8 +46,10 @@ class AdminStylesheetVersionTest extends TestCase
         // P-354 added delivery-directory: the state of the Nova Poshta directory.
         // P-380 added how-it-is-built: the page that explains how the project is built.
         // P-383 added new-project: the page with the instruction for the next project.
+        // P-502 added toc: the contents of a long page of the group «Проєкт». Its own file because
+        // admin-base.css holds the list grid's rules, which a nav with a card background breaks.
         $this->assertSame(
-            ['admin-base', 'admin-filters', 'customers-client-card', 'delivery-directory', 'development', 'how-it-is-built', 'how-rental-works', 'new-project', 'orders-order-card', 'orders-order-form', 'rental-board-groups', 'rental-catalogue-attributes', 'rental-catalogue-gallery-editing', 'rental-catalogue-tree', 'rental-catalogue-variants', 'rental-issuance-row', 'rental-model-capacity', 'rental-occupancy-board', 'rental-shop-settings'],
+            ['admin-base', 'admin-filters', 'customers-client-card', 'delivery-directory', 'development', 'how-it-is-built', 'how-rental-works', 'new-project', 'orders-order-card', 'orders-order-form', 'rental-board-groups', 'rental-catalogue-attributes', 'rental-catalogue-gallery-editing', 'rental-catalogue-tree', 'rental-catalogue-variants', 'rental-issuance-row', 'rental-model-capacity', 'rental-occupancy-board', 'rental-shop-settings', 'toc'],
             $ours->map(fn ($style) => $style->getId())->sort()->values()->all(),
         );
 
@@ -92,7 +94,7 @@ class AdminStylesheetVersionTest extends TestCase
         $ours = collect(FilamentAsset::getStyles())
             ->filter(fn ($style) => $style->getPackage() === 'app');
 
-        $this->assertCount(19, $ours, 'expected our nineteen registered admin stylesheets');
+        $this->assertCount(20, $ours, 'expected our twenty registered admin stylesheets');
 
         $stale = $ours
             ->map(function ($style) {
@@ -127,7 +129,7 @@ class AdminStylesheetVersionTest extends TestCase
         $ours = collect(FilamentAsset::getStyles())
             ->filter(fn ($style) => $style->getPackage() === 'app');
 
-        $this->assertCount(19, $ours, 'expected our nineteen registered admin stylesheets');
+        $this->assertCount(20, $ours, 'expected our twenty registered admin stylesheets');
 
         $missing = $ours
             ->reject(fn ($style) => is_file($style->getPublicPath()))
