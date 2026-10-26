@@ -294,3 +294,16 @@ content      both 322, poorer 127, richer 2; h1 differs 0
   `DB::listen`-ом, а не кліком. Це захист удруге, а не щоденний шлях.
 - **Речення покупцеві** — вище.
 - **Розбір причин відмови в `Orders`** — вище.
+
+## `verify.sh` після публікації дошки
+
+```
+dates  ok    11s
+board  ok     1s
+deps   ok     1s
+tests  ok   222s      OK (4574 tests, 43025 assertions)
+tree   ok     0s
+== verify: green
+```
+
+Контейнер перевірено окремою командою до прогону. Пуш лишається за власником.
