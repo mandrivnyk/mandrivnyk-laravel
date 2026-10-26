@@ -557,6 +557,7 @@
 | P-500 | [Ізоляція на розкладі](P-500-isolation-rests-on-the-schedule.md) | porter | done |
 | P-501 | [Глава про оптимізацію](P-501-the-chapter-on-the-suite.md) | porter | done |
 | P-502 | [Зміст сторінки](P-502-a-table-of-contents.md) | porter | done |
+| P-503 | [Кеш таблиць](P-503-the-table-cache-of-the-test-server.md) | porter | todo |
 
 ## Порядок роботи
 
