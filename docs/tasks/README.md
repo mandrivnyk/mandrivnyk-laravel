@@ -555,6 +555,7 @@
 | P-498 | [Розклад за тривалістю](P-498-scheduling-the-suite-by-duration.md) | porter | todo |
 | P-499 | [Покинуті бази](P-499-the-leftover-databases.md) | porter | todo |
 | P-500 | [Ізоляція на розкладі](P-500-isolation-rests-on-the-schedule.md) | porter | todo |
+| P-501 | [Глава про оптимізацію](P-501-the-chapter-on-the-suite.md) | porter | review |
 
 ## Порядок роботи
 
