@@ -15,8 +15,6 @@
 картка без перевірюваних критеріїв — не постановка, а намір. Пункт стає карткою — рядок із
 `BACKLOG.md` зникає.
 
-**Спірних рядків: 2** — ці картки заявляють статус, якого їх історія не підтверджує (правило 23); статус показаний як є, позначка стоїть поряд — і доки вона там, `docs:tasks:check` вертає 1.
-
 | ID | Ярлик | Виконавець | Статус |
 |---|---|---|---|
 | R-01 | [Період зайнятості одиниці](R-01-occupancy-period.md) | legacy-scout | done |
@@ -529,8 +527,8 @@
 | P-470 | [Розділ списком, не сіткою](P-470-a-category-is-a-list-of-rows.md) | porter | done |
 | P-471 | [Застава російською з українськими документами](P-471-the-russian-page-asks-for-ukrainian-documents.md) | porter | done |
 | P-472 | [Звʼязок рядка за артикулом](P-472-bind-the-line-by-its-sku.md) | porter | done |
-| P-473 | [Зайві підкреслення](P-473-underlines-where-they-say-nothing.md) | porter | review ⚠ правило 23 |
-| P-474 | [Інші три строки в рядку](P-474-the-row-shows-the-wrong-three-tiers.md) | porter | review ⚠ правило 23 |
+| P-473 | [Зайві підкреслення](P-473-underlines-where-they-say-nothing.md) | porter | review |
+| P-474 | [Інші три строки в рядку](P-474-the-row-shows-the-wrong-three-tiers.md) | porter | review |
 | P-475 | [Фото в рядку завелика коробка](P-475-the-row-photo-sits-in-a-square-box.md) | porter | done |
 | P-476 | [Креслення у лупі](P-476-the-drawing-already-opens.md) | porter | done |
 | P-477 | [Застава трьома рядками](P-477-the-deposit-in-three-lines-with-sums.md) | porter | done |
