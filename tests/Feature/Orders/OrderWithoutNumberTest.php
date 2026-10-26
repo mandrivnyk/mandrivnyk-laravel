@@ -131,9 +131,15 @@ class OrderWithoutNumberTest extends TestCase
         $this->assertNotSame($a->id, $b->id);
         $this->assertSame(2, Order::query()->whereNull('number')->count());
 
-        $this->migrated(2047, 50);
+        // P-500: the ids are taken from above every row there is. They used to be the figures 50 and 51, and
+        // RefreshDatabase rolls the rows back but not AUTO_INCREMENT, so whether the two orders above had
+        // already been given 50 or 51 depended on how many orders earlier tests in this worker had made.
+        // Nothing here is about the id; the second one must be refused for its NUMBER, and the message says so.
+        $next = (int) DB::table('orders')->max('id') + 1;
+        $this->migrated(2047, $next);
         $this->expectException(QueryException::class);
-        $this->migrated(2047, 51);
+        $this->expectExceptionMessage('orders_number_unique');
+        $this->migrated(2047, $next + 1);
     }
 
     /**
@@ -159,9 +165,11 @@ class OrderWithoutNumberTest extends TestCase
 
     public function test_an_order_without_a_number_is_in_the_list_and_everything_else_works(): void
     {
+        // P-500: the order with a chosen id goes first. Made after `ours()` and `bare()` it collides with
+        // whichever of them AUTO_INCREMENT happened to hand 3 - and the counter survives RefreshDatabase.
+        $this->migrated(2047, 3);
         $order = $this->ours();
         $bare = $this->bare();
-        $this->migrated(2047, 3);
         $this->actingAs($this->manager);
 
         $list = $this->get(OrderResource::getUrl('index'))->assertOk()->getContent();
@@ -188,9 +196,10 @@ class OrderWithoutNumberTest extends TestCase
 
     public function test_search_still_finds_migrated_orders_by_all_three_writings(): void
     {
-        $this->ours();
+        // P-500: both chosen ids go in before anything is numbered by the counter (see the test above).
         $target = $this->migrated(2047, 3);
         $decoy = $this->migrated(3, 2047);
+        $this->ours();
         $this->actingAs($this->manager);
 
         foreach (['2047', '#1002047', '1002047'] as $term) {

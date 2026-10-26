@@ -58,6 +58,10 @@ trait RollsBackMigrationFiles
      * the application is destroyed, which is after the test's own tearDown has
      * run `migrate`. The comparison is a snapshot, not a list of columns, so
      * there is no second home for what "the schema" means.
+     *
+     * P-500 adds the same for DATA: the rows the migrations seed are compared with the ones the schema dump
+     * carries (see {@see SeededRows}), because a test here that updates one of them is not rolled back by
+     * anything. The schema check above could not see it - the columns were all where they should be.
      */
     protected function guardSchemaIsLeftAsFound(): void
     {
@@ -75,6 +79,14 @@ trait RollsBackMigrationFiles
                 static::schemaSnapshot(),
                 'P-184: the rollback test left the schema different from the one it found; '
                 .'a test that runs after it in the same process will fail instead of this one',
+            );
+
+            $this->assertSame(
+                [],
+                SeededRows::differences(),
+                'P-500: the database is left with seeded rows that differ from the schema dump. A rollback test has no '
+                .'transaction (DDL commits), so what it writes into them stays for every test that runs in this '
+                .'worker afterwards - or this test inherited it from one that did. Put the row back in tearDown.',
             );
         });
     }

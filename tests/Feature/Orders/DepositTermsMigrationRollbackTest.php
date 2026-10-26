@@ -35,9 +35,31 @@ class DepositTermsMigrationRollbackTest extends TestCase
 
     private const TERMS_COLUMNS = ['deposit_document_percent', 'deposit_documents', 'deposit_forms', 'deposit_custom_amount', 'deposit_custom_note'];
 
+    /**
+     * P-500: the shop settings row is seeded by the schema dump and COMMITTED - there is no transaction in
+     * this class (DDL commits), so whatever a test writes into it stays in the worker's database for
+     * every test that runs there afterwards. The test below that sets the percent to 35 used to leave it
+     * at 35 unless its sibling that re-creates the table happened to run after it in the same worker:
+     * true while whole files are dealt out in order, false the moment tests are dealt out one by one.
+     * So the value is taken before the test and put back in tearDown, where a failing body cannot skip it.
+     */
+    private ?int $percentFound = null;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Artisan::call('migrate');
+        $this->percentFound = (int) DB::table('rental_shop_settings')->value('deposit_document_percent');
+    }
+
     protected function tearDown(): void
     {
         Artisan::call('migrate');
+
+        if ($this->percentFound !== null) {
+            DB::table('rental_shop_settings')->update(['deposit_document_percent' => $this->percentFound]);
+        }
 
         parent::tearDown();
     }
