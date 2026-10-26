@@ -64,12 +64,20 @@ class SectionButtonsWithoutPhotoTest extends DuskTestCase
         app(ImageDerivativeService::class)->generate($path);
     }
 
+    /**
+     * P-491: the names must DIFFER in length, or a row cannot be ragged even in broken code and the guard
+     * has nothing to catch. Every third plain section gets a production-shaped long name that wraps, its
+     * neighbours stay short, and the long one sits in the same grid row as a short one at every width.
+     */
+    private const LONG_NAME = 'Прокат рюкзаків для багатоденних походів';
+
     private function page(string $slug, int $photos, int $plain): void
     {
         $parent = $this->category($slug, uk: 'Прокат рюкзаків '.$slug);
         $i = 0;
         foreach (range(1, $photos + $plain) as $n) {
-            $child = $this->category("{$slug}-s{$n}", uk: $n <= $photos ? self::WITH_PHOTO[($n - 1) % 2].$n : "Рюкзаки {$n}0л");
+            $plainName = ($n - $photos) % 3 === 1 ? self::LONG_NAME : "Рюкзаки {$n}0л";
+            $child = $this->category("{$slug}-s{$n}", uk: $n <= $photos ? self::WITH_PHOTO[($n - 1) % 2].$n : $plainName);
             $child->update(['parent_id' => $parent->id, 'sort' => $i++]);
             if ($n <= $photos) {
                 $this->photo($child->id);
@@ -77,13 +85,19 @@ class SectionButtonsWithoutPhotoTest extends DuskTestCase
         }
     }
 
+    /**
+     * P-491: `h` is the height of the `a` - the button a person sees. The `li` around it is a grid cell with
+     * `align-self: stretch`, so it is level with its neighbours in the row WHATEVER the CSS inside does; its
+     * height is printed as `cell` to show exactly that, and is never asserted on.
+     */
     private const READ = <<<'JS'
         const items = [...document.querySelectorAll('ul.subcategories > li')];
         const rows = {};
         items.forEach(li => {
             const r = li.getBoundingClientRect();
+            const a = li.querySelector('a');
             const key = Math.round(r.top + window.scrollY);
-            (rows[key] = rows[key] || []).push({ h: Math.round(r.height), photo: !!li.querySelector('img') });
+            (rows[key] = rows[key] || []).push({ h: Math.round((a ?? li).getBoundingClientRect().height), cell: Math.round(r.height), photo: !!li.querySelector('img') });
         });
         return [{ rows: Object.values(rows), scroll: document.documentElement.scrollWidth }];
     JS;
@@ -99,9 +113,10 @@ class SectionButtonsWithoutPhotoTest extends DuskTestCase
 
         $rows = array_map(fn ($row) => [
             'heights' => array_column($row, 'h'),
+            'cells' => array_column($row, 'cell'),
             'photos' => count(array_filter(array_column($row, 'photo'))),
         ], $m['rows']);
-        fwrite(STDERR, "\nP-481 {$slug} at {$width} px: ".implode(' / ', array_map(fn ($r) => implode(',', $r['heights']).' ('.$r['photos'].' photo)', $rows))."\n");
+        fwrite(STDERR, "\nP-481 {$slug} at {$width} px: ".implode(' / ', array_map(fn ($r) => implode(',', $r['heights']).' (cells '.implode(',', $r['cells']).', '.$r['photos'].' photo)', $rows))."\n");
 
         return $rows;
     }
@@ -118,9 +133,13 @@ class SectionButtonsWithoutPhotoTest extends DuskTestCase
 
                 $plainRows = array_filter($mixed, fn ($r) => $r['photos'] === 0);
                 $this->assertNotEmpty($plainRows);
+                // P-491: what this claims is that a plain button is NOT stretched to a photo button's height, so it says
+                // that against the photo row it is measured beside - a fixed 90 px said the same thing only while every
+                // name was short, and this card put a wrapping name in the fixture on purpose.
+                $tallest = max(array_map(fn ($r) => max($r['heights']), array_filter($mixed, fn ($r) => $r['photos'] > 0)));
                 foreach ($plainRows as $row) {
                     foreach ($row['heights'] as $h) {
-                        $this->assertLessThanOrEqual(90, $h, 'a button without a photo is as high as its name needs: '.implode(',', $row['heights']));
+                        $this->assertLessThan($tallest * 0.6, $h, "a button without a photo is as high as its name needs, not as high as a photo ({$tallest} px): ".implode(',', $row['heights']));
                     }
                 }
 

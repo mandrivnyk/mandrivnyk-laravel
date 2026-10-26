@@ -47,11 +47,15 @@ class SectionButtonsTest extends DuskTestCase
 
     private const READ = <<<'JS'
         const css = (e, p) => getComputedStyle(e)[p];
-        const buttons = [...document.querySelectorAll('ul.subcategories > li')];
+        // P-491: the VISIBLE button is the `a`; the `li` is a grid cell and is level with its neighbours by
+        // definition (align-self: stretch), so measuring it guards nothing. Cell heights stay in the output.
+        const cells = [...document.querySelectorAll('ul.subcategories > li')];
+        const buttons = cells.map(li => li.querySelector('a'));
         const heights = buttons.map(a => Math.round(a.getBoundingClientRect().height));
+        const cellHeights = cells.map(li => Math.round(li.getBoundingClientRect().height));
         const rowSpreads = {};
         buttons.forEach(a => { const r = a.getBoundingClientRect(); (rowSpreads[Math.round(r.top + window.scrollY)] = rowSpreads[Math.round(r.top + window.scrollY)] || []).push(Math.round(r.height)); });
-        const first = buttons[0].querySelector('a');
+        const first = buttons[0];
         const summary = document.querySelector('details.filter > summary');
         const filter = document.querySelector('details.filter');
         const cell = document.querySelector('.rental-price-table__table tbody th[scope=row]');
@@ -61,6 +65,7 @@ class SectionButtonsTest extends DuskTestCase
         return [{
             count: buttons.length,
             heights: heights,
+            cellHeights: cellHeights,
             spread: Math.max(...heights) - Math.min(...heights),
             rowSpread: Math.max(...Object.values(rowSpreads).map(r => Math.max(...r) - Math.min(...r))),
             border: css(first, 'borderTopWidth') + ' ' + css(first, 'borderTopColor'),
@@ -92,8 +97,8 @@ class SectionButtonsTest extends DuskTestCase
                 $browser->scrollIntoView('.rental-price-table')->screenshot("p469-price-table-{$width}");
 
                 fwrite(STDERR, sprintf(
-                    "\nP-469 at %d px: sections %d, heights %s, spread %d px; border %s; min-height %s; align %s/%s; filter box %s border %s, summary %s (saturation %d%%, %d px high); cell borders %s / %s\n",
-                    $width, $m['count'], implode(',', $m['heights']), $m['spread'], $m['border'], $m['minHeight'], $m['textAlign'], $m['justify'], $m['filterBackground'], $m['filterBorder'],
+                    "\nP-469 at %d px: sections %d, button heights %s (grid cells %s), spread %d px; border %s; min-height %s; align %s/%s; filter box %s border %s, summary %s (saturation %d%%, %d px high); cell borders %s / %s\n",
+                    $width, $m['count'], implode(',', $m['heights']), implode(',', $m['cellHeights']), $m['spread'], $m['border'], $m['minHeight'], $m['textAlign'], $m['justify'], $m['filterBackground'], $m['filterBorder'],
                     $m['summaryBackground'], $m['summarySaturation'], $m['summaryHeight'], $m['sides'], $m['priceSides'],
                 ));
 
