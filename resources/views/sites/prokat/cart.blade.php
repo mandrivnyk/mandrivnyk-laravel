@@ -26,6 +26,10 @@
         <p class="cart__sale-taken" role="alert">{{ __('sites.cart.sale_taken') }}</p>
     @endif
 
+    @if ($newTaken)
+        <p class="cart__sale-taken" role="alert">{{ __('sites.cart.new_taken') }}</p>
+    @endif
+
     @if ($lines === [] && $sale === [])
         <p class="cart__empty">{{ __('sites.cart.empty') }}</p>
     @endif
@@ -92,7 +96,7 @@
 
     {{-- P-447: used pieces to buy. Apart from the rental table because they have none of its columns: no period, no days, no quantity (a piece is one), no deposit. --}}
     @if ($sale !== [])
-        <h2>{{ __('sites.cart.sale_heading') }}</h2>
+        <h2>{{ __($saleKind === 'used' ? 'sites.cart.sale_heading' : 'sites.cart.sale_heading_'.$saleKind) }}</h2>
         <table class="cart__sale">
             <thead>
                 <tr>
@@ -128,7 +132,7 @@
             <dt>{{ __('sites.cart.sale_total') }}</dt>
             <dd class="cart__sale-total"><strong>{{ $money($saleTotal) }}</strong></dd>
         </dl>
-        <p class="hint">{{ __('sites.cart.sale_note') }}</p>
+        <p class="hint">{{ __($saleKind === 'used' ? 'sites.cart.sale_note' : 'sites.cart.sale_note_'.$saleKind) }}</p>
     @endif
 
     @if ($lines !== [] || $sale !== [])

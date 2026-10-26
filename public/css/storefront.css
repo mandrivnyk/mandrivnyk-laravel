@@ -101,6 +101,14 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .used-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 8px 0 14px; }
 .used-offer .used, .used-offer .buy-used { margin: 0; }
 
+/* P-483: "Buy new" under the used offer: one variant is a line and a button, several are a choice of radio rows, each with its own price. */
+.buy-new { margin: 0 0 14px; }
+.buy-new .btn { margin-top: 6px; }
+.buy-new__price { margin: 0 0 6px; color: #333333; font-size: 14px; font-weight: 600; }
+.buy-new__choice { margin: 0; padding: 0; border: 0; }
+.buy-new__choice legend { padding: 0; color: #333333; font-size: 14px; font-weight: 600; }
+.buy-new__option { display: flex; align-items: baseline; gap: 8px; margin: 4px 0; font-size: 14px; cursor: pointer; }
+
 .pagination { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 24px; padding: 0; list-style: none; }
 .pagination li > a, .pagination li > span { display: block; min-width: 40px; padding: 8px 12px; border: 1px solid #dedede; border-radius: 6px; text-align: center; text-decoration: none; }
 .pagination li > span { color: #555555; }

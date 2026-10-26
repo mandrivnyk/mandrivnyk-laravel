@@ -5,7 +5,9 @@ namespace App\Modules\Orders\Sale;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Rental\Enums\VariantCondition;
+use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -26,12 +28,81 @@ use Illuminate\Support\Facades\DB;
  */
 final class NewForSale
 {
+    /** The date of the newest order in the legacy snapshot the stock was taken from (card P-483, measured 2026-10-26): the stock is that old. */
+    public const STOCK_AS_OF = '2026-09-19';
+
     public static function isOffered(CatalogueProductVariant $variant): bool
     {
         return $variant->is_available
             && $variant->condition === VariantCondition::New
             && $variant->price !== null && (float) $variant->price > 0
             && $variant->stock !== null && $variant->stock > 0;
+    }
+
+    /**
+     * The one place the 26.10 rule lives: a new variant that costs LESS than the used one of the same product is not
+     * offered. Measured on dev 2026-10-26: on 10 published products the new is cheaper than the used (down to -89 %),
+     * and 6 of them have a stock above zero, so the button would stand on them by itself; the owner will correct those
+     * prices by hand after legacy is switched off, and "selling silently at a senseless price" is not allowed (P-483).
+     * Not offered, not corrected: no price is changed here. WHEN THE PRICES ARE FIXED, make this return true.
+     * The used price is the one the page prints (ADR 0023, `CatalogueProduct::usedPrice`); a product with no priced
+     * used variant has nothing to compare with and is not held back.
+     */
+    public static function priceIsSane(CatalogueProductVariant $variant, CatalogueProduct $product): bool
+    {
+        $product->loadMissing('variants');
+        $used = $product->usedPrice;
+
+        return $used === null || (float) $used <= 0 || (float) $variant->price >= (float) $used;
+    }
+
+    /**
+     * The new variants of a product the page may offer: on offer, with something left, and with a sane price
+     * ({@see self::priceIsSane()}), in the order the model keeps them (`sort`, `id`) as {@see UsedForSale::variantsOf()}
+     * does. ONE query reads what is sold, for all of them. No number of units leaves this method: stock is a gate.
+     *
+     * @return Collection<int, CatalogueProductVariant>
+     */
+    public static function offersOf(CatalogueProduct $product): Collection
+    {
+        $product->loadMissing('variants');
+
+        $candidates = $product->variants
+            ->filter(fn (CatalogueProductVariant $v): bool => self::isOffered($v) && self::priceIsSane($v, $product))
+            ->values();
+        $sold = self::soldOf($candidates->pluck('id')->map(fn ($id) => (int) $id)->all());
+
+        $offers = $candidates
+            ->filter(fn (CatalogueProductVariant $v): bool => (int) $v->stock - ($sold[(int) $v->id] ?? 0) > 0)
+            ->values();
+        // The names are read for the whole offer at once, not one variant at a time.
+        $offers->loadMissing('translations');
+
+        return $offers;
+    }
+
+    /** The variant's name in the language, else in the other one, else its article; null when it has none of them. */
+    public static function variantName(CatalogueProductVariant $variant, string $locale): ?string
+    {
+        $variant->loadMissing('translations');
+        $names = $variant->translations->pluck('name', 'locale');
+        foreach ([$locale, 'uk', 'ru'] as $try) {
+            if (filled($names->get($try))) {
+                return trim((string) $names->get($try));
+            }
+        }
+
+        return filled($variant->article) ? trim((string) $variant->article) : null;
+    }
+
+    /** What a cart line and an order line call a new thing: the product, the mark "new" and the variant's name. */
+    public static function lineName(CatalogueProductVariant $variant, string $locale): string
+    {
+        $name = \App\Modules\Orders\Actions\OrderLineParser::itemNameSnapshot($variant->product, $locale);
+        $mark = trans('sites.cart.new_mark', [], $locale);
+        $variantName = self::variantName($variant, $locale);
+
+        return $name.' ('.$mark.($variantName === null ? '' : ': '.$variantName).')';
     }
 
     /**
@@ -92,7 +163,7 @@ final class NewForSale
         $variants = CatalogueProductVariant::query()->with('product')->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
         foreach ($ids as $id) {
             $variant = $variants->get($id);
-            if ($variant === null || ! self::isOffered($variant) || $variant->product === null) {
+            if ($variant === null || ! self::isOffered($variant) || $variant->product === null || ! self::priceIsSane($variant, $variant->product)) {
                 throw SaleRefused::notNewForSale($id);
             }
         }

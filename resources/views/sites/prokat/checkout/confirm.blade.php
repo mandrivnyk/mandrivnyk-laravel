@@ -44,7 +44,7 @@
 
     {{-- P-447: the used pieces to buy; the price is the whole of it. --}}
     @if ($sale !== [])
-        <h2>{{ __('sites.cart.sale_heading') }}</h2>
+        <h2>{{ __($saleKind === 'used' ? 'sites.cart.sale_heading' : 'sites.cart.sale_heading_'.$saleKind) }}</h2>
         <table class="checkout__sale">
             <tbody>
                 @foreach ($sale as $piece)

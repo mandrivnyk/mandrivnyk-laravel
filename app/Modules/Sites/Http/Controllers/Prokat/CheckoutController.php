@@ -177,7 +177,8 @@ class CheckoutController extends StorefrontController
                 ), $comment === '' ? null : $comment, $this->account(), $sale);
             } catch (SaleRefused $e) {
                 (new SaleCartStore($request->session()))->remove($e->variantId);
-                $request->session()->flash('cart_sale_taken', true);
+                // P-483: two different events, two different sentences: a used piece somebody else asked for, and a new one that ran out.
+                $request->session()->flash($e->isNewGoods ? 'cart_new_taken' : 'cart_sale_taken', true);
 
                 return $this->go($request, 'cart');
             } catch (OrderLineRefused $e) {
@@ -295,6 +296,7 @@ class CheckoutController extends StorefrontController
             'totals' => $cart->totals(),
             'sale' => $sale->lines(),
             'saleTotal' => $sale->total(),
+            'saleKind' => $sale->kind(),
             'contact' => $store->contact(),
             'delivery' => $delivery,
             'deliveryMethod' => DeliveryMethod::from($delivery['method']),

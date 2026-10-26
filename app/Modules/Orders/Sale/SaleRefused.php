@@ -11,7 +11,8 @@ use InvalidArgumentException;
  */
 final class SaleRefused extends InvalidArgumentException
 {
-    public function __construct(string $message, public readonly int $variantId)
+    /** P-483: true when the refused thing was a NEW variant - the cart says a different sentence for it than for a used piece. */
+    public function __construct(string $message, public readonly int $variantId, public readonly bool $isNewGoods = false)
     {
         parent::__construct($message);
     }
@@ -29,12 +30,12 @@ final class SaleRefused extends InvalidArgumentException
     /** P-483: a new variant of which the orders have already taken everything that was declared. */
     public static function soldOut(int $variantId): self
     {
-        return new self("Нового товару (варіант {$variantId}) не лишилось: усе вже тримають інші заявки.", $variantId);
+        return new self("Нового товару (варіант {$variantId}) не лишилось: усе вже тримають інші заявки.", $variantId, true);
     }
 
     /** P-483: a variant that is not on offer as NEW (not new, unavailable, no price, or no stock to offer). */
     public static function notNewForSale(int $variantId): self
     {
-        return new self("Варіант {$variantId} не продається як новий: його немає, він недоступний, це не новий, немає ціни або залишку.", $variantId);
+        return new self("Варіант {$variantId} не продається як новий: його немає, він недоступний, це не новий, немає ціни або залишку.", $variantId, true);
     }
 }

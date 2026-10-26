@@ -69,6 +69,8 @@ foreach ((array) config('sites.locales') as $locale => $prefix) {
             Route::post('cart/add', [CartController::class, 'add'])->middleware('prokat.cart')->name('cart.add');
             // P-447: a used piece to buy; the page it comes from has no session, so no token here either, as for `cart/add`.
             Route::post('cart/buy', [CartController::class, 'buy'])->middleware('prokat.cart')->name('cart.buy');
+            // P-483: a NEW variant to buy; the variant's id, because the visitor chose it. Same session-less page, same absence of a token.
+            Route::post('cart/buy-new', [CartController::class, 'buyNew'])->middleware('prokat.cart')->name('cart.buy-new');
             Route::post('cart/unbuy', [CartController::class, 'unbuy'])->middleware('prokat.cart.write')->name('cart.unbuy');
             Route::post('cart/update', [CartController::class, 'update'])->middleware('prokat.cart.write')->name('cart.update');
             Route::post('cart/remove', [CartController::class, 'remove'])->middleware('prokat.cart.write')->name('cart.remove');

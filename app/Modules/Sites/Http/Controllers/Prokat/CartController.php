@@ -2,8 +2,11 @@
 
 namespace App\Modules\Sites\Http\Controllers\Prokat;
 
+use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Sites\Cart\CartPage;
+use App\Modules\Orders\Sale\NewForSale;
 use App\Modules\Orders\Sale\UsedForSale;
 use App\Modules\Sites\Cart\CartStore;
 use App\Modules\Sites\Cart\SaleCartPage;
@@ -44,6 +47,8 @@ class CartController extends StorefrontController
             'suggestions' => $page->suggestions(),
             'sale' => $sale->lines(),
             'saleTotal' => $sale->total(),
+            'saleKind' => $sale->kind(),
+            'newTaken' => (bool) $request->session()->get('cart_new_taken', false),
             'saleTaken' => (bool) $request->session()->get('cart_sale_taken', false),
             'invalid' => (bool) $request->session()->get('cart_invalid', false),
             'datesCorrected' => $request->session()->get('cart_dates_corrected'),
@@ -116,6 +121,31 @@ class CartController extends StorefrontController
         }
 
         (new SaleCartStore($request->session()))->add($free->id);
+
+        return $this->back($request, false);
+    }
+
+    /**
+     * P-483: "Buy new" on a product page. The VARIANT's id in (the visitor chose it, the product's slug cannot say which),
+     * and it goes into the cart only if its product offers exactly that variant right now ({@see NewForSale::offersOf()}).
+     * Anything else - an id that is no variant, a used one, an unpublished product, a variant with nothing left or with a
+     * price held back - changes nothing and says so with a sentence of its own (`cart_new_taken`), not the used piece's.
+     */
+    public function buyNew(Request $request): RedirectResponse
+    {
+        $id = $request->input('variant');
+        $variant = is_string($id) && ctype_digit($id) && strlen($id) < 10
+            ? CatalogueProductVariant::query()->with(['product' => fn ($q) => $q->where('is_published', true)])->find((int) $id)
+            : null;
+
+        if ($variant === null || $variant->product === null || $variant->condition !== VariantCondition::New
+            || ! NewForSale::offersOf($variant->product)->contains('id', $variant->id)) {
+            $request->session()->flash('cart_new_taken', true);
+
+            return $this->back($request, false);
+        }
+
+        (new SaleCartStore($request->session()))->add($variant->id);
 
         return $this->back($request, false);
     }

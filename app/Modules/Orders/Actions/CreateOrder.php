@@ -14,6 +14,7 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Orders\Numbering\OrderNumber;
+use App\Modules\Orders\Sale\NewForSale;
 use App\Modules\Orders\Sale\UsedForSale;
 use App\Modules\Rental\Availability\BookingConflicts;
 use App\Modules\Rental\Deposit\DepositRule;
@@ -24,6 +25,8 @@ use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalBooking;
 use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Rental\Pricing\RentalQuote;
+use App\Modules\Rental\Enums\VariantCondition;
+use App\Modules\Rental\Models\CatalogueProductVariant;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -62,6 +65,10 @@ use InvalidArgumentException;
  * ({@see UsedForSale}). The park is not touched: the order does not take a unit out of it, and says so in a `comment`
  * event with no actor, which the journal shows as the site's - the manager writes the unit off himself, once he has
  * confirmed. A request may be sale alone: an order needs at least one line of either kind.
+ *
+ * P-483: the same ids may name NEW variants; those go to {@see NewForSale::lockAndTake()} (a quantity left, not a piece
+ * held), become the same kind of `sale` item at the variant's own price, and the order says in a `comment` event that
+ * the stock is the legacy one as of {@see NewForSale::STOCK_AS_OF} and the manager confirms the availability.
  *
  * P-217: the order gets a provisional number ({@see OrderNumber::PROVISIONAL_FROM}).
  *
@@ -174,7 +181,17 @@ final class CreateOrder
 
             $saleNotes = [];
             if ($saleVariantIds !== []) {
-                $variants = UsedForSale::lockAndAssertFree($saleVariantIds);
+                // P-483: a used piece and a new variant are two rules (one piece held or free / a quantity left). Which is which is read
+                // from the rows UNDER THEIR LOCK, in id order - a plain read here would pin the transaction's snapshot before the
+                // locking reads below (P-449). An id with no row goes to the used rule, which refuses it by name.
+                $ids = array_values(array_unique(array_map('intval', $saleVariantIds)));
+                sort($ids);
+                $newIds = CatalogueProductVariant::query()->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get()
+                    ->filter(fn (CatalogueProductVariant $v): bool => $v->condition === VariantCondition::New)
+                    ->pluck('id')->map(fn ($id) => (int) $id)->all();
+                $usedIds = array_values(array_diff($ids, $newIds));
+
+                $variants = $usedIds === [] ? collect() : UsedForSale::lockAndAssertFree($usedIds);
                 foreach ($variants as $variant) {
                     $price = number_format((float) $variant->price, 4, '.', '');
                     $name = OrderLineParser::itemNameSnapshot($variant->product, $locale).' (Б/У)';
@@ -191,6 +208,27 @@ final class CreateOrder
                     ]);
                     $total = bcadd($total, $price, 4);
                     $saleNotes[] = "Купівля б/у: «{$name}», ".OrderTotal::show($price).' грн. Одиницю з парку це замовлення не знімає: після підтвердження її списує менеджер.';
+                }
+
+                $fresh = $newIds === [] ? collect() : NewForSale::lockAndTake($newIds);
+                foreach ($fresh as $variant) {
+                    $price = number_format((float) $variant->price, 4, '.', '');
+                    $name = NewForSale::lineName($variant, $locale ?? 'uk');
+                    OrderItem::create([
+                        'order_id' => $order->id,
+                        'catalogue_product_id' => $variant->catalogue_product_id,
+                        'catalogue_product_variant_id' => $variant->id,
+                        'rental_booking_id' => null,
+                        'kind' => OrderItemKind::Sale,
+                        'name_snapshot' => $name,
+                        'unit_price' => $price,
+                        'quantity' => 1,
+                        'total_price' => $price,
+                    ]);
+                    $total = bcadd($total, $price, 4);
+                    $saleNotes[] = "Купівля нового: «{$name}», ".OrderTotal::show($price).' грн за одиницю. '
+                        .'Залишок нового взято з легасі станом на '.NewForSale::STOCK_AS_OF.' і після того не оновлювався, тож наявність підтверджує менеджер, а не сайт. '
+                        .'Парку це замовлення не стосується.';
                 }
             }
 

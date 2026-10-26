@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sites\Http\Controllers\Prokat;
 
+use App\Modules\Orders\Sale\NewForSale;
 use App\Modules\Orders\Sale\UsedForSale;
 use App\Modules\Rental\Etl\RenamedProductSlugs;
 use App\Modules\Rental\Models\CatalogueCategory;
@@ -131,6 +132,13 @@ class ProductController extends CatalogueRecordController
             'cartProduct' => $record->slug,
             // P-447: the used piece can be bought; true whenever the product has one for sale, whoever holds it - the page is the same for every visitor.
             'canBuyUsed' => UsedForSale::variantsOf($record)->isNotEmpty(),
+            // P-483: the new variants on offer (a stock above zero, a sane price; no number of units goes to the page), each with its name and own price.
+            'newOffers' => NewForSale::offersOf($record)->map(fn ($v) => [
+                'id' => $v->id,
+                'name' => NewForSale::variantName($v, $locale),
+                'price' => (int) round((float) $v->price),
+            ])->all(),
+            'buyNewUrl' => StorefrontUrl::path($locale, 'cart').'buy-new/',
             'buyUrl' => StorefrontUrl::path($locale, 'cart').'buy/',
             'closedDates' => $page->closedDates(),
             'summary' => $page->summary(),

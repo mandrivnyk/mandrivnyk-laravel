@@ -64,6 +64,28 @@
         </div>
     @endif
 
+    {{-- P-483: buy NEW. Shown only when a new variant is in stock and its price is sane (NewForSale::offersOf); the number of units is never printed.
+         A plain form that works without a script: one variant is a price and a button, several are a choice (radio) with each one's own price. --}}
+    @if ($newOffers !== [])
+        <form class="buy-new" method="post" action="{{ $buyNewUrl }}" data-buy-new>
+            @if (count($newOffers) === 1)
+                <p class="buy-new__price">{{ __('sites.cart.new_mark') }}: {{ number_format($newOffers[0]['price'], 0, '', ' ') }} {{ __('sites.category.currency') }}@if ($newOffers[0]['name'] !== null) ({{ $newOffers[0]['name'] }})@endif</p>
+                <input type="hidden" name="variant" value="{{ $newOffers[0]['id'] }}">
+            @else
+                <fieldset class="buy-new__choice">
+                    <legend>{{ __('sites.cart.new_variant') }}</legend>
+                    @foreach ($newOffers as $offer)
+                        <label class="buy-new__option">
+                            <input type="radio" name="variant" value="{{ $offer['id'] }}" required{{ $loop->first ? ' checked' : '' }}>
+                            <span>{{ $offer['name'] ?? __('sites.cart.new_mark') }}: {{ number_format($offer['price'], 0, '', ' ') }} {{ __('sites.category.currency') }}</span>
+                        </label>
+                    @endforeach
+                </fieldset>
+            @endif
+            <button type="submit" class="btn">{{ __('sites.cart.buy_new') }}</button>
+        </form>
+    @endif
+
     @if ($tariff !== null)
         <section class="tariff">
             <h2>{{ __('sites.product.tariff') }}</h2>
