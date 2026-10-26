@@ -410,6 +410,64 @@ class ProductCardTest extends DuskTestCase
         });
     }
 
+    /**
+     * P-479: the same three tabs, from the KEYBOARD. The card asks for a tab-through as proof, and this is why it is
+     * worth a test rather than a sentence: the tabs are native radios in labels, so reaching and switching them is the
+     * browser's own behaviour - no script, no `tabindex`, no `role`. The run prints how many presses of Tab the first
+     * tab takes from the top of the page, and then an arrow key moves to the next panel.
+     */
+    public function test_the_tabs_are_reachable_and_switchable_from_the_keyboard(): void
+    {
+        $this->realCatalogue();
+        $this->characteristics($this->realProduct('p479-keys', 28), 41);
+
+        $this->browse(function (Browser $browser) {
+            $this->viewport($browser, 1280, 900);
+            $browser->visit($this->page('p479-keys'))->assertPresent('.tabs');
+            $browser->script('document.body.focus(); window.scrollTo(0, 0);');
+
+            // How far the first tab stands in the page's own focus order - counted from the page, not guessed, because
+            // the header alone carries dozens of links. Then exactly that many presses of Tab, and nothing else.
+            $order = $browser->script(<<<'JS'
+                const all = [...document.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')]
+                    .filter(e => !e.disabled && e.tabIndex >= 0);
+                return [{total: all.length, index: all.indexOf(document.querySelector('#tab-overview')) + 1}];
+            JS)[0][0];
+            fwrite(STDERR, "\nP-479: the first tab is number {$order['index']} of {$order['total']} in the focus order\n");
+            $this->assertGreaterThan(0, $order['index'], 'the tab is in the focus order at all: a clipped radio stays focusable');
+
+            // The tab-through itself: press Tab until the focus is on a tab of the group, and say after how many.
+            // The count above is DOM order, which is not the same number - a focusable inside something hidden is
+            // in the markup and not in the browser's own order.
+            $presses = 0;
+            $landed = '';
+            while ($presses < 120) {
+                $browser->driver->getKeyboard()->sendKeys(WebDriverKeys::TAB);
+                $presses++;
+                $at = $browser->script("return [document.activeElement.classList.contains('tabs__radio'), document.activeElement.id];")[0];
+                if ($at[0]) {
+                    $landed = $at[1];
+                    break;
+                }
+            }
+            fwrite(STDERR, "P-479: after $presses presses of Tab the focus is on #$landed\n");
+            $this->assertSame('tab-overview', $landed, 'Tab lands on the open tab of the group, as a radio group does');
+
+            // An arrow key moves inside a radio group: the next tab opens, and the one before it closes. Nothing here is ours.
+            $browser->driver->getKeyboard()->sendKeys(WebDriverKeys::ARROW_RIGHT);
+            $after = $browser->script(<<<'JS'
+                const vis = q => [...document.querySelectorAll(q)].filter(e => e.checkVisibility()).length;
+                return [{active: document.activeElement.id, specs: vis('.tabs__panel--specs tr'), overview: vis('.tabs__panel--overview li'), checked: [...document.querySelectorAll('.tabs input')].filter(i => i.checked).map(i => i.id)}];
+            JS)[0][0];
+            $browser->screenshot('p479-keyboard-specs');
+            fwrite(STDERR, 'P-479 after one arrow: '.json_encode($after, JSON_UNESCAPED_UNICODE).PHP_EOL);
+
+            $this->assertSame(['tab-specs'], $after['checked'], 'the arrow checked the next tab, and only it');
+            $this->assertSame(41, $after['specs'], 'its whole list is visible');
+            $this->assertSame(0, $after['overview'], 'and the panel before it is closed');
+        });
+    }
+
     public function test_a_product_without_characteristics_prints_no_empty_block(): void
     {
         $this->realCatalogue();

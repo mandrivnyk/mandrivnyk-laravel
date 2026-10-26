@@ -388,7 +388,7 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 #tab-overview:checked ~ .tabs__strip label[for="tab-overview"],
 #tab-specs:checked ~ .tabs__strip label[for="tab-specs"],
 #tab-reviews:checked ~ .tabs__strip label[for="tab-reviews"] { border-color: #d8e1d5; background: #ffffff; color: #222222; margin-bottom: -1px; }
-.tabs__radio:focus-visible ~ .tabs__strip label[for="tab-overview"],
+#tab-overview.tabs__radio:focus-visible ~ .tabs__strip label[for="tab-overview"],
 #tab-specs.tabs__radio:focus-visible ~ .tabs__strip label[for="tab-specs"],
 #tab-reviews.tabs__radio:focus-visible ~ .tabs__strip label[for="tab-reviews"] { outline: 2px solid #253345; outline-offset: 2px; }
 .tabs__panel--specs, .tabs__panel--reviews { display: none; }
