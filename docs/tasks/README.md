@@ -545,7 +545,7 @@
 | P-488 | [Зіставлення прайсу](P-488-matching-a-price-row-to-our-variant.md) | porter | todo |
 | P-489 | [Пробний прогін](P-489-the-dry-run-and-its-report.md) | porter | todo |
 | P-490 | [Застосування stocksync](P-490-applying-the-sync-to-the-catalogue.md) | porter | todo |
-| P-491 | [Сторож міряє не кнопку](P-491-the-guard-measures-the-grid-cell.md) | porter | review |
+| P-491 | [Сторож міряє не кнопку](P-491-the-guard-measures-the-grid-cell.md) | porter | done |
 | P-492 | [Одна застава](P-492-one-deposit-for-the-whole-shop.md) | porter | todo |
 | P-493 | [Кошик по продакшну](P-493-the-cart-follows-production.md) | porter | todo |
 | P-494 | [Оренда без вибору варіанта](P-494-renting-without-choosing-a-variant.md) | porter | todo |
