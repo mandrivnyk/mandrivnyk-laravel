@@ -534,10 +534,10 @@
 | P-477 | [Застава трьома рядками](P-477-the-deposit-in-three-lines-with-sums.md) | porter | done |
 | P-478 | [Застава на товарі, який не орендують](P-478-a-thing-that-is-sold-shows-a-deposit.md) | porter | done |
 | P-479 | [Вкладки на картці товару](P-479-the-tabs-nobody-requires.md) | porter | todo |
-| P-480 | [Блок порівняння](P-480-the-comparison-block-stayed-named.md) | porter | review |
+| P-480 | [Блок порівняння](P-480-the-comparison-block-stayed-named.md) | porter | done |
 | P-481 | [Порожня кнопка завелика](P-481-an-empty-section-button-is-as-tall.md) | porter | done |
-| P-482 | [Кошик бере неорендне](P-482-the-cart-takes-what-is-not-rented.md) | porter | review |
-| P-483 | [Нове не продається](P-483-new-is-not-for-sale.md) | porter | review |
+| P-482 | [Кошик бере неорендне](P-482-the-cart-takes-what-is-not-rented.md) | porter | done |
+| P-483 | [Нове не продається](P-483-new-is-not-for-sale.md) | porter | done |
 | P-484 | [Аналіз stocksync](P-484-porting-the-stock-sync.md) | — | todo |
 | P-485 | [Схема stocksync](P-485-the-schema-of-the-stock-sync.md) | porter | todo |
 | P-486 | [Читачі прайсів](P-486-reading-a-suppliers-price-list.md) | porter | todo |
@@ -549,14 +549,14 @@
 | P-492 | [Одна застава](P-492-one-deposit-for-the-whole-shop.md) | porter | todo |
 | P-493 | [Кошик по продакшну](P-493-the-cart-follows-production.md) | porter | todo |
 | P-494 | [Оренда без вибору варіанта](P-494-renting-without-choosing-a-variant.md) | porter | todo |
-| P-495 | [Час тестів на екрані](P-495-the-measured-test-time-on-the-screen.md) | porter | review |
-| P-496 | [Швидкість збірки](P-496-three-levers-on-the-suite.md) | porter | review |
-| P-497 | [Дамп схеми](P-497-the-schema-dump-against-the-ddl-queue.md) | porter | review |
-| P-498 | [Розклад за тривалістю](P-498-scheduling-the-suite-by-duration.md) | porter | review |
+| P-495 | [Час тестів на екрані](P-495-the-measured-test-time-on-the-screen.md) | porter | done |
+| P-496 | [Швидкість збірки](P-496-three-levers-on-the-suite.md) | porter | done |
+| P-497 | [Дамп схеми](P-497-the-schema-dump-against-the-ddl-queue.md) | porter | done |
+| P-498 | [Розклад за тривалістю](P-498-scheduling-the-suite-by-duration.md) | porter | done |
 | P-499 | [Покинуті бази](P-499-the-leftover-databases.md) | porter | in progress |
-| P-500 | [Ізоляція на розкладі](P-500-isolation-rests-on-the-schedule.md) | porter | review |
-| P-501 | [Глава про оптимізацію](P-501-the-chapter-on-the-suite.md) | porter | review |
-| P-502 | [Зміст сторінки](P-502-a-table-of-contents.md) | porter | review |
+| P-500 | [Ізоляція на розкладі](P-500-isolation-rests-on-the-schedule.md) | porter | done |
+| P-501 | [Глава про оптимізацію](P-501-the-chapter-on-the-suite.md) | porter | done |
+| P-502 | [Зміст сторінки](P-502-a-table-of-contents.md) | porter | done |
 
 ## Порядок роботи
 
