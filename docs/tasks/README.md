@@ -554,7 +554,7 @@
 | P-497 | [Дамп схеми](P-497-the-schema-dump-against-the-ddl-queue.md) | porter | review |
 | P-498 | [Розклад за тривалістю](P-498-scheduling-the-suite-by-duration.md) | porter | review |
 | P-499 | [Покинуті бази](P-499-the-leftover-databases.md) | porter | in progress |
-| P-500 | [Ізоляція на розкладі](P-500-isolation-rests-on-the-schedule.md) | porter | todo |
+| P-500 | [Ізоляція на розкладі](P-500-isolation-rests-on-the-schedule.md) | porter | review |
 | P-501 | [Глава про оптимізацію](P-501-the-chapter-on-the-suite.md) | porter | review |
 | P-502 | [Зміст сторінки](P-502-a-table-of-contents.md) | porter | review |
 
