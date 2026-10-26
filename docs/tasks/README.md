@@ -553,6 +553,8 @@
 | P-496 | [Швидкість збірки](P-496-three-levers-on-the-suite.md) | porter | review |
 | P-497 | [Дамп схеми](P-497-the-schema-dump-against-the-ddl-queue.md) | porter | review |
 | P-498 | [Розклад за тривалістю](P-498-scheduling-the-suite-by-duration.md) | porter | todo |
+| P-499 | [Покинуті бази](P-499-the-leftover-databases.md) | porter | todo |
+| P-500 | [Ізоляція на розкладі](P-500-isolation-rests-on-the-schedule.md) | porter | todo |
 
 ## Порядок роботи
 
