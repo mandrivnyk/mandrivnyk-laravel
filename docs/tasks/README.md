@@ -527,7 +527,7 @@
 | P-470 | [Розділ списком, не сіткою](P-470-a-category-is-a-list-of-rows.md) | porter | done |
 | P-471 | [Застава російською з українськими документами](P-471-the-russian-page-asks-for-ukrainian-documents.md) | porter | done |
 | P-472 | [Звʼязок рядка за артикулом](P-472-bind-the-line-by-its-sku.md) | porter | done |
-| P-473 | [Зайві підкреслення](P-473-underlines-where-they-say-nothing.md) | porter | review |
+| P-473 | [Зайві підкреслення](P-473-underlines-where-they-say-nothing.md) | porter | done |
 | P-474 | [Інші три строки в рядку](P-474-the-row-shows-the-wrong-three-tiers.md) | porter | in progress |
 | P-475 | [Фото в рядку завелика коробка](P-475-the-row-photo-sits-in-a-square-box.md) | porter | done |
 | P-476 | [Креслення у лупі](P-476-the-drawing-already-opens.md) | porter | done |
