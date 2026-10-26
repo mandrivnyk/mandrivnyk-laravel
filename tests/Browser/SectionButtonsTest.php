@@ -49,6 +49,8 @@ class SectionButtonsTest extends DuskTestCase
         const css = (e, p) => getComputedStyle(e)[p];
         const buttons = [...document.querySelectorAll('ul.subcategories > li')];
         const heights = buttons.map(a => Math.round(a.getBoundingClientRect().height));
+        const rowSpreads = {};
+        buttons.forEach(a => { const r = a.getBoundingClientRect(); (rowSpreads[Math.round(r.top + window.scrollY)] = rowSpreads[Math.round(r.top + window.scrollY)] || []).push(Math.round(r.height)); });
         const first = buttons[0].querySelector('a');
         const summary = document.querySelector('details.filter > summary');
         const filter = document.querySelector('details.filter');
@@ -60,6 +62,7 @@ class SectionButtonsTest extends DuskTestCase
             count: buttons.length,
             heights: heights,
             spread: Math.max(...heights) - Math.min(...heights),
+            rowSpread: Math.max(...Object.values(rowSpreads).map(r => Math.max(...r) - Math.min(...r))),
             border: css(first, 'borderTopWidth') + ' ' + css(first, 'borderTopColor'),
             minHeight: css(first, 'minHeight'),
             textAlign: css(first, 'textAlign'),
@@ -98,7 +101,9 @@ class SectionButtonsTest extends DuskTestCase
                 $this->assertSame('1px rgb(204, 204, 204)', $m['border'], 'the edge of production\'s .btn, #ccc');
                 $this->assertSame('64px', $m['minHeight']);
                 $this->assertSame('center', $m['textAlign']);
-                $this->assertLessThanOrEqual(8, $m['spread'], 'a row of buttons is not ragged: '.implode(',', $m['heights']));
+                // P-481: this used to measure the spread of ALL the buttons, which only held while `grid-auto-rows: 1fr` made every row as high as the
+                // tallest of the grid - the very equality between rows P-481 removed. What P-469 cured is a ragged ROW, and that is measured now: per row.
+                $this->assertLessThanOrEqual(8, $m['rowSpread'], 'P-481: a row of buttons is not ragged: '.implode(',', $m['heights']));
                 $this->assertGreaterThanOrEqual(64, min($m['heights']));
                 $this->assertFalse($m['filterOpen'], 'the filter stays closed - an open one pushes the products down a screen');
                 $this->assertGreaterThan(0, $m['summarySaturation'], 'the closed line is tinted, not white on white');
