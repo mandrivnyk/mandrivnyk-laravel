@@ -552,6 +552,7 @@
 | P-495 | [Час тестів на екрані](P-495-the-measured-test-time-on-the-screen.md) | porter | todo |
 | P-496 | [Швидкість збірки](P-496-three-levers-on-the-suite.md) | porter | review |
 | P-497 | [Дамп схеми](P-497-the-schema-dump-against-the-ddl-queue.md) | porter | review |
+| P-498 | [Розклад за тривалістю](P-498-scheduling-the-suite-by-duration.md) | porter | todo |
 
 ## Порядок роботи
 

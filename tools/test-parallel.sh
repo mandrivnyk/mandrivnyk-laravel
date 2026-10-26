@@ -8,7 +8,8 @@
 # `<prefix>_test_1…N` one after another and opens each (tools/test-databases.php);
 # if any cannot be opened the run does NOT start and the name is printed.
 # Step 2 is `artisan test --parallel --processes=N`; N is TEST_PROCESSES
-# (default 16, P-496: 171 s at 6, 115 at 12, 107 at 16, 106 at 20 - three runs each, same code, same 4593
+# (default 24, P-498: 16 was right while the DDL queue existed; P-497 removed it and the knee moved -
+# 93/94 s at 16, 87/87 at 20, 82/83 at 24, 82 at 28, two series. P-496: 171 s at 6, 115 at 12, 107 at 16, 106 at 20 - three runs each, same code, same 4593
 # tests. The ceiling is NOT the cores (28 of them) but the DDL queue of the one test server: 20 concurrent
 # migrate:fresh take 24.8 s against 2.2 s for one, and at 20 workers 85 per cent of the tests are slower
 # than at 6. P-245's 6 was inherited from another machine) and is passed to BOTH steps, so the databases made are
@@ -71,7 +72,7 @@ note_run() {
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date +%Y-%m-%dT%H:%M:%S)" "$prefix" "${host:-?}" "$1" "$2" "$3" "$4" "$((SECONDS - started))" "$5" "$6" >> "$run_log" 2>/dev/null || true
 }
 
-procs="${TEST_PROCESSES:-16}"
+procs="${TEST_PROCESSES:-24}"
 if ! [[ "$procs" =~ ^[1-9][0-9]*$ ]]; then
   echo "[test-parallel] TEST_PROCESSES must be a positive integer, got '$procs'" >&2
   note_run "$procs" - - - 2 refused
