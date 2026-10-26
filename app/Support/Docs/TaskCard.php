@@ -58,18 +58,24 @@ final class TaskCard
     }
 
     /**
-     * M-18: the commit a card was deliberately reopened after, from the note in its own
-     * status — `todo (перевідкрито після a761626)`. TEMPLATE.md reserved this syntax and
-     * left it unimplemented until the first real case, which P-140 became.
+     * M-18, moved into a field of its own by P-506: the commit a card was deliberately
+     * reopened after — `Перевідкрито: a761626`. It used to be a parenthesised note
+     * inside the status, which put load-bearing content in a value whose contract is
+     * "this part is decoration" ({@see status()}, which cuts it off). A status change
+     * therefore destroyed the only evidence of a deliberate reopen without a sound, and
+     * 26.10 that cost both sessions 36 minutes of a frozen board (ADR 0038, P-505).
      *
-     * Only this wording counts, and only with a hash of at least seven hex characters:
-     * any other parenthesised note (`done (пункт 3 винесено в P-10)`) is a comment and
-     * must not silence a rule. Rule 19 then checks the hash against the commits it found
-     * itself, so the note has to prove the intent rather than merely be present (M-17).
+     * The field is OPTIONAL: a card nobody reopened has none, and rule 6 does not ask
+     * for it. The value is a hash of at least seven hex characters, first thing in the
+     * field; rules 19 and 23 then check it against the commits they found themselves, so
+     * the field proves the INTENT rather than merely being present (M-17). The old
+     * wording left inside `Статус` is rule 31 — a finding, never a silent no-op,
+     * because a note that looks exactly as it always did and means nothing is worse than
+     * the defect this replaced.
      */
     public function reopenedAfter(): ?string
     {
-        if (preg_match('/\(\s*перевідкрито\s+після\s+([0-9a-fA-F]{7,40})\s*\)/u', $this->value('Статус'), $m) !== 1) {
+        if (preg_match('/^\s*([0-9a-fA-F]{7,40})\b/', $this->value('Перевідкрито'), $m) !== 1) {
             return null;
         }
 

@@ -72,6 +72,7 @@ final class TaskChecker
             $this->ruleReviewHasOwnerCheck($card, $f);
             $this->ruleBrowserCheckHasSummary($card, $f);
             $this->ruleReviewNamesWhere($card, $f);
+            $this->ruleReopenNoteIsNotInStatus($card, $f);
         }
 
         $this->ruleBoardRows($corpus, $f);
@@ -487,9 +488,9 @@ final class TaskChecker
      * {@see self::todoRuleSkipReason()}). A card with no row in the file has no
      * commits yet and is passed over. One that never names its ID is invisible.
      *
-     * M-18: a card may be reopened on purpose after part of its code landed, and then its
-     * status carries the note `todo (перевідкрито після <хеш>)`. The note silences this rule
-     * only when the hash is one of the commits the rule found itself — see
+     * M-18, in a field of its own since P-506: a card may be reopened on purpose after part
+     * of its code landed, and then it carries `Перевідкрито: <хеш>`. That silences this
+     * rule only when the hash is one of the commits the rule found itself — see
      * {@see TaskCard::reopenedAfter()} — so it cannot be used to hide a real gap.
      */
     private function ruleTodoHasCode(TaskCorpus $corpus, ?TaskDates $dates, array &$f): void
@@ -523,7 +524,7 @@ final class TaskChecker
             }
 
             $f[] = new Finding('19', Finding::BLOCK, $card->path, $card->line('Статус'),
-                "{$card->id} is [todo], but main already has {$row['codeCommits']} commit(s) with code that open with its ID: {$found}. Either the card is done, or the work was partly done: a person decides, the check changes nothing. If it was reopened on purpose, say so in the status: `todo (перевідкрито після <хеш одного з них>)`");
+                "{$card->id} is [todo], but main already has {$row['codeCommits']} commit(s) with code that open with its ID: {$found}. Either the card is done, or the work was partly done: a person decides, the check changes nothing. If it was reopened on purpose, say so in its own field (P-506): `Перевідкрито:   <хеш одного з них>`");
         }
     }
 
@@ -595,7 +596,7 @@ final class TaskChecker
      * Rule 23: a card that is not `done` has an empty close date. The column holds the date of
      * the FIRST commit where the card was `done` and keeps it for good, so a card reopened on
      * purpose legitimately has a date and a status other than `done`. Such a card says so in
-     * its status with the M-18 note `(перевідкрито після <хеш>)`, and then it is passed, but
+     * its own field, `Перевідкрито: <хеш>` (P-506, M-18), and then it is passed, but
      * only when the hash is one of the card's code commits in the sixth column of the same
      * row (P-208) — the very test rule 19 applies, so the note proves the intent instead of
      * being present, and no git is needed. A card reopened without the note, or with a note
@@ -623,7 +624,7 @@ final class TaskChecker
             $reopened = $card->reopenedAfter();
             if ($reopened === null) {
                 $f[] = new Finding('23', Finding::BLOCK, $card->path, $card->line('Статус'),
-                    "{$card->id} is [{$card->status()}], but its row has a close date ({$row['closed']->format('Y-m-d')}). If the card was reopened on purpose, say so in the status: `{$card->status()} (перевідкрито після <хеш одного з кодових комітів картки>)`; otherwise the column is damaged");
+                    "{$card->id} is [{$card->status()}], but its row has a close date ({$row['closed']->format('Y-m-d')}). If the card was reopened on purpose, say so in its own field (P-506): `Перевідкрито:   <хеш одного з кодових комітів картки>`; otherwise the column is damaged");
 
                 continue;
             }
@@ -636,6 +637,27 @@ final class TaskChecker
             $f[] = new Finding('23', Finding::BLOCK, $card->path, $card->line('Статус'),
                 "{$card->id} is [{$card->status()}] with a close date ({$row['closed']->format('Y-m-d')}) and says it was reopened after [{$reopened}], but that is not one of the commits with code found for it: {$found}. A note that names a commit nobody can see is not evidence of intent — name one of these");
         }
+    }
+
+    /**
+     * Rule 31 (P-506): the words «перевідкрито після» inside the `Статус` field are a
+     * finding, and this rule is the reason the move was safe to make at all. Once
+     * {@see TaskCard::reopenedAfter()} reads its own field, a note left in the status
+     * would look exactly as it always did and mean NOTHING: rule 23 would redden a card
+     * that has explained itself, and whoever read it would go hunting for a bad hash.
+     * A silent no-op is worse than the defect, so the old form is loud instead.
+     *
+     * The channel itself stays open: a parenthesised comment is still just a comment
+     * (`done (пункт 3 винесено в P-10)`), and only this one formula is red.
+     */
+    private function ruleReopenNoteIsNotInStatus(TaskCard $card, array &$f): void
+    {
+        if (preg_match('/перевідкрито\s+після/u', $card->value('Статус')) !== 1) {
+            return;
+        }
+
+        $f[] = new Finding('31', Finding::BLOCK, $card->path, $card->line('Статус'),
+            "{$card->id} keeps the reopen note inside its status [{$card->value('Статус')}], where it no longer does anything (P-506). Move the hash into a field of its own and leave the status clean: `Перевідкрито:   <хеш одного з кодових комітів картки>`. Any other parenthesised note stays a comment and is not touched.");
     }
 
     /** Rule 24: the close date is not earlier than the date the card appeared. Pure arithmetic on two columns. */

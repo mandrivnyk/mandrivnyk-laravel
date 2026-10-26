@@ -551,25 +551,108 @@ class DocsTasksCheckTest extends TestCase
 
         [$code, $out] = $this->runDates($rows);
         $this->assertSame(1, $code, $out);
-        $this->assertStringContainsString('[23] Картка не done з датою закриття (без примітки «перевідкрито після») (блокувальне): 1', $out);
+        $this->assertStringContainsString('[23] Картка не done з датою закриття (без поля «Перевідкрито») (блокувальне): 1', $out);
         $this->assertStringContainsString('A-03 is [todo], but its row has a close date (2026-09-03)', $out);
 
         // P-208: the note is believed only when its hash is one of the card's code commits,
         // so the row now carries one (sixth column) and the note names it.
         $rows = $this->goodRowsWith('A-03', ['A-03', '2026-09-01', '2026-09-03', 'abc1234']);
-        $this->mutate('A-03-third.md', 'Статус:       todo', 'Статус:       todo (перевідкрито після abc1234)');
+        $this->mutate('A-03-third.md', 'Статус:       todo', "Статус:       todo\nПеревідкрито: abc1234");
         [$code, $out] = $this->runDates($rows);
         $this->assertSame(0, $code, $out);
-        $this->assertStringContainsString('(перевідкрито після', file_get_contents($this->dir.'/A-03-third.md'));
+        $this->assertStringContainsString('Перевідкрито: abc1234', file_get_contents($this->dir.'/A-03-third.md'));
+    }
+
+    /**
+     * P-506: the note moved out of the status into a field of its own. Rule 23 believes the FIELD, and
+     * still only when the hash is one of the card's own code commits - the note has to prove the intent,
+     * not merely be present (M-17, P-208).
+     */
+    public function test_rule_23_believes_the_reopened_field_and_only_with_a_hash_of_the_cards_own_commits(): void
+    {
+        $rows = $this->goodRowsWith('A-03', ['A-03', '2026-09-01', '2026-09-03', 'abc1234']);
+        $this->mutate('A-03-third.md', 'Статус:       todo', "Статус:       todo\nПеревідкрито: abc1234");
+
+        [$code, $out] = $this->runDates($rows);
+        $this->assertSame(0, $code, $out);
+
+        $this->mutate('A-03-third.md', 'Перевідкрито: abc1234', 'Перевідкрито: 9999999');
+        [$code, $out] = $this->runDates($rows);
+        $this->assertSame(1, $code, $out);
+        $this->assertStringContainsString('reopened after [9999999]', $out);
+    }
+
+    /**
+     * P-506, and the test the card called the one that must fail on the old code: once the parser reads
+     * its own field, a note left in the status would look exactly as it always did and mean NOTHING.
+     * A silent no-op is worse than the defect it replaced, so the old form is loud.
+     */
+    public function test_rule_31_the_old_note_inside_the_status_is_a_finding_that_names_the_new_place(): void
+    {
+        $this->mutate('A-03-third.md', 'Статус:       todo', 'Статус:       todo (перевідкрито після abc1234)');
+        [$code, $out] = $this->runDates($this->goodRowsWith('A-03', ['A-03', '2026-09-01', '2026-09-03', 'abc1234']));
+
+        $this->assertSame(1, $code, $out);
+        $this->assertMatchesRegularExpression('/^\[31\] .*: 1$/m', $out);
+        $this->assertStringContainsString('keeps the reopen note inside its status', $out);
+        $this->assertStringContainsString('Перевідкрито:', $out, 'the finding says where to move it');
+        // and it does NOT exempt rule 23 any more, which is the whole reason this rule exists
+        $this->assertMatchesRegularExpression('/^\[23\] .*: 1$/m', $out);
+    }
+
+    /** P-506: one formula is red, not the channel - a parenthesised comment is still a comment. */
+    public function test_a_parenthesised_comment_in_a_status_is_still_only_a_comment(): void
+    {
+        // A-02 carries `done (частину винесено в A-03)` in the fixtures.
+        [$code, $out] = $this->run_();
+
+        $this->assertSame(0, $code, $out);
+        $this->assertMatchesRegularExpression('/^\[31\] .*: 0$/m', $out);
+    }
+
+    /** P-506: the field is optional - 541 cards have none, and rule 6 does not ask for it. */
+    public function test_a_card_without_the_reopened_field_passes_rule_6(): void
+    {
+        $this->assertNotContains('Перевідкрито', TaskChecker::REQUIRED);
+
+        [$code, $out] = $this->run_();
+
+        $this->assertSame(0, $code, $out);
+        $this->assertMatchesRegularExpression('/^\[6\] .*: 0$/m', $out);
+        foreach (glob($this->dir.'/A-0*.md') as $file) {
+            $this->assertStringNotContainsString('Перевідкрито', (string) file_get_contents($file));
+        }
+    }
+
+    /**
+     * P-506: the test for something that could not exist before. The accident of 26.10 was a status
+     * change carrying the evidence away with it; now the field is somewhere else, so the same edit
+     * leaves it standing.
+     */
+    public function test_changing_the_status_no_longer_destroys_the_evidence_of_a_deliberate_reopen(): void
+    {
+        $rows = $this->goodRowsWith('A-03', ['A-03', '2026-09-01', '2026-09-03', 'abc1234']);
+        $this->mutate('A-03-third.md', 'Статус:       todo', "Статус:       todo\nПеревідкрито: abc1234");
+        [$code, $out] = $this->runDates($rows);
+        $this->assertSame(0, $code, $out);
+
+        // the very edit that cost both sessions 36 minutes - a status rewritten in one line
+        $this->mutate('A-03-third.md', 'Статус:       todo', 'Статус:       in progress');
+        $this->mutate('README.md', '| A-03 | [Third card](A-03-third.md) | сесія на сервері | todo |', '| A-03 | [Third card](A-03-third.md) | сесія на сервері | in progress |');
+        $this->mutate('OVERVIEW.md', '### A-03 — Third card · todo', '### A-03 — Third card · in progress');
+
+        [$code, $out] = $this->runDates($rows);
+        $this->assertSame(0, $code, $out, 'the field survived the status change, so the reopen is still explained');
+        $this->assertStringContainsString('Перевідкрито: abc1234', (string) file_get_contents($this->dir.'/A-03-third.md'));
     }
 
     public function test_rule_23_a_reopen_note_naming_an_invented_hash_blocks_and_names_what_was_found(): void
     {
-        $this->mutate('A-03-third.md', 'Статус:       todo', 'Статус:       todo (перевідкрито після 9999999)');
+        $this->mutate('A-03-third.md', 'Статус:       todo', "Статус:       todo\nПеревідкрито: 9999999");
         [$code, $out] = $this->runDates($this->goodRowsWith('A-03', ['A-03', '2026-09-01', '2026-09-03', 'abc1234']));
 
         $this->assertSame(1, $code, $out);
-        $this->assertStringContainsString('[23] Картка не done з датою закриття (без примітки «перевідкрито після») (блокувальне): 1', $out);
+        $this->assertStringContainsString('[23] Картка не done з датою закриття (без поля «Перевідкрито») (блокувальне): 1', $out);
         $this->assertStringContainsString('reopened after [9999999]', $out);
         $this->assertStringContainsString('abc1234', $out);
     }
@@ -580,21 +663,21 @@ class DocsTasksCheckTest extends TestCase
         // Full in the note, short in the column, and the other way round; the last pair is a column
         // hash shorter than the seven characters the comparison looks at (only one arm of it passes).
         foreach ([[$full, 'abc1234'], ['abc1234', $full], [strtoupper(substr($full, 0, 9)), 'abc1234def'], ['abc1234', 'abc12']] as [$note, $column]) {
-            $this->mutate('A-03-third.md', 'Статус:       todo', "Статус:       todo (перевідкрито після {$note})");
+            $this->mutate('A-03-third.md', 'Статус:       todo', "Статус:       todo\nПеревідкрито: {$note}");
             [$code, $out] = $this->runDates($this->goodRowsWith('A-03', ['A-03', '2026-09-01', '2026-09-03', $column]));
             $this->assertSame(0, $code, "note {$note} against column {$column}: {$out}");
-            file_put_contents($this->dir.'/A-03-third.md', str_replace("todo (перевідкрито після {$note})", 'todo', file_get_contents($this->dir.'/A-03-third.md')));
+            file_put_contents($this->dir.'/A-03-third.md', str_replace("Статус:       todo\nПеревідкрито: {$note}", 'Статус:       todo', file_get_contents($this->dir.'/A-03-third.md')));
         }
     }
 
     public function test_rule_23_a_reopen_note_on_a_card_with_no_code_commit_blocks_and_says_why(): void
     {
         // 47 of 212 closed cards (2026-10-11) have an empty sixth column: nothing for a note to name.
-        $this->mutate('A-03-third.md', 'Статус:       todo', 'Статус:       todo (перевідкрито після abc1234)');
+        $this->mutate('A-03-third.md', 'Статус:       todo', "Статус:       todo\nПеревідкрито: abc1234");
         [$code, $out] = $this->runDates($this->goodRowsWith('A-03', ['A-03', '2026-09-01', '2026-09-03']));
 
         $this->assertSame(1, $code, $out);
-        $this->assertStringContainsString('[23] Картка не done з датою закриття (без примітки «перевідкрито після») (блокувальне): 1', $out);
+        $this->assertStringContainsString('[23] Картка не done з датою закриття (без поля «Перевідкрито») (блокувальне): 1', $out);
         $this->assertStringContainsString('has no commit with code', $out);
     }
 
@@ -611,7 +694,7 @@ class DocsTasksCheckTest extends TestCase
         [$code, $out] = $this->runDates($this->goodRowsWith('A-03', ['A-03', '2026-09-01', '2026-09-03']));
 
         $this->assertSame(1, $code, $out);
-        $this->assertStringContainsString('[23] Картка не done з датою закриття (без примітки «перевідкрито після») (блокувальне): 1', $out);
+        $this->assertStringContainsString('[23] Картка не done з датою закриття (без поля «Перевідкрито») (блокувальне): 1', $out);
     }
 
     public function test_rule_24_a_close_date_before_the_date_the_card_appeared_blocks_and_the_same_day_does_not(): void
@@ -792,7 +875,7 @@ class DocsTasksCheckTest extends TestCase
     {
         // M-18: P-140 was reopened on purpose after a761626 landed, and the board went red by
         // design. The note is believed because the hash is one of the commits the rule found.
-        $this->mutate('A-03-third.md', 'Статус:       todo', 'Статус:       todo (перевідкрито після abc1234)');
+        $this->mutate('A-03-third.md', 'Статус:       todo', "Статус:       todo\nПеревідкрито: abc1234");
         $dates = $this->datesFile([['A-03', 1, 'abc1234']]);
         [$code, $out] = $this->run_(['--dates' => $dates]);
         unlink($dates);
@@ -803,7 +886,7 @@ class DocsTasksCheckTest extends TestCase
 
     public function test_rule_19_a_reopen_note_naming_a_commit_nobody_found_is_a_finding(): void
     {
-        $this->mutate('A-03-third.md', 'Статус:       todo', 'Статус:       todo (перевідкрито після 9999999)');
+        $this->mutate('A-03-third.md', 'Статус:       todo', "Статус:       todo\nПеревідкрито: 9999999");
         $dates = $this->datesFile([['A-03', 1, 'abc1234']]);
         [$code, $out] = $this->run_(['--dates' => $dates]);
         unlink($dates);
@@ -824,12 +907,12 @@ class DocsTasksCheckTest extends TestCase
 
         $this->assertSame(1, $code, $out);
         $this->assertStringContainsString('A-03 is [todo], but main already has 1 commit(s)', $out);
-        $this->assertStringContainsString('перевідкрито після', $out, 'the finding says how to mark a deliberate reopen');
+        $this->assertStringContainsString('Перевідкрито:', $out, 'the finding says how to mark a deliberate reopen - P-506: in a field of its own');
     }
 
     public function test_rule_19_a_reopen_note_without_a_hash_is_not_believed(): void
     {
-        $this->mutate('A-03-third.md', 'Статус:       todo', 'Статус:       todo (перевідкрито після ревʼю)');
+        $this->mutate('A-03-third.md', 'Статус:       todo', "Статус:       todo\nПеревідкрито: після ревʼю");
         $dates = $this->datesFile([['A-03', 1, 'abc1234']]);
         [$code, $out] = $this->run_(['--dates' => $dates]);
         unlink($dates);
@@ -1215,7 +1298,7 @@ class DocsTasksCheckTest extends TestCase
     {
         [, $out] = $this->run_();
 
-        $this->assertStringContainsString('прочитано 4 карток; блокувальних розбіжностей 0 із 30 правил; 6 пропущено (перевірка неповна); попереджень 0', $out);
+        $this->assertStringContainsString('прочитано 4 карток; блокувальних розбіжностей 0 із 31 правил; 6 пропущено (перевірка неповна); попереджень 0', $out);
     }
 
     public function test_m07_the_summary_does_not_mention_skipping_when_nothing_is_skipped(): void

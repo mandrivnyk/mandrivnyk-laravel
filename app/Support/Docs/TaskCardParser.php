@@ -4,9 +4,14 @@ namespace App\Support\Docs;
 
 final class TaskCardParser
 {
+    /**
+     * The keys read out of the field block. It is a WHITE LIST, and a line whose key is not here is
+     * dropped without a word - which is why P-506 had to add `Перевідкрито` here in the same
+     * commit as the parser that reads it: a field nobody parses looks exactly like a field that works.
+     */
     public const KEYS = [
         'ID', 'Назва', 'Ярлик', 'Мета', 'Вид', 'Віха', 'Контекст', 'Межі',
-        'Готово, коли', 'Виконавець', 'Залежності', 'Статус', 'Після картки',
+        'Готово, коли', 'Виконавець', 'Залежності', 'Статус', 'Перевідкрито', 'Після картки',
     ];
 
     /** The body section the owner reads when a card waits for review (P-180). */
