@@ -1,4 +1,4 @@
-{{-- P-335: one text block of a category page. $block comes from CategorySeo::for(): kind intro, support, faq or
+{{-- P-335: one text block of a category page. $block comes from CategorySeo::for(): kind intro, support, faq, compare (P-480) or
      decision, every string already escaped and its links made (so it is printed raw). Markup is ours; the
      class names are the ones public/css/storefront.css has from the landings (P-321). No word of a text here. --}}
 @switch ($block['kind'])
@@ -61,6 +61,37 @@
                     <p>{!! $answer !!}</p>
                 </details>
             @endforeach
+        </section>
+        @break
+
+    @case ('compare')
+        <section class="seo-landing" aria-labelledby="seo-compare-title">
+            <h2 id="seo-compare-title">{{ $block['title'] }}</h2>
+            <p>{{ $block['text'] }}</p>
+            <div class="seo-hub__scroll">
+                <table class="seo-hub__table">
+                    <thead><tr>
+                        @foreach ($block['head'] as $cell)
+                            <th scope="col">{{ $cell }}</th>
+                        @endforeach
+                    </tr></thead>
+                    <tbody>
+                        @foreach ($block['rows'] as $row)
+                            <tr>
+                                @foreach ($block['columns'] as $column)
+                                    @if ($column === 'name')
+                                        <th scope="row"><a href="{{ $row['url'] }}">{{ $row['name'] }}</a></th>
+                                    @elseif ($column === 'weekend')
+                                        <td>{{ $row['weekend'] === '' ? $block['empty'] : strtr($block['weekendFrom'], [':price' => $row['weekend']]) }}</td>
+                                    @else
+                                        <td>{{ $row[$column] === '' ? $block['empty'] : $row[$column] }}</td>
+                                    @endif
+                                @endforeach
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
         </section>
         @break
 

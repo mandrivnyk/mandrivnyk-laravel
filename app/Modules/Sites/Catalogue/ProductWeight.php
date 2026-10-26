@@ -46,6 +46,28 @@ final class ProductWeight
         return null;
     }
 
+    /**
+     * P-480: the weight as a NUMBER in kilograms, for a table that takes the least and the most of a category. The same
+     * codes in the same order as {@see self::of()}, but only a number counts: a text weight ("M: 140 g, L: 170 g",
+     * `ves1`) cannot be put into a range and is skipped, not guessed. Legacy's comparison read `ves` alone
+     * (`shopProkatCategoryHub::FEATURE_WEIGHT`), so this source is wider by `weight`; `ves1` never gives a number.
+     * Expects `attributeValues` loaded with `attribute` and `option`.
+     */
+    public static function kilograms(CatalogueProduct $product): ?float
+    {
+        $own = $product->attributeValues->whereNull('catalogue_product_variant_id');
+
+        foreach (self::CODES as $code) {
+            $value = $own->first(fn (CatalogueAttributeValue $v) => $v->attribute->code === $code && $v->option !== null);
+            $kg = $value?->option->value_numeric;
+            if ($kg !== null && $kg > 0 && $value->attribute->unit === 'kg') {
+                return (float) $kg;
+            }
+        }
+
+        return null;
+    }
+
     private static function text(CatalogueAttributeValue $value): ?string
     {
         $option = $value->option;

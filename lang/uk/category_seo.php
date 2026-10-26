@@ -152,6 +152,15 @@ return [
     // ---- seo-category-hub.html, part 'faq' (categories 40, 42; production shows it in Ukrainian only) ----
     'hub' => [
         40 => [
+            // P-480: the comparison of the subcategories (part 'compare'); the rows are counted from the park, see CategoryComparison.
+            'compare' => [
+                'title' => 'Порівняння наметів (палаток) у прокаті',
+                'text' => 'Скільки моделей кожного типу є зараз, скільки вони важать і скільки коштує оренда на добу та на вихідні. Повний тариф до 14 днів — у розділі й картці моделі.',
+                'columns' => ['name', 'models', 'weight', 'day', 'weekend'],
+                'head' => ['Розділ', 'Моделей', 'Вага', 'Доба, грн', 'Вихідні (Пт–Пн), грн'],
+                'weekend_from' => 'від :price',
+                'empty' => '—',
+            ],
             'faq' => [
                 'title' => 'Питання про оренду наметів',
                 'items' => [
@@ -166,6 +175,14 @@ return [
             ],
         ],
         42 => [
+            'compare' => [
+                'title' => 'Порівняння спальників за температурою',
+                'text' => 'Температура комфорту — нічна температура, за якої в спальнику тепло без додаткового одягу. Діапазони нижче зібрані з характеристик моделей, що є в прокаті зараз.',
+                'columns' => ['name', 'models', 'comfort', 'weight', 'day', 'weekend'],
+                'head' => ['Розділ', 'Моделей', 'Комфорт', 'Вага', 'Доба, грн', 'Вихідні (Пт–Пн), грн'],
+                'weekend_from' => 'від :price',
+                'empty' => '—',
+            ],
             'faq' => [
                 'title' => 'Питання про оренду спальників',
                 'items' => [

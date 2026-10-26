@@ -133,6 +133,8 @@ class CategoryController extends CatalogueRecordController
         $products = ProductCards::of($onPage, $locale, $loaded);
 
         $subcategories = $listing->subcategories()->map(fn (CatalogueCategory $sub) => [
+            'id' => $sub->id,
+            'legacy_id' => $sub->legacy_id === null ? null : (int) $sub->legacy_id,
             'name' => $this->translated($sub->translations, 'name') ?? $sub->slug,
             'url' => StorefrontUrl::catalogue($locale, 'category', $sub->slug),
             'image' => $sub->image,
@@ -181,7 +183,7 @@ class CategoryController extends CatalogueRecordController
             // Legacy: `$seo_is_first_category_page` - no `page` or page 1, not on `?page=2`.
             'priceTable' => $page === 1 && ! $narrowed ? (new RentalPriceTable($record, $locale))->build() : null,
             // P-335: the theme's text blocks of nine categories, bound by legacy_id (see CategorySeo).
-            'seo' => CategorySeo::for($record->legacy_id === null || $narrowed ? null : (int) $record->legacy_id, $locale, $page, $products),
+            'seo' => CategorySeo::for($record->legacy_id === null || $narrowed ? null : (int) $record->legacy_id, $locale, $page, $products, $subcategories),
             // P-460: the form, and what a visitor sees when the picked values leave nothing.
             'filter' => $filter->exists() ? [
                 'facets' => $filter->facets(),
