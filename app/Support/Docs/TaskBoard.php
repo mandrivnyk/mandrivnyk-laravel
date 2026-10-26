@@ -58,11 +58,19 @@ final class TaskBoard
                 'title' => $title,
                 'line' => $i + 1,
                 'executor' => $cells[2] ?? '',
-                'status' => $cells[3] ?? '',
+                // P-505: the board may carry a mark beside a disputed status (TaskBoardWriter::DISPUTED_MARK).
+                // It is presentation, so it is cut here once and no rule - 4 above all - ever sees it.
+                'status' => self::withoutMark($cells[3] ?? ''),
                 'cells' => count($cells),
             ];
         }
 
         return new self($displayPath, $lines, $first, $last, $rows);
+    }
+
+    /** P-505: the status as the card writes it, without the board's own mark about rule 23. */
+    public static function withoutMark(string $cell): string
+    {
+        return trim(preg_replace('/\s*'.preg_quote(TaskBoardWriter::DISPUTED_MARK, '/').'\s*\d*\s*$/u', '', $cell) ?? $cell);
     }
 }

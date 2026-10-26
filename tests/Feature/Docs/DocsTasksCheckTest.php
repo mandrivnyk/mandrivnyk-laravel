@@ -676,6 +676,102 @@ class DocsTasksCheckTest extends TestCase
         $this->assertStringNotContainsString('Board regenerated', $out);
         $this->assertSame($before, file_get_contents($this->dir.'/README.md'));
         $this->assertFileDoesNotExist($this->dir.'/DATES.tsv');
+
+        // P-505: this is the rule 22 arm of the veto, and the message now names three rules, not four,
+        // and says why the fourth is missing - so nobody reads the absence as an oversight and "fixes" it.
+        $this->assertStringContainsString('of rules 22, 24, 25', $out);
+        $this->assertStringNotContainsString('22, 23, 24, 25', $out);
+        $this->assertStringContainsString('Rule 23 is NOT among these on purpose', $out);
+    }
+
+    /**
+     * P-505, ADR 0038, and the case that card was written for: 26.10 a status change took the reopen note
+     * with it, rule 23 went red, and for 36 minutes NEITHER session could write the board - while two cards
+     * the owner had just closed went on showing `review`. The file was sound the whole time. Now the write
+     * goes through, the closed card is shown closed, and the disputed row carries a mark instead.
+     */
+    public function test_write_board_goes_through_while_a_card_is_red_under_rule_23_and_marks_that_row(): void
+    {
+        copy(self::FIXTURES.'/write/README.input.md', $this->dir.'/README.md');
+        $path = $this->rawDates($this->goodRowsWith('A-03', ['A-03', '2026-09-01', '2026-09-03']));
+        file_put_contents($path, "# built 2026-10-03T10:00:00+02:00 HEAD abc1234\n".file_get_contents($path));
+
+        [$code, $out] = $this->run_(['--write' => true, '--board' => true, '--dates' => $path]);
+        unlink($path);
+
+        $this->assertSame(1, $code, $out, 'rule 23 is blocking still: the gate before a push does not soften');
+        $this->assertStringContainsString('[23] ', $out);
+        $this->assertStringContainsString('Board regenerated', $out);
+
+        $board = (string) file_get_contents($this->dir.'/README.md');
+        $this->assertMatchesRegularExpression('/\| A-01 \|.*\| done \|/', $board, 'the closed card is shown closed - the 36 minutes of P-505');
+        $this->assertMatchesRegularExpression('/\| A-03 \|.*\| todo '.preg_quote(TaskBoardWriter::DISPUTED_MARK, '/').' 23 \|/u', $board, 'and the disputed row says which rule disputes it');
+        $this->assertStringContainsString('**Спірних рядків: 1**', $board);
+
+        // The mark is presentation: rule 4 compares the card's status with the board's and must stay green.
+        [$code, $out] = $this->run_(['--dates' => $this->rawDates($this->goodRowsWith('A-03', ['A-03', '2026-09-01', '2026-09-03']))]);
+        $this->assertStringContainsString('[4] Заголовок, Виконавець і Статус на дошці', $out);
+        $this->assertMatchesRegularExpression('/^\[4\] .*: 0$/m', $out, 'the mark does not look like a status to rule 4');
+        unlink($this->dir.'.tsv');
+    }
+
+    /** P-505: the number above the table is the number of marked rows, and it leaves when they do. */
+    public function test_the_note_above_the_board_counts_the_disputed_rows_and_goes_when_there_are_none(): void
+    {
+        copy(self::FIXTURES.'/write/README.input.md', $this->dir.'/README.md');
+        $two = [['A-01', '2026-09-01', '2026-09-02'], ['A-02', '2026-09-01', '2026-09-02'], ['A-03', '2026-09-01', '2026-09-03'], ['A-04', '2026-09-01', '2026-09-04']];
+        $path = $this->rawDates($two);
+        file_put_contents($path, "# built 2026-10-03T10:00:00+02:00 HEAD abc1234\n".file_get_contents($path));
+        $this->run_(['--write' => true, '--board' => true, '--dates' => $path]);
+
+        $board = (string) file_get_contents($this->dir.'/README.md');
+        $this->assertStringContainsString('**Спірних рядків: 2**', $board);
+        $this->assertSame(2, substr_count($board, TaskBoardWriter::DISPUTED_MARK.' 23'));
+
+        // The same board written from a sound file: the note of the previous run is taken off, not doubled.
+        $path = $this->rawDates([['A-01', '2026-09-01', '2026-09-02'], ['A-02', '2026-09-01', '2026-09-02'], ['A-03', '2026-09-01', ''], ['A-04', '2026-09-01', '']]);
+        file_put_contents($path, "# built 2026-10-04T10:00:00+02:00 HEAD abc1234\n".file_get_contents($path));
+        [$code, $out] = $this->run_(['--write' => true, '--board' => true, '--dates' => $path]);
+        unlink($path);
+
+        $this->assertSame(0, $code, $out);
+        $board = (string) file_get_contents($this->dir.'/README.md');
+        $this->assertStringNotContainsString('Спірних рядків', $board, 'zero is not printed, and the old line does not stay');
+        $this->assertStringNotContainsString(TaskBoardWriter::DISPUTED_MARK, $board);
+    }
+
+    /** P-505: rule 24 keeps its veto - under it the dates file itself is in doubt, and a file that lies damages every row. */
+    public function test_write_board_is_still_refused_while_rule_24_is_red(): void
+    {
+        copy(self::FIXTURES.'/write/README.input.md', $this->dir.'/README.md');
+        $before = (string) file_get_contents($this->dir.'/README.md');
+        $path = $this->rawDates($this->goodRowsWith('A-01', ['A-01', '2026-09-05', '2026-09-02']));
+        file_put_contents($path, "# built 2026-10-03T10:00:00+02:00 HEAD abc1234\n".file_get_contents($path));
+
+        [$code, $out] = $this->run_(['--write' => true, '--board' => true, '--dates' => $path]);
+        unlink($path);
+
+        $this->assertSame(1, $code, $out);
+        $this->assertStringContainsString('--write --board is refused', $out);
+        $this->assertStringNotContainsString('Board regenerated', $out);
+        $this->assertSame($before, (string) file_get_contents($this->dir.'/README.md'));
+    }
+
+    /** P-505: rule 25 keeps its veto too - a card with no row at all says the file is incomplete, not that a card lies. */
+    public function test_write_board_is_still_refused_while_rule_25_is_red(): void
+    {
+        copy(self::FIXTURES.'/write/README.input.md', $this->dir.'/README.md');
+        $before = (string) file_get_contents($this->dir.'/README.md');
+        $path = $this->rawDates($this->goodRowsWith('A-04', null));
+        file_put_contents($path, "# built 2026-10-03T10:00:00+02:00 HEAD abc1234\n".file_get_contents($path));
+
+        [$code, $out] = $this->run_(['--write' => true, '--board' => true, '--dates' => $path]);
+        unlink($path);
+
+        $this->assertSame(1, $code, $out);
+        $this->assertStringContainsString('--write --board is refused', $out);
+        $this->assertStringNotContainsString('Board regenerated', $out);
+        $this->assertSame($before, (string) file_get_contents($this->dir.'/README.md'));
     }
 
     public function test_rule_19_a_todo_card_with_a_code_commit_fails_naming_the_commit(): void

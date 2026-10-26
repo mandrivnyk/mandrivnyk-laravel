@@ -570,7 +570,9 @@ final class TaskChecker
      * is missing or outside the list is rule 2's / 6's, and a card with no row is rule 25's.
      * A file that is merely older than the last `done` commit trips this too: that is a
      * stale file and the remedy is to rebuild it (tools/task-dates.sh), which is why
-     * `--write --board` refuses while any of 22-25 is red.
+     * `--write --board` refuses while 22, 24 or 25 is red. P-505, ADR 0038: rule 23 is NOT
+     * one of those three any more - under it the file is right and a card's own text is
+     * wrong, so the board is written with that row MARKED instead of not being written.
      */
     private function ruleDoneHasClosedDate(TaskCorpus $corpus, ?TaskDates $dates, array &$f): void
     {
@@ -598,7 +600,10 @@ final class TaskChecker
      * row (P-208) — the very test rule 19 applies, so the note proves the intent instead of
      * being present, and no git is needed. A card reopened without the note, or with a note
      * whose hash is not among them, is red, because from the data alone it cannot be told
-     * from damage. A card whose row lists NO code commit (docs-only history) has nothing the
+     * from damage. It is red and BLOCKING (`check` returns 1), but since P-505 it no longer
+     * vetoes `--write --board`: the file under this rule is sound, so the cost is a marked
+     * row on the board (TaskBoardWriter::DISPUTED_MARK) rather than a publication neither
+     * session can carry out - see ADR 0038. A card whose row lists NO code commit (docs-only history) has nothing the
      * note could name, so the note cannot exempt it either: the rule fails closed there and
      * says why, instead of believing a hash it cannot check.
      */

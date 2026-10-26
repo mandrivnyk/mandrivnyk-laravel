@@ -70,6 +70,15 @@ class DocsTasksCheckCommand extends Command
     /** P-207: rules that read the content of the dates file. */
     private const DATES_RULES = ['22', '23', '24', '25'];
 
+    /**
+     * P-505, ADR 0038: of those four, the ones whose red says the dates FILE cannot be trusted, and a
+     * file that lies damages EVERY row - so the board is not written from it. Rule 23 is deliberately
+     * NOT here: under it the file is right and ONE card's own text is wrong, which costs that row a mark
+     * on the board instead of costing both sessions the publication. It stays blocking all the same:
+     * `check` returns 1 while it is red, so the gate before a push does not soften.
+     */
+    private const BOARD_VETO_RULES = ['22', '24', '25'];
+
     public function handle(): int
     {
         $path = $this->option('path');
@@ -97,13 +106,14 @@ class DocsTasksCheckCommand extends Command
                 return self::FAILURE;
             }
 
+            // P-505: one check for both questions below - what vetoes the write, and which rows are disputed.
+            $written = TaskCorpus::load($dir);
+            $writeFindings = $this->checker($dir)->check($written, $dates);
+
             if ($this->option('board')) {
-                $bad = array_filter(
-                    $this->checker($dir)->check(TaskCorpus::load($dir), $dates),
-                    fn (Finding $x) => in_array($x->rule, self::DATES_RULES, true),
-                );
+                $bad = array_filter($writeFindings, fn (Finding $x) => in_array($x->rule, self::BOARD_VETO_RULES, true));
                 if ($bad !== []) {
-                    $this->error('--write --board is refused: the dates file does not agree with the cards ('.count($bad).' finding(s) of rules '.implode(', ', self::DATES_RULES).', first: '.reset($bad)->message.'). A file older than the last commit that closed a card looks exactly like this: rebuild it with tools/task-dates.sh on the host and pass it again. Run the check without --write to see them all.');
+                    $this->error('--write --board is refused: the dates file does not agree with the cards ('.count($bad).' finding(s) of rules '.implode(', ', self::BOARD_VETO_RULES).', first: '.reset($bad)->message.'). A file older than the last commit that closed a card looks exactly like this: rebuild it with tools/task-dates.sh on the host and pass it again. Run the check without --write to see them all. Rule 23 is NOT among these on purpose (ADR 0038, P-505): there the file is right and one card claims a status its own history does not explain, so that row is MARKED on the board instead of stopping the publication for both sessions - and the check still returns 1 for it.');
 
                     return self::FAILURE;
                 }
@@ -115,8 +125,8 @@ class DocsTasksCheckCommand extends Command
                 return self::FAILURE;
             }
 
-            $corpus = TaskCorpus::load($dir);
-            if (! (new TaskBoardWriter)->write($corpus)) {
+            $corpus = $written;
+            if (! (new TaskBoardWriter)->write($corpus, self::disputedRows($corpus, $writeFindings))) {
                 $this->error('No board table found in README.md: nothing to regenerate.');
 
                 return self::FAILURE;
@@ -178,6 +188,26 @@ class DocsTasksCheckCommand extends Command
         }
 
         return $blocking > 0 ? self::FAILURE : self::SUCCESS;
+    }
+
+    /**
+     * P-505: the rows the board marks - every card with a finding of rule 23. Matched by the finding's
+     * path, which rule 23 fills with the card's own path, so nothing is parsed out of a message.
+     *
+     * @param  list<Finding>  $findings
+     * @return array<string, string>  card id => rule number
+     */
+    private static function disputedRows(TaskCorpus $corpus, array $findings): array
+    {
+        $paths = array_column(array_filter($findings, fn (Finding $f) => $f->rule === '23'), 'path');
+        $disputed = [];
+        foreach ($corpus->cards as $card) {
+            if (in_array($card->path, $paths, true)) {
+                $disputed[$card->id] = '23';
+            }
+        }
+
+        return $disputed;
     }
 
     /** P-256: rule 27 reads the docs tree (null = it reads none) and the order number format; the format is read, never created. */
