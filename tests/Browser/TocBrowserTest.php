@@ -54,6 +54,51 @@ class TocBrowserTest extends DuskTestCase
         });
     }
 
+    /**
+     * P-502: the guard this card was missing, and it cost a screen nobody could read. The first
+     * version of the stylesheet wrote `rgb(var(--gray-50))`, as if the panel kept its palette as
+     * three numbers; Filament 4 keeps whole colours (`oklch(0.985 0 0)`), so every such line was
+     * INVALID and silently dropped - the nav came out with no background and no border, its text
+     * lying over the table behind it. Every other test here passed: they asked what the contents
+     * SAY, never whether they can be read.
+     */
+    public function test_the_contents_are_opaque_and_bounded(): void
+    {
+        $owner = User::factory()->fullAccess()->create();
+
+        $this->browse(function (Browser $browser) use ($owner) {
+            $browser->resize(1680, 1000)
+                ->loginAs($owner)
+                ->visit('/admin/development')
+                ->waitFor('.adm-toc', 10)
+                ->pause(300);
+
+            $read = <<<'JS'
+                const n = document.querySelector('.adm-toc');
+                const cs = getComputedStyle(n);
+                const a = n.querySelector('[data-toc-link]');
+                return [{
+                    background: cs.backgroundColor,
+                    borderWidth: cs.borderTopWidth,
+                    borderColor: cs.borderTopColor,
+                    linkColour: getComputedStyle(a).color
+                }];
+            JS;
+
+            $m = $browser->script($read)[0][0];
+            fwrite(STDERR, "\nP-502 nav: background {$m['background']}, border {$m['borderWidth']} {$m['borderColor']}\n");
+
+            $this->assertDoesNotMatchRegularExpression(
+                '/^(transparent|rgba\(0, 0, 0, 0\))$/',
+                $m['background'],
+                'P-502: the nav floats over the page, so a see-through background means its text lies on top of the table. '
+                .'`rgb(var(--gray-50))` computes to exactly this: Filament keeps whole colours, not triplets - write var(--gray-50).'
+            );
+            $this->assertNotSame('0px', $m['borderWidth'], 'P-502: no border means the declaration was dropped as invalid, like the background.');
+            $this->assertNotSame('', trim((string) $m['linkColour']));
+        });
+    }
+
     public function test_a_link_takes_the_reader_to_its_section(): void
     {
         $owner = User::factory()->fullAccess()->create();
