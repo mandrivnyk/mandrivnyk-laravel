@@ -539,14 +539,14 @@
 | P-482 | [Кошик бере неорендне](P-482-the-cart-takes-what-is-not-rented.md) | porter | done |
 | P-483 | [Нове не продається](P-483-new-is-not-for-sale.md) | porter | done |
 | P-484 | [Аналіз stocksync](P-484-porting-the-stock-sync.md) | — | todo |
-| P-485 | [Схема stocksync](P-485-the-schema-of-the-stock-sync.md) | porter | todo |
+| P-485 | [Схема stocksync](P-485-the-schema-of-the-stock-sync.md) | porter | review |
 | P-486 | [Читачі прайсів](P-486-reading-a-suppliers-price-list.md) | porter | todo |
 | P-487 | [Джерела прайсів](P-487-where-the-price-list-comes-from.md) | porter | todo |
 | P-488 | [Зіставлення прайсу](P-488-matching-a-price-row-to-our-variant.md) | porter | todo |
 | P-489 | [Пробний прогін](P-489-the-dry-run-and-its-report.md) | porter | todo |
 | P-490 | [Застосування stocksync](P-490-applying-the-sync-to-the-catalogue.md) | porter | todo |
 | P-491 | [Сторож міряє не кнопку](P-491-the-guard-measures-the-grid-cell.md) | porter | done |
-| P-492 | [Одна застава](P-492-one-deposit-for-the-whole-shop.md) | porter | todo |
+| P-492 | [Одна застава](P-492-one-deposit-for-the-whole-shop.md) | porter | review |
 | P-493 | [Кошик по продакшну](P-493-the-cart-follows-production.md) | porter | todo |
 | P-494 | [Оренда без вибору варіанта](P-494-renting-without-choosing-a-variant.md) | porter | todo |
 | P-495 | [Час тестів на екрані](P-495-the-measured-test-time-on-the-screen.md) | porter | done |
