@@ -139,12 +139,39 @@ class CartTest extends TestCase
         $this->product('cart-gas')->update(['is_rentable' => false]);
 
         $this->add('cart-gas', '2031-03-04', '2031-03-06', 2)->assertRedirect($this->at('/cart/'));
-        $this->assertCount(0, $this->lineIds($this->cart()));
+        $page = $this->cart();
+        $this->assertCount(0, $this->lineIds($page));
         $this->assertSame([], session(\App\Modules\Sites\Cart\CartStore::KEY, []), 'nothing was even stored: the cart view hides rows, so the view alone would not tell');
+        // P-482, the owner's decision of 26.10: the refusal says the cause it knows - the thing is not let out -
+        // instead of "check the dates and the quantity", which were both right in that request.
+        $this->assertStringContainsString('Цю річ напрокат не здають', $page);
+        $this->assertStringNotContainsString('Перевірте дати', $page);
 
         $this->add('cart-tent', '2031-03-04', '2031-03-06', 2);
         $this->add('cart-bag', '2031-03-04', '2031-03-06', 1);
         $this->assertCount(2, $this->lineIds($this->cart()), 'P-482: a rented-out product still goes in');
+    }
+
+    public function test_the_refusal_for_a_thing_that_is_not_rented_out_is_its_own_sentence_in_both_languages(): void
+    {
+        $this->product('cart-gas')->update(['is_rentable' => false]);
+
+        foreach (['' => 'Цю річ напрокат не здають', '/ru' => 'Эту вещь напрокат не сдают'] as $prefix => $sentence) {
+            $this->add('cart-gas', '2031-03-04', '2031-03-06', 1, $prefix)->assertRedirect($this->at($prefix.'/cart/'));
+            $page = $this->cart($prefix);
+            $this->assertStringContainsString($sentence, $page, $prefix);
+            $this->assertStringNotContainsString('class="cart__line"', $page, $prefix);
+        }
+
+        // The other way round: a request whose dates really are wrong keeps the sentence about the dates.
+        $this->add('cart-tent', '2031-03-10', '2031-03-04', 1);
+        $this->assertStringContainsString('Перевірте дати й кількість', $this->cart());
+
+        // And a slug that is no product keeps it too: there the cause IS the request, and nothing pretends to know more.
+        $this->add('no-such-product', '2031-03-04', '2031-03-06', 1);
+        $page = $this->cart();
+        $this->assertStringContainsString('Перевірте дати й кількість', $page);
+        $this->assertStringNotContainsString('напрокат не здають', $page);
     }
 
     public function test_a_line_whose_product_stopped_being_rented_out_is_not_shown(): void

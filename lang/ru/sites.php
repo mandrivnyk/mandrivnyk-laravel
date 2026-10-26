@@ -83,6 +83,8 @@ return [
         'empty' => 'В корзине пока ничего нет.',
         'continue' => 'Продолжить выбор',
         'invalid' => 'Проверьте даты и количество.',
+        // P-482: the dates and the quantity are not the cause here, and the thing not being let out is.
+        'not_rentable' => 'Эту вещь напрокат не сдают, поэтому в корзине её нет. Менеджер подскажет, есть ли что-то похожее.',
         'item' => 'Товар',
         'period' => 'Период',
         'to' => 'по',

@@ -30,6 +30,9 @@ use Illuminate\Support\Facades\Validator;
  * same whichever product is asked. A bad request changes nothing and the cart says "check the dates
  * and the quantity". It creates no order: the checkout does (P-342).
  *
+ * P-482: a product that is not let out for rent is refused as well, and with a sentence of its own
+ * (`cart_not_rentable`), because there the dates and the quantity are not the cause and must not be blamed.
+ *
  * P-447: the same cart also holds used pieces to buy (`buy`, `unbuy`; {@see SaleCartStore}), in a part of its own.
  * A piece somebody else's unfinished request already holds is not put in ("someone has just asked for it"); the
  * rental half above is untouched and still asks nothing about the park.
@@ -51,6 +54,7 @@ class CartController extends StorefrontController
             'newTaken' => (bool) $request->session()->get('cart_new_taken', false),
             'saleTaken' => (bool) $request->session()->get('cart_sale_taken', false),
             'invalid' => (bool) $request->session()->get('cart_invalid', false),
+            'notRentable' => (bool) $request->session()->get('cart_not_rentable', false),
             'datesCorrected' => $request->session()->get('cart_dates_corrected'),
             'datesRefused' => $request->session()->get('cart_dates_refused'),
             'cartUrl' => StorefrontUrl::path(app()->getLocale(), 'cart'),
@@ -69,11 +73,21 @@ class CartController extends StorefrontController
         ])->passes();
 
         $product = $valid
-            ? CatalogueProduct::query()->with('tariff.tiers')->where('is_published', true)->where('is_rentable', true)->where('slug', (string) $request->input('product'))->first()
+            ? CatalogueProduct::query()->with('tariff.tiers')->where('is_published', true)->where('slug', (string) $request->input('product'))->first()
             : null;
 
         if ($product === null) {
             return $this->back($request, true);
+        }
+
+        // P-482: a thing that is not let out (ADR 0024) still does not go in, but the rule stands here rather than in
+        // the query above, because the two refusals are not the same sentence. "Check the dates and the quantity" is
+        // true of a request that is not a request; of this one it is not - the dates and the quantity were right, and
+        // the cause is the thing itself. That cause we know, so we say it.
+        if (! $product->is_rentable) {
+            $request->session()->flash('cart_not_rentable', true);
+
+            return $this->back($request, false);
         }
 
         // P-387: the page's script has already put corrected dates in the fields; this is the same rule for a

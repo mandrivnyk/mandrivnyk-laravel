@@ -1,6 +1,6 @@
 {{-- P-341: the rental cart. Variables: $lines (CartPage::lines: id, name, url, image, period, days, weekend,
      quantity, unit, total, depositUnit, deposit), $totals (rent and deposit: two numbers, never added),
-     $suggestions (CartPage::suggestions: listing cards), $sale (P-447, SaleCartPage::lines: id, name, url, image, price - used pieces to buy, no dates, no deposit), $saleTotal, $saleTaken, $invalid, $datesCorrected (P-387; P-454: the reason the dates were moved, or null), $datesRefused (P-454: the reason they were refused, or null), $cartUrl, $homeUrl, $checkoutUrl. Nothing here reads or shows
+     $suggestions (CartPage::suggestions: listing cards), $sale (P-447, SaleCartPage::lines: id, name, url, image, price - used pieces to buy, no dates, no deposit), $saleTotal, $saleTaken, $invalid, $notRentable (P-482: a hand-made request for a thing that is not let out), $datesCorrected (P-387; P-454: the reason the dates were moved, or null), $datesRefused (P-454: the reason they were refused, or null), $cartUrl, $homeUrl, $checkoutUrl. Nothing here reads or shows
      the park (ADR 0010): the same page for gear that is busy and gear that is free. --}}
 @extends('sites.prokat.layouts.app', ['title' => __('sites.cart.title'), 'noindex' => true])
 
@@ -12,6 +12,10 @@
 
     @if ($invalid)
         <p class="cart__invalid" role="alert">{{ __('sites.cart.invalid') }}</p>
+    @endif
+
+    @if ($notRentable)
+        <p class="cart__invalid" role="alert">{{ __('sites.cart.not_rentable') }}</p>
     @endif
 
     @if ($datesCorrected)

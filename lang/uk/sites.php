@@ -83,6 +83,8 @@ return [
         'empty' => 'У кошику поки нічого немає.',
         'continue' => 'Продовжити вибір',
         'invalid' => 'Перевірте дати й кількість.',
+        // P-482: the dates and the quantity are not the cause here, and the thing not being let out is.
+        'not_rentable' => 'Цю річ напрокат не здають, тож у кошику її немає. Менеджер підкаже, чи є щось подібне.',
         'item' => 'Товар',
         'period' => 'Період',
         'to' => 'по',
