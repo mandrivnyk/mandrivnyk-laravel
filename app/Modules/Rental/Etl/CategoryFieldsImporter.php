@@ -134,8 +134,7 @@ class CategoryFieldsImporter
      */
     private function filters(CategoryFieldsImportSummary $summary, int $legacyId, int $categoryId, string $filter, $attributeIds): void
     {
-        $sync = [];
-        $position = 0;
+        $order = [];
 
         foreach (self::filterTokens($filter) as $token) {
             $attributeId = ctype_digit($token) ? ($attributeIds[(int) $token] ?? null) : null;
@@ -144,7 +143,16 @@ class CategoryFieldsImporter
 
                 continue;
             }
-            $sync[$attributeId] = ['sort' => $position++];
+            $order[(int) $token] = $attributeId;
+        }
+
+        // P-460 (owner, 25.10): one named swap of two groups, applied AFTER the legacy's own order - otherwise the
+        // next import would undo what the owner asked for. The list is {@see KnownFilterOrder}, and the
+        // reconciler reads the same one, so the check stays honest.
+        $sync = [];
+        $position = 0;
+        foreach (KnownFilterOrder::applied($legacyId, array_keys($order)) as $token) {
+            $sync[$order[$token]] = ['sort' => $position++];
         }
 
         $changes = CatalogueCategory::findOrFail($categoryId)->filters()->sync($sync);

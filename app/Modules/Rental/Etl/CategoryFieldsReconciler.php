@@ -112,11 +112,18 @@ class CategoryFieldsReconciler
 
         $mismatched = [];
         foreach ($expectedFilters as $legacyId => $list) {
-            if (($actual[$legacyId] ?? []) !== $list) {
+            // P-460: the order we expect is the legacy's with the owner's named swaps applied (KnownFilterOrder).
+            // Nothing is hidden: the swaps are listed below with the day they were measured.
+            if (($actual[$legacyId] ?? []) !== KnownFilterOrder::applied((int) $legacyId, $list)) {
                 $mismatched[] = $legacyId;
             }
         }
-        $report->check('порядок фільтрів: збігається по категоріях', count($expectedFilters), count($expectedFilters) - count($mismatched));
+        $report->check('порядок фільтрів: збігається по категоріях (з відомими перестановками)', count($expectedFilters), count($expectedFilters) - count($mismatched));
+        foreach (KnownFilterOrder::swaps() as $categoryLegacyId => $pairs) {
+            foreach ($pairs as [$one, $other]) {
+                $report->info(sprintf('  свідома перестановка (власник, зміряно %s): категорія %d, характеристики %d <-> %d', KnownFilterOrder::MEASURED, $categoryLegacyId, $one, $other));
+            }
+        }
         if ($mismatched !== []) {
             $report->info('  розбіжність, legacy_id: '.implode(', ', $mismatched));
         }

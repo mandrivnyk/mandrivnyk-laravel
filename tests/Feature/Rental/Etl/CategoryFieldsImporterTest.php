@@ -8,6 +8,7 @@ use App\Modules\Rental\Etl\CatalogueImporter;
 use App\Modules\Rental\Etl\CategoryFieldsImporter;
 use App\Modules\Rental\Etl\CategoryFieldsReconciler;
 use App\Modules\Rental\Models\CatalogueAttribute;
+use App\Modules\Rental\Etl\KnownFilterOrder;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueCategoryTranslation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -94,15 +95,21 @@ class CategoryFieldsImporterTest extends TestCase
         $this->assertFalse(CatalogueCategory::where('legacy_id', 42)->first()->includes_subcategory_products);
     }
 
-    public function test_the_order_of_nine_filters_is_legacys_order_not_ours(): void
+    /**
+     * P-460 (owner, 25.10): the order is the LEGACY's, with the one named swap of «Кількість місць» and
+     * «Кількість входів» on category 40 ({@see KnownFilterOrder}) - and the importer applies it, so the next
+     * import does not undo what the owner asked for. Everything else keeps the legacy's own order, not ours.
+     */
+    public function test_the_order_of_nine_filters_is_legacys_order_with_the_one_named_swap(): void
     {
         $this->attributes();
         $this->categories();
         $this->importWith();
 
         $c40 = CatalogueCategory::where('legacy_id', 40)->first();
+        $this->assertSame([120, 55, 96, 94, 95, 97, 98, 119, 2], KnownFilterOrder::applied(40, self::NINE), 'the list says what it swaps');
         $this->assertSame(
-            self::NINE,
+            KnownFilterOrder::applied(40, self::NINE),
             $c40->filters()->get()->pluck('legacy_id')->map(fn ($v) => (int) $v)->all(),
         );
         $this->assertSame(range(0, 8), $c40->filters()->get()->pluck('pivot.sort')->map(fn ($v) => (int) $v)->all());
@@ -178,7 +185,10 @@ class CategoryFieldsImporterTest extends TestCase
 
         $report = (new CategoryFieldsReconciler($source))->run();
         $this->assertTrue($report->ok, implode("\n", $report->lines));
-        $this->assertStringContainsString('[OK] порядок фільтрів: збігається по категоріях: legacy=3 app=3', implode("\n", $report->lines));
+        // P-460: the check reads the legacy WITH the owner's named swaps applied, and the report says which they are -
+        // green because it knows about them, not because it stopped looking.
+        $this->assertStringContainsString('[OK] порядок фільтрів: збігається по категоріях (з відомими перестановками): legacy=3 app=3', implode("\n", $report->lines));
+        $this->assertStringContainsString('свідома перестановка (власник, зміряно '.KnownFilterOrder::MEASURED.'): категорія 40, характеристики 94 <-> 96', implode("\n", $report->lines));
     }
 
     public function test_a_price_item_has_no_characteristic_and_turns_the_reconciliation_red(): void
