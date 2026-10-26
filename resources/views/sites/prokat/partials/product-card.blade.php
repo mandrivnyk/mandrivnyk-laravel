@@ -1,6 +1,6 @@
 {{-- P-305, P-327: one product in a listing. $product: name, url, image (CatalogueImage or null), prices
      (CardPrices::of: shown by day or null, deposit, used - whole hryvnias, each null when absent). The
-     card tells what a person pays: the rates first (P-474, a departure from legacy's four by the owner's decision of 2026-10-25: days 2, 5 and 10, CardPrices::SHOWN_DAYS; the short labels "za 2*", "za 5", "za 10" because the column is narrow), then the
+     card tells what a person pays: the rates first (P-474, a departure from legacy's four by the owner's decision of 2026-10-25: days 2, 5 and 10, CardPrices::SHOWN_DAYS; the labels name the unit - "za 2* dni", "za 5 dniv", "za 10 dniv" - because "za 5" beside a price read as five PIECES, the owner's reopening of 2026-10-26), then the
      deposit with its alternative of documents, then the used price when there is one.
      P-477: the deposit is written by `partials/deposit-lines`, the same three lines with sums as a row's. --}}
 @php($currency = __('sites.category.currency'))
@@ -17,7 +17,7 @@
             <p>{{ __('sites.card.rent') }}:</p>
             <dl>
                 @foreach ($product['prices']['shown'] as $day => $rate)
-                    <dt{!! $day === 2 ? ' title="'.e(__('sites.price_table.weekend_note')).'"' : '' !!}>{{ __('sites.card.days', ['count' => $day]).($day === 2 ? '*' : '') }}</dt>
+                    <dt{!! $day === 2 ? ' title="'.e(__('sites.price_table.weekend_note')).'"' : '' !!}>{{ trans_choice('sites.card.days', $day, ['count' => $day.($day === 2 ? '*' : '')]) }}</dt>
                     <dd>{{ $rate === null ? '—' : number_format($rate, 0, '', ' ').' '.$currency }}</dd>
                 @endforeach
             </dl>

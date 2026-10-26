@@ -166,7 +166,8 @@ return [
         'sale' => 'Цена',
         'rent' => 'Цена проката, грн',
         'day' => 'за 1 день',
-        'days' => 'за :count',
+        // P-474, owner 25.10: the unit is spelled out - "за 5" beside "550 грн" read as five PIECES.
+        'days' => '{1} за :count день|[2,4] за :count дня|[5,*] за :count дней',
         'deposit' => 'Залог (или)',
         'license' => 'вод. права',
         'passport' => 'загр. паспорт (биом.)',

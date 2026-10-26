@@ -219,11 +219,22 @@ class CategoryPageTest extends TestCase
         $html = preg_replace('~\s+~', ' ', $html);
 
         $this->assertSame(3, substr_count($html, '<dt'));
-        $this->assertStringContainsString('>за 2*</dt> <dd>250 грн</dd>', $html);
-        $this->assertStringContainsString('>за 5</dt> <dd>400 грн</dd>', $html);
-        $this->assertStringContainsString('>за 10</dt> <dd>640 грн</dd>', $html);
+        $this->assertStringContainsString('>за 2* дні</dt> <dd>250 грн</dd>', $html);
+        // P-474: the mark sits on the NUMBER and keeps the tooltip it had - the asterisk is about the weekend, not about the unit.
+        $this->assertStringContainsString('<dt title="'.e(__('sites.price_table.weekend_note')).'">за 2* дні</dt>', $html);
+        $this->assertStringContainsString('>за 5 днів</dt> <dd>400 грн</dd>', $html);
+        $this->assertStringContainsString('>за 10 днів</dt> <dd>640 грн</dd>', $html);
         $this->assertStringNotContainsString('за 1 день', $html);
         $this->assertStringNotContainsString('870', $html);
+
+        // P-474, owner 26.10: the unit is spelled out, so the Russian forms are worth a line of their own - nothing else reads them.
+        app()->setLocale('ru');
+        $ru = preg_replace('~\s+~', ' ', view('sites.prokat.partials.product-card', [
+            'product' => ['name' => 'T', 'url' => '/product/tiled/', 'image' => null, 'prices' => \App\Modules\Sites\Catalogue\CardPrices::of($tiled->fresh(['tariff.tiers', 'variants']))],
+        ])->render());
+        $this->assertStringContainsString('>за 2* дня</dt> <dd>250 грн</dd>', $ru);
+        $this->assertStringContainsString('>за 5 дней</dt> <dd>400 грн</dd>', $ru);
+        app()->setLocale('uk');
 
         $bare = preg_replace('~\s+~', ' ', view('sites.prokat.partials.product-card', [
             'product' => ['name' => 'T', 'url' => '/product/old/', 'image' => null, 'prices' => \App\Modules\Sites\Catalogue\CardPrices::of($old->fresh(['tariff.tiers', 'variants']))],

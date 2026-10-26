@@ -166,7 +166,9 @@ return [
         'sale' => 'Ціна',
         'rent' => 'Ціна прокату, грн',
         'day' => 'за 1 день',
-        'days' => 'за :count',
+        // P-474, owner 25.10: the unit is spelled out - "за 5" beside "550 грн" read as five PIECES. The ranges are explicit, so the
+        // form does not depend on the locale's plural rules; the mark for the weekend stays on the NUMBER (за 2* дні).
+        'days' => '{1} за :count день|[2,4] за :count дні|[5,*] за :count днів',
         'deposit' => 'Застава (або)',
         'license' => 'вод. посв.',
         'passport' => 'закорд. паспорт (біом.)',

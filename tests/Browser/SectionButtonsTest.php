@@ -117,7 +117,7 @@ class SectionButtonsTest extends DuskTestCase
 
     /**
      * P-469, returned by the owner 25.10: the screenshot that asked for lines was the TILE's price list, not the table of
-     * the product page - it says "за 2*" (sites.card.days), the table says "за 2 доби*". Not one of the five `.rent-prices`
+     * the product page - it says "за 2* дні" (sites.card.days, the unit spelled out by P-474 on 26.10), the table says "за 2 доби*". Not one of the five `.rent-prices`
      * rules drew a line, so the rates read as one grey mass. Measured where the tile still lives after P-470 made the
      * category a list of rows: the search. The last row carries none - a line under the last is a line to nothing.
      */
@@ -148,6 +148,49 @@ class SectionButtonsTest extends DuskTestCase
                 }
                 // the colour of a border of width 0 is `currentColor`, and the term and the value are coloured differently: the WIDTH is the claim.
                 $this->assertStringStartsWith('0px ', end($column), 'the last row has none');
+            }
+        });
+    }
+
+    /**
+     * P-474, owner's reopening 26.10: the labels name the unit now ("за 10 днів"), and the tile's column is the narrow place where that
+     * could wrap. The card asked for pixels, so this asks Chrome: does the longest label still sit on ONE line, and does the list stay
+     * inside its box. Measured where the tile lives after P-470 - the search - at the narrow grid column and at a phone's width.
+     */
+    public function test_the_tiles_rate_labels_hold_one_line_each_with_the_unit_spelled_out(): void
+    {
+        $this->page();
+
+        $this->browse(function (Browser $browser) {
+            foreach ([[1280, 900], [440, 900]] as [$width, $height]) {
+                $this->viewport($browser, $width, $height);
+                $browser->visit('http://'.config('sites.prokat.host').':8000/search/?query='.rawurlencode('Намет'))
+                    ->assertPresent('.rent-prices dl');
+                // The LINE BOXES of the text, not the height of the box: the rows of this list carry a border and a padding
+                // (P-469), so a box 4 px taller than a line says nothing about wrapping. A range over the text yields one
+                // rect per line fragment, which is the question this card asks.
+                $m = $browser->script(<<<'JS'
+                    const dl = document.querySelector('.rent-prices dl');
+                    const terms = [...dl.querySelectorAll('dt')];
+                    const lines = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getClientRects().length; };
+                    return {
+                        tile: Math.round(dl.closest('li').getBoundingClientRect().width),
+                        list: Math.round(dl.getBoundingClientRect().width),
+                        lines: terms.map(lines),
+                        widths: terms.map(t => Math.round(t.getBoundingClientRect().width)),
+                        texts: terms.map(t => t.textContent.trim()),
+                        overflow: Math.round(dl.scrollWidth - dl.clientWidth),
+                    };
+                JS)[0];
+
+                fwrite(STDERR, "\nP-474 tile at {$width} px: tile {$m['tile']} px, list {$m['list']} px, labels ".implode(' | ', $m['texts']).', line boxes '.implode(' ', $m['lines']).', label widths '.implode(' ', $m['widths'])." px, overflow {$m['overflow']} px\n");
+
+                $this->assertStringContainsString('днів', implode(' ', $m['texts']), "the unit is on the page at {$width} px, which is what this card is about");
+                foreach ($m['lines'] as $i => $boxes) {
+                    $this->assertSame(1, $boxes, "\"{$m['texts'][$i]}\" sits on one line at {$width} px");
+                }
+                $this->assertLessThanOrEqual(0, $m['overflow'], "the rate list stays inside its box at {$width} px");
+                $browser->screenshot("p474-tile-{$width}");
             }
         });
     }
