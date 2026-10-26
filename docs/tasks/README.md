@@ -506,15 +506,15 @@
 | P-449 | [Одночасні заявки падають](P-449-two-at-once-and-one-sees-an-error.md) | porter | done |
 | P-450 | [Ціна оренди за згином](P-450-the-rental-price-sits-below-the-fold.md) | porter | done |
 | P-451 | [Вітрина без меню каталогу](P-451-the-storefront-has-no-catalogue-menu.md) | porter | done |
-| P-452 | [Лого, значки і кольори](P-452-the-storefront-does-not-look-like-the-shop.md) | porter | in progress |
+| P-452 | [Лого, значки і кольори](P-452-the-storefront-does-not-look-like-the-shop.md) | porter | review |
 | P-453 | [Пошук по вітрині](P-453-nothing-can-be-found-on-the-storefront.md) | porter | done |
 | P-454 | [Правила дат оренди](P-454-the-rental-date-rules-were-never-ported.md) | porter | done |
 | P-455 | [Дати не вводити двічі](P-455-the-dates-must-be-typed-again-for-every-product.md) | porter | done |
 | P-456 | [Таблиця цін на головній](P-456-the-price-table-is-missing-from-the-home-page.md) | porter | done |
-| P-457 | [Плавучий тест у збірці](P-457-the-green-suite-is-not-always-green.md) | porter | in progress |
+| P-457 | [Плавучий тест у збірці](P-457-the-green-suite-is-not-always-green.md) | porter | review |
 | P-458 | [Хлібні крихти](P-458-the-visitor-cannot-see-where-he-is.md) | porter | done |
 | P-459 | [Порядок блоків картки товару](P-459-the-product-page-is-a-third-specification-table.md) | porter | in progress |
-| P-460 | [Фільтри по характеристиках](P-460-nothing-can-be-filtered-in-a-category.md) | porter | in progress |
+| P-460 | [Фільтри по характеристиках](P-460-nothing-can-be-filtered-in-a-category.md) | porter | review |
 | P-461 | [Прощення діри в livewire](P-461-a-waiver-that-could-outlive-its-reason.md) | porter | done |
 | P-462 | [Категорія ремонту без зображення](P-462-the-repair-category-was-created-anew.md) | porter | done |
 | P-463 | [Суцільний шлях замовлення](P-463-the-seam-between-the-two-halves.md) | porter | done |
