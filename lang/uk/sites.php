@@ -55,8 +55,6 @@ return [
         'unit' => 'За одиницю',
         'days' => 'Оплачуваних днів',
         'weekend' => 'Вікенд: діє ціна за 2 доби.',
-        'deposit' => 'Застава',
-        'or' => 'АБО',
         'closed' => 'У ці дати ми не працюємо:',
         'closed_chosen' => 'Одна з обраних дат — неробоча.',
         // P-387: legacy's `message_past_corrected` (lib/config/messages.php, `pastCorrected`), word for word.
@@ -93,7 +91,6 @@ return [
         'quantity' => 'Кількість',
         'unit' => 'За одиницю',
         'total' => 'Разом',
-        'deposit' => 'Застава',
         'update' => 'Змінити',
         'remove' => 'Видалити',
         'rent_total' => 'Разом оренда',
@@ -162,6 +159,10 @@ return [
             'text' => 'Щось пішло не так. Спробуйте ще раз або зателефонуйте нам.',
         ],
     ],
+    // P-492: ONE word for the deposit and one for "or", read by the storefront's deposit component and by
+    // nothing else. `price_table.deposit` stays apart on purpose: it is a column header of a table of bare
+    // numbers and carries the unit («, грн»), which is a different statement, not a copy of this word.
+    'deposit' => ['label' => 'Застава', 'or' => 'АБО'],
     'card' => [
         'sale' => 'Ціна',
         'rent' => 'Ціна прокату, грн',
@@ -169,9 +170,6 @@ return [
         // P-474, owner 25.10: the unit is spelled out - "за 5" beside "550 грн" read as five PIECES. The ranges are explicit, so the
         // form does not depend on the locale's plural rules; the mark for the weekend stays on the NUMBER (за 2* дні).
         'days' => '{1} за :count день|[2,4] за :count дні|[5,*] за :count днів',
-        'deposit' => 'Застава (або)',
-        'license' => 'вод. посв.',
-        'passport' => 'закорд. паспорт (біом.)',
         'kg' => 'кг',
         'weight' => 'Вага',
         'row_weekend' => 'за 2 дні (Weekend)',

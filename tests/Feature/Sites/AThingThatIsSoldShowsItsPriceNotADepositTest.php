@@ -52,7 +52,7 @@ class AThingThatIsSoldShowsItsPriceNotADepositTest extends TestCase
 
     private function text(string $html, string $class): array
     {
-        preg_match_all('~<p class="'.$class.'">(.*?)</p>~s', $html, $m);
+        preg_match_all('~<p class="'.$class.'(?: deposit--lines)?">(.*?)</p>~s', $html, $m);
 
         return array_map(fn (string $p) => trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($p)))), $m[1]);
     }

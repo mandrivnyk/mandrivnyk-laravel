@@ -55,8 +55,6 @@ return [
         'unit' => 'За единицу',
         'days' => 'Оплачиваемых дней',
         'weekend' => 'Уикенд: действует цена за 2 суток.',
-        'deposit' => 'Залог',
-        'or' => 'ИЛИ',
         'closed' => 'В эти даты мы не работаем:',
         'closed_chosen' => 'Одна из выбранных дат — нерабочая.',
         // P-387: legacy's `message_past_corrected` (lib/config/messages.php, `pastCorrected`), word for word.
@@ -93,7 +91,6 @@ return [
         'quantity' => 'Количество',
         'unit' => 'За единицу',
         'total' => 'Итого',
-        'deposit' => 'Залог',
         'update' => 'Изменить',
         'remove' => 'Удалить',
         'rent_total' => 'Итого аренда',
@@ -162,15 +159,16 @@ return [
             'text' => 'Что-то пошло не так. Попробуйте ещё раз или позвоните нам.',
         ],
     ],
+    // P-492: ONE word for the deposit and one for "or", read by the storefront's deposit component and by
+    // nothing else. `price_table.deposit` stays apart on purpose: it is a column header of a table of bare
+    // numbers and carries the unit («, грн»), which is a different statement, not a copy of this word.
+    'deposit' => ['label' => 'Залог', 'or' => 'ИЛИ'],
     'card' => [
         'sale' => 'Цена',
         'rent' => 'Цена проката, грн',
         'day' => 'за 1 день',
         // P-474, owner 25.10: the unit is spelled out - "за 5" beside "550 грн" read as five PIECES.
         'days' => '{1} за :count день|[2,4] за :count дня|[5,*] за :count дней',
-        'deposit' => 'Залог (или)',
-        'license' => 'вод. права',
-        'passport' => 'загр. паспорт (биом.)',
         'kg' => 'кг',
         'weight' => 'Вес',
         'row_weekend' => 'за 2 дня (Weekend)',

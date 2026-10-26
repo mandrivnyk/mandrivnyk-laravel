@@ -7,6 +7,7 @@ use App\Modules\Rental\Pricing\RentalQuote;
 use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Sites\Catalogue\CardPrices;
 use App\Modules\Sites\Catalogue\DepositLine;
+use App\Modules\Sites\Catalogue\DepositText;
 use App\Modules\Sites\Catalogue\PurchaseOffer;
 use App\Modules\Rental\Calendar\DateRefused;
 use App\Modules\Rental\Pricing\TariffFactory;
@@ -95,6 +96,10 @@ class CalculateController extends Controller
             'total' => $total,
             'deposit' => $deposit,
             'deposit_part' => DepositLine::part($deposit, RentalShopSetting::current()->depositRule()),
+            // P-492: the words come from DepositText, the one place that writes a deposit. The browser inserts
+            // them; it no longer glues "АБО <name> + <money>" with a money() of its own, which is how the one
+            // code fell apart on the first edit. No deposit means no keys at all, never "+ 0 грн".
+            'deposit_text' => DepositText::forSum($deposit),
             'days' => $quote->billedDays,
             'weekend' => $quote->weekend,
         ]

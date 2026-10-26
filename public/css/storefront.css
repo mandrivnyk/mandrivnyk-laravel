@@ -98,6 +98,12 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .rent-prices dt, .rent-prices dd { padding-bottom: 3px; border-bottom: 1px solid #dce5d9; }
 .rent-prices dt:last-of-type, .rent-prices dd:last-of-type { padding-bottom: 0; border-bottom: 0; }
 .deposit { margin: 10px 0 0; color: #555555; font-size: 13px; line-height: 1.45; }
+/* P-492: the deposit is one text everywhere, and WIDTH decides where it breaks - never a <br>. Each part is
+   unbreakable, so a narrow box moves "АБО закорд. паспорт (біом.) + 2 950 грн" to its own line whole and never tears it
+   mid-phrase. `--lines` is the list shape P-477 asked for (a tile, a row): the parts stand under the sum, in CSS,
+   so the wide strip of a cart or a product page still prints one line. */
+.deposit__sum, .deposit__name { white-space: nowrap; }
+.deposit--lines .deposit__part { display: block; }
 .used { margin: 8px 0 0; color: #333333; font-size: 14px; font-weight: 600; }
 .sale { margin: 8px 0 0; color: #333333; font-size: 14px; font-weight: 600; }
 .buy-used { margin: 6px 0 14px; }

@@ -50,8 +50,8 @@ class PurchaseOfferTest extends TestCase
     {
         $keys = collect($response->json())->keys()->sort()->values()->all();
         $this->assertTrue(
-            in_array($keys, [['days', 'deposit', 'deposit_part', 'total', 'unit_price', 'weekend'], ['days', 'deposit', 'deposit_part', 'offer', 'total', 'unit_price', 'weekend']], true),
-            'the body is the five declared fields, plus `offer` and nothing else when the offer shows; got: '.implode(', ', $keys)
+            in_array($keys, [['days', 'deposit', 'deposit_part', 'deposit_text', 'total', 'unit_price', 'weekend'], ['days', 'deposit', 'deposit_part', 'deposit_text', 'offer', 'total', 'unit_price', 'weekend']], true),
+            'the body is the seven declared fields (P-492 added deposit_text), plus `offer` and nothing else when the offer shows; got: '.implode(', ', $keys)
         );
 
         return $response->json();

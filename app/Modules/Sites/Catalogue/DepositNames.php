@@ -18,6 +18,26 @@ final class DepositNames
     }
 
     /**
+     * P-492: the form the storefront prints. Falls back to the full name (translated) when the
+     * dictionary has no short form for a document - long is better than missing.
+     */
+    public static function short(string $stored): string
+    {
+        $short = trans('deposit.short');
+
+        return is_array($short) && isset($short[$stored]) ? (string) $short[$stored] : self::of($stored);
+    }
+
+    /**
+     * @param  array<int, mixed>  $stored
+     * @return list<string>
+     */
+    public static function allShort(array $stored): array
+    {
+        return array_values(array_map(fn ($name): string => self::short((string) $name), $stored));
+    }
+
+    /**
      * @param  array<int, mixed>  $stored
      * @return list<string>
      */

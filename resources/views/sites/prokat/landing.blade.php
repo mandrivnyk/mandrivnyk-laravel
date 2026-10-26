@@ -86,7 +86,7 @@
                                 <li><span>{{ $label }}</span><strong>{{ $money($kit['totals'][$days]) }} {{ $currency }}</strong></li>
                             @endforeach
                         </ul>
-                        <p class="seo-kit__deposit">{{ $fill(__('landings.kit.deposit'), ['sum' => $money($kit['deposit'])]) }}</p>
+                        <p class="seo-kit__deposit">{{ $fill(__('landings.kit.deposit'), ['sum' => \App\Modules\Sites\Catalogue\DepositText::money($kit['deposit'])]) }}</p>
                     @endif
                 </article>
             @endforeach

@@ -16,6 +16,10 @@ use App\Modules\Rental\Deposit\DepositRule;
  */
 final class DepositLine
 {
+    // P-492: the documents come back in their SHORT form ({@see DepositNames::allShort()}), because the one
+    // text is printed in boxes as narrow as a tile's 249 px, where a full name does not fit. A recorded order
+    // in the cabinet keeps its own snapshot and never comes through here.
+
     /** The money part when a document is left, whole hryvnias; null when there is no deposit. */
     public static function part(?int $total, DepositRule $rule): ?int
     {
@@ -29,6 +33,6 @@ final class DepositLine
     {
         $part = self::part($total, $rule);
 
-        return $part === null ? null : ['total' => $total, 'part' => $part, 'documents' => DepositNames::all($rule->documents)];
+        return $part === null ? null : ['total' => $total, 'part' => $part, 'documents' => DepositNames::allShort($rule->documents)];
     }
 }

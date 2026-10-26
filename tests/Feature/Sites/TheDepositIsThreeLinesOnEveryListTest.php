@@ -14,17 +14,22 @@ use Tests\TestCase;
 
 /**
  * P-477, the owner's decision of 2026-10-25 (it replaces P-467's two tiles): every LIST - the row of a category, and the tile of the home
- * page, the two sliders of a product, the cart's suggestions, a search and a tag - writes the deposit as three lines with the sums
- * (`Застава (або): 2 000 грн / - вод. посв. + 1 000 грн / - закорд. паспорт (біом.) + 1 000 грн`); the product page's main block keeps
- * its one line (it matches production). The word "гроші" is not on the storefront at all. Every surface here is a real request,
- * and the same product is on all of them.
+ * page, the two sliders of a product, the cart's suggestions, a search and a tag - writes the deposit as three lines with the sums; the
+ * product page's main block keeps its one line (it matches production). The word "гроші" is not on the storefront at all.
+ *
+ * P-492, the owner's words of 2026-10-26, change the WORDS and not the three lines: every surface now prints the one text of
+ * {@see \App\Modules\Sites\Catalogue\DepositText} - `Застава: 2 000 грн АБО вод. посв. + 1 000 грн АБО …` - with the short document
+ * names a tile's 249 px box can hold, and the three lines of a list are now a CSS modifier (`deposit--lines`) instead of a `<br>`
+ * and a "- ". So this file holds BOTH claims at once: a list still shows three lines, and the words are the same as the product
+ * page's, which is what "the same in every place" means. The one thing P-477 asked for that is gone: the dash.
  */
 class TheDepositIsThreeLinesOnEveryListTest extends TestCase
 {
     use CreatesStorefrontRecords;
     use RefreshDatabase;
 
-    private const THREE = 'Застава (або): 2 000 грн - вод. посв. + 1 000 грн - закорд. паспорт (біом.) + 1 000 грн';
+    /** The one text, as every surface prints it (P-492). On a list the parts stand on their own lines, which is CSS, not words. */
+    private const THREE = 'Застава: 2 000 грн АБО вод. посв. + 1 000 грн АБО закорд. паспорт (біом.) + 1 000 грн';
 
     private function priced(string $slug): CatalogueProduct
     {
@@ -41,7 +46,7 @@ class TheDepositIsThreeLinesOnEveryListTest extends TestCase
     /** @return list<string> the text of every deposit paragraph on the page */
     private function deposits(string $html): array
     {
-        preg_match_all('~<p class="deposit">(.*?)</p>~s', $html, $m);
+        preg_match_all('~<p class="deposit(?: deposit--lines)?">(.*?)</p>~s', $html, $m);
 
         return array_map(fn (string $p) => trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($p)))), $m[1]);
     }
@@ -63,9 +68,9 @@ class TheDepositIsThreeLinesOnEveryListTest extends TestCase
         foreach (['/category/cat/', '/search/?query=tile', '/tag/'.rawurlencode('мітка').'/'] as $path) {
             $this->assertSame([self::THREE], $this->deposits($this->page($path)), $path);
             $this->assertStringNotContainsString('гроші', $this->page($path), $path);
-            $this->assertStringNotContainsString('АБО', $this->page($path), $path);
+            $this->assertStringContainsString('deposit--lines', $this->page($path), $path.': three lines, by CSS (P-477 kept, P-492 words)');
         }
-        $ru = 'Залог (или): 2 000 грн - вод. права + 1 000 грн - загр. паспорт (биом.) + 1 000 грн';
+        $ru = 'Залог: 2 000 грн ИЛИ вод. права + 1 000 грн ИЛИ загр. паспорт (биом.) + 1 000 грн';
         $this->assertSame([$ru], $this->deposits($this->page('/ru/category/cat/')));
         $this->assertSame([$ru], $this->deposits($this->page('/ru/tag/'.rawurlencode('метка').'/')));
     }
@@ -86,7 +91,7 @@ class TheDepositIsThreeLinesOnEveryListTest extends TestCase
         $this->assertStringNotContainsString('гроші', $home, 'P-477: the word is gone from the home page');
 
         $product = $this->deposits($this->page('/product/main/'));
-        $this->assertSame(['Застава: 2 000 грн АБО Водійські права + 1 000 грн АБО Закордонний паспорт (біометричний) + 1 000 грн', self::THREE, self::THREE], $product, 'the main block (full names, P-464) and then the two sliders');
+        $this->assertSame([self::THREE, self::THREE, self::THREE], $product, 'P-492: the main block says the SAME words as the two sliders beside it - that is "the same in every place"');
 
         $this->post($this->at('/cart/add/'), ['product' => 'main', 'from' => '2031-03-04', 'to' => '2031-03-07', 'quantity' => 1]);
         $cart = $this->deposits($this->page('/cart/'));

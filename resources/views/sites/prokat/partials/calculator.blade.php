@@ -21,8 +21,6 @@
          data-text-weekend-moved="{{ __('sites.calculator.weekend_corrected') }}"
          data-text-closed="{{ __('sites.calculator.closed_chosen') }}"
          data-text-invalid="{{ __('sites.calculator.invalid') }}"
-         data-text-or="{{ __('sites.calculator.or') }}"
-         data-documents="{{ json_encode($depositDocuments ?? [], JSON_UNESCAPED_UNICODE) }}"
          data-text-failed="{{ __('sites.calculator.failed') }}">
     <h2>{{ __('sites.calculator.title') }}</h2>
     <p class="calculator__subtitle">{{ __('sites.calculator.subtitle') }}</p>
@@ -48,7 +46,7 @@
         <dd data-calculator-unit></dd>
         <dt>{{ __('sites.calculator.days') }}</dt>
         <dd data-calculator-days></dd>
-        <dt>{{ __('sites.calculator.deposit') }}</dt>
+        <dt>{{ __('sites.deposit.label') }}</dt>
         <dd><span data-calculator-deposit></span> <span data-calculator-deposit-docs></span></dd>
     </dl>
     {{-- P-389: legacy's buyTitle and buy. Printed only for a product that has a used price; the script shows it when the answer says `offer`. Words about the price, none about the park (ADR 0010). --}}

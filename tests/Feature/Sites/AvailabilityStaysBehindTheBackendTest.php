@@ -642,8 +642,8 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
                     $keys = collect($response->json())->keys()->sort()->values()->all();
                     $this->assertTrue(
                         in_array($keys, [
-                            ['days', 'deposit', 'deposit_part', 'total', 'unit_price', 'weekend'],
-                            ['days', 'deposit', 'deposit_part', 'offer', 'total', 'unit_price', 'weekend'],
+                            ['days', 'deposit', 'deposit_part', 'deposit_text', 'total', 'unit_price', 'weekend'],
+                            ['days', 'deposit', 'deposit_part', 'deposit_text', 'offer', 'total', 'unit_price', 'weekend'],
                         ], true),
                         $url.': the five declared fields, plus `offer` and nothing else; got: '.implode(', ', $keys)
                     );

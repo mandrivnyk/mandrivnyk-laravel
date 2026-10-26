@@ -70,7 +70,7 @@ class ASoldThingTileTest extends DuskTestCase
                 if ($tent['column'] >= 230) {
                     $this->assertSame(3, $tent['lines'], "{$width}: the deposit of a tile is three visual lines in a column of {$tent['column']} px");
                 }
-                $this->assertStringStartsWith('Застава (або): 7 000 грн - вод. посв. + 3 500 грн - закорд. паспорт (біом.) + 3 500 грн', $tent['deposit']);
+                $this->assertStringStartsWith('Застава: 7 000 грн АБО вод. посв. + 3 500 грн АБО закорд. паспорт (біом.) + 3 500 грн', $tent['deposit']);
                 $this->assertSame(0, $cyl['depositBlocks'], "{$width}: the cylinder has no deposit block");
                 $this->assertSame('Ціна: 361 грн', $cyl['sale']);
                 $this->assertLessThanOrEqual($width, $read['scroll'], 'the page does not slide sideways');

@@ -13,4 +13,9 @@ return [
         'Готівка' => 'Наличные',
         'Переказ на рахунок' => 'Перевод на счёт',
     ],
+    // P-492: the short form the storefront prints, keyed by the STORED string like the names above.
+    'short' => [
+        'Водійські права' => 'вод. права',
+        'Закордонний паспорт (біометричний)' => 'загр. паспорт (биом.)',
+    ],
 ];

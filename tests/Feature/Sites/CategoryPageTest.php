@@ -106,7 +106,7 @@ class CategoryPageTest extends TestCase
             $this->assertStringNotContainsString($absent, $uk, 'P-474: production\'s day and week chips are gone from the row');
         }
         $this->assertStringNotContainsString('rent-prices', $uk, 'the tile\'s list of four rates is not on the row');
-        $this->assertStringContainsString('Застава (або): 1 800 грн<br> - вод. посв. + 900 грн<br> - закорд. паспорт (біом.) + 900 грн', $uk, 'P-464: the used price, as legacy depositPrice - not the new 2 449; P-477: three lines with the sums (was one line with АБО)');
+        $this->assertStringContainsString('Застава: <span class="deposit__sum">1 800 грн</span> <span class="deposit__part">АБО <span class="deposit__name">вод. посв.</span> + 900 грн</span> <span class="deposit__part">АБО <span class="deposit__name">закорд. паспорт (біом.)</span> + 900 грн</span>', $uk, 'P-464: the used price, as legacy depositPrice - not the new 2 449; P-477 three lines, P-492 one text: the parts are the storefront\'s own words now, broken by CSS');
         $this->assertStringNotContainsString('+ гроші', $uk, 'P-477: the word is gone from the storefront');
         $this->assertStringContainsString('Купити б/у: 1 800 грн', $uk, 'the used variant, whole hryvnias');
         $this->assertStringNotContainsString('Купівля', $uk);
@@ -115,7 +115,7 @@ class CategoryPageTest extends TestCase
         $this->assertSame(1, substr_count($uk, 'Товар tent'), 'P-470: the name is printed once - production prints it twice for two screens of the old bootstrap');
 
         $ru = $this->card($this->get($this->at('/ru/category/prices/'))->assertOk()->getContent(), 'tent');
-        $this->assertStringContainsString('Залог (или): 1 800 грн<br> - вод. права + 900 грн<br> - загр. паспорт (биом.) + 900 грн', $ru, 'P-477: three lines in Russian too');
+        $this->assertStringContainsString('Залог: <span class="deposit__sum">1 800 грн</span> <span class="deposit__part">ИЛИ <span class="deposit__name">вод. права</span> + 900 грн</span> <span class="deposit__part">ИЛИ <span class="deposit__name">загр. паспорт (биом.)</span> + 900 грн</span>', $ru, 'P-477: three lines in Russian too');
         $this->assertStringContainsString('Купить б/у: 1 800 грн', $ru);
         $this->assertStringContainsString('<th scope="row">за 2 дня (Weekend)</th><td>250 грн</td>', $ru);
         $this->assertStringContainsString('<th scope="row">за 10 дней</th><td>640 грн</td>', $ru);
@@ -140,7 +140,7 @@ class CategoryPageTest extends TestCase
         $html = $this->get($this->at('/category/mains/'))->assertOk()->getContent();
 
         $linked = $this->card($html, 'linked');
-        $this->assertStringContainsString('Застава (або): 5 000 грн<br> - вод. посв. + 2 500 грн', $linked, 'P-464: no used variant - the first new one, as the order takes it, not the linked main');
+        $this->assertStringContainsString('Застава: <span class="deposit__sum">5 000 грн</span> <span class="deposit__part">АБО <span class="deposit__name">вод. посв.</span> + 2 500 грн</span>', $linked, 'P-464: no used variant - the first new one, as the order takes it, not the linked main');
         $this->assertStringNotContainsString('Купити б/у', $linked, 'no used variant, no line - not the deposit number repeated');
         $this->assertStringNotContainsString('rent-prices', $linked, 'no tariff, no rates');
         foreach (['no-price', 'bare'] as $slug) {

@@ -28,7 +28,7 @@
                             @foreach ($row['prices'] as $price)
                                 <td>{{ $price === null ? '—' : number_format($price, 0, '', ' ').' '.__('sites.category.currency') }}</td>
                             @endforeach
-                            <td>{{ $row['deposit'] === null ? '—' : number_format($row['deposit'], 0, '', ' ').' '.__('sites.category.currency') }}</td>
+                            <td>@if ($row['deposit'] === null)—@else<x-storefront.deposit :sum="$row['deposit']" only="sum" />@endif</td>
                         </tr>
                     @endforeach
                 @endforeach

@@ -202,7 +202,7 @@ class ProductRowsTest extends DuskTestCase
                 $browser->visit('http://'.config('sites.prokat.host').':8000/category/p470-tents/')->assertPresent('ul.products');
                 foreach ($browser->script(self::DEPOSIT)[0] as $row) {
                     $this->assertSame(3, $row['lines'], "{$width}: the deposit is three visual lines in a text column of {$row['column']} px");
-                    $this->assertStringStartsWith('Застава (або): 7 000 грн - вод. посв. + 3 500 грн - закорд. паспорт (біом.) + 3 500 грн', $row['text']);
+                    $this->assertStringStartsWith('Застава: 7 000 грн АБО вод. посв. + 3 500 грн АБО закорд. паспорт (біом.) + 3 500 грн', $row['text']);
                 }
                 fwrite(STDERR, "P-477 {$width}: column ".$browser->script(self::DEPOSIT)[0][0]['column']." px, 3 lines\n");
             }

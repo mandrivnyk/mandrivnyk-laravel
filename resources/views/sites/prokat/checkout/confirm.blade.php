@@ -18,7 +18,7 @@
                 <th scope="col">{{ __('sites.cart.period') }}</th>
                 <th scope="col">{{ __('sites.cart.quantity') }}</th>
                 <th scope="col">{{ __('sites.cart.total') }}</th>
-                <th scope="col">{{ __('sites.cart.deposit') }}</th>
+                <th scope="col">{{ __('sites.deposit.label') }}</th>
             </tr>
         </thead>
         <tbody>
@@ -28,7 +28,7 @@
                     <td>{{ $line['period'] }}</td>
                     <td>{{ $line['quantity'] }}</td>
                     <td>{{ $money($line['total']) }}</td>
-                    <td>{{ $money($line['deposit']) }}</td>
+                    <td><x-storefront.deposit :sum="$line['deposit']" only="sum" /></td>
                 </tr>
             @endforeach
         </tbody>
@@ -37,7 +37,7 @@
         <dt>{{ __('sites.cart.rent_total') }}</dt>
         <dd><strong>{{ $money($totals['rent']) }}</strong></dd>
         <dt>{{ __('sites.cart.deposit_total') }}</dt>
-        <dd><strong>{{ $money($totals['deposit']) }}</strong></dd>
+        <dd><strong><x-storefront.deposit :sum="$totals['deposit']" only="sum" /></strong></dd>
     </dl>
     <p class="checkout__note">{{ __('sites.cart.deposit_note') }}</p>
     @endif

@@ -69,7 +69,7 @@ class CalculatorTest extends TestCase
     private function depositOnThePage(string $slug): int
     {
         $html = $this->get($this->at('/product/'.$slug.'/'))->assertOk()->getContent();
-        preg_match('~<p class="deposit">[^:]*:\s*([\d\s\x{00a0}]+)~u', $html, $m);
+        preg_match('~<p class="deposit">[^:]*:\s*<span class="deposit__sum">([\d\s\x{00a0}]+)~u', $html, $m);
 
         return (int) preg_replace('/\D/', '', $m[1]);
     }
@@ -162,7 +162,7 @@ class CalculatorTest extends TestCase
             sort($keys);
 
             $this->assertLessThan($used * 2 * 70, $answer['total'] * 100, 'the rental stays below 70 % of the used price x quantity, so there is no offer');
-            $this->assertSame(['days', 'deposit', 'deposit_part', 'total', 'unit_price', 'weekend'], $keys, 'no correction and no purchase offer: exactly these five');
+            $this->assertSame(['days', 'deposit', 'deposit_part', 'deposit_text', 'total', 'unit_price', 'weekend'], $keys, 'no correction and no purchase offer: exactly these seven (P-492: deposit_text carries the words the browser used to glue)');
         }
     }
 

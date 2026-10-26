@@ -45,10 +45,12 @@ class DepositNamesTest extends TestCase
         $uk = $this->get($this->at('/product/p471/'))->assertOk()->getContent();
         $ru = $this->get($this->at('/ru/product/p471/'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('АБО Водійські права + 1 850 грн АБО Закордонний паспорт (біометричний) + 1 850 грн АБО Посвідка на проживання + 1 850 грн</p>', $uk);
-        $this->assertStringContainsString('ИЛИ Водительские права + 1 850 грн ИЛИ Загранпаспорт (биометрический) + 1 850 грн ИЛИ Посвідка на проживання + 1 850 грн</p>', $ru);
-        $this->assertStringContainsString('data-documents="[&quot;Водительские права&quot;,&quot;Загранпаспорт (биометрический)&quot;,&quot;Посвідка на проживання&quot;]"', $ru);
-        $this->assertStringContainsString('data-documents="[&quot;Водійські права&quot;', $uk);
+        $this->assertStringContainsString('<span class="deposit__part">АБО <span class="deposit__name">вод. посв.</span> + 1 850 грн</span> <span class="deposit__part">АБО <span class="deposit__name">закорд. паспорт (біом.)</span> + 1 850 грн</span> <span class="deposit__part">АБО <span class="deposit__name">Посвідка на проживання</span> + 1 850 грн</span></p>', $uk);
+        $this->assertStringContainsString('<span class="deposit__part">ИЛИ <span class="deposit__name">вод. права</span> + 1 850 грн</span> <span class="deposit__part">ИЛИ <span class="deposit__name">загр. паспорт (биом.)</span> + 1 850 грн</span> <span class="deposit__part">ИЛИ <span class="deposit__name">Посвідка на проживання</span> + 1 850 грн</span></p>', $ru);
+        // P-492: the calculator carries no document list any more - the answer brings the words ready, so the
+        // names cannot drift between the page and the script. The claim of P-471 is held by the printed text above.
+        $this->assertStringNotContainsString('data-documents', $uk);
+        $this->assertStringNotContainsString('data-documents', $ru);
         $this->assertSame(['Водійські права', 'Закордонний паспорт (біометричний)', 'Посвідка на проживання'], RentalShopSetting::current()->fresh()->deposit_documents, 'the settings are not rewritten');
     }
 }

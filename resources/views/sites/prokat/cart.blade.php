@@ -48,7 +48,7 @@
                     <th scope="col">{{ __('sites.cart.quantity') }}</th>
                     <th scope="col">{{ __('sites.cart.unit') }}</th>
                     <th scope="col">{{ __('sites.cart.total') }}</th>
-                    <th scope="col">{{ __('sites.cart.deposit') }}</th>
+                    <th scope="col">{{ __('sites.deposit.label') }}</th>
                     <th scope="col"></th>
                 </tr>
             </thead>
@@ -75,7 +75,7 @@
                         </td>
                         <td>{{ $money($line['unit']) }}</td>
                         <td class="cart__rent">{{ $money($line['total']) }}</td>
-                        <td class="cart__deposit">{{ $money($line['deposit']) }}</td>
+                        <td class="cart__deposit"><x-storefront.deposit :sum="$line['deposit']" only="sum" /></td>
                         <td>
                             <form method="post" action="{{ $cartUrl }}remove/">
                                 @csrf
@@ -93,7 +93,7 @@
             <dt>{{ __('sites.cart.rent_total') }}</dt>
             <dd class="cart__rent-total"><strong>{{ $money($totals['rent']) }}</strong></dd>
             <dt>{{ __('sites.cart.deposit_total') }}</dt>
-            <dd class="cart__deposit-total"><strong>{{ $money($totals['deposit']) }}</strong></dd>
+            <dd class="cart__deposit-total"><strong><x-storefront.deposit :sum="$totals['deposit']" only="sum" /></strong></dd>
         </dl>
         <p class="hint">{{ __('sites.cart.deposit_note') }}</p>
     @endif

@@ -75,13 +75,14 @@ class DepositIsTakenFromTheUsedPriceTest extends TestCase
             $n = fn (int $v) => number_format($v, 0, '', ' ');
             $part = $n((int) round($deposit / 2));
             $this->assertSame(
-                'Застава: '.$n($deposit).' грн АБО Водійські права + '.$part.' грн АБО Закордонний паспорт (біометричний) + '.$part.' грн',
-                trim(preg_replace('/\s+/u', ' ', str_replace("\u{00a0}", ' ', $m[1]))),
+                'Застава: '.$n($deposit).' грн АБО вод. посв. + '.$part.' грн АБО закорд. паспорт (біом.) + '.$part.' грн',
+                // P-492: the parts are spans (each unbreakable), so the TEXT is what this compares - the words, not the markup.
+                trim(preg_replace('/\s+/u', ' ', strip_tags(str_replace("\u{00a0}", ' ', $m[1])))),
                 $slug
             );
         }
         $ru = $this->get($this->at('/ru/product/dep-both/'))->getContent();
-        $this->assertStringContainsString('Залог: 3 600 грн ИЛИ Водительские права + 1 800 грн ИЛИ', $ru);
+        $this->assertStringContainsString('Залог: <span class="deposit__sum">3 600 грн</span> <span class="deposit__part">ИЛИ <span class="deposit__name">вод. права</span> + 1 800 грн</span>', $ru);
     }
 
     public function test_a_product_with_no_priced_variant_has_no_deposit_never_zero_and_the_calculator_says_a_dash(): void
@@ -110,7 +111,7 @@ class DepositIsTakenFromTheUsedPriceTest extends TestCase
 
         foreach ($this->expected() as $slug => $deposit) {
             preg_match('~<li>\s*<a href="/product/'.$slug.'/">.*?</li>~s', $html, $card);
-            $this->assertStringContainsString('Застава (або): '.number_format($deposit, 0, '', ' ').' грн - вод. посв. + ', $this->text($card[0]), $slug.': card');
+            $this->assertStringContainsString('Застава: '.number_format($deposit, 0, '', ' ').' грн АБО вод. посв. + ', $this->text($card[0]), $slug.': card');
             preg_match('~<th scope="row"><a href="/product/'.$slug.'/"[^>]*>[^<]*</a></th>(?:<td>[^<]*</td>){7}<td>([^<]*)</td>~', $table, $row);
             $this->assertSame(number_format($deposit, 0, '', ' ').' грн', trim(str_replace("\u{00a0}", ' ', $row[1])), $slug.': price table');
         }
@@ -127,9 +128,13 @@ class DepositIsTakenFromTheUsedPriceTest extends TestCase
         }
         $html = $this->get($this->at('/product/dep-both/'))->getContent();
         $this->assertStringNotContainsString('за одиницю', $html, 'both numbers are totals now, the label does not say "per unit"');
-        $this->assertStringContainsString('data-documents="[&quot;Водійські права&quot;,&quot;Закордонний паспорт (біометричний)&quot;]"', $html);
-        $this->assertStringContainsString('data-text-or="АБО"', $html);
-        $this->assertStringContainsString('data-text-or="ИЛИ"', $this->get($this->at('/ru/product/dep-both/'))->getContent());
+        // P-492: the calculator is given the WORDS, not the pieces to glue: no document list and no "or" in the DOM.
+        $this->assertStringNotContainsString('data-documents', $html);
+        $this->assertStringNotContainsString('data-text-or', $html);
+        $answer = $this->postJson($this->at('/product/dep-both/calculate/'), ['from' => '2031-03-04', 'to' => '2031-03-07', 'quantity' => 2])->assertOk()->json();
+        $this->assertSame('АБО вод. посв. + '.number_format((int) round($answer['deposit'] / 2), 0, '', ' ').' грн', $answer['deposit_text']['parts'][0]['text']);
+        $ruAnswer = $this->postJson($this->at('/ru/product/dep-both/calculate/'), ['from' => '2031-03-04', 'to' => '2031-03-07', 'quantity' => 2])->assertOk()->json();
+        $this->assertStringStartsWith('ИЛИ вод. права + ', $ruAnswer['deposit_text']['parts'][0]['text']);
     }
 
     public function test_the_cart_the_page_and_the_order_agree_on_the_deposit_of_a_line(): void
