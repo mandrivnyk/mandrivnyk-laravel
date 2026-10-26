@@ -101,6 +101,9 @@ class CalculateController extends Controller
             // code fell apart on the first edit. No deposit means no keys at all, never "+ 0 грн".
             'deposit_text' => DepositText::forSum($deposit),
             'days' => $quote->billedDays,
+            // P-508: the badge of the price panel says "за 5 днів", and the unit may not be glued in the browser
+            // (P-474: "за 5" beside a price reads as five PIECES). So the words are made here, where they always were.
+            'days_text' => trans_choice('sites.product.days', $quote->billedDays, ['count' => $quote->billedDays]),
             'weekend' => $quote->weekend,
         ]
         + ($dates['corrected'] ? ['corrected' => true, 'from' => $dates['from'], 'to' => $dates['to'], 'reason' => $dates['reason']] : [])

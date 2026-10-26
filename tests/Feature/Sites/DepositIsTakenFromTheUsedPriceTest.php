@@ -71,7 +71,7 @@ class DepositIsTakenFromTheUsedPriceTest extends TestCase
     {
         foreach ($this->expected() as $slug => $deposit) {
             $html = $this->get($this->at('/product/'.$slug.'/'))->assertOk()->getContent();
-            preg_match('~<p class="deposit">(.*?)</p>~s', $html, $m);
+            preg_match('~<p class="deposit[^"]*">(.*?)</p>~s', $html, $m);
             $n = fn (int $v) => number_format($v, 0, '', ' ');
             $part = $n((int) round($deposit / 2));
             $this->assertSame(
@@ -82,7 +82,8 @@ class DepositIsTakenFromTheUsedPriceTest extends TestCase
             );
         }
         $ru = $this->get($this->at('/ru/product/dep-both/'))->getContent();
-        $this->assertStringContainsString('Залог: <span class="deposit__sum">3 600 грн</span> <span class="deposit__part">ИЛИ <span class="deposit__name">вод. права</span> + 1 800 грн</span>', $ru);
+        preg_match('~<p class="[^"]*deposit[^"]*">(.*?)</p>~s', $ru, $plate);
+        $this->assertStringContainsString('Залог: 3 600 грн ИЛИ вод. права + 1 800 грн', trim(preg_replace('/\s+/u', ' ', strip_tags($plate[1] ?? ''))));
     }
 
     public function test_a_product_with_no_priced_variant_has_no_deposit_never_zero_and_the_calculator_says_a_dash(): void
@@ -93,7 +94,7 @@ class DepositIsTakenFromTheUsedPriceTest extends TestCase
         CatalogueProductVariant::create(['catalogue_product_id' => $product->id, 'condition' => 'new', 'price' => null, 'is_available' => true, 'sort' => 0]);
 
         $html = $this->get($this->at('/product/dep-none/'))->assertOk()->getContent();
-        $this->assertStringNotContainsString('class="deposit"', $html);
+        $this->assertStringNotContainsString('class="deposit', $html);
         $this->assertStringNotContainsString('0 грн АБО', $html);
 
         $answer = $this->postJson($this->at('/product/dep-none/calculate/'), ['from' => '2031-03-04', 'to' => '2031-03-05', 'quantity' => 2])->assertOk()->json();

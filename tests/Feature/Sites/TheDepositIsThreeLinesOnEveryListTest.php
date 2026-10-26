@@ -46,7 +46,7 @@ class TheDepositIsThreeLinesOnEveryListTest extends TestCase
     /** @return list<string> the text of every deposit paragraph on the page */
     private function deposits(string $html): array
     {
-        preg_match_all('~<p class="deposit(?: deposit--lines)?">(.*?)</p>~s', $html, $m);
+        preg_match_all('~<p class="deposit[^"]*">(.*?)</p>~s', $html, $m);
 
         return array_map(fn (string $p) => trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($p)))), $m[1]);
     }

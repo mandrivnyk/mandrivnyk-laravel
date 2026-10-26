@@ -122,7 +122,7 @@ class OneCodePrintsTheDepositTest extends TestCase
         app()->setLocale('uk');
         $this->assertNull(DepositText::forSum(null));
         $this->assertNull(DepositText::forSum(0));
-        $this->assertStringNotContainsString('class="deposit"', $this->get($this->at('/product/p492-sold/'))->assertOk()->getContent());
+        $this->assertStringNotContainsString('class="deposit', $this->get($this->at('/product/p492-sold/'))->assertOk()->getContent());
         $this->assertStringContainsString("data.deposit_text ? data.deposit_text.sum : ''", (string) file_get_contents(public_path('js/calculator.js')));
     }
 }

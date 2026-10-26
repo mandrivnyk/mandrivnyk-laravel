@@ -170,6 +170,14 @@ class ProductPageTest extends TestCase
         return array_map(fn (string $candidate) => substr($candidate, strrpos($candidate, ' ') + 1), explode(', ', $srcset));
     }
 
+    /** P-508: the deposit of a product page lives in the calculator's plate - its WORDS are the claim, not its markup. */
+    private function depositText(string $html): string
+    {
+        preg_match('~<p class="deposit[^"]*">(.*?)</p>~s', $html, $m);
+
+        return trim(preg_replace('/\s+/u', ' ', strip_tags($m[1] ?? '')));
+    }
+
     public function test_the_top_lines_are_the_deposit_and_the_used_price_and_every_variant_shows_its_own(): void
     {
         $product = $this->product('priced');
@@ -180,7 +188,7 @@ class ProductPageTest extends TestCase
         $html = $this->page($product);
 
         $this->assertStringContainsString('<span class="sale-offers__price">6 600 грн</span>', $html, 'P-507: the used price is a row of the one list - the b/v variant, not the cheapest (4 000) and not the first');
-        $this->assertStringContainsString('Застава: <span class="deposit__sum">6 600 грн</span> <span class="deposit__part">АБО <span class="deposit__name">вод. посв.</span> + 3 300 грн</span> <span class="deposit__part">АБО <span class="deposit__name">закорд. паспорт (біом.)</span> + 3 300 грн</span>', $html, 'P-464: the deposit is the used price (legacy depositPrice on the used price), not the new one (4 000)');
+        $this->assertSame('Застава: 6 600 грн АБО вод. посв. + 3 300 грн АБО закорд. паспорт (біом.) + 3 300 грн', $this->depositText($html), 'P-464: the deposit is the used price (legacy depositPrice on the used price), not the new one (4 000)');
         $this->assertStringNotContainsString('Купівля', $html, 'P-338: the word is gone from the top block and from the variants column');
         // P-507: the table is gone and the ONE purchase list carries the same facts - the state as a word, the name and
         // the price - with the used piece FIRST and the new ones in data order. The article is no longer on the storefront
@@ -214,10 +222,10 @@ class ProductPageTest extends TestCase
         $none = $this->product('no-variants');
 
         $html = $this->page($new);
-        $this->assertStringContainsString('Застава: <span class="deposit__sum">500 грн</span> <span class="deposit__part">АБО <span class="deposit__name">вод. посв.</span> + 250 грн</span> <span class="deposit__part">АБО <span class="deposit__name">закорд. паспорт (біом.)</span> + 250 грн</span>', $html);
+        $this->assertSame('Застава: 500 грн АБО вод. посв. + 250 грн АБО закорд. паспорт (біом.) + 250 грн', $this->depositText($html));
         $this->assertStringNotContainsString('class="used"', $html, 'P-338: no used variant, so no "Купити б/у" - the label must not name a new price');
         $html = $this->page($none);
-        $this->assertStringNotContainsString('class="deposit"', $html);
+        $this->assertStringNotContainsString('class="deposit', $html);
         $this->assertStringNotContainsString('class="used"', $html);
         $this->assertStringNotContainsString('грн', $html);
         $this->assertStringNotContainsString('<section', $html, 'no empty blocks: no variants, images, tariff, tags or characteristics');
@@ -270,7 +278,7 @@ class ProductPageTest extends TestCase
         $html = $this->page($product);
 
         $this->assertStringNotContainsString('class="tariff"', $html);
-        $this->assertStringContainsString('Застава: <span class="deposit__sum">126 грн</span> <span class="deposit__part">АБО <span class="deposit__name">вод. посв.</span> + 63 грн</span> <span class="deposit__part">АБО <span class="deposit__name">закорд. паспорт (біом.)</span> + 63 грн</span>', $html);
+        $this->assertSame('Застава: 126 грн АБО вод. посв. + 63 грн АБО закорд. паспорт (біом.) + 63 грн', $this->depositText($html));
     }
 
     public function test_the_deposit_block_matches_the_card_prints_no_rates_and_names_the_column_price(): void
@@ -286,9 +294,9 @@ class ProductPageTest extends TestCase
         $uk = $this->page($product);
         $ru = $this->page($product, 'ru');
 
-        $this->assertStringContainsString('<p class="deposit">Застава: <span class="deposit__sum">8 800 грн</span> <span class="deposit__part">АБО <span class="deposit__name">вод. посв.</span> + 4 400 грн</span> <span class="deposit__part">АБО <span class="deposit__name">закорд. паспорт (біом.)</span> + 4 400 грн</span></p>', $uk);
+        $this->assertSame('Застава: 8 800 грн АБО вод. посв. + 4 400 грн АБО закорд. паспорт (біом.) + 4 400 грн', $this->depositText($uk));
         $this->assertStringContainsString('<span class="sale-offers__price">8 800 грн</span>', $uk);
-        $this->assertStringContainsString('<p class="deposit">Залог: <span class="deposit__sum">8 800 грн</span> <span class="deposit__part">ИЛИ <span class="deposit__name">вод. права</span> + 4 400 грн</span> <span class="deposit__part">ИЛИ <span class="deposit__name">загр. паспорт (биом.)</span> + 4 400 грн</span></p>', $ru);
+        $this->assertSame('Залог: 8 800 грн ИЛИ вод. права + 4 400 грн ИЛИ загр. паспорт (биом.) + 4 400 грн', $this->depositText($ru));
         $this->assertStringContainsString('<span class="sale-offers__price">8 800 грн</span>', $ru);
         $this->assertSame(0, substr_count($uk, 'Купівля') + substr_count($ru, 'Покупка'));
         $this->assertStringNotContainsString('class="rent-prices"', $uk, 'the daily rates live in the tariff table only');
@@ -490,7 +498,7 @@ class ProductPageTest extends TestCase
         $html = $this->page($product);
 
         $this->assertLessThan(strpos($html, 'Коротко-тут'), strpos($html, 'class="tariff"'));
-        $this->assertLessThan(strpos($html, 'class="deposit"'), strpos($html, 'Коротко-тут'));
+        $this->assertLessThan(strpos($html, 'class="deposit'), strpos($html, 'Коротко-тут'));
         $this->assertLessThan(strpos($html, 'class="calculator'), strpos($html, 'Коротко-тут'));
     }
 }

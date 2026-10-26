@@ -90,7 +90,7 @@ class PastDatesTest extends TestCase
                 $this->assertSame([$pricedFrom, $pricedTo], [$answer['from'], $answer['to']]);
                 $this->assertNotSame([$from, $to], [$answer['from'], $answer['to']], 'not the dates that were sent');
             } else {
-                $this->assertSame(['days', 'deposit', 'deposit_part', 'deposit_text', 'total', 'unit_price', 'weekend'], collect($answer)->keys()->sort()->values()->all(), 'nothing changed, nothing added');
+                $this->assertSame(['days', 'days_text', 'deposit', 'deposit_part', 'deposit_text', 'total', 'unit_price', 'weekend'], collect($answer)->keys()->sort()->values()->all(), 'nothing changed, nothing added');
             }
 
             // The words that go with the number travel in the page that holds the form, in its language.

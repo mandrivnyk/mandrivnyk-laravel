@@ -91,6 +91,19 @@
         }
     });
 
+    // P-508: the stepper. The number field stays the input - these two buttons only nudge it, and a page without
+    // JavaScript loses nothing but them.
+    var quantity = root.querySelector('input[name="quantity"]');
+    [['[data-calculator-less]', -1], ['[data-calculator-more]', 1]].forEach(function (pair) {
+        var button = root.querySelector(pair[0]);
+        if (button && quantity) {
+            button.addEventListener('click', function () {
+                quantity.value = String(Math.max(1, (Number(quantity.value) || 1) + pair[1]));
+                quantity.dispatchEvent(new Event('input', {bubbles: true}));
+            });
+        }
+    });
+
     function money(value) {
         return value === null ? '—' : String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ' + currency;
     }
@@ -135,12 +148,34 @@
                 var data = answer.data;
                 root.querySelector('[data-calculator-total]').textContent = money(data.total);
                 root.querySelector('[data-calculator-unit]').textContent = money(data.unit_price);
-                root.querySelector('[data-calculator-days]').textContent = String(data.days);
+                // P-508: the badge says the billed DAYS in words, and the words come from the server (P-474: "за 5" alone
+                // reads as five pieces, so the unit may not be glued in the browser).
+                root.querySelector('[data-calculator-days]').textContent = data.days_text || String(data.days);
+                // The owner's decision of 26.10: the per-unit line only above one thing.
+                var unitRow = root.querySelector('[data-calculator-unit-row]');
+                if (unitRow) {
+                    unitRow.hidden = Number(root.querySelector('input[name="quantity"]').value) <= 1;
+                }
                 // P-464: the deposit is the sum for the chosen quantity; "OR document + the share" follows it, one pair for each document of the settings.
                 // P-492: both come READY from the server (DepositText), the one code that writes a deposit anywhere. This script formats nothing
                 // of it: no money() of its own, no "АБО" glued here. No deposit at all means both nodes are emptied, never "0 грн".
-                root.querySelector('[data-calculator-deposit]').textContent = data.deposit_text ? data.deposit_text.sum : '';
-                root.querySelector('[data-calculator-deposit-docs]').textContent = data.deposit_text ? data.deposit_text.parts.map(function (p) { return p.text; }).join(' ') : '';
+                var sumNode = root.querySelector('[data-calculator-deposit]');
+                var docsNode = root.querySelector('[data-calculator-deposit-docs]');
+                if (sumNode && docsNode) {
+                    sumNode.textContent = data.deposit_text ? data.deposit_text.sum : '';
+                    // The pieces come READY (P-492); this only puts them in the same spans the server wrote, so the
+                    // document's name keeps its nowrap and never tears mid-phrase.
+                    docsNode.textContent = '';
+                    (data.deposit_text ? data.deposit_text.parts : []).forEach(function (part) {
+                        var span = document.createElement('span');
+                        span.className = 'deposit__part';
+                        var name = document.createElement('span');
+                        name.className = 'deposit__name';
+                        name.textContent = part.name;
+                        span.append(part.or + ' ', name, ' + ' + part.money);
+                        docsNode.append(span, ' ');
+                    });
+                }
                 result.hidden = false;
                 // P-389: the server decides (70 % of the used price) and says so with `offer` in the body; the block exists only when the product has a used price.
                 if (offer && data.offer) {

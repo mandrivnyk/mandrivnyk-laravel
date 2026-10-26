@@ -66,6 +66,10 @@ return [
         'weekend_rejected' => 'В выходные снаряжение можно арендовать минимум на 2 дня. Выберите полный период акции Weekend.',
         'schedule_rejected' => 'Выбранная дата недоступна по графику проката. Выберите другой рабочий день.',
         'invalid' => 'Проверьте даты и количество.',
+        // P-508: the stepper's two buttons speak to a screen reader, and the card's button says what it does.
+        'less' => 'Меньше',
+        'more' => 'Больше',
+        'submit' => 'Взять в аренду',
         'failed' => 'Не удалось рассчитать. Попробуйте ещё раз.',
         'not_found' => 'Товар не найден.',
         // P-389: legacy's `buyTitle` and `buy` (lib/config/messages.php:16-17), word for word.
@@ -77,7 +81,6 @@ return [
         'title' => 'Корзина | Mandrivnyk',
         'h1' => 'Корзина',
         'link' => 'Корзина',
-        'add' => 'В корзину',
         'empty' => 'В корзине пока ничего нет.',
         'continue' => 'Продолжить выбор',
         'invalid' => 'Проверьте даты и количество.',

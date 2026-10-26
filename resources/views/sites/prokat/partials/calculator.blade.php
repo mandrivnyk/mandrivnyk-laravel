@@ -22,33 +22,49 @@
          data-text-closed="{{ __('sites.calculator.closed_chosen') }}"
          data-text-invalid="{{ __('sites.calculator.invalid') }}"
          data-text-failed="{{ __('sites.calculator.failed') }}">
-    <h2>{{ __('sites.calculator.title') }}</h2>
-    <p class="calculator__subtitle">{{ __('sites.calculator.subtitle') }}</p>
+    {{-- P-508: the header is a tinted strip of the card, the title centred with its subtitle under it. --}}
+    <div class="calculator__head">
+        <h2>{{ __('sites.calculator.title') }}</h2>
+        <p class="calculator__subtitle">{{ __('sites.calculator.subtitle') }}</p>
+    </div>
     <form class="calculator__form" onsubmit="return false">
-        <label>{{ __('sites.calculator.from') }}
-            <x-storefront.date-input name="from" required />
-        </label>
-        <label>{{ __('sites.calculator.to') }}
-            <x-storefront.date-input name="to" required />
-        </label>
-        <label>{{ __('sites.calculator.quantity') }}
-            <input type="number" name="quantity" min="1" step="1" value="1" required>
+        {{-- Two dates side by side on a wide screen, a column on a narrow one (both of the owner's mock-ups). --}}
+        <div class="calculator__dates">
+            <label>{{ __('sites.calculator.from') }}
+                <x-storefront.date-input name="from" required />
+            </label>
+            <label>{{ __('sites.calculator.to') }}
+                <x-storefront.date-input name="to" required />
+            </label>
+        </div>
+        {{-- P-508: a stepper, and the field STAYS a number field - the buttons are an addition, never the only way in. --}}
+        <label class="calculator__quantity">{{ __('sites.calculator.quantity') }}
+            <span class="calculator__stepper">
+                <button type="button" class="calculator__step" data-calculator-less aria-label="{{ __('sites.calculator.less') }}">&minus;</button>
+                <input type="number" name="quantity" min="1" step="1" value="1" required>
+                <button type="button" class="calculator__step" data-calculator-more aria-label="{{ __('sites.calculator.more') }}">+</button>
+            </span>
         </label>
     </form>
     @if ($closedDates !== [])
         <p class="calculator__closed">{{ __('sites.calculator.closed') }} {{ implode(', ', array_map(fn (string $date) => date('d.m.Y', strtotime($date)), $closedDates)) }}</p>
     @endif
     <p class="calculator__note" data-calculator-note hidden></p>
-    <dl class="calculator__result" data-calculator-result hidden>
-        <dt>{{ __('sites.calculator.price') }}</dt>
-        <dd><strong data-calculator-total></strong></dd>
-        <dt>{{ __('sites.calculator.unit') }}</dt>
-        <dd data-calculator-unit></dd>
-        <dt>{{ __('sites.calculator.days') }}</dt>
-        <dd data-calculator-days></dd>
-        <dt>{{ __('sites.deposit.label') }}</dt>
-        <dd><span data-calculator-deposit></span> <span data-calculator-deposit-docs></span></dd>
-    </dl>
+    {{-- P-508: the price is a tinted panel - the label, a big number, and a badge with the days that are billed.
+         Nothing of the park is in it, by name or by badge (ADR 0010). --}}
+    <div class="calculator__price" data-calculator-result hidden>
+        <p class="calculator__price-label">{{ __('sites.calculator.price') }}</p>
+        <p class="calculator__price-sum"><strong data-calculator-total></strong><span class="calculator__days" data-calculator-days></span></p>
+        {{-- The owner's decision of 26.10: the per-unit line shows only when more than one thing is taken - at one it
+             repeats the total, above one it is the only place the price of a single thing is visible. --}}
+        <p class="calculator__unit" data-calculator-unit-row hidden>{{ __('sites.calculator.unit') }}: <span data-calculator-unit></span></p>
+    </div>
+    {{-- P-508: the deposit is printed ONCE on this page, here, and it stands before the calculator has answered -
+         a constant line for one unit, which the script then updates for the chosen quantity. Before this card the
+         same sentence stood twice: a line above the calculator (P-450) and a row inside its result. The words are
+         the one component's (P-492), `script` mode: the sum and the parts carry the nodes the script writes into. --}}
+    <x-storefront.deposit :sum="$depositSum" script class="calculator__deposit" />
+
     {{-- P-389: legacy's buyTitle and buy. Printed only for a product that has a used price; the script shows it when the answer says `offer`. Words about the price, none about the park (ADR 0010). --}}
     @if ($hasUsedPrice)
         <div class="calculator__offer" data-calculator-offer hidden>
@@ -62,6 +78,6 @@
         <input type="hidden" name="from" value="">
         <input type="hidden" name="to" value="">
         <input type="hidden" name="quantity" value="1">
-        <button type="submit" class="btn">{{ __('sites.cart.add') }}</button>
+        <button type="submit" class="btn calculator__submit">{{ __('sites.calculator.submit') }}</button>
     </form>
 </section>

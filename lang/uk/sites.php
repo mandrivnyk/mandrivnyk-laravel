@@ -66,6 +66,10 @@ return [
         'weekend_rejected' => 'У вихідні спорядження можна орендувати щонайменше на 2 дні. Оберіть повний період акції Weekend.',
         'schedule_rejected' => 'Вибрана дата недоступна за графіком прокату. Оберіть інший робочий день.',
         'invalid' => 'Перевірте дати й кількість.',
+        // P-508: the stepper's two buttons speak to a screen reader, and the card's button says what it does.
+        'less' => 'Менше',
+        'more' => 'Більше',
+        'submit' => 'Взяти в оренду',
         'failed' => 'Не вдалося розрахувати. Спробуйте ще раз.',
         'not_found' => 'Товар не знайдено.',
         // P-389: legacy's `buyTitle` and `buy` (lib/config/messages.php:16-17), word for word.
@@ -77,7 +81,6 @@ return [
         'title' => 'Кошик | Mandrivnyk',
         'h1' => 'Кошик',
         'link' => 'Кошик',
-        'add' => 'У кошик',
         'empty' => 'У кошику поки нічого немає.',
         'continue' => 'Продовжити вибір',
         'invalid' => 'Перевірте дати й кількість.',

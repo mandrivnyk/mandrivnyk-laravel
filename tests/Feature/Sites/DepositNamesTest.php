@@ -16,6 +16,14 @@ use Tests\TestCase;
  */
 class DepositNamesTest extends TestCase
 {
+    /** The deposit as the page prints it, words only (P-508: that is the calculator's plate now). */
+    private function plate(string $html): string
+    {
+        preg_match('~<p class="[^"]*deposit[^"]*">(.*?)</p>~s', $html, $m);
+
+        return trim(preg_replace('/\s+/u', ' ', strip_tags($m[1] ?? '')));
+    }
+
     use CreatesStorefrontRecords;
     use RefreshDatabase;
 
@@ -45,8 +53,9 @@ class DepositNamesTest extends TestCase
         $uk = $this->get($this->at('/product/p471/'))->assertOk()->getContent();
         $ru = $this->get($this->at('/ru/product/p471/'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('<span class="deposit__part">АБО <span class="deposit__name">вод. посв.</span> + 1 850 грн</span> <span class="deposit__part">АБО <span class="deposit__name">закорд. паспорт (біом.)</span> + 1 850 грн</span> <span class="deposit__part">АБО <span class="deposit__name">Посвідка на проживання</span> + 1 850 грн</span></p>', $uk);
-        $this->assertStringContainsString('<span class="deposit__part">ИЛИ <span class="deposit__name">вод. права</span> + 1 850 грн</span> <span class="deposit__part">ИЛИ <span class="deposit__name">загр. паспорт (биом.)</span> + 1 850 грн</span> <span class="deposit__part">ИЛИ <span class="deposit__name">Посвідка на проживання</span> + 1 850 грн</span></p>', $ru);
+        // P-508: the plate of the calculator holds them now - the words are the claim, the markup is its business.
+        $this->assertSame('Застава: 3 700 грн АБО вод. посв. + 1 850 грн АБО закорд. паспорт (біом.) + 1 850 грн АБО Посвідка на проживання + 1 850 грн', $this->plate($uk));
+        $this->assertSame('Залог: 3 700 грн ИЛИ вод. права + 1 850 грн ИЛИ загр. паспорт (биом.) + 1 850 грн ИЛИ Посвідка на проживання + 1 850 грн', $this->plate($ru));
         // P-492: the calculator carries no document list any more - the answer brings the words ready, so the
         // names cannot drift between the page and the script. The claim of P-471 is held by the printed text above.
         $this->assertStringNotContainsString('data-documents', $uk);
