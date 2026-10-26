@@ -16,7 +16,7 @@
     $fmt = fn ($d) => $d?->format('d.m.Y');
 @endphp
 
-<x-filament-panels::page>
+<x-filament-panels::page data-toc>
     @if ($catalogue->directoryMissing)
         <div class="dev-notice dev-notice-warn">
             Каталог карток <code>docs/tasks</code> не знайдено ({{ $catalogue->dir }}). Це не означає, що карток нуль: екран просто не має звідки їх прочитати.

@@ -4,7 +4,7 @@
     from App\Support\Project\NewProjectGuide. Own CSS (resources/css/filament/new-project.css, `adm-np-`), no Tailwind
     utilities, no colour of ours, no comments inside HTML attributes, no script.
 --}}
-<x-filament-panels::page>
+<x-filament-panels::page data-toc>
     @php($reading = $this->reading())
     <div class="adm-np" data-new-project data-state="{{ $reading['state'] }}">
 

@@ -7,7 +7,7 @@
     Colours are the theme's own variables (resources/css/filament/how-it-is-built.css, `adm-arch-*`); no Tailwind
     utilities (the panel loads none), no comments inside HTML attributes, no script.
 --}}
-<x-filament-panels::page>
+<x-filament-panels::page data-toc>
     <div class="adm-arch" data-how-built>
 
         <div class="adm-arch-notice" data-how-built-notice>

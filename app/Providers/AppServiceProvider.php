@@ -100,6 +100,7 @@ use App\Modules\Sites\Console\Commands\SitesSnapshotParityCommand;
 use App\Support\DateInput;
 use App\Support\Migrations\PendingMigrations;
 use Filament\Support\Assets\Css;
+use Filament\Support\Assets\Js;
 use Filament\Support\Facades\FilamentAsset;
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
@@ -292,6 +293,15 @@ class AppServiceProvider extends ServiceProvider
                 ->values()
                 ->all()
         );
+
+        // P-502: the first script this panel registers, and it is registered the same way the
+        // stylesheets are. It builds the contents of a long "Проєкт" page from the headings that are
+        // actually drawn - half of the Розробка screen does not exist while a card is open, so a list
+        // written beside it would be wrong in half the states. No library and no build step
+        // (ADR 0019, ADR 0033); `filament:assets` publishes it to public/js/filament/.
+        FilamentAsset::register([
+            Js::make('admin-toc', resource_path('js/filament/admin-toc.js')),
+        ]);
 
         // ADR 0019, "Пастка: адреса файлу не змінюється, коли змінюється
         // файл" (found on P-20): without this, `Css::getHref()` versions our
