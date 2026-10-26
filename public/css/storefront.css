@@ -581,7 +581,9 @@ main button[type="submit"]:hover, main button[type="submit"]:focus, .btn:hover, 
    unfolds to a row of its own while it has the focus (:focus-within, so the button pressed inside it keeps it open): a row of its own all the time
    would push the price of a product off the first screen (tests/Browser/ProductCardTest, P-450), a field that is what is left of the row is too narrow
    to type in, and a visitor who reaches for the search has chosen to spend the row. ---- */
-.site-search { display: flex; flex: 1 1 160px; max-width: 240px; margin: 0; }
+/* P-452 (owner, 25.10): the language switch became «укр»/«рус», and the pixels those two words freed go HERE -
+   not to the mark and not to the height of the header, which has 5 px of room left (P-465). */
+.site-search { display: flex; flex: 1 1 160px; max-width: 340px; margin: 0; }
 .site-search__field { flex: 1 1 auto; min-width: 0; padding: 7px 10px; border: 1px solid #b8b8b8; border-right: 0; border-radius: 6px 0 0 6px; background: #ffffff; color: #333333; font: inherit; }
 .site-search__field:focus { outline: 2px solid #253345; outline-offset: -1px; }
 .site-search__button { flex: 0 0 42px; padding: 0; font: inherit; border: 0; border-radius: 0 6px 6px 0; background: #3f8237; color: #ffffff; cursor: pointer; }

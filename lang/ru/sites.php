@@ -12,7 +12,9 @@ return [
     // P-433: the header's way in and out.
     'account' => ['login' => 'Вход', 'logout' => 'Выйти'],
     'menu' => ['home' => 'Главная'],
-    'language' => ['uk' => 'Українська', 'ru' => 'Русский'],
+    // P-452, the owner's decision of 25.10: the switch says «укр» and «рус», and the room those two words free
+    // goes to the search field. The LANGUAGE is unchanged - `lang` and `hreflang` stay uk and ru (P-445).
+    'language' => ['uk' => 'укр', 'ru' => 'рус'],
     'category' => ['empty' => 'В этой категории пока нет товаров.', 'currency' => 'грн'],
     // P-460: the filter of a category (a plain GET form; legacy's own words, `filter_lib` aside).
     'filter' => [
