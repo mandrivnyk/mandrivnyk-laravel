@@ -13,8 +13,11 @@ RUN install-php-extensions intl gd exif bcmath
 # застарілі коміти й не давав нічого з цим зробити. Використовується лише на
 # читання — `git log`, `git show`, `git rev-parse`; запис у історію з контейнера
 # не робиться ніде (docs/tasks/M-14-refresh-button.md).
+# P-497: mariadb-client дає mariadb-dump і mariadb — без них не працюють ні schema:dump,
+# ні migrate --schema-path. Потрібен лише для схеми: дамп робиться з ТЕСТОВОЇ бази,
+# а в проді з контейнера нічого не дампиться.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends git \
+ && apt-get install -y --no-install-recommends git mariadb-client \
  && rm -rf /var/lib/apt/lists/*
 
 # www-data у контейнері отримує ваш UID, щоб файли лишались вашими
