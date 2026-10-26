@@ -545,6 +545,7 @@
 | P-488 | [Зіставлення прайсу](P-488-matching-a-price-row-to-our-variant.md) | porter | todo |
 | P-489 | [Пробний прогін](P-489-the-dry-run-and-its-report.md) | porter | todo |
 | P-490 | [Застосування stocksync](P-490-applying-the-sync-to-the-catalogue.md) | porter | todo |
+| P-491 | [Сторож міряє не кнопку](P-491-the-guard-measures-the-grid-cell.md) | porter | todo |
 
 ## Порядок роботи
 
