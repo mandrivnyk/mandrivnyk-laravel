@@ -415,6 +415,54 @@
                         @endforeach
                     </tbody>
                 </table>
+
+            </section>
+
+            {{-- P-501: the one block on this screen whose numbers are TYPED, and the reason is in SuiteOptimisation's
+                 docblock: they are measurements of runs that happened once, on a named day, against a tree that has
+                 moved. Each carries that date and the card that holds its proof. Nothing here is read live. --}}
+            <section class="dev-standing-suite" data-suite-optimisation>
+                <h2 class="dev-title">Швидкість збірки: що з нею робили</h2>
+                <p class="dev-muted">
+                    Повна збірка — ворота перед кожним пушем, тож її ціна множиться на кожен пуш. Усе нижче зміряно
+                    <strong>{{ \App\Support\Project\SuiteOptimisation::MEASURED }}</strong>, і це <em>заміри</em>, а не
+                    живі показники: прогін, що був одного дня, перечитати не можна. Тому кожне число тут названо разом
+                    із карткою, яка несе його доказ. Що збірка коштує <em>сьогодні</em> — каже розділ «Тести» і журнал
+                    прогонів, а не цей блок.
+                </p>
+
+                <p class="dev-muted" data-suite-total>
+                    Разом: <strong>{{ \App\Support\Project\SuiteOptimisation::before() }} с</strong> &rarr;
+                    <strong>{{ \App\Support\Project\SuiteOptimisation::after() }} с</strong>,
+                    тобто мінус {{ \App\Support\Project\SuiteOptimisation::savedPercent() }} %.
+                </p>
+
+                <ol class="dev-list">
+                    @foreach (\App\Support\Project\SuiteOptimisation::stages() as $stage)
+                        <li data-suite-stage="{{ $stage['card'] }}">
+                            <details class="dev-details">
+                                <summary class="dev-toggle">
+                                    {{ $stage['title'] }}
+                                    <span class="dev-muted">{{ $stage['before'] }} с &rarr; {{ $stage['after'] }} с · {{ $stage['card'] }}</span>
+                                </summary>
+                                <p class="dev-muted"><strong>Що було не так.</strong> {{ $stage['problem'] }}</p>
+                                <p class="dev-muted"><strong>Що зробили.</strong> {{ $stage['done'] }}</p>
+                                <p class="dev-muted"><strong>Чим доведено.</strong> {{ $stage['proof'] }}</p>
+                            </details>
+                        </li>
+                    @endforeach
+                </ol>
+
+                <h3 class="dev-title dev-title-sub">Знайдене дорогою, і воно важить більше за секунди</h3>
+                <p class="dev-muted">
+                    Робота йшла по швидкість. Найцінніше з неї — те, на що наткнулись, шукаючи інше: жодна з цих вад не
+                    червонила збірку, і жодну не видно з самого коду.
+                </p>
+                <ul class="dev-list" data-suite-aside>
+                    @foreach (\App\Support\Project\SuiteOptimisation::byTheWay() as $aside)
+                        <li data-suite-aside-card="{{ $aside['card'] }}">{{ $aside['text'] }} <span class="dev-muted">({{ $aside['card'] }})</span></li>
+                    @endforeach
+                </ul>
             </section>
 
             <h2 class="dev-title">Усі картки</h2>
