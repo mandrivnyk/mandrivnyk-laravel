@@ -21,9 +21,10 @@ use Throwable;
  * What it writes, and nothing else:
  *
  * ```
- * a new variant     the stock (the supplier's confirmation that the thing exists) and the price
+ * a new variant     the supplier's row (P-526: {@see SupplierShare}; the total moves by the difference, the
+ *                     shop's own part stays) and the price
  * a used variant    the PRICE ONLY, derived from the new one: x 0.7, up to a multiple of 100
- * gone from the file  with zero_missing, the variants of the supplier's own brands get a zero
+ * gone from the file  with zero_missing, the supplier's OWN part of the variants of its brands goes to zero
  * ```
  *
  * THE USED STOCK IS NEVER TOUCHED. A used thing here is ONE thing and it is physically ours (P-447);
@@ -62,7 +63,7 @@ class ApplyRun
             ]));
 
             try {
-                $written = DB::transaction(fn (): array => self::write($plan, (int) $run->id, (int) $supplier->id));
+                $written = DB::transaction(fn (): array => self::write($plan, (int) $run->id, (int) $supplier->id, $supplier));
             } catch (Throwable $broken) {
                 $run->update([
                     'status' => StockSyncRunStatus::Failed,
@@ -106,8 +107,17 @@ class ApplyRun
      *
      * @return array{stock: int, price: int, used: int, zeroed: int}
      */
-    public static function write(PreviewReport $plan, int $runId, int $supplierId): array
+    public static function write(PreviewReport $plan, int $runId, int $supplierId, ?StockSyncSupplier $profile = null): array
     {
+        // P-526: the catalogue's supplier whose ROW takes the file's number; made on the first write that needs it.
+        $shareId = null;
+        $writeRow = function (int $variantId, int $quantity) use (&$shareId, $profile): void {
+            if ($profile === null) {
+                return;
+            }
+            $shareId ??= SupplierShare::ensureSupplier($profile);
+            SupplierShare::write($variantId, $shareId, $quantity);
+        };
         $written = ['stock' => 0, 'price' => 0, 'used' => 0, 'zeroed' => 0];
         $items = [];
 
@@ -115,6 +125,9 @@ class ApplyRun
             $item = PreviewRun::itemRow($row, $runId, $supplierId);
             $touched = false;
 
+            if (isset($row['changes']['supplier'])) {
+                $writeRow((int) $row['variant_id'], (int) $row['changes']['supplier']['to']);
+            }
             if (isset($row['changes']['stock'])) {
                 $landed = DB::table('catalogue_product_variants')->where('id', $row['variant_id'])->update(['stock' => $row['changes']['stock']['to']]);
                 $written['stock'] += $landed > 0 ? 1 : 0;
@@ -174,6 +187,9 @@ class ApplyRun
             }
             $item = PreviewRun::sharedItemRow($target['row'], $target, $runId, $supplierId);
             $touched = false;
+            if (isset($target['changes']['supplier'])) {
+                $writeRow((int) $target['variant_id'], (int) $target['changes']['supplier']['to']);
+            }
             foreach (['stock' => 'stock', 'price' => 'price'] as $field => $column) {
                 if (! isset($target['changes'][$field])) {
                     continue;
@@ -194,7 +210,11 @@ class ApplyRun
         }
 
         foreach ($plan->zeroed as $variant) {
-            $landed = DB::table('catalogue_product_variants')->where('id', $variant['variant_id'])->update(['stock' => 0]);
+            // P-526: the supplier's row goes to zero and the total by the same amount; the shop's part stays.
+            if ($variant['supplier_changes']) {
+                $writeRow((int) $variant['variant_id'], 0);
+            }
+            $landed = DB::table('catalogue_product_variants')->where('id', $variant['variant_id'])->update(['stock' => $variant['stock_to']]);
             if ($landed === 0) {
                 continue;
             }
@@ -212,7 +232,7 @@ class ApplyRun
                 'used_price' => 0,
                 'status' => StockSyncItemStatus::Zeroed->value,
                 'message' => 'Немає у прайсі — обнулено',
-                'stock_from' => $variant['stock_from'], 'stock_to' => 0,
+                'stock_from' => $variant['stock_from'], 'stock_to' => $variant['stock_to'],
                 'price_from' => null, 'price_to' => null, 'used_price_from' => null, 'used_price_to' => null,
             ];
         }

@@ -111,7 +111,7 @@ class SuppliersSyncPreviewCommand extends Command
             $this->newLine();
             $this->line('ОБНУЛИЛОСЬ БИ — '.count($report->zeroed).', перші '.min($show, count($report->zeroed)).':');
             $this->table(['варіант', 'товар', 'залишок'], array_map(fn (array $row): array => [
-                $row['variant_id'], $row['product_id'], self::diff(['from' => $row['stock_from'], 'to' => 0]),
+                $row['variant_id'], $row['product_id'], self::diff(['from' => $row['stock_from'], 'to' => $row['stock_to']]),
             ], array_slice($report->zeroed, 0, $show)));
         }
 

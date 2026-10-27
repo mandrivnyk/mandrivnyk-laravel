@@ -15,6 +15,7 @@ use App\Modules\Suppliers\Sync\PreviewRun;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesStorefrontRecords;
+use Tests\Concerns\HoldsTheSuppliersStock;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -26,6 +27,7 @@ use ZipArchive;
 class SharedKeyUpdatesEveryVariantTest extends TestCase
 {
     use CreatesStorefrontRecords;
+    use HoldsTheSuppliersStock;
     use RefreshDatabase;
 
     /** @var list<string> */
@@ -81,9 +83,9 @@ class SharedKeyUpdatesEveryVariantTest extends TestCase
         ], $fields));
     }
 
-    private function variant(CatalogueProduct $product, ?string $barcode, ?int $stock, ?float $price, string $condition = 'new'): CatalogueProductVariant
+    private function variant(CatalogueProduct $product, ?string $barcode, ?int $stock, ?float $price, string $condition = 'new', bool $own = false): CatalogueProductVariant
     {
-        return CatalogueProductVariant::create([
+        $variant = CatalogueProductVariant::create([
             'catalogue_product_id' => $product->id,
             'condition' => $condition,
             'barcode' => $barcode,
@@ -92,6 +94,12 @@ class SharedKeyUpdatesEveryVariantTest extends TestCase
             'is_available' => true,
             'sort' => 0,
         ]);
+        // P-526: «the variant holds N» in these fixtures meant «the supplier's N»; the shop's own part is `own: true`.
+        if ($stock !== null && $condition === 'new' && ! $own) {
+            $this->supplierRow($variant, $stock);
+        }
+
+        return $variant;
     }
 
     private const HEADER = ['Штрихкод', 'Назва', 'Ціна', 'Залишок'];

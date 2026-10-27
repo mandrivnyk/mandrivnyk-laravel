@@ -33,7 +33,7 @@ class SupplierScope
 {
     /**
      * @param  list<int>  $suppliedVariantIds  variants this file matched
-     * @return list<array{variant_id: int, product_id: int, stock_from: ?int}>
+     * @return list<array{variant_id: int, product_id: int, stock_from: ?int, stock_to: ?int, supplier_from: ?int, supplier_changes: bool}>
      */
     public static function absentToZero(StockSyncSupplier $supplier, VariantIndex $index, array $suppliedVariantIds): array
     {
@@ -65,6 +65,10 @@ class SupplierScope
             ->orderBy('v.id')
             ->get();
 
+        // P-526: zeroing is the supplier's own part going to zero - its ROW - and the total drops by that
+        // amount only. A variant the supplier never wrote a row for has nothing of the supplier's to zero.
+        $held = SupplierShare::rows($rows->pluck('variant_id')->map(fn ($id): int => (int) $id)->all(), SupplierShare::supplierId($supplier));
+
         $out = [];
         foreach ($rows as $row) {
             if (isset($supplied[(int) $row->variant_id])) {
@@ -80,10 +84,19 @@ class SupplierScope
             if ($index->match($key)->status === StockSyncItemStatus::Ambiguous) {
                 continue;
             }
+            $from = $row->stock_from === null ? null : (int) $row->stock_from;
+            $change = SupplierShare::change($from, $held[(int) $row->variant_id] ?? [], 0);
+            // Counted only when the TOTAL moves: the run's numbers are what the database will say.
+            if (! isset($change['stock'])) {
+                continue;
+            }
             $out[] = [
                 'variant_id' => (int) $row->variant_id,
                 'product_id' => (int) $row->product_id,
-                'stock_from' => $row->stock_from === null ? null : (int) $row->stock_from,
+                'stock_from' => $from,
+                'stock_to' => $change['stock']['to'],
+                'supplier_from' => $change['supplier']['from'] ?? null,
+                'supplier_changes' => isset($change['supplier']),
             ];
         }
 

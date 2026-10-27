@@ -8,9 +8,11 @@ use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Suppliers\Models\StockSyncSupplier;
+use App\Modules\Suppliers\Models\Supplier;
 use App\Modules\Suppliers\PriceList\Source\FetchedFile;
 use App\Modules\Suppliers\Sync\ApplyRun;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\Rental\FakeLegacyVariantSource;
 use Tests\TestCase;
 use ZipArchive;
@@ -50,7 +52,7 @@ class VariantSyncSkipTest extends TestCase
         return $source;
     }
 
-    private function apply(): void
+    private function apply(FakeLegacyVariantSource $source): void
     {
         $rows = [['4743131038288', 'a', 5420, 5], ['4743131038290', 'c', 5420, 9]];
         $sheet = '<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>h</t></is></c></row>';
@@ -68,14 +70,28 @@ class VariantSyncSkipTest extends TestCase
         $zip->addFromString('xl/worksheets/sheet1.xml', $sheet);
         $zip->close();
 
+        // P-526: the application writes into the catalogue supplier's ROW, found by the profile's code. As on dev,
+        // that supplier exists already (the import made it from the legacy), so the application makes none.
+        Supplier::firstOrCreate(['code' => 'own'], ['name' => 'Власний склад', 'is_active' => true, 'legacy_id' => 1]);
         $supplier = StockSyncSupplier::create([
-            'code' => 'terra', 'name' => 'Terra', 'source_type' => 'folder', 'skip_rows' => 1,
+            'code' => 'own', 'name' => 'Terra', 'source_type' => 'folder', 'skip_rows' => 1,
             'column_map' => ['match' => 'barcode', 'match_target' => 'scanbarcode', 'barcode' => 0, 'name' => 1, 'price' => 2, 'quantity' => 3, 'quantity_mode' => 'number'],
             'brands' => ['Terra'], 'zero_missing' => false, 'used_update' => false,
         ]);
         $result = ApplyRun::of($supplier, new FetchedFile($path, 'p.xlsx'));
         $this->assertTrue($result->ok, $result->error);
         $this->assertSame(2, $result->written['stock']);
+
+        // P-526: the application now leaves the supplier's number in `catalogue_variant_supplier_stocks`, and the
+        // reconciliation of that table still compares it with a legacy that has no such rows - exactly TWO checks
+        // go red (the count and the sum), and nothing else. Teaching it the new mechanic is P-527; until then the
+        // fact is pinned here, and the rows are taken away so that THESE tests keep asking only about `stock`.
+        [$ok, $text] = $this->text($source);
+        $this->assertFalse($ok);
+        $this->assertSame(2, substr_count($text, '[MISMATCH]'), $text);
+        $this->assertStringContainsString('[MISMATCH] catalogue_variant_supplier_stocks (COUNT): legacy=0 app=2', $text);
+        $this->assertStringContainsString('[MISMATCH] сума quantity, наявність у постачальника: legacy=0 app=14', $text);
+        DB::table('catalogue_variant_supplier_stocks')->delete();
     }
 
     private function text(FakeLegacyVariantSource $source): array
@@ -101,7 +117,7 @@ class VariantSyncSkipTest extends TestCase
     {
         $source = $this->source();
         (new VariantImporter($source))->import();
-        $this->apply();
+        $this->apply($source);
 
         [$ok, $text] = $this->text($source);
 
@@ -113,7 +129,7 @@ class VariantSyncSkipTest extends TestCase
     {
         $source = $this->source();
         (new VariantImporter($source))->import();
-        $this->apply();
+        $this->apply($source);
         CatalogueProductVariant::where('legacy_id', 1002)->update(['stock' => 55]);
 
         [$ok, $text] = $this->text($source);
@@ -133,7 +149,7 @@ class VariantSyncSkipTest extends TestCase
         $source = $this->source();
         $importer = new VariantImporter($source);
         $this->assertSame(0, $importer->import()->syncedStocksOverwritten);
-        $this->apply();
+        $this->apply($source);
 
         $summary = $importer->import();
 

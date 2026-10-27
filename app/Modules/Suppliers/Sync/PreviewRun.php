@@ -92,13 +92,15 @@ class PreviewRun
             }
         }
         $claimed = [];
+        // P-526: what the suppliers' rows already say about every variant the file can reach.
+        $held = SupplierShare::rows(array_merge($variantIds, $usedIds), SupplierShare::supplierId($supplier));
 
         foreach ($rows as $number => $row) {
             $rows[$number]['changes'] = [];
             $rows[$number]['used_price'] = null;
             $rows[$number]['shared'] = [];
             if ($row['status'] === StockSyncItemStatus::Ambiguous->value) {
-                $rows[$number]['shared'] = self::sharedChanges($row, $supplier, $index, $current, $ambiguousKeys, $claimed);
+                $rows[$number]['shared'] = self::sharedChanges($row, $supplier, $index, $current, $ambiguousKeys, $claimed, $held);
 
                 continue;
             }
@@ -109,10 +111,8 @@ class PreviewRun
             $changes = [];
 
             if ($supplier->update_stock) {
-                $from = $variant->stock === null ? null : (int) $variant->stock;
-                if ($from !== $row['quantity']) {
-                    $changes['stock'] = ['from' => $from, 'to' => $row['quantity']];
-                }
+                // P-526: the supplier's number goes to ITS row; the total moves by the difference.
+                $changes += SupplierShare::change($variant->stock === null ? null : (int) $variant->stock, $held[$variant->id] ?? [], (int) $row['quantity']);
             }
             if ($supplier->update_price && $row['price'] > 0) {
                 $from = $variant->price === null ? null : round((float) $variant->price, 2);
@@ -152,9 +152,10 @@ class PreviewRun
      * @param  Collection<int, object>  $current
      * @param  array<string, true>  $ambiguousKeys
      * @param  array<int, true>  $claimed
+     * @param  array<int, array{sum: int, own: ?int}>  $held
      * @return list<array{variant_id: int, product_id: int, changes: array<string, array{from: mixed, to: mixed}>}>
      */
-    private static function sharedChanges(array $row, StockSyncSupplier $supplier, VariantIndex $index, $current, array $ambiguousKeys, array &$claimed): array
+    private static function sharedChanges(array $row, StockSyncSupplier $supplier, VariantIndex $index, $current, array $ambiguousKeys, array &$claimed, array $held): array
     {
         $out = [];
         foreach ($row['candidate_variants'] as $candidate) {
@@ -173,10 +174,8 @@ class PreviewRun
             $variant = $current[$id];
             $changes = [];
             if ($supplier->update_stock) {
-                $from = $variant->stock === null ? null : (int) $variant->stock;
-                if ($from !== $row['quantity']) {
-                    $changes['stock'] = ['from' => $from, 'to' => $row['quantity']];
-                }
+                // P-526: the supplier's number goes to ITS row; the total moves by the difference.
+                $changes += SupplierShare::change($variant->stock === null ? null : (int) $variant->stock, $held[$variant->id] ?? [], (int) $row['quantity']);
             }
             if ($supplier->update_price && $row['price'] > 0) {
                 $from = $variant->price === null ? null : round((float) $variant->price, 2);
@@ -312,7 +311,7 @@ class PreviewRun
             'catalogue_product_variant_id' => $target['variant_id'],
             'used_variant_id' => null,
             'used_price' => 0,
-            'message' => mb_substr(self::message($row).($target['changes'] === [] ? ': змінювати нічого' : ': '.implode(', ', array_map(fn (string $field): string => $field === 'stock' ? 'залишок' : 'ціна', array_keys($target['changes'])))), 0, 255),
+            'message' => mb_substr(self::message($row).(array_diff(array_keys($target['changes']), ['supplier']) === [] ? ': змінювати нічого' : ': '.implode(', ', array_map(fn (string $field): string => $field === 'stock' ? 'залишок' : 'ціна', array_values(array_diff(array_keys($target['changes']), ['supplier']))))), 0, 255),
         ]);
     }
 
@@ -322,7 +321,7 @@ class PreviewRun
         return match ($row['status']) {
             StockSyncItemStatus::Ambiguous->value => 'Спільний ключ у '.$row['candidates'].' нових варіантах — оновляться всі',
             StockSyncItemStatus::Unmatched->value => 'Немає в каталозі',
-            default => $row['changes'] === [] ? 'Збіглося, змінювати нічого' : 'Збіглося: '.implode(', ', array_keys($row['changes'])),
+            default => array_diff(array_keys($row['changes']), ['supplier']) === [] ? 'Збіглося, змінювати нічого' : 'Збіглося: '.implode(', ', array_diff(array_keys($row['changes']), ['supplier'])),
         };
     }
 }
