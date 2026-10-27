@@ -2,6 +2,12 @@
 
 namespace App\Modules\Rental\Fleet\Sheet;
 
+// P-512: openspout is OUR dependency, declared in composer.json, not one that arrives with
+// filament/actions. It stays for THIS reader only: the supplier price lists come in four
+// formats and openspout reads two of them (no .xls/BIFF8, no YML), so those keep their own
+// readers (P-486). One library for half the formats plus our own for the rest would be two
+// mechanisms instead of one.
+use OpenSpout\Common\Entity\Cell\FormulaCell;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Reader\XLSX\Options;
 use OpenSpout\Reader\XLSX\Reader;
@@ -309,7 +315,7 @@ final class FleetSheetReader
      * Names from a month row of a sheet that has no "Кол-во" row. Quantity is unknown (null).
      *
      * @param  array{int,Row}  $monthRow
-     * @return array<string,array{group:string,units:?int,highest:int}>|null  null when the row holds numbers
+     * @return array<string,array{group:string,units:?int,highest:int}>|null null when the row holds numbers
      */
     private function readNames(string $sheet, string $label, array $monthRow, array &$dropped): ?array
     {
@@ -351,7 +357,7 @@ final class FleetSheetReader
      * @param  array{int,Row}|null  $groupRow
      * @param  array{int,Row}  $qtyRow
      * @param  array{int,Row}  $monthRow
-     * @return array<string,array{group:string,units:int,highest:int}>|null  null when the model row is not names
+     * @return array<string,array{group:string,units:int,highest:int}>|null null when the model row is not names
      */
     private function readHeader(string $sheet, string $label, ?array $groupRow, array $qtyRow, array $monthRow, array &$dropped, array &$warnings, array &$anonymous): ?array
     {
@@ -453,7 +459,7 @@ final class FleetSheetReader
         $this->log[] = [$sheet, $rowNo, $col, $phase];
 
         $c = $row->getCellAtIndex($col);
-        if ($c instanceof \OpenSpout\Common\Entity\Cell\FormulaCell) {
+        if ($c instanceof FormulaCell) {
             return $c->getComputedValue(); // the value, never the formula text
         }
         $v = $c?->getValue();
