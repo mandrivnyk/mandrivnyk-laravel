@@ -3,56 +3,97 @@
 namespace App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\Pages;
 
 use App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\StockSyncSupplierResource;
+use App\Modules\Suppliers\PriceList\Source\SavedPriceFile;
+use App\Modules\Suppliers\Profile\CatalogueBrands;
+use App\Modules\Suppliers\Profile\SupplierProfileForm;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 
 /**
- * P-516: saving maps the two write-only fields onto their columns ONLY when something was typed (an empty field
- * means "leave it", not "erase"); erasing is its own action with a confirmation.
+ * P-516 + P-520: the profile form. Three rules from P-516 stay: the state is built BY NAME (nothing of the record
+ * that the form does not name reaches the page); a typed password replaces the stored one and an empty field
+ * leaves it; and erasing is a separate action with a confirmation.
  */
 class EditStockSyncSupplier extends EditRecord
 {
+    use ProbesTheSupplierSource;
+
     protected static string $resource = StockSyncSupplierResource::class;
+
+    public function mount(int|string $record): void
+    {
+        parent::mount($record);
+
+        // A probe that was started on the create page ends here: the profile had to exist before it could be tested.
+        $this->probeResult = session()->pull('supplier-probe-result');
+    }
 
     /**
      * Filament pours EVERY attribute of the record into the form state, field or not, and the state travels to the
-     * browser in the page's snapshot. `$hidden` drops the password already; `auth_extra` is not hidden, so it goes here.
+     * browser in the page's snapshot (`wire:snapshot`). P-516 measured it: `auth_extra` arrived as clear text. So the
+     * state is not poured but built: {@see SupplierProfileForm::state()} names every key it returns.
      */
     protected function mutateFormDataBeforeFill(array $data): array
     {
-        unset($data['auth_password'], $data['auth_extra']);
-
-        return $data;
+        return SupplierProfileForm::state($this->getRecord(), CatalogueBrands::all());
     }
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        $password = $data['new_password'] ?? null;
-        $extra = $data['new_extra'] ?? null;
-        unset($data['new_password'], $data['new_extra']);
+        return SupplierProfileForm::attributes($data, $this->getRecord());
+    }
 
-        if (filled($password)) {
-            $data['auth_password'] = $password;
-        }
-        if (filled($extra)) {
-            $data['auth_extra'] = json_decode((string) $extra, true);
-        }
+    /** What was typed into the password field has been stored; it must not stay in the page's state. */
+    protected function afterSave(): void
+    {
+        $this->data['new_password'] = null;
+    }
 
-        return $data;
+    public function probeSource(): void
+    {
+        $this->save(shouldRedirect: false, shouldSendSavedNotification: false);
+        $this->probeResult = $this->probeStored($this->getRecord());
+    }
+
+    /** The legacy's own sentence after "Зберегти профіль". */
+    protected function getSavedNotificationTitle(): ?string
+    {
+        return 'Профіль збережено.';
+    }
+
+    protected function getFormActions(): array
+    {
+        return [
+            $this->getSaveFormAction()->label('Зберегти профіль'),
+            Action::make('probeSource')->label('Перевірити джерело')->color('gray')
+                ->action(fn () => $this->probeSource()),
+            Action::make('deleteProfile')->label('Видалити')->color('danger')
+                ->visible(fn (): bool => StockSyncSupplierResource::canDelete($this->getRecord()))
+                ->requiresConfirmation()
+                ->modalHeading(fn (): string => 'Видалити профіль «'.$this->getRecord()->name.'» разом із його журналом?')
+                ->action(function (): void {
+                    $profile = $this->getRecord();
+                    // The runs and their rows go with it (foreign keys cascade); the kept price file is a file, so by hand.
+                    SavedPriceFile::forget($profile);
+                    $profile->delete();
+                    Notification::make()->title('Профіль видалено.')->success()->send();
+                    $this->redirect(StockSyncSupplierResource::getUrl('index'));
+                }),
+        ];
     }
 
     protected function getHeaderActions(): array
     {
         return [
             Action::make('eraseSecrets')
-                ->label('Стерти пароль і додаткові параметри')
+                ->label('Стерти пароль')
                 ->color('danger')
                 ->requiresConfirmation()
-                ->modalDescription('Збережений пароль і додаткові параметри входу буде видалено. Логін і адреса лишаться. Порожнє поле пароля у формі цього не робить: стирання тільки тут.')
+                ->modalDescription('Збережений пароль буде видалено. Логін і адреса лишаться. Порожнє поле пароля у формі цього не робить: стирання тільки тут.')
                 ->action(function (): void {
-                    $this->getRecord()->forceFill(['auth_password' => null, 'auth_extra' => null])->save();
-                    $this->refreshFormData(['new_password', 'new_extra']);
+                    $this->getRecord()->forceFill(['auth_password' => null])->save();
+                    $this->refreshFormData(['new_password']);
                     Notification::make()->title('Пароль стерто')->success()->send();
                 }),
         ];

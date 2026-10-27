@@ -236,7 +236,7 @@ class AdminListsTest extends TestCase
         ListClients::class => ['keeps' => 'name', 'visible' => 5],
         ListCatalogueCategories::class => ['keeps' => 'name', 'visible' => 5],
         ListLocations::class => ['keeps' => 'name', 'visible' => 6],
-        ListStockSyncSuppliers::class => ['keeps' => 'code', 'visible' => 5],
+        ListStockSyncSuppliers::class => ['keeps' => 'name', 'visible' => 4],
         ListOrderStatusLabels::class => ['keeps' => 'code', 'visible' => 6],
         ListFleetUnits::class => ['keeps' => 'inventory_no', 'visible' => 6],
         ListBookingIssuance::class => ['keeps' => 'id', 'visible' => 11],

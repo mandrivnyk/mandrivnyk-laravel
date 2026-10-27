@@ -28,7 +28,9 @@ class SupplierCredentialsScreenTest extends TestCase
     private function profile(string $code = 'tramp', ?string $password = null): StockSyncSupplier
     {
         return StockSyncSupplier::create([
-            'code' => $code, 'name' => 'Profile '.$code, 'auth_type' => 'form', 'auth_login' => 'fake-login',
+            // P-520: the password and the login are shown only for a profile that is fetched by link (the legacy's own rule).
+            'code' => $code, 'name' => 'Profile '.$code, 'source_type' => 'url', 'source_url' => 'https://supplier.invalid/price',
+            'auth_type' => 'form', 'auth_login' => 'fake-login',
             'auth_password' => $password, 'auth_extra' => $password === null ? null : ['field' => 'not-a-real-extra'],
         ]);
     }
@@ -81,7 +83,8 @@ class SupplierCredentialsScreenTest extends TestCase
         $this->assertSame($before, $this->rawPassword($s));
         $this->assertSame(self::FAKE, $s->fresh()->auth_password);
         $this->assertSame('other-fake-login', $s->fresh()->auth_login);
-        $this->assertSame(['field' => 'not-a-real-extra'], $s->fresh()->auth_extra);
+        // The key the form has never heard of survives a save; the legacy's own defaults for the three it shows are added.
+        $this->assertSame('not-a-real-extra', $s->fresh()->auth_extra['field']);
     }
 
     public function test_a_typed_password_replaces_the_saved_one(): void
@@ -89,11 +92,22 @@ class SupplierCredentialsScreenTest extends TestCase
         $s = $this->profile('tramp');
 
         Livewire::actingAs($this->admin())->test(EditStockSyncSupplier::class, ['record' => $s->getRouteKey()])
-            ->fillForm(['new_password' => self::FAKE, 'new_extra' => '{"password_field":"pass"}'])->call('save')->assertHasNoFormErrors();
+            ->fillForm(['new_password' => self::FAKE, 'auth_extra' => ['password_field' => 'pass']])->call('save')->assertHasNoFormErrors();
 
         $this->assertSame(self::FAKE, $s->fresh()->auth_password);
-        $this->assertSame(['password_field' => 'pass'], $s->fresh()->auth_extra);
+        $this->assertSame('pass', $s->fresh()->auth_extra['password_field']);
         $this->assertNotSame(self::FAKE, $this->rawPassword($s));
+    }
+
+    public function test_what_was_typed_into_the_password_field_does_not_stay_in_the_page_after_saving(): void
+    {
+        $s = $this->profile('tramp');
+
+        $component = Livewire::actingAs($this->admin())->test(EditStockSyncSupplier::class, ['record' => $s->getRouteKey()])
+            ->fillForm(['new_password' => self::FAKE])->call('save')->assertHasNoFormErrors();
+
+        $this->assertNull($component->get('data.new_password'), 'the typed secret is stored; the state that travels to the browser must not keep it');
+        $this->assertStringNotContainsString(self::FAKE, $component->html());
     }
 
     public function test_a_separate_action_erases_and_only_after_confirmation(): void
@@ -106,7 +120,9 @@ class SupplierCredentialsScreenTest extends TestCase
 
         $component->callMountedAction();
         $this->assertNull($this->rawPassword($s));
-        $this->assertNull($s->fresh()->auth_extra);
+        // P-520: erasing is the PASSWORD's own action now. auth_extra is not secret as a whole any more (its three
+        // keys are ordinary fields), so wiping it with the password would erase the owner's link pattern as well.
+        $this->assertSame(['field' => 'not-a-real-extra'], $s->fresh()->auth_extra);
         $this->assertSame('fake-login', $s->fresh()->auth_login);
     }
 
