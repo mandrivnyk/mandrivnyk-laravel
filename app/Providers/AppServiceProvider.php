@@ -98,6 +98,7 @@ use App\Modules\Sites\Console\Commands\SitesSitemapVerifyCommand;
 use App\Modules\Sites\Console\Commands\SitesSnapshotContentCommand;
 use App\Modules\Sites\Console\Commands\SitesSnapshotParityCommand;
 use App\Modules\Suppliers\Console\Commands\SuppliersPriceReadCommand;
+use App\Modules\Suppliers\Console\Commands\SuppliersSyncApplyCommand;
 use App\Modules\Suppliers\Console\Commands\SuppliersSyncPreviewCommand;
 use App\Support\DateInput;
 use App\Support\Migrations\PendingMigrations;
@@ -279,6 +280,7 @@ class AppServiceProvider extends ServiceProvider
                 OrdersVerifyCommand::class,
                 SuppliersPriceReadCommand::class,
                 SuppliersSyncPreviewCommand::class,
+                SuppliersSyncApplyCommand::class,
             ]);
         }
 
