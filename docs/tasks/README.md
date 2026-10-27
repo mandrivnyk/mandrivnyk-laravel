@@ -542,13 +542,13 @@
 | P-485 | [Схема stocksync](P-485-the-schema-of-the-stock-sync.md) | porter | review |
 | P-486 | [Читачі прайсів](P-486-reading-a-suppliers-price-list.md) | porter | review |
 | P-487 | [Джерела прайсів](P-487-where-the-price-list-comes-from.md) | porter | review |
-| P-488 | [Зіставлення прайсу](P-488-matching-a-price-row-to-our-variant.md) | porter | todo |
-| P-489 | [Пробний прогін](P-489-the-dry-run-and-its-report.md) | porter | todo |
-| P-490 | [Застосування stocksync](P-490-applying-the-sync-to-the-catalogue.md) | porter | todo |
+| P-488 | [Зіставлення прайсу](P-488-matching-a-price-row-to-our-variant.md) | porter | review |
+| P-489 | [Пробний прогін](P-489-the-dry-run-and-its-report.md) | porter | review |
+| P-490 | [Застосування stocksync](P-490-applying-the-sync-to-the-catalogue.md) | porter | review |
 | P-491 | [Сторож міряє не кнопку](P-491-the-guard-measures-the-grid-cell.md) | porter | done |
 | P-492 | [Одна застава](P-492-one-deposit-for-the-whole-shop.md) | porter | review |
-| P-493 | [Кошик по продакшну](P-493-the-cart-follows-production.md) | porter | todo |
-| P-494 | [Оренда без вибору варіанта](P-494-renting-without-choosing-a-variant.md) | porter | todo |
+| P-493 | [Кошик по продакшну](P-493-the-cart-follows-production.md) | porter | review |
+| P-494 | [Оренда без вибору варіанта](P-494-renting-without-choosing-a-variant.md) | porter | review |
 | P-495 | [Час тестів на екрані](P-495-the-measured-test-time-on-the-screen.md) | porter | done |
 | P-496 | [Швидкість збірки](P-496-three-levers-on-the-suite.md) | porter | done |
 | P-497 | [Дамп схеми](P-497-the-schema-dump-against-the-ddl-queue.md) | porter | done |
@@ -564,7 +564,7 @@
 | P-507 | [Один перелік купівлі](P-507-one-list-of-variants-with-one-buy-button.md) | porter | review |
 | P-508 | [Калькулятор як картка](P-508-the-rental-block-becomes-a-card.md) | porter | review |
 | P-509 | [Відмова на зміну кількості](P-509-the-quantity-refusal-names-the-quantity.md) | porter | review |
-| P-510 | [Денні звіти](P-510-the-daily-report-and-its-instrument.md) | porter | todo |
+| P-510 | [Денні звіти](P-510-the-daily-report-and-its-instrument.md) | porter | review |
 
 ## Порядок роботи
 
