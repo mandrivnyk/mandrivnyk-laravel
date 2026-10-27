@@ -3,7 +3,7 @@
 namespace App\Modules\Rental\Etl;
 
 use App\Modules\Legacy\Etl\VanishedFromSource;
-use App\Modules\Suppliers\Sync\AppliedStock;
+use App\Modules\Suppliers\Sync\SyncOwnedColumns;
 use Closure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
@@ -81,7 +81,10 @@ class VariantReconciler
     private function checkVariants(ReconciliationReport $report, Collection $variants, array $ukNames): void
     {
         $report->info('-- Варіанти --');
-        [$skipped, $skippedRuns] = $this->stockSetBySync();
+        // P-527: ONE question for every column a price-list application owns (SyncOwnedColumns names them).
+        $held = SyncOwnedColumns::held();
+        $skipped = $held['stock'];
+        $skippedPrice = $held['price'];
         // P-64: every count and sum below is taken over the rows this ETL
         // owns (`legacy_id IS NOT NULL`), never over the whole table — a
         // variant a person made by hand (and its names) is not a discrepancy
@@ -129,10 +132,12 @@ class VariantReconciler
             }
 
             $price = (float) $row->price;
-            $prices[(int) $row->id] = $price > 0 ? $this->money($row->price) : null;
-            if ($price > 0) {
-                $priceFilled++;
-                $priceSum = bcadd($priceSum, $this->money($row->price), 2);
+            if (! isset($skippedPrice[(int) $row->id])) {
+                $prices[(int) $row->id] = $price > 0 ? $this->money($row->price) : null;
+                if ($price > 0) {
+                    $priceFilled++;
+                    $priceSum = bcadd($priceSum, $this->money($row->price), 2);
+                }
             }
 
             $conditions[(int) $row->id] = $used ? 'used' : 'new';
@@ -186,8 +191,9 @@ class VariantReconciler
         $report->check('stock = 0 (COUNT)', $stockZero, $reconciledStock()->whereNotNull('stock')->where('stock', 0)->count());
         $report->check('stock IS NULL (COUNT)', $stockNull, $reconciledStock()->whereNull('stock')->count());
 
-        $report->check('варіантів із заповненою price', $priceFilled, $owned()->whereNotNull('price')->count());
-        $report->check('сума price варіантів, грн', bcadd($priceSum, '0', 2), bcadd((string) $owned()->sum('price'), '0', 2));
+        $reconciledPrice = fn () => $owned()->whereNotIn('legacy_id', array_keys($skippedPrice) ?: [0]);
+        $report->check('варіантів із заповненою price', $priceFilled, $reconciledPrice()->whereNotNull('price')->count());
+        $report->check('сума price варіантів, грн', bcadd($priceSum, '0', 2), bcadd((string) $reconciledPrice()->sum('price'), '0', 2));
 
         $report->check('article заповнено (COUNT)', $articleFilled, $owned()->whereNotNull('article')->count());
         $report->check('barcode заповнено (COUNT)', $barcodeFilled, $owned()->whereNotNull('barcode')->count());
@@ -201,11 +207,8 @@ class VariantReconciler
         $this->checkValues($report, 'condition', $conditions, 'condition');
         $this->checkValues($report, 'is_available', $availability, 'is_available');
         $this->checkValues($report, 'stock', $stocks, 'stock');
-        $report->info(sprintf('stock: звірено %d із %d', count($stocks), $variants->count()).($skipped === [] ? '' : sprintf(
-            ', %d пропущено — їх змінив прогін синхронізації %s',
-            count($skipped),
-            implode(', ', array_map(fn (array $run): string => '#'.$run['id'].' від '.$run['at'], $skippedRuns)),
-        )));
+        $report->info($this->ownedLine('price', count($prices), $variants->count(), $skippedPrice));
+        $report->info($this->ownedLine('stock', count($stocks), $variants->count(), $skipped));
 
         $report->check(
             'catalogue_variant_translations, locale=ru (COUNT)',
@@ -240,33 +243,27 @@ class VariantReconciler
     }
 
     /**
-     * P-517: the variants whose stock a finished price-list application set, and which still HOLD the
-     * number it set. One that holds another number (the legacy import put its own back, or a person
-     * changed it) is no longer the application's work, so it is compared like any other - which is also
-     * what keeps a real divergence red.
+     * P-517/P-527: how many variants of a column the comparison took, and how many it left out because a
+     * price-list application owns them - with the runs behind it, so the exception is named, not silent.
      *
-     * @return array{0: array<int, true>, 1: array<int, array{id: int, at: string}>} legacy ids skipped; the runs behind them
+     * @param  array<int, array{run_id: int, at: string, used: bool}>  $skipped  legacy id => the run
      */
-    private function stockSetBySync(): array
+    private function ownedLine(string $column, int $compared, int $total, array $skipped): string
     {
-        $last = AppliedStock::lastByVariant();
-        if ($last === []) {
-            return [[], []];
+        $line = sprintf('%s: звірено %d із %d', $column, $compared, $total);
+        if ($skipped === []) {
+            return $line;
         }
 
-        $skipped = [];
         $runs = [];
-        $held = DB::table('catalogue_product_variants')->whereIn('id', array_keys($last))->whereNotNull('legacy_id')->get(['id', 'legacy_id', 'stock']);
-        foreach ($held as $variant) {
-            $word = $last[(int) $variant->id];
-            if ($variant->stock !== null && (int) $variant->stock === $word['stock_to']) {
-                $skipped[(int) $variant->legacy_id] = true;
-                $runs[$word['run_id']] = ['id' => $word['run_id'], 'at' => date('d.m', (int) strtotime($word['at']))];
-            }
+        foreach ($skipped as $word) {
+            $runs[$word['run_id']] = '#'.$word['run_id'].' від '.date('d.m', (int) strtotime($word['at']));
         }
         ksort($runs);
+        $line .= sprintf(', %d пропущено — їх змінив прогін синхронізації %s', count($skipped), implode(', ', $runs));
+        $used = count(array_filter($skipped, fn (array $word): bool => $word['used']));
 
-        return [$skipped, array_values($runs)];
+        return $line.($used === 0 ? '' : sprintf(' (з них ціна вживаного: %d)', $used));
     }
 
     private function reportUnowned(ReconciliationReport $report): void
@@ -300,13 +297,34 @@ class VariantReconciler
         // supplier run (shop_stock=2, sku_id absent from shop_stocksync_item)
         // are legacy's own-stock placeholders — P-29/E-06 above. Neither is
         // reconciled here; only the supplier-linked warehouse rows are.
+        // P-527: the supplier's rows a price-list application wrote (P-526) and which still hold what it wrote are
+        // left out on BOTH sides - the legacy row of the same (SKU, supplier) is not their counterpart any more.
+        $heldRows = SyncOwnedColumns::heldSupplierRows();
+        $variantLegacy = DB::table('catalogue_product_variants')->whereIn('id', array_column($heldRows, 'variant_id') ?: [0])->pluck('legacy_id', 'id')->all();
+        $supplierLegacy = DB::table('suppliers')->whereIn('id', array_column($heldRows, 'supplier_id') ?: [0])->pluck('legacy_id', 'id')->all();
+        $heldLegacy = [];
+        $heldRuns = [];
+        foreach ($heldRows as $held) {
+            $heldRuns[$held['run_id']] = '#'.$held['run_id'].' від '.date('d.m', (int) strtotime($held['at']));
+            if (($variantLegacy[$held['variant_id']] ?? null) !== null && ($supplierLegacy[$held['supplier_id']] ?? null) !== null) {
+                $heldLegacy[$variantLegacy[$held['variant_id']].':'.$supplierLegacy[$held['supplier_id']]] = true;
+            }
+        }
+        ksort($heldRuns);
+
         $warehouseNonZero = $warehouseStockRows->filter(fn ($row) => (int) $row->count !== 0 && $variantLegacyIds->has((int) $row->sku_id));
         $warehouseSupplierCount = 0;
         $warehouseSupplierSum = 0;
         $warehouseUnlinkedCount = 0;
+        $heldLegacyCount = 0;
         foreach ($warehouseNonZero as $row) {
             $supplierLegacyId = $supplierBySku[(int) $row->sku_id] ?? null;
             if ($supplierLegacyId !== null && $supplierLegacyIds->has($supplierLegacyId)) {
+                if (isset($heldLegacy[$row->sku_id.':'.$supplierLegacyId])) {
+                    $heldLegacyCount++;
+
+                    continue;
+                }
                 $warehouseSupplierCount++;
                 $warehouseSupplierSum += (int) $row->count;
             } else {
@@ -317,12 +335,21 @@ class VariantReconciler
         $report->info(sprintf(
             'shop_stock=2 (Склад), ненульових рядків серед прокатних SKU: %d (постачальницьких: %d, непривʼязних: %d)',
             $warehouseNonZero->count(),
-            $warehouseSupplierCount,
+            $warehouseSupplierCount + $heldLegacyCount,
             $warehouseUnlinkedCount,
         ));
 
-        $report->check('catalogue_variant_supplier_stocks (COUNT)', $warehouseSupplierCount, DB::table('catalogue_variant_supplier_stocks')->count());
-        $report->check('сума quantity, наявність у постачальника', $warehouseSupplierSum, (int) DB::table('catalogue_variant_supplier_stocks')->sum('quantity'));
+        $reconciled = fn () => DB::table('catalogue_variant_supplier_stocks as vs')->when(
+            $heldRows !== [],
+            fn ($query) => $query->whereNotIn(DB::raw('CONCAT(vs.catalogue_product_variant_id, ":", vs.supplier_id)'), array_map(fn (array $held): string => $held['variant_id'].':'.$held['supplier_id'], $heldRows)),
+        );
+        $report->check('catalogue_variant_supplier_stocks (COUNT)', $warehouseSupplierCount, $reconciled()->count());
+        $report->check('сума quantity, наявність у постачальника', $warehouseSupplierSum, (int) $reconciled()->sum('vs.quantity'));
+        $report->info(sprintf('catalogue_variant_supplier_stocks: звірено %d із %d', $warehouseSupplierCount, $warehouseSupplierCount + $heldLegacyCount).($heldRows === [] ? '' : sprintf(
+            ', %d пропущено — їх змінив прогін синхронізації %s',
+            count($heldRows),
+            implode(', ', $heldRuns),
+        )));
 
         // P-29: own stock (`catalogue_variant_stocks`) is not reconciled —
         // see the class docblock for why. This is information, not a check:
