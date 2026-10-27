@@ -513,7 +513,7 @@
 | P-456 | [Таблиця цін на головній](P-456-the-price-table-is-missing-from-the-home-page.md) | porter | done |
 | P-457 | [Плавучий тест у збірці](P-457-the-green-suite-is-not-always-green.md) | porter | review |
 | P-458 | [Хлібні крихти](P-458-the-visitor-cannot-see-where-he-is.md) | porter | done |
-| P-459 | [Порядок блоків картки товару](P-459-the-product-page-is-a-third-specification-table.md) | porter | in progress |
+| P-459 | [Порядок блоків картки товару](P-459-the-product-page-is-a-third-specification-table.md) | porter | review |
 | P-460 | [Фільтри по характеристиках](P-460-nothing-can-be-filtered-in-a-category.md) | porter | review |
 | P-461 | [Прощення діри в livewire](P-461-a-waiver-that-could-outlive-its-reason.md) | porter | done |
 | P-462 | [Категорія ремонту без зображення](P-462-the-repair-category-was-created-anew.md) | porter | done |
@@ -533,15 +533,15 @@
 | P-476 | [Креслення у лупі](P-476-the-drawing-already-opens.md) | porter | done |
 | P-477 | [Застава трьома рядками](P-477-the-deposit-in-three-lines-with-sums.md) | porter | done |
 | P-478 | [Застава на товарі, який не орендують](P-478-a-thing-that-is-sold-shows-a-deposit.md) | porter | done |
-| P-479 | [Вкладки на картці товару](P-479-the-tabs-nobody-requires.md) | porter | todo |
+| P-479 | [Вкладки на картці товару](P-479-the-tabs-nobody-requires.md) | porter | review |
 | P-480 | [Блок порівняння](P-480-the-comparison-block-stayed-named.md) | porter | done |
 | P-481 | [Порожня кнопка завелика](P-481-an-empty-section-button-is-as-tall.md) | porter | done |
 | P-482 | [Кошик бере неорендне](P-482-the-cart-takes-what-is-not-rented.md) | porter | done |
 | P-483 | [Нове не продається](P-483-new-is-not-for-sale.md) | porter | done |
 | P-484 | [Аналіз stocksync](P-484-porting-the-stock-sync.md) | — | todo |
 | P-485 | [Схема stocksync](P-485-the-schema-of-the-stock-sync.md) | porter | review |
-| P-486 | [Читачі прайсів](P-486-reading-a-suppliers-price-list.md) | porter | todo |
-| P-487 | [Джерела прайсів](P-487-where-the-price-list-comes-from.md) | porter | todo |
+| P-486 | [Читачі прайсів](P-486-reading-a-suppliers-price-list.md) | porter | review |
+| P-487 | [Джерела прайсів](P-487-where-the-price-list-comes-from.md) | porter | review |
 | P-488 | [Зіставлення прайсу](P-488-matching-a-price-row-to-our-variant.md) | porter | todo |
 | P-489 | [Пробний прогін](P-489-the-dry-run-and-its-report.md) | porter | todo |
 | P-490 | [Застосування stocksync](P-490-applying-the-sync-to-the-catalogue.md) | porter | todo |
