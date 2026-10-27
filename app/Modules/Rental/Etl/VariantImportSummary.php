@@ -16,6 +16,9 @@ class VariantImportSummary
 
     public int $variantTranslationsUk = 0;
 
+    /** P-517: variants a price-list application set the stock of, whose stock this run replaced with the legacy's. */
+    public int $syncedStocksOverwritten = 0;
+
     /** Rows of legacy "Склад" no price-sync run ever claimed: counted, not imported (E-06). */
     public int $warehouseRowsWithoutSupplier = 0;
 

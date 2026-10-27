@@ -166,30 +166,48 @@ class PreviewRun
         ]));
 
         foreach (array_chunk($rows, 500) as $chunk) {
-            StockSyncItem::insert(array_map(fn (array $row): array => [
-                'stock_sync_run_id' => $run->id,
-                'stock_sync_supplier_id' => $supplier->id,
-                'row_number' => $row['row_number'],
-                'match_key' => mb_substr($row['match_key'], 0, 64),
-                'barcode' => mb_substr((string) ($row['barcode'] ?? ''), 0, 64),
-                'vendor_code' => mb_substr((string) ($row['vendor_code'] ?? ''), 0, 64),
-                'name' => mb_substr($row['name'], 0, 255),
-                'brand' => mb_substr((string) ($row['brand'] ?? ''), 0, 100),
-                'color' => mb_substr((string) ($row['color'] ?? ''), 0, 100),
-                'size' => mb_substr((string) ($row['size'] ?? ''), 0, 50),
-                'price' => $row['price'],
-                'price_opt' => $row['price_opt'] ?? 0,
-                'quantity' => $row['quantity'],
-                'catalogue_product_id' => $row['product_id'],
-                'catalogue_product_variant_id' => $row['variant_id'],
-                'used_variant_id' => $row['used'][0] ?? null,
-                'used_price' => $row['used_price'] ?? 0,
-                'status' => $row['status'],
-                'message' => mb_substr(self::message($row), 0, 255),
-            ], $chunk));
+            StockSyncItem::insert(array_map(fn (array $row): array => self::itemRow($row, (int) $run->id, (int) $supplier->id), $chunk));
         }
 
         return (int) $run->id;
+    }
+
+    /**
+     * One row of the file as `stock_sync_items` keeps it. The application (P-517) writes its touched rows
+     * through the same mapping, so a row reads the same whichever of the two left it.
+     *
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    public static function itemRow(array $row, int $runId, int $supplierId): array
+    {
+        return [
+            'stock_sync_run_id' => $runId,
+            'stock_sync_supplier_id' => $supplierId,
+            'row_number' => $row['row_number'],
+            'match_key' => mb_substr($row['match_key'], 0, 64),
+            'barcode' => mb_substr((string) ($row['barcode'] ?? ''), 0, 64),
+            'vendor_code' => mb_substr((string) ($row['vendor_code'] ?? ''), 0, 64),
+            'name' => mb_substr($row['name'], 0, 255),
+            'brand' => mb_substr((string) ($row['brand'] ?? ''), 0, 100),
+            'color' => mb_substr((string) ($row['color'] ?? ''), 0, 100),
+            'size' => mb_substr((string) ($row['size'] ?? ''), 0, 50),
+            'price' => $row['price'],
+            'price_opt' => $row['price_opt'] ?? 0,
+            'quantity' => $row['quantity'],
+            'catalogue_product_id' => $row['product_id'],
+            'catalogue_product_variant_id' => $row['variant_id'],
+            'used_variant_id' => $row['used'][0] ?? null,
+            'used_price' => $row['used_price'] ?? 0,
+            'status' => $row['status'],
+            'message' => mb_substr(self::message($row), 0, 255),
+            'stock_from' => null,
+            'stock_to' => null,
+            'price_from' => null,
+            'price_to' => null,
+            'used_price_from' => null,
+            'used_price_to' => null,
+        ];
     }
 
     /** @param  array<string, mixed>  $row */

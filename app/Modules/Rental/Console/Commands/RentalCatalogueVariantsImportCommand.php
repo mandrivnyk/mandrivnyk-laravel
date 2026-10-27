@@ -4,6 +4,7 @@ namespace App\Modules\Rental\Console\Commands;
 
 use App\Modules\Legacy\Etl\VanishedFromSource;
 use App\Modules\Rental\Etl\VariantImporter;
+use App\Modules\Rental\Etl\VariantImportSummary;
 use App\Modules\Rental\Etl\VariantReconciler;
 use Illuminate\Console\Command;
 
@@ -39,6 +40,12 @@ class RentalCatalogueVariantsImportCommand extends Command
         $this->components->info('Variants: '.$summary->variantsImported
             .' (ru translations: '.$summary->variantTranslationsRu
             .', uk translations: '.$summary->variantTranslationsUk.')');
+        if ($summary->syncedStocksOverwritten > 0) {
+            $this->components->warn($summary->syncedStocksOverwritten.' варіантів мали залишок від прогонів синхронізації; перезаписано з легасі. '
+                .'Повторна синхронізація (suppliers:sync:apply) — крок ПІСЛЯ відновлення.');
+        } else {
+            $this->components->info('Залишків від прогонів синхронізації перезаписано: 0');
+        }
         $this->components->info('Supplier stock rows: '.$summary->supplierStockRowsImported
             .' (warehouse rows no supplier claimed, left behind: '.$summary->warehouseRowsWithoutSupplier.')');
         $this->components->info('Main variants linked: '.$summary->mainVariantsLinked
@@ -67,7 +74,7 @@ class RentalCatalogueVariantsImportCommand extends Command
      * P-331, the rule in {@see VanishedFromSource}: a vanished variant is named every run, and the run
      * ends red while any is left, because "the import did not remove it" must not look like success.
      */
-    private function reportVanished(\App\Modules\Rental\Etl\VariantImportSummary $summary): int
+    private function reportVanished(VariantImportSummary $summary): int
     {
         if ($summary->vanishedVariants === []) {
             $this->components->info('Variants no longer in the source: 0');
@@ -105,7 +112,7 @@ class RentalCatalogueVariantsImportCommand extends Command
      * P-418, the same rule for suppliers: named by legacy_id every run, red while any is left, and a
      * removal is said aloud with the name, never done quietly.
      */
-    private function reportVanishedSuppliers(\App\Modules\Rental\Etl\VariantImportSummary $summary): int
+    private function reportVanishedSuppliers(VariantImportSummary $summary): int
     {
         if ($summary->vanishedSuppliers === []) {
             $this->components->info('Suppliers no longer in the source: 0');

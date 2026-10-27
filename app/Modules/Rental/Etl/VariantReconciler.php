@@ -3,6 +3,7 @@
 namespace App\Modules\Rental\Etl;
 
 use App\Modules\Legacy\Etl\VanishedFromSource;
+use App\Modules\Suppliers\Sync\AppliedStock;
 use Closure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
@@ -80,6 +81,7 @@ class VariantReconciler
     private function checkVariants(ReconciliationReport $report, Collection $variants, array $ukNames): void
     {
         $report->info('-- Варіанти --');
+        [$skipped, $skippedRuns] = $this->stockSetBySync();
         // P-64: every count and sum below is taken over the rows this ETL
         // owns (`legacy_id IS NOT NULL`), never over the whole table — a
         // variant a person made by hand (and its names) is not a discrepancy
@@ -137,14 +139,18 @@ class VariantReconciler
             $availability[(int) $row->id] = ((bool) $row->available) ? '1' : '0';
 
             // P-483: the stock, row by row. NULL is a value (a used piece, not counted) and is never read as zero.
+            // P-517: a variant whose stock a price-list application set is not compared with the legacy,
+            // and the three counts below leave it out the same way (they would differ by exactly it).
             $stock = $row->count === null ? null : (int) $row->count;
-            $stocks[(int) $row->id] = $stock === null ? null : (string) $stock;
-            if ($stock === null) {
-                $stockNull++;
-            } elseif ($stock > 0) {
-                $stockPositive++;
-            } else {
-                $stockZero++;
+            if (! isset($skipped[(int) $row->id])) {
+                $stocks[(int) $row->id] = $stock === null ? null : (string) $stock;
+                if ($stock === null) {
+                    $stockNull++;
+                } elseif ($stock > 0) {
+                    $stockPositive++;
+                } else {
+                    $stockZero++;
+                }
             }
 
             $article = $this->blankToNull($row->sku);
@@ -175,9 +181,10 @@ class VariantReconciler
 
         $report->check('is_available=true (COUNT)', $availableCount, $owned()->where('is_available', true)->count());
 
-        $report->check('stock > 0 (COUNT)', $stockPositive, $owned()->whereNotNull('stock')->where('stock', '>', 0)->count());
-        $report->check('stock = 0 (COUNT)', $stockZero, $owned()->whereNotNull('stock')->where('stock', 0)->count());
-        $report->check('stock IS NULL (COUNT)', $stockNull, $owned()->whereNull('stock')->count());
+        $reconciledStock = fn () => $owned()->whereNotIn('legacy_id', array_keys($skipped) ?: [0]);
+        $report->check('stock > 0 (COUNT)', $stockPositive, $reconciledStock()->whereNotNull('stock')->where('stock', '>', 0)->count());
+        $report->check('stock = 0 (COUNT)', $stockZero, $reconciledStock()->whereNotNull('stock')->where('stock', 0)->count());
+        $report->check('stock IS NULL (COUNT)', $stockNull, $reconciledStock()->whereNull('stock')->count());
 
         $report->check('варіантів із заповненою price', $priceFilled, $owned()->whereNotNull('price')->count());
         $report->check('сума price варіантів, грн', bcadd($priceSum, '0', 2), bcadd((string) $owned()->sum('price'), '0', 2));
@@ -194,6 +201,11 @@ class VariantReconciler
         $this->checkValues($report, 'condition', $conditions, 'condition');
         $this->checkValues($report, 'is_available', $availability, 'is_available');
         $this->checkValues($report, 'stock', $stocks, 'stock');
+        $report->info(sprintf('stock: звірено %d із %d', count($stocks), $variants->count()).($skipped === [] ? '' : sprintf(
+            ', %d пропущено — їх змінив прогін синхронізації %s',
+            count($skipped),
+            implode(', ', array_map(fn (array $run): string => '#'.$run['id'].' від '.$run['at'], $skippedRuns)),
+        )));
 
         $report->check(
             'catalogue_variant_translations, locale=ru (COUNT)',
@@ -225,6 +237,36 @@ class VariantReconciler
         $this->checkText($report, 'name, uk', $expectedUk, $translationUkRow, 't.name', $ownedTranslations()->where('t.locale', 'uk'));
 
         $this->reportUnowned($report);
+    }
+
+    /**
+     * P-517: the variants whose stock a finished price-list application set, and which still HOLD the
+     * number it set. One that holds another number (the legacy import put its own back, or a person
+     * changed it) is no longer the application's work, so it is compared like any other - which is also
+     * what keeps a real divergence red.
+     *
+     * @return array{0: array<int, true>, 1: array<int, array{id: int, at: string}>} legacy ids skipped; the runs behind them
+     */
+    private function stockSetBySync(): array
+    {
+        $last = AppliedStock::lastByVariant();
+        if ($last === []) {
+            return [[], []];
+        }
+
+        $skipped = [];
+        $runs = [];
+        $held = DB::table('catalogue_product_variants')->whereIn('id', array_keys($last))->whereNotNull('legacy_id')->get(['id', 'legacy_id', 'stock']);
+        foreach ($held as $variant) {
+            $word = $last[(int) $variant->id];
+            if ($variant->stock !== null && (int) $variant->stock === $word['stock_to']) {
+                $skipped[(int) $variant->legacy_id] = true;
+                $runs[$word['run_id']] = ['id' => $word['run_id'], 'at' => date('d.m', (int) strtotime($word['at']))];
+            }
+        }
+        ksort($runs);
+
+        return [$skipped, array_values($runs)];
     }
 
     private function reportUnowned(ReconciliationReport $report): void

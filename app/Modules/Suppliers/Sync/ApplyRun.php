@@ -2,8 +2,10 @@
 
 namespace App\Modules\Suppliers\Sync;
 
+use App\Modules\Suppliers\Enums\StockSyncItemStatus;
 use App\Modules\Suppliers\Enums\StockSyncRunMode;
 use App\Modules\Suppliers\Enums\StockSyncRunStatus;
+use App\Modules\Suppliers\Models\StockSyncItem;
 use App\Modules\Suppliers\Models\StockSyncRun;
 use App\Modules\Suppliers\Models\StockSyncSupplier;
 use App\Modules\Suppliers\PriceList\Source\FetchedFile;
@@ -60,18 +62,28 @@ class ApplyRun
             ]));
 
             try {
-                $written = DB::transaction(fn (): array => self::write($plan));
+                $written = DB::transaction(fn (): array => self::write($plan, (int) $run->id, (int) $supplier->id));
             } catch (Throwable $broken) {
                 $run->update([
                     'status' => StockSyncRunStatus::Failed,
                     'error' => mb_substr($broken->getMessage(), 0, 2000),
+                    // Rolled back: nothing landed, and the row must not keep the plan's numbers as if it had.
+                    'skus_stock' => 0, 'skus_price' => 0, 'skus_used' => 0, 'skus_zeroed' => 0,
                     'finished_at' => now(),
                 ]);
 
                 return new ApplyResult($plan, ['stock' => 0, 'price' => 0, 'used' => 0, 'zeroed' => 0], (int) $run->id, ok: false, error: $broken->getMessage());
             }
 
-            $run->update(['status' => StockSyncRunStatus::Done, 'finished_at' => now()]);
+            // P-517: the row keeps what the database took, not what the plan intended.
+            $run->update([
+                'status' => StockSyncRunStatus::Done,
+                'finished_at' => now(),
+                'skus_stock' => $written['stock'],
+                'skus_price' => $written['price'],
+                'skus_used' => $written['used'],
+                'skus_zeroed' => $written['zeroed'],
+            ]);
 
             return new ApplyResult($plan, $written, (int) $run->id);
         } finally {
@@ -85,35 +97,101 @@ class ApplyRun
      * Writes the plan, row by row. Every value comes from the report's `changes` - the same pairs the
      * preview printed - so nothing is recomputed here and nothing can differ.
      *
+     * P-517: the counters are what the database SAID. `update()` returns the rows it really changed, so
+     * a field already holding the value counts zero (the legacy's applier refused to count intent too:
+     * «лише те, що РЕАЛЬНО збереглось - інакше звіт бреше "змінено", хоча ні»). Each field is its own
+     * `update`, because one combined statement could not say which of the two had landed. A row that
+     * touched something leaves its «було -> стало» in `stock_sync_items`; the file's unmatched rows leave
+     * no row at all (the run carries their number).
+     *
      * @return array{stock: int, price: int, used: int, zeroed: int}
      */
-    private static function write(PreviewReport $plan): array
+    public static function write(PreviewReport $plan, int $runId, int $supplierId): array
     {
         $written = ['stock' => 0, 'price' => 0, 'used' => 0, 'zeroed' => 0];
+        $items = [];
 
         foreach ($plan->changing() as $row) {
-            $fields = [];
+            $item = PreviewRun::itemRow($row, $runId, $supplierId);
+            $touched = false;
+
             if (isset($row['changes']['stock'])) {
-                $fields['stock'] = $row['changes']['stock']['to'];
+                $landed = DB::table('catalogue_product_variants')->where('id', $row['variant_id'])->update(['stock' => $row['changes']['stock']['to']]);
+                $written['stock'] += $landed > 0 ? 1 : 0;
+                if ($landed > 0) {
+                    $item['stock_from'] = $row['changes']['stock']['from'];
+                    $item['stock_to'] = $row['changes']['stock']['to'];
+                    $touched = true;
+                }
             }
             if (isset($row['changes']['price'])) {
-                $fields['price'] = $row['changes']['price']['to'];
+                $landed = DB::table('catalogue_product_variants')->where('id', $row['variant_id'])->update(['price' => $row['changes']['price']['to']]);
+                $written['price'] += $landed > 0 ? 1 : 0;
+                if ($landed > 0) {
+                    $item['price_from'] = $row['changes']['price']['from'];
+                    $item['price_to'] = $row['changes']['price']['to'];
+                    $touched = true;
+                }
             }
-            if ($fields !== []) {
-                DB::table('catalogue_product_variants')->where('id', $row['variant_id'])->update($fields);
-                $written['stock'] += isset($fields['stock']) ? 1 : 0;
-                $written['price'] += isset($fields['price']) ? 1 : 0;
-            }
-            // The used twin: its PRICE, and never its stock.
+
+            // The used twins: their PRICE, and never their stock. The row carries the first twin (as in the
+            // preview); another twin is a row of its own, so every touched variant has exactly one pair.
+            $twinRows = [];
             foreach ($row['changes']['used'] ?? [] as $used) {
-                DB::table('catalogue_product_variants')->where('id', $used['variant_id'])->update(['price' => $used['to']]);
+                $landed = DB::table('catalogue_product_variants')->where('id', $used['variant_id'])->update(['price' => $used['to']]);
+                if ($landed === 0) {
+                    continue;
+                }
                 $written['used']++;
+                $twinRows[] = ['id' => (int) $used['variant_id'], 'from' => $used['from'], 'to' => $used['to']];
+            }
+            $first = $twinRows[0] ?? null;
+            if ($first !== null && $first['id'] === ($row['used'][0] ?? null)) {
+                $item['used_price_from'] = $first['from'];
+                $item['used_price_to'] = $first['to'];
+                $touched = true;
+                array_shift($twinRows);
+            }
+            if ($touched) {
+                $item['message'] = 'Застосовано';
+                $items[] = $item;
+            }
+            foreach ($twinRows as $twin) {
+                $items[] = array_merge($item, [
+                    'used_variant_id' => $twin['id'],
+                    'stock_from' => null, 'stock_to' => null, 'price_from' => null, 'price_to' => null,
+                    'used_price_from' => $twin['from'], 'used_price_to' => $twin['to'],
+                    'message' => 'Застосовано: ціна вживаного',
+                ]);
             }
         }
 
         foreach ($plan->zeroed as $variant) {
-            DB::table('catalogue_product_variants')->where('id', $variant['variant_id'])->update(['stock' => 0]);
+            $landed = DB::table('catalogue_product_variants')->where('id', $variant['variant_id'])->update(['stock' => 0]);
+            if ($landed === 0) {
+                continue;
+            }
             $written['zeroed']++;
+            $items[] = [
+                'stock_sync_run_id' => $runId,
+                'stock_sync_supplier_id' => $supplierId,
+                'row_number' => 0,
+                'match_key' => '',
+                'barcode' => '', 'vendor_code' => '', 'name' => '', 'brand' => '', 'color' => '', 'size' => '',
+                'price' => 0, 'price_opt' => 0, 'quantity' => 0,
+                'catalogue_product_id' => $variant['product_id'],
+                'catalogue_product_variant_id' => $variant['variant_id'],
+                'used_variant_id' => null,
+                'used_price' => 0,
+                'status' => StockSyncItemStatus::Zeroed->value,
+                'message' => 'Немає у прайсі — обнулено',
+                'stock_from' => $variant['stock_from'], 'stock_to' => 0,
+                'price_from' => null, 'price_to' => null, 'used_price_from' => null, 'used_price_to' => null,
+            ];
+        }
+
+        foreach (array_chunk($items, 500) as $chunk) {
+            StockSyncItem::insert($chunk);
         }
 
         return $written;

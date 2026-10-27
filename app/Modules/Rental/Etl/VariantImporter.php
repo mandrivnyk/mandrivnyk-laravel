@@ -9,6 +9,7 @@ use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\CatalogueVariantSupplierStock;
 use App\Modules\Rental\Models\CatalogueVariantTranslation;
 use App\Modules\Suppliers\Models\Supplier;
+use App\Modules\Suppliers\Sync\AppliedStock;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -94,6 +95,15 @@ class VariantImporter
 
         $variantIdMap = [];
 
+        // P-517: the stock below always comes from the legacy, and the legacy has no price-list work in it.
+        // So a variant a price-list application set the stock of and whose stock the legacy would change is
+        // COUNTED, and the command says it aloud: restoring dev must not erase the sync silently.
+        $bySync = DB::table('catalogue_product_variants')
+            ->whereIn('id', array_keys(AppliedStock::lastByVariant()) ?: [0])
+            ->whereNotNull('legacy_id')
+            ->pluck('stock', 'legacy_id')
+            ->all();
+
         foreach ($this->legacy->variants() as $row) {
             $productId = $productIdByLegacyId[(int) $row->product_id] ?? null;
             if ($productId === null) {
@@ -110,6 +120,11 @@ class VariantImporter
             $condition = LegacyUsedPricePolicy::matchesUsedLabel($row->name, $row->sku)
                 ? VariantCondition::Used
                 : VariantCondition::New;
+
+            if (array_key_exists((int) $row->id, $bySync)
+                && $bySync[(int) $row->id] !== ($row->count === null ? null : (int) $row->count)) {
+                $summary->syncedStocksOverwritten++;
+            }
 
             $variant = CatalogueProductVariant::updateOrCreate(
                 ['legacy_id' => (int) $row->id],

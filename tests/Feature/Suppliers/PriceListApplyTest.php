@@ -14,7 +14,9 @@ use App\Modules\Suppliers\Enums\StockSyncRunStatus;
 use App\Modules\Suppliers\Models\StockSyncRun;
 use App\Modules\Suppliers\Models\StockSyncSupplier;
 use App\Modules\Suppliers\PriceList\Source\FetchedFile;
+use App\Modules\Suppliers\Sync\AppliedStock;
 use App\Modules\Suppliers\Sync\ApplyRun;
+use App\Modules\Suppliers\Sync\PreviewRun;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesStorefrontRecords;
@@ -258,5 +260,120 @@ class PriceListApplyTest extends TestCase
         $this->artisan('suppliers:sync:preview', ['supplier' => 'nobody'])->assertFailed();
         $this->artisan('suppliers:sync:apply', ['supplier' => 'nobody', '--force' => true])->assertFailed();
         $this->assertSame(0, StockSyncRun::count());
+    }
+
+    /**
+     * P-517. The trace: one row per touched variant, each with «було -> стало» for what changed, and the
+     * zeroed one marked as such. The unmatched row of the file leaves none.
+     */
+    public function test_the_application_leaves_a_row_per_touched_variant_with_was_and_became(): void
+    {
+        $ours = $this->product('terra-tent');
+        $this->brandOf($ours, 'Terra Incognita');
+        $new = $this->variant($ours, '4743131038288', stock: 3, price: 1200);
+        $used = $this->variant($ours, null, stock: null, price: 900, condition: 'used');
+        $vanished = $this->variant($ours, '4743131000001', stock: 9, price: 200);
+
+        $file = $this->priceList([
+            ['Штрихкод', 'Назва', 'Ціна', 'Залишок'],
+            ['4743131038288', 'Намет', 1500, 7],
+            ['9999999999999', 'Чужа річ', 10, 1],
+        ]);
+        $result = ApplyRun::of($this->supplier(['zero_missing' => true]), $file);
+
+        $items = DB::table('stock_sync_items')->where('stock_sync_run_id', $result->runId)->orderBy('id')->get();
+        $this->assertCount(2, $items, 'the matched-and-changed row and the zeroed variant: the unmatched row of the file is a number, not a row');
+
+        $matched = $items->firstWhere('catalogue_product_variant_id', $new->id);
+        $this->assertSame([3, 7], [$matched->stock_from, $matched->stock_to]);
+        $this->assertSame([1200.0, 1500.0], [(float) $matched->price_from, (float) $matched->price_to]);
+        $this->assertSame($used->id, $matched->used_variant_id);
+        $this->assertSame([900.0, 1100.0], [(float) $matched->used_price_from, (float) $matched->used_price_to]);
+        $this->assertSame('matched', $matched->status);
+
+        $zeroed = $items->firstWhere('catalogue_product_variant_id', $vanished->id);
+        $this->assertSame('zeroed', $zeroed->status);
+        $this->assertSame([9, 0], [$zeroed->stock_from, $zeroed->stock_to]);
+        $this->assertNull($zeroed->price_to);
+    }
+
+    public function test_unmatched_rows_are_not_written_however_many_the_file_has(): void
+    {
+        $ours = $this->product('tent');
+        $this->variant($ours, '4743131038288', stock: 3, price: 1200);
+        $this->supplier();
+
+        $few = [['Штрихкод', 'Назва', 'Ціна', 'Залишок'], ['4743131038288', 'Намет', 1500, 7]];
+        for ($i = 0; $i < 10; $i++) {
+            $few[] = ['700000000000'.$i, 'Чуже '.$i, 10, 1];
+        }
+        $many = $few;
+        for ($i = 10; $i < 1000; $i++) {
+            $many[] = ['70000000'.str_pad((string) $i, 5, '0', STR_PAD_LEFT), 'Чуже '.$i, 10, 1];
+        }
+
+        $first = ApplyRun::of(StockSyncSupplier::where('code', 'terra')->first(), $this->priceList($few));
+        $afterFew = DB::table('stock_sync_items')->count();
+        DB::table('catalogue_product_variants')->update(['stock' => 3, 'price' => 1200]);
+        $second = ApplyRun::of(StockSyncSupplier::where('code', 'terra')->first(), $this->priceList($many));
+
+        $this->assertSame(1, $afterFew);
+        $this->assertSame(2, DB::table('stock_sync_items')->count(), 'a thousand foreign rows added exactly as many rows as ten: none');
+        $this->assertSame(1000, $second->plan->counters['rows_unmatched']);
+        $this->assertSame(1000, StockSyncRun::find($second->runId)->rows_unmatched, 'they are a number on the run');
+    }
+
+    /**
+     * The plan promises a stock change, the database already holds the value: `update()` says zero rows,
+     * and the report says zero - not one, as when the counter was the presence of a key in an array.
+     */
+    public function test_the_counter_says_zero_when_the_database_did_not_change(): void
+    {
+        $ours = $this->product('tent');
+        $variant = $this->variant($ours, '4743131038288', stock: 3, price: 1200);
+        $supplier = $this->supplier();
+        $plan = PreviewRun::of($supplier, $this->priceList([['Штрихкод', 'Назва', 'Ціна', 'Залишок'], ['4743131038288', 'Намет', 1500, 7]]), save: false);
+        $this->assertSame(1, $plan->counters['skus_stock'], 'the plan does promise a change');
+
+        // Someone got there first: the stock and the price already are what the plan would write.
+        $variant->update(['stock' => 7, 'price' => 1500]);
+        $run = StockSyncRun::create(['stock_sync_supplier_id' => $supplier->id, 'mode' => StockSyncRunMode::Import, 'source_type' => 'folder', 'file_name' => 'x', 'status' => StockSyncRunStatus::Running, 'started_at' => now()]);
+
+        $written = ApplyRun::write($plan, (int) $run->id, (int) $supplier->id);
+
+        $this->assertSame(['stock' => 0, 'price' => 0, 'used' => 0, 'zeroed' => 0], $written);
+        $this->assertSame(0, DB::table('stock_sync_items')->count(), 'and a variant nothing changed in leaves no row');
+    }
+
+    public function test_a_second_application_changes_nothing_and_says_so(): void
+    {
+        $ours = $this->product('tent');
+        $this->brandOf($ours, 'Terra Incognita');
+        $this->variant($ours, '4743131038288', stock: 3, price: 1200);
+        $this->variant($ours, '4743131000001', stock: 9, price: 200);
+        $supplier = $this->supplier(['zero_missing' => true]);
+        $rows = [['Штрихкод', 'Назва', 'Ціна', 'Залишок'], ['4743131038288', 'Намет', 1500, 7]];
+
+        $first = ApplyRun::of($supplier, $this->priceList($rows));
+        $second = ApplyRun::of($supplier, $this->priceList($rows));
+
+        $this->assertSame(['stock' => 1, 'price' => 1, 'used' => 0, 'zeroed' => 1], $first->written);
+        $this->assertSame(['stock' => 0, 'price' => 0, 'used' => 0, 'zeroed' => 0], $second->written);
+        $this->assertSame(0, DB::table('stock_sync_items')->where('stock_sync_run_id', $second->runId)->count());
+        $this->assertSame([1, 1, 0, 1], [StockSyncRun::find($first->runId)->skus_stock, StockSyncRun::find($first->runId)->skus_price, StockSyncRun::find($first->runId)->skus_used, StockSyncRun::find($first->runId)->skus_zeroed], 'the run row keeps what landed');
+        $this->assertSame(0, StockSyncRun::find($second->runId)->skus_zeroed);
+    }
+
+    public function test_a_preview_leaves_no_change_pairs_and_does_not_count_as_an_application(): void
+    {
+        $ours = $this->product('tent');
+        $variant = $this->variant($ours, '4743131038288', stock: 3, price: 1200);
+        $supplier = $this->supplier();
+        PreviewRun::of($supplier, $this->priceList([['Штрихкод', 'Назва', 'Ціна', 'Залишок'], ['4743131038288', 'Намет', 1500, 7]]));
+
+        $this->assertSame(1, DB::table('stock_sync_items')->count());
+        $this->assertSame(0, DB::table('stock_sync_items')->whereNotNull('stock_to')->count());
+        $this->assertSame([], AppliedStock::lastByVariant());
+        $this->assertSame(3, $variant->fresh()->stock);
     }
 }

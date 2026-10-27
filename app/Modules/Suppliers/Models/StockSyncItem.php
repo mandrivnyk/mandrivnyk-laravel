@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'stock_sync_run_id', 'stock_sync_supplier_id', 'row_number', 'match_key',
     'barcode', 'vendor_code', 'name', 'brand', 'color', 'size', 'price', 'price_opt', 'quantity',
     'catalogue_product_id', 'catalogue_product_variant_id', 'used_variant_id', 'used_price', 'status', 'message',
+    'stock_from', 'stock_to', 'price_from', 'price_to', 'used_price_from', 'used_price_to',
 ])]
 class StockSyncItem extends Model
 {
@@ -32,6 +33,10 @@ class StockSyncItem extends Model
             'price' => 'decimal:4',
             'price_opt' => 'decimal:4',
             'used_price' => 'decimal:4',
+            'price_from' => 'decimal:4',
+            'price_to' => 'decimal:4',
+            'used_price_from' => 'decimal:4',
+            'used_price_to' => 'decimal:4',
         ];
     }
 
