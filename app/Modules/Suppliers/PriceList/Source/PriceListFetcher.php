@@ -160,6 +160,12 @@ class PriceListFetcher
             throw new FetchFailure(FetchReason::NotHttp);
         }
 
+        // P-514: before the first request. A profile whose credentials have not been entered yet
+        // (and the import brings all five in exactly that state) would otherwise POST an empty
+        // password to the supplier's login form and read the refusal as «login refused» - a true
+        // sentence about a request that should never have been made.
+        self::assertCredentials($supplier);
+
         $jar = new CookieJar;
         if (self::authType($supplier) === StockSyncAuth::Form) {
             self::formLogin($supplier, $jar);
@@ -304,6 +310,26 @@ class PriceListFetcher
         }
 
         return ($parts['scheme'] ?? 'http').'://'.$parts['host'].($parts['path'] ?? '');
+    }
+
+    /**
+     * P-514: an entrance that needs a password and has none is not a failed login - it is a profile
+     * nobody has finished. Form entry may be a password alone (Terra's is), so the login is not
+     * required; basic auth needs both.
+     */
+    private static function assertCredentials(StockSyncSupplier $supplier): void
+    {
+        $password = (string) ($supplier->auth_password ?? '');
+        $login = (string) ($supplier->auth_login ?? '');
+
+        $missing = match (self::authType($supplier)) {
+            StockSyncAuth::Form => trim($password) === '',
+            StockSyncAuth::Basic => trim($password) === '' || trim($login) === '',
+            default => false,
+        };
+        if ($missing) {
+            throw new FetchFailure(FetchReason::NoCredentials);
+        }
     }
 
     /** A profile that has not been read back from the database carries no auth type at all; none is none. */

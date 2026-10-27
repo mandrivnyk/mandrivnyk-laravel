@@ -1086,6 +1086,7 @@ docker compose exec app php artisan rental:catalogue:category-fields:import
 docker compose exec app php artisan rental:catalogue:verify-all
 docker compose exec app php artisan orders:import --verify
 docker compose exec app php artisan db:seed --class=ProductShortNamesSeeder
+docker compose exec app php artisan suppliers:presets:import --apply --verify
 docker compose --profile legacy stop legacy-db
 ```
 
@@ -1094,6 +1095,21 @@ docker compose --profile legacy stop legacy-db
 **ніколи** — хоч замовлення на dev лежали, — і це третій випадок того самого недогляду, про який
 попереджає абзац нижче. Команда ідемпотентна: другий прогін дає `created 0, updated 0,
 unchanged 1707`. Власних замовлень (без `legacy_id`) вона не торкається.
+
+`suppliers:presets:import` (`P-514`) привозить **пʼять** профілів постачальників stocksync із
+`prokat.shop_stocksync_supplier` — і **без облікових даних**: `auth_login`, `auth_password`,
+`auth_url` і `auth_extra` та команда **не запитує в легасі взагалі**, бо це живі доступи третіх
+осіб. Отже після відновлення профілі стоять, а три з пʼяти, що входять формою, на вибірку не
+підуть, доки людина не введе вхід у формі адмінки; відмова при спробі названа
+(`FetchReason::NoCredentials`), а не падіння. Без ключа `--apply` команда лише друкує план;
+наявний профіль не чіпається без `--force`, щоб правка власника не стиралась. `own` приїжджає
+вимкненим — він і в легасі вимкнений.
+
+**Розкладки колонок їдуть неперевіреними, і це сказано навмисно.** Перевірить їх перший
+справжній прайс (`P-487`): єдиний файл, який ми тримаємо, — знімок давнішого завантаження,
+і розкладка живого профілю йому не відповідає (зміряно 27.10: у `travel_extreme` колонка ціни
+**18**, а в тому файлі колонок **десять**, тож чинних рядків виходить **0**; з розкладкою з
+власного `meta.json` того ж файлу — **443** чинних і **419** зведених).
 
 `ProductShortNamesSeeder` (`P-257`) вписує сім коротких назв моделей, названих власником: без
 них шапка дошки зайнятості обрізає заголовки, і це **дані**, а не верстка (`P-185`). Сидер

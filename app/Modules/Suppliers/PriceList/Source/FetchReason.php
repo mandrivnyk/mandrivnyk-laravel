@@ -23,6 +23,12 @@ enum FetchReason: string
     case NoSavedUpload = 'no_saved_upload';
     case UploadFailed = 'upload_failed';
     case NoLoginUrl = 'no_login_url';
+    // P-514: the seventeenth, and the card that added it says why. The legacy's five profiles moved
+    // in WITHOUT their credentials - deliberately, because carrying them would mean reading live
+    // third-party passwords in the clear and re-encrypting them, which is a person's job in a form
+    // and not a command's. Such a profile must refuse by NAME. «Login refused» would be a lie:
+    // nobody refused anything, we had nothing to log in with.
+    case NoCredentials = 'no_credentials';
     case LoginRefused = 'login_refused';
     case Transport = 'transport';
     case HttpStatus = 'http_status';
@@ -43,6 +49,7 @@ enum FetchReason: string
             self::NoSavedUpload => 'Не отримано файл залишків і немає збереженого. Виберіть .xlsx, .xls або .yml.',
             self::UploadFailed => 'Завантаження файлу не вдалося.',
             self::NoLoginUrl => 'Не вказано адресу форми входу постачальника.',
+            self::NoCredentials => 'У профілі немає облікових даних для входу до постачальника. Їх вводять у формі профілю.',
             self::LoginRefused => 'Вхід не пройшов: постачальник відповів сторінкою входу, а не файлом.',
             self::Transport => 'Не вдалося звернутися до сервера постачальника.',
             self::HttpStatus => 'Сервер постачальника відповів кодом помилки.',

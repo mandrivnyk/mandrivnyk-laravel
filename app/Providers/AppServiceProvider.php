@@ -97,6 +97,7 @@ use App\Modules\Sites\Console\Commands\SitesHiddenProductsVerifyCommand;
 use App\Modules\Sites\Console\Commands\SitesSitemapVerifyCommand;
 use App\Modules\Sites\Console\Commands\SitesSnapshotContentCommand;
 use App\Modules\Sites\Console\Commands\SitesSnapshotParityCommand;
+use App\Modules\Suppliers\Console\Commands\SuppliersPresetsImportCommand;
 use App\Modules\Suppliers\Console\Commands\SuppliersPriceReadCommand;
 use App\Modules\Suppliers\Console\Commands\SuppliersSyncApplyCommand;
 use App\Modules\Suppliers\Console\Commands\SuppliersSyncPreviewCommand;
@@ -278,6 +279,7 @@ class AppServiceProvider extends ServiceProvider
                 ClientsVerifyCommand::class,
                 OrdersImportCommand::class,
                 OrdersVerifyCommand::class,
+                SuppliersPresetsImportCommand::class,
                 SuppliersPriceReadCommand::class,
                 SuppliersSyncPreviewCommand::class,
                 SuppliersSyncApplyCommand::class,
