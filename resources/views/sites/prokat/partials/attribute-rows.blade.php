@@ -1,6 +1,6 @@
-{{-- P-459: one table of characteristic rows. It is included twice on a product page - the first seven rows, and the rest inside the <details>
-     below them - so the markup of a row lives in one place and the two tables cannot drift apart. $rows: slices of $attributes['rows']. --}}
-<table>
+{{-- P-519: the one table of characteristic rows, in the tab of the product page. The table carries its OWN class (attribute-table), so its look
+     does not depend on a section around it. $rows: $attributes['rows']. --}}
+<table class="attribute-table">
     <tbody>
         @foreach ($rows as $row)
             <tr>

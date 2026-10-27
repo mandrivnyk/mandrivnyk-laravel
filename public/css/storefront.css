@@ -201,11 +201,11 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 }
 .price { color: #222222; font-size: 22px; font-weight: 700; }
 .tags, .product-type { color: #555555; font-size: 14px; }
-.tariff table, .variants table, .attributes table { width: 100%; margin: 0 0 20px; }
-.tariff th, .tariff td, .variants th, .variants td, .attributes th, .attributes td { padding: 8px 12px; border-bottom: 1px solid #eeeeee; text-align: left; vertical-align: top; }
+.tariff table, .variants table, .attribute-table { width: 100%; margin: 0 0 20px; }
+.tariff th, .tariff td, .variants th, .variants td, .attribute-table th, .attribute-table td { padding: 8px 12px; border-bottom: 1px solid #eeeeee; text-align: left; vertical-align: top; }
 .tariff table { max-width: 420px; }
 .variants thead th { background: #f2f7f0; color: #265f2c; font-size: 14px; }
-.attributes th[scope="row"], .tariff th[scope="row"] { width: 40%; color: #333333; font-weight: 600; }
+.attribute-table th[scope="row"], .tariff th[scope="row"] { width: 40%; color: #333333; font-weight: 600; }
 /*
  * P-446: the tariff is a row of small cells, not a column of fourteen lines. The markup is still a table of
  * "за N днів / price" rows (so the numbers and their order are the page's, untouched); here every row becomes a cell
@@ -256,7 +256,7 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
     .product-rows .products > li > a > span { font-size: 16px; }
     .product-rows .products img { max-height: 300px; }
 }
-.attributes ul { margin: 0; padding: 0; list-style: none; }
+.attribute-table ul { margin: 0; padding: 0; list-style: none; }
 .variant-only { display: block; }
 
 /* ---- static page, blog (P-312, P-320): stored html, so it is contained ---- */
@@ -397,7 +397,6 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .product-why { margin: 16px 0 0; padding: 0; list-style: none; }
 .product-why li { margin: 0 0 8px; padding-left: 14px; border-left: 3px solid #d8e1d5; color: #333333; font-size: 14px; }
 .product-why strong { color: #222222; }
-.attributes-more__link { display: inline-block; margin: 8px 0 0; color: #2e7d32; font-size: 14px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
 
 /* ---- P-508: the rental block is a CARD - the structure of the owner's mock-up of 26.10, in the colours of this
    site. The mock-up is blue; the storefront is green (#3f8237 on the button, #f7faf6 tinted, #d8e1d5 and #eeeeee
@@ -667,9 +666,6 @@ main button[type="submit"]:hover, main button[type="submit"]:focus, .btn:hover, 
     .trail a { display: inline-block; padding: 4px 0; margin: -4px 0; }
     .trail + h1 { margin-top: 0; }
 }
-
-/* P-459: the rest of the characteristics behind a <details> (no script); the second table sits flush under the first. */
-/* P-459 (owner's return): the <details> of the first pass gave way to the «Характеристики» tab; its link is `.attributes-more__link` above. */
 
 /* P-460: the filter of a category - a <details> (no script) over a GET form. Closed it is ONE line (34 px on a phone, measured by tests/Browser/CategoryFilterTest), open it is a grid of
    groups, one column on a phone. The summary carries the look of a control, because it is the only thing of the filter a visitor sees before he opens it. */

@@ -97,14 +97,7 @@ class ProductPageTest extends TestCase
     }
 
     /** @return list<string> the text of every characteristic value, as a person reads it */
-    /** P-459 (owner's return): the short list above the tabs, and the whole table inside the «Характеристики» tab. */
-    private function shortList(string $html): string
-    {
-        preg_match('~<section class="attributes">.*?</section>~s', $html, $m);
-
-        return $m[0] ?? '';
-    }
-
+    /** P-519: the «Характеристики» tab is the ONE place of the characteristics. */
     private function specsTab(string $html): string
     {
         preg_match('~<div class="tabs__panel tabs__panel--specs">.*?</div>\s*<div class="tabs__panel tabs__panel--reviews">~s', $html, $m);
@@ -483,38 +476,80 @@ class ProductPageTest extends TestCase
     }
 
     /**
-     * P-459, the owner's return of 25.10: seven rows on the first pass, and the WHOLE list in the «Характеристики»
-     * tab - the road to it is a label, so it opens with no script. The first seven therefore stand twice in the
-     * markup, as they do on production's page: a short list beside the buying block and the full table in the tab.
+     * P-519 (the owner's decision of 27.10, which knowingly repeals the seven rows of P-459): the characteristics stand ONCE,
+     * in the «Характеристики» tab, every row of them, and the «Усі характеристики (ще N)» road is gone with the block it served.
      */
-    public function test_seven_rows_stand_first_and_the_whole_list_lives_in_the_specifications_tab(): void
+    private function productWithRows(string $slug, int $count): CatalogueProduct
     {
         $type = $this->type();
-        $many = $this->product('many-rows');
-        $seven = $this->product('seven-rows');
-        foreach (range(1, 10) as $n) {
-            $attribute = $this->attribute($type, "Ознака $n", "Признак $n");
-            $this->give($many, $attribute, "Значення $n", "Значение $n");
-            if ($n <= 7) {
-                $this->give($seven, $attribute, "Інше $n", "Другое $n");
-            }
+        $product = $this->product($slug);
+        foreach (range(1, $count) as $n) {
+            $this->give($product, $this->attribute($type, "Ознака $n", "Признак $n"), "Значення $n", "Значение $n");
         }
-        $many->update(['catalogue_product_type_id' => $type->id]);
+        $product->update(['catalogue_product_type_id' => $type->id]);
 
-        $html = $this->page($many);
+        return $product;
+    }
 
-        $this->assertCount(7, $this->values($this->shortList($html)), 'seven rows on the first pass');
-        $this->assertCount(10, $this->values($this->specsTab($html)), 'and every value in the tab, uncut');
-        // the road is a LABEL for the tab's radio: one tap opens it, and not a line of script is involved
-        $this->assertStringContainsString('<label class="attributes-more__link" for="tab-specs">Усі характеристики (ще 3)</label>', $html);
-        $this->assertStringNotContainsString('<details class="attributes-more">', $html, 'the disclosure of the first pass gave way to the tab');
-        $this->assertStringContainsString('Все характеристики (ещё 3)', $this->page($many, 'ru'));
+    public function test_a_characteristic_stands_in_the_markup_exactly_once(): void
+    {
+        $html = $this->page($this->productWithRows('stand-once', 19));
 
-        // seven or fewer: no road at all, and the tab holds the same seven
-        $htmlSeven = $this->page($seven);
-        $this->assertStringNotContainsString('attributes-more__link', $htmlSeven);
-        $this->assertCount(7, $this->values($this->shortList($htmlSeven)));
-        $this->assertCount(7, $this->values($this->specsTab($htmlSeven)));
+        foreach ([1, 7, 8, 19] as $n) {
+            $this->assertSame(1, substr_count($html, "Ознака $n<"), "the name of characteristic $n");
+            $this->assertSame(1, substr_count($html, "Значення $n<"), "the value of characteristic $n");
+        }
+        $this->assertSame(1, substr_count($html, '<table class="attribute-table">'));
+        $this->assertStringNotContainsString('<section class="attributes">', $html);
+    }
+
+    public function test_the_tab_holds_every_row_of_a_product_with_nineteen_characteristics(): void
+    {
+        $html = $this->page($this->productWithRows('nineteen-rows', 19));
+
+        $this->assertCount(19, $this->values($this->specsTab($html)));
+        $this->assertCount(19, $this->values($html), 'and not a single one outside the tab');
+        $this->assertSame(19, substr_count($this->specsTab($html), '<tr>'));
+        $this->assertStringNotContainsString('<details', $html, 'nothing is opened or closed - all of it is shown');
+        $this->assertStringContainsString('id="tab-overview" checked', $html, 'the overview stays the tab that is open by default');
+    }
+
+    public function test_there_is_no_all_characteristics_road_anywhere(): void
+    {
+        $many = $this->productWithRows('no-road', 10);
+
+        foreach (['uk' => 'Усі характеристики', 'ru' => 'Все характеристики'] as $locale => $words) {
+            $html = $this->page($many, $locale);
+            $this->assertStringNotContainsString($words, $html);
+            $this->assertStringNotContainsString('attributes-more', $html);
+        }
+        foreach (['uk', 'ru'] as $locale) {
+            $lines = require base_path("lang/$locale/sites.php");
+            $this->assertArrayNotHasKey('attributes_all', $lines['product'], "the translation line of the road, $locale");
+        }
+        $this->assertStringNotContainsString('attributes_all', file_get_contents(resource_path('views/sites/prokat/product.blade.php')));
+    }
+
+    public function test_a_product_without_characteristics_keeps_the_tab_with_its_explanation_and_no_section_above(): void
+    {
+        $html = $this->page($this->product('nothing-to-list'));
+
+        $this->assertStringContainsString('Характеристик для цієї речі ми ще не записали', $this->specsTab($html));
+        $this->assertStringNotContainsString('<table class="attribute-table">', $html);
+        $this->assertSame(1, substr_count($html, '<section'), 'the tabs are the only section');
+        $this->assertStringNotContainsString('class="attributes"', $html);
+    }
+
+    public function test_the_table_carries_its_own_class_and_the_look_is_tied_to_it_not_to_a_section(): void
+    {
+        $html = $this->page($this->productWithRows('own-class', 3));
+        $this->assertStringContainsString('<table class="attribute-table">', $this->specsTab($html));
+
+        $css = file_get_contents(public_path('css/storefront.css'));
+        $this->assertStringContainsString('.attribute-table th[scope="row"]', $css);
+        $this->assertMatchesRegularExpression('~\.attribute-table ul \{[^}]*list-style: none~', $css, 'no bullets');
+        $this->assertDoesNotMatchRegularExpression('~\.attributes\b~', $css, 'no rule is left on the section that is gone');
+        $this->assertStringNotContainsString('attributes-more', $css);
     }
 
     public function test_the_short_text_stands_after_the_price_table_and_before_the_deposit_and_the_calculator(): void

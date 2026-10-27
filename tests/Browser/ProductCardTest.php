@@ -357,12 +357,10 @@ class ProductCardTest extends DuskTestCase
     }
 
     /**
-     * P-459: the order of the information blocks, and since the owner's return of 25.10 also the three TABS. Production
-     * shows the short text under the title and seven characteristic rows with a road to the rest; ours printed 41 rows
-     * (a third of the page). Now: seven rows beside the buying block, the whole list inside the «Характеристики» tab,
-     * and the road to it is a label - one tap, no script. The first screen is P-450's test above, untouched.
+     * P-519 (27.10, repeals the seven rows of P-459): the characteristics stand once, in the «Характеристики» tab, all of them,
+     * and nothing of them is on the page while another tab is open. NOT RUN when written (the card forbade the browser run).
      */
-    public function test_the_characteristics_open_on_seven_rows_and_the_whole_list_waits_in_its_tab(): void
+    public function test_the_characteristics_live_in_their_tab_only_and_all_of_them(): void
     {
         $this->realCatalogue();
         $this->characteristics($this->realProduct('p459-many28', 28), 41);
@@ -370,42 +368,26 @@ class ProductCardTest extends DuskTestCase
         $this->browse(function (Browser $browser) {
             foreach ([1280, 375] as $width) {
                 $this->viewport($browser, $width, 812);
-                $browser->visit($this->page('p459-many28'))->assertPresent('.attributes');
+                $browser->visit($this->page('p459-many28'))->assertPresent('.tabs__panel--specs .attribute-table');
                 $m = $browser->script(<<<'JS'
-                    const top = q => { const e = document.querySelector(q); return e ? Math.round(e.getBoundingClientRect().top + window.scrollY) : null; };
-                    const road = document.querySelector('.attributes-more__link');
-                    const sec = document.querySelector('.attributes').getBoundingClientRect();
-                    const visibleRows = [...document.querySelectorAll('.attributes tr')].filter(r => r.checkVisibility()).length;
-                    const tabRows = document.querySelectorAll('.tabs__panel--specs tr').length;
-                    const visibleTabRows = [...document.querySelectorAll('.tabs__panel--specs tr')].filter(r => r.checkVisibility()).length;
-                    return [{height: document.documentElement.scrollHeight, section: Math.round(sec.height), visibleRows, allRows: document.querySelectorAll('.attributes tr').length,
-                        tabRows, visibleTabRows,
-                        summaryTop: top('.product-summary'), tariffBottom: Math.round(document.querySelector('.tariff').getBoundingClientRect().bottom + window.scrollY), depositTop: top('.deposit'), calcTop: top('.calculator'), attrTop: top('.attributes'),
-                        hasRoad: !!road, road: road ? road.textContent.trim() : null, scroll: document.documentElement.scrollWidth}];
+                    const rows = [...document.querySelectorAll('.tabs__panel--specs tr')];
+                    const bullets = getComputedStyle(document.querySelector('.attribute-table ul')).listStyleType;
+                    return [{all: document.querySelectorAll('tr').length, tab: rows.length, visibleClosed: rows.filter(r => r.checkVisibility()).length,
+                        outside: document.querySelectorAll('.attributes, .attributes-more__link').length, bullets, scroll: document.documentElement.scrollWidth}];
                 JS)[0][0];
-                fwrite(STDERR, "\nP-459 at $width px: ".json_encode($m, JSON_UNESCAPED_UNICODE).' share '.round(100 * $m['section'] / $m['height']).'%'.PHP_EOL);
-                $browser->script("document.querySelector('.attributes').scrollIntoView();");
-                $browser->screenshot("p459-$width-closed");
-
-                $this->assertSame(7, $m['allRows'], 'the short list is seven rows');
-                $this->assertSame(7, $m['visibleRows'], 'and all seven are visible at once');
-                $this->assertSame(41, $m['tabRows'], 'no characteristic is dropped: the whole list is in the tab');
-                $this->assertSame(0, $m['visibleTabRows'], 'which is closed until the tab is chosen');
-                $this->assertTrue($m['hasRoad'], 'and the road to it is on the page');
-                $this->assertLessThanOrEqual($m['tariffBottom'] + 40, $m['summaryTop'], 'the short text follows the price table');
-                $this->assertLessThan($m['calcTop'], $m['summaryTop'], 'and stands above the calculator');
+                $this->assertSame(41, $m['tab'], 'every characteristic is in the tab');
+                $this->assertSame($m['tab'], $m['all'], 'and nowhere else on the page');
+                $this->assertSame(0, $m['visibleClosed'], 'the overview stays the tab that is open by default');
+                $this->assertSame(0, $m['outside'], 'no block above the tabs and no road to the tab');
+                $this->assertSame('none', $m['bullets'], 'the look of the old top block: no bullets');
                 if ($width === 375) {
                     $this->assertLessThanOrEqual(375, $m['scroll']);
                 }
 
-                // One tap on the road - a label for the tab's radio - and the whole list is open. No script took part.
-                $browser->click('.attributes-more__link');
-                $opened = $browser->script("return [[...document.querySelectorAll('.tabs__panel--specs tr')].filter(r => r.checkVisibility()).length, document.documentElement.scrollHeight, document.querySelector('#tab-specs').checked];")[0];
-                fwrite(STDERR, "P-459 at $width px opened: {$opened[0]} rows visible in the tab, page {$opened[1]} px, tab checked ".var_export($opened[2], true)."\n");
-                $browser->script("document.querySelector('.tabs').scrollIntoView();");
-                $browser->screenshot("p459-$width-opened");
-                $this->assertTrue($opened[2], 'the label checked the tab');
-                $this->assertSame(41, $opened[0], 'and every row is visible in it');
+                $browser->click('label[for="tab-specs"]');
+                $opened = $browser->script("return [...document.querySelectorAll('.tabs__panel--specs tr')].filter(r => r.checkVisibility()).length;")[0];
+                $browser->screenshot("p519-$width-specs");
+                $this->assertSame(41, $opened, 'one tap on the tab and every row is visible');
             }
         });
     }
@@ -476,7 +458,7 @@ class ProductCardTest extends DuskTestCase
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 375, 812);
             $browser->visit($this->page('p459-bare'))->assertPresent('.tariff');
-            $found = $browser->script("return [document.querySelectorAll('.attributes, .attributes-more').length, [...document.querySelectorAll('h2')].some(h => h.textContent.includes('Характеристики'))];")[0];
+            $found = $browser->script("return [document.querySelectorAll('.attributes, .attribute-table').length, [...document.querySelectorAll('h2')].some(h => h.textContent.includes('Характеристики'))];")[0];
             $browser->script('window.scrollTo(0, document.body.scrollHeight);');
             $browser->screenshot('p459-bare-375');
             $this->assertSame([0, false], $found, 'no heading, no table, no <details> over nothing');

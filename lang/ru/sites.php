@@ -231,8 +231,6 @@ return [
         'state_new' => 'Новый',
         'state_used' => 'Б/у',
         'article_short' => 'арт.',
-        'attributes' => 'Характеристики',
-        'attributes_all' => 'Все характеристики (ещё :count)',
         'type' => 'Тип товара',
         'variant_only' => 'только для варианта',
         'gallery_close' => 'Закрыть',

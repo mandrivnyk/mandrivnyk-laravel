@@ -127,24 +127,6 @@
         <p class="tags">{{ __('sites.product.tags') }}: @foreach ($tags as $tag)@if ($tag['url'] !== null)<a href="{{ $tag['url'] }}">{{ $tag['name'] }}</a>@else{{ $tag['name'] }}@endif{{ $loop->last ? '' : ', ' }}@endforeach</p>
     @endif
 
-    {{-- P-459 (first pass, accepted): SEVEN rows on the first pass - production's number, and measured on our own
-         data (25.10: 186 of 198 products have characteristics, median 13 rows, 120 products above seven). The road to
-         the whole list is now the tab below, and it is a LABEL, so one tap opens that tab without a line of script. --}}
-    @if ($attributes['rows'] !== [])
-        <section class="attributes">
-            <h2>{{ __('sites.product.attributes') }}</h2>
-            @if ($attributes['type'] !== null)
-                <p class="product-type">{{ __('sites.product.type') }}: {{ $attributes['type'] }}</p>
-            @endif
-            @include('sites.prokat.partials.attribute-rows', ['rows' => array_slice($attributes['rows'], 0, 7)])
-            @if (count($attributes['rows']) > 7)
-                <label class="attributes-more__link" for="tab-specs">{{ __('sites.product.attributes_all', ['count' => count($attributes['rows']) - 7]) }}</label>
-            @endif
-        </section>
-    @elseif ($attributes['type'] !== null)
-        <p class="product-type">{{ __('sites.product.type') }}: {{ $attributes['type'] }}</p>
-    @endif
-
     {{-- P-459 (the owner's return of 25.10): the three tabs of production's product page - Огляд, Характеристики,
          Відгуки. Radio buttons and CSS, no library and no script (ADR 0033): the tabs work with JavaScript off,
          and the content of ALL THREE is in the markup, so a search engine loses nothing (that is why it is not
@@ -185,8 +167,7 @@
                 @if ($attributes['type'] !== null)
                     <p class="product-type">{{ __('sites.product.type') }}: {{ $attributes['type'] }}</p>
                 @endif
-                {{-- The WHOLE table here: the tab IS the road to the full list, so the <details> of the first pass
-                     is gone from it - and with it the oddity of hiding a single row behind a disclosure. --}}
+                {{-- P-519: the ONE place of the characteristics, and the WHOLE list at once - the block of seven rows above the tabs is gone. --}}
                 @include('sites.prokat.partials.attribute-rows', ['rows' => $attributes['rows']])
             @elseif ($attributes['type'] !== null)
                 <p class="product-type">{{ __('sites.product.type') }}: {{ $attributes['type'] }}</p>
