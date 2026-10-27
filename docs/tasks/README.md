@@ -569,9 +569,9 @@
 | P-512 | [Залежності](P-512-the-library-we-already-use-is-declared.md) | porter | review |
 | P-513 | [Читачі прайсів](P-513-three-hundred-and-seventy-seven-lines-the-suite-never-runs.md) | porter | review |
 | P-514 | [Профілі постачальників](P-514-the-legacy-presets-move-in-without-their-passwords.md) | porter | review |
-| P-515 | [Команди](P-515-one-word-one-meaning.md) | porter | todo |
-| P-516 | [Профілі постачальників](P-516-the-credentials-are-entered-where-the-refusal-points.md) | porter | todo |
-| P-517 | [Синхронізація залишків](P-517-the-run-leaves-a-trace-and-counts-what-landed.md) | porter | todo |
+| P-515 | [Команди](P-515-one-word-one-meaning.md) | porter | review |
+| P-516 | [Профілі постачальників](P-516-the-credentials-are-entered-where-the-refusal-points.md) | porter | review |
+| P-517 | [Синхронізація залишків](P-517-the-run-leaves-a-trace-and-counts-what-landed.md) | porter | review |
 | P-518 | [Прокат](P-518-the-rental-choice-comes-from-the-park.md) | porter | todo |
 | P-519 | [Сторінка товару](P-519-the-characteristics-live-in-the-tab.md) | porter | todo |
 
