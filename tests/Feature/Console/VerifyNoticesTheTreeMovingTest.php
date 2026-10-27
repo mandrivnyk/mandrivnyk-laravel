@@ -53,6 +53,8 @@ class VerifyNoticesTheTreeMovingTest extends TestCase
     {
         $p = new Process(['bash', 'tools/verify.sh', 'x'], $this->repo, [
             'PATH' => $this->repo.'/bin:'.getenv('PATH'), 'HOOK' => $hook,
+            // P-522: verify.sh writes a row to the run journal; never the real one from a test
+            'TEST_RUN_LOG' => $this->repo.'/runs.log',
         ]);
         $p->run();
 

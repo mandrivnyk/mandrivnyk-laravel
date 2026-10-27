@@ -129,6 +129,10 @@ class DailyReport
             if (! preg_match('~^\d{4}-\d{2}-\d{2}$~', $when)) {
                 continue;
             }
+            // P-522: a row of the gate (host "gate") is not a test run: no seconds of tests, no red run.
+            if (($cells[2] ?? '') === 'gate') {
+                continue;
+            }
             if ($since === null || $when < $since) {
                 $since = $when;
             }

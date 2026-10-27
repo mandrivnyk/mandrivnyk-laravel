@@ -37,7 +37,38 @@ dates="storage/app/task-dates.tsv"
 names=(); codes=(); secs=()
 
 snap_dir="$(mktemp -d)"
-trap 'rm -rf "$snap_dir"' EXIT
+started=$SECONDS
+gate_noted=0
+
+# P-522: the gate leaves its OWN row in the run journal (the file tools/test-parallel.sh writes to), so that the
+# verdict can be re-read when the terminal is gone and does not depend on whoever read the exit code. Same
+# eleven tab-separated fields as a run row (P-511), but it is a DIFFERENT KIND of row and says so in field 3:
+#   1 time  2 prefix  3 host = "gate"  4-6 "-" (no processes, tests or assertions)  7 number of failed steps
+#   8 seconds  9 exit code  10 gate-green | gate-red | gate-killed
+#   11 the step that fell FIRST ("dates:1"), then every step with its code ("dates=1 board=0 …"); empty when green
+# The readers of the journal skip host "gate" (FlakyRuns, DailyReport::runs, tools/task-dates.sh), so a gate row is
+# never counted as a test run. The row is written from the EXIT trap: whoever masks the exit code afterwards
+# (`; echo`) cannot unwrite it, and a gate killed by `timeout` (SIGTERM) still leaves a row, as gate-killed.
+gate_log="${TEST_RUN_LOG:-$HOME/.local/state/mandrivnyk/test-runs.log}"
+# note_gate <outcome> <exit code> <failed steps> <detail>
+note_gate() {
+  gate_noted=1
+  mkdir -p "$(dirname "$gate_log")" 2>/dev/null || return 0
+  printf '%s\t%s\tgate\t-\t-\t-\t%s\t%s\t%s\t%s\t%s\n' "$(date +%Y-%m-%dT%H:%M:%S)" "$prefix" "$3" "$((SECONDS - started))" "$2" "$1" "$4" >> "$gate_log" 2>/dev/null || true
+}
+on_exit() {
+  local rc=$?
+  rm -rf "$snap_dir"
+  # reached only when the script ended before its own verdict: SIGTERM/SIGINT or an unexpected abort
+  if [[ $gate_noted -eq 0 ]]; then
+    local d="" i
+    for i in "${!names[@]}"; do d+="${d:+ }${names[$i]}=${codes[$i]}"; done
+    note_gate gate-killed "$rc" "$(( ${#names[@]} ))" "interrupted${d:+ after $d}"
+  fi
+}
+trap on_exit EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
 
 # snapshot <file>: "HEAD <sha>", then one line per path git reports: "<XY> <path><TAB><content hash>".
 snapshot() {
@@ -98,8 +129,10 @@ names+=(tree); codes+=("$tree_code"); secs+=(0)
 fail=0
 echo
 echo "== verify: result"
+first=""; detail=""; nfail=0
 for i in "${!names[@]}"; do
-  if [[ "${codes[$i]}" -eq 0 ]]; then s=ok; else s="FAILED (exit ${codes[$i]})"; fail=1; fi
+  if [[ "${codes[$i]}" -eq 0 ]]; then s=ok; else s="FAILED (exit ${codes[$i]})"; fail=1; nfail=$((nfail + 1)); [[ -n "$first" ]] || first="${names[$i]}:${codes[$i]}"; fi
+  detail+="${detail:+ }${names[$i]}=${codes[$i]}"
   printf '  %-6s %-18s %4ss\n' "${names[$i]}" "$s" "${secs[$i]}"
 done
 echo
@@ -122,5 +155,6 @@ echo '  (окремою командою: docker compose exec app ps ax | grep -
 # P-397: and the limit of the tree detector, in the same way.
 echo 'дерево перевірено лише в межах того, що бачить git (HEAD, змінене й нове, разом із вмістом);'
 echo '  ігноровані git-ом файли (public/css/app/, vendor/, storage/app/task-dates.tsv) пройдуть повз'
+if [[ $fail -ne 0 ]]; then note_gate gate-red 1 "$nfail" "first:$first $detail"; else note_gate gate-green 0 0 ""; fi
 if [[ $fail -ne 0 ]]; then echo "== verify: RED - do not push" >&2; exit 1; fi
 echo "== verify: green"

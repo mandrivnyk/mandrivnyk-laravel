@@ -46,6 +46,10 @@ final class FlakyRuns
             if (! preg_match('~^\d{4}-\d{2}-\d{2}$~', $day) || ($since !== null && $day < $since)) {
                 continue;
             }
+            // P-522: a row of the GATE (tools/verify.sh) is not a run of tests; it has no count to judge.
+            if (($cells[2] ?? '') === 'gate') {
+                continue;
+            }
             $answer['rows']++;
 
             if (! preg_match('~^\d+$~', (string) ($cells[4] ?? '')) || (int) $cells[4] < $fullFrom) {

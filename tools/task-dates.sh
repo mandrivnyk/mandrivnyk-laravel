@@ -295,6 +295,8 @@ if [[ -r "$run_log" ]]; then
   # P-511 appended an ELEVENTH field (the names of the tests that fell). It is read into a
   # variable of its own so that `read` does not pour it into _outcome; nothing here uses either.
   while IFS=$'\t' read -r _when prefix _host _procs _tests _asserts _failed secs _code _outcome _fallen; do
+    # P-522: a row of the gate (host "gate") is not a test run of a card
+    [[ "$_host" == gate ]] && continue
     # the card id comes out of BASH_REMATCH NOW: the next match would overwrite it, and that
     # pattern has no group at all, so ${BASH_REMATCH[1]} would be unset under set -u
     [[ "$prefix" =~ _p([0-9]+) ]] || continue
