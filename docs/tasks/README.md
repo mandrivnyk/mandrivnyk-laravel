@@ -567,7 +567,7 @@
 | P-510 | [Денні звіти](P-510-the-daily-report-and-its-instrument.md) | porter | review |
 | P-511 | [Журнал прогонів](P-511-the-run-log-names-the-test-that-fell.md) | porter | todo |
 | P-512 | [Залежності](P-512-the-library-we-already-use-is-declared.md) | porter | todo |
-| P-513 | [Читачі прайсів](P-513-three-hundred-and-seventy-seven-lines-the-suite-never-runs.md) | — | todo |
+| P-513 | [Читачі прайсів](P-513-three-hundred-and-seventy-seven-lines-the-suite-never-runs.md) | porter | todo |
 | P-514 | [Профілі постачальників](P-514-the-legacy-presets-move-in-without-their-passwords.md) | porter | todo |
 
 ## Порядок роботи
