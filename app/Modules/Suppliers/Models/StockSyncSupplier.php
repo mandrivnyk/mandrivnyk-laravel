@@ -33,6 +33,37 @@ class StockSyncSupplier extends Model
     /** The password never leaves the model by accident: not in a dump, not in a log, not in a JSON answer. */
     protected $hidden = ['auth_password'];
 
+    /**
+     * The column defaults, repeated here on purpose (P-489): a profile that has not been read back
+     * from the database must behave like a stored one. Without this, `new StockSyncSupplier([...])`
+     * carried a NULL where the table says `true`, and a preview run silently proposed no change at
+     * all - the switches read as off. Measured on P-489's first run: skus_stock 0 where it should
+     * have been 1.
+     */
+    protected $attributes = [
+        'name' => '',
+        'is_enabled' => true,
+        'sort' => 0,
+        'source_type' => 'upload',
+        'source_path' => '',
+        'source_url' => '',
+        'media_url' => '',
+        'auth_type' => 'none',
+        'auth_login' => '',
+        'auth_url' => '',
+        'sheet_index' => 0,
+        'skip_rows' => 0,
+        'price_multiplier' => 1,
+        'price_round' => 0,
+        'default_quantity' => 0,
+        'update_price' => true,
+        'update_stock' => true,
+        'zero_missing' => true,
+        'used_update' => true,
+        'used_multiplier' => 0.7,
+        'used_round' => 100,
+    ];
+
     protected function casts(): array
     {
         return [

@@ -17,14 +17,17 @@ class PriceListMatcher
 {
     /**
      * @param  list<array<string, mixed>>  $items  as {@see PriceRows} gives them
-     * @return list<array{row_number: int, match_key: string, key: string, name: string, price: float, quantity: int, status: string, variant_id: ?int, product_id: ?int, candidates: int, used: list<int>}>
+     * @return list<array<string, mixed>> the item's own fields plus: status, variant_id, product_id, candidates, used
      */
     public static function of(array $items, VariantIndex $index): array
     {
         $rows = [];
         foreach ($items as $item) {
             $result = $index->match((string) $item['match_key']);
-            $rows[] = [
+            // The item travels on WHOLE - the supplier's own barcode, article, brand, colour and size
+            // are what a report shows a person (P-489), so the verdict is added to the row, not
+            // substituted for it.
+            $rows[] = array_merge($item, [
                 'row_number' => (int) $item['row_number'],
                 'match_key' => (string) $item['match_key'],
                 'key' => (string) ($item['key'] ?? ''),
@@ -39,7 +42,7 @@ class PriceListMatcher
                 'used' => $result->productId === null
                     ? []
                     : array_map(fn (array $variant): int => $variant['id'], $index->usedOf($result->productId)),
-            ];
+            ]);
         }
 
         return $rows;
