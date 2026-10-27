@@ -573,11 +573,15 @@
 | P-516 | [Профілі постачальників](P-516-the-credentials-are-entered-where-the-refusal-points.md) | porter | review |
 | P-517 | [Синхронізація залишків](P-517-the-run-leaves-a-trace-and-counts-what-landed.md) | porter | review |
 | P-518 | [Прокат](P-518-the-rental-choice-comes-from-the-park.md) | porter | todo |
-| P-519 | [Сторінка товару](P-519-the-characteristics-live-in-the-tab.md) | porter | todo |
+| P-519 | [Сторінка товару](P-519-the-characteristics-live-in-the-tab.md) | porter | review |
 | P-520 | [Профіль постачальника — уся форма](P-520-the-supplier-profile-is-ported-as-it-is.md) | porter | review |
 | P-521 | [Опис решти екранів модуля складу](P-521-the-other-five-tabs-of-the-module.md) | legacy-scout | review |
-| P-522 | [Слід воріт у журналі прогонів](P-522-the-gate-says-green-only-on-the-screen.md) | porter | todo |
-| P-523 | [Журнал змін доступів постачальника](P-523-changing-someone-elses-password-leaves-a-record.md) | porter | todo |
+| P-522 | [Слід воріт у журналі прогонів](P-522-the-gate-says-green-only-on-the-screen.md) | porter | review |
+| P-523 | [Журнал змін доступів постачальника](P-523-changing-someone-elses-password-leaves-a-record.md) | porter | review |
+| P-524 | [Опис модуля складу переміряти](P-524-the-stocksync-document-fell-behind.md) | legacy-scout | review |
+| P-525 | [Спільний ключ оновлює всі варіанти](P-525-a-shared-key-updates-every-variant.md) | porter | review |
+| P-526 | [Залишок постачальника не стирає магазинний](P-526-the-supplier-number-does-not-eat-the-shop.md) | porter | review |
+| P-527 | [Звірка знає, що належить синхронізації](P-527-the-reconcile-knows-what-the-sync-owns.md) | porter | review |
 
 ## Порядок роботи
 
