@@ -3,6 +3,7 @@
 namespace App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\Pages;
 
 use App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\StockSyncSupplierResource;
+use App\Modules\Suppliers\Journal\StockSyncSupplierJournal;
 use App\Modules\Suppliers\Profile\CatalogueBrands;
 use App\Modules\Suppliers\Profile\SupplierProfileForm;
 use Filament\Resources\Pages\CreateRecord;
@@ -25,6 +26,17 @@ class CreateStockSyncSupplier extends CreateRecord
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         return SupplierProfileForm::attributes($data, null);
+    }
+
+    /** P-523: credentials typed on the new profile are entered, too: the fields that differ from a blank profile. */
+    protected function afterCreate(): void
+    {
+        $record = $this->getRecord();
+        $blank = SupplierProfileForm::defaults();
+        StockSyncSupplierJournal::replaced(
+            auth()->user(), $record->code,
+            StockSyncSupplierJournal::touched($record, $blank, $record->auth_password !== null),
+        );
     }
 
     /** The legacy saves a new profile and probes it in one go: here the profile is created, and the answer follows to its page. */

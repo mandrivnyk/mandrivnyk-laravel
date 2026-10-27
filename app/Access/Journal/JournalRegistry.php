@@ -8,6 +8,7 @@ use App\Modules\Rental\Journal\BookingEventsSource;
 use App\Modules\Rental\Journal\CatalogueEventsSource;
 use App\Modules\Rental\Journal\FleetUnitEventsSource;
 use App\Modules\Rental\Journal\ShopSettingEventsSource;
+use App\Modules\Suppliers\Journal\StockSyncSupplierEventsSource;
 
 /**
  * P-280: the journals the screen reads, in the order of its tabs. This list is the ONLY place a
@@ -30,6 +31,7 @@ final class JournalRegistry
             ClientEventsSource::class,
             CatalogueEventsSource::class,
             ShopSettingEventsSource::class,
+            StockSyncSupplierEventsSource::class,
             AccessEventsSource::class,
         ];
     }

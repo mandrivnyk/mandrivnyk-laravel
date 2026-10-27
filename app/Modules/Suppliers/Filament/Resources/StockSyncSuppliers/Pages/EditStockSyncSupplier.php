@@ -3,6 +3,7 @@
 namespace App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\Pages;
 
 use App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\StockSyncSupplierResource;
+use App\Modules\Suppliers\Journal\StockSyncSupplierJournal;
 use App\Modules\Suppliers\PriceList\Source\SavedPriceFile;
 use App\Modules\Suppliers\Profile\CatalogueBrands;
 use App\Modules\Suppliers\Profile\SupplierProfileForm;
@@ -39,14 +40,27 @@ class EditStockSyncSupplier extends EditRecord
         return SupplierProfileForm::state($this->getRecord(), CatalogueBrands::all());
     }
 
+    /** What the credentials were before the save: the journal (P-523) compares them and keeps only the field NAMES. */
+    private array $credentialsBefore = [];
+
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        $record = $this->getRecord();
+        $this->credentialsBefore = [
+            'auth_login' => $record->auth_login, 'auth_url' => $record->auth_url, 'auth_extra' => $record->auth_extra,
+        ];
+
         return SupplierProfileForm::attributes($data, $this->getRecord());
     }
 
     /** What was typed into the password field has been stored; it must not stay in the page's state. */
     protected function afterSave(): void
     {
+        $record = $this->getRecord();
+        StockSyncSupplierJournal::replaced(
+            auth()->user(), $record->code,
+            StockSyncSupplierJournal::touched($record, $this->credentialsBefore, $record->wasChanged('auth_password')),
+        );
         $this->data['new_password'] = null;
     }
 
@@ -92,7 +106,12 @@ class EditStockSyncSupplier extends EditRecord
                 ->requiresConfirmation()
                 ->modalDescription('Збережений пароль буде видалено. Логін і адреса лишаться. Порожнє поле пароля у формі цього не робить: стирання тільки тут.')
                 ->action(function (): void {
-                    $this->getRecord()->forceFill(['auth_password' => null])->save();
+                    $record = $this->getRecord();
+                    $had = $record->auth_password !== null;
+                    $record->forceFill(['auth_password' => null])->save();
+                    if ($had) {
+                        StockSyncSupplierJournal::erased(auth()->user(), $record->code);
+                    }
                     $this->refreshFormData(['new_password']);
                     Notification::make()->title('Пароль стерто')->success()->send();
                 }),

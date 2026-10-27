@@ -71,6 +71,7 @@ class JournalScreenTest extends TestCase
         DB::table('catalogue_events')->insert(['subject' => 'product', 'subject_id' => $product, 'subject_label' => 'Намет', 'type' => 'updated', 'actor_id' => $actor, 'field' => 'deposit_amount', 'label' => 'Застава, грн', 'old_value' => '3700', 'new_value' => '4000', 'occurred_at' => $at]);
         DB::table('rental_shop_setting_events')->insert(['actor_id' => $actor, 'field' => 'phone', 'occurred_at' => $at, 'note' => 'Телефон: «1» → «2»']);
         DB::table('access_events')->insert(['actor_id' => $actor, 'user_id' => $actor, 'type' => 'granted', 'occurred_at' => $at, 'note' => 'Доступ надано: роль «Менеджер»']);
+        DB::table('stock_sync_supplier_events')->insert(['actor_id' => $actor, 'profile_code' => 'tramp', 'type' => 'replaced', 'occurred_at' => $at, 'note' => 'Доступи профілю «tramp» замінено: пароль', 'created_at' => $at, 'updated_at' => $at]);
 
         return $orderId;
     }
@@ -133,11 +134,11 @@ class JournalScreenTest extends TestCase
             }
         }
 
-        $this->assertCount(7, $found, 'the seven journals of 2026-10-14');
+        $this->assertCount(8, $found, 'the seven journals of 2026-10-14 and the supplier credentials (P-523)');
         $this->assertEqualsCanonicalizing($found, $registered, 'A journal with an actor that is not in JournalRegistry::classes() would never show on the screen.');
     }
 
-    public function test_the_tabs_are_the_registry_and_all_seven_are_read(): void
+    public function test_the_tabs_are_the_registry_and_all_eight_are_read(): void
     {
         $this->seedSeven();
 
@@ -145,9 +146,9 @@ class JournalScreenTest extends TestCase
 
         $tabs = collect($page->instance()->tabs());
         $this->assertSame(array_map(fn ($s) => $s->key(), JournalRegistry::sources()), $tabs->pluck('key')->all());
-        $this->assertSame(['orders', 'bookings', 'fleet', 'clients', 'catalogue', 'settings', 'access'], $tabs->pluck('key')->all());
-        $this->assertSame(array_fill(0, 7, 1), $tabs->pluck('count')->all());
-        $this->assertSame(7, $page->instance()->entries()->total(), 'the tab "Усе" is the sum of the journals');
+        $this->assertSame(['orders', 'bookings', 'fleet', 'clients', 'catalogue', 'settings', 'suppliers', 'access'], $tabs->pluck('key')->all());
+        $this->assertSame(array_fill(0, 8, 1), $tabs->pluck('count')->all());
+        $this->assertSame(8, $page->instance()->entries()->total(), 'the tab "Усе" is the sum of the journals');
     }
 
     public function test_a_journal_added_to_the_registry_is_a_tab_and_the_view_is_not_touched(): void
@@ -170,9 +171,9 @@ class JournalScreenTest extends TestCase
         $page = Livewire::actingAs($this->owner)->test(Journal::class);
 
         $page->assertSee('Восьма вкладка');
-        $this->assertCount(8, $page->instance()->tabs());
+        $this->assertCount(9, $page->instance()->tabs());
         $this->assertSame(1, $page->instance()->counts()['eighth']);
-        $this->assertSame(8, $page->instance()->entries()->total());
+        $this->assertSame(9, $page->instance()->entries()->total());
 
         JournalRegistry::fake(array_slice(JournalRegistry::sources(), 0, 6));
         Livewire::actingAs($this->owner)->test(Journal::class)->assertDontSee('Восьма вкладка')->assertDontSee('Доступ надано');
@@ -189,12 +190,12 @@ class JournalScreenTest extends TestCase
         ]);
 
         $page = Livewire::actingAs($this->owner)->test(Journal::class);
-        $this->assertSame(7, $page->instance()->entries()->total());
+        $this->assertSame(8, $page->instance()->entries()->total());
         $this->assertSame(2, $page->instance()->hiddenImported());
         $page->assertSee('Приховано 2 записів, перенесених із легасі')->assertDontSee('невідомо: запис із легасі');
 
         $page->set('withImported', true);
-        $this->assertSame(9, $page->instance()->entries()->total());
+        $this->assertSame(10, $page->instance()->entries()->total());
         $this->assertSame(0, $page->instance()->hiddenImported());
         $page->assertSee('невідомо: запис із легасі')->assertSee('Показати й перенесене з легасі');
     }
@@ -242,6 +243,7 @@ class JournalScreenTest extends TestCase
     public function test_each_journal_has_a_row_that_leads_to_its_subject(): void
     {
         $order = $this->seedSeven();
+        \App\Modules\Suppliers\Models\StockSyncSupplier::create(['code' => 'tramp', 'name' => 'Профіль tramp', 'source_type' => 'url', 'source_url' => 'https://supplier.invalid/price']);
         $role = (new CreateRole)(null, 'Менеджер', [Power::Orders]);
         DB::table('access_events')->insert(['actor_id' => $this->owner->id, 'role_code' => $role->code, 'type' => 'role_created', 'occurred_at' => '2029-01-01 10:00:00', 'note' => 'Роль «Менеджер» створено']);
 
@@ -254,6 +256,7 @@ class JournalScreenTest extends TestCase
         $this->assertStringContainsString('/clients/', (string) $urls->first(fn ($u, $k) => str_starts_with($k, 'clients|')));
         $this->assertStringContainsString('/catalogue-products/', (string) $urls->first(fn ($u, $k) => str_starts_with($k, 'catalogue|')));
         $this->assertStringContainsString('/shop-settings', (string) $urls->first(fn ($u, $k) => str_starts_with($k, 'settings|')));
+        $this->assertStringContainsString('/stock-sync-suppliers/', (string) $urls->first(fn ($u, $k) => str_starts_with($k, 'suppliers|')));
         $this->assertSame(\App\Filament\Resources\Roles\RoleResource::getUrl('edit', ['record' => $role->code]), $urls['access|Роль «Менеджер»']);
         foreach ($urls as $key => $url) {
             $this->assertNotNull($url, $key);
@@ -283,7 +286,7 @@ class JournalScreenTest extends TestCase
         $page = Livewire::actingAs($this->owner)->test(Journal::class);
         $entries = collect($page->instance()->entries()->items());
 
-        $this->assertSame(10, $entries->count());
+        $this->assertSame(11, $entries->count());
         $this->assertNull($entries->firstWhere('subject', 'Товар Зниклий намет')->url);
         $this->assertNull($entries->firstWhere('subject', 'Категорія Зникла категорія (вже видалено)')->url);
         $this->assertNull($entries->firstWhere('subject', 'Роль «gone» (вже видалена)')->url);
@@ -338,12 +341,12 @@ class JournalScreenTest extends TestCase
         DB::table('access_events')->insert(['actor_id' => $other->id, 'type' => 'revoked', 'occurred_at' => '2030-04-10 09:00:00', 'note' => 'Доступ відкликано', 'user_id' => $other->id]);
 
         $page = Livewire::actingAs($this->owner)->test(Journal::class);
-        $this->assertSame(8, $page->instance()->entries()->total());
+        $this->assertSame(9, $page->instance()->entries()->total());
 
         $this->assertSame(1, $page->set('actor', (string) $other->id)->instance()->entries()->total());
         $page->set('actor', '');
         $this->assertSame(1, $page->set('from', '2030-04-01')->instance()->entries()->total());
-        $this->assertSame(7, $page->set('from', '')->set('to', '2030-03-31')->instance()->entries()->total());
+        $this->assertSame(8, $page->set('from', '')->set('to', '2030-03-31')->instance()->entries()->total());
         $page->set('to', '');
         $this->assertSame(1, $page->set('kind', 'access:revoked')->instance()->entries()->total());
         $this->assertSame(1, $page->set('tab', 'orders')->instance()->entries()->total(), 'switching a tab clears the kind, which belonged to another journal');
@@ -411,7 +414,7 @@ class JournalScreenTest extends TestCase
 
         $page = Livewire::actingAs($this->owner)->test(Journal::class);
         $this->assertSame(JournalFeed::PER_PAGE, count($page->instance()->entries()->items()));
-        $this->assertSame(35, $page->instance()->entries()->total(), '5 lines in each of 7 journals; the page holds 25');
+        $this->assertSame(40, $page->instance()->entries()->total(), '5 lines in each of 8 journals; the page holds 25');
         $this->assertSame($few, $many, "the same number of queries for 7 rows and for 127:\n".json_encode(array_count_values(array_map(fn ($q) => substr($q, 0, 90), $this->queries)), JSON_UNESCAPED_UNICODE));
     }
 }
