@@ -538,7 +538,7 @@
 | P-481 | [Порожня кнопка завелика](P-481-an-empty-section-button-is-as-tall.md) | porter | done |
 | P-482 | [Кошик бере неорендне](P-482-the-cart-takes-what-is-not-rented.md) | porter | done |
 | P-483 | [Нове не продається](P-483-new-is-not-for-sale.md) | porter | done |
-| P-484 | [Аналіз stocksync](P-484-porting-the-stock-sync.md) | — | todo |
+| P-484 | [Аналіз stocksync](P-484-porting-the-stock-sync.md) | — | done |
 | P-485 | [Схема stocksync](P-485-the-schema-of-the-stock-sync.md) | porter | review |
 | P-486 | [Читачі прайсів](P-486-reading-a-suppliers-price-list.md) | porter | review |
 | P-487 | [Джерела прайсів](P-487-where-the-price-list-comes-from.md) | porter | review |
@@ -565,6 +565,9 @@
 | P-508 | [Калькулятор як картка](P-508-the-rental-block-becomes-a-card.md) | porter | review |
 | P-509 | [Відмова на зміну кількості](P-509-the-quantity-refusal-names-the-quantity.md) | porter | review |
 | P-510 | [Денні звіти](P-510-the-daily-report-and-its-instrument.md) | porter | review |
+| P-511 | [Журнал прогонів](P-511-the-run-log-names-the-test-that-fell.md) | porter | todo |
+| P-512 | [Залежності](P-512-the-library-we-already-use-is-declared.md) | porter | todo |
+| P-513 | [Читачі прайсів](P-513-three-hundred-and-seventy-seven-lines-the-suite-never-runs.md) | — | todo |
 
 ## Порядок роботи
 
