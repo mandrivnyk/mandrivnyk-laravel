@@ -2,6 +2,7 @@
 
 namespace App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers;
 
+use App\Access\PowerLayout;
 use App\Filament\Resources\SentenceCaseResource;
 use App\Modules\Suppliers\Enums\StockSyncAuth;
 use App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\Pages\EditStockSyncSupplier;
@@ -41,7 +42,11 @@ class StockSyncSupplierResource extends SentenceCaseResource
 
     protected static ?string $navigationLabel = 'Постачальники';
 
-    protected static ?int $navigationSort = 894;
+    // P-153: a setup screen leaves the main menu for the one group - the main menu is the daily work, and
+    // SetupMenuGroupTest pins both lists. 903 puts it after the Nova Poshta directory (902), at the end.
+    protected static string|\UnitEnum|null $navigationGroup = 'Наладка';
+
+    protected static ?int $navigationSort = 903;
 
     protected static ?string $modelLabel = 'постачальника';
 
@@ -52,6 +57,18 @@ class StockSyncSupplierResource extends SentenceCaseResource
         'basic' => 'Логін і пароль у запиті',
         'form' => 'Форма входу на сайті',
     ];
+
+    /**
+     * P-248 / ADR 0031: a screen is neither allowed nor forbidden by default - it lives under exactly one
+     * power, and the guard of completeness only sees screens that say so with a `canAccess` of their own.
+     * This one holds the entrance to a third party's site, so it goes where its menu group already is:
+     * `Power::Setup`, beside the board marks and the Nova Poshta directory. P-516 named the choice for the
+     * owner; `PowerLayout::fullAccessOnly()` is the other place it could live.
+     */
+    public static function canAccess(): bool
+    {
+        return PowerLayout::opens(auth()->user(), self::class);
+    }
 
     public static function canCreate(): bool
     {

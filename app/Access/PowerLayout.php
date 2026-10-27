@@ -20,6 +20,7 @@ use App\Modules\Rental\Filament\Pages\OccupancyBoard;
 use App\Modules\Rental\Filament\Pages\ShopSettings;
 use App\Modules\Rental\Filament\Resources\BoardGroups\BoardGroupResource;
 use App\Modules\Rental\Filament\Resources\BoardMarks\BoardMarkResource;
+use App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\StockSyncSupplierResource;
 use App\Modules\Rental\Policies\DepositPolicy;
 use App\Modules\Rental\Policies\FleetUnitPolicy;
 use App\Modules\Rental\Policies\RentalBookingPolicy;
@@ -88,6 +89,9 @@ final class PowerLayout
                 NovaPoshtaDirectoryScreen::class,
                 BoardGroupResource::class,
                 BoardMarkResource::class,
+                // P-516: the credentials of a supplier profile. Setup, not daily work - and not
+                // fullAccessOnly, because it does not decide who is let into OUR panel.
+                StockSyncSupplierResource::class,
             ],
             Power::Development->value => [
                 Development::class,

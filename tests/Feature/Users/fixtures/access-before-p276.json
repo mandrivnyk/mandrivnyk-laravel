@@ -6,7 +6,6 @@
         "screen App\\Modules\\Rental\\Filament\\Resources\\CatalogueCategories\\CatalogueCategoryResource",
         "screen App\\Modules\\Rental\\Filament\\Resources\\CatalogueProducts\\CatalogueProductResource",
         "screen App\\Modules\\Rental\\Filament\\Resources\\Locations\\LocationResource",
-        "screen App\\Modules\\Suppliers\\Filament\\Resources\\StockSyncSuppliers\\StockSyncSupplierResource",
         "screen Filament\\Pages\\Dashboard"
     ],
     "full access": [
@@ -85,7 +84,6 @@
         "screen App\\Modules\\Rental\\Filament\\Resources\\CatalogueCategories\\CatalogueCategoryResource",
         "screen App\\Modules\\Rental\\Filament\\Resources\\CatalogueProducts\\CatalogueProductResource",
         "screen App\\Modules\\Rental\\Filament\\Resources\\Locations\\LocationResource",
-        "screen App\\Modules\\Suppliers\\Filament\\Resources\\StockSyncSuppliers\\StockSyncSupplierResource",
         "screen Filament\\Pages\\Dashboard"
     ],
     "only orders": [
@@ -102,7 +100,6 @@
         "screen App\\Modules\\Rental\\Filament\\Resources\\CatalogueCategories\\CatalogueCategoryResource",
         "screen App\\Modules\\Rental\\Filament\\Resources\\CatalogueProducts\\CatalogueProductResource",
         "screen App\\Modules\\Rental\\Filament\\Resources\\Locations\\LocationResource",
-        "screen App\\Modules\\Suppliers\\Filament\\Resources\\StockSyncSuppliers\\StockSyncSupplierResource",
         "screen Filament\\Pages\\Dashboard"
     ],
     "only rental": [
@@ -128,7 +125,6 @@
         "screen App\\Modules\\Rental\\Filament\\Resources\\CatalogueCategories\\CatalogueCategoryResource",
         "screen App\\Modules\\Rental\\Filament\\Resources\\CatalogueProducts\\CatalogueProductResource",
         "screen App\\Modules\\Rental\\Filament\\Resources\\Locations\\LocationResource",
-        "screen App\\Modules\\Suppliers\\Filament\\Resources\\StockSyncSuppliers\\StockSyncSupplierResource",
         "screen Filament\\Pages\\Dashboard"
     ],
     "only deposits": [
@@ -142,7 +138,6 @@
         "screen App\\Modules\\Rental\\Filament\\Resources\\CatalogueProducts\\CatalogueProductResource",
         "screen App\\Modules\\Rental\\Filament\\Resources\\Deposits\\DepositResource",
         "screen App\\Modules\\Rental\\Filament\\Resources\\Locations\\LocationResource",
-        "screen App\\Modules\\Suppliers\\Filament\\Resources\\StockSyncSuppliers\\StockSyncSupplierResource",
         "screen Filament\\Pages\\Dashboard"
     ],
     "only fleet": [
@@ -159,7 +154,6 @@
         "screen App\\Modules\\Rental\\Filament\\Resources\\CatalogueProducts\\CatalogueProductResource",
         "screen App\\Modules\\Rental\\Filament\\Resources\\FleetUnits\\FleetUnitResource",
         "screen App\\Modules\\Rental\\Filament\\Resources\\Locations\\LocationResource",
-        "screen App\\Modules\\Suppliers\\Filament\\Resources\\StockSyncSuppliers\\StockSyncSupplierResource",
         "screen Filament\\Pages\\Dashboard"
     ],
     "only catalogue": [
@@ -169,7 +163,6 @@
         "screen App\\Modules\\Rental\\Filament\\Resources\\CatalogueCategories\\CatalogueCategoryResource",
         "screen App\\Modules\\Rental\\Filament\\Resources\\CatalogueProducts\\CatalogueProductResource",
         "screen App\\Modules\\Rental\\Filament\\Resources\\Locations\\LocationResource",
-        "screen App\\Modules\\Suppliers\\Filament\\Resources\\StockSyncSuppliers\\StockSyncSupplierResource",
         "screen Filament\\Pages\\Dashboard"
     ],
     "only setup": [
@@ -203,7 +196,6 @@
         "screen App\\Modules\\Rental\\Filament\\Resources\\CatalogueCategories\\CatalogueCategoryResource",
         "screen App\\Modules\\Rental\\Filament\\Resources\\CatalogueProducts\\CatalogueProductResource",
         "screen App\\Modules\\Rental\\Filament\\Resources\\Locations\\LocationResource",
-        "screen App\\Modules\\Suppliers\\Filament\\Resources\\StockSyncSuppliers\\StockSyncSupplierResource",
         "screen Filament\\Pages\\Dashboard"
     ]
 }
