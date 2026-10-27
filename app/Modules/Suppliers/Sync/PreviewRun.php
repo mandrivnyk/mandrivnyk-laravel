@@ -16,6 +16,7 @@ use App\Modules\Suppliers\PriceList\PriceRows;
 use App\Modules\Suppliers\PriceList\SheetReader;
 use App\Modules\Suppliers\PriceList\Source\FetchedFile;
 use App\Modules\Suppliers\PriceList\Source\PriceListFetcher;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -75,15 +76,32 @@ class PreviewRun
     private static function withChanges(array $rows, StockSyncSupplier $supplier, VariantIndex $index): array
     {
         $variantIds = array_values(array_filter(array_map(fn (array $row): ?int => $row['variant_id'], $rows)));
+        $sharedIds = array_merge(...array_map(fn (array $row): array => array_column($row['candidate_variants'] ?? [], 'id'), $rows));
+        $variantIds = array_merge($variantIds, $sharedIds);
         $usedIds = array_merge(...array_map(fn (array $row): array => $row['used'], $rows));
         $current = DB::table('catalogue_product_variants')
             ->whereIn('id', array_merge($variantIds, $usedIds) ?: [0])
             ->get(['id', 'stock', 'price'])
             ->keyBy('id');
 
+        // P-525: the keys the file itself leaves ambiguous, and the variants already claimed by one of them.
+        $ambiguousKeys = [];
+        foreach ($rows as $row) {
+            if ($row['status'] === StockSyncItemStatus::Ambiguous->value) {
+                $ambiguousKeys[$row['match_key']] = true;
+            }
+        }
+        $claimed = [];
+
         foreach ($rows as $number => $row) {
             $rows[$number]['changes'] = [];
             $rows[$number]['used_price'] = null;
+            $rows[$number]['shared'] = [];
+            if ($row['status'] === StockSyncItemStatus::Ambiguous->value) {
+                $rows[$number]['shared'] = self::sharedChanges($row, $supplier, $index, $current, $ambiguousKeys, $claimed);
+
+                continue;
+            }
             if ($row['status'] !== StockSyncItemStatus::Matched->value || ! isset($current[$row['variant_id']])) {
                 continue;
             }
@@ -121,6 +139,59 @@ class PreviewRun
     }
 
     /**
+     * P-525: a key that SEVERAL new variants carry is not «unknown whom to update» - the supplier described
+     * all of them with one line (different colours or sizes under one article), so the legacy's
+     * `sharedIdentifierPlanRows` gives EVERY one of them the line's stock and price. The matcher still
+     * picks nobody (it is right about that); this is the step after it.
+     *
+     * The legacy's two details are kept: a variant takes the FIRST of its own keys that is ambiguous in the
+     * file (so it is planned once even when two ambiguous rows reach it), and the profile's switches decide
+     * as everywhere else. The used twins are not in the index at all, so they stay aside.
+     *
+     * @param  array<string, mixed>  $row
+     * @param  Collection<int, object>  $current
+     * @param  array<string, true>  $ambiguousKeys
+     * @param  array<int, true>  $claimed
+     * @return list<array{variant_id: int, product_id: int, changes: array<string, array{from: mixed, to: mixed}>}>
+     */
+    private static function sharedChanges(array $row, StockSyncSupplier $supplier, VariantIndex $index, $current, array $ambiguousKeys, array &$claimed): array
+    {
+        $out = [];
+        foreach ($row['candidate_variants'] as $candidate) {
+            $id = (int) $candidate['id'];
+            $first = null;
+            foreach ($index->keysOf($id) as $key) {
+                if (isset($ambiguousKeys[$key])) {
+                    $first = $key;
+                    break;
+                }
+            }
+            if ($first !== $row['match_key'] || isset($claimed[$id]) || ! isset($current[$id])) {
+                continue;
+            }
+            $claimed[$id] = true;
+            $variant = $current[$id];
+            $changes = [];
+            if ($supplier->update_stock) {
+                $from = $variant->stock === null ? null : (int) $variant->stock;
+                if ($from !== $row['quantity']) {
+                    $changes['stock'] = ['from' => $from, 'to' => $row['quantity']];
+                }
+            }
+            if ($supplier->update_price && $row['price'] > 0) {
+                $from = $variant->price === null ? null : round((float) $variant->price, 2);
+                $to = round($row['price'], 2);
+                if ($from !== $to) {
+                    $changes['price'] = ['from' => $from, 'to' => $to];
+                }
+            }
+            $out[] = ['variant_id' => $id, 'product_id' => (int) $candidate['product_id'], 'changes' => $changes];
+        }
+
+        return $out;
+    }
+
+    /**
      * @param  array<int, array<int, string>>  $sheetRows
      * @param  list<array<string, mixed>>  $rows
      * @param  list<array<string, mixed>>  $zeroed
@@ -129,7 +200,9 @@ class PreviewRun
     private static function counters(array $sheetRows, array $rows, array $zeroed): array
     {
         $withStatus = fn (StockSyncItemStatus $status): int => count(array_filter($rows, fn (array $row): bool => $row['status'] === $status->value));
-        $withChange = fn (string $kind): int => count(array_filter($rows, fn (array $row): bool => isset($row['changes'][$kind])));
+        // P-525: a shared key's variants are counted by variant, like the used twins - one line, several SKUs.
+        $withChange = fn (string $kind): int => count(array_filter($rows, fn (array $row): bool => isset($row['changes'][$kind])))
+            + array_sum(array_map(fn (array $row): int => count(array_filter($row['shared'] ?? [], fn (array $target): bool => isset($target['changes'][$kind]))), $rows));
 
         return [
             'rows_total' => count($sheetRows),
@@ -165,8 +238,22 @@ class PreviewRun
             'finished_at' => now(),
         ]));
 
-        foreach (array_chunk($rows, 500) as $chunk) {
-            StockSyncItem::insert(array_map(fn (array $row): array => self::itemRow($row, (int) $run->id, (int) $supplier->id), $chunk));
+        // P-525: a shared key is ONE position of the file and SEVERAL variants, and `stock_sync_items` has one
+        // variant column - so the position leaves a row per variant it reaches, the same rows the
+        // application leaves.
+        $items = [];
+        foreach ($rows as $row) {
+            if ($row['status'] === StockSyncItemStatus::Ambiguous->value && ($row['shared'] ?? []) !== []) {
+                foreach ($row['shared'] as $target) {
+                    $items[] = self::sharedItemRow($row, $target, (int) $run->id, (int) $supplier->id);
+                }
+
+                continue;
+            }
+            $items[] = self::itemRow($row, (int) $run->id, (int) $supplier->id);
+        }
+        foreach (array_chunk($items, 500) as $chunk) {
+            StockSyncItem::insert($chunk);
         }
 
         return (int) $run->id;
@@ -210,11 +297,30 @@ class PreviewRun
         ];
     }
 
+    /**
+     * P-525: the row of ONE variant a shared key reaches. The application fills the «було -> стало»
+     * pairs of the same row; the preview leaves them empty, as it does for every row.
+     *
+     * @param  array<string, mixed>  $row
+     * @param  array{variant_id: int, product_id: int, changes: array<string, mixed>}  $target
+     * @return array<string, mixed>
+     */
+    public static function sharedItemRow(array $row, array $target, int $runId, int $supplierId): array
+    {
+        return array_merge(self::itemRow($row, $runId, $supplierId), [
+            'catalogue_product_id' => $target['product_id'],
+            'catalogue_product_variant_id' => $target['variant_id'],
+            'used_variant_id' => null,
+            'used_price' => 0,
+            'message' => mb_substr(self::message($row).($target['changes'] === [] ? ': змінювати нічого' : ': '.implode(', ', array_map(fn (string $field): string => $field === 'stock' ? 'залишок' : 'ціна', array_keys($target['changes'])))), 0, 255),
+        ]);
+    }
+
     /** @param  array<string, mixed>  $row */
     private static function message(array $row): string
     {
         return match ($row['status']) {
-            StockSyncItemStatus::Ambiguous->value => 'Ключ несуть '.$row['candidates'].' варіанти — жоден не вибрано',
+            StockSyncItemStatus::Ambiguous->value => 'Спільний ключ у '.$row['candidates'].' нових варіантах — оновляться всі',
             StockSyncItemStatus::Unmatched->value => 'Немає в каталозі',
             default => $row['changes'] === [] ? 'Збіглося, змінювати нічого' : 'Збіглося: '.implode(', ', array_keys($row['changes'])),
         };

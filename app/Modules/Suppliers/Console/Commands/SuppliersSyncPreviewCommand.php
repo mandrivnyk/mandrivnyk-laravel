@@ -85,6 +85,16 @@ class SuppliersSyncPreviewCommand extends Command
             ], array_slice($changing, 0, $show)));
         }
 
+        $shared = array_values(array_filter($report->sharedTargets(), fn (array $target): bool => $target['changes'] !== []));
+        if ($show > 0 && $shared !== []) {
+            $this->newLine();
+            $this->line('СПІЛЬНИЙ КЛЮЧ — оновляться всі нові варіанти (різницею), '.count($shared).', перші '.min($show, count($shared)).':');
+            $this->table(['рядок', 'ключ', 'варіант', 'залишок', 'ціна'], array_map(fn (array $target): array => [
+                $target['row']['row_number'], $target['row']['key'], $target['variant_id'],
+                self::diff($target['changes']['stock'] ?? null), self::diff($target['changes']['price'] ?? null),
+            ], array_slice($shared, 0, $show)));
+        }
+
         foreach (['unmatched' => 'НЕМАЄ В КАТАЛОЗІ', 'ambiguous' => 'НЕОДНОЗНАЧНІ'] as $status => $title) {
             $rows = $report->of($status);
             if ($show === 0 || $rows === []) {

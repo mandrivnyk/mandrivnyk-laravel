@@ -140,7 +140,8 @@ class PriceListPreviewTest extends TestCase
 
         $this->assertSame([
             'rows_total' => 4, 'rows_valid' => 3, 'rows_matched' => 1, 'rows_unmatched' => 1, 'rows_ambiguous' => 1,
-            'skus_stock' => 1, 'skus_price' => 1, 'skus_used' => 1, 'skus_zeroed' => 0,
+            // P-525: the two twins of the ambiguous key are updated as well - 1 matched + 2 shared.
+            'skus_stock' => 3, 'skus_price' => 3, 'skus_used' => 1, 'skus_zeroed' => 0,
         ], $report->counters);
 
         $row = $report->changing()[0];

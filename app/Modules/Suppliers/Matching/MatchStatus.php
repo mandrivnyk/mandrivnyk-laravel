@@ -10,7 +10,7 @@ use App\Modules\Suppliers\Enums\StockSyncItemStatus;
  *
  * ```
  * matched     exactly one new variant carries that key
- * ambiguous   TWO OR MORE do - and the row is left alone, because guessing costs the catalogue
+ * ambiguous   TWO OR MORE do - no ONE is picked; P-525: the runner then updates ALL of them (shared key)
  * unmatched   none does, or the row has no key at all
  * ```
  *

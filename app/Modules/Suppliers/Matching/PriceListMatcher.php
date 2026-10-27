@@ -38,6 +38,7 @@ class PriceListMatcher
                 'variant_id' => $result->variantId,
                 'product_id' => $result->productId,
                 'candidates' => $result->candidates,
+                'candidate_variants' => $result->variants,
                 // The used variants of the matched product: their price is derived, their stock is never touched.
                 'used' => $result->productId === null
                     ? []

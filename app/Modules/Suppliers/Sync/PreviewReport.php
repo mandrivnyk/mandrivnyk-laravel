@@ -36,4 +36,21 @@ class PreviewReport
     {
         return array_values(array_filter($this->rows, fn (array $row): bool => $row['changes'] !== []));
     }
+
+    /**
+     * P-525: the variants a shared key reaches, one entry per variant, each with the row it came from.
+     *
+     * @return list<array{row: array<string, mixed>, variant_id: int, product_id: int, changes: array<string, mixed>}>
+     */
+    public function sharedTargets(): array
+    {
+        $out = [];
+        foreach ($this->rows as $row) {
+            foreach ($row['shared'] ?? [] as $target) {
+                $out[] = array_merge($target, ['row' => $row]);
+            }
+        }
+
+        return $out;
+    }
 }

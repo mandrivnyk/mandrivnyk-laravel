@@ -34,6 +34,9 @@ class VariantIndex
     /** @var array<int, list<array{id: int, product_id: int, price: ?string}>>|null */
     private ?array $used = null;
 
+    /** @var array<int, list<string>>|null */
+    private ?array $keys = null;
+
     public function __construct(public readonly StockSyncMatchTarget $target = StockSyncMatchTarget::ScanBarcode) {}
 
     /** How many keys of new variants the catalogue gives - the number that says what a price list can reach. */
@@ -52,7 +55,11 @@ class VariantIndex
         }
         $found = $this->index[$matchKey];
         if (count($found) > 1) {
-            return new MatchResult(MatchStatus::of(count($found)), candidates: count($found));
+            return new MatchResult(
+                MatchStatus::of(count($found)),
+                candidates: count($found),
+                variants: array_map(fn (array $variant): array => ['id' => $variant['id'], 'product_id' => $variant['product_id']], $found),
+            );
         }
 
         return new MatchResult(
@@ -61,6 +68,19 @@ class VariantIndex
             productId: $found[0]['product_id'],
             candidates: 1,
         );
+    }
+
+    /**
+     * P-525: the normalised keys a new variant carries, in the order of its cell. The legacy's shared plan
+     * gives a variant the FIRST of its keys that is ambiguous in the file, so the order is part of the rule.
+     *
+     * @return list<string>
+     */
+    public function keysOf(int $variantId): array
+    {
+        $this->build();
+
+        return $this->keys[$variantId] ?? [];
     }
 
     /** The used variants of the same product as a matched new one. */
@@ -76,6 +96,7 @@ class VariantIndex
     {
         $this->index = null;
         $this->used = null;
+        $this->keys = null;
     }
 
     /** The column of OUR side: the profile's second axis, and nothing else decides it. */
@@ -91,6 +112,7 @@ class VariantIndex
         }
         $this->index = [];
         $this->used = [];
+        $this->keys = [];
         $column = $this->column();
 
         $rows = DB::table('catalogue_product_variants')
@@ -115,6 +137,9 @@ class VariantIndex
                 $key = MatchKey::normalize($raw);
                 if ($key === '') {
                     continue;
+                }
+                if (! in_array($key, $this->keys[$variant['id']] ?? [], true)) {
+                    $this->keys[$variant['id']][] = $key;
                 }
                 // The same variant is never added twice under the same key.
                 if (! isset($this->index[$key]) || end($this->index[$key])['id'] !== $variant['id']) {

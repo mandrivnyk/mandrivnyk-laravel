@@ -166,6 +166,33 @@ class ApplyRun
             }
         }
 
+        // P-525: a shared key's variants, after the matched ones as in the legacy. One row of the trace per
+        // variant that really changed; the position of the file is the same for all of them.
+        foreach ($plan->sharedTargets() as $target) {
+            if ($target['changes'] === []) {
+                continue;
+            }
+            $item = PreviewRun::sharedItemRow($target['row'], $target, $runId, $supplierId);
+            $touched = false;
+            foreach (['stock' => 'stock', 'price' => 'price'] as $field => $column) {
+                if (! isset($target['changes'][$field])) {
+                    continue;
+                }
+                $landed = DB::table('catalogue_product_variants')->where('id', $target['variant_id'])->update([$column => $target['changes'][$field]['to']]);
+                if ($landed === 0) {
+                    continue;
+                }
+                $written[$field]++;
+                $item[$field.'_from'] = $target['changes'][$field]['from'];
+                $item[$field.'_to'] = $target['changes'][$field]['to'];
+                $touched = true;
+            }
+            if ($touched) {
+                $item['message'] = 'Застосовано: спільний ключ';
+                $items[] = $item;
+            }
+        }
+
         foreach ($plan->zeroed as $variant) {
             $landed = DB::table('catalogue_product_variants')->where('id', $variant['variant_id'])->update(['stock' => 0]);
             if ($landed === 0) {
