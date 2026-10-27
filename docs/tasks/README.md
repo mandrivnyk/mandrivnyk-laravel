@@ -576,6 +576,8 @@
 | P-519 | [Сторінка товару](P-519-the-characteristics-live-in-the-tab.md) | porter | todo |
 | P-520 | [Профіль постачальника — уся форма](P-520-the-supplier-profile-is-ported-as-it-is.md) | porter | todo |
 | P-521 | [Опис решти екранів модуля складу](P-521-the-other-five-tabs-of-the-module.md) | legacy-scout | todo |
+| P-522 | [Слід воріт у журналі прогонів](P-522-the-gate-says-green-only-on-the-screen.md) | porter | todo |
+| P-523 | [Журнал змін доступів постачальника](P-523-changing-someone-elses-password-leaves-a-record.md) | porter | todo |
 
 ## Порядок роботи
 
