@@ -67,6 +67,7 @@ class EveryListGetsTheGridTest extends TestCase
         'Modules/Rental/Filament/Resources/FleetUnits/FleetUnitResource.php',
         'Modules/Rental/Filament/Resources/FleetUnits/RelationManagers/EventsRelationManager.php',
         'Modules/Rental/Filament/Resources/Locations/LocationResource.php',
+        'Modules/Suppliers/Filament/Resources/StockSyncSuppliers/StockSyncSupplierResource.php',
     ];
 
     /** @return array<string, string> selector => body of the P-286 block of admin-base.css, comments stripped, whitespace folded */

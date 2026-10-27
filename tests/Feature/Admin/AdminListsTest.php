@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Filament\Resources\Roles\Pages\ListRoles;
+use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Models\User;
 use App\Modules\Customers\Filament\Resources\Clients\ClientResource;
 use App\Modules\Customers\Filament\Resources\Clients\Pages\ListClients;
@@ -20,10 +22,13 @@ use App\Modules\Rental\Filament\Resources\Bookings\Pages\ListBookingIssuance;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages\ListCatalogueCategories;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\ListCatalogueProducts;
+use App\Modules\Rental\Filament\Resources\Deposits\Pages\ListDeposits;
 use App\Modules\Rental\Filament\Resources\FleetUnits\Pages\ListFleetUnits;
 use App\Modules\Rental\Filament\Resources\Locations\Pages\ListLocations;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
+use App\Modules\Rental\Models\CurrentShopSetting;
+use App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\Pages\ListStockSyncSuppliers;
 use Filament\Support\Enums\Width;
 use Filament\Tables\Contracts\HasTable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -78,7 +83,7 @@ class AdminListsTest extends TestCase
     private function measure(string $url): array
     {
         DB::flushQueryLog();
-        app(\App\Modules\Rental\Models\CurrentShopSetting::class)->forget(); // P-286: every measured request asks for the grid, as a request of its own does
+        app(CurrentShopSetting::class)->forget(); // P-286: every measured request asks for the grid, as a request of its own does
         DB::enableQueryLog();
         $response = $this->actingAs(User::factory()->fullAccess()->create())->get($url);
         $queries = count(DB::getQueryLog());
@@ -231,14 +236,15 @@ class AdminListsTest extends TestCase
         ListClients::class => ['keeps' => 'name', 'visible' => 5],
         ListCatalogueCategories::class => ['keeps' => 'name', 'visible' => 5],
         ListLocations::class => ['keeps' => 'name', 'visible' => 6],
+        ListStockSyncSuppliers::class => ['keeps' => 'code', 'visible' => 5],
         ListOrderStatusLabels::class => ['keeps' => 'code', 'visible' => 6],
         ListFleetUnits::class => ['keeps' => 'inventory_no', 'visible' => 6],
         ListBookingIssuance::class => ['keeps' => 'id', 'visible' => 11],
         ListBoardGroups::class => ['keeps' => 'name', 'visible' => 2],
         ListBoardMarks::class => ['keeps' => 'code', 'visible' => 4],
-        \App\Filament\Resources\Roles\Pages\ListRoles::class => ['keeps' => 'name', 'visible' => 4],
-        \App\Filament\Resources\Users\Pages\ListUsers::class => ['keeps' => 'name', 'visible' => 4],
-        \App\Modules\Rental\Filament\Resources\Deposits\Pages\ListDeposits::class => ['keeps' => 'order.number', 'visible' => 7],
+        ListRoles::class => ['keeps' => 'name', 'visible' => 4],
+        ListUsers::class => ['keeps' => 'name', 'visible' => 4],
+        ListDeposits::class => ['keeps' => 'order.number', 'visible' => 7],
     ];
 
     public function test_every_column_of_every_list_can_be_switched_off_except_the_one_that_names_the_row(): void
