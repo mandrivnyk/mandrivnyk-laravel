@@ -133,7 +133,9 @@ class RentalDatesRuleTest extends TestCase
         $cart = $this->get($this->at('/cart/'))->assertOk()->getContent();
         $this->assertStringContainsString('class="cart__corrected"', $cart);
         $this->assertStringContainsString(__('sites.calculator.weekend_corrected', [], 'uk'), $cart, 'the visitor is told');
-        $this->assertStringContainsString('14.03 — 17.03.2031', $cart);
+        // P-493: two dates in the item's cell, not one span - and the Saturday is in neither.
+        $this->assertStringContainsString('14.03.2031', $cart);
+        $this->assertStringContainsString('17.03.2031', $cart);
         $this->assertStringNotContainsString('15.03', $cart, 'the Saturday is not in the cart');
 
         $this->post($this->at('/checkout/'), ['name' => 'Тест Покупець', 'phone' => '+38 (050) 123-45-67', 'email' => ''])->assertStatus(303);

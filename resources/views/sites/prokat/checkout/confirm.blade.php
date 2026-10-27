@@ -11,24 +11,35 @@
     @include('sites.prokat.checkout.steps')
 
     @if ($lines !== [])
+    {{-- P-493: the same table as the cart's, for the same reason - the period and the deposit were columns, and
+         eight columns did not fit the width (the card measures it). Here there is no row to remove and no
+         quantity to change, so it is four columns and the facts of the thing stand in its own cell. --}}
     <table class="checkout__lines">
         <thead>
             <tr>
                 <th scope="col">{{ __('sites.cart.item') }}</th>
-                <th scope="col">{{ __('sites.cart.period') }}</th>
+                <th scope="col">{{ __('sites.cart.unit') }}</th>
                 <th scope="col">{{ __('sites.cart.quantity') }}</th>
                 <th scope="col">{{ __('sites.cart.total') }}</th>
-                <th scope="col">{{ __('sites.deposit.label') }}</th>
             </tr>
         </thead>
         <tbody>
             @foreach ($lines as $line)
                 <tr class="checkout__line">
-                    <td>{{ $line['name'] }}</td>
-                    <td>{{ $line['period'] }}</td>
+                    <td class="checkout__item">
+                        <span class="checkout__name">{{ $line['name'] }}</span>
+                        <dl class="cart__facts">
+                            <dt>{{ __('sites.cart.line_days') }}</dt>
+                            <dd>{{ $line['days'] }}</dd>
+                            <dt>{{ __('sites.cart.pickup') }}</dt>
+                            <dd>{{ $line['pickup'] }}</dd>
+                            <dt>{{ __('sites.cart.hand_back') }}</dt>
+                            <dd>{{ $line['return'] }}</dd>
+                        </dl>
+                    </td>
+                    <td>{{ $money($line['unit']) }}</td>
                     <td>{{ $line['quantity'] }}</td>
                     <td>{{ $money($line['total']) }}</td>
-                    <td><x-storefront.deposit :sum="$line['deposit']" only="sum" /></td>
                 </tr>
             @endforeach
         </tbody>
@@ -36,10 +47,11 @@
     <dl class="checkout__totals">
         <dt>{{ __('sites.cart.rent_total') }}</dt>
         <dd><strong>{{ $money($totals['rent']) }}</strong></dd>
-        <dt>{{ __('sites.cart.deposit_total') }}</dt>
-        <dd><strong><x-storefront.deposit :sum="$totals['deposit']" only="sum" /></strong></dd>
     </dl>
-    <p class="checkout__note">{{ __('sites.cart.deposit_note') }}</p>
+    <div class="cart__strip">
+        <x-storefront.deposit :sum="$totals['deposit']" :label="__('sites.cart.deposit_total')" lines class="cart__strip-deposit" />
+        <p class="cart__strip-note">{{ __('sites.cart.deposit_note') }}</p>
+    </div>
     @endif
 
     {{-- P-447: the used pieces to buy; the price is the whole of it. --}}

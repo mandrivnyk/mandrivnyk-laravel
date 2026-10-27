@@ -134,6 +134,8 @@ class PastDatesTest extends TestCase
 
         $cart = $this->get($this->at('/cart/'))->assertOk()->getContent();
         $this->assertStringNotContainsString('class="cart__corrected"', $cart);
-        $this->assertStringContainsString(ShopTime::span('2031-03-10', '2031-03-12', RentalShopSetting::TERM_YEAR_ONCE), $cart, 'the dates as they were sent');
+        // P-493: the cart's item cell says the two dates separately now («Берете», «Здаєте») instead of a span.
+        $this->assertStringContainsString(ShopTime::span('2031-03-10', '2031-03-10'), $cart, 'the pickup date as it was sent');
+        $this->assertStringContainsString(ShopTime::span('2031-03-12', '2031-03-12'), $cart, 'and the return date');
     }
 }

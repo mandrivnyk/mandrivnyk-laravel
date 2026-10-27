@@ -47,32 +47,43 @@
     @endif
 
     @if ($lines !== [])
+        {{-- P-493: FIVE columns, by the owner's own sample from production. The period, the billed days and the
+             deposit used to be columns of their own, and the arithmetic of that is measured in the card: eight
+             columns came to 908 px inside an 890 px main, so every column stood at min-content and the first one
+             was as wide as the photo - the name tore into one word a line. Fewer columns, not a wider one:
+             a min-width on the name only moves the overflow sideways (measured too). --}}
         <table class="cart__lines">
             <thead>
                 <tr>
                     <th scope="col">{{ __('sites.cart.item') }}</th>
-                    <th scope="col">{{ __('sites.cart.period') }}</th>
-                    <th scope="col">{{ __('sites.cart.days') }}</th>
-                    <th scope="col">{{ __('sites.cart.quantity') }}</th>
                     <th scope="col">{{ __('sites.cart.unit') }}</th>
+                    <th scope="col">{{ __('sites.cart.quantity') }}</th>
                     <th scope="col">{{ __('sites.cart.total') }}</th>
-                    <th scope="col">{{ __('sites.deposit.label') }}</th>
                     <th scope="col"></th>
                 </tr>
             </thead>
             <tbody>
                 @foreach ($lines as $line)
                     <tr class="cart__line" data-line="{{ $line['id'] }}">
-                        <td>
+                        <td class="cart__item">
                             <a href="{{ $line['url'] }}">
                                 @if ($line['image'])
                                     <x-catalogue.picture :image="$line['image']" :alt="$line['name']" />
                                 @endif
-                                <span>{{ $line['name'] }}</span>
+                                <span class="cart__name">{{ $line['name'] }}</span>
                             </a>
+                            {{-- The facts that used to be three columns. They belong to the thing, so they stand
+                                 with it, and the name gets the width back. --}}
+                            <dl class="cart__facts">
+                                <dt>{{ __('sites.cart.line_days') }}</dt>
+                                <dd>{{ $line['days'] }}@if ($line['weekend']) <span class="hint">{{ __('sites.cart.weekend') }}</span>@endif</dd>
+                                <dt>{{ __('sites.cart.pickup') }}</dt>
+                                <dd>{{ $line['pickup'] }}</dd>
+                                <dt>{{ __('sites.cart.hand_back') }}</dt>
+                                <dd>{{ $line['return'] }}</dd>
+                            </dl>
                         </td>
-                        <td>{{ $line['period'] }}</td>
-                        <td>{{ $line['days'] }}@if ($line['weekend']) <span class="hint">{{ __('sites.cart.weekend') }}</span>@endif</td>
+                        <td class="cart__unit">{{ $money($line['unit']) }}</td>
                         <td>
                             <form method="post" action="{{ $cartUrl }}update/" class="cart__quantity">
                                 @csrf
@@ -81,9 +92,7 @@
                                 <button type="submit">{{ __('sites.cart.update') }}</button>
                             </form>
                         </td>
-                        <td>{{ $money($line['unit']) }}</td>
                         <td class="cart__rent">{{ $money($line['total']) }}</td>
-                        <td class="cart__deposit"><x-storefront.deposit :sum="$line['deposit']" only="sum" /></td>
                         <td>
                             <form method="post" action="{{ $cartUrl }}remove/">
                                 @csrf
@@ -100,10 +109,16 @@
         <dl class="cart__totals">
             <dt>{{ __('sites.cart.rent_total') }}</dt>
             <dd class="cart__rent-total"><strong>{{ $money($totals['rent']) }}</strong></dd>
-            <dt>{{ __('sites.cart.deposit_total') }}</dt>
-            <dd class="cart__deposit-total"><strong><x-storefront.deposit :sum="$totals['deposit']" only="sum" /></strong></dd>
         </dl>
-        <p class="hint">{{ __('sites.cart.deposit_note') }}</p>
+
+        {{-- P-493: the deposit is not a column any more - it is a strip under the table, on the whole width, for
+             the WHOLE cart. Measured in the card: the three-line deposit inside a column made the table 1 242 px
+             and pushed the page 162 px sideways, and letting it wrap broke the documents mid-phrase. The words
+             are the one component's (P-492); the note stays, because it answers a real question. --}}
+        <div class="cart__strip">
+            <x-storefront.deposit :sum="$totals['deposit']" :label="__('sites.cart.deposit_total')" lines class="cart__strip-deposit" />
+            <p class="cart__strip-note">{{ __('sites.cart.deposit_note') }}</p>
+        </div>
     @endif
 
     {{-- P-447: used pieces to buy. Apart from the rental table because they have none of its columns: no period, no days, no quantity (a piece is one), no deposit. --}}

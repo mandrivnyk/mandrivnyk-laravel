@@ -144,10 +144,13 @@ class DepositIsTakenFromTheUsedPriceTest extends TestCase
             $this->post($this->at('/cart/add/'), ['product' => $slug, 'from' => '2031-03-04', 'to' => '2031-03-07', 'quantity' => 2])->assertRedirect();
         }
 
+        // P-493: the cart shows ONE deposit - the strip's, for the whole cart - so the agreement is checked on
+        // the sum. What each line contributes is still unit x quantity, and the order's own number below proves
+        // it line by line.
         $cart = $this->get($this->at('/cart/'))->assertOk()->getContent();
-        preg_match_all('~class="cart__deposit">([^<]*)~u', $cart, $m);
+        preg_match_all('~class="deposit__sum">([^<]*)~u', $cart, $m);
         $shown = array_map(fn (string $cell) => (int) preg_replace('/\D/', '', $cell), $m[1]);
-        $this->assertSame(array_map(fn (int $d) => 2 * $d, array_values($this->expected())), $shown, 'unit x quantity, the unit being the rule\'s');
+        $this->assertSame([2 * array_sum(array_values($this->expected()))], $shown, 'unit x quantity, the unit being the rule\'s');
 
         $rule = new DepositRule(50, [], []);
         foreach ($this->expected() as $slug => $deposit) {

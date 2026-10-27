@@ -65,6 +65,18 @@ class CartTest extends TestCase
         return array_map(fn (string $cell) => (int) preg_replace('/\D/', '', $cell), $m[1]);
     }
 
+    /**
+     * P-493: the deposit is no longer a cell of every row - it is ONE number in the strip under the table, for
+     * the whole cart. So what used to be «the sum of the rows» is now read from there, and the arithmetic it
+     * proves (per-unit deposit times the quantity, P-464) is the same arithmetic.
+     */
+    private function stripDeposit(string $html): array
+    {
+        preg_match_all('~class="deposit__sum">([^<]*)~u', $html, $m);
+
+        return array_map(fn (string $cell) => (int) preg_replace('/\D/', '', $cell), $m[1]);
+    }
+
     private function lineIds(string $html): array
     {
         preg_match_all('~data-line="([a-z0-9]+)"~', $html, $m);
@@ -222,7 +234,7 @@ class CartTest extends TestCase
         $html = $this->cart();
         $this->assertCount(3, $this->lineIds($html));
         $this->assertStringNotContainsString('cart__invalid', $html);
-        $this->assertContains(1000000 * 4000, $this->cells($html, 'cart__deposit'));
+        $this->assertSame([(4417 + 7731 + 1000000) * 4000], $this->stripDeposit($html), 'a million of a thing is a million deposits');
     }
 
     public function test_the_rent_total_and_the_deposit_total_are_two_numbers_each_the_sum_of_its_rows(): void
@@ -234,15 +246,14 @@ class CartTest extends TestCase
         foreach (['', '/ru'] as $prefix) {
             $html = $this->cart($prefix);
             $rent = $this->cells($html, 'cart__rent');
-            $deposit = $this->cells($html, 'cart__deposit');
+            $deposit = $this->stripDeposit($html);
 
             $this->assertCount(3, $rent);
             $this->assertSame(array_sum($rent), $this->cells($html, 'cart__rent-total')[0]);
-            $this->assertSame(array_sum($deposit), $this->cells($html, 'cart__deposit-total')[0]);
-            $this->assertSame(2 * 12182 + 3 * 4000 + 1500, array_sum($deposit), 'deposit is the per-unit deposit times the quantity');
-            $this->assertNotSame(array_sum($rent) + array_sum($deposit), $this->cells($html, 'cart__rent-total')[0], 'the two are never added');
+            $this->assertSame([2 * 12182 + 3 * 4000 + 1500], $deposit, 'deposit is the per-unit deposit times the quantity, summed over the cart');
+            $this->assertNotSame(array_sum($rent) + $deposit[0], $this->cells($html, 'cart__rent-total')[0], 'the two are never added');
             $this->assertCount(1, $this->cells($html, 'cart__rent-total'));
-            $this->assertCount(1, $this->cells($html, 'cart__deposit-total'));
+            $this->assertStringNotContainsString('cart__deposit', $html, 'P-493: the deposit is not a column and not a row of the totals');
         }
     }
 
@@ -258,10 +269,11 @@ class CartTest extends TestCase
 
         $html = $this->cart();
         $this->assertSame(array_column($answers, 'total'), $this->cells($html, 'cart__rent'));
-        $this->assertSame(array_column($answers, 'deposit'), $this->cells($html, 'cart__deposit'), 'P-464: the calculator deposit is already multiplied by the quantity, as the cart line is');
+        $this->assertSame([array_sum(array_column($answers, 'deposit'))], $this->stripDeposit($html), 'P-464: the calculator deposit is already multiplied by the quantity, as the cart line is');
         $this->assertTrue($answers[2]['weekend']);
         $this->assertStringContainsString(__('sites.cart.weekend', [], 'uk'), $html);
-        preg_match_all('~</td>\s*<td>(\d+)(?: <span class="hint">[^<]*</span>)?</td>~u', $html, $days);
+        // P-493: the billed days are the first fact of the item's cell now, not a column.
+        preg_match_all('~<dd>(\d+)(?: <span class="hint">[^<]*</span>)?</dd>~u', $html, $days);
         $this->assertSame(array_column($answers, 'days'), array_map('intval', $days[1]));
     }
 
@@ -271,7 +283,9 @@ class CartTest extends TestCase
 
         $html = $this->cart();
         $this->assertStringContainsString('Товар cart-tent', $html);
-        $this->assertStringContainsString('04.03 — 07.03.2031', $html);
+        // P-493: the period is two dates in the item's cell, each whole.
+        $this->assertStringContainsString('04.03.2031', $html);
+        $this->assertStringContainsString('07.03.2031', $html);
         $unit = $this->postJson($this->at('/product/cart-tent/calculate/'), ['from' => '2031-03-04', 'to' => '2031-03-07', 'quantity' => 1])->json('unit_price');
         $this->assertStringContainsString(number_format($unit, 0, '', ' ').' грн', $html);
         $this->assertStringContainsString('24 364 грн', $html, '2 x 12182 deposit');

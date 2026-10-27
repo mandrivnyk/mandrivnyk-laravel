@@ -185,17 +185,21 @@ class ClientToManagerSeamTest extends DuskTestCase
             $from = $browser->value('[data-calculator] input[name=from]');
             $to = $browser->value('[data-calculator] input[name=to]');
             $this->assertSame(['2031-03-14', '2031-03-17'], [$from, $to], 'the page moved the weekend to Friday and Monday (P-454)');
-            $calcDays = (int) $browser->text('[data-calculator-days]');
+            // P-508 gave the badge its words («за 2 дні»), and this test read it as a bare number - it is a
+            // browser test, so the build never said so. The digits are the days.
+            $calcDays = $this->digits($browser->text('[data-calculator-days]'));
             $calcTotal = $this->digits($browser->text('[data-calculator-total]'));
             $browser->screenshot('seam-1-calculator');
 
             // ---- the cart ----
             $browser->click('[data-cart-add] button')->waitForLocation('/cart/')->assertPresent('.cart__line');
-            $cartName = trim($browser->text('.cart__line td:nth-child(1)'));
-            $cartDates = $this->termIn($browser->text('.cart__line td:nth-child(2)'));
-            $cartDays = (int) $browser->text('.cart__line td:nth-child(3)');
+            // P-493: five columns. The name, the billed days and the two dates all stand in the item's cell,
+            // and the deposit is the strip under the table, for the whole cart.
+            $cartName = trim($browser->text('.cart__name'));
+            $cartDates = $this->termIn($browser->text('.cart__item .cart__facts'));
+            $cartDays = (int) $browser->text('.cart__item .cart__facts dd');
             $cartTotal = $this->digits($browser->text('.cart__rent'));
-            $cartDeposit = $this->digits($browser->text('.cart__deposit'));
+            $cartDeposit = $this->digits($browser->text('.cart__strip .deposit__sum'));
             $browser->screenshot('seam-2-cart');
 
             // ---- the checkout: contacts, delivery, the confirmation step, send ----
@@ -204,10 +208,10 @@ class ClientToManagerSeamTest extends DuskTestCase
                 ->press('button[type=submit]')->waitForLocation('/checkout/delivery/')
                 ->radio('method', 'pickup')->press('button[type=submit]')->waitForLocation('/checkout/confirm/')
                 ->assertPresent('.checkout__line');
-            $confirmName = trim($browser->text('.checkout__line td:nth-child(1)'));
-            $confirmDates = $this->termIn($browser->text('.checkout__line td:nth-child(2)'));
+            $confirmName = trim($browser->text('.checkout__name'));
+            $confirmDates = $this->termIn($browser->text('.checkout__item .cart__facts'));
             $confirmTotal = $this->digits($browser->text('.checkout__line td:nth-child(4)'));
-            $confirmDeposit = $this->digits($browser->text('.checkout__line td:nth-child(5)'));
+            $confirmDeposit = $this->digits($browser->text('.cart__strip .deposit__sum'));
             $browser->screenshot('seam-3-confirm');
             $browser->press('.checkout__form button[type=submit]')->waitForLocation('/checkout/success/');
             $successText = $browser->text('.checkout__result');

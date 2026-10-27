@@ -99,9 +99,11 @@ class OneCodePrintsTheDepositTest extends TestCase
         // the cart and the checkout: the same format of the sum (their strip with the variants is P-493)
         $this->post($this->at('/cart/add/'), ['product' => 'p492', 'from' => '2031-03-04', 'to' => '2031-03-07', 'quantity' => 1]);
         $cart = $this->get($this->at('/cart/'))->assertOk()->getContent();
-        $this->assertStringContainsString('<td class="cart__deposit">'.$sum.'</td>', $cart);
-        $this->assertStringContainsString('<dd class="cart__deposit-total"><strong>'.$sum.'</strong></dd>', $cart);
-        $this->assertStringContainsString(__('sites.deposit.label'), $cart, 'the one word names the column');
+        // P-493: no deposit column and no deposit row of the totals - one strip under the table, for the
+        // whole cart, printed by the same component.
+        $this->assertStringContainsString('<span class="deposit__sum">'.$sum.'</span>', $cart);
+        $this->assertStringNotContainsString('cart__deposit', $cart, 'neither the cell nor the totals row is there');
+        $this->assertStringContainsString(__('sites.cart.deposit_total'), $cart, 'the strip says whose sum it is');
 
         // the calculator is given the same words, not the pieces to glue
         $answer = $this->postJson($this->at('/product/p492/calculate/'), ['from' => '2031-03-04', 'to' => '2031-03-07', 'quantity' => 1])->assertOk()->json();

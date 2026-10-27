@@ -75,6 +75,11 @@ final class CartPage
                 'url' => StorefrontUrl::catalogue($this->locale, 'product', $product->slug),
                 'image' => $product->images->first(),
                 'period' => ShopTime::span($line['from'], $line['to'], RentalShopSetting::TERM_YEAR_ONCE),
+                // P-493: the cart's item cell says the two dates separately, as production does («Берете»,
+                // «Здаєте»), and each is a whole date. Same formatter, asked for one day: `span` of a day
+                // with itself is that day (ShopTime's own rule), so there is no second way to write a date.
+                'pickup' => ShopTime::span($line['from'], $line['from']),
+                'return' => ShopTime::span($line['to'], $line['to']),
                 'days' => $quote->billedDays,
                 'weekend' => $quote->weekend,
                 'quantity' => $line['quantity'],

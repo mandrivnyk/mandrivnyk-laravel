@@ -95,6 +95,10 @@ return [
         'not_rentable' => 'Эту вещь напрокат не сдают, поэтому в корзине её нет. Менеджер подскажет, есть ли что-то похожее.',
         'item' => 'Товар',
         'period' => 'Период',
+        // P-493: the three facts that used to be columns of the cart, now labels inside the item's cell.
+        'line_days' => 'Количество дней проката',
+        'pickup' => 'Берёте',
+        'hand_back' => 'Сдаёте',
         'to' => 'по',
         'days' => 'Оплачиваемых дней',
         'weekend' => 'Уикенд: цена за 2 суток.',

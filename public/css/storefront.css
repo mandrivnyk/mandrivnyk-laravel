@@ -453,8 +453,22 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .cart__empty { margin: 18px 0; }
 .cart__suggestions { margin-top: 28px; }
 @media (max-width: 767px) { .cart__lines, .cart__sale { display: block; overflow-x: auto; } }
-.cart__line .cart__rent, .cart__line .cart__deposit { white-space: nowrap; }
+.cart__line .cart__rent, .cart__line .cart__unit { white-space: nowrap; }
 .cart__rent-total, .cart__deposit-total { color: #222222; }
+/* P-493: the item's cell carries what used to be three columns - the billed days and the two dates - so the name
+   has the width to read in a line or two. The facts are a <dl> laid out as «label: value» pairs, small and grey;
+   they never become a table of their own. */
+.cart__item, .checkout__item { min-width: 220px; }
+.cart__name, .checkout__name { font-weight: 600; }
+.cart__facts { margin: 6px 0 0; display: grid; grid-template-columns: max-content max-content; gap: 2px 8px; color: #555555; font-size: 13px; }
+.cart__facts dt::after { content: ':'; }
+.cart__facts dd { margin: 0; color: #222222; white-space: nowrap; }
+/* The deposit's strip: the whole width under the table, the storefront's own yellow of «look at this» (the same
+   pair as the calculator's plate), and ONE line while the width allows it - the break lives here, never in a <br>. */
+.cart__strip { margin: 14px 0 18px; padding: 12px 16px; border: 1px solid #e0aa27; border-radius: 10px; background: #fffbe9; color: #5c4a14; }
+.cart__strip .cart__strip-deposit { margin: 0; color: #5c4a14; font-size: 15px; }
+.cart__strip .cart__strip-deposit .deposit__part { display: inline; }
+.cart__strip-note { margin: 6px 0 0; color: #6b5a28; font-size: 13px; }
 .cart__line img { display: block; max-width: 96px; height: auto; }
 
 /* ---- P-342: the checkout, a request the manager takes in hand ---- */

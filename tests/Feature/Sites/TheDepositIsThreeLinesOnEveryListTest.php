@@ -94,7 +94,9 @@ class TheDepositIsThreeLinesOnEveryListTest extends TestCase
         $this->assertSame([self::THREE, self::THREE, self::THREE], $product, 'P-492: the main block says the SAME words as the two sliders beside it - that is "the same in every place"');
 
         $this->post($this->at('/cart/add/'), ['product' => 'main', 'from' => '2031-03-04', 'to' => '2031-03-07', 'quantity' => 1]);
+        // P-493: the cart's own deposit is the STRIP under the table - the same three lines, and the label
+        // says it is the whole cart's. The two after it are the suggestions beside it.
         $cart = $this->deposits($this->page('/cart/'));
-        $this->assertSame([self::THREE, self::THREE], $cart, 'the cart suggestions');
+        $this->assertSame([str_replace('Застава:', 'Разом застава:', self::THREE), self::THREE, self::THREE], $cart, 'the strip and the cart suggestions');
     }
 }
