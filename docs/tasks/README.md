@@ -570,6 +570,7 @@
 | P-513 | [Читачі прайсів](P-513-three-hundred-and-seventy-seven-lines-the-suite-never-runs.md) | porter | review |
 | P-514 | [Профілі постачальників](P-514-the-legacy-presets-move-in-without-their-passwords.md) | porter | review |
 | P-515 | [Команди](P-515-one-word-one-meaning.md) | porter | todo |
+| P-516 | [Профілі постачальників](P-516-the-credentials-are-entered-where-the-refusal-points.md) | porter | todo |
 
 ## Порядок роботи
 
