@@ -34,9 +34,19 @@
 #   tail -n 5 "${TEST_RUN_LOG:-$HOME/.local/state/mandrivnyk/test-runs.log}"
 #
 # Tab-separated: finished-at (ISO, local), prefix, host, processes, tests, assertions,
-# failed, seconds, exit code, outcome (ok | failed | killed | no-databases | refused).
+# failed, seconds, exit code, outcome (ok | failed | killed | no-databases | refused),
+# and (P-511) the NAMES of the tests that fell.
 # Tests/assertions/failed are read from the artisan summary; `-` when there was none
-# (killed, databases not ready, --check). The file lives OUTSIDE the repository
+# (killed, databases not ready, --check).
+#
+# P-511: the eleventh field is appended, never inserted. `docs:day` and tools/task-dates.sh
+# read the first ten by number, so a shift would have silently spoiled every daily report at
+# once. Rows written before this card have ten fields and no names; a reader must take both
+# lengths, and an empty eleventh field means "green", while a MISSING one means "we did not
+# record names then". Why it exists: of 352 full runs in the log 34 were red and 33 of those
+# fell with exactly ONE test, every time a different run of the same tree - and the log said
+# how many fell, never which. Names are comma-separated, the first ten of them, then
+# "...and N more": a log line is a line, not a page. The file lives OUTSIDE the repository
 # (TEST_RUN_LOG overrides) and is written by this wrapper, not by Tests\TestCase: only
 # the wrapper knows the host, the prefix, the ceiling and the exit code of the WHOLE run,
 # while a TestCase runs once per worker and cannot see any of them.
@@ -66,10 +76,10 @@ cd "$(dirname "$0")/.."
 
 run_log="${TEST_RUN_LOG:-$HOME/.local/state/mandrivnyk/test-runs.log}"
 started=$SECONDS
-# note_run <processes> <tests> <assertions> <failed> <exit> <outcome>
+# note_run <processes> <tests> <assertions> <failed> <exit> <outcome> [failed test names]
 note_run() {
   mkdir -p "$(dirname "$run_log")" 2>/dev/null || return 0
-  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date +%Y-%m-%dT%H:%M:%S)" "$prefix" "${host:-?}" "$1" "$2" "$3" "$4" "$((SECONDS - started))" "$5" "$6" >> "$run_log" 2>/dev/null || true
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date +%Y-%m-%dT%H:%M:%S)" "$prefix" "${host:-?}" "$1" "$2" "$3" "$4" "$((SECONDS - started))" "$5" "$6" "${7:-}" >> "$run_log" 2>/dev/null || true
 }
 
 procs="${TEST_PROCESSES:-24}"
@@ -117,7 +127,17 @@ elif line="$(grep -E '^Tests: [0-9]+, Assertions: [0-9]+' <<<"$clean" | tail -n 
   failed=$(( ${f:-0} + ${e:-0} ))
 fi
 if [[ $code -eq 124 ]]; then outcome=killed; elif [[ $code -eq 0 ]]; then outcome=ok; else outcome=failed; fi
-note_run "$procs" "$tests" "$asserts" "$failed" "$code" "$outcome"
+
+# P-511: the names of the tests that fell, for the eleventh field. The parsing lives in PHP
+# (App\Support\Testing\FallenTests) so that the suite can measure it; this is the one call.
+# A failure HERE must not change the run's own verdict, so the field simply stays empty.
+# The gate is the EXIT CODE, not the parsed count: a run that died before printing its summary
+# has `failed` at 0 and may still have named what fell.
+fallen=""
+if [[ $code -ne 0 ]]; then
+  fallen="$(docker compose exec -T app php tools/fallen-tests.php <<<"$clean" 2>/dev/null | tr -d '\t\n')" || fallen=""
+fi
+note_run "$procs" "$tests" "$asserts" "$failed" "$code" "$outcome" "$fallen"
 
 # P-253: a run that finished clean takes its databases with it. A run that failed, hung or was killed keeps
 # them: that is what is left to look at, and `runs:leftovers --stale` takes them once they are old.

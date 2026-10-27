@@ -292,7 +292,9 @@ done < <(git -c core.quotepath=off log --reverse --no-renames -U0 -p --format='%
 declare -A test_seconds test_runs
 run_log="${TEST_RUN_LOG:-$HOME/.local/state/mandrivnyk/test-runs.log}"
 if [[ -r "$run_log" ]]; then
-  while IFS=$'\t' read -r _when prefix _host _procs _tests _asserts _failed secs _code _outcome; do
+  # P-511 appended an ELEVENTH field (the names of the tests that fell). It is read into a
+  # variable of its own so that `read` does not pour it into _outcome; nothing here uses either.
+  while IFS=$'\t' read -r _when prefix _host _procs _tests _asserts _failed secs _code _outcome _fallen; do
     # the card id comes out of BASH_REMATCH NOW: the next match would overwrite it, and that
     # pattern has no group at all, so ${BASH_REMATCH[1]} would be unset under set -u
     [[ "$prefix" =~ _p([0-9]+) ]] || continue
