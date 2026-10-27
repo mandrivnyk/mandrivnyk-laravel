@@ -3,15 +3,18 @@
 namespace App\Filament\Pages;
 
 use App\Access\PowerLayout;
+use App\Support\Deps\DependencyAudit;
+use App\Support\Docs\DailyReport;
 use App\Support\Docs\OutwardChannels;
 use App\Support\Docs\OwnerCheckList;
 use App\Support\Docs\ProjectStanding;
+use App\Support\Docs\TaskCard;
 use App\Support\Docs\TaskCatalogue;
 use App\Support\Docs\TaskCorpus;
 use App\Support\Docs\TaskDatesChoice;
 use App\Support\Docs\TaskDatesRefresh;
+use App\Support\Docs\TaskDurationReport;
 use App\Support\Docs\TestCorpus;
-use App\Support\Deps\DependencyAudit;
 use App\Support\Docs\UnpushedCommits;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -164,7 +167,7 @@ class Development extends Page
      * The corpus is read from the files again (no database, nothing cached), because the
      * catalogue keeps array rows and not the cards the grouping works on.
      *
-     * @return array{groups: list<array{key: string, cards: list<\App\Support\Docs\TaskCard>}>, review: int}
+     * @return array{groups: list<array{key: string, cards: list<TaskCard>}>, review: int}
      */
     #[Computed]
     public function ownerChecks(): array
@@ -189,12 +192,12 @@ class Development extends Page
         return str_starts_with($key, '/admin') ? url($key) : null;
     }
 
-    public function ownerCheckWhere(\App\Support\Docs\TaskCard $card): HtmlString
+    public function ownerCheckWhere(TaskCard $card): HtmlString
     {
         return $this->ownerCheckHtml(OwnerCheckList::where($card->ownerCheck) ?? '**Де:** (рядка «Де» немає)');
     }
 
-    public function ownerCheckWhat(\App\Support\Docs\TaskCard $card): HtmlString
+    public function ownerCheckWhat(TaskCard $card): HtmlString
     {
         return $this->ownerCheckHtml(OwnerCheckList::what($card->ownerCheck) ?? '**Що:** (рядка «Що» окремим абзацом немає, див. картку)');
     }
@@ -295,6 +298,39 @@ class Development extends Page
         return new HtmlString(Str::markdown($text, ['html_input' => 'escape', 'allow_unsafe_links' => false]));
     }
 
+    /**
+     * P-510: the daily reports, newest first. The screen READS them (ADR 0030 §1) and recomputes
+     * nothing: every number in a report describes THAT day and is frozen in its file, so the date is
+     * its own signature (§3). Thirty-five days of full text would make this screen unusable, so only
+     * the newest one is shown whole and the rest are a list of dates.
+     *
+     * @return list<array{date: string, title: string, path: string}>
+     */
+    public function dailyReports(): array
+    {
+        $days = [];
+        foreach ((array) glob(config('development.daily_dir', base_path(DailyReport::DIRECTORY)).'/*.md') as $path) {
+            $date = basename((string) $path, '.md');
+            if (preg_match('~^\d{4}-\d{2}-\d{2}$~', $date)) {
+                $days[] = ['date' => $date, 'title' => DailyReport::title($date), 'path' => (string) $path];
+            }
+        }
+        usort($days, fn (array $a, array $b): int => $b['date'] <=> $a['date']);
+
+        return $days;
+    }
+
+    public function latestDailyReportHtml(): ?HtmlString
+    {
+        $latest = $this->dailyReports()[0] ?? null;
+        if ($latest === null) {
+            return null;
+        }
+        $text = (string) file_get_contents($latest['path']);
+
+        return new HtmlString(Str::markdown($text, ['html_input' => 'escape', 'allow_unsafe_links' => false]));
+    }
+
     public function cardUrl(string $id): string
     {
         return static::getUrl(['card' => $id]);
@@ -303,7 +339,7 @@ class Development extends Page
     /** P-355: one format for a duration on the screen, the one the duration report prints. */
     public static function duration(?int $seconds): string
     {
-        return $seconds === null ? '' : \App\Support\Docs\TaskDurationReport::human($seconds);
+        return $seconds === null ? '' : TaskDurationReport::human($seconds);
     }
 
     /**

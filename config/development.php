@@ -31,4 +31,7 @@ return [
     'git_root' => base_path(),
     // P-399: the directory whose test files the screen lists. A setting only so that a test can point at a throwaway tree.
     'tests_dir' => base_path('tests'),
+    // P-510: the daily reports the screen reads (and never writes, ADR 0030 §1). A setting only so that
+    // a test can point at a throwaway directory and prove the screen really reads the files.
+    'daily_dir' => base_path('docs/daily'),
 ];

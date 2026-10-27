@@ -482,6 +482,31 @@
                 </ul>
             </section>
 
+            {{-- P-510: the daily reports. The screen READS them and recomputes nothing (ADR 0030 §1): the
+                 numbers in a report describe THAT day, are frozen in its file, and the date is their
+                 signature (§3). Only the newest day is shown whole - thirty-five days of text would make
+                 this screen unusable - and the rest are a list of dates. --}}
+            <section class="dev-standing-suite" data-daily-reports>
+                <h2 class="dev-title">Денні звіти</h2>
+                @php $reports = $this->dailyReports(); @endphp
+                @if ($reports === [])
+                    <p class="dev-muted">Звітів ще немає: їх створює <code>docs:day --backfill</code>.</p>
+                @else
+                    <p class="dev-muted">
+                        Усього днів: <strong data-daily-count>{{ count($reports) }}</strong>. Числа кожного звіту
+                        зміряні <em>того</em> дня і більше не перераховуються — їхній підпис і є дата дня.
+                        Нижче розгорнуто останній; решта переліком.
+                    </p>
+                    <h3 class="dev-title dev-title-sub" data-daily-latest-date>{{ $reports[0]['title'] }}</h3>
+                    <div class="dev-text" data-daily-latest>{!! $this->latestDailyReportHtml() !!}</div>
+                    <ul class="dev-list" data-daily-list>
+                        @foreach (array_slice($reports, 1) as $report)
+                            <li data-daily-day="{{ $report['date'] }}">{{ $report['title'] }}</li>
+                        @endforeach
+                    </ul>
+                @endif
+            </section>
+
             <h2 class="dev-title">Усі картки</h2>
             <div class="dev-filters">
                 <label>Пошук <input type="search" class="dev-input" wire:model.live.debounce.300ms="search" placeholder="ID, ярлик, переказ"></label>
