@@ -249,7 +249,7 @@ class PriceListApplyTest extends TestCase
         $this->assertSame(3, $new->fresh()->stock, 'a no writes nothing');
         $this->assertSame(0, StockSyncRun::count());
 
-        $this->artisan('suppliers:sync:apply', ['supplier' => 'terra', '--file' => $file->path, '--force' => true])
+        $this->artisan('suppliers:sync:apply', ['supplier' => 'terra', '--file' => $file->path, '--yes' => true])
             ->expectsOutputToContain('Записано рівно те, що показував пробний прогін.')
             ->assertSuccessful();
         $this->assertSame(7, $new->fresh()->stock);
@@ -258,7 +258,7 @@ class PriceListApplyTest extends TestCase
     public function test_the_preview_command_writes_nothing_and_the_apply_command_needs_a_profile(): void
     {
         $this->artisan('suppliers:sync:preview', ['supplier' => 'nobody'])->assertFailed();
-        $this->artisan('suppliers:sync:apply', ['supplier' => 'nobody', '--force' => true])->assertFailed();
+        $this->artisan('suppliers:sync:apply', ['supplier' => 'nobody', '--yes' => true])->assertFailed();
         $this->assertSame(0, StockSyncRun::count());
     }
 

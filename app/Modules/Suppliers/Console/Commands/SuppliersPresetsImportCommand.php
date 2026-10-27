@@ -15,10 +15,11 @@ use Illuminate\Support\Facades\DB;
  *
  * A dry run by default (P-489's habit), and `--apply` names the database and asks before it writes,
  * because «відсутність змінної не є наміром» (CLAUDE.md). Two different switches on purpose, and the
- * difference is worth reading: `--force` decides whether an EXISTING profile is overwritten (the
- * card's own word), `--yes` only skips the question (the word `runs:leftovers` already uses). P-490
- * spells the second one `--force`, which is the same word for the other meaning - named in P-514's
- * report so the owner can settle the vocabulary. `--verify` is the reconciliation every ETL
+ * difference is worth reading: `--overwrite` decides whether an EXISTING profile is overwritten,
+ * `--yes` only skips the question. P-515 settled the vocabulary after `--force` was found carrying
+ * both meanings in two commands of this one module: the word is out of use, because people type it
+ * WITHOUT reading the help, and a disagreement in it costs more than in any other word.
+ * `--verify` is the reconciliation every ETL
  * command here carries: counts from both sides and the cyrillic compared with `LIKE BINARY`, since
  * the legacy's collation holds `Ñ` equal to `N`.
  *
@@ -30,8 +31,8 @@ class SuppliersPresetsImportCommand extends Command
 {
     protected $signature = 'suppliers:presets:import
         {--apply : write; without it nothing is written}
-        {--force : also update profiles that already exist (their credentials are kept)}
-        {--yes : do not ask; for a scheduled or scripted run}
+        {--overwrite : also update profiles that already exist (their credentials are kept)}
+        {--yes : do not ask for confirmation; for a scheduled or scripted run}
         {--verify : reconcile what is here against the legacy}';
 
     protected $description = 'Перенести профілі постачальників із легасі (без облікових даних)';
@@ -49,13 +50,13 @@ class SuppliersPresetsImportCommand extends Command
 
         $database = DB::connection()->getDatabaseName();
         $apply = (bool) $this->option('apply');
-        $force = (bool) $this->option('force');
+        $overwrite = (bool) $this->option('overwrite');
 
         $this->line('легасі:   '.$rows->count().' профілів у prokat.shop_stocksync_supplier');
         $this->line('тут:      '.StockSyncSupplier::count().' профілів у '.$database);
         $this->newLine();
 
-        $plan = SupplierPresetImport::run($rows, apply: false, force: $force);
+        $plan = SupplierPresetImport::run($rows, apply: false, force: $overwrite);
         $this->table(
             ['код', 'назва', 'увімкн.', 'джерело', 'вхід', 'брендів', 'що буде'],
             $rows->map(function (object $row) use ($plan) {
@@ -78,7 +79,7 @@ class SuppliersPresetsImportCommand extends Command
 
         $this->line('створити:   '.count($plan['create']).($plan['create'] === [] ? '' : '  ('.implode(', ', $plan['create']).')'));
         $this->line('оновити:    '.count($plan['update']).($plan['update'] === [] ? '' : '  ('.implode(', ', $plan['update']).')'));
-        $this->line('не чіпати:  '.count($plan['keep']).($plan['keep'] === [] ? '' : '  ('.implode(', ', $plan['keep']).')').($force ? '' : '   — без --force наявний профіль лишається як є'));
+        $this->line('не чіпати:  '.count($plan['keep']).($plan['keep'] === [] ? '' : '  ('.implode(', ', $plan['keep']).')').($overwrite ? '' : '   — без --overwrite наявний профіль лишається як є'));
         $this->newLine();
         $this->line('Облікові дані НЕ переносяться: '.implode(', ', LegacySupplierPresetRepository::CREDENTIALS).'.');
         $this->line('Їх вводить людина у формі адмінки; доти профіль із входом «form» на вибірку не піде.');
@@ -98,7 +99,7 @@ class SuppliersPresetsImportCommand extends Command
             return self::FAILURE;
         }
 
-        $done = SupplierPresetImport::run($rows, apply: true, force: $force);
+        $done = SupplierPresetImport::run($rows, apply: true, force: $overwrite);
         $this->info('Записано профілів: '.$done['written'].'  (створено '.count($done['create']).', оновлено '.count($done['update']).')');
 
         return $this->verify($legacy, $rows);

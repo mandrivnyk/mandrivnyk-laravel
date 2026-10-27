@@ -156,7 +156,7 @@ class SupplierPresetsImportTest extends TestCase
         $this->assertSame($before, StockSyncSupplier::orderBy('code')->get()->map->only(['code', 'name', 'sort', 'skip_rows', 'default_quantity'])->all());
     }
 
-    public function test_force_updates_but_keeps_what_the_owner_typed_in(): void
+    public function test_overwrite_updates_but_keeps_what_the_owner_typed_in(): void
     {
         SupplierPresetImport::run($this->legacyRows(), apply: true);
 
@@ -175,7 +175,7 @@ class SupplierPresetsImportTest extends TestCase
         $this->assertSame(3, StockSyncSupplier::count(), 'updated, not duplicated');
 
         $terra->refresh();
-        $this->assertSame(20, $terra->sort, '--force does bring the legacy value back');
+        $this->assertSame(20, $terra->sort, '--overwrite does bring the legacy value back');
         $this->assertSame('the owner typed this', $terra->auth_password, 'and it does NOT erase a password entered by hand');
         $this->assertSame('dealer', $terra->auth_login);
     }

@@ -13,7 +13,7 @@ use App\Modules\Suppliers\Models\StockSyncSupplier;
  *
  * Three habits, all of them the project's own:
  *   - it is a DRY RUN unless told otherwise, like P-489's preview;
- *   - a profile already in the database is NOT touched without `--force`: the owner may have
+ *   - a profile already in the database is NOT touched without `--overwrite`: the owner may have
  *     corrected something by hand, and an import must not wipe that;
  *   - the identity is `code`, which is unique on both sides. There is no `legacy_id` column here
  *     and this card does not add one - the legacy's own key for a profile IS its code.
@@ -103,7 +103,7 @@ class SupplierPresetImport
                 continue;
             }
 
-            // On `--force` the credentials the owner has already typed in are LEFT ALONE: the four
+            // On `--overwrite` the credentials the owner has already typed in are LEFT ALONE: the four
             // columns are dropped from the update, not overwritten with the empty ones above. An
             // import that erased a password the owner had entered by hand would be worse than no
             // import at all.

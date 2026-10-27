@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * P-490: the command that really writes. It names the DATABASE it is about to change and asks, because
- * «відсутність змінної не є наміром» (CLAUDE.md): without an answer, or without `--force`, it writes
+ * «відсутність змінної не є наміром» (CLAUDE.md): without an answer, or without `--yes`, it writes
  * nothing. The plan it applies is the dry run's own (P-489), and it prints the difference between the
  * two - which must be zero.
  */
@@ -19,7 +19,7 @@ class SuppliersSyncApplyCommand extends Command
     protected $signature = 'suppliers:sync:apply
         {supplier : the profile code}
         {--file= : a price list file to use instead of the profile source}
-        {--force : do not ask, for a run by the clock}';
+        {--yes : do not ask for confirmation; for a scheduled or scripted run}';
 
     protected $description = 'Застосувати прайс до каталогу: залишок і ціна (вживаним — лише ціна)';
 
@@ -34,7 +34,7 @@ class SuppliersSyncApplyCommand extends Command
 
         $database = DB::connection()->getDatabaseName();
         $this->warn('Ця команда ЗМІНИТЬ каталог у базі: '.$database);
-        if (! $this->option('force') && ! $this->confirm('Застосувати прайс «'.$supplier->code.'» до цієї бази?', false)) {
+        if (! $this->option('yes') && ! $this->confirm('Застосувати прайс «'.$supplier->code.'» до цієї бази?', false)) {
             $this->line('Нічого не записано. Пробний прогін: php artisan suppliers:sync:preview '.$supplier->code);
 
             return self::FAILURE;
