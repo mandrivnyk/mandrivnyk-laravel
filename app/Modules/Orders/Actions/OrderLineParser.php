@@ -4,6 +4,7 @@ namespace App\Modules\Orders\Actions;
 
 use App\Modules\Orders\Labels\ProductNameLabel;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Pricing\RentalQuote;
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
@@ -41,7 +42,16 @@ final class OrderLineParser
             throw OrderLineRefused::noTariff(ProductNameLabel::of($product));
         }
 
-        return ['product' => $product, 'from' => $from, 'to' => $to, 'quantity' => $quantity, 'quote' => $quote];
+        // P-494: the variant the storefront's visitor chose. It is accepted only when it really is this
+        // product's - another product's id is not a variant of this line, and nothing is guessed.
+        $variant = null;
+        if (($line['variant_id'] ?? null) !== null) {
+            $variant = CatalogueProductVariant::query()
+                ->where('catalogue_product_id', $product->id)
+                ->find((int) $line['variant_id']);
+        }
+
+        return ['product' => $product, 'from' => $from, 'to' => $to, 'quantity' => $quantity, 'quote' => $quote, 'variant' => $variant];
     }
 
     /**

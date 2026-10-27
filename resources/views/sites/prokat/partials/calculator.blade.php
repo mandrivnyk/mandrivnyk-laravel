@@ -78,6 +78,19 @@
         <input type="hidden" name="from" value="">
         <input type="hidden" name="to" value="">
         <input type="hidden" name="quantity" value="1">
+        {{-- P-494: the choice, and ONLY where there is one (RentalVariants::choices). Nothing is pre-chosen:
+             the empty option is what makes the browser ask, and the server refuses the same way without a
+             script. Where every variant reads the same, or none has a label, this block is not printed. --}}
+        @if (($variantChoices ?? []) !== [])
+            <label class="calculator__variant">{{ __('sites.product.choose_variant') }}
+                <select name="variant" required>
+                    <option value="">{{ __('sites.product.choose_variant_empty') }}</option>
+                    @foreach ($variantChoices as $choice)
+                        <option value="{{ $choice['id'] }}">{{ $choice['label'] }}</option>
+                    @endforeach
+                </select>
+            </label>
+        @endif
         <button type="submit" class="btn calculator__submit">{{ __('sites.calculator.submit') }}</button>
     </form>
 </section>

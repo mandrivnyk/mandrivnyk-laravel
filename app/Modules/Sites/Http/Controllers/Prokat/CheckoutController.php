@@ -9,10 +9,10 @@ use App\Modules\Orders\Actions\DeliveryCorrection;
 use App\Modules\Orders\Actions\OrderLineRefused;
 use App\Modules\Orders\Actions\PlaceSiteRequest;
 use App\Modules\Orders\Enums\DeliveryMethod;
+use App\Modules\Orders\Sale\SaleRefused;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Settings\PickupPlace;
 use App\Modules\Sites\Cart\CartPage;
-use App\Modules\Orders\Sale\SaleRefused;
 use App\Modules\Sites\Cart\CartStore;
 use App\Modules\Sites\Cart\SaleCartPage;
 use App\Modules\Sites\Cart\SaleCartStore;
@@ -164,7 +164,9 @@ class CheckoutController extends StorefrontController
             $lines = [];
             foreach ($cartStore->all() as $id => $line) {
                 if (in_array((string) $id, $shown, true)) {
-                    $lines[] = ['product_id' => $line['product'], 'date_from' => $line['from'], 'date_to' => $line['to'], 'quantity' => $line['quantity']];
+                    // P-494: the chosen variant travels to the order, so the request carries the very thing
+                    // the visitor picked instead of being guessed later (P-472).
+                    $lines[] = ['product_id' => $line['product'], 'date_from' => $line['from'], 'date_to' => $line['to'], 'quantity' => $line['quantity'], 'variant_id' => $line['variant'] ?? null];
                 }
             }
 

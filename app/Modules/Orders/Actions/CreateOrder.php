@@ -21,12 +21,12 @@ use App\Modules\Rental\Deposit\DepositRule;
 use App\Modules\Rental\Deposit\ProductDeposit;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\LocationRole;
+use App\Modules\Rental\Enums\VariantCondition;
+use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalBooking;
 use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Rental\Pricing\RentalQuote;
-use App\Modules\Rental\Enums\VariantCondition;
-use App\Modules\Rental\Models\CatalogueProductVariant;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -166,7 +166,9 @@ final class CreateOrder
                 OrderItem::create([
                     'order_id' => $order->id,
                     'catalogue_product_id' => $line['product']->id,
-                    'catalogue_product_variant_id' => null,
+                    // P-494: the variant the visitor chose on the page, when the product had a choice to make.
+                    // A line without one (a manager's line, an old cart) keeps the null it always had.
+                    'catalogue_product_variant_id' => ($line['variant'] ?? null)?->id,
                     'rental_booking_id' => $booking->id,
                     'kind' => OrderItemKind::Rental,
                     'name_snapshot' => OrderLineParser::nameSnapshot($line['product'], $locale),

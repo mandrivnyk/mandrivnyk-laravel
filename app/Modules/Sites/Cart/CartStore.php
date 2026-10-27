@@ -22,20 +22,24 @@ final class CartStore
     public function __construct(private readonly Session $session) {}
 
     /**
-     * @return array<string, array{product: int, from: string, to: string, quantity: int}> by line id, in the order added
+     * @return array<string, array{product: int, from: string, to: string, quantity: int, variant?: int|null}> by line id, in the order added
      */
     public function all(): array
     {
         return (array) $this->session->get(self::KEY, []);
     }
 
-    /** One more line - or, for the same product and the same period, more of the line already there. */
-    public function add(int $product, string $from, string $to, int $quantity): void
+    /**
+     * One more line - or, for the same product, the same period AND the same variant, more of the line
+     * already there. P-494: two sizes of one ski bag are two lines, because they are two different things
+     * to hand over; a line stored before that card has no `variant` key at all and counts as none.
+     */
+    public function add(int $product, string $from, string $to, int $quantity, ?int $variant = null): void
     {
         $lines = $this->all();
 
         foreach ($lines as $id => $line) {
-            if ($line['product'] === $product && $line['from'] === $from && $line['to'] === $to) {
+            if ($line['product'] === $product && $line['from'] === $from && $line['to'] === $to && ($line['variant'] ?? null) === $variant) {
                 $lines[$id]['quantity'] = self::sum($line['quantity'], $quantity);
                 $this->session->put(self::KEY, $lines);
 
@@ -43,7 +47,7 @@ final class CartStore
             }
         }
 
-        $lines[Str::lower(Str::random(12))] = ['product' => $product, 'from' => $from, 'to' => $to, 'quantity' => $quantity];
+        $lines[Str::lower(Str::random(12))] = ['product' => $product, 'from' => $from, 'to' => $to, 'quantity' => $quantity, 'variant' => $variant];
         $this->session->put(self::KEY, $lines);
     }
 

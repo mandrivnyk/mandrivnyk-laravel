@@ -28,6 +28,9 @@
                 <tr class="checkout__line">
                     <td class="checkout__item">
                         <span class="checkout__name">{{ $line['name'] }}</span>
+                        @if ($line['variantLabel'] !== null)
+                            <p class="cart__variant">{{ $line['variantLabel'] }}</p>
+                        @endif
                         <dl class="cart__facts">
                             <dt>{{ __('sites.cart.line_days') }}</dt>
                             <dd>{{ $line['days'] }}</dd>

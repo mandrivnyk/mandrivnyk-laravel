@@ -2,12 +2,14 @@
 
 namespace App\Modules\Sites\Cart;
 
+use App\Modules\Rental\Deposit\ProductDeposit;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Rental\Pricing\RentalQuote;
 use App\Modules\Rental\ShopTime;
 use App\Modules\Sites\Catalogue\CardPrices;
 use App\Modules\Sites\Catalogue\ProductPage;
+use App\Modules\Sites\Catalogue\RentalVariants;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Carbon\CarbonImmutable;
 
@@ -16,7 +18,7 @@ use Carbon\CarbonImmutable;
  *
  * Every number comes from the same two places the product page's calculator reads (P-340): the
  * arithmetic from {@see RentalQuote}, the deposit from {@see CardPrices} - the order's own rule (P-464,
- * {@see \App\Modules\Rental\Deposit\ProductDeposit}), per unit; a line's deposit is that times the quantity, as legacy summed `deposit_price * quantity`.
+ * {@see ProductDeposit}), per unit; a line's deposit is that times the quantity, as legacy summed `deposit_price * quantity`.
  * The period is written by {@see ShopTime::span()} (P-281: one spelling of a pair of dates), in the
  * `year_once` format fixed here - `04.03 — 07.03.2031`: the storefront does not follow the admin's
  * choice of format, whose word forms are Ukrainian. There is no formula here. Money is whole hryvnias.
@@ -78,6 +80,10 @@ final class CartPage
                 // P-493: the cart's item cell says the two dates separately, as production does («Берете»,
                 // «Здаєте»), and each is a whole date. Same formatter, asked for one day: `span` of a day
                 // with itself is that day (ShopTime's own rule), so there is no second way to write a date.
+                // P-494: the variant the visitor chose, and its label by the ONE assembler (P-40). A line
+                // stored before that card has no variant and simply shows no label.
+                'variant' => $line['variant'] ?? null,
+                'variantLabel' => RentalVariants::label($line['variant'] ?? null, $this->locale),
                 'pickup' => ShopTime::span($line['from'], $line['from']),
                 'return' => ShopTime::span($line['to'], $line['to']),
                 'days' => $quote->billedDays,

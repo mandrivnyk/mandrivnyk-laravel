@@ -99,6 +99,8 @@ return [
         'line_days' => 'Количество дней проката',
         'pickup' => 'Берёте',
         'hand_back' => 'Сдаёте',
+        // P-494: the one refusal of a rental line without the variant it needs.
+        'variant_needed' => 'Выберите вариант: у этого товара они разные, и угадывать за вас мы не будем.',
         'to' => 'по',
         'days' => 'Оплачиваемых дней',
         'weekend' => 'Уикенд: цена за 2 суток.',
@@ -192,6 +194,9 @@ return [
         'used' => 'Купить б/у',
     ],
     'product' => [
+        // P-494: the choice on the rental card - the label and the empty option that makes it a question.
+        'choose_variant' => 'Вариант',
+        'choose_variant_empty' => 'Выберите вариант',
         'guide' => 'Полезный гайд',
         'guide_ukrainian' => 'Материал на украинском языке',
         'also_bought' => 'С этим товаром также берут напрокат',

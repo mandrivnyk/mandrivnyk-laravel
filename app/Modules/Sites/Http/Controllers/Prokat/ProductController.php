@@ -7,11 +7,12 @@ use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Sites\Catalogue\CardPrices;
-use App\Modules\Sites\Catalogue\SaleOffers;
-use App\Modules\Sites\Catalogue\DepositLine;
 use App\Modules\Sites\Catalogue\CategoryTrail;
+use App\Modules\Sites\Catalogue\DepositLine;
 use App\Modules\Sites\Catalogue\ProductGuide;
 use App\Modules\Sites\Catalogue\ProductPage;
+use App\Modules\Sites\Catalogue\RentalVariants;
+use App\Modules\Sites\Catalogue\SaleOffers;
 use App\Modules\Sites\Seo\CatalogueJsonLd;
 use App\Modules\Sites\Seo\PageMeta;
 use App\Modules\Sites\Support\RetiredHiddenProductAddresses;
@@ -128,6 +129,8 @@ class ProductController extends CatalogueRecordController
             'calculatorUrl' => StorefrontUrl::catalogue($locale, 'product', $record->slug).'calculate/',
             'cartAddUrl' => StorefrontUrl::path($locale, 'cart').'add/',
             'cartProduct' => $record->slug,
+            // P-494: what this product's renter chooses between, or an empty list when there is nothing to choose.
+            'variantChoices' => RentalVariants::choices($record, $locale),
             // P-507: ONE list of what can be bought - used pieces and new variants together, each with whether it can be
             // bought right now; the rules stay in UsedForSale and NewForSale, and SaleOffers only asks them.
             'offers' => $offers = SaleOffers::of($record, $locale),

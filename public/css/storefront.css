@@ -460,6 +460,9 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
    they never become a table of their own. */
 .cart__item, .checkout__item { min-width: 220px; }
 .cart__name, .checkout__name { font-weight: 600; }
+.cart__variant { margin: 4px 0 0; color: #2f6b3a; font-size: 14px; }
+.calculator__variant { display: block; margin: 0 16px 12px; color: #333333; font-size: 14px; }
+.calculator__variant select { display: block; width: 100%; margin-top: 4px; padding: 8px 10px; font: inherit; border: 1px solid #cbd5c4; border-radius: 8px; background: #ffffff; }
 .cart__facts { margin: 6px 0 0; display: grid; grid-template-columns: max-content max-content; gap: 2px 8px; color: #555555; font-size: 13px; }
 .cart__facts dt::after { content: ':'; }
 .cart__facts dd { margin: 0; color: #222222; white-space: nowrap; }

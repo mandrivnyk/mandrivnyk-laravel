@@ -22,6 +22,10 @@
         <p class="cart__invalid" role="alert">{{ __('sites.cart.check_quantity') }}</p>
     @endif
 
+    @if ($variantNeeded)
+        <p class="cart__invalid" role="alert">{{ __('sites.cart.variant_needed') }}</p>
+    @endif
+
     @if ($notRentable)
         <p class="cart__invalid" role="alert">{{ __('sites.cart.not_rentable') }}</p>
     @endif
@@ -72,6 +76,11 @@
                                 @endif
                                 <span class="cart__name">{{ $line['name'] }}</span>
                             </a>
+                            {{-- P-494: the variant the visitor chose, written by the same code as the product
+                                 page's own list (P-40). A line from before that card has none and prints none. --}}
+                            @if ($line['variantLabel'] !== null)
+                                <p class="cart__variant">{{ $line['variantLabel'] }}</p>
+                            @endif
                             {{-- The facts that used to be three columns. They belong to the thing, so they stand
                                  with it, and the name gets the width back. --}}
                             <dl class="cart__facts">

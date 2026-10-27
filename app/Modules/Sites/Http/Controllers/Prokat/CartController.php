@@ -2,17 +2,18 @@
 
 namespace App\Modules\Sites\Http\Controllers\Prokat;
 
+use App\Modules\Orders\Sale\NewForSale;
+use App\Modules\Orders\Sale\UsedForSale;
+use App\Modules\Rental\Calendar\DateRefused;
 use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
+use App\Modules\Rental\Pricing\TariffFactory;
 use App\Modules\Sites\Cart\CartPage;
-use App\Modules\Orders\Sale\NewForSale;
-use App\Modules\Orders\Sale\UsedForSale;
 use App\Modules\Sites\Cart\CartStore;
 use App\Modules\Sites\Cart\SaleCartPage;
 use App\Modules\Sites\Cart\SaleCartStore;
-use App\Modules\Rental\Calendar\DateRefused;
-use App\Modules\Rental\Pricing\TariffFactory;
+use App\Modules\Sites\Catalogue\RentalVariants;
 use App\Modules\Sites\Support\RentalDates;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Http\RedirectResponse;
@@ -57,6 +58,7 @@ class CartController extends StorefrontController
             'notRentable' => (bool) $request->session()->get('cart_not_rentable', false),
             'quantityInvalid' => (bool) $request->session()->get('cart_quantity_invalid', false),
             'noSuchPiece' => (bool) $request->session()->get('cart_no_such_piece', false),
+            'variantNeeded' => (bool) $request->session()->get('cart_variant_needed', false),
             'datesCorrected' => $request->session()->get('cart_dates_corrected'),
             'datesRefused' => $request->session()->get('cart_dates_refused'),
             'cartUrl' => StorefrontUrl::path(app()->getLocale(), 'cart'),
@@ -110,7 +112,20 @@ class CartController extends StorefrontController
             $request->session()->flash('cart_dates_corrected', $dates['reason']);
         }
 
-        (new CartStore($request->session()))->add($product->id, $dates['from'], $dates['to'], (int) $request->input('quantity'));
+        // P-494: where the new variants differ by their label - size, colour - the visitor picks one, and
+        // the line carries it. Where there is nothing to choose between (one label or none), nothing is
+        // asked and nothing is stored. A variant that is not among this product's choices is not a choice:
+        // we refuse rather than guess, because «Колір: зелений» to someone who gets хакі costs more than
+        // saying nothing (the card's own words).
+        $locale = app()->getLocale();
+        $variant = RentalVariants::chosen($product, $locale, $request->input('variant'));
+        if ($variant === null && RentalVariants::needsChoice($product, $locale)) {
+            $request->session()->flash('cart_variant_needed', true);
+
+            return $this->back($request, false);
+        }
+
+        (new CartStore($request->session()))->add($product->id, $dates['from'], $dates['to'], (int) $request->input('quantity'), $variant);
 
         return $this->back($request, false);
     }
