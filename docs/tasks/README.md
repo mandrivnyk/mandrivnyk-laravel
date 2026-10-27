@@ -513,7 +513,7 @@
 | P-456 | [Таблиця цін на головній](P-456-the-price-table-is-missing-from-the-home-page.md) | porter | done |
 | P-457 | [Плавучий тест у збірці](P-457-the-green-suite-is-not-always-green.md) | porter | review |
 | P-458 | [Хлібні крихти](P-458-the-visitor-cannot-see-where-he-is.md) | porter | done |
-| P-459 | [Порядок блоків картки товару](P-459-the-product-page-is-a-third-specification-table.md) | porter | review |
+| P-459 | [Порядок блоків картки товару](P-459-the-product-page-is-a-third-specification-table.md) | porter | done |
 | P-460 | [Фільтри по характеристиках](P-460-nothing-can-be-filtered-in-a-category.md) | porter | review |
 | P-461 | [Прощення діри в livewire](P-461-a-waiver-that-could-outlive-its-reason.md) | porter | done |
 | P-462 | [Категорія ремонту без зображення](P-462-the-repair-category-was-created-anew.md) | porter | done |
