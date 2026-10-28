@@ -592,6 +592,7 @@
 | P-535 | [Слід про доступи переживає профіль](P-535-the-trace-outlives-the-profile.md) | porter | review |
 | P-536 | [Без дати повернення сторінку не залишають](P-536-without-a-return-date-you-stay.md) | porter | review |
 | P-537 | [Блоки калькулятора не злипаються](P-537-the-calculator-blocks-do-not-stick.md) | porter | review |
+| P-538 | [Одиниця парку називає свій варіант](P-538-a-unit-names-its-variant.md) | porter | todo |
 
 ## Порядок роботи
 
