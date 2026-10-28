@@ -583,6 +583,7 @@
 | P-526 | [Залишок постачальника не стирає магазинний](P-526-the-supplier-number-does-not-eat-the-shop.md) | porter | review |
 | P-527 | [Звірка знає, що належить синхронізації](P-527-the-reconcile-knows-what-the-sync-owns.md) | porter | review |
 | P-528 | [Стиль під воротами](P-528-the-style-comes-under-the-gate.md) | porter | review |
+| P-529 | [Щоденний звіт не червонить воріт](P-529-the-daily-report-turns-up-mid-gate.md) | porter | todo |
 
 ## Порядок роботи
 
