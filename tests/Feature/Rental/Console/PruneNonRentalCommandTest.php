@@ -103,7 +103,7 @@ class PruneNonRentalCommandTest extends TestCase
             'address' => 'Київ, Велика Васильківська 1', 'is_active' => true,
         ]);
         FleetUnit::create([
-            'catalogue_product_id' => $held->id, 'inventory_no' => 'INV-P46', 'size' => 'M',
+            'catalogue_product_id' => $held->id, 'inventory_no' => 'INV-P46',
             'current_location_id' => $location->id, 'status' => FleetUnitStatus::Ready,
             'acquired_at' => now()->toDateString(),
         ]);

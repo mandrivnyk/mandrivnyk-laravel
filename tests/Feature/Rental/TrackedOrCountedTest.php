@@ -43,7 +43,7 @@ class TrackedOrCountedTest extends TestCase
     private function unit(CatalogueProduct $product, string $no, FleetUnitStatus $status = FleetUnitStatus::Ready): FleetUnit
     {
         return FleetUnit::create([
-            'catalogue_product_id' => $product->id, 'inventory_no' => $no, 'size' => null,
+            'catalogue_product_id' => $product->id, 'inventory_no' => $no,
             'current_location_id' => $this->location->id, 'status' => $status, 'acquired_at' => '2024-05-01',
         ]);
     }
@@ -127,7 +127,7 @@ class TrackedOrCountedTest extends TestCase
         $tent = $this->product('tracked', true);
 
         $form = [
-            'inventory_no' => 'X-1', 'size' => null,
+            'inventory_no' => 'X-1',
             'current_location_id' => $this->location->id, 'acquired_at' => '2024-05-01',
         ];
 

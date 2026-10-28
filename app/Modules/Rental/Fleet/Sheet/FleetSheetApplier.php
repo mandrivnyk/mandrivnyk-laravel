@@ -290,7 +290,6 @@ class FleetSheetApplier
                     FleetUnit::query()->create([
                         'catalogue_product_id' => $product->id,
                         'inventory_no' => $no,
-                        'size' => null,
                         'current_location_id' => $locationId,
                         'status' => FleetUnitStatus::Ready,
                         'acquired_at' => null,

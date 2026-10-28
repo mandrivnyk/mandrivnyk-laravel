@@ -75,7 +75,7 @@ class TodayAndOverdueTest extends TestCase
     {
         $booking = $this->booking($from, $to);
         $unit = FleetUnit::create([
-            'catalogue_product_id' => $this->tent->id, 'inventory_no' => 'T-'.(++$this->units), 'size' => null,
+            'catalogue_product_id' => $this->tent->id, 'inventory_no' => 'T-'.(++$this->units),
             'current_location_id' => $this->location->id, 'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01',
         ]);
         app(IssueUnit::class)($booking, $unit, $this->manager);

@@ -243,8 +243,8 @@ N зайвих запитів. `CatalogueProductResource::table()` і `RentalCat
 
 ## Парк
 
-**`fleet_units`** — `id`, `catalogue_product_id`, `inventory_no` (унікальний), `size`,
-`condition_note`, `current_location_id`, `status`, `acquired_at`, `legacy_id`.
+**`fleet_units`** — `id`, `catalogue_product_id`, `inventory_no` (унікальний),
+`catalogue_product_variant_id` (nullable, P-538), `condition_note`, `current_location_id`, `status`, `acquired_at`, `legacy_id`.
 `status` = `ready`, `cleaning`, `recompleting`, `repair`, `written_off` (ADR 0011).
 
 **`fleet_unit_events`** — `id`, `fleet_unit_id`, `actor_id` (nullable), `location_id`, `type`,

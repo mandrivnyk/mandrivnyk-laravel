@@ -13,7 +13,7 @@ use LogicException;
 /**
  * docs/architecture/rental-schema.md, "Парк" (ADR 0011).
  */
-#[Fillable(['catalogue_product_id', 'inventory_no', 'size', 'catalogue_product_variant_id', 'condition_note', 'current_location_id', 'status', 'acquired_at', 'legacy_id'])]
+#[Fillable(['catalogue_product_id', 'inventory_no', 'catalogue_product_variant_id', 'condition_note', 'current_location_id', 'status', 'acquired_at', 'legacy_id'])]
 class FleetUnit extends Model
 {
     protected static function booted(): void

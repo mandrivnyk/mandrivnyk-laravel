@@ -74,7 +74,7 @@ class OccupancyBoardTest extends TestCase
     private function unit(CatalogueProduct $product, string $inventoryNo, FleetUnitStatus $status = FleetUnitStatus::Ready, ?string $note = null): FleetUnit
     {
         return FleetUnit::create([
-            'catalogue_product_id' => $product->id, 'inventory_no' => $inventoryNo, 'size' => null, 'condition_note' => $note,
+            'catalogue_product_id' => $product->id, 'inventory_no' => $inventoryNo, 'condition_note' => $note,
             'current_location_id' => $this->location->id, 'status' => $status, 'acquired_at' => '2024-05-01',
         ]);
     }

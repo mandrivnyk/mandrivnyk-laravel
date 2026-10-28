@@ -88,7 +88,7 @@ class ClientToManagerSeamTest extends DuskTestCase
         CatalogueProductVariant::create(['catalogue_product_id' => $product->id, 'condition' => 'new', 'price' => 9000, 'is_available' => true, 'sort' => 1]);
         CatalogueProductVariant::create(['catalogue_product_id' => $product->id, 'condition' => 'used', 'price' => 3700, 'is_available' => true, 'sort' => 0]);
         $unit = FleetUnit::create([
-            'catalogue_product_id' => $product->id, 'inventory_no' => 'SEAM-1', 'size' => null,
+            'catalogue_product_id' => $product->id, 'inventory_no' => 'SEAM-1',
             'current_location_id' => $location->id, 'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01',
         ]);
 

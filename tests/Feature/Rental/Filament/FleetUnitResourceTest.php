@@ -20,6 +20,7 @@ use App\Modules\Rental\Models\RentalBooking;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesRealOrder;
@@ -63,10 +64,10 @@ class FleetUnitResourceTest extends TestCase
         ]);
     }
 
-    private function unit(CatalogueProduct $product, string $inventoryNo = 'T-1', ?string $size = null): FleetUnit
+    private function unit(CatalogueProduct $product, string $inventoryNo = 'T-1'): FleetUnit
     {
         return FleetUnit::create([
-            'catalogue_product_id' => $product->id, 'inventory_no' => $inventoryNo, 'size' => $size,
+            'catalogue_product_id' => $product->id, 'inventory_no' => $inventoryNo,
             'current_location_id' => $this->location->id, 'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01',
         ]);
     }
@@ -76,7 +77,6 @@ class FleetUnitResourceTest extends TestCase
         return array_merge([
             'catalogue_product_id' => $product->id,
             'inventory_no' => 'T-1',
-            'size' => 'L',
             'current_location_id' => $this->location->id,
             'acquired_at' => '2024-05-01',
         ], $overrides);
@@ -93,7 +93,6 @@ class FleetUnitResourceTest extends TestCase
 
         $unit = FleetUnit::sole();
         $this->assertSame('T-1', $unit->inventory_no);
-        $this->assertSame('L', $unit->size);
         $this->assertSame(FleetUnitStatus::Ready, $unit->status);
         $this->assertSame($this->location->id, $unit->current_location_id);
     }
@@ -120,31 +119,43 @@ class FleetUnitResourceTest extends TestCase
         $this->assertNull($unit->fresh()->acquired_at, 'saving another field does not invent a date');
     }
 
-    public function test_a_unit_without_a_size_is_stored_with_null_not_a_placeholder(): void
+    /**
+     * P-544: the size note duplicated the variant and is gone from the create form, the edit form and the
+     * list; the condition note stays. Real requests, read as text; the third assertion in each pair is the
+     * other direction (the field that must stay is there), so a screen emptied by mistake does not pass.
+     */
+    public function test_the_size_note_is_on_no_screen_and_the_condition_note_is_on_the_forms(): void
     {
-        $product = $this->product();
+        $unit = $this->unit($this->product(), 'T-1');
 
-        Livewire::test(CreateFleetUnit::class)
-            ->fillForm($this->formData($product, ['size' => '']))
-            ->call('create')
-            ->assertHasNoFormErrors();
+        $create = $this->get(FleetUnitResource::getUrl('create'))->assertOk()->getContent();
+        $edit = $this->get(FleetUnitResource::getUrl('edit', ['record' => $unit]))->assertOk()->getContent();
+        $list = $this->get(FleetUnitResource::getUrl('index'))->assertOk()->getContent();
 
-        $this->assertNull(FleetUnit::sole()->size);
+        foreach (['create' => $create, 'edit' => $edit] as $name => $html) {
+            $this->assertStringNotContainsString('Розмір (нотатка обліку)', $html, "{$name}: the size note is gone");
+            $this->assertStringNotContainsString('data.size', $html, "{$name}: no size field in the form state");
+            $this->assertStringContainsString('Примітка про стан', $html, "{$name}: the condition note stays");
+            $this->assertStringContainsString('Варіант', $html, "{$name}: the variant stays");
+        }
+        $this->assertStringNotContainsString('Розмір', $list, 'the list has no size column');
+        $this->assertStringContainsString('Інв. номер', $list);
+        $this->assertStringContainsString('Варіант', $list);
+        $this->assertFalse(Schema::hasColumn('fleet_units', 'size'));
     }
 
     public function test_a_unit_is_edited(): void
     {
         $product = $this->product();
-        $unit = $this->unit($product, 'T-1', 'M');
+        $unit = $this->unit($product, 'T-1');
 
         Livewire::test(EditFleetUnit::class, ['record' => $unit->getKey()])
-            ->fillForm(['inventory_no' => 'T-1B', 'size' => 'XL', 'condition_note' => 'заплатка'])
+            ->fillForm(['inventory_no' => 'T-1B', 'condition_note' => 'заплатка'])
             ->call('save')
             ->assertHasNoFormErrors();
 
         $unit->refresh();
         $this->assertSame('T-1B', $unit->inventory_no);
-        $this->assertSame('XL', $unit->size);
         $this->assertSame('заплатка', $unit->condition_note);
         $this->assertSame(FleetUnitStatus::Ready, $unit->status, 'editing does not touch the status');
         $this->assertSame($product->id, $unit->catalogue_product_id, 'the model is not changed by an edit');
@@ -244,7 +255,7 @@ class FleetUnitResourceTest extends TestCase
         $unit = $this->unit($this->product(), 'T-1');
 
         Livewire::test(EditFleetUnit::class, ['record' => $unit->getKey()])
-            ->fillForm(['size' => 'S'])
+            ->fillForm(['condition_note' => 'S'])
             ->call('save')
             ->assertHasNoFormErrors();
     }
@@ -505,7 +516,7 @@ class FleetUnitResourceTest extends TestCase
         $rows = [];
         foreach (range(1, 55) as $i) {
             $rows[] = [
-                'catalogue_product_id' => $tent->id, 'inventory_no' => sprintf('T-%03d', $i), 'size' => null,
+                'catalogue_product_id' => $tent->id, 'inventory_no' => sprintf('T-%03d', $i),
                 'current_location_id' => $this->location->id, 'status' => 'ready', 'acquired_at' => '2024-05-01',
                 'created_at' => now(), 'updated_at' => now(),
             ];

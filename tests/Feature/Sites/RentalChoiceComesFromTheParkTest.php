@@ -45,7 +45,7 @@ class RentalChoiceComesFromTheParkTest extends TestCase
 
     /**
      * @param  list<string>  $gridLabels  the NEW variants of the product, by index
-     * @param  list<array{0: ?int, 1?: FleetUnitStatus, 2?: ?string}>  $units  [index of the variant the unit names (null = names none), status, size note]
+     * @param  list<array{0: ?int, 1?: FleetUnitStatus}>  $units  [index of the variant the unit names (null = names none), status]
      */
     private function rentable(string $slug, array $gridLabels, array $units): CatalogueProduct
     {
@@ -66,7 +66,7 @@ class RentalChoiceComesFromTheParkTest extends TestCase
         }
         foreach ($units as $n => $unit) {
             FleetUnit::create([
-                'catalogue_product_id' => $product->id, 'inventory_no' => $slug.'-'.$n, 'size' => $unit[2] ?? null,
+                'catalogue_product_id' => $product->id, 'inventory_no' => $slug.'-'.$n,
                 'catalogue_product_variant_id' => $unit[0] === null ? null : $variants[$unit[0]]->id,
                 'current_location_id' => $this->depot->id, 'status' => $unit[1] ?? FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01',
             ]);
@@ -185,9 +185,9 @@ class RentalChoiceComesFromTheParkTest extends TestCase
 
     public function test_an_empty_park_stays_on_the_grid_and_so_does_a_park_that_names_no_variant(): void
     {
-        // No units at all; units that name none (a size note alone says nothing); a written-off unit that names one.
+        // No units at all; units that name none; a written-off unit that names one.
         $a = $this->rentable('p538-empty', ['Колір: а', 'Колір: б'], []);
-        $b = $this->rentable('p538-nolink', ['Колір: а', 'Колір: б'], [[null, FleetUnitStatus::Ready, '42'], [null], [null, FleetUnitStatus::Ready, '  ']]);
+        $b = $this->rentable('p538-nolink', ['Колір: а', 'Колір: б'], [[null, FleetUnitStatus::Ready], [null], [null, FleetUnitStatus::Ready]]);
         $c = $this->rentable('p538-offlinked', ['Колір: а', 'Колір: б'], [[null], [0, FleetUnitStatus::WrittenOff]]);
 
         foreach ([$a, $b, $c] as $product) {
@@ -289,9 +289,9 @@ class RentalChoiceComesFromTheParkTest extends TestCase
         $this->assertStringNotContainsString('береться з парку', $html);
     }
 
-    public function test_the_unit_screen_offers_only_this_products_variants_under_the_storefronts_label_and_still_shows_size(): void
+    public function test_the_unit_screen_offers_only_this_products_variants_under_the_storefronts_label(): void
     {
-        $mine = $this->rentable('p538-screen', ['Колір: а', 'Колір: б'], [[0, FleetUnitStatus::Ready, 'S/M']]);
+        $mine = $this->rentable('p538-screen', ['Колір: а', 'Колір: б'], [[0, FleetUnitStatus::Ready]]);
         $other = $this->rentable('p538-screen-other', ['Колір: чужий'], []);
         // P-541: the list offers used rows only, so this fixture's rows are used ones (the saved link is not narrowed).
         $mine->variants()->update(['condition' => 'used']);
@@ -303,15 +303,14 @@ class RentalChoiceComesFromTheParkTest extends TestCase
         $this->assertSame($mine->variants->pluck('id')->sort()->values()->all(), collect(array_keys($options))->sort()->values()->all());
         $this->assertSame([], FleetUnitResource::variantOptions(0));
 
-        // A real request: the edit screen of the unit opens, shows the size note, and the list shows variant and size.
+        // A real request: the edit screen of the unit opens and the list shows the variant.
         $unit = $mine->fleetUnits->first();
         $this->actingAs($user)->get(FleetUnitResource::getUrl('edit', ['record' => $unit]))->assertOk();
         $this->assertStringNotContainsString('Колір: чужий', $this->actingAs($user)->get(FleetUnitResource::getUrl('edit', ['record' => $unit]))->getContent());
         Livewire::test(EditFleetUnit::class, ['record' => $unit->getRouteKey()])
-            ->assertFormSet(['size' => 'S/M', 'catalogue_product_variant_id' => $unit->catalogue_product_variant_id]);
+            ->assertFormSet(['catalogue_product_variant_id' => $unit->catalogue_product_variant_id]);
 
         $list = $this->actingAs($user)->get(FleetUnitResource::getUrl('index'))->assertOk()->getContent();
-        $this->assertStringContainsString('S/M', $list);
         $this->assertStringContainsString('Колір: а', $list);
     }
 }

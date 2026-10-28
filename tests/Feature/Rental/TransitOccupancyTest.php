@@ -73,7 +73,7 @@ class TransitOccupancyTest extends TestCase
     private function makeUnit(string $no, FleetUnitStatus $status = FleetUnitStatus::Ready): FleetUnit
     {
         return FleetUnit::create([
-            'catalogue_product_id' => $this->tent->id, 'inventory_no' => $no, 'size' => null,
+            'catalogue_product_id' => $this->tent->id, 'inventory_no' => $no,
             'current_location_id' => $this->location->id, 'status' => $status, 'acquired_at' => '2024-05-01',
         ]);
     }
@@ -173,7 +173,7 @@ class TransitOccupancyTest extends TestCase
     {
         $other = CatalogueProduct::create(['slug' => 'tent-b', 'servicing_days' => 1, 'tracks_units' => true]);
         $foreign = FleetUnit::create([
-            'catalogue_product_id' => $other->id, 'inventory_no' => 'B-1', 'size' => null,
+            'catalogue_product_id' => $other->id, 'inventory_no' => 'B-1',
             'current_location_id' => $this->location->id, 'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01',
         ]);
 

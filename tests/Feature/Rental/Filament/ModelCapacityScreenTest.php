@@ -56,7 +56,7 @@ class ModelCapacityScreenTest extends TestCase
     private function unit(CatalogueProduct $product, string $no): FleetUnit
     {
         return FleetUnit::create([
-            'catalogue_product_id' => $product->id, 'inventory_no' => $no, 'size' => null, 'condition_note' => null,
+            'catalogue_product_id' => $product->id, 'inventory_no' => $no, 'condition_note' => null,
             'current_location_id' => $this->location->id, 'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01',
         ]);
     }

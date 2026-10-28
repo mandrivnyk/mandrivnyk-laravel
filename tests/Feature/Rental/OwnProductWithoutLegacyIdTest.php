@@ -331,11 +331,11 @@ class OwnProductWithoutLegacyIdTest extends TestCase
         $own = $this->createOnScreen('hunter-2', 'Hunter 2', $this->category());
 
         Livewire::test(CreateFleetUnit::class)
-            ->fillForm(['catalogue_product_id' => $own->id, 'inventory_no' => 'H2-1', 'size' => null, 'current_location_id' => $this->location->id])
+            ->fillForm(['catalogue_product_id' => $own->id, 'inventory_no' => 'H2-1', 'current_location_id' => $this->location->id])
             ->call('create')
             ->assertHasNoFormErrors();
         Livewire::test(CreateFleetUnit::class)
-            ->fillForm(['catalogue_product_id' => $own->id, 'inventory_no' => 'H2-2', 'size' => null, 'current_location_id' => $this->location->id])
+            ->fillForm(['catalogue_product_id' => $own->id, 'inventory_no' => 'H2-2', 'current_location_id' => $this->location->id])
             ->call('create')
             ->assertHasNoFormErrors();
 

@@ -66,7 +66,7 @@ class FleetModelMapChangeTest extends TestCase
     {
         $loc = Location::query()->first() ?? Location::create(['code' => 'main', 'name' => 'Магазин', 'role' => LocationRole::Customer, 'address' => 'Kyiv', 'is_active' => true]);
         for ($i = 1; $i <= $n; $i++) {
-            FleetUnit::create(['catalogue_product_id' => $p->id, 'inventory_no' => "T{$p->id}-{$i}", 'size' => 'M', 'current_location_id' => $loc->id,
+            FleetUnit::create(['catalogue_product_id' => $p->id, 'inventory_no' => "T{$p->id}-{$i}", 'current_location_id' => $loc->id,
                 'status' => FleetUnitStatus::Ready, 'acquired_at' => '2026-01-01']);
         }
     }

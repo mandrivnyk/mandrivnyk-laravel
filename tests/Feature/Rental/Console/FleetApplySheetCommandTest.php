@@ -89,7 +89,7 @@ class FleetApplySheetCommandTest extends TestCase
         $capacity = $this->product('sarma', 'Прокат намету Sarma 2', ['fleet_capacity' => 5]);
         $counted = $this->product('lamp', 'Лампа Lantern 7', ['fleet_capacity' => 9]);
         $own = $this->product('nishe', 'Прокат намету Nishe 2', ['tracks_units' => true]);
-        FleetUnit::create(['catalogue_product_id' => $own->id, 'inventory_no' => 'N-OWN', 'size' => 'L', 'condition_note' => 'cracked pole',
+        FleetUnit::create(['catalogue_product_id' => $own->id, 'inventory_no' => 'N-OWN', 'condition_note' => 'cracked pole',
             'current_location_id' => $this->location->id, 'status' => FleetUnitStatus::Repair, 'acquired_at' => '2024-05-01']);
 
         $file = $this->tsv([

@@ -123,7 +123,7 @@ class BookingIssuanceResource extends SentenceCaseResource
 
     public static function unitLabel(FleetUnit $unit): string
     {
-        return $unit->inventory_no.($unit->size !== null ? " ({$unit->size})" : '');
+        return $unit->inventory_no;
     }
 
     /** What the issue form says about the free units. With none, it says so and what to do. */

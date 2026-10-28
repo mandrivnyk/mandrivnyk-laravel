@@ -49,7 +49,7 @@ class FleetUnitAcquiredAtNullableMigrationRollbackTest extends TestCase
         $product = CatalogueProduct::firstOrCreate(['slug' => 'p107a-rollback'], ['servicing_days' => 1]);
 
         DB::table('fleet_units')->insert([
-            'catalogue_product_id' => $product->id, 'inventory_no' => $inventoryNo, 'size' => null,
+            'catalogue_product_id' => $product->id, 'inventory_no' => $inventoryNo,
             'current_location_id' => $location->id, 'status' => 'ready', 'acquired_at' => $acquiredAt,
             'created_at' => now(), 'updated_at' => now(),
         ]);

@@ -69,7 +69,6 @@ class CatalogueProductDeletionGuardTest extends TestCase
         FleetUnit::create([
             'catalogue_product_id' => $product->id,
             'inventory_no' => 'INV-'.$product->id,
-            'size' => 'M',
             'current_location_id' => $this->makeLocation()->id,
             'status' => FleetUnitStatus::Ready,
             'acquired_at' => now()->toDateString(),

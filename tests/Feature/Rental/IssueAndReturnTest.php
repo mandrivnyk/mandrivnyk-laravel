@@ -87,7 +87,7 @@ class IssueAndReturnTest extends TestCase
     private function unit(string $no, FleetUnitStatus $status = FleetUnitStatus::Ready, ?CatalogueProduct $product = null): FleetUnit
     {
         return FleetUnit::create([
-            'catalogue_product_id' => ($product ?? $this->tent)->id, 'inventory_no' => $no, 'size' => null,
+            'catalogue_product_id' => ($product ?? $this->tent)->id, 'inventory_no' => $no,
             'current_location_id' => $this->location->id, 'status' => $status, 'acquired_at' => '2024-05-01',
         ]);
     }

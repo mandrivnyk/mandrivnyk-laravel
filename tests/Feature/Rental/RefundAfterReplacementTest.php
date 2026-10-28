@@ -133,7 +133,7 @@ class RefundAfterReplacementTest extends TestCase
     public function test_the_extension_writes_the_journal_too(): void
     {
         $booking = $this->booking();
-        $unit = FleetUnit::create(['catalogue_product_id' => $this->tent->id, 'inventory_no' => 'T-1', 'size' => null, 'current_location_id' => $this->location->id, 'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01']);
+        $unit = FleetUnit::create(['catalogue_product_id' => $this->tent->id, 'inventory_no' => 'T-1', 'current_location_id' => $this->location->id, 'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01']);
         app(IssueUnit::class)($booking, $unit, $this->manager);
 
         app(ExtendBooking::class)($booking->fresh(), '2030-02-15', $this->manager, 'Клієнт подзвонив');
@@ -217,7 +217,7 @@ class RefundAfterReplacementTest extends TestCase
     public function test_an_extension_does_not_open_a_refund(): void
     {
         $booking = $this->booking();
-        $unit = FleetUnit::create(['catalogue_product_id' => $this->tent->id, 'inventory_no' => 'T-1', 'size' => null, 'current_location_id' => $this->location->id, 'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01']);
+        $unit = FleetUnit::create(['catalogue_product_id' => $this->tent->id, 'inventory_no' => 'T-1', 'current_location_id' => $this->location->id, 'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01']);
         app(IssueUnit::class)($booking, $unit, $this->manager);
         app(ExtendBooking::class)($booking->fresh(), '2030-02-15', $this->manager, 'Клієнт подзвонив');
 
@@ -230,7 +230,7 @@ class RefundAfterReplacementTest extends TestCase
     {
         $booking = $this->booking();
         $this->replace($booking, $this->mat);
-        $unit = FleetUnit::create(['catalogue_product_id' => $this->mat->id, 'inventory_no' => 'M-1', 'size' => null, 'current_location_id' => $this->location->id, 'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01']);
+        $unit = FleetUnit::create(['catalogue_product_id' => $this->mat->id, 'inventory_no' => 'M-1', 'current_location_id' => $this->location->id, 'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01']);
         app(IssueUnit::class)($booking->fresh(), $unit, $this->manager);
         app(ExtendBooking::class)($booking->fresh(), '2030-02-16', $this->manager, 'Клієнт подзвонив');
 

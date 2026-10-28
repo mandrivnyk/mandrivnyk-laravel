@@ -132,12 +132,6 @@ class FleetUnitResource extends SentenceCaseResource
                 ->nullable()
                 ->rule(fn ($get) => Rule::exists('catalogue_product_variants', 'id')->where('catalogue_product_id', (int) $get('catalogue_product_id')))
                 ->dehydrateStateUsing(fn ($state): ?int => filled($state) ? (int) $state : null),
-            TextInput::make('size')
-                ->label('Розмір (нотатка обліку)')
-                ->helperText('Лише якщо розмір є. Порожнє поле означає «розміру немає».')
-                ->trim()
-                ->maxLength(255)
-                ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? $state : null),
             Select::make('current_location_id')
                 ->label('Поточне розташування')
                 ->options(fn (): array => Location::query()->orderBy('id')->pluck('name', 'id')->all())
@@ -408,10 +402,6 @@ class FleetUnitResource extends SentenceCaseResource
                     ->state(fn (FleetUnit $record): ?string => static::variantLabelOf($record))
                     ->placeholder('не названо')
                     ->toggleable(),
-                TextColumn::make('size')
-                    ->toggleable()
-                    ->label('Розмір')
-                    ->placeholder('немає'),
                 TextColumn::make('currentLocation.name')
                     ->toggleable()
                     ->label('Розташування'),

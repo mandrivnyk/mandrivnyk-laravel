@@ -59,7 +59,7 @@ class BoardTabsTest extends TestCase
             $p->update(['catalogue_category_id' => $category->id]);
         }
         FleetUnit::create([
-            'catalogue_product_id' => $p->id, 'inventory_no' => strtoupper($slug).'-1', 'size' => null, 'condition_note' => null,
+            'catalogue_product_id' => $p->id, 'inventory_no' => strtoupper($slug).'-1', 'condition_note' => null,
             'current_location_id' => $this->location->id, 'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01',
         ]);
 

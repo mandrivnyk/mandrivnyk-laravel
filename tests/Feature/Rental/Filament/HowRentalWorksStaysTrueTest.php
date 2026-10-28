@@ -118,7 +118,7 @@ class HowRentalWorksStaysTrueTest extends TestCase
         $tariff = RentalTariff::create(['catalogue_product_id' => $tent->id, 'currency' => 'UAH', 'price_next' => 150, 'tier_count' => 1, 'weekend_mode' => null]);
         $tariff->tiers()->create(['day' => 1, 'price' => 500]);
         $unit = FleetUnit::create([
-            'catalogue_product_id' => $tent->id, 'inventory_no' => 'U-1', 'size' => null,
+            'catalogue_product_id' => $tent->id, 'inventory_no' => 'U-1',
             'current_location_id' => $location->id, 'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01',
         ]);
         $booking = RentalBooking::create([

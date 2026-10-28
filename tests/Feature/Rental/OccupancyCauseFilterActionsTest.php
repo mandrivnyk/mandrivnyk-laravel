@@ -77,7 +77,7 @@ class OccupancyCauseFilterActionsTest extends TestCase
     private function unit(string $no): FleetUnit
     {
         return FleetUnit::create([
-            'catalogue_product_id' => $this->tent->id, 'inventory_no' => $no, 'size' => null,
+            'catalogue_product_id' => $this->tent->id, 'inventory_no' => $no,
             'current_location_id' => $this->location->id, 'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01',
         ]);
     }

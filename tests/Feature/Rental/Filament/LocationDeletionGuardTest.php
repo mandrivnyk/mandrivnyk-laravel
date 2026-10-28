@@ -70,7 +70,6 @@ class LocationDeletionGuardTest extends TestCase
         FleetUnit::create([
             'catalogue_product_id' => $this->makeProduct()->id,
             'inventory_no' => 'INV-'.$location->id,
-            'size' => 'M',
             'current_location_id' => $location->id,
             'status' => FleetUnitStatus::Ready,
             'acquired_at' => now()->toDateString(),

@@ -45,7 +45,7 @@ class ShortModelNameTest extends TestCase
         $product = CatalogueProduct::create(['slug' => $slug, 'servicing_days' => 1, 'tracks_units' => true] + $extra);
         CatalogueProductTranslation::create(['catalogue_product_id' => $product->id, 'locale' => 'ru', 'name' => self::FULL]);
         FleetUnit::create([
-            'catalogue_product_id' => $product->id, 'inventory_no' => strtoupper($slug).'-1', 'size' => null,
+            'catalogue_product_id' => $product->id, 'inventory_no' => strtoupper($slug).'-1',
             'current_location_id' => $location->id, 'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01',
         ]);
 

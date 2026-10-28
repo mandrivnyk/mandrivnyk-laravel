@@ -63,7 +63,7 @@ class BoardOrderTest extends TestCase
             DB::table('catalogue_products')->where('id', $p->id)->update(['board_sort' => $boardSort]);
         }
         FleetUnit::create([
-            'catalogue_product_id' => $p->id, 'inventory_no' => 'U'.$p->id, 'size' => null, 'condition_note' => null,
+            'catalogue_product_id' => $p->id, 'inventory_no' => 'U'.$p->id, 'condition_note' => null,
             'current_location_id' => $this->location->id, 'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01',
         ]);
 

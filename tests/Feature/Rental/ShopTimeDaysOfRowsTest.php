@@ -45,7 +45,7 @@ class ShopTimeDaysOfRowsTest extends TestCase
         $tent = CatalogueProduct::create(['slug' => 'tent-a', 'is_rentable' => true, 'servicing_days' => 1, 'tracks_units' => true]);
         $tariff = RentalTariff::create(['catalogue_product_id' => $tent->id, 'currency' => 'UAH', 'price_next' => 150, 'tier_count' => 1, 'weekend_mode' => null]);
         $tariff->tiers()->create(['day' => 1, 'price' => 500]);
-        $unit = FleetUnit::create(['catalogue_product_id' => $tent->id, 'inventory_no' => 'T-1', 'size' => null, 'current_location_id' => $location->id, 'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01']);
+        $unit = FleetUnit::create(['catalogue_product_id' => $tent->id, 'inventory_no' => 'T-1', 'current_location_id' => $location->id, 'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01']);
         $booking = RentalBooking::create([
             'order_id' => $this->realOrderId(), 'catalogue_product_id' => $tent->id, 'quantity' => 1, 'date_from' => '2030-02-10', 'date_to' => '2030-02-13',
             'billed_days' => 3, 'is_weekend' => false, 'unit_price' => 1, 'total_price' => 3, 'status' => BookingStatus::Paid, 'channel' => 'site',

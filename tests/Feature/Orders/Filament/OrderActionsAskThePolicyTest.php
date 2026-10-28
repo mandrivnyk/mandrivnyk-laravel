@@ -114,7 +114,7 @@ class OrderActionsAskThePolicyTest extends TestCase
         $product = CatalogueProduct::query()->firstOrFail();
         $product->update(['tracks_units' => true]);
         $unit = FleetUnit::create([
-            'catalogue_product_id' => $product->id, 'inventory_no' => 'T-1', 'size' => null,
+            'catalogue_product_id' => $product->id, 'inventory_no' => 'T-1',
             'current_location_id' => Location::query()->firstOrFail()->id, 'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01',
         ]);
 

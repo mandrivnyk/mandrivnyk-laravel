@@ -331,7 +331,7 @@ class TermFormatTest extends TestCase
                 $client = \DB::table('clients')->insertGetId(['name' => 'Іван', 'phone' => '+38 (067) 123-45-67', 'phone_key' => '671234567', 'source_site' => 'prokat', 'created_at' => now(), 'updated_at' => now()]);
                 $order = (new CreateOrder)($manager, $client, null, [['product_id' => $tent->id, 'date_from' => '2030-02-05', 'date_to' => '2030-02-08', 'quantity' => 1]])->order;
                 $booking = RentalBooking::where('order_id', $order->id)->sole();
-                $unit = FleetUnit::create(['catalogue_product_id' => $tent->id, 'inventory_no' => "T-$i", 'size' => null, 'current_location_id' => $location->id, 'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01']);
+                $unit = FleetUnit::create(['catalogue_product_id' => $tent->id, 'inventory_no' => "T-$i", 'current_location_id' => $location->id, 'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01']);
                 app(IssueUnit::class)($booking, $unit, $manager);
                 app(ExtendBooking::class)($booking->fresh(), '2030-02-12', $manager, 'Клієнт подзвонив');
                 $notes[$format] = RentalBookingEvent::where('booking_id', $booking->id)->where('note', 'like', 'Продовжено до%')->value('note');

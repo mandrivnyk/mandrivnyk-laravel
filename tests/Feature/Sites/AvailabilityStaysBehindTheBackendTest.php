@@ -91,7 +91,7 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         $tracked = $this->product('guard-tracked');
         $tracked->update(['tracks_units' => true]);
         $unit = FleetUnit::create([
-            'catalogue_product_id' => $tracked->id, 'inventory_no' => self::INVENTORY_NO, 'size' => null,
+            'catalogue_product_id' => $tracked->id, 'inventory_no' => self::INVENTORY_NO,
             'condition_note' => self::NOTE, 'current_location_id' => $depot->id,
             'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01',
         ]);
@@ -203,7 +203,7 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
         $bag = $kitProducts[476];
         $bag->update(['tracks_units' => true]);
         $bagUnit = FleetUnit::create([
-            'catalogue_product_id' => $bag->id, 'inventory_no' => self::KIT_INVENTORY_NO, 'size' => null,
+            'catalogue_product_id' => $bag->id, 'inventory_no' => self::KIT_INVENTORY_NO,
             'condition_note' => self::NOTE, 'current_location_id' => $depot->id,
             'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01',
         ]);

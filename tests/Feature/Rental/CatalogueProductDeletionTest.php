@@ -119,7 +119,6 @@ class CatalogueProductDeletionTest extends TestCase
         FleetUnit::create([
             'catalogue_product_id' => $product->id,
             'inventory_no' => 'INV-001',
-            'size' => 'M',
             'current_location_id' => $location->id,
             'status' => FleetUnitStatus::Ready,
             'acquired_at' => now()->toDateString(),

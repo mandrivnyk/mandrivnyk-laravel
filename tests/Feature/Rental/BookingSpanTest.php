@@ -94,7 +94,7 @@ class BookingSpanTest extends TestCase
         $location = Location::create(['code' => 'main', 'name' => 'Магазин', 'role' => LocationRole::Customer, 'address' => 'Kyiv', 'is_active' => true]);
         $this->actingAs(User::factory()->fullAccess()->create());
         $tent = CatalogueProduct::create(['slug' => 'tent-a', 'servicing_days' => 1, 'tracks_units' => true]);
-        FleetUnit::create(['catalogue_product_id' => $tent->id, 'inventory_no' => 'T-1', 'size' => null, 'current_location_id' => $location->id, 'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01']);
+        FleetUnit::create(['catalogue_product_id' => $tent->id, 'inventory_no' => 'T-1', 'current_location_id' => $location->id, 'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01']);
         $booking = RentalBooking::create([
             'order_id' => $this->realOrderId(), 'catalogue_product_id' => $tent->id, 'quantity' => 1, 'date_from' => '2026-08-20', 'date_to' => '2026-08-29',
             'billed_days' => 1, 'is_weekend' => false, 'unit_price' => 1, 'total_price' => 1, 'status' => BookingStatus::Paid, 'channel' => 'site',

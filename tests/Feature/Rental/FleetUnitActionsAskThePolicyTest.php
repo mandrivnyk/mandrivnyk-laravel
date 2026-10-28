@@ -55,7 +55,7 @@ class FleetUnitActionsAskThePolicyTest extends TestCase
     private function unit(FleetUnitStatus $status): FleetUnit
     {
         return FleetUnit::create([
-            'catalogue_product_id' => $this->tent->id, 'inventory_no' => 'T-1', 'size' => null,
+            'catalogue_product_id' => $this->tent->id, 'inventory_no' => 'T-1',
             'current_location_id' => $this->location->id, 'status' => $status, 'acquired_at' => '2024-05-01',
         ]);
     }

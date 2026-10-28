@@ -87,7 +87,7 @@ class OrderChainWalkTest extends TestCase
             $tariff->tiers()->create(['day' => $day, 'price' => $price]);
         }
         $this->unit = FleetUnit::create([
-            'catalogue_product_id' => $product->id, 'inventory_no' => 'W-1', 'size' => null,
+            'catalogue_product_id' => $product->id, 'inventory_no' => 'W-1',
             'current_location_id' => $location->id, 'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01',
         ]);
 
