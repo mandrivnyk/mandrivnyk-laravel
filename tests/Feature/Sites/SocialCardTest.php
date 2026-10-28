@@ -10,6 +10,7 @@ use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\CatalogueTag;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\TestCase;
 
@@ -387,7 +388,7 @@ class SocialCardTest extends TestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('pages')]
+    #[DataProvider('pages')]
     public function test_every_class_of_page_prints_exactly_one_twitter_image_and_never_an_empty_tag(string $path): void
     {
         $this->category('tents');

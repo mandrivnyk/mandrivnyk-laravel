@@ -2,6 +2,8 @@
 
 namespace App\Modules\Rental\Etl;
 
+use App\Modules\Sites\Parity\KnownAddressGaps;
+
 /**
  * P-460 (the owner's decision of 25.10, looking at the tents filter): "swap the blocks «Кількість місць» and
  * «Кількість входів»". The order of a category's filter groups is DATA - `catalogue_category_filter.sort`, one
@@ -9,7 +11,7 @@ namespace App\Modules\Rental\Etl;
  * by the next import and would redden {@see CategoryFieldsReconciler}, which checks that very order against the
  * legacy.
  *
- * So the divergence is NAMED here, the way {@see \App\Modules\Sites\Parity\KnownAddressGaps} names the ones in the
+ * So the divergence is NAMED here, the way {@see KnownAddressGaps} names the ones in the
  * address parity: the importer applies these swaps after it syncs, and the reconciler compares the legacy's order
  * with the same swaps applied. The reconciliation stays true and green - green because it knows, not because it
  * stopped looking - and a reader sees in one place what we changed on purpose and why.

@@ -2,7 +2,6 @@
 
 namespace App\Modules\Rental\Console\Commands;
 
-use App\Console\Commands\DevGuardedMigrateCommand;
 use App\Modules\Rental\Etl\RepairServiceCategory;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;

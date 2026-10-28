@@ -3,6 +3,8 @@
 namespace App\Modules\Rental\Models;
 
 use App\Models\User;
+use App\Modules\Rental\Actions\ExtendBooking;
+use App\Modules\Rental\Actions\ReplaceBookedGear;
 use App\Modules\Rental\Enums\PriceChangeReason;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -11,7 +13,7 @@ use LogicException;
 
 /**
  * P-196: a fact that a booking's sum changed: was, now, why, by whom, when (ADR 0013). Written by
- * {@see \App\Modules\Rental\Actions\ReplaceBookedGear} and {@see \App\Modules\Rental\Actions\ExtendBooking}.
+ * {@see ReplaceBookedGear} and {@see ExtendBooking}.
  * The ceiling of a refund after a replacement is computed from these rows, never from `total_price`
  * (overwritten) or from a note (rounded text).
  */

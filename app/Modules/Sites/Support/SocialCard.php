@@ -4,6 +4,7 @@ namespace App\Modules\Sites\Support;
 
 use App\Modules\Rental\Images\ImageDerivativeService;
 use App\Modules\Rental\Models\CatalogueCategoryImage;
+use App\Modules\Rental\Models\CatalogueProduct;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -32,9 +33,9 @@ use Illuminate\Support\Facades\Storage;
  * **The product card follows production (P-448).**
  * - `og:title` is the name of the THING, not the page's `<title>`: production prints the product's own `meta_title`
  *   (legacy has 4 ru and 5 uk ones) and, where it is blank, the product's name. We keep that name apart
- *   from the rental name of the page ({@see \App\Modules\Rental\Models\CatalogueProduct::itemName()}, filled from
+ *   from the rental name of the page ({@see CatalogueProduct::itemName()}, filled from
  *   `shop_product.name` and, in uk, `mylang` `name`, which is where the two were already apart in legacy) and take the
- *   title by the same order: {@see \App\Modules\Rental\Models\CatalogueProduct::shareTitle()}. **A product without
+ *   title by the same order: {@see CatalogueProduct::shareTitle()}. **A product without
  *   a plain name** (made by hand, no `legacy_id`: 8 of 198 at 2026-10-24) prints the page's own name - the plain
  *   `name`, without the mask of `<title>` - and never the rental title; that stand-in is ours, production has no such
  *   product. `twitter:title` stays the `<title>`: the theme prints it there, apart from the core. The name is printed

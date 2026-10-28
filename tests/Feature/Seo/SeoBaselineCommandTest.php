@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Seo;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use Tests\TestCase;
@@ -201,7 +202,7 @@ class SeoBaselineCommandTest extends TestCase
             '2026-10-12 20:30:00 UTC' => '2026-10-12',
             '2026-10-12 21:30:00 UTC' => '2026-10-13',
         ] as $utc => $expected) {
-            $this->travelTo(\Carbon\CarbonImmutable::parse($utc));
+            $this->travelTo(CarbonImmutable::parse($utc));
 
             $this->artisan('seo:baseline', ['--url' => self::BASE, '--delay' => 0, '--limit' => 1, '--directory' => $this->outDir])
                 ->assertExitCode(0);

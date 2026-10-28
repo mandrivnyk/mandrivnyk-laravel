@@ -3,34 +3,33 @@
 namespace App\Modules\Rental\Filament\Resources\Bookings;
 
 use App\Filament\Resources\SentenceCaseResource;
+use App\Modules\Orders\Actions\OrderEditRefused;
+use App\Modules\Orders\Filament\OrderFormPresenter;
 use App\Modules\Orders\Numbering\OrderNumber;
 use App\Modules\Rental\Actions\AnswerReplacement;
 use App\Modules\Rental\Actions\CancelBooking;
 use App\Modules\Rental\Actions\CancelIssue;
-use App\Modules\Rental\Exceptions\IssueCancelRefused;
 use App\Modules\Rental\Actions\ConfirmArrival;
 use App\Modules\Rental\Actions\DispatchUnit;
-use App\Modules\Rental\Actions\SendBackUnit;
-use App\Modules\Rental\Enums\OccupancyCause;
-use App\Modules\Rental\Exceptions\TransitRefused;
-use App\Modules\Rental\Actions\OfferReplacement;
-use App\Modules\Rental\Actions\RefundBooking;
 use App\Modules\Rental\Actions\ExtendBooking;
 use App\Modules\Rental\Actions\ExtendedBooking;
 use App\Modules\Rental\Actions\IssueUnit;
+use App\Modules\Rental\Actions\OfferReplacement;
 use App\Modules\Rental\Actions\PinUnit;
 use App\Modules\Rental\Actions\ReceiveBooking;
+use App\Modules\Rental\Actions\RefundBooking;
+use App\Modules\Rental\Actions\SendBackUnit;
 use App\Modules\Rental\Actions\UnpinUnit;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\CancellationKind;
+use App\Modules\Rental\Enums\OccupancyCause;
 use App\Modules\Rental\Enums\OfferAnswer;
 use App\Modules\Rental\Exceptions\BookingNotCancellable;
-use App\Modules\Orders\Actions\OrderEditRefused;
 use App\Modules\Rental\Exceptions\BookingNotExtendable;
+use App\Modules\Rental\Exceptions\IssueCancelRefused;
 use App\Modules\Rental\Exceptions\RefundRefused;
 use App\Modules\Rental\Exceptions\ReplacementRefused;
-use App\Modules\Orders\Filament\OrderFormPresenter;
-use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Exceptions\TransitRefused;
 use App\Modules\Rental\Exceptions\UnitNotPinnable;
 use App\Modules\Rental\Filament\Resources\Bookings\Pages\ListBookingIssuance;
 use App\Modules\Rental\Filament\Resources\FleetUnits\FleetUnitResource;
@@ -39,8 +38,10 @@ use App\Modules\Rental\Fleet\PinReasons;
 use App\Modules\Rental\Fleet\UnitAvailability;
 use App\Modules\Rental\Labels\BookingHistory;
 use App\Modules\Rental\Labels\BookingStatusLabel;
+use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\RentalBooking;
+use App\Modules\Rental\Models\RentalBookingOffer;
 use App\Modules\Rental\ShopTime;
 use App\Providers\Filament\AdminPanelProvider;
 use BackedEnum;
@@ -357,7 +358,7 @@ class BookingIssuanceResource extends SentenceCaseResource
     }
 
     /** The unanswered offer of a booking: one query, made only when an action asks for it, never per row of the list. */
-    private static function openOffer(RentalBooking $booking): ?\App\Modules\Rental\Models\RentalBookingOffer
+    private static function openOffer(RentalBooking $booking): ?RentalBookingOffer
     {
         return $booking->offers()->whereNull('answer')->orderByDesc('id')->first();
     }

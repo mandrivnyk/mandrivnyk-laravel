@@ -5,10 +5,11 @@ namespace Tests\Feature\Console;
 use App\Support\Leftovers\LeftoverReport;
 use App\Support\Leftovers\MariaDbTestDatabases;
 use App\Support\Leftovers\RunEnvironment;
+use App\Support\Leftovers\SystemRunEnvironment;
 use App\Support\Leftovers\TestDatabaseCatalog;
 use Illuminate\Support\Facades\DB;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Illuminate\Support\Facades\Schema;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -133,7 +134,7 @@ class RunsLeftoversCommandTest extends TestCase
         $names = array_keys((new MariaDbTestDatabases)->databases());
         $this->assertContains('mandrivnyk_app_test', $names);
 
-        $this->assertIsArray((new \App\Support\Leftovers\SystemRunEnvironment)->gitStatus());
+        $this->assertIsArray((new SystemRunEnvironment)->gitStatus());
     }
 
     // ---- nothing is deleted by default -----------------------------------------------

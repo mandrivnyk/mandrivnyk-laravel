@@ -4,6 +4,7 @@ namespace App\Modules\Rental\Console\Commands;
 
 use App\Modules\Rental\Fleet\Sheet\FleetModelMap;
 use App\Modules\Rental\Fleet\Sheet\FleetSheetApplier;
+use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\Location;
 use Illuminate\Console\Command;
@@ -84,7 +85,7 @@ class RentalFleetApplySheetCommand extends Command
         }
 
         foreach ($plan['groups'] as $productId => $models) {
-            $empty = trim((string) \App\Modules\Rental\Models\CatalogueProduct::query()->whereKey($productId)->value('short_name')) === '';
+            $empty = trim((string) CatalogueProduct::query()->whereKey($productId)->value('short_name')) === '';
             $this->line(sprintf('SEVERAL MODELS, ONE PRODUCT: product %d <- %s%s', $productId, implode(' + ', $models),
                 $empty ? '  SHORT NAME CONFLICT: not set automatically, the owner sets it on the product card' : ''));
         }
@@ -142,7 +143,7 @@ class RentalFleetApplySheetCommand extends Command
             }
         }
         foreach ($byProduct as $productId => $rows) {
-            $product = \App\Modules\Rental\Models\CatalogueProduct::query()->find($productId);
+            $product = CatalogueProduct::query()->find($productId);
             $units = FleetUnit::query()->where('catalogue_product_id', $productId);
             $count = (clone $units)->count();
             if ($count === 0) {

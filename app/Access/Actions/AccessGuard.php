@@ -6,8 +6,8 @@ use App\Access\AccessRefused;
 use App\Models\Role;
 use App\Models\User;
 use Closure;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 /**

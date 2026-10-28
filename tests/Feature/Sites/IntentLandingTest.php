@@ -2,11 +2,12 @@
 
 namespace Tests\Feature\Sites;
 
-use App\Modules\Seo\Baseline\HtmlPageParser;
 use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueVariantStock;
 use App\Modules\Rental\Models\Location;
+use App\Modules\Rental\Models\RentalShopSetting;
+use App\Modules\Seo\Baseline\HtmlPageParser;
 use App\Modules\Seo\Baseline\Snapshot;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
@@ -111,7 +112,7 @@ class IntentLandingTest extends TestCase
     /** P-388: the phone of a landing is the settings row's; the messengers are not in the table and stay in the config. */
     public function test_the_phone_of_a_landing_is_the_one_in_the_shop_settings(): void
     {
-        \App\Modules\Rental\Models\RentalShopSetting::fetch()->update(['phone' => 'тел. 050 111 22 33']);
+        RentalShopSetting::fetch()->update(['phone' => 'тел. 050 111 22 33']);
 
         $html = html_entity_decode($this->body(self::PAGES['hike'][0]));
 

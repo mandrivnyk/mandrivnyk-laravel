@@ -22,7 +22,7 @@ class PriceCalculatorTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->calculator = new PriceCalculator();
+        $this->calculator = new PriceCalculator;
     }
 
     /**

@@ -5,6 +5,7 @@ namespace Tests\Feature\Deposits;
 use App\Models\User;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Actions\CreateOrder;
+use App\Modules\Orders\Actions\TransitionOrder;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Models\Order;
@@ -76,7 +77,7 @@ class TwoMeaningsOfIssuedTest extends TestCase
     public function test_an_order_with_status_issued_and_nothing_on_hand_reads_unambiguously(): void
     {
         $order = $this->order();
-        (new \App\Modules\Orders\Actions\TransitionOrder)($order, OrderStatus::Issued, $this->manager);
+        (new TransitionOrder)($order, OrderStatus::Issued, $this->manager);
         $order = $order->fresh();
 
         $text = $this->page($order);

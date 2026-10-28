@@ -3,6 +3,7 @@
 namespace Tests\Feature\Sites;
 
 use App\Modules\Seo\Baseline\Snapshot;
+use App\Modules\Sites\Parity\ParityResult;
 use App\Modules\Sites\Parity\SnapshotParity;
 use Tests\TestCase;
 
@@ -46,7 +47,7 @@ class SnapshotParityTypesTest extends TestCase
      * @param  array<string, list<string>>  $expected
      * @param  array<string, list<string>>  $served
      */
-    private function parity(array $expected, array $served, bool $withTypes = true): \App\Modules\Sites\Parity\ParityResult
+    private function parity(array $expected, array $served, bool $withTypes = true): ParityResult
     {
         $fetch = fn (string $path) => ['status' => 200, 'location' => null, 'body' => $this->html($path, $served[$path])];
 
@@ -90,7 +91,7 @@ class SnapshotParityTypesTest extends TestCase
     {
         $result = $this->parity(['/product/tent-one/' => ['Product']], ['/product/tent-one/' => []]);
 
-        $this->assertSame([["Product"], []], $result->mismatches[0]['fields']['json_ld_types']);
+        $this->assertSame([['Product'], []], $result->mismatches[0]['fields']['json_ld_types']);
     }
 
     public function test_an_intent_landing_is_a_compared_kind(): void

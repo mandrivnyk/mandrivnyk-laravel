@@ -4,9 +4,11 @@ namespace Tests\Feature\Rental;
 
 use App\Models\User;
 use App\Modules\Orders\Actions\CreateOrder;
+use App\Modules\Orders\Actions\EditOrder;
+use App\Modules\Orders\Actions\OrderEditRefused;
+use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderItem;
-use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Rental\Actions\AnswerReplacement;
 use App\Modules\Rental\Actions\CancelBooking;
 use App\Modules\Rental\Actions\IssueUnit;
@@ -23,6 +25,7 @@ use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Exceptions\DepositRefused;
 use App\Modules\Rental\Exceptions\ReplacementRefused;
 use App\Modules\Rental\Filament\Resources\Bookings\Pages\ListBookingIssuance;
+use App\Modules\Rental\Fleet\UnitAvailability;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductTranslation;
 use App\Modules\Rental\Models\CatalogueProductVariant;
@@ -37,8 +40,8 @@ use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
-use Tests\TestCase;
 use Tests\Concerns\AssertsNotificationBody;
+use Tests\TestCase;
 
 /**
  * P-187: the client accepted other gear, and the booking becomes a booking of it. The same row, money
@@ -47,7 +50,6 @@ use Tests\Concerns\AssertsNotificationBody;
 class ReplaceBookedGearTest extends TestCase
 {
     use AssertsNotificationBody;
-
     use RefreshDatabase;
 
     private const OLD_TIERS = [1 => 500.40, 2 => 900.60, 3 => 1250.60, 4 => 1500, 5 => 1700];
@@ -176,12 +178,11 @@ class ReplaceBookedGearTest extends TestCase
         $this->assertEqualsWithDelta($before - (float) $booking->total_price + 200.0, (float) DB::table('orders')->where('id', $orderId)->value('total_amount'), 0.001, 'moved by the difference, the extra 70 stays');
     }
 
-
     /** P-199: a real discount on the order, put there the way a manager does (EditOrder, lines untouched). */
     private function discount(RentalBooking $booking, string $amount): void
     {
         $item = OrderItem::where('rental_booking_id', $booking->id)->sole();
-        (new \App\Modules\Orders\Actions\EditOrder)($this->manager, Order::find($booking->order_id), [[
+        (new EditOrder)($this->manager, Order::find($booking->order_id), [[
             'item_id' => $item->id, 'product_id' => $booking->catalogue_product_id,
             'date_from' => $booking->date_from->toDateString(), 'date_to' => $booking->date_to->toDateString(), 'quantity' => $booking->quantity,
         ]], null, null, $amount, 'student');
@@ -234,7 +235,7 @@ class ReplaceBookedGearTest extends TestCase
         $events = DB::table('fleet_unit_events')->where('fleet_unit_id', $unit->id)->orderBy('id')->get();
         $this->assertSame(['pinned', 'unpinned'], $events->pluck('type')->all());
         $this->assertSame($this->manager->id, $events->last()->actor_id);
-        $free = app(\App\Modules\Rental\Fleet\UnitAvailability::class)->freeFor($this->tent->id, CarbonImmutable::parse('2030-02-10'), CarbonImmutable::parse('2030-02-13'));
+        $free = app(UnitAvailability::class)->freeFor($this->tent->id, CarbonImmutable::parse('2030-02-10'), CarbonImmutable::parse('2030-02-13'));
         $this->assertTrue($free->contains('id', $unit->id), 'the unit is free for other bookings again');
     }
 
@@ -401,7 +402,7 @@ class ReplaceBookedGearTest extends TestCase
         $this->accept($booking);
 
         $this->expectException(DepositRefused::class);
-        app(TakeDeposit::class)(\App\Modules\Orders\Models\Order::findOrFail($booking->order_id), DepositKind::Cash, $this->manager, 1000);
+        app(TakeDeposit::class)(Order::findOrFail($booking->order_id), DepositKind::Cash, $this->manager, 1000);
     }
 
     public function test_the_replaced_booking_issues_with_a_unit_of_the_new_model_only(): void
@@ -522,7 +523,7 @@ class ReplaceBookedGearTest extends TestCase
         try {
             $this->accept($booking, $cheap);
             $this->fail('the replacement went through; the order total became '.DB::table('orders')->where('id', $orderId)->value('total_amount'));
-        } catch (\App\Modules\Orders\Actions\OrderEditRefused $e) {
+        } catch (OrderEditRefused $e) {
             $this->assertSame(
                 'Заміна товару в броні: замовлення не може коштувати менше за нуль. Сума була б -1050.6 грн (було 0 грн). Нічого не змінено; зменште знижку, а тоді міняйте.',
                 $e->getMessage(),

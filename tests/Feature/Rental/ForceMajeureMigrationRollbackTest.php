@@ -2,6 +2,10 @@
 
 namespace Tests\Feature\Rental;
 
+use App\Modules\Rental\Enums\LocationRole;
+use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\Location;
+use App\Modules\Rental\Models\RentalBooking;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -43,9 +47,9 @@ class ForceMajeureMigrationRollbackTest extends TestCase
     {
         Artisan::call('migrate');
         $order = $this->realOrderId();
-        $location = \App\Modules\Rental\Models\Location::create(['code' => 'p183', 'name' => 'x', 'role' => \App\Modules\Rental\Enums\LocationRole::Customer, 'address' => 'x', 'is_active' => true]);
-        $product = \App\Modules\Rental\Models\CatalogueProduct::create(['slug' => 'p183-tent', 'servicing_days' => 1, 'tracks_units' => true]);
-        $booking = \App\Modules\Rental\Models\RentalBooking::create([
+        $location = Location::create(['code' => 'p183', 'name' => 'x', 'role' => LocationRole::Customer, 'address' => 'x', 'is_active' => true]);
+        $product = CatalogueProduct::create(['slug' => 'p183-tent', 'servicing_days' => 1, 'tracks_units' => true]);
+        $booking = RentalBooking::create([
             'order_id' => $order, 'catalogue_product_id' => $product->id, 'quantity' => 1, 'date_from' => '2026-10-05', 'date_to' => '2026-10-07',
             'billed_days' => 1, 'is_weekend' => false, 'unit_price' => 1, 'total_price' => 1, 'status' => 'cancelled', 'cancellation_kind' => 'force_majeure',
             'channel' => 'site', 'pickup_location_id' => $location->id, 'return_location_id' => $location->id,

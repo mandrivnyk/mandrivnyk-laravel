@@ -17,6 +17,7 @@ use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Testing\TestResponse;
 use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\Support\Delivery\FakeCarrier;
 use Tests\TestCase;
@@ -167,7 +168,7 @@ class NovaPoshtaSecondNameTest extends TestCase
         $page('')->assertSee('data-np-lang="uk"', false)->assertSee('data-np-cities="/nova-poshta/cities/"', false);
     }
 
-    private function walkAndOpen(string $prefix): \Illuminate\Testing\TestResponse
+    private function walkAndOpen(string $prefix): TestResponse
     {
         $this->flushSession();
         $this->post($this->at($prefix.'/cart/add/'), ['product' => 'np-bag', 'from' => '2031-08-12', 'to' => '2031-08-15', 'quantity' => 1])->assertRedirect();

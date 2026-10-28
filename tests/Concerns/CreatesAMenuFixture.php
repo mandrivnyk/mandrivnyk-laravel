@@ -3,7 +3,6 @@
 namespace Tests\Concerns;
 
 use App\Modules\Content\Models\Blog;
-use App\Modules\Rental\Models\CatalogueCategory;
 
 /**
  * P-451: a small catalogue tree (three levels, one inactive branch, the repair root) and a blog with four posts,

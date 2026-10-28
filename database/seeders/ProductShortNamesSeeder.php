@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -34,8 +35,8 @@ class ProductShortNamesSeeder extends Seeder
         self::apply();
     }
 
-    /** @return \Illuminate\Support\Collection<int, ?string> the stored value per id, for the seven ids that exist */
-    public static function current(): \Illuminate\Support\Collection
+    /** @return Collection<int, ?string> the stored value per id, for the seven ids that exist */
+    public static function current(): Collection
     {
         return DB::table('catalogue_products')->whereIn('id', array_keys(self::NAMES))->pluck('short_name', 'id');
     }

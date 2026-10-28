@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Rental;
 
+use App\Enums\UserRole;
 use App\Models\User;
 use App\Modules\Rental\Actions\ConfirmArrival;
 use App\Modules\Rental\Actions\DispatchUnit;
@@ -451,7 +452,7 @@ class TransitOccupancyTest extends TestCase
 
     public function test_only_the_full_access_role_may_work_the_post_buttons(): void
     {
-        $catalogueOnly = User::factory()->staff()->create(['role' => \App\Enums\UserRole::CatalogueOnly]);
+        $catalogueOnly = User::factory()->staff()->create(['role' => UserRole::CatalogueOnly]);
 
         foreach (['dispatchUnit', 'sendBack', 'confirmArrival'] as $ability) {
             $this->assertTrue($this->manager->can($ability, $this->booking), $ability);

@@ -17,9 +17,9 @@ use App\Modules\Rental\Models\CatalogueVariantTranslation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use LogicException;
+use Tests\Concerns\AssertsNotificationBody;
 use Tests\Concerns\CreatesRealOrder;
 use Tests\TestCase;
-use Tests\Concerns\AssertsNotificationBody;
 
 /**
  * docs/tasks/P-64-create-variant.md: create, edit and delete a variant from
@@ -32,7 +32,6 @@ use Tests\Concerns\AssertsNotificationBody;
 class CatalogueProductVariantEditingTest extends TestCase
 {
     use AssertsNotificationBody;
-
     use CreatesRealOrder;
     use RefreshDatabase;
 

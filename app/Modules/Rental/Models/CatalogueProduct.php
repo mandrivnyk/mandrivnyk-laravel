@@ -2,7 +2,9 @@
 
 namespace App\Modules\Rental\Models;
 
+use App\Modules\Orders\Actions\OrderLineParser;
 use App\Modules\Rental\Enums\VariantCondition;
+use App\Modules\Sites\Support\SocialCard;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -349,8 +351,8 @@ class CatalogueProduct extends Model
      *
      * **`null` when the product has no plain name in either language** (made by hand, without `legacy_id`, or a name
      * legacy leaves blank). This method does not pick a stand-in: the caller names its own, so that the old rental name
-     * is never put in silently - {@see \App\Modules\Sites\Support\SocialCard} falls back to the page's name,
-     * {@see \App\Modules\Orders\Actions\OrderLineParser::itemNameSnapshot()} to the old line name.
+     * is never put in silently - {@see SocialCard} falls back to the page's name,
+     * {@see OrderLineParser::itemNameSnapshot()} to the old line name.
      */
     public function itemName(?string $locale = null): ?string
     {

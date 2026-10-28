@@ -2,10 +2,10 @@
 
 namespace App\Modules\Orders\Filament\Resources\Orders;
 
-use App\Filament\Resources\SentenceCaseResource;
 use App\Enums\OrderCardBlock;
-use App\Enums\OrderItemColumn;
 use App\Enums\OrderCardWidth;
+use App\Enums\OrderItemColumn;
+use App\Filament\Resources\SentenceCaseResource;
 use App\Modules\Customers\Filament\ClientSearch;
 use App\Modules\Customers\Filament\PhoneShape;
 use App\Modules\Customers\Models\Client;
@@ -25,6 +25,7 @@ use App\Modules\Orders\Labels\OrderStatusLabels;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Numbering\OrderNumber;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\ShopTime;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Radio;
@@ -307,7 +308,7 @@ class OrderResource extends SentenceCaseResource
                 // width to the name and the sum. The sort still uses the full value.
                 TextColumn::make('created_at')
                     ->label('Дата')
-                    ->dateTime('d.m.y')->timezone(\App\Modules\Rental\ShopTime::zone())
+                    ->dateTime('d.m.y')->timezone(ShopTime::zone())
                     ->sortable()
                     ->toggleable(),
                 // Phone first: it is the only way a manager recognises a caller

@@ -3,8 +3,8 @@
 namespace App\Modules\Orders\Messaging;
 
 use App\Modules\Rental\Models\RentalShopSetting;
-use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 

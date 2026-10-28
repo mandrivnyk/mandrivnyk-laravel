@@ -7,9 +7,11 @@ use App\Modules\Rental\Etl\ImageImporter;
 use App\Modules\Rental\Etl\LegacyDerivativeSelector;
 use App\Modules\Rental\Etl\LegacyImageDerivativeLocator;
 use App\Modules\Rental\Etl\LegacyImageFileLocator;
+use App\Modules\Rental\Images\GalleryEditor;
 use App\Modules\Rental\Images\ImageDerivativeService;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueImage;
+use App\Modules\Rental\Models\CatalogueImageRemoval;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -650,7 +652,7 @@ class ImageImporterTest extends TestCase
             ->addVariantImageLink(skuId: 900, imageId: 5000);
         $this->importer($source)->import();
 
-        (new \App\Modules\Rental\Images\GalleryEditor(new ImageDerivativeService, 'public'))
+        (new GalleryEditor(new ImageDerivativeService, 'public'))
             ->deleteImage(CatalogueImage::where('legacy_id', 5000)->firstOrFail());
 
         $summary = $this->importer($source)->import();
@@ -676,7 +678,7 @@ class ImageImporterTest extends TestCase
         Storage::fake('public');
         $this->makeProduct(100);
         $this->putLegacyFile(42, 100, 'a.jpg');
-        \App\Modules\Rental\Models\CatalogueImageRemoval::create(['source' => 'category', 'legacy_id' => 42, 'removed_at' => now()]);
+        CatalogueImageRemoval::create(['source' => 'category', 'legacy_id' => 42, 'removed_at' => now()]);
         $source = (new FakeLegacyImageSource)
             ->addImage(id: 42, productId: 100, sort: 0, width: 300, height: 200, size: 1, filename: 'a', originalFilename: 'a.jpg', ext: 'jpg');
 
@@ -693,7 +695,7 @@ class ImageImporterTest extends TestCase
         Storage::fake('public');
         $this->makeProduct(100);
         $this->putLegacyFile(42, 100, 'a.jpg');
-        \App\Modules\Rental\Models\CatalogueImageRemoval::create(['source' => 'product', 'legacy_id' => 42, 'removed_at' => now()]);
+        CatalogueImageRemoval::create(['source' => 'product', 'legacy_id' => 42, 'removed_at' => now()]);
         $source = (new FakeLegacyImageSource)
             ->addImage(id: 42, productId: 100, sort: 0, width: 300, height: 200, size: 1, filename: 'a', originalFilename: 'a.jpg', ext: 'jpg');
 

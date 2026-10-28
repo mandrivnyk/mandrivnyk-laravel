@@ -11,6 +11,7 @@ use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\FleetUnitEvent;
 use App\Modules\Rental\Models\Occupancy;
 use App\Modules\Rental\Models\RentalBooking;
+use App\Modules\Rental\ShopTime;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -54,8 +55,8 @@ final class SendBackUnit
                 'location_id' => $currentUnit->current_location_id,
                 'cause' => OccupancyCause::TransitBack,
                 'booking_id' => $currentBooking->getKey(),
-                'planned_from' => \App\Modules\Rental\ShopTime::dateOf($now),
-                'planned_to' => \App\Modules\Rental\ShopTime::dateOf($now),
+                'planned_from' => ShopTime::dateOf($now),
+                'planned_to' => ShopTime::dateOf($now),
                 'actual_from' => $now,
             ]);
 

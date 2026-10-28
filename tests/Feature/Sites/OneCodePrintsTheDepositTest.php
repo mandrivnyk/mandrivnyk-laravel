@@ -51,7 +51,7 @@ class OneCodePrintsTheDepositTest extends TestCase
                 if (str_contains($line, 'DepositText::') || str_starts_with($trimmed, '//') || str_starts_with($trimmed, '*') || str_starts_with($trimmed, '{{--')) {
                     continue;
                 }
-                if (preg_match('/number_format|money\(/', $line) === 1 || str_contains($line, "sites.calculator.or")) {
+                if (preg_match('/number_format|money\(/', $line) === 1 || str_contains($line, 'sites.calculator.or')) {
                     $offenders[] = $name.':'.($i + 1).' '.trim($line);
                 }
             }

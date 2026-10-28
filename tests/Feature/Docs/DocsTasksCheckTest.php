@@ -2,10 +2,12 @@
 
 namespace Tests\Feature\Docs;
 
+use App\Support\Docs\OwnerCheckList;
 use App\Support\Docs\TaskBoardWriter;
 use App\Support\Docs\TaskChecker;
 use App\Support\Docs\TaskTemplate;
 use Illuminate\Support\Facades\Artisan;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -1036,7 +1038,7 @@ class DocsTasksCheckTest extends TestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('emptySections')]
+    #[DataProvider('emptySections')]
     public function test_rule_21_an_empty_section_is_the_same_defect_as_a_missing_one(string $section): void
     {
         $this->makeFourthReview(withOwnerCheck: true, section: $section);
@@ -1055,7 +1057,7 @@ class DocsTasksCheckTest extends TestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('notASection')]
+    #[DataProvider('notASection')]
     public function test_rule_21_only_the_second_level_heading_counts(string $section): void
     {
         $this->makeFourthReview(withOwnerCheck: true, section: $section);
@@ -1619,18 +1621,18 @@ class DocsTasksCheckTest extends TestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('whereKeys')]
+    #[DataProvider('whereKeys')]
     public function test_owner_list_group_keys_come_from_the_where_text(string $where, array $expected): void
     {
-        $this->assertSame($expected, \App\Support\Docs\OwnerCheckList::keys($where));
+        $this->assertSame($expected, OwnerCheckList::keys($where));
     }
 
     public function test_owner_list_takes_where_and_what_verbatim_and_stops_where_at_the_next_label(): void
     {
         $section = "**Де:** меню «А»,\nдругий рядок `/admin/a`.\n\n**Що:**\n\n- пункт один\n- пункт **два**\n\n**Чого не доведено:** х\n";
 
-        $this->assertSame("**Де:** меню «А»,\nдругий рядок `/admin/a`.", \App\Support\Docs\OwnerCheckList::where($section));
-        $this->assertSame("**Що:**\n\n- пункт один\n- пункт **два**\n\n**Чого не доведено:** х", \App\Support\Docs\OwnerCheckList::what($section));
+        $this->assertSame("**Де:** меню «А»,\nдругий рядок `/admin/a`.", OwnerCheckList::where($section));
+        $this->assertSame("**Що:**\n\n- пункт один\n- пункт **два**\n\n**Чого не доведено:** х", OwnerCheckList::what($section));
     }
 
     public function test_owner_list_is_written_with_write_groups_by_place_and_is_identical_on_a_second_run(): void

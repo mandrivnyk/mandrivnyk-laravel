@@ -4,12 +4,13 @@ namespace Tests\Feature\Support;
 
 use App\Filament\Pages\Journal;
 use App\Models\User;
-use App\Modules\Rental\Models\RentalTariff;
 use App\Modules\Orders\Filament\OrderFormDates;
+use App\Modules\Rental\Models\RentalTariff;
 use App\Support\DateInput;
 use Filament\Forms\Components\DatePicker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Finder\Finder;
 use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\TestCase;
@@ -143,11 +144,13 @@ class DateInputRuleTest extends TestCase
                 if ($c === '/' && $next === '/') {
                     $end = strpos($js, "\n", $i);
                     $i = $end === false ? $length : $end;
+
                     continue;
                 }
                 if ($c === '/' && $next === '*') {
                     $end = strpos($js, '*/', $i + 2);
                     $i = $end === false ? $length : $end + 2;
+
                     continue;
                 }
                 if ($c === "'" || $c === '"' || $c === '`') {
@@ -157,6 +160,7 @@ class DateInputRuleTest extends TestCase
                     }
                     $body .= substr($js, $start, $i - $start + 1);
                     $i++;
+
                     continue;
                 }
                 $depth += $c === '(' ? 1 : ($c === ')' ? -1 : 0);
@@ -193,7 +197,7 @@ class DateInputRuleTest extends TestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('clickHandlerShapes')]
+    #[DataProvider('clickHandlerShapes')]
     public function test_the_guard_judges_the_contract_and_not_the_spelling(string $js, bool $seen): void
     {
         $this->assertSame($seen, self::opensThePickerOnTheHook($js));

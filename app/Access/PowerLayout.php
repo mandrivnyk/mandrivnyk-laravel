@@ -4,13 +4,13 @@ namespace App\Access;
 
 use App\Filament\Pages\Development;
 use App\Filament\Pages\HowItIsBuilt;
-use App\Filament\Pages\NewProjectInstruction;
 use App\Filament\Pages\Journal;
+use App\Filament\Pages\NewProjectInstruction;
 use App\Filament\Resources\Roles\RoleResource;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
-use App\Modules\Delivery\Filament\Pages\NovaPoshtaDirectoryScreen;
 use App\Modules\Customers\Policies\ClientPolicy;
+use App\Modules\Delivery\Filament\Pages\NovaPoshtaDirectoryScreen;
 use App\Modules\Orders\Policies\OrderPolicy;
 use App\Modules\Orders\Policies\OrderStatusLabelPolicy;
 use App\Modules\Rental\Filament\Pages\FleetModelMapScreen;
@@ -20,10 +20,10 @@ use App\Modules\Rental\Filament\Pages\OccupancyBoard;
 use App\Modules\Rental\Filament\Pages\ShopSettings;
 use App\Modules\Rental\Filament\Resources\BoardGroups\BoardGroupResource;
 use App\Modules\Rental\Filament\Resources\BoardMarks\BoardMarkResource;
-use App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\StockSyncSupplierResource;
 use App\Modules\Rental\Policies\DepositPolicy;
 use App\Modules\Rental\Policies\FleetUnitPolicy;
 use App\Modules\Rental\Policies\RentalBookingPolicy;
+use App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\StockSyncSupplierResource;
 
 /**
  * P-248 / ADR 0031: where every ability and every screen lives. Each item is under exactly one

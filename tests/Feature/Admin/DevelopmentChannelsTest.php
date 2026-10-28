@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\User;
+use App\Modules\Orders\Messaging\MailChannel;
 use App\Support\Docs\OutwardChannels;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -150,7 +151,7 @@ class DevelopmentChannelsTest extends TestCase
         file_put_contents($dir.'/Modules/X/Listed.php', "<?php\nclass Listed { function k() { return config('services.telegram.token'); } }\n");
 
         try {
-            $found = OutwardChannels::unlisted($dir, [\App\Modules\Orders\Messaging\MailChannel::class, 'App\\Modules\\X\\PushChannel']);
+            $found = OutwardChannels::unlisted($dir, [MailChannel::class, 'App\\Modules\\X\\PushChannel']);
         } finally {
             foreach (glob($dir.'/Modules/X/*') as $f) {
                 unlink($f);

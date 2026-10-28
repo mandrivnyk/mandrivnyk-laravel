@@ -10,6 +10,7 @@ use App\Modules\Orders\Enums\DiscountReason;
 use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderStatus;
+use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\EditOrder as EditOrderPage;
 use App\Modules\Orders\Models\Order;
@@ -25,8 +26,8 @@ use App\Modules\Rental\Pricing\PriceCalculator;
 use App\Modules\Rental\Pricing\Tariff;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
-use Tests\TestCase;
 use Tests\Concerns\AssertsNotificationBody;
+use Tests\TestCase;
 
 /**
  * docs/tasks/P-132-edit-order.md, the screen: access and the "why read-only"
@@ -36,7 +37,6 @@ use Tests\Concerns\AssertsNotificationBody;
 class EditOrderScreenTest extends TestCase
 {
     use AssertsNotificationBody;
-
     use RefreshDatabase;
 
     private const TIERS = [1 => 500.40, 2 => 900.60, 3 => 1250.60, 4 => 1500, 5 => 1700];
@@ -368,7 +368,7 @@ class EditOrderScreenTest extends TestCase
             ->fillForm(['discount_amount' => 50, 'discount_reason' => 'student'])
             ->call('save');
 
-        $this->assertNotificationBody('Замовлення '.$order->number.' (провізорний) збережено', 'Сума: '.\App\Modules\Orders\Filament\OrderCardPresenter::money($order->fresh()->total_amount));
+        $this->assertNotificationBody('Замовлення '.$order->number.' (провізорний) збережено', 'Сума: '.OrderCardPresenter::money($order->fresh()->total_amount));
     }
 
     /** P-243: the title of the saved notice names the order by the number the screen writes everywhere. */

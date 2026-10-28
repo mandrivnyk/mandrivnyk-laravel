@@ -5,6 +5,8 @@ namespace Tests\Feature\Rental;
 use App\Models\User;
 use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
+use App\Modules\Orders\Models\Order;
+use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Rental\Actions\AnswerReplacement;
 use App\Modules\Rental\Actions\CancelBooking;
 use App\Modules\Rental\Actions\IssueUnit;
@@ -19,6 +21,7 @@ use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Enums\OfferAnswer;
 use App\Modules\Rental\Exceptions\BookingNotCancellable;
+use App\Modules\Rental\Exceptions\DepositRefused;
 use App\Modules\Rental\Exceptions\RefundRefused;
 use App\Modules\Rental\Filament\Resources\Bookings\Pages\ListBookingIssuance;
 use App\Modules\Rental\Models\CatalogueProduct;
@@ -30,8 +33,8 @@ use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use LogicException;
 use Livewire\Livewire;
+use LogicException;
 use Tests\Concerns\CreatesRealOrder;
 use Tests\TestCase;
 
@@ -361,12 +364,12 @@ class ForceMajeureTest extends TestCase
     public function test_a_cancellable_booking_cannot_have_a_deposit_behind_it_by_construction(): void
     {
         $booking = $this->booking();
-        $order = \App\Modules\Orders\Models\Order::findOrFail($this->orderId);
+        $order = Order::findOrFail($this->orderId);
 
         try {
             app(TakeDeposit::class)($order, DepositKind::Cash, $this->manager, 1000);
             $this->fail('a deposit was taken before the issue');
-        } catch (\App\Modules\Rental\Exceptions\DepositRefused) {
+        } catch (DepositRefused) {
         }
         $this->assertSame(0, DB::table('deposits')->count());
 
@@ -460,7 +463,7 @@ class ForceMajeureTest extends TestCase
         $refused = 0;
         foreach ([OrderEventType::OfferMade, OrderEventType::OfferAccepted, OrderEventType::OfferDeclined, OrderEventType::MoneyRefunded] as $type) {
             try {
-                \App\Modules\Orders\Models\OrderEvent::create(['order_id' => $this->orderId, 'type' => $type, 'actor_id' => null, 'occurred_at' => now()]);
+                OrderEvent::create(['order_id' => $this->orderId, 'type' => $type, 'actor_id' => null, 'occurred_at' => now()]);
                 $this->fail($type->value.' saved without a person');
             } catch (LogicException) {
                 $refused++;

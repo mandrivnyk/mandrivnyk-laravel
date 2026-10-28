@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Sites;
 
+use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueCollection;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
@@ -43,7 +44,7 @@ class AThingThatIsSoldShowsItsPriceNotADepositTest extends TestCase
             $tariff->tiers()->create(['day' => $day, 'price' => 100 * $day]);
         }
         CatalogueProductVariant::create(['catalogue_product_id' => $product->id, 'condition' => 'new', 'price' => 2000, 'is_available' => true, 'sort' => 0]);
-        \App\Modules\Rental\Models\CatalogueCategory::where('slug', 'cat')->first()->products()->attach($product->id, ['sort' => 1]);
+        CatalogueCategory::where('slug', 'cat')->first()->products()->attach($product->id, ['sort' => 1]);
         $promo = CatalogueCollection::query()->first();
         $promo->entries()->create(['catalogue_product_id' => $product->id, 'sort' => 1, 'legacy_id' => 'promo:2']);
 

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\User;
+use App\Support\Docs\RepoLinks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -113,9 +114,9 @@ class DevelopmentRepoLinksTest extends TestCase
     {
         config(['development.repo_url' => 'https://github.com/acme/repo']);
 
-        $this->assertNull(\App\Support\Docs\RepoLinks::file('/tmp/elsewhere/A-01.md'));
-        $this->assertNull(\App\Support\Docs\RepoLinks::file('docs/../.env'));
-        $this->assertNull(\App\Support\Docs\RepoLinks::commit('not a hash"><script>'));
+        $this->assertNull(RepoLinks::file('/tmp/elsewhere/A-01.md'));
+        $this->assertNull(RepoLinks::file('docs/../.env'));
+        $this->assertNull(RepoLinks::commit('not a hash"><script>'));
     }
 
     public function test_the_screen_makes_no_network_request_to_build_links(): void

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Orders;
 
+use App\Modules\Customers\Models\Client;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -53,7 +54,7 @@ class OrderChannelNullableMigrationRollbackTest extends TestCase
     public function test_rollback_refuses_while_an_order_has_no_channel_and_changes_nothing(): void
     {
         Artisan::call('migrate');
-        $client = \App\Modules\Customers\Models\Client::create(['name' => 'p221-rb', 'phone' => '+380500000221', 'phone_key' => '500000221', 'source_site' => 'prokat']);
+        $client = Client::create(['name' => 'p221-rb', 'phone' => '+380500000221', 'phone_key' => '500000221', 'source_site' => 'prokat']);
         DB::table('orders')->insert([
             'customer_id' => $client->id, 'site' => 'prokat', 'status' => 'processing', 'channel' => null, 'currency' => 'UAH',
             'total_amount' => 0, 'discount_amount' => 0, 'shipping_amount' => 0, 'created_at' => now(), 'updated_at' => now(),
@@ -74,7 +75,7 @@ class OrderChannelNullableMigrationRollbackTest extends TestCase
     public function test_an_imported_order_keeps_its_channel_through_down_and_up(): void
     {
         Artisan::call('migrate');
-        $client = \App\Modules\Customers\Models\Client::create(['name' => 'p221-rb', 'phone' => '+380500000221', 'phone_key' => '500000221', 'source_site' => 'prokat']);
+        $client = Client::create(['name' => 'p221-rb', 'phone' => '+380500000221', 'phone_key' => '500000221', 'source_site' => 'prokat']);
         $id = DB::table('orders')->insertGetId([
             'customer_id' => $client->id, 'site' => 'prokat', 'status' => 'processing', 'channel' => 'phone', 'currency' => 'UAH',
             'total_amount' => 0, 'discount_amount' => 0, 'shipping_amount' => 0, 'legacy_id' => 9900221, 'created_at' => now(), 'updated_at' => now(),

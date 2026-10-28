@@ -10,6 +10,7 @@ use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Rental\Etl\ReconciliationReport;
 use App\Modules\Rental\Models\Location;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -304,7 +305,7 @@ class OrderReconciler
      * is caught by the count of events, by `missingEvents()` and by the check
      * of events without `legacy_id` and without an author.
      */
-    private function migratedOrders(): \Illuminate\Database\Query\Builder
+    private function migratedOrders(): Builder
     {
         return DB::table('orders')->whereNotNull('orders.legacy_id');
     }
@@ -314,18 +315,18 @@ class OrderReconciler
         return fn ($q) => $q->select('mo.id')->from('orders as mo')->whereNotNull('mo.legacy_id');
     }
 
-    private function migratedItems(): \Illuminate\Database\Query\Builder
+    private function migratedItems(): Builder
     {
         return DB::table('order_items')->whereIn('order_items.order_id', $this->migratedOrderIds());
     }
 
-    private function migratedEvents(): \Illuminate\Database\Query\Builder
+    private function migratedEvents(): Builder
     {
         return $this->migratedOrderEventsAnyOrigin()->whereNotNull('order_events.legacy_id');
     }
 
     /** Every event of a migrated order, ours included: only for the check that looks for the importer's lost `legacy_id`. */
-    private function migratedOrderEventsAnyOrigin(): \Illuminate\Database\Query\Builder
+    private function migratedOrderEventsAnyOrigin(): Builder
     {
         return DB::table('order_events')->whereIn('order_events.order_id', $this->migratedOrderIds());
     }

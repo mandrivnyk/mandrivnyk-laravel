@@ -18,6 +18,7 @@ use App\Modules\Rental\Models\RentalBooking;
 use DOMDocument;
 use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Tests\TestCase;
 
 /**
@@ -133,7 +134,7 @@ class OrderItemTotalsTest extends TestCase
 
     public function test_a_line_without_a_prepayment_figure_is_counted_not_added_as_nought(): void
     {
-        $lines = function (?string ...$totals): \Illuminate\Support\Collection {
+        $lines = function (?string ...$totals): Collection {
             return collect($totals)->map(fn ($t) => (new OrderItem(['quantity' => 1, 'total_price' => $t]))->setRelation('rentalBooking', null));
         };
 

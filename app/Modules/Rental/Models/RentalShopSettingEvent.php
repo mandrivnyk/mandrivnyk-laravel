@@ -3,6 +3,7 @@
 namespace App\Modules\Rental\Models;
 
 use App\Models\User;
+use App\Modules\Rental\Settings\ShopSettingsJournal;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,7 +12,7 @@ use LogicException;
 /**
  * P-277 / ADR 0013: one line of the journal of the rental settings. History: a line is neither
  * corrected nor erased (as the order journal, P-220); the next line is the correction. Written
- * only by {@see \App\Modules\Rental\Settings\ShopSettingsJournal}.
+ * only by {@see ShopSettingsJournal}.
  */
 #[Fillable(['actor_id', 'field', 'occurred_at', 'note'])]
 class RentalShopSettingEvent extends Model

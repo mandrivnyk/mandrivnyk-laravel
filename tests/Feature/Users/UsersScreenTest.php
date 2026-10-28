@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Users;
 
-use App\Access\Actions\AssignRole;
+use App\Access\AccessRefused;
 use App\Access\Actions\CreateRole;
 use App\Access\Actions\CreateUser;
 use App\Access\Power;
@@ -10,9 +10,11 @@ use App\Access\PowerLayout;
 use App\Filament\Resources\Users\Pages\CreateUserPage;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\UserResource;
-use App\Models\Role;
 use App\Models\User;
+use App\Modules\Rental\Models\CurrentShopSetting;
 use Filament\Notifications\Notification;
+use Filament\Panel;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -61,7 +63,7 @@ class UsersScreenTest extends TestCase
         return Notification::make()->danger()->title('Не вдалося')->body($words)->persistent();
     }
 
-    private function panel(): \Filament\Panel
+    private function panel(): Panel
     {
         return filament()->getPanel('admin');
     }
@@ -144,7 +146,7 @@ class UsersScreenTest extends TestCase
     private function queriesOnTheList(): int
     {
         DB::flushQueryLog();
-        app(\App\Modules\Rental\Models\CurrentShopSetting::class)->forget(); // P-286: every measured request asks for the grid, as a request of its own does
+        app(CurrentShopSetting::class)->forget(); // P-286: every measured request asks for the grid, as a request of its own does
         DB::enableQueryLog();
         $this->get(UserResource::getUrl('index'))->assertOk()->assertSee('Користувачі');
         $count = count(DB::getQueryLog());
@@ -199,7 +201,7 @@ class UsersScreenTest extends TestCase
 
     public function test_a_lesser_actor_creates_nobody(): void
     {
-        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        $this->expectException(AuthorizationException::class);
         (new CreateUser)($this->manager(), 'Хтось', 'x@example.test', self::PASSWORD);
     }
 
@@ -405,7 +407,7 @@ class UsersScreenTest extends TestCase
         try {
             $user->delete();
             $this->fail('a user was deleted');
-        } catch (\App\Access\AccessRefused $e) {
+        } catch (AccessRefused $e) {
             $this->assertSame('Користувача не видаляють: він записаний автором у журналах. Доступ відкликають.', $e->getMessage());
         }
         $this->assertTrue(User::query()->whereKey($user->id)->exists());

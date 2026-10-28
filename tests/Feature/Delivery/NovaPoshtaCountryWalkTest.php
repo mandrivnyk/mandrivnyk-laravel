@@ -117,7 +117,7 @@ class NovaPoshtaCountryWalkTest extends TestCase
 
     public function test_the_dry_run_on_the_same_country_says_111_pages_after_one_call(): void
     {
-                $this->carrierGives(FakeCarrier::generating(self::TOTAL, fn (int $i): array => $this->row($i)));
+        $this->carrierGives(FakeCarrier::generating(self::TOTAL, fn (int $i): array => $this->row($i)));
 
         $this->assertSame(0, Artisan::call('nova-poshta:load', ['--dry-run' => true]));
 

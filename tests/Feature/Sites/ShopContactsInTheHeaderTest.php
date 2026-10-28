@@ -3,8 +3,10 @@
 namespace Tests\Feature\Sites;
 
 use App\Modules\Content\Models\Blog;
-use App\Modules\Customers\Models\CustomerAccount;
 use App\Modules\Content\Models\StaticPage;
+use App\Modules\Customers\Models\Client;
+use App\Modules\Customers\Models\CustomerAccount;
+use App\Modules\Orders\Models\Order;
 use App\Modules\Rental\Models\CatalogueTag;
 use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Rental\Models\RentalTariff;
@@ -123,9 +125,9 @@ class ShopContactsInTheHeaderTest extends TestCase
             'sites.prokat.account.order' => ['/account/orders/777/', function () {
                 $account = CustomerAccount::create(['name' => 'Власник', 'email' => 'owner@example.test', 'password' => 'secret-of-the-buyer']);
                 $account->markEmailAsVerified();
-                $client = \App\Modules\Customers\Models\Client::create(['name' => 'Власник', 'phone' => '0501112233', 'phone_key' => '501112233', 'source_site' => 'prokat']);
+                $client = Client::create(['name' => 'Власник', 'phone' => '0501112233', 'phone_key' => '501112233', 'source_site' => 'prokat']);
                 $account->clients()->attach($client->id);
-                $order = new \App\Modules\Orders\Models\Order(['site' => 'prokat', 'customer_id' => $client->id, 'status' => 'paid', 'channel' => 'site', 'currency' => 'UAH',
+                $order = new Order(['site' => 'prokat', 'customer_id' => $client->id, 'status' => 'paid', 'channel' => 'site', 'currency' => 'UAH',
                     'total_amount' => 100, 'discount_amount' => 0, 'shipping_amount' => 0]);
                 $order->id = 777;
                 $order->save();

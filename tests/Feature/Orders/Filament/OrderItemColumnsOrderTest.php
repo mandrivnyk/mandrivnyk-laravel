@@ -9,6 +9,7 @@ use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
+use App\Modules\Orders\Filament\Resources\Orders\Pages\ListOrders;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderItem;
@@ -387,7 +388,7 @@ class OrderItemColumnsOrderTest extends TestCase
         $order = $this->twoLines();
         $user = $this->user('deposit,prepay,weekend,term,sum,price,quantity,name');
 
-        $html = Livewire::actingAs($user)->test(\App\Modules\Orders\Filament\Resources\Orders\Pages\ListOrders::class)->call('selectOrder', $order->getKey())->html();
+        $html = Livewire::actingAs($user)->test(ListOrders::class)->call('selectOrder', $order->getKey())->html();
 
         $this->assertMatchesRegularExpression('/fi-orders-thumb-head"><\/th>\s*(<!--.*?-->)?\s*<th>Застава<\/th>\s*<th class="fi-orders-num">30%<\/th>/s', $html);
         $this->assertStringNotContainsString('data-items-column-head', $html);

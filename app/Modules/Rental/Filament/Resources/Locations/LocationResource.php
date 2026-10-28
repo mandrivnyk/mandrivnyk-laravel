@@ -9,6 +9,7 @@ use App\Modules\Rental\Filament\Resources\Locations\Pages\CreateLocation;
 use App\Modules\Rental\Filament\Resources\Locations\Pages\EditLocation;
 use App\Modules\Rental\Filament\Resources\Locations\Pages\ListLocations;
 use App\Modules\Rental\Models\Location;
+use App\Modules\Rental\ShopTime;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -108,12 +109,12 @@ class LocationResource extends SentenceCaseResource
                     ->toggleable(),
                 TextColumn::make('created_at')
                     ->label('Створено')
-                    ->dateTime()->timezone(\App\Modules\Rental\ShopTime::zone())
+                    ->dateTime()->timezone(ShopTime::zone())
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updated_at')
                     ->label('Оновлено')
-                    ->dateTime()->timezone(\App\Modules\Rental\ShopTime::zone())
+                    ->dateTime()->timezone(ShopTime::zone())
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])

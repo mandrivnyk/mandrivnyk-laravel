@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Rental;
 
-use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueImage;
 use App\Modules\Rental\Models\CatalogueProduct;

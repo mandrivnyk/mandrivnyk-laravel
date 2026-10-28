@@ -8,13 +8,14 @@ use App\Modules\Customers\Models\Client;
 use App\Modules\Customers\Models\ClientLegacyLink;
 use App\Modules\Orders\Actions\CreateOrder;
 use App\Modules\Orders\Actions\LeaveOrderNote;
-use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Etl\OrderImporter;
 use App\Modules\Orders\Etl\OrderReconciler;
+use App\Modules\Orders\Models\Order;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\MakesDepositFixtures;
 use Tests\Support\Orders\FakeLegacyOrderSource;
 use Tests\TestCase;
@@ -167,7 +168,7 @@ class OrderReconcilerOwnRowsTest extends TestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('divergences')]
+    #[DataProvider('divergences')]
     public function test_a_divergence_in_a_migrated_row_is_still_red_with_own_orders_present(\Closure $break, string $label): void
     {
         $this->addOwnOrders();

@@ -18,7 +18,7 @@ class DepositResolverTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->resolver = new DepositResolver();
+        $this->resolver = new DepositResolver;
     }
 
     public function test_explicit_deposit_overrides_the_fallback_price(): void

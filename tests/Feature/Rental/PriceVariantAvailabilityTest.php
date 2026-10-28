@@ -9,8 +9,8 @@ use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\RentalShopSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\Concerns\MakesDepositFixtures;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\MakesDepositFixtures;
 use Tests\TestCase;
 
 /**

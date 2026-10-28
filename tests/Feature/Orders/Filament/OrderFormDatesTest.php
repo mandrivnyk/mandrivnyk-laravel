@@ -19,10 +19,11 @@ use App\Modules\Rental\Models\RentalBooking;
 use App\Modules\Rental\Models\RentalTariff;
 use App\Modules\Rental\Pricing\PriceCalculator;
 use App\Modules\Rental\Pricing\Tariff;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
-use Tests\TestCase;
 use Tests\Concerns\AssertsNotificationBody;
+use Tests\TestCase;
 
 /**
  * docs/tasks/P-148-order-lines-dates.md: one pair of dates over the lines of an
@@ -35,7 +36,6 @@ use Tests\Concerns\AssertsNotificationBody;
 class OrderFormDatesTest extends TestCase
 {
     use AssertsNotificationBody;
-
     use RefreshDatabase;
 
     private const TIERS = [1 => 500.40, 2 => 900.60, 3 => 1250.60, 4 => 1500, 5 => 1700];
@@ -153,7 +153,7 @@ class OrderFormDatesTest extends TestCase
     public function test_the_pick_up_date_is_the_shop_date_on_both_sides_of_kyiv_midnight(): void
     {
         foreach (['2026-10-12 20:30:00 UTC' => '2026-10-12', '2026-10-12 21:30:00 UTC' => '2026-10-13'] as $utc => $expected) {
-            $this->travelTo(\Carbon\CarbonImmutable::parse($utc));
+            $this->travelTo(CarbonImmutable::parse($utc));
 
             Livewire::test(CreateOrderPage::class)->assertFormSet(['shared_from' => $expected]);
 

@@ -124,8 +124,8 @@ class OrderDepositTest extends TestCase
         $this->assertSame('2 000 грн', $card['custom']['amount']);
         $this->assertSame('6 300 грн', $card['full'], 'what the rule would give stays beside it');
         $this->assertNull($this->card($plain)['custom']);
-        $this->assertNotNull(\App\Modules\Orders\Filament\OrderDepositPresenter::listMark($custom->fresh()));
-        $this->assertNull(\App\Modules\Orders\Filament\OrderDepositPresenter::listMark($plain->fresh()));
+        $this->assertNotNull(OrderDepositPresenter::listMark($custom->fresh()));
+        $this->assertNull(OrderDepositPresenter::listMark($plain->fresh()));
     }
 
     public function test_an_individual_deposit_needs_both_a_figure_and_a_text_and_zero_is_a_figure(): void

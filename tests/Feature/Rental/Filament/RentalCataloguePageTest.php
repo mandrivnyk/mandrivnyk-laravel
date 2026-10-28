@@ -12,9 +12,11 @@ use App\Modules\Rental\Models\CatalogueProductTranslation;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use Filament\Notifications\Notification;
 use Filament\Support\Enums\Width;
+use Filament\Tables\Columns\TextColumn;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -226,7 +228,7 @@ class RentalCataloguePageTest extends TestCase
     {
         $queries = 0;
 
-        \Illuminate\Support\Facades\DB::listen(function () use (&$queries) {
+        DB::listen(function () use (&$queries) {
             $queries++;
         });
 
@@ -360,12 +362,12 @@ class RentalCataloguePageTest extends TestCase
             ->assertTableColumnStateSet('price', null, $p['unpricedUsed']);
     }
 
-    private function listComponent(): \Livewire\Features\SupportTesting\Testable
+    private function listComponent(): Testable
     {
         return Livewire::test(RentalCatalogue::class);
     }
 
-    private function sortedList(string $direction): \Livewire\Features\SupportTesting\Testable
+    private function sortedList(string $direction): Testable
     {
         return $this->listComponent()->sortTable('price', $direction);
     }
@@ -417,7 +419,7 @@ class RentalCataloguePageTest extends TestCase
             'RentalCatalogue must not override the panel width'
         );
 
-        $this->actingAs(\App\Models\User::factory()->staff()->create())
+        $this->actingAs(User::factory()->staff()->create())
             ->get(RentalCatalogue::getUrl())
             ->assertOk()
             ->assertSee('fi-width-'.Width::Full->value, false);
@@ -435,12 +437,12 @@ class RentalCataloguePageTest extends TestCase
         Livewire::test(RentalCatalogue::class)
             ->assertTableColumnExists(
                 'slug',
-                fn (\Filament\Tables\Columns\TextColumn $column): bool => $column->isToggleable()
+                fn (TextColumn $column): bool => $column->isToggleable()
                     && $column->isToggledHiddenByDefault()
             )
             ->assertTableColumnExists(
                 'legacy_id',
-                fn (\Filament\Tables\Columns\TextColumn $column): bool => $column->isToggleable()
+                fn (TextColumn $column): bool => $column->isToggleable()
                     && $column->isToggledHiddenByDefault()
             );
     }

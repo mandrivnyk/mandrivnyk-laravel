@@ -6,6 +6,7 @@ use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Models\CatalogueAttribute;
 use App\Modules\Rental\Models\CatalogueAttributeValue;
 use App\Modules\Rental\Models\CatalogueProduct;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
 /**
@@ -226,7 +227,7 @@ class AttributesBlockPresenter
     }
 
     /**
-     * @param  Collection<int, \Illuminate\Database\Eloquent\Model>  $translations
+     * @param  Collection<int, Model>  $translations
      * @param  list<string>  $order
      */
     private static function name(Collection $translations, string $code, array $order): string

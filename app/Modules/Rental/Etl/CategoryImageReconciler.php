@@ -4,6 +4,7 @@ namespace App\Modules\Rental\Etl;
 
 use App\Modules\Rental\Enums\ImageSource;
 use App\Modules\Rental\Images\ImageDerivativeService;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -86,7 +87,7 @@ class CategoryImageReconciler
      * fails on a real loss. A row that is traced but still present is not
      * "removed".
      *
-     * @return \Illuminate\Support\Collection<int, true> legacy id => true
+     * @return Collection<int, true> legacy id => true
      */
     private function deliberatelyRemoved($withFile)
     {
@@ -128,9 +129,9 @@ class CategoryImageReconciler
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, object>  $withFile
-     * @param  \Illuminate\Support\Collection<int, array>  $resolutions
-     * @param  \Illuminate\Support\Collection<int, object>  $appByLegacyId
+     * @param  Collection<int, object>  $withFile
+     * @param  Collection<int, array>  $resolutions
+     * @param  Collection<int, object>  $appByLegacyId
      */
     private function checkRows(ReconciliationReport $report, $withFile, $resolutions, $appByLegacyId): void
     {

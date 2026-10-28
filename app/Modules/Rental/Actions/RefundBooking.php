@@ -14,6 +14,7 @@ use App\Modules\Rental\Exceptions\RefundRefused;
 use App\Modules\Rental\Models\RentalBooking;
 use App\Modules\Rental\Models\RentalBookingPriceChange;
 use App\Modules\Rental\Models\RentalBookingRefund;
+use App\Modules\Rental\ShopTime;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -138,7 +139,7 @@ final class RefundBooking
                 $last = $earlier->last();
                 throw RefundRefused::looksLikeRepeat(
                     $earlier->count(),
-                    \App\Modules\Rental\ShopTime::format($last->refunded_at),
+                    ShopTime::format($last->refunded_at),
                     number_format((float) $last->amount, 0, '.', ' '),
                     $last->refundedBy?->name,
                     $money($leftCents),

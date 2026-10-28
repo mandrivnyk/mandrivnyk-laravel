@@ -7,21 +7,26 @@ use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Actions\CreateOrder;
 use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
+use App\Modules\Orders\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
+use App\Modules\Rental\Actions\ReturnDeposit;
 use App\Modules\Rental\Actions\TakeDeposit;
 use App\Modules\Rental\Enums\DepositKind;
 use App\Modules\Rental\Enums\DepositStatus;
 use App\Modules\Rental\Enums\FleetUnitStatus;
+use App\Modules\Rental\Exceptions\DepositRefused;
 use App\Modules\Rental\Filament\Resources\Deposits\DepositResource;
 use App\Modules\Rental\Filament\Resources\Deposits\Pages\ListDeposits;
 use App\Modules\Rental\Models\Deposit;
 use App\Modules\Rental\Models\FleetUnit;
+use Filament\Notifications\Notification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use Tests\Concerns\AssertsNotificationBody;
 use Tests\Concerns\MakesDepositFixtures;
 use Tests\TestCase;
-use Tests\Concerns\AssertsNotificationBody;
 
 /**
  * P-168: the order card's deposit block and the list of deposits on hand. The main path goes over
@@ -31,7 +36,6 @@ use Tests\Concerns\AssertsNotificationBody;
 class DepositScreenTest extends TestCase
 {
     use AssertsNotificationBody;
-
     use MakesDepositFixtures;
     use RefreshDatabase;
 
@@ -135,10 +139,10 @@ class DepositScreenTest extends TestCase
         $this->assertContains('notificationsSent', array_column($response->json('components.0.effects.dispatches'), 'name'));
 
         // The wording itself: the HTTP response carries only the event, the text is in the session.
-        \Livewire\Livewire::test(\App\Modules\Orders\Filament\Resources\Orders\Pages\ViewOrder::class, ['record' => $order->id])
+        Livewire::test(ViewOrder::class, ['record' => $order->id])
             ->callAction('takeDeposit', ['kind' => 'cash', 'amount' => 3800])
-            ->assertNotified(\Filament\Notifications\Notification::make()->danger()->title('Заставу не взято')
-                ->body(\App\Modules\Rental\Exceptions\DepositRefused::beforeIssue()->getMessage())->persistent());
+            ->assertNotified(Notification::make()->danger()->title('Заставу не взято')
+                ->body(DepositRefused::beforeIssue()->getMessage())->persistent());
         $this->assertSame(0, Deposit::count());
     }
 
@@ -188,7 +192,7 @@ class DepositScreenTest extends TestCase
         $b = (new TakeDeposit)($this->order('Другий Клієнт', 1000), DepositKind::Transfer, $this->manager, 1000);
         (new TakeDeposit)($this->order('Третій Клієнт'), DepositKind::Document, $this->manager, null, 'Паспорт');
         $closed = (new TakeDeposit)($this->order('Закритий Клієнт'), DepositKind::Cash, $this->manager, 777);
-        (new \App\Modules\Rental\Actions\ReturnDeposit)($closed, $this->manager);
+        (new ReturnDeposit)($closed, $this->manager);
         $this->actingAs($this->manager);
 
         $html = $this->get(DepositResource::getUrl('index'))->assertOk()->getContent();
@@ -260,18 +264,18 @@ class DepositScreenTest extends TestCase
     {
         $this->actingAs($this->manager);
         $one = $this->order();
-        (new \App\Modules\Rental\Actions\ReturnDeposit)((new TakeDeposit)($one, DepositKind::Cash, $this->manager, 100), User::factory()->fullAccess()->create());
+        (new ReturnDeposit)((new TakeDeposit)($one, DepositKind::Cash, $this->manager, 100), User::factory()->fullAccess()->create());
         $three = $this->order();
         foreach ([100, 200, 300] as $sum) {
-            (new \App\Modules\Rental\Actions\ReturnDeposit)((new TakeDeposit)($three, DepositKind::Cash, $this->manager, $sum), User::factory()->fullAccess()->create());
+            (new ReturnDeposit)((new TakeDeposit)($three, DepositKind::Cash, $this->manager, $sum), User::factory()->fullAccess()->create());
         }
 
         $count = function (Order $order): int {
-            \Illuminate\Support\Facades\DB::flushQueryLog();
-            \Illuminate\Support\Facades\DB::enableQueryLog();
+            DB::flushQueryLog();
+            DB::enableQueryLog();
             $this->get($this->viewUrl($order))->assertOk();
-            $n = count(\Illuminate\Support\Facades\DB::getQueryLog());
-            \Illuminate\Support\Facades\DB::disableQueryLog();
+            $n = count(DB::getQueryLog());
+            DB::disableQueryLog();
 
             return $n;
         };
@@ -286,8 +290,8 @@ class DepositScreenTest extends TestCase
         $order = $this->order();
         $deposit = (new TakeDeposit)($order, DepositKind::Cash, $this->manager, 3800);
         $this->actingAs($this->manager);
-        $page = Livewire::test(\App\Modules\Orders\Filament\Resources\Orders\Pages\ViewOrder::class, ['record' => $order->id]);
-        (new \App\Modules\Rental\Actions\ReturnDeposit)($deposit, $this->manager);
+        $page = Livewire::test(ViewOrder::class, ['record' => $order->id]);
+        (new ReturnDeposit)($deposit, $this->manager);
 
         $page->callAction('returnDeposit', [], ['deposit' => $deposit->id]);
         $this->assertNotificationBody('Заставу не повернуто', 'Заставу вже закрито або ще не взято', 'лише ту, що на руках');

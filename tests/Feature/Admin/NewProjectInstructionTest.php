@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Support\Project\NewProjectGuide;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -300,7 +301,7 @@ class NewProjectInstructionTest extends TestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('sources')]
+    #[DataProvider('sources')]
     public function test_a_live_figure_equals_its_source(string $key, \Closure $independent): void
     {
         $html = $this->html();

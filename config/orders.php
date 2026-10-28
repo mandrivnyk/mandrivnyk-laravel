@@ -1,5 +1,8 @@
 <?php
 
+use App\Modules\Orders\Messaging\MailChannel;
+use App\Modules\Orders\Messaging\TelegramChannel;
+
 return [
 
     /*
@@ -8,8 +11,8 @@ return [
     | A third channel is a class and a line here. SMS is deliberately not among them.
     */
     'channels' => [
-        App\Modules\Orders\Messaging\MailChannel::class,
-        App\Modules\Orders\Messaging\TelegramChannel::class,
+        MailChannel::class,
+        TelegramChannel::class,
     ],
 
 ];

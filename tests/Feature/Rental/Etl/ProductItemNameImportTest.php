@@ -80,7 +80,7 @@ class ProductItemNameImportTest extends TestCase
         $this->assertNull($this->tr(3, 'uk'));
     }
 
-    public function test_the_item_name_reaches_itemName_in_the_pages_language_then_the_other(): void
+    public function test_the_item_name_reaches_item_name_in_the_pages_language_then_the_other(): void
     {
         (new CatalogueImporter($this->fixture()))->import();
 

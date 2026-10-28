@@ -2,6 +2,7 @@
 
 namespace Tests\Browser;
 
+use App\Models\User;
 use App\Modules\Customers\Models\CustomerAccount;
 use App\Modules\Customers\Notifications\VerifyAccountEmail;
 use Illuminate\Support\Facades\Password;
@@ -98,7 +99,7 @@ class CustomerAccountJourneyTest extends DuskTestCase
 
     public function test_the_russian_pages_and_staff_cannot_sign_in_on_the_storefront(): void
     {
-        \App\Models\User::factory()->fullAccess()->create(['email' => 'staff@example.com', 'password' => 'staff-pass-123']);
+        User::factory()->fullAccess()->create(['email' => 'staff@example.com', 'password' => 'staff-pass-123']);
 
         $this->browse(function (Browser $browser) {
             $browser->visit($this->at('/ru/account/login/'))

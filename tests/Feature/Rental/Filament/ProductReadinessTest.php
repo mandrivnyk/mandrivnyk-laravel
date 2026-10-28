@@ -14,6 +14,7 @@ use App\Modules\Rental\Filament\Support\ProductReadinessColumn;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductTranslation;
 use App\Modules\Rental\Models\CatalogueProductVariant;
+use App\Modules\Rental\Models\CurrentShopSetting;
 use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Rental\Models\RentalTariff;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -128,7 +129,7 @@ class ProductReadinessTest extends TestCase
         }
         $count = function (string $url): int {
             DB::flushQueryLog();
-            app(\App\Modules\Rental\Models\CurrentShopSetting::class)->forget(); // P-286: every measured request asks for the grid, as a request of its own does
+            app(CurrentShopSetting::class)->forget(); // P-286: every measured request asks for the grid, as a request of its own does
             DB::enableQueryLog();
             $this->get($url)->assertOk();
 

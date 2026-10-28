@@ -2,8 +2,8 @@
 
 namespace App\Modules\Rental\Filament\Resources\BoardGroups;
 
-use App\Filament\Resources\SentenceCaseResource;
 use App\Access\PowerLayout;
+use App\Filament\Resources\SentenceCaseResource;
 use App\Modules\Rental\Availability\OccupancyGrid;
 use App\Modules\Rental\Filament\Resources\BoardGroups\Pages\BoardModelOrder;
 use App\Modules\Rental\Filament\Resources\BoardGroups\Pages\CreateBoardGroup;

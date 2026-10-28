@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderStatus;
+use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Modules\Orders\Models\Order;
@@ -147,7 +148,7 @@ class OrderCardSpansTest extends TestCase
         foreach (['order', 'client', 'items', 'deposit', 'delivery', 'events'] as $block) {
             $this->assertSame(1, substr_count($html, 'data-card-span-button="'.$block.'"'), $block);
         }
-        $this->assertMatchesRegularExpression('/title="Розтягнути блок «Позиції» на всю ширину'.preg_quote(e(\App\Modules\Orders\Filament\OrderCardPresenter::WIDE_BLOCK_HINT), '/').'"[^>]*data-card-span-button="items"/', $html, 'a narrowed block offers to widen');
+        $this->assertMatchesRegularExpression('/title="Розтягнути блок «Позиції» на всю ширину'.preg_quote(e(OrderCardPresenter::WIDE_BLOCK_HINT), '/').'"[^>]*data-card-span-button="items"/', $html, 'a narrowed block offers to widen');
         $this->assertMatchesRegularExpression('/title="Звузити блок «Замовлення» до половини ширини"[^>]*data-card-span-button="order"/', $html, 'a block on the whole row offers to narrow');
     }
 
@@ -164,7 +165,7 @@ class OrderCardSpansTest extends TestCase
             $this->assertSame(1, substr_count($html, 'data-card-span-note'), 'one note on the page');
             $this->assertMatchesRegularExpression('/data-card-span-note="items"/', $html);
             $this->assertSame(1, substr_count($html, 'data-card-span-button="items"'), 'the button stays');
-            $this->assertStringContainsString(e(\App\Modules\Orders\Filament\OrderCardPresenter::FORCED_WIDE_NOTE), $html, 'the words come from PHP');
+            $this->assertStringContainsString(e(OrderCardPresenter::FORCED_WIDE_NOTE), $html, 'the words come from PHP');
             $this->assertSame(1, substr_count($html, 'data-card-needs-wide'), 'the note does not add a second mark');
         }
     }

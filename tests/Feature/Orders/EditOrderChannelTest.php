@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Actions\ChannelCorrection;
 use App\Modules\Orders\Actions\CreateOrder;
+use App\Modules\Orders\Actions\EditedOrder;
 use App\Modules\Orders\Actions\EditOrder;
 use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderEventType;
@@ -21,6 +22,7 @@ use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalBooking;
 use App\Modules\Rental\Models\RentalTariff;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -65,7 +67,7 @@ class EditOrderChannelTest extends TestCase
         ])->all();
     }
 
-    private function setChannel(Order $order, ?OrderChannel $to): \App\Modules\Orders\Actions\EditedOrder
+    private function setChannel(Order $order, ?OrderChannel $to): EditedOrder
     {
         return (new EditOrder)($this->manager, $order, $this->lines($order), channel: new ChannelCorrection($to));
     }
@@ -196,7 +198,7 @@ class EditOrderChannelTest extends TestCase
     {
         $order = $this->ours(OrderChannel::Phone);
 
-        \Livewire\Livewire::actingAs($this->manager)
+        Livewire::actingAs($this->manager)
             ->test(\App\Modules\Orders\Filament\Resources\Orders\Pages\EditOrder::class, ['record' => $order->id])
             ->assertFormSet(['channel' => 'phone'])
             ->fillForm(['channel' => null])

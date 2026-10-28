@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Gate;
 final class PowerMenu
 {
     /**
-     * @param  array<string, list<string>>|null  $homes the layout to read; the real one when null (a test passes its own)
+     * @param  array<string, list<string>>|null  $homes  the layout to read; the real one when null (a test passes its own)
      * @return list<string> menu words of the screens the power opens, in the menu's own order; empty when it opens none
      */
     public static function screensOf(Power $power, ?array $homes = null): array
@@ -57,7 +57,7 @@ final class PowerMenu
     }
 
     /**
-     * @param  list<string>  $screens screen classes
+     * @param  list<string>  $screens  screen classes
      * @return list<string> labels, ordered by the menu sort and then by name, each once
      */
     private static function inMenuOrder(array $screens): array

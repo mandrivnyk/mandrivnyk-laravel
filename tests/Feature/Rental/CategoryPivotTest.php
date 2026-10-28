@@ -4,6 +4,7 @@ namespace Tests\Feature\Rental;
 
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use RuntimeException;
 use Tests\TestCase;
@@ -123,7 +124,7 @@ class CategoryPivotTest extends TestCase
 
         $product->categories()->attach($category->id, ['sort' => 0]);
 
-        $this->expectException(\Illuminate\Database\QueryException::class);
+        $this->expectException(QueryException::class);
 
         $product->categories()->attach($category->id, ['sort' => 1]);
     }

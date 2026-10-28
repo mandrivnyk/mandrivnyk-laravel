@@ -4,6 +4,7 @@ namespace App\Modules\Orders\Policies;
 
 use App\Access\PowerLayout;
 use App\Models\User;
+use App\Modules\Orders\Actions\EditOrder;
 use App\Modules\Orders\Models\Order;
 
 /**
@@ -41,7 +42,7 @@ class OrderPolicy
     /**
      * P-132: correcting an order is the same trust as taking one. Whether this
      * order may be corrected (imported ones may not, P-85/ADR 0029) is
-     * {@see \App\Modules\Orders\Actions\EditOrder}'s rule, not the role's.
+     * {@see EditOrder}'s rule, not the role's.
      */
     public function update(User $user, Order $order): bool
     {

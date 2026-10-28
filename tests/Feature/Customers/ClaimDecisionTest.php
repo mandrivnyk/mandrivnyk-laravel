@@ -12,7 +12,9 @@ use App\Modules\Customers\Filament\Resources\Clients\ClientResource;
 use App\Modules\Customers\Filament\Resources\Clients\Pages\ClaimsAwaiting;
 use App\Modules\Customers\Models\AccountClaim;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
 use Tests\Concerns\BuildsPhoneGroups;
 use Tests\Concerns\CreatesStorefrontRecords;
@@ -201,7 +203,7 @@ class ClaimDecisionTest extends TestCase
         [$anna] = $this->differentPeople();
         $claim = (new HistoryClaim)->claim($this->accountFor(), '0501110005')->claim;
         // today the same power opens the page and holds the ability; a deny on the ability alone shows the press asks it
-        \Illuminate\Support\Facades\Gate::before(fn ($user, string $ability) => $ability === 'revokeClaim' ? false : null);
+        Gate::before(fn ($user, string $ability) => $ability === 'revokeClaim' ? false : null);
 
         foreach ([['refuse', ['reason' => 'причина']], ['hand', ['clients' => [$anna->id], 'reason' => 'причина']]] as [$name, $data]) {
             try {
@@ -233,7 +235,7 @@ class ClaimDecisionTest extends TestCase
         $this->assertStringNotContainsString('data-claim-manager-state="awaiting"', $html);
         $this->assertStringNotContainsString('Заявник не назвав товару', $html, 'the reason is for the staff');
         $this->assertStringContainsString('отказал', $this->actingAs($account, 'customer')->get($this->at('/ru/account/'))->getContent());
-        \Illuminate\Support\Facades\Auth::shouldUse('web');
+        Auth::shouldUse('web');
         $this->assertStringContainsString('менеджер відмовив', $this->actingAs($manager)->get(ClientResource::getUrl('view', ['record' => $anna]))->getContent());
 
         // one decision per claim; a handed claim says handed

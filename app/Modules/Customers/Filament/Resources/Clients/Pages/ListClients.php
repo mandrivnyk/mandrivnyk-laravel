@@ -2,6 +2,7 @@
 
 namespace App\Modules\Customers\Filament\Resources\Clients\Pages;
 
+use App\Modules\Customers\Claim\ClaimClosures;
 use App\Modules\Customers\Filament\Resources\Clients\ClientResource;
 use App\Modules\Customers\Models\AccountClaim;
 use Filament\Actions\Action;
@@ -16,7 +17,7 @@ class ListClients extends ListRecords
         // P-431: the way to the one list of claims that wait for a person, with how many there are.
         $waiting = AccountClaim::query()->awaiting()->count();
         // P-432: and how many numbers are shut for an account - nobody asked the manager about them, so the button says so
-        $shut = count(\App\Modules\Customers\Claim\ClaimClosures::all());
+        $shut = count(ClaimClosures::all());
         $label = 'Заявки на історію'.($waiting + $shut === 0 ? '' : ': '.implode(', ', array_filter([$waiting > 0 ? "чекають $waiting" : null, $shut > 0 ? "закритих номерів $shut" : null])));
 
         return [

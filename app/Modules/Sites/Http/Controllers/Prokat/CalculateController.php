@@ -2,15 +2,15 @@
 
 namespace App\Modules\Sites\Http\Controllers\Prokat;
 
+use App\Modules\Rental\Calendar\DateRefused;
 use App\Modules\Rental\Models\CatalogueProduct;
-use App\Modules\Rental\Pricing\RentalQuote;
 use App\Modules\Rental\Models\RentalShopSetting;
+use App\Modules\Rental\Pricing\RentalQuote;
+use App\Modules\Rental\Pricing\TariffFactory;
 use App\Modules\Sites\Catalogue\CardPrices;
 use App\Modules\Sites\Catalogue\DepositLine;
 use App\Modules\Sites\Catalogue\DepositText;
 use App\Modules\Sites\Catalogue\PurchaseOffer;
-use App\Modules\Rental\Calendar\DateRefused;
-use App\Modules\Rental\Pricing\TariffFactory;
 use App\Modules\Sites\Support\RentalDates;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;

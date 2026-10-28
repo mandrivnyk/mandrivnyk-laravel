@@ -10,11 +10,12 @@ use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Messaging\NoticeLedger;
 use App\Modules\Orders\Messaging\OrderMoment;
 use App\Modules\Orders\Messaging\OrderNotifier;
-use App\Modules\Orders\Numbering\OrderNumber;
 use App\Modules\Orders\Models\OrderEvent;
+use App\Modules\Orders\Numbering\OrderNumber;
 use App\Modules\Rental\Availability\LostDemand;
 use App\Modules\Rental\Models\RentalBooking;
 use Illuminate\Support\Facades\DB;
+
 use function Illuminate\Support\defer;
 
 /**

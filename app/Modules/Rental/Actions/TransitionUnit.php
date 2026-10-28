@@ -11,6 +11,7 @@ use App\Modules\Rental\Exceptions\UnitWrittenOff;
 use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\FleetUnitEvent;
 use App\Modules\Rental\Models\Occupancy;
+use App\Modules\Rental\ShopTime;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -117,8 +118,8 @@ final class TransitionUnit
                     'location_id' => $unit->current_location_id,
                     'cause' => OccupancyCause::Servicing,
                     'booking_id' => null,
-                    'planned_from' => \App\Modules\Rental\ShopTime::dateOf($at),
-                    'planned_to' => \App\Modules\Rental\ShopTime::dateOf($at),
+                    'planned_from' => ShopTime::dateOf($at),
+                    'planned_to' => ShopTime::dateOf($at),
                     'actual_from' => $at,
                 ]);
             }

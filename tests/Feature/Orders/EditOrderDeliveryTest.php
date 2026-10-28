@@ -3,12 +3,14 @@
 namespace Tests\Feature\Orders;
 
 use App\Models\User;
+use App\Modules\Customers\Filament\PhoneShape;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Actions\CreateOrder;
 use App\Modules\Orders\Actions\DeliveryCorrection;
 use App\Modules\Orders\Actions\EditOrder;
 use App\Modules\Orders\Enums\DeliveryMethod;
 use App\Modules\Orders\Enums\OrderEventType;
+use App\Modules\Orders\Exceptions\ImportedOrderIsReadOnly;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\EditOrder as EditOrderPage;
 use App\Modules\Orders\Models\Order;
@@ -239,7 +241,7 @@ class EditOrderDeliveryTest extends TestCase
         $body = $this->text($component->html());
 
         $this->assertStringContainsString('Виправлення змінить цю людину в усіх її замовленнях, зокрема в закритих. Якщо це інша людина, оберіть вище «Замінити іншим клієнтом».', $body);
-        $this->assertStringContainsString(\App\Modules\Customers\Filament\PhoneShape::HINT, $body, 'the phone keeps its own hint');
+        $this->assertStringContainsString(PhoneShape::HINT, $body, 'the phone keeps its own hint');
 
         $keep = $this->text(Livewire::test(EditOrderPage::class, ['record' => $order->id])->html());
         $this->assertStringNotContainsString('в усіх її замовленнях', $keep, 'not shown when the client is only kept');
@@ -256,7 +258,7 @@ class EditOrderDeliveryTest extends TestCase
         try {
             (new EditOrder)($this->manager, $order, [['product_id' => $this->product->id, 'date_from' => '2030-02-05', 'date_to' => '2030-02-08', 'quantity' => 1]], delivery: $this->np());
             $this->fail('an imported order must stay read-only');
-        } catch (\App\Modules\Orders\Exceptions\ImportedOrderIsReadOnly) {
+        } catch (ImportedOrderIsReadOnly) {
         }
 
         $this->assertNull($order->fresh()->delivery_method);

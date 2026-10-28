@@ -2,14 +2,19 @@
 
 namespace Tests\Feature\Rental\Etl;
 
+use App\Modules\Rental\Enums\ImageSource;
 use App\Modules\Rental\Etl\CategoryImageImporter;
 use App\Modules\Rental\Etl\CategoryImageReconciler;
 use App\Modules\Rental\Etl\LegacyCategoryImageFiles;
 use App\Modules\Rental\Etl\RepairServiceCategory;
+use App\Modules\Rental\Images\CategoryImageEditor;
 use App\Modules\Rental\Images\ImageDerivativeService;
+use App\Modules\Rental\Images\ImageFileStore;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueCategoryImage;
+use App\Modules\Rental\Models\CatalogueImageRemoval;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -259,10 +264,10 @@ class CategoryImageImporterTest extends TestCase
 
     // ---- P-57: hand-edited pictures against the import and the check ----
 
-    private function editor(): \App\Modules\Rental\Images\CategoryImageEditor
+    private function editor(): CategoryImageEditor
     {
-        return new \App\Modules\Rental\Images\CategoryImageEditor(
-            new \App\Modules\Rental\Images\ImageFileStore(new ImageDerivativeService, 'public'),
+        return new CategoryImageEditor(
+            new ImageFileStore(new ImageDerivativeService, 'public'),
         );
     }
 
@@ -285,8 +290,8 @@ class CategoryImageImporterTest extends TestCase
     {
         $this->category(40);
         $this->putFile('protected', 40, 104, $this->jpeg(500, 300));
-        \App\Modules\Rental\Models\CatalogueImageRemoval::create([
-            'source' => \App\Modules\Rental\Enums\ImageSource::Product, 'legacy_id' => 104, 'removed_at' => now(),
+        CatalogueImageRemoval::create([
+            'source' => ImageSource::Product, 'legacy_id' => 104, 'removed_at' => now(),
         ]);
 
         $this->importer((new FakeLegacyCategoryImageSource)->addRow(104, 40, 'a.jpg'))->import();
@@ -332,8 +337,8 @@ class CategoryImageImporterTest extends TestCase
         $this->putFile('protected', 40, 104, $this->jpeg(500, 300));
         $source = (new FakeLegacyCategoryImageSource)->addRow(104, 40, 'a.jpg');
         $this->importer($source)->import();
-        $this->editor()->upload($handMade, \Illuminate\Http\UploadedFile::fake()->image('mine.jpg', 300, 200));
-        $this->editor()->upload($other, \Illuminate\Http\UploadedFile::fake()->image('mine2.jpg', 300, 200));
+        $this->editor()->upload($handMade, UploadedFile::fake()->image('mine.jpg', 300, 200));
+        $this->editor()->upload($other, UploadedFile::fake()->image('mine2.jpg', 300, 200));
 
         $report = $this->reconciler($source)->run();
         $text = implode("\n", $report->lines);
@@ -347,7 +352,7 @@ class CategoryImageImporterTest extends TestCase
     {
         $category = $this->category(40);
         $this->putFile('protected', 40, 104, $this->jpeg(500, 300));
-        $mine = $this->editor()->upload($category, \Illuminate\Http\UploadedFile::fake()->image('mine.jpg', 300, 200));
+        $mine = $this->editor()->upload($category, UploadedFile::fake()->image('mine.jpg', 300, 200));
 
         $summary = $this->importer((new FakeLegacyCategoryImageSource)->addRow(104, 40, 'a.jpg'))->import();
 

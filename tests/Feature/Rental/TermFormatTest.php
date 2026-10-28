@@ -34,6 +34,7 @@ use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -75,7 +76,7 @@ class TermFormatTest extends TestCase
         return $out;
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('table')]
+    #[DataProvider('table')]
     public function test_every_format_against_every_case(string $format, array $dates, string $expected): void
     {
         $this->assertSame($expected, ShopTime::span($dates[0], $dates[1], $format));

@@ -4,12 +4,14 @@ namespace Tests\Feature\Admin;
 
 use App\Models\User;
 use App\Modules\Rental\Filament\Pages\ShopSettings;
+use App\Modules\Rental\Models\CurrentShopSetting;
 use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Rental\Models\RentalShopSettingEvent;
 use App\Modules\Rental\Settings\ShopSettingsJournal;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -110,7 +112,7 @@ class ListGridIsASettingTest extends TestCase
         return ['rows' => ['rows', false], 'both' => ['both', true], 'cols' => ['cols', true], 'none' => ['none', true]];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('states')]
+    #[DataProvider('states')]
     public function test_the_layout_writes_the_marker_for_the_three_choices_and_nothing_for_the_default(string $grid, bool $marked): void
     {
         RentalShopSetting::fetch()->update(['list_grid' => $grid]);
@@ -206,7 +208,7 @@ class ListGridIsASettingTest extends TestCase
     public function test_the_layout_asks_one_narrow_query_and_none_when_the_row_is_already_held(): void
     {
         RentalShopSetting::fetch()->update(['list_grid' => 'cols']);
-        $held = app(\App\Modules\Rental\Models\CurrentShopSetting::class);
+        $held = app(CurrentShopSetting::class);
 
         $held->forget();
         \DB::flushQueryLog();

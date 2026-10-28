@@ -11,6 +11,8 @@ use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueImage;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
+use App\Modules\Rental\Models\CurrentShopSetting;
+use Filament\Forms\Components\CheckboxList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -310,7 +312,7 @@ class CatalogueProductGalleryEditingTest extends TestCase
             ->mountAction('assignVariants', arguments: ['image' => $image->id]);
 
         $schema = (new \ReflectionMethod($component->instance(), 'getMountedActionSchema'))->invoke($component->instance());
-        $options = collect($schema->getFlatComponents())->first(fn ($c) => $c instanceof \Filament\Forms\Components\CheckboxList);
+        $options = collect($schema->getFlatComponents())->first(fn ($c) => $c instanceof CheckboxList);
 
         $this->assertSame($labels, $options->getOptions());
     }
@@ -421,7 +423,7 @@ class CatalogueProductGalleryEditingTest extends TestCase
         $first = $this->makeImage($product);
         $variant->images()->attach($first->id, ['sort' => 0]);
         \DB::flushQueryLog();
-        app(\App\Modules\Rental\Models\CurrentShopSetting::class)->forget(); // P-286: every measured request asks for the grid, as a request of its own does
+        app(CurrentShopSetting::class)->forget(); // P-286: every measured request asks for the grid, as a request of its own does
         \DB::enableQueryLog();
         $this->get($url)->assertOk();
         $one = count(\DB::getQueryLog());
@@ -431,7 +433,7 @@ class CatalogueProductGalleryEditingTest extends TestCase
             $variant->images()->attach($extra->id, ['sort' => $n]);
         }
         \DB::flushQueryLog();
-        app(\App\Modules\Rental\Models\CurrentShopSetting::class)->forget(); // P-286: every measured request asks for the grid, as a request of its own does
+        app(CurrentShopSetting::class)->forget(); // P-286: every measured request asks for the grid, as a request of its own does
         $this->get($url)->assertOk();
         $six = count(\DB::getQueryLog());
         \DB::disableQueryLog();

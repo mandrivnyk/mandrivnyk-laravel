@@ -2,12 +2,12 @@
 
 namespace App\Modules\Orders\Filament\Resources\Orders\Pages;
 
-use App\Modules\Customers\Models\Client;
 use App\Modules\Customers\Filament\PhoneShape;
-use App\Modules\Orders\Actions\EditOrder as EditOrderAction;
+use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Actions\ChannelCorrection;
 use App\Modules\Orders\Actions\DeliveryCorrection;
 use App\Modules\Orders\Actions\EditedOrder;
+use App\Modules\Orders\Actions\EditOrder as EditOrderAction;
 use App\Modules\Orders\Actions\OrderEditRefused;
 use App\Modules\Orders\Actions\OrderLineRefused;
 use App\Modules\Orders\Enums\DeliveryMethod;
@@ -15,12 +15,12 @@ use App\Modules\Orders\Enums\DiscountReason;
 use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Exceptions\ImportedOrderIsReadOnly;
+use App\Modules\Orders\Filament\Concerns\SwitchesOrderFormWidth;
 use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\OrderFormDates;
 use App\Modules\Orders\Filament\OrderFormDeposit;
 use App\Modules\Orders\Filament\OrderFormPresenter;
 use App\Modules\Orders\Filament\OrderFormWidth;
-use App\Modules\Orders\Filament\Concerns\SwitchesOrderFormWidth;
 use App\Modules\Orders\Filament\RecordsLostDemand;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Models\Order;

@@ -26,6 +26,7 @@ use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Exceptions\DepositRefused;
 use App\Modules\Rental\Models\CatalogueProductVariant;
+use App\Modules\Rental\Models\Deposit;
 use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalBooking;
@@ -169,7 +170,7 @@ class ClientToManagerSeamTest extends DuskTestCase
         $account = CustomerAccount::create(['name' => 'Орест', 'email' => 'seam@example.com', 'password' => 'long-enough-1']);
         $account->markEmailAsVerified();
 
-        $this->browse(function (Browser $browser) use ($product, $unit, $manager, $account) {
+        $this->browse(function (Browser $browser) use ($unit, $manager) {
             $this->viewport($browser, 1280, 1000);
 
             // ---- the client: the product page and the calculator. A Saturday and a Sunday are asked for (P-454): the page moves them. ----
@@ -314,7 +315,7 @@ class ClientToManagerSeamTest extends DuskTestCase
         $order = Order::query()->sole();
         $booking = RentalBooking::query()->sole();
         $this->assertSame(BookingStatus::Returned, $booking->fresh()->status);
-        $this->assertSame(DepositStatus::Returned, \App\Modules\Rental\Models\Deposit::query()->sole()->status);
+        $this->assertSame(DepositStatus::Returned, Deposit::query()->sole()->status);
 
         $unnamed = DB::table('order_events')->where('order_id', $order->id)->whereNull('actor_id')->pluck('type')->all();
         $this->same('order events without a person (the client\'s)', [OrderEventType::Create->value], $unnamed);
@@ -326,7 +327,7 @@ class ClientToManagerSeamTest extends DuskTestCase
             $this->assertSame(0, DB::table($table)->whereNull('actor_id')->count(), "$table: an event without a person");
             $this->assertSame([$manager->id], DB::table($table)->pluck('actor_id')->unique()->values()->all(), $table);
         }
-        $deposit = \App\Modules\Rental\Models\Deposit::query()->sole();
+        $deposit = Deposit::query()->sole();
         $this->assertSame([$manager->id, $manager->id], [$deposit->held_by, $deposit->returned_by]);
 
         $this->save('rental');

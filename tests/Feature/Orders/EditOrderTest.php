@@ -6,8 +6,11 @@ use App\Models\User;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Customers\Models\ClientLegacyLink;
 use App\Modules\Orders\Actions\CreateOrder;
+use App\Modules\Orders\Actions\EditedOrder;
 use App\Modules\Orders\Actions\EditOrder;
+use App\Modules\Orders\Actions\OrderDiscountLimit;
 use App\Modules\Orders\Actions\OrderEditRefused;
+use App\Modules\Orders\Actions\OrderLineRefused;
 use App\Modules\Orders\Actions\TransitionOrder;
 use App\Modules\Orders\Enums\DiscountReason;
 use App\Modules\Orders\Enums\OrderEventType;
@@ -95,7 +98,7 @@ class EditOrderTest extends TestCase
         ])->all();
     }
 
-    private function edit(Order $order, array $lines, array $args = []): \App\Modules\Orders\Actions\EditedOrder
+    private function edit(Order $order, array $lines, array $args = []): EditedOrder
     {
         return (new EditOrder)($args['actor'] ?? $this->manager, $order, $lines, $args['replace'] ?? null, $args['correct'] ?? null, $args['amount'] ?? null, $args['reason'] ?? null);
     }
@@ -384,10 +387,10 @@ class EditOrderTest extends TestCase
 
     public function test_the_limit_is_one_rule_with_an_exact_boundary(): void
     {
-        \App\Modules\Orders\Actions\OrderDiscountLimit::assertWithin('100.0000', '100.0000');
-        \App\Modules\Orders\Actions\OrderDiscountLimit::assertWithin('100.0000', '0.0000');
+        OrderDiscountLimit::assertWithin('100.0000', '100.0000');
+        OrderDiscountLimit::assertWithin('100.0000', '0.0000');
         $this->expectException(OrderEditRefused::class);
-        \App\Modules\Orders\Actions\OrderDiscountLimit::assertWithin('100.0000', '100.0001');
+        OrderDiscountLimit::assertWithin('100.0000', '100.0001');
     }
 
     public function test_the_total_is_items_minus_discount_when_the_discount_is_set_changed_and_cleared(): void
@@ -561,7 +564,7 @@ class EditOrderTest extends TestCase
         $order = $this->ours($a);
         $events = OrderEvent::count();
 
-        $this->expectException(\App\Modules\Orders\Actions\OrderLineRefused::class);
+        $this->expectException(OrderLineRefused::class);
         try {
             $this->edit($order, [...$this->same($order), $this->line($bare, '2030-03-01', '2030-03-02')]);
         } finally {

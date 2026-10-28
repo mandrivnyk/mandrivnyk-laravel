@@ -3,6 +3,7 @@
 namespace Tests\Feature\Rental\Filament;
 
 use App\Models\User;
+use App\Modules\Rental\Catalogue\AttributesBlockPresenter;
 use App\Modules\Rental\Enums\AttributeStatus;
 use App\Modules\Rental\Enums\AttributeValueType;
 use App\Modules\Rental\Enums\VariantCondition;
@@ -18,6 +19,7 @@ use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductType;
 use App\Modules\Rental\Models\CatalogueProductTypeTranslation;
 use App\Modules\Rental\Models\CatalogueProductVariant;
+use App\Modules\Rental\Models\CatalogueVariantTranslation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -159,7 +161,7 @@ class CatalogueProductAttributesBlockTest extends TestCase
         $product = $this->makeProduct($type);
         $colour = $this->makeAttribute($type, 'colour', ['ru' => 'Цвет'], 1);
         $variant = CatalogueProductVariant::create(['catalogue_product_id' => $product->id, 'condition' => VariantCondition::New, 'article' => 'ART-77']);
-        \App\Modules\Rental\Models\CatalogueVariantTranslation::create(['catalogue_product_variant_id' => $variant->id, 'locale' => 'ru', 'name' => 'Цвет: красный']);
+        CatalogueVariantTranslation::create(['catalogue_product_variant_id' => $variant->id, 'locale' => 'ru', 'name' => 'Цвет: красный']);
         $this->give($product, $colour, 'зелёный');
         $this->give($product, $colour, 'красный', variant: $variant);
 
@@ -308,7 +310,7 @@ class CatalogueProductAttributesBlockTest extends TestCase
         $count = function (CatalogueProduct $p): int {
             DB::flushQueryLog();
             DB::enableQueryLog();
-            \App\Modules\Rental\Catalogue\AttributesBlockPresenter::build($p->fresh());
+            AttributesBlockPresenter::build($p->fresh());
 
             return count(DB::getQueryLog());
         };

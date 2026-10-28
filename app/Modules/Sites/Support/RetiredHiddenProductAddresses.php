@@ -354,7 +354,6 @@ final class RetiredHiddenProductAddresses
     ];
     // END LIST
 
-
     /** @var array<string, string>|null key => legacy slug */
     private static ?array $byKey = null;
 

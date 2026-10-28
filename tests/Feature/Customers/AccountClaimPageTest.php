@@ -8,6 +8,7 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Numbering\OrderNumber;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Tests\Concerns\BuildsPhoneGroups;
 use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\TestCase;
@@ -29,7 +30,7 @@ class AccountClaimPageTest extends TestCase
     }
 
     /** P-430: the number alone gives nothing, so every claim here names the number of an order on it as the fact. */
-    private function named(CustomerAccount $account, string $phone, string $name = '', string $path = '/account/claim/', ?Order $fact = null): \Illuminate\Testing\TestResponse
+    private function named(CustomerAccount $account, string $phone, string $name = '', string $path = '/account/claim/', ?Order $fact = null): TestResponse
     {
         return $this->actingAs($account, 'customer')->post($this->at($path), ['phone' => $phone, 'name' => $name, 'order' => $fact === null ? '' : $this->numberOf($fact)]);
     }

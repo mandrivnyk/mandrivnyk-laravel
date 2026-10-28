@@ -9,6 +9,7 @@ use App\Filament\Pages\HowItIsBuilt;
 use App\Models\User;
 use App\Support\Project\Blueprint;
 use Filament\Facades\Filament;
+use Filament\Support\Facades\FilamentAsset;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -742,7 +743,7 @@ class HowItIsBuiltTest extends TestCase
 
     public function test_the_stylesheet_is_registered_and_its_file_is_the_one_on_disk(): void
     {
-        $ids = collect(\Filament\Support\Facades\FilamentAsset::getStyles())->map(fn ($s) => $s->getId())->all();
+        $ids = collect(FilamentAsset::getStyles())->map(fn ($s) => $s->getId())->all();
 
         $this->assertContains('how-it-is-built', $ids);
         $this->assertFileExists(resource_path('css/filament/how-it-is-built.css'));

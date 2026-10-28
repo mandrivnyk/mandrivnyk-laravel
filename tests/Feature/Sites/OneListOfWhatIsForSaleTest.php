@@ -2,13 +2,13 @@
 
 namespace Tests\Feature\Sites;
 
-use App\Modules\Rental\Models\CatalogueProduct;
-use App\Modules\Rental\Models\CatalogueProductVariant;
-use App\Modules\Rental\Models\RentalTariff;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderItem;
+use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CatalogueProductVariant;
+use App\Modules\Rental\Models\RentalTariff;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\TestCase;

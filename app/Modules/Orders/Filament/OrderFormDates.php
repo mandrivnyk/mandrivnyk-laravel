@@ -2,6 +2,8 @@
 
 namespace App\Modules\Orders\Filament;
 
+use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
+use App\Modules\Rental\ShopTime;
 use App\Support\DateInput;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Toggle;
@@ -20,7 +22,7 @@ use Filament\Schemas\Components\Utilities\Set;
  * `CreateOrder`/`EditOrder` still get lines with their own dates, exactly as
  * before. With the switch `individual_dates` on, the lines carry their own.
  *
- * Shared by the create page ({@see \App\Modules\Orders\Filament\Resources\Orders\OrderResource})
+ * Shared by the create page ({@see OrderResource})
  * and the edit page, so both read the dates one way.
  */
 final class OrderFormDates
@@ -31,12 +33,12 @@ final class OrderFormDates
      */
     public const OPEN_ON_CLICK = DateInput::OPEN_ON_CLICK;
 
-    /** @return array<int, \Filament\Schemas\Components\Component> the shared pair and the switch, above the lines */
+    /** @return array<int, Component> the shared pair and the switch, above the lines */
     public static function sharedFields(bool $todayByDefault): array
     {
         return [
             self::picker('shared_from', 'Видача')
-                ->default($todayByDefault ? fn (): string => \App\Modules\Rental\ShopTime::dateString() : null)
+                ->default($todayByDefault ? fn (): string => ShopTime::dateString() : null)
                 ->live()
                 ->visible(fn (Get $get): bool => ! $get('individual_dates'))
                 ->required(fn (Get $get): bool => ! $get('individual_dates')),

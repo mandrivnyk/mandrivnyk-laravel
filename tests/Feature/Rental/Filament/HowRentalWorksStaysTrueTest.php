@@ -2,8 +2,17 @@
 
 namespace Tests\Feature\Rental\Filament;
 
+use App\Filament\Resources\Roles\RoleResource;
+use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
+use App\Modules\Customers\Models\Client;
+use App\Modules\Orders\Actions\CreateOrder;
+use App\Modules\Orders\Enums\DeliveryMethod;
+use App\Modules\Orders\Filament\OrderCardPresenter;
+use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
+use App\Modules\Orders\Models\Order;
 use App\Modules\Rental\Actions\IssueUnit;
+use App\Modules\Rental\Deposit\DepositTaking;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Enums\LocationRole;
@@ -14,6 +23,7 @@ use App\Modules\Rental\Filament\Resources\BoardMarks\BoardMarkResource;
 use App\Modules\Rental\Filament\Resources\Bookings\BookingIssuanceResource as Issuance;
 use App\Modules\Rental\Filament\Resources\Deposits\DepositResource;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CatalogueProductTranslation;
 use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\Occupancy;
@@ -23,12 +33,6 @@ use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesRealOrder;
 use Tests\TestCase;
-use App\Modules\Customers\Models\Client;
-use App\Modules\Orders\Actions\CreateOrder;
-use App\Modules\Orders\Enums\DeliveryMethod;
-use App\Modules\Orders\Models\Order;
-use App\Modules\Rental\Deposit\DepositTaking;
-use App\Modules\Rental\Models\CatalogueProductTranslation;
 
 /**
  * docs/tasks/P-264: the page "Як працює прокат" went stale in five days and said "it does not exist" about things that
@@ -198,9 +202,9 @@ class HowRentalWorksStaysTrueTest extends TestCase
             'it arrived' => Issuance::confirmArrivalAction()->getLabel(),
             'the booking history' => Issuance::historyAction()->getLabel(),
             'unpin' => Issuance::unpinAction()->getLabel(),
-            'the order note' => \App\Modules\Orders\Filament\OrderCardPresenter::NOTE_BUTTON,
-            'the roles' => \App\Filament\Resources\Roles\RoleResource::getNavigationLabel(),
-            'the users' => \App\Filament\Resources\Users\UserResource::getNavigationLabel(),
+            'the order note' => OrderCardPresenter::NOTE_BUTTON,
+            'the roles' => RoleResource::getNavigationLabel(),
+            'the users' => UserResource::getNavigationLabel(),
         ];
         foreach ($named as $what => $label) {
             $this->assertNotEmpty($label, $what);
@@ -282,17 +286,17 @@ class HowRentalWorksStaysTrueTest extends TestCase
             $this->assertStringContainsString($method->label(), $body);
         }
         $branch = $this->orderOnTheScreens($manager, DeliveryMethod::NovaPoshtaBranch);
-        $edit = $this->actingAs($manager)->get(\App\Modules\Orders\Filament\Resources\Orders\OrderResource::getUrl('edit', ['record' => $branch]))->assertOk()->getContent();
+        $edit = $this->actingAs($manager)->get(OrderResource::getUrl('edit', ['record' => $branch]))->assertOk()->getContent();
         foreach (['Доставка', 'Спосіб', 'Місто', 'Відділення', 'Адреса відділення', 'Виправити імʼя й телефон поточного'] as $name) {
             $this->assertStringContainsString($name, $edit, "[{$name}] is not on the edit screen");
             $this->assertStringContainsString($name, $body, "the page does not name [{$name}]");
         }
         $this->assertStringContainsString('Адреса доставки', $body);
         $address = $this->orderOnTheScreens($manager, DeliveryMethod::Address);
-        $this->assertStringContainsString('Адреса доставки', $this->actingAs($manager)->get(\App\Modules\Orders\Filament\Resources\Orders\OrderResource::getUrl('edit', ['record' => $address]))->assertOk()->getContent());
+        $this->assertStringContainsString('Адреса доставки', $this->actingAs($manager)->get(OrderResource::getUrl('edit', ['record' => $address]))->assertOk()->getContent());
 
         // The client link and the dates column on the card.
-        $card = $this->actingAs($manager)->get(\App\Modules\Orders\Filament\Resources\Orders\OrderResource::getUrl('view', ['record' => $branch]))->assertOk()->getContent();
+        $card = $this->actingAs($manager)->get(OrderResource::getUrl('view', ['record' => $branch]))->assertOk()->getContent();
         $this->assertStringContainsString('data-client-link', $card);
         foreach (['Клієнт', 'Позиції', 'Строк'] as $name) {
             $this->assertStringContainsString($name, $card, "[{$name}] is not on the order card");

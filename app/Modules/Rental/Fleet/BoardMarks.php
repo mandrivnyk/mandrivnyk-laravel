@@ -3,6 +3,7 @@
 namespace App\Modules\Rental\Fleet;
 
 use App\Modules\Rental\Enums\BoardMarkKind;
+use App\Modules\Rental\Fleet\Sheet\SheetBookingStripsReader;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  *     app(BoardMarks::class)->meaning(BoardMarkKind::Verbal)   // "усна бронь"
  *
  * Bound `scoped`: one query per request however many cells draw a mark, dropped when a mark is
- * saved. These are what the board DRAWS. {@see \App\Modules\Rental\Fleet\Sheet\SheetBookingStripsReader::CODES}
+ * saved. These are what the board DRAWS. {@see SheetBookingStripsReader::CODES}
  * are what the sheet reader RECOGNISES in the owner's file: a different thing, never read from here.
  *
  * No row -> the code itself for the mark and an empty meaning, never an invented letter.

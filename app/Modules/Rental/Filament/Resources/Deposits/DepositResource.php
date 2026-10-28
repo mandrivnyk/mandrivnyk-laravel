@@ -6,12 +6,14 @@ use App\Filament\Resources\SentenceCaseResource;
 use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Numbering\OrderNumber;
+use App\Modules\Rental\Deposit\DepositSets;
 use App\Modules\Rental\Deposit\DepositWords;
 use App\Modules\Rental\Enums\DepositKind;
 use App\Modules\Rental\Enums\DepositStatus;
 use App\Modules\Rental\Filament\DepositActions;
 use App\Modules\Rental\Filament\Resources\Deposits\Pages\ListDeposits;
 use App\Modules\Rental\Models\Deposit;
+use App\Modules\Rental\ShopTime;
 use BackedEnum;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -83,11 +85,11 @@ class DepositResource extends SentenceCaseResource
                 TextColumn::make('order.customer.name')->label('Клієнт')->placeholder('—')->toggleable(),
                 TextColumn::make('kind')->label('Що на руках')->state(fn (Deposit $record): string => DepositWords::what($record))
                     // P-270: money and a document taken together are one deposit of two rows; the list says so beside each.
-                    ->description(fn (Deposit $record): ?string => ($p = \App\Modules\Rental\Deposit\DepositSets::partners($record->order?->deposits ?? collect())[$record->id] ?? null) === null ? null : 'одна застава разом із: '.DepositWords::what($p))
+                    ->description(fn (Deposit $record): ?string => ($p = DepositSets::partners($record->order?->deposits ?? collect())[$record->id] ?? null) === null ? null : 'одна застава разом із: '.DepositWords::what($p))
                     ->toggleable(),
                 TextColumn::make('status')->label('Стан')->badge()
                     ->state(fn (Deposit $record): string => DepositWords::status($record->status))->toggleable(),
-                TextColumn::make('held_at')->label('Взято')->dateTime('d.m.y H:i')->timezone(\App\Modules\Rental\ShopTime::zone())->sortable()->toggleable(),
+                TextColumn::make('held_at')->label('Взято')->dateTime('d.m.y H:i')->timezone(ShopTime::zone())->sortable()->toggleable(),
                 TextColumn::make('heldBy.name')->label('Хто взяв')->placeholder('—')->toggleable(),
                 TextColumn::make('outcome')->label('Чим закрито')
                     ->state(fn (Deposit $record): ?string => DepositWords::outcome($record))

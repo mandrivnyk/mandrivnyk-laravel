@@ -51,7 +51,7 @@ class ImageDerivativeServiceTest extends TestCase
         Storage::fake('public');
         Storage::disk('public')->put('catalogue/1/photo.jpg', $this->jpeg(2000, 1500));
 
-        $service = new ImageDerivativeService();
+        $service = new ImageDerivativeService;
         $written = $service->generate('catalogue/1/photo.jpg');
 
         $this->assertCount(12, $written, 'four widths x three formats = twelve derivatives');
@@ -69,7 +69,7 @@ class ImageDerivativeServiceTest extends TestCase
         Storage::fake('public');
         Storage::disk('public')->put('catalogue/1/small.jpg', $this->jpeg(300, 200));
 
-        $service = new ImageDerivativeService();
+        $service = new ImageDerivativeService;
         $service->generate('catalogue/1/small.jpg');
 
         // 300px wide: 160 fits, 400/800/1600 would all upscale — none of
@@ -89,7 +89,7 @@ class ImageDerivativeServiceTest extends TestCase
 
     public function test_applicable_widths_filters_out_anything_wider_than_the_original(): void
     {
-        $service = new ImageDerivativeService();
+        $service = new ImageDerivativeService;
 
         $this->assertSame([160], $service->applicableWidths(300));
         $this->assertSame([160, 400], $service->applicableWidths(400));
@@ -106,7 +106,7 @@ class ImageDerivativeServiceTest extends TestCase
      */
     public function test_applicable_widths_falls_back_to_the_original_width_when_narrower_than_every_target(): void
     {
-        $service = new ImageDerivativeService();
+        $service = new ImageDerivativeService;
 
         $this->assertSame([80], $service->applicableWidths(80));
         $this->assertSame([1], $service->applicableWidths(1));
@@ -120,7 +120,7 @@ class ImageDerivativeServiceTest extends TestCase
      */
     public function test_applicable_widths_at_exactly_the_smallest_target_is_unaffected_by_the_fallback(): void
     {
-        $service = new ImageDerivativeService();
+        $service = new ImageDerivativeService;
 
         $this->assertSame([160], $service->applicableWidths(160));
     }
@@ -136,7 +136,7 @@ class ImageDerivativeServiceTest extends TestCase
         Storage::fake('public');
         Storage::disk('public')->put('catalogue/1/tiny.jpg', $this->jpeg(80, 41));
 
-        $service = new ImageDerivativeService();
+        $service = new ImageDerivativeService;
         $written = $service->generate('catalogue/1/tiny.jpg');
 
         $this->assertCount(3, $written, 'one width x three formats');
@@ -167,7 +167,7 @@ class ImageDerivativeServiceTest extends TestCase
         Storage::fake('public');
         Storage::disk('public')->put('catalogue/1/diagram.gif', $this->gif(400, 320));
 
-        $service = new ImageDerivativeService();
+        $service = new ImageDerivativeService;
         $written = $service->generate('catalogue/1/diagram.gif');
 
         $this->assertNotEmpty($written);
@@ -183,14 +183,14 @@ class ImageDerivativeServiceTest extends TestCase
         // Legacy rows the ETL could not backfill a width for (nullable
         // `catalogue_images.width` per the card) must not silently lose
         // every derivative.
-        $service = new ImageDerivativeService();
+        $service = new ImageDerivativeService;
 
         $this->assertSame(ImageDerivativeService::WIDTHS, $service->applicableWidths(null));
     }
 
     public function test_derivative_path_is_predictable_from_the_original_name_and_target_width(): void
     {
-        $service = new ImageDerivativeService();
+        $service = new ImageDerivativeService;
 
         $this->assertSame(
             'catalogue/1/photo-800.avif',

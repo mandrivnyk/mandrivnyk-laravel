@@ -4,6 +4,7 @@ namespace Tests\Feature\Customers;
 
 use App\Modules\Customers\Console\Commands\MailCheckCommand;
 use App\Modules\Customers\Models\CustomerAccount;
+use App\Modules\Orders\Models\OrderNotice;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Tests\Concerns\CreatesStorefrontRecords;
@@ -76,6 +77,6 @@ class MailCheckCommandTest extends TestCase
         $known = $this->post($this->at('/account/forgot-password/'), ['email' => 'buyer@example.com'])->assertOk();
 
         $this->assertSame($unknown->getStatusCode(), $known->getStatusCode());
-        $this->assertSame(1, \App\Modules\Orders\Models\OrderNotice::query()->where('customer_account_id', $account->getKey())->where('state', 'failed')->count());
+        $this->assertSame(1, OrderNotice::query()->where('customer_account_id', $account->getKey())->where('state', 'failed')->count());
     }
 }

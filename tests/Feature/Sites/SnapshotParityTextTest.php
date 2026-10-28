@@ -3,6 +3,7 @@
 namespace Tests\Feature\Sites;
 
 use App\Modules\Seo\Baseline\Snapshot;
+use App\Modules\Sites\Parity\ParityResult;
 use App\Modules\Sites\Parity\SnapshotParity;
 use Tests\TestCase;
 
@@ -42,7 +43,7 @@ class SnapshotParityTextTest extends TestCase
     }
 
     /** @param array<string, array{0: string, 1: string}> $served path => [title, description] */
-    private function parity(array $served, bool $withText = true): \App\Modules\Sites\Parity\ParityResult
+    private function parity(array $served, bool $withText = true): ParityResult
     {
         $fetch = fn (string $path) => ['status' => 200, 'location' => null, 'body' => $this->html($path, ...$served[$path])];
 

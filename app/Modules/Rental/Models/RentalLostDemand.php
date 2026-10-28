@@ -3,12 +3,13 @@
 namespace App\Modules\Rental\Models;
 
 use App\Models\User;
+use App\Modules\Rental\Availability\LostDemand;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * P-194: one press of "write this down as lost demand". Written by {@see \App\Modules\Rental\Availability\LostDemand}
+ * P-194: one press of "write this down as lost demand". Written by {@see LostDemand}
  * and nowhere else. Carries no data about the client. asked/taken/capacity/shortfall are what the
  * manager saw, not what was occupied.
  */

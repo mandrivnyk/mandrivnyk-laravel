@@ -2,27 +2,32 @@
 
 namespace Tests\Feature\Sites;
 
+use App\Models\User;
 use App\Modules\Orders\Actions\CreateOrder;
-use App\Modules\Rental\Models\CatalogueProduct;
-use App\Modules\Orders\Actions\PlaceSiteRequest;
 use App\Modules\Orders\Actions\DeliveryCorrection;
+use App\Modules\Orders\Actions\OrderLineParser;
+use App\Modules\Orders\Actions\PlaceSiteRequest;
 use App\Modules\Orders\Enums\DeliveryMethod;
 use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Enums\OrderStatus;
-use App\Models\User;
 use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
+use App\Modules\Orders\Messaging\OrderSummary;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Orders\Sale\SaleRefused;
 use App\Modules\Orders\Sale\UsedForSale;
 use App\Modules\Rental\Enums\LocationRole;
+use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalBooking;
+use App\Modules\Rental\Models\RentalLostDemand;
 use App\Modules\Rental\Models\RentalTariff;
+use App\Modules\Sites\Cart\SaleCartPage;
+use App\Modules\Sites\Cart\SaleCartStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesStorefrontRecords;
@@ -186,7 +191,7 @@ class BuyUsedTest extends TestCase
         $this->assertNull($item->rental_booking_id);
         $this->assertSame(0, RentalBooking::query()->where('order_id', $order->id)->count());
         $this->assertSame(0, DB::table('deposits')->where('order_id', $order->id)->count());
-        $this->assertSame(0, \App\Modules\Rental\Models\RentalLostDemand::query()->count());
+        $this->assertSame(0, RentalLostDemand::query()->count());
 
         // The manager's card shows it where sales are shown.
         $groups = OrderCardPresenter::itemGroups($order->load('items'));
@@ -249,7 +254,7 @@ class BuyUsedTest extends TestCase
     public function test_the_park_is_not_touched_by_a_purchase(): void
     {
         $productId = CatalogueProductVariant::find($this->usedId('bu-tent'))->catalogue_product_id;
-        \App\Modules\Rental\Models\CatalogueProduct::query()->whereKey($productId)->update(['tracks_units' => true]);
+        CatalogueProduct::query()->whereKey($productId)->update(['tracks_units' => true]);
         $unit = FleetUnit::create([
             'catalogue_product_id' => $productId, 'inventory_no' => 'BU-1', 'size' => null,
             'condition_note' => null, 'current_location_id' => $this->depot->id, 'status' => 'ready', 'acquired_at' => '2024-05-01',
@@ -392,7 +397,7 @@ class BuyUsedTest extends TestCase
         $variant = $this->usedId('bu-tent');
         $this->post($this->at('/cart/add/'), ['product' => 'bu-bag', 'from' => '2031-08-12', 'to' => '2031-08-15', 'quantity' => 1]);
         // The piece is put into the cart past the cart's own check, as a visitor whose page was open before the other sent his request.
-        $this->withSession(array_merge($this->app['session']->all(), [\App\Modules\Sites\Cart\SaleCartStore::KEY => [$variant]]));
+        $this->withSession(array_merge($this->app['session']->all(), [SaleCartStore::KEY => [$variant]]));
         $this->post($this->at('/checkout/'), ['name' => 'Тест', 'phone' => '+38 (050) 123-45-67', 'email' => ''])->assertStatus(303);
         $this->post($this->at('/checkout/delivery/'), ['method' => 'pickup'])->assertStatus(303);
         $this->post($this->at('/checkout/confirm/'), ['comment' => ''])->assertRedirect($this->at('/cart/'));
@@ -455,7 +460,7 @@ class BuyUsedTest extends TestCase
 
     public function test_a_product_with_two_used_pieces_sells_the_next_one_to_the_next_buyer(): void
     {
-        $product = \App\Modules\Rental\Models\CatalogueProduct::query()->where('slug', 'bu-tent')->first();
+        $product = CatalogueProduct::query()->where('slug', 'bu-tent')->first();
         CatalogueProductVariant::create(['catalogue_product_id' => $product->id, 'condition' => 'used', 'price' => 3600, 'is_available' => true, 'sort' => 5]);
         $first = $this->usedId('bu-tent', 0);
         $second = $this->usedId('bu-tent', 1);
@@ -489,16 +494,16 @@ class BuyUsedTest extends TestCase
         $variant = $this->usedId('bu-tent');
         $placed = (new PlaceSiteRequest)(['name' => 'А', 'phone' => '+38 (050) 123-45-67'], [], $this->delivery(), null, null, [$variant]);
 
-        $lines = \App\Modules\Orders\Messaging\OrderSummary::lines($placed->order, 'uk');
+        $lines = OrderSummary::lines($placed->order, 'uk');
         $this->assertCount(1, $lines);
         $this->assertStringContainsString('(Б/У)', $lines[0]['name']);
         $this->assertSame('купівля', $lines[0]['span']);
-        $this->assertSame('покупка', \App\Modules\Orders\Messaging\OrderSummary::lines($placed->order, 'ru')[0]['span']);
+        $this->assertSame('покупка', OrderSummary::lines($placed->order, 'ru')[0]['span']);
     }
 
     private function plainNames(string $slug, ?string $uk, ?string $ru): void
     {
-        $product = \App\Modules\Rental\Models\CatalogueProduct::query()->where('slug', $slug)->firstOrFail();
+        $product = CatalogueProduct::query()->where('slug', $slug)->firstOrFail();
         $product->translations()->where('locale', 'uk')->update(['item_name' => $uk]);
         $product->translations()->where('locale', 'ru')->update(['item_name' => $ru]);
     }
@@ -532,11 +537,11 @@ class BuyUsedTest extends TestCase
     public function test_a_rental_line_keeps_the_rental_name_of_the_page(): void
     {
         $this->plainNames('bu-tent', 'Намет простий', 'Палатка простая');
-        $product = \App\Modules\Rental\Models\CatalogueProduct::query()->where('slug', 'bu-tent')->firstOrFail();
+        $product = CatalogueProduct::query()->where('slug', 'bu-tent')->firstOrFail();
 
-        $this->assertSame('Товар bu-tent', \App\Modules\Orders\Actions\OrderLineParser::nameSnapshot($product, 'uk'));
-        $this->assertSame('Намет простий', \App\Modules\Orders\Actions\OrderLineParser::itemNameSnapshot($product, 'uk'));
-        $this->assertSame('Палатка простая', \App\Modules\Orders\Actions\OrderLineParser::itemNameSnapshot($product, 'ru'));
+        $this->assertSame('Товар bu-tent', OrderLineParser::nameSnapshot($product, 'uk'));
+        $this->assertSame('Намет простий', OrderLineParser::itemNameSnapshot($product, 'uk'));
+        $this->assertSame('Палатка простая', OrderLineParser::itemNameSnapshot($product, 'ru'));
     }
 
     public function test_a_line_already_written_is_a_snapshot_and_does_not_follow_a_later_name(): void
@@ -563,7 +568,7 @@ class BuyUsedTest extends TestCase
         $this->post($this->at('/checkout/delivery/'), ['method' => 'pickup'])->assertStatus(303);
         $confirm = $this->get($this->at('/checkout/confirm/'))->assertOk();
 
-        $shown = collect((new \App\Modules\Sites\Cart\SaleCartPage($this->app->make(\App\Modules\Sites\Cart\SaleCartStore::class), 'uk'))->lines())->pluck('name')->all();
+        $shown = collect((new SaleCartPage($this->app->make(SaleCartStore::class), 'uk'))->lines())->pluck('name')->all();
         $this->assertSame(['Намет простий', 'Товар bu-bag'], $shown);
         foreach ($shown as $name) {
             $confirm->assertSee($name);

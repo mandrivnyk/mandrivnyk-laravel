@@ -12,6 +12,7 @@ use App\Modules\Customers\Models\Client;
 use App\Modules\Customers\Models\ClientLegacyLink;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Customers\FakeLegacyContactSource;
 use Tests\TestCase;
 
@@ -133,7 +134,7 @@ class ClientReconcilerTest extends TestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('divergences')]
+    #[DataProvider('divergences')]
     public function test_a_divergence_in_a_migrated_client_is_still_red_with_an_own_client_present(\Closure $break, string $label): void
     {
         $reconciler = $this->imported();

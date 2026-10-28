@@ -2,8 +2,8 @@
 
 namespace App\Modules\Rental\Images;
 
-use App\Modules\Rental\Models\CatalogueImage;
 use App\Modules\Rental\Enums\ImageSource;
+use App\Modules\Rental\Models\CatalogueImage;
 use App\Modules\Rental\Models\CatalogueProduct;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Legacy;
 
 use App\Modules\Legacy\LegacyDbOrigin;
+use Illuminate\Contracts\Process\ProcessResult;
 use Illuminate\Support\Facades\Process;
 use Tests\TestCase;
 
@@ -33,7 +34,7 @@ class LegacyDbLoadTraceTest extends TestCase
         parent::tearDown();
     }
 
-    private function load(string $importer, string $name = 'prokat.sql'): \Illuminate\Contracts\Process\ProcessResult
+    private function load(string $importer, string $name = 'prokat.sql'): ProcessResult
     {
         return Process::env([
             'LEGACY_DUMPS_DIR' => $this->dir.'/dumps',

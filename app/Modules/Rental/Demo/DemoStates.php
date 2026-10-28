@@ -28,8 +28,8 @@ use App\Modules\Rental\Enums\OfferAnswer;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\RentalBooking;
-use App\Modules\Rental\Models\RentalBookingOffer;
 use App\Modules\Rental\Pricing\RentalQuote;
+use App\Modules\Rental\ShopTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -82,7 +82,7 @@ final class DemoStates
 
     public static function today(): self
     {
-        return new self(\App\Modules\Rental\ShopTime::today());
+        return new self(ShopTime::today());
     }
 
     /**
@@ -185,11 +185,11 @@ final class DemoStates
             $this->step('written off: unit', fn () => app(TransitionUnit::class)($u['written_off'], FleetUnitStatus::WrittenOff, $actor, 'Демо P-212: списання'));
 
             // P-168, P-188, P-152: a deposit on hand, in the three ways it ends
-            [$o, ] = $issued('deposit cash', $u['deposit_cash']);
+            [$o] = $issued('deposit cash', $u['deposit_cash']);
             $this->step('deposit cash: take', fn () => app(TakeDeposit::class)($o, DepositKind::Cash, $actor, $this->cash($o)));
-            [$o, ] = $issued('deposit document', $u['deposit_document']);
+            [$o] = $issued('deposit document', $u['deposit_document']);
             $this->step('deposit document: take', fn () => app(TakeDeposit::class)($o, DepositKind::Document, $actor, null, 'паспорт'));
-            [$o, ] = $issued('deposit returned', $u['deposit_returned']);
+            [$o] = $issued('deposit returned', $u['deposit_returned']);
             $deposit = $this->step('deposit returned: take', fn () => app(TakeDeposit::class)($o, DepositKind::Cash, $actor, $this->cash($o)));
             $this->step('deposit returned: return', fn () => app(ReturnDeposit::class)($deposit, $actor));
 
@@ -268,7 +268,7 @@ final class DemoStates
             DB::table('rental_booking_events')->whereIn('booking_id', $bookingIds)->delete();
             DB::table('occupancies')->whereIn('booking_id', $bookingIds)->delete();
             DB::table('occupancies')->where('id', '>', $m['max_occupancy_id'])->whereNull('booking_id')->whereIn('fleet_unit_id', $unitIds)->delete();
-            
+
             DB::table('fleet_unit_events')->where('id', '>', $m['max_event_id'])->whereIn('fleet_unit_id', $unitIds)->delete();
             DB::table('deposits')->whereIn('order_id', $orderIds)->delete();
             DB::table('order_events')->whereIn('order_id', $orderIds)->delete();

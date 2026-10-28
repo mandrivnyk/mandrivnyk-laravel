@@ -22,6 +22,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 
 /**
  * docs/tasks/P-61-clients-admin.md: read-only list and card of migrated
@@ -107,9 +108,9 @@ class ClientResource extends SentenceCaseResource
     /**
      * P-430: the REFUSED attempts on the number of this client, one line per account: who, how many, what came of them, the last time.
      *
-     * @return \Illuminate\Support\Collection<int, object>
+     * @return Collection<int, object>
      */
-    public static function attemptsOn(?Client $client): \Illuminate\Support\Collection
+    public static function attemptsOn(?Client $client): Collection
     {
         if ($client?->phone_key === null) {
             return collect();

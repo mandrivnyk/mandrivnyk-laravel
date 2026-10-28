@@ -17,8 +17,8 @@ use App\Modules\Orders\Models\OrderEvent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
-use Tests\TestCase;
 use Tests\Concerns\AssertsNotificationBody;
+use Tests\TestCase;
 
 /**
  * docs/tasks/P-84-transition-buttons.md: the card's buttons over the P-83
@@ -32,7 +32,6 @@ use Tests\Concerns\AssertsNotificationBody;
 class OrderTransitionButtonsTest extends TestCase
 {
     use AssertsNotificationBody;
-
     use RefreshDatabase;
 
     private function order(?int $legacyId = null, OrderStatus $status = OrderStatus::Request): Order

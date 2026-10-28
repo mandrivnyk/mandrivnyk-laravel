@@ -2,20 +2,21 @@
 
 namespace Tests\Feature\Orders\Filament;
 
-use App\Enums\OrderCardWidth;
 use App\Models\User;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\ViewOrder;
+use App\Modules\Orders\Labels\OrderStatusLabels;
 use App\Modules\Orders\Models\Order;
+use App\Modules\Rental\Models\CurrentShopSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
-use Tests\TestCase;
 use Tests\Concerns\AssertsNotificationBody;
+use Tests\TestCase;
 
 /**
  * docs/tasks/P-158-order-card-blocks.md: the order of the blocks of the card, and the
@@ -28,7 +29,6 @@ use Tests\Concerns\AssertsNotificationBody;
 class OrderCardBlocksTest extends TestCase
 {
     use AssertsNotificationBody;
-
     use RefreshDatabase;
 
     private function order(): Order
@@ -216,13 +216,13 @@ class OrderCardBlocksTest extends TestCase
         $user = User::factory()->fullAccess()->create();
         $order = $this->order();
         $this->actingAs($user);
-        app(\App\Modules\Orders\Labels\OrderStatusLabels::class)->forget();
-        app(\App\Modules\Rental\Models\CurrentShopSetting::class)->forget();
-        \Illuminate\Support\Facades\DB::flushQueryLog();
-        \Illuminate\Support\Facades\DB::enableQueryLog();
+        app(OrderStatusLabels::class)->forget();
+        app(CurrentShopSetting::class)->forget();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
         $this->get(OrderResource::getUrl('view', ['record' => $order]))->assertOk();
-        $n = count(\Illuminate\Support\Facades\DB::getQueryLog());
-        \Illuminate\Support\Facades\DB::disableQueryLog();
+        $n = count(DB::getQueryLog());
+        DB::disableQueryLog();
 
         // P-168: the deposit block reads the order's deposits, one more query, whatever their number.
         $this->assertSame(7, $n); // P-286: was 6; the layout asks for the grid, one narrow query
@@ -336,7 +336,7 @@ class OrderCardBlocksTest extends TestCase
         $html = html_entity_decode($this->page(User::factory()->fullAccess()->create(), $this->order()), ENT_QUOTES);
 
         $this->assertStringContainsString('reorderCardBlocks', $html);
-        $this->assertStringContainsString("=== true", $html);
+        $this->assertStringContainsString('=== true', $html);
         $this->assertStringContainsString('if (! saved)', $html);
     }
 
@@ -353,7 +353,6 @@ class OrderCardBlocksTest extends TestCase
             $this->assertEqualsCanonicalizing(['Замовлення', 'Клієнт', 'Позиції', 'Застава', 'Доставка', 'Події'], $this->titles($this->page($user->fresh(), $order)));
         }
     }
-
 
     public function test_the_order_is_a_second_named_column_and_not_a_bag(): void
     {

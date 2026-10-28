@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Orders\Actions\CreateOrder;
 use App\Modules\Orders\Actions\EditOrder;
 use App\Modules\Orders\Actions\OrderLineParser;
+use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderItem;
@@ -16,6 +17,7 @@ use App\Modules\Rental\Enums\OfferAnswer;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductTranslation;
 use App\Modules\Rental\Models\Location;
+use App\Modules\Rental\Models\RentalBooking;
 use App\Modules\Rental\Models\RentalTariff;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -121,7 +123,7 @@ class OrderNameLanguageTest extends TestCase
         $a = $this->product('a', 'Намет А', 'Палатка А');
         $b = $this->product('b', 'Намет Б', 'Палатка Б');
         $order = $this->create($a, 'uk');
-        $booking = \App\Modules\Rental\Models\RentalBooking::where('order_id', $order->id)->sole();
+        $booking = RentalBooking::where('order_id', $order->id)->sole();
 
         $offer = app(OfferReplacement::class)($booking, $this->manager, 'Інший намет');
         app(AnswerReplacement::class)($offer, OfferAnswer::Accepted, $this->manager, $b, null);
@@ -143,7 +145,7 @@ class OrderNameLanguageTest extends TestCase
         $this->assertTrue(OrderCardPresenter::nameDiffers($item), 'a real rename is still shown');
     }
 
-    private function lineOf(CatalogueProduct $p, string $snapshot, \App\Modules\Orders\Enums\OrderItemKind $kind): OrderItem
+    private function lineOf(CatalogueProduct $p, string $snapshot, OrderItemKind $kind): OrderItem
     {
         $item = new OrderItem(['name_snapshot' => $snapshot, 'kind' => $kind]);
         $item->setRelation('product', $p->load('translations'));
@@ -156,8 +158,8 @@ class OrderNameLanguageTest extends TestCase
     {
         $p = $this->product('x', 'Прокат намету Х', 'Прокат палатки Х');
         $p->translations()->where('locale', 'ru')->update(['item_name' => 'Палатка Х']);
-        $sale = \App\Modules\Orders\Enums\OrderItemKind::Sale;
-        $rent = \App\Modules\Orders\Enums\OrderItemKind::Rental;
+        $sale = OrderItemKind::Sale;
+        $rent = OrderItemKind::Rental;
 
         // quiet
         $this->assertFalse(OrderCardPresenter::nameDiffers($this->lineOf($p, 'Палатка Х', $sale)), 'the name of the thing');

@@ -25,6 +25,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Finder\Finder;
 use Tests\TestCase;
 
@@ -65,7 +66,7 @@ class ShopTimeTest extends TestCase
     }
 
     /** @dataProvider boundaries */
-    #[\PHPUnit\Framework\Attributes\DataProvider('boundaries')]
+    #[DataProvider('boundaries')]
     public function test_today_is_the_day_at_the_point_on_both_sides_of_midnight(string $utc, string $expected): void
     {
         CarbonImmutable::setTestNow(CarbonImmutable::parse($utc.' UTC'));

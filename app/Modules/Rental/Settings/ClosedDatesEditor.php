@@ -75,7 +75,7 @@ final class ClosedDatesEditor
     /**
      * How the journal says a list of closed days: dates as on the screen, an empty list in words.
      *
-     * @param  list<string>  $dates `Y-m-d`
+     * @param  list<string>  $dates  `Y-m-d`
      */
     public static function said(array $dates): string
     {

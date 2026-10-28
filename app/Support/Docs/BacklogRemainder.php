@@ -15,7 +15,7 @@ final class BacklogRemainder
 
     /**
      * @param  list<array{line: int, section: string, item: string, blocker: string, cards: list<string>}>  $rows
-     *                                                                                                              `cards` are the card IDs named in the blocker cell, not in the description
+     *                                                                                                             `cards` are the card IDs named in the blocker cell, not in the description
      */
     private function __construct(public readonly array $rows) {}
 

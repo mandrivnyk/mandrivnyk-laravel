@@ -4,17 +4,22 @@ namespace Tests\Feature\Rental;
 
 use App\Models\User;
 use App\Modules\Orders\Actions\CreateOrder;
+use App\Modules\Orders\Actions\EditOrder;
+use App\Modules\Orders\Actions\OrderEditRefused;
 use App\Modules\Orders\Enums\OrderEventType;
+use App\Modules\Orders\Exceptions\ImportedOrderIsReadOnly;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Rental\Actions\ExtendBooking;
+use App\Modules\Rental\Actions\ExtendedBooking;
 use App\Modules\Rental\Actions\IssueUnit;
 use App\Modules\Rental\Actions\PinUnit;
 use App\Modules\Rental\Actions\ReceiveBooking;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Enums\LocationRole;
+use App\Modules\Rental\Enums\OccupancyCause;
 use App\Modules\Rental\Exceptions\BookingNotExtendable;
 use App\Modules\Rental\Fleet\UnitAvailability;
 use App\Modules\Rental\Models\CatalogueProduct;
@@ -112,7 +117,7 @@ class ExtendBookingTest extends TestCase
         return [$booking->fresh(), $unit];
     }
 
-    private function extend(RentalBooking $booking, string $to, string $reason = 'Клієнт подзвонив'): \App\Modules\Rental\Actions\ExtendedBooking
+    private function extend(RentalBooking $booking, string $to, string $reason = 'Клієнт подзвонив'): ExtendedBooking
     {
         return app(ExtendBooking::class)($booking, $to, $this->manager, $reason);
     }
@@ -155,7 +160,7 @@ class ExtendBookingTest extends TestCase
     public function test_the_money_is_counted_again_by_the_tariff_for_several_lengths(): void
     {
         foreach ([[4, '2030-02-09'], [5, '2030-02-10'], [8, '2030-02-13']] as $i => [$days, $to]) {
-            [$booking] = $this->issued("2030-02-05", '2030-02-08', "T-{$i}");
+            [$booking] = $this->issued('2030-02-05', '2030-02-08', "T-{$i}");
             $item = OrderItem::where('rental_booking_id', $booking->id)->sole();
             $orderBefore = (float) Order::find($booking->order_id)->total_amount;
             $this->assertEqualsWithDelta($this->calc(3), $orderBefore, 0.0001);
@@ -182,12 +187,11 @@ class ExtendBookingTest extends TestCase
         $this->assertEqualsWithDelta($this->calc(4) + 40, (float) Order::find($booking->order_id)->total_amount, 0.0001);
     }
 
-
     /** P-199: a real discount on the order, put there the way a manager does (EditOrder, lines untouched). */
     private function discount(RentalBooking $booking, string $amount): void
     {
         $item = OrderItem::where('rental_booking_id', $booking->id)->sole();
-        (new \App\Modules\Orders\Actions\EditOrder)($this->manager, Order::find($booking->order_id), [[
+        (new EditOrder)($this->manager, Order::find($booking->order_id), [[
             'item_id' => $item->id, 'product_id' => $booking->catalogue_product_id,
             'date_from' => $booking->date_from->toDateString(), 'date_to' => $booking->date_to->toDateString(), 'quantity' => $booking->quantity,
         ]], null, null, $amount, 'student');
@@ -376,7 +380,7 @@ class ExtendBookingTest extends TestCase
         Order::where('id', $booking->order_id)->update(['legacy_id' => 777]);
         $snapshot = $this->snapshot($booking);
 
-        $this->expectException(\App\Modules\Orders\Exceptions\ImportedOrderIsReadOnly::class);
+        $this->expectException(ImportedOrderIsReadOnly::class);
         try {
             $this->extend($booking, '2030-02-12');
         } finally {
@@ -409,7 +413,7 @@ class ExtendBookingTest extends TestCase
         Occupancy::query()->update(['actual_to' => now()]);
         Occupancy::create([
             'catalogue_product_id' => $this->tent->id, 'fleet_unit_id' => $unit->id, 'location_id' => $this->location->id,
-            'cause' => \App\Modules\Rental\Enums\OccupancyCause::Booking, 'booking_id' => $booking->id,
+            'cause' => OccupancyCause::Booking, 'booking_id' => $booking->id,
             'planned_from' => '2030-02-05', 'planned_to' => '2030-02-08', 'actual_from' => now(),
         ]);
 
@@ -442,7 +446,7 @@ class ExtendBookingTest extends TestCase
         try {
             $this->extend($booking, '2030-02-09');
             $this->fail('the extension went through; the order total became '.Order::find($orderId)->total_amount);
-        } catch (\App\Modules\Orders\Actions\OrderEditRefused $e) {
+        } catch (OrderEditRefused $e) {
             $this->assertSame(
                 'Продовження прокату: замовлення не може коштувати менше за нуль. Сума була б -1150.6 грн (було 0 грн). Нічого не змінено; зменште знижку, а тоді міняйте.',
                 $e->getMessage(),

@@ -26,7 +26,7 @@ final class ParityResult
      * @param  array<string, list<string>>  $typesBlind  P-347: class => the 200 pages whose JSON-LD types are not compared
      * @param  array<string, array{expected: int, actual: int}>  $typesBlindDrift  P-347: classes whose count differs from {@see KnownAddressGaps::typesNotCompared()}
      * @param  array<string, array{blind: int, ours: int, theirs: int, same: int}>  $typesBlindMeasure  P-359: class => measured on this run from the HTML already in hand:
-     *                                  the blind pages, how many print JSON-LD types here, how many have them in the snapshot, how many have the same set
+     *                                                                                                  the blind pages, how many print JSON-LD types here, how many have them in the snapshot, how many have the same set
      */
     public function __construct(
         public readonly int $total,

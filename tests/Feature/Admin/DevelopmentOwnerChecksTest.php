@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Filament\Pages\Development;
 use App\Models\User;
 use App\Support\Docs\OwnerCheckList;
 use App\Support\Docs\TaskCorpus;
@@ -79,7 +80,7 @@ class DevelopmentOwnerChecksTest extends TestCase
         return trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($html))));
     }
 
-    public function test_the_screen_shows_the_groups_of_OwnerCheckList_group_in_its_order(): void
+    public function test_the_screen_shows_the_groups_of_owner_check_list_group_in_its_order(): void
     {
         $this->cardsInReview();
         $block = $this->block($this->html());
@@ -151,7 +152,7 @@ class DevelopmentOwnerChecksTest extends TestCase
         $this->assertStringContainsString('Що: чи видно кнопку «Видати».', $text);
         $this->assertStringContainsString('Де: у листі клієнта. Що: чи лист читається.', $text);
         $this->assertStringContainsString('Перевірки власника за місцем', $text);
-        $this->assertStringContainsString('href="'.\App\Filament\Pages\Development::getUrl(['card' => 'A-02']).'"', $block);
+        $this->assertStringContainsString('href="'.Development::getUrl(['card' => 'A-02']).'"', $block);
         $this->assertSame(2, substr_count($block, 'data-owner-card="A-02"'), 'a card naming two screens stands in both');
     }
 

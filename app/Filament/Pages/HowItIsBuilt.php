@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Access\PowerLayout;
+use App\Modules\Rental\Filament\Pages\HowRentalWorks;
 use App\Support\Docs\UnpushedCommits;
 use App\Support\Project\Blueprint;
 use BackedEnum;
@@ -13,7 +14,7 @@ use UnitEnum;
 /**
  * docs/tasks/P-380: the page that EXPLAINS how the project is built - by layers, in three levels of zoom, with
  * the trust boundaries drawn and what is not there said out loud. It is the "explanation" of the four kinds of
- * documentation (Diátaxis): the board is the reference, {@see \App\Modules\Rental\Filament\Pages\HowRentalWorks}
+ * documentation (Diátaxis): the board is the reference, {@see HowRentalWorks}
  * is the how-to, and this was the empty cell. It must not become a second how-to: nothing here says "press".
  *
  * Three rules, each guarded by `HowItIsBuiltTest`:

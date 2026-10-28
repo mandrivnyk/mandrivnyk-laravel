@@ -6,12 +6,15 @@ use App\Access\Actions\CreateRole;
 use App\Access\Power;
 use App\Access\PowerLayout;
 use App\Access\UnhomedAbility;
+use App\Filament\Pages\Journal;
 use App\Filament\Resources\Roles\Pages\CreateRolePage;
 use App\Filament\Resources\Roles\Pages\EditRolePage;
 use App\Filament\Resources\Roles\Pages\ListRoles;
 use App\Filament\Resources\Roles\RoleResource;
+use App\Filament\Resources\Users\UserResource;
 use App\Models\Role;
 use App\Models\User;
+use App\Modules\Rental\Models\CurrentShopSetting;
 use Filament\Notifications\Notification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -51,7 +54,7 @@ class RolesScreenTest extends TestCase
 
     public function test_the_screen_has_a_named_place_that_is_not_a_power(): void
     {
-        $this->assertSame([RoleResource::class, \App\Filament\Resources\Users\UserResource::class, \App\Filament\Pages\Journal::class], PowerLayout::fullAccessOnly());
+        $this->assertSame([RoleResource::class, UserResource::class, Journal::class], PowerLayout::fullAccessOnly());
         $this->assertCount(8, PowerLayout::homes());
         $this->assertNull(PowerLayout::homeOf(RoleResource::class), 'no power owns the roles screen');
         $this->assertTrue(PowerLayout::opensForFullAccess($this->owner(), RoleResource::class));
@@ -145,7 +148,7 @@ class RolesScreenTest extends TestCase
     private function queriesOnTheList(): int
     {
         DB::flushQueryLog();
-        app(\App\Modules\Rental\Models\CurrentShopSetting::class)->forget(); // P-286: every measured request asks for the grid, as a request of its own does
+        app(CurrentShopSetting::class)->forget(); // P-286: every measured request asks for the grid, as a request of its own does
         DB::enableQueryLog();
         $this->get(RoleResource::getUrl('index'))->assertOk();
         $count = count(DB::getQueryLog());

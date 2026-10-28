@@ -5,16 +5,17 @@ namespace App\Modules\Orders\Actions;
 use App\Models\User;
 use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderStatus;
+use App\Modules\Orders\Exceptions\ImportedOrderIsReadOnly;
 use App\Modules\Orders\Messaging\NoticeLedger;
 use App\Modules\Orders\Messaging\OrderMoment;
 use App\Modules\Orders\Messaging\OrderNotifier;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
-use App\Modules\Orders\Exceptions\ImportedOrderIsReadOnly;
 use Closure;
 use Illuminate\Support\Facades\DB;
-use function Illuminate\Support\defer;
 use InvalidArgumentException;
+
+use function Illuminate\Support\defer;
 
 /**
  * P-83: the only way an order changes status. "This table, and only this

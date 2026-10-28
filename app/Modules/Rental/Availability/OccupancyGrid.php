@@ -13,6 +13,7 @@ use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\FleetUnitEvent;
 use App\Modules\Rental\Models\Occupancy;
 use App\Modules\Rental\Models\RentalBooking;
+use App\Modules\Rental\ShopTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -100,7 +101,7 @@ final class OccupancyGrid
         for ($d = $from; $d <= $to; $d = $d->addDay()) {
             $dates[] = $d->toDateString();
         }
-        $today = \App\Modules\Rental\ShopTime::dateString();
+        $today = ShopTime::dateString();
 
         $categories = CatalogueCategory::query()->orderBy('sort')->orderBy('id')->get(['id', 'parent_id', 'sort']);
         [$tabs, $declared] = $this->tabs();

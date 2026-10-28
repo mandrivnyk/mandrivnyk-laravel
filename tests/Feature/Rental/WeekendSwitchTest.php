@@ -7,6 +7,7 @@ use App\Modules\Rental\Enums\WeekendMode;
 use App\Modules\Rental\Filament\Pages\ShopSettings;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
+use App\Modules\Rental\Models\CurrentShopSetting;
 use App\Modules\Rental\Models\RentalSetting;
 use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Rental\Models\RentalShopSettingEvent;
@@ -96,7 +97,7 @@ class WeekendSwitchTest extends TestCase
         $product = $this->makeProduct();
         DB::table('rental_shop_setting_translations')->delete();
         DB::table('rental_shop_settings')->delete();
-        app(\App\Modules\Rental\Models\CurrentShopSetting::class)->forget();
+        app(CurrentShopSetting::class)->forget();
 
         $this->assertTrue(WeekendRule::ENABLED);
         $this->assertTrue((new TariffFactory)->weekendSettings()['enabled']);

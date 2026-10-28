@@ -3,8 +3,8 @@
 namespace Tests\Feature\Rental;
 
 use App\Modules\Rental\Enums\BookingStatus;
-use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Enums\LocationRole;
+use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalBooking;
 use Illuminate\Foundation\Testing\RefreshDatabase;

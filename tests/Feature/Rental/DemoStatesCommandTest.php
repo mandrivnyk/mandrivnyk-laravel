@@ -3,12 +3,13 @@
 namespace Tests\Feature\Rental;
 
 use App\Console\Commands\DevGuardedMigrateCommand;
+use App\Enums\UserRole;
 use App\Models\User;
-use App\Modules\Rental\Console\Commands\RentalDemoStatesCommand;
 use App\Modules\Orders\Actions\CreateOrder;
 use App\Modules\Rental\Actions\IssueUnit;
 use App\Modules\Rental\Actions\ReinstateUnit;
 use App\Modules\Rental\Actions\TransitionUnit;
+use App\Modules\Rental\Console\Commands\RentalDemoStatesCommand;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Enums\LocationRole;
@@ -21,6 +22,7 @@ use App\Modules\Rental\Models\RentalTariff;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\PendingCommand;
 use Tests\TestCase;
 
 /**
@@ -50,7 +52,7 @@ class DemoStatesCommandTest extends TestCase
         $this->travelTo('2026-10-12 10:00:00');
 
         $location = Location::create(['code' => 'main', 'name' => 'Магазин', 'role' => LocationRole::Customer, 'address' => 'Kyiv', 'is_active' => true]);
-        $this->actor = User::forceCreate(['name' => 'Demo Manager', 'email' => 'demo-manager@example.test', 'password' => 'x', 'role' => \App\Enums\UserRole::cases()[0]]);
+        $this->actor = User::forceCreate(['name' => 'Demo Manager', 'email' => 'demo-manager@example.test', 'password' => 'x', 'role' => UserRole::cases()[0]]);
 
         $this->product = $this->model('demo-tent', 'Намет demo');
         $other = $this->model('demo-other', 'Інший намет');
@@ -116,7 +118,7 @@ class DemoStatesCommandTest extends TestCase
         return FleetUnit::query()->orderBy('id')->pluck('status', 'id')->map(fn ($s) => $s->value)->all();
     }
 
-    private function apply(): \Illuminate\Testing\PendingCommand
+    private function apply(): PendingCommand
     {
         // The owner runs it later than the fixture was made: updated_at of the touched units must move, or restoring it proves nothing.
         $this->travelTo('2026-10-12 11:30:00');

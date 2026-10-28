@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Filament\Resources\Orders\Pages;
 
+use App\Enums\OrderItemColumn;
 use App\Modules\Orders\Filament\Concerns\LeavesOrderNote;
 use App\Modules\Orders\Filament\Concerns\TransitionsOrder;
 use App\Modules\Orders\Filament\OrderCardPresenter;
@@ -34,7 +35,7 @@ use Throwable;
  */
 class ListOrders extends ListRecords
 {
-    use TransitionsOrder, LeavesOrderNote;
+    use LeavesOrderNote, TransitionsOrder;
 
     protected static string $resource = OrderResource::class;
 
@@ -116,7 +117,7 @@ class ListOrders extends ListRecords
             ? ''
             : "--adm-ord-min:min({$width}px, calc(100% - 38rem));--adm-ord-max:min({$width}px, calc(100% - 38rem))";
 
-        $pull = "{ pulling: false, w: null, left: 0, before: null, min: ".self::MIN_LIST_WIDTH.", max: ".self::MAX_LIST_WIDTH.", "
+        $pull = '{ pulling: false, w: null, left: 0, before: null, min: '.self::MIN_LIST_WIDTH.', max: '.self::MAX_LIST_WIDTH.', '
             ."start(e) { this.left = \$root.querySelector('.fi-orders-col-list').getBoundingClientRect().left; this.before = \$root.getAttribute('style'); this.w = null; this.pulling = true; e.currentTarget.setPointerCapture(e.pointerId) }, "
             ."move(e) { if (! this.pulling) return; this.w = Math.round(Math.min(this.max, Math.max(this.min, e.clientX - this.left))); const v = 'min(' + this.w + 'px, calc(100% - 38rem))'; \$root.style.setProperty('--adm-ord-min', v); \$root.style.setProperty('--adm-ord-max', v) }, "
             ."async end() { if (! this.pulling) return; this.pulling = false; if (this.w === null) return; let saved = false; try { saved = (await \$wire.storeListWidth(this.w)) === true } catch (e) {} if (! saved) { this.before === null ? \$root.removeAttribute('style') : \$root.setAttribute('style', this.before) } } }";
@@ -171,7 +172,7 @@ class ListOrders extends ListRecords
                         View::make('filament.orders.items')->viewData(fn (): array => [
                             'groups' => $this->selectedOrder() ? OrderCardPresenter::itemGroups($this->selectedOrder()) : null,
                             'orderId' => $this->selectedOrder()?->getKey(),
-                            'columns' => Auth::user()?->orderItemColumns() ?? \App\Enums\OrderItemColumn::defaultOrder(),
+                            'columns' => Auth::user()?->orderItemColumns() ?? OrderItemColumn::defaultOrder(),
                         ]),
                     ]),
                     Section::make('Події')->visible($has)->schema([

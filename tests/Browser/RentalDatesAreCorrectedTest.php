@@ -4,6 +4,7 @@ namespace Tests\Browser;
 
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\RentalTariff;
+use App\Modules\Sites\Support\RentalDates;
 use Laravel\Dusk\Browser;
 use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\DuskTestCase;
@@ -11,7 +12,7 @@ use Tests\DuskTestCase;
 /**
  * P-454: the visitor asks for a Saturday and a Sunday in a real Chrome, and the page puts Friday and Monday in the fields,
  * says WHY in a sentence, and prints two billed days at the price of day two. The rule is the server's
- * ({@see \App\Modules\Sites\Support\RentalDates}); this holds what the page does with its answer. The dates are far
+ * ({@see RentalDates}); this holds what the page does with its answer. The dates are far
  * in the future, so the real clock under the browser does not matter: 2031-03-14 is a Friday, 03-15 a Saturday,
  * 03-16 a Sunday, 03-17 a Monday, 03-19 a Wednesday, 03-21 a Friday.
  *

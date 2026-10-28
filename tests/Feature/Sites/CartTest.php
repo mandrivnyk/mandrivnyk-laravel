@@ -4,11 +4,13 @@ namespace Tests\Feature\Sites;
 
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\LocationRole;
+use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductRelation;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalBooking;
 use App\Modules\Rental\Models\RentalTariff;
+use App\Modules\Sites\Cart\CartStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\Finder\Finder;
@@ -181,7 +183,7 @@ class CartTest extends TestCase
         $this->add('cart-gas', '2031-03-04', '2031-03-06', 2)->assertRedirect($this->at('/cart/'));
         $page = $this->cart();
         $this->assertCount(0, $this->lineIds($page));
-        $this->assertSame([], session(\App\Modules\Sites\Cart\CartStore::KEY, []), 'nothing was even stored: the cart view hides rows, so the view alone would not tell');
+        $this->assertSame([], session(CartStore::KEY, []), 'nothing was even stored: the cart view hides rows, so the view alone would not tell');
         // P-482, the owner's decision of 26.10: the refusal says the cause it knows - the thing is not let out -
         // instead of "check the dates and the quantity", which were both right in that request.
         $this->assertStringContainsString('Цю річ напрокат не здають', $page);
@@ -220,7 +222,7 @@ class CartTest extends TestCase
         $this->add('cart-bag', '2031-03-04', '2031-03-07', 1);
         $this->assertCount(2, $this->lineIds($this->cart()));
 
-        \App\Modules\Rental\Models\CatalogueProduct::query()->where('slug', 'cart-bag')->update(['is_rentable' => false]);
+        CatalogueProduct::query()->where('slug', 'cart-bag')->update(['is_rentable' => false]);
 
         $this->assertCount(1, $this->lineIds($this->cart()), 'the line stays in the session store but is not shown');
     }
@@ -359,7 +361,7 @@ class CartTest extends TestCase
         ]);
         foreach ([$busy, $free] as $product) {
             foreach (['cart-tent' => 'cross', 'cart-bag' => 'up'] as $slug => $kind) {
-                CatalogueProductRelation::create(['catalogue_product_id' => $product->id, 'related_product_id' => \App\Modules\Rental\Models\CatalogueProduct::where('slug', $slug)->value('id'), 'kind' => $kind]);
+                CatalogueProductRelation::create(['catalogue_product_id' => $product->id, 'related_product_id' => CatalogueProduct::where('slug', $slug)->value('id'), 'kind' => $kind]);
             }
         }
 
@@ -380,8 +382,8 @@ class CartTest extends TestCase
 
     public function test_a_product_already_in_the_cart_is_not_suggested_and_the_block_follows_the_links_not_the_park(): void
     {
-        $tent = \App\Modules\Rental\Models\CatalogueProduct::where('slug', 'cart-tent')->first();
-        $bag = \App\Modules\Rental\Models\CatalogueProduct::where('slug', 'cart-bag')->first();
+        $tent = CatalogueProduct::where('slug', 'cart-tent')->first();
+        $bag = CatalogueProduct::where('slug', 'cart-bag')->first();
         CatalogueProductRelation::create(['catalogue_product_id' => $tent->id, 'related_product_id' => $bag->id, 'kind' => 'cross']);
 
         $this->add('cart-tent', '2031-03-04', '2031-03-07');

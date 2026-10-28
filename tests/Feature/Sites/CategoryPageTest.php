@@ -11,6 +11,7 @@ use App\Modules\Rental\Models\CatalogueImage;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\RentalTariff;
+use App\Modules\Sites\Catalogue\CardPrices;
 use App\Modules\Sites\Support\PageLinks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesStorefrontRecords;
@@ -195,7 +196,7 @@ class CategoryPageTest extends TestCase
     {
         $product = $this->product('tiled');
         $this->tariff($product, [1 => 150, 2 => 250, 5 => 400, 7 => 500, 10 => 640, 14 => 870]);
-        $prices = \App\Modules\Sites\Catalogue\CardPrices::of($product->fresh(['tariff.tiers', 'variants']));
+        $prices = CardPrices::of($product->fresh(['tariff.tiers', 'variants']));
 
         $this->assertSame([1 => 150, 2 => 250, 5 => 400, 10 => 640], $prices['rates']);
         $this->assertSame([2 => 250, 5 => 400, 10 => 640], $prices['shown']);
@@ -214,7 +215,7 @@ class CategoryPageTest extends TestCase
         }
         app()->setLocale('uk');
         $html = view('sites.prokat.partials.product-card', [
-            'product' => ['name' => 'T', 'url' => '/product/tiled/', 'image' => null, 'prices' => \App\Modules\Sites\Catalogue\CardPrices::of($tiled->fresh(['tariff.tiers', 'variants']))],
+            'product' => ['name' => 'T', 'url' => '/product/tiled/', 'image' => null, 'prices' => CardPrices::of($tiled->fresh(['tariff.tiers', 'variants']))],
         ])->render();
         $html = preg_replace('~\s+~', ' ', $html);
 
@@ -230,14 +231,14 @@ class CategoryPageTest extends TestCase
         // P-474, owner 26.10: the unit is spelled out, so the Russian forms are worth a line of their own - nothing else reads them.
         app()->setLocale('ru');
         $ru = preg_replace('~\s+~', ' ', view('sites.prokat.partials.product-card', [
-            'product' => ['name' => 'T', 'url' => '/product/tiled/', 'image' => null, 'prices' => \App\Modules\Sites\Catalogue\CardPrices::of($tiled->fresh(['tariff.tiers', 'variants']))],
+            'product' => ['name' => 'T', 'url' => '/product/tiled/', 'image' => null, 'prices' => CardPrices::of($tiled->fresh(['tariff.tiers', 'variants']))],
         ])->render());
         $this->assertStringContainsString('>за 2* дня</dt> <dd>250 грн</dd>', $ru);
         $this->assertStringContainsString('>за 5 дней</dt> <dd>400 грн</dd>', $ru);
         app()->setLocale('uk');
 
         $bare = preg_replace('~\s+~', ' ', view('sites.prokat.partials.product-card', [
-            'product' => ['name' => 'T', 'url' => '/product/old/', 'image' => null, 'prices' => \App\Modules\Sites\Catalogue\CardPrices::of($old->fresh(['tariff.tiers', 'variants']))],
+            'product' => ['name' => 'T', 'url' => '/product/old/', 'image' => null, 'prices' => CardPrices::of($old->fresh(['tariff.tiers', 'variants']))],
         ])->render());
         $this->assertStringNotContainsString('rent-prices', $bare, 'only 1, 7 and 14: nothing the tile prints, so no empty block');
     }

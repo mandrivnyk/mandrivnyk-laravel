@@ -6,6 +6,7 @@ use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\RentalTariff;
 use App\Modules\Sites\Catalogue\PurchaseOffer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\TestCase;
 
@@ -46,7 +47,7 @@ class PurchaseOfferTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private function fold(\Illuminate\Testing\TestResponse $response): array
+    private function fold(TestResponse $response): array
     {
         $keys = collect($response->json())->keys()->sort()->values()->all();
         $this->assertTrue(

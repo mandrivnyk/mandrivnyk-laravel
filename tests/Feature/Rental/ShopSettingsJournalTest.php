@@ -12,10 +12,11 @@ use App\Modules\Rental\Filament\Pages\ShopSettings;
 use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Rental\Models\RentalShopSettingEvent;
 use App\Modules\Rental\Settings\ShopSettingsJournal;
+use App\Modules\Rental\ShopTime;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use LogicException;
 use Livewire\Livewire;
+use LogicException;
 use Tests\Concerns\MakesDepositFixtures;
 use Tests\TestCase;
 
@@ -153,7 +154,7 @@ class ShopSettingsJournalTest extends TestCase
         $this->assertStringContainsString('Застава: частка грішми, коли залишено документ, %: 50 → 60', $words);
         $this->assertStringNotContainsString('deposit_document_percent', $words);
         // The moment is the point's, not UTC (P-237).
-        $this->assertStringContainsString(\App\Modules\Rental\ShopTime::format(now()), $words);
+        $this->assertStringContainsString(ShopTime::format(now()), $words);
     }
 
     public function test_a_line_is_neither_edited_nor_deleted_and_may_have_no_actor(): void

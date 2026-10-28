@@ -2,12 +2,13 @@
 
 namespace App\Modules\Rental\Deposit;
 
+use App\Modules\Rental\Actions\TakeOrderDeposit;
 use App\Modules\Rental\Enums\DepositKind;
 
 /**
  * P-270: what the manager chooses when the client leaves a deposit. It is a choice on the form, not a
  * kind in the database: the stored kinds stay cash, transfer and document (ADR 0015), and money plus a
- * document is two rows written together ({@see \App\Modules\Rental\Actions\TakeOrderDeposit}).
+ * document is two rows written together ({@see TakeOrderDeposit}).
  *
  * There is no "document only" here, by the owner's answer of 2026-10-13: a document alone is only the
  * state that is left when the money has gone back.

@@ -77,7 +77,7 @@ class TestedColumnTest extends TestCase
      */
     private function withoutLivewireMarkers(string $html): string
     {
-        return str_replace(["<!--[if BLOCK]><![endif]-->", "<!--[if ENDBLOCK]><![endif]-->"], "", $html);
+        return str_replace(['<!--[if BLOCK]><![endif]-->', '<!--[if ENDBLOCK]><![endif]-->'], '', $html);
     }
 
     public function test_a_card_shows_what_its_runs_cost_and_how_many_there_were(): void

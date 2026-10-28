@@ -3,7 +3,7 @@
 namespace Tests\Feature\Sites;
 
 use App\Modules\Rental\Models\CatalogueCategory;
-use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Rental\Models\RentalTariff;
 use App\Modules\Sites\Catalogue\CategorySeo;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -192,7 +192,7 @@ class CategorySeoBlocksTest extends TestCase
     public function test_the_advice_block_carries_the_phone_from_the_settings_and_its_five_links_in_the_page_language(): void
     {
         $this->withLegacyId('tents', 40);
-        \App\Modules\Rental\Models\RentalShopSetting::fetch()->update(['phone' => 'тел. 050 111 22 33']);
+        RentalShopSetting::fetch()->update(['phone' => 'тел. 050 111 22 33']);
 
         $uk = html_entity_decode($this->get($this->at('/category/tents/'))->getContent());
         $ru = html_entity_decode($this->get($this->at('/ru/category/tents/'))->getContent());

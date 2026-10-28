@@ -2,12 +2,12 @@
 
 namespace App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages;
 
+use App\Modules\Rental\Catalogue\CatalogueJournal;
 use App\Modules\Rental\Deletion\DeletionGuard;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\CatalogueCategoryResource;
 use App\Modules\Rental\Filament\Support\JournalsCatalogueChanges;
 use App\Modules\Rental\Filament\Support\ManagesCategoryImage;
 use App\Modules\Rental\Filament\Support\SyncsBilingualTranslations;
-use App\Modules\Rental\Catalogue\CatalogueJournal;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueEvent;
 use Filament\Actions\DeleteAction;

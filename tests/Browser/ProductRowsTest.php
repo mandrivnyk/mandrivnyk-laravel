@@ -2,13 +2,14 @@
 
 namespace Tests\Browser;
 
+use App\Modules\Rental\Images\ImageDerivativeService;
 use App\Modules\Rental\Models\CatalogueAttribute;
 use App\Modules\Rental\Models\CatalogueAttributeValue;
 use App\Modules\Rental\Models\CatalogueAttributeValueOption;
 use App\Modules\Rental\Models\CatalogueImage;
+use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\RentalTariff;
-use App\Modules\Rental\Images\ImageDerivativeService;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Dusk\Browser;
 use Tests\Concerns\CreatesStorefrontRecords;
@@ -62,7 +63,7 @@ class ProductRowsTest extends DuskTestCase
         imagejpeg($canvas, null, 80);
         Storage::disk('public')->put($path, (string) ob_get_clean());
         imagedestroy($canvas);
-        $product = \App\Modules\Rental\Models\CatalogueProduct::where('slug', $slug)->firstOrFail();
+        $product = CatalogueProduct::where('slug', $slug)->firstOrFail();
         CatalogueImage::create(['catalogue_product_id' => $product->id, 'path' => $path, 'original_filename' => basename($path), 'ext' => 'jpg', 'width' => 750, 'height' => 441, 'sort' => 1]);
         app(ImageDerivativeService::class)->generate($path);
     }

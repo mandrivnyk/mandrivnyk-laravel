@@ -4,10 +4,15 @@ namespace Tests\Feature\Rental;
 
 use App\Models\User;
 use App\Modules\Orders\Actions\CreateOrder;
+use App\Modules\Orders\Actions\EditOrder;
+use App\Modules\Orders\Models\Order;
+use App\Modules\Orders\Models\OrderItem;
+use App\Modules\Rental\Actions\ExtendBooking;
 use App\Modules\Rental\Actions\IssueUnit;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Enums\LocationRole;
+use App\Modules\Rental\Filament\Resources\Bookings\BookingIssuanceResource;
 use App\Modules\Rental\Filament\Resources\Bookings\Pages\ListBookingIssuance;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\FleetUnit;
@@ -20,8 +25,8 @@ use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
-use Tests\TestCase;
 use Tests\Concerns\AssertsNotificationBody;
+use Tests\TestCase;
 
 /**
  * P-176: the "Продовжити" button of the issuance screen. A real request for the button's presence
@@ -30,7 +35,6 @@ use Tests\Concerns\AssertsNotificationBody;
 class ExtendBookingScreenTest extends TestCase
 {
     use AssertsNotificationBody;
-
     use RefreshDatabase;
 
     private User $manager;
@@ -135,8 +139,8 @@ class ExtendBookingScreenTest extends TestCase
     {
         $booking = $this->booking();
         $this->issue($booking, 'T-1');
-        $item = \App\Modules\Orders\Models\OrderItem::where('rental_booking_id', $booking->id)->sole();
-        (new \App\Modules\Orders\Actions\EditOrder)($this->manager, \App\Modules\Orders\Models\Order::find($booking->order_id), [[
+        $item = OrderItem::where('rental_booking_id', $booking->id)->sole();
+        (new EditOrder)($this->manager, Order::find($booking->order_id), [[
             'item_id' => $item->id, 'product_id' => $this->tent->id, 'date_from' => '2030-02-05', 'date_to' => '2030-02-08', 'quantity' => 1,
         ]], null, null, '1250', 'student');
         $this->tent->tariff->tiers()->where('day', 3)->update(['price' => 100]);
@@ -146,7 +150,7 @@ class ExtendBookingScreenTest extends TestCase
             ->assertNotified('Не продовжено');
 
         $this->assertSame('2030-02-08', $booking->fresh()->date_to->toDateString());
-        $this->assertSame('0.0000', \App\Modules\Orders\Models\Order::find($booking->order_id)->total_amount);
+        $this->assertSame('0.0000', Order::find($booking->order_id)->total_amount);
     }
 
     public function test_the_sentence_names_the_sum_and_the_clash_in_whole_hryvnias(): void
@@ -154,9 +158,9 @@ class ExtendBookingScreenTest extends TestCase
         $booking = $this->booking();
         $this->issue($booking, 'T-1');
         $other = $this->booking('2030-02-10', '2030-02-11');
-        $done = app(\App\Modules\Rental\Actions\ExtendBooking::class)($booking->fresh(), '2030-02-12', $this->manager, 'ще день');
+        $done = app(ExtendBooking::class)($booking->fresh(), '2030-02-12', $this->manager, 'ще день');
 
-        $sentence = \App\Modules\Rental\Filament\Resources\Bookings\BookingIssuanceResource::extensionSentence($done);
+        $sentence = BookingIssuanceResource::extensionSentence($done);
         $this->assertStringContainsString('Ці дні вже обіцяні іншим', $sentence);
         $this->assertStringContainsString("бронь {$other->id} (10.02 — 11.02.2030)", $sentence);
         $this->assertStringContainsString('грн', $sentence);
@@ -180,8 +184,8 @@ class ExtendBookingScreenTest extends TestCase
     {
         $booking = $this->booking();
         $this->issue($booking, 'T-1');
-        $item = \App\Modules\Orders\Models\OrderItem::where('rental_booking_id', $booking->id)->sole();
-        (new \App\Modules\Orders\Actions\EditOrder)($this->manager, \App\Modules\Orders\Models\Order::find($booking->order_id), [[
+        $item = OrderItem::where('rental_booking_id', $booking->id)->sole();
+        (new EditOrder)($this->manager, Order::find($booking->order_id), [[
             'item_id' => $item->id, 'product_id' => $this->tent->id, 'date_from' => '2030-02-05', 'date_to' => '2030-02-08', 'quantity' => 1,
         ]], null, null, '1250', 'student');
         $this->tent->tariff->tiers()->where('day', 3)->update(['price' => 100]);

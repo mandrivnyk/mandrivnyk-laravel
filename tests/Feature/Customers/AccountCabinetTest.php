@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Customers;
 
+use App\Modules\Customers\AccountOrders;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Customers\Models\CustomerAccount;
 use App\Modules\Orders\Enums\OrderItemKind;
@@ -10,6 +11,7 @@ use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalBooking;
+use App\Modules\Rental\Models\RentalShopSetting;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -166,7 +168,7 @@ class AccountCabinetTest extends TestCase
         $account = $this->account();
         $order = $this->order($this->client($account), 1002, 'paid', ['deposit_document_percent' => 40, 'deposit_documents' => ['Паспорт'], 'deposit_forms' => ['Готівка']]);
         $this->rent($order, 'tent-e', '2031-08-12', '2031-08-14');
-        \App\Modules\Rental\Models\RentalShopSetting::fetch()->update(['deposit_document_percent' => 70, 'deposit_documents' => ['Інше'], 'deposit_forms' => ['Картка']]);
+        RentalShopSetting::fetch()->update(['deposit_document_percent' => 70, 'deposit_documents' => ['Інше'], 'deposit_forms' => ['Картка']]);
 
         $html = $this->signedIn($account)->get($this->at('/account/orders/'.$order->id.'/'))->assertOk()->getContent();
 
@@ -240,7 +242,7 @@ class AccountCabinetTest extends TestCase
             }
         }
 
-        $row = \App\Modules\Customers\AccountOrders::find($account, $order->id);
+        $row = AccountOrders::find($account, $order->id);
         $this->assertSame(['id', 'number', 'status', 'from', 'to', 'total', 'lines', 'deposit'], array_keys($row), 'the whole of what the order page is given');
         $this->assertSame(['name', 'quantity', 'sum', 'rental', 'cancelled', 'from', 'to', 'deposit'], array_keys($row['lines'][0]));
     }

@@ -2,6 +2,7 @@
 
 namespace App\Enums;
 
+use App\Modules\Orders\Filament\Resources\Orders\Pages\ViewOrder;
 use Filament\Support\Enums\Width;
 
 /**
@@ -9,7 +10,7 @@ use Filament\Support\Enums\Width;
  * varchar(16) in `users.order_card_width` (no DB enum, CLAUDE.md).
  *
  * This is a named value, not a drawer of "preferences": one column, one meaning,
- * one reader ({@see \App\Modules\Orders\Filament\Resources\Orders\Pages\ViewOrder}).
+ * one reader ({@see ViewOrder}).
  * A second remembered thing gets its own column and its own name (P-159).
  */
 enum OrderCardWidth: string

@@ -17,7 +17,9 @@ use App\Modules\Rental\Models\CatalogueProductTranslation;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalTariff;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -61,7 +63,7 @@ class OrderPhoneShapeTest extends TestCase
         return (new CreateOrder)($this->manager, $client->id, null, [['product_id' => $this->product()->id, 'date_from' => '2030-02-05', 'date_to' => '2030-02-08', 'quantity' => 1]])->order->fresh();
     }
 
-    private function create(string $phone): \Livewire\Features\SupportTesting\Testable
+    private function create(string $phone): Testable
     {
         return Livewire::test(CreateOrderPage::class)->fillForm([
             'client_mode' => 'new', 'new_client_name' => 'Новий', 'new_client_phone' => $phone,
@@ -69,7 +71,7 @@ class OrderPhoneShapeTest extends TestCase
         ])->call('create');
     }
 
-    private function correct(Order $order, string $phone): \Livewire\Features\SupportTesting\Testable
+    private function correct(Order $order, string $phone): Testable
     {
         return Livewire::test(EditOrderPage::class, ['record' => $order->id])
             ->fillForm(['client_mode' => 'correct', 'client_name' => 'Виправлений', 'client_phone' => $phone])
@@ -136,7 +138,7 @@ class OrderPhoneShapeTest extends TestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('ordinary')]
+    #[DataProvider('ordinary')]
     public function test_an_ordinary_or_foreign_number_is_accepted_on_create_and_stored_as_typed(string $phone): void
     {
         $this->create($phone)->assertHasNoFormErrors();
@@ -144,7 +146,7 @@ class OrderPhoneShapeTest extends TestCase
         $this->assertSame($phone, Client::sole()->phone);
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('ordinary')]
+    #[DataProvider('ordinary')]
     public function test_an_ordinary_or_foreign_number_is_accepted_on_edit_and_stored_as_typed(string $phone): void
     {
         $order = $this->orderOf('+38 (050) 000-00-00');

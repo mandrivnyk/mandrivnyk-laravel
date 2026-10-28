@@ -5,6 +5,7 @@ namespace Tests\Feature\Sites;
 use App\Modules\Content\Models\Blog;
 use App\Modules\Content\Models\BlogComment;
 use App\Modules\Content\Models\BlogPost;
+use App\Modules\Seo\Baseline\PageSnapshot;
 use App\Modules\Seo\Baseline\Snapshot;
 use App\Modules\Sites\Parity\SnapshotParity;
 use App\Modules\Sites\Seo\BlogPostMeta;
@@ -69,7 +70,7 @@ class BlogPageTest extends TestCase
     /**
      * The snapshot's blog pages: path => record, the posts with their titles.
      *
-     * @return array<string, \App\Modules\Seo\Baseline\PageSnapshot>
+     * @return array<string, PageSnapshot>
      */
     private function snapshotBlog(): array
     {

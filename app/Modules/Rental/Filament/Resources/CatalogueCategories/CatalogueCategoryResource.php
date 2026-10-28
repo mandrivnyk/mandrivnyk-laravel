@@ -10,6 +10,7 @@ use App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages\EditCatalogu
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages\ListCatalogueCategories;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueEvent;
+use App\Modules\Rental\ShopTime;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -209,12 +210,12 @@ class CatalogueCategoryResource extends SentenceCaseResource
                     ->toggleable(),
                 TextColumn::make('created_at')
                     ->label('Створено')
-                    ->dateTime()->timezone(\App\Modules\Rental\ShopTime::zone())
+                    ->dateTime()->timezone(ShopTime::zone())
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updated_at')
                     ->label('Оновлено')
-                    ->dateTime()->timezone(\App\Modules\Rental\ShopTime::zone())
+                    ->dateTime()->timezone(ShopTime::zone())
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])

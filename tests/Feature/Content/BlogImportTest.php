@@ -8,6 +8,7 @@ use App\Modules\Content\Models\Blog;
 use App\Modules\Content\Models\BlogComment;
 use App\Modules\Content\Models\BlogPost;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Tests\Support\Content\FakeLegacyBlogSource;
 use Tests\TestCase;
 
@@ -27,7 +28,7 @@ class BlogImportTest extends TestCase
             ->blog(3, 'blog-uk', 'Прокат', 'uk_UA', 'public', 1)
             ->post(2, 1, 'post-ru', 'Заголовок', $html, 'published', 'ru_RU')
             ->post(4, 1, 'post-ru-2', 'Другий', '<p>x</p>', 'published', null)
-            ->post(7, 3, 'post-uk', 'Заголовок', "<p>100% _ \\ текст</p>", 'published', '')
+            ->post(7, 3, 'post-uk', 'Заголовок', '<p>100% _ \\ текст</p>', 'published', '')
             ->post(8, 3, 'post-uk-draft', 'Чернетка', '<p>y</p>', 'draft', 'uk_UA')
             ->comment(1, 2, 'Коментар 100% _ ')
             ->comment(2, 2, 'Відповідь', 1, 1, 'approved')
@@ -43,7 +44,7 @@ class BlogImportTest extends TestCase
         $this->assertSame('uk', Blog::where('legacy_id', 3)->value('locale'));
         $this->assertSame(['news-ru', 'blog-uk'], Blog::orderBy('legacy_id')->pluck('slug')->all());
         $this->assertSame(3, (int) BlogPost::where('legacy_id', 7)->first()->blog->legacy_id);
-        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('blog_posts', 'locale'));
+        $this->assertFalse(Schema::hasColumn('blog_posts', 'locale'));
         $this->assertSame(['published', 'draft'], BlogPost::where('blog_id', Blog::where('legacy_id', 3)->value('id'))->orderBy('legacy_id')->pluck('status')->all());
     }
 

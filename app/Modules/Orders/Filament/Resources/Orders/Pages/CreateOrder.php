@@ -3,16 +3,16 @@
 namespace App\Modules\Orders\Filament\Resources\Orders\Pages;
 
 use App\Modules\Orders\Actions\CreatedOrder;
+use App\Modules\Orders\Actions\CreateOrder as CreateOrderAction;
 use App\Modules\Orders\Actions\OrderEditRefused;
 use App\Modules\Orders\Actions\OrderLineRefused;
-use App\Modules\Orders\Actions\CreateOrder as CreateOrderAction;
 use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderStatus;
+use App\Modules\Orders\Filament\Concerns\SwitchesOrderFormWidth;
 use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\OrderFormDates;
 use App\Modules\Orders\Filament\OrderFormDeposit;
 use App\Modules\Orders\Filament\OrderFormPresenter;
-use App\Modules\Orders\Filament\Concerns\SwitchesOrderFormWidth;
 use App\Modules\Orders\Filament\RecordsLostDemand;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use Filament\Notifications\Notification;

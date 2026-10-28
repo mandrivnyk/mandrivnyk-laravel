@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Customers;
 
+use App\Modules\Customers\Models\Client;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Tests\Concerns\BuildsPhoneGroups;
@@ -32,7 +33,7 @@ class ClaimsReachCommandTest extends TestCase
         $this->orderOf($this->clientRow('Анна Перша', '501110005'));               // 2 of different people
         $this->orderOf($this->clientRow('Богдан Другий', '501110005'));
         $this->orderOf($this->clientRow('Одинак', '501110008'));                   // 1 on a number of one row, can be had
-        $this->orderOf(\App\Modules\Customers\Models\Client::create(['name' => 'Без Ключа', 'phone' => '123', 'phone_key' => null, 'source_site' => 'prokat']));
+        $this->orderOf(Client::create(['name' => 'Без Ключа', 'phone' => '123', 'phone_key' => null, 'source_site' => 'prokat']));
         $before = $this->untouchedNumbers();
 
         [$code, $first] = $this->run_();

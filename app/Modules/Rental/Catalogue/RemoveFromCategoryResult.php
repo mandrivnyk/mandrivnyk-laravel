@@ -24,13 +24,13 @@ final class RemoveFromCategoryResult
 {
     /**
      * @param  list<CatalogueProduct>  $skipped  products whose canonical
-     *                                        category is the one being
-     *                                        removed from (ADR 0016) —
-     *                                        left untouched on purpose.
+     *                                           category is the one being
+     *                                           removed from (ADR 0016) —
+     *                                           left untouched on purpose.
      * @param  list<CatalogueProduct>  $notBelonging  products with no pivot
-     *                                             row for this exact
-     *                                             category — `detach()`
-     *                                             affected zero rows.
+     *                                                row for this exact
+     *                                                category — `detach()`
+     *                                                affected zero rows.
      */
     public function __construct(
         public readonly int $removed,

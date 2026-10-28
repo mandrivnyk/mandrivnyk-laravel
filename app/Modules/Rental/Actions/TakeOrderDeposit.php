@@ -4,6 +4,7 @@ namespace App\Modules\Rental\Actions;
 
 use App\Models\User;
 use App\Modules\Orders\Models\Order;
+use App\Modules\Rental\Deposit\DepositSets;
 use App\Modules\Rental\Deposit\DepositTaking;
 use App\Modules\Rental\Deposit\DepositWords;
 use App\Modules\Rental\Enums\DepositKind;
@@ -19,7 +20,7 @@ use InvalidArgumentException;
  * the event). This adds the two things the form needs and the low-level call must not have:
  *  - a second taking on the same order is refused, naming what is already there (owner, 2026-10-13);
  *  - money plus a document is written as ONE taking: the money row, then the document row, in one
- *    transaction with one `held_at`, which is what {@see \App\Modules\Rental\Deposit\DepositSets} reads back.
+ *    transaction with one `held_at`, which is what {@see DepositSets} reads back.
  *    The money row's expected sum is the sum WITH a document, said outright (`withDocument`), because the
  *    document row it would otherwise be derived from does not exist yet when the money row is written.
  *

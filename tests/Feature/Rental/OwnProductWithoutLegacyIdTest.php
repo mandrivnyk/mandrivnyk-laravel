@@ -22,6 +22,7 @@ use App\Modules\Rental\Models\Location;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Rental\FakeLegacyCatalogueSource;
 use Tests\Support\Rental\FakeLegacyVariantSource;
 use Tests\TestCase;
@@ -227,7 +228,7 @@ class OwnProductWithoutLegacyIdTest extends TestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('legacyDivergences')]
+    #[DataProvider('legacyDivergences')]
     public function test_2d_a_divergence_from_legacy_still_turns_the_report_red_with_own_products_present(\Closure $break, string $label): void
     {
         (new CatalogueImporter($this->legacyFixture()))->import();

@@ -9,7 +9,6 @@ use App\Modules\Customers\Claim\ClaimRevocation;
 use App\Modules\Customers\Claim\HistoryClaim;
 use App\Modules\Customers\Filament\Resources\Clients\ClientResource;
 use App\Modules\Customers\Filament\Resources\Clients\Pages\ViewClient;
-use App\Modules\Customers\Models\AccountClaim;
 use App\Modules\Customers\Models\Client;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

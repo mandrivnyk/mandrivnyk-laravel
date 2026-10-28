@@ -3,6 +3,8 @@
 namespace Tests\Feature\Sites;
 
 use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CatalogueTag;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\TestCase;
@@ -214,10 +216,10 @@ class RetiredCatalogueAddressesTest extends TestCase
         $this->get($this->at('/category/big/?page=abc'))->assertOk();
     }
 
-    /** @param list<\App\Modules\Rental\Models\CatalogueProduct> $products */
+    /** @param list<CatalogueProduct> $products */
     private function tagOf(?string $uk, ?string $ru, array $products): void
     {
-        $tag = \App\Modules\Rental\Models\CatalogueTag::create([]);
+        $tag = CatalogueTag::create([]);
         foreach (['uk' => $uk, 'ru' => $ru] as $locale => $name) {
             if ($name !== null) {
                 $tag->translations()->create(['locale' => $locale, 'name' => $name]);

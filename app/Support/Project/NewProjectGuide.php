@@ -70,7 +70,7 @@ final class NewProjectGuide
 
     /**
      * @return array{state: string, text: ?string, dates: list<string>, date: ?string}
-     *         date is set only when the document names exactly one; two that disagree leave it null and stay in `dates`
+     *                                                                                 date is set only when the document names exactly one; two that disagree leave it null and stay in `dates`
      */
     public function reading(): array
     {

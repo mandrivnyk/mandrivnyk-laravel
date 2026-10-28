@@ -4,10 +4,12 @@ namespace Tests\Feature\Customers\Etl;
 
 use App\Modules\Customers\Enums\ClientSource;
 use App\Modules\Customers\Etl\ClientImporter;
+use App\Modules\Customers\Etl\ClientPlan;
 use App\Modules\Customers\Etl\ClientPlanner;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Customers\Models\ClientLegacyLink;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Tests\Support\Customers\FakeLegacyContactSource;
 use Tests\TestCase;
 
@@ -235,7 +237,7 @@ class ClientImporterTest extends TestCase
             ->addContact(ClientSource::Prokat, 2, phone: '0679998877');
         $planner = new class extends ClientPlanner
         {
-            public function plan(\Illuminate\Support\Collection $prokat, \Illuminate\Support\Collection $shop, array $prokatPopulation, array $shopPopulation): \App\Modules\Customers\Etl\ClientPlan
+            public function plan(Collection $prokat, Collection $shop, array $prokatPopulation, array $shopPopulation): ClientPlan
             {
                 $plan = parent::plan($prokat, $shop, $prokatPopulation, $shopPopulation);
                 $plan->units[count($plan->units) - 1]['members'] = [];

@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Sites;
 
+use App\Modules\Customers\AccountClients;
+use App\Modules\Customers\AccountOrders;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Customers\Models\CustomerAccount;
 use App\Modules\Orders\Models\Order;
@@ -10,7 +12,6 @@ use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalTariff;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use App\Modules\Customers\AccountOrders;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\TestCase;
@@ -18,7 +19,7 @@ use Tests\TestCase;
 /**
  * P-425, as P-429 left it: an order placed signed in lands on a client row one of ITS OWN earlier orders stands on
  * instead of making a fresh row, and the contacts step starts from the account. The rule (written in
- * {@see \App\Modules\Customers\AccountClients}): same number as a row of the account's own orders -> that row;
+ * {@see AccountClients}): same number as a row of the account's own orders -> that row;
  * otherwise a new FREE row, nothing is ever linked (`customer_account_client` is the claim's alone, P-426);
  * a row not made by the account's own order is never taken, whatever its number. A guest is unchanged (CheckoutTest).
  * Every request is a real HTTP request through the router.

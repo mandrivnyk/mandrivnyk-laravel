@@ -5,6 +5,7 @@ namespace Tests\Feature\Sites;
 use App\Modules\Content\Models\Blog;
 use App\Modules\Content\Models\BlogPost;
 use App\Modules\Content\Models\StaticPage;
+use App\Modules\Rental\Models\CatalogueProduct;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\TestCase;
@@ -183,8 +184,8 @@ class SitemapTest extends TestCase
         $this->artisan('sites:sitemap:verify', ['--snapshot' => $snapshot])
             ->expectsOutputToContain('EXTRA /product/p-new/')->assertExitCode(1);
 
-        \App\Modules\Rental\Models\CatalogueProduct::where('slug', 'p-new')->delete();
-        \App\Modules\Rental\Models\CatalogueProduct::where('slug', 'p-one')->update(['is_published' => false]);
+        CatalogueProduct::where('slug', 'p-new')->delete();
+        CatalogueProduct::where('slug', 'p-one')->update(['is_published' => false]);
         $this->artisan('sites:sitemap:verify', ['--snapshot' => $snapshot])
             ->expectsOutputToContain('MISSING /product/p-one/')->assertExitCode(1);
 

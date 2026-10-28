@@ -11,6 +11,7 @@ use App\Modules\Rental\Actions\ExtendBooking;
 use App\Modules\Rental\Actions\IssueUnit;
 use App\Modules\Rental\Actions\OfferReplacement;
 use App\Modules\Rental\Actions\RefundBooking;
+use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\CancellationKind;
 use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Enums\LocationRole;
@@ -148,7 +149,7 @@ class RefundAfterReplacementTest extends TestCase
     {
         $booking = $this->booking();
         $this->replace($booking, $this->mat);
-        $this->assertNotSame(\App\Modules\Rental\Enums\BookingStatus::Cancelled, $booking->fresh()->status);
+        $this->assertNotSame(BookingStatus::Cancelled, $booking->fresh()->status);
 
         $refund = app(RefundBooking::class)($booking, $this->manager, 1050.60);
 

@@ -27,6 +27,7 @@ use App\Modules\Rental\Models\RentalTariff;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Testing\TestResponse;
 use InvalidArgumentException;
 use Symfony\Component\Finder\Finder;
@@ -403,12 +404,12 @@ class CheckoutTest extends TestCase
                 DB::table('catalogue_products')->where('slug', 'ck-bag')->update(['is_rentable' => false]);
             }
         });
-        \Illuminate\Support\Facades\Exceptions::fake();
+        Exceptions::fake();
 
         $this->post($this->at('/checkout/confirm/'), ['comment' => ''])->assertStatus(303)->assertRedirect($this->at('/cart/'));
 
         $this->assertTrue($flipped, 'the fixture reached the race');
-        \Illuminate\Support\Facades\Exceptions::assertNothingReported();
+        Exceptions::assertNothingReported();
         $this->assertSame(0, $this->siteOrders()->count());
         $this->assertCount(1, $this->lineIdsOfCart(), 'the cart shows the line that can still be rented');
     }

@@ -124,7 +124,7 @@ class CardReferencesExistTest extends TestCase
 
     public function test_the_form_is_the_one_rule_8_reads(): void
     {
-        $tokens = "A-01 Q-77 XA-02 A-1 B-123 (A-02) \\Z-55 v-12";
+        $tokens = 'A-01 Q-77 XA-02 A-1 B-123 (A-02) \\Z-55 v-12';
         preg_match_all(TaskCard::ID_REFERENCE, $tokens, $m);
         $this->assertSame(['A-01', 'Q-77', 'B-123', 'A-02', 'Z-55'], $m[0]);
 

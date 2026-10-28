@@ -11,8 +11,8 @@ use App\Modules\Rental\Models\CatalogueCategoryTranslation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
-use Tests\TestCase;
 use Tests\Concerns\AssertsNotificationBody;
+use Tests\TestCase;
 
 /**
  * docs/tasks/P-134-category-tree-drag.md: the order of sibling categories is
@@ -24,7 +24,6 @@ use Tests\Concerns\AssertsNotificationBody;
 class CategoryTreeDragTest extends TestCase
 {
     use AssertsNotificationBody;
-
     use RefreshDatabase;
 
     protected function setUp(): void

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Sites;
 
+use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Actions\DeliveryCorrection;
 use App\Modules\Orders\Actions\PlaceSiteRequest;
 use App\Modules\Orders\Enums\DeliveryMethod;
@@ -11,6 +12,7 @@ use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Orders\Sale\NewForSale;
 use App\Modules\Orders\Sale\SaleRefused;
 use App\Modules\Rental\Enums\LocationRole;
+use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\Location;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -221,7 +223,7 @@ class BuyNewTest extends TestCase
     public function test_the_offer_is_in_the_models_order_and_reads_the_sold_lines_once(): void
     {
         $this->shelf('bn-order', [[100, 7000, 'a'], [100, 7000, 'b'], [100, 7000, 'c']]);
-        $product = \App\Modules\Rental\Models\CatalogueProduct::query()->where('slug', 'bn-order')->firstOrFail()->load('variants');
+        $product = CatalogueProduct::query()->where('slug', 'bn-order')->firstOrFail()->load('variants');
         $queries = [];
         DB::listen(function ($q) use (&$queries) {
             $queries[] = strtolower($q->sql);
@@ -306,7 +308,7 @@ class BuyNewTest extends TestCase
     {
         $this->shelf('bn-gone', [[0, 9000, null]]);
         $this->shelf('bn-hidden', [[5, 9000, null]]);
-        \App\Modules\Rental\Models\CatalogueProduct::query()->where('slug', 'bn-hidden')->update(['is_published' => false]);
+        CatalogueProduct::query()->where('slug', 'bn-hidden')->update(['is_published' => false]);
         $this->shelf('bn-used', [[5, 9000, null]]);
         $used = (int) CatalogueProductVariant::query()->whereHas('product', fn ($q) => $q->where('slug', 'bn-used'))->where('condition', 'used')->value('id');
 
@@ -406,7 +408,7 @@ class BuyNewTest extends TestCase
         $inside = true;
         try {
             $variant = CatalogueProductVariant::findOrFail($variantId);
-            $client = \App\Modules\Customers\Models\Client::create(['name' => 'Інший', 'source_site' => 'prokat']);
+            $client = Client::create(['name' => 'Інший', 'source_site' => 'prokat']);
             $order = Order::create([
                 'site' => 'prokat', 'customer_id' => $client->id, 'status' => 'request', 'channel' => 'site',
                 'currency' => 'UAH', 'total_amount' => '100', 'discount_amount' => '0', 'shipping_amount' => '0',

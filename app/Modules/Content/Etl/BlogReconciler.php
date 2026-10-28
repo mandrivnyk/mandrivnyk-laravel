@@ -4,6 +4,7 @@ namespace App\Modules\Content\Etl;
 
 use App\Modules\Content\Models\BlogPostParam;
 use App\Modules\Rental\Etl\ReconciliationReport;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -86,7 +87,7 @@ class BlogReconciler
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, object>  $params
+     * @param  Collection<int, object>  $params
      */
     private function params(ReconciliationReport $report, $blogs, $posts, $params): void
     {

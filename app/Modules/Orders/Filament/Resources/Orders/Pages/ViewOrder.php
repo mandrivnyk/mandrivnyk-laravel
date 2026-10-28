@@ -13,8 +13,8 @@ use App\Modules\Rental\Filament\DepositActions;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 use Throwable;
 
 /**
@@ -29,7 +29,7 @@ use Throwable;
  */
 class ViewOrder extends ViewRecord
 {
-    use TransitionsOrder, LeavesOrderNote;
+    use LeavesOrderNote, TransitionsOrder;
 
     protected static string $resource = OrderResource::class;
 

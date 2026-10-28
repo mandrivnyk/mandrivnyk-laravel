@@ -3,6 +3,7 @@
 namespace App\Modules\Rental\Catalogue;
 
 use App\Models\User;
+use App\Modules\Rental\Filament\Support\JournalsCatalogueChanges;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueEvent;
 use App\Modules\Rental\Models\CatalogueProduct;
@@ -16,7 +17,7 @@ use LogicException;
  * hangs on a model event: an observer would put one line per product into the journal on every
  * run of the import (198 products), and bury the one line the journal is for.
  *
- * The words are not kept here. The page hands over its fields ({@see \App\Modules\Rental\Filament\Support\JournalsCatalogueChanges}),
+ * The words are not kept here. The page hands over its fields ({@see JournalsCatalogueChanges}),
  * the label and the options come from the form itself, so renaming a label on the screen renames
  * it in the journal. What is compared is what the form shows ({@see productSnapshot()}), not one
  * table row: translations, tariff and tiers live in other tables.
@@ -42,7 +43,7 @@ final class CatalogueJournal
 
     /**
      * @param  list<string>  $columns  the columns of `catalogue_products` the form saves: asked of the form
-     *                                 ({@see \App\Modules\Rental\Filament\Support\JournalsCatalogueChanges::journalColumns()}),
+     *                                 ({@see JournalsCatalogueChanges::journalColumns()}),
      *                                 so a field added to the form is in the journal without a second list
      * @return array<string, mixed> the values the product form fills, normalised for comparison
      */

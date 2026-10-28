@@ -5,6 +5,7 @@ namespace Tests\Feature\Rental;
 use App\Console\Commands\DevGuardedMigrateCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueImagesPruneOrphansCommand;
 use App\Modules\Rental\Images\ImageDerivativeService;
+use App\Modules\Rental\Images\OrphanImageFinder;
 use App\Modules\Rental\Models\CatalogueImage;
 use App\Modules\Rental\Models\CatalogueImageRemoval;
 use App\Modules\Rental\Models\CatalogueProduct;
@@ -133,7 +134,7 @@ class OrphanImagesCommandTest extends TestCase
 
     public function test_the_two_kinds_are_counted_apart(): void
     {
-        $found = app(\App\Modules\Rental\Images\OrphanImageFinder::class)->find();
+        $found = app(OrphanImageFinder::class)->find();
 
         $this->assertSame(['catalogue/9001', 'catalogue/9002'], array_keys($found['directories']));
         $this->assertSame(
@@ -205,7 +206,7 @@ class OrphanImagesCommandTest extends TestCase
 
     public function test_a_directory_with_a_row_pointing_into_it_is_alive_even_without_a_product(): void
     {
-        $found = app(\App\Modules\Rental\Images\OrphanImageFinder::class)->find();
+        $found = app(OrphanImageFinder::class)->find();
 
         $this->assertArrayNotHasKey('catalogue/777', $found['directories']);
         $this->assertArrayNotHasKey('catalogue/777', $found['files']);

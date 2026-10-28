@@ -4,6 +4,7 @@ namespace Tests\Feature\Rental\Filament;
 
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Modules\Rental\Actions\TransitionUnit;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Enums\LocationRole;
@@ -20,6 +21,7 @@ use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesRealOrder;
 use Tests\TestCase;
 
@@ -454,7 +456,7 @@ class FleetUnitResourceTest extends TestCase
         $tent = $this->named('tent-a', 'Палатка Омега');
         $this->unit($tent, 'T-1');
         $this->unit($tent, 'T-2');
-        app(\App\Modules\Rental\Actions\TransitionUnit::class)($this->unit($tent, 'T-3'), FleetUnitStatus::WrittenOff, auth()->user());
+        app(TransitionUnit::class)($this->unit($tent, 'T-3'), FleetUnitStatus::WrittenOff, auth()->user());
 
         $html = $this->listHtml();
 
@@ -482,7 +484,7 @@ class FleetUnitResourceTest extends TestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('parkStates')]
+    #[DataProvider('parkStates')]
     public function test_the_park_number_counts_a_unit_by_its_state(string $status, int $expected): void
     {
         $tent = $this->named('tent-a', 'Палатка Омега');

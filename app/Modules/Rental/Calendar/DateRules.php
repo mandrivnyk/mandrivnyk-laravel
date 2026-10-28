@@ -3,6 +3,7 @@
 namespace App\Modules\Rental\Calendar;
 
 use App\Modules\Rental\Pricing\WeekendRule;
+use App\Modules\Rental\Settings\ClosedDates;
 
 /**
  * P-454: the shop's rules for the dates of a rental, as a named list - the numbers of
@@ -22,7 +23,7 @@ use App\Modules\Rental\Pricing\WeekendRule;
  * `maximum_advance_days` are 0 / empty, so the steps they drive (the earliest day moved by a lead time, the
  * horizon) are no-ops in production and are not ported; `minimum_rental_days` is 1, and a rental is always
  * billed at least 1 day, so its step never fires either. `blocked_dates` is empty in production and stays what
- * P-340 made it: a note on the page ({@see \App\Modules\Rental\Settings\ClosedDates}), not a refusal.
+ * P-340 made it: a note on the page ({@see ClosedDates}), not a refusal.
  * If one of them ever becomes non-zero, the step has to be ported then, from `normalize()`.
  */
 final class DateRules

@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Rental\Etl;
 
+use App\Modules\Customers\Enums\ClientSource;
+use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Rental\Etl\LegacyVariantSource;
 use App\Modules\Rental\Etl\VariantImporter;
@@ -137,6 +139,6 @@ class VariantVanishedFromSourceTest extends TestCase
 
     private function client(): int
     {
-        return \App\Modules\Customers\Models\Client::create(['name' => 'Вигаданий', 'source_site' => \App\Modules\Customers\Enums\ClientSource::Prokat])->id;
+        return Client::create(['name' => 'Вигаданий', 'source_site' => ClientSource::Prokat])->id;
     }
 }

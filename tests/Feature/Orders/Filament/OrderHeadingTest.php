@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderStatus;
+use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Labels\OrderStatusLabels;
 use App\Modules\Orders\Models\Order;
@@ -87,7 +88,7 @@ class OrderHeadingTest extends TestCase
 
         $this->assertSame('Замовлення #1002047 Здано', $this->text($heading), 'an imported order has no ladder, so nothing but the number and the status');
         $this->assertLessThan(strpos($heading, 'data-order-heading-status'), strpos($heading, 'data-order-heading-number'), 'number first');
-$this->assertSame(1, substr_count($html, 'data-order-heading-number'), 'said once, not twice');
+        $this->assertSame(1, substr_count($html, 'data-order-heading-number'), 'said once, not twice');
     }
 
     public function test_the_number_and_the_status_are_gone_from_the_facts(): void
@@ -245,7 +246,7 @@ $this->assertSame(1, substr_count($html, 'data-order-heading-number'), 'said onc
         // Every button carries the status it is named after: a label on one step must not move the order to another.
         $this->assertSame(6, preg_match_all('/<button[^>]*wire:click="mountAction\(\'transition\', \{ status: \'([a-z_]+)\' \}\)"[^>]*>\s*(.*?)\s*<\/button>/su', $html, $all, PREG_SET_ORDER));
         foreach ($all as [, $value, $label]) {
-            $this->assertSame(\App\Modules\Orders\Filament\OrderCardPresenter::statusLabel(OrderStatus::from($value)), $label);
+            $this->assertSame(OrderCardPresenter::statusLabel(OrderStatus::from($value)), $label);
         }
         $this->assertCount(6, array_unique(array_column($all, 1)), 'six different targets');
 

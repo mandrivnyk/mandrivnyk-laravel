@@ -129,7 +129,7 @@ class DependencyAuditTest extends TestCase
     public function test_js_without_a_lock_file_is_not_checked_and_not_zero(): void
     {
         file_put_contents($this->root.'/package.json', '{"devDependencies": {"vite": "^8.0.0"}}');
-        $r =$this->run_('{"advisories": []}', exit: 0);
+        $r = $this->run_('{"advisories": []}', exit: 0);
         $this->assertSame('unknown', $r['js']['state']);
         $this->assertNull($r['js']['count']);
         $this->assertStringContainsString('НЕ ПЕРЕВІРЕНО', $r['js']['message']);

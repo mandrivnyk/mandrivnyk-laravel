@@ -2,6 +2,7 @@
 
 namespace App\Modules\Customers\Models;
 
+use App\Models\User;
 use App\Modules\Customers\Notifications\ResetAccountPassword;
 use App\Modules\Customers\Notifications\VerifyAccountEmail;
 use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
@@ -15,7 +16,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 /**
- * P-423 / ADR 0036: the buyer's account, guard `customer`. NOT a {@see \App\Models\User}: it has no role, no
+ * P-423 / ADR 0036: the buyer's account, guard `customer`. NOT a {@see User}: it has no role, no
  * panel settings and no way into the admin panel (that asks guard `web`, and `canAccessPanel` lives on User).
  *
  * Mail goes in the language of the page the buyer was on: the notifications take `app()->getLocale()` at the

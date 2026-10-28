@@ -2,10 +2,10 @@
 
 namespace Tests\Concerns;
 
-use ReflectionClass;
-use ReflectionMethod;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use ReflectionClass;
+use ReflectionMethod;
 
 /**
  * P-248: finds, in the code as it is now, everything a power has to own: every public method of

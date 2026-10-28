@@ -3,8 +3,10 @@
 namespace App\Modules\Sites\Http\Controllers\Prokat;
 
 use App\Modules\Customers\AccountOrders;
+use App\Modules\Customers\Claim\ClaimClosures;
 use App\Modules\Customers\Claim\ClaimProof;
 use App\Modules\Customers\Claim\ClaimResult;
+use App\Modules\Customers\Claim\HistoryClaim;
 use App\Modules\Customers\Claim\ProvenClaim;
 use App\Modules\Customers\Models\AccountClaim;
 use App\Modules\Customers\Models\CustomerAccount;
@@ -234,7 +236,7 @@ class AccountController extends StorefrontController
     }
 
     /**
-     * P-426: the number is named, the rule of P-422 decides ({@see \App\Modules\Customers\Claim\HistoryClaim}). The answer is the
+     * P-426: the number is named, the rule of P-422 decides ({@see HistoryClaim}). The answer is the
      * cabinet, which shows the orders now found and says when the history is incomplete; a number with fewer than nine digits stays
      * on the form. P-430: the number alone gives nothing: a fact from the history on it is asked first ({@see ProvenClaim}; the fact
      * proves taking part in an order, not owning the number). A wrong fact stays on the form; the two limits go to the cabinet.
@@ -320,7 +322,7 @@ class AccountController extends StorefrontController
         return $this->page($request, 'sites.prokat.account.'.$view, $tail, $extra + [
             'values' => $values,
             // P-432: the numbers shut for this account are told on the claim form and in the cabinet, every time, not once as a flash
-            'closures' => in_array($view, ['home', 'claim'], true) ? \App\Modules\Customers\Claim\ClaimClosures::forAccount($this->guard()->user()) : [],
+            'closures' => in_array($view, ['home', 'claim'], true) ? ClaimClosures::forAccount($this->guard()->user()) : [],
             'problems' => $problems,
             'status' => $status,
             'urls' => [

@@ -2,6 +2,7 @@
 
 namespace Tests\Browser;
 
+use Facebook\WebDriver\WebDriverKeys;
 use Laravel\Dusk\Browser;
 use Tests\Concerns\CreatesAMenuFixture;
 use Tests\DuskTestCase;
@@ -184,7 +185,7 @@ class StorefrontMenuTest extends DuskTestCase
 
             // on focus from the keyboard: no line (P-473) - the focus is told by the ring (a:focus-visible, 2px solid), which is kept (outline-style not none)
             $browser->script("document.querySelector('.side__catalogue a[href=\"/category/{$tourist}-1/\"]').focus();");
-            $browser->driver->getKeyboard()->sendKeys(\Facebook\WebDriver\WebDriverKeys::TAB);
+            $browser->driver->getKeyboard()->sendKeys(WebDriverKeys::TAB);
             [$focused] = $browser->script("const a = document.activeElement; const c = getComputedStyle(a); return [{href: a.getAttribute('href'), line: c.textDecorationLine, outline: c.outlineStyle, width: c.outlineWidth}];")[0];
             $this->assertSame("/category/{$tourist}-2/", $focused['href'], 'the next leaf has the keyboard focus');
             $this->assertSame('none', $focused['line'], 'the focused leaf has no line (P-473); the ring below is its mark');

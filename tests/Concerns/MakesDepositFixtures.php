@@ -2,6 +2,7 @@
 
 namespace Tests\Concerns;
 
+use App\Modules\Orders\Models\Order;
 use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Models\CatalogueProduct;
@@ -9,6 +10,7 @@ use App\Modules\Rental\Models\CatalogueProductTranslation;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalTariff;
+use Illuminate\Support\Facades\DB;
 
 /** P-149: a rentable product with a tariff and variants of the given prices. */
 trait MakesDepositFixtures
@@ -22,9 +24,9 @@ trait MakesDepositFixtures
      * P-188: a deposit is taken after the first issue of the order. This is the fixture's shortcut
      * (the booking's status), not the issue itself; the tests of the rule issue for real.
      */
-    protected function markIssued(\App\Modules\Orders\Models\Order $order): \App\Modules\Orders\Models\Order
+    protected function markIssued(Order $order): Order
     {
-        $changed = \Illuminate\Support\Facades\DB::table('rental_bookings')->where('order_id', $order->id)->update(['status' => 'issued']);
+        $changed = DB::table('rental_bookings')->where('order_id', $order->id)->update(['status' => 'issued']);
         if ($changed === 0) {
             throw new \LogicException('The fixture order has no booking to issue.');
         }

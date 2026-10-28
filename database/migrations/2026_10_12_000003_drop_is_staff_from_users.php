@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -47,7 +48,7 @@ return new class extends Migration
     }
 
     /** Users whose role does (true) or does not (false) hold at least one power, by the tables alone. */
-    private function usersWithPowers(bool $holds): \Illuminate\Database\Query\Builder
+    private function usersWithPowers(bool $holds): Builder
     {
         $has = fn ($q) => $q
             ->whereIn('role', DB::table('roles')->where('is_builtin', true)->select('code'))

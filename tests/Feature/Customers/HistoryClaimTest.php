@@ -7,6 +7,7 @@ use App\Modules\Customers\Claim\HistoryClaim;
 use App\Modules\Customers\Claim\PhoneGroupAnalyzer;
 use App\Modules\Customers\Models\AccountClaim;
 use App\Modules\Customers\Models\Client;
+use App\Modules\Customers\Models\CustomerAccount;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\BuildsPhoneGroups;
@@ -125,7 +126,7 @@ class HistoryClaimTest extends TestCase
     {
         $this->orderOf($this->clientRow('Марія Спільна', '501110004'));
         $this->orderOf($this->clientRow('Петро Спільна', '501110004', 'petro@example.test'), '2022-08-01 10:00:00');
-        $account = \App\Modules\Customers\Models\CustomerAccount::create(['name' => 'X', 'email' => 'petro@example.test', 'password' => 'correct-horse-9']);
+        $account = CustomerAccount::create(['name' => 'X', 'email' => 'petro@example.test', 'password' => 'correct-horse-9']);
 
         $result = (new HistoryClaim)->claim($account, '0501110004', 'Хтось Інший');
 

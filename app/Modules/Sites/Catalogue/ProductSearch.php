@@ -72,18 +72,18 @@ final class ProductSearch
             $like = '%'.str_replace([self::ESCAPE, '%', '_'], [self::ESCAPE.self::ESCAPE, self::ESCAPE.'%', self::ESCAPE.'_'], $word).'%';
             $escape = "escape '".self::ESCAPE."'";
 
-            $name = "exists (select 1 from catalogue_product_translations t where t.catalogue_product_id = p.id"
+            $name = 'exists (select 1 from catalogue_product_translations t where t.catalogue_product_id = p.id'
                 ." and (t.locale = ? or not exists (select 1 from catalogue_product_translations o where o.catalogue_product_id = t.catalogue_product_id and o.locale = ? and o.name <> ''))"
                 ." and (t.name like ? {$escape} or t.item_name like ? {$escape}))";
             $bindings = [$locale, $locale, $like, $like];
             $clause = $name;
 
             if ($withTagsAndCategories) {
-                $tag = "exists (select 1 from catalogue_product_tag l join catalogue_tag_translations t on t.catalogue_tag_id = l.catalogue_tag_id where l.catalogue_product_id = p.id"
+                $tag = 'exists (select 1 from catalogue_product_tag l join catalogue_tag_translations t on t.catalogue_tag_id = l.catalogue_tag_id where l.catalogue_product_id = p.id'
                     ." and (t.locale = ? or not exists (select 1 from catalogue_tag_translations o where o.catalogue_tag_id = t.catalogue_tag_id and o.locale = ? and o.name <> ''))"
                     ." and t.name like ? {$escape})";
-                $category = "exists (select 1 from catalogue_category_translations t where (t.catalogue_category_id = p.catalogue_category_id"
-                    ." or t.catalogue_category_id in (select c.catalogue_category_id from catalogue_category_product c where c.catalogue_product_id = p.id))"
+                $category = 'exists (select 1 from catalogue_category_translations t where (t.catalogue_category_id = p.catalogue_category_id'
+                    .' or t.catalogue_category_id in (select c.catalogue_category_id from catalogue_category_product c where c.catalogue_product_id = p.id))'
                     ." and (t.locale = ? or not exists (select 1 from catalogue_category_translations o where o.catalogue_category_id = t.catalogue_category_id and o.locale = ? and o.name <> ''))"
                     ." and t.name like ? {$escape})";
                 $clause = "({$name} or {$tag} or {$category})";

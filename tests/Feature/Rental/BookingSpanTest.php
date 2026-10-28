@@ -15,6 +15,7 @@ use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalBooking;
 use App\Modules\Rental\ShopTime;
+use Carbon\CarbonImmutable;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
@@ -63,7 +64,7 @@ class BookingSpanTest extends TestCase
 
     public function test_the_time_of_a_moment_is_still_written_in_full(): void
     {
-        $this->assertSame('22.12.2018 12:07', ShopTime::format(\Carbon\CarbonImmutable::parse('2018-12-22 10:07:48')));
+        $this->assertSame('22.12.2018 12:07', ShopTime::format(CarbonImmutable::parse('2018-12-22 10:07:48')));
     }
 
     private function unsaved(string $from, string $to): RentalBooking

@@ -4,29 +4,30 @@ namespace Tests\Feature\Sites;
 
 use App\Modules\Content\Models\Blog;
 use App\Modules\Content\Models\StaticPage;
-use App\Modules\Rental\Models\CatalogueCollection;
+use App\Modules\Orders\Models\Order;
+use App\Modules\Rental\Enums\AttributeStatus;
+use App\Modules\Rental\Enums\AttributeValueType;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Enums\OccupancyCause;
-use App\Modules\Rental\Enums\AttributeStatus;
-use App\Modules\Rental\Enums\AttributeValueType;
 use App\Modules\Rental\Models\CatalogueAttribute;
-use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueAttributeValue;
 use App\Modules\Rental\Models\CatalogueAttributeValueOption;
+use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Rental\Models\CatalogueCollection;
 use App\Modules\Rental\Models\CatalogueImage;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductRelation;
 use App\Modules\Rental\Models\CatalogueProductType;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\CatalogueTag;
-use App\Modules\Rental\Models\RentalTariff;
 use App\Modules\Rental\Models\CatalogueVariantStock;
 use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\Occupancy;
 use App\Modules\Rental\Models\RentalBooking;
+use App\Modules\Rental\Models\RentalTariff;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
@@ -859,7 +860,7 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
 
         $this->assertSame(64, $pages, 'eight answers, two products, two languages, two sets of dates');
         // The busy dates were not refused: the request exists, and the fleet's data stayed behind the backend.
-        $this->assertGreaterThanOrEqual(4, \App\Modules\Orders\Models\Order::query()->where('channel', 'site')->whereNotNull('number')->count());
+        $this->assertGreaterThanOrEqual(4, Order::query()->where('channel', 'site')->whereNotNull('number')->count());
     }
 
     public function test_the_cart_answers_the_same_for_booked_and_free_dates_and_for_the_fleets_own_numbers_as_quantities(): void

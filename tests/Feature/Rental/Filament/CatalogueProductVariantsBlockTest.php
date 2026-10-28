@@ -1063,7 +1063,7 @@ class CatalogueProductVariantsBlockTest extends TestCase
         $html = $this->actingAs($user)->get($this->editUrl($product))->assertOk()->getContent();
 
         $previous = libxml_use_internal_errors(true);
-        $dom = new \DOMDocument();
+        $dom = new \DOMDocument;
         $dom->loadHTML('<?xml encoding="UTF-8">'.$html);
         libxml_clear_errors();
         libxml_use_internal_errors($previous);

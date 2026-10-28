@@ -1,5 +1,7 @@
 <?php
 
+use App\Modules\Suppliers\Enums\StockSyncSource;
+use App\Modules\Suppliers\Models\StockSyncSupplier;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -21,10 +23,10 @@ use Illuminate\Support\Facades\Schema;
  *   other table here has them and two spellings of "when was this touched" is the drift to avoid.
  * - the short code columns are `varchar(16)` by the project's convention (CLAUDE.md), which is what
  *   the legacy already used for them; `enum` is never used, the closed set lives in PHP enums
- *   ({@see \App\Modules\Suppliers\Enums\StockSyncSource} and its neighbours).
+ *   ({@see StockSyncSource} and its neighbours).
  *
  * `auth_password` holds a LIVE credential of a third party. The column is `text` and the model casts it
- * `encrypted` ({@see \App\Modules\Suppliers\Models\StockSyncSupplier}), so what lies in the database is
+ * `encrypted` ({@see StockSyncSupplier}), so what lies in the database is
  * ciphertext; it is never printed in a report, a log or a run's error.
  */
 return new class extends Migration

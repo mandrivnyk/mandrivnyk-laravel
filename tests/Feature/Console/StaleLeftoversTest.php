@@ -5,6 +5,7 @@ namespace Tests\Feature\Console;
 use App\Support\Leftovers\LiveRunPrefixes;
 use App\Support\Leftovers\RunEnvironment;
 use App\Support\Leftovers\TestDatabaseCatalog;
+use Illuminate\Support\Facades\Artisan;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -179,8 +180,8 @@ class StaleLeftoversTest extends TestCase
         $c = $this->world($this->shared() + $this->family('mandrivnyk_app_test_old', '2026-10-01 10:00:00'), current: $database);
 
         foreach ([[], ['--apply' => true]] as $extra) {
-            $code = \Illuminate\Support\Facades\Artisan::call('runs:leftovers', ['--stale' => true] + $extra);
-            $out = \Illuminate\Support\Facades\Artisan::output();
+            $code = Artisan::call('runs:leftovers', ['--stale' => true] + $extra);
+            $out = Artisan::output();
             $this->assertSame(1, $code);
             $this->assertStringContainsString('Відмова', $out);
             $this->assertStringContainsString($host, $out);

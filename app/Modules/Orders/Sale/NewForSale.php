@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Sale;
 
+use App\Modules\Orders\Actions\OrderLineParser;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Rental\Enums\VariantCondition;
@@ -98,7 +99,7 @@ final class NewForSale
     /** What a cart line and an order line call a new thing: the product, the mark "new" and the variant's name. */
     public static function lineName(CatalogueProductVariant $variant, string $locale): string
     {
-        $name = \App\Modules\Orders\Actions\OrderLineParser::itemNameSnapshot($variant->product, $locale);
+        $name = OrderLineParser::itemNameSnapshot($variant->product, $locale);
         $mark = trans('sites.cart.new_mark', [], $locale);
         $variantName = self::variantName($variant, $locale);
 
@@ -153,9 +154,9 @@ final class NewForSale
      * lock. One unit is asked for per variant, which is what a sale line of the site carries today.
      *
      * @param  list<int>  $variantIds
-     * @return \Illuminate\Support\Collection<int, CatalogueProductVariant> by id, with the product
+     * @return Collection<int, CatalogueProductVariant> by id, with the product
      */
-    public static function lockAndTake(array $variantIds): \Illuminate\Support\Collection
+    public static function lockAndTake(array $variantIds): Collection
     {
         $ids = array_values(array_unique(array_map('intval', $variantIds)));
         sort($ids);

@@ -16,6 +16,7 @@ use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -65,7 +66,7 @@ class OrderNoteFieldTest extends TestCase
         $this->fail('no Livewire snapshot of ViewOrder on the page');
     }
 
-    private function lwPost(string $snapshot, array $calls): \Illuminate\Testing\TestResponse
+    private function lwPost(string $snapshot, array $calls): TestResponse
     {
         return $this->withHeaders(['X-Livewire' => 'true'])->postJson(
             app('livewire')->getUpdateUri(),
@@ -73,7 +74,7 @@ class OrderNoteFieldTest extends TestCase
         );
     }
 
-    private function save(string $snapshot, string $text): \Illuminate\Testing\TestResponse
+    private function save(string $snapshot, string $text): TestResponse
     {
         return $this->lwPost($snapshot, [['path' => '', 'method' => 'mountAction', 'params' => ['leaveNote', ['text' => $text], []]]]);
     }

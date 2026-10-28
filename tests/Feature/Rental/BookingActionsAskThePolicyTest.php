@@ -102,7 +102,7 @@ class BookingActionsAskThePolicyTest extends TestCase
 
     /**
      * @return array{0: string, 1: array<string, mixed>, 2: array<string, mixed>, 3: array<string, mixed>} the status filter of the
-     *         list, the arguments and the context of `mountAction`, and the data of the modal's form
+     *                                                                                                     list, the arguments and the context of `mountAction`, and the data of the modal's form
      */
     private function scene(string $name): array
     {

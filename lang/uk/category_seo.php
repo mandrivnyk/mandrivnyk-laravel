@@ -1,12 +1,14 @@
 <?php
 
+use App\Modules\Sites\Catalogue\CategorySeo;
+
 /**
  * P-335: the text blocks of nine categories, Ukrainian. Copied from legacy word for word.
  *
  * SOURCE, every block: `legacy/prokat/wa-data/public/shop/themes/supreme/<file>`, the `stripos($wa->locale(), 'uk') === 0`
  * branch of that file (the theme keeps both languages in one file; `mylang` holds none of these strings -
  * searched 2026-10-18). The file of each key is named above it. Which category shows which block is NOT here:
- * it is the named list in {@see \App\Modules\Sites\Catalogue\CategorySeo::BLOCKS}.
+ * it is the named list in {@see CategorySeo::BLOCKS}.
  *
  * Markup of the text: `[words](target)` is a link; a target is a path, `tel:`, or `category:<slug>` (the
  * address of a catalogue category). `:name` is a placeholder the class fills (a number of the page's models,

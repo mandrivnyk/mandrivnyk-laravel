@@ -32,11 +32,11 @@ final class Tariff
     private readonly array $steps;
 
     /**
-     * @param array<int, float|int> $steps day number => price for that day
-     * @param int $tierCount highest day number the tariff is configured for
-     *   (the point at which `price_next` takes over), independent of which
-     *   days in $steps actually have a stored price. Zero means the tariff
-     *   has no configured range at all.
+     * @param  array<int, float|int>  $steps  day number => price for that day
+     * @param  int  $tierCount  highest day number the tariff is configured for
+     *                          (the point at which `price_next` takes over), independent of which
+     *                          days in $steps actually have a stored price. Zero means the tariff
+     *                          has no configured range at all.
      */
     public function __construct(
         array $steps,

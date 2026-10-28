@@ -3,6 +3,7 @@
 namespace Tests\Feature\Sites;
 
 use App\Modules\Content\Models\StaticPage;
+use App\Modules\Seo\Baseline\HtmlPageParser;
 use App\Modules\Seo\Baseline\Snapshot;
 use App\Modules\Sites\Parity\SnapshotParity;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -255,7 +256,7 @@ class StaticPageTest extends TestCase
             $this->page($p['uk'], $p['ru'], ukName: $p['name'], ruName: $p['ruName']);
         }
 
-        $parser = new \App\Modules\Seo\Baseline\HtmlPageParser;
+        $parser = new HtmlPageParser;
         $compared = 0;
         foreach ($this->snapshotPages() as $p) {
             foreach (array_filter(['/'.$p['uk'], $p['ru'] === null ? null : '/ru/'.$p['ru']]) as $path) {

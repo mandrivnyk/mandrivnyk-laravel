@@ -4,6 +4,7 @@ namespace Tests\Feature\Rental\Filament;
 
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Modules\Orders\Models\OrderStatusLabel;
 use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Filament\Pages\HowRentalWorks;
 use App\Modules\Rental\Filament\Resources\Bookings\BookingIssuanceResource;
@@ -123,7 +124,7 @@ class HowRentalWorksTest extends TestCase
     public function test_the_order_statuses_the_ladder_names_are_the_ones_the_screen_has(): void
     {
         $html = $this->page();
-        $labels = \App\Modules\Orders\Models\OrderStatusLabel::query()->pluck('name_uk', 'code');
+        $labels = OrderStatusLabel::query()->pluck('name_uk', 'code');
 
         foreach (['verbal', 'paid', 'issued', 'returned'] as $code) {
             $this->assertStringContainsString($labels[$code], $html, "the ladder names [{$code}] differently from the status labels");

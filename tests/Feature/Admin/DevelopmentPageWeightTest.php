@@ -110,7 +110,7 @@ class DevelopmentPageWeightTest extends TestCase
             mkdir($dir, 0777, true);
             $body = "<?php\nclass W{$f}Test {\n";
             for ($m = 0; $m < 100; $m++) {
-                $body .= "    public "."function test_a_rather_long_descriptive_method_name_number_{$f}_{$m}_that_reads_like_a_sentence() {}\n";
+                $body .= '    public '."function test_a_rather_long_descriptive_method_name_number_{$f}_{$m}_that_reads_like_a_sentence() {}\n";
             }
             file_put_contents($dir.'/W'.$f.'Test.php', $body."}\n");
         }

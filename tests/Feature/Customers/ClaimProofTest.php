@@ -2,14 +2,17 @@
 
 namespace Tests\Feature\Customers;
 
+use App\Models\User;
 use App\Modules\Customers\Claim\HistoryClaim;
 use App\Modules\Customers\Claim\ProvenClaim;
 use App\Modules\Customers\Filament\Resources\Clients\ClientResource;
 use App\Modules\Customers\Models\AccountClaim;
+use App\Modules\Customers\Models\Client;
 use App\Modules\Customers\Models\CustomerAccount;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Numbering\OrderNumber;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\BuildsPhoneGroups;
@@ -147,9 +150,9 @@ class ClaimProofTest extends TestCase
         // the manager sees it on the card of the number: who, how many
         $this->claimAs($account, ['phone' => '0501110008', 'order' => '111'])->assertStatus(422);
         $this->claimAs($account, ['phone' => '0501110008', 'order' => '222'])->assertStatus(422);
-        \Illuminate\Support\Facades\Auth::shouldUse('web');
-        $manager = \App\Models\User::factory()->fullAccess()->create();
-        $html = $this->actingAs($manager)->get(ClientResource::getUrl('view', ['record' => \App\Modules\Customers\Models\Client::where('phone_key', '501110008')->first()]))->assertOk()->getContent();
+        Auth::shouldUse('web');
+        $manager = User::factory()->fullAccess()->create();
+        $html = $this->actingAs($manager)->get(ClientResource::getUrl('view', ['record' => Client::where('phone_key', '501110008')->first()]))->assertOk()->getContent();
         $this->assertStringContainsString('data-client-attempts', $html);
         $this->assertStringContainsString('guesser@example.test', $html);
         $this->assertMatchesRegularExpression('/data-attempt-account="'.$account->id.'">\s*<td>[^<]*guesser@example\.test<\/td>\s*<td>2<\/td>/', $html);

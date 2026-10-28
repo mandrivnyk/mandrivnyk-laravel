@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Sale;
 
+use App\Modules\Orders\Actions\CreateOrder;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Rental\Enums\VariantCondition;
@@ -27,7 +28,7 @@ use Illuminate\Support\Facades\DB;
  * database, not on anybody's cart.
  *
  * The unit in the park (`fleet_units`) is not touched: the page cannot say which physical unit it sells, and taking a
- * unit out of the park is the manager's visible act (see {@see \App\Modules\Orders\Actions\CreateOrder}).
+ * unit out of the park is the manager's visible act (see {@see CreateOrder}).
  */
 final class UsedForSale
 {

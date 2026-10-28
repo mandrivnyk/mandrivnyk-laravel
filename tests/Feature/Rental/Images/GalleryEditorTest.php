@@ -2,11 +2,13 @@
 
 namespace Tests\Feature\Rental\Images;
 
+use App\Models\User;
 use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Images\GalleryEditor;
 use App\Modules\Rental\Images\ImageDerivativeService;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueImage;
+use App\Modules\Rental\Models\CatalogueImageRemoval;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -172,12 +174,12 @@ class GalleryEditorTest extends TestCase
         $product = $this->makeProduct();
         $image = $this->editor()->addImage($product, UploadedFile::fake()->image('a.jpg', 900, 600));
         $image->update(['legacy_id' => 8_100_001]);
-        $user = \App\Models\User::forceCreate(['name' => 'P52', 'email' => 'p52-a@example.test', 'password' => 'x']);
+        $user = User::forceCreate(['name' => 'P52', 'email' => 'p52-a@example.test', 'password' => 'x']);
 
         $this->actingAs($user);
         $this->editor()->deleteImage($image);
 
-        $trace = \App\Modules\Rental\Models\CatalogueImageRemoval::where('legacy_id', 8_100_001)->firstOrFail();
+        $trace = CatalogueImageRemoval::where('legacy_id', 8_100_001)->firstOrFail();
         $this->assertSame('product', $trace->source->value);
         $this->assertSame($user->id, $trace->removed_by);
         $this->assertNotNull($trace->removed_at);
@@ -192,7 +194,7 @@ class GalleryEditorTest extends TestCase
 
         $this->editor()->deleteImage($image);
 
-        $trace = \App\Modules\Rental\Models\CatalogueImageRemoval::where('legacy_id', 8_100_002)->firstOrFail();
+        $trace = CatalogueImageRemoval::where('legacy_id', 8_100_002)->firstOrFail();
         $this->assertNull($trace->removed_by);
     }
 
@@ -204,7 +206,7 @@ class GalleryEditorTest extends TestCase
 
         $this->editor()->deleteImage($image);
 
-        $this->assertSame(0, \App\Modules\Rental\Models\CatalogueImageRemoval::count());
+        $this->assertSame(0, CatalogueImageRemoval::count());
     }
 
     public function test_deleting_an_image_leaves_every_other_file_alone(): void

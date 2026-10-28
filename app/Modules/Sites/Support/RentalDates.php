@@ -4,6 +4,8 @@ namespace App\Modules\Sites\Support;
 
 use App\Modules\Rental\Calendar\DateRefused;
 use App\Modules\Rental\Calendar\DateRules;
+use App\Modules\Rental\Pricing\RentalQuote;
+use App\Modules\Rental\Pricing\Tariff;
 use App\Modules\Rental\Pricing\WeekendRule;
 use App\Modules\Rental\ShopTime;
 use Carbon\CarbonImmutable;
@@ -23,7 +25,7 @@ use Carbon\CarbonImmutable;
  * `$autoCorrect` off ({@see DateRules::autoCorrect()}): the first rule broken is a {@see DateRefused}, nothing is moved.
  *
  * It sits at the edge that receives the dates (the calculator's address and the cart's add) and NOT in the pricing
- * ({@see \App\Modules\Rental\Pricing\RentalQuote}), which prices what it is given and never judges a date. It says nothing about
+ * ({@see RentalQuote}), which prices what it is given and never judges a date. It says nothing about
  * the park (ADR 0010). "Today" is the point's day ({@see ShopTime}).
  */
 final class RentalDates
@@ -31,7 +33,7 @@ final class RentalDates
     /**
      * @param  string  $from  Y-m-d, valid, not after `$to`
      * @param  string  $to  Y-m-d, valid
-     * @param  bool  $weekendEnabled  the tariff's own answer ({@see \App\Modules\Rental\Pricing\Tariff::isWeekendEnabled()})
+     * @param  bool  $weekendEnabled  the tariff's own answer ({@see Tariff::isWeekendEnabled()})
      * @return array{from: string, to: string, corrected: bool, reason: ?string}
      *
      * @throws DateRefused

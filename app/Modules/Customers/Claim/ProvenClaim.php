@@ -2,6 +2,7 @@
 
 namespace App\Modules\Customers\Claim;
 
+use App\Modules\Customers\Etl\PhoneKey;
 use App\Modules\Customers\Models\AccountClaim;
 use App\Modules\Customers\Models\AccountClaimAttempt;
 use App\Modules\Customers\Models\CustomerAccount;
@@ -47,7 +48,7 @@ final class ProvenClaim
 
     public function claim(CustomerAccount $account, string $phone, ?string $name, ClaimProof $proof): ClaimResult
     {
-        $key = \App\Modules\Customers\Etl\PhoneKey::of($phone);
+        $key = PhoneKey::of($phone);
         if ($key === null) {
             return new ClaimResult(ClaimResult::SHORT);
         }

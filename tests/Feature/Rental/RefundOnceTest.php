@@ -17,9 +17,9 @@ use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use Tests\Concerns\AssertsNotificationBody;
 use Tests\Concerns\CreatesRealOrder;
 use Tests\TestCase;
-use Tests\Concerns\AssertsNotificationBody;
 
 /**
  * P-186 (reopened 2026-10-10): a booking may be refunded in parts, the ceiling moves (cost minus what is
@@ -30,7 +30,6 @@ use Tests\Concerns\AssertsNotificationBody;
 class RefundOnceTest extends TestCase
 {
     use AssertsNotificationBody;
-
     use CreatesRealOrder;
     use RefreshDatabase;
 

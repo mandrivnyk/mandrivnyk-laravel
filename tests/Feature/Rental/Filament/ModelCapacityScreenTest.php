@@ -9,19 +9,21 @@ use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Filament\Pages\ModelCapacityScreen;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\EditCatalogueProduct;
+use App\Modules\Rental\Fleet\HistoricalPeak;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalBooking;
 use Carbon\CarbonImmutable;
+use Filament\Livewire\Notifications;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Filament\Livewire\Notifications;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use RuntimeException;
+use Tests\Concerns\AssertsNotificationBody;
 use Tests\Concerns\CreatesRealOrder;
 use Tests\TestCase;
-use Tests\Concerns\AssertsNotificationBody;
 
 /**
  * P-145: the capacity of counted models entered as a list. The rules that carry it: the peak is a
@@ -31,7 +33,6 @@ use Tests\Concerns\AssertsNotificationBody;
 class ModelCapacityScreenTest extends TestCase
 {
     use AssertsNotificationBody;
-
     use CreatesRealOrder;
     use RefreshDatabase;
 
@@ -294,7 +295,7 @@ class ModelCapacityScreenTest extends TestCase
         $a = $this->product('bag-a', false, 5);
         $page = Livewire::test(ModelCapacityScreen::class);
 
-        $this->expectException(\Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException::class);
+        $this->expectException(CannotUpdateLockedPropertyException::class);
         $page->set('loaded.'.$a->id, 99);
     }
 
@@ -360,7 +361,7 @@ class ModelCapacityScreenTest extends TestCase
     public function test_the_number_of_queries_does_not_depend_on_the_number_of_rows(): void
     {
         $count = function (): int {
-            app()->forgetInstance(\App\Modules\Rental\Fleet\HistoricalPeak::class);
+            app()->forgetInstance(HistoricalPeak::class);
             DB::flushQueryLog();
             DB::enableQueryLog();
             (new ModelCapacityScreen)->rows();

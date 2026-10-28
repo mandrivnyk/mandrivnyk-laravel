@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Models\User;
 use App\Support\Docs\BrowserCheck;
 use App\Support\Docs\ProjectStanding;
+use App\Support\Docs\TaskCardParser;
 use App\Support\Docs\TaskCatalogue;
 use App\Support\Docs\TaskChecker;
 use App\Support\Docs\TaskCorpus;
@@ -110,10 +111,10 @@ class DevelopmentReviewSplitTest extends TestCase
         $this->cards();
 
         $this->assertContains('A-02', $this->split()['nothing']);
-        $this->assertTrue(\App\Support\Docs\TaskCardParser::isBrowserCheckHeading('Перевірка в браузері, 2026-10-13 (сесія на ПК)'));
-        $this->assertTrue(\App\Support\Docs\TaskCardParser::isBrowserCheckHeading('Перевірка в браузері'));
-        $this->assertFalse(\App\Support\Docs\TaskCardParser::isBrowserCheckHeading('Перевірка в браузерах'));
-        $this->assertFalse(\App\Support\Docs\TaskCardParser::isBrowserCheckHeading('Перевірка власником приймання, 2026-10-13'));
+        $this->assertTrue(TaskCardParser::isBrowserCheckHeading('Перевірка в браузері, 2026-10-13 (сесія на ПК)'));
+        $this->assertTrue(TaskCardParser::isBrowserCheckHeading('Перевірка в браузері'));
+        $this->assertFalse(TaskCardParser::isBrowserCheckHeading('Перевірка в браузерах'));
+        $this->assertFalse(TaskCardParser::isBrowserCheckHeading('Перевірка власником приймання, 2026-10-13'));
     }
 
     public function test_the_section_is_taken_from_the_card_body_and_not_from_a_fenced_example(): void
@@ -238,7 +239,7 @@ class DevelopmentReviewSplitTest extends TestCase
 
     public function test_on_the_real_cards_the_two_groups_add_up_to_review(): void
     {
-        $standing = ProjectStanding::build(TaskCatalogue::build(base_path("docs/tasks"), null), null);
+        $standing = ProjectStanding::build(TaskCatalogue::build(base_path('docs/tasks'), null), null);
         $split = $standing->reviewSplit;
 
         $this->assertSame(

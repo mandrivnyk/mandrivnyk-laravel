@@ -9,12 +9,12 @@ use App\Modules\Orders\Actions\TransitionOrder;
 use App\Modules\Orders\Enums\DeliveryMethod;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Filament\OrderCardPresenter;
+use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Messaging\Channel;
 use App\Modules\Orders\Messaging\CustomerLetter;
-use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Messaging\MailChannel;
-use App\Modules\Orders\Messaging\NoticeLedger;
 use App\Modules\Orders\Messaging\Notice;
+use App\Modules\Orders\Messaging\NoticeLedger;
 use App\Modules\Orders\Messaging\OrderMoment;
 use App\Modules\Orders\Messaging\Recipient;
 use App\Modules\Orders\Messaging\TelegramChannel;
@@ -26,9 +26,10 @@ use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalBooking;
 use App\Modules\Rental\Models\RentalTariff;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Http\Events\RequestHandled;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Mail\MailManager;
@@ -98,7 +99,7 @@ class OrderNotificationsTest extends TestCase
 
     private function telegramAnswers(mixed $answer): void
     {
-        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::swap(new Factory);
         Http::preventStrayRequests();
         Http::fake(['api.telegram.org/*' => $answer]);
     }
@@ -285,7 +286,7 @@ class OrderNotificationsTest extends TestCase
         config(['mail.default' => 'log', 'services.telegram.token' => '', 'services.telegram.chat_id' => '']);
         $real = new MailManager(app());
         Mail::swap($real);
-        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::swap(new Factory);
         Http::fake();
         $logged = [];
         Event::listen(MessageLogged::class, function (MessageLogged $e) use (&$logged) {

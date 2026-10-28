@@ -121,7 +121,7 @@ class BackupScriptTest extends TestCase
             $this->assertStringContainsString('ok    newest copy is 3 h old', $green->getOutput());
 
             $red = new Process(['bash', base_path('tools/deploy-check.sh'), 'backups'], base_path(), [
-                'DEPLOY_CHECK_BACKUP' => $stub("FAIL  newest copy is 51 h old (more than 26)", 1),
+                'DEPLOY_CHECK_BACKUP' => $stub('FAIL  newest copy is 51 h old (more than 26)', 1),
             ]);
             $red->run();
             $this->assertSame(1, $red->getExitCode(), 'a stopped backup must fail the check');

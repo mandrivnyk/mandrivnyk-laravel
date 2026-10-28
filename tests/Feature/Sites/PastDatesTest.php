@@ -6,14 +6,14 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\Location;
-use App\Modules\Rental\ShopTime;
 use App\Modules\Rental\Models\RentalBooking;
-use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Rental\Models\RentalTariff;
+use App\Modules\Rental\ShopTime;
 use App\Modules\Sites\Support\RentalDates;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\Concerns\CreatesStorefrontRecords;
+use Illuminate\Support\Arr;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\TestCase;
 
 /**
@@ -52,7 +52,7 @@ class PastDatesTest extends TestCase
     /** P-454: PastDates became {@see RentalDates}; what these assertions hold is the same three keys. */
     private function fix(string $from, string $to): array
     {
-        return \Illuminate\Support\Arr::only(RentalDates::normalize($from, $to), ['from', 'to', 'corrected']);
+        return Arr::only(RentalDates::normalize($from, $to), ['from', 'to', 'corrected']);
     }
 
     /** @return array<string, mixed> */

@@ -14,7 +14,6 @@ use App\Modules\Rental\Models\CatalogueVariantTranslation;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Suppliers\Models\Supplier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use RuntimeException;
 use Tests\Support\Rental\FakeLegacyVariantSource;
 use Tests\TestCase;
 
@@ -208,7 +207,6 @@ class VariantImporterTest extends TestCase
         $this->assertSame(0, CatalogueVariantStock::count());
         $this->assertSame(1, $summary->warehouseRowsWithoutSupplier);
     }
-
 
     public function test_every_imported_model_carries_a_legacy_id(): void
     {

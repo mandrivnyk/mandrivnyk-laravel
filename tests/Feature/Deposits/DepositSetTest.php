@@ -11,8 +11,10 @@ use App\Modules\Orders\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Rental\Actions\ReturnDeposit;
+use App\Modules\Rental\Actions\ReturnWholeDeposit;
 use App\Modules\Rental\Actions\TakeDeposit;
 use App\Modules\Rental\Actions\TakeOrderDeposit;
+use App\Modules\Rental\Actions\WithholdDeposit;
 use App\Modules\Rental\Deposit\DepositSets;
 use App\Modules\Rental\Deposit\DepositTaking;
 use App\Modules\Rental\Enums\DepositKind;
@@ -286,7 +288,7 @@ class DepositSetTest extends TestCase
         $order->update(['legacy_id' => 777]);
 
         try {
-            (new \App\Modules\Rental\Actions\ReturnWholeDeposit)($order, $this->manager);
+            (new ReturnWholeDeposit)($order, $this->manager);
             $this->fail('refused');
         } catch (DepositRefused $e) {
             $this->assertSame(DepositRefused::importedOrder()->getMessage(), $e->getMessage());
@@ -349,7 +351,7 @@ class DepositSetTest extends TestCase
     {
         $order = $this->order(3800);
         [$money, $document] = $this->bundle($order, DepositTaking::CashAndDocument, 1000);
-        (new \App\Modules\Rental\Actions\WithholdDeposit)($money, $this->manager, 800, 'пошкоджено', $this->unit());
+        (new WithholdDeposit)($money, $this->manager, 800, 'пошкоджено', $this->unit());
         (new ReturnDeposit)($document, $this->manager);
 
         $this->assertSame(['Заставу закрито: частину утримано, на руках нічого немає.', 'closed'], $this->heading($order));

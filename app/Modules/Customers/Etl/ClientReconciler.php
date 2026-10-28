@@ -6,6 +6,7 @@ use App\Modules\Customers\Enums\ClientSource;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Customers\Models\ClientLegacyLink;
 use App\Modules\Rental\Etl\ReconciliationReport;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -222,7 +223,7 @@ class ClientReconciler
     }
 
     /** P-167. Clients with at least one legacy link: the ones the importer owns. */
-    private function migrated(): \Illuminate\Database\Eloquent\Builder
+    private function migrated(): Builder
     {
         return Client::whereHas('legacyLinks');
     }

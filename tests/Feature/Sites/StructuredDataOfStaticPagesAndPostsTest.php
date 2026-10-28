@@ -5,6 +5,9 @@ namespace Tests\Feature\Sites;
 use App\Modules\Content\Models\Blog;
 use App\Modules\Content\Models\BlogPost;
 use App\Modules\Content\Models\StaticPage;
+use App\Modules\Seo\Baseline\Snapshot;
+use App\Modules\Sites\Parity\ParityResult;
+use App\Modules\Sites\Parity\SnapshotParity;
 use App\Modules\Sites\Seo\FaqJsonLd;
 use App\Modules\Sites\Seo\OrganizationJsonLd;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -85,13 +88,13 @@ HTML;
 
     public function test_the_fifteen_static_addresses_of_the_snapshot_print_the_snapshots_own_types(): void
     {
-        $snapshot = \App\Modules\Seo\Baseline\Snapshot::fromJson((string) file_get_contents(base_path('docs/seo/prokat.mandrivnyk.kiev.ua-2026-09-22.json')));
+        $snapshot = Snapshot::fromJson((string) file_get_contents(base_path('docs/seo/prokat.mandrivnyk.kiev.ua-2026-09-22.json')));
         $checked = [];
         foreach ($snapshot->pages as $record) {
             $path = substr($record->url, strlen('https://prokat.mandrivnyk.kiev.ua'));
-            $kind = \App\Modules\Sites\Parity\ParityResult::kind($path);
+            $kind = ParityResult::kind($path);
             $static = $record->status === 200 && $kind !== 'home' && $kind !== 'category' && $kind !== 'product' && $kind !== 'seo-baseline-check-nonexistent-page'
-                && ! \App\Modules\Sites\Parity\SnapshotParity::isLanding($path)
+                && ! SnapshotParity::isLanding($path)
                 && ! in_array($kind, array_column((array) config('sites.blogs'), 'path'), true);
             if (! $static) {
                 continue;

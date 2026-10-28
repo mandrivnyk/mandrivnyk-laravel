@@ -3,11 +3,11 @@
 namespace Tests\Feature\Orders\Filament;
 
 use App\Models\User;
+use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\CreateOrder as CreateOrderPage;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\EditOrder;
-use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Labels\OrderStatusLabels;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderStatusLabel;

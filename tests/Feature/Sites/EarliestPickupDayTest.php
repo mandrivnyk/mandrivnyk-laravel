@@ -6,6 +6,7 @@ use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\RentalTariff;
 use App\Modules\Sites\Support\RentalDates;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\TestCase;
 
@@ -43,7 +44,7 @@ class EarliestPickupDayTest extends TestCase
     }
 
     /** @dataProvider days */
-    #[\PHPUnit\Framework\Attributes\DataProvider('days')]
+    #[DataProvider('days')]
     public function test_the_page_prints_the_first_day_the_shop_gives_out(string $now, string $expected): void
     {
         $this->travelTo($now);

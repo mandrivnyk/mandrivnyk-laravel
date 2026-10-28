@@ -8,6 +8,7 @@ use App\Modules\Orders\Actions\CreateOrder;
 use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
+use App\Modules\Rental\Actions\IssueUnit;
 use App\Modules\Rental\Actions\ReturnDeposit;
 use App\Modules\Rental\Actions\TakeDeposit;
 use App\Modules\Rental\Actions\WithholdDeposit;
@@ -15,11 +16,16 @@ use App\Modules\Rental\Enums\DepositKind;
 use App\Modules\Rental\Enums\DepositStatus;
 use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Exceptions\DepositRefused;
+use App\Modules\Rental\Fleet\UnitAvailability;
+use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\Deposit;
 use App\Modules\Rental\Models\FleetUnit;
+use App\Modules\Rental\Models\RentalBooking;
 use App\Modules\Rental\Models\RentalShopSetting;
 use DomainException;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use InvalidArgumentException;
 use LogicException;
@@ -171,11 +177,11 @@ class DepositLifecycleTest extends TestCase
     // ---- P-188: not before the first issue of the order -----------------------------------
 
     /** A unit of the model the booking holds, so that the real IssueUnit can issue it. */
-    private function unitOf(\App\Modules\Rental\Models\RentalBooking $booking): FleetUnit
+    private function unitOf(RentalBooking $booking): FleetUnit
     {
         static $n = 0;
         $n++;
-        \App\Modules\Rental\Models\CatalogueProduct::whereKey($booking->catalogue_product_id)->update(['tracks_units' => true]);
+        CatalogueProduct::whereKey($booking->catalogue_product_id)->update(['tracks_units' => true]);
 
         return FleetUnit::create([
             'catalogue_product_id' => $booking->catalogue_product_id, 'inventory_no' => "P188-{$n}", 'size' => 'M',
@@ -183,15 +189,15 @@ class DepositLifecycleTest extends TestCase
         ]);
     }
 
-    /** @return \Illuminate\Database\Eloquent\Collection<int, \App\Modules\Rental\Models\RentalBooking> */
+    /** @return Collection<int, RentalBooking> */
     private function bookingsOf(Order $order)
     {
-        return \App\Modules\Rental\Models\RentalBooking::where('order_id', $order->id)->orderBy('id')->get();
+        return RentalBooking::where('order_id', $order->id)->orderBy('id')->get();
     }
 
-    private function issue(\App\Modules\Rental\Models\RentalBooking $booking): void
+    private function issue(RentalBooking $booking): void
     {
-        (new \App\Modules\Rental\Actions\IssueUnit(app(\App\Modules\Rental\Fleet\UnitAvailability::class)))($booking, $this->unitOf($booking), $this->manager);
+        (new IssueUnit(app(UnitAvailability::class)))($booking, $this->unitOf($booking), $this->manager);
     }
 
     public function test_a_deposit_is_refused_on_an_order_with_nothing_issued_and_the_refusal_says_why(): void
@@ -200,7 +206,7 @@ class DepositLifecycleTest extends TestCase
         $this->assertSame(3, $this->bookingsOf($order)->count());
 
         foreach (['request', 'verbal', 'paid', 'cancelled'] as $status) {
-            \Illuminate\Support\Facades\DB::table('rental_bookings')->where('order_id', $order->id)->update(['status' => $status]);
+            DB::table('rental_bookings')->where('order_id', $order->id)->update(['status' => $status]);
             try {
                 $this->take($order->fresh());
                 $this->fail("a deposit was taken while every booking is {$status}");
@@ -236,7 +242,7 @@ class DepositLifecycleTest extends TestCase
     public function test_a_booking_already_returned_counts_as_issued(): void
     {
         $order = $this->order(issued: false);
-        \Illuminate\Support\Facades\DB::table('rental_bookings')->where('order_id', $order->id)->limit(1)->update(['status' => 'returned']);
+        DB::table('rental_bookings')->where('order_id', $order->id)->limit(1)->update(['status' => 'returned']);
 
         $this->assertSame(DepositStatus::Held, $this->take($order->fresh())->status);
     }

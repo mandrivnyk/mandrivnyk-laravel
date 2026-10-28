@@ -196,7 +196,7 @@ class DocsTasksCheckCommand extends Command
      * path, which rule 23 fills with the card's own path, so nothing is parsed out of a message.
      *
      * @param  list<Finding>  $findings
-     * @return array<string, string>  card id => rule number
+     * @return array<string, string> card id => rule number
      */
     private static function disputedRows(TaskCorpus $corpus, array $findings): array
     {

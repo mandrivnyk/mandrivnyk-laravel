@@ -6,9 +6,12 @@ use App\Enums\UserRole;
 use App\Models\User;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Actions\CreateOrder;
+use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Rental\Actions\TakeDeposit;
+use App\Modules\Rental\Actions\TakeOrderDeposit;
+use App\Modules\Rental\Deposit\DepositTaking;
 use App\Modules\Rental\Enums\DepositKind;
 use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Filament\Resources\Deposits\Pages\ListDeposits;
@@ -19,8 +22,8 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
-use PHPUnit\Framework\ExpectationFailedException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\ExpectationFailedException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Concerns\MakesDepositFixtures;
 use Tests\Concerns\PressesLikeTheBrowser;
@@ -67,7 +70,7 @@ class OrderActionsAskThePolicyTest extends TestCase
 
     /**
      * @return array{0: class-string, 1: array<string, mixed>, 2: string, 3: array<string, mixed>, 4: array<string, mixed>, 5: string}
-     *         the page, its mount parameters, the action, its arguments, the form's data, and the ability asked
+     *                                                                                                                                 the page, its mount parameters, the action, its arguments, the form's data, and the ability asked
      */
     private function scene(string $case): array
     {
@@ -82,7 +85,7 @@ class OrderActionsAskThePolicyTest extends TestCase
             case 'takeDeposit':
                 return [...$view, 'takeDeposit', [], ['kind' => 'cash', 'amount' => '3800'], 'update'];
             case 'returnAllDeposits':
-                (new \App\Modules\Rental\Actions\TakeOrderDeposit)($order, \App\Modules\Rental\Deposit\DepositTaking::CashAndDocument, $this->manager, 1900, 'Паспорт');
+                (new TakeOrderDeposit)($order, DepositTaking::CashAndDocument, $this->manager, 1900, 'Паспорт');
 
                 return [...$view, 'returnAllDeposits', [], [], 'update'];
             case 'returnDeposit (card)':
@@ -202,7 +205,7 @@ class OrderActionsAskThePolicyTest extends TestCase
     {
         $order = $this->order();
         (new TakeDeposit)($order, DepositKind::Cash, $this->manager, 3800);
-        $url = \App\Modules\Orders\Filament\Resources\Orders\OrderResource::getUrl('view', ['record' => $order]);
+        $url = OrderResource::getUrl('view', ['record' => $order]);
 
         $html = $this->get($url)->assertOk()->getContent();
         foreach ($markers as $marker) {

@@ -20,7 +20,7 @@ final class SweepPlace
             return "сервер «{$host}» не тестовий (дозволені: ".implode(', ', self::TEST_SERVERS)."); база підключення «{$database}».";
         }
         if ($database !== LeftoverReport::BASE && ! str_starts_with($database, LeftoverReport::BASE.'_')) {
-            return "підключення відкрите на базі «{$database}» (сервер «{$host}»), а не на тестовій «".LeftoverReport::BASE."…». Запускай із -e DB_DATABASE=".LeftoverReport::BASE.' і -e DB_HOST=<тестовий сервер>.';
+            return "підключення відкрите на базі «{$database}» (сервер «{$host}»), а не на тестовій «".LeftoverReport::BASE.'…». Запускай із -e DB_DATABASE='.LeftoverReport::BASE.' і -e DB_HOST=<тестовий сервер>.';
         }
 
         return null;

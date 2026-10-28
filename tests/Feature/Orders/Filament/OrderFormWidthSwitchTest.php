@@ -2,11 +2,10 @@
 
 namespace Tests\Feature\Orders\Filament;
 
+use App\Enums\OrderCardWidth;
 use App\Models\User;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Actions\CreateOrder;
-use App\Modules\Orders\Enums\OrderChannel;
-use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Rental\Enums\LocationRole;
@@ -190,7 +189,7 @@ class OrderFormWidthSwitchTest extends TestCase
     public function test_the_page_layout_is_not_asked_for_the_width(): void
     {
         $user = User::factory()->fullAccess()->create();
-        $user->order_card_width = \App\Enums\OrderCardWidth::Full;
+        $user->order_card_width = OrderCardWidth::Full;
         $user->save();
         $html = $this->page($user, OrderResource::getUrl('edit', ['record' => $this->order($user)]));
 

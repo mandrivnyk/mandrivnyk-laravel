@@ -2,8 +2,8 @@
 
 namespace App\Modules\Rental\Filament\Resources\BoardMarks;
 
-use App\Filament\Resources\SentenceCaseResource;
 use App\Access\PowerLayout;
+use App\Filament\Resources\SentenceCaseResource;
 use App\Modules\Rental\Filament\Resources\BoardMarks\Pages\EditBoardMark;
 use App\Modules\Rental\Filament\Resources\BoardMarks\Pages\ListBoardMarks;
 use App\Modules\Rental\Models\BoardMark;

@@ -13,10 +13,11 @@ use App\Modules\Orders\Labels\OrderStatusLabels;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
-use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Orders\Numbering\OrderNumber;
 use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
+use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\RentalShopSetting;
+use Carbon\CarbonInterface;
 use Filament\Actions\Action;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Collection;
@@ -679,7 +680,7 @@ final class OrderCardPresenter
      * opposite of {@see dateTones()}, which paints only when the terms differ, so the two never meet on one table.
      *
      * @param  Collection<int, OrderItem>  $items
-     * @return array{0: \Carbon\CarbonInterface, 1: \Carbon\CarbonInterface}|null
+     * @return array{0: CarbonInterface, 1: CarbonInterface}|null
      */
     public static function sharedTerm(Collection $items): ?array
     {

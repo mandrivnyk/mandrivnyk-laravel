@@ -6,9 +6,11 @@ use App\Models\User;
 use App\Modules\Rental\Catalogue\CatalogueJournal;
 use App\Modules\Rental\Etl\CatalogueImporter;
 use App\Modules\Rental\Etl\CatalogueReconciler;
+use App\Modules\Rental\Filament\Resources\CatalogueCategories\CatalogueCategoryResource;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages\CreateCatalogueCategory;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages\EditCatalogueCategory;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages\ListCatalogueCategories;
+use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\CreateCatalogueProduct;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\EditCatalogueProduct;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\ListCatalogueProducts;
@@ -252,7 +254,7 @@ class CatalogueJournalTest extends TestCase
     public function test_the_words_come_from_the_form_not_from_a_copy(): void
     {
         $product = $this->product();
-        $page = html_entity_decode($this->get(\App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource::getUrl('edit', ['record' => $product]))->assertOk()->getContent());
+        $page = html_entity_decode($this->get(CatalogueProductResource::getUrl('edit', ['record' => $product]))->assertOk()->getContent());
         $fields = Livewire::test(EditCatalogueProduct::class, ['record' => $product->getRouteKey()])->instance()->journalFields();
 
         foreach (['slug', 'short_name', 'is_rentable', 'is_published', 'catalogue_category_id', 'servicing_days', 'deposit_amount', 'tariff.price_next'] as $key) {
@@ -269,7 +271,7 @@ class CatalogueJournalTest extends TestCase
         // can turn between the two (the window is a few tenths of a second wide, measured with a probe that waited for the edge). A frozen clock makes both the same minute.
         $this->freezeTime();
         $product = $this->product();
-        $this->get(\App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource::getUrl('index'))->assertOk()->assertSee('Журнал');
+        $this->get(CatalogueProductResource::getUrl('index'))->assertOk()->assertSee('Журнал');
 
         $this->edit($product, ['short_name' => 'Hunter 2+1', 'servicing_days' => 4]);
         $words = $this->text($this->productWindow($product));
@@ -345,7 +347,7 @@ class CatalogueJournalTest extends TestCase
         $this->assertSame(0, CatalogueEvent::count());
 
         $this->editCategory($category, ['slug' => 'tents-x']);
-        $this->get(\App\Modules\Rental\Filament\Resources\CatalogueCategories\CatalogueCategoryResource::getUrl('index'))->assertOk()->assertSee('Журнал');
+        $this->get(CatalogueCategoryResource::getUrl('index'))->assertOk()->assertSee('Журнал');
         $test = Livewire::test(ListCatalogueCategories::class)->mountTableAction('journal', $category);
         $this->assertStringContainsString('Адреса (slug): «tents» → «tents-x»', $this->text($test->instance()->getMountedAction()->getModalContent()->render()));
     }

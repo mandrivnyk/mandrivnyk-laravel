@@ -12,13 +12,14 @@ use App\Access\Actions\RevokeAccess;
 use App\Access\Actions\UpdateRole;
 use App\Access\Power;
 use App\Filament\Resources\Roles\Pages\ListRoles;
-use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Roles\RoleResource;
+use App\Filament\Resources\Users\Pages\ListUsers;
+use App\Filament\Resources\Users\UserResource;
 use App\Models\Role;
 use App\Models\User;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
 use LogicException;
 use Tests\TestCase;
@@ -210,7 +211,7 @@ class AccessJournalTest extends TestCase
         $this->actingAs($this->owner());
 
         $this->get(RoleResource::getUrl('index'))->assertOk()->assertSee('Журнал');
-        $this->get(\App\Filament\Resources\Users\UserResource::getUrl('index'))->assertOk()->assertSee('Журнал');
+        $this->get(UserResource::getUrl('index'))->assertOk()->assertSee('Журнал');
     }
 
     public function test_a_line_is_neither_edited_nor_deleted(): void

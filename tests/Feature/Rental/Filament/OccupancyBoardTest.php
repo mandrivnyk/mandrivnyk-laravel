@@ -10,6 +10,7 @@ use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Enums\OccupancyCause;
 use App\Modules\Rental\Filament\Pages\OccupancyBoard;
+use App\Modules\Rental\Fleet\BoardMarks;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueCategoryTranslation;
 use App\Modules\Rental\Models\CatalogueProduct;
@@ -511,7 +512,7 @@ class OccupancyBoardTest extends TestCase
 
         // P-178: the board's marks are read once per request; the test app lives across requests, so the first page would pay the read and the second would not.
         $page = fn (string $month) => $count(function () use ($month) {
-            app(\App\Modules\Rental\Fleet\BoardMarks::class)->forget();
+            app(BoardMarks::class)->forget();
             $this->board($month);
         });
         $this->assertSame($page('2026-02'), $page('2026-10'), 'the page too: 28 days with one column and 31 days with fifty cost the same');

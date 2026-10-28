@@ -4,11 +4,12 @@ namespace Tests\Feature\Docs;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\RollsBackMigrationFiles;
 use Tests\Concerns\SeededRows;
 use Tests\TestCase;
 
 /**
- * P-500: the checker that the migration-rollback tests use at their end ({@see \Tests\Concerns\RollsBackMigrationFiles})
+ * P-500: the checker that the migration-rollback tests use at their end ({@see RollsBackMigrationFiles})
  * to say "the seeded rows are not the ones the schema dump carries". It has to be shown to see a difference, or a
  * green rollback test says nothing about the rows - and it has to be shown to be quiet on a database that is
  * right, or every rollback test fails for a reason that is not theirs.

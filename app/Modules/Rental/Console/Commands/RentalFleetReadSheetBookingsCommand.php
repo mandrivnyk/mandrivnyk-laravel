@@ -5,6 +5,7 @@ namespace App\Modules\Rental\Console\Commands;
 use App\Modules\Rental\Fleet\Sheet\FleetModelMap;
 use App\Modules\Rental\Fleet\Sheet\SheetBookingStripsReader;
 use App\Modules\Rental\Fleet\Sheet\SheetStripsReconciler;
+use App\Modules\Rental\ShopTime;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -29,7 +30,7 @@ class RentalFleetReadSheetBookingsCommand extends Command
 
     public function handle(SheetBookingStripsReader $reader, FleetModelMap $maps, SheetStripsReconciler $reconciler): int
     {
-        $today = (string) ($this->option('today') ?: \App\Modules\Rental\ShopTime::dateString());
+        $today = (string) ($this->option('today') ?: ShopTime::dateString());
         if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $today)) {
             $this->components->error('--today must be Y-m-d.');
 

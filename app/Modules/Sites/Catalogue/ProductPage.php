@@ -5,6 +5,7 @@ namespace App\Modules\Sites\Catalogue;
 use App\Modules\Rental\Catalogue\AttributesBlockPresenter;
 use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
 use App\Modules\Rental\Enums\VariantCondition;
+use App\Modules\Rental\Models\CatalogueImage;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Settings\ClosedDates;
@@ -90,7 +91,7 @@ final class ProductPage
     }
 
     /**
-     * @return Collection<int, \App\Modules\Rental\Models\CatalogueImage> in the data's own order
+     * @return Collection<int, CatalogueImage> in the data's own order
      */
     public function images(): Collection
     {

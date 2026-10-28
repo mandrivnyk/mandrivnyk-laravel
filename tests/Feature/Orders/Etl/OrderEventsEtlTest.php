@@ -4,9 +4,9 @@ namespace Tests\Feature\Orders\Etl;
 
 use App\Models\User;
 use App\Modules\Customers\Enums\ClientSource;
-use App\Modules\Orders\Actions\LeaveOrderNote;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Customers\Models\ClientLegacyLink;
+use App\Modules\Orders\Actions\LeaveOrderNote;
 use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Etl\LegacyOrderStates;

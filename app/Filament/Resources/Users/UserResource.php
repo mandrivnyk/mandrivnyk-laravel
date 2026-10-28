@@ -2,12 +2,12 @@
 
 namespace App\Filament\Resources\Users;
 
-use App\Filament\Resources\SentenceCaseResource;
 use App\Access\AccessJournal;
 use App\Access\AccessRefused;
 use App\Access\Actions\AssignRole;
 use App\Access\Actions\RevokeAccess;
 use App\Access\PowerLayout;
+use App\Filament\Resources\SentenceCaseResource;
 use App\Filament\Resources\Users\Pages\CreateUserPage;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Models\Role;

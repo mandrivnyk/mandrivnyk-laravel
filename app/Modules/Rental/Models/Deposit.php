@@ -3,10 +3,13 @@
 namespace App\Modules\Rental\Models;
 
 use App\Models\User;
+use App\Modules\Orders\Models\Order;
+use App\Modules\Rental\Actions\ReturnDeposit;
+use App\Modules\Rental\Actions\TakeDeposit;
+use App\Modules\Rental\Actions\WithholdDeposit;
 use App\Modules\Rental\Enums\DepositKind;
 use App\Modules\Rental\Enums\DepositStatus;
 use DomainException;
-use App\Modules\Orders\Models\Order;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,9 +17,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * docs/architecture/rental-schema.md, "Застава: життєвий цикл" (ADR 0015).
  *
- * P-168: rows are written only by {@see \App\Modules\Rental\Actions\TakeDeposit},
- * {@see \App\Modules\Rental\Actions\ReturnDeposit} and
- * {@see \App\Modules\Rental\Actions\WithholdDeposit}, each with an order event of an
+ * P-168: rows are written only by {@see TakeDeposit},
+ * {@see ReturnDeposit} and
+ * {@see WithholdDeposit}, each with an order event of an
  * actor (ADR 0013). There is no full card number and no document number anywhere on this model.
  *
  * The one rule enforced here: a document deposit cannot be partly withheld

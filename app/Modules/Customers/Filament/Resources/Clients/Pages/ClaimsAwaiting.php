@@ -17,6 +17,7 @@ use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Page;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -67,8 +68,8 @@ class ClaimsAwaiting extends Page
         return ClaimClosures::all();
     }
 
-    /** @return \Illuminate\Database\Eloquent\Collection<int, AccountClaim> what was handed over without a person, and what was taken back */
-    public function automatic(): \Illuminate\Database\Eloquent\Collection
+    /** @return Collection<int, AccountClaim> what was handed over without a person, and what was taken back */
+    public function automatic(): Collection
     {
         return AccountClaim::query()
             ->where(fn ($q) => $q->where(fn ($w) => $w->where('rows_given', '>', 0)->whereNull('resolved_at'))->orWhereNotNull('revoked_at'))

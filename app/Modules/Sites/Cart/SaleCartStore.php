@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sites\Cart;
 
+use App\Modules\Orders\Sale\UsedForSale;
 use Illuminate\Contracts\Session\Session;
 
 /**
@@ -11,7 +12,7 @@ use Illuminate\Contracts\Session\Session;
  * the rental cart's lines, and everything that reads them, exactly as they were.
  *
  * It holds a wish, not a claim: that nobody else holds the piece is decided when the request is placed, under
- * a lock in the database ({@see \App\Modules\Orders\Sale\UsedForSale}), because two visitors have two carts.
+ * a lock in the database ({@see UsedForSale}), because two visitors have two carts.
  */
 final class SaleCartStore
 {

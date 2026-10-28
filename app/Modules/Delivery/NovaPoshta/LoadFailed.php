@@ -22,7 +22,7 @@ final class LoadFailed extends RuntimeException
 
     /**
      * @param  array{stage?: string, cities?: int, branches?: int, page?: int}  $progress  P-358: how far the load had got when it failed (the
-     *                                                                          call that failed and the numbers read before it), for the command to say as numbers
+     *                                                                                     call that failed and the numbers read before it), for the command to say as numbers
      * @param  string  $detail  P-367: why a PAGE did not answer, finer than the reason - `timeout`, `connection`, `http_<code>` (`http_429` is the
      *                          service limiting us), `refused`, `not_a_list`. Of a fixed shape, never a word of what the carrier said.
      */

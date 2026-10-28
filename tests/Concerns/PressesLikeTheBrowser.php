@@ -5,6 +5,7 @@ namespace Tests\Concerns;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Features\SupportTesting\Testable;
+use PHPUnit\Framework\AssertionFailedError;
 
 /**
  * P-238: the two helpers every "does this button really ask the policy" test needs.
@@ -46,7 +47,7 @@ trait PressesLikeTheBrowser
         // failed state, there is nothing mounted to fill or confirm, and the browser would stop just the same.
         try {
             $page->assertOk();
-        } catch (\PHPUnit\Framework\AssertionFailedError) {
+        } catch (AssertionFailedError) {
             return;
         }
         foreach ($page->get('mountedActions') === [] ? [] : $data as $field => $value) {

@@ -5,9 +5,11 @@ namespace Tests\Browser;
 use App\Modules\Customers\Models\CustomerAccount;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Rental\Enums\LocationRole;
+use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalTariff;
+use Illuminate\Support\Facades\DB;
 use Laravel\Dusk\Browser;
 use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\DuskTestCase;
@@ -25,7 +27,7 @@ class OrderNameLanguageTest extends DuskTestCase
 
     private const ORIGIN = 'http://prokat.mandrivnyk.test:8000';
 
-    private function seedShop(string $slug, string $uk, string $ru): \App\Modules\Rental\Models\CatalogueProduct
+    private function seedShop(string $slug, string $uk, string $ru): CatalogueProduct
     {
         Location::query()->exists() || Location::create(['code' => 'shop', 'name' => 'Магазин', 'role' => LocationRole::Customer, 'address' => 'м.Буча', 'is_active' => true]);
         $product = $this->product($slug, true, $uk, $ru);
@@ -82,10 +84,10 @@ class OrderNameLanguageTest extends DuskTestCase
             // the product is taken away from under the order: the snapshot is all that is left, and it keeps the language.
             // The database refuses to delete a product an order stands on (a foreign key), so the keys are let go first -
             // the very state an imported line with no product in the catalogue is in (P-146).
-            \Illuminate\Support\Facades\DB::table('order_items')->where('order_id', $order->id)->update(['catalogue_product_id' => null]);
-            \Illuminate\Support\Facades\DB::table('rental_bookings')->where('order_id', $order->id)->update(['catalogue_product_id' => null]);
+            DB::table('order_items')->where('order_id', $order->id)->update(['catalogue_product_id' => null]);
+            DB::table('rental_bookings')->where('order_id', $order->id)->update(['catalogue_product_id' => null]);
             $product->delete();
-            $this->assertNull(\App\Modules\Rental\Models\CatalogueProduct::find($product->id));
+            $this->assertNull(CatalogueProduct::find($product->id));
             $browser->visit(self::ORIGIN.'/account/orders/'.$order->id.'/')
                 ->assertSee('Тримісний намет Альфа')->assertDontSee('Трехместная палатка Альфа')
                 ->screenshot('order-name-uk-product-gone');

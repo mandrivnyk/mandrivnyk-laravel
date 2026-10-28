@@ -2,8 +2,8 @@
 
 namespace App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages;
 
-use App\Modules\Rental\Filament\Resources\CatalogueCategories\CatalogueCategoryResource;
 use App\Modules\Rental\Catalogue\CatalogueJournal;
+use App\Modules\Rental\Filament\Resources\CatalogueCategories\CatalogueCategoryResource;
 use App\Modules\Rental\Models\CatalogueEvent;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;

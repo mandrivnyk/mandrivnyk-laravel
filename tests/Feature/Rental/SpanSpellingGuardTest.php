@@ -2,11 +2,12 @@
 
 namespace Tests\Feature\Rental;
 
+use App\Modules\Rental\ShopTime;
 use Symfony\Component\Finder\Finder;
 use Tests\TestCase;
 
 /**
- * P-281: a pair of dates is written by {@see \App\Modules\Rental\ShopTime::span()} and nowhere else. A place that formats two dates
+ * P-281: a pair of dates is written by {@see ShopTime::span()} and nowhere else. A place that formats two dates
  * `d.m.Y` side by side (on one line or on neighbouring lines) has composed a stretch by hand, and the year it says twice is the
  * year this card took out. The guard names the file and the line. A single date is not a pair and is let through.
  */

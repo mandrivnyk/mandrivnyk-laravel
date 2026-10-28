@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Orders\Filament;
 
+use App\Enums\OrderCardWidth;
 use App\Models\User;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Enums\OrderChannel;
@@ -17,8 +18,8 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Rental\Enums\BookingStatus;
-use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
 use App\Modules\Rental\Enums\LocationRole;
+use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueImage;
 use App\Modules\Rental\Models\CatalogueProduct;
@@ -774,7 +775,7 @@ class OrderResourceTest extends TestCase
         $this->assertFalse((new \ReflectionProperty(ViewOrder::class, 'maxContentWidth'))->getDeclaringClass()->getName() === ViewOrder::class);
 
         $user = User::factory()->fullAccess()->create();
-        $user->order_card_width = \App\Enums\OrderCardWidth::Full;
+        $user->order_card_width = OrderCardWidth::Full;
         $user->save();
         $html = $this->actingAs($user)->get(OrderResource::getUrl('view', ['record' => $this->order()]))->assertOk()->getContent();
 

@@ -4,8 +4,8 @@ namespace App\Modules\Rental\Journal;
 
 use App\Access\Journal\JournalEntry;
 use App\Access\Journal\JournalSource;
-use App\Modules\Orders\Journal\OrderEventsSource;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
+use App\Modules\Orders\Journal\OrderEventsSource;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Labels\BookingHistory;

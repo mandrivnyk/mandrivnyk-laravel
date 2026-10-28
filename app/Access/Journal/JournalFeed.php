@@ -4,6 +4,7 @@ namespace App\Access\Journal;
 
 use App\Models\User;
 use App\Modules\Rental\ShopTime;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -165,7 +166,7 @@ final class JournalFeed
         return $query;
     }
 
-    /** @return array{0: ?\Carbon\CarbonInterface, 1: ?\Carbon\CarbonInterface} the days as the shop counts them; a bad day is no bound */
+    /** @return array{0: ?CarbonInterface, 1: ?CarbonInterface} the days as the shop counts them; a bad day is no bound */
     private function bounds(): array
     {
         $from = null;

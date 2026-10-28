@@ -3,6 +3,7 @@
 namespace App\Modules\Customers\Models;
 
 use App\Models\User;
+use App\Modules\Customers\ClientJournal;
 use App\Modules\Orders\Models\Order;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,7 @@ use LogicException;
 /**
  * P-278 / ADR 0013: one line of the journal of a client, a corrected name or phone. History: a line
  * is neither corrected nor erased (as the order journal, P-220); the next line is the correction.
- * Written only by {@see \App\Modules\Customers\ClientJournal}.
+ * Written only by {@see ClientJournal}.
  */
 #[Fillable(['client_id', 'actor_id', 'order_id', 'field', 'old_value', 'new_value', 'occurred_at'])]
 class ClientEvent extends Model

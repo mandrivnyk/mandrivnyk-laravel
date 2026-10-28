@@ -3,6 +3,11 @@
 namespace Tests\Feature\Rental\Console;
 
 use App\Modules\Rental\Fleet\Sheet\FleetSheetReader;
+use App\Modules\Rental\Fleet\Sheet\FleetSheetResult;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use OpenSpout\Common\Entity\Cell;
+use OpenSpout\Common\Entity\Cell\FormulaCell;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Writer\XLSX\Writer;
 use Tests\TestCase;
@@ -43,7 +48,7 @@ class FleetReadSheetCommandTest extends TestCase
             $first = false;
             $sheet->setName($title);
             foreach ($rows as $r) {
-                $w->addRow(new Row(array_map(fn ($v) => $v instanceof \OpenSpout\Common\Entity\Cell ? $v : \OpenSpout\Common\Entity\Cell::fromValue($v), $r)));
+                $w->addRow(new Row(array_map(fn ($v) => $v instanceof Cell ? $v : Cell::fromValue($v), $r)));
             }
         }
         $w->close();
@@ -344,7 +349,7 @@ class FleetReadSheetCommandTest extends TestCase
     public function test_formula_text_never_counts_as_a_unit(): void
     {
         $rows = $this->block('Май', 'g', ['Alfa 3' => 2]);
-        $rows[2][] = new \OpenSpout\Common\Entity\Cell\FormulaCell('=1+A5', null, null); // empty computed value
+        $rows[2][] = new FormulaCell('=1+A5', null, null); // empty computed value
         $rows[2][] = '=';                                                                      // formula text as a string
         $rows[3][] = null;
         $file = $this->xlsx(['Палатки' => $rows]);
@@ -390,7 +395,7 @@ class FleetReadSheetCommandTest extends TestCase
         $this->assertStringContainsString("Scout 65\t\t1", $tsv);
         $this->assertStringNotContainsString("Scout 65\t0", $tsv);
 
-        $zero = new \App\Modules\Rental\Fleet\Sheet\FleetSheetResult(
+        $zero = new FleetSheetResult(
             [['sheet' => 's', 'group' => '', 'model' => 'm', 'units' => 0, 'blocks' => 1, 'first' => 'a', 'last' => 'a']], [], [], [], [], [], [],
         );
         $this->assertStringContainsString("s\t\tm\t0\t1", $zero->toTsv(), 'a real zero is written as 0');
@@ -437,7 +442,7 @@ class FleetReadSheetCommandTest extends TestCase
 
         $this->assertSame(['Ремонт'], $result->notCalendar);
         $this->assertSame([], $result->rows);
-        $this->assertSame([[ 'Ремонт', 1, 0, 'scan']], $reader->accessLog());
+        $this->assertSame([['Ремонт', 1, 0, 'scan']], $reader->accessLog());
     }
 
     public function test_a_numbered_column_without_a_name_is_reported_with_coordinates_and_given_to_nobody(): void
@@ -495,7 +500,7 @@ class FleetReadSheetCommandTest extends TestCase
     public function test_reading_runs_no_database_queries(): void
     {
         $queries = [];
-        \Illuminate\Support\Facades\DB::listen(function ($q) use (&$queries) {
+        DB::listen(function ($q) use (&$queries) {
             $queries[] = $q->sql;
         });
         $file = $this->xlsx(['Палатки' => $this->block('Май', 'g', ['Alfa 3' => 2]), 'Рюкзаки' => $this->unnumbered(['Scout 65'])]);
@@ -507,6 +512,6 @@ class FleetReadSheetCommandTest extends TestCase
 
     public function test_the_command_is_registered(): void
     {
-        $this->assertArrayHasKey('rental:fleet:read-sheet', \Illuminate\Support\Facades\Artisan::all());
+        $this->assertArrayHasKey('rental:fleet:read-sheet', Artisan::all());
     }
 }

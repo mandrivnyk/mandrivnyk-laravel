@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Roles;
 
-use App\Filament\Resources\SentenceCaseResource;
 use App\Access\AccessJournal;
 use App\Access\AccessRefused;
 use App\Access\Actions\DeleteRole;
@@ -12,6 +11,7 @@ use App\Access\PowerMenu;
 use App\Filament\Resources\Roles\Pages\CreateRolePage;
 use App\Filament\Resources\Roles\Pages\EditRolePage;
 use App\Filament\Resources\Roles\Pages\ListRoles;
+use App\Filament\Resources\SentenceCaseResource;
 use App\Models\Role;
 use BackedEnum;
 use Filament\Actions\Action;

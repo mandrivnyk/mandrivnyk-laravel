@@ -73,7 +73,7 @@ class OrderTotalHasOneWriterTest extends TestCase
     }
 
     /** CAPABILITY: no code in app/ writes orders.total_amount except through OrderTotal::set() or the listed lines. Red when a new path appears. */
-    public function test_BOUNDARY_every_write_of_the_order_total_goes_through_the_one_rule(): void
+    public function test_boundar_y_every_write_of_the_order_total_goes_through_the_one_rule(): void
     {
         $this->assertSame([], self::strayWrites(app_path()), 'P-205: write the total through OrderTotal::set(), which refuses a result below zero');
     }

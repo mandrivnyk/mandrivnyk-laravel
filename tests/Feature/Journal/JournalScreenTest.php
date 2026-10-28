@@ -9,9 +9,14 @@ use App\Access\Journal\JournalRegistry;
 use App\Access\Power;
 use App\Access\PowerLayout;
 use App\Filament\Pages\Journal;
+use App\Filament\Resources\Roles\RoleResource;
 use App\Models\User;
+use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
+use App\Modules\Suppliers\Models\StockSyncSupplier;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use ReflectionClass;
 use Tests\Concerns\CreatesRealOrder;
@@ -129,7 +134,7 @@ class JournalScreenTest extends TestCase
                 continue;
             }
             $class = 'App\\'.str_replace('/', '\\', substr($file->getPathname(), strlen(app_path()) + 1, -4));
-            if (class_exists($class) && is_subclass_of($class, \Illuminate\Database\Eloquent\Model::class) && in_array('actor_id', (new $class)->getFillable(), true)) {
+            if (class_exists($class) && is_subclass_of($class, Model::class) && in_array('actor_id', (new $class)->getFillable(), true)) {
                 $found[] = $class;
             }
         }
@@ -243,21 +248,21 @@ class JournalScreenTest extends TestCase
     public function test_each_journal_has_a_row_that_leads_to_its_subject(): void
     {
         $order = $this->seedSeven();
-        \App\Modules\Suppliers\Models\StockSyncSupplier::create(['code' => 'tramp', 'name' => 'Профіль tramp', 'source_type' => 'url', 'source_url' => 'https://supplier.invalid/price']);
+        StockSyncSupplier::create(['code' => 'tramp', 'name' => 'Профіль tramp', 'source_type' => 'url', 'source_url' => 'https://supplier.invalid/price']);
         $role = (new CreateRole)(null, 'Менеджер', [Power::Orders]);
         DB::table('access_events')->insert(['actor_id' => $this->owner->id, 'role_code' => $role->code, 'type' => 'role_created', 'occurred_at' => '2029-01-01 10:00:00', 'note' => 'Роль «Менеджер» створено']);
 
         $entries = collect((new JournalFeed(withImported: true))->page()->items())->keyBy(fn ($e) => $e->source.'|'.$e->subject);
         $urls = $entries->map->url;
 
-        $this->assertSame(\App\Modules\Orders\Filament\Resources\Orders\OrderResource::getUrl('view', ['record' => $order]), $urls->first(fn ($u, $k) => str_starts_with($k, 'orders|')));
-        $this->assertSame(\App\Modules\Orders\Filament\Resources\Orders\OrderResource::getUrl('view', ['record' => $order]), $urls->first(fn ($u, $k) => str_starts_with($k, 'bookings|')));
+        $this->assertSame(OrderResource::getUrl('view', ['record' => $order]), $urls->first(fn ($u, $k) => str_starts_with($k, 'orders|')));
+        $this->assertSame(OrderResource::getUrl('view', ['record' => $order]), $urls->first(fn ($u, $k) => str_starts_with($k, 'bookings|')));
         $this->assertStringContainsString('/fleet-units/', (string) $urls->first(fn ($u, $k) => str_starts_with($k, 'fleet|')));
         $this->assertStringContainsString('/clients/', (string) $urls->first(fn ($u, $k) => str_starts_with($k, 'clients|')));
         $this->assertStringContainsString('/catalogue-products/', (string) $urls->first(fn ($u, $k) => str_starts_with($k, 'catalogue|')));
         $this->assertStringContainsString('/shop-settings', (string) $urls->first(fn ($u, $k) => str_starts_with($k, 'settings|')));
         $this->assertStringContainsString('/stock-sync-suppliers/', (string) $urls->first(fn ($u, $k) => str_starts_with($k, 'suppliers|')));
-        $this->assertSame(\App\Filament\Resources\Roles\RoleResource::getUrl('edit', ['record' => $role->code]), $urls['access|Роль «Менеджер»']);
+        $this->assertSame(RoleResource::getUrl('edit', ['record' => $role->code]), $urls['access|Роль «Менеджер»']);
         foreach ($urls as $key => $url) {
             $this->assertNotNull($url, $key);
         }
@@ -313,8 +318,8 @@ class JournalScreenTest extends TestCase
         $page = Livewire::actingAs($this->owner)->test(Journal::class);
 
         $page->assertSee('Застава, грн: «3700» → «4000»')->assertSee('Телефон: «111» → «222»');
-        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('catalogue_events', 'note'));
-        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('client_events', 'note'));
+        $this->assertFalse(Schema::hasColumn('catalogue_events', 'note'));
+        $this->assertFalse(Schema::hasColumn('client_events', 'note'));
     }
 
     // ---- filters ----

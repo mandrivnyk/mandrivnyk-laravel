@@ -9,6 +9,7 @@ use App\Modules\Delivery\NovaPoshta\Directory;
 use App\Modules\Orders\Enums\DeliveryMethod;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Rental\Enums\LocationRole;
+use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalTariff;
@@ -60,7 +61,7 @@ class NovaPoshtaDirectoryTest extends TestCase
 
         Location::create(['code' => 'np', 'name' => 'Np', 'role' => LocationRole::Customer, 'address' => 'Kyiv', 'is_active' => true]);
         $this->product('np-bag');
-        $product = \App\Modules\Rental\Models\CatalogueProduct::query()->where('slug', 'np-bag')->firstOrFail();
+        $product = CatalogueProduct::query()->where('slug', 'np-bag')->firstOrFail();
         $tariff = RentalTariff::create(['catalogue_product_id' => $product->id, 'currency' => 'UAH', 'price_next' => 90, 'tier_count' => 3]);
         foreach ([1, 2, 3] as $day) {
             $tariff->tiers()->create(['day' => $day, 'price' => 100 * $day]);

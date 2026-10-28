@@ -2,6 +2,7 @@
 
 namespace App\Modules\Seo\Console\Commands;
 
+use App\Modules\Rental\ShopTime;
 use App\Modules\Seo\Baseline\PageCrawler;
 use App\Modules\Seo\Baseline\SitemapFetcher;
 use App\Modules\Seo\Baseline\Snapshot;
@@ -126,7 +127,7 @@ class SeoBaselineCommand extends Command
             return self::FAILURE;
         }
 
-        $path = $directory.'/'.$host.'-'.\App\Modules\Rental\ShopTime::dateString().'.json';
+        $path = $directory.'/'.$host.'-'.ShopTime::dateString().'.json';
         file_put_contents($path, $snapshot->toJson());
 
         $this->components->info("Snapshot written to {$path}");

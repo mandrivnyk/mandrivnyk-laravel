@@ -19,9 +19,9 @@ use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use Tests\Concerns\AssertsNotificationBody;
 use Tests\Concerns\CreatesRealOrder;
 use Tests\TestCase;
-use Tests\Concerns\AssertsNotificationBody;
 
 /**
  * P-121: the pin and unpin of P-118 reachable from the issuance screen, with every refusal said in words.
@@ -29,7 +29,6 @@ use Tests\Concerns\AssertsNotificationBody;
 class PinButtonsTest extends TestCase
 {
     use AssertsNotificationBody;
-
     use CreatesRealOrder;
     use RefreshDatabase;
 

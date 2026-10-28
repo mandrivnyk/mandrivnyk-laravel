@@ -3,6 +3,8 @@
 namespace App\Modules\Customers\Models;
 
 use App\Models\User;
+use App\Modules\Customers\Claim\ClaimRevocation;
+use App\Modules\Customers\Claim\HistoryClaim;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -11,8 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * P-426: one act of claiming old history by phone: the account, the number, and what the rule of P-422 decided.
- * Written only by {@see \App\Modules\Customers\Claim\HistoryClaim}, undone only by
- * {@see \App\Modules\Customers\Claim\ClaimRevocation}. Never deleted (the migration restricts it).
+ * Written only by {@see HistoryClaim}, undone only by
+ * {@see ClaimRevocation}. Never deleted (the migration restricts it).
  */
 #[Fillable([
     'customer_account_id', 'phone_key', 'class', 'disposition', 'outcome', 'name_given',

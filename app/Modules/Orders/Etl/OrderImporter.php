@@ -3,8 +3,9 @@
 namespace App\Modules\Orders\Etl;
 
 use App\Modules\Customers\Enums\ClientSource;
-use App\Modules\Legacy\Etl\VanishedFromSource;
 use App\Modules\Customers\Models\ClientLegacyLink;
+use App\Modules\Legacy\Etl\VanishedFromSource;
+use App\Modules\Orders\Enums\DeliveryMethod;
 use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Enums\OrderStatus;
@@ -233,7 +234,7 @@ class OrderImporter
      * legacy holds them, edge spaces included, so that the reconciliation can
      * compare them byte for byte.
      *
-     * @return array{delivery_method: ?\App\Modules\Orders\Enums\DeliveryMethod, delivery_city: ?string, delivery_address: ?string}
+     * @return array{delivery_method: ?DeliveryMethod, delivery_city: ?string, delivery_address: ?string}
      */
     private function delivery(?object $d, OrderImportSummary $summary): array
     {

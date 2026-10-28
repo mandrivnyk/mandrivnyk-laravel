@@ -6,6 +6,7 @@ use App\Access\DevLogin\DevLoginLink;
 use App\Access\DevLogin\DevLoginLinks;
 use App\Access\DevLogin\DevLoginPlace;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -50,7 +51,7 @@ class DevLoginLinkTest extends TestCase
         $this->assertNull($row->used_at);
         $this->assertSame(
             DevLoginLinks::LIFETIME_MINUTES,
-            (int) round(now()->diffInMinutes(\Carbon\Carbon::parse($row->expires_at), false))
+            (int) round(now()->diffInMinutes(Carbon::parse($row->expires_at), false))
         );
         $this->assertSame(15, DevLoginLinks::LIFETIME_MINUTES);
     }

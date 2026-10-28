@@ -3,8 +3,10 @@
 namespace Tests\Browser;
 
 use App\Models\User;
+use App\Modules\Customers\Claim\ClaimProof;
 use App\Modules\Customers\Claim\ClaimRevocation;
 use App\Modules\Customers\Claim\HistoryClaim;
+use App\Modules\Customers\Claim\ProvenClaim;
 use App\Modules\Customers\Filament\Resources\Clients\ClientResource;
 use App\Modules\Orders\Numbering\OrderNumber;
 use Laravel\Dusk\Browser;
@@ -36,9 +38,9 @@ class ClaimsReopeningTest extends DuskTestCase
         foreach ($keys as $key) {
             $proofs[$key] = $this->orderOf($this->clientRow('Власник '.$key, $key));
         }
-        $prove = new \App\Modules\Customers\Claim\ProvenClaim;
+        $prove = new ProvenClaim;
         foreach ($proofs as $key => $order) {
-            $prove->claim($exhausted, '0'.$key, null, \App\Modules\Customers\Claim\ClaimProof::fromInput(OrderNumber::format($order->number), '', ''));
+            $prove->claim($exhausted, '0'.$key, null, ClaimProof::fromInput(OrderNumber::format($order->number), '', ''));
         }
         $solo = $this->clientRow('Одинак Другий', '501110020');
         $this->orderOf($solo);

@@ -9,6 +9,7 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalBooking;
+use Facebook\WebDriver\WebDriverBy;
 use Laravel\Dusk\Browser;
 use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\DuskTestCase;
@@ -71,7 +72,7 @@ class AccountCabinetTest extends DuskTestCase
         $order = $this->orderOf($mine, 1, '0501234567', 'Мій намет', 'my-tent');
         $foreign = $this->orderOf($this->buyer('other@example.com'), 2, '0679876543', 'Чужий намет', 'other-tent');
 
-        $this->browse(function (Browser $browser) use ($order, $foreign) {
+        $this->browse(function (Browser $browser) use ($foreign) {
             $this->viewport($browser, 1280, 900);
             $this->signIn($browser, 'orest@example.com');
             $browser->assertSee('Ваші замовлення')->assertSee('#1001')->assertSee('Оплачена бронь')->assertSee('з 12.08.2031 до 16.08.2031')->assertSee('1 234 грн')
@@ -105,7 +106,7 @@ class AccountCabinetTest extends DuskTestCase
                 ->type('#account-email', 'ru-orest@example.com')->type('#account-password', 'long-enough-1')
                 ->press('Войти')->waitForText('Здравствуйте, Орест!');
             $browser->visit(self::ORIGIN.'/ru/account/orders/'.$order->id.'/')->waitForText('Документы, которые принимаем');
-            $text = $browser->text('main') ?: $browser->driver->findElement(\Facebook\WebDriver\WebDriverBy::tagName('body'))->getText();
+            $text = $browser->text('main') ?: $browser->driver->findElement(WebDriverBy::tagName('body'))->getText();
             fwrite(STDERR, "\nP471-RU-CABINET: ".preg_replace('/\s+/u', ' ', $text)."\n");
             $browser->assertSee('Документы, которые принимаем: Водительские права, Загранпаспорт (биометрический), Посвідка на проживання')
                 ->assertSee('Вносите: Наличные, Перевод на счёт')

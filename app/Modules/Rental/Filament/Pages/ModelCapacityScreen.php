@@ -10,8 +10,8 @@ use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
-use Livewire\Attributes\Locked;
 use Illuminate\Database\Eloquent\Collection;
+use Livewire\Attributes\Locked;
 use RuntimeException;
 
 /**

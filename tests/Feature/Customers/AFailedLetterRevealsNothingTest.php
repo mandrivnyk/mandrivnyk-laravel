@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\TestCase;
@@ -81,7 +82,7 @@ class AFailedLetterRevealsNothingTest extends TestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('breakages')]
+    #[DataProvider('breakages')]
     public function test_forgot_password_answers_alike_for_a_known_and_an_unknown_address_with_the_mail_broken(string $how): void
     {
         $this->account('known@example.com', true);
@@ -104,7 +105,7 @@ class AFailedLetterRevealsNothingTest extends TestCase
         Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $line) => str_contains($line, 'acc-reset') && ! str_contains($line, self::SECRET_WORD) && ! str_contains($line, 'known@example.com'));
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('breakages')]
+    #[DataProvider('breakages')]
     public function test_registering_answers_alike_for_a_new_an_unconfirmed_and_a_confirmed_address_with_the_mail_broken(string $how): void
     {
         $this->account('confirmed@example.com', true);
@@ -122,7 +123,7 @@ class AFailedLetterRevealsNothingTest extends TestCase
         $this->assertEqualsCanonicalizing(['acc-verify', 'acc-verify', 'acc-exists'], OrderNotice::query()->whereNotNull('customer_account_id')->pluck('moment')->all());
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('breakages')]
+    #[DataProvider('breakages')]
     public function test_sending_the_confirmation_again_answers_alike_for_every_kind_of_address_with_the_mail_broken(string $how): void
     {
         $this->account('confirmed@example.com', true);

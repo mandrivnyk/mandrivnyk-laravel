@@ -5,6 +5,7 @@ namespace Tests\Feature\Sites;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\RentalSetting;
 use App\Modules\Rental\Models\RentalTariff;
+use App\Modules\Rental\Pricing\RentalQuote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\TestCase;
@@ -169,7 +170,7 @@ class CalculatorTest extends TestCase
     /**
      * P-387: the storefront moves a period that begins in the past to start today, so "price it
      * where it lies" is no longer reachable through this address at all. The only place left for
-     * the old behaviour is a direct {@see \App\Modules\Rental\Pricing\RentalQuote::for()},
+     * the old behaviour is a direct {@see RentalQuote::for()},
      * which prices what it is given and which the storefront never calls with a past date.
      *
      * The day is pinned on purpose. The LENGTH survives the move, but the BILLED days need not:

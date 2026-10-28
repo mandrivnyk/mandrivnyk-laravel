@@ -5,6 +5,7 @@ namespace Tests\Feature\Customers;
 use App\Access\Actions\CreateRole;
 use App\Access\Power;
 use App\Models\User;
+use App\Modules\Customers\Claim\ClaimDecision;
 use App\Modules\Customers\Claim\ClaimReopening;
 use App\Modules\Customers\Claim\ClaimRevocation;
 use App\Modules\Customers\Claim\HistoryClaim;
@@ -18,6 +19,7 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Numbering\OrderNumber;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Testing\TestResponse;
@@ -74,7 +76,7 @@ class ClaimReopeningTest extends TestCase
     private function claimAs(CustomerAccount $account, array $fields): TestResponse
     {
         // these tests make more claims in a minute than the throttle of the cabinet allows a person; the throttle is not what they test
-        \Illuminate\Support\Facades\Cache::flush();
+        Cache::flush();
 
         return $this->actingAs($account, 'customer')->post($this->at('/account/claim/'), $fields);
     }
@@ -251,7 +253,7 @@ class ClaimReopeningTest extends TestCase
         $this->orderOf($anna);
         $this->orderOf($this->clientRow('Богдан Другий', '501110005'));
         $decided = (new HistoryClaim)->claim($this->accountFor('decided@example.test'), '0501110005')->claim;
-        \App\Modules\Customers\Claim\ClaimDecision::hand($decided, $manager, [$anna->id], 'назвала замовлення');
+        ClaimDecision::hand($decided, $manager, [$anna->id], 'назвала замовлення');
         ClaimRevocation::revoke($decided->fresh(), $manager);
 
         $html = $this->staffGet($manager)->get(ClientResource::getUrl('claims'))->assertOk()->getContent();

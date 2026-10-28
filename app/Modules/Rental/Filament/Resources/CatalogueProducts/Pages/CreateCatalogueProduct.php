@@ -2,12 +2,12 @@
 
 namespace App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages;
 
+use App\Modules\Rental\Catalogue\CatalogueJournal;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
 use App\Modules\Rental\Filament\Support\JournalsCatalogueChanges;
 use App\Modules\Rental\Filament\Support\KeepsCanonicalCategoryLinked;
 use App\Modules\Rental\Filament\Support\SyncsBilingualTranslations;
 use App\Modules\Rental\Filament\Support\SyncsTariffAndTiers;
-use App\Modules\Rental\Catalogue\CatalogueJournal;
 use App\Modules\Rental\Models\CatalogueEvent;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;

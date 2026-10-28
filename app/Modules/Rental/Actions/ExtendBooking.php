@@ -3,9 +3,10 @@
 namespace App\Modules\Rental\Actions;
 
 use App\Models\User;
+use App\Modules\Orders\Actions\OrderEditRefused;
+use App\Modules\Orders\Actions\OrderTotal;
 use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Exceptions\ImportedOrderIsReadOnly;
-use App\Modules\Orders\Actions\OrderTotal;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
@@ -14,6 +15,7 @@ use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\OccupancyCause;
 use App\Modules\Rental\Enums\PriceChangeReason;
 use App\Modules\Rental\Exceptions\BookingNotExtendable;
+use App\Modules\Rental\Fleet\UnitAvailability;
 use App\Modules\Rental\Models\Occupancy;
 use App\Modules\Rental\Models\RentalBooking;
 use App\Modules\Rental\Models\RentalBookingEvent;
@@ -37,7 +39,7 @@ use InvalidArgumentException;
  * Allowed for an `issued` booking only, and only forward: coming back earlier is
  * {@see ReceiveBooking}. Overdue is fine, that is the very reason this exists; the date may even
  * still be in the past (the client was late and the manager records how late): an open issued
- * occupancy whose planned end has passed is held until today anyway ({@see \App\Modules\Rental\Fleet\UnitAvailability}).
+ * occupancy whose planned end has passed is held until today anyway ({@see UnitAvailability}).
  *
  * Money by the rule that priced the booking, {@see RentalQuote}: `billed_days`, `is_weekend`,
  * `unit_price`, `total_price`; the order item follows and `orders.total_amount` moves by the
@@ -50,7 +52,7 @@ use InvalidArgumentException;
  * thing is physically with the client.
  *
  * P-205: the order total is written through {@see OrderTotal::set()}, which refuses a result below zero (a fully
- * discounted order and a re-priced, cheaper extension) with {@see \App\Modules\Orders\Actions\OrderEditRefused}; the screen catches it.
+ * discounted order and a re-priced, cheaper extension) with {@see OrderEditRefused}; the screen catches it.
  *
  * P-196: the change of the sum is also a row of the journal ({@see RentalBookingPriceChange}, ground `extension`).
  * It is NOT a ground for a refund: the sum only grows here, and a refund after a replacement is measured

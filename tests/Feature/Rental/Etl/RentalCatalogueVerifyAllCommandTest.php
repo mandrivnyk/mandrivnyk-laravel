@@ -12,6 +12,8 @@ use App\Modules\Rental\Etl\LegacyImageSource;
 use App\Modules\Rental\Etl\LegacyTagSource;
 use App\Modules\Rental\Etl\LegacyVariantSource;
 use App\Modules\Rental\Etl\VariantImporter;
+use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Rental\Models\CatalogueCategoryImage;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\Location;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -161,8 +163,8 @@ class RentalCatalogueVerifyAllCommandTest extends TestCase
     {
         $this->bindPassingSources();
 
-        $category = \App\Modules\Rental\Models\CatalogueCategory::firstOrFail();
-        \App\Modules\Rental\Models\CatalogueCategoryImage::create([
+        $category = CatalogueCategory::firstOrFail();
+        CatalogueCategoryImage::create([
             'catalogue_category_id' => $category->id, 'path' => 'x.jpg', 'original_filename' => 'x.jpg', 'ext' => 'jpg', 'legacy_id' => 1,
         ]);
 

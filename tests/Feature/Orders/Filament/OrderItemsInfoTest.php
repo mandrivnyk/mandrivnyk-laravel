@@ -217,7 +217,7 @@ class OrderItemsInfoTest extends TestCase
                 $this->assertStringContainsString('order-items-'.$order->id, $keys[$url], 'the element is keyed by its order, so a new order is a new element for the morph');
             }
         }
-        $this->assertCount(2, array_unique($keys), "one key per order, the same on both screens");
+        $this->assertCount(2, array_unique($keys), 'one key per order, the same on both screens');
     }
 
     public function test_an_order_of_sale_lines_alone_has_no_info_link(): void

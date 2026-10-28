@@ -4,11 +4,14 @@ namespace Tests\Feature\Admin;
 
 use App\Filament\Pages\Development;
 use App\Models\User;
+use App\Support\Docs\TaskCatalogue;
 use App\Support\Docs\TaskCorpus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Testing\TestResponse;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -76,9 +79,9 @@ class DevelopmentScreenTest extends TestCase
     }
 
     /** P-181: the list starts folded, so tests that read rows ask for every milestone open. */
-    private function openAll(): \Illuminate\Testing\TestResponse
+    private function openAll(): TestResponse
     {
-        $keys = array_map(fn (string $m) => Development::sectionKey($m), \App\Support\Docs\TaskCatalogue::build(config('development.tasks_dir'), null)->milestones);
+        $keys = array_map(fn (string $m) => Development::sectionKey($m), TaskCatalogue::build(config('development.tasks_dir'), null)->milestones);
 
         return $this->open('/admin/development?'.http_build_query(['open' => [...$keys, '~']]));
     }
@@ -163,7 +166,7 @@ class DevelopmentScreenTest extends TestCase
         $this->mutate('A-04-fourth.md', 'Вид:          функція', 'Вид:          дефект');
 
         $this->actingAs($this->owner());
-        $page = \Livewire\Livewire::test(Development::class);
+        $page = Livewire::test(Development::class);
         $page->assertSee('Показано карток: 4 із 4');
         $page->set('kind', 'дефект')->assertSee('Показано карток: 1 із 4')->assertSee('A-04');
         $page->set('kind', '')->set('status', 'done')->assertSee('Показано карток: 2 із 4');
@@ -313,7 +316,7 @@ class DevelopmentScreenTest extends TestCase
 
         $this->assertSame(1, Artisan::call('docs:tasks:check', ['--path' => $this->dir]));
         $this->assertStringContainsString('review', Artisan::output());
-        $this->assertStringContainsString('Показано карток: 1 із 4', \Livewire\Livewire::actingAs($this->owner())->test(Development::class)->set('status', 'review')->html());
+        $this->assertStringContainsString('Показано карток: 1 із 4', Livewire::actingAs($this->owner())->test(Development::class)->set('status', 'review')->html());
     }
 
     public function test_the_check_still_refuses_to_write_the_board_without_dates_even_when_a_dates_file_lies_in_the_directory(): void

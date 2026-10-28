@@ -3,6 +3,7 @@
 namespace App\Modules\Rental\Models;
 
 use App\Models\User;
+use App\Modules\Rental\Catalogue\CatalogueJournal;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,7 +13,7 @@ use LogicException;
  * P-279 / ADR 0013: one line of the journal of the catalogue, an action of a person in the admin on
  * a product or a category. History: a line is neither corrected nor erased (as the order journal,
  * P-220); the next line is the correction. Written only by
- * {@see \App\Modules\Rental\Catalogue\CatalogueJournal}; the import never writes here.
+ * {@see CatalogueJournal}; the import never writes here.
  */
 #[Fillable(['subject', 'subject_id', 'subject_label', 'type', 'actor_id', 'field', 'label', 'old_value', 'new_value', 'occurred_at'])]
 class CatalogueEvent extends Model

@@ -73,6 +73,7 @@ foreach ($names as $name) {
             } catch (Throwable $e) {
                 fwrite(STDERR, "[test-db] FAILED to create {$name}: {$e->getMessage()}\n");
                 $failed = true;
+
                 continue;
             }
         }

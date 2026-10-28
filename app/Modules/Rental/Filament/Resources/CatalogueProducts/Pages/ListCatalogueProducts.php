@@ -2,9 +2,9 @@
 
 namespace App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages;
 
-use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
 use App\Modules\Rental\Catalogue\CatalogueJournal;
 use App\Modules\Rental\Catalogue\LanguageReadiness;
+use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
 use App\Modules\Rental\Models\CatalogueEvent;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;

@@ -4,7 +4,6 @@ namespace App\Modules\Customers\Notifications;
 
 use App\Modules\Customers\Models\CustomerAccount;
 use App\Modules\Orders\Messaging\NoticeLedger;
-use App\Modules\Orders\Messaging\NoticeState;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 

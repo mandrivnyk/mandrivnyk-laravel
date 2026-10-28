@@ -24,6 +24,7 @@ use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\Occupancy;
 use App\Modules\Rental\Models\RentalBooking;
 use Filament\Actions\DeleteAction;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -104,7 +105,7 @@ class BoardMarksTest extends TestCase
 
     private function boardHtml(): string
     {
-        $this->manager->forceFill(["board_notes_open" => true])->save();
+        $this->manager->forceFill(['board_notes_open' => true])->save();
 
         return $this->get(OccupancyBoard::getUrl(['month' => '2026-10']))->assertOk()->getContent();
     }
@@ -271,7 +272,7 @@ class BoardMarksTest extends TestCase
 
     public function test_the_database_itself_refuses_two_equal_letters(): void
     {
-        $this->expectException(\Illuminate\Database\QueryException::class);
+        $this->expectException(QueryException::class);
         DB::table('board_marks')->where('code', 'start')->update(['mark' => 'С']);
     }
 

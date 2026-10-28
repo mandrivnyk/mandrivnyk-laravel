@@ -11,11 +11,13 @@ use App\Modules\Customers\Models\ClientLegacyLink;
 use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
+use App\Modules\Orders\Labels\OrderStatusLabels;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CurrentShopSetting;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalBooking;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -288,7 +290,7 @@ class ClientResourceTest extends TestCase
 
         $count = function (): int {
             DB::flushQueryLog();
-            app(\App\Modules\Orders\Labels\OrderStatusLabels::class)->forget(); // P-91: a request reads the captions once, a test reuses one app
+            app(OrderStatusLabels::class)->forget(); // P-91: a request reads the captions once, a test reuses one app
             DB::enableQueryLog();
             Livewire::test(ListClients::class)->assertSuccessful();
             $n = count(DB::getQueryLog());
@@ -321,7 +323,7 @@ class ClientResourceTest extends TestCase
 
         $count = function (string $term): int {
             DB::flushQueryLog();
-            app(\App\Modules\Orders\Labels\OrderStatusLabels::class)->forget(); // P-91: a request reads the captions once, a test reuses one app
+            app(OrderStatusLabels::class)->forget(); // P-91: a request reads the captions once, a test reuses one app
             DB::enableQueryLog();
             Livewire::test(ListClients::class)->searchTable($term)->assertSuccessful();
             $n = count(DB::getQueryLog());
@@ -348,8 +350,8 @@ class ClientResourceTest extends TestCase
 
         $count = function (Client $client): int {
             DB::flushQueryLog();
-            app(\App\Modules\Orders\Labels\OrderStatusLabels::class)->forget(); // P-91: a request reads the captions once, a test reuses one app
-            app(\App\Modules\Rental\Models\CurrentShopSetting::class)->forget(); // P-286: every measured request asks for the grid, as a request of its own does
+            app(OrderStatusLabels::class)->forget(); // P-91: a request reads the captions once, a test reuses one app
+            app(CurrentShopSetting::class)->forget(); // P-286: every measured request asks for the grid, as a request of its own does
             DB::enableQueryLog();
             $this->get(ClientResource::getUrl('view', ['record' => $client]))->assertOk();
             $n = count(DB::getQueryLog());

@@ -13,6 +13,7 @@ use App\Modules\Orders\Actions\CreateOrder;
 use App\Modules\Orders\Actions\EditOrder;
 use App\Modules\Orders\Actions\OrderEditRefused;
 use App\Modules\Orders\Enums\OrderEventType;
+use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
@@ -219,7 +220,7 @@ class ClientJournalTest extends TestCase
 
         $this->assertStringContainsString('Виправлення даних', $text);
         $this->assertStringContainsString('15.01.2026 12:00 Марія Менеджер Телефон: «+38 (050) 000-00-01» → «+38 (067) 111-22-33» 100000 (провізорний)', $text);
-        $this->assertStringContainsString(\App\Modules\Orders\Filament\Resources\Orders\OrderResource::getUrl('view', ['record' => $order]), $html, 'the order is a link to its card');
+        $this->assertStringContainsString(OrderResource::getUrl('view', ['record' => $order]), $html, 'the order is a link to its card');
     }
 
     public function test_the_card_of_a_client_never_corrected_says_there_is_nothing(): void

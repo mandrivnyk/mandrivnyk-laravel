@@ -2,6 +2,7 @@
 
 namespace Tests\Concerns;
 
+use App\Modules\Customers\AccountOrders;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Customers\Models\ClientLegacyLink;
 use App\Modules\Customers\Models\CustomerAccount;
@@ -60,13 +61,13 @@ trait BuildsPhoneGroups
     /** @return list<int> the ids of the orders the account's cabinet lists now */
     private function cabinetOrderIds(CustomerAccount $account): array
     {
-        $ids = array_column(\App\Modules\Customers\AccountOrders::listFor($account), 'id');
+        $ids = array_column(AccountOrders::listFor($account), 'id');
         sort($ids);
 
         return $ids;
     }
 
-    /** @param list<\App\Modules\Orders\Models\Order> $orders @return list<int> */
+    /** @param list<Order> $orders @return list<int> */
     private function idsOf(array $orders): array
     {
         $ids = array_map(fn (Order $o): int => $o->id, $orders);

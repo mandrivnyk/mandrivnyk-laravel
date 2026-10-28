@@ -10,10 +10,13 @@ use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Rental\Actions\CancelBooking;
+use App\Modules\Rental\Actions\ConfirmArrival;
+use App\Modules\Rental\Actions\DispatchUnit;
 use App\Modules\Rental\Actions\InspectUnit;
 use App\Modules\Rental\Actions\IssueUnit;
 use App\Modules\Rental\Actions\ReceiveBooking;
 use App\Modules\Rental\Actions\ReturnDeposit;
+use App\Modules\Rental\Actions\SendBackUnit;
 use App\Modules\Rental\Actions\TakeDeposit;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\CancellationKind;
@@ -239,7 +242,7 @@ class OrderChainWalkTest extends TestCase
     // ---- BOUNDARY: today's gaps, NOT design. Guards, see the header ------------------------
 
     /** GUARD (walks orderTo twice). Red when: TransitionOrder starts moving the booking or writing its events. */
-    public function test_BOUNDARY_order_status_does_not_move_the_booking(): void
+    public function test_boundar_y_order_status_does_not_move_the_booking(): void
     {
         $this->orderTo(OrderStatus::Verbal);
         $this->orderTo(OrderStatus::Paid);
@@ -250,7 +253,7 @@ class OrderChainWalkTest extends TestCase
     }
 
     /** GUARD (walks issue, return, inspect). Red when: IssueUnit/ReceiveBooking/InspectUnit start moving orders.status. */
-    public function test_BOUNDARY_issue_and_return_do_not_move_the_order(): void
+    public function test_boundar_y_issue_and_return_do_not_move_the_order(): void
     {
         $this->orderTo(OrderStatus::Paid);
         app(IssueUnit::class)($this->booking, $this->unit, $this->manager);
@@ -262,7 +265,7 @@ class OrderChainWalkTest extends TestCase
     }
 
     /** GUARD (setUp runs CreateOrder). Red when: CreateOrder starts writing a booking event or an occupancy. */
-    public function test_BOUNDARY_creating_the_order_gives_its_booking_no_event(): void
+    public function test_boundar_y_creating_the_order_gives_its_booking_no_event(): void
     {
         $this->assertSame(0, DB::table('rental_booking_events')->where('booking_id', $this->booking->id)->count());
         $this->assertSame(0, $this->rows('occupancies'));
@@ -289,7 +292,7 @@ class OrderChainWalkTest extends TestCase
     {
         $this->orderTo(OrderStatus::Verbal);
         $this->orderTo(OrderStatus::Paid);
-        app(\App\Modules\Rental\Actions\DispatchUnit::class)($this->booking, $this->unit, $this->manager);
+        app(DispatchUnit::class)($this->booking, $this->unit, $this->manager);
         $this->orderTo(OrderStatus::Shipped);
         app(IssueUnit::class)($this->booking, $this->unit, $this->manager);
 
@@ -297,12 +300,12 @@ class OrderChainWalkTest extends TestCase
         $this->assertNull($out->actual_to, 'shipped, arrival not confirmed: on the road');
         $this->assertSame(OrderStatus::Shipped, $this->order->fresh()->status, 'the road does not move the order');
 
-        app(\App\Modules\Rental\Actions\ConfirmArrival::class)($this->unit, $this->manager);
+        app(ConfirmArrival::class)($this->unit, $this->manager);
         $this->assertNotNull(DB::table('occupancies')->where('cause', 'transit_out')->sole()->actual_to);
 
-        app(\App\Modules\Rental\Actions\SendBackUnit::class)($this->booking, $this->unit, $this->manager);
+        app(SendBackUnit::class)($this->booking, $this->unit, $this->manager);
         $this->assertNull(DB::table('occupancies')->where('cause', 'transit_back')->sole()->actual_to);
-        app(\App\Modules\Rental\Actions\ConfirmArrival::class)($this->unit, $this->manager);
+        app(ConfirmArrival::class)($this->unit, $this->manager);
         app(ReceiveBooking::class)($this->booking, $this->manager);
         app(InspectUnit::class)($this->unit, FleetUnitStatus::Cleaning, $this->manager);
 
@@ -316,7 +319,7 @@ class OrderChainWalkTest extends TestCase
     }
 
     /** CAPABILITY: no code in app/ names the `transfer` cause, so nothing can write it (one location: nowhere to move to). Red when one appears. */
-    public function test_BOUNDARY_no_code_can_write_transfer_occupancy(): void
+    public function test_boundar_y_no_code_can_write_transfer_occupancy(): void
     {
         $hits = [];
         $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(app_path(), \FilesystemIterator::SKIP_DOTS));

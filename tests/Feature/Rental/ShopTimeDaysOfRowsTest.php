@@ -14,6 +14,7 @@ use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\Occupancy;
 use App\Modules\Rental\Models\RentalBooking;
 use App\Modules\Rental\Models\RentalTariff;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesRealOrder;
 use Tests\TestCase;
@@ -38,7 +39,7 @@ class ShopTimeDaysOfRowsTest extends TestCase
 
     public function test_a_dispatch_at_half_past_midnight_at_the_point_gets_the_points_day_and_a_utc_moment(): void
     {
-        $this->travelTo(\Carbon\CarbonImmutable::parse('2030-02-05 22:30:00 UTC'));
+        $this->travelTo(CarbonImmutable::parse('2030-02-05 22:30:00 UTC'));
         $location = Location::create(['code' => 'main', 'name' => 'Магазин', 'role' => LocationRole::Customer, 'address' => 'Kyiv', 'is_active' => true]);
         $manager = User::factory()->fullAccess()->create();
         $tent = CatalogueProduct::create(['slug' => 'tent-a', 'is_rentable' => true, 'servicing_days' => 1, 'tracks_units' => true]);

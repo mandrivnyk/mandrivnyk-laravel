@@ -4,6 +4,7 @@ namespace Tests\Browser;
 
 use App\Modules\Customers\Models\AccountClaim;
 use App\Modules\Orders\Numbering\OrderNumber;
+use Illuminate\Support\Facades\DB;
 use Laravel\Dusk\Browser;
 use Tests\Concerns\BuildsPhoneGroups;
 use Tests\DuskTestCase;
@@ -95,12 +96,12 @@ class AccountClaimTest extends DuskTestCase
             $this->signIn($browser, 'twice@example.com');
             $this->claimFromTheCabinet($browser, '0501110008', $fact);
             $this->assertSame(2, count($browser->elements('.cabinet__order-link')));
-            $links = \Illuminate\Support\Facades\DB::table('customer_account_client')->get()->all();
+            $links = DB::table('customer_account_client')->get()->all();
 
             $this->claimFromTheCabinet($browser, '+380501110008', $fact);
             $browser->assertSee('вже вказували')->screenshot('claim-again-1280');
             $this->assertSame(2, count($browser->elements('.cabinet__order-link')), 'each order once');
-            $this->assertEquals($links, \Illuminate\Support\Facades\DB::table('customer_account_client')->get()->all());
+            $this->assertEquals($links, DB::table('customer_account_client')->get()->all());
         });
 
         $this->assertSame(1, AccountClaim::count());

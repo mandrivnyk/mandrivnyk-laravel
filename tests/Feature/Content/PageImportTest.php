@@ -23,8 +23,8 @@ class PageImportTest extends TestCase
 
         return (new FakeLegacyPageSource)
             ->add(8, 'ru/*', 'o-nas/', 'О нас', $html, 1, 10)
-            ->add(15, '*', 'pro-nas/', 'Про нас', "<p>Про нас</p>", 1, 8, 'Заголовок')
-            ->add(22, '*', 'privacy-policy/', 'Політика', "<p>100% _ \\ політика</p>", 1, 10)
+            ->add(15, '*', 'pro-nas/', 'Про нас', '<p>Про нас</p>', 1, 8, 'Заголовок')
+            ->add(22, '*', 'privacy-policy/', 'Політика', '<p>100% _ \\ політика</p>', 1, 10)
             ->add(4, 'ru/*', 'hidden-ru/', 'Скрыта', '<p>x</p>', 0, 2)
             ->add(9, '*', 'hidden-ru/', 'Схована', '<p>y</p>', 0, 2);
     }

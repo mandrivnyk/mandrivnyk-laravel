@@ -3,6 +3,7 @@
 namespace App\Modules\Sites\Parity;
 
 use App\Modules\Seo\Baseline\HtmlPageParser;
+use App\Modules\Seo\Baseline\PageSnapshot;
 use App\Modules\Seo\Baseline\Snapshot;
 use Closure;
 
@@ -17,7 +18,7 @@ use Closure;
  * noise. A heading that production has and we lack (or the other way round) is a block, said once, by name.
  *
  * **A field the snapshot did not record is not a field the page lacks.** A snapshot taken before P-445 has no `og` and no
- * `headings` (null in {@see \App\Modules\Seo\Baseline\PageSnapshot}); such a page is counted in `notRecorded` for that
+ * `headings` (null in {@see PageSnapshot}); such a page is counted in `notRecorded` for that
  * field and never compared - "nobody looked" must not read as "production prints nothing", or every card of our own
  * would show as richer than a production that was never asked. A recorded empty (`[]`) IS compared. `h1` was in the
  * snapshot from the first day, so it is compared on every 200 page of any snapshot.

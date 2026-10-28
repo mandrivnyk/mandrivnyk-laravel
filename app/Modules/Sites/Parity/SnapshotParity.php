@@ -5,6 +5,7 @@ namespace App\Modules\Sites\Parity;
 use App\Modules\Content\Models\StaticPageTranslation;
 use App\Modules\Seo\Baseline\HtmlPageParser;
 use App\Modules\Seo\Baseline\Snapshot;
+use App\Modules\Sites\Seo\PageMeta;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Closure;
 
@@ -34,7 +35,7 @@ use Closure;
  * silently dropped. The comparison is exact: the same string, character for character.
  *
  * **The static pages (P-346)** are text kinds when the caller names them (`$staticPages`): their title and
- * description are the page's own or the `page` mask of the plugin ({@see \App\Modules\Sites\Seo\PageMeta::staticPage()}).
+ * description are the page's own or the `page` mask of the plugin ({@see PageMeta::staticPage()}).
  *
  * **The six intent landings (P-321)** are text kinds too, and the only pages whose `<h1>` is compared
  * as well: their `h1` (the SQL `name`), `<title>` (the SQL `title`) and description are three different
@@ -50,7 +51,7 @@ final class SnapshotParity
      */
     public const TYPE_KINDS = ['category', 'product'];
 
-    /** Kinds ({@see ParityResult::kind()}) whose title and description come from {@see \App\Modules\Sites\Seo\PageMeta}. */
+    /** Kinds ({@see ParityResult::kind()}) whose title and description come from {@see PageMeta}. */
     public const TEXT_KINDS = ['category', 'product'];
 
     /**
@@ -61,32 +62,32 @@ final class SnapshotParity
     /**
      * @param  string  $ourRoot  scheme and host the storefront prints in its own absolute URLs
      * @param  list<string>  $served  P-320: paths the storefront serves that are asked to be checked against
-     *                               the snapshot's own list; those the snapshot lacks come back as `extra`
-     *                               - a record we have and production's sitemap does not, not a mismatch
+     *                                the snapshot's own list; those the snapshot lacks come back as `extra`
+     *                                - a record we have and production's sitemap does not, not a mismatch
      * @param  bool  $withTypes  P-315: also compare the set of JSON-LD types of {@see self::TYPE_KINDS} and the landings,
      *                           exactly: a type the snapshot has and we lack, or the other way round, is a mismatch
      * @param  array<string, array{0: list<string>, 1: string}>  $known  P-322: {@see KnownSnapshotDivergences::all()}, path =>
-     *                           [exact set of fields, reason]. A mismatch that is the same path with the same set of fields
-     *                           goes to `known`, not to `mismatches`; every other one stays unexplained. A listed row that no
-     *                           mismatch matched - the text came to agree, or a different set of fields differs - comes
-     *                           back as `stale` and, like a new mismatch, fails the run. P-323: a row may carry a third element, the
-     *                           fingerprint of OUR value ({@see KnownSnapshotDivergences::fingerprint()}); our value being another one
-     *                           makes the mismatch unexplained, whatever the set of fields
+     *                                                                   [exact set of fields, reason]. A mismatch that is the same path with the same set of fields
+     *                                                                   goes to `known`, not to `mismatches`; every other one stays unexplained. A listed row that no
+     *                                                                   mismatch matched - the text came to agree, or a different set of fields differs - comes
+     *                                                                   back as `stale` and, like a new mismatch, fails the run. P-323: a row may carry a third element, the
+     *                                                                   fingerprint of OUR value ({@see KnownSnapshotDivergences::fingerprint()}); our value being another one
+     *                                                                   makes the mismatch unexplained, whatever the set of fields
      * @param  ?array<string, array{0: string, 1: string}>  $knownUnanswered  P-323: {@see KnownAddressGaps::unanswered()}; null - the
-     *                           unanswered are listed and not judged. Given: one that is not listed is unexplained, a listed one that is
-     *                           answered now is stale, both fail the run
+     *                                                                        unanswered are listed and not judged. Given: one that is not listed is unexplained, a listed one that is
+     *                                                                        answered now is stale, both fail the run
      * @param  ?array<string, array{0: string, 1: string}>  $knownExtra  P-323: the same for `$served` addresses the snapshot lacks
      * @param  ?array<string, array{0: int, 1: string, 2: string}>  $knownBlind  P-323: {@see KnownAddressGaps::notCompared()}; null -
-     *                           the pages not compared are listed and not judged. Given: a class whose count differs from the listed one fails
+     *                                                                           the pages not compared are listed and not judged. Given: a class whose count differs from the listed one fails
      * @param  list<string>  $staticPages  P-346: paths of the static pages the storefront serves ({@see self::staticPagePaths()});
-     *                           their title and description are compared like the category's. Empty: they stay in the
-     *                           not-compared class `static`, as before. Their JSON-LD types are compared too (P-360)
+     *                                     their title and description are compared like the category's. Empty: they stay in the
+     *                                     not-compared class `static`, as before. Their JSON-LD types are compared too (P-360)
      * @param  bool  $homeAndBlog  P-347: the home page and the blog addresses (config `sites.blogs`) are text and type kinds too:
-     *                           their title, description and JSON-LD types are compared like the category's. False: they stay
-     *                           in the not-compared classes `home` and `blog`, as before
+     *                             their title, description and JSON-LD types are compared like the category's. False: they stay
+     *                             in the not-compared classes `home` and `blog`, as before
      * @param  ?array<string, array{0: int, 1: string, 2: string}>  $knownTypesBlind  P-347: {@see KnownAddressGaps::typesNotCompared()};
-     *                           the same judgement as `$knownBlind`, but for the JSON-LD types: the class (blog posts, static pages) whose
-     *                           count differs from the listed one - or is not listed at all - is drift and fails the run. null: listed, not judged
+     *                                                                                the same judgement as `$knownBlind`, but for the JSON-LD types: the class (blog posts, static pages) whose
+     *                                                                                count differs from the listed one - or is not listed at all - is drift and fails the run. null: listed, not judged
      */
     public function run(Snapshot $snapshot, string $ourRoot, bool $withText = false, array $served = [], bool $withTypes = false, array $known = [], ?array $knownUnanswered = null, ?array $knownExtra = null, ?array $knownBlind = null, array $staticPages = [], bool $homeAndBlog = false, ?array $knownTypesBlind = null): ParityResult
     {

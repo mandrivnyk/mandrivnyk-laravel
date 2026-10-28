@@ -8,6 +8,7 @@ use App\Modules\Rental\Models\CatalogueProductRelation;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\CatalogueTag;
 use App\Modules\Rental\Models\RentalTariff;
+use App\Modules\Sites\Catalogue\DepositText;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\TestCase;
@@ -18,7 +19,7 @@ use Tests\TestCase;
  * product page's main block keeps its one line (it matches production). The word "гроші" is not on the storefront at all.
  *
  * P-492, the owner's words of 2026-10-26, change the WORDS and not the three lines: every surface now prints the one text of
- * {@see \App\Modules\Sites\Catalogue\DepositText} - `Застава: 2 000 грн АБО вод. посв. + 1 000 грн АБО …` - with the short document
+ * {@see DepositText} - `Застава: 2 000 грн АБО вод. посв. + 1 000 грн АБО …` - with the short document
  * names a tile's 249 px box can hold, and the three lines of a list are now a CSS modifier (`deposit--lines`) instead of a `<br>`
  * and a "- ". So this file holds BOTH claims at once: a list still shows three lines, and the words are the same as the product
  * page's, which is what "the same in every place" means. The one thing P-477 asked for that is gone: the dash.

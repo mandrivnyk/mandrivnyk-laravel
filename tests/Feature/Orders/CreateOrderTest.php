@@ -5,12 +5,16 @@ namespace Tests\Feature\Orders;
 use App\Models\User;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Actions\CreateOrder;
+use App\Modules\Orders\Actions\OrderEditRefused;
 use App\Modules\Orders\Actions\OrderLineRefused;
+use App\Modules\Orders\Actions\OrderTotal;
 use App\Modules\Orders\Actions\TransitionOrder;
 use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Enums\OrderStatus;
+use App\Modules\Orders\Filament\OrderCardPresenter;
+use App\Modules\Orders\Filament\OrderFormPresenter;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
 use App\Modules\Orders\Filament\Resources\Orders\Pages\CreateOrder as CreateOrderPage;
 use App\Modules\Orders\Models\Order;
@@ -18,6 +22,7 @@ use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\LocationRole;
+use App\Modules\Rental\Enums\WeekendMode;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductTranslation;
 use App\Modules\Rental\Models\Location;
@@ -29,8 +34,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Livewire\Livewire;
-use Tests\TestCase;
 use Tests\Concerns\AssertsNotificationBody;
+use Tests\TestCase;
 
 /**
  * docs/tasks/P-86-create-order.md: an order taken by phone in the admin.
@@ -42,7 +47,6 @@ use Tests\Concerns\AssertsNotificationBody;
 class CreateOrderTest extends TestCase
 {
     use AssertsNotificationBody;
-
     use RefreshDatabase;
 
     private const TIERS = [1 => 500.40, 2 => 900.60, 3 => 1250.60, 4 => 1500, 5 => 1700];
@@ -107,7 +111,7 @@ class CreateOrderTest extends TestCase
         try {
             (new CreateOrder)($this->manager, $this->client()->id, null, [$this->line($product, '2030-02-05', '2030-02-08')]);
             $this->fail('expected the discount above the items to be refused');
-        } catch (\App\Modules\Orders\Actions\OrderEditRefused $e) {
+        } catch (OrderEditRefused $e) {
             $this->assertStringContainsString('99999', $e->getMessage());
         }
 
@@ -250,7 +254,7 @@ class CreateOrderTest extends TestCase
     {
         $client = $this->client('+38 (067) 123-45-67');
 
-        $found = \App\Modules\Orders\Filament\OrderFormPresenter::clientOptions('0671234567');
+        $found = OrderFormPresenter::clientOptions('0671234567');
 
         $this->assertSame([$client->id], array_keys($found));
     }
@@ -350,7 +354,7 @@ class CreateOrderTest extends TestCase
     public function test_a_tariff_with_the_weekend_switched_off_bills_friday_to_monday_by_calendar_days(): void
     {
         $product = $this->product();
-        $product->tariff->update(['weekend_mode' => \App\Modules\Rental\Enums\WeekendMode::Disabled]);
+        $product->tariff->update(['weekend_mode' => WeekendMode::Disabled]);
 
         $order = (new CreateOrder)($this->manager, $this->client()->id, null, [$this->line($product->fresh(), '2030-01-04', '2030-01-07')])->order;
         $booking = RentalBooking::where('order_id', $order->id)->sole();
@@ -378,7 +382,7 @@ class CreateOrderTest extends TestCase
         $this->assertNull($order->delivery_method);
         // P-199: the total is items less discount (none at creation), and shipping never enters it.
         $this->assertSame(
-            \App\Modules\Orders\Actions\OrderTotal::payable((string) OrderItem::where('order_id', $order->id)->sum('total_price'), $order->discount_amount),
+            OrderTotal::payable((string) OrderItem::where('order_id', $order->id)->sum('total_price'), $order->discount_amount),
             $order->total_amount,
         );
     }
@@ -671,13 +675,13 @@ class CreateOrderTest extends TestCase
             ])
             ->call('create');
 
-        $this->assertNotificationBody('Замовлення '.Order::sole()->number.' (провізорний) створено', 'Сума: '.\App\Modules\Orders\Filament\OrderCardPresenter::money(Order::sole()->total_amount));
+        $this->assertNotificationBody('Замовлення '.Order::sole()->number.' (провізорний) створено', 'Сума: '.OrderCardPresenter::money(Order::sole()->total_amount));
     }
 
     /** P-243: the one place that words the title: no number, the plain title; a real one, named. */
     public function test_the_notice_title_without_a_number_stays_plain(): void
     {
-        $this->assertSame('Замовлення створено', \App\Modules\Orders\Filament\OrderCardPresenter::noticeTitle(null, 'створено'));
-        $this->assertSame('Замовлення #1009001 створено', \App\Modules\Orders\Filament\OrderCardPresenter::noticeTitle(9001, 'створено'));
+        $this->assertSame('Замовлення створено', OrderCardPresenter::noticeTitle(null, 'створено'));
+        $this->assertSame('Замовлення #1009001 створено', OrderCardPresenter::noticeTitle(9001, 'створено'));
     }
 }

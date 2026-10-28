@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Sites;
 
+use App\Modules\Orders\Models\Order;
 use App\Modules\Rental\Calendar\DateRefused;
 use App\Modules\Rental\Calendar\DateRules;
 use App\Modules\Rental\Enums\LocationRole;
@@ -10,7 +11,6 @@ use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalBooking;
 use App\Modules\Rental\Models\RentalTariff;
-use App\Modules\Orders\Models\Order;
 use App\Modules\Sites\Support\RentalDates;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Sites;
 
 use App\Modules\Seo\Baseline\Snapshot;
+use App\Modules\Sites\Parity\ParityResult;
 use App\Modules\Sites\Parity\SnapshotParity;
 use Tests\TestCase;
 
@@ -28,7 +29,7 @@ class SnapshotParityHomeAndBlogTest extends TestCase
     }
 
     /** @param array<string, array{0: string, 1: string}> $override path => [title, type] */
-    private function parity(bool $homeAndBlog, array $override = [], ?array $typesBlind = null): \App\Modules\Sites\Parity\ParityResult
+    private function parity(bool $homeAndBlog, array $override = [], ?array $typesBlind = null): ParityResult
     {
         $fetch = function (string $path) use ($override): array {
             [$title, $type] = $override[$path] ?? ['Title '.$path, 'WebSite'];

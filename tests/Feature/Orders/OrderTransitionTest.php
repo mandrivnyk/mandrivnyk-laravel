@@ -10,6 +10,7 @@ use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use LogicException;
@@ -71,7 +72,7 @@ class OrderTransitionTest extends TestCase
         try {
             $this->transition($order, OrderStatus::Paid, $ghost);
             $this->fail('the event insert should violate the actor foreign key');
-        } catch (\Illuminate\Database\QueryException) {
+        } catch (QueryException) {
         }
 
         $this->assertSame('request', DB::table('orders')->where('id', $order->id)->value('status'));

@@ -4,7 +4,6 @@ namespace Tests\Feature\Rental;
 
 use App\Models\User;
 use App\Modules\Rental\Actions\CancelIssue;
-use App\Modules\Rental\Actions\DispatchUnit;
 use App\Modules\Rental\Actions\IssueUnit;
 use App\Modules\Rental\Actions\PinUnit;
 use App\Modules\Rental\Actions\UnpinUnit;
@@ -14,6 +13,7 @@ use App\Modules\Rental\Enums\DepositStatus;
 use App\Modules\Rental\Enums\FleetUnitEventType;
 use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Enums\LocationRole;
+use App\Modules\Rental\Enums\OccupancyCause;
 use App\Modules\Rental\Exceptions\IssueCancelRefused;
 use App\Modules\Rental\Filament\Resources\Bookings\Pages\ListBookingIssuance;
 use App\Modules\Rental\Models\CatalogueProduct;
@@ -283,7 +283,7 @@ class CancelIssueTest extends TestCase
         $this->issue($booking, $unit, true);
         Occupancy::create([
             'catalogue_product_id' => $this->tent->id, 'fleet_unit_id' => $unit->id, 'location_id' => $this->location->id,
-            'cause' => \App\Modules\Rental\Enums\OccupancyCause::TransitBack, 'booking_id' => $booking->id,
+            'cause' => OccupancyCause::TransitBack, 'booking_id' => $booking->id,
             'planned_from' => '2026-10-05', 'planned_to' => '2026-10-07', 'actual_from' => now(),
         ]);
         $before = $this->rows($booking);
@@ -303,7 +303,7 @@ class CancelIssueTest extends TestCase
         $booking = $this->booking(BookingStatus::Issued);
         Occupancy::create([
             'catalogue_product_id' => $this->tent->id, 'fleet_unit_id' => $unit->id, 'location_id' => $this->location->id,
-            'cause' => \App\Modules\Rental\Enums\OccupancyCause::Booking, 'booking_id' => $booking->id,
+            'cause' => OccupancyCause::Booking, 'booking_id' => $booking->id,
             'planned_from' => '2026-10-05', 'planned_to' => '2026-10-07', 'actual_from' => now(),
         ]);
         $before = $this->rows($booking);

@@ -89,8 +89,8 @@ class FakeLegacyVariantSource implements LegacyVariantSource
 
     /**
      * @param  int  $supplierId  the *last* supplier a sku_id is assigned wins,
-     *                            same as calling this twice for the same sku_id
-     *                            with different suppliers in the real repository
+     *                           same as calling this twice for the same sku_id
+     *                           with different suppliers in the real repository
      */
     public function addWarehouseSupplierForSku(int $skuId, int $supplierId): static
     {

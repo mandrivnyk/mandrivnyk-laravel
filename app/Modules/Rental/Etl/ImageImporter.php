@@ -2,12 +2,13 @@
 
 namespace App\Modules\Rental\Etl;
 
+use App\Modules\Rental\Enums\ImageSource;
 use App\Modules\Rental\Images\ImageDerivativeService;
 use App\Modules\Rental\Models\CatalogueImage;
-use App\Modules\Rental\Enums\ImageSource;
 use App\Modules\Rental\Models\CatalogueImageRemoval;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -143,9 +144,9 @@ class ImageImporter
     }
 
     /**
-     * @return \Illuminate\Support\Collection<int, int> legacy id => index, for `has()`
+     * @return Collection<int, int> legacy id => index, for `has()`
      */
-    private function removedLegacyIds(): \Illuminate\Support\Collection
+    private function removedLegacyIds(): Collection
     {
         return CatalogueImageRemoval::where('source', ImageSource::Product->value)->pluck('legacy_id')->map(fn ($id) => (int) $id)->flip();
     }

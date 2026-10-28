@@ -11,8 +11,9 @@ use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\DepositKind;
 use App\Modules\Rental\Enums\DepositStatus;
 use App\Modules\Rental\Models\Deposit;
-use Illuminate\Support\Facades\Gate;
 use App\Modules\Rental\Models\RentalShopSetting;
+use App\Modules\Rental\ShopTime;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * docs/tasks/P-149-deposit-rules.md: what the card and the form say about the
@@ -64,21 +65,21 @@ final class OrderDepositPresenter
 
         $partners = DepositSets::partners($order->deposits);
         $taken = $order->deposits->sortBy('id')->map(fn (Deposit $d): array => [
-                'id' => $d->id,
-                'what' => DepositWords::what($d),
-                'status' => DepositWords::status($d->status),
-                'held' => $d->status === DepositStatus::Held,
-                'document' => $d->kind === DepositKind::Document,
-                'doc' => $d->kind === DepositKind::Document ? $d->document_kind : null,
-                'kept' => in_array($d->status, [DepositStatus::PartiallyReturned, DepositStatus::Withheld], true),
-                'by' => $d->heldBy?->name,
-                'at' => \App\Modules\Rental\ShopTime::format($d->held_at),
-                'outcome' => DepositWords::outcome($d),
-                'reason' => $d->withheld_reason,
-                'unit' => $d->withheldFleetUnit?->inventory_no,
-                'expected' => OrderCardPresenter::money($d->expected_amount),
-                'partner' => isset($partners[$d->id]) ? DepositWords::what($partners[$d->id]) : null,
-            ])->values()->all();
+            'id' => $d->id,
+            'what' => DepositWords::what($d),
+            'status' => DepositWords::status($d->status),
+            'held' => $d->status === DepositStatus::Held,
+            'document' => $d->kind === DepositKind::Document,
+            'doc' => $d->kind === DepositKind::Document ? $d->document_kind : null,
+            'kept' => in_array($d->status, [DepositStatus::PartiallyReturned, DepositStatus::Withheld], true),
+            'by' => $d->heldBy?->name,
+            'at' => ShopTime::format($d->held_at),
+            'outcome' => DepositWords::outcome($d),
+            'reason' => $d->withheld_reason,
+            'unit' => $d->withheldFleetUnit?->inventory_no,
+            'expected' => OrderCardPresenter::money($d->expected_amount),
+            'partner' => isset($partners[$d->id]) ? DepositWords::what($partners[$d->id]) : null,
+        ])->values()->all();
 
         return [
             'has_lines' => $bookings->isNotEmpty(),

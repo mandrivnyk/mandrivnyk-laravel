@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Rental\Models\CatalogueProduct;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -10,7 +11,7 @@ use Illuminate\Support\Facades\Schema;
  * `mylang` `prokat_name`) - it is written that way on purpose and `h1` and `<title>` follow it. Legacy keeps the plain
  * name of the item apart (`shop_product.name`, and `mylang` `name` for uk); production prints THAT in `og:title`, and a
  * line of a second-hand sale must read it too. Nullable: a product made by hand, or a language legacy has no plain name
- * in, has none, and the readers name their stand-in ({@see \App\Modules\Rental\Models\CatalogueProduct::itemName()}).
+ * in, has none, and the readers name their stand-in ({@see CatalogueProduct::itemName()}).
  *
  * No data is moved here: `rental:catalogue:import` fills the column (a migration does not read live code or legacy).
  */

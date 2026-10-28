@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Delivery;
 
+use App\Access\Actions\CreateRole;
 use App\Access\Power;
 use App\Models\User;
 use App\Modules\Delivery\Filament\Pages\NovaPoshtaDirectoryScreen;
@@ -10,7 +11,6 @@ use App\Modules\Delivery\Models\NovaPoshtaCity;
 use App\Modules\Delivery\Models\NovaPoshtaLoad;
 use App\Modules\Delivery\NovaPoshta\Directory;
 use App\Modules\Rental\ShopTime;
-use App\Access\Actions\CreateRole;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;

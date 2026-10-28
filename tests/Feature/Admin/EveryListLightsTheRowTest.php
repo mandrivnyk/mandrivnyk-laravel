@@ -347,6 +347,7 @@ class EveryListLightsTheRowTest extends TestCase
             $this->assertLessThan($toneShare, $hoverShare, "{$theme}: the hover is quieter than the tone of the dates (P-267)");
         }
     }
+
     public function test_the_hover_outweighs_every_stencil_on_the_rows_it_lights(): void
     {
         $rules = $this->rules();

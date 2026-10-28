@@ -11,8 +11,8 @@ final class PageSnapshot
      * @param  array<string, string>  $hreflang  locale => absolute URL, as printed on the page
      * @param  list<string>  $jsonLdTypes  sorted, de-duplicated `@type` values
      * @param  ?array<string, list<string>>  $og  P-445: `og:*`, `product:*` and `twitter:*` tags, key => values. **null
-     *                                          is not `[]`**: null - the snapshot was taken before the field existed
-     *                                          (nobody looked); `[]` - somebody looked and the page prints none
+     *                                            is not `[]`**: null - the snapshot was taken before the field existed
+     *                                            (nobody looked); `[]` - somebody looked and the page prints none
      * @param  ?array{h2: list<string>, h3: list<string>}  $headings  P-445: the same, for the `<h2>`/`<h3>` texts in document order
      */
     public function __construct(

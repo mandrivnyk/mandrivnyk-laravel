@@ -9,6 +9,7 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Orders\Sale\SaleRefused;
 use App\Modules\Rental\Enums\LocationRole;
+use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\Location;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -37,7 +38,7 @@ class NewGoodsOrderLockOrderTest extends TestCase
     private function newVariant(int $stock = 1, int $price = 5420): int
     {
         Location::firstOrCreate(['code' => 'ng'], ['name' => 'Ng', 'role' => LocationRole::Customer, 'address' => 'Kyiv', 'is_active' => true]);
-        $product = \App\Modules\Rental\Models\CatalogueProduct::query()->first() ?? $this->product('ng-tent');
+        $product = CatalogueProduct::query()->first() ?? $this->product('ng-tent');
 
         return (int) CatalogueProductVariant::create(['catalogue_product_id' => $product->id, 'condition' => 'new', 'price' => $price, 'is_available' => true, 'stock' => $stock, 'sort' => 1])->id;
     }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Customers\Etl\PhoneKey;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\Schema;
  *
  * UNIQUE (account, number): a number is named once per account. A second run of the same number is not evaluated again
  * and gives nothing new (card, point 6); a revoked claim stays, so the same account cannot take the number back by
- * naming it again. `phone_key` is the last nine digits ({@see \App\Modules\Customers\Etl\PhoneKey}), the number the
+ * naming it again. `phone_key` is the last nine digits ({@see PhoneKey}), the number the
  * claimant typed about himself.
  *
  * `class` is varchar(24), not the 16 of the convention: the longest code of PhoneGroupClass is 19 characters

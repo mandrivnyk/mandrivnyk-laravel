@@ -4,7 +4,7 @@ namespace App\Modules\Rental\Labels;
 
 use App\Modules\Rental\Models\RentalBooking;
 use App\Modules\Rental\Models\RentalBookingEvent;
-use Illuminate\Support\Collection;
+use App\Modules\Rental\ShopTime;
 
 /**
  * P-235: what happened to a booking, in words, from the events already written (ADR 0013).
@@ -51,7 +51,7 @@ final class BookingHistory
         $change = self::change($event);
 
         $parts = [
-            \App\Modules\Rental\ShopTime::format($event->occurred_at) ?? 'час не записано',
+            ShopTime::format($event->occurred_at) ?? 'час не записано',
             $event->actor?->name ?? self::NO_ACTOR,
             $change,
         ];

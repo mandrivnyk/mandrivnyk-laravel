@@ -432,7 +432,7 @@ class FleetReadSheetBookingsCommandTest extends TestCase
         [, $strips, $unread, $console] = $this->readOut($this->xlsx(['Палатки' => $rows]));
 
         $this->assertSame([], $this->stripLines($strips));
-        $this->assertStringContainsString("day-column-does-not-match-month", $unread);
+        $this->assertStringContainsString('day-column-does-not-match-month', $unread);
         $this->assertStringContainsString('BLOCK NOT READ: Палатки / 2024-05', $console);
     }
 

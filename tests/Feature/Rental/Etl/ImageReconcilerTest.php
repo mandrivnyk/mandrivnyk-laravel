@@ -7,10 +7,12 @@ use App\Modules\Rental\Etl\ImageReconciler;
 use App\Modules\Rental\Etl\LegacyDerivativeSelector;
 use App\Modules\Rental\Etl\LegacyImageDerivativeLocator;
 use App\Modules\Rental\Etl\LegacyImageFileLocator;
+use App\Modules\Rental\Etl\ReconciliationReport;
 use App\Modules\Rental\Images\GalleryEditor;
 use App\Modules\Rental\Images\ImageDerivativeService;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueImage;
+use App\Modules\Rental\Models\CatalogueImageRemoval;
 use App\Modules\Rental\Models\CatalogueProduct;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -887,7 +889,7 @@ class ImageReconcilerTest extends TestCase
     /**
      * @return string the "removed by hand" line of the report
      */
-    private function deliberateLine(\App\Modules\Rental\Etl\ReconciliationReport $report): string
+    private function deliberateLine(ReconciliationReport $report): string
     {
         return (string) collect($report->lines)->first(fn (string $l) => str_contains($l, 'Видалено вручну'));
     }
@@ -1047,7 +1049,7 @@ class ImageReconcilerTest extends TestCase
         $source = $this->importThreeImages();
 
         CatalogueImage::where('legacy_id', 6001)->delete();
-        \App\Modules\Rental\Models\CatalogueImageRemoval::create(['source' => 'product', 'legacy_id' => 6001, 'removed_at' => now()]);
+        CatalogueImageRemoval::create(['source' => 'product', 'legacy_id' => 6001, 'removed_at' => now()]);
 
         $report = $this->reconciler($source)->run();
 
@@ -1063,7 +1065,7 @@ class ImageReconcilerTest extends TestCase
         $source = $this->importThreeImages();
 
         CatalogueImage::where('legacy_id', 6001)->delete();
-        \App\Modules\Rental\Models\CatalogueImageRemoval::create(['source' => 'category', 'legacy_id' => 6001, 'removed_at' => now()]);
+        CatalogueImageRemoval::create(['source' => 'category', 'legacy_id' => 6001, 'removed_at' => now()]);
 
         $report = $this->reconciler($source)->run();
 
