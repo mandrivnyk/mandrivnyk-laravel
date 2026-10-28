@@ -6,6 +6,7 @@ use App\Filament\Resources\SentenceCaseResource;
 use App\Modules\Rental\Actions\InspectUnit;
 use App\Modules\Rental\Actions\ReinstateUnit;
 use App\Modules\Rental\Actions\TransitionUnit;
+use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
 use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Filament\Resources\FleetUnits\Pages\CreateFleetUnit;
 use App\Modules\Rental\Filament\Resources\FleetUnits\Pages\EditFleetUnit;
@@ -13,6 +14,7 @@ use App\Modules\Rental\Filament\Resources\FleetUnits\Pages\ListFleetUnits;
 use App\Modules\Rental\Filament\Resources\FleetUnits\RelationManagers\EventsRelationManager;
 use App\Modules\Rental\Fleet\HistoricalPeak;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\Location;
 use BackedEnum;
@@ -119,8 +121,17 @@ class FleetUnitResource extends SentenceCaseResource
                     column: 'inventory_no',
                     ignoreRecord: true,
                 ),
+            Select::make('catalogue_product_variant_id')
+                ->label('Варіант')
+                ->helperText('Яким варіантом каталогу є ця одиниця (колір, розмір, версія). З цього складається вибір на сайті. Порожнє поле означає «не названо».')
+                ->options(fn ($get): array => static::variantOptions((int) $get('catalogue_product_id')))
+                ->placeholder('не названо')
+                ->live()
+                ->nullable()
+                ->rule(fn ($get) => Rule::exists('catalogue_product_variants', 'id')->where('catalogue_product_id', (int) $get('catalogue_product_id')))
+                ->dehydrateStateUsing(fn ($state): ?int => filled($state) ? (int) $state : null),
             TextInput::make('size')
-                ->label('Розмір')
+                ->label('Розмір (нотатка обліку)')
                 ->helperText('Лише якщо розмір є. Порожнє поле означає «розміру немає».')
                 ->trim()
                 ->maxLength(255)
@@ -137,6 +148,24 @@ class FleetUnitResource extends SentenceCaseResource
                 ->helperText('Лише якщо дата відома. Порожнє поле означає «невідомо», а не сьогодні.')
                 ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? $state : null),
         ]);
+    }
+
+    /**
+     * P-538: the variants of THIS product, each under the label the storefront uses (one assembler, P-40).
+     *
+     * @return array<int, string>
+     */
+    public static function variantOptions(int $productId): array
+    {
+        if ($productId <= 0) {
+            return [];
+        }
+
+        return CatalogueProductVariant::query()->where('catalogue_product_id', $productId)->with('translations')
+            ->orderBy('sort')->orderBy('id')->get()
+            ->mapWithKeys(fn (CatalogueProductVariant $v): array => [
+                $v->id => VariantsBlockPresenter::variantColumnLabel($v, 'uk') ?? ('№ '.$v->id),
+            ])->all();
     }
 
     /**
@@ -265,7 +294,7 @@ class FleetUnitResource extends SentenceCaseResource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->with(['product.translations', 'currentLocation'])->withExists([
+            ->modifyQueryUsing(fn ($query) => $query->with(['product.translations', 'variant.translations', 'currentLocation'])->withExists([
                 'occupancies as is_out' => fn ($q) => $q->where('cause', 'booking')->whereNotNull('actual_from')->whereNull('actual_to'),
             ]))
             ->groups([static::modelGroup()])
@@ -276,6 +305,11 @@ class FleetUnitResource extends SentenceCaseResource
                 TextColumn::make('inventory_no')
                     ->label('Інв. номер')
                     ->searchable(),
+                TextColumn::make('variant_label')
+                    ->label('Варіант')
+                    ->state(fn (FleetUnit $record): ?string => $record->variant === null ? null : (VariantsBlockPresenter::variantColumnLabel($record->variant, 'uk') ?? ('№ '.$record->variant->id)))
+                    ->placeholder('не названо')
+                    ->toggleable(),
                 TextColumn::make('size')
                     ->toggleable()
                     ->label('Розмір')
@@ -293,7 +327,7 @@ class FleetUnitResource extends SentenceCaseResource
                     ->label('На руках')
                     ->formatStateUsing(fn ($state): string => $state ? 'так, ще не оглянута' : 'ні'),
                 TextColumn::make('acquired_at')
-                    ->toggleable()
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->label('Придбано')
                     ->date(),
             ])

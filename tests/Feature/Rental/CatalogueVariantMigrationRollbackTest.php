@@ -39,6 +39,8 @@ class CatalogueVariantMigrationRollbackTest extends TestCase
     use RollsBackMigrationFiles;
 
     private const MIGRATIONS = [
+        // P-538: `fleet_units` points at `catalogue_product_variants`, so the column goes before the table does.
+        '2026_10_28_000002_add_variant_to_fleet_units',
         '2026_09_25_000001_create_suppliers_table',
         '2026_09_25_000002_create_catalogue_product_variants_table',
         '2026_09_25_000003_create_catalogue_variant_translations_table',

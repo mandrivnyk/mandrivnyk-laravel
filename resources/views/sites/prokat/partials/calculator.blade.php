@@ -83,11 +83,11 @@
              script. Where every variant reads the same, or none has a label, this block is not printed. --}}
         @if (($variantChoices ?? []) !== [])
             <label class="calculator__variant">{{ __('sites.product.choose_variant') }}
-                {{-- P-518: a product read from the park posts a SIZE (`size`), a product on the grid a variant id. --}}
-                <select name="{{ $variantChoices[0]['size'] !== null ? 'size' : 'variant' }}" required>
+                {{-- P-538: a product read from the park posts the id of a variant, as a product on the grid does. --}}
+                <select name="variant" required>
                     <option value="">{{ __('sites.product.choose_variant_empty') }}</option>
                     @foreach ($variantChoices as $choice)
-                        <option value="{{ $choice['size'] ?? $choice['id'] }}">{{ $choice['label'] }}</option>
+                        <option value="{{ $choice['id'] }}">{{ $choice['label'] }}</option>
                     @endforeach
                 </select>
             </label>

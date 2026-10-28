@@ -5,9 +5,12 @@ namespace Tests\Feature\Sites;
 use App\Models\User;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Rental\Catalogue\RentalChoiceSource;
+use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
 use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\EditCatalogueProduct;
+use App\Modules\Rental\Filament\Resources\FleetUnits\FleetUnitResource;
+use App\Modules\Rental\Filament\Resources\FleetUnits\Pages\EditFleetUnit;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\FleetUnit;
@@ -16,14 +19,16 @@ use App\Modules\Rental\Models\RentalTariff;
 use App\Modules\Sites\Cart\CartStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
+use Livewire\Livewire;
+use LogicException;
 use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\TestCase;
 
 /**
- * P-518, docs/tasks/P-518-the-rental-choice-comes-from-the-park.md (owner's decision 28.10: product by product).
+ * P-518 (owner's decision 28.10: product by product), rewritten for P-538: the park names a VARIANT, not a size.
  *
  * THE PREDICATE under test ({@see RentalChoiceSource::of()}): a product is read from the park when it has at
- * least one unit that is not written off and has a non-blank size. Otherwise it stays on the catalogue grid.
+ * least one unit that is not written off and names its variant. Otherwise it stays on the catalogue grid.
  */
 class RentalChoiceComesFromTheParkTest extends TestCase
 {
@@ -39,8 +44,8 @@ class RentalChoiceComesFromTheParkTest extends TestCase
     }
 
     /**
-     * @param  list<string>  $gridLabels  the NEW variants of the catalogue grid
-     * @param  list<array{0: ?string, 1?: FleetUnitStatus}>  $units  [size, status]
+     * @param  list<string>  $gridLabels  the NEW variants of the product, by index
+     * @param  list<array{0: ?int, 1?: FleetUnitStatus, 2?: ?string}>  $units  [index of the variant the unit names (null = names none), status, size note]
      */
     private function rentable(string $slug, array $gridLabels, array $units): CatalogueProduct
     {
@@ -50,21 +55,32 @@ class RentalChoiceComesFromTheParkTest extends TestCase
         for ($day = 1; $day <= 14; $day++) {
             $tariff->tiers()->create(['day' => $day, 'price' => 100 * $day]);
         }
+        $variants = [];
         foreach ($gridLabels as $sort => $label) {
             $variant = CatalogueProductVariant::create([
                 'catalogue_product_id' => $product->id, 'condition' => 'new', 'price' => 1000, 'is_available' => true, 'sort' => $sort,
             ]);
             $variant->translations()->create(['locale' => 'uk', 'name' => $label]);
             $variant->translations()->create(['locale' => 'ru', 'name' => $label]);
+            $variants[$sort] = $variant;
         }
         foreach ($units as $n => $unit) {
             FleetUnit::create([
-                'catalogue_product_id' => $product->id, 'inventory_no' => $slug.'-'.$n, 'size' => $unit[0],
+                'catalogue_product_id' => $product->id, 'inventory_no' => $slug.'-'.$n, 'size' => $unit[2] ?? null,
+                'catalogue_product_variant_id' => $unit[0] === null ? null : $variants[$unit[0]]->id,
                 'current_location_id' => $this->depot->id, 'status' => $unit[1] ?? FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01',
             ]);
         }
 
         return $product->fresh();
+    }
+
+    /** @return list<string> the variant ids, as the option values of the grid, in the product's order */
+    private function variantIds(CatalogueProduct $product, array $indexes): array
+    {
+        $all = $product->variants->sortBy('sort')->values();
+
+        return array_map(fn (int $i): string => (string) $all[$i]->id, $indexes);
     }
 
     /** The rental form only: the page's buying list (P-507) legitimately prints the catalogue's own variants. */
@@ -94,55 +110,72 @@ class RentalChoiceComesFromTheParkTest extends TestCase
         ], $extra));
     }
 
-    public function test_the_list_comes_from_the_park_three_units_of_two_sizes_are_two_rows(): void
+    public function test_the_list_comes_from_the_park_three_units_of_two_variants_are_two_rows(): void
     {
-        // The grid says 165/175/185; the park holds 42 and 43 only. The page must say 42 and 43.
-        $this->rentable('p518-boots', ['Розмір: 165 см', 'Розмір: 175 см', 'Розмір: 185 см'], [['42'], ['42'], ['43']]);
+        // The grid has three colours; the park holds two of them, one of them twice. The page must say two.
+        $product = $this->rentable('p538-tent', ['Колір: зелений', 'Колір: пісочний', 'Колір: червоний'], [[0], [0], [1]]);
 
-        $html = $this->page('p518-boots');
+        $html = $this->page('p538-tent');
 
-        $this->assertSame(['42', '43'], $this->selectValues($html, 'size'));
-        $this->assertSame([], $this->selectValues($html, 'variant'), 'and the grid is not posted at all');
-        $this->assertStringContainsString('>Розмір: 43<', $html);
-        $this->assertStringNotContainsString('Розмір: 165', $html, 'a grid size the park does not hold is never offered');
+        $this->assertSame($this->variantIds($product, [0, 1]), $this->selectValues($html, 'variant'));
+        $this->assertStringContainsString('>Колір: зелений<', $html);
+        $this->assertStringNotContainsString('Колір: червоний', $html, 'a grid variant the park does not hold is never offered');
     }
 
-    public function test_a_written_off_unit_is_never_shown_even_when_it_is_the_only_one_of_its_size(): void
+    public function test_two_units_of_one_variant_are_one_row_and_two_different_ones_are_two(): void
     {
-        $this->rentable('p518-skis', [], [['165'], ['175'], ['185', FleetUnitStatus::WrittenOff]]);
+        $same = $this->rentable('p538-same', ['Колір: зелений', 'Колір: пісочний'], [[0], [0]]);
+        $apart = $this->rentable('p538-apart', ['Колір: зелений', 'Колір: пісочний'], [[0], [1]]);
 
-        $this->assertSame(['165', '175'], $this->selectValues($this->page('p518-skis'), 'size'));
+        // Two units of one variant: one entry, so no choice is asked at all.
+        $this->assertCount(1, RentalChoiceSource::variants($same, 'uk'));
+        $this->assertSame([], $this->selectValues($this->page('p538-same'), 'variant'));
+        $this->assertCount(2, RentalChoiceSource::variants($apart, 'uk'));
+        $this->assertSame($this->variantIds($apart, [0, 1]), $this->selectValues($this->page('p538-apart'), 'variant'));
     }
 
-    public function test_equal_units_merge_into_one_row_whatever_their_spacing_and_case(): void
+    public function test_the_label_is_the_catalogues_own_and_two_variants_that_read_alike_are_one_row(): void
     {
-        $this->rentable('p518-merge', [], [['M'], [' m '], ['L'], ['XL  '], ['xl']]);
+        $product = $this->rentable('p538-label', ['Колір: зелений', 'Колір: зелений', 'Розмір: 165 см'], [[0], [1], [2]]);
 
-        $this->assertSame(['L', 'M', 'XL'], $this->selectValues($this->page('p518-merge'), 'size'));
+        $labels = array_column(RentalChoiceSource::variants($product, 'uk'), 'label');
+        $this->assertSame(['Колір: зелений', 'Розмір: 165 см'], $labels);
+        $this->assertSame($product->variants->sortBy('sort')->values()->map(fn ($v) => VariantsBlockPresenter::variantColumnLabel($v, 'uk'))->unique()->values()->all(), $labels);
+    }
+
+    public function test_a_written_off_unit_is_never_shown_even_when_it_is_the_only_one_of_its_variant(): void
+    {
+        $product = $this->rentable('p538-off', ['Колір: зелений', 'Колір: пісочний', 'Колір: червоний'], [[0], [1], [2, FleetUnitStatus::WrittenOff]]);
+
+        $this->assertSame($this->variantIds($product, [0, 1]), $this->selectValues($this->page('p538-off'), 'variant'));
+    }
+
+    public function test_a_written_off_unit_does_not_switch_the_product_to_the_park(): void
+    {
+        $product = $this->rentable('p538-offonly', ['Колір: зелений', 'Колір: пісочний'], [[0, FleetUnitStatus::WrittenOff]]);
+
+        $this->assertSame(RentalChoiceSource::GRID, RentalChoiceSource::of($product));
+        $this->assertSame($this->variantIds($product, [0, 1]), $this->selectValues($this->page('p538-offonly'), 'variant'), 'the grid, as before');
     }
 
     public function test_only_units_that_are_ready_are_offered_but_a_unit_in_repair_still_keeps_the_product_on_the_park(): void
     {
-        // 44 is in repair: not offered, yet the park knows sizes, so the grid (which has 44) is NOT consulted.
-        $product = $this->rentable('p518-repair', ['Розмір: 40', 'Розмір: 41', 'Розмір: 44'], [['40'], ['41'], ['44', FleetUnitStatus::Repair]]);
+        // The third colour is in repair: not offered, yet the park names variants, so the grid is NOT consulted.
+        $product = $this->rentable('p538-repair', ['Колір: а', 'Колір: б', 'Колір: в'], [[0], [1], [2, FleetUnitStatus::Repair]]);
 
         $this->assertSame(RentalChoiceSource::PARK, RentalChoiceSource::of($product));
-        $this->assertSame(['40', '41'], $this->selectValues($this->page('p518-repair'), 'size'));
+        $this->assertSame($this->variantIds($product, [0, 1]), $this->selectValues($this->page('p538-repair'), 'variant'));
     }
 
-    public function test_a_park_that_knows_sizes_but_has_nothing_to_choose_between_offers_nothing_and_never_falls_to_the_grid(): void
+    public function test_a_park_that_names_variants_but_has_nothing_to_choose_between_offers_nothing_and_never_falls_to_the_grid(): void
     {
-        // The grid has two labels - on the old code this product would ask. The park can hand over one size.
-        $this->rentable('p518-one', ['Розмір: 165 см', 'Розмір: 175 см'], [['42'], ['43', FleetUnitStatus::Repair]]);
-        // And a park whose every sized unit is out for repair: still the park, still nothing, still not the grid.
-        $this->rentable('p518-none-ready', ['Розмір: 165 см', 'Розмір: 175 см'], [['42', FleetUnitStatus::Repair], ['43', FleetUnitStatus::Cleaning]]);
+        $this->rentable('p538-one', ['Колір: а', 'Колір: б'], [[0], [1, FleetUnitStatus::Repair]]);
+        $this->rentable('p538-none-ready', ['Колір: а', 'Колір: б'], [[0, FleetUnitStatus::Repair], [1, FleetUnitStatus::Cleaning]]);
 
-        foreach (['p518-one', 'p518-none-ready'] as $slug) {
+        foreach (['p538-one', 'p538-none-ready'] as $slug) {
             $html = $this->page($slug);
-            $this->assertStringNotContainsString('<select name="size"', $html, $slug);
             $this->assertStringNotContainsString('<select name="variant"', $html, $slug.': no fall to the grid');
-            $this->assertStringNotContainsString('Розмір: 165', $html, $slug);
-            // The visitor is not asked, and the request goes in without a choice.
+            $this->assertStringNotContainsString('Колір: а', $html, $slug);
             $this->add($slug)->assertRedirect();
         }
         $cart = $this->get($this->at('/cart/'))->assertOk()->getContent();
@@ -150,68 +183,92 @@ class RentalChoiceComesFromTheParkTest extends TestCase
         $this->assertStringNotContainsString('cart__variant', $cart);
     }
 
-    public function test_an_empty_park_stays_on_the_grid_and_a_park_without_sizes_too(): void
+    public function test_an_empty_park_stays_on_the_grid_and_so_does_a_park_that_names_no_variant(): void
     {
-        // The two sides of the predicate: no units at all, and units that know no size (or only a written-off one).
-        $a = $this->rentable('p518-empty', ['Розмір: 165 см', 'Розмір: 175 см'], []);
-        $b = $this->rentable('p518-nosize', ['Розмір: 165 см', 'Розмір: 175 см'], [[null], ['  '], ['']]);
-        $c = $this->rentable('p518-offsized', ['Розмір: 165 см', 'Розмір: 175 см'], [[null], ['42', FleetUnitStatus::WrittenOff]]);
+        // No units at all; units that name none (a size note alone says nothing); a written-off unit that names one.
+        $a = $this->rentable('p538-empty', ['Колір: а', 'Колір: б'], []);
+        $b = $this->rentable('p538-nolink', ['Колір: а', 'Колір: б'], [[null, FleetUnitStatus::Ready, '42'], [null], [null, FleetUnitStatus::Ready, '  ']]);
+        $c = $this->rentable('p538-offlinked', ['Колір: а', 'Колір: б'], [[null], [0, FleetUnitStatus::WrittenOff]]);
 
         foreach ([$a, $b, $c] as $product) {
             $this->assertSame(RentalChoiceSource::GRID, RentalChoiceSource::of($product), $product->slug);
-            $ids = $product->variants->sortBy('sort')->pluck('id')->map(fn ($id) => (string) $id)->all();
-            $this->assertSame($ids, $this->selectValues($this->page($product->slug), 'variant'), $product->slug.': the grid, as before this card');
-            $this->assertSame([], $this->selectValues($this->page($product->slug), 'size'));
+            $this->assertSame($this->variantIds($product, [0, 1]), $this->selectValues($this->page($product->slug), 'variant'), $product->slug.': the grid, as before this card');
         }
     }
 
-    public function test_the_grid_is_the_old_behaviour_a_park_product_has_no_variant_to_post(): void
+    public function test_a_variant_of_another_product_is_refused_on_create_and_on_update(): void
     {
-        $product = $this->rentable('p518-post', ['Розмір: 165 см', 'Розмір: 175 см'], [['42'], ['43']]);
-        $variantOfTheGrid = $product->variants->first()->id;
+        $mine = $this->rentable('p538-mine', ['Колір: а', 'Колір: б'], [[0]]);
+        $other = $this->rentable('p538-other', ['Колір: чужий'], []);
+        $foreign = $other->variants->first();
 
-        // A grid id is not an answer for a product read from the park; neither is a size the park does not hold.
-        $this->add('p518-post', ['variant' => $variantOfTheGrid])->assertRedirect();
-        $this->add('p518-post', ['size' => '165'])->assertRedirect();
+        try {
+            FleetUnit::create([
+                'catalogue_product_id' => $mine->id, 'inventory_no' => 'p538-forged', 'catalogue_product_variant_id' => $foreign->id,
+                'current_location_id' => $this->depot->id, 'status' => FleetUnitStatus::Ready,
+            ]);
+            $this->fail('a unit named a variant of another product');
+        } catch (LogicException $e) {
+            $this->assertStringContainsString('P-538', $e->getMessage());
+        }
+        $this->assertSame(0, FleetUnit::query()->where('inventory_no', 'p538-forged')->count());
+
+        $unit = $mine->fleetUnits->first();
+        try {
+            $unit->update(['catalogue_product_variant_id' => $foreign->id]);
+            $this->fail('a unit was re-pointed to a variant of another product');
+        } catch (LogicException $e) {
+            $this->assertStringContainsString('P-538', $e->getMessage());
+        }
+        $this->assertNotSame($foreign->id, $unit->fresh()->catalogue_product_variant_id);
+
+        // And its own variant is accepted, the link emptied again too.
+        $unit->update(['catalogue_product_variant_id' => $mine->variants->sortBy('sort')->values()[1]->id]);
+        $unit->update(['catalogue_product_variant_id' => null]);
+        $this->assertNull($unit->fresh()->catalogue_product_variant_id);
+    }
+
+    public function test_a_variant_the_park_does_not_hold_is_not_an_answer(): void
+    {
+        $product = $this->rentable('p538-post', ['Колір: а', 'Колір: б', 'Колір: в'], [[0], [1]]);
+        $notHeld = $product->variants->sortBy('sort')->values()[2]->id;
+
+        $this->add('p538-post', ['variant' => $notHeld])->assertRedirect();
+        $this->add('p538-post', ['size' => '42'])->assertRedirect();
 
         $cart = $this->get($this->at('/cart/'))->assertOk()->getContent();
         $this->assertStringContainsString(__('sites.cart.variant_needed', [], 'uk'), $cart);
         $this->assertStringContainsString('cart__empty', $cart, 'nothing went in');
     }
 
-    public function test_the_chosen_size_reaches_the_order_line(): void
+    public function test_the_chosen_variant_reaches_the_order_line_by_the_ordinary_way(): void
     {
-        $this->rentable('p518-order', ['Розмір: 165 см', 'Розмір: 175 см'], [['42'], ['43']]);
-        $this->rentable('p518-grid', ['Розмір: 165 см', 'Розмір: 175 см'], []);
-        $grid = CatalogueProduct::query()->where('slug', 'p518-grid')->first();
-        $gridVariant = $grid->variants->sortBy('sort')->values()[1];
+        $product = $this->rentable('p538-order', ['Колір: а', 'Колір: б'], [[0], [1]]);
+        $chosen = $product->variants->sortBy('sort')->values()[1];
 
-        $this->add('p518-order', ['size' => ' 43 '])->assertRedirect();
-        $this->add('p518-grid', ['variant' => $gridVariant->id])->assertRedirect();
+        $this->add('p538-order', ['variant' => $chosen->id])->assertRedirect();
 
         $cart = $this->get($this->at('/cart/'))->assertOk()->getContent();
-        $this->assertStringContainsString('<p class="cart__variant">Розмір: 43</p>', $cart);
+        $this->assertStringContainsString('<p class="cart__variant">Колір: б</p>', $cart);
 
         $this->get($this->at('/checkout/'))->assertOk();
         $this->post($this->at('/checkout/'), ['name' => 'Тест Покупець', 'phone' => '+38 (050) 123-45-67', 'email' => ''])->assertStatus(303);
         $this->post($this->at('/checkout/delivery/'), ['method' => 'pickup'])->assertStatus(303);
         $this->post($this->at('/checkout/confirm/'), ['comment' => ''])->assertRedirect($this->at('/checkout/success/'));
 
-        $items = OrderItem::query()->where('kind', 'rental')->orderBy('id')->get();
-        $this->assertCount(2, $items);
-        $this->assertSame('43', $items[0]->size, 'the size the visitor picked stands in the order line');
-        $this->assertNull($items[0]->catalogue_product_variant_id, 'and it is not a catalogue variant');
-        $this->assertNull($items[1]->size, 'a grid line carries no size');
-        $this->assertSame($gridVariant->id, $items[1]->catalogue_product_variant_id, 'and keeps its variant, as P-494 made it');
+        $item = OrderItem::query()->where('kind', 'rental')->firstOrFail();
+        $this->assertSame($chosen->id, $item->catalogue_product_variant_id);
+        $this->assertNull($item->size, 'nothing fills the size any more');
     }
 
-    public function test_two_sizes_are_two_lines_and_the_same_size_adds_up(): void
+    public function test_two_variants_are_two_lines_and_the_same_variant_adds_up(): void
     {
-        $this->rentable('p518-lines', [], [['42'], ['43']]);
+        $product = $this->rentable('p538-lines', ['Колір: а', 'Колір: б'], [[0], [1]]);
+        [$a, $b] = $product->variants->sortBy('sort')->values()->pluck('id')->all();
 
-        $this->add('p518-lines', ['size' => '42']);
-        $this->add('p518-lines', ['size' => '43']);
-        $this->add('p518-lines', ['size' => '42', 'quantity' => 2]);
+        $this->add('p538-lines', ['variant' => $a]);
+        $this->add('p538-lines', ['variant' => $b]);
+        $this->add('p538-lines', ['variant' => $a, 'quantity' => 2]);
 
         $lines = (new CartStore(app('session.store')))->all();
         $this->assertSame([3, 1], array_values(array_map(fn (array $l): int => $l['quantity'], $lines)));
@@ -219,16 +276,39 @@ class RentalChoiceComesFromTheParkTest extends TestCase
 
     public function test_the_admin_says_where_each_product_reads_its_list_from(): void
     {
-        $park = $this->rentable('p518-adm-park', [], [['42'], ['43'], ['44', FleetUnitStatus::WrittenOff]]);
-        $grid = $this->rentable('p518-adm-grid', ['Розмір: 165 см', 'Розмір: 175 см'], [[null]]);
+        $park = $this->rentable('p538-adm-park', ['Колір: а', 'Колір: б', 'Колір: в'], [[0], [1], [2, FleetUnitStatus::WrittenOff]]);
+        $grid = $this->rentable('p538-adm-grid', ['Колір: а', 'Колір: б'], [[null]]);
         $user = User::factory()->staff()->create();
 
         $html = $this->actingAs($user)->get(EditCatalogueProduct::getUrl(['record' => $park->getRouteKey()]))->assertOk()->getContent();
-        $this->assertStringContainsString('Перелік розмірів на вітрині береться з парку: 42, 43', $html);
-        $this->assertStringNotContainsString('44', strip_tags(substr($html, (int) strpos($html, 'adm-rental-choice-source'), 400)), 'the written-off size is not listed');
+        $this->assertStringContainsString('Перелік на вітрині береться з парку: Колір: а; Колір: б', $html);
+        $this->assertStringNotContainsString('Колір: в', strip_tags(substr($html, (int) strpos($html, 'adm-rental-choice-source'), 400)), 'the written-off variant is not listed');
 
         $html = $this->actingAs($user)->get(EditCatalogueProduct::getUrl(['record' => $grid->getRouteKey()]))->assertOk()->getContent();
         $this->assertStringContainsString('береться з каталожної сітки', $html);
         $this->assertStringNotContainsString('береться з парку', $html);
+    }
+
+    public function test_the_unit_screen_offers_only_this_products_variants_under_the_storefronts_label_and_still_shows_size(): void
+    {
+        $mine = $this->rentable('p538-screen', ['Колір: а', 'Колір: б'], [[0, FleetUnitStatus::Ready, 'S/M']]);
+        $other = $this->rentable('p538-screen-other', ['Колір: чужий'], []);
+        $user = User::factory()->fullAccess()->create();
+
+        $options = FleetUnitResource::variantOptions($mine->id);
+        $this->assertSame(['Колір: а', 'Колір: б'], array_values($options));
+        $this->assertSame($mine->variants->pluck('id')->sort()->values()->all(), collect(array_keys($options))->sort()->values()->all());
+        $this->assertSame([], FleetUnitResource::variantOptions(0));
+
+        // A real request: the edit screen of the unit opens, shows the size note, and the list shows variant and size.
+        $unit = $mine->fleetUnits->first();
+        $this->actingAs($user)->get(FleetUnitResource::getUrl('edit', ['record' => $unit]))->assertOk();
+        $this->assertStringNotContainsString('Колір: чужий', $this->actingAs($user)->get(FleetUnitResource::getUrl('edit', ['record' => $unit]))->getContent());
+        Livewire::test(EditFleetUnit::class, ['record' => $unit->getRouteKey()])
+            ->assertFormSet(['size' => 'S/M', 'catalogue_product_variant_id' => $unit->catalogue_product_variant_id]);
+
+        $list = $this->actingAs($user)->get(FleetUnitResource::getUrl('index'))->assertOk()->getContent();
+        $this->assertStringContainsString('S/M', $list);
+        $this->assertStringContainsString('Колір: а', $list);
     }
 }

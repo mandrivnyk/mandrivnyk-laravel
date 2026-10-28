@@ -7,16 +7,19 @@ use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\FleetUnit;
 
 /**
- * P-518 (owner's decision 28.10): WHERE the list a renter chooses from comes from - the park or the catalogue grid.
+ * P-518 (owner's decision 28.10), P-538: WHERE the list a renter chooses from comes from - the park or the catalogue grid.
  *
  * THE PREDICATE, one for the storefront and the admin: a product is read from the park when it has at least one
- * unit that is not written off and has a non-blank `size`. Otherwise it stays on the grid, as before.
+ * unit that is not written off and NAMES ITS VARIANT (P-538; before it the predicate stood on a non-blank `size`).
+ * Why the size could not hold it, measured on dev 2026-10-28: of the 78 products whose variants really differ, 3
+ * differ by size alone and 36 by colour alone, and `fleet_units` has no colour to write - so 36 parks would have had
+ * to put a colour in a field called size. Otherwise the product stays on the grid.
  *
- * Why this and not "has any unit": a park that holds units but knows no sizes (39 of the 40 products with units on
- * dev, 28.10) says nothing about sizes, and inventing them from the catalogue is forbidden. Why "not written off":
- * a written-off unit is out of the park, so it can neither switch a product over nor be offered.
+ * Why this and not "has any unit": a park that holds units but names no variant says nothing about what they are,
+ * and inventing it from the catalogue is forbidden. Why "not written off": a written-off unit is out of the park,
+ * so it can neither switch a product over nor be offered.
  *
- * Inside a product read from the park there is NO way back to the grid: it offers {@see self::sizes()} or nothing.
+ * Inside a product read from the park there is NO way back to the grid: it offers {@see self::variants()} or nothing.
  */
 class RentalChoiceSource
 {
@@ -29,7 +32,7 @@ class RentalChoiceSource
         $product->loadMissing('fleetUnits');
 
         foreach ($product->fleetUnits as $unit) {
-            if ($unit->status !== FleetUnitStatus::WrittenOff && self::normalize($unit->size) !== null) {
+            if ($unit->status !== FleetUnitStatus::WrittenOff && $unit->catalogue_product_variant_id !== null) {
                 return self::PARK;
             }
         }
@@ -38,29 +41,36 @@ class RentalChoiceSource
     }
 
     /**
-     * The sizes the park can hand over now: `ready` units only, equal sizes one entry, in natural order.
+     * The variants the park can hand over now: `ready` units only, equal variants one entry. The label is the
+     * catalogue's own ({@see VariantsBlockPresenter::variantColumnLabel()}) - never assembled here; a variant with no
+     * label cannot be told apart by a visitor and is not offered. Two variants that read the same are one entry.
      *
-     * @return list<string>
+     * @return list<array{id: int, label: string}> in the order of the catalogue's variants
      */
-    public static function sizes(CatalogueProduct $product): array
+    public static function variants(CatalogueProduct $product, string $locale): array
     {
-        $product->loadMissing('fleetUnits');
+        $product->loadMissing('fleetUnits.variant.translations');
 
-        $bySize = [];
+        $byId = [];
         foreach ($product->fleetUnits as $unit) {
             /** @var FleetUnit $unit */
-            if ($unit->status !== FleetUnitStatus::Ready) {
+            if ($unit->status !== FleetUnitStatus::Ready || $unit->variant === null) {
                 continue;
             }
-            $size = self::normalize($unit->size);
-            if ($size !== null) {
-                $bySize[mb_strtolower($size)] ??= $size;
-            }
+            $byId[(int) $unit->variant->id] ??= $unit->variant;
         }
-        $sizes = array_values($bySize);
-        usort($sizes, 'strnatcasecmp');
+        uasort($byId, fn ($a, $b): int => [$a->sort, $a->id] <=> [$b->sort, $b->id]);
 
-        return $sizes;
+        $byLabel = [];
+        foreach ($byId as $id => $variant) {
+            $label = VariantsBlockPresenter::variantColumnLabel($variant, $locale);
+            if ($label === null || trim($label) === '' || isset($byLabel[$label])) {
+                continue;
+            }
+            $byLabel[$label] = ['id' => $id, 'label' => $label];
+        }
+
+        return array_values($byLabel);
     }
 
     /** The short word for a list column. */
@@ -73,26 +83,15 @@ class RentalChoiceSource
     public static function sentence(CatalogueProduct $product): string
     {
         if (self::of($product) === self::GRID) {
-            return 'Перелік розмірів на вітрині береться з каталожної сітки: у парку немає жодної одиниці з розміром. '
-                .'Щойно в парку зʼявиться одиниця з розміром, перелік піде з парку.';
+            return 'Перелік на вітрині береться з каталожної сітки: у парку немає жодної одиниці, що називає свій варіант. '
+                .'Щойно така одиниця зʼявиться, перелік піде з парку.';
         }
-        $sizes = self::sizes($product);
+        $labels = array_column(self::variants($product, 'uk'), 'label');
 
         return match (true) {
-            count($sizes) > 1 => 'Перелік розмірів на вітрині береться з парку: '.implode(', ', $sizes).' (одиниці в стані «готово»). Каталожна сітка не читається.',
-            count($sizes) === 1 => 'Перелік береться з парку, але готовий до видачі лише один розмір ('.$sizes[0].'): вибору на вітрині немає. Каталожна сітка не читається.',
-            default => 'Перелік береться з парку, але жодної одиниці з розміром у стані «готово» немає: вибору на вітрині немає. Каталожна сітка не читається.',
+            count($labels) > 1 => 'Перелік на вітрині береться з парку: '.implode('; ', $labels).' (одиниці в стані «готово»). Каталожна сітка не читається.',
+            count($labels) === 1 => 'Перелік береться з парку, але готовий до видачі лише один варіант ('.$labels[0].'): вибору на вітрині немає. Каталожна сітка не читається.',
+            default => 'Перелік береться з парку, але жодної одиниці з варіантом у стані «готово» немає: вибору на вітрині немає. Каталожна сітка не читається.',
         };
-    }
-
-    /** Trimmed, inner whitespace collapsed; null for nothing. */
-    public static function normalize(?string $size): ?string
-    {
-        if ($size === null) {
-            return null;
-        }
-        $size = trim((string) preg_replace('/\s+/u', ' ', $size));
-
-        return $size === '' ? null : $size;
     }
 }

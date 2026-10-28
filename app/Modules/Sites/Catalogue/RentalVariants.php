@@ -28,18 +28,19 @@ use App\Modules\Rental\Models\CatalogueProductVariant;
 class RentalVariants
 {
     /**
-     * @return list<array{id: int|null, size: string|null, label: string}> empty when there is nothing to choose between;
-     *                                                                     for a product read from the park (P-518) `id` is null and `size` is the value, otherwise the reverse
+     * @return list<array{id: int, size: null, label: string}> empty when there is nothing to choose between; for a
+     *                                                         product read from the park (P-538) the entries are the variants of its ready units
      */
     public static function choices(CatalogueProduct $product, string $locale): array
     {
-        // P-518: a product whose park knows sizes is offered what the park can hand over - or nothing. There is no
-        // fall to the grid below this line: that is the very mismatch the card exists to end.
+        // P-518/P-538: a product whose park names variants is offered what the park can hand over - or nothing. There is
+        // no fall to the grid below this line: that is the very mismatch the card exists to end. The entries have the
+        // same shape as the grid's (`id`, `label`), so the cart and the order take the variant the existing way.
         if (self::fromPark($product)) {
-            $sizes = RentalChoiceSource::sizes($product);
+            $variants = RentalChoiceSource::variants($product, $locale);
 
-            return count($sizes) > 1
-                ? array_map(fn (string $size): array => ['id' => null, 'size' => $size, 'label' => self::sizeLabel($size, $locale)], $sizes)
+            return count($variants) > 1
+                ? array_map(fn (array $v): array => ['id' => $v['id'], 'size' => null, 'label' => $v['label']], $variants)
                 : [];
         }
 
@@ -70,22 +71,6 @@ class RentalVariants
         return __('sites.product.size_label', ['size' => $size], $locale);
     }
 
-    /** P-518: the one size among the park's choices, or null; an unknown size is not a choice. */
-    public static function chosenSize(CatalogueProduct $product, string $locale, mixed $size): ?string
-    {
-        if (! is_string($size) || ! self::fromPark($product)) {
-            return null;
-        }
-        $size = RentalChoiceSource::normalize($size);
-        foreach (self::choices($product, $locale) as $choice) {
-            if ($size !== null && mb_strtolower($choice['size']) === mb_strtolower($size)) {
-                return $choice['size'];
-            }
-        }
-
-        return null;
-    }
-
     public static function needsChoice(CatalogueProduct $product, string $locale): bool
     {
         return self::choices($product, $locale) !== [];
@@ -94,9 +79,6 @@ class RentalVariants
     /** The one id among the choices, or null: an id of another product's variant is not a choice here. */
     public static function chosen(CatalogueProduct $product, string $locale, mixed $id): ?int
     {
-        if (self::fromPark($product)) {
-            return null; // P-518: the park's choice is a size, never a catalogue variant
-        }
         if (! is_string($id) && ! is_int($id)) {
             return null;
         }
