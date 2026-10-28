@@ -85,9 +85,12 @@ class EditStockSyncSupplier extends EditRecord
             Action::make('deleteProfile')->label('Видалити')->color('danger')
                 ->visible(fn (): bool => StockSyncSupplierResource::canDelete($this->getRecord()))
                 ->requiresConfirmation()
-                ->modalHeading(fn (): string => 'Видалити профіль «'.$this->getRecord()->name.'» разом із його журналом?')
+                ->modalHeading(fn (): string => 'Видалити профіль «'.$this->getRecord()->name.'»?')
+                // P-535: the runs go, the line about the credentials stays; the old "with its journal" promised both gone.
+                ->modalDescription('Разом із профілем зникнуть журнал його прогонів синхронізації та збережений файл прайсу. Запис у журналі доступів лишиться: у ньому буде код профілю, хто й коли його видалив.')
                 ->action(function (): void {
                     $profile = $this->getRecord();
+                    StockSyncSupplierJournal::deleted(auth()->user(), $profile->code, StockSyncSupplierJournal::held($profile));
                     // The runs and their rows go with it (foreign keys cascade); the kept price file is a file, so by hand.
                     SavedPriceFile::forget($profile);
                     $profile->delete();

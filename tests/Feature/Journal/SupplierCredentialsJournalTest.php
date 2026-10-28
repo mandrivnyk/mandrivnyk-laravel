@@ -9,6 +9,7 @@ use App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\Pages\CreateStoc
 use App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\Pages\EditStockSyncSupplier;
 use App\Modules\Suppliers\Models\StockSyncSupplier;
 use App\Modules\Suppliers\Models\StockSyncSupplierEvent;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -214,5 +215,88 @@ class SupplierCredentialsJournalTest extends TestCase
 
         $this->expectException(\LogicException::class);
         StockSyncSupplierEvent::query()->first()->update(['note' => 'x']);
+    }
+
+    private function deleteThroughTheScreen(StockSyncSupplier $s, User $who): void
+    {
+        $delete = TestAction::make('deleteProfile')->schemaComponent('form-actions', schema: 'content');
+        $this->edit($s, $who)->mountAction($delete)->callMountedAction();
+    }
+
+    /** P-535: the structural claim. A foreign key on `profile_code` would take the line with the profile, silently. */
+    public function test_a_line_is_not_tied_to_its_profile_by_a_foreign_key(): void
+    {
+        $this->assertSame([], array_values(array_filter(
+            Schema::getForeignKeys('stock_sync_supplier_events'),
+            fn ($fk) => in_array('profile_code', $fk['columns'], true),
+        )), 'profile_code is a name, not a key: the line outlives the profile');
+        $this->assertSame(['actor_id'], array_merge(...array_map(fn ($fk) => $fk['columns'], Schema::getForeignKeys('stock_sync_supplier_events'))));
+    }
+
+    public function test_deleting_a_profile_with_credentials_leaves_a_line_that_the_journal_reads(): void
+    {
+        $admin = $this->admin();
+        $s = $this->profile([
+            'auth_login' => self::LOGIN, 'auth_password' => self::PASSWORD, 'auth_url' => self::URL,
+            'auth_extra' => ['login_field' => self::EXTRA],
+        ]);
+
+        $this->deleteThroughTheScreen($s, $admin);
+
+        $this->assertNull(StockSyncSupplier::find($s->id));
+        $lines = $this->lines();
+        $this->assertCount(1, $lines);
+        $this->assertSame($admin->id, (int) $lines[0]->actor_id);
+        $this->assertSame('tramp', $lines[0]->profile_code);
+        $this->assertSame('deleted', $lines[0]->type);
+        $this->assertNotNull($lines[0]->occurred_at);
+        $this->assertSame('Профіль «tramp» видалено; у ньому були: логін, пароль, адреса входу, додаткові параметри', $lines[0]->note);
+
+        $page = Livewire::actingAs($admin)->test(Journal::class)->set('tab', 'suppliers');
+        $entry = $page->instance()->entries()->items()[0];
+        $this->assertSame('Профіль «tramp» (вже видалений)', $entry->subject);
+        $this->assertSame('Власниця Олена', $entry->actor);
+        $this->assertSame('Профіль видалено', $entry->kind);
+        $this->actingAs($admin)->get(Journal::getUrl().'?tab=suppliers')->assertOk()->assertSee('tramp')
+            ->assertDontSee(self::PASSWORD)->assertDontSee(self::LOGIN);
+    }
+
+    public function test_deleting_a_profile_without_credentials_still_leaves_a_line_and_says_so(): void
+    {
+        $this->deleteThroughTheScreen($this->profile(), $this->admin());
+
+        $this->assertSame(['Профіль «tramp» видалено; доступів у ньому не було'], array_map(fn ($l) => $l->note, $this->lines()));
+    }
+
+    public function test_the_line_about_a_deletion_holds_no_value_of_a_credential(): void
+    {
+        $s = $this->profile([
+            'auth_login' => self::LOGIN, 'auth_password' => self::PASSWORD, 'auth_url' => self::URL,
+            'auth_extra' => ['login_field' => self::EXTRA, 'password_field' => 'fake-pass-field', 'link_pattern' => 'fake-pattern'],
+        ]);
+        $this->deleteThroughTheScreen($s, $this->admin());
+
+        $dump = json_encode(DB::table('stock_sync_supplier_events')->get()->all(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        foreach ([self::PASSWORD, self::LOGIN, self::URL, self::EXTRA, 'fake-pass-field', 'fake-pattern', md5(self::PASSWORD), sha1(self::PASSWORD), hash('sha256', self::PASSWORD)] as $needle) {
+            $this->assertStringNotContainsString($needle, $dump);
+        }
+        // A length is not a needle: the sentence is pinned exactly, nothing after the names.
+        $this->assertSame(
+            ['Профіль «tramp» видалено; у ньому були: логін, пароль, адреса входу, додаткові параметри'],
+            DB::table('stock_sync_supplier_events')->pluck('note')->all(),
+        );
+    }
+
+    public function test_the_confirmation_promises_only_what_goes(): void
+    {
+        $s = $this->profile();
+        $delete = TestAction::make('deleteProfile')->schemaComponent('form-actions', schema: 'content');
+        $this->edit($s, $this->admin())->mountAction($delete)
+            ->assertMountedActionModalSee('Видалити профіль «Профіль tramp»?')
+            ->assertMountedActionModalSee('журнал його прогонів синхронізації')
+            ->assertMountedActionModalSee('Запис у журналі доступів лишиться')
+            ->assertMountedActionModalDontSee('разом із його журналом');
+        $this->assertNotNull(StockSyncSupplier::find($s->id), 'the confirmation alone deletes nothing');
+        $this->assertSame([], $this->lines(), 'nor does it write');
     }
 }

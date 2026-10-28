@@ -40,6 +40,17 @@ class SupplierProfileFormTextTest extends TestCase
         'Видалити профіль «', '» разом із його журналом?',
     ];
 
+    /**
+     * P-535: the one text of the legacy we deliberately do NOT reproduce, and the reason it is a list and not a
+     * silent edit. Its modal promised that deleting a profile takes «його журнал» with it - while the journal of
+     * credentials OUTLIVES the profile by design (`profile_code` is a name, not a foreign key, P-523). Keeping the
+     * legacy's words would have meant keeping a false promise, so the screen now says what really happens.
+     *
+     * The entry stays in the fixture, because the legacy really said it. The assertion in the modal test pins that
+     * we say otherwise ON PURPOSE - so restoring the legacy's wording turns that test red instead of passing quietly.
+     */
+    private const SAID_OTHERWISE_ON_PURPOSE = ['» разом із його журналом?'];
+
     /** Shown only when there is nothing: checked in {@see self::test_the_empty_states_say_the_legacys_words()}. */
     private const EMPTY_STATES = [
         'брендів не додано', 'не задано', 'перевизначень по бренду немає',
@@ -133,11 +144,17 @@ class SupplierProfileFormTextTest extends TestCase
         $page = Livewire::actingAs($user)->test(EditStockSyncSupplier::class, ['record' => $s->getRouteKey()]);
         $page->call('save')->assertNotified('Профіль збережено.');
         $delete = TestAction::make('deleteProfile')->schemaComponent('form-actions', schema: 'content');
-        $page->mountAction($delete)->assertMountedActionModalSee('Видалити профіль «By link» разом із його журналом?')
+        $page->mountAction($delete)->assertMountedActionModalSee('Видалити профіль «By link»?')
+            ->assertDontSee('разом із його журналом')
             ->callMountedAction()->assertNotified('Профіль видалено.');
 
+        $other = array_merge(...array_map(fn ($g) => $this->fixture()[$g], ['other']));
         foreach (self::IN_A_MODAL_OR_A_NOTIFICATION as $text) {
-            $this->assertContains($text, array_merge(...array_map(fn ($g) => $this->fixture()[$g], ['other'])), 'the skip list names only texts of the fixture');
+            $this->assertContains($text, $other, 'the skip list names only texts of the fixture');
+        }
+        // P-535: and the one we say otherwise is accounted for as well - it IS the legacy's, and it is NOT on screen.
+        foreach (self::SAID_OTHERWISE_ON_PURPOSE as $text) {
+            $this->assertContains($text, $other, 'a deliberate divergence names a text the legacy really wrote');
         }
     }
 

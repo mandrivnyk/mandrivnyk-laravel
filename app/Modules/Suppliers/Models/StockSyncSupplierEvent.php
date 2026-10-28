@@ -21,6 +21,9 @@ class StockSyncSupplierEvent extends Model
 
     public const ERASED = 'erased';
 
+    /** P-535: the profile itself was deleted. The line outlives it: `profile_code` is text, not a foreign key. */
+    public const DELETED = 'deleted';
+
     /** What stands in the "who" cell when nobody was logged in. */
     public const SHELL_ACTOR = 'з оболонки сервера';
 

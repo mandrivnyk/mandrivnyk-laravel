@@ -41,6 +41,7 @@ final class StockSyncSupplierEventsSource implements JournalSource
         return [
             StockSyncSupplierEvent::REPLACED => 'Доступи замінено',
             StockSyncSupplierEvent::ERASED => 'Доступи стерто',
+            StockSyncSupplierEvent::DELETED => 'Профіль видалено',
         ];
     }
 

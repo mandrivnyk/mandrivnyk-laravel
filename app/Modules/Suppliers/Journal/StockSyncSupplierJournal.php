@@ -47,6 +47,51 @@ final class StockSyncSupplierJournal
     }
 
     /**
+     * P-535: the profile is gone. Like {@see replaced()}, it cannot be handed a value: only keys of {@see FIELDS},
+     * which {@see held()} derives from the record and returns as names alone.
+     *
+     * @param  list<string>  $held  keys of {@see FIELDS} that the profile still held
+     */
+    public static function deleted(?User $actor, string $profileCode, array $held): void
+    {
+        $names = [];
+        foreach (self::FIELDS as $key => $name) {
+            if (in_array($key, $held, true)) {
+                $names[] = $name;
+            }
+        }
+        $tail = $names === [] ? 'доступів у ньому не було' : 'у ньому були: '.implode(', ', $names);
+
+        self::write($actor, StockSyncSupplierEvent::DELETED, $profileCode, "Профіль «{$profileCode}» видалено; {$tail}");
+    }
+
+    /**
+     * Which credential fields a profile holds. Only the answer (keys) leaves this method, never the values tested.
+     *
+     * @return list<string>
+     */
+    public static function held(StockSyncSupplier $record): array
+    {
+        $held = [];
+        if ((string) $record->auth_login !== '') {
+            $held[] = 'login';
+        }
+        if ($record->auth_password !== null && (string) $record->auth_password !== '') {
+            $held[] = 'password';
+        }
+        if ((string) $record->auth_url !== '') {
+            $held[] = 'url';
+        }
+        // The stored value, not sanitizeAuthExtra(): that one fills in defaults ('login', 'password') nobody typed.
+        $stored = is_array($record->auth_extra) ? $record->auth_extra : [];
+        if (array_filter(array_intersect_key($stored, array_flip(SupplierProfileForm::VISIBLE_EXTRA)), fn ($v) => trim((string) $v) !== '') !== []) {
+            $held[] = 'extra';
+        }
+
+        return $held;
+    }
+
+    /**
      * Which fields a save touched. Compares the record after the save with what it was before; only the answer
      * (names) leaves this method, never the values compared.
      *
