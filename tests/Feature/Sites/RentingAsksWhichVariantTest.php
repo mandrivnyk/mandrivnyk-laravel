@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Sites;
 
+use App\Modules\Orders\Enums\OrderItemVariantRole;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Models\CatalogueProduct;
@@ -181,5 +182,7 @@ class RentingAsksWhichVariantTest extends TestCase
         $this->assertCount(2, $items);
         $this->assertSame($chosen->id, $items[0]->catalogue_product_variant_id, 'the chosen variant reached the request');
         $this->assertNull($items[1]->catalogue_product_variant_id, 'and a line with no choice carries the null it always had');
+        $this->assertSame(OrderItemVariantRole::Wish, $items[0]->variant_role, 'P-542: a NEW variant chosen on a rental line is the visitor\'s wish');
+        $this->assertNull($items[1]->variant_role, 'and a line without a variant has no role');
     }
 }

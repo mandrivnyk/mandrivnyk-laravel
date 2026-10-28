@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Etl;
 
+use App\Modules\Rental\Enums\VariantCondition;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -27,7 +28,7 @@ final class OrderLineCatalogueLink
 {
     /**
      * @param  array<int, int>  $productByLegacy  legacy product id => our product id
-     * @param  array<int, array{id: int, product: int}>  $variantByLegacy  legacy sku id => our variant id and its product id
+     * @param  array<int, array{id: int, product: int, condition?: string}>  $variantByLegacy  legacy sku id => our variant id, its product id and its condition
      */
     public function __construct(private readonly array $productByLegacy, private readonly array $variantByLegacy) {}
 
@@ -38,10 +39,21 @@ final class OrderLineCatalogueLink
             ->map(fn ($id) => (int) $id)->all();
         // aliases: both tables have `legacy_id` (CLAUDE.md, PDO collapses same-named columns)
         $variants = DB::table('catalogue_product_variants')->whereNotNull('legacy_id')
-            ->select('id', 'legacy_id as variant_legacy_id', 'catalogue_product_id')->get()
-            ->mapWithKeys(fn ($v) => [(int) $v->variant_legacy_id => ['id' => (int) $v->id, 'product' => (int) $v->catalogue_product_id]])->all();
+            ->select('id', 'legacy_id as variant_legacy_id', 'catalogue_product_id', 'condition')->get()
+            ->mapWithKeys(fn ($v) => [(int) $v->variant_legacy_id => ['id' => (int) $v->id, 'product' => (int) $v->catalogue_product_id, 'condition' => (string) $v->condition]])->all();
 
         return new self($products, $variants);
+    }
+
+    /**
+     * The condition of the variant a line is bound to, or null when it is bound to none (P-542: the role of the link).
+     */
+    public function conditionOf(object $item): ?VariantCondition
+    {
+        $keys = $this->keys($item);
+        $condition = $keys['variant'] === null ? null : ($this->variantByLegacy[(int) $item->sku_id]['condition'] ?? null);
+
+        return $condition === null ? null : VariantCondition::from($condition);
     }
 
     /** @return array{product: ?int, variant: ?int} */

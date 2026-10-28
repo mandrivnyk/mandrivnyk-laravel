@@ -10,6 +10,7 @@ use App\Modules\Orders\Actions\PlaceSiteRequest;
 use App\Modules\Orders\Enums\DeliveryMethod;
 use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderItemKind;
+use App\Modules\Orders\Enums\OrderItemVariantRole;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Filament\OrderCardPresenter;
 use App\Modules\Orders\Filament\Resources\Orders\OrderResource;
@@ -181,6 +182,7 @@ class BuyUsedTest extends TestCase
         $item = $items[0];
         $this->assertSame(OrderItemKind::Sale, $item->kind);
         $this->assertSame($this->usedId('bu-tent'), (int) $item->catalogue_product_variant_id);
+        $this->assertSame(OrderItemVariantRole::Piece, $item->variant_role, 'P-542: a used piece bought is the piece itself');
         $this->assertSame(3700.0, (float) $item->unit_price);
         $this->assertSame(1.0, (float) $item->quantity);
         $this->assertSame(3700.0, (float) $item->total_price);
@@ -256,7 +258,7 @@ class BuyUsedTest extends TestCase
         $productId = CatalogueProductVariant::find($this->usedId('bu-tent'))->catalogue_product_id;
         CatalogueProduct::query()->whereKey($productId)->update(['tracks_units' => true]);
         $unit = FleetUnit::create([
-            'catalogue_product_id' => $productId, 'inventory_no' => 'BU-1', 'size' => null,
+            'catalogue_product_id' => $productId, 'inventory_no' => 'BU-1',
             'condition_note' => null, 'current_location_id' => $this->depot->id, 'status' => 'ready', 'acquired_at' => '2024-05-01',
         ]);
         $before = [FleetUnit::count(), $unit->fresh()->status->value, DB::table('fleet_unit_events')->count(), DB::table('occupancies')->count()];

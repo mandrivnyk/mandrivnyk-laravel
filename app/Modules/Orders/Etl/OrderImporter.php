@@ -8,6 +8,7 @@ use App\Modules\Legacy\Etl\VanishedFromSource;
 use App\Modules\Orders\Enums\DeliveryMethod;
 use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderItemKind;
+use App\Modules\Orders\Enums\OrderItemVariantRole;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
@@ -168,6 +169,9 @@ class OrderImporter
                         'order_id' => $order->id,
                         'catalogue_product_id' => $keys['product'],
                         'catalogue_product_variant_id' => $keys['variant'],
+                        'variant_role' => ($condition = $link->conditionOf($item)) === null
+                            ? null
+                            : OrderItemVariantRole::for($item->rental_id !== null ? OrderItemKind::Rental : OrderItemKind::Sale, $condition),
                         'rental_booking_id' => $bookingId,
                         'kind' => $item->rental_id !== null ? OrderItemKind::Rental : OrderItemKind::Sale,
                         'name_snapshot' => $item->name,

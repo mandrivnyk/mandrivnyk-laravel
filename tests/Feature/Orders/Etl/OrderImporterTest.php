@@ -5,6 +5,7 @@ namespace Tests\Feature\Orders\Etl;
 use App\Modules\Customers\Enums\ClientSource;
 use App\Modules\Customers\Models\Client;
 use App\Modules\Customers\Models\ClientLegacyLink;
+use App\Modules\Orders\Enums\OrderItemVariantRole;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Etl\OrderImporter;
 use App\Modules\Orders\Etl\OrdersImportBlocked;
@@ -263,6 +264,28 @@ class OrderImporterTest extends TestCase
         $sale = OrderItem::where('legacy_id', 1401)->first();
         $this->assertSame(CatalogueProduct::where('legacy_id', 11)->value('id'), $sale->catalogue_product_id);
         $this->assertSame(CatalogueProductVariant::where('legacy_id', 110)->value('id'), $sale->catalogue_product_variant_id);
+    }
+
+    /**
+     * P-542: the import writes what the link means. The fixture's variants are NEW and one is made USED here: a rental on a
+     * new variant is a wish, a rental on a used one is the piece (the 3 611 of the real history), a sale is the piece, and
+     * a line bound to nothing has no role. A second run changes nothing.
+     */
+    public function test_the_import_says_what_each_link_means(): void
+    {
+        CatalogueProductVariant::where('legacy_id', 110)->update(['condition' => 'used']);
+        $source = $this->source()->addSaleItem(1403, 3, 10, 100, price: '100.0000')->addRentalItem(1404, 1, 9404, 10, 999);
+        $this->run_($source);
+
+        $role = fn (int $legacy) => OrderItem::where('legacy_id', $legacy)->first()->variant_role;
+        $this->assertSame(OrderItemVariantRole::Wish, $role(1001), 'rental on a new variant');
+        $this->assertSame(OrderItemVariantRole::Piece, $role(1002), 'rental on a used variant');
+        $this->assertSame(OrderItemVariantRole::Piece, $role(1403), 'sale of a new variant');
+        $this->assertSame(OrderItemVariantRole::Piece, $role(1005), 'sale of a used variant');
+        $this->assertNull($role(1404), 'a line bound to no variant has no role');
+
+        $second = $this->run_($source);
+        $this->assertSame(0, $second->itemsUpdated);
     }
 
     /** P-472: a sku we do not have binds nothing, whatever `product_id` says. */

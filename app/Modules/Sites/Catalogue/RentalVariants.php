@@ -49,7 +49,10 @@ class RentalVariants
         $byLabel = [];
         foreach ($product->variants as $variant) {
             if ($variant->condition !== VariantCondition::New) {
-                continue; // P-447: a used piece is bought, not rented, and it is one piece
+                // P-542: NOT "a used piece is bought, not rented" (P-447) - the history says the opposite: measured on dev
+                // 2026-10-28, 3 611 of the 3 805 rental lines point at a USED variant and 8 at a new one. The real reason is
+                // that a used row is the piece itself and knows no colour: 169 of the 182 products with used rows have exactly one.
+                continue;
             }
             $label = VariantsBlockPresenter::variantColumnLabel($variant, $locale);
             if ($label === null || trim($label) === '' || isset($byLabel[$label])) {

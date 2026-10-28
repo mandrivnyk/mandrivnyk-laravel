@@ -7,6 +7,7 @@ use App\Modules\Orders\Actions\DeliveryCorrection;
 use App\Modules\Orders\Actions\PlaceSiteRequest;
 use App\Modules\Orders\Enums\DeliveryMethod;
 use App\Modules\Orders\Enums\OrderItemKind;
+use App\Modules\Orders\Enums\OrderItemVariantRole;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Orders\Sale\NewForSale;
@@ -257,6 +258,7 @@ class BuyNewTest extends TestCase
         $item = OrderItem::query()->where('order_id', $order->id)->firstOrFail();
         $this->assertSame(OrderItemKind::Sale, $item->kind);
         $this->assertSame($red, (int) $item->catalogue_product_variant_id);
+        $this->assertSame(OrderItemVariantRole::Piece, $item->variant_role, 'P-542: a new variant SOLD is the thing itself, not a wish');
         $this->assertSame(9400.0, (float) $item->unit_price);
         $this->assertSame(1.0, (float) $item->quantity);
         $this->assertSame(9400.0, (float) $order->total_amount);

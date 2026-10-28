@@ -88,7 +88,7 @@ Shop-Script `new → processing → paid → shipped → completed`, і прок
 ### `order_items`
 
 `id`, `order_id` (**справжній `FK`**), `catalogue_product_id`, `catalogue_product_variant_id`,
-`rental_booking_id` (nullable), `kind`, `name_snapshot`, `unit_price`, `quantity`,
+`variant_role` (nullable), `rental_booking_id` (nullable), `kind`, `name_snapshot`, `unit_price`, `quantity`,
 `total_price`, `legacy_id`.
 
 - **`kind`** — `varchar(16)`: `rental` або `sale`. Пряме продовження `ADR 0024`: товар сайту
@@ -111,6 +111,12 @@ Shop-Script `new → processing → paid → shipped → completed`, і прок
 - **`name_snapshot`** — назва на момент замовлення. Легасі зберігає знімок (`snapshot` у
   `shop_prokat_order_items`) не з обережності, а тому, що назва товару змінюється, а
   надрукований документ — ні.
+- **`variant_role`** (`P-542`) — `varchar(16)`, що означає `catalogue_product_variant_id` у цьому рядку: `wish`
+  (орендний рядок на НОВИЙ варіант — побажання клієнта, яке менеджер підтверджує телефоном, `ADR 0010`),
+  `piece` (посилання називає саму річ: вживаний рядок, або будь-який варіант у рядку продажу), порожнє — коли
+  варіанта немає. Зберігається, а не виводиться з `condition` під час читання, щоб зміна `condition` не
+  переписала сенс старих рядків. Зміряно на dev 2026-10-28: 3 960 рядків — 3 656 на вживаному варіанті,
+  16 на новому (8 оренд і 8 продажів), 288 без варіанта; тобто `wish` 8, `piece` 3 664, порожніх 288.
 - Колонки `size` немає (`P-540`): її додала `P-518` під вибір розміру з парку, а `P-538` замінила вибір посиланням на
   варіант, і заповнювати поле стало нічому. Вибір клієнта — це `catalogue_product_variant_id`.
 - **`quantity`** — `decimal(15,3)`, як у легасі: прокат рахує штуки, але поле історично дробове,

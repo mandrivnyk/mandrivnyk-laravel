@@ -9,6 +9,7 @@ use App\Modules\Customers\Models\Client;
 use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderItemKind;
+use App\Modules\Orders\Enums\OrderItemVariantRole;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
@@ -169,6 +170,8 @@ final class CreateOrder
                     // P-494: the variant the visitor chose on the page, when the product had a choice to make.
                     // A line without one (a manager's line, an old cart) keeps the null it always had.
                     'catalogue_product_variant_id' => ($line['variant'] ?? null)?->id,
+                    // P-542: what that link means - a wish for a new variant, or the very piece (a used row).
+                    'variant_role' => isset($line['variant']) ? OrderItemVariantRole::for(OrderItemKind::Rental, $line['variant']->condition) : null,
                     'rental_booking_id' => $booking->id,
                     'kind' => OrderItemKind::Rental,
                     'name_snapshot' => OrderLineParser::nameSnapshot($line['product'], $locale),
@@ -201,6 +204,7 @@ final class CreateOrder
                         'order_id' => $order->id,
                         'catalogue_product_id' => $variant->catalogue_product_id,
                         'catalogue_product_variant_id' => $variant->id,
+                        'variant_role' => OrderItemVariantRole::for(OrderItemKind::Sale, $variant->condition),
                         'rental_booking_id' => null,
                         'kind' => OrderItemKind::Sale,
                         'name_snapshot' => $name,
@@ -220,6 +224,7 @@ final class CreateOrder
                         'order_id' => $order->id,
                         'catalogue_product_id' => $variant->catalogue_product_id,
                         'catalogue_product_variant_id' => $variant->id,
+                        'variant_role' => OrderItemVariantRole::for(OrderItemKind::Sale, $variant->condition),
                         'rental_booking_id' => null,
                         'kind' => OrderItemKind::Sale,
                         'name_snapshot' => $name,

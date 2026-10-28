@@ -39,6 +39,9 @@ class CatalogueVariantMigrationRollbackTest extends TestCase
     use RollsBackMigrationFiles;
 
     private const MIGRATIONS = [
+        // P-544: drops `fleet_units.size` again, and the next line's migration adds its column AFTER `size`.
+        // Its `down()` puts the column back, so it goes down first or that one fails with «Unknown column 'size'».
+        '2026_10_28_000005_drop_size_from_fleet_units',
         // P-538: `fleet_units` points at `catalogue_product_variants`, so the column goes before the table does.
         '2026_10_28_000002_add_variant_to_fleet_units',
         '2026_09_25_000001_create_suppliers_table',
@@ -51,6 +54,8 @@ class CatalogueVariantMigrationRollbackTest extends TestCase
         '2026_09_27_000010_create_catalogue_attribute_values_table',
         '2026_09_27_000015_make_catalogue_variant_image_key_composite',
         '2026_09_28_000001_add_main_variant_id_to_catalogue_products_table',
+        // P-542: adds `variant_role` to `order_items`, so it goes down before the table does.
+        '2026_10_28_000004_add_variant_role_to_order_items',
         // P-540: drops `size` from `order_items` again. It goes down FIRST of the two, because its
         // `down()` puts the column back and the next line's `down()` is what drops it; without this
         // line that one fails with "Can't DROP COLUMN `size`".
