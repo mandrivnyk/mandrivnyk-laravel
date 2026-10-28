@@ -327,7 +327,7 @@ class FleetUnitResource extends SentenceCaseResource
                     ->label('На руках')
                     ->formatStateUsing(fn ($state): string => $state ? 'так, ще не оглянута' : 'ні'),
                 TextColumn::make('acquired_at')
-                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->toggleable()
                     ->label('Придбано')
                     ->date(),
             ])
