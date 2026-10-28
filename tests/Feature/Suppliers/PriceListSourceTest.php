@@ -282,6 +282,13 @@ class PriceListSourceTest extends TestCase
             PriceListFetcher::safeUrl('https://dealer:secret@supplier.test/dealer/stock.xlsx?token=abc123'),
             'the userinfo and the query are both dropped: a token lives in the query',
         );
+        // P-532: the port stays. It is not a secret, and without it the message names another address:
+        // tramp answers on :8080, and a 405 printed without it sent the owner looking at the wrong door.
+        $this->assertSame(
+            'https://24.ecomm.plus:8080/TrampOpt/price.yml',
+            PriceListFetcher::safeUrl('https://dealer:secret@24.ecomm.plus:8080/TrampOpt/price.yml?token=abc123'),
+            'the port is part of the address that was called',
+        );
         $this->assertSame('(адреса не розібрана)', PriceListFetcher::safeUrl('not a url at all'));
     }
 

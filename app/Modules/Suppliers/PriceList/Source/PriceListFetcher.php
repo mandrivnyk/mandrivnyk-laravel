@@ -298,9 +298,14 @@ class PriceListFetcher
     }
 
     /**
-     * A url fit to be printed: the scheme, the host and the path, and nothing else. The userinfo
-     * («https://login:password@…») and the query (where a token lives) are dropped - a message, a log
-     * and a report must never carry a third party's credential (CLAUDE.md).
+     * A url fit to be printed: the scheme, the host, the PORT and the path, and nothing else. The
+     * userinfo («https://login:password@…») and the query (where a token lives) are dropped - a message,
+     * a log and a report must never carry a third party's credential (CLAUDE.md).
+     *
+     * P-532: the port is kept, and that is not a loosening. A port is not a secret, and without it the
+     * message names an address we did not call: on 28.10 a 405 from tramp was printed against
+     * «https://24.ecomm.plus/…» while the request had gone to «…:8080/…», and the owner spent the time
+     * on the wrong address. A message that misnames what it did is worse than no message.
      */
     public static function safeUrl(string $url): string
     {
@@ -309,7 +314,9 @@ class PriceListFetcher
             return '(адреса не розібрана)';
         }
 
-        return ($parts['scheme'] ?? 'http').'://'.$parts['host'].($parts['path'] ?? '');
+        return ($parts['scheme'] ?? 'http').'://'.$parts['host']
+            .(isset($parts['port']) ? ':'.$parts['port'] : '')
+            .($parts['path'] ?? '');
     }
 
     /**
