@@ -8,6 +8,7 @@ use App\Modules\Rental\Models\RentalTariff;
 use Laravel\Dusk\Browser;
 use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\DuskTestCase;
+use Tests\Feature\Sites\OneListOfWhatIsForSaleTest;
 
 /**
  * P-536: the owner pressed «Взяти в оренду» with «Повернути» empty and landed in an empty cart.
@@ -18,7 +19,7 @@ use Tests\DuskTestCase;
  * stays where it is, that the message appears beside the empty field, and that the cursor goes there.
  *
  * What is NOT here, on purpose: the server's refusal and the cart's sentence. That path has no script in it and
- * is held by {@see \Tests\Feature\Sites\OneListOfWhatIsForSaleTest}; this card does not touch it.
+ * is held by {@see OneListOfWhatIsForSaleTest}; this card does not touch it.
  */
 class WithoutAReturnDateYouStayTest extends DuskTestCase
 {
