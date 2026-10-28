@@ -15,6 +15,7 @@ use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Orders\Numbering\OrderNumber;
 use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
+use App\Modules\Rental\Fleet\FreeByVariant;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\RentalShopSetting;
 use Carbon\CarbonInterface;
@@ -773,6 +774,29 @@ final class OrderCardPresenter
             'deposit_state' => $state($depositKnown->count(), $items->count()),
             'deposit_missing' => $items->count() - $depositKnown->count(),
         ];
+    }
+
+    /**
+     * P-543: the visitor's wish on a rental line and what is left for the dates. The wish is read off the line's
+     * ROLE (P-542), never off the variant's condition; a line that is not a wish (a migrated one, a sale) says
+     * nothing, so an order whose visitor chose nothing shows nothing.
+     *
+     * @return array{label: string, left: ?string}|null `left` is null when the line has no booking to take dates from
+     */
+    public static function wish(OrderItem $item): ?array
+    {
+        $finder = app(FreeByVariant::class);
+        $label = $finder->wishLabel($item);
+        if ($label === null) {
+            return null;
+        }
+
+        $booking = $item->rentalBooking;
+        $left = $booking === null || $item->catalogue_product_id === null
+            ? null
+            : FreeByVariant::sentence($finder->left($item->catalogue_product_id, $booking->date_from, $booking->date_to, $booking->pickup_location_id));
+
+        return ['label' => $label, 'left' => $left];
     }
 
     /**

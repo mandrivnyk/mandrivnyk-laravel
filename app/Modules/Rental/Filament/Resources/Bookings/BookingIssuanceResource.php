@@ -4,7 +4,9 @@ namespace App\Modules\Rental\Filament\Resources\Bookings;
 
 use App\Filament\Resources\SentenceCaseResource;
 use App\Modules\Orders\Actions\OrderEditRefused;
+use App\Modules\Orders\Enums\OrderItemVariantRole;
 use App\Modules\Orders\Filament\OrderFormPresenter;
+use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Orders\Numbering\OrderNumber;
 use App\Modules\Rental\Actions\AnswerReplacement;
 use App\Modules\Rental\Actions\CancelBooking;
@@ -33,6 +35,7 @@ use App\Modules\Rental\Exceptions\TransitRefused;
 use App\Modules\Rental\Exceptions\UnitNotPinnable;
 use App\Modules\Rental\Filament\Resources\Bookings\Pages\ListBookingIssuance;
 use App\Modules\Rental\Filament\Resources\FleetUnits\FleetUnitResource;
+use App\Modules\Rental\Fleet\FreeByVariant;
 use App\Modules\Rental\Fleet\Overdue;
 use App\Modules\Rental\Fleet\PinReasons;
 use App\Modules\Rental\Fleet\UnitAvailability;
@@ -141,6 +144,18 @@ class BookingIssuanceResource extends SentenceCaseResource
         return "Вільних одиниць на {$period}: {$free} з {$all}.";
     }
 
+    /** P-543: the visitor's wish on the order line this booking belongs to; empty when the line was no wish. */
+    public static function wishText(RentalBooking $booking): string
+    {
+        $item = OrderItem::query()->with('variant.translations')
+            ->where('rental_booking_id', $booking->getKey())
+            ->where('variant_role', OrderItemVariantRole::Wish->value)
+            ->first();
+        $label = $item === null ? null : app(FreeByVariant::class)->wishLabel($item);
+
+        return $label === null ? '' : "Побажання клієнта: {$label}.";
+    }
+
     public static function issueAction(): Action
     {
         return Action::make('issue')
@@ -152,9 +167,13 @@ class BookingIssuanceResource extends SentenceCaseResource
             ->schema(function (RentalBooking $record): array {
                 $free = app(UnitAvailability::class)->freeFor($record->catalogue_product_id, $record->date_from, $record->date_to, $record->pickup_location_id);
                 $all = FleetUnit::query()->where('catalogue_product_id', $record->catalogue_product_id)->orderBy('inventory_no')->get();
+                $wish = static::wishText($record);
 
                 return [
                     Text::make(static::freeUnitsText($record, $free->count(), $all->count())),
+                    Text::make($wish)->visible($wish !== ''),
+                    Text::make(FreeByVariant::sentence(app(FreeByVariant::class)->left($record->catalogue_product_id, $record->date_from, $record->date_to, $record->pickup_location_id)))
+                        ->visible($all->isNotEmpty()),
                     Select::make('unit_id')
                         ->label('Вільна одиниця')
                         ->options($free->mapWithKeys(fn (FleetUnit $u) => [$u->id => static::unitLabel($u)])->all())

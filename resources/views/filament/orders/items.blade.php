@@ -112,6 +112,15 @@
                                                         <span class="fi-orders-current-label">Актуальна назва:</span> {{ $current }}
                                                     </div>
                                                 @endif
+                                                {{-- P-543: the visitor's wish (the line's role, not the variant's state) and what is left for the dates; nothing for a line that was no wish. --}}
+                                                @if (($wish = P::wish($item)) !== null)
+                                                    <div class="fi-orders-current" data-order-wish>
+                                                        <span class="fi-orders-current-label">Побажання клієнта:</span> {{ $wish['label'] }}
+                                                        @if ($wish['left'] !== null)
+                                                            <div class="fi-orders-muted" data-order-wish-left>{{ $wish['left'] }}</div>
+                                                        @endif
+                                                    </div>
+                                                @endif
                                             </td>
                                             @break
                                         @case('quantity')

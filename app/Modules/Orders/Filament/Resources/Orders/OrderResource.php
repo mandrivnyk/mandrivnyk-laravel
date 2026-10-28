@@ -181,6 +181,7 @@ class OrderResource extends SentenceCaseResource
             'customer' => fn ($query) => $query->withCount('orders'),
             'items' => fn ($query) => $query->orderBy('id'),
             'items.rentalBooking',
+            'items.variant.translations',
             'items.product.translations',
             'items.product.images',
             'events' => fn ($query) => $query->orderBy('occurred_at')->orderBy('id'),
