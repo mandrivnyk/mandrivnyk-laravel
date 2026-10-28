@@ -586,6 +586,7 @@
 | P-529 | [Тест не пише у робоче дерево](P-529-the-daily-report-turns-up-mid-gate.md) | porter | review |
 | P-530 | [Перевірка джерела відповідає вголос](P-530-the-source-check-answers-out-loud.md) | porter | todo |
 | P-531 | [Назви методів не їдуть у розмітці](P-531-the-method-names-wait-to-be-opened.md) | porter | review |
+| P-532 | [Порт лишається в надрукованій адресі](P-532-a-printed-url-keeps-its-port.md) | porter | review |
 
 ## Порядок роботи
 
