@@ -24,15 +24,20 @@ class DocsDayCommand extends Command
         {--backfill : write a file for every day with commits that has none}
         {--index : (re)write docs/daily/README.md}
         {--runs= : the exported run journal; storage/app/test-runs.tsv by default}
-        {--out= : where the reports live; docs/daily by default}';
+        {--root= : the repository to read; the running application by default (P-529: a test must be able to point elsewhere)}
+        {--out= : where the reports live; docs/daily by default, relative to --root unless it starts with /}';
 
     protected $description = 'Денний звіт: зміряний скелет за день, відновлення минулих днів і покажчик';
 
     public function handle(): int
     {
-        $root = base_path();
+        // P-529: --root exists because without it this command ALWAYS wrote into the application's own
+        // docs/daily - including from a test, which is how `docs/daily/2026-10-28.md` turned up in the
+        // working tree in the middle of a gate run and made `tools/verify.sh` red on a tree that moved.
+        $root = rtrim((string) ($this->option('root') ?: base_path()), '/');
         $runs = $this->option('runs') ?: null;
-        $directory = $root.'/'.($this->option('out') ?: DailyReport::DIRECTORY);
+        $out = (string) ($this->option('out') ?: DailyReport::DIRECTORY);
+        $directory = str_starts_with($out, '/') ? $out : $root.'/'.$out;
 
         if ($this->option('backfill')) {
             $this->backfill($root, $directory, $runs);

@@ -139,23 +139,26 @@ class DailyReportTest extends TestCase
     public function test_the_backfill_writes_days_with_commits_and_never_touches_a_file_that_exists(): void
     {
         $root = $this->repository([
-            ['2026-09-20', 'app/A.php', 'feat(a): one'],
-            ['2026-09-21', 'docs/b.md', 'docs(b): two'],
+            // Days the real repository cannot have a report for: this test now asserts that the
+            // backfill wrote NOWHERE ELSE, and a date of our own history would make that assertion lie.
+            ['2019-03-01', 'app/A.php', 'feat(a): one'],
+            ['2019-03-02', 'docs/b.md', 'docs(b): two'],
         ]);
         $out = $root.'/docs/daily';
         mkdir($out, 0o775, true);
-        file_put_contents($out.'/2026-09-20.md', 'written by hand');
+        file_put_contents($out.'/2019-03-01.md', 'written by hand');
 
-        Artisan::call('docs:day', ['--backfill' => true, '--out' => 'docs/daily', '--runs' => $this->dir.'/none.tsv']);
+        // P-529: --root. Without it this call backfilled the APPLICATION'S docs/daily - a test writing into
+        // the working tree, which is what made the gate red on 28.10. Now the backfill really runs here, so
+        // the second day is written by the command itself instead of by hand.
+        Artisan::call('docs:day', [
+            '--backfill' => true, '--root' => $root, '--out' => 'docs/daily', '--runs' => $this->dir.'/none.tsv',
+        ]);
 
-        // The command works against base_path(); point it at our repository instead by running the
-        // instrument directly for the second day, which is what --backfill does for each day.
-        $data = DailyReport::of('2026-09-21', $root, null, $root.'/DATES.tsv');
-        file_put_contents($out.'/2026-09-21.md', DailyReport::skeleton($data));
-
-        $this->assertSame('written by hand', file_get_contents($out.'/2026-09-20.md'), 'an existing report is never overwritten');
-        $this->assertStringContainsString('21 вересня 2026', file_get_contents($out.'/2026-09-21.md'));
-        $this->assertSame(['2026-09-20', '2026-09-21'], DailyReport::daysWithCommits($root));
+        $this->assertFileDoesNotExist(base_path('docs/daily/2019-03-02.md'), 'the backfill wrote inside --root and nowhere else');
+        $this->assertSame('written by hand', file_get_contents($out.'/2019-03-01.md'), 'an existing report is never overwritten');
+        $this->assertStringContainsString('2 березня 2019', file_get_contents($out.'/2019-03-02.md'));
+        $this->assertSame(['2019-03-01', '2019-03-02'], DailyReport::daysWithCommits($root));
     }
 
     public function test_a_day_without_commits_gets_no_file(): void
