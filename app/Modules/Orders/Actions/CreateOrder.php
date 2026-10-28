@@ -169,7 +169,6 @@ final class CreateOrder
                     // P-494: the variant the visitor chose on the page, when the product had a choice to make.
                     // A line without one (a manager's line, an old cart) keeps the null it always had.
                     'catalogue_product_variant_id' => ($line['variant'] ?? null)?->id,
-                    'size' => $line['size'] ?? null,
                     'rental_booking_id' => $booking->id,
                     'kind' => OrderItemKind::Rental,
                     'name_snapshot' => OrderLineParser::nameSnapshot($line['product'], $locale),

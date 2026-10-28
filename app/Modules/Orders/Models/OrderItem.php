@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** docs/architecture/order-schema.md, "order_items" (P-50). */
 #[Fillable([
-    'order_id', 'catalogue_product_id', 'catalogue_product_variant_id', 'size', 'rental_booking_id',
+    'order_id', 'catalogue_product_id', 'catalogue_product_variant_id', 'rental_booking_id',
     'kind', 'name_snapshot', 'unit_price', 'quantity', 'total_price', 'legacy_id',
 ])]
 class OrderItem extends Model

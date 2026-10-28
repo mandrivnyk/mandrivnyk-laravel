@@ -83,11 +83,7 @@ final class CartPage
                 // P-494: the variant the visitor chose, and its label by the ONE assembler (P-40). A line
                 // stored before that card has no variant and simply shows no label.
                 'variant' => $line['variant'] ?? null,
-                'size' => $line['size'] ?? null,
-                // P-518: a size picked from the park is written in the same words the page's option used.
-                'variantLabel' => isset($line['size'])
-                    ? RentalVariants::sizeLabel($line['size'], $this->locale)
-                    : RentalVariants::label($line['variant'] ?? null, $this->locale),
+                'variantLabel' => RentalVariants::label($line['variant'] ?? null, $this->locale),
                 'pickup' => ShopTime::span($line['from'], $line['from']),
                 'return' => ShopTime::span($line['to'], $line['to']),
                 'days' => $quote->billedDays,

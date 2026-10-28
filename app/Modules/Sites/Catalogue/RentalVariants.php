@@ -28,8 +28,8 @@ use App\Modules\Rental\Models\CatalogueProductVariant;
 class RentalVariants
 {
     /**
-     * @return list<array{id: int, size: null, label: string}> empty when there is nothing to choose between; for a
-     *                                                         product read from the park (P-538) the entries are the variants of its ready units
+     * @return list<array{id: int, label: string}> empty when there is nothing to choose between; for a
+     *                                             product read from the park (P-538) the entries are the variants of its ready units
      */
     public static function choices(CatalogueProduct $product, string $locale): array
     {
@@ -40,7 +40,7 @@ class RentalVariants
             $variants = RentalChoiceSource::variants($product, $locale);
 
             return count($variants) > 1
-                ? array_map(fn (array $v): array => ['id' => $v['id'], 'size' => null, 'label' => $v['label']], $variants)
+                ? array_map(fn (array $v): array => ['id' => $v['id'], 'label' => $v['label']], $variants)
                 : [];
         }
 
@@ -55,7 +55,7 @@ class RentalVariants
             if ($label === null || trim($label) === '' || isset($byLabel[$label])) {
                 continue;
             }
-            $byLabel[$label] = ['id' => (int) $variant->id, 'size' => null, 'label' => $label];
+            $byLabel[$label] = ['id' => (int) $variant->id, 'label' => $label];
         }
 
         return count($byLabel) > 1 ? array_values($byLabel) : [];
@@ -64,11 +64,6 @@ class RentalVariants
     public static function fromPark(CatalogueProduct $product): bool
     {
         return RentalChoiceSource::of($product) === RentalChoiceSource::PARK;
-    }
-
-    public static function sizeLabel(string $size, string $locale): string
-    {
-        return __('sites.product.size_label', ['size' => $size], $locale);
     }
 
     public static function needsChoice(CatalogueProduct $product, string $locale): bool

@@ -58,7 +58,6 @@ class OrderSchemaTest extends TestCase
                 'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'deposit_custom_amount', 'deposit_custom_note', // P-149
                 'legacy_id', 'created_at', 'updated_at'],
             'order_items' => ['id', 'order_id', 'catalogue_product_id', 'catalogue_product_variant_id',
-                'size', // P-518
                 'rental_booking_id', 'kind', 'name_snapshot', 'unit_price', 'quantity', 'total_price', 'legacy_id'],
             'order_events' => ['id', 'order_id', 'type', 'actor_id', 'legacy_actor_id', 'from_status', 'to_status', 'occurred_at', 'note', 'legacy_id'],
         ];
@@ -117,7 +116,7 @@ class OrderSchemaTest extends TestCase
                 'delivery_method', 'delivery_city', 'delivery_branch_name', 'delivery_branch_address', 'delivery_address', 'number',
                 'delivery_city_ref', 'delivery_branch_ref', // P-368
                 'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'deposit_custom_amount', 'deposit_custom_note'],
-            'order_items' => ['catalogue_product_id', 'catalogue_product_variant_id', 'size', 'rental_booking_id', 'legacy_id'], // size: P-518
+            'order_items' => ['catalogue_product_id', 'catalogue_product_variant_id', 'rental_booking_id', 'legacy_id'],
             'order_events' => ['legacy_actor_id', 'actor_id', 'from_status', 'to_status', 'note', 'legacy_id'],
         ];
         foreach ($nullable as $table => $names) {

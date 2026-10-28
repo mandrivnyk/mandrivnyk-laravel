@@ -51,6 +51,10 @@ class CatalogueVariantMigrationRollbackTest extends TestCase
         '2026_09_27_000010_create_catalogue_attribute_values_table',
         '2026_09_27_000015_make_catalogue_variant_image_key_composite',
         '2026_09_28_000001_add_main_variant_id_to_catalogue_products_table',
+        // P-540: drops `size` from `order_items` again. It goes down FIRST of the two, because its
+        // `down()` puts the column back and the next line's `down()` is what drops it; without this
+        // line that one fails with "Can't DROP COLUMN `size`".
+        '2026_10_28_000003_drop_size_from_order_items',
         // P-518: adds `size` to `order_items`, so it goes down before the table does.
         '2026_10_28_000001_add_size_to_order_items',
         '2026_10_01_000004_create_order_items_table',
