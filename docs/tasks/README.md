@@ -595,6 +595,7 @@
 | P-538 | [Одиниця парку називає свій варіант](P-538-a-unit-names-its-variant.md) | porter | review |
 | P-539 | [Видно, у кого парк порожній](P-539-the-empty-park-is-visible.md) | porter | review |
 | P-540 | [Мертвий розмір із рядка замовлення](P-540-the-dead-size-of-an-order-line.md) | porter | todo |
+| P-541 | [Вибір варіанта розрізняє варіанти](P-541-the-variant-select-tells-them-apart.md) | porter | todo |
 
 ## Порядок роботи
 
