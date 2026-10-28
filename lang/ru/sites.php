@@ -195,6 +195,7 @@ return [
     ],
     'product' => [
         // P-494: the choice on the rental card - the label and the empty option that makes it a question.
+        'size_label' => 'Размер: :size',
         'choose_variant' => 'Вариант',
         'choose_variant_empty' => 'Выберите вариант',
         'guide' => 'Полезный гайд',

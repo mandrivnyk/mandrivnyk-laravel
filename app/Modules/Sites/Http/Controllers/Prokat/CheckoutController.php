@@ -166,7 +166,7 @@ class CheckoutController extends StorefrontController
                 if (in_array((string) $id, $shown, true)) {
                     // P-494: the chosen variant travels to the order, so the request carries the very thing
                     // the visitor picked instead of being guessed later (P-472).
-                    $lines[] = ['product_id' => $line['product'], 'date_from' => $line['from'], 'date_to' => $line['to'], 'quantity' => $line['quantity'], 'variant_id' => $line['variant'] ?? null];
+                    $lines[] = ['product_id' => $line['product'], 'date_from' => $line['from'], 'date_to' => $line['to'], 'quantity' => $line['quantity'], 'variant_id' => $line['variant'] ?? null, 'size' => $line['size'] ?? null];
                 }
             }
 

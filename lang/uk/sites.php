@@ -200,6 +200,7 @@ return [
     ],
     'product' => [
         // P-494: the choice on the rental card - the label and the empty option that makes it a question.
+        'size_label' => 'Розмір: :size',
         'choose_variant' => 'Варіант',
         'choose_variant_empty' => 'Оберіть варіант',
         'guide' => 'Корисний гайд',

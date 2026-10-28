@@ -88,7 +88,7 @@ Shop-Script `new → processing → paid → shipped → completed`, і прок
 ### `order_items`
 
 `id`, `order_id` (**справжній `FK`**), `catalogue_product_id`, `catalogue_product_variant_id`,
-`rental_booking_id` (nullable), `kind`, `name_snapshot`, `unit_price`, `quantity`,
+`size` (nullable), `rental_booking_id` (nullable), `kind`, `name_snapshot`, `unit_price`, `quantity`,
 `total_price`, `legacy_id`.
 
 - **`kind`** — `varchar(16)`: `rental` або `sale`. Пряме продовження `ADR 0024`: товар сайту
@@ -111,6 +111,9 @@ Shop-Script `new → processing → paid → shipped → completed`, і прок
 - **`name_snapshot`** — назва на момент замовлення. Легасі зберігає знімок (`snapshot` у
   `shop_prokat_order_items`) не з обережності, а тому, що назва товару змінюється, а
   надрукований документ — ні.
+- **`size`** — nullable `varchar(100)` (`P-518`): розмір, який відвідувач обрав у калькуляторі прокату з
+  **парку**. Це не каталожний варіант, тож ключ варіанта його не вміщує. Порожній — для позиції без вибору
+  і для всіх позицій, поставлених до картки.
 - **`quantity`** — `decimal(15,3)`, як у легасі: прокат рахує штуки, але поле історично дробове,
   і звужувати його при перенесенні нема причини.
 

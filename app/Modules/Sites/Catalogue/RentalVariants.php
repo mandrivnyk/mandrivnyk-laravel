@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sites\Catalogue;
 
+use App\Modules\Rental\Catalogue\RentalChoiceSource;
 use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
 use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Models\CatalogueProduct;
@@ -27,10 +28,21 @@ use App\Modules\Rental\Models\CatalogueProductVariant;
 class RentalVariants
 {
     /**
-     * @return list<array{id: int, label: string}> empty when there is nothing to choose between
+     * @return list<array{id: int|null, size: string|null, label: string}> empty when there is nothing to choose between;
+     *                                                                     for a product read from the park (P-518) `id` is null and `size` is the value, otherwise the reverse
      */
     public static function choices(CatalogueProduct $product, string $locale): array
     {
+        // P-518: a product whose park knows sizes is offered what the park can hand over - or nothing. There is no
+        // fall to the grid below this line: that is the very mismatch the card exists to end.
+        if (self::fromPark($product)) {
+            $sizes = RentalChoiceSource::sizes($product);
+
+            return count($sizes) > 1
+                ? array_map(fn (string $size): array => ['id' => null, 'size' => $size, 'label' => self::sizeLabel($size, $locale)], $sizes)
+                : [];
+        }
+
         $product->loadMissing(['variants.translations']);
 
         $byLabel = [];
@@ -42,10 +54,36 @@ class RentalVariants
             if ($label === null || trim($label) === '' || isset($byLabel[$label])) {
                 continue;
             }
-            $byLabel[$label] = ['id' => (int) $variant->id, 'label' => $label];
+            $byLabel[$label] = ['id' => (int) $variant->id, 'size' => null, 'label' => $label];
         }
 
         return count($byLabel) > 1 ? array_values($byLabel) : [];
+    }
+
+    public static function fromPark(CatalogueProduct $product): bool
+    {
+        return RentalChoiceSource::of($product) === RentalChoiceSource::PARK;
+    }
+
+    public static function sizeLabel(string $size, string $locale): string
+    {
+        return __('sites.product.size_label', ['size' => $size], $locale);
+    }
+
+    /** P-518: the one size among the park's choices, or null; an unknown size is not a choice. */
+    public static function chosenSize(CatalogueProduct $product, string $locale, mixed $size): ?string
+    {
+        if (! is_string($size) || ! self::fromPark($product)) {
+            return null;
+        }
+        $size = RentalChoiceSource::normalize($size);
+        foreach (self::choices($product, $locale) as $choice) {
+            if ($size !== null && mb_strtolower($choice['size']) === mb_strtolower($size)) {
+                return $choice['size'];
+            }
+        }
+
+        return null;
     }
 
     public static function needsChoice(CatalogueProduct $product, string $locale): bool
@@ -56,6 +94,9 @@ class RentalVariants
     /** The one id among the choices, or null: an id of another product's variant is not a choice here. */
     public static function chosen(CatalogueProduct $product, string $locale, mixed $id): ?int
     {
+        if (self::fromPark($product)) {
+            return null; // P-518: the park's choice is a size, never a catalogue variant
+        }
         if (! is_string($id) && ! is_int($id)) {
             return null;
         }

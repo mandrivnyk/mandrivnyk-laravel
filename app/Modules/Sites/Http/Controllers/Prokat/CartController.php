@@ -118,14 +118,16 @@ class CartController extends StorefrontController
         // we refuse rather than guess, because «Колір: зелений» to someone who gets хакі costs more than
         // saying nothing (the card's own words).
         $locale = app()->getLocale();
+        // P-518: for a product the park knows sizes of, the choice is a SIZE from the park, not a catalogue variant.
+        $size = RentalVariants::chosenSize($product, $locale, $request->input('size'));
         $variant = RentalVariants::chosen($product, $locale, $request->input('variant'));
-        if ($variant === null && RentalVariants::needsChoice($product, $locale)) {
+        if ($variant === null && $size === null && RentalVariants::needsChoice($product, $locale)) {
             $request->session()->flash('cart_variant_needed', true);
 
             return $this->back($request, false);
         }
 
-        (new CartStore($request->session()))->add($product->id, $dates['from'], $dates['to'], (int) $request->input('quantity'), $variant);
+        (new CartStore($request->session()))->add($product->id, $dates['from'], $dates['to'], (int) $request->input('quantity'), $variant, $size);
 
         return $this->back($request, false);
     }

@@ -5,6 +5,7 @@ namespace App\Modules\Rental\Filament\Resources\CatalogueProducts;
 use App\Filament\Resources\SentenceCaseResource;
 use App\Modules\Rental\Catalogue\AttributesBlockPresenter;
 use App\Modules\Rental\Catalogue\CatalogueJournal;
+use App\Modules\Rental\Catalogue\RentalChoiceSource;
 use App\Modules\Rental\Catalogue\VariantPriceImpact;
 use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
 use App\Modules\Rental\Deletion\DeletionGuard;
@@ -309,6 +310,11 @@ class CatalogueProductResource extends SentenceCaseResource
                     // whatever grid it is placed in, explicitly.
                     ->columnSpanFull()
                     ->schema([
+                        // P-518: where the renter's list of sizes comes from - the park or the catalogue grid.
+                        View::make('filament.rental.catalogue.choice-source')
+                            ->viewData(fn (?CatalogueProduct $record): array => [
+                                'sentence' => $record !== null ? RentalChoiceSource::sentence($record) : '',
+                            ]),
                         View::make('filament.rental.catalogue.variants')
                             ->viewData(fn (?CatalogueProduct $record): array => [
                                 'groups' => $record !== null ? VariantsBlockPresenter::groups($record) : null,
@@ -369,7 +375,7 @@ class CatalogueProductResource extends SentenceCaseResource
             // (P-15, rule updated by P-36/ADR 0023) — without this,
             // rendering the list would issue one extra query per row
             // instead of one for the whole page.
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['translations', 'category.translations', 'variants', 'tariff']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['translations', 'category.translations', 'variants', 'tariff', 'fleetUnits']))
             // P-114: an unpublished product is a pale row. Read off the
             // record, not off the "Опублікований" column (which is
             // toggleable), and off `is_published` alone: `is_rentable` is a
@@ -386,6 +392,12 @@ class CatalogueProductResource extends SentenceCaseResource
                             fn (Builder $q) => $q->where('name', 'like', "%{$search}%")
                         ),
                     ),
+                TextColumn::make('choice_source')
+                    ->label('Розміри з')
+                    ->state(fn (CatalogueProduct $record): string => RentalChoiceSource::word($record))
+                    ->badge()
+                    ->color(fn (string $state): string => $state === 'Парк' ? 'success' : 'gray')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('slug')
                     ->label('Slug')
                     ->searchable()

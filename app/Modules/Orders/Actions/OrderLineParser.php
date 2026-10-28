@@ -51,7 +51,10 @@ final class OrderLineParser
                 ->find((int) $line['variant_id']);
         }
 
-        return ['product' => $product, 'from' => $from, 'to' => $to, 'quantity' => $quantity, 'quote' => $quote, 'variant' => $variant];
+        return ['product' => $product, 'from' => $from, 'to' => $to, 'quantity' => $quantity, 'quote' => $quote, 'variant' => $variant,
+            // P-518: the size the visitor picked from the park; kept as given (trimmed), never matched to a variant.
+            'size' => isset($line['size']) && is_string($line['size']) && trim($line['size']) !== '' ? mb_substr(trim($line['size']), 0, 100) : null,
+        ];
     }
 
     /**
