@@ -587,7 +587,7 @@
 | P-530 | [Перевірка джерела відповідає вголос](P-530-the-source-check-answers-out-loud.md) | porter | review |
 | P-531 | [Назви методів не їдуть у розмітці](P-531-the-method-names-wait-to-be-opened.md) | porter | review |
 | P-532 | [Порт лишається в надрукованій адресі](P-532-a-printed-url-keeps-its-port.md) | porter | review |
-| P-533 | [Дорожню карту переміряти](P-533-the-roadmap-is-measured-again.md) | legacy-scout | todo |
+| P-533 | [Дорожню карту переміряти](P-533-the-roadmap-is-measured-again.md) | legacy-scout | review |
 | P-534 | [Прогони на екрані](P-534-the-runs-get-a-screen.md) | porter | review |
 | P-535 | [Слід про доступи переживає профіль](P-535-the-trace-outlives-the-profile.md) | porter | review |
 | P-536 | [Без дати повернення сторінку не залишають](P-536-without-a-return-date-you-stay.md) | porter | review |
