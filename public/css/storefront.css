@@ -404,11 +404,15 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
    The deposit plate borrows the storefront's own yellow of "look at this" (#ffec64 with #e0aa27, the pagination and
    the gallery's magnifier), lightened - the same intent without a borrowed colour. No dark theme: the storefront
    has none at all. */
-.calculator { margin: 24px 0; border: 1px solid #d8e1d5; border-radius: 10px; background: #ffffff; overflow: hidden; }
+/* P-537: the gap between two neighbouring blocks belongs to the CONTAINER, not to the blocks - each of them used
+   to decide how much to leave under itself and left nothing above, so the deposit stood flush against the quantity
+   the moment a new block appeared between them (P-492, P-508). `gap` and not `* + *`: this box holds hidden
+   children (the note, the price, the offer, four hidden inputs), and only `gap` skips what is not rendered. */
+.calculator { --calculator-gap: 16px; display: flex; flex-direction: column; gap: var(--calculator-gap); margin: 24px 0; border: 1px solid #d8e1d5; border-radius: 10px; background: #ffffff; overflow: hidden; }
 .calculator__head { padding: 14px 16px; border-bottom: 1px solid #d8e1d5; background: #f7faf6; text-align: center; }
 .calculator__head h2 { margin: 0; font-size: 20px; }
 .calculator__head .calculator__subtitle { margin: 4px 0 0; color: #555555; font-size: 14px; }
-.calculator__form { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 16px 16px 0; }
+.calculator__form { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0 16px; }
 .calculator__form label { display: flex; flex-direction: column; gap: 4px; color: #333333; font-size: 14px; }
 .calculator__form input { padding: 8px 10px; border: 1px solid #cccccc; border-radius: 6px; font: inherit; }
 .calculator__dates { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
@@ -419,15 +423,15 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .calculator__step:first-child { border-radius: 6px 0 0 6px; border-right: 0; }
 .calculator__step:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
 .calculator__step:hover, .calculator__step:focus { border-color: #2e7d32; color: #2e7d32; }
-.calculator__closed, .calculator__note { margin: 10px 16px 0; color: #555555; font-size: 13px; }
-.calculator__price { margin: 16px; padding: 12px 14px; border: 1px solid #d8e1d5; border-radius: 10px; background: #f7faf6; }
+.calculator__closed, .calculator__note { margin: 0 16px; color: #555555; font-size: 13px; }
+.calculator__price { margin: 0 16px; padding: 12px 14px; border: 1px solid #d8e1d5; border-radius: 10px; background: #f7faf6; }
 .calculator__price-label { margin: 0; color: #555555; font-size: 14px; }
 .calculator__price-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin: 2px 0 0; color: #222222; font-size: 26px; font-weight: 700; }
 .calculator__days { padding: 3px 10px; border-radius: 999px; background: #e3f1df; color: #2e7d32; font-size: 13px; font-weight: 600; }
 .calculator__unit { margin: 6px 0 0; color: #555555; font-size: 14px; }
-.calculator .calculator__deposit { margin: 0 16px 16px; padding: 10px 14px; border: 1px solid #e0aa27; border-radius: 10px; background: #fffbe9; color: #5c4a14; font-size: 14px; }
-.calculator__submit { display: block; width: 100%; margin: 0 0 16px; text-align: center; }
-.calculator form[data-cart-add] { padding: 0 16px; }
+.calculator .calculator__deposit { margin: 0 16px; padding: 10px 14px; border: 1px solid #e0aa27; border-radius: 10px; background: #fffbe9; color: #5c4a14; font-size: 14px; }
+.calculator__submit { display: block; width: 100%; margin: 0; text-align: center; }
+.calculator form[data-cart-add] { display: flex; flex-direction: column; gap: var(--calculator-gap); padding: 0 16px 16px; }
 .calculator [hidden] { display: none; }
 
 @media (max-width: 520px) {
@@ -460,7 +464,7 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .cart__item, .checkout__item { min-width: 220px; }
 .cart__name, .checkout__name { font-weight: 600; }
 .cart__variant { margin: 4px 0 0; color: #2f6b3a; font-size: 14px; }
-.calculator__variant { display: block; margin: 0 16px 12px; color: #333333; font-size: 14px; }
+.calculator__variant { display: block; margin: 0; color: #333333; font-size: 14px; }
 .calculator__variant select { display: block; width: 100%; margin-top: 4px; padding: 8px 10px; font: inherit; border: 1px solid #cbd5c4; border-radius: 8px; background: #ffffff; }
 .cart__facts { margin: 6px 0 0; display: grid; grid-template-columns: max-content max-content; gap: 2px 8px; color: #555555; font-size: 13px; }
 .cart__facts dt::after { content: ':'; }
@@ -512,7 +516,7 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .checkout__summary { margin: 4px 0 14px; }
 .checkout__result { margin: 28px 0; }
 @media (max-width: 767px) { .checkout__lines { display: block; overflow-x: auto; } }
-.calculator__offer { margin: 12px 0 0; padding: 10px 12px; border: 1px solid #cccccc; background: #f7f7f7; }
+.calculator__offer { margin: 0; padding: 10px 12px; border: 1px solid #cccccc; background: #f7f7f7; }
 .calculator__offer p { margin: 4px 0 0; font-size: 14px; color: #333333; }
 
 /* P-424: the buyer's cabinet - a list of orders and one order, as stacked blocks so 375 px needs no sideways scroll. */
