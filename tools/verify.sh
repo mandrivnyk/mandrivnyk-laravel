@@ -9,9 +9,10 @@
 #   1. dates     tools/task-dates.sh > storage/app/task-dates.tsv        (~4 s, host order)
 #   2. board     artisan docs:tasks:check --dates=…                      (~1 s, no --write)
 #   3. deps      artisan deps:audit                                      (~1 s, needs the network)
-#   4. tests     tools/test-parallel.sh <prefix>                         (~2 min, quiet container)
-#   5. tree      (P-397) the tree at the end equals the tree at the start
-# A failed step does NOT stop the rest: all four run, so one red does not hide another.
+#   4. style     ./vendor/bin/pint --test                                 (~5 s, writes nothing)
+#   5. tests     tools/test-parallel.sh <prefix>                         (~2 min, quiet container)
+#   6. tree      (P-397) the tree at the end equals the tree at the start
+# A failed step does NOT stop the rest: every one of them runs, so one red does not hide another.
 # Each failure is printed as it happens, and again in the closing table. The exit code is 0
 # only when every row gave ok; otherwise 1 - `tools/verify.sh && git push origin main`.
 # The tests are NOT redefined here: this file calls tools/test-parallel.sh, never `artisan test`.
@@ -103,6 +104,10 @@ step() {
 dates_step() { tools/task-dates.sh > "$dates"; }
 board_step() { docker compose exec -T app php artisan docs:tasks:check --dates="$dates" </dev/null; }
 deps_step() { docker compose exec -T app php artisan deps:audit </dev/null; }
+# P-528: the style, under the gate by the owner decision of 28.10. `--test` CHANGES NOTHING - it only names
+# the files that are not by the rule, so the "tree" row stays green. The preset is pint own default: there is
+# no pint.json, and writing one to fit a file is a separate decision, not a step of this gate.
+style_step() { docker compose exec -T app ./vendor/bin/pint --test </dev/null; }
 
 snapshot "$snap_dir/before"
 
@@ -114,9 +119,11 @@ else
   echo "!! verify: board NOT run - the dates file was not made" >&2
 fi
 step deps deps_step
+# P-528: before the tests on purpose - seconds against two minutes, so a red style is known early.
+step style style_step
 step tests tools/test-parallel.sh "$prefix"
 
-# P-397: the fifth row.
+# P-397: the last row.
 snapshot "$snap_dir/after"
 head_before="$(sed -n 1p "$snap_dir/before")"
 head_after="$(sed -n 1p "$snap_dir/after")"
