@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Filament\Pages\Development;
 use App\Models\User;
 use App\Support\Docs\TestCorpus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -97,6 +99,14 @@ class DevelopmentTestsSectionTest extends TestCase
         return explode('</section>', explode('data-tests>', $html)[1])[0];
     }
 
+    /** P-531: the screen with ONE file opened - its method names are in the markup only then. */
+    private function opened(string $path): string
+    {
+        $this->actingAs(User::factory()->fullAccess()->create());
+
+        return Livewire::test(Development::class)->call('toggleTestFile', $path)->html();
+    }
+
     public function test_the_reader_counts_methods_by_what_phpunit_would_take_for_a_test(): void
     {
         $corpus = TestCorpus::load($this->tests);
@@ -136,10 +146,14 @@ class DevelopmentTestsSectionTest extends TestCase
         $this->assertMatchesRegularExpression('/data-test-suite="Feature".*?Feature <span[^>]*>5 методів у 2 файлах/s', $html);
         $this->assertMatchesRegularExpression('/data-test-group="Feature\/Orders".*?Orders <span[^>]*>4 методів у 1 файлах/s', $html);
         $this->assertStringContainsString('data-test-file="Feature/Orders/CartTest.php"', $html);
-        $this->assertStringContainsString('test_with_provider', $html);
-        $this->assertStringContainsString('it_is_marked_by_attribute', $html);
-        $this->assertStringNotContainsString('test_in_a_comment', $html);
-        $this->assertStringNotContainsString('test_ignored', $html);
+
+        // P-531: the names wait for the file to be opened - that is what keeps the markup under the ceiling.
+        $this->assertStringNotContainsString('test_with_provider', $html);
+        $opened = $this->opened('Feature/Orders/CartTest.php');
+        $this->assertStringContainsString('test_with_provider', $opened);
+        $this->assertStringContainsString('it_is_marked_by_attribute', $opened);
+        $this->assertStringNotContainsString('test_in_a_comment', $opened);
+        $this->assertStringNotContainsString('test_ignored', $opened);
     }
 
     public function test_every_group_is_a_details_element_and_none_is_open_by_default(): void
@@ -188,7 +202,7 @@ class DevelopmentTestsSectionTest extends TestCase
 
         $html = $this->section();
         $this->assertStringContainsString('data-test-file="Feature/Orders/FreshTest.php"', $html);
-        $this->assertStringContainsString('test_fresh_b', $html);
+        $this->assertStringContainsString('test_fresh_b', $this->opened('Feature/Orders/FreshTest.php'));
         $this->assertStringContainsString('У файлах написано <strong>10</strong> методів-тестів у 5 файлах', $html);
     }
 

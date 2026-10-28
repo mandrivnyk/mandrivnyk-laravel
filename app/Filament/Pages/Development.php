@@ -186,6 +186,31 @@ class Development extends Page
         return TestCorpus::load((string) config('development.tests_dir'));
     }
 
+    /**
+     * P-531: the files whose method names are IN the markup, by their path inside tests/.
+     *
+     * The screen lists every test method it finds, and on 28.10 that was 4 853 of them: the markup
+     * reached 1 050 924 bytes against the ceiling of one mebibyte that P-403 set and the owner
+     * refused to raise. So the names wait: a file carries its count always and its names only once
+     * someone opens it. Nothing is cached and nothing is run - the reader is the same TestCorpus.
+     *
+     * @var list<string>
+     */
+    public array $openTestFiles = [];
+
+    /** Opens a file's names, or closes them again: the summary click goes through here. */
+    public function toggleTestFile(string $path): void
+    {
+        $at = array_search($path, $this->openTestFiles, true);
+        if ($at === false) {
+            $this->openTestFiles[] = $path;
+
+            return;
+        }
+        unset($this->openTestFiles[$at]);
+        $this->openTestFiles = array_values($this->openTestFiles);
+    }
+
     /** P-231: a screen address only for a group keyed by one; "Дивитися нічого", "Інше" and a quoted name have none. */
     public function ownerCheckUrl(string $key): ?string
     {

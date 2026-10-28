@@ -20,6 +20,11 @@ use Tests\TestCase;
  * The ceiling is 1 MiB, the owner's figure, and lives here on purpose: a setting nobody reads is
  * worse than none (P-388). Do not raise it to turn this green; being red is its job.
  *
+ * 28.10, P-531: the page had crossed the ceiling - 1 050 924 bytes - and the owner chose the first way
+ * out that the message named, so the method names left the markup and wait to be opened. The same request
+ * now gives 720 938, about 69% of the ceiling. The swollen-corpus test swells in FILES for the same
+ * reason: with lazy names, many methods in few files no longer reach the markup at all.
+ *
  * Today's number (P-403, 2026-10-20): MEASURED_BYTES below, one request as a full-access user over
  * the real tests/ and docs/tasks. P-399 had measured 736 KB / 114 ms on 3 783 methods before more
  * cards merged; its rejected first variant gave 1.4 MB and does not fit under the ceiling.
@@ -39,7 +44,7 @@ class DevelopmentPageWeightTest extends TestCase
      * less, because git cannot be read from a worktree inside the container and the notice of P-373 falls back
      * to its "unknown" sentence, which is shorter than "N commits are not pushed".
      */
-    private const MEASURED_BYTES = 773644;
+    private const MEASURED_BYTES = 720938;
 
     private ?string $fixture = null;
 
@@ -83,10 +88,10 @@ class DevelopmentPageWeightTest extends TestCase
 
         if ($bytes > self::CEILING_BYTES) {
             $this->fail(sprintf(
-                'Розмітка сторінки «Розробка» %d байт (%.0f КБ) - понад стелю 1 МБ (%d). Перелік тестів став завеликий. '
-                .'Два виходи: (1) ліниве довантаження назв методів - вони не їдуть у розмітці, поки групу не розкрили; '
-                .'(2) показ лише каталогів без назв методів. Вибір за власником, не за цим тестом: стелю не піднімати й '
-                .'не виносити в налаштування, щоб зеленіло (docs/tasks/P-403).',
+                'Розмітка сторінки «Розробка» %d байт (%.0f КБ) - понад стелю 1 МБ (%d). Назви методів уже ліниві '
+                .'(P-531), тож завеликим став перелік ФАЙЛІВ. Вихід той самий механізм на крок вище: показувати '
+                .'каталоги, а файли в них - коли каталог розкрито. Вибір за власником, не за цим тестом: стелю не '
+                .'піднімати й не виносити в налаштування, щоб зеленіло (docs/tasks/P-403).',
                 $bytes, $bytes / 1024, self::CEILING_BYTES
             ));
         }
@@ -104,15 +109,17 @@ class DevelopmentPageWeightTest extends TestCase
 
     public function test_a_swollen_corpus_turns_the_guard_red_and_the_message_names_both_ways_out(): void
     {
+        // P-531: the names of the methods no longer reach the markup, so a corpus of a few files with many
+        // methods proves nothing any more. What the markup still carries, once per FILE, is its path - three
+        // times over (the attribute, the click and the name), which is why the swelling is in files now.
         $this->fixture = sys_get_temp_dir().'/dev-weight-'.bin2hex(random_bytes(6));
-        for ($f = 0; $f < 80; $f++) {
-            $dir = $this->fixture.'/Feature/Group'.$f;
+        for ($g = 0; $g < 60; $g++) {
+            $dir = $this->fixture.'/Feature/GroupNumber'.$g.'WithARatherLongName';
             mkdir($dir, 0777, true);
-            $body = "<?php\nclass W{$f}Test {\n";
-            for ($m = 0; $m < 100; $m++) {
-                $body .= '    public '."function test_a_rather_long_descriptive_method_name_number_{$f}_{$m}_that_reads_like_a_sentence() {}\n";
+            for ($f = 0; $f < 36; $f++) {
+                $name = 'W'.$g.'N'.$f.'ARatherLongDescriptiveFileNameThatReadsLikeASentenceTest';
+                file_put_contents($dir.'/'.$name.'.php', "<?php\nclass {$name} {\n    public function test_one() {}\n}\n");
             }
-            file_put_contents($dir.'/W'.$f.'Test.php', $body."}\n");
         }
         config(['development.tests_dir' => $this->fixture]);
 
@@ -123,8 +130,8 @@ class DevelopmentPageWeightTest extends TestCase
             $this->assertWithinCeiling($bytes, $ms);
             $this->fail('the guard stayed green over 1 MiB');
         } catch (AssertionFailedError $e) {
-            $this->assertStringContainsString('ліниве довантаження', $e->getMessage());
-            $this->assertStringContainsString('лише каталогів', $e->getMessage());
+            $this->assertStringContainsString('ліниві', $e->getMessage());
+            $this->assertStringContainsString('коли каталог розкрито', $e->getMessage());
             $this->assertStringContainsString('Вибір за власником', $e->getMessage());
         }
     }

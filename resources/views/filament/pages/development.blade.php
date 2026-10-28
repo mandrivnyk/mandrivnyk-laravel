@@ -279,6 +279,7 @@
                     @php $ordinary = $tests->methodCount('Unit') + $tests->methodCount('Feature'); @endphp
                     <p class="dev-muted" data-tests-numbers>
                         У файлах написано <strong>{{ $tests->methodCount() }}</strong> методів-тестів у {{ $tests->fileCount() }} файлах; з них у звичайному прогоні (<code>artisan test</code>: Unit і Feature) — {{ $ordinary }}, браузерних — {{ $tests->methodCount(TestCorpus::BROWSER) }}.
+                        Назви методів у розмітку не їдуть: файл показує їх, коли його відкрити (P-531).
                         Це не число тестів, які покаже прогін: він рахує <strong>випадки</strong>, а метод із провайдером даних дає їх кілька, і таких методів у файлах {{ $tests->providerCount() }}. Скільки випадків вони дають, з файлів не видно: це знає лише <code>artisan test --list-tests</code>, а екран нічого не запускає. Тверджень (assert) у цьому переліку немає з тієї ж причини.
                     </p>
                     @foreach (TestCorpus::SUITES as $suite)
@@ -293,10 +294,12 @@
                                     <summary class="dev-toggle">{{ $dirName === '' ? '(без каталогу, прямо в '.$suite.')' : $dirName }} <span class="dev-muted">{{ TestCorpus::methodsIn($dirFiles) }} методів у {{ count($dirFiles) }} файлах</span></summary>
                                     <ul class="dev-list">
                                         @foreach ($dirFiles as $f)
+                                            @php $open = in_array($f['path'], $this->openTestFiles, true); @endphp
                                             <li data-test-file="{{ $f['path'] }}">
-                                                <details class="dev-details dev-details-nested">
-                                                    <summary class="dev-toggle"><code>{{ basename($f['path']) }}</code> <span class="dev-muted">{{ count($f['methods']) }}</span></summary>
-                                                    <ul class="dev-list">@foreach ($f['methods'] as $m)<li data-test-method>{{ $m['name'] }}{{ $m['provider'] ? ' (провайдер даних: випадків більше)' : '' }}</li>@endforeach</ul>
+                                                <details class="dev-details dev-details-nested" @if ($open) open @endif>
+                                                    {{-- P-531: the names of the methods are not in the markup until this file is opened; the count is always here. --}}
+                                                    <summary class="dev-toggle" wire:click="toggleTestFile('{{ $f['path'] }}')"><code>{{ basename($f['path']) }}</code> <span class="dev-muted">{{ count($f['methods']) }}</span></summary>
+                                                    @if ($open)<ul class="dev-list">@foreach ($f['methods'] as $m)<li data-test-method>{{ $m['name'] }}{{ $m['provider'] ? ' (провайдер даних: випадків більше)' : '' }}</li>@endforeach</ul>@endif
                                                 </details>
                                             </li>
                                         @endforeach
