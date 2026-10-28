@@ -2,8 +2,10 @@
 
 namespace App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\Pages;
 
+use App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\StockSyncSupplierResource;
 use App\Modules\Suppliers\Models\StockSyncSupplier;
 use App\Modules\Suppliers\PriceList\Source\PriceListFetcher;
+use Filament\Notifications\Notification;
 
 /**
  * P-520: "Перевірити джерело" - the legacy's `supplierProbe` button. The profile is SAVED first (the legacy's own
@@ -22,8 +24,20 @@ trait ProbesTheSupplierSource
     /** Saves the form, then checks the source. The edit page saves in place; the create page creates and moves on. */
     abstract public function probeSource(): void;
 
+    /**
+     * P-530: and it ANSWERS OUT LOUD. Both buttons come through here - the English "Test connection" inside the
+     * source block and "Перевірити джерело" in the footer - so neither can stay silent: the line beside the first
+     * one is several blocks above the second, and at 1.3 s the spinner explains nothing. The sentence is the same
+     * one the line says ({@see StockSyncSupplierResource::probeSentence()}), green on a file read and red on a
+     * refusal, which is how this screen already speaks («Пароль стерто», «Профіль видалено.»).
+     */
     protected function probeStored(StockSyncSupplier $supplier): array
     {
-        return PriceListFetcher::probe($supplier->refresh());
+        $probe = PriceListFetcher::probe($supplier->refresh());
+
+        $said = Notification::make()->title(StockSyncSupplierResource::probeSentence($probe));
+        ($probe['ok'] ? $said->success() : $said->danger())->send();
+
+        return $probe;
     }
 }

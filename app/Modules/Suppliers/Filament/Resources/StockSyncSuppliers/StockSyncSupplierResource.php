@@ -336,11 +336,23 @@ class StockSyncSupplierResource extends SentenceCaseResource
         if (! is_array($probe)) {
             return new HtmlString('');
         }
-        $text = $probe['ok']
+
+        return new HtmlString('<span style="color:'.($probe['ok'] ? '#15803d' : '#b91c1c').'">'.e(self::probeSentence($probe)).'</span>');
+    }
+
+    /**
+     * P-530: ONE sentence, said twice. The line beside the button and the panel's notification must not be able to
+     * drift apart - the owner pressed the button on a profile whose entrance works, saw nothing, and read that as
+     * broken. What may be in it is P-487's: {@see PriceListFetcher::probe()} answers with a REASON, never with the
+     * library's error text, so no url with credentials, no login and no password can reach this string.
+     *
+     * @param  array{ok: bool, reason: string, message: string, name: string, size: int, sheets: list<string>}  $probe
+     */
+    public static function probeSentence(array $probe): string
+    {
+        return $probe['ok']
             ? $probe['message'].' '.$probe['name'].($probe['sheets'] !== [] ? ' · аркуші: '.implode(', ', $probe['sheets']) : '')
             : $probe['message'];
-
-        return new HtmlString('<span style="color:'.($probe['ok'] ? '#15803d' : '#b91c1c').'">'.e($text).'</span>');
     }
 
     public static function table(Table $table): Table

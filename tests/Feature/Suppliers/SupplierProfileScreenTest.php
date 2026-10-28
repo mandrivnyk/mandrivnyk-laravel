@@ -23,6 +23,7 @@ use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -363,6 +364,9 @@ class SupplierProfileScreenTest extends TestCase
         $result = $page->get('probeResult');
         $this->assertTrue($result['ok']);
         $this->assertSame(['TDSheet'], $result['sheets']);
+        // P-530: and it says it OUT LOUD, with the same sentence the line beside the button says. Asserted BEFORE
+        // the plain `get()` below: that request pulls the session, and the notification would be gone with it.
+        $page->assertNotified('Файл прочитано. '.$result['name'].' · аркуші: TDSheet');
         $html = $this->actingAs($this->admin())->get(StockSyncSupplierResource::getUrl('edit', ['record' => $s]))->getContent();
         $page->assertSee('Файл прочитано.')->assertSee('аркуші: TDSheet');
         $this->assertStringContainsString('Перевірити джерело', $html, 'and the button is on the real page');
@@ -379,6 +383,7 @@ class SupplierProfileScreenTest extends TestCase
         $this->assertFalse($result['ok']);
         $this->assertSame(FetchReason::LoginRefused->value, $result['reason']);
         $page->assertSee(FetchReason::LoginRefused->sentence());
+        $page->assertNotified(FetchReason::LoginRefused->sentence());
         $this->assertStringNotContainsString(self::FAKE, json_encode($page->get('probeResult')));
         $this->assertStringNotContainsString(self::FAKE, $page->html());
 
@@ -388,6 +393,28 @@ class SupplierProfileScreenTest extends TestCase
         $result = $this->edit($bare)->call('probeSource')->get('probeResult');
         $this->assertSame(FetchReason::NoCredentials->value, $result['reason']);
         Http::assertNothingSent();
+    }
+
+    /**
+     * P-530: the card asks for this one by BREAKAGE, and the shape of the assertion is what makes it work. The title
+     * is compared EXACTLY with the reason's own sentence, so anything appended to it - a url with the entrance in
+     * it, the login, the password - makes this red. (Measured: append $record->auth_login to probeSentence() and
+     * this test falls, while a `assertStringNotContainsString` on the page alone would not.)
+     */
+    public function test_what_the_notification_says_about_a_refusal_carries_no_credential(): void
+    {
+        Storage::fake('local');
+        Http::fake(['*' => Http::response('<html>вхід</html>', 200)]);
+        $s = $this->fullProfile('loud_refusal');
+        $this->assertSame('fake-login', $s->auth_login, 'the fixture really holds all four, or the search proves nothing');
+        $this->assertSame('https://supplier.invalid/login', $s->auth_url);
+
+        $page = $this->edit($s)->call('probeSource');
+
+        $page->assertNotified(FetchReason::LoginRefused->sentence());
+        foreach ([self::FAKE, 'fake-login', 'https://supplier.invalid/login', 'user', 'pw', 'terra-rest'] as $secret) {
+            $this->assertStringNotContainsString($secret, StockSyncSupplierResource::probeSentence($page->get('probeResult')), $secret);
+        }
     }
 
     public function test_the_probe_on_the_create_page_creates_the_profile_and_the_answer_follows_to_its_page(): void
@@ -401,6 +428,7 @@ class SupplierProfileScreenTest extends TestCase
 
         $made = StockSyncSupplier::where('code', 'brand_new')->firstOrFail();
         $this->assertTrue(session('supplier-probe-result')['ok']);
+        Notification::assertNotified(); // P-530: the second button answers out loud as well
         $this->edit($made)->assertSee('Файл прочитано.');
     }
 
