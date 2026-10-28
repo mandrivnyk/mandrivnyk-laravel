@@ -77,6 +77,9 @@ class SavedPriceFile
                 Storage::disk(self::DISK)->delete($file);
             }
         }
+        // P-534: the legacy's PriceFileDelete wipes the file AND its `.meta.json`; a meta left behind went on
+        // saying "a file is saved" about a file that was not there.
+        Storage::disk(self::DISK)->delete(self::metaPath($id));
     }
 
     private static function metaPath(int $id): string

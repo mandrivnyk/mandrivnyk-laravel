@@ -2,6 +2,7 @@
 
 namespace App\Modules\Suppliers\Models;
 
+use App\Models\User;
 use App\Modules\Suppliers\Enums\StockSyncRunMode;
 use App\Modules\Suppliers\Enums\StockSyncRunStatus;
 use App\Modules\Suppliers\Enums\StockSyncSource;
@@ -33,6 +34,12 @@ class StockSyncRun extends Model
     public function supplier(): BelongsTo
     {
         return $this->belongsTo(StockSyncSupplier::class, 'stock_sync_supplier_id');
+    }
+
+    /** P-534: who started it; null for a run of the command line or of a person since deleted. */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     public function items(): HasMany

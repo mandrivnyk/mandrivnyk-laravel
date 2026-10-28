@@ -8,7 +8,9 @@ use App\Modules\Suppliers\Enums\StockSyncAuth;
 use App\Modules\Suppliers\Filament\Components\NativeMultiSelect;
 use App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\Pages\CreateStockSyncSupplier;
 use App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\Pages\EditStockSyncSupplier;
+use App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\Pages\ListStockSyncRuns;
 use App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\Pages\ListStockSyncSuppliers;
+use App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\Pages\ViewStockSyncRun;
 use App\Modules\Suppliers\Models\StockSyncSupplier;
 use App\Modules\Suppliers\Profile\CatalogueBrands;
 use App\Modules\Suppliers\Profile\ColorDictionary;
@@ -381,6 +383,9 @@ class StockSyncSupplierResource extends SentenceCaseResource
             'index' => ListStockSyncSuppliers::route('/'),
             'create' => CreateStockSyncSupplier::route('/create'),
             'edit' => EditStockSyncSupplier::route('/{record}/edit'),
+            // P-534: the runs. Pages of THIS resource, so they live under the power that opens the profiles.
+            'runs' => ListStockSyncRuns::route('/runs'),
+            'run' => ViewStockSyncRun::route('/runs/{record}'),
         ];
     }
 }

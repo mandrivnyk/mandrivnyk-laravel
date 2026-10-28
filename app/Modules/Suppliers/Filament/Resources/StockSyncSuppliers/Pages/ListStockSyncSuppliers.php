@@ -18,6 +18,7 @@ class ListStockSyncSuppliers extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('runs')->label('Прогони')->color('gray')->url(StockSyncSupplierResource::getUrl('runs')),
             CreateAction::make()->label('Новий постачальник'),
             Action::make('installPresets')->label('Додати стартові профілі')->color('gray')
                 ->action(fn () => $this->installPresets()),

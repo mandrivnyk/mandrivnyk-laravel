@@ -43,7 +43,7 @@ class EveryListGetsTheGridTest extends TestCase
     ];
 
     /**
-     * The 17 `table()` declarations of the admin (16 screens: ListOrders overrides the table of OrderResource), counted on
+     * (P-534 added the two pages of the sync runs.) The 17 `table()` declarations of the admin (16 screens: ListOrders overrides the table of OrderResource), counted on
      * 2026-10-16 by `grep "function table("` over app/. A new one fails here: look at the screen under every choice of the
      * setting, then add it. It needs no CSS of its own, `.fi-ta-table` is the one class of all of them.
      *
@@ -67,6 +67,8 @@ class EveryListGetsTheGridTest extends TestCase
         'Modules/Rental/Filament/Resources/FleetUnits/FleetUnitResource.php',
         'Modules/Rental/Filament/Resources/FleetUnits/RelationManagers/EventsRelationManager.php',
         'Modules/Rental/Filament/Resources/Locations/LocationResource.php',
+        'Modules/Suppliers/Filament/Resources/StockSyncSuppliers/Pages/ListStockSyncRuns.php',
+        'Modules/Suppliers/Filament/Resources/StockSyncSuppliers/Pages/ViewStockSyncRun.php',
         'Modules/Suppliers/Filament/Resources/StockSyncSuppliers/StockSyncSupplierResource.php',
     ];
 
