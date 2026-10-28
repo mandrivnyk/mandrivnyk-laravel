@@ -455,6 +455,15 @@ class CatalogueProduct extends Model
         return $this->hasOne(RentalTariff::class);
     }
 
+    /**
+     * P-541: the used rows alone - the specimens a park unit can name. Its own relation so a list that shows
+     * the label of every row's variant loads them ONCE for the page instead of once per row (ADR 0023).
+     */
+    public function usedVariants(): HasMany
+    {
+        return $this->variants()->where('condition', VariantCondition::Used->value);
+    }
+
     public function fleetUnits(): HasMany
     {
         return $this->hasMany(FleetUnit::class);

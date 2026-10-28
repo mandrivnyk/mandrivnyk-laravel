@@ -526,6 +526,13 @@ class FleetUnitResourceTest extends TestCase
     /**
      * P-161: the queries of the open list, with the new filter in the count. Printed to stderr:
      * 7 with grouping before and after the card (the filter rides the same single aggregate).
+     *
+     * P-541 raised the ceiling to 8, and declares why: the «Варіант» column tells its label apart from the
+     * other USED variants of the same product, so the page loads them once as `product.usedVariants` - ONE
+     * query for the page instead of one (two, with the translations) per row. Measured 28.10 with the eager
+     * load dropped: 3 units took 14 queries and 12 units took 32. The eighth query is paid even when no unit
+     * names a variant, as in this fixture; that is the price of the count not depending on the rows, and
+     * {@see FleetUnitVariantSelectTest::test_the_column_does_not_ask_a_query_per_row()} holds the other half.
      */
     public function test_the_open_list_keeps_its_query_count_with_the_park_count(): void
     {
@@ -539,7 +546,7 @@ class FleetUnitResourceTest extends TestCase
         DB::disableQueryLog();
 
         fwrite(STDERR, "\nP161 queries: {$n}\n");
-        $this->assertLessThanOrEqual(7, $n);
+        $this->assertLessThanOrEqual(8, $n);
     }
 
     /**

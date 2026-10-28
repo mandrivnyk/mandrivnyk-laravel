@@ -8,6 +8,7 @@ use App\Modules\Rental\Actions\ReinstateUnit;
 use App\Modules\Rental\Actions\TransitionUnit;
 use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
 use App\Modules\Rental\Enums\FleetUnitStatus;
+use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Filament\Resources\FleetUnits\Pages\CreateFleetUnit;
 use App\Modules\Rental\Filament\Resources\FleetUnits\Pages\EditFleetUnit;
 use App\Modules\Rental\Filament\Resources\FleetUnits\Pages\ListFleetUnits;
@@ -32,6 +33,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
@@ -124,7 +126,7 @@ class FleetUnitResource extends SentenceCaseResource
             Select::make('catalogue_product_variant_id')
                 ->label('Варіант')
                 ->helperText('Яким варіантом каталогу є ця одиниця (колір, розмір, версія). З цього складається вибір на сайті. Порожнє поле означає «не названо».')
-                ->options(fn ($get): array => static::variantOptions((int) $get('catalogue_product_id')))
+                ->options(fn ($get, ?FleetUnit $record): array => static::variantOptions((int) $get('catalogue_product_id'), $record?->catalogue_product_variant_id))
                 ->placeholder('не названо')
                 ->live()
                 ->nullable()
@@ -151,21 +153,115 @@ class FleetUnitResource extends SentenceCaseResource
     }
 
     /**
-     * P-538: the variants of THIS product, each under the label the storefront uses (one assembler, P-40).
+     * P-541 (owner, 28.10): the list offers only the USED variants of THIS product (they are the
+     * specimens; the new rows are what is sold new). What is already saved stays valid, and the
+     * model's guard still allows any variant of the product: only what is offered is narrowed.
+     * Labels are the storefront's own, told apart where two read the same ({@see self::labelsFor()}).
      *
+     * @param  int|null  $savedId  the variant the unit already names: kept in the list even if it is new,
+     *                             otherwise the select would show it blank and a save would drop it
      * @return array<int, string>
      */
-    public static function variantOptions(int $productId): array
+    public static function variantOptions(int $productId, ?int $savedId = null): array
     {
         if ($productId <= 0) {
             return [];
         }
 
-        return CatalogueProductVariant::query()->where('catalogue_product_id', $productId)->with('translations')
-            ->orderBy('sort')->orderBy('id')->get()
-            ->mapWithKeys(fn (CatalogueProductVariant $v): array => [
-                $v->id => VariantsBlockPresenter::variantColumnLabel($v, 'uk') ?? ('№ '.$v->id),
-            ])->all();
+        $set = static::usedVariantsOf($productId);
+        if ($savedId !== null && ! $set->contains('id', $savedId)) {
+            $saved = CatalogueProductVariant::query()->with('translations')
+                ->where('catalogue_product_id', $productId)->find($savedId);
+            if ($saved !== null) {
+                $set->push($saved);
+            }
+        }
+
+        return static::labelsFor($set);
+    }
+
+    /**
+     * P-541: the list column asks this once per ROW, so the answer is memoised per product for the request -
+     * one query for the page's models, never one per row (P-15, P-36, ADR 0023). `once()` keys on the captured
+     * `$productId` and is flushed between tests; the copy is handed out so a caller that pushes the unit's own
+     * saved variant onto it cannot poison the memo.
+     *
+     * @return Collection<int, CatalogueProductVariant>
+     */
+    private static function usedVariantsOf(int $productId): Collection
+    {
+        return once(fn (): Collection => CatalogueProductVariant::query()->where('catalogue_product_id', $productId)
+            ->where('condition', VariantCondition::Used->value)->with('translations')
+            ->orderBy('sort')->orderBy('id')->get())->collect();
+    }
+
+    /**
+     * The storefront's column label, plus, ONLY for variants whose label collides with another in
+     * the set, the first fact that tells them apart: the article, else the barcode (owner 28.10: every
+     * variant, new or used, will carry one of the two once he has filled the catalogue in; the chain
+     * therefore stops at the barcode and the price is deliberately not a tell - used rows repeat prices).
+     * Until he has, a pair with neither stays alike: no internal number is invented for it, and the
+     * list neither fails nor lies - it simply shows two equal lines, which is a gap in the data.
+     *
+     * @param  Collection<int, CatalogueProductVariant>  $variants
+     * @return array<int, string> variant id => label
+     */
+    public static function labelsFor(Collection $variants): array
+    {
+        $labels = [];
+        foreach ($variants as $v) {
+            $labels[$v->id] = VariantsBlockPresenter::variantColumnLabel($v, 'uk') ?? ('№ '.$v->id);
+        }
+
+        foreach (array_keys(array_filter(array_count_values($labels), fn (int $n): bool => $n > 1)) as $label) {
+            $group = $variants->filter(fn (CatalogueProductVariant $v): bool => $labels[$v->id] === $label);
+            $facts = [
+                'article' => fn (CatalogueProductVariant $v): ?string => filled(trim((string) $v->article)) ? 'арт. '.trim($v->article) : null,
+                'barcode' => fn (CatalogueProductVariant $v): ?string => filled(trim((string) $v->barcode)) ? 'ШК '.trim($v->barcode) : null,
+            ];
+            $suffix = fn (array $kinds) => $group->mapWithKeys(fn (CatalogueProductVariant $v): array => [
+                $v->id => implode(' · ', array_filter(array_map(fn (string $k): ?string => $facts[$k]($v), $kinds))),
+            ]);
+            $distinct = fn ($map): bool => $map->count() === $map->unique()->count();
+
+            $chosen = null;
+            foreach ([['article'], ['barcode'], ['article', 'barcode']] as $kinds) {
+                if ($distinct($map = $suffix($kinds))) {
+                    $chosen = $map;
+                    break;
+                }
+            }
+
+            // Nothing of the three tells them apart: left alike on purpose. Whether to show the internal
+            // number is the owner's decision (P-541 asks for no bare "№ id"), not ours.
+            if ($chosen === null) {
+                continue;
+            }
+
+            foreach ($group as $v) {
+                $extra = $chosen?->get($v->id) ?? '';
+                $labels[$v->id] = trim($label.($extra !== '' ? ' · '.$extra : ''));
+            }
+        }
+
+        return $labels;
+    }
+
+    /** The label of the unit's own variant, told apart from the offered ones where they read alike. */
+    public static function variantLabelOf(FleetUnit $unit): ?string
+    {
+        if ($unit->variant === null) {
+            return null;
+        }
+
+        $set = $unit->relationLoaded('product') && $unit->product?->relationLoaded('usedVariants')
+            ? $unit->product->usedVariants->collect()
+            : static::usedVariantsOf((int) $unit->catalogue_product_id);
+        if (! $set->contains('id', $unit->variant->id)) {
+            $set->push($unit->variant->loadMissing('translations'));
+        }
+
+        return static::labelsFor($set)[$unit->variant->id] ?? null;
     }
 
     /**
@@ -294,7 +390,9 @@ class FleetUnitResource extends SentenceCaseResource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->with(['product.translations', 'variant.translations', 'currentLocation'])->withExists([
+            // P-541: `product.usedVariants` is what the «Варіант» column tells its label apart from, loaded here
+            // for the whole page - the column itself must not ask per row.
+            ->modifyQueryUsing(fn ($query) => $query->with(['product.translations', 'product.usedVariants.translations', 'variant.translations', 'currentLocation'])->withExists([
                 'occupancies as is_out' => fn ($q) => $q->where('cause', 'booking')->whereNotNull('actual_from')->whereNull('actual_to'),
             ]))
             ->groups([static::modelGroup()])
@@ -307,7 +405,7 @@ class FleetUnitResource extends SentenceCaseResource
                     ->searchable(),
                 TextColumn::make('variant_label')
                     ->label('Варіант')
-                    ->state(fn (FleetUnit $record): ?string => $record->variant === null ? null : (VariantsBlockPresenter::variantColumnLabel($record->variant, 'uk') ?? ('№ '.$record->variant->id)))
+                    ->state(fn (FleetUnit $record): ?string => static::variantLabelOf($record))
                     ->placeholder('не названо')
                     ->toggleable(),
                 TextColumn::make('size')

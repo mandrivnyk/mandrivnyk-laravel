@@ -293,6 +293,9 @@ class RentalChoiceComesFromTheParkTest extends TestCase
     {
         $mine = $this->rentable('p538-screen', ['Колір: а', 'Колір: б'], [[0, FleetUnitStatus::Ready, 'S/M']]);
         $other = $this->rentable('p538-screen-other', ['Колір: чужий'], []);
+        // P-541: the list offers used rows only, so this fixture's rows are used ones (the saved link is not narrowed).
+        $mine->variants()->update(['condition' => 'used']);
+        $other->variants()->update(['condition' => 'used']);
         $user = User::factory()->fullAccess()->create();
 
         $options = FleetUnitResource::variantOptions($mine->id);
