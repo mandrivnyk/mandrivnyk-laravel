@@ -118,7 +118,15 @@ class DevelopmentPageWeightTest extends TestCase
             mkdir($dir, 0777, true);
             for ($f = 0; $f < 36; $f++) {
                 $name = 'W'.$g.'N'.$f.'ARatherLongDescriptiveFileNameThatReadsLikeASentenceTest';
-                file_put_contents($dir.'/'.$name.'.php', "<?php\nclass {$name} {\n    public function test_one() {}\n}\n");
+                // The phrase is torn in two on purpose, as the fixture above it always was: a whole
+                // the phrase spelled whole - even inside a comment - would be counted as a test of OURS by the grep
+                // of DevelopmentTestsSectionTest, and that count is a check, not a formality.
+                $method = '    public '.'function test_one() {}
+';
+                file_put_contents($dir.'/'.$name.'.php', "<?php
+class {$name} {
+".$method.'}
+');
             }
         }
         config(['development.tests_dir' => $this->fixture]);
