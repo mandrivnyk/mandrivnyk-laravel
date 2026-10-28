@@ -589,6 +589,7 @@
 | P-532 | [Порт лишається в надрукованій адресі](P-532-a-printed-url-keeps-its-port.md) | porter | review |
 | P-533 | [Дорожню карту переміряти](P-533-the-roadmap-is-measured-again.md) | legacy-scout | todo |
 | P-534 | [Прогони на екрані](P-534-the-runs-get-a-screen.md) | porter | todo |
+| P-535 | [Слід про доступи переживає профіль](P-535-the-trace-outlives-the-profile.md) | porter | todo |
 
 ## Порядок роботи
 
