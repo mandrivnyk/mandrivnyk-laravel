@@ -9,6 +9,7 @@ use App\Modules\Rental\Catalogue\RentalChoiceSource;
 use App\Modules\Rental\Catalogue\VariantPriceImpact;
 use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
 use App\Modules\Rental\Deletion\DeletionGuard;
+use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Enums\WeekendMode;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\CatalogueCategoryResource;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\CreateCatalogueProduct;
@@ -40,6 +41,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
@@ -375,7 +377,10 @@ class CatalogueProductResource extends SentenceCaseResource
             // (P-15, rule updated by P-36/ADR 0023) — without this,
             // rendering the list would issue one extra query per row
             // instead of one for the whole page.
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['translations', 'category.translations', 'variants', 'tariff', 'fleetUnits']))
+            ->modifyQueryUsing(fn (Builder $query) => $query
+                ->with(['translations', 'category.translations', 'variants', 'tariff', 'fleetUnits'])
+                // P-539: the number of units is asked of the park in the query (one subselect for the page), never counted in the view.
+                ->withCount(['fleetUnits as live_units_count' => fn (Builder $q) => $q->where('status', '!=', FleetUnitStatus::WrittenOff->value)]))
             // P-114: an unpublished product is a pale row. Read off the
             // record, not off the "Опублікований" column (which is
             // toggleable), and off `is_published` alone: `is_rentable` is a
@@ -392,12 +397,21 @@ class CatalogueProductResource extends SentenceCaseResource
                             fn (Builder $q) => $q->where('name', 'like', "%{$search}%")
                         ),
                     ),
+                TextColumn::make('live_units_count')
+                    ->label('Одиниць')
+                    ->numeric()
+                    ->sortable()
+                    ->toggleable(),
                 TextColumn::make('choice_source')
-                    ->label('Розміри з')
-                    ->state(fn (CatalogueProduct $record): string => RentalChoiceSource::word($record))
+                    ->label('Перелік з')
+                    ->state(fn (CatalogueProduct $record): string => RentalChoiceSource::listWord($record, (int) $record->live_units_count))
                     ->badge()
-                    ->color(fn (string $state): string => $state === 'Парк' ? 'success' : 'gray')
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->color(fn (string $state): string => match ($state) {
+                        'Парк' => 'success',
+                        'Варіант не названо' => 'warning',
+                        default => 'gray',
+                    })
+                    ->toggleable(),
                 TextColumn::make('slug')
                     ->label('Slug')
                     ->searchable()
@@ -461,6 +475,13 @@ class CatalogueProductResource extends SentenceCaseResource
             ])
             ->filters([
                 ProductReadinessColumn::filter(),
+                Filter::make('no_units')
+                    ->label('Парку немає: жодної одиниці')
+                    ->toggle()
+                    ->query(fn (Builder $query): Builder => $query->whereDoesntHave(
+                        'fleetUnits',
+                        fn (Builder $q) => $q->where('status', '!=', FleetUnitStatus::WrittenOff->value),
+                    )),
                 TernaryFilter::make('is_rentable')
                     ->label('Здається в прокат'),
                 TernaryFilter::make('is_published')

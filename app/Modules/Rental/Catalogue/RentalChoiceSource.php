@@ -79,6 +79,19 @@ class RentalChoiceSource
         return self::of($product) === self::PARK ? 'Парк' : 'Сітка';
     }
 
+    /**
+     * P-539: the three states a list of products tells apart. `$units` is the number of the product's units that are
+     * not written off (the same units {@see self::of()} looks at), counted by the query, never here.
+     */
+    public static function listWord(CatalogueProduct $product, int $units): string
+    {
+        return match (true) {
+            self::of($product) === self::PARK => 'Парк',
+            $units > 0 => 'Варіант не названо',
+            default => 'Парку немає',
+        };
+    }
+
     /** P-518: what the admin says about a product, so that the two behaviours can be told apart on the screen. */
     public static function sentence(CatalogueProduct $product): string
     {
