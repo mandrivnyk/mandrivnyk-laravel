@@ -590,6 +590,8 @@
 | P-533 | [Дорожню карту переміряти](P-533-the-roadmap-is-measured-again.md) | legacy-scout | todo |
 | P-534 | [Прогони на екрані](P-534-the-runs-get-a-screen.md) | porter | todo |
 | P-535 | [Слід про доступи переживає профіль](P-535-the-trace-outlives-the-profile.md) | porter | todo |
+| P-536 | [Без дати повернення сторінку не залишають](P-536-without-a-return-date-you-stay.md) | porter | todo |
+| P-537 | [Блоки калькулятора не злипаються](P-537-the-calculator-blocks-do-not-stick.md) | porter | todo |
 
 ## Порядок роботи
 
