@@ -567,7 +567,7 @@
 | P-510 | [Денні звіти](P-510-the-daily-report-and-its-instrument.md) | porter | review |
 | P-511 | [Журнал прогонів](P-511-the-run-log-names-the-test-that-fell.md) | porter | review |
 | P-512 | [Залежності](P-512-the-library-we-already-use-is-declared.md) | porter | review |
-| P-513 | [Читачі прайсів](P-513-three-hundred-and-seventy-seven-lines-the-suite-never-runs.md) | porter | review |
+| P-513 | [Читачі прайсів](P-513-three-hundred-and-seventy-seven-lines-the-suite-never-runs.md) | porter | done |
 | P-514 | [Профілі постачальників](P-514-the-legacy-presets-move-in-without-their-passwords.md) | porter | review |
 | P-515 | [Команди](P-515-one-word-one-meaning.md) | porter | review |
 | P-516 | [Профілі постачальників](P-516-the-credentials-are-entered-where-the-refusal-points.md) | porter | review |
@@ -582,6 +582,7 @@
 | P-525 | [Спільний ключ оновлює всі варіанти](P-525-a-shared-key-updates-every-variant.md) | porter | review |
 | P-526 | [Залишок постачальника не стирає магазинний](P-526-the-supplier-number-does-not-eat-the-shop.md) | porter | review |
 | P-527 | [Звірка знає, що належить синхронізації](P-527-the-reconcile-knows-what-the-sync-owns.md) | porter | review |
+| P-528 | [Стиль під воротами](P-528-the-style-comes-under-the-gate.md) | porter | review |
 
 ## Порядок роботи
 
