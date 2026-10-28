@@ -2,6 +2,7 @@
 
 namespace App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\Pages;
 
+use App\Modules\Rental\ShopTime;
 use App\Modules\Suppliers\Enums\StockSyncRunMode;
 use App\Modules\Suppliers\Enums\StockSyncRunStatus;
 use App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\StockSyncSupplierResource;
@@ -57,7 +58,8 @@ class ListStockSyncRuns extends Page implements HasTable
             ->defaultSort('started_at', 'desc')
             ->recordUrl(fn (StockSyncRun $run): string => StockSyncSupplierResource::getUrl('run', ['record' => $run->id]))
             ->columns([
-                TextColumn::make('started_at')->label('Коли')->dateTime('d.m.Y H:i:s')->sortable()->toggleable(),
+                // P-237: the column stores UTC; the point's clock is what the manager reads, so the zone is named here.
+                TextColumn::make('started_at')->label('Коли')->dateTime('d.m.Y H:i:s')->timezone(ShopTime::zone())->sortable()->toggleable(),
                 TextColumn::make('supplier.name')->label('Профіль')->toggleable(),
                 TextColumn::make('mode')->label('Режим')->toggleable()
                     ->formatStateUsing(fn (StockSyncRunMode $state): string => self::modeLabel($state)),

@@ -7,7 +7,7 @@
     <p data-run="head">
         {{ $run->supplier?->name }} · {{ \App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\Pages\ListStockSyncRuns::modeLabel($run->mode) }}
         · {{ \App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\Pages\ListStockSyncRuns::statusLabel($run->status) }}
-        · {{ $run->started_at?->format('d.m.Y H:i:s') }}
+        · {{ \App\Modules\Rental\ShopTime::format($run->started_at, 'd.m.Y H:i:s') }}
         @if ($run->file_name !== null && $run->file_name !== '') · {{ $run->file_name }} @endif
     </p>
 
