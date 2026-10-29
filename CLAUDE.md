@@ -406,10 +406,12 @@ docker compose exec app ps ax | grep -E 'paratest|artisan test'
 
 **Два прогони розводяться префіксом бази, а не чергою (`M-11`).** Правило «поки одна сесія веде
 картку, друга тестів не запускає» народилося з того, що імена процесних баз однакові в усіх.
-Віддай прогонові власний префікс — і спільного в них не лишиться:
+Віддай прогонові власний префікс — і спільного в них не лишиться. **Хост називають разом з іменем**
+(`P-565`): без `DB_HOST` сторож у `tests/TestCase.php` відмовляє, бо база лягла б на РОБОЧИЙ сервер,
+звідки мітла її не дістане.
 
 ```bash
-docker compose exec -T -e DB_DATABASE=mandrivnyk_app_test_pc app php artisan test --parallel --processes=4
+docker compose exec -T -e DB_HOST=mariadb-test -e DB_DATABASE=mandrivnyk_app_test_pc app php artisan test --parallel --processes=4
 ```
 
 Перший прогін під новим префіксом платить за створення своїх баз: 88 с проти 63 с на

@@ -29,9 +29,9 @@ ID:           P-565
 Готово, коли: перелік нижче
 Виконавець:   porter, sonnet
 Залежності:   M-16, M-11
-Статус:       review
+Статус:       done
 Перевідкрито: 22b0cf9
-Після картки:
+Після картки: CLAUDE.md: приклад власного префікса тепер називає й хост (-e DB_HOST=mariadb-test) — без нього сторож P-565 відмовляє
 ```
 
 ## Чому це дефект, а не неохайність
@@ -318,3 +318,45 @@ tests/Unit             161 тест,     441 перевірка   OK
   `--parallel` токена в нього немає, тож сторож його не торкається — але сам браузерний прогін під
   цією правкою ніхто не робив.
 - **51 прогонова база на робочому сервері лишилась** (52 зі спільною): межа картки — не видаляти.
+
+## Закрито 29.10 — зміряно поломкою
+
+Поломка та сама, що дві години тому проходила мовчки:
+
+```
+docker compose exec -T -e DB_DATABASE=mandrivnyk_app_test_p565check2 app \
+  php artisan test --parallel --processes=4 --filter=SchemaDumpIsFresh
+```
+
+Тепер вона впирається:
+
+```
+RuntimeException: REFUSED (P-565): the test database 'mandrivnyk_app_test_p565check2' would be
+created on the WORKING server 'mariadb', not on the test server 'mariadb-test'. The name was
+given, the host was not (DB_HOST). Pass -e DB_HOST=mariadb-test, or choose the working server on
+purpose: TEST_DB_HOST=mariadb tools/test-parallel.sh … (or TEST_DB_ON_WORKING_SERVER=yes).
+
+/var/www/html/tests/TestCase.php:115
+```
+
+Відмова стоїть **там, де база народжується** — рядком перед `Schema::createDatabase`, — і називає
+обидва: базу й сервер. Прогін далі не йде: 4 помилки, 0 перевірок.
+
+- **робочий сервер не поповнився**: 52 бази `mandrivnyk_app_test*` до поломки, 52 після;
+- **тестовий сервер працює як раніше** — ворота 18:43:05 зелені: 5 063 тести, 47 144 перевірки,
+  110 с;
+- **свідомий шлях лишився свідомим**: `tools/test-parallel.sh:103` каже слово
+  `TEST_DB_ON_WORKING_SERVER=yes` для `TEST_DB_HOST=mariadb`, а `TestCase.php:113` його читає. Сам
+  я цим шляхом не ходив **навмисно**: він кладе бази на робочий сервер, а звідти їх прибирає
+  людина — тож перевірено читанням коду, і я це кажу прямо, а не видаю за прогін;
+- **мітла незмінна**: `7afe76c2` торкнувся `tests/TestCase.php`, `tools/test-parallel.sh`, тесту
+  сторожа й картки; `SweepPlace` і `runs:leftovers` не зачеплено;
+- **денний звіт каже число** — пункт закрито ще вранці.
+
+### Хибний замір, який я зробив по дорозі
+
+Прогін із `-e DB_HOST=mariadb-test` **без обгортки** дав 4 помилки `Unknown database`. Це не
+регресія: базу-основу створює підготовчий крок обгортки (`tools/test-databases.php`), а голий
+`artisan test --parallel` її ніколи не створював. А «проходив» той самий рядок до правки лише
+тому, що я не передавав `--parallel`: без токена `TestCase` до бази не торкається взагалі. Записую
+це тут, щоб наступний не прийняв цю помилку за поломку сторожа.
