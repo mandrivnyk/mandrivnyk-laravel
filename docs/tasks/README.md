@@ -605,6 +605,7 @@
 | P-548 | [Знак із чинного сайту](P-548-the-mark-of-the-live-site.md) | porter | todo |
 | P-549 | [Шапка каже умови прокату](P-549-the-header-says-the-terms.md) | porter | todo |
 | P-550 | [Текстові сторінки в адмінці](P-550-the-static-pages-in-the-admin.md) | porter | todo |
+| P-551 | [Правка одиниці лишає запис](P-551-editing-a-unit-leaves-a-record.md) | porter | todo |
 
 ## Порядок роботи
 
