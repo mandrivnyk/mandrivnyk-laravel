@@ -23,7 +23,7 @@ ID:           P-512
 Готово, коли: перелік нижче
 Виконавець:   porter, sonnet
 Залежності:   немає
-Статус:       review
+Статус:       done
 Після картки:
 ```
 
@@ -144,3 +144,18 @@ tests/Feature/Rental    у повній збірці пачки, нижче
 ```
 
 `FleetReadSheetCommandTest` і `FleetReadSheetBookingsCommandTest` не змінені жодним рядком.
+
+## Закрито 29.10 — зміряно
+
+```
+composer.json:13        "openspout/openspout": "^4.23"
+коміт 2ba046dd          composer.json +3/-1 · composer.lock 2 рядки
+                        FleetSheetReader.php 12 рядків
+                        BorrowedLibrariesAreDeclaredTest — новий сторож
+app/Modules/Suppliers/  не зачеплено жодним рядком
+deps:audit              заявлених дір 0, активних 0
+```
+
+Читачі прайсів справді не змінені: правлений читач — `Rental/Fleet/Sheet/FleetSheetReader`,
+тобто інший модуль. І головне, чого картка не обіцяла, але зробила: з'явився тест, який
+червонітиме, коли наступна бібліотека прийде в дерево без оголошення.
