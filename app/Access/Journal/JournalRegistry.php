@@ -2,6 +2,7 @@
 
 namespace App\Access\Journal;
 
+use App\Modules\Content\Journal\StaticPageEventsSource;
 use App\Modules\Customers\Journal\ClientEventsSource;
 use App\Modules\Orders\Journal\OrderEventsSource;
 use App\Modules\Rental\Journal\BookingEventsSource;
@@ -32,6 +33,7 @@ final class JournalRegistry
             CatalogueEventsSource::class,
             ShopSettingEventsSource::class,
             StockSyncSupplierEventsSource::class,
+            StaticPageEventsSource::class,
             AccessEventsSource::class,
         ];
     }

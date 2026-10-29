@@ -16,8 +16,11 @@ class StaticPagesMigrationRollbackTest extends TestCase
 {
     use RollsBackMigrationFiles;
 
-    /** P-346: the description column is added to the table this one creates, so it goes back first. */
-    private const MIGRATIONS = ['2026_10_18_000004_add_description_to_static_page_translations', '2026_10_17_000001_create_static_pages_tables'];
+    /**
+     * P-346: the description column is added to the table this one creates, so it goes back first. P-550: so does the
+     * ownership mark with the table of events, which holds a foreign key to `static_pages`.
+     */
+    private const MIGRATIONS = ['2026_10_29_000002_add_ownership_and_events_to_static_pages', '2026_10_18_000004_add_description_to_static_page_translations', '2026_10_17_000001_create_static_pages_tables'];
 
     protected function tearDown(): void
     {
@@ -29,7 +32,7 @@ class StaticPagesMigrationRollbackTest extends TestCase
     public function test_rolling_back_and_remigrating_reproduces_the_schema(): void
     {
         Artisan::call('migrate');
-        $others = array_values(array_diff(collect(Schema::getTables(DB::connection()->getDatabaseName()))->pluck('name')->all(), ['static_pages', 'static_page_translations']));
+        $others = array_values(array_diff(collect(Schema::getTables(DB::connection()->getDatabaseName()))->pluck('name')->all(), ['static_pages', 'static_page_translations', 'static_page_events']));
         $this->assertTrue(Schema::hasTable('static_pages'));
         $this->assertTrue(Schema::hasTable('static_page_translations'));
 
@@ -40,7 +43,7 @@ class StaticPagesMigrationRollbackTest extends TestCase
         $after = collect(Schema::getTables(DB::connection()->getDatabaseName()))->pluck('name')->all();
         sort($others);
         sort($after);
-        $this->assertSame($others, $after, 'down() removes exactly the two tables up() added');
+        $this->assertSame($others, $after, 'down() removes exactly the three tables the migrations added');
 
         $this->assertSame(0, Artisan::call('migrate'), Artisan::output());
 

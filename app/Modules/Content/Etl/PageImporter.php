@@ -4,6 +4,7 @@ namespace App\Modules\Content\Etl;
 
 use App\Modules\Content\Models\StaticPage;
 use App\Modules\Content\Models\StaticPageTranslation;
+use App\Modules\Content\OurPages;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -98,6 +99,15 @@ class PageImporter
             foreach ($groups as $primaryId => $members) {
                 $primary = $members['ru'] ?? $members['uk'];
                 $page = StaticPage::firstOrNew(['legacy_id' => $primaryId]);
+                if ($page->ours_since !== null) {
+                    // P-550: edited here, so it is ours. Written by nobody but the admin; its rows are not pruned below.
+                    $summary->ours++;
+                    foreach ($members as $row) {
+                        $translationIds[] = (int) $row->id;
+                    }
+
+                    continue;
+                }
                 $page->fill([
                     'is_published' => (int) $primary->status === 1,
                     'sort' => (int) $primary->sort,
@@ -128,9 +138,14 @@ class PageImporter
                 }
             }
 
-            // Rows legacy no longer carries; the hand-made ones (legacy_id NULL) stay.
-            $summary->pruned += StaticPageTranslation::whereNotNull('legacy_id')->whereNotIn('legacy_id', $translationIds)->delete();
-            $summary->pruned += StaticPage::whereNotNull('legacy_id')->whereNotIn('legacy_id', array_keys($groups))->delete();
+            // Rows legacy no longer carries; the hand-made ones (legacy_id NULL) stay, and so do the pages that are ours
+            // (P-550): a page edited here is not deleted because the legacy lost its row - that is for a person to decide,
+            // and the reconciliation turns red on it.
+            $ours = OurPages::ids();
+            $summary->pruned += StaticPageTranslation::whereNotNull('legacy_id')->whereNotIn('legacy_id', $translationIds)->whereNotIn('static_page_id', $ours)->delete();
+            $gone = StaticPage::whereNotNull('legacy_id')->whereNotIn('legacy_id', array_keys($groups));
+            $summary->oursGone = (clone $gone)->whereIn('id', $ours)->count();
+            $summary->pruned += $gone->whereNotIn('id', $ours)->delete();
         });
 
         return $summary;

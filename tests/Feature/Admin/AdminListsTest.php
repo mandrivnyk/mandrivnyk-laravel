@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Filament\Resources\Roles\Pages\ListRoles;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Models\User;
+use App\Modules\Content\Filament\Resources\StaticPages\Pages\ListStaticPages;
 use App\Modules\Customers\Filament\Resources\Clients\ClientResource;
 use App\Modules\Customers\Filament\Resources\Clients\Pages\ListClients;
 use App\Modules\Customers\Models\Client;
@@ -245,6 +246,7 @@ class AdminListsTest extends TestCase
         ListRoles::class => ['keeps' => 'name', 'visible' => 4],
         ListUsers::class => ['keeps' => 'name', 'visible' => 4],
         ListDeposits::class => ['keeps' => 'order.number', 'visible' => 7],
+        ListStaticPages::class => ['keeps' => 'name', 'visible' => 4],
     ];
 
     public function test_every_column_of_every_list_can_be_switched_off_except_the_one_that_names_the_row(): void

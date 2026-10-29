@@ -43,7 +43,7 @@ class EveryListGetsTheGridTest extends TestCase
     ];
 
     /**
-     * (P-534 added the two pages of the sync runs.) The 17 `table()` declarations of the admin (16 screens: ListOrders overrides the table of OrderResource), counted on
+     * (P-534 added the two pages of the sync runs; P-550 the static pages.) The 17 `table()` declarations of the admin (16 screens: ListOrders overrides the table of OrderResource), counted on
      * 2026-10-16 by `grep "function table("` over app/. A new one fails here: look at the screen under every choice of the
      * setting, then add it. It needs no CSS of its own, `.fi-ta-table` is the one class of all of them.
      *
@@ -52,6 +52,7 @@ class EveryListGetsTheGridTest extends TestCase
     private const FILAMENT_TABLES = [
         'Filament/Resources/Roles/RoleResource.php',
         'Filament/Resources/Users/UserResource.php',
+        'Modules/Content/Filament/Resources/StaticPages/StaticPageResource.php',
         'Modules/Customers/Filament/Resources/Clients/ClientResource.php',
         'Modules/Orders/Filament/Resources/OrderStatusLabels/OrderStatusLabelResource.php',
         'Modules/Orders/Filament/Resources/Orders/OrderResource.php',

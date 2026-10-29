@@ -33,6 +33,7 @@ class ContentPagesImportCommand extends Command
         $this->components->info("Pages: {$s->pages} (created {$s->pagesCreated}, updated {$s->pagesUpdated}, unchanged {$s->pagesUnchanged}); with both languages: {$s->paired}, with one: {$s->single}");
         $this->components->info("Translations: {$s->translations} (created {$s->translationsCreated}, updated {$s->translationsUpdated}, unchanged {$s->translationsUnchanged}); pruned as gone from legacy: {$s->pruned}");
 
+        $this->components->info("Ours, edited in the admin and left untouched (P-550): {$s->ours} pages".($s->oursGone > 0 ? "; {$s->oursGone} of them are no longer in the legacy and were kept, not pruned" : ''));
         $this->components->info('Skipped by name (not static pages): '.($s->skipped === [] ? '-' : count($s->skipped).' rows, legacy id '.implode(', ', $s->skipped)));
 
         if (! $this->option('verify')) {

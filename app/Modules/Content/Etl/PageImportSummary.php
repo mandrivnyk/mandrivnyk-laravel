@@ -32,6 +32,12 @@ class PageImportSummary
     /** Pages and translations deleted because legacy no longer has the row. */
     public int $pruned = 0;
 
+    /** P-550: pages left as they are because a person edited them here (OurPages). */
+    public int $ours = 0;
+
+    /** P-550: of those, the ones whose legacy row is gone: kept, not pruned. */
+    public int $oursGone = 0;
+
     /** @var list<int> Legacy ids present in the source and named in PageImporter::SKIPPED. */
     public array $skipped = [];
 }

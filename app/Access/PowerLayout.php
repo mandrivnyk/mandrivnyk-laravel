@@ -9,6 +9,7 @@ use App\Filament\Pages\NewProjectInstruction;
 use App\Filament\Resources\Roles\RoleResource;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
+use App\Modules\Content\Filament\Resources\StaticPages\StaticPageResource;
 use App\Modules\Customers\Policies\ClientPolicy;
 use App\Modules\Delivery\Filament\Pages\NovaPoshtaDirectoryScreen;
 use App\Modules\Orders\Policies\OrderPolicy;
@@ -92,6 +93,9 @@ final class PowerLayout
                 // P-516: the credentials of a supplier profile. Setup, not daily work - and not
                 // fullAccessOnly, because it does not decide who is let into OUR panel.
                 StockSyncSupplierResource::class,
+                // P-550: the texts of the site's pages (Rules, FAQ, Delivery). Setup, as the other things that are not daily
+                // work and change how the SITE reads; not fullAccessOnly - it does not decide who is let into the panel.
+                StaticPageResource::class,
             ],
             Power::Development->value => [
                 Development::class,

@@ -74,6 +74,8 @@ class AdminPanelProvider extends PanelProvider
             ->discoverResources(in: app_path('Modules/Customers/Filament/Resources'), for: 'App\Modules\Customers\Filament\Resources')
             // P-516: Suppliers keeps the screen of its profiles' credentials in its own module; listed here, or the panel never looks.
             ->discoverResources(in: app_path('Modules/Suppliers/Filament/Resources'), for: 'App\Modules\Suppliers\Filament\Resources')
+            // P-550: Content keeps the screen of the static pages in its own module.
+            ->discoverResources(in: app_path('Modules/Content/Filament/Resources'), for: 'App\Modules\Content\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             // Resources are auto-discovered from the module above, but pages
             // are not (P-06): the panel only ever looked at app/Filament/Pages.

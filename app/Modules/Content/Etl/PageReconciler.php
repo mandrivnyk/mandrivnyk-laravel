@@ -2,6 +2,7 @@
 
 namespace App\Modules\Content\Etl;
 
+use App\Modules\Content\OurPages;
 use App\Modules\Rental\Etl\ReconciliationReport;
 use Illuminate\Support\Facades\DB;
 
@@ -12,6 +13,11 @@ use Illuminate\Support\Facades\DB;
  * importer wrote. Text is compared with `LIKE BINARY` (the app collation ignores case and
  * diacritics) and by MD5: the legacy server's own MD5 of `content`, the MD5 of what PHP read,
  * and the MD5 the app database computes must be one value. There is no money on a page.
+ *
+ * P-550: a page edited in the admin is OURS ({@see OurPages}). Its status and its texts (name, title, content, dates) are
+ * NOT compared with the legacy - the edit would turn the check red for the right reason and nobody could tell it from
+ * a real fault - and the report SAYS how many pages that is and which ({@see self::ours()}). What an edit cannot move
+ * stays compared for every page: the counts, the languages, the pairs, the slugs.
  *
  * Lines that are not checks (differences of order inside a pair, hand-made rows) are `info`.
  */
@@ -34,6 +40,7 @@ class PageReconciler
         $rows = $all->except(array_keys(PageImporter::SKIPPED));
 
         $this->scope($report, $all, $rows);
+        $this->ours($report, $rows);
         $this->counts($report, $rows);
         $this->pairs($report, $rows);
         $this->texts($report, $rows);
@@ -82,6 +89,30 @@ class PageReconciler
         $report->check('пропущених рядків з непорожнім content (мають бути 0; текст = це вже не лендинг)', 0, $skipped->filter(fn ($r) => (string) $r->content !== '')->count());
     }
 
+    /** P-550: the rows (legacy ids) of the pages that are ours, and the primary legacy ids of those pages. */
+    private function oursRows(): array
+    {
+        return DB::table('static_page_translations')->whereIn('static_page_id', OurPages::ids())->whereNotNull('legacy_id')->pluck('legacy_id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    /**
+     * Says out loud what the reconciliation leaves out, as P-527 does for the sync: a green line that did not look at a
+     * page must not look the same as one that did. Counted in PAGES, the unit the owner edits.
+     */
+    private function ours(ReconciliationReport $report, $rows): void
+    {
+        $report->info('-- Сторінки, правлені в нас --');
+        $pages = count($this->primaryStatus($rows));
+        $ours = array_values(array_intersect(OurPages::legacyIds(), array_keys($this->primaryStatus($rows))));
+        $report->info(sprintf(
+            'сторінок: звірено %d із %d, %d пропущено — їх правили в адмінці, вони наші й від легасі не залежать (legacy id: %s); статус і тексти (назва, заголовок, вміст, час) не порівнюються, слаги, мови й кількості — порівнюються',
+            $pages - count($ours),
+            $pages,
+            count($ours),
+            $ours === [] ? '-' : implode(', ', $ours),
+        ));
+    }
+
     private function counts(ReconciliationReport $report, $rows): void
     {
         $report->info('-- Кількості --');
@@ -99,9 +130,11 @@ class PageReconciler
             + collect(PageImporter::SINGLES)->filter(fn ($l, $id) => $rows->has($id))->count();
         $report->check('static_pages (COUNT)', $pages, DB::table('static_pages')->whereNotNull('legacy_id')->count());
 
-        $primary = $this->primaryStatus($rows);
-        $report->check('опубліковані сторінки (is_published = 1)', count(array_filter($primary)), DB::table('static_pages')->whereNotNull('legacy_id')->where('is_published', 1)->count());
-        $report->check('сховані сторінки (is_published = 0)', count($primary) - count(array_filter($primary)), DB::table('static_pages')->whereNotNull('legacy_id')->where('is_published', 0)->count());
+        // P-550: the status of a page that is ours is its own; the pages that are not are compared as they were.
+        $primary = array_diff_key($this->primaryStatus($rows), array_flip(OurPages::legacyIds()));
+        $notOurs = fn () => DB::table('static_pages')->whereNotNull('legacy_id')->whereNull('ours_since');
+        $report->check('опубліковані сторінки (is_published = 1)', count(array_filter($primary)), $notOurs()->where('is_published', 1)->count());
+        $report->check('сховані сторінки (is_published = 0)', count($primary) - count(array_filter($primary)), $notOurs()->where('is_published', 0)->count());
 
         $dupes = DB::table('static_page_translations')->select('locale', 'slug')->groupBy('locale', 'slug')->havingRaw('COUNT(*) > 1')->count();
         $report->check('повторів слага в межах мови (мають бути 0)', 0, $dupes);
@@ -167,15 +200,22 @@ class PageReconciler
         $report->info(sprintf('пар з різним sort між мовами (сторінка бере sort ru): %d (ru/uk legacy id: %s)', count($sortDiffers), $sortDiffers === [] ? '-' : implode(', ', $sortDiffers)));
     }
 
-    private function texts(ReconciliationReport $report, $rows): void
+    private function texts(ReconciliationReport $report, $allRows): void
     {
         $report->info('-- Тексти --');
         $fields = ['slug' => 'url', 'name' => 'name', 'title' => 'title', 'content' => 'content'];
 
+        // P-550: the rows of the pages that are ours leave every comparison of TEXT but the slug, which an edit cannot move.
+        $oursRows = $this->oursRows();
+        $rows = $allRows->except($oursRows);
+        $appRows = fn (bool $all = false) => DB::table('static_page_translations')->whereNotNull('legacy_id')
+            ->when(! $all, fn ($q) => $q->whereNotIn('legacy_id', $oursRows));
+
         foreach ($fields as $column => $source) {
+            $set = $column === 'slug' ? $allRows : $rows;
             $legacyLength = 0;
             $bad = [];
-            foreach ($rows as $id => $row) {
+            foreach ($set as $id => $row) {
                 $legacyLength += mb_strlen($row->{$source});
                 $ok = DB::table('static_page_translations')
                     ->where('legacy_id', $id)
@@ -185,9 +225,9 @@ class PageReconciler
                     $bad[] = $id;
                 }
             }
-            $appLength = (int) DB::table('static_page_translations')->whereNotNull('legacy_id')->sum(DB::raw("CHAR_LENGTH({$column})"));
+            $appLength = (int) $appRows($column === 'slug')->sum(DB::raw("CHAR_LENGTH({$column})"));
             $report->check("{$column}: сума довжин (символів)", $legacyLength, $appLength);
-            $report->check("{$column}: рядків збігається байт-у-байт (LIKE BINARY)", $rows->count(), $rows->count() - count($bad));
+            $report->check("{$column}: рядків збігається байт-у-байт (LIKE BINARY)", $set->count(), $set->count() - count($bad));
             if ($bad !== []) {
                 $report->info('  розбіжність, legacy_id: '.implode(', ', $bad));
             }
@@ -196,7 +236,7 @@ class PageReconciler
         $report->check(
             'content: сума довжин (байтів)',
             $rows->sum(fn ($r) => strlen($r->content)),
-            (int) DB::table('static_page_translations')->whereNotNull('legacy_id')->sum(DB::raw('LENGTH(content)')),
+            (int) $appRows()->sum(DB::raw('LENGTH(content)')),
         );
 
         $transport = [];
