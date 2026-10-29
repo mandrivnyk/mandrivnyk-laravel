@@ -61,4 +61,20 @@ class TestDatabasePlaceTest extends TestCase
         $this->assertSame(['mariadb-test', 'mariadb'], SweepPlace::TEST_SERVERS);
         $this->assertNotNull(SweepPlace::refusal('legacy-db', 'mandrivnyk_app_test'));
     }
+
+    public function test_a_parallel_run_is_refused_where_the_database_is_born_and_the_refusal_is_readable(): void
+    {
+        // 127.0.0.1 is neither test server: refused for good, and were the guard missing the run would only fail to connect.
+        $p = new Process([PHP_BINARY, 'artisan', 'test', '--parallel', '--processes=1', '--filter=SchemaDumpIsFresh'], base_path(), [
+            'DB_DATABASE' => 'mandrivnyk_app_test_p565guard',
+            'DB_HOST' => '127.0.0.1',
+            'TEST_DB_ON_WORKING_SERVER' => 'yes',
+        ]);
+        $p->run();
+        $out = preg_replace('~\x1b\[[0-9;]*m~', '', $p->getOutput().$p->getErrorOutput());
+
+        $this->assertStringContainsString('REFUSED (P-565)', $out);
+        $this->assertStringContainsString('mandrivnyk_app_test_p565guard', $out);
+        $this->assertStringContainsString("'127.0.0.1'", $out);
+    }
 }

@@ -117,7 +117,7 @@ docker compose exec -T -e "DB_DATABASE=$prefix" -e "DB_HOST=$host" "${on_purpose
 limit="${TEST_RUN_TIMEOUT:-1200}"
 out="$(mktemp)"
 trap 'rm -f "$out"' EXIT
-docker compose exec -T -e "DB_DATABASE=$prefix" -e "DB_HOST=$host" app timeout "$limit" php artisan test --parallel --processes="$procs" "$@" </dev/null | tee "$out"
+docker compose exec -T -e "DB_DATABASE=$prefix" -e "DB_HOST=$host" "${on_purpose[@]}" app timeout "$limit" php artisan test --parallel --processes="$procs" "$@" </dev/null | tee "$out"
 code=${PIPESTATUS[0]}
 if [[ $code -eq 124 ]]; then
   echo "[test-parallel] KILLED after ${limit}s: the run hung. Stop the processes, list the databases of '$prefix', run again with the same prefix (CLAUDE.md)." >&2

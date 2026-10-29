@@ -3,6 +3,7 @@
 namespace Tests;
 
 use App\Models\User;
+use App\Support\Leftovers\TestDatabasePlace;
 use App\Support\Migrations\PendingMigrations;
 use Illuminate\Contracts\Auth\Authenticatable as UserContract;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
@@ -93,6 +94,27 @@ abstract class TestCase extends BaseTestCase
         }
 
         return parent::actingAs($user, $guard);
+    }
+
+    /**
+     * P-565: the guard stands where a test database is BORN. Under `--parallel` every process makes
+     * `<DB_DATABASE>_test_<token>` on the host the connection looks at - Laravel's own hook for classes with a
+     * database trait, {@see self::moveOntoTheProcessDatabase()} for the rest - and both run right after the
+     * application is built (`callSetUpTestCaseCallbacks`), so this is the one place before either. A plain
+     * `artisan test` creates nothing (it works in the shared `mandrivnyk_app_test`) and has no token: untouched.
+     * `mariadb-test` always; `mariadb` only with TEST_DB_ON_WORKING_SERVER=yes (tools/test-parallel.sh sets it
+     * for TEST_DB_HOST=mariadb); any other host never.
+     */
+    protected function refreshApplication()
+    {
+        parent::refreshApplication();
+
+        if (ParallelTesting::token()) {
+            $refusal = TestDatabasePlace::refusal((string) DB::getConfig('host'), (string) DB::getConfig('database'), getenv(TestDatabasePlace::OPT_IN) ?: null);
+            if ($refusal !== null) {
+                throw new \RuntimeException('REFUSED (P-565): '.$refusal);
+            }
+        }
     }
 
     private function moveOntoTheProcessDatabase(): void
