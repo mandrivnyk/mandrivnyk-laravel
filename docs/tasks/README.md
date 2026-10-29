@@ -619,6 +619,7 @@
 | P-562 | [Таблиця цін на телефоні](P-562-the-price-table-on-a-phone.md) | porter | todo |
 | P-563 | [Кошик праворуч на телефоні](P-563-the-cart-right-on-a-phone.md) | porter | todo |
 | P-564 | [Ворота не стають на чужі бази](P-564-two-gates-one-prefix.md) | porter | todo |
+| P-565 | [Тестова база не на робочому сервері](P-565-no-test-database-on-the-working-server.md) | porter | todo |
 
 ## Порядок роботи
 
