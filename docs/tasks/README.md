@@ -621,8 +621,8 @@
 | P-564 | [Ворота не стають на чужі бази](P-564-two-gates-one-prefix.md) | porter | done |
 | P-565 | [Тестова база не на робочому сервері](P-565-no-test-database-on-the-working-server.md) | porter | done |
 | P-566 | [Опис категорії й порівняння](P-566-the-description-and-the-comparison.md) | porter | скасовано |
-| P-567 | [Шість давніх браузерних падінь](P-567-six-old-browser-failures.md) | porter | todo |
-| P-568 | [Стеля з'єднань тестової бази](P-568-the-connection-ceiling.md) | porter | todo |
+| P-567 | [Шість давніх браузерних падінь](P-567-six-old-browser-failures.md) | porter | review |
+| P-568 | [Стеля з'єднань тестової бази](P-568-the-connection-ceiling.md) | porter | review |
 
 ## Порядок роботи
 
