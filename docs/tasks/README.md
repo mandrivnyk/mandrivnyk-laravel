@@ -576,25 +576,25 @@
 | P-519 | [Сторінка товару](P-519-the-characteristics-live-in-the-tab.md) | porter | review |
 | P-520 | [Профіль постачальника — уся форма](P-520-the-supplier-profile-is-ported-as-it-is.md) | porter | review |
 | P-521 | [Опис решти екранів модуля складу](P-521-the-other-five-tabs-of-the-module.md) | legacy-scout | review |
-| P-522 | [Слід воріт у журналі прогонів](P-522-the-gate-says-green-only-on-the-screen.md) | porter | review |
+| P-522 | [Слід воріт у журналі прогонів](P-522-the-gate-says-green-only-on-the-screen.md) | porter | done |
 | P-523 | [Журнал змін доступів постачальника](P-523-changing-someone-elses-password-leaves-a-record.md) | porter | review |
-| P-524 | [Опис модуля складу переміряти](P-524-the-stocksync-document-fell-behind.md) | legacy-scout | review |
+| P-524 | [Опис модуля складу переміряти](P-524-the-stocksync-document-fell-behind.md) | legacy-scout | done |
 | P-525 | [Спільний ключ оновлює всі варіанти](P-525-a-shared-key-updates-every-variant.md) | porter | review |
 | P-526 | [Залишок постачальника не стирає магазинний](P-526-the-supplier-number-does-not-eat-the-shop.md) | porter | review |
 | P-527 | [Звірка знає, що належить синхронізації](P-527-the-reconcile-knows-what-the-sync-owns.md) | porter | review |
 | P-528 | [Стиль під воротами](P-528-the-style-comes-under-the-gate.md) | porter | review |
-| P-529 | [Тест не пише у робоче дерево](P-529-the-daily-report-turns-up-mid-gate.md) | porter | review |
+| P-529 | [Тест не пише у робоче дерево](P-529-the-daily-report-turns-up-mid-gate.md) | porter | done |
 | P-530 | [Перевірка джерела відповідає вголос](P-530-the-source-check-answers-out-loud.md) | porter | review |
 | P-531 | [Назви методів не їдуть у розмітці](P-531-the-method-names-wait-to-be-opened.md) | porter | review |
 | P-532 | [Порт лишається в надрукованій адресі](P-532-a-printed-url-keeps-its-port.md) | porter | review |
-| P-533 | [Дорожню карту переміряти](P-533-the-roadmap-is-measured-again.md) | legacy-scout | review |
+| P-533 | [Дорожню карту переміряти](P-533-the-roadmap-is-measured-again.md) | legacy-scout | done |
 | P-534 | [Прогони на екрані](P-534-the-runs-get-a-screen.md) | porter | review |
 | P-535 | [Слід про доступи переживає профіль](P-535-the-trace-outlives-the-profile.md) | porter | review |
 | P-536 | [Без дати повернення сторінку не залишають](P-536-without-a-return-date-you-stay.md) | porter | review |
 | P-537 | [Блоки калькулятора не злипаються](P-537-the-calculator-blocks-do-not-stick.md) | porter | review |
 | P-538 | [Одиниця парку називає свій варіант](P-538-a-unit-names-its-variant.md) | porter | review |
 | P-539 | [Видно, у кого парк порожній](P-539-the-empty-park-is-visible.md) | porter | review |
-| P-540 | [Мертвий розмір із рядка замовлення](P-540-the-dead-size-of-an-order-line.md) | porter | review |
+| P-540 | [Мертвий розмір із рядка замовлення](P-540-the-dead-size-of-an-order-line.md) | porter | done |
 | P-541 | [Вибір варіанта розрізняє варіанти](P-541-the-variant-select-tells-them-apart.md) | porter | review |
 | P-542 | [Рядок замовлення каже, на що посилається](P-542-an-order-line-says-what-it-points-at.md) | porter | review |
 | P-543 | [Побажання клієнта видно при видачі](P-543-the-wish-is-visible-at-issuance.md) | porter | review |
