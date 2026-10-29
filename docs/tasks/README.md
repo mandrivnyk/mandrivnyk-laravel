@@ -608,6 +608,7 @@
 | P-551 | [Правка одиниці лишає запис](P-551-editing-a-unit-leaves-a-record.md) | porter | review |
 | P-552 | [Відставання дампа схеми](P-552-the-schema-dump-asks-for-its-update.md) | porter | review |
 | P-553 | [Чужа робота видно до прогону](P-553-the-gate-says-early.md) | porter | todo |
+| P-554 | [Порядок шапки](P-554-the-order-of-the-header.md) | porter | todo |
 
 ## Порядок роботи
 
