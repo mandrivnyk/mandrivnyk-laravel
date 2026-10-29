@@ -25,6 +25,11 @@ enum FleetUnitEventType: string
     case Arrived = 'arrived';
     /** P-232: the issue was a mistake; the thing never left. Not a return. */
     case IssueCancelled = 'issue_cancelled';
+    /**
+     * P-551: a person edited the fields of the unit's card (variant, inventory number, place, date, condition note).
+     * It carries no change of state: `to_status` only holds the state the unit had then, because the column is NOT NULL.
+     */
+    case Edited = 'edited';
 
     /**
      * P-234: the words of an event, as the unit journal shows them; the codes stay in the database.
@@ -44,6 +49,7 @@ enum FleetUnitEventType: string
             self::SentBack => 'Клієнт відправив назад',
             self::Arrived => 'Прибуло',
             self::IssueCancelled => 'Видачу скасовано',
+            self::Edited => 'Правка картки',
         };
     }
 }

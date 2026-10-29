@@ -57,7 +57,10 @@ final class FleetUnitEventsSource implements JournalSource
     {
         $out = [];
         foreach (FleetUnitEvent::query()->with(['actor', 'fleetUnit:id,inventory_no'])->whereKey($ids)->get() as $event) {
-            $text = $event->type->label().': '.($event->from_status?->label() ?? '—').' → '.$event->to_status->label();
+            // P-551: an edit changes no state, so the arrow of states would be a lie; its note says what changed.
+            $text = $event->type === FleetUnitEventType::Edited
+                ? $event->type->label()
+                : $event->type->label().': '.($event->from_status?->label() ?? '—').' → '.$event->to_status->label();
             if ($event->note !== null && $event->note !== '') {
                 $text .= ' — '.$event->note;
             }

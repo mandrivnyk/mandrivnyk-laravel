@@ -40,6 +40,7 @@ class FleetUnitEventWordsTest extends TestCase
         'sent_back' => 'Клієнт відправив назад',
         'arrived' => 'Прибуло',
         'issue_cancelled' => 'Видачу скасовано',
+        'edited' => 'Правка картки',
     ];
 
     private Location $location;
@@ -72,9 +73,9 @@ class FleetUnitEventWordsTest extends TestCase
         $this->assertSame([], $missing, 'kinds of unit event without a word');
     }
 
-    public function test_the_eleven_words_are_these(): void
+    public function test_the_twelve_words_are_these(): void
     {
-        $this->assertCount(11, FleetUnitEventType::cases());
+        $this->assertCount(12, FleetUnitEventType::cases());
         $this->assertSame(self::WORDS, collect(FleetUnitEventType::cases())->mapWithKeys(fn ($c) => [$c->value => $c->label()])->all());
     }
 
