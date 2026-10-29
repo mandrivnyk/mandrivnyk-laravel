@@ -162,6 +162,17 @@ echo '  (окремою командою: docker compose exec app ps ax | grep -
 # P-397: and the limit of the tree detector, in the same way.
 echo 'дерево перевірено лише в межах того, що бачить git (HEAD, змінене й нове, разом із вмістом);'
 echo '  ігноровані git-ом файли (public/css/app/, vendor/, storage/app/task-dates.tsv) пройдуть повз'
+# P-552: how far the schema dump has fallen behind the migrations. A line, not a step: it reads two files and
+# writes nothing (the "tree" row cannot see it), and the dump is NOT regenerated here - that rewrites a 118 KB
+# tracked file under the run. The guard that goes red above the limit is tests/Feature/Docs/SchemaDumpIsFreshTest.php.
+lag_out="$(tools/schema-lag.sh 2>/dev/null)"; lag_rc=$?
+if [[ $lag_rc -eq 0 ]]; then
+  lag="$(printf '%s\n' "$lag_out" | head -n 1)"
+  lag_limit="$(grep -oE 'LAG_LIMIT = [0-9]+' tests/Feature/Docs/SchemaDumpIsFreshTest.php 2>/dev/null | grep -oE '[0-9]+$')"
+  echo "дамп схеми: бракує міграцій — $lag${lag_limit:+ (сторож червоніє понад $lag_limit)}; оновлення: tools/schema-dump.sh, потім закомітити database/schema/mariadb-schema.sql"
+else
+  echo 'відставання дампа схеми невідоме (tools/schema-lag.sh не зміг прочитати дамп чи міграції)'
+fi
 if [[ $fail -ne 0 ]]; then note_gate gate-red 1 "$nfail" "first:$first $detail"; else note_gate gate-green 0 0 ""; fi
 if [[ $fail -ne 0 ]]; then echo "== verify: RED - do not push" >&2; exit 1; fi
 echo "== verify: green"
