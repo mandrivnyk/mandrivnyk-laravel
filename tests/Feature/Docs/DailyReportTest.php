@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Docs;
 
+use App\Modules\Rental\ShopTime;
 use App\Support\Docs\DailyReport;
 use Illuminate\Support\Facades\Artisan;
 use Tests\TestCase;
@@ -195,5 +196,108 @@ class DailyReportTest extends TestCase
         }
 
         $this->assertSame([], $missing, 'rule 27 would redden on our own output');
+    }
+
+    /**
+     * Runs the REAL host script against a throwaway BACKUP_DIR and returns the state file's path (P-559).
+     * It is the script that decides what the container will be told, so the tests ask the script, not a hand-written line.
+     */
+    private function askTheHost(string $backupDir): string
+    {
+        $state = $this->dir.'/backup-state.tsv';
+        exec('BACKUP_DIR='.escapeshellarg($backupDir).' BACKUP_STATE_FILE='.escapeshellarg($state).' '.escapeshellarg(base_path('tools/backup-state.sh')).' 2>&1', $out, $code);
+        $this->assertFileExists($state, 'the script wrote nothing: '.implode("\n", $out));
+
+        return $state;
+    }
+
+    private function today(): string
+    {
+        return ShopTime::dateString();
+    }
+
+    public function test_a_machine_without_a_copy_says_n_o_cop_y_in_a_word_and_what_to_do(): void
+    {
+        mkdir($this->dir.'/empty');
+        $text = DailyReport::skeleton(DailyReport::of($this->today(), $this->dir, null, null, $this->askTheHost($this->dir.'/empty')));
+
+        $this->assertStringContainsString('резерв             — НЕМАЄ: жодної копії', $text);
+        $this->assertStringContainsString('tools/backup.sh run', $text, 'the line says what to do, not only that it is wrong');
+        $this->assertStringNotContainsString('НЕВІДОМО', $text);
+    }
+
+    public function test_a_copy_is_named_by_its_date_and_the_carry_off_by_its_own(): void
+    {
+        mkdir($this->dir.'/b');
+        touch($this->dir.'/b/db-2026-10-27.sql.gz.enc', strtotime('2026-10-27 03:00:00 UTC'));
+        touch($this->dir.'/b/db-2026-10-28.sql.gz.enc', strtotime('2026-10-28 03:00:00 UTC'));
+        file_put_contents($this->dir.'/b/.offsite-ok', (string) strtotime('2026-10-28 03:05:00 UTC'));
+
+        $data = DailyReport::of($this->today(), $this->dir, null, null, $this->askTheHost($this->dir.'/b'));
+        $text = DailyReport::skeleton($data);
+
+        $this->assertSame('have', $data['backup']['state']);
+        $this->assertStringContainsString('остання копія '.ShopTime::format(new \DateTimeImmutable('2026-10-28 03:00:00 UTC')), $text, 'the NEWEST copy, by its date');
+        $this->assertStringContainsString('на іншій машині: '.ShopTime::format(new \DateTimeImmutable('2026-10-28 03:05:00 UTC')), $text);
+        $this->assertDoesNotMatchRegularExpression('~нещодавно|свіж~u', $text, 'a date, never a word for it');
+    }
+
+    public function test_a_copy_that_never_left_the_machine_says_n_o_and_the_failed_check(): void
+    {
+        mkdir($this->dir.'/c');
+        touch($this->dir.'/c/db-2026-10-28.sql.gz.enc');
+
+        $text = DailyReport::skeleton(DailyReport::of($this->today(), $this->dir, null, null, $this->askTheHost($this->dir.'/c')));
+
+        $this->assertStringContainsString('на іншій машині: НІ', $text);
+        $this->assertStringContainsString('перевірка не пройшла:', $text);
+    }
+
+    public function test_nobody_having_asked_is_unknow_n_and_is_not_the_word_for_no_copy(): void
+    {
+        $text = DailyReport::skeleton(DailyReport::of($this->today(), $this->dir, null, null, $this->dir.'/never-written.tsv'));
+
+        $this->assertStringContainsString('резерв             — НЕВІДОМО', $text);
+        $this->assertStringNotContainsString('НЕМАЄ', $text, 'unknown must not pass for «no copy» - nor for «all is well»');
+        $this->assertStringContainsString('tools/backup-state.sh', $text);
+    }
+
+    public function test_an_answer_of_another_day_or_a_damaged_one_is_unknow_n_too(): void
+    {
+        $old = $this->dir.'/old.tsv';
+        file_put_contents($old, "2020-01-01T10:00:00+00:00\tnone\tno\t1\tFAIL  no copy\n");
+        $bad = $this->dir.'/bad.tsv';
+        file_put_contents($bad, "garbage\n");
+
+        foreach ([$old, $bad] as $file) {
+            $data = DailyReport::of($this->today(), $this->dir, null, null, $file);
+            $this->assertSame('unknown', $data['backup']['state'], basename($file));
+        }
+        $this->assertStringContainsString('останній запит був', DailyReport::skeleton(DailyReport::of($this->today(), $this->dir, null, null, $old)));
+    }
+
+    public function test_a_report_for_another_day_does_not_claim_the_state_of_today(): void
+    {
+        mkdir($this->dir.'/e');
+        $state = $this->askTheHost($this->dir.'/e');
+        $text = DailyReport::skeleton(DailyReport::of('2019-03-01', $this->dir, null, null, $state));
+
+        $this->assertStringContainsString('на цей день стан резерву не міряли', $text);
+        $this->assertStringNotContainsString('НЕМАЄ', $text, 'today\'s absence is not that day\'s');
+    }
+
+    public function test_the_command_prints_the_backup_line(): void
+    {
+        mkdir($this->dir.'/f');
+        $state = $this->askTheHost($this->dir.'/f');
+        Artisan::call('docs:day', ['--root' => $this->dir, '--backup' => $state, '--date' => $this->today()]);
+
+        $this->assertStringContainsString('резерв             — НЕМАЄ', Artisan::output());
+    }
+
+    public function test_the_gate_does_not_know_the_word_backup_and_the_old_script_is_untouched(): void
+    {
+        $this->assertStringNotContainsStringIgnoringCase('backup', (string) file_get_contents(base_path('tools/verify.sh')), 'a schedule does not belong in the gate');
+        $this->assertStringNotContainsString('backup-state', (string) file_get_contents(base_path('tools/backup.sh')), 'P-444 is asked, not rewritten');
     }
 }

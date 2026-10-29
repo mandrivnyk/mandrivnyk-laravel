@@ -2,6 +2,7 @@
 
 namespace App\Support\Docs;
 
+use App\Modules\Rental\ShopTime;
 use Carbon\CarbonImmutable;
 
 /**
@@ -22,15 +23,19 @@ class DailyReport
     /** Where the run journal is exported for the container to read (the host's own copy is outside it). */
     public const RUNS = 'storage/app/test-runs.tsv';
 
+    /** P-559: where the HOST leaves the answer of `tools/backup.sh status` (tools/backup-state.sh); the container cannot see the copies. */
+    public const BACKUP = 'storage/app/backup-state.tsv';
+
     public const DIRECTORY = 'docs/daily';
 
     /**
      * @return array{
      *   date: string, commits: int, code: int, docs: int, cards_written: list<string>, cards_closed: list<string>,
-     *   runs: array{state: string, count: int, median: ?int, failed: int, since: ?string}
+     *   runs: array{state: string, count: int, median: ?int, failed: int, since: ?string},
+     *   backup: array<string, mixed>
      * }
      */
-    public static function of(string $date, string $root, ?string $runsPath = null, ?string $datesPath = null): array
+    public static function of(string $date, string $root, ?string $runsPath = null, ?string $datesPath = null, ?string $backupPath = null): array
     {
         $commits = self::commits($date, $root);
 
@@ -42,7 +47,53 @@ class DailyReport
             'cards_written' => self::cards($date, $root, $datesPath, 1),
             'cards_closed' => self::cards($date, $root, $datesPath, 2),
             'runs' => self::runs($date, $root, $runsPath),
+            'backup' => self::backup($date, $root, $backupPath),
         ];
+    }
+
+    /**
+     * P-559: the backup, in FOUR sentences that must not be told apart by a missing line:
+     *
+     * - `past` - the report is for a day that is not today: the state is a photograph of the moment it was asked, so it says
+     *   nothing about that day (the same honesty as `none` for the run journal);
+     * - `unknown` - nobody asked today (no file, a file of another day, or a damaged one): NOT «there is no copy» and NOT «all is
+     *   well» - the third thing, which is the disease of a silent absence turned inside out;
+     * - `none` - asked today, and there is no copy: the word «НЕМАЄ», because an empty place reads as «all is well»;
+     * - `have` - the date of the newest copy, and whether it reached another machine.
+     *
+     * «Today» and the day of the answer are taken at the shop's clock ({@see ShopTime}), not our own.
+     *
+     * @return array<string, mixed>
+     */
+    public static function backup(string $date, string $root, ?string $path = null): array
+    {
+        if ($date !== ShopTime::dateString()) {
+            return ['state' => 'past'];
+        }
+        $path ??= $root.'/'.self::BACKUP;
+        $line = is_readable($path) ? trim((string) (file($path, FILE_IGNORE_NEW_LINES)[0] ?? '')) : '';
+        if ($line === '') {
+            return ['state' => 'unknown', 'why' => 'файла немає'];
+        }
+        $cells = explode("\t", $line);
+        try {
+            $checked = CarbonImmutable::parse($cells[0]);
+            $copy = ($cells[1] ?? '') === 'none' ? null : CarbonImmutable::parse($cells[1] ?? '');
+            $offsite = in_array($cells[2] ?? '', ['', 'no'], true) ? null : CarbonImmutable::parse($cells[2]);
+        } catch (\Throwable) {
+            return ['state' => 'unknown', 'why' => 'файл ушкоджений'];
+        }
+        if (! preg_match('~^\d+$~', $cells[3] ?? '')) {
+            return ['state' => 'unknown', 'why' => 'файл ушкоджений'];
+        }
+        if (ShopTime::dateOf($checked) !== $date) {
+            return ['state' => 'unknown', 'why' => 'останній запит був '.ShopTime::format($checked)];
+        }
+        if ($copy === null) {
+            return ['state' => 'none', 'checked' => $checked, 'message' => $cells[4] ?? ''];
+        }
+
+        return ['state' => 'have', 'checked' => $checked, 'copy' => $copy, 'offsite' => $offsite, 'ok' => $cells[3] === '0', 'message' => $cells[4] ?? ''];
     }
 
     /**
@@ -182,6 +233,19 @@ class DailyReport
                 .($runs['failed'] > 0 ? '   невдалих '.$runs['failed'] : ''),
         };
 
+        $backup = $data['backup'];
+        $pad = "\n".str_repeat(' ', 21);
+        $backupLine = mb_str_pad('резерв', 19).match ($backup['state']) {
+            'past' => '— на цей день стан резерву не міряли: знімок береться у день звіту',
+            'unknown' => '— НЕВІДОМО: сьогодні стан не питали ('.$backup['why'].')'
+                .$pad.'це не «немає» і не «усе гаразд»; спитати: tools/backup-state.sh на хості',
+            'none' => '— НЕМАЄ: жодної копії ('.($backup['message'] !== '' ? $backup['message'] : 'tools/backup.sh status').')'
+                .$pad.'що робити: відкрити диск і зробити копію — tools/backup.sh run, docs/backups.md',
+            default => '— остання копія '.ShopTime::format($backup['copy'])
+                .', на іншій машині: '.($backup['offsite'] === null ? 'НІ' : ShopTime::format($backup['offsite']))
+                .($backup['ok'] ? '' : $pad.'перевірка не пройшла: '.($backup['message'] !== '' ? $backup['message'] : 'tools/backup.sh status')),
+        };
+
         $number = fn (int $value): string => str_pad((string) $value, 3, ' ', STR_PAD_LEFT);
         $written = $data['cards_written'] === [] ? '  —' : $number(count($data['cards_written'])).'   '.implode(', ', $data['cards_written']);
         $closed = $data['cards_closed'] === [] ? '  —' : $number(count($data['cards_closed'])).'   '.implode(', ', $data['cards_closed']);
@@ -193,6 +257,7 @@ class DailyReport
             .mb_str_pad('картки написані', 19).$written."\n"
             .mb_str_pad('картки закриті', 19).$closed."\n"
             .$runLines."\n"
+            .$backupLine."\n"
             ."```\n\n"
             ."## Що сталося\n\n"
             ."_Цей розділ пише людина: прилад друкує числа, міркувань він не виводить нізвідки (P-510)._\n";

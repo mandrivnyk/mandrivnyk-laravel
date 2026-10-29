@@ -24,6 +24,7 @@ class DocsDayCommand extends Command
         {--backfill : write a file for every day with commits that has none}
         {--index : (re)write docs/daily/README.md}
         {--runs= : the exported run journal; storage/app/test-runs.tsv by default}
+        {--backup= : the answer of tools/backup-state.sh; storage/app/backup-state.tsv by default}
         {--root= : the repository to read; the running application by default (P-529: a test must be able to point elsewhere)}
         {--out= : where the reports live; docs/daily by default, relative to --root unless it starts with /}';
 
@@ -36,11 +37,12 @@ class DocsDayCommand extends Command
         // working tree in the middle of a gate run and made `tools/verify.sh` red on a tree that moved.
         $root = rtrim((string) ($this->option('root') ?: base_path()), '/');
         $runs = $this->option('runs') ?: null;
+        $backup = $this->option('backup') ?: null;
         $out = (string) ($this->option('out') ?: DailyReport::DIRECTORY);
         $directory = str_starts_with($out, '/') ? $out : $root.'/'.$out;
 
         if ($this->option('backfill')) {
-            $this->backfill($root, $directory, $runs);
+            $this->backfill($root, $directory, $runs, $backup);
         }
         if ($this->option('index')) {
             $this->index($directory);
@@ -55,12 +57,12 @@ class DocsDayCommand extends Command
 
             return self::FAILURE;
         }
-        $this->line(DailyReport::skeleton(DailyReport::of($date, $root, $runs)));
+        $this->line(DailyReport::skeleton(DailyReport::of($date, $root, $runs, null, $backup)));
 
         return self::SUCCESS;
     }
 
-    private function backfill(string $root, string $directory, ?string $runs): void
+    private function backfill(string $root, string $directory, ?string $runs, ?string $backup): void
     {
         if (! is_dir($directory)) {
             mkdir($directory, 0o775, true);
@@ -75,7 +77,7 @@ class DocsDayCommand extends Command
 
                 continue;
             }
-            $data = DailyReport::of($date, $root, $runs);
+            $data = DailyReport::of($date, $root, $runs, null, $backup);
             if ($data['commits'] === 0) {
                 // A day without commits gets no file at all: an empty report is not a day's history.
                 $empty++;
