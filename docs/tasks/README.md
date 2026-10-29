@@ -565,13 +565,13 @@
 | P-508 | [Калькулятор як картка](P-508-the-rental-block-becomes-a-card.md) | porter | review |
 | P-509 | [Відмова на зміну кількості](P-509-the-quantity-refusal-names-the-quantity.md) | porter | review |
 | P-510 | [Денні звіти](P-510-the-daily-report-and-its-instrument.md) | porter | review |
-| P-511 | [Журнал прогонів](P-511-the-run-log-names-the-test-that-fell.md) | porter | review |
+| P-511 | [Журнал прогонів](P-511-the-run-log-names-the-test-that-fell.md) | porter | done |
 | P-512 | [Залежності](P-512-the-library-we-already-use-is-declared.md) | porter | done |
 | P-513 | [Читачі прайсів](P-513-three-hundred-and-seventy-seven-lines-the-suite-never-runs.md) | porter | done |
-| P-514 | [Профілі постачальників](P-514-the-legacy-presets-move-in-without-their-passwords.md) | porter | review |
+| P-514 | [Профілі постачальників](P-514-the-legacy-presets-move-in-without-their-passwords.md) | porter | done |
 | P-515 | [Команди](P-515-one-word-one-meaning.md) | porter | done |
 | P-516 | [Профілі постачальників](P-516-the-credentials-are-entered-where-the-refusal-points.md) | porter | review |
-| P-517 | [Синхронізація залишків](P-517-the-run-leaves-a-trace-and-counts-what-landed.md) | porter | review |
+| P-517 | [Синхронізація залишків](P-517-the-run-leaves-a-trace-and-counts-what-landed.md) | porter | done |
 | P-518 | [Прокат](P-518-the-rental-choice-comes-from-the-park.md) | porter | review |
 | P-519 | [Сторінка товару](P-519-the-characteristics-live-in-the-tab.md) | porter | review |
 | P-520 | [Профіль постачальника — уся форма](P-520-the-supplier-profile-is-ported-as-it-is.md) | porter | review |
