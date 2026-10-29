@@ -75,6 +75,9 @@ class CategoryFilterTest extends DuskTestCase
             open: document.querySelector('details.filter').open,
             summaryTop: Math.round(rect(summary).top + window.scrollY),
             summaryHeight: Math.round(rect(summary).height),
+            summaryInFrame: Math.round(rect(summary).top),
+            listInFrame: document.querySelector('ul.products > li') ? Math.round(rect(document.querySelector('ul.products > li')).top) : null,
+            scrollY: Math.round(window.scrollY),
             formHeight: form && form.offsetParent !== null ? Math.round(rect(form).height) : 0,
             viewport: window.innerHeight,
             scroll: document.documentElement.scrollWidth,
@@ -117,17 +120,28 @@ class CategoryFilterTest extends DuskTestCase
             $this->assertSame('noindex,follow', $after['robots']);
             $this->assertSame($this->at8000('/category/p460-tents/'), $after['canonical'], 'the canonical is the base category');
             $this->assertStringStartsWith('/category/p460-tents/?', $after['url']);
-            $this->assertTrue($after['open'], 'what was picked stays open and ticked');
+            // P-560: closed after "Show", and the page stands on the bar of the filter with the head of the list in the frame.
+            $this->assertFalse($after['open'], 'P-560: after "Show" the filter is closed');
+            // A result this short cannot scroll the bar to the very top of a 900 px window (the page ends first), so here only "in the frame"; the phone test below
+            // measures the scroll itself.
+            $this->assertGreaterThanOrEqual(0, $after['summaryInFrame']);
+            $this->assertLessThan($after['viewport'], $after['summaryInFrame'], 'the bar of the filter is in the frame');
+            $this->assertNotNull($after['listInFrame']);
+            $this->assertLessThan($after['viewport'], $after['listInFrame'], 'the head of the list is in the frame');
+            $this->assertStringNotContainsString('#', $after['url'], 'the address is not touched');
+            $browser->click('details.filter > summary')->pause(100);
+            $this->assertTrue($browser->script("return document.querySelector('input[name=\"vmestitelnost_chelovek[]\"]').checked")[0], 'opened by hand, what was picked is ticked');
+            $browser->click('details.filter > summary')->pause(100);
 
-            $browser->type('ves[max]', '2,5')->press(__('sites.filter.apply'))->waitUntil('document.querySelectorAll("ul.products > li").length < 2');
+            $browser->click('details.filter > summary')->pause(100)->type('ves[max]', '2,5')->press(__('sites.filter.apply'))->waitUntil('document.querySelectorAll("ul.products > li").length < 2');
             $this->assertSame(['/product/p460-t1/'], $browser->script(self::READ)[0][0]['names'], 'a decimal comma narrows to the 2.0 kg tent');
 
-            $browser->type('ves[min]', '100')->press(__('sites.filter.apply'))->waitFor('.filter-none');
+            $browser->click('details.filter > summary')->pause(100)->type('ves[min]', '100')->press(__('sites.filter.apply'))->waitFor('.filter-none');
             $none = $browser->script(self::READ)[0][0];
             $browser->screenshot('p460-filter-nothing-1280');
             $this->assertSame(0, $none['products']);
             $this->assertStringStartsWith('За вибраними параметрами нічого не знайдено.', $none['none']);
-            $this->assertTrue($none['open']);
+            $this->assertFalse($none['open'], 'P-560: closed here too; the sentence and the way back are in the page');
 
             $browser->clickLink('скиньте фільтр')->waitUntil('document.querySelectorAll("ul.products > li").length === 6');
             $this->assertSame('/category/p460-tents/', $browser->script(self::READ)[0][0]['url']);
@@ -169,6 +183,11 @@ class CategoryFilterTest extends DuskTestCase
             $this->assertLessThanOrEqual(375, $opened['scroll'], 'opened it does not slide the page sideways');
             $this->assertSame(2, $after['products']);
             $this->assertLessThanOrEqual(375, $after['scroll']);
+            $browser->screenshot('p560-after-show-375');
+            $this->assertFalse($after['open']);
+            $this->assertGreaterThan(0, $after['scrollY']);
+            $this->assertLessThan(120, $after['summaryInFrame']);
+            $this->assertLessThan($after['viewport'], $after['listInFrame'], 'on a phone too the head of the list is in the frame');
         });
     }
 }

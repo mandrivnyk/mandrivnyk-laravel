@@ -1,7 +1,10 @@
 {{-- P-460: the filter of a category. A plain GET form behind a <details>: it narrows on the server, works without a script, and the address says what is picked.
      $filter: facets (code, name, kind choice|flag|range, unit, values [key, text, checked], min, max, from, to, open), active, count, action (the base address of the category).
-     Closed at first, open when something is picked or nothing is left, so a phone's first screen pays for one line. A picked group stays open. --}}
-<details class="filter" id="filter"{{ $filter['active'] ? ' open' : '' }}>
+     P-560 (owner, 2026-10-29): CLOSED ALWAYS, also after "Show" and also when nothing is left. P-460 opened it when something was picked, so that the
+     visitor saw what he had picked; but the browser stands at the top after the GET, the open form filled the screen, and the result lay below it. The
+     "picked N" badge in the summary now says what the open form used to. A picked group is still open (ticked, filled) when the visitor opens the filter by hand.
+     data-filter-applied is the hook of /js/category-filter.js, which scrolls to the bar; without the script the page is the same, only not scrolled. --}}
+<details class="filter" id="filter"{{ $filter['active'] ? ' data-filter-applied' : '' }}>
     <summary>{{ __('sites.filter.title') }}@if ($filter['count'] > 0) <span class="filter-picked">{{ __('sites.filter.picked', ['count' => $filter['count']]) }}</span>@endif</summary>
     <form class="filter-form" method="get" action="{{ $filter['action'] }}">
         <div class="filter-groups">
@@ -35,3 +38,6 @@
         </div>
     </form>
 </details>
+@if ($filter['active'])
+    <script src="/js/category-filter.js?v={{ filemtime(public_path('js/category-filter.js')) }}" defer></script>
+@endif

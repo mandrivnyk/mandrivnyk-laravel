@@ -90,7 +90,9 @@ class CategoryFilterTest extends TestCase
         $this->assertStringContainsString('name="skirt" value="1"', $html);
         $this->assertStringContainsString('name="skirt" value="0"', $html);
         $this->assertSame(['tent-a', 'tent-b', 'tent-c', 'tent-d'], $this->listed($html));
-        $this->assertStringNotContainsString('<details class="filter" id="filter" open', $html, 'closed until something is picked');
+        $this->assertMatchesRegularExpression('~<details class="filter" id="filter">~', $html, 'closed until something is picked');
+        $this->assertStringNotContainsString('data-filter-applied', $html);
+        $this->assertStringNotContainsString('category-filter.js', $html, 'the script is only printed for a narrowed page');
     }
 
     public function test_a_category_without_a_filter_list_has_no_filter(): void
@@ -152,17 +154,46 @@ class CategoryFilterTest extends TestCase
         $this->assertSame(['tent-a', 'tent-b', 'tent-d'], $this->listed($this->get($this->at("/category/tents/?brand[]={$alfa}"))->getContent()));
     }
 
-    public function test_the_picked_values_are_marked_and_the_filter_opens(): void
+    public function test_the_picked_values_are_marked_and_the_filter_is_closed_with_the_count_in_its_bar(): void
     {
         $alfa = $this->options['alfa']->id;
 
         $html = $this->get($this->at("/category/tents/?brand[]={$alfa}&skirt=1&ves[min]=2"))->assertOk()->getContent();
 
-        $this->assertStringContainsString('<details class="filter" id="filter" open>', $html);
+        // P-560 (owner, 2026-10-29): after "Show" the filter is CLOSED, so that the result is on the screen; before, P-460 opened it.
+        $this->assertStringContainsString('<details class="filter" id="filter" data-filter-applied>', $html);
+        $this->assertDoesNotMatchRegularExpression('~<details class="filter"[^>]*\sopen[\s>]~', $html);
+        $this->assertMatchesRegularExpression('~<summary>Фільтр <span class="filter-picked">вибрано: 3</span></summary>~', $html);
         $this->assertMatchesRegularExpression('~value="'.$alfa.'"\s+checked~', $html);
         $this->assertMatchesRegularExpression('~name="skirt" value="1"\s+checked~', $html);
         $this->assertStringContainsString('name="ves[min]" value="2"', $html);
         $this->assertStringContainsString('вибрано: 3', $html);
+    }
+
+    public function test_a_narrowed_page_works_without_the_script_and_the_address_is_not_touched(): void
+    {
+        $alfa = $this->options['alfa']->id;
+
+        $html = $this->get($this->at("/category/tents/?brand[]={$alfa}"))->assertOk()->getContent();
+
+        // Without a script the page is whole: the closed filter, the result below it, the form behind the bar. The script only scrolls, and is deferred.
+        $this->assertSame(['tent-a', 'tent-b'], $this->listed($html));
+        $this->assertStringContainsString('<form class="filter-form" method="get" action="/category/tents/">', $html);
+        $this->assertStringContainsString('<script src="/js/category-filter.js?v=', $html);
+        $this->assertMatchesRegularExpression('~<script src="/js/category-filter\.js[^"]*" defer></script>~', $html);
+        $this->assertStringNotContainsString('#filter', $html, 'the address carries no fragment');
+        $this->assertStringNotContainsString('it narrows on the server', explode('<main>', $html)[1] ?? $html, 'the Blade comment does not leak into the page');
+        $this->assertFileExists(public_path('js/category-filter.js'));
+    }
+
+    public function test_the_script_scrolls_by_a_marker_and_does_not_touch_the_address(): void
+    {
+        $js = file_get_contents(public_path('js/category-filter.js'));
+
+        $this->assertStringContainsString('details.filter[data-filter-applied]', $js);
+        $this->assertStringContainsString('scrollIntoView', $js);
+        $this->assertStringNotContainsString('location', $js, 'no hash, no history');
+        $this->assertStringNotContainsString('history.', $js);
     }
 
     public function test_a_filtered_address_is_noindex_follow_with_the_base_category_as_canonical_and_hreflang_and_still_answers_200(): void
@@ -206,13 +237,14 @@ class CategoryFilterTest extends TestCase
         $this->assertStringNotContainsString('noindex', $plain);
     }
 
-    public function test_nothing_left_is_said_in_words_with_the_way_back_and_the_form_still_open(): void
+    public function test_nothing_left_is_said_in_words_with_the_way_back_and_the_filter_closed(): void
     {
         $html = $this->get($this->at('/category/tents/?ves[min]=100'))->assertOk()->getContent();
 
         $this->assertStringContainsString('За вибраними параметрами нічого не знайдено.', $html);
         $this->assertStringContainsString('<a href="/category/tents/">скиньте фільтр</a>', $html);
-        $this->assertStringContainsString('<details class="filter" id="filter" open>', $html);
+        // P-560: closed here too - the sentence and the way back stand in the page; the bar says "picked 1".
+        $this->assertStringContainsString('<details class="filter" id="filter" data-filter-applied>', $html);
         $this->assertSame([], $this->listed($html));
         $this->assertStringNotContainsString('У цій категорії ще немає товарів', $html);
 
@@ -227,7 +259,7 @@ class CategoryFilterTest extends TestCase
             $html = $this->get($this->at('/category/tents/'.$query))->assertOk()->getContent();
 
             $this->assertSame(['tent-a', 'tent-b', 'tent-c', 'tent-d'], $this->listed($html), $query);
-            $this->assertStringNotContainsString('<details class="filter" id="filter" open>', $html, $query);
+            $this->assertStringNotContainsString('<details class="filter" id="filter" data-filter-applied>', $html, $query);
             $this->assertStringContainsString('<meta name="robots" content="noindex,follow">', $html, 'any query but a bare page is noindex: '.$query);
         }
     }
