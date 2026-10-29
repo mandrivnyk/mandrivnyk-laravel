@@ -117,6 +117,10 @@ class DepositTermsMigrationRollbackTest extends TestCase
     {
         Artisan::call('migrate');
         $this->rollBackMigrationFiles([
+            // P-549: the terms of the header are columns of `rental_shop_setting_translations`, which this chain
+            // destroys, so they go down FIRST - left standing, the migration stays marked as run and the re-made
+            // table comes back without them (the P-184 symptom: the next rollback test in the process falls instead).
+            '2026_10_29_000003_add_header_terms_to_rental_shop_setting_translations',
             // P-548: the mark of the header is a column of the same table, so it goes down first, for the same reason.
             '2026_10_29_000001_add_brand_mark_to_rental_shop_settings',
             // P-393: the weekend switch is a column of the same table, so it goes down first, for the same reason.
