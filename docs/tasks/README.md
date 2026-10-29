@@ -599,6 +599,7 @@
 | P-542 | [Рядок замовлення каже, на що посилається](P-542-an-order-line-says-what-it-points-at.md) | porter | review |
 | P-543 | [Побажання клієнта видно при видачі](P-543-the-wish-is-visible-at-issuance.md) | porter | review |
 | P-544 | [Розмір із картки одиниці прибрати](P-544-the-size-note-goes.md) | porter | review |
+| P-545 | [Єдиний варіант не треба вибирати](P-545-a-single-variant-selects-itself.md) | porter | todo |
 
 ## Порядок роботи
 
