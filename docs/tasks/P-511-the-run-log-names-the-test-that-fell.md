@@ -43,7 +43,7 @@ ID:           P-511
 Готово, коли: перелік нижче
 Виконавець:   porter, sonnet
 Залежності:   немає
-Статус:       review
+Статус:       done
 Після картки:
 ```
 
@@ -274,3 +274,25 @@ tests/Feature/Docs    OK (227 тестів, 1009 перевірок)
 tests/Unit            OK (149 тестів, 405 перевірок)
 tests/Feature/Admin   OK (331 тест, 6502 перевірки)
 ```
+
+## Закрито 29.10 — зміряно
+
+Журнал експортовано в `storage/app/test-runs.tsv` (1 700 рядків) і `test:flaky` прочитав його
+по-справжньому:
+
+```
+Tests\Feature\Rental\Filament\SetupMenuGroupTest::…keeps_the_daily_work…        1   2026-10-27
+Tests\Feature\Admin\DevelopmentPageWeightTest::…stays_under_one_mebibyte        1   2026-10-28
+Tests\Feature\Admin\DevelopmentTestsSectionTest::…the_methods_grep_finds        1   2026-10-28
+Tests\Feature\Rental\ShopTimeTest::test_no_place_shows_a_raw_moment…            1   2026-10-28
+Різних тестів: 4
+```
+
+Рядків із назвами в одинадцятому полі — 159; падінь без назв — 2, і обидва давніші за саму
+картку, тож назв для них не існує, і команда так і каже.
+
+**Окремо варто сказати, що це за чотири.** Жоден із них не плавучий: `SetupMenuGroupTest` упав
+на перенесенні екрана, `DevelopmentPageWeightTest` — на стелі розмітки (`P-531`),
+`DevelopmentTestsSectionTest` — на моїй описці у фікстурі, `ShopTimeTest` — на збереженому
+моменті без годинника точки (`P-534`). Тобто прилад показує **справжні** падіння, і кожне з них
+має свою картку. Саме це й було метою: журнал, із якого видно, ЩО впало, а не лише що впало.
