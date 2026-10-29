@@ -39,7 +39,7 @@ class VerifyNoticesTheTreeMovingTest extends TestCase
 
     protected function tearDown(): void
     {
-        (new Process(['rm', '-rf', $this->repo]))->run();
+        (new Process(['rm', '-rf', $this->repo, $this->repo.'-slots']))->run();
         parent::tearDown();
     }
 
@@ -54,7 +54,7 @@ class VerifyNoticesTheTreeMovingTest extends TestCase
         $p = new Process(['bash', 'tools/verify.sh', 'x'], $this->repo, [
             'PATH' => $this->repo.'/bin:'.getenv('PATH'), 'HOOK' => $hook,
             // P-522: verify.sh writes a row to the run journal; never the real one from a test
-            'TEST_RUN_LOG' => $this->repo.'/runs.log',
+            'TEST_RUN_LOG' => $this->repo.'/runs.log', 'GATE_SLOT_DIR' => $this->repo.'-slots',
         ]);
         $p->run();
 

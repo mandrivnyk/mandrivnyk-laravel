@@ -38,7 +38,7 @@ class VerifySaysEarlyWhoElseIsWorkingTest extends TestCase
 
     protected function tearDown(): void
     {
-        (new Process(['rm', '-rf', $this->repo]))->run();
+        (new Process(['rm', '-rf', $this->repo, $this->repo.'-slots']))->run();
         parent::tearDown();
     }
 
@@ -56,7 +56,7 @@ class VerifySaysEarlyWhoElseIsWorkingTest extends TestCase
             file_put_contents($this->repo.'/runs.log', $journal);
         }
         $p = new Process(['bash', 'tools/verify.sh', $prefix], $this->repo, [
-            'PATH' => $this->repo.'/bin:'.getenv('PATH'), 'TEST_RUN_LOG' => $this->repo.'/runs.log', 'HOOK' => $hook ?? '',
+            'PATH' => $this->repo.'/bin:'.getenv('PATH'), 'TEST_RUN_LOG' => $this->repo.'/runs.log', 'HOOK' => $hook ?? '', 'GATE_SLOT_DIR' => $this->repo.'-slots',
         ]);
         $p->run();
 

@@ -42,13 +42,13 @@ class VerifyLeavesATraceInTheRunLogTest extends TestCase
 
     protected function tearDown(): void
     {
-        (new Process(['rm', '-rf', $this->repo]))->run();
+        (new Process(['rm', '-rf', $this->repo, $this->repo.'-slots']))->run();
         parent::tearDown();
     }
 
     private function env(array $extra = []): array
     {
-        return $extra + ['PATH' => $this->repo.'/bin:'.getenv('PATH'), 'TEST_RUN_LOG' => $this->repo.'/runs.log'];
+        return $extra + ['PATH' => $this->repo.'/bin:'.getenv('PATH'), 'TEST_RUN_LOG' => $this->repo.'/runs.log', 'GATE_SLOT_DIR' => $this->repo.'-slots'];
     }
 
     /** @return list<list<string>> the rows of the journal, split into fields */
