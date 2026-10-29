@@ -1,6 +1,8 @@
 <header>
     {{-- P-452, owner 24.10: the mark is OUR vector from P-349 (public/images/logo.svg), not the legacy raster - it scales to any size, so 16 px is no longer the ceiling. A link to the home page; the alt is production's own wording. --}}
-    <a href="{{ \App\Modules\Sites\Support\StorefrontUrl::path(app()->getLocale()) }}"><img class="brand-mark" src="/images/logo.svg" width="64" height="64" alt="{{ __('sites.brand_alt') }}"></a>
+    {{-- P-548, owner 29.10 (changes P-452 of 24.10): the mark of the live site, replaceable in the shop settings; nothing set = our vector. The width is the live site's own (150, theme `supreme`), so the ribbon's lettering reads. --}}
+    @php($mark = \App\Modules\Sites\Support\BrandMark::current())
+    <a href="{{ \App\Modules\Sites\Support\StorefrontUrl::path(app()->getLocale()) }}">@if ($mark)<img class="brand-mark brand-mark--set" src="{{ $mark['src'] }}" width="{{ $mark['width'] }}" height="{{ $mark['height'] }}" alt="{{ __('sites.brand_alt') }}">@else<img class="brand-mark" src="/images/logo.svg" width="64" height="64" alt="{{ __('sites.brand_alt') }}">@endif</a>
     @include('sites.prokat.partials.menu')
     {{-- P-421: the contacts of the shop on every page; assembled in ShopContacts, shared with the landings. --}}
     @php($contacts = \App\Modules\Sites\Support\ShopContacts::current())

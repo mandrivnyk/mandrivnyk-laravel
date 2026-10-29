@@ -73,10 +73,11 @@ class ShopSettingsLayoutTest extends TestCase
     {
         $blocks = $this->blocks();
 
-        $this->assertSame(['Назва', 'Контакти', 'Години роботи', 'Замовлення', 'Застава', 'Вигляд строку', 'Вигляд списків', 'Акція', 'Закриті дні'], array_keys($blocks)); // P-393: the eighth block is the tab "Акція", alone; P-285/P-286: the sixth and the seventh blocks are the tabs "Вигляд строку" and "Вигляд списків", alone
+        $this->assertSame(['Назва', 'Контакти', 'Знак', 'Години роботи', 'Замовлення', 'Застава', 'Вигляд строку', 'Вигляд списків', 'Акція', 'Закриті дні'], array_keys($blocks)); // P-393: the eighth block is the tab "Акція", alone; P-285/P-286: the sixth and the seventh blocks are the tabs "Вигляд строку" and "Вигляд списків", alone
         $this->assertSame([
             'Назва' => ['name_uk', 'name_ru'],
             'Контакти' => ['phone', 'sender_email'],
+            'Знак' => ['brand_mark'], // P-548
             'Години роботи' => ['hours_mode', 'hours_days', 'hours_from', 'hours_to'],
             'Замовлення' => ['order_number_format'],
             'Застава' => ['deposit_document_percent', 'deposit_documents', 'deposit_forms'],

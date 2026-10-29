@@ -117,6 +117,8 @@ class DepositTermsMigrationRollbackTest extends TestCase
     {
         Artisan::call('migrate');
         $this->rollBackMigrationFiles([
+            // P-548: the mark of the header is a column of the same table, so it goes down first, for the same reason.
+            '2026_10_29_000001_add_brand_mark_to_rental_shop_settings',
             // P-393: the weekend switch is a column of the same table, so it goes down first, for the same reason.
             '2026_10_20_000003_add_weekend_enabled_to_rental_shop_settings',
             // P-285: a later migration of the same table goes down with it, or it stays marked as run on the re-made table.

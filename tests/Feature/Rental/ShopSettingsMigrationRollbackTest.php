@@ -33,6 +33,8 @@ class ShopSettingsMigrationRollbackTest extends TestCase
         '2026_10_14_000006_add_term_tones_to_rental_shop_settings',
         // P-393: the same reason, the column of the weekend switch.
         '2026_10_20_000003_add_weekend_enabled_to_rental_shop_settings',
+        // P-548: the same reason, the column of the header's mark.
+        '2026_10_29_000001_add_brand_mark_to_rental_shop_settings',
     ];
 
     protected function tearDown(): void

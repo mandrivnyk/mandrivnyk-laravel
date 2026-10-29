@@ -600,6 +600,8 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
    YELLOW #f0c808 (critical-src.css, stars and the slider handle) -> the edge under the yellow title only; production uses it for stars, we have none
    NOT TAKEN: #1d9622 (production's badges, 3.86 on white - under 4.5 for text) and #288418 (the tick on its checkout result - we have another page). */
 .brand-mark { display: block; width: auto; height: 72px; }
+/* P-548 (owner 29.10): the mark of the live site, or the one the owner set in the shop settings. 150 px wide as on production (theme supreme, 150x137): narrower and the lettering on the ribbon is under 6 px. Height follows the file. */
+.brand-mark--set { width: 150px; max-width: 100%; height: auto; }
 /* The cart and the person: icons drawn by hand as SVG and set into the stylesheet as a mask, so they take the link's own colour and the markup of
    the link stays its words alone (tests/Feature/Sites/AccountInTheHeaderTest pins `<a href="/account/login/">Вхід</a>` as it is, and P-452 may not edit it).
    Decorative by nature (a pseudo-element has no name): the words are always beside the icon, so no icon ever stands alone. The person is OUR decision. */
@@ -617,6 +619,7 @@ main button[type="submit"]:hover, main button[type="submit"]:focus, .btn:hover, 
        search of P-453 - pushed the price of a 28-photo product to 841 px against the 812 of P-450: the pixels come from the header, and this is the
        first of the two sources (the other is the magnifier below, which stops taking a row of its own). On a computer the mark is NOT touched. */
     .brand-mark { height: 32px; }
+    .brand-mark--set { width: 72px; height: auto; }
 }
 
 /* ---- P-453: the search in the header, between the account and the language switch (after it, on a phone). The button is the shop's green with a white magnifier (#3f8237, 4.71), as every primary button (P-452);

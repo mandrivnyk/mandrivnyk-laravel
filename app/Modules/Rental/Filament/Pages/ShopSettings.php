@@ -11,6 +11,7 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
@@ -57,6 +58,9 @@ class ShopSettings extends Page
     /** @var array<string, mixed>|null */
     public ?array $data = [];
 
+    /** P-548: the stored mark is the copy shipped in public/, which an upload field cannot show; empty on screen then means "leave it", not "our vector". */
+    public bool $markIsShipped = false;
+
     public static function canAccess(): bool
     {
         return PowerLayout::opens(auth()->user(), self::class);
@@ -66,10 +70,16 @@ class ShopSettings extends Page
     {
         $row = RentalShopSetting::current();
 
+        $this->markIsShipped = str_starts_with((string) $row->brand_mark, '/');
+
         $this->form->fill($row->only([
-            'phone', 'sender_email', 'hours_mode', 'hours_days', 'hours_from', 'hours_to', 'order_number_format',
+            'phone', 'sender_email', 'brand_mark', 'hours_mode', 'hours_days', 'hours_from', 'hours_to', 'order_number_format',
             'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'term_format', 'term_days_place', 'list_grid', 'term_tones', 'term_repeat', 'weekend_enabled',
         ]) + ['name_uk' => $row->nameIn('uk'), 'name_ru' => $row->nameIn('ru'), 'blocked_dates' => ClosedDatesEditor::forForm()]);
+
+        if ($this->markIsShipped) {
+            $this->data['brand_mark'] = null;
+        }
     }
 
     public function defaultForm(Schema $schema): Schema
@@ -102,6 +112,13 @@ class ShopSettings extends Page
                             ->helperText('Показується на вітрині і в тексті листів так, як записано.'),
                         TextInput::make('sender_email')->label('Пошта відправника')->email()->required()->maxLength(255)
                             ->helperText('Лише налаштування: самі по собі листи від цього не розсилаються.'),
+                    ]),
+                    Section::make('Знак')->compact()->schema([
+                        FileUpload::make('brand_mark')->label('Знак у шапці вітрини')
+                            ->disk('public')->directory('shop')->visibility('public')
+                            ->image()->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp', 'image/gif'])
+                            ->maxSize(2048)
+                            ->helperText(fn (): string => ($this->markIsShipped ? 'Зараз стоїть знак із чинного сайту; поле порожнє, поки ви не поставите свій файл. ' : 'Порожньо: стоїть наш векторний знак. ').'Знак із чинного сайту — 150×137, на вітрині він стоїть шириною 150 px; свій файл роблять такої ж ширини, а для чіткості на екранах із подвійною щільністю — удвічі більшим.'),
                     ]),
                 ]),
                 Tab::make('Години роботи')->schema([
@@ -323,6 +340,11 @@ class ShopSettings extends Page
             }
         }
 
+        // P-548: the shipped mark is not an upload; an untouched empty field leaves it, a file replaces it.
+        if ($this->markIsShipped && empty($data['brand_mark'])) {
+            unset($data['brand_mark']);
+        }
+
         $closed = $data['blocked_dates'] ?? null; // a payload without the list leaves what is stored
         unset($data['blocked_dates']);
 
@@ -350,6 +372,8 @@ class ShopSettings extends Page
                 $this->journalFields(),
             );
         });
+
+        $this->markIsShipped = str_starts_with((string) RentalShopSetting::fetch()->brand_mark, '/');
 
         Notification::make()->success()->title('Збережено')->send();
 

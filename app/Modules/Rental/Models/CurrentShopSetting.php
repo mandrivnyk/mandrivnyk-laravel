@@ -16,6 +16,10 @@ final class CurrentShopSetting
 
     private ?bool $weekend = null;
 
+    private bool $markRead = false;
+
+    private ?string $mark = null;
+
     public function get(): RentalShopSetting
     {
         return $this->row ??= RentalShopSetting::fetch();
@@ -48,8 +52,27 @@ final class CurrentShopSetting
         return $this->weekend ??= (bool) (RentalShopSetting::query()->orderBy('id')->first(['weekend_enabled'])?->weekend_enabled ?? WeekendRule::ENABLED);
     }
 
+    /**
+     * P-548: the path of the header's mark, NULL = our vector. A narrow read that never writes (the header is on every
+     * GET; `fetch()` would create a row and load the translations).
+     */
+    public function brandMark(): ?string
+    {
+        if ($this->row !== null) {
+            return $this->row->brand_mark ?: null;
+        }
+        if (! $this->markRead) {
+            $this->mark = RentalShopSetting::query()->orderBy('id')->value('brand_mark') ?: null;
+            $this->markRead = true;
+        }
+
+        return $this->mark;
+    }
+
     public function forget(): void
     {
+        $this->markRead = false;
+        $this->mark = null;
         $this->row = null;
         $this->grid = null;
         $this->weekend = null;

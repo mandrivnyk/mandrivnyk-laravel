@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 #[Fillable([
     'phone', 'sender_email', 'hours_mode', 'hours_days', 'hours_from', 'hours_to', 'order_number_format',
-    'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'term_format', 'term_days_place', 'list_grid', 'term_tones', 'term_repeat', 'weekend_enabled',
+    'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'term_format', 'term_days_place', 'list_grid', 'term_tones', 'term_repeat', 'weekend_enabled', 'brand_mark',
 ])]
 class RentalShopSetting extends Model
 {
@@ -64,6 +64,9 @@ class RentalShopSetting extends Model
 
     public const REPEAT_ONCE = 'once';
 
+    /** P-548: the copy of the live site's mark (150x137), shipped in public/. */
+    public const SHIPPED_BRAND_MARK = '/images/mandrivnyk-mark.png';
+
     /** The placeholder legacy used in the format; kept so the owner reads the same string. */
     public const ORDER_ID_PLACEHOLDER = '{$order.id}';
 
@@ -96,6 +99,8 @@ class RentalShopSetting extends Model
         'term_repeat' => self::REPEAT_EACH,
         // P-393: the weekend promo is on, as production runs; the constant of the rule says the same.
         'weekend_enabled' => WeekendRule::ENABLED,
+        // P-548: the mark of the live site (a copy in public/images); a leading slash = shipped file, see BrandMark.
+        'brand_mark' => self::SHIPPED_BRAND_MARK,
     ];
 
     protected function casts(): array

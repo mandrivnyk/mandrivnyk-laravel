@@ -30,6 +30,8 @@ class BrandMarkAndIconsTest extends TestCase
     public function test_the_mark_of_the_shop_stands_in_the_header_of_every_kind_of_page_and_leads_home(): void
     {
         $this->category('mark');
+        // P-548: a shop's row now starts with the live site's mark; this test pins the markup of the VECTOR, which is what an empty setting shows.
+        \App\Modules\Rental\Models\RentalShopSetting::fetch()->update(['brand_mark' => null]);
 
         foreach (['uk' => '', 'ru' => '/ru'] as $locale => $prefix) {
             foreach (['/', '/category/mark/', '/cart/', '/account/login/', '/no-such-page-anywhere/'] as $path) {

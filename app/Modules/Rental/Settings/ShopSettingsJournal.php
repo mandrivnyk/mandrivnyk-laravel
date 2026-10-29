@@ -23,7 +23,7 @@ final class ShopSettingsJournal
 
     /** The keys of the form, in the order of the screen. */
     public const FIELDS = [
-        'name_uk', 'name_ru', 'phone', 'sender_email', 'hours_mode', 'hours_days', 'hours_from', 'hours_to',
+        'name_uk', 'name_ru', 'phone', 'sender_email', 'brand_mark', 'hours_mode', 'hours_days', 'hours_from', 'hours_to',
         'order_number_format', 'deposit_document_percent', 'deposit_documents', 'deposit_forms',
         'term_format', 'term_days_place', 'term_tones', 'term_repeat', 'list_grid', 'weekend_enabled',
         'blocked_dates',

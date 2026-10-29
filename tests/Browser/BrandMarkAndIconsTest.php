@@ -3,6 +3,7 @@
 namespace Tests\Browser;
 
 use App\Modules\Customers\Models\CustomerAccount;
+use App\Modules\Rental\Models\RentalShopSetting;
 use Laravel\Dusk\Browser;
 use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\DuskTestCase;
@@ -47,14 +48,18 @@ class BrandMarkAndIconsTest extends DuskTestCase
      * @param  int  $minSide  how small the mark may be at this width: 72 px on a computer, and on a phone 32 px, where the
      *                        owner shrank it on 24.10 so that the price of a product stays on the first screen (P-450).
      */
-    private function assertMarkAndIcons(array $seen, array $words, int $minSide = 40): void
+    private function assertMarkAndIcons(array $seen, array $words, int $minSide = 40, string $src = '/images/mandrivnyk-mark.png', ?int $width = null): void
     {
         $this->assertLessThanOrEqual($seen['viewport'], $seen['pageWidth'], 'the page slides sideways');
 
         $logo = $seen['logo'];
         // P-452, owner 24.10: our vector, not the legacy raster. An SVG has no intrinsic pixel size, so "it loaded" is
         // proved by the Image() probe below, not by naturalWidth, which is 0 for a viewBox-only file.
-        $this->assertStringStartsWith('/images/logo.svg', (string) $logo['src'], 'the mark is not our vector');
+        // P-548, owner 29.10: the row starts with the live site's mark; an empty setting shows the vector (the test below).
+        $this->assertStringStartsWith($src, (string) $logo['src'], 'the mark is not the one the settings name');
+        if ($width !== null) {
+            $this->assertEqualsWithDelta($width, $logo['w'], 0.5, 'the mark has not the width it is given: 150 px on a computer as on production, 72 on a phone');
+        }
         $this->assertGreaterThanOrEqual($minSide, $logo['h'], 'the mark is not drawn');
         $this->assertGreaterThanOrEqual($minSide, $logo['w'], 'the mark has no width');
         $this->assertGreaterThanOrEqual(0, $logo['left']);
@@ -89,7 +94,7 @@ class BrandMarkAndIconsTest extends DuskTestCase
                 $browser->visit(self::ORIGIN.'/category/brand/');
                 $seen = $this->seen($browser);
                 $this->assertSame($width, $seen['viewport']);
-                $this->assertMarkAndIcons($seen, ['Кошик', 'Вхід'], $minSide);
+                $this->assertMarkAndIcons($seen, ['Кошик', 'Вхід'], $minSide, width: $width === 1280 ? 150 : 72);
                 $browser->screenshot("brand-mark-guest-{$name}");
             }
 
@@ -123,8 +128,25 @@ class BrandMarkAndIconsTest extends DuskTestCase
                 ->press('Увійти')->waitForText('Вітаємо, Орест!');
             $browser->visit(self::ORIGIN.'/category/brand/');
             $seen = $this->seen($browser);
-            $this->assertMarkAndIcons($seen, ['Кошик', 'Орест'], 30);
+            $this->assertMarkAndIcons($seen, ['Кошик', 'Орест'], 30, width: 72);
             $browser->screenshot('brand-mark-signed-in-375');
+        });
+    }
+
+    public function test_an_empty_setting_shows_our_vector_at_both_widths(): void
+    {
+        $this->category('vector');
+        RentalShopSetting::fetch()->update(['brand_mark' => null]);
+
+        $this->browse(function (Browser $browser) {
+            foreach ([[1280, 900, 'computer', 72], [375, 812, '375', 32]] as [$width, $height, $name, $side]) {
+                $this->viewport($browser, $width, $height);
+                $browser->visit(self::ORIGIN.'/category/vector/');
+                $seen = $this->seen($browser);
+                $this->assertMarkAndIcons($seen, ['Кошик', 'Вхід'], $side, '/images/logo.svg');
+                $this->assertEqualsWithDelta($side, $seen['logo']['h'], 0.5);
+                $browser->screenshot("brand-mark-vector-{$name}");
+            }
         });
     }
 }
