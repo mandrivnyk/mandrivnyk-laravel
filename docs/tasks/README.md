@@ -615,11 +615,12 @@
 | P-558 | [Смуга розділів як на чинному](P-558-the-section-bar-as-on-the-live-site.md) | porter | review |
 | P-559 | [Відсутній резерв каже про себе](P-559-a-missing-backup-says-so.md) | porter | review |
 | P-560 | [Після «Показати» видно результат](P-560-after-show-you-see-the-result.md) | porter | review |
-| P-561 | [Порівняння під списком](P-561-the-comparison-under-the-list.md) | porter | review |
-| P-562 | [Таблиця цін на телефоні](P-562-the-price-table-on-a-phone.md) | porter | todo |
+| P-561 | [Порівняння під списком](P-561-the-comparison-under-the-list.md) | porter | done |
+| P-562 | [Таблиця цін на телефоні](P-562-the-price-table-on-a-phone.md) | porter | review |
 | P-563 | [Кошик праворуч на телефоні](P-563-the-cart-right-on-a-phone.md) | porter | todo |
-| P-564 | [Ворота не стають на чужі бази](P-564-two-gates-one-prefix.md) | porter | todo |
+| P-564 | [Ворота не стають на чужі бази](P-564-two-gates-one-prefix.md) | porter | done |
 | P-565 | [Тестова база не на робочому сервері](P-565-no-test-database-on-the-working-server.md) | porter | todo |
+| P-566 | [Опис категорії й порівняння](P-566-the-description-and-the-comparison.md) | porter | todo |
 
 ## Порядок роботи
 
