@@ -566,10 +566,10 @@
 | P-509 | [Відмова на зміну кількості](P-509-the-quantity-refusal-names-the-quantity.md) | porter | review |
 | P-510 | [Денні звіти](P-510-the-daily-report-and-its-instrument.md) | porter | review |
 | P-511 | [Журнал прогонів](P-511-the-run-log-names-the-test-that-fell.md) | porter | review |
-| P-512 | [Залежності](P-512-the-library-we-already-use-is-declared.md) | porter | review |
+| P-512 | [Залежності](P-512-the-library-we-already-use-is-declared.md) | porter | done |
 | P-513 | [Читачі прайсів](P-513-three-hundred-and-seventy-seven-lines-the-suite-never-runs.md) | porter | done |
 | P-514 | [Профілі постачальників](P-514-the-legacy-presets-move-in-without-their-passwords.md) | porter | review |
-| P-515 | [Команди](P-515-one-word-one-meaning.md) | porter | review |
+| P-515 | [Команди](P-515-one-word-one-meaning.md) | porter | done |
 | P-516 | [Профілі постачальників](P-516-the-credentials-are-entered-where-the-refusal-points.md) | porter | review |
 | P-517 | [Синхронізація залишків](P-517-the-run-leaves-a-trace-and-counts-what-landed.md) | porter | review |
 | P-518 | [Прокат](P-518-the-rental-choice-comes-from-the-park.md) | porter | review |
@@ -582,10 +582,10 @@
 | P-525 | [Спільний ключ оновлює всі варіанти](P-525-a-shared-key-updates-every-variant.md) | porter | review |
 | P-526 | [Залишок постачальника не стирає магазинний](P-526-the-supplier-number-does-not-eat-the-shop.md) | porter | review |
 | P-527 | [Звірка знає, що належить синхронізації](P-527-the-reconcile-knows-what-the-sync-owns.md) | porter | review |
-| P-528 | [Стиль під воротами](P-528-the-style-comes-under-the-gate.md) | porter | review |
+| P-528 | [Стиль під воротами](P-528-the-style-comes-under-the-gate.md) | porter | done |
 | P-529 | [Тест не пише у робоче дерево](P-529-the-daily-report-turns-up-mid-gate.md) | porter | done |
 | P-530 | [Перевірка джерела відповідає вголос](P-530-the-source-check-answers-out-loud.md) | porter | review |
-| P-531 | [Назви методів не їдуть у розмітці](P-531-the-method-names-wait-to-be-opened.md) | porter | review |
+| P-531 | [Назви методів не їдуть у розмітці](P-531-the-method-names-wait-to-be-opened.md) | porter | done |
 | P-532 | [Порт лишається в надрукованій адресі](P-532-a-printed-url-keeps-its-port.md) | porter | review |
 | P-533 | [Дорожню карту переміряти](P-533-the-roadmap-is-measured-again.md) | legacy-scout | done |
 | P-534 | [Прогони на екрані](P-534-the-runs-get-a-screen.md) | porter | review |
