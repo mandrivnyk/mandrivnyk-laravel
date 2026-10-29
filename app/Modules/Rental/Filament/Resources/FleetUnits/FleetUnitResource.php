@@ -6,6 +6,7 @@ use App\Filament\Resources\SentenceCaseResource;
 use App\Modules\Rental\Actions\InspectUnit;
 use App\Modules\Rental\Actions\ReinstateUnit;
 use App\Modules\Rental\Actions\TransitionUnit;
+use App\Modules\Rental\Catalogue\VariantLanguageGap;
 use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
 use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Enums\VariantCondition;
@@ -142,6 +143,12 @@ class FleetUnitResource extends SentenceCaseResource
                 ->rule(fn ($get) => Rule::exists('catalogue_product_variants', 'id')->where('catalogue_product_id', (int) $get('catalogue_product_id')))
                 ->dehydrateStateUsing(fn ($state): ?int => filled($state) ? (int) $state : null),
             Text::make(fn ($get): string => static::sharingSentence((int) $get('catalogue_product_id'))),
+            // P-547: the unit is what makes a variant visible to a customer, so the gap is said here.
+            Text::make(fn ($get): string => VariantLanguageGap::variantSentence(
+                filled($get('catalogue_product_variant_id')) ? CatalogueProductVariant::query()->find((int) $get('catalogue_product_variant_id')) : null,
+            ))
+                ->visible(fn ($get): bool => filled($get('catalogue_product_variant_id'))
+                    && VariantLanguageGap::variantSentence(CatalogueProductVariant::query()->find((int) $get('catalogue_product_variant_id'))) !== ''),
             Select::make('current_location_id')
                 ->label('Поточне розташування')
                 ->options(fn (): array => Location::query()->orderBy('id')->pluck('name', 'id')->all())

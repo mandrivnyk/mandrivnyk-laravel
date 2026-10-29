@@ -6,6 +6,7 @@ use App\Filament\Resources\SentenceCaseResource;
 use App\Modules\Rental\Catalogue\AttributesBlockPresenter;
 use App\Modules\Rental\Catalogue\CatalogueJournal;
 use App\Modules\Rental\Catalogue\RentalChoiceSource;
+use App\Modules\Rental\Catalogue\VariantLanguageGap;
 use App\Modules\Rental\Catalogue\VariantPriceImpact;
 use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
 use App\Modules\Rental\Deletion\DeletionGuard;
@@ -316,6 +317,11 @@ class CatalogueProductResource extends SentenceCaseResource
                         View::make('filament.rental.catalogue.choice-source')
                             ->viewData(fn (?CatalogueProduct $record): array => [
                                 'sentence' => $record !== null ? RentalChoiceSource::sentence($record) : '',
+                            ]),
+                        // P-547: which used rows have no Ukrainian name - counted from the data, never written down.
+                        View::make('filament.rental.catalogue.language-gap')
+                            ->viewData(fn (?CatalogueProduct $record): array => [
+                                'sentence' => $record !== null ? VariantLanguageGap::productSentence($record) : '',
                             ]),
                         View::make('filament.rental.catalogue.variants')
                             ->viewData(fn (?CatalogueProduct $record): array => [
