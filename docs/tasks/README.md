@@ -586,7 +586,7 @@
 | P-529 | [Тест не пише у робоче дерево](P-529-the-daily-report-turns-up-mid-gate.md) | porter | done |
 | P-530 | [Перевірка джерела відповідає вголос](P-530-the-source-check-answers-out-loud.md) | porter | review |
 | P-531 | [Назви методів не їдуть у розмітці](P-531-the-method-names-wait-to-be-opened.md) | porter | done |
-| P-532 | [Порт лишається в надрукованій адресі](P-532-a-printed-url-keeps-its-port.md) | porter | review |
+| P-532 | [Порт лишається в надрукованій адресі](P-532-a-printed-url-keeps-its-port.md) | porter | done |
 | P-533 | [Дорожню карту переміряти](P-533-the-roadmap-is-measured-again.md) | legacy-scout | done |
 | P-534 | [Прогони на екрані](P-534-the-runs-get-a-screen.md) | porter | done |
 | P-535 | [Слід про доступи переживає профіль](P-535-the-trace-outlives-the-profile.md) | porter | review |
