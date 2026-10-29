@@ -116,6 +116,31 @@ class RentalPriceTableTest extends TestCase
         $this->assertStringNotContainsString('за 8 ', $table);
     }
 
+    /**
+     * P-562: a phone shows the name and the days 2, 5, 7. The other columns are hidden by the stylesheet's narrow-screen block
+     * (cells of a row: 1 name, 2-8 days 1..7, 9 deposit), and every one of them stays in the server's answer.
+     */
+    public function test_a_phone_hides_columns_by_style_only_and_the_server_still_sends_all_of_them(): void
+    {
+        $category = $this->category('phone');
+        $this->many($category, 5);
+        $table = $this->table($this->get($this->at('/category/phone/'))->getContent());
+
+        preg_match('~<thead>(.*?)</thead>~s', $table, $head);
+        foreach (trans('sites.price_table.days', [], 'uk') as $label) {
+            $this->assertStringContainsString($label, $head[1]);
+        }
+        $this->assertStringContainsString('за 2 доби*', $head[1], 'the weekend asterisk stays on a column that a phone shows');
+        $this->assertDoesNotMatchRegularExpression('~<(th|td)[^>]*(hidden|display:\s*none)~', $table);
+
+        $css = (string) file_get_contents(base_path('public/css/storefront.css'));
+        preg_match('~@media all and \(max-width: 767px\) \{(.*?)\n\}~s', $css, $narrow);
+        preg_match_all('~tr > :nth-child\((\d+)\)~', $narrow[1], $hidden);
+        $this->assertSame([2, 4, 5, 7, 9], array_map('intval', $hidden[1]));
+        $this->assertStringContainsString('{ display: none; }', $narrow[1]);
+        $this->assertStringNotContainsString('rental-price-table__table tr > :nth-child', substr($css, 0, (int) strpos($css, '@media all and (max-width: 767px)')), 'nothing is hidden outside the narrow block');
+    }
+
     public function test_the_header_repeats_every_eight_products_and_not_at_the_end(): void
     {
         // [products, header rows in all]: one on top, one before the 9th, 17th...; none at the end

@@ -36,25 +36,32 @@ class NarrowStorefrontTest extends DuskTestCase
         return $category;
     }
 
-    public function test_at_375_px_the_page_stays_put_and_the_price_table_box_is_what_scrolls(): void
+    /**
+     * P-562: this scenario used to demand that the box SCROLLS at 375 px (the table was 800 px wide). The owner chose
+     * otherwise on 29.10: a phone shows the name and the days 2, 5 and 7, so nothing is left to scroll. The hidden
+     * columns stay in the markup (RentalPriceTableTest), hidden by style only.
+     */
+    public function test_at_375_px_the_price_table_shows_the_name_and_days_2_5_7_and_does_not_slide(): void
     {
-        $this->categoryWithPricedProducts('narrow', 5);
+        $this->categoryWithPricedProducts('narrow', 12);
 
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 375, 812);
             $browser->visit('http://'.config('sites.prokat.host').':8000/category/narrow/')
                 ->assertPresent('.rental-price-table__scroll');
 
-            [[$pageWidth, $viewport, $boxScroll, $boxClient, $tableWidth, $overflowX]] = $browser->script(<<<'JS'
+            [[$pageWidth, $viewport, $boxScroll, $boxClient, $tableWidth, $shown, $total]] = $browser->script(<<<'JS'
                 const box = document.querySelector('.rental-price-table__scroll');
                 const table = box.querySelector('table');
+                const cells = [...table.querySelectorAll('thead tr:first-child th')];
                 return [
                     document.documentElement.scrollWidth,
                     window.innerWidth,
                     box.scrollWidth,
                     box.clientWidth,
                     table.getBoundingClientRect().width,
-                    getComputedStyle(box).overflowX,
+                    cells.filter(c => getComputedStyle(c).display !== 'none').map(c => c.textContent.trim()),
+                    cells.length,
                 ];
             JS);
 
@@ -62,10 +69,31 @@ class NarrowStorefrontTest extends DuskTestCase
 
             $this->assertSame(375, $viewport, 'the window really is 375 px wide, so the rest means what it says');
             $this->assertLessThanOrEqual($viewport, $pageWidth, "the page slides sideways: it is {$pageWidth} px wide in a {$viewport} px window");
-            $this->assertGreaterThan($boxClient, $boxScroll, "the price table box does not scroll: scrollWidth {$boxScroll}, clientWidth {$boxClient} (the table is {$tableWidth} px)");
-            // scrollWidth > clientWidth alone is true of a box that CLIPS (overflow: hidden) just as well, and a
-            // clipped ninth column is the very thing this scenario is about: the box must be one a visitor can scroll.
-            $this->assertContains($overflowX, ['auto', 'scroll'], "the box is wider inside than outside but not scrollable: overflow-x is {$overflowX}");
+            $this->assertLessThanOrEqual($viewport, $tableWidth, "the table is {$tableWidth} px in a {$viewport} px window");
+            $this->assertLessThanOrEqual($boxClient, $boxScroll, "the box still scrolls: scrollWidth {$boxScroll}, clientWidth {$boxClient}");
+            $this->assertSame(9, $total, 'all nine header cells are still in the DOM');
+            $this->assertSame(['Найменування', 'за 2 доби*', 'за 5 діб', 'за 7 діб'], $shown);
+        });
+    }
+
+    public function test_at_1280_px_all_seven_day_columns_and_the_deposit_are_shown(): void
+    {
+        $this->categoryWithPricedProducts('wide', 5);
+
+        $this->browse(function (Browser $browser) {
+            $this->viewport($browser, 1280, 900);
+            $browser->visit('http://'.config('sites.prokat.host').':8000/category/wide/')
+                ->assertPresent('.rental-price-table__scroll');
+
+            [[$visible, $total]] = $browser->script(<<<'JS'
+                const cells = [...document.querySelectorAll('.rental-price-table__table thead tr:first-child th')];
+                return [cells.filter(c => getComputedStyle(c).display !== 'none').length, cells.length];
+            JS);
+
+            $browser->scrollIntoView('.rental-price-table__scroll')->screenshot('wide-storefront-price-table');
+
+            $this->assertSame(9, $total);
+            $this->assertSame(9, $visible, 'on a wide screen nothing is hidden');
         });
     }
 

@@ -367,6 +367,12 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
     .tariff table { max-width: none; }
     .rental-price-table { margin: 26px 0; padding: 18px 14px; }
     .rental-price-table__header h2 { font-size: 23px; }
+    /* P-562: on a phone the table shows the name and the days 2, 5 and 7 (the owner's choice, 29.10); the other columns stay in the markup,
+       hidden by style only. Cells of a row: 1 name, 2-8 days 1..7, 9 deposit. The weekend asterisk hangs on day 2, so it stays. */
+    .rental-price-table__table { min-width: 0; }
+    .rental-price-table__table tr > :nth-child(2), .rental-price-table__table tr > :nth-child(4), .rental-price-table__table tr > :nth-child(5),
+    .rental-price-table__table tr > :nth-child(7), .rental-price-table__table tr > :nth-child(9) { display: none; }
+    .rental-price-table__table th, .rental-price-table__table td { padding: 8px 4px; font-size: 13px; }
 }
 
 /* P-339: the guide link and the related products under a product. */
