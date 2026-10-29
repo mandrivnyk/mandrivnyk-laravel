@@ -598,18 +598,19 @@
 | P-541 | [Вибір варіанта розрізняє варіанти](P-541-the-variant-select-tells-them-apart.md) | porter | done |
 | P-542 | [Рядок замовлення каже, на що посилається](P-542-an-order-line-says-what-it-points-at.md) | porter | review |
 | P-543 | [Побажання клієнта видно при видачі](P-543-the-wish-is-visible-at-issuance.md) | porter | review |
-| P-544 | [Розмір із картки одиниці прибрати](P-544-the-size-note-goes.md) | porter | review |
-| P-545 | [Єдиний варіант не треба вибирати](P-545-a-single-variant-selects-itself.md) | porter | review |
+| P-544 | [Розмір із картки одиниці прибрати](P-544-the-size-note-goes.md) | porter | done |
+| P-545 | [Єдиний варіант не треба вибирати](P-545-a-single-variant-selects-itself.md) | porter | done |
 | P-546 | [Нуль зіставлень gorgany пояснено](P-546-the-gorgany-zero-explained.md) | ревізор | done |
 | P-547 | [Видно, яким б/в бракує української](P-547-the-used-variants-without-ukrainian.md) | porter | review |
 | P-548 | [Знак із чинного сайту](P-548-the-mark-of-the-live-site.md) | porter | review |
 | P-549 | [Шапка каже умови прокату](P-549-the-header-says-the-terms.md) | porter | review |
 | P-550 | [Текстові сторінки в адмінці](P-550-the-static-pages-in-the-admin.md) | porter | review |
-| P-551 | [Правка одиниці лишає запис](P-551-editing-a-unit-leaves-a-record.md) | porter | review |
-| P-552 | [Відставання дампа схеми](P-552-the-schema-dump-asks-for-its-update.md) | porter | review |
-| P-553 | [Чужа робота видно до прогону](P-553-the-gate-says-early.md) | porter | review |
+| P-551 | [Правка одиниці лишає запис](P-551-editing-a-unit-leaves-a-record.md) | porter | done |
+| P-552 | [Відставання дампа схеми](P-552-the-schema-dump-asks-for-its-update.md) | porter | done |
+| P-553 | [Чужа робота видно до прогону](P-553-the-gate-says-early.md) | porter | done |
 | P-554 | [Порядок шапки](P-554-the-order-of-the-header.md) | porter | review |
 | P-555 | [Резерв і доведення відновленням](P-555-the-backup-proves-itself.md) | porter | todo |
+| P-556 | [Безіменний варіант не стає вибором](P-556-a-nameless-variant-is-no-answer.md) | porter | todo |
 
 ## Порядок роботи
 
