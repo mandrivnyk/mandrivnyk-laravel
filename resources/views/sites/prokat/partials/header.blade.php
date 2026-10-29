@@ -12,7 +12,6 @@
             @endforeach
         </ul>
     @endif
-    @include('sites.prokat.partials.menu')
     {{-- P-421: the contacts of the shop on every page; assembled in ShopContacts, shared with the landings. --}}
     @php($contacts = \App\Modules\Sites\Support\ShopContacts::current())
     <nav aria-label="contacts">
@@ -53,4 +52,6 @@
             @endif
         @endforeach
     </nav>
+    {{-- P-554, owner 29.10: the cart is the LAST thing of the header, the rightmost of its row of controls (contacts, account, search, language, cart). The home link is gone from the menu: the mark above is the same link (it goes to the same address), and its alt is what a reader without pictures follows. --}}
+    @include('sites.prokat.partials.menu')
 </header>

@@ -68,7 +68,7 @@ class BrandMarkAndIconsTest extends DuskTestCase
         $this->assertTrue($logo['onTop'], 'the mark is covered');
         $this->assertSame('Mandrivnyk - Мандрівник Київ', $logo['alt']);
         $this->assertSame('/', $logo['href']);
-
+        // P-554: document order - the account's icon, then the cart's, which is the last thing of the header.
         $this->assertSame($words, array_column($seen['icons'], 'words'), 'a link without its words');
         foreach ($seen['icons'] as $icon) {
             $this->assertSame('20px', $icon['pseudoW'], "{$icon['words']}: the icon is not drawn");
@@ -94,7 +94,7 @@ class BrandMarkAndIconsTest extends DuskTestCase
                 $browser->visit(self::ORIGIN.'/category/brand/');
                 $seen = $this->seen($browser);
                 $this->assertSame($width, $seen['viewport']);
-                $this->assertMarkAndIcons($seen, ['Кошик', 'Вхід'], $minSide, width: $width === 1280 ? 150 : 72);
+                $this->assertMarkAndIcons($seen, ['Вхід', 'Кошик'], $minSide, width: $width === 1280 ? 150 : 72);
                 $browser->screenshot("brand-mark-guest-{$name}");
             }
 
@@ -128,7 +128,7 @@ class BrandMarkAndIconsTest extends DuskTestCase
                 ->press('Увійти')->waitForText('Вітаємо, Орест!');
             $browser->visit(self::ORIGIN.'/category/brand/');
             $seen = $this->seen($browser);
-            $this->assertMarkAndIcons($seen, ['Кошик', 'Орест'], 30, width: 72);
+            $this->assertMarkAndIcons($seen, ['Орест', 'Кошик'], 30, width: 72);
             $browser->screenshot('brand-mark-signed-in-375');
         });
     }
@@ -143,7 +143,7 @@ class BrandMarkAndIconsTest extends DuskTestCase
                 $this->viewport($browser, $width, $height);
                 $browser->visit(self::ORIGIN.'/category/vector/');
                 $seen = $this->seen($browser);
-                $this->assertMarkAndIcons($seen, ['Кошик', 'Вхід'], $side, '/images/logo.svg');
+                $this->assertMarkAndIcons($seen, ['Вхід', 'Кошик'], $side, '/images/logo.svg');
                 $this->assertEqualsWithDelta($side, $seen['logo']['h'], 0.5);
                 $browser->screenshot("brand-mark-vector-{$name}");
             }
