@@ -2,6 +2,7 @@
 
 namespace Tests\Browser;
 
+use App\Modules\Content\Models\Blog;
 use App\Modules\Rental\Models\RentalTariff;
 use Laravel\Dusk\Browser;
 use Tests\Concerns\CreatesStorefrontRecords;
@@ -12,8 +13,8 @@ use Tests\DuskTestCase;
  * is a computed style and no test that reads the stylesheet sees the rule that wins.
  *
  * Gone: the trail's links on hover, and the language switch's other language at rest (the browser gave it a line because no rule said otherwise).
- * The side catalogue (hover and keyboard focus) is pinned in StorefrontMenuTest, beside its focus ring. Kept on purpose, and pinned here so
- * that a sweeping `a { text-decoration: none }` cannot pass: the links inside a text keep theirs (the product's tags and the guide link are text).
+ * The side catalogue (hover and keyboard focus) is pinned in StorefrontMenuTest, beside its focus ring. P-557 (owner 29.10) then took the line off the
+ * links inside a text too: see test_a_link_inside_a_text_has_no_line_but_is_heavier_than_the_words_around_it, which replaces the P-473 one.
  */
 class UnderlinesTest extends DuskTestCase
 {
@@ -106,16 +107,102 @@ class UnderlinesTest extends DuskTestCase
         });
     }
 
-    public function test_a_link_inside_a_text_keeps_its_line(): void
+    /**
+     * P-557, OWNER'S DECISION 29.10 ("take the underline of the links off the whole site, for every state of a link"): this REPLACES what
+     * P-473 (26.10) pinned here under the name test_a_link_inside_a_text_keeps_its_line - that a bare link in a text is underlined.
+     * It is not underlined any more. What tells it from the words around it is the WEIGHT (600 against 400), a mark that is not colour,
+     * because the colour alone is 2.46 : 1 against the text (#2e7d32 on #333333; the floor is 3 : 1).
+     */
+    public function test_a_link_inside_a_text_has_no_line_but_is_heavier_than_the_words_around_it(): void
     {
         $this->tree();
+        $this->aPost();
 
         $this->browse(function (Browser $browser) {
-            $this->viewport($browser, 1280, 900);
-            $browser->visit($this->at8000('/product/p473-tent/'));
-            // the rule that names nothing but `a` is the one that gives a text link its line: the sweeping fix would put 'none' here
-            $line = $browser->script("const a = document.createElement('a'); a.href = '/x/'; a.textContent = 'x'; document.querySelector('main').appendChild(a); return getComputedStyle(a).textDecorationLine;")[0];
-            $this->assertSame('underline', $line, 'a bare link in the page body is underlined, as before');
+            foreach ([[1280, 900], [375, 812]] as [$width, $height]) {
+                $this->viewport($browser, $width, $height);
+                $browser->visit($this->at8000('/product/p473-tent/'));
+                // injected, the way P-473 injected it: a bare link in a paragraph of the page body
+                [$line, $weight, $around] = $browser->script(<<<'JS'
+                    const p = document.createElement('p'); p.textContent = 'words ';
+                    const a = document.createElement('a'); a.href = '/x/'; a.textContent = 'x'; p.appendChild(a);
+                    document.querySelector('main').appendChild(p);
+                    return [getComputedStyle(a).textDecorationLine, getComputedStyle(a).fontWeight, getComputedStyle(p).fontWeight];
+                JS)[0];
+                $this->assertSame('none', $line, "a link in a paragraph has no line at {$width} px (P-557)");
+                $this->assertSame('600', $weight, 'and is told from the words by the weight, not by the colour alone');
+                $this->assertSame('400', $around);
+
+                // the stored html of a post: the real place of a link among words
+                $browser->visit($this->at8000('/turistichniy-prokat-mandrivnyk/p557-post/'));
+                $post = $this->read($browser, '.text p a');
+                $this->assertSame('none', $post['line'], "the link in a post at {$width} px");
+                $this->assertSame('600', $browser->script("return getComputedStyle(document.querySelector('.text p a')).fontWeight;")[0]);
+                $browser->screenshot("p557-post-{$width}");
+            }
+        });
+    }
+
+    private function aPost(): void
+    {
+        $blog = Blog::create(['locale' => 'uk', 'slug' => config('sites.blogs.uk.blog'), 'name' => 'B', 'status' => 'public', 'sort' => 0]);
+        $blog->posts()->create([
+            'slug' => 'p557-post', 'title' => 'Допис про похід', 'status' => 'published', 'published_at' => '2024-02-18 14:35:29',
+            'body' => '<p>Слова навколо <a href="/p557/">посилання в тексті</a> і ще слова.</p>',
+        ]);
+    }
+
+    /** Every link really drawn on the page, with its line, apart from the one that is a state (the bar's a[aria-current], kept on purpose). */
+    private function lined(Browser $browser): array
+    {
+        return $browser->driver->executeScript(<<<'JS'
+            return [...document.querySelectorAll('a')]
+                .filter(a => a.getBoundingClientRect().height > 0 && !a.matches('.catalogue-bar a[aria-current]'))
+                .filter(a => getComputedStyle(a).textDecorationLine !== 'none')
+                .map(a => a.getAttribute('href'));
+        JS);
+    }
+
+    /** P-557: the five places the owner showed on 29.10, at rest, on hover and on keyboard focus, at 1280 and 375 px. */
+    public function test_no_link_of_the_five_places_carries_a_line_at_rest_on_hover_or_on_focus(): void
+    {
+        $this->tree();
+        $this->aPost();
+
+        $this->browse(function (Browser $browser) {
+            // [page, the links to hover and focus one by one, a note for the screenshot]
+            $places = [
+                'blog' => ['/turistichniy-prokat-mandrivnyk/', ['#post-stream h3 a', '.side__all', '.side__blog a']],
+                'post' => ['/turistichniy-prokat-mandrivnyk/p557-post/', ['.text a']],
+                'forgot' => ['/account/login/', ['main a[href*="forgot-password"]', 'main a[href*="register"]']],
+                'home-tiles' => ['/', ['.home-categories a', '.home-service a']],
+                'price-table' => ['/category/p473-leaf/', ['main a[href*="/product/"]', 'main a.btn']],
+                'price-sections' => ['/category/p473-top/', ['.subcategories a']],
+            ];
+            foreach ([[1280, 900], [375, 812]] as [$width, $height]) {
+                $this->viewport($browser, $width, $height);
+                foreach ($places as $name => [$path, $selectors]) {
+                    $browser->visit($this->at8000($path));
+                    $this->assertSame([], $this->lined($browser), "{$name} at {$width} px: no link of the page carries a line at rest (P-557)");
+                    $found = 0;
+                    foreach ($selectors as $selector) {
+                        $drawn = $browser->driver->executeScript('return [...document.querySelectorAll(arguments[0])].some(a => a.getBoundingClientRect().height > 0);', [$selector]);
+                        if (! $drawn) {
+                            continue;
+                        }
+                        $found++;
+                        // the first link of the selector that is really drawn is marked, because Dusk would take the first in the DOM, drawn or not
+                        $browser->driver->executeScript('document.querySelectorAll("[data-p557]").forEach(a => a.removeAttribute("data-p557")); [...document.querySelectorAll(arguments[0])].find(a => a.getBoundingClientRect().height > 0).setAttribute("data-p557", "1");', [$selector]);
+                        $browser->mouseover('[data-p557]');
+                        $this->assertSame('none', $this->read($browser, $selector)['line'], "{$name} {$selector} at {$width} px: no line on hover");
+                        $browser->driver->executeScript('[...document.querySelectorAll(arguments[0])].find(a => a.getBoundingClientRect().height > 0).focus();', [$selector]);
+                        $focus = $this->read($browser, $selector);
+                        $this->assertSame('none', $focus['line'], "{$name} {$selector} at {$width} px: no line on focus");
+                    }
+                    $this->assertGreaterThan(0, $found, "{$name}: the scan reached at least one of its links");
+                    $browser->screenshot("p557-{$name}-{$width}");
+                }
+            }
         });
     }
 }
