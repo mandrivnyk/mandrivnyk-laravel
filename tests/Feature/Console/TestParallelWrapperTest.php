@@ -45,9 +45,9 @@ SH);
         parent::tearDown();
     }
 
-    private function run_(string $code): string
+    private function run_(string $code, array $env = []): string
     {
-        $p = new Process(['bash', base_path('tools/test-parallel.sh'), 'mandrivnyk_app_test_p253x'], base_path(), [
+        $p = new Process(['bash', base_path('tools/test-parallel.sh'), 'mandrivnyk_app_test_p253x'], base_path(), $env + [
             'PATH' => $this->dir.'/bin:'.getenv('PATH'),
             'FAKE_LOG' => $this->dir.'/calls.log',
             'FAKE_CODE' => $code,
@@ -80,5 +80,20 @@ SH);
 
         $this->assertStringContainsString('artisan test', $calls);
         $this->assertStringNotContainsString('runs:leftovers', $calls);
+    }
+
+    public function test_the_default_host_does_not_say_the_working_server_is_on_purpose(): void
+    {
+        $calls = $this->run_('0');
+
+        $this->assertStringContainsString('DB_HOST=mariadb-test', $calls);
+        $this->assertStringNotContainsString('TEST_DB_ON_WORKING_SERVER', $calls);
+    }
+
+    public function test_choosing_the_working_server_by_name_still_works_and_says_so_to_the_script(): void
+    {
+        $calls = $this->run_('0', ['TEST_DB_HOST' => 'mariadb']);
+
+        $this->assertMatchesRegularExpression('~-e DB_HOST=mariadb -e TEST_DB_ON_WORKING_SERVER=yes app php tools/test-databases\.php~', $calls);
     }
 }

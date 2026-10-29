@@ -17,6 +17,9 @@
  * `--check` creates nothing: it only verifies. It is what shows, after a
  * database was removed, the exact name that is missing.
  *
+ * P-565: it also refuses the wrong SERVER (App\Support\Leftovers\TestDatabasePlace): only `mariadb-test`
+ * without a word; the working server `mariadb` only with TEST_DB_ON_WORKING_SERVER=yes.
+ *
  * Runs inside the `app` container. Never touches `mandrivnyk_app` (the dev
  * database): the prefix must start with `mandrivnyk_app_test`.
  */
@@ -38,6 +41,15 @@ $prefix = (string) $config['database'];
 if (! preg_match('/^mandrivnyk_app_test(_[A-Za-z0-9]+)*$/', $prefix)) {
     fwrite(STDERR, "[test-db] REFUSED: prefix '{$prefix}' is not 'mandrivnyk_app_test[_name]'. Set DB_DATABASE.\n");
     exit(2);
+}
+
+$place = App\Support\Leftovers\TestDatabasePlace::refusal((string) $config['host'], $prefix, getenv(App\Support\Leftovers\TestDatabasePlace::OPT_IN) ?: null);
+if ($place !== null) {
+    fwrite(STDERR, "[test-db] REFUSED: {$place}\n");
+    exit(2);
+}
+if ($config['host'] === App\Support\Leftovers\TestDatabasePlace::WORKING_SERVER) {
+    fwrite(STDERR, "[test-db] NOTE: on purpose, on the WORKING server '{$config['host']}': the sweep will not clean these (P-565).\n");
 }
 
 $names = [$prefix];

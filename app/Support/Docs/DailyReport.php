@@ -32,10 +32,10 @@ class DailyReport
      * @return array{
      *   date: string, commits: int, code: int, docs: int, cards_written: list<string>, cards_closed: list<string>,
      *   runs: array{state: string, count: int, median: ?int, failed: int, since: ?string},
-     *   backup: array<string, mixed>
+     *   backup: array<string, mixed>, working_server: array<string, mixed>
      * }
      */
-    public static function of(string $date, string $root, ?string $runsPath = null, ?string $datesPath = null, ?string $backupPath = null): array
+    public static function of(string $date, string $root, ?string $runsPath = null, ?string $datesPath = null, ?string $backupPath = null, ?\Closure $askWorkingServer = null): array
     {
         $commits = self::commits($date, $root);
 
@@ -48,7 +48,26 @@ class DailyReport
             'cards_closed' => self::cards($date, $root, $datesPath, 2),
             'runs' => self::runs($date, $root, $runsPath),
             'backup' => self::backup($date, $root, $backupPath),
+            'working_server' => self::workingServer($date, $askWorkingServer),
         ];
+    }
+
+    /**
+     * P-565: how many test databases lie on the WORKING server, where none should and where the sweep never
+     * goes. Three sentences, as with the backup: `past` (a photograph of now says nothing about another
+     * day), `unknown` (nobody could ask: NOT «0»), `known` (the number, zero included - a zero is a statement).
+     *
+     * @param  ?\Closure  $ask  returns the count or null; absent means nobody asked
+     * @return array<string, mixed>
+     */
+    public static function workingServer(string $date, ?\Closure $ask = null): array
+    {
+        if ($date !== ShopTime::dateString()) {
+            return ['state' => 'past'];
+        }
+        $count = $ask ? $ask() : null;
+
+        return $count === null ? ['state' => 'unknown'] : ['state' => 'known', 'count' => $count];
     }
 
     /**
@@ -246,6 +265,16 @@ class DailyReport
                 .($backup['ok'] ? '' : $pad.'перевірка не пройшла: '.($backup['message'] !== '' ? $backup['message'] : 'tools/backup.sh status')),
         };
 
+        $working = $data['working_server'];
+        $workingLine = mb_str_pad('тестові бази', 19).match ($working['state']) {
+            'past' => '— на цей день не міряли: знімок береться у день звіту',
+            'unknown' => '— робочий сервер не відповів, число невідоме; це не «0»',
+            default => $working['count'] === 0
+                ? '— на робочому сервері 0: там їх і не має бути'
+                : '— на робочому сервері '.$working['count'].': їх там бути не повинно, мітла їх не дістає'
+                    ."\n".str_repeat(' ', 21).'прибирає людина: runs:leftovers не працює на робочому сервері (P-565)',
+        };
+
         $number = fn (int $value): string => str_pad((string) $value, 3, ' ', STR_PAD_LEFT);
         $written = $data['cards_written'] === [] ? '  —' : $number(count($data['cards_written'])).'   '.implode(', ', $data['cards_written']);
         $closed = $data['cards_closed'] === [] ? '  —' : $number(count($data['cards_closed'])).'   '.implode(', ', $data['cards_closed']);
@@ -258,6 +287,7 @@ class DailyReport
             .mb_str_pad('картки закриті', 19).$closed."\n"
             .$runLines."\n"
             .$backupLine."\n"
+            .$workingLine."\n"
             ."```\n\n"
             ."## Що сталося\n\n"
             ."_Цей розділ пише людина: прилад друкує числа, міркувань він не виводить нізвідки (P-510)._\n";

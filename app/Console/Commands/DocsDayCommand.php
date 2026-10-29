@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Support\Docs\DailyReport;
+use App\Support\Leftovers\WorkingServerTestDatabases;
 use Illuminate\Console\Command;
 
 /**
@@ -57,7 +58,7 @@ class DocsDayCommand extends Command
 
             return self::FAILURE;
         }
-        $this->line(DailyReport::skeleton(DailyReport::of($date, $root, $runs, null, $backup)));
+        $this->line(DailyReport::skeleton(DailyReport::of($date, $root, $runs, null, $backup, fn (): ?int => app(WorkingServerTestDatabases::class)->count())));
 
         return self::SUCCESS;
     }

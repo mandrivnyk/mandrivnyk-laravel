@@ -26,6 +26,9 @@
 # profile `test`), not against the real `mariadb`: 289 s -> see CLAUDE.md. If it
 # is not running the script says so and stops; it does NOT fall back silently.
 # TEST_DB_HOST=mariadb points a run at the real server on purpose.
+# P-565: tools/test-databases.php refuses to CREATE a test database on the real server unless told it is on
+# purpose; this wrapper tells it exactly when TEST_DB_HOST=mariadb was set (that IS the deliberate act), so the
+# documented path works as before, while `-e DB_DATABASE=… ` without a host no longer lays a base there.
 #
 # P-244: every run leaves ONE line about itself, so "what is it doing and how fast"
 # is one `tail`, not a guess from `ps ax` (which does not show the environment, and
@@ -95,11 +98,17 @@ if [[ "$host" == "mariadb-test" ]] && ! docker compose ps --format '{{.Service}}
   exit 1
 fi
 
-if [[ "${1:-}" == "--check" ]]; then
-  exec docker compose exec -T -e "DB_DATABASE=$prefix" -e "DB_HOST=$host" app php tools/test-databases.php --check "$procs" </dev/null
+on_purpose=()
+if [[ "$host" == "mariadb" ]]; then
+  on_purpose=(-e "TEST_DB_ON_WORKING_SERVER=yes")
+  echo "[test-parallel] TEST_DB_HOST=mariadb: on purpose, the WORKING server; the sweep (runs:leftovers --stale) will not clean these databases." >&2
 fi
 
-docker compose exec -T -e "DB_DATABASE=$prefix" -e "DB_HOST=$host" app php tools/test-databases.php "$procs" </dev/null || {
+if [[ "${1:-}" == "--check" ]]; then
+  exec docker compose exec -T -e "DB_DATABASE=$prefix" -e "DB_HOST=$host" "${on_purpose[@]}" app php tools/test-databases.php --check "$procs" </dev/null
+fi
+
+docker compose exec -T -e "DB_DATABASE=$prefix" -e "DB_HOST=$host" "${on_purpose[@]}" app php tools/test-databases.php "$procs" </dev/null || {
   echo "[test-parallel] databases are not ready — the run was NOT started." >&2
   note_run "$procs" - - - 1 no-databases
   exit 1
