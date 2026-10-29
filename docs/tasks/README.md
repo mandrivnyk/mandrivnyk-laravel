@@ -601,6 +601,9 @@
 | P-544 | [Розмір із картки одиниці прибрати](P-544-the-size-note-goes.md) | porter | review |
 | P-545 | [Єдиний варіант не треба вибирати](P-545-a-single-variant-selects-itself.md) | porter | review |
 | P-546 | [Нуль зіставлень gorgany пояснено](P-546-the-gorgany-zero-explained.md) | ревізор | done |
+| P-547 | [Видно, яким б/в бракує української](P-547-the-used-variants-without-ukrainian.md) | porter | todo |
+| P-548 | [Знак із чинного сайту](P-548-the-mark-of-the-live-site.md) | porter | todo |
+| P-549 | [Шапка каже умови прокату](P-549-the-header-says-the-terms.md) | porter | todo |
 
 ## Порядок роботи
 
