@@ -611,6 +611,7 @@
 | P-554 | [Порядок шапки](P-554-the-order-of-the-header.md) | porter | done |
 | P-555 | [Резерв і доведення відновленням](P-555-the-backup-proves-itself.md) | porter | review |
 | P-556 | [Безіменний варіант не стає вибором](P-556-a-nameless-variant-is-no-answer.md) | porter | todo |
+| P-557 | [Посилання без риски](P-557-no-underlines-anywhere.md) | porter | todo |
 
 ## Порядок роботи
 
