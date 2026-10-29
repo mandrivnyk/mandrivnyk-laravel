@@ -600,6 +600,7 @@
 | P-543 | [Побажання клієнта видно при видачі](P-543-the-wish-is-visible-at-issuance.md) | porter | review |
 | P-544 | [Розмір із картки одиниці прибрати](P-544-the-size-note-goes.md) | porter | review |
 | P-545 | [Єдиний варіант не треба вибирати](P-545-a-single-variant-selects-itself.md) | porter | review |
+| P-546 | [Нуль зіставлень gorgany пояснено](P-546-the-gorgany-zero-explained.md) | ревізор | done |
 
 ## Порядок роботи
 
