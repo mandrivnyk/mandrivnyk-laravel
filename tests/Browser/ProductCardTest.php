@@ -4,6 +4,7 @@ namespace Tests\Browser;
 
 use App\Modules\Rental\Enums\AttributeStatus;
 use App\Modules\Rental\Enums\AttributeValueType;
+use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Images\ImageDerivativeService;
 use App\Modules\Rental\Models\CatalogueAttribute;
 use App\Modules\Rental\Models\CatalogueAttributeTranslation;
@@ -16,6 +17,7 @@ use App\Modules\Rental\Models\CatalogueProductType;
 use App\Modules\Rental\Models\CatalogueProductTypeTranslation;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\CatalogueTag;
+use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalTariff;
 use Facebook\WebDriver\WebDriverKeys;
 use Illuminate\Support\Facades\Storage;
@@ -269,6 +271,8 @@ class ProductCardTest extends DuskTestCase
         // P-451 (returned 24.10): the frame of the real page is on it too - the bar under the header with the five real roots. Without it this
         // test measured a page 184 px shorter than the one the owner opens, and stayed green over a price pushed below the fold.
         $this->realCatalogue();
+        // P-549: the real page has the pickup town in its header (the first of the three lines of terms), and the owner's two others are in the settings.
+        Location::create(['code' => 'shop', 'name' => 'Магазин', 'role' => LocationRole::Customer, 'address' => 'м.Буча', 'is_active' => true]);
         $this->realProduct('p450-many28', 28);
         $this->realProduct('p450-single', 1, tags: 0);
         $this->realProduct('p450-single8', 1);

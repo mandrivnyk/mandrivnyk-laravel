@@ -75,7 +75,7 @@ class ShopSettings extends Page
         $this->form->fill($row->only([
             'phone', 'sender_email', 'brand_mark', 'hours_mode', 'hours_days', 'hours_from', 'hours_to', 'order_number_format',
             'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'term_format', 'term_days_place', 'list_grid', 'term_tones', 'term_repeat', 'weekend_enabled',
-        ]) + ['name_uk' => $row->nameIn('uk'), 'name_ru' => $row->nameIn('ru'), 'blocked_dates' => ClosedDatesEditor::forForm()]);
+        ]) + ['name_uk' => $row->nameIn('uk'), 'name_ru' => $row->nameIn('ru'), 'blocked_dates' => ClosedDatesEditor::forForm()] + ShopSettingsJournal::termsOf($row));
 
         if ($this->markIsShipped) {
             $this->data['brand_mark'] = null;
@@ -106,6 +106,14 @@ class ShopSettings extends Page
                         TextInput::make('name_uk')->label('Назва (українською)')->maxLength(255)
                             ->helperText('Порожня, доки не введена: з російської не підставляється.'),
                         TextInput::make('name_ru')->label('Назва (російською)')->required()->maxLength(255),
+                    ]),
+                    // P-549: two of the three lines of the storefront header (the third, where to pick up, is the location's address: Локації), one field per language; an empty one leaves no place in the header and is never filled from the other language.
+                    Section::make('Умови в шапці вітрини')->compact()->columns(2)->schema([
+                        TextInput::make('terms_delivery_uk')->label('Доставка (українською)')->maxLength(255),
+                        TextInput::make('terms_delivery_ru')->label('Доставка (російською)')->maxLength(255),
+                        TextInput::make('terms_payment_uk')->label('Оплата (українською)')->maxLength(255),
+                        TextInput::make('terms_payment_ru')->label('Оплата (російською)')->maxLength(255)
+                            ->helperText('Стоять у шапці кожної сторінки вітрини під рядком про самовивіз, який береться з адреси локації «shop» (екран «Локації»). Порожній рядок у шапці не показується; з іншої мови він не підставляється.'),
                     ]),
                     Section::make('Контакти')->compact()->columns(2)->schema([
                         TextInput::make('phone')->label('Телефон')->required()->maxLength(64)
@@ -356,6 +364,16 @@ class ShopSettings extends Page
         $row->setNameIn('uk', $data['name_uk'] ?? null);
         $row->setNameIn('ru', $data['name_ru'] ?? null);
         unset($data['name_uk'], $data['name_ru']);
+
+        // P-549: the four lines of the header's terms are translations too, not columns of the row. A payload without one leaves what is stored.
+        foreach (RentalShopSetting::TERMS as $term) {
+            foreach (['uk', 'ru'] as $locale) {
+                if (array_key_exists("{$term}_{$locale}", $data)) {
+                    $row->setTermIn($locale, $term, $data["{$term}_{$locale}"]);
+                }
+                unset($data["{$term}_{$locale}"]);
+            }
+        }
 
         DB::transaction(function () use ($row, $data, $before, $closed): void {
             $row->update($data);

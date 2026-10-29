@@ -45,6 +45,9 @@ body > header > a:first-child { color: #222222; font-size: 22px; font-weight: 70
 body > header nav a { text-decoration: none; }
 body > header ul { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; list-style: none; }
 body > header nav[aria-label="contacts"] { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+/* P-549: the three lines of terms beside the mark, as on the live site: one under another on a wide screen, one running row on a phone, where a column of three
+   would cost three lines of the first screen (P-450 keeps the price of a product on it). */
+body > header .shop-terms { display: block; margin: 0; padding: 0; list-style: none; color: #555555; font-size: 14px; line-height: 1.4; }
 body > header nav[aria-label="account"] { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
 body > header nav[aria-label="account"] form { margin: 0; }
 body > header nav[aria-label="account"] button { padding: 0; border: 0; background: none; color: #2e7d32; font: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
@@ -339,7 +342,8 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
     h3 { font-size: 19px; }
     /* P-450 (24.10): on a phone the header is three rows, so its row gap is paid three times. 6 px still parts them visibly and
        the two it gives back are two the price of a 28-photo product needed to stay on the first screen (measured: 813 -> 811). */
-    body > header { gap: 6px 24px; padding: 10px 16px; }
+    body > header { gap: 6px 12px; padding: 10px 16px; }
+    body > header nav[aria-label="contacts"] { gap: 4px 10px; }
     body > header nav[aria-label="language"] { margin-left: 0; }
     .products, .home-categories, .subcategories { gap: 10px; }
     .products { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
@@ -641,6 +645,9 @@ main button[type="submit"]:hover, main button[type="submit"]:focus, .btn:hover, 
        the row of the mark: both come first in the flex order, the mark ahead of it as in the markup, and the rest of the header wraps after them. Open,
        the field asks for the whole width (:focus-within below), so it takes a row then - under the finger, which is when a visitor has chosen to spend it. */
     body > header > a:first-child, .site-search { order: -1; }
+    /* P-549: the terms stand in the row of the mark, in the room between the mark and the folded magnifier (about 180 px of 343), so they cost the first
+       screen nothing: the row is as tall as the mark whether or not they are there. Not hidden, not smaller than 12 px. */
+    body > header .shop-terms { order: -1; flex: 1 1 190px; min-width: 150px; font-size: 12px; line-height: 1.25; }
     .site-search { flex: 0 0 auto; max-width: none; }
     .site-search:focus-within { flex: 1 1 100%; }
     .site-search__field { flex: 0 0 42px; width: 42px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: #3f8237 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L21 21'/%3E%3C/svg%3E") center / 20px no-repeat; color: transparent; caret-color: transparent; cursor: pointer; }

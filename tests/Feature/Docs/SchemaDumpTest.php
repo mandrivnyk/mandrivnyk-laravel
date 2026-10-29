@@ -37,7 +37,7 @@ class SchemaDumpTest extends TestCase
         'roles' => 2,
         'role_powers' => 1,
         'rental_shop_settings' => 1,
-        'rental_shop_setting_translations' => 1,
+        'rental_shop_setting_translations' => 2, // P-549: the ru name row, and the uk row that carries the Ukrainian terms of the header
         'order_number_lock' => 1,
     ];
 

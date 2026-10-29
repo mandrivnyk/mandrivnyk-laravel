@@ -23,7 +23,8 @@ final class ShopSettingsJournal
 
     /** The keys of the form, in the order of the screen. */
     public const FIELDS = [
-        'name_uk', 'name_ru', 'phone', 'sender_email', 'brand_mark', 'hours_mode', 'hours_days', 'hours_from', 'hours_to',
+        'name_uk', 'name_ru', 'terms_delivery_uk', 'terms_delivery_ru', 'terms_payment_uk', 'terms_payment_ru',
+        'phone', 'sender_email', 'brand_mark', 'hours_mode', 'hours_days', 'hours_from', 'hours_to',
         'order_number_format', 'deposit_document_percent', 'deposit_documents', 'deposit_forms',
         'term_format', 'term_days_place', 'term_tones', 'term_repeat', 'list_grid', 'weekend_enabled',
         'blocked_dates',
@@ -39,8 +40,9 @@ final class ShopSettingsJournal
     public static function snapshot(RentalShopSetting $row): array
     {
         $row->loadMissing('translations');
-        $values = $row->only(array_diff(self::FIELDS, ['name_uk', 'name_ru', 'blocked_dates']))
-            + ['name_uk' => $row->nameIn('uk'), 'name_ru' => $row->nameIn('ru'), 'blocked_dates' => ClosedDates::all()];
+        $values = $row->only(array_diff(self::FIELDS, ['name_uk', 'name_ru', 'blocked_dates', ...self::termKeys()]))
+            + ['name_uk' => $row->nameIn('uk'), 'name_ru' => $row->nameIn('ru'), 'blocked_dates' => ClosedDates::all()]
+            + self::termsOf($row);
 
         $days = array_values(array_unique(array_map('intval', (array) $values['hours_days'])));
         sort($days);
@@ -54,6 +56,32 @@ final class ShopSettingsJournal
         }
 
         return $ordered;
+    }
+
+    /** P-549: the keys of the four lines of the header's terms on the screen: `terms_delivery_uk` ... `terms_payment_ru`. */
+    public static function termKeys(): array
+    {
+        $keys = [];
+        foreach (RentalShopSetting::TERMS as $term) {
+            foreach (['uk', 'ru'] as $locale) {
+                $keys[] = "{$term}_{$locale}";
+            }
+        }
+
+        return $keys;
+    }
+
+    /** @return array<string, string|null> what the form fills for the four lines */
+    public static function termsOf(RentalShopSetting $row): array
+    {
+        $values = [];
+        foreach (RentalShopSetting::TERMS as $term) {
+            foreach (['uk', 'ru'] as $locale) {
+                $values["{$term}_{$locale}"] = $row->termIn($locale, $term);
+            }
+        }
+
+        return $values;
     }
 
     /**

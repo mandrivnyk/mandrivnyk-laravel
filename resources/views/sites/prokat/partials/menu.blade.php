@@ -1,9 +1,10 @@
 <nav aria-label="menu">
     <ul>
         <li><a href="{{ \App\Modules\Sites\Support\StorefrontUrl::path(app()->getLocale()) }}">{{ __('sites.menu.home') }}</a></li>
-        {{-- P-452, owner 24.10: no count beside the word, though production shows one ("Кошик (0) на суму 0 грн."). Our catalogue pages
-             have no session at all (ADR 0037), so reading the cart on every page would be new behaviour plus a cache keyed on the cookie.
-             A NAMED divergence, written down in docs/seo/content-parity-2026-10-24.md; do not "fix" it without the owner. --}}
-        <li><a href="{{ \App\Modules\Sites\Support\StorefrontUrl::path(app()->getLocale(), 'cart') }}">{{ __('sites.cart.link') }}</a></li>
+        {{-- P-452, owner 24.10: no count beside the word. P-549, owner 29.10 CHANGES that: the live site's "Кошик (2) на суму 1 100 грн"
+             comes back, and only where there is something to say. A page has a session only where the visitor's cookie already was (ADR 0037),
+             so a visitor with none costs nothing; an empty cart is the bare word, as before. The numbers are the cart page's own (CartSummary). --}}
+        @php($cart = \App\Modules\Sites\Support\CartSummary::current())
+        <li><a href="{{ \App\Modules\Sites\Support\StorefrontUrl::path(app()->getLocale(), 'cart') }}">{{ $cart === null ? __('sites.cart.link') : __('sites.cart.summary', ['count' => $cart['count'], 'sum' => number_format($cart['sum'], 0, '', ' ').' '.__('sites.calculator.currency')]) }}</a></li>
     </ul>
 </nav>

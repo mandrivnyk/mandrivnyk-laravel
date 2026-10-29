@@ -3,6 +3,15 @@
     {{-- P-548, owner 29.10 (changes P-452 of 24.10): the mark of the live site, replaceable in the shop settings; nothing set = our vector. The width is the live site's own (150, theme `supreme`), so the ribbon's lettering reads. --}}
     @php($mark = \App\Modules\Sites\Support\BrandMark::current())
     <a href="{{ \App\Modules\Sites\Support\StorefrontUrl::path(app()->getLocale()) }}">@if ($mark)<img class="brand-mark brand-mark--set" src="{{ $mark['src'] }}" width="{{ $mark['width'] }}" height="{{ $mark['height'] }}" alt="{{ __('sites.brand_alt') }}">@else<img class="brand-mark" src="/images/logo.svg" width="64" height="64" alt="{{ __('sites.brand_alt') }}">@endif</a>
+    {{-- P-549, owner 29.10: the three lines the live site says on every page - where to pick up, how it is brought, what is paid for. The first is the pickup town from the location `shop` (one source, P-390), the other two are the owner's words from the shop settings (one row per locale); a line nobody typed leaves no place, and none leaves no list at all. --}}
+    @php($terms = \App\Modules\Sites\Support\HeaderTerms::lines(app()->getLocale()))
+    @if ($terms !== [])
+        <ul class="shop-terms">
+            @foreach ($terms as $term)
+                <li>{{ $term }}</li>
+            @endforeach
+        </ul>
+    @endif
     @include('sites.prokat.partials.menu')
     {{-- P-421: the contacts of the shop on every page; assembled in ShopContacts, shared with the landings. --}}
     @php($contacts = \App\Modules\Sites\Support\ShopContacts::current())
@@ -10,6 +19,8 @@
         <a href="tel:{{ $contacts['e164'] }}">{{ $contacts['display'] }}</a>
         <a href="viber://chat?number={{ $contacts['viber'] }}">Viber</a>
         <a href="{{ $contacts['telegram'] }}" target="_blank" rel="noopener">Telegram</a>
+        {{-- P-549: WhatsApp on the Viber number - the live site's own pair (its link goes to +380936008890, the Viber one). --}}
+        <a href="{{ $contacts['whatsapp'] }}" target="_blank" rel="noopener">WhatsApp</a>
     </nav>
     {{-- P-433 / ADR 0037: the way in for a guest; for a signed-in buyer the cabinet and the way out. A page has a session only where the visitor's cookie was (StartSessionWhereCookieIs), so without one this is the guest's. --}}
     @php($signedIn = request()->hasSession() ? auth('customer')->user() : null)

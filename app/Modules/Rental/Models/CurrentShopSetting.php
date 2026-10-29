@@ -69,6 +69,21 @@ final class CurrentShopSetting
         return $this->mark;
     }
 
+    /**
+     * P-549: the lines of the header's terms in one locale, the empty ones left out (an empty line leaves no place). Read from
+     * the row this request already holds: the header asks for the shop's phone in the same breath, which loads the row with its
+     * translations ({@see get()}), so the terms cost no query of their own. Nothing typed in this locale: nothing is said, never the
+     * other language.
+     *
+     * @return list<string>
+     */
+    public function terms(string $locale): array
+    {
+        $row = $this->get();
+
+        return array_values(array_filter(array_map(fn (string $term) => $row->termIn($locale, $term), RentalShopSetting::TERMS)));
+    }
+
     public function forget(): void
     {
         $this->markRead = false;

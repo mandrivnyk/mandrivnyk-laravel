@@ -25,8 +25,10 @@ class ShopNameTwoLanguagesTest extends TestCase
     {
         $rows = DB::table('rental_shop_setting_translations')->get();
 
-        $this->assertSame(['ru'], $rows->pluck('locale')->all());
-        $this->assertSame(self::RU, $rows->first()->name);
+        // P-549: the Ukrainian row exists now - it carries the Ukrainian terms of the header - and has NO name.
+        $this->assertSame(['ru', 'uk'], $rows->pluck('locale')->sort()->values()->all());
+        $this->assertSame(self::RU, $rows->firstWhere('locale', 'ru')->name);
+        $this->assertNull($rows->firstWhere('locale', 'uk')->name);
 
         $row = RentalShopSetting::current();
         $this->assertSame(self::RU, $row->nameIn('ru'));
@@ -47,7 +49,7 @@ class ShopNameTwoLanguagesTest extends TestCase
 
         Livewire::test(ShopSettings::class)->call('save')->assertHasNoFormErrors();
         $this->assertNull(RentalShopSetting::current()->nameIn('uk'));
-        $this->assertSame(1, DB::table('rental_shop_setting_translations')->count());
+        $this->assertSame(2, DB::table('rental_shop_setting_translations')->count()); // P-549: ru, and uk for its terms
 
         Livewire::test(ShopSettings::class)
             ->fillForm(['name_uk' => 'Туристичний прокат Mandrivnyk'])->call('save')->assertHasNoFormErrors();
@@ -58,11 +60,12 @@ class ShopNameTwoLanguagesTest extends TestCase
         Livewire::test(ShopSettings::class)
             ->fillForm(['name_uk' => ''])->call('save');
         $this->assertNull(RentalShopSetting::current()->nameIn('uk'), 'clearing the field clears the name');
+        $this->assertSame(2, DB::table('rental_shop_setting_translations')->count(), 'P-549: the row stays, it holds the terms');
     }
 
     public function test_the_other_four_settings_were_not_split_by_language(): void
     {
-        $this->assertSame(['id', 'rental_shop_setting_id', 'locale', 'name', 'created_at', 'updated_at'],
+        $this->assertSame(['id', 'rental_shop_setting_id', 'locale', 'name', 'created_at', 'updated_at', 'terms_delivery', 'terms_payment'], // P-549: the terms of the header, per locale
             Schema::getColumnListing('rental_shop_setting_translations'));
 
         foreach (['phone', 'sender_email', 'hours_mode', 'hours_days', 'hours_from', 'hours_to', 'order_number_format'] as $column) {
@@ -73,10 +76,10 @@ class ShopNameTwoLanguagesTest extends TestCase
         $keys = array_keys(Livewire::test(ShopSettings::class)->get('data'));
         sort($keys);
         $this->assertSame(
-            ['blocked_dates', 'brand_mark', 'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'hours_days', 'hours_from', 'hours_mode', 'hours_to', 'list_grid', 'name_ru', 'name_uk', 'order_number_format', 'phone', 'sender_email', 'term_days_place', 'term_format', 'term_repeat', 'term_tones', 'weekend_enabled'],
+            ['blocked_dates', 'brand_mark', 'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'hours_days', 'hours_from', 'hours_mode', 'hours_to', 'list_grid', 'name_ru', 'name_uk', 'order_number_format', 'phone', 'sender_email', 'term_days_place', 'term_format', 'term_repeat', 'term_tones', 'terms_delivery_ru', 'terms_delivery_uk', 'terms_payment_ru', 'terms_payment_uk', 'weekend_enabled'],
             $keys,
-            'only the name has two fields on the screen (P-149 adds the three deposit settings, P-285 the two of the term, P-286 the lines of the lists, P-287 the tick and the choice of the term, one value each, P-404 the closed days, P-548 the mark of the header)'
+            'only the name has two fields on the screen (P-149 adds the three deposit settings, P-285 the two of the term, P-286 the lines of the lists, P-287 the tick and the choice of the term, one value each, P-404 the closed days, P-548 the mark of the header, P-549 the four lines of the terms of the header, a line per language)'
         );
-        $this->assertSame(1, DB::table('rental_shop_setting_translations')->count());
+        $this->assertSame(2, DB::table('rental_shop_setting_translations')->count());
     }
 }

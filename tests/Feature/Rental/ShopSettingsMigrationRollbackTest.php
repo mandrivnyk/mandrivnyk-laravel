@@ -35,6 +35,8 @@ class ShopSettingsMigrationRollbackTest extends TestCase
         '2026_10_20_000003_add_weekend_enabled_to_rental_shop_settings',
         // P-548: the same reason, the column of the header's mark.
         '2026_10_29_000001_add_brand_mark_to_rental_shop_settings',
+        // P-549: the same reason, the terms of the header live in the translations table the table above drops.
+        '2026_10_29_000003_add_header_terms_to_rental_shop_setting_translations',
     ];
 
     protected function tearDown(): void
@@ -62,18 +64,17 @@ class ShopSettingsMigrationRollbackTest extends TestCase
     public function test_the_name_round_trips_through_the_translations_and_ukrainian_is_not_invented(): void
     {
         Artisan::call('migrate');
-        DB::table('rental_shop_setting_translations')->insert([
-            'rental_shop_setting_id' => DB::table('rental_shop_settings')->value('id'),
-            'locale' => 'uk', 'name' => 'Українська назва', 'created_at' => now(), 'updated_at' => now(),
-        ]);
+        // P-549: the Ukrainian row exists already (it holds the Ukrainian terms of the header), so the name is typed INTO it.
+        DB::table('rental_shop_setting_translations')->where('locale', 'uk')->update(['name' => 'Українська назва']);
 
-        $this->rollBackMigrationFiles(['2026_10_04_000016_move_shop_setting_name_to_translations']);
+        $this->rollBackMigrationFiles(['2026_10_04_000016_move_shop_setting_name_to_translations', '2026_10_29_000003_add_header_terms_to_rental_shop_setting_translations']);
         $this->assertFalse(Schema::hasTable('rental_shop_setting_translations'));
         $this->assertSame('Туристический прокат Mandrivnyk', DB::table('rental_shop_settings')->value('name'), 'the single name comes back from ru');
 
         $this->assertSame(0, Artisan::call('migrate'), Artisan::output());
         $names = DB::table('rental_shop_setting_translations')->pluck('name', 'locale')->all();
-        $this->assertSame(['ru' => 'Туристический прокат Mandrivnyk'], $names, 'the old name lands in ru; uk is not made up');
+        // P-549: the migration that gives the Ukrainian terms a row gives it NO name - the uk row exists, its name is still not made up.
+        $this->assertSame(['ru' => 'Туристический прокат Mandrivnyk', 'uk' => null], $names, 'the old name lands in ru; the uk name is not made up');
         $this->assertFalse(Schema::hasColumn('rental_shop_settings', 'name'));
     }
 

@@ -46,7 +46,7 @@ class ContactsInTheHeaderTest extends DuskTestCase
             [$pageWidth, $viewport, $height] = array_pop($seen);
             $this->assertSame(375, $viewport, 'the window really is 375 px wide');
             $this->assertLessThanOrEqual($viewport, $pageWidth, 'the page slides sideways');
-            $this->assertCount(3, $seen, 'phone, Viber and Telegram');
+            $this->assertCount(4, $seen, 'phone, Viber, Telegram and (P-549) WhatsApp');
 
             foreach ($seen as [$href, $w, $h, $left, $right, $top, $bottom, $onTop, $visibility, $display]) {
                 $this->assertGreaterThan(0, $w, "{$href} has no width");
@@ -62,6 +62,7 @@ class ContactsInTheHeaderTest extends DuskTestCase
             $this->assertStringStartsWith('tel:', $seen[0][0]);
             $this->assertStringStartsWith('viber://', $seen[1][0]);
             $this->assertStringStartsWith('https://t.me/', $seen[2][0]);
+            $this->assertStringStartsWith('https://wa.me/', $seen[3][0]);
         });
     }
 }

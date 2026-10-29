@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Modules\Sites\Support;
+
+use App\Modules\Sites\Cart\CartPage;
+use App\Modules\Sites\Cart\CartStore;
+use App\Modules\Sites\Cart\SaleCartPage;
+use App\Modules\Sites\Cart\SaleCartStore;
+
+/**
+ * P-549: what the header says beside the word "Cart" - how many lines are in it and what they cost, as the live site
+ * does ("Кошик (2) на суму 1 100 грн"). Nothing is worked out here: the lines and their prices are
+ * {@see CartPage} and {@see SaleCartPage}, the very ones the cart page shows, so the header cannot say a number the
+ * cart does not.
+ *
+ * The sum is what the customer PAYS: the rent of the rental lines and the price of the pieces to buy. The deposit is
+ * left out on purpose - it is left and comes back, and the cart keeps it a number of its own, never added (CartPage::totals).
+ *
+ * A page has a session only where the visitor's cookie already was (ADR 0037, StartSessionWhereCookieIs), so a visitor
+ * with no cookie has no cart to read and costs nothing: no session, no query. An empty cart, or one whose every line
+ * has gone off the site, says nothing.
+ */
+final class CartSummary
+{
+    /** @return array{count: int, sum: int|float}|null */
+    public static function current(): ?array
+    {
+        return request()->hasSession() ? (self::read() ?: null) : null;
+    }
+
+    /** @return array{count: int, sum: int|float}|false */
+    private static function read(): array|false
+    {
+        $session = request()->session();
+        $locale = app()->getLocale();
+
+        $rental = new CartPage(new CartStore($session), $locale);
+        $sale = new SaleCartPage(new SaleCartStore($session), $locale);
+
+        $count = count($rental->lines()) + count($sale->lines());
+        if ($count === 0) {
+            return false;
+        }
+
+        return ['count' => $count, 'sum' => $rental->totals()['rent'] + $sale->total()];
+    }
+}

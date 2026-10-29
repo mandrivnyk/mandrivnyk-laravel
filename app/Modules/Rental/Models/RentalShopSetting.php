@@ -76,6 +76,15 @@ class RentalShopSetting extends Model
     /** Legacy name (measured 2026-10-03): Russian, so it is the `ru` one. */
     public const DEFAULT_NAME_RU = 'Туристический прокат Mandrivnyk';
 
+    /** P-549: the lines of the header the owner writes, in the order they stand; the key is the column of the translations table. The pickup line is not one of them: its town is PickupPlace's (P-390). */
+    public const TERMS = ['terms_delivery', 'terms_payment'];
+
+    /** P-549: the live site's words (owner's screenshots, 29.10); the Russian ones are the same sentences translated. */
+    public const DEFAULT_TERMS = [
+        'uk' => ['terms_delivery' => 'Доставка Новою Поштою', 'terms_payment' => 'Оплата тільки за дні прокату'],
+        'ru' => ['terms_delivery' => 'Доставка Новой Почтой', 'terms_payment' => 'Оплата только за дни проката'],
+    ];
+
     /** Legacy values (measured 2026-10-03), used when the row is missing. */
     public const DEFAULTS = [
         'phone' => 'тел. 093 662 49 36',
@@ -129,7 +138,8 @@ class RentalShopSetting extends Model
 
         if ($row === null) {
             $row = static::create(self::DEFAULTS);
-            $row->translations()->create(['locale' => 'ru', 'name' => self::DEFAULT_NAME_RU]);
+            $row->translations()->create(['locale' => 'ru', 'name' => self::DEFAULT_NAME_RU] + self::DEFAULT_TERMS['ru']);
+            $row->translations()->create(['locale' => 'uk', 'name' => null] + self::DEFAULT_TERMS['uk']);
         }
 
         return $row->load('translations');
@@ -156,12 +166,49 @@ class RentalShopSetting extends Model
     {
         $name = $name === null ? null : trim($name);
 
-        if ($name === null || $name === '') {
-            $this->translations()->where('locale', $locale)->delete();
+        $this->setTranslated($locale, ['name' => $name === '' ? null : $name]);
+    }
+
+    /**
+     * P-549: one line of the header's terms in one locale (`terms_delivery`, `terms_payment`), or null
+     * when nobody has typed it. No fallback to another locale, as with the name: an empty line must look empty, and the
+     * header then leaves no place for it.
+     */
+    public function termIn(string $locale, string $term): ?string
+    {
+        $value = $this->translations->firstWhere('locale', $locale)?->{$term};
+
+        return $value === null || $value === '' ? null : $value;
+    }
+
+    /** Sets or clears (null or blank) one line of the terms in one locale and drops the request cache. */
+    public function setTermIn(string $locale, string $term, ?string $value): void
+    {
+        if (! in_array($term, self::TERMS, true)) {
+            throw new \InvalidArgumentException("No such line of terms: {$term}");
+        }
+        $value = $value === null ? null : trim($value);
+
+        $this->setTranslated($locale, [$term => $value === '' ? null : $value]);
+    }
+
+    /** One row per locale holds the name and the terms; it goes when everything in it is empty, and not before. */
+    private function setTranslated(string $locale, array $values): void
+    {
+        $row = $this->translations()->where('locale', $locale)->first();
+
+        if ($row === null) {
+            if (array_filter($values, fn ($v) => $v !== null) !== []) {
+                $this->translations()->create(['locale' => $locale] + $values);
+            }
         } else {
-            $this->translations()->updateOrCreate(['locale' => $locale], ['name' => $name]);
+            $row->update($values);
+            if ($row->name === null && array_filter($row->only(self::TERMS), fn ($v) => $v !== null && $v !== '') === []) {
+                $row->delete();
+            }
         }
 
+        $this->unsetRelation('translations');
         app(CurrentShopSetting::class)->forget();
     }
 
