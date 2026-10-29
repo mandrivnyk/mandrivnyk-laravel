@@ -354,6 +354,10 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
     body > header { gap: 6px 12px; padding: 10px 16px; }
     body > header nav[aria-label="contacts"] { gap: 4px 10px; }
     body > header nav[aria-label="language"] { margin-left: 0; }
+    /* P-563 (owner 29.10): the cart is the last thing of the header (P-554), so on a phone it sits in the right end of ITS row, where the thumb is. One auto margin
+       on the cart itself, not on the language switch: the switch keeps margin-left 0 above (that was for the row gaps, P-450), and the cart takes the free room of
+       the row it stands in - beside the switch, or alone if it wraps. It adds no width: a margin takes room only when there is some left over. */
+    body > header nav[aria-label="menu"] { margin-left: auto; }
     .products, .home-categories, .subcategories { gap: 10px; }
     .products { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
     .products > li, .home-categories > li { padding: 8px; }

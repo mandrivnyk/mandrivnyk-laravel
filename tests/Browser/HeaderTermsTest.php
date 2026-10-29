@@ -197,4 +197,64 @@ class HeaderTermsTest extends DuskTestCase
             $this->assertLessThanOrEqual(1280, $m['whatsapp']['r']);
         });
     }
+
+    /**
+     * P-563 (owner 29.10): on a phone the cart stands in the right end of ITS row and the language switch keeps the left end of the
+     * same row. Measured with the bare word (it shares the row with the switch) and with the dearest cart there is (the count and the sum in
+     * its words: it takes a row of its own). On a computer the rule is not in force (its media query), and the cart's right edge is the header's content edge as before.
+     */
+    public function test_the_cart_stands_in_the_right_end_of_its_row_beside_the_language_switch(): void
+    {
+        $this->fixture();
+
+        $this->browse(function (Browser $browser) {
+            $where = <<<'JS'
+                const box = e => { const r = e.getBoundingClientRect(); return {l: r.left, r: r.right, t: r.top + window.scrollY, b: r.bottom + window.scrollY}; };
+                const header = document.querySelector('body > header');
+                const pad = parseFloat(getComputedStyle(header).paddingRight);
+                const cart = document.querySelector('body > header nav[aria-label="menu"]');
+                const lang = document.querySelector('body > header nav[aria-label="language"]');
+                return [{cart: box(cart), lang: box(lang), content: header.getBoundingClientRect().right - pad, contentLeft: header.getBoundingClientRect().left + pad,
+                    text: cart.textContent.trim(), last: header.lastElementChild === cart, scroll: document.documentElement.scrollWidth}];
+            JS;
+
+            // An empty cart is the bare word and shares the row with the language switch: the switch on the left of it, the cart in the right end.
+            $this->viewport($browser, 375, 812);
+            $this->freshVisitor($browser);
+            $browser->visit($this->origin().'/product/p549-tent/')->assertPresent('.tariff td');
+            $empty = $browser->script($where)[0][0];
+            $browser->screenshot('p563-header-375-empty-cart');
+            fwrite(STDERR, "\nP-563 at 375 px, empty cart: ".json_encode($empty, JSON_UNESCAPED_UNICODE).PHP_EOL);
+
+            $this->assertSame('Кошик', $empty['text']);
+            $this->assertTrue($empty['last'], 'the cart is not the last thing of the header any more (P-554)');
+            $this->assertLessThanOrEqual(375, $empty['scroll'], 'the page slides sideways');
+            $this->assertEqualsWithDelta($empty['content'], $empty['cart']['r'], 1.0, 'the cart does not stand in the right end of its row');
+            $this->assertLessThan($empty['lang']['b'], $empty['cart']['t'] + 1, 'the cart is not in the row of the language switch');
+            $this->assertLessThan($empty['cart']['b'], $empty['lang']['t'] + 1, 'the cart is not in the row of the language switch');
+            $this->assertLessThan($empty['cart']['l'], $empty['lang']['r'], 'the language switch is not to the left of the cart');
+            $this->assertLessThan(($empty['content'] + $empty['contentLeft']) / 2, $empty['lang']['l'], 'the language switch left the left half of its row');
+
+            // The dearest cart (the count and the sum) does not fit beside the switch and takes a row of its own: the right end of it all the same.
+            $this->fillCart($browser);
+            $browser->visit($this->origin().'/product/p549-tent/')->assertPresent('.tariff td');
+            $phone = $browser->script($where)[0][0];
+            $browser->screenshot('p563-header-375');
+            fwrite(STDERR, 'P-563 at 375 px, full cart: '.json_encode($phone, JSON_UNESCAPED_UNICODE).PHP_EOL);
+
+            $this->assertMatchesRegularExpression('~^Кошик \(2\) на суму~u', $phone['text']);
+            $this->assertTrue($phone['last']);
+            $this->assertLessThanOrEqual(375, $phone['scroll'], 'the page slides sideways');
+            $this->assertEqualsWithDelta($phone['content'], $phone['cart']['r'], 1.0, 'the full cart does not stand in the right end of its row');
+
+            $this->viewport($browser, 1280, 900);
+            $browser->visit($this->origin().'/product/p549-tent/')->assertPresent('.tariff td');
+            $computer = $browser->script($where)[0][0];
+            $browser->screenshot('p563-header-1280');
+            fwrite(STDERR, 'P-563 at 1280 px: '.json_encode($computer, JSON_UNESCAPED_UNICODE).PHP_EOL);
+
+            $this->assertTrue($computer['last']);
+            $this->assertEqualsWithDelta($computer['content'], $computer['cart']['r'], 1.0, 'on a computer the cart is the right end of the row, as P-554 made it');
+        });
+    }
 }
