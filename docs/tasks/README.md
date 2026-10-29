@@ -570,11 +570,11 @@
 | P-513 | [Читачі прайсів](P-513-three-hundred-and-seventy-seven-lines-the-suite-never-runs.md) | porter | done |
 | P-514 | [Профілі постачальників](P-514-the-legacy-presets-move-in-without-their-passwords.md) | porter | done |
 | P-515 | [Команди](P-515-one-word-one-meaning.md) | porter | done |
-| P-516 | [Профілі постачальників](P-516-the-credentials-are-entered-where-the-refusal-points.md) | porter | review |
+| P-516 | [Профілі постачальників](P-516-the-credentials-are-entered-where-the-refusal-points.md) | porter | done |
 | P-517 | [Синхронізація залишків](P-517-the-run-leaves-a-trace-and-counts-what-landed.md) | porter | done |
 | P-518 | [Прокат](P-518-the-rental-choice-comes-from-the-park.md) | porter | review |
 | P-519 | [Сторінка товару](P-519-the-characteristics-live-in-the-tab.md) | porter | review |
-| P-520 | [Профіль постачальника — уся форма](P-520-the-supplier-profile-is-ported-as-it-is.md) | porter | review |
+| P-520 | [Профіль постачальника — уся форма](P-520-the-supplier-profile-is-ported-as-it-is.md) | porter | done |
 | P-521 | [Опис решти екранів модуля складу](P-521-the-other-five-tabs-of-the-module.md) | legacy-scout | review |
 | P-522 | [Слід воріт у журналі прогонів](P-522-the-gate-says-green-only-on-the-screen.md) | porter | done |
 | P-523 | [Журнал змін доступів постачальника](P-523-changing-someone-elses-password-leaves-a-record.md) | porter | review |
@@ -588,14 +588,14 @@
 | P-531 | [Назви методів не їдуть у розмітці](P-531-the-method-names-wait-to-be-opened.md) | porter | done |
 | P-532 | [Порт лишається в надрукованій адресі](P-532-a-printed-url-keeps-its-port.md) | porter | review |
 | P-533 | [Дорожню карту переміряти](P-533-the-roadmap-is-measured-again.md) | legacy-scout | done |
-| P-534 | [Прогони на екрані](P-534-the-runs-get-a-screen.md) | porter | review |
+| P-534 | [Прогони на екрані](P-534-the-runs-get-a-screen.md) | porter | done |
 | P-535 | [Слід про доступи переживає профіль](P-535-the-trace-outlives-the-profile.md) | porter | review |
 | P-536 | [Без дати повернення сторінку не залишають](P-536-without-a-return-date-you-stay.md) | porter | review |
 | P-537 | [Блоки калькулятора не злипаються](P-537-the-calculator-blocks-do-not-stick.md) | porter | review |
 | P-538 | [Одиниця парку називає свій варіант](P-538-a-unit-names-its-variant.md) | porter | review |
 | P-539 | [Видно, у кого парк порожній](P-539-the-empty-park-is-visible.md) | porter | review |
 | P-540 | [Мертвий розмір із рядка замовлення](P-540-the-dead-size-of-an-order-line.md) | porter | done |
-| P-541 | [Вибір варіанта розрізняє варіанти](P-541-the-variant-select-tells-them-apart.md) | porter | review |
+| P-541 | [Вибір варіанта розрізняє варіанти](P-541-the-variant-select-tells-them-apart.md) | porter | done |
 | P-542 | [Рядок замовлення каже, на що посилається](P-542-an-order-line-says-what-it-points-at.md) | porter | review |
 | P-543 | [Побажання клієнта видно при видачі](P-543-the-wish-is-visible-at-issuance.md) | porter | review |
 | P-544 | [Розмір із картки одиниці прибрати](P-544-the-size-note-goes.md) | porter | review |
