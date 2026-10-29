@@ -109,6 +109,30 @@ deps_step() { docker compose exec -T app php artisan deps:audit </dev/null; }
 # no pint.json, and writing one to fit a file is a separate decision, not a step of this gate.
 style_step() { docker compose exec -T app ./vendor/bin/pint --test </dev/null; }
 
+# P-553: who else was running tests a moment ago. READS the run journal, writes nothing (the "tree" row and the
+# journal format stay as they were), blocks nothing, asks nothing. Prints the newest row of the last FRESH_SECONDS
+# whose prefix (field 2) is NOT ours - any host, a gate row of another prefix included; our own rows, our previous
+# gate row among them, are never "someone else". A missing or empty journal gives nothing.
+# 300 s: a full run takes ~115 s (CLAUDE.md, 26.10) and the gate ~130 s, and a row is written when a run ENDS - so a
+# row younger than ~2.5 full runs means a session that is working right now (its next run is minutes away, and the
+# one that just finished may be followed by another). Older than that is history, not company.
+FRESH_SECONDS=300
+foreign_row() {
+  [[ -r "$gate_log" ]] || return 0
+  local cutoff
+  cutoff="$(date -d "-${FRESH_SECONDS} seconds" +%Y-%m-%dT%H:%M:%S 2>/dev/null)" || return 0
+  tail -n 200 "$gate_log" 2>/dev/null | awk -F'\t' -v c="$cutoff" -v p="$prefix" '$1 >= c && $2 != p { last = $0 } END { if (last != "") print last }'
+}
+describe_foreign() { # <row> -> "at <time>, prefix <prefix>"
+  local ts pf
+  ts="$(printf '%s' "$1" | cut -f1)"; pf="$(printf '%s' "$1" | cut -f2)"
+  echo "at ${ts//T/ }, prefix ${pf}"
+}
+start_foreign="$(foreign_row)"
+if [[ -n "$start_foreign" ]]; then
+  echo "== verify: note - the run journal has a fresh row of ANOTHER prefix, $(describe_foreign "$start_foreign"): someone else may be working in this tree; the run goes on"
+fi
+
 snapshot "$snap_dir/before"
 
 step dates dates_step
@@ -151,9 +175,29 @@ if [[ $tree_code -ne 0 ]]; then
     else
       echo "   HEAD did not change"
     fi
+    # P-553: say whose paths they are. HEAD did not move => no commit of ours can explain them.
+    end_foreign="$(foreign_row)"; [[ -n "$end_foreign" ]] || end_foreign="$start_foreign"
+    if [[ "$head_before" == "$head_after" ]]; then
+      echo "   none of these paths can come from our commits (HEAD did not move): the most likely cause is another session's work"
+    else
+      committed="$(git diff --name-only "${head_before#HEAD }" "${head_after#HEAD }" 2>/dev/null | LC_ALL=C sort -u)"
+    fi
+    if [[ -n "$end_foreign" ]]; then
+      echo "   the run journal has a fresh row of another prefix, $(describe_foreign "$end_foreign")"
+    else
+      echo "   the run journal has no fresh row of another prefix (the other writer may not run tests, or not through the journal)"
+    fi
     echo "   paths that differ between the start and the end of the run:"
-    paths="$(LC_ALL=C comm -3 "$snap_dir/b" "$snap_dir/a" | sed -e 's/^[[:space:]]*//' -e 's/^.. //' -e 's/\t.*$//' | LC_ALL=C sort -u)"
-    if [[ -n "$paths" ]]; then echo "$paths" | sed 's/^/     /'; else echo "     (none - only HEAD moved)"; fi
+    paths="$(LC_ALL=C comm -3 "$snap_dir/b" "$snap_dir/a" | sed -e 's/^\t*//' -e 's/^.. //' -e 's/\t.*$//' | LC_ALL=C sort -u)"
+    if [[ -n "$paths" ]]; then
+      if [[ "$head_before" != "$head_after" ]]; then
+        while IFS= read -r pth; do
+          if printf '%s\n' "$committed" | grep -qxF -- "$pth"; then echo "     $pth   (in the commits of the run)"; else echo "     $pth   (NOT in the commits of the run - someone else's?)"; fi
+        done <<< "$paths"
+      else
+        echo "$paths" | sed 's/^/     /'
+      fi
+    else echo "     (none - only HEAD moved)"; fi
   } >&2
 fi
 # P-375, owner's decision: what the entry did NOT check is named on every run, green ones included.
