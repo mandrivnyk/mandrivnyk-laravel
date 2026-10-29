@@ -3,6 +3,7 @@
 namespace Tests\Feature\Sites;
 
 use App\Modules\Customers\Models\CustomerAccount;
+use App\Modules\Rental\Models\RentalShopSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\CreatesStorefrontRecords;
@@ -31,7 +32,7 @@ class BrandMarkAndIconsTest extends TestCase
     {
         $this->category('mark');
         // P-548: a shop's row now starts with the live site's mark; this test pins the markup of the VECTOR, which is what an empty setting shows.
-        \App\Modules\Rental\Models\RentalShopSetting::fetch()->update(['brand_mark' => null]);
+        RentalShopSetting::fetch()->update(['brand_mark' => null]);
 
         foreach (['uk' => '', 'ru' => '/ru'] as $locale => $prefix) {
             foreach (['/', '/category/mark/', '/cart/', '/account/login/', '/no-such-page-anywhere/'] as $path) {
