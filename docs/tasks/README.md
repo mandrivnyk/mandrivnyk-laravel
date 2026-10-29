@@ -615,6 +615,7 @@
 | P-558 | [Смуга розділів як на чинному](P-558-the-section-bar-as-on-the-live-site.md) | porter | todo |
 | P-559 | [Відсутній резерв каже про себе](P-559-a-missing-backup-says-so.md) | porter | todo |
 | P-560 | [Після «Показати» видно результат](P-560-after-show-you-see-the-result.md) | porter | todo |
+| P-561 | [Порівняння під списком](P-561-the-comparison-under-the-list.md) | porter | todo |
 
 ## Порядок роботи
 
