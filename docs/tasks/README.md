@@ -611,9 +611,10 @@
 | P-554 | [Порядок шапки](P-554-the-order-of-the-header.md) | porter | done |
 | P-555 | [Резерв і доведення відновленням](P-555-the-backup-proves-itself.md) | porter | review |
 | P-556 | [Безіменний варіант не стає вибором](P-556-a-nameless-variant-is-no-answer.md) | porter | review |
-| P-557 | [Посилання без риски](P-557-no-underlines-anywhere.md) | porter | todo |
+| P-557 | [Посилання без риски](P-557-no-underlines-anywhere.md) | porter | review |
 | P-558 | [Смуга розділів як на чинному](P-558-the-section-bar-as-on-the-live-site.md) | porter | todo |
 | P-559 | [Відсутній резерв каже про себе](P-559-a-missing-backup-says-so.md) | porter | todo |
+| P-560 | [Після «Показати» видно результат](P-560-after-show-you-see-the-result.md) | porter | todo |
 
 ## Порядок роботи
 
