@@ -109,6 +109,8 @@ class FleetUnitResource extends SentenceCaseResource
                 ->required()
                 ->rule(Rule::exists('catalogue_products', 'id')->where('tracks_units', 1))
                 ->live()
+                // P-545: a new model means a new list; the answer is put into the FORM only, nothing is written here.
+                ->afterStateUpdated(fn ($state, $set) => $set('catalogue_product_variant_id', static::soleVariantOf((int) $state)))
                 ->disabledOn('edit'),
             Text::make(fn ($get): string => $get('catalogue_product_id')
                 ? static::peakHint(app(HistoricalPeak::class)->all()[(int) $get('catalogue_product_id')] ?? null)
@@ -128,10 +130,18 @@ class FleetUnitResource extends SentenceCaseResource
                 ->helperText('Яким варіантом каталогу є ця одиниця (колір, розмір, версія). З цього складається вибір на сайті. Порожнє поле означає «не названо».')
                 ->options(fn ($get, ?FleetUnit $record): array => static::variantOptions((int) $get('catalogue_product_id'), $record?->catalogue_product_variant_id))
                 ->placeholder('не названо')
+                // P-545: on the edit screen the field opens already holding the only variant, but only in the form:
+                // the record changes when the person presses save, not before.
+                ->afterStateHydrated(function (Select $component, $state, ?FleetUnit $record): void {
+                    if (blank($state)) {
+                        $component->state(static::soleVariantOf((int) ($record?->catalogue_product_id ?? $component->getGetCallback()('catalogue_product_id'))));
+                    }
+                })
                 ->live()
                 ->nullable()
                 ->rule(fn ($get) => Rule::exists('catalogue_product_variants', 'id')->where('catalogue_product_id', (int) $get('catalogue_product_id')))
                 ->dehydrateStateUsing(fn ($state): ?int => filled($state) ? (int) $state : null),
+            Text::make(fn ($get): string => static::sharingSentence((int) $get('catalogue_product_id'))),
             Select::make('current_location_id')
                 ->label('Поточне розташування')
                 ->options(fn (): array => Location::query()->orderBy('id')->pluck('name', 'id')->all())
@@ -172,6 +182,34 @@ class FleetUnitResource extends SentenceCaseResource
         }
 
         return static::labelsFor($set);
+    }
+
+    /**
+     * P-545 (owner 29.10): the variant that is the only choice, else null. Null for none and for two or more:
+     * the placeholder «не названо» is not a variant and is never put into the field.
+     */
+    public static function soleVariantOf(int $productId): ?int
+    {
+        $options = static::variantOptions($productId);
+
+        return count($options) === 1 ? array_key_first($options) : null;
+    }
+
+    /**
+     * P-545: said beside the field, because a variant that selects itself hides how many units share it.
+     * The two numbers: used rows of the product, and its live (not written off) units.
+     */
+    public static function sharingSentence(int $productId): string
+    {
+        if ($productId <= 0) {
+            return '';
+        }
+
+        $rows = static::usedVariantsOf($productId)->count();
+        $units = FleetUnit::query()->where('catalogue_product_id', $productId)
+            ->where('status', '!=', FleetUnitStatus::WrittenOff->value)->count();
+
+        return "У цього товару б/в-рядків: {$rows}, живих одиниць у парку: {$units}.";
     }
 
     /**
