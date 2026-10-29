@@ -384,7 +384,7 @@ class CatalogueProductResource extends SentenceCaseResource
             // rendering the list would issue one extra query per row
             // instead of one for the whole page.
             ->modifyQueryUsing(fn (Builder $query) => $query
-                ->with(['translations', 'category.translations', 'variants', 'tariff', 'fleetUnits'])
+                ->with(['translations', 'category.translations', 'variants', 'tariff', 'fleetUnits.variant.translations'])
                 // P-539: the number of units is asked of the park in the query (one subselect for the page), never counted in the view.
                 ->withCount(['fleetUnits as live_units_count' => fn (Builder $q) => $q->where('status', '!=', FleetUnitStatus::WrittenOff->value)]))
             // P-114: an unpublished product is a pale row. Read off the

@@ -6,6 +6,7 @@ use App\Filament\Resources\SentenceCaseResource;
 use App\Modules\Rental\Actions\InspectUnit;
 use App\Modules\Rental\Actions\ReinstateUnit;
 use App\Modules\Rental\Actions\TransitionUnit;
+use App\Modules\Rental\Catalogue\RentalChoiceSource;
 use App\Modules\Rental\Catalogue\VariantLanguageGap;
 use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
 use App\Modules\Rental\Enums\FleetUnitStatus;
@@ -143,6 +144,9 @@ class FleetUnitResource extends SentenceCaseResource
                 ->rule(fn ($get) => Rule::exists('catalogue_product_variants', 'id')->where('catalogue_product_id', (int) $get('catalogue_product_id')))
                 ->dehydrateStateUsing(fn ($state): ?int => filled($state) ? (int) $state : null),
             Text::make(fn ($get): string => static::sharingSentence((int) $get('catalogue_product_id'))),
+            // P-556: what the list leaves out, and where to put it right.
+            Text::make(fn ($get): string => VariantLanguageGap::unnamedSentence(static::unnamedUsedCount((int) $get('catalogue_product_id'))))
+                ->visible(fn ($get): bool => static::unnamedUsedCount((int) $get('catalogue_product_id')) > 0),
             // P-547: the unit is what makes a variant visible to a customer, so the gap is said here.
             Text::make(fn ($get): string => VariantLanguageGap::variantSentence(
                 filled($get('catalogue_product_variant_id')) ? CatalogueProductVariant::query()->find((int) $get('catalogue_product_variant_id')) : null,
@@ -179,16 +183,25 @@ class FleetUnitResource extends SentenceCaseResource
             return [];
         }
 
-        $set = static::usedVariantsOf($productId);
+        // P-556: a variant with no label is not offered and is never kept for the sake of the saved link either: the
+        // person could not read it, and the sentence beside the field says where to name it (VariantLanguageGap).
+        $set = static::usedVariantsOf($productId)->filter(fn (CatalogueProductVariant $v): bool => RentalChoiceSource::isNamed($v))->values();
         if ($savedId !== null && ! $set->contains('id', $savedId)) {
             $saved = CatalogueProductVariant::query()->with('translations')
                 ->where('catalogue_product_id', $productId)->find($savedId);
-            if ($saved !== null) {
+            if ($saved !== null && RentalChoiceSource::isNamed($saved)) {
                 $set->push($saved);
             }
         }
 
         return static::labelsFor($set);
+    }
+
+    /** P-556: the used rows of the product that have no label at all - what the list does not offer. */
+    public static function unnamedUsedCount(int $productId): int
+    {
+        return $productId <= 0 ? 0 : static::usedVariantsOf($productId)
+            ->reject(fn (CatalogueProductVariant $v): bool => RentalChoiceSource::isNamed($v))->count();
     }
 
     /**

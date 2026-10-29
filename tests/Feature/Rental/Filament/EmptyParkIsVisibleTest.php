@@ -41,6 +41,8 @@ class EmptyParkIsVisibleTest extends TestCase
         $product = $this->product($slug);
         $product->update(['tracks_units' => true]);
         $variant = CatalogueProductVariant::create(['catalogue_product_id' => $product->id, 'condition' => 'new', 'price' => 1000, 'is_available' => true, 'sort' => 0]);
+        // P-556: a variant that a unit "names" must itself have a label, else the unit names nothing readable.
+        $variant->translations()->create(['locale' => 'uk', 'name' => 'Колір: а']);
         foreach ($units as $n => $unit) {
             FleetUnit::create([
                 'catalogue_product_id' => $product->id, 'inventory_no' => $slug.'-'.$n,

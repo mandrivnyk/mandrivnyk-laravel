@@ -17,6 +17,20 @@ use App\Modules\Rental\Models\CatalogueProductVariant;
  */
 class VariantLanguageGap
 {
+    /**
+     * P-556: the neighbouring case - not "no Ukrainian" but no label AT ALL. Such a variant is not offered on the unit
+     * card and does not select itself (P-545), and a unit that points at one does not make the product read from the
+     * park ({@see RentalChoiceSource::isNamed()}). Nothing is named for the person: the name comes from the catalogue.
+     */
+    public const UNNAMED_VARIANT = 'У цього варіанта немає назви: клієнт не зможе його вибрати, і одиниця з ним не робить перелік на вітрині парковим. Назвіть його на картці товару, у блоці варіантів.';
+
+    /** P-556: beside the variant field, how many used rows the list leaves out because they have no label. */
+    public static function unnamedSentence(int $count): string
+    {
+        return $count <= 0 ? '' : 'У списку немає б/в-рядків без назви ('.$count.'): їх неможливо прочитати. '
+            .'Назвіть їх на картці товару, у блоці варіантів, — тоді вони зʼявляться тут.';
+    }
+
     public static function lacks(CatalogueProductVariant $variant): bool
     {
         $name = $variant->translations->firstWhere('locale', 'uk')?->name;
@@ -55,6 +69,9 @@ class VariantLanguageGap
             return '';
         }
         $variant->loadMissing('translations');
+        if (! RentalChoiceSource::isNamed($variant)) {
+            return self::UNNAMED_VARIANT;
+        }
         if (! self::lacks($variant)) {
             return '';
         }

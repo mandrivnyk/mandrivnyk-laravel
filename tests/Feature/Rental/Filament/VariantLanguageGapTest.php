@@ -146,7 +146,8 @@ class VariantLanguageGapTest extends TestCase
     public function test_the_unit_card_warns_about_a_saved_new_variant_too(): void
     {
         $p = $this->product();
-        $new = $this->variant($p, 'new', null, 'новый');
+        // P-556: 'новый' alone reduces to the bare state, i.e. no label; the fixture needs a real Russian name.
+        $new = $this->variant($p, 'new', null, 'Цвет: хаки');
         $unit = $this->unitOf($p, $new);
 
         Livewire::test(EditFleetUnit::class, ['record' => $unit->getKey()])

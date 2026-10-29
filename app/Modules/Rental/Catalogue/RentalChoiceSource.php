@@ -4,13 +4,14 @@ namespace App\Modules\Rental\Catalogue;
 
 use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\FleetUnit;
 
 /**
  * P-518 (owner's decision 28.10), P-538: WHERE the list a renter chooses from comes from - the park or the catalogue grid.
  *
  * THE PREDICATE, one for the storefront and the admin: a product is read from the park when it has at least one
- * unit that is not written off and NAMES ITS VARIANT (P-538; before it the predicate stood on a non-blank `size`).
+ * unit that is not written off and NAMES ITS VARIANT - by a variant that itself has a name (P-556) (P-538; before it the predicate stood on a non-blank `size`).
  * Why the size could not hold it, measured on dev 2026-10-28: of the 78 products whose variants really differ, 3
  * differ by size alone and 36 by colour alone, and `fleet_units` has no colour to write - so 36 parks would have had
  * to put a colour in a field called size. Otherwise the product stays on the grid.
@@ -29,15 +30,36 @@ class RentalChoiceSource
 
     public static function of(CatalogueProduct $product): string
     {
-        $product->loadMissing('fleetUnits');
+        $product->loadMissing('fleetUnits.variant.translations');
 
         foreach ($product->fleetUnits as $unit) {
-            if ($unit->status !== FleetUnitStatus::WrittenOff && $unit->catalogue_product_variant_id !== null) {
+            if ($unit->status !== FleetUnitStatus::WrittenOff && $unit->variant !== null && self::isNamed($unit->variant)) {
                 return self::PARK;
             }
         }
 
         return self::GRID;
+    }
+
+    /**
+     * P-556: a variant that can be told to a visitor - the catalogue's own label exists in at least one language. A
+     * unit that points at a variant with no label in either is no answer to "which variant is it": it neither
+     * switches the product to the park nor is offered. Deliberately the weakest test that still says "named": a
+     * variant named in one language only keeps the park as before (what the other language shows is P-547's gap, said
+     * on the screen). Nothing is invented; the person names the variant on the product card.
+     */
+    public static function isNamed(CatalogueProductVariant $variant): bool
+    {
+        $variant->loadMissing('translations');
+
+        foreach (['uk', 'ru'] as $locale) {
+            $label = VariantsBlockPresenter::variantColumnLabel($variant, $locale);
+            if ($label !== null && trim($label) !== '') {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
