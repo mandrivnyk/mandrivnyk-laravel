@@ -618,6 +618,7 @@
 | P-561 | [Порівняння під списком](P-561-the-comparison-under-the-list.md) | porter | todo |
 | P-562 | [Таблиця цін на телефоні](P-562-the-price-table-on-a-phone.md) | porter | todo |
 | P-563 | [Кошик праворуч на телефоні](P-563-the-cart-right-on-a-phone.md) | porter | todo |
+| P-564 | [Ворота не стають на чужі бази](P-564-two-gates-one-prefix.md) | porter | todo |
 
 ## Порядок роботи
 
