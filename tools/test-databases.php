@@ -24,6 +24,7 @@
  * database): the prefix must start with `mandrivnyk_app_test`.
  */
 
+use App\Support\Leftovers\TestDatabasePlace;
 use Illuminate\Contracts\Console\Kernel;
 
 require __DIR__.'/../vendor/autoload.php';
@@ -43,12 +44,12 @@ if (! preg_match('/^mandrivnyk_app_test(_[A-Za-z0-9]+)*$/', $prefix)) {
     exit(2);
 }
 
-$place = App\Support\Leftovers\TestDatabasePlace::refusal((string) $config['host'], $prefix, getenv(App\Support\Leftovers\TestDatabasePlace::OPT_IN) ?: null);
+$place = TestDatabasePlace::refusal((string) $config['host'], $prefix, getenv(TestDatabasePlace::OPT_IN) ?: null);
 if ($place !== null) {
     fwrite(STDERR, "[test-db] REFUSED: {$place}\n");
     exit(2);
 }
-if ($config['host'] === App\Support\Leftovers\TestDatabasePlace::WORKING_SERVER) {
+if ($config['host'] === TestDatabasePlace::WORKING_SERVER) {
     fwrite(STDERR, "[test-db] NOTE: on purpose, on the WORKING server '{$config['host']}': the sweep will not clean these (P-565).\n");
 }
 
