@@ -620,7 +620,7 @@
 | P-563 | [Кошик праворуч на телефоні](P-563-the-cart-right-on-a-phone.md) | porter | review |
 | P-564 | [Ворота не стають на чужі бази](P-564-two-gates-one-prefix.md) | porter | done |
 | P-565 | [Тестова база не на робочому сервері](P-565-no-test-database-on-the-working-server.md) | porter | review |
-| P-566 | [Опис категорії й порівняння](P-566-the-description-and-the-comparison.md) | porter | todo |
+| P-566 | [Опис категорії й порівняння](P-566-the-description-and-the-comparison.md) | porter | скасовано |
 
 ## Порядок роботи
 
