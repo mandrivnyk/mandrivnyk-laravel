@@ -46,15 +46,23 @@ class StorefrontMenuTest extends TestCase
         }
     }
 
-    public function test_the_bar_holds_four_roots_and_the_rest_sits_behind_the_dots_with_the_repair_apart_at_the_bottom_of_the_side(): void
+    public function test_the_bar_holds_four_roots_with_the_repair_fourth_as_on_the_live_site_and_the_rest_behind_the_dots_while_the_side_keeps_the_repair_apart(): void
     {
         $this->menuFixture();
         $html = $this->get($this->at('/'))->assertOk()->getContent();
 
         preg_match('~<nav class="catalogue-bar".*?</nav>~s', $html, $bar);
-        $this->assertSame(4, preg_match_all('~<li><a href~', preg_replace('~<li class="catalogue-bar__more">.*~s', '', $bar[0])));
-        $this->assertMatchesRegularExpression('~catalogue-bar__more.*mn-extra.*remont-turisticheskogo-snaryazheniya~s', $bar[0]);
+        $row = preg_replace('~<li class="catalogue-bar__more">.*~s', '', $bar[0]);
+        $this->assertSame(4, preg_match_all('~<li><a href~', $row));
+        // P-558: the repair is the 4th cell (legacy: left_key 111, between the furniture and the ski), not behind the dots where the catalogue order put it
+        preg_match_all('~href="/category/([^/"]+)/"~', $row, $inRow);
+        $this->assertSame(['mn-tents', 'mn-bags', 'mn-skis', 'remont-turisticheskogo-snaryazheniya'], $inRow[1]);
+        $this->assertMatchesRegularExpression('~catalogue-bar__more.*mn-furniture.*mn-extra~s', $bar[0]);
+        $this->assertStringNotContainsString('remont-turisticheskogo-snaryazheniya', substr($bar[0], strpos($bar[0], 'catalogue-bar__more')));
+        // the side catalogue is not touched: the repair is still apart at its bottom, after every other root
         $this->assertMatchesRegularExpression('~side__apart.*remont-turisticheskogo-snaryazheniya~s', $html);
+        preg_match('~<nav class="side__catalogue".*?</nav>~s', $html, $side);
+        $this->assertLessThan(strpos($side[0], 'remont-turisticheskogo-snaryazheniya'), strpos($side[0], 'mn-extra'));
     }
 
     public function test_the_blog_block_shows_the_three_newest_published_posts_with_dates_and_all_posts(): void

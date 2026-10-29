@@ -14,7 +14,13 @@ return [
         'host' => env('SITE_PROKAT_HOST', 'prokat.mandrivnyk.test'),
 
         // P-451: the roots the side catalogue lists apart, at the bottom, as production does with the repair (slugs of catalogue_categories).
-        'menu' => ['apart' => ['remont-turisticheskogo-snaryazheniya']],
+        // P-558: the repair has its own PLACE in the horizontal bar, the others keep the catalogue's order. Legacy orders its roots by nested-set `left_key`
+        // (shop_category has no `sort`); measured 29.10 over the visible roots: 63 (1), 65 (83), 53 (93), 58 repair (111), 64 (113). The repair is made by a
+        // seeder (P-462) with no `tree_order`, so the catalogue order puts it last; here it is put 4th (index 3), where legacy has it. The tree is not touched.
+        'menu' => [
+            'apart' => ['remont-turisticheskogo-snaryazheniya'],
+            'bar_place' => ['remont-turisticheskogo-snaryazheniya' => 3],
+        ],
 
         // P-305: products on one page of a category. Legacy: `products_per_page` = 30 in
         // wa-config/apps/shop/config.php. Its `products_per_page` cookie (a visitor's own choice,

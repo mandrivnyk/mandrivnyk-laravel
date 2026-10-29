@@ -543,8 +543,12 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 
 /* ---- P-451: the way round the shop - the bar under the header, the catalogue and the blog beside the content ---- */
 .catalogue-bar { background: #3f8237; }
-.catalogue-bar > ul { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; max-width: 1140px; margin: 0 auto; padding: 0 16px; list-style: none; }
-.catalogue-bar > ul > li > a, .catalogue-bar summary { display: block; padding: 10px 0; color: #ffffff; font-weight: 600; cursor: pointer; }
+/* P-558: the items are CELLS with a thin divider between them and the first one darker - a strip of tabs, as on the live site; a cell is the link's own
+   padding, so the whole cell is the target. If the cells do not fit a row they wrap (decided, not left to chance: see P-558). */
+.catalogue-bar > ul { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; max-width: 1140px; margin: 0 auto; padding: 0 16px; list-style: none; }
+.catalogue-bar > ul > li { border-left: 1px solid #2f6a29; }
+.catalogue-bar > ul > li:first-child { border-left: 0; background: #2f6a29; }
+.catalogue-bar > ul > li > a, .catalogue-bar summary { display: block; padding: 10px; color: #ffffff; font-size: 15px; font-weight: 600; cursor: pointer; }
 .catalogue-bar > ul > li > a:hover, .catalogue-bar summary:hover { color: #ffec64; }
 .catalogue-bar > ul > li > a:focus-visible, .catalogue-bar summary:focus-visible { outline-color: #ffec64; }
 .catalogue-bar__more { position: relative; }
@@ -581,6 +585,7 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 @media (max-width: 700px) {
     .catalogue-bar { position: relative; font-size: 15px; line-height: 1.4; }
     .catalogue-bar > ul > li > a, .catalogue-bar summary { padding: 8px 0; }
+    .catalogue-bar > ul > li, .catalogue-bar > ul > li:first-child { border-left: 0; background: none; }
     .catalogue-bar > ul { display: block; margin: 0; padding: 0 64px 0 16px; }
     .catalogue-bar > ul > li:not(.catalogue-bar__more) { display: none; }
     .catalogue-bar > ul > li:first-child, .catalogue-bar:has(details[open]) > ul > li { display: block; }

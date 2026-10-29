@@ -15,7 +15,7 @@ use Illuminate\Support\Carbon;
  * category page and the home page apply), in the order of the home page's cards. Nothing here is invented or renamed,
  * and nothing touches the park's stock or bookings (ADR 0010). One query for the tree, one for the posts, per page.
  *
- * - `bar`: the first {@see BAR_SIZE} roots, then `more` - the rest of the roots, behind "...";
+ * - `bar`: the first {@see BAR_SIZE} roots in the BAR's own order (P-558, config `menu.bar_place`), then `more` - the rest, behind "...";
  * - `tree`: all roots with their sub-sections; the roots named in `sites.prokat.menu.apart` go last, apart.
  *
  * P-451 (returned 24.10): the page the visitor stands on is passed in as the slug of its category (the layout knows it from the
@@ -34,13 +34,22 @@ final class StorefrontMenu
     public static function for(string $locale, ?string $currentCategory = null): array
     {
         $roots = self::roots($locale, $currentCategory);
+        $place = (array) config('sites.prokat.menu.bar_place', []);
         $apartSlugs = (array) config('sites.prokat.menu.apart', []);
         $apart = array_values(array_filter($roots, fn (array $root) => in_array($root['slug'], $apartSlugs, true)));
         $main = array_values(array_filter($roots, fn (array $root) => ! in_array($root['slug'], $apartSlugs, true)));
 
+        // P-558: the bar has its own order: the catalogue's, but the roots named in config sites.prokat.menu.bar_place sit at their index.
+        $barRoots = array_values(array_filter($roots, fn (array $root) => ! isset($place[$root['slug']])));
+        $placed = array_filter($roots, fn (array $root) => isset($place[$root['slug']]));
+        uasort($placed, fn (array $a, array $b) => $place[$a['slug']] <=> $place[$b['slug']]);
+        foreach ($placed as $root) {
+            array_splice($barRoots, min($place[$root['slug']], count($barRoots)), 0, [$root]);
+        }
+
         return [
-            'bar' => array_slice($main, 0, self::BAR_SIZE),
-            'more' => [...array_slice($main, self::BAR_SIZE), ...$apart],
+            'bar' => array_slice($barRoots, 0, self::BAR_SIZE),
+            'more' => array_slice($barRoots, self::BAR_SIZE),
             'tree' => $main,
             'apart' => $apart,
             'posts' => self::posts($locale),

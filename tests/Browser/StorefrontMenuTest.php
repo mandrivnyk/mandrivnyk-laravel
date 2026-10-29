@@ -30,14 +30,15 @@ class StorefrontMenuTest extends DuskTestCase
             $this->viewport($browser, 1280, 800);
             $browser->visit($this->base().'/product/mn-prod/')
                 ->assertVisible('.catalogue-bar a[href="/category/mn-tents/"]')
-                ->assertMissing('.catalogue-bar__more a[href="/category/remont-turisticheskogo-snaryazheniya/"]');
+                ->assertVisible('.catalogue-bar > ul > li > a[href="/category/remont-turisticheskogo-snaryazheniya/"]')
+                ->assertMissing('.catalogue-bar__more a[href="/category/mn-extra/"]');
 
-            // the dots: the rest of the roots is hidden until they are pressed
+            // the dots: the rest of the roots is hidden until they are pressed (P-558: the repair is no longer among them, it is the 4th cell)
             $browser->click('.catalogue-bar__more summary')
-                ->assertVisible('.catalogue-bar__more a[href="/category/remont-turisticheskogo-snaryazheniya/"]');
+                ->assertVisible('.catalogue-bar__more a[href="/category/mn-extra/"]');
 
             // the list floats over the page, so it is closed again before the side is used
-            $browser->click('.catalogue-bar__more summary')->assertMissing('.catalogue-bar__more a[href="/category/remont-turisticheskogo-snaryazheniya/"]');
+            $browser->click('.catalogue-bar__more summary')->assertMissing('.catalogue-bar__more a[href="/category/mn-extra/"]');
 
             // the side catalogue: a root opens its sub-section, which opens its own
             $browser->assertVisible('.side__catalogue a[href="/category/mn-tents/"]')
@@ -82,7 +83,7 @@ class StorefrontMenuTest extends DuskTestCase
             $this->assertSame(375, $viewport);
             $this->assertLessThanOrEqual($viewport, $pageWidth, "the page slides sideways: {$pageWidth} px in a {$viewport} px window");
             $this->assertLessThanOrEqual($viewport, $barRight + 0.5, 'the list behind the dots is cut off by the right edge of the screen');
-            $browser->assertVisible('.catalogue-bar__more a[href="/category/remont-turisticheskogo-snaryazheniya/"]');
+            $browser->assertVisible('.catalogue-bar a[href="/category/remont-turisticheskogo-snaryazheniya/"]');
 
             $browser->scrollIntoView('.side__catalogue')->click('.side__catalogue details > summary > .side__toggle')
                 ->assertVisible('.side__catalogue a[href="/category/mn-tent-2/"]')
@@ -101,6 +102,9 @@ class StorefrontMenuTest extends DuskTestCase
     public function test_on_a_phone_the_bar_is_one_row_and_the_dots_open_every_other_root(): void
     {
         $roots = array_keys($this->realCatalogue());
+        // P-558: the bar's order puts the repair 4th, as the live site does
+        $repair = array_pop($roots);
+        array_splice($roots, 3, 0, [$repair]);
         $this->product('mn-prod');
 
         $this->browse(function (Browser $browser) use ($roots) {
@@ -124,17 +128,21 @@ class StorefrontMenuTest extends DuskTestCase
 
             $browser->click('.catalogue-bar__more summary');
             $open = $browser->script($measure)[0][0];
-            $this->assertSame(array_map(fn ($slug) => "/category/{$slug}/", $roots), $open['visible'], 'the dots open the other four, and all five are reachable, in the order of the catalogue (the repair last)');
+            $this->assertSame(array_map(fn ($slug) => "/category/{$slug}/", $roots), $open['visible'], 'the dots open the other four, and all five are reachable, in the order of the bar (the repair fourth)');
             $this->assertLessThanOrEqual(375, $open['scroll']);
             $browser->screenshot('p451-bar-375-open');
 
             $browser->click('.catalogue-bar__more summary');
             $this->assertSame(1, count($browser->script($measure)[0][0]['visible']), 'the dots close it again');
 
-            // a wider screen is the bar as before: every root of the bar in one line, the repair behind the dots
+            // a wider screen is the bar as before: every root of the bar in one line, the repair its 4th cell
             $this->viewport($browser, 1280, 800);
             $wide = $browser->script($measure)[0][0];
             $this->assertCount(4, $wide['visible'], 'on a desktop the bar shows four roots');
+            // P-558: the cells are ONE row at 1280 (a wrapped bar was 2 rows, ~91 px; one row of cells is ~40 px)
+            $need = $browser->script("const ul = document.querySelector('.catalogue-bar > ul'); ul.style.flexWrap = 'nowrap'; [...ul.children].forEach(li => li.style.flex = 'none'); const w = [...ul.children].reduce((n, li) => n + li.getBoundingClientRect().width, 0); ul.style.flexWrap = ''; [...ul.children].forEach(li => li.style.flex = ''); return [{need: Math.round(w), room: Math.round(ul.clientWidth - 32)}];")[0][0];
+            fwrite(STDERR, sprintf("\nP-558 bar of cells at 1280: the cells need %d px, the row has %d px\n", $need['need'], $need['room']));
+            $this->assertLessThanOrEqual(48, $wide['height'], 'at 1280 px the bar of cells stays in one row');
             $browser->screenshot('p451-bar-1280');
         });
     }
