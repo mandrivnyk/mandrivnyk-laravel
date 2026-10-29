@@ -376,11 +376,14 @@ class ProductCardTest extends DuskTestCase
                 $m = $browser->script(<<<'JS'
                     const rows = [...document.querySelectorAll('.tabs__panel--specs tr')];
                     const bullets = getComputedStyle(document.querySelector('.attribute-table ul')).listStyleType;
-                    return [{all: document.querySelectorAll('tr').length, tab: rows.length, visibleClosed: rows.filter(r => r.checkVisibility()).length,
+                    return [{all: document.querySelectorAll('.attribute-table tr').length, other: [...document.querySelectorAll('tr')].filter(r => !r.closest('.attribute-table')).length, tab: rows.length, visibleClosed: rows.filter(r => r.checkVisibility()).length,
                         outside: document.querySelectorAll('.attributes, .attributes-more__link').length, bullets, scroll: document.documentElement.scrollWidth}];
                 JS)[0][0];
                 $this->assertSame(41, $m['tab'], 'every characteristic is in the tab');
-                $this->assertSame($m['tab'], $m['all'], 'and nowhere else on the page');
+                // P-567: the page has other tables (the tariff's, one row per day), so `tr` over the whole page counted 41 + 15 = 56 and the
+                // test stood red from the day it was written. The claim is about the CHARACTERISTICS: every row of an attribute table is the tab's.
+                $this->assertSame($m['tab'], $m['all'], 'and no attribute table anywhere else on the page');
+                fwrite(STDERR, "\nP-567 rows of the other tables on the page: {$m['other']}\n");
                 $this->assertSame(0, $m['visibleClosed'], 'the overview stays the tab that is open by default');
                 $this->assertSame(0, $m['outside'], 'no block above the tabs and no road to the tab');
                 $this->assertSame('none', $m['bullets'], 'the look of the old top block: no bullets');

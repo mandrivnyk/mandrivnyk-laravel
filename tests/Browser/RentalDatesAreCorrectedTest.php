@@ -69,7 +69,7 @@ class RentalDatesAreCorrectedTest extends DuskTestCase
             $note = $this->shown($browser, '[data-calculator-note]');
             $this->assertStringContainsString(__('sites.calculator.weekend_corrected', [], 'uk'), $note, 'the reason is said');
             $this->assertStringNotContainsString(__('sites.calculator.weekend', [], 'uk'), $note, 'and not said twice');
-            $this->assertSame('2', $this->shown($browser, '[data-calculator-days]'), 'two billed days, not four');
+            $this->assertSame('за 2 дні', $this->shown($browser, '[data-calculator-days]'), 'two billed days, not four - with the unit in words (P-474)');
             $this->assertSame('150 грн', $this->shown($browser, '[data-calculator-total]'), 'the price of day two');
         });
     }
@@ -84,7 +84,7 @@ class RentalDatesAreCorrectedTest extends DuskTestCase
             $this->assertSame('2031-03-17', $browser->value('[data-calculator] input[name=from]'));
             $this->assertSame('2031-03-21', $browser->value('[data-calculator] input[name=to]'));
             $this->assertStringContainsString(__('sites.calculator.schedule_corrected', [], 'uk'), $this->shown($browser, '[data-calculator-note]'));
-            $this->assertSame('4', $this->shown($browser, '[data-calculator-days]'));
+            $this->assertSame('за 4 дні', $this->shown($browser, '[data-calculator-days]'));
         });
     }
 

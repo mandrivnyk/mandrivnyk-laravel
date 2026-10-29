@@ -13,6 +13,11 @@ use Tests\DuskTestCase;
  * text box is 249 px, and the full document name needs 326. This asks a real Chrome for the two numbers the card
  * asks for: the longest part against the box that holds it, and the height of the wide strip.
  *
+ * P-567 (29.10): the strip's height is the height of its TEXT. Since P-508 the wide place is the calculator's yellow plate, which
+ * carries 10 px of padding and a 1 px border on each side (storefront.css, .calculator .calculator__deposit): the box is 42 px
+ * for one 20 px line. The test used to compare the whole box with one line, so it stood red from the day the plate arrived -
+ * the page was never wrong. The rule is unchanged (one row, one line of text); only the plate's own padding is taken off.
+ *
  * A part is unbreakable on purpose (`white-space: nowrap`), so what must be proven is that it still FITS: a part
  * wider than its box would stick out of the tile instead of wrapping inside it.
  */
@@ -36,10 +41,12 @@ class DepositIsOneTextTest extends DuskTestCase
         const lines = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getClientRects().length; };
         const parts = [...p.querySelectorAll('.deposit__part')];
         const names = [...p.querySelectorAll('.deposit__name')];
+        const cs = getComputedStyle(p);
+        const chrome = ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'].reduce((sum, k) => sum + parseFloat(cs[k]), 0);
         const rows = new Set([...p.querySelectorAll('.deposit__sum, .deposit__part')].map(s => Math.round(s.getBoundingClientRect().top)));
         return [{
             box: Math.round(p.getBoundingClientRect().width),
-            height: Math.round(p.getBoundingClientRect().height),
+            height: Math.round(p.getBoundingClientRect().height - chrome),
             line: Math.round(parseFloat(getComputedStyle(p).lineHeight)),
             widestPart: parts.length === 0 ? 0 : Math.max(...parts.map(s => Math.ceil(s.getBoundingClientRect().width))),
             widestName: names.length === 0 ? 0 : Math.max(...names.map(s => Math.ceil(s.getBoundingClientRect().width))),
