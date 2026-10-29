@@ -176,25 +176,42 @@ class CategoryComparisonTest extends TestCase
         $this->assertStringContainsString('Порівняння спальників за температурою', $html);
     }
 
-    public function test_the_table_stands_between_the_intro_and_the_subcategory_buttons_and_only_in_ukrainian_on_the_first_page(): void
+    public function test_the_table_stands_under_the_list_above_the_price_table_and_only_in_ukrainian_on_the_first_page(): void
     {
-        $bags = $this->section('bags', 42);
-        $summer = $this->sub($bags, 'summer', 104, 'Літній');
-        for ($i = 1; $i <= 31; $i++) {
-            $this->item($bags, "bag-{$i}", [1 => 100, 2 => 90]);
+        // P-561: the owner moved it down (29.10); the intro stays on top, the advice and the questions at the bottom.
+        foreach ([[42, 'bags'], [40, 'tents']] as [$legacyId, $slug]) {
+            $section = $this->section($slug, $legacyId);
+            $summer = $this->sub($section, "{$slug}-summer", 1000 + $legacyId, 'Літній');
+            for ($i = 1; $i <= 31; $i++) {
+                $this->item($section, "{$slug}-{$i}", [1 => 100, 2 => 90]);
+            }
+            $this->item($summer, "{$slug}-summer-a", [1 => 150, 2 => 200]);
+            // The price table reads a product's own category column, not the pivot.
+            CatalogueProduct::query()->where('slug', 'like', "{$slug}-%")->update(['catalogue_category_id' => $section->id]);
+
+            $first = $this->get($this->at("/category/{$slug}/"))->assertOk()->getContent();
+            $at = [
+                'intro' => strpos($first, 'seo-landing seo-landing--intro'),
+                'buttons' => strpos($first, 'class="subcategories"'),
+                'list' => strpos($first, 'id="product-list"'),
+                'table' => strpos($first, 'class="seo-landing" aria-labelledby="seo-compare-title"'),
+                'prices' => strpos($first, 'class="rental-price-table"'),
+                'support' => strpos($first, 'seo-landing seo-landing--support'),
+                'faq' => strpos($first, 'seo-hub-faq'),
+            ];
+            foreach ($at as $name => $position) {
+                $this->assertNotFalse($position, "{$slug}: {$name} is on the page");
+            }
+            $this->assertTrue($at['intro'] < $at['buttons'] && $at['buttons'] < $at['list'] && $at['list'] < $at['table'], "{$slug}: intro, buttons, list, then the table");
+            $this->assertTrue($at['table'] < $at['prices'] && $at['prices'] < $at['support'] && $at['support'] < $at['faq'], "{$slug}: the table, then the price table, then the advice and the questions");
+            $this->assertSame(1, substr_count($first, 'id="seo-compare-title"'), "{$slug}: one comparison block");
+            $this->assertStringContainsString('seo-hub__scroll', $first);
+
+            $this->assertStringNotContainsString('seo-hub__table', $this->get($this->at("/ru/category/{$slug}/"))->getContent(), 'production prints it in Ukrainian only');
+            $second = $this->get($this->at("/category/{$slug}/?page=2"))->assertOk()->getContent();
+            $this->assertStringNotContainsString('seo-hub__table', $second, 'the first page only');
+            $this->assertStringNotContainsString('seo-compare-title', $second, 'the first page only');
         }
-        $this->item($summer, 'summer-a', [1 => 150, 2 => 200]);
-
-        $first = $this->get($this->at('/category/bags/'))->assertOk()->getContent();
-        $intro = strpos($first, 'seo-landing seo-landing--intro');
-        $table = strpos($first, 'class="seo-landing" aria-labelledby="seo-compare-title"');
-        $buttons = strpos($first, 'class="subcategories"');
-        $this->assertNotFalse($intro);
-        $this->assertTrue($intro < $table && $table < $buttons, 'intro, then the table, then the buttons of the subcategories');
-        $this->assertStringContainsString('seo-hub__scroll', $first);
-
-        $this->assertStringNotContainsString('seo-hub__table', $this->get($this->at('/ru/category/bags/'))->getContent(), 'production prints it in Ukrainian only');
-        $this->assertStringNotContainsString('seo-hub__table', $this->get($this->at('/category/bags/?page=2'))->getContent(), 'the first page only');
     }
 
     public function test_a_section_other_than_the_two_named_has_no_table(): void

@@ -211,7 +211,7 @@ class CategorySeoBlocksTest extends TestCase
     {
         foreach (CategorySeo::BLOCKS as $legacyId => $blocks) {
             foreach ($blocks as [$slot, $key, $locales, $file]) {
-                $this->assertContains($slot, ['before', 'after']);
+                $this->assertContains($slot, ['before', 'below-list', 'after']);
                 $this->assertStringStartsWith('seo-', $file);
                 $texts = [];
                 foreach ($locales as $locale) {

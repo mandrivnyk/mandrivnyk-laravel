@@ -19,6 +19,13 @@ use App\Modules\Sites\Support\StorefrontUrl;
  * (production: `category.html:15-32`); `after` goes under the rental price table (`:194-205`).
  * Every block is for the FIRST page of the list only (`$seo_is_first_category_page`).
  *
+ * **The third place, `below-list` (P-561).** It stands right under the list of products and its page links, above the
+ * category's own description and the price table. Only the comparison tables of tents (40) and sleeping bags (42)
+ * stand there. **This is a deliberate departure from production**, not a fix of the port: the statement about `before`
+ * above stays true of `before`, but the owner decided on 2026-10-29 that the comparison goes down under the list
+ * ("відразу під списком товарів, НАД таблицею цін"), where production prints it above the list. `intro` stays on
+ * top, `support` and `faq` stay in `after`.
+ *
  * **What is ported and what is not.** Ported: every text of the four files the card names, in both
  * languages where production has both, with the figures that come from the tariffs of the page's
  * own products (how many are priced, the lowest rate for a day and for the weekend: legacy
@@ -34,7 +41,7 @@ use App\Modules\Sites\Support\StorefrontUrl;
 final class CategorySeo
 {
     /**
-     * legacy_id => [slot, key in the lang file, languages production shows it in, theme file].
+     * legacy_id => [slot (before, below-list or after), key in the lang file, languages production shows it in, theme file].
      * The key of a per-category text ends with the legacy_id; `winter.common` is the questions all five share.
      *
      * @var array<int, list<array{0: string, 1: string, 2: list<string>, 3: string}>>
@@ -46,7 +53,7 @@ final class CategorySeo
         ],
         40 => [
             ['before', 'category.40.intro', ['uk', 'ru'], 'seo-landing-category-intro.html'],
-            ['before', 'hub.40.compare', ['uk'], 'seo-category-hub.html'],
+            ['below-list', 'hub.40.compare', ['uk'], 'seo-category-hub.html'],
             ['after', 'category.40.support', ['uk', 'ru'], 'seo-landing-category-support.html'],
             ['after', 'hub.40.faq', ['uk'], 'seo-category-hub.html'],
         ],
@@ -56,7 +63,7 @@ final class CategorySeo
         ],
         42 => [
             ['before', 'category.42.intro', ['uk', 'ru'], 'seo-landing-category-intro.html'],
-            ['before', 'hub.42.compare', ['uk'], 'seo-category-hub.html'],
+            ['below-list', 'hub.42.compare', ['uk'], 'seo-category-hub.html'],
             ['after', 'category.42.support', ['uk', 'ru'], 'seo-landing-category-support.html'],
             ['after', 'hub.42.faq', ['uk'], 'seo-category-hub.html'],
         ],
@@ -93,11 +100,11 @@ final class CategorySeo
      * @param  ?int  $legacyId  the category's `legacy_id`; null for a category of our own
      * @param  array<int, array{prices: array{rates: ?array<int, ?int>}}>  $products  the page's products, as the controller builds them
      * @param  list<array{id: int, legacy_id: ?int, name: string, url: string}>  $subcategories  the page's subcategories (P-480): the comparison table is a row of each
-     * @return array{catalogTitle: ?string, before: list<array<string, mixed>>, after: list<array<string, mixed>>}
+     * @return array{catalogTitle: ?string, before: list<array<string, mixed>>, 'below-list': list<array<string, mixed>>, after: list<array<string, mixed>>}
      */
     public static function for(?int $legacyId, string $locale, int $page, array $products, array $subcategories = []): array
     {
-        $none = ['catalogTitle' => null, 'before' => [], 'after' => []];
+        $none = ['catalogTitle' => null, 'before' => [], 'below-list' => [], 'after' => []];
         if ($legacyId === null || $page !== 1 || ! isset(self::BLOCKS[$legacyId])) {
             return $none;
         }

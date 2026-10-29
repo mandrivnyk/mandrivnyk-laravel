@@ -1,7 +1,7 @@
 {{-- P-305: a category page. Variables: $jsonLd (P-315, App\Modules\Sites\Seo\CatalogueJsonLd: the page's structured-data blocks), $name, $metaTitle and $metaDescription (P-314, App\Modules\Sites\Seo\PageMeta), $products (name, url, image, price), $subcategories
      (name, url, image), $description (html or null), $pageLinks (see PageLinks), $priceTable
      (RentalPriceTable::build(), first page only, or null), $filter (P-460: the form of the category's filter, or null where the category has none) and $narrowedToNothing (the picked values leave no product), $seo (P-335, CategorySeo::for(): the theme's text blocks of nine categories,
-     `before` the list and `after` the price table, empty for the rest). Nothing here
+     `before` the list, `below-list` under it (P-561) and `after` the price table, empty for the rest). Nothing here
      may touch the park's stock or bookings (ADR 0010). --}}
 @extends('sites.prokat.layouts.app', ['title' => $metaTitle, 'description' => $metaDescription])
 
@@ -52,6 +52,10 @@
     @elseif ($subcategories === [])
         <p>{{ __('sites.category.empty') }}</p>
     @endif
+
+    @foreach ($seo['below-list'] as $block)
+        @include('sites.prokat.partials.category-seo', ['block' => $block])
+    @endforeach
 
     @if ($description !== null)
         <div class="category-description">{!! $description !!}</div>
