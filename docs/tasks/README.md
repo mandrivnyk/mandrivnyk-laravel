@@ -607,8 +607,8 @@
 | P-550 | [Текстові сторінки в адмінці](P-550-the-static-pages-in-the-admin.md) | porter | review |
 | P-551 | [Правка одиниці лишає запис](P-551-editing-a-unit-leaves-a-record.md) | porter | review |
 | P-552 | [Відставання дампа схеми](P-552-the-schema-dump-asks-for-its-update.md) | porter | review |
-| P-553 | [Чужа робота видно до прогону](P-553-the-gate-says-early.md) | porter | todo |
-| P-554 | [Порядок шапки](P-554-the-order-of-the-header.md) | porter | todo |
+| P-553 | [Чужа робота видно до прогону](P-553-the-gate-says-early.md) | porter | review |
+| P-554 | [Порядок шапки](P-554-the-order-of-the-header.md) | porter | review |
 | P-555 | [Резерв і доведення відновленням](P-555-the-backup-proves-itself.md) | porter | todo |
 
 ## Порядок роботи
