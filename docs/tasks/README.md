@@ -617,6 +617,7 @@
 | P-560 | [Після «Показати» видно результат](P-560-after-show-you-see-the-result.md) | porter | todo |
 | P-561 | [Порівняння під списком](P-561-the-comparison-under-the-list.md) | porter | todo |
 | P-562 | [Таблиця цін на телефоні](P-562-the-price-table-on-a-phone.md) | porter | todo |
+| P-563 | [Кошик праворуч на телефоні](P-563-the-cart-right-on-a-phone.md) | porter | todo |
 
 ## Порядок роботи
 
