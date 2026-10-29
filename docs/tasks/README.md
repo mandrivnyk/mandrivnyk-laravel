@@ -612,9 +612,9 @@
 | P-555 | [Резерв і доведення відновленням](P-555-the-backup-proves-itself.md) | porter | review |
 | P-556 | [Безіменний варіант не стає вибором](P-556-a-nameless-variant-is-no-answer.md) | porter | review |
 | P-557 | [Посилання без риски](P-557-no-underlines-anywhere.md) | porter | review |
-| P-558 | [Смуга розділів як на чинному](P-558-the-section-bar-as-on-the-live-site.md) | porter | todo |
-| P-559 | [Відсутній резерв каже про себе](P-559-a-missing-backup-says-so.md) | porter | todo |
-| P-560 | [Після «Показати» видно результат](P-560-after-show-you-see-the-result.md) | porter | todo |
+| P-558 | [Смуга розділів як на чинному](P-558-the-section-bar-as-on-the-live-site.md) | porter | review |
+| P-559 | [Відсутній резерв каже про себе](P-559-a-missing-backup-says-so.md) | porter | review |
+| P-560 | [Після «Показати» видно результат](P-560-after-show-you-see-the-result.md) | porter | review |
 | P-561 | [Порівняння під списком](P-561-the-comparison-under-the-list.md) | porter | todo |
 | P-562 | [Таблиця цін на телефоні](P-562-the-price-table-on-a-phone.md) | porter | todo |
 | P-563 | [Кошик праворуч на телефоні](P-563-the-cart-right-on-a-phone.md) | porter | todo |
