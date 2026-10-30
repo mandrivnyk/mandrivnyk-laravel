@@ -454,6 +454,10 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .calculator__unit { margin: 6px 0 0; color: #555555; font-size: 14px; }
 .calculator .calculator__deposit { margin: 0 16px; padding: 10px 14px; border: 1px solid #e0aa27; border-radius: 10px; background: #fffbe9; color: #5c4a14; font-size: 14px; }
 .calculator__submit { display: block; width: 100%; margin: 0; text-align: center; }
+/* P-569: the add button waits while the return is earlier than the pickup, and it has to LOOK as if it waits:
+   before this card nothing on the storefront was ever disabled, so the sheet had no rule for it and a dark button
+   sat there taking presses that did nothing. */
+.calculator__submit:disabled { opacity: 0.5; cursor: not-allowed; }
 .calculator form[data-cart-add] { display: flex; flex-direction: column; gap: var(--calculator-gap); padding: 0 16px 16px; }
 .calculator [hidden] { display: none; }
 

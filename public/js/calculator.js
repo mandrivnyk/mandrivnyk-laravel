@@ -16,6 +16,10 @@
  * Y-m-d, not before the earliest day, return not before pickup, both on a working day, neither on a closed date); what fails
  * the check is forgotten, not shown. Without storage the calculator works as before. Legacy's rule, prokat-v2.js. The horizon
  * (`maximum_advance_days`) is 0 in production and is not ported. The server stays the judge of every period.
+ * P-569: the rules of the two fields, from legacy's prokat-v2.js. Both start with `min` = the earliest day (the server writes it
+ * into the markup); the return's `min` follows the chosen pickup (:297); a return before the pickup carries a custom validity with
+ * legacy's sentence, so `reportValidity()` of cart-add.js says it, and the sentence is also shown in the note, because the add
+ * button is disabled while the pair is wrong (owner, 30.10) and a disabled button cannot be pressed to hear it.
  */
 (function () {
     'use strict';
@@ -113,6 +117,31 @@
         note.hidden = !text;
     }
 
+    // P-569: the add button waits while the pair is wrong, and only then. Legacy's :499 disables it while a PRESS is being
+    // handled (its preflight and its add, :498-575) and never on date input; the owner chose 30.10 to keep this one visible
+    // signal and nothing else, because a button that also went out while the price was counted did nothing under a click
+    // right after typing - HeaderTermsTest caught exactly that.
+    var addButton = root.querySelector('[data-cart-add] button[type="submit"]');
+    var wrongPair = false;
+
+    function syncButton() {
+        if (addButton) {
+            addButton.disabled = wrongPair;
+        }
+    }
+
+    // P-569: legacy :273, :290, :297. Returns true when both dates are filled and the return is earlier than the pickup.
+    function syncPair() {
+        var from = form.elements.from.value;
+        var to = form.elements.to.value;
+        form.elements.to.min = validDay(from) ? from : earliest;
+        wrongPair = validDay(from) !== null && validDay(to) !== null && to < from;
+        form.elements.to.setCustomValidity(wrongPair ? root.dataset.textReturnBeforePickup : '');
+        syncButton();
+
+        return wrongPair;
+    }
+
     function calculate() {
         var from = form.elements.from.value;
         var to = form.elements.to.value;
@@ -122,6 +151,13 @@
             offer.hidden = true;
         }
         say('');
+        ++serial;
+        if (syncPair()) {
+            // P-569: legacy's calculate() stops here and says `invalid`; the server is not asked about a pair it can only refuse.
+            say(root.dataset.textReturnBeforePickup);
+
+            return;
+        }
         if (!from || !to || !/^[1-9][0-9]*$/.test(quantity)) {
             return;
         }
@@ -184,6 +220,7 @@
                 if (data.corrected) {
                     form.elements.from.value = data.from;
                     form.elements.to.value = data.to;
+                    syncPair();
                     // P-454: the sentence goes with the reason the server moved the dates.
                     notes.push(data.reason === 'weekend_minimum' ? root.dataset.textWeekendMoved : (data.reason === 'past' ? root.dataset.textPast : root.dataset.textSchedule));
                     from = data.from;
@@ -217,4 +254,5 @@
     } else if (validDay(earliest)) {
         form.elements.from.value = earliest;
     }
+    syncPair();
 }());

@@ -68,6 +68,8 @@ return [
         'weekend_rejected' => 'В выходные снаряжение можно арендовать минимум на 2 дня. Выберите полный период акции Weekend.',
         'schedule_rejected' => 'Выбранная дата недоступна по графику проката. Выберите другой рабочий день.',
         'invalid' => 'Проверьте даты и количество.',
+        // P-569: legacy's `invalid` (messages.php:10, ru), the one condition it was written for.
+        'return_before_pickup' => 'Дата возврата не может быть раньше даты получения.',
         // P-508: the stepper's two buttons speak to a screen reader, and the card's button says what it does.
         'less' => 'Меньше',
         'more' => 'Больше',

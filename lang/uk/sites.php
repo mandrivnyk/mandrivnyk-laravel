@@ -68,6 +68,8 @@ return [
         'weekend_rejected' => 'У вихідні спорядження можна орендувати щонайменше на 2 дні. Оберіть повний період акції Weekend.',
         'schedule_rejected' => 'Вибрана дата недоступна за графіком прокату. Оберіть інший робочий день.',
         'invalid' => 'Перевірте дати й кількість.',
+        // P-569: legacy's `invalid` (prokat-v2.js:131, messages.php:10) - the ONE condition it was written for, a return before the pickup. Not the key above: that one is the 422 of a validator that judges the quantity and the date format too.
+        'return_before_pickup' => 'Дата повернення не може бути раніше дати отримання.',
         // P-508: the stepper's two buttons speak to a screen reader, and the card's button says what it does.
         'less' => 'Менше',
         'more' => 'Більше',

@@ -1,4 +1,5 @@
-{{-- P-455: `data-earliest` (the first day that can be picked up) and `data-working-days` (Carbon weekdays) let the script fill the pickup field and check the dates it remembers; the server still judges every period.
+{{-- P-569: legacy's rules of the two fields (prokat-v2.js:273, :290, :297): both carry `min` = the earliest day, and the script moves the return's `min` to the chosen pickup. The add button waiting while the pair is wrong is the OWNER's (30.10), not legacy's: there :499 darkens it only while a press is being handled (:498-575), never on date input.
+     P-455: `data-earliest` (the first day that can be picked up) and `data-working-days` (Carbon weekdays) let the script fill the pickup field and check the dates it remembers; the server still judges every period.
      P-340: the rental calculator. Variables: $hasUsedPrice (P-389), $url (where it asks: POST, answers five numbers), $closedDates
      (list of Y-m-d, the shop's own closed dates, identical on every product page). It asks for a price and
      nothing else: no field here reads or shows the park (ADR 0010). Without JavaScript the form is simply
@@ -20,6 +21,7 @@
          data-text-schedule="{{ __('sites.calculator.schedule_corrected') }}"
          data-text-weekend-moved="{{ __('sites.calculator.weekend_corrected') }}"
          data-text-closed="{{ __('sites.calculator.closed_chosen') }}"
+         data-text-return-before-pickup="{{ __('sites.calculator.return_before_pickup') }}"
          data-text-invalid="{{ __('sites.calculator.invalid') }}"
          data-text-failed="{{ __('sites.calculator.failed') }}">
     {{-- P-508: the header is a tinted strip of the card, the title centred with its subtitle under it. --}}
@@ -31,10 +33,10 @@
         {{-- Two dates side by side on a wide screen, a column on a narrow one (both of the owner's mock-ups). --}}
         <div class="calculator__dates">
             <label>{{ __('sites.calculator.from') }}
-                <x-storefront.date-input name="from" required />
+                <x-storefront.date-input name="from" :min="\App\Modules\Sites\Support\RentalDates::earliest()" required />
             </label>
             <label>{{ __('sites.calculator.to') }}
-                <x-storefront.date-input name="to" required />
+                <x-storefront.date-input name="to" :min="\App\Modules\Sites\Support\RentalDates::earliest()" required />
             </label>
         </div>
         {{-- P-508: a stepper, and the field STAYS a number field - the buttons are an addition, never the only way in. --}}
