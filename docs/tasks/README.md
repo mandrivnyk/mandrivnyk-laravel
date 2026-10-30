@@ -623,7 +623,7 @@
 | P-566 | [Опис категорії й порівняння](P-566-the-description-and-the-comparison.md) | porter | скасовано |
 | P-567 | [Шість давніх браузерних падінь](P-567-six-old-browser-failures.md) | porter | review |
 | P-568 | [Стеля з'єднань тестової бази](P-568-the-connection-ceiling.md) | porter | done |
-| P-569 | [Правила полів дат із легасі](P-569-the-return-before-the-pickup.md) | porter | todo |
+| P-569 | [Правила полів дат із легасі](P-569-the-return-before-the-pickup.md) | porter | review |
 
 ## Порядок роботи
 
