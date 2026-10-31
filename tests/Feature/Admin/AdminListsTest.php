@@ -232,7 +232,7 @@ class AdminListsTest extends TestCase
      */
     private const COLUMN_RULES = [
         ListOrders::class => ['keeps' => 'number', 'visible' => 6],
-        ListCatalogueProducts::class => ['keeps' => 'name', 'visible' => 12],
+        ListCatalogueProducts::class => ['keeps' => 'name', 'visible' => 13],   // P-579 added «Без назви», shown by default on purpose
         RentalCatalogue::class => ['keeps' => 'name', 'visible' => 7],
         ListClients::class => ['keeps' => 'name', 'visible' => 5],
         ListCatalogueCategories::class => ['keeps' => 'name', 'visible' => 5],

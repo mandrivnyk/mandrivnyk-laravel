@@ -7,6 +7,7 @@ use App\Modules\Rental\Catalogue\RentalChoiceSource;
 use App\Modules\Rental\Catalogue\VariantLanguageGap;
 use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Enums\LocationRole;
+use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\ListCatalogueProducts;
 use App\Modules\Rental\Filament\Resources\FleetUnits\FleetUnitResource;
 use App\Modules\Rental\Filament\Resources\FleetUnits\Pages\CreateFleetUnit;
 use App\Modules\Rental\Filament\Resources\FleetUnits\Pages\EditFleetUnit;
@@ -16,6 +17,7 @@ use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Sites\Catalogue\RentalVariants;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -62,6 +64,78 @@ class NamelessVariantTest extends TestCase
             'catalogue_product_id' => $p->id, 'inventory_no' => $p->slug.'-'.$no, 'catalogue_product_variant_id' => $v?->id,
             'current_location_id' => $this->depot->id, 'status' => $status, 'acquired_at' => '2024-05-01',
         ]);
+    }
+
+    /**
+     * P-579: until this card a variant with no name in ANY language was visible NOWHERE in the catalogue - only on the
+     * card of a unit that happened to point at it. On dev there is not one such unit (0 of 157 nameless variants,
+     * measured 01.11), so the whole hole was invisible: nobody names what nobody can see.
+     */
+    public function test_the_catalogue_list_counts_the_unreadable_variants_and_says_which_they_are(): void
+    {
+        $p = $this->product('p579-holes');
+        $named = $this->variant($p, 'used', 'Колір: хакі', 1);
+        $bare = $this->variant($p, 'new', null, 2);                       // no name text at all
+        $stateOnly = $this->variant($p, 'used', 'б/у', 3, 'б/у');          // a name that is only the state
+        $clean = $this->product('p579-clean');
+        $this->variant($clean, 'used', 'Колір: синій', 1);
+
+        $page = Livewire::test(ListCatalogueProducts::class);
+        $table = $page->instance()->getTable();
+        $cell = fn (CatalogueProduct $product) => $table->getColumn('nameless_variants')
+            ->record($page->instance()->getTableRecords()->firstWhere('id', $product->id));
+
+        $this->assertSame(2, $cell($p)->getState(), 'the one with no text and the one that says only «б/у»');
+        $this->assertSame(0, $cell($clean)->getState());
+
+        $note = (string) $cell($p)->getDescriptionBelow();
+        $this->assertStringContainsString('#'.$bare->id.' новий — назви немає зовсім', $note);
+        $this->assertStringContainsString('#'.$stateOnly->id.' б/в — лише стан: «б/у»', $note);
+        $this->assertStringNotContainsString('#'.$named->id, $note, 'a variant a customer CAN read is no hole');
+        $this->assertSame('', (string) $cell($clean)->getDescriptionBelow());
+    }
+
+    public function test_the_filter_leaves_exactly_the_products_whose_variants_cannot_be_read(): void
+    {
+        $holes = $this->product('p579-holes');
+        $this->variant($holes, 'used', null, 1);
+        $clean = $this->product('p579-clean');
+        $this->variant($clean, 'used', 'Колір: синій', 1);
+
+        Livewire::test(ListCatalogueProducts::class)
+            ->filterTable('nameless_variants', true)
+            ->assertCanSeeTableRecords([$holes])
+            ->assertCanNotSeeTableRecords([$clean])
+            ->removeTableFilter('nameless_variants')
+            ->assertCanSeeTableRecords([$holes, $clean]);
+    }
+
+    /** The two illnesses are not the same one, and P-579 must not be read as P-547 (P-547 stays as it was). */
+    public function test_nameless_in_any_language_is_not_the_same_as_lacking_ukrainian(): void
+    {
+        $p = $this->product('p579-two-illnesses');
+        $ruOnly = $this->variant($p, 'used', null, 1, 'Цвет: хаки');
+        $stateOnly = $this->variant($p, 'used', 'б/у', 2, 'б/у');
+
+        $this->assertTrue(VariantLanguageGap::lacks($ruOnly), 'no Ukrainian row');
+        $this->assertFalse(VariantLanguageGap::isNameless($ruOnly), 'but a customer can read it - in Russian');
+
+        $this->assertFalse(VariantLanguageGap::lacks($stateOnly), 'the Ukrainian row is there and is not empty');
+        $this->assertTrue(VariantLanguageGap::isNameless($stateOnly), 'and still nothing to read: the state is not a name');
+    }
+
+    /** Nothing is translated and nothing is written: the screen only reads (E-06 stays whole). */
+    public function test_showing_the_holes_writes_nothing(): void
+    {
+        $p = $this->product('p579-readonly');
+        $this->variant($p, 'used', null, 1);
+        $this->variant($p, 'used', 'б/у', 2, 'б/у');
+        $before = DB::table('catalogue_variant_translations')->count();
+
+        Livewire::test(ListCatalogueProducts::class)->filterTable('nameless_variants', true);
+
+        $this->assertSame($before, DB::table('catalogue_variant_translations')->count());
+        $this->assertDatabaseMissing('catalogue_variant_translations', ['locale' => 'uk', 'name' => 'назви немає зовсім']);
     }
 
     public function test_an_unnamed_variant_is_not_in_the_list_and_not_even_when_the_unit_already_holds_it(): void

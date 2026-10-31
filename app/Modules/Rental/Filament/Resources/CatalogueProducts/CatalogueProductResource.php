@@ -384,7 +384,9 @@ class CatalogueProductResource extends SentenceCaseResource
             // rendering the list would issue one extra query per row
             // instead of one for the whole page.
             ->modifyQueryUsing(fn (Builder $query) => $query
-                ->with(['translations', 'category.translations', 'variants', 'tariff', 'fleetUnits.variant.translations'])
+                // P-579 put `variants.translations` here, where `variants` already was: the «Без назви» column reads the
+                // row's own variants, so the list keeps costing the same number of queries whatever its length.
+                ->with(['translations', 'category.translations', 'variants.translations', 'tariff', 'fleetUnits.variant.translations'])
                 // P-539: the number of units is asked of the park in the query (one subselect for the page), never counted in the view.
                 ->withCount(['fleetUnits as live_units_count' => fn (Builder $q) => $q->where('status', '!=', FleetUnitStatus::WrittenOff->value)]))
             // P-114: an unpublished product is a pale row. Read off the
@@ -417,6 +419,16 @@ class CatalogueProductResource extends SentenceCaseResource
                         'Варіант не названо' => 'warning',
                         default => 'gray',
                     })
+                    ->toggleable(),
+                // P-579: the variants no customer can read in ANY language. Harmless on the storefront (they offer
+                // themselves nowhere, P-556) and therefore invisible - so they are named HERE, where a person comes
+                // to name them. The description says WHICH, with the id and the raw text, never a count alone.
+                TextColumn::make('nameless_variants')
+                    ->label('Без назви')
+                    ->state(fn (CatalogueProduct $record): int => VariantLanguageGap::namelessCount($record))
+                    ->description(fn (CatalogueProduct $record): string => VariantLanguageGap::namelessNote($record))
+                    ->badge()
+                    ->color(fn (int $state): string => $state > 0 ? 'warning' : 'gray')
                     ->toggleable(),
                 TextColumn::make('slug')
                     ->label('Slug')
@@ -488,6 +500,12 @@ class CatalogueProductResource extends SentenceCaseResource
                         'fleetUnits',
                         fn (Builder $q) => $q->where('status', '!=', FleetUnitStatus::WrittenOff->value),
                     )),
+                // P-579: the predicate lives in PHP (the label is composed there, state fragment and all), so the
+                // filter materialises it instead of guessing at it in SQL - one query for the catalogue, then ids.
+                Filter::make('nameless_variants')
+                    ->label('Є варіанти без назви (жодною мовою)')
+                    ->toggle()
+                    ->query(fn (Builder $query): Builder => $query->whereIn('id', VariantLanguageGap::productsWithNameless())),
                 TernaryFilter::make('is_rentable')
                     ->label('Здається в прокат'),
                 TernaryFilter::make('is_published')
