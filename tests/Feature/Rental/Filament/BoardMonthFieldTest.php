@@ -4,7 +4,7 @@ namespace Tests\Feature\Rental\Filament;
 
 use App\Models\User;
 use App\Modules\Rental\Filament\Pages\OccupancyBoard;
-use Carbon\CarbonImmutable;
+use App\Modules\Rental\ShopTime;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Attributes\Url;
 use Livewire\Livewire;
@@ -31,7 +31,10 @@ class BoardMonthFieldTest extends TestCase
 
     private function now(): string
     {
-        return CarbonImmutable::today()->format('Y-m');
+        // P-141: the field shows the month the BOARD shows, and the board counts "today" in the shop's zone
+        // (ShopTime, Europe/Kyiv) - not app UTC. Between 22:00 and 24:00 UTC on a month's last day the two
+        // zones straddle the boundary, so the expectation must use the same clock as OccupancyBoard::monthStart().
+        return ShopTime::today()->format('Y-m');
     }
 
     private function input(string $html): string
