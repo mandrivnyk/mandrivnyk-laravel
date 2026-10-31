@@ -15,15 +15,15 @@ use App\Modules\Rental\Models\CatalogueProductVariant;
  * the rules stay with their owners ({@see UsedForSale} for a used piece, {@see NewForSale} for a new one)
  * and the template decides nothing - it prints a list that already says what is available.
  *
- * Every variant of the product is in the list, available or not: the owner's words were "show everything
- * that could be, but what is not there cannot be chosen". Used first, as the old table had them.
+ * Used pieces first, as the old table had them; they are all listed, available or not (unchanged). NEW variants
+ * are listed only where {@see NewForSale::offersOf()} offers them (P-570, owner 31.10): the earlier "show everything
+ * that could be" no longer holds for them - a new variant with stock 0 is legacy noise, not a thing for sale.
  *
  * Two things are deliberately NOT in the list:
  *
  * - any number of units. Stock is a gate, never a quantity on the page (ADR 0010, P-483).
- * - the price of a new variant that {@see NewForSale::priceIsSane()} holds back. P-483 refuses to sell
- *   silently at a senseless price, and "not available for 1 200" would announce exactly that price. Such a
- *   row is a NAME with no number, and the same mark as any other unavailable row.
+ * - the price of a new variant that {@see NewForSale::priceIsSane()} holds back: such a variant is no longer
+ *   listed at all (P-570), so its price cannot reach the page.
  */
 final class SaleOffers
 {
@@ -53,14 +53,16 @@ final class SaleOffers
             ];
         }
         foreach ($new as $variant) {
-            $sane = NewForSale::priceIsSane($variant, $product);
+            // P-570: a new row is printed only for what NewForSale really offers - every printed row can be bought.
+            if (! in_array((int) $variant->id, $offered, true)) {
+                continue;
+            }
             $rows[] = [
                 'id' => (int) $variant->id,
                 'name' => self::label($variant, $locale),
                 'state' => VariantCondition::New->value,
-                // The held-back price never reaches the page, not even as a struck-out number.
-                'price' => $sane && $variant->price !== null ? (int) round((float) $variant->price) : null,
-                'available' => in_array((int) $variant->id, $offered, true),
+                'price' => $variant->price !== null ? (int) round((float) $variant->price) : null,
+                'available' => true,
             ];
         }
 

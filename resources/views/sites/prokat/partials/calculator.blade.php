@@ -80,12 +80,16 @@
         <input type="hidden" name="from" value="">
         <input type="hidden" name="to" value="">
         <input type="hidden" name="quantity" value="1">
-        {{-- P-494: the choice, and ONLY where there is one (RentalVariants::choices). Nothing is pre-chosen:
-             the empty option is what makes the browser ask, and the server refuses the same way without a
-             script. Where every variant reads the same, or none has a label, this block is not printed. --}}
-        @if (($variantChoices ?? []) !== [])
+        {{-- P-570: three cases. No entry - nothing is printed. Exactly one - shown as already chosen, its id in a
+             hidden field, nothing to open: the visitor sees WHICH variant it is (a size, a colour) at once. Two or
+             more - a choice, as before: the empty option makes the browser ask, and the server refuses the same way
+             without a script (RentalVariants::needsChoice, CartController::add). --}}
+        @php($variantChoices = $variantChoices ?? [])
+        @if (count($variantChoices) === 1)
+            <p class="calculator__variant" data-variant-chosen>{{ $variantChoices[0]['label'] }}</p>
+            <input type="hidden" name="variant" value="{{ $variantChoices[0]['id'] }}">
+        @elseif (count($variantChoices) > 1)
             <label class="calculator__variant">{{ __('sites.product.choose_variant') }}
-                {{-- P-538: a product read from the park posts the id of a variant, as a product on the grid does. --}}
                 <select name="variant" required>
                     <option value="">{{ __('sites.product.choose_variant_empty') }}</option>
                     @foreach ($variantChoices as $choice)

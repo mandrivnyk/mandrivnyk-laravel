@@ -39,7 +39,7 @@ class RentingAsksWhichVariantTest extends TestCase
         }
         foreach ($labels as $sort => $label) {
             $variant = CatalogueProductVariant::create([
-                'catalogue_product_id' => $product->id, 'condition' => 'new', 'price' => 1000, 'is_available' => true, 'sort' => $sort,
+                'catalogue_product_id' => $product->id, 'condition' => 'new', 'price' => 1000, 'is_available' => true, 'stock' => 5, 'sort' => $sort,
             ]);
             if ($label !== null) {
                 $variant->translations()->create(['locale' => 'uk', 'name' => $label]);

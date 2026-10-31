@@ -127,21 +127,21 @@ class BuyNewTest extends TestCase
 
         $page = $this->buyForm($this->get($this->at('/product/bn-bag/'))->assertOk()->getContent());
 
-        $this->assertSame(5, substr_count($page, 'type="radio" name="variant"'), 'every variant is a row: the used piece and the four new ones');
-        $this->assertSame(2, substr_count($page, 'disabled'), 'and two of them cannot be chosen');
+        $this->assertSame(3, substr_count($page, 'type="radio" name="variant"'), 'the used piece and the two new ones that can be bought; stock 0 and NULL are no rows (P-570)');
+        $this->assertSame(0, substr_count($page, 'disabled'), 'so every row printed can be chosen');
         // P-507: the row checked by default is the first AVAILABLE one - here the shelf's used piece, which stands first.
         $this->assertStringContainsString('value="'.$this->usedId('bn-bag').'" required  checked', $page);
         $this->assertSame(1, substr_count($page, 'checked'), 'exactly one row is checked');
         $this->assertStringContainsString('value="'.$this->newId('bn-bag', 2).'" required', $page);
+        $this->assertStringNotContainsString('value="'.$this->newId('bn-bag', 1).'"', $page, 'stock 0: not a row');
         $this->assertStringContainsString('<span class="sale-offers__name">Розмір: L</span>', $page, 'the name is printed');
         $this->assertStringContainsString('<span class="sale-offers__price">7 000 грн</span>', $page, 'and its own price beside it');
         $this->assertStringContainsString('7 500', $page);
-        // P-507 (owner, 26.10): what cannot be bought is SHOWN and cannot be chosen - the zero and the NULL are rows with
-        // the mark, out of the choice. Before this card they were missing from the page altogether.
-        $this->assertStringContainsString('Розмір: S', $page);
-        $this->assertStringContainsString('Розмір: XS', $page);
-        $this->assertSame(2, substr_count($page, 'is-off'), 'two rows nobody can buy');
-        $this->assertSame(2, substr_count($page, 'Зараз купити не можна'), 'and each says so in words');
+        // P-570 (owner 31.10) took back P-507's «show what could be»: the zero and the NULL are no rows at all.
+        $this->assertStringNotContainsString('Розмір: S', $page);
+        $this->assertStringNotContainsString('Розмір: XS', $page);
+        $this->assertSame(0, substr_count($page, 'is-off'));
+        $this->assertSame(0, substr_count($page, 'Зараз купити не можна'));
         $this->assertStringNotContainsString('>100<', $page);
     }
 
@@ -155,12 +155,12 @@ class BuyNewTest extends TestCase
         $this->shelf('bn-away', [[3, 9000, null]]);
         CatalogueProductVariant::query()->whereHas('product', fn ($q) => $q->where('slug', 'bn-away'))->where('condition', 'new')->update(['is_available' => false]);
 
-        // P-507: every one of these shelves has a used piece for sale, so the one button is there - what changes is
-        // whether the NEW row can be chosen. A page where NOTHING can be bought has no button, and that is the next test.
+        // P-570: every one of these shelves has a used piece for sale, so the one button is there - and the NEW row that
+        // cannot be bought is not printed at all (before it stood disabled with a word).
         foreach (['bn-zero', 'bn-null', 'bn-unpriced', 'bn-away'] as $slug) {
             $page = $this->buyForm($this->get($this->at("/product/{$slug}/"))->assertOk()->getContent());
-            $this->assertStringContainsString('value="'.$this->newId($slug).'" required disabled', $page, $slug.': the new row cannot be chosen');
-            $this->assertStringContainsString('Зараз купити не можна', $page, $slug.': and it says so');
+            $this->assertStringNotContainsString('value="'.$this->newId($slug).'"', $page, $slug.': the new row is no row');
+            $this->assertStringContainsString('value="'.$this->usedId($slug).'"', $page, $slug.': the used piece still stands');
         }
         $full = $this->buyForm($this->get($this->at('/product/bn-full/'))->getContent());
         $this->assertStringContainsString('value="'.$this->newId('bn-full').'" required  ', $full, 'with something left it can be chosen');
@@ -175,7 +175,7 @@ class BuyNewTest extends TestCase
         $this->flushSession();
 
         $sold = $this->buyForm($this->get($this->at('/product/bn-last/'))->getContent());
-        $this->assertStringContainsString('value="'.$this->newId('bn-last').'" required disabled', $sold, 'the last unit is sold: the row stays, the choice goes');
+        $this->assertStringNotContainsString('value="'.$this->newId('bn-last').'"', $sold, 'the last unit is sold: the row goes (P-570)');
 
         Order::query()->update(['status' => 'returned']);
         $back = $this->buyForm($this->get($this->at('/product/bn-last/'))->getContent());
@@ -189,14 +189,14 @@ class BuyNewTest extends TestCase
         $this->shelf('bn-cheap-one', [[5, 931, null]], used: 8600);
 
         $page = $this->buyForm($this->get($this->at('/product/bn-cheap/'))->getContent());
-        // P-507: the row is SHOWN - the name without a number - and cannot be chosen; the held-back price is nowhere.
-        $this->assertStringContainsString('Колір: Green', $page, 'the row stands');
+        // P-570: the row is not printed at all (P-507 showed the name without a number, disabled); the price is nowhere.
+        $this->assertStringNotContainsString('Колір: Green', $page, 'the row is gone');
         $this->assertStringNotContainsString('931', $page, 'the price P-483 holds back is not printed, not even struck out');
-        $this->assertStringContainsString('value="'.$this->newId('bn-cheap').'" required disabled', $page, 'cheaper than the used one: not a choice');
+        $this->assertStringNotContainsString('value="'.$this->newId('bn-cheap').'"', $page, 'cheaper than the used one: not a choice');
         $this->assertStringContainsString('Колір: Red', $page, 'equal to the used one is not cheaper');
         $this->assertStringContainsString('Колір: Blue', $page);
         $cheapOne = $this->buyForm($this->get($this->at('/product/bn-cheap-one/'))->getContent());
-        $this->assertStringContainsString('value="'.$this->newId('bn-cheap-one').'" required disabled', $cheapOne);
+        $this->assertStringNotContainsString('value="'.$this->newId('bn-cheap-one').'"', $cheapOne);
 
         // by every door: the cart refuses it with the new sentence ...
         $this->buyNew($this->newId('bn-cheap-one'))->assertStatus(303);

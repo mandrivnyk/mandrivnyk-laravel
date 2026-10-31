@@ -20,7 +20,7 @@ use App\Modules\Rental\Models\FleetUnit;
  * and inventing it from the catalogue is forbidden. Why "not written off": a written-off unit is out of the park,
  * so it can neither switch a product over nor be offered.
  *
- * Inside a product read from the park there is NO way back to the grid: it offers {@see self::variants()} or nothing.
+ * P-570: the grid is no source of the storefront's choice at all; the constant and the predicate stay for the admin.
  */
 class RentalChoiceSource
 {
@@ -98,7 +98,7 @@ class RentalChoiceSource
     /** The short word for a list column. */
     public static function word(CatalogueProduct $product): string
     {
-        return self::of($product) === self::PARK ? 'Парк' : 'Сітка';
+        return self::of($product) === self::PARK ? 'Парк' : 'Не парк';
     }
 
     /**
@@ -114,19 +114,24 @@ class RentalChoiceSource
         };
     }
 
-    /** P-518: what the admin says about a product, so that the two behaviours can be told apart on the screen. */
+    /**
+     * P-518, P-570: what the admin says about a product. Since P-570 the storefront reads the grid NOWHERE: what a
+     * visitor can choose is the park's ready variants plus the new variants really for sale (stock left, a sane price).
+     */
     public static function sentence(CatalogueProduct $product): string
     {
+        $forSale = ' Плюс нові варіанти на продаж, що мають запас (їх вітрина додає в перелік). Каталожна сітка в перелік не йде.';
         if (self::of($product) === self::GRID) {
-            return 'Перелік на вітрині береться з каталожної сітки: у парку немає жодної одиниці, що називає свій варіант. '
-                .'Щойно така одиниця зʼявиться, перелік піде з парку.';
+            return 'Перелік на вітрині не з парку: у парку немає жодної одиниці, що називає свій варіант. '
+                .'Вибір показують лише нові варіанти на продаж із запасом; якщо їх немає, вибору на вітрині немає зовсім.'
+                .' Щойно така одиниця зʼявиться, перелік піде з парку.';
         }
         $labels = array_column(self::variants($product, 'uk'), 'label');
 
         return match (true) {
-            count($labels) > 1 => 'Перелік на вітрині береться з парку: '.implode('; ', $labels).' (одиниці в стані «готово»). Каталожна сітка не читається.',
-            count($labels) === 1 => 'Перелік береться з парку, але готовий до видачі лише один варіант ('.$labels[0].'): вибору на вітрині немає. Каталожна сітка не читається.',
-            default => 'Перелік береться з парку, але жодної одиниці з варіантом у стані «готово» немає: вибору на вітрині немає. Каталожна сітка не читається.',
+            count($labels) > 1 => 'Перелік на вітрині береться з парку: '.implode('; ', $labels).' (одиниці в стані «готово»).'.$forSale,
+            count($labels) === 1 => 'Перелік береться з парку, але готовий до видачі лише один варіант ('.$labels[0].'): на вітрині він показаний уже вибраним, без вибору (якщо немає нових на продаж із запасом).'.$forSale,
+            default => 'Перелік береться з парку, але жодної одиниці з варіантом у стані «готово» немає: з парку на вітрині нічого.'.$forSale,
         };
     }
 }

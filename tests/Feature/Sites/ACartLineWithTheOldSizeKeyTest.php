@@ -33,7 +33,7 @@ class ACartLineWithTheOldSizeKeyTest extends TestCase
         }
         foreach (['Розмір: 165 см', 'Розмір: 175 см'] as $sort => $label) {
             $variant = CatalogueProductVariant::create([
-                'catalogue_product_id' => $product->id, 'condition' => 'new', 'price' => 1000, 'is_available' => true, 'sort' => $sort,
+                'catalogue_product_id' => $product->id, 'condition' => 'new', 'price' => 1000, 'is_available' => true, 'stock' => 5, 'sort' => $sort,
             ]);
             $variant->translations()->create(['locale' => 'uk', 'name' => $label]);
             $variant->translations()->create(['locale' => 'ru', 'name' => $label]);

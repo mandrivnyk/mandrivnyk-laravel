@@ -131,7 +131,7 @@ class NamelessVariantTest extends TestCase
             ->assertDontSee('без назви');
     }
 
-    public function test_a_unit_that_points_at_an_unnamed_variant_leaves_the_product_on_the_grid(): void
+    public function test_a_unit_that_points_at_an_unnamed_variant_leaves_the_product_off_the_park(): void
     {
         $p = $this->product('p556-grid');
         $bare = $this->variant($p, 'used', null);
@@ -141,7 +141,8 @@ class NamelessVariantTest extends TestCase
 
         $p = $p->fresh();
         $this->assertSame(RentalChoiceSource::GRID, RentalChoiceSource::of($p));
-        $this->assertCount(2, RentalVariants::choices($p, 'uk'), 'the grid choice is still offered');
+        // P-570: the grid is no source of the storefront's choice; these two new variants have no stock, so nothing is offered.
+        $this->assertSame([], RentalVariants::choices($p, 'uk'), 'the unnamed park offers nothing and the grid is not read');
         $this->assertSame('Варіант не названо', RentalChoiceSource::listWord($p, 1));
     }
 

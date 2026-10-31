@@ -94,10 +94,11 @@
     @endif
 
     {{-- P-507 (owner, 26.10): ONE list of what can be bought - used pieces and new variants together, under the
-         calculator, with ONE button. Every variant is here, available or not ("show everything that could be, but
-         what is not there cannot be chosen"); the list comes ready from SaleOffers, so nothing is decided here.
-         `disabled` is a hint to the browser - the guard is CartController::buy. A row with no price is a new variant
-         whose price P-483 holds back: the name stands, the number never does. No availability, no counts (ADR 0010). --}}
+         calculator, with ONE button. Used pieces are here, available or not; a NEW variant only where NewForSale
+         offers it (P-570); the list comes ready from SaleOffers, so nothing is decided here.
+         `disabled` is a hint to the browser - the guard is CartController::buy, and since P-570 only a used row can
+         carry it: every new row printed can be bought. A row with no price is a used piece with none in the catalogue
+         (a new one always has a price - NewForSale::isOffered demands it). No availability, no counts (ADR 0010). --}}
     @if ($offers !== [])
         <form class="sale-offers" method="post" action="{{ $buyUrl }}" data-sale-offers>
             <fieldset class="sale-offers__choice">

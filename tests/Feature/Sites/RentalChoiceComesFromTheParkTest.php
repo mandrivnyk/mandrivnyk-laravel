@@ -155,7 +155,9 @@ class RentalChoiceComesFromTheParkTest extends TestCase
         $product = $this->rentable('p538-offonly', ['Колір: зелений', 'Колір: пісочний'], [[0, FleetUnitStatus::WrittenOff]]);
 
         $this->assertSame(RentalChoiceSource::GRID, RentalChoiceSource::of($product));
-        $this->assertSame($this->variantIds($product, [0, 1]), $this->selectValues($this->page('p538-offonly'), 'variant'), 'the grid, as before');
+        // P-570: the grid is no source of the storefront's choice, so «not the park» now means no choice at all.
+        $this->assertSame([], $this->selectValues($this->page('p538-offonly'), 'variant'));
+        $this->assertStringNotContainsString('name="variant"', $this->page('p538-offonly'));
     }
 
     public function test_only_units_that_are_ready_are_offered_but_a_unit_in_repair_still_keeps_the_product_on_the_park(): void
@@ -167,23 +169,28 @@ class RentalChoiceComesFromTheParkTest extends TestCase
         $this->assertSame($this->variantIds($product, [0, 1]), $this->selectValues($this->page('p538-repair'), 'variant'));
     }
 
-    public function test_a_park_that_names_variants_but_has_nothing_to_choose_between_offers_nothing_and_never_falls_to_the_grid(): void
+    public function test_a_park_with_one_ready_variant_shows_it_chosen_and_a_park_with_none_ready_shows_nothing(): void
     {
-        $this->rentable('p538-one', ['Колір: а', 'Колір: б'], [[0], [1, FleetUnitStatus::Repair]]);
+        // P-570 (was: «one variant = nothing»): exactly one entry is shown already chosen, as information.
+        $one = $this->rentable('p538-one', ['Колір: а', 'Колір: б'], [[0], [1, FleetUnitStatus::Repair]]);
         $this->rentable('p538-none-ready', ['Колір: а', 'Колір: б'], [[0, FleetUnitStatus::Repair], [1, FleetUnitStatus::Cleaning]]);
 
-        foreach (['p538-one', 'p538-none-ready'] as $slug) {
-            $html = $this->page($slug);
-            $this->assertStringNotContainsString('<select name="variant"', $html, $slug.': no fall to the grid');
-            $this->assertStringNotContainsString('Колір: а', $html, $slug);
-            $this->add($slug)->assertRedirect();
-        }
+        $html = $this->page('p538-one');
+        $this->assertStringNotContainsString('<select', $html, 'no fall to the grid, and no list to open');
+        $this->assertStringContainsString('<input type="hidden" name="variant" value="'.$this->variantIds($one, [0])[0].'">', $html);
+        $this->assertStringContainsString('Колір: а', $html);
+        $this->assertStringNotContainsString('Колір: б', $html);
+        $this->add('p538-one', ['variant' => $this->variantIds($one, [0])[0]])->assertRedirect();
+
+        $html = $this->page('p538-none-ready');
+        $this->assertStringNotContainsString('name="variant"', $html, 'a park with nothing ready says nothing, and never falls to the grid');
+        $this->assertStringNotContainsString('Колір: а', $html);
+        $this->add('p538-none-ready')->assertRedirect();
         $cart = $this->get($this->at('/cart/'))->assertOk()->getContent();
         $this->assertStringNotContainsString(__('sites.cart.variant_needed', [], 'uk'), $cart);
-        $this->assertStringNotContainsString('cart__variant', $cart);
     }
 
-    public function test_an_empty_park_stays_on_the_grid_and_so_does_a_park_that_names_no_variant(): void
+    public function test_an_empty_park_and_a_park_that_names_no_variant_offer_no_choice_although_the_predicate_says_grid(): void
     {
         // No units at all; units that name none; a written-off unit that names one.
         $a = $this->rentable('p538-empty', ['Колір: а', 'Колір: б'], []);
@@ -191,8 +198,9 @@ class RentalChoiceComesFromTheParkTest extends TestCase
         $c = $this->rentable('p538-offlinked', ['Колір: а', 'Колір: б'], [[null], [0, FleetUnitStatus::WrittenOff]]);
 
         foreach ([$a, $b, $c] as $product) {
+            // The predicate is the ADMIN's (P-518) and stays; the storefront no longer reads the grid (P-570).
             $this->assertSame(RentalChoiceSource::GRID, RentalChoiceSource::of($product), $product->slug);
-            $this->assertSame($this->variantIds($product, [0, 1]), $this->selectValues($this->page($product->slug), 'variant'), $product->slug.': the grid, as before this card');
+            $this->assertStringNotContainsString('name="variant"', $this->page($product->slug), $product->slug.': no choice');
         }
     }
 
@@ -285,7 +293,7 @@ class RentalChoiceComesFromTheParkTest extends TestCase
         $this->assertStringNotContainsString('Колір: в', strip_tags(substr($html, (int) strpos($html, 'adm-rental-choice-source'), 400)), 'the written-off variant is not listed');
 
         $html = $this->actingAs($user)->get(EditCatalogueProduct::getUrl(['record' => $grid->getRouteKey()]))->assertOk()->getContent();
-        $this->assertStringContainsString('береться з каталожної сітки', $html);
+        $this->assertStringContainsString('Перелік на вітрині не з парку', $html);
         $this->assertStringNotContainsString('береться з парку', $html);
     }
 

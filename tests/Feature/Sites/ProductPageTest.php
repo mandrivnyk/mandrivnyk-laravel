@@ -189,9 +189,13 @@ class ProductPageTest extends TestCase
     public function test_the_top_lines_are_the_deposit_and_the_used_price_and_every_variant_shows_its_own(): void
     {
         $product = $this->product('priced');
-        $this->variant($product, 'new', '4000.00', 'N-1', 'Синій', 0);
+        // P-570: a new row is printed only where it can be bought. 4 000 is cheaper than the used piece (held back) and
+        // N-3 has no price: neither is a row any more. Two new ones with a stock and a sane price are.
+        $this->variant($product, 'new', '4000.00', 'N-1', 'Синій', 0)->update(['stock' => 3]);
         $this->variant($product, 'used', '6600.00', null, 'Б/в чорний', 1);
-        $this->variant($product, 'new', null, 'N-2', null, 2);
+        $this->variant($product, 'new', '7000.00', 'N-2', null, 2)->update(['stock' => 3]);
+        $this->variant($product, 'new', '8000.00', null, 'Зелений', 3)->update(['stock' => 3]);
+        $this->variant($product, 'new', null, 'N-3', null, 4)->update(['stock' => 3]);
 
         $html = $this->page($product);
 
@@ -213,12 +217,10 @@ class ProductPageTest extends TestCase
         }, $labels[0]);
         $this->assertSame([
             ['Б/в', 'чорний', '6 600 грн'],
-            // 4 000 is CHEAPER than the used piece, so P-483 holds that price back and the row shows the name alone -
-            // the rule and its consequence meeting on the page for the first time, which is what P-507 asked for.
-            ['Новий', 'Синій', ''],
             // no name of its own: the row falls back to the article, as the old table's column did
-            ['Новий', 'N-2', ''],
-        ], $rows, 'a variant with no price of its own shows no number at all, and no zero');
+            ['Новий', 'N-2', '7 000 грн'],
+            ['Новий', 'Зелений', '8 000 грн'],
+        ], $rows, 'the used piece first, the new ones in data order; the held-back and the priceless are not rows (P-570)');
         $this->assertStringNotContainsString('4 000', $html, 'the held-back price is nowhere on the page');
     }
 

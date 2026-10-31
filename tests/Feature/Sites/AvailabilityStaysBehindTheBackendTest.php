@@ -111,6 +111,10 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
             'catalogue_product_id' => $tracked->id, 'condition' => 'new', 'price' => 100, 'is_available' => false, 'sort' => 0,
         ]);
         CatalogueVariantStock::create(['catalogue_product_variant_id' => $variant->id, 'location_id' => $depot->id, 'quantity' => 7731]);
+        // P-570: a new row is printed only where it can be bought, so the purchase list this test walks needs one that can.
+        CatalogueProductVariant::create([
+            'catalogue_product_id' => $tracked->id, 'condition' => 'new', 'price' => 120, 'is_available' => true, 'stock' => 3, 'sort' => 1,
+        ]);
 
         $counted = $this->product('guard-counted');
         $counted->update(['fleet_capacity' => 4417]);
@@ -305,10 +309,11 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
             }
         }
 
-        // The model with an unavailable variant lists that variant like any other and gives no
-        // price of its own from it (the b/v-else-first-new rule skips it): nothing is hidden or flagged.
+        // P-570: a variant marked unavailable is no row of the purchase list any more (a new row stands only where it can be
+        // bought), so its price is not printed; the one that can be bought is listed with its price, and nothing is flagged.
         $tracked = $this->get($this->at('/product/guard-tracked/'))->getContent();
-        $this->assertStringContainsString('100 грн', $tracked, 'the unavailable variant is listed with its price, as the others are');
+        $this->assertStringNotContainsString('100 грн', $tracked, 'the unavailable variant is not a row');
+        $this->assertStringContainsString('120 грн', $tracked, 'the buyable one is listed with its price');
         $this->assertStringNotContainsString('class="price"', $tracked);
         $this->assertStringContainsString('250 грн', $this->get($this->at('/product/guard-counted/'))->getContent());
     }

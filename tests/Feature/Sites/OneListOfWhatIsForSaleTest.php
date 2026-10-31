@@ -71,7 +71,7 @@ class OneListOfWhatIsForSaleTest extends TestCase
         // the table of P-338 is gone, and there is exactly one list
         $this->assertStringNotContainsString('class="variants"', $page);
         $this->assertSame(1, substr_count($page, 'class="sale-offers"'));
-        $this->assertSame(9, substr_count($page, 'type="radio" name="variant"'), 'one used piece and eight new variants');
+        $this->assertSame(8, substr_count($page, 'type="radio" name="variant"'), 'one used piece and the seven new ones that can be bought; the eighth is held back by P-483 and no longer a row (P-570)');
         $this->assertSame(1, preg_match('~<form[^>]*class="sale-offers".*?</form>~s', $page, $form));
         $this->assertSame(1, substr_count($form[0], 'type="submit"'), 'one button in the block');
 
@@ -85,16 +85,18 @@ class OneListOfWhatIsForSaleTest extends TestCase
         $this->assertStringContainsString('is-used', $page);
     }
 
-    public function test_what_cannot_be_bought_is_shown_disabled_and_says_so_and_its_held_back_price_is_nowhere(): void
+    public function test_a_new_variant_that_cannot_be_bought_is_not_a_row_and_its_held_back_price_is_nowhere(): void
     {
         $this->sleepingBag();
         $page = $this->page();
 
+        // P-570 (owner 31.10): a new row stands only for what NewForSale offers. Before, it stood disabled with a word.
         $cheap = (int) CatalogueProductVariant::query()->where('price', 1234)->firstOrFail()->id;
-        $this->assertStringContainsString('Блискавка: L зліва, синій / сірий', $page, 'the row stands');
-        $this->assertStringContainsString('value="'.$cheap.'" required disabled', $page, 'and cannot be chosen');
-        $this->assertSame(1, substr_count($page, 'Зараз купити не можна'), 'one row says so, in words');
+        $this->assertStringNotContainsString('Блискавка: L зліва, синій / сірий', $page, 'the held-back variant is not a row');
+        $this->assertStringNotContainsString('value="'.$cheap.'"', $page);
+        $this->assertSame(0, substr_count($page, 'Зараз купити не можна'));
         $this->assertStringNotContainsString('1 234', $page, 'P-483 holds that price back, so the page never prints it');
+        $this->assertDatabaseHas('catalogue_product_variants', ['id' => $cheap, 'price' => 1234]);
 
         // the default is the first AVAILABLE row - the used piece here - and never just the first row
         $this->assertStringContainsString('value="'.$this->usedId().'" required  checked', $page);
@@ -110,7 +112,7 @@ class OneListOfWhatIsForSaleTest extends TestCase
         $page = $this->page('p507-sold');
 
         $this->assertSame(1, substr_count($page, 'class="sale-offers"'), 'the list is there');
-        $this->assertSame(2, substr_count($page, 'type="radio" name="variant"'));
+        $this->assertSame(1, substr_count($page, 'type="radio" name="variant"'), 'the used piece stands (disabled); the new one with stock 0 is no row (P-570)');
         $this->assertStringNotContainsString('type="submit"', $this->list($page), 'a button that always refuses is worse than none');
         $this->assertStringNotContainsString('checked', $this->list($page));
     }
