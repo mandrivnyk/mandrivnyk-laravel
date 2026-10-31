@@ -25,7 +25,7 @@ class DocsDayCommand extends Command
         {--backfill : write a file for every day with commits that has none}
         {--index : (re)write docs/daily/README.md}
         {--runs= : the exported run journal; storage/app/test-runs.tsv by default}
-        {--backup= : the answer of tools/backup-state.sh; storage/app/backup-state.tsv by default}
+        {--backup= : the state of the backup disk as tools/backup-state.sh recorded it; storage/app/backup-state.tsv by default}
         {--root= : the repository to read; the running application by default (P-529: a test must be able to point elsewhere)}
         {--out= : where the reports live; docs/daily by default, relative to --root unless it starts with /}';
 

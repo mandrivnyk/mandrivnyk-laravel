@@ -199,16 +199,27 @@ class DailyReportTest extends TestCase
     }
 
     /**
-     * Runs the REAL host script against a throwaway BACKUP_DIR and returns the state file's path (P-559).
-     * It is the script that decides what the container will be told, so the tests ask the script, not a hand-written line.
+     * Runs the REAL host script against a throwaway trace of the backup disk and returns the state file's path (P-559,
+     * repointed by P-572). It is the script that decides what the container will be told, so the tests ask the script,
+     * not a hand-written state line.
+     *
+     * @param  list<string>  $trace  the lines tools/backup-disk.sh and tools/backup-restore-check.sh append
      */
-    private function askTheHost(string $backupDir): string
+    private function askTheHost(array $trace): string
     {
+        $disk = $this->dir.'/backup-disk-state.tsv';
+        file_put_contents($disk, $trace === [] ? '' : implode("\n", $trace)."\n");
         $state = $this->dir.'/backup-state.tsv';
-        exec('BACKUP_DIR='.escapeshellarg($backupDir).' BACKUP_STATE_FILE='.escapeshellarg($state).' '.escapeshellarg(base_path('tools/backup-state.sh')).' 2>&1', $out, $code);
+        exec('BACKUP_DISK_STATE_FILE='.escapeshellarg($disk).' BACKUP_STATE_FILE='.escapeshellarg($state).' '.escapeshellarg(base_path('tools/backup-state.sh')).' 2>&1', $out, $code);
         $this->assertFileExists($state, 'the script wrote nothing: '.implode("\n", $out));
 
         return $state;
+    }
+
+    /** One line of the disk's trace, exactly as the two scripts write it. */
+    private function stamp(string $kind, string $when, string $set): string
+    {
+        return (new \DateTimeImmutable($when))->format('c')."\t".$kind."\tdb/".$set;
     }
 
     private function today(): string
@@ -216,41 +227,59 @@ class DailyReportTest extends TestCase
         return ShopTime::dateString();
     }
 
-    public function test_a_machine_without_a_copy_says_n_o_cop_y_in_a_word_and_what_to_do(): void
+    public function test_a_disk_that_never_stamped_says_n_o_cop_y_in_a_word_and_what_to_do(): void
     {
-        mkdir($this->dir.'/empty');
-        $text = DailyReport::skeleton(DailyReport::of($this->today(), $this->dir, null, null, $this->askTheHost($this->dir.'/empty')));
+        // P-572: before this card the line said this of a machine where a PROVEN set lay on the disk - it was looking at
+        // /var/backups/mandrivnyk, the path of the nightly timer of P-444, which is not installed here.
+        $text = DailyReport::skeleton(DailyReport::of($this->today(), $this->dir, null, null, $this->askTheHost([])));
 
-        $this->assertStringContainsString('резерв             — НЕМАЄ: жодної копії', $text);
-        $this->assertStringContainsString('tools/backup.sh run', $text, 'the line says what to do, not only that it is wrong');
+        $this->assertStringContainsString('резерв             — НЕМАЄ: жодної копії диска', $text);
+        $this->assertStringContainsString('tools/backup-disk.sh', $text, 'the line says what to do, not only that it is wrong');
+        $this->assertStringNotContainsString('tools/backup.sh run', $text, 'and not the dead command of P-444');
         $this->assertStringNotContainsString('НЕВІДОМО', $text);
     }
 
-    public function test_a_copy_is_named_by_its_date_and_the_carry_off_by_its_own(): void
+    public function test_a_copy_of_the_disk_is_named_by_its_date_and_the_proven_restore_by_its_own(): void
     {
-        mkdir($this->dir.'/b');
-        touch($this->dir.'/b/db-2026-10-27.sql.gz.enc', strtotime('2026-10-27 03:00:00 UTC'));
-        touch($this->dir.'/b/db-2026-10-28.sql.gz.enc', strtotime('2026-10-28 03:00:00 UTC'));
-        file_put_contents($this->dir.'/b/.offsite-ok', (string) strtotime('2026-10-28 03:05:00 UTC'));
-
-        $data = DailyReport::of($this->today(), $this->dir, null, null, $this->askTheHost($this->dir.'/b'));
+        $data = DailyReport::of($this->today(), $this->dir, null, null, $this->askTheHost([
+            $this->stamp('copy', '2026-10-27 03:00:00 UTC', '2026-10-27'),
+            $this->stamp('copy', '2026-10-28 03:00:00 UTC', '2026-10-28'),
+            $this->stamp('restore', '2026-10-28 03:05:00 UTC', '2026-10-28'),
+        ]));
         $text = DailyReport::skeleton($data);
 
         $this->assertSame('have', $data['backup']['state']);
-        $this->assertStringContainsString('остання копія '.ShopTime::format(new \DateTimeImmutable('2026-10-28 03:00:00 UTC')), $text, 'the NEWEST copy, by its date');
-        $this->assertStringContainsString('на іншій машині: '.ShopTime::format(new \DateTimeImmutable('2026-10-28 03:05:00 UTC')), $text);
+        $this->assertStringContainsString('остання копія '.ShopTime::format(new \DateTimeImmutable('2026-10-28 03:00:00 UTC')).' (ручний диск)', $text, 'the NEWEST copy, by its date');
+        $this->assertStringContainsString('доведене відновлення: '.ShopTime::format(new \DateTimeImmutable('2026-10-28 03:05:00 UTC')), $text);
+        $this->assertStringNotContainsString('на іншій машині', $text, 'P-572: the disk lies in the same flat; what matters is that it restores');
+        $this->assertStringNotContainsString('увага:', $text, 'the newest set is the one that was proved: nothing to warn about');
         $this->assertDoesNotMatchRegularExpression('~нещодавно|свіж~u', $text, 'a date, never a word for it');
     }
 
-    public function test_a_copy_that_never_left_the_machine_says_n_o_and_the_failed_check(): void
+    public function test_a_copy_whose_restore_was_never_proven_says_n_o_and_names_the_check(): void
     {
-        mkdir($this->dir.'/c');
-        touch($this->dir.'/c/db-2026-10-28.sql.gz.enc');
+        $text = DailyReport::skeleton(DailyReport::of($this->today(), $this->dir, null, null, $this->askTheHost([
+            $this->stamp('copy', '2026-10-28 03:00:00 UTC', '2026-10-28'),
+        ])));
 
-        $text = DailyReport::skeleton(DailyReport::of($this->today(), $this->dir, null, null, $this->askTheHost($this->dir.'/c')));
+        $this->assertStringContainsString('доведене відновлення: НІ', $text);
+        $this->assertStringContainsString('tools/backup-restore-check.sh', $text);
+    }
 
-        $this->assertStringContainsString('на іншій машині: НІ', $text);
-        $this->assertStringContainsString('перевірка не пройшла:', $text);
+    public function test_a_proof_of_an_older_set_does_not_pass_for_the_newest_copy(): void
+    {
+        // The set id is in the trace, so this is read and not guessed: a proof names the set it proved, and a copy made
+        // after it is not proven by it. Without this the line would print a date of a proof that is about another file.
+        $data = DailyReport::of($this->today(), $this->dir, null, null, $this->askTheHost([
+            $this->stamp('copy', '2026-10-27 03:00:00 UTC', '2026-10-27'),
+            $this->stamp('restore', '2026-10-27 03:05:00 UTC', '2026-10-27'),
+            $this->stamp('copy', '2026-10-28 03:00:00 UTC', '2026-10-28'),
+        ]));
+        $text = DailyReport::skeleton($data);
+
+        $this->assertFalse($data['backup']['ok']);
+        $this->assertStringContainsString('доведене відновлення: '.ShopTime::format(new \DateTimeImmutable('2026-10-27 03:05:00 UTC')), $text, 'the date of the proof, which is true');
+        $this->assertStringContainsString('увага: доведено відновлення набору db/2026-10-27, а остання копія — db/2026-10-28', $text);
     }
 
     public function test_nobody_having_asked_is_unknow_n_and_is_not_the_word_for_no_copy(): void
@@ -259,7 +288,8 @@ class DailyReportTest extends TestCase
 
         $this->assertStringContainsString('резерв             — НЕВІДОМО', $text);
         $this->assertStringNotContainsString('НЕМАЄ', $text, 'unknown must not pass for «no copy» - nor for «all is well»');
-        $this->assertStringContainsString('tools/backup-state.sh', $text);
+        $this->assertStringContainsString('tools/backup-state.sh', $text, 'what to run to ask');
+        $this->assertStringContainsString('tools/backup-disk.sh', $text, 'and what to run if there is nothing to ask about');
     }
 
     public function test_an_answer_of_another_day_or_a_damaged_one_is_unknow_n_too(): void
@@ -278,8 +308,7 @@ class DailyReportTest extends TestCase
 
     public function test_a_report_for_another_day_does_not_claim_the_state_of_today(): void
     {
-        mkdir($this->dir.'/e');
-        $state = $this->askTheHost($this->dir.'/e');
+        $state = $this->askTheHost([]);
         $text = DailyReport::skeleton(DailyReport::of('2019-03-01', $this->dir, null, null, $state));
 
         $this->assertStringContainsString('на цей день стан резерву не міряли', $text);
@@ -288,8 +317,7 @@ class DailyReportTest extends TestCase
 
     public function test_the_command_prints_the_backup_line(): void
     {
-        mkdir($this->dir.'/f');
-        $state = $this->askTheHost($this->dir.'/f');
+        $state = $this->askTheHost([]);
         Artisan::call('docs:day', ['--root' => $this->dir, '--backup' => $state, '--date' => $this->today()]);
 
         $this->assertStringContainsString('резерв             — НЕМАЄ', Artisan::output());
@@ -298,6 +326,10 @@ class DailyReportTest extends TestCase
     public function test_the_gate_does_not_know_the_word_backup_and_the_old_script_is_untouched(): void
     {
         $this->assertStringNotContainsStringIgnoringCase('backup', (string) file_get_contents(base_path('tools/verify.sh')), 'a schedule does not belong in the gate');
-        $this->assertStringNotContainsString('backup-state', (string) file_get_contents(base_path('tools/backup.sh')), 'P-444 is asked, not rewritten');
+        $this->assertStringNotContainsString('backup-state', (string) file_get_contents(base_path('tools/backup.sh')), 'P-444 is left in place, neither asked nor rewritten (P-572)');
+        $state = (string) file_get_contents(base_path('tools/backup-state.sh'));
+        $this->assertStringNotContainsString('/var/backups', $state, 'P-572: the report no longer watches a path that does not exist on this machine');
+        $this->assertStringNotContainsString('tools/backup.sh status', $state, 'and no longer asks the script of the timer');
+        $this->assertStringContainsString('backup-disk-state.tsv', $state, 'it reads the trace the disk runs leave');
     }
 }

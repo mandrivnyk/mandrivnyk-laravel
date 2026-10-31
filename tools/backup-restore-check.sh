@@ -15,8 +15,14 @@
 # is read or printed here - the container reads its own from its environment. Exit: 0 all match, 1 a difference or a
 # failure, 3 refused (disk not mounted, no set, service down).
 #
+# THE TRACE ON THE HOST (P-572): a run where every database matched its manifest appends one line to
+# BACKUP_DISK_STATE_FILE - the ISO of the moment and the set it proved. That line is what the daily report calls
+# «доведене відновлення», and it is the only thing that can say the set on the disk is more than a file. Written in the
+# repository's storage/app on the HOST, never on the disk: the disk goes away, the trace must not.
+#
 # Environment: BACKUP_DEST (/mnt/backup), BACKUP_COMPOSE, BACKUP_RESTORE_SERVICE (mariadb-test), BACKUP_RESTORE_USER (root),
-#   BACKUP_RESTORE_PASSVAR (MARIADB_ROOT_PASSWORD), BACKUP_RESTORE_DB (mandrivnyk_app_test_restore), BACKUP_KEEP_RESTORED
+#   BACKUP_RESTORE_PASSVAR (MARIADB_ROOT_PASSWORD), BACKUP_RESTORE_DB (mandrivnyk_app_test_restore), BACKUP_KEEP_RESTORED,
+#   BACKUP_DISK_STATE_FILE (storage/app/backup-disk-state.tsv)
 set -uo pipefail
 # Byte order of names everywhere: in a locale like en_US the hyphen is ignored when sorting, and "files/2026-10-29-131317/…" sorts BEFORE "files/2026-10-29/…" -
 # the glob then names the wrong "newest" set (found on the first real run of P-555: a 3.6 GB archive was rewritten for nothing).
@@ -91,4 +97,13 @@ for m in "$SET"/*.manifest.tsv; do
 done
 [ "$checked" -gt 0 ] || { printf 'FAIL  no manifest in %s\n' "$SET" >&2; exit 1; }
 if [ "$bad" -ne 0 ]; then printf 'FAIL  the set %s did NOT restore as it says\n' "$SET" >&2; exit 1; fi
+
+# The proof, on the host (P-572). Only a run that got here writes; a failure leaves the previous line alone, and that line
+# says no more than it should: «the last set proved to restore was that one, then».
+STATE="${BACKUP_DISK_STATE_FILE:-$PWD/storage/app/backup-disk-state.tsv}"
+if mkdir -p "$(dirname "$STATE")" 2>/dev/null && printf '%s\trestore\tdb/%s\n' "$(date --iso-8601=seconds)" "$(basename "$SET")" >> "$STATE"; then
+    say "ok    the host was told about the proof: restore db/$(basename "$SET") -> $STATE"
+else
+    say "warn  the set restores, but the host trace could not be written ($STATE): the daily report will keep saying what it said before"
+fi
 say "done  the set $(basename "$SET") restores: $checked database(s) equal their manifests"

@@ -29,8 +29,12 @@
 # the container from its own environment (MYSQL_PWD), the host side never sees it. The output holds names, sizes and
 # counts - never a value of .env.
 #
+# THE TRACE ON THE HOST (P-572): a successful run appends one line to BACKUP_DISK_STATE_FILE - the ISO of the moment and
+# the id of the set (`db/<ID>`). It is written in the repository's storage/app on the HOST, never on the disk, because the
+# disk is unmounted most of the time and the daily report must still be able to say when the last copy was made.
+#
 # Environment (all optional): BACKUP_DEST (/mnt/backup) BACKUP_SOURCE_ROOT (parent of the repository) BACKUP_KEEP_DAYS (30)
-#   BACKUP_COMPOSE (extra `docker compose` arguments)
+#   BACKUP_COMPOSE (extra `docker compose` arguments)  BACKUP_DISK_STATE_FILE (storage/app/backup-disk-state.tsv)
 #   BACKUP_APP_SERVICE/DB/USER/PASSVAR   mariadb / mandrivnyk_app / root / MARIADB_ROOT_PASSWORD
 #   BACKUP_LEGACY_SERVICE/USER/PASSVAR   legacy-db / legacy_ro / LEGACY_DB_RO_PASSWORD
 #   BACKUP_LEGACY_PROKAT_DB / BACKUP_LEGACY_SHOP_DB   prokat / mandrivnyk
@@ -245,4 +249,15 @@ mv -- "$tmp" "$README"; rm -f "$block"
 say "ok    README.md on the disk updated"
 
 if [ "$bad" -ne 0 ]; then fail "the databases are in the set, but a file step failed (see above)"; exit 1; fi
+
+# --- 6. the trace on the HOST: the disk is away most of the time, so the daily report cannot answer «is there a copy» by
+# looking at it (P-572). Only a run that got this far - the whole set written - appends its line; a failed run leaves the
+# previous one, and that one stays true: «the last successful copy was made then». The file lives in the repository's
+# storage/app on the HOST (git-ignored), never on the disk, so it outlives the unmount. Read by tools/backup-state.sh.
+STATE="${BACKUP_DISK_STATE_FILE:-$REPO/storage/app/backup-disk-state.tsv}"
+if mkdir -p "$(dirname "$STATE")" 2>/dev/null && printf '%s\tcopy\tdb/%s\n' "$(date --iso-8601=seconds)" "$ID" >> "$STATE"; then
+  say "ok    the host was told about this set: copy db/$ID -> $STATE"
+else
+  say "warn  the set is on the disk, but the host trace could not be written ($STATE): the daily report will keep saying what it said before"
+fi
 say "done  set $ID written; $PRUNED old item(s) pruned"

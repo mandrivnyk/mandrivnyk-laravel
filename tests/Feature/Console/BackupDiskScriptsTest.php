@@ -378,15 +378,82 @@ class BackupDiskScriptsTest extends TestCase
         $this->assertStringNotContainsString('SECRET', (string) file_get_contents($this->dest.'/README.md'));
     }
 
-    public function test_the_script_changes_nothing_in_the_repository(): void
+    public function test_the_script_touches_no_tracked_file_and_leaves_only_the_host_trace(): void
     {
         $this->makeSources();
         $this->assertSame(0, $this->backup()->getExitCode());
 
         $status = new Process(['git', 'status', '--porcelain', '--untracked-files=all'], $this->repo);
         $status->mustRun();
-        $this->assertSame('?? .env', trim(implode(' ', array_filter(explode("\n", trim($status->getOutput())), fn ($l) => str_contains($l, '.env')))));
+        $lines = array_values(array_filter(explode("\n", trim($status->getOutput()))));
+        sort($lines);
+        // Nothing tracked moved, and the only untracked files are the ones this test and the script itself put there: the
+        // two scripts copied in by setUp, the .env the script copied FROM, and the host trace of P-572 - which in the real
+        // repository lies under storage/app, where `*` is git-ignored.
+        $this->assertSame([
+            '?? .env',
+            '?? storage/app/backup-disk-state.tsv',
+            '?? tools/backup-disk.sh',
+            '?? tools/backup-restore-check.sh',
+        ], $lines);
         $this->assertStringNotContainsString('M ', $status->getOutput());
+    }
+
+    /**
+     * P-572: the daily report cannot look at the disk, because the disk is unmounted most of the time. So a successful run
+     * leaves a line on the HOST - and a run that failed leaves the previous line alone, because «the last successful copy
+     * was made then» stays true.
+     */
+    public function test_a_successful_set_tells_the_host_and_a_failed_run_leaves_that_line_alone(): void
+    {
+        $trace = $this->repo.'/storage/app/backup-disk-state.tsv';
+        $this->makeSources();
+
+        $one = $this->backup();
+        $this->assertSame(0, $one->getExitCode(), $this->everything($one));
+        $this->assertFileExists($trace);
+        $this->assertMatchesRegularExpression('~^\S+\tcopy\tdb/'.date('Y-m-d').'\n$~', (string) file_get_contents($trace));
+        $this->assertStringContainsString('the host was told about this set: copy db/'.$this->sets()[0], $one->getOutput());
+        $onDisk = [];
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->dest, \FilesystemIterator::SKIP_DOTS)) as $entry) {
+            if (str_contains($entry->getFilename(), 'backup-disk-state')) {
+                $onDisk[] = (string) $entry;
+            }
+        }
+        $this->assertSame([], $onDisk, 'the trace is on the host, never on the disk: the disk goes away, the trace must not');
+
+        sleep(1);
+        $two = $this->backup();
+        $this->assertSame(0, $two->getExitCode(), $this->everything($two));
+        $this->assertCount(2, explode("\n", trim((string) file_get_contents($trace))), 'it is appended to, not rewritten');
+        $after = (string) file_get_contents($trace);
+
+        $this->prokat_db = $this->makeDb('prokat_empty', []);   // the 29.10 incident: a dump with no tables
+        $bad = $this->backup();
+        $this->assertSame(1, $bad->getExitCode());
+        $this->assertSame($after, (string) file_get_contents($trace), 'a failed run says nothing about a copy it did not make');
+    }
+
+    public function test_the_restore_check_stamps_the_proof_beside_the_copy(): void
+    {
+        $trace = $this->repo.'/storage/app/backup-disk-state.tsv';
+        $this->makeSources();
+        $this->assertSame(0, $this->backup()->getExitCode());
+        $set = $this->sets()[0];
+
+        $p = $this->backup([], 'backup-restore-check.sh');
+
+        $this->assertSame(0, $p->getExitCode(), $this->everything($p));
+        $this->assertStringContainsString('the host was told about the proof: restore db/'.$set, $p->getOutput());
+        $lines = explode("\n", trim((string) file_get_contents($trace)));
+        $this->assertCount(2, $lines);
+        $this->assertMatchesRegularExpression('~^\S+\trestore\tdb/'.preg_quote($set, '~').'$~', $lines[1]);
+
+        // A check that failed proves nothing, so it stamps nothing.
+        file_put_contents($this->dest.'/mandrivnyk/db/'.$set.'/mandrivnyk_app.manifest.tsv', "clients\t2\nmigrations\t1\norders\t5\n");
+        $q = $this->backup([], 'backup-restore-check.sh');
+        $this->assertSame(1, $q->getExitCode());
+        $this->assertSame($lines, explode("\n", trim((string) file_get_contents($trace))));
     }
 
     public function test_the_restore_check_brings_the_newest_set_up_and_the_manifest_matches(): void

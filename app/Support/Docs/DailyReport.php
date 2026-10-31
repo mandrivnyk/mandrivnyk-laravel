@@ -23,7 +23,11 @@ class DailyReport
     /** Where the run journal is exported for the container to read (the host's own copy is outside it). */
     public const RUNS = 'storage/app/test-runs.tsv';
 
-    /** P-559: where the HOST leaves the answer of `tools/backup.sh status` (tools/backup-state.sh); the container cannot see the copies. */
+    /**
+     * P-559, repointed by P-572: where the HOST leaves the state of the MANUAL DISK (tools/backup-state.sh, which reads the
+     * trace that tools/backup-disk.sh and tools/backup-restore-check.sh leave). The container sees neither the copies nor the
+     * disk - and the disk is unmounted most of the time, so even the host cannot look at it.
+     */
     public const BACKUP = 'storage/app/backup-state.tsv';
 
     public const DIRECTORY = 'docs/daily';
@@ -78,7 +82,9 @@ class DailyReport
      * - `unknown` - nobody asked today (no file, a file of another day, or a damaged one): NOT «there is no copy» and NOT «all is
      *   well» - the third thing, which is the disease of a silent absence turned inside out;
      * - `none` - asked today, and there is no copy: the word «НЕМАЄ», because an empty place reads as «all is well»;
-     * - `have` - the date of the newest copy, and whether it reached another machine.
+     * - `have` - the date of the disk's newest copy, and the date a restore from it was PROVEN
+     *   (tools/backup-restore-check.sh), which is what «it reached another machine» became when P-572 pointed the line at
+     *   the manual disk: the disk lies in the same flat, so «another machine» was never the thing worth printing.
      *
      * «Today» and the day of the answer are taken at the shop's clock ({@see ShopTime}), not our own.
      *
@@ -257,12 +263,12 @@ class DailyReport
         $backupLine = mb_str_pad('резерв', 19).match ($backup['state']) {
             'past' => '— на цей день стан резерву не міряли: знімок береться у день звіту',
             'unknown' => '— НЕВІДОМО: сьогодні стан не питали ('.$backup['why'].')'
-                .$pad.'це не «немає» і не «усе гаразд»; спитати: tools/backup-state.sh на хості',
-            'none' => '— НЕМАЄ: жодної копії ('.($backup['message'] !== '' ? $backup['message'] : 'tools/backup.sh status').')'
-                .$pad.'що робити: відкрити диск і зробити копію — tools/backup.sh run, docs/backups.md',
-            default => '— остання копія '.ShopTime::format($backup['copy'])
-                .', на іншій машині: '.($backup['offsite'] === null ? 'НІ' : ShopTime::format($backup['offsite']))
-                .($backup['ok'] ? '' : $pad.'перевірка не пройшла: '.($backup['message'] !== '' ? $backup['message'] : 'tools/backup.sh status')),
+                .$pad.'це не «немає» і не «усе гаразд»; спитати: tools/backup-state.sh на хості, копія: tools/backup-disk.sh',
+            'none' => '— НЕМАЄ: жодної копії диска ('.($backup['message'] !== '' ? $backup['message'] : 'слід диска порожній').')'
+                .$pad.'що робити: під\'єднати диск і зробити копію — tools/backup-disk.sh',
+            default => '— остання копія '.ShopTime::format($backup['copy']).' (ручний диск)'
+                .', доведене відновлення: '.($backup['offsite'] === null ? 'НІ' : ShopTime::format($backup['offsite']))
+                .($backup['ok'] ? '' : $pad.'увага: '.($backup['message'] !== '' ? $backup['message'] : 'tools/backup-restore-check.sh')),
         };
 
         $working = $data['working_server'];
