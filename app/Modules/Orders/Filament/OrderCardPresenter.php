@@ -16,6 +16,7 @@ use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Orders\Numbering\OrderNumber;
 use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
+use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Fleet\FreeByVariant;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\RentalShopSetting;
@@ -786,7 +787,12 @@ final class OrderCardPresenter
      *
      * A line on which nothing was chosen says nothing, so an order whose visitor chose nothing shows nothing.
      *
-     * @return array{word: string, label: string, left: ?string}|null `left` is null when there are no dates to count for
+     * P-574: `left` is counted only while the booking is still BEFORE THE ISSUE
+     * ({@see BookingStatus::isBeforeIssuance()}) - the threshold is named there, once, not here and not in the
+     * view. Under an issued, returned or cancelled booking «what is free for these dates» answers a question
+     * nobody is asking any more; the LABEL stays in every state, because what the visitor chose is history.
+     *
+     * @return array{word: string, label: string, left: ?string}|null `left` is null when there are no dates to count for, or the booking is past the issue
      */
     public static function chosen(OrderItem $item): ?array
     {
@@ -797,7 +803,7 @@ final class OrderCardPresenter
         }
 
         $booking = $item->rentalBooking;
-        $left = $booking === null || $item->catalogue_product_id === null
+        $left = $booking === null || $item->catalogue_product_id === null || ! $booking->status->isBeforeIssuance()
             ? null
             : FreeByVariant::sentence($finder->left($item->catalogue_product_id, $booking->date_from, $booking->date_to, $booking->pickup_location_id));
 

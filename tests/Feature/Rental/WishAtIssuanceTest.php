@@ -89,12 +89,12 @@ class WishAtIssuanceTest extends TestCase
         ]);
     }
 
-    private function booking(?Order $order = null, string $from = '2026-12-10', string $to = '2026-12-12'): RentalBooking
+    private function booking(?Order $order = null, string $from = '2026-12-10', string $to = '2026-12-12', BookingStatus $status = BookingStatus::Paid): RentalBooking
     {
         return RentalBooking::create([
             'pickup_location_id' => $this->depot->id, 'return_location_id' => $this->depot->id, 'order_id' => ($order ?? $this->order)->id,
             'catalogue_product_id' => $this->tent->id, 'quantity' => 1, 'date_from' => $from, 'date_to' => $to,
-            'billed_days' => 2, 'is_weekend' => false, 'unit_price' => 500, 'total_price' => 1000, 'status' => BookingStatus::Paid, 'channel' => 'site',
+            'billed_days' => 2, 'is_weekend' => false, 'unit_price' => 500, 'total_price' => 1000, 'status' => $status, 'channel' => 'site',
         ]);
     }
 
@@ -236,6 +236,55 @@ class WishAtIssuanceTest extends TestCase
         $this->line(null, $this->booking(), $this->green, OrderItemVariantRole::Wish);
 
         $this->assertStringContainsString('Вільних одиниць на ці дати немає.', $this->card($this->order));
+    }
+
+    /**
+     * P-574: «вільні на ці дати» is for the manager who is still CHOOSING. Under a booking that is past the issue
+     * the thing is already on the client's hands, or back, or the booking is gone - and the count is noise he has
+     * to read past. The LABEL stays in all three states: what the visitor chose is history, and history does not
+     * expire.
+     */
+    public function test_what_is_left_is_hidden_once_the_booking_is_past_the_issue(): void
+    {
+        $this->unit('R-1', $this->usedRed);
+
+        foreach ([BookingStatus::Issued, BookingStatus::Returned, BookingStatus::Cancelled] as $status) {
+            $order = $this->newOrder();
+            $this->line($order, $this->booking($order, '2026-12-10', '2026-12-12', $status), $this->green, OrderItemVariantRole::Wish);
+
+            $text = preg_replace('/\s+/u', ' ', strip_tags($this->card($order)));
+
+            $this->assertStringContainsString('Побажання клієнта: Зелений', $text, $status->value.': the wish is history, and stays');
+            $this->assertStringNotContainsString('Вільні на ці дати', $text, $status->value.': nothing is being chosen any more');
+            $this->assertStringNotContainsString('Вільних одиниць на ці дати немає', $text, $status->value.': and the empty answer is not printed either');
+        }
+    }
+
+    public function test_what_is_left_stays_while_the_manager_is_still_choosing(): void
+    {
+        $this->unit('R-1', $this->usedRed);
+
+        foreach ([BookingStatus::Request, BookingStatus::Verbal, BookingStatus::Paid] as $status) {
+            $order = $this->newOrder();
+            $this->line($order, $this->booking($order, '2026-12-10', '2026-12-12', $status), $this->green, OrderItemVariantRole::Wish);
+
+            $text = preg_replace('/\s+/u', ' ', strip_tags($this->card($order)));
+
+            $this->assertStringContainsString('Вільні на ці дати: Червоний — 1.', $text, $status->value);
+            $this->assertTrue($status->isBeforeIssuance(), $status->value);
+        }
+    }
+
+    /** The threshold is named ONCE: the view neither lists the statuses nor picks between them (P-574). */
+    public function test_the_threshold_of_states_is_named_in_one_place(): void
+    {
+        $blade = (string) file_get_contents(base_path('resources/views/filament/orders/items.blade.php'));
+
+        foreach (BookingStatus::cases() as $status) {
+            $this->assertStringNotContainsString($status->value, $blade, 'the view does not enumerate booking states');
+        }
+        $this->assertStringNotContainsString('BookingStatus', $blade);
+        $this->assertStringContainsString('isBeforeIssuance', (string) file_get_contents(base_path('app/Modules/Orders/Filament/OrderCardPresenter.php')));
     }
 
     public function test_the_issue_form_shows_the_wish_and_the_free_colours(): void
