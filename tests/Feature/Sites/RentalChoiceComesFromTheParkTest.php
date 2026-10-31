@@ -291,10 +291,16 @@ class RentalChoiceComesFromTheParkTest extends TestCase
         $html = $this->actingAs($user)->get(EditCatalogueProduct::getUrl(['record' => $park->getRouteKey()]))->assertOk()->getContent();
         $this->assertStringContainsString('Перелік на вітрині береться з парку: Колір: а; Колір: б', $html);
         $this->assertStringNotContainsString('Колір: в', strip_tags(substr($html, (int) strpos($html, 'adm-rental-choice-source'), 400)), 'the written-off variant is not listed');
+        $this->assertStringNotContainsString('додає в перелік', $html, 'P-570: the admin does not promise the sale variants in the choice');
 
         $html = $this->actingAs($user)->get(EditCatalogueProduct::getUrl(['record' => $grid->getRouteKey()]))->assertOk()->getContent();
         $this->assertStringContainsString('Перелік на вітрині не з парку', $html);
         $this->assertStringNotContainsString('береться з парку', $html);
+        // P-570 narrowed: an empty park means NO choice. The admin said «вибір показують нові на продаж» for a while
+        // after that was taken back, and nothing guarded the sentence - this does.
+        $this->assertStringContainsString('вибору на вітрині немає зовсім', $html);
+        $this->assertStringContainsString('у вибір оренди не йдуть', $html);
+        $this->assertStringNotContainsString('додає в перелік', $html);
     }
 
     public function test_the_unit_screen_offers_only_this_products_variants_under_the_storefronts_label(): void
