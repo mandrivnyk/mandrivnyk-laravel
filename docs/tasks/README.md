@@ -624,7 +624,7 @@
 | P-567 | [Шість давніх браузерних падінь](P-567-six-old-browser-failures.md) | porter | review |
 | P-568 | [Стеля з'єднань тестової бази](P-568-the-connection-ceiling.md) | porter | done |
 | P-569 | [Правила полів дат із легасі](P-569-the-return-before-the-pickup.md) | porter | review |
-| P-570 | [Вибір лише з парку](P-570-the-choice-comes-only-from-the-park.md) | porter | todo |
+| P-570 | [Вибір лише з парку](P-570-the-choice-comes-only-from-the-park.md) | porter | review |
 
 ## Порядок роботи
 
