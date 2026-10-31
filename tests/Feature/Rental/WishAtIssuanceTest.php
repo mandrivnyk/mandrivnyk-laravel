@@ -137,7 +137,7 @@ class WishAtIssuanceTest extends TestCase
         $this->line(null, $this->booking(), $this->green, OrderItemVariantRole::Wish);
 
         $html = $this->card($this->order);
-        $this->assertStringContainsString('data-order-wish', $html);
+        $this->assertStringContainsString('data-order-chosen', $html);
         $html = preg_replace('/\s+/u', ' ', strip_tags($html));
 
         $this->assertMatchesRegularExpression('/Побажання клієнта:\s*Зелений\b/u', $html);
@@ -145,19 +145,48 @@ class WishAtIssuanceTest extends TestCase
         $this->assertStringNotContainsString('Зелений — 1', $html, 'the colour whose only unit is out is not offered');
     }
 
-    public function test_an_order_without_a_wish_invents_none(): void
+    public function test_a_line_on_which_nothing_was_chosen_invents_none(): void
     {
         $this->unit('R-1', $this->usedRed);
         $this->line(null, $this->booking(), null, null);
-        $migrated = $this->newOrder();
-        $this->line($migrated, $this->booking($migrated), $this->usedGreen, OrderItemVariantRole::Piece);
 
-        foreach ([$this->order, $migrated] as $order) {
-            $html = $this->card($order);
-            $this->assertStringNotContainsString('data-order-wish', $html);
-            $this->assertStringNotContainsString('Побажання', $html);
-            $this->assertStringNotContainsString('Вільні на ці дати', $html);
-        }
+        $html = $this->card($this->order);
+        $this->assertStringNotContainsString('data-order-chosen', $html);
+        $this->assertStringNotContainsString('Побажання', $html);
+        $this->assertStringNotContainsString('Обрано', $html);
+        $this->assertStringNotContainsString('Вільні на ці дати', $html);
+    }
+
+    /**
+     * P-573: the ordinary case of the catalogue - the visitor chose a USED piece, so the line's role is `Piece`.
+     * Until that card this showed the manager NOTHING, and he could not see which colour had been picked. The word
+     * is the role's own: «Обрано», not «Побажання клієнта», because nothing here waits for a phone call.
+     */
+    public function test_a_chosen_used_piece_is_shown_as_chosen_and_not_as_a_wish(): void
+    {
+        $this->unit('R-1', $this->usedRed);
+        $this->line(null, $this->booking(), $this->usedGreen, OrderItemVariantRole::Piece);
+
+        $html = $this->card($this->order);
+        $this->assertStringContainsString('data-order-chosen', $html);
+        $text = preg_replace('/\s+/u', ' ', strip_tags($html));
+        // «Зелений», not «Зелений б/в»: the one composer (P-40) tells the rows of ONE condition apart, so the part
+        // they share - here the « б/в» of both used rows - is not what the manager is being shown.
+        $this->assertMatchesRegularExpression('/Обрано:\s*Зелений\b/u', $text);
+        $this->assertStringNotContainsString('Побажання', $text, 'a piece is not a wish: nobody confirms it by phone');
+    }
+
+    /** And a SALE line says nothing: there the variant IS the thing sold, and the row already names it (P-573). */
+    public function test_a_sale_line_says_nothing_about_a_chosen_variant(): void
+    {
+        $sale = OrderItem::create([
+            'order_id' => $this->order->id, 'catalogue_product_id' => $this->tent->id,
+            'catalogue_product_variant_id' => $this->usedGreen->id, 'variant_role' => OrderItemVariantRole::Piece,
+            'kind' => OrderItemKind::Sale, 'name_snapshot' => 'Намет P543', 'unit_price' => 500, 'quantity' => 1, 'total_price' => 500,
+        ]);
+
+        $this->assertNull(app(FreeByVariant::class)->chosen($sale->load('variant.translations')));
+        $this->assertStringNotContainsString('data-order-chosen', $this->card($this->order));
     }
 
     /** The role decides, the state does not: a NEW variant on a role `piece` is no wish, a USED one on `wish` is. */
@@ -165,10 +194,16 @@ class WishAtIssuanceTest extends TestCase
     {
         $finder = app(FreeByVariant::class);
         $asPiece = $this->line(null, $this->booking(), $this->green, OrderItemVariantRole::Piece);
-        $this->assertNull($finder->wishLabel($asPiece->load('variant.translations')));
+        $this->assertNull($finder->wishLabel($asPiece->load('variant.translations')), 'a NEW variant on a role piece is no wish');
+        // P-573: and the one reader still sees it - as a choice, with the role's own word.
+        $this->assertSame(
+            ['role' => OrderItemVariantRole::Piece, 'label' => 'Зелений'],
+            $finder->chosen($asPiece->load('variant.translations')),
+        );
 
         $asWish = $this->line(null, $this->booking(), $this->usedGreen, OrderItemVariantRole::Wish);
         $this->assertSame('Зелений', $finder->wishLabel($asWish->load('variant.translations')));
+        $this->assertSame(OrderItemVariantRole::Wish, $finder->chosen($asWish->load('variant.translations'))['role'], 'a USED variant on a role wish is a wish');
     }
 
     public function test_units_without_a_named_variant_are_shown_not_dropped(): void
@@ -210,7 +245,7 @@ class WishAtIssuanceTest extends TestCase
         $this->line(null, $booking, $this->green, OrderItemVariantRole::Wish);
         $this->actingAs(User::factory()->fullAccess()->create());
 
-        $this->assertSame('Побажання клієнта: Зелений.', BookingIssuanceResource::wishText($booking));
+        $this->assertSame('Побажання клієнта: Зелений.', BookingIssuanceResource::chosenText($booking));
 
         Livewire::test(ListBookingIssuance::class)->filterTable('status', 'paid')
             ->mountAction(TestAction::make('issue')->table($booking))
@@ -219,13 +254,18 @@ class WishAtIssuanceTest extends TestCase
             ->assertMountedActionModalDontSee('Зелений — 1');
     }
 
-    public function test_the_issue_form_of_a_booking_without_a_wish_says_no_wish(): void
+    /** P-573: at the counter the chosen used piece is named too - before the card the form was silent about it. */
+    public function test_the_issue_form_names_a_chosen_used_piece_and_stays_silent_with_no_choice(): void
     {
         $this->unit('R-1', $this->usedRed);
-        $booking = $this->booking();
-        $this->line(null, $booking, $this->usedGreen, OrderItemVariantRole::Piece);
+        $chosen = $this->booking();
+        $this->line(null, $chosen, $this->usedGreen, OrderItemVariantRole::Piece);
 
-        $this->assertSame('', BookingIssuanceResource::wishText($booking));
+        $this->assertSame('Обрано: Зелений.', BookingIssuanceResource::chosenText($chosen));
+
+        $nothing = $this->booking();
+        $this->line(null, $nothing, null, null);
+        $this->assertSame('', BookingIssuanceResource::chosenText($nothing));
     }
 
     public function test_the_booking_gained_no_column(): void

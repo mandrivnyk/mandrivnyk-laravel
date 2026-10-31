@@ -6,6 +6,7 @@ use App\Enums\OrderCardBlock;
 use App\Modules\Orders\Enums\OrderChannel;
 use App\Modules\Orders\Enums\OrderEventType;
 use App\Modules\Orders\Enums\OrderItemKind;
+use App\Modules\Orders\Enums\OrderItemVariantRole;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Exceptions\ImportedOrderIsReadOnly;
 use App\Modules\Orders\Labels\MoneyLabel;
@@ -777,17 +778,21 @@ final class OrderCardPresenter
     }
 
     /**
-     * P-543: the visitor's wish on a rental line and what is left for the dates. The wish is read off the line's
-     * ROLE (P-542), never off the variant's condition; a line that is not a wish (a migrated one, a sale) says
-     * nothing, so an order whose visitor chose nothing shows nothing.
+     * P-543, widened by P-573: the variant chosen on a rental line and what is left for the dates. The choice is
+     * read off the line's ROLE (P-542), never off the variant's condition, and BOTH roles are shown now - a wish
+     * («Побажання клієнта») and a chosen used piece («Обрано»), worded by the role itself
+     * ({@see OrderItemVariantRole::noun()}) so that this screen and the issue form cannot word it differently.
+     * Until P-573 a line naming a used piece showed nothing, which is the ordinary case of the catalogue.
      *
-     * @return array{label: string, left: ?string}|null `left` is null when the line has no booking to take dates from
+     * A line on which nothing was chosen says nothing, so an order whose visitor chose nothing shows nothing.
+     *
+     * @return array{word: string, label: string, left: ?string}|null `left` is null when there are no dates to count for
      */
-    public static function wish(OrderItem $item): ?array
+    public static function chosen(OrderItem $item): ?array
     {
         $finder = app(FreeByVariant::class);
-        $label = $finder->wishLabel($item);
-        if ($label === null) {
+        $chosen = $finder->chosen($item);
+        if ($chosen === null) {
             return null;
         }
 
@@ -796,7 +801,7 @@ final class OrderCardPresenter
             ? null
             : FreeByVariant::sentence($finder->left($item->catalogue_product_id, $booking->date_from, $booking->date_to, $booking->pickup_location_id));
 
-        return ['label' => $label, 'left' => $left];
+        return ['word' => $chosen['role']->noun(), 'label' => $chosen['label'], 'left' => $left];
     }
 
     /**

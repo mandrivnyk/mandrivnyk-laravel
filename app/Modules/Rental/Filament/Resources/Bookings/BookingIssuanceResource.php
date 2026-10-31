@@ -144,16 +144,21 @@ class BookingIssuanceResource extends SentenceCaseResource
         return "Вільних одиниць на {$period}: {$free} з {$all}.";
     }
 
-    /** P-543: the visitor's wish on the order line this booking belongs to; empty when the line was no wish. */
-    public static function wishText(RentalBooking $booking): string
+    /**
+     * P-543, widened by P-573: the variant chosen on the order line this booking belongs to - a wish OR a chosen
+     * used piece, worded by the role itself ({@see OrderItemVariantRole::noun()}), so this form and the order card
+     * say the same thing. Empty when nothing was chosen on the line. Until P-573 the query filtered the role down
+     * to `wish` in SQL, so the man at the counter could not see which used piece the visitor had picked.
+     */
+    public static function chosenText(RentalBooking $booking): string
     {
         $item = OrderItem::query()->with('variant.translations')
             ->where('rental_booking_id', $booking->getKey())
-            ->where('variant_role', OrderItemVariantRole::Wish->value)
+            ->whereNotNull('variant_role')
             ->first();
-        $label = $item === null ? null : app(FreeByVariant::class)->wishLabel($item);
+        $chosen = $item === null ? null : app(FreeByVariant::class)->chosen($item);
 
-        return $label === null ? '' : "Побажання клієнта: {$label}.";
+        return $chosen === null ? '' : $chosen['role']->noun().": {$chosen['label']}.";
     }
 
     public static function issueAction(): Action
@@ -167,11 +172,11 @@ class BookingIssuanceResource extends SentenceCaseResource
             ->schema(function (RentalBooking $record): array {
                 $free = app(UnitAvailability::class)->freeFor($record->catalogue_product_id, $record->date_from, $record->date_to, $record->pickup_location_id);
                 $all = FleetUnit::query()->where('catalogue_product_id', $record->catalogue_product_id)->orderBy('inventory_no')->get();
-                $wish = static::wishText($record);
+                $chosen = static::chosenText($record);
 
                 return [
                     Text::make(static::freeUnitsText($record, $free->count(), $all->count())),
-                    Text::make($wish)->visible($wish !== ''),
+                    Text::make($chosen)->visible($chosen !== ''),
                     Text::make(FreeByVariant::sentence(app(FreeByVariant::class)->left($record->catalogue_product_id, $record->date_from, $record->date_to, $record->pickup_location_id)))
                         ->visible($all->isNotEmpty()),
                     Select::make('unit_id')

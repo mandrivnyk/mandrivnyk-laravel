@@ -29,4 +29,17 @@ enum OrderItemVariantRole: string
     {
         return $kind === OrderItemKind::Rental && $condition === VariantCondition::New ? self::Wish : self::Piece;
     }
+
+    /**
+     * P-573: the word the screens put before the variant's label, decided here so that the order card and the issue
+     * form cannot word the same fact differently. A wish is something the manager confirms by phone (the owner's
+     * decision of 28.10); a piece is simply the thing that was chosen.
+     */
+    public function noun(): string
+    {
+        return match ($this) {
+            self::Wish => 'Побажання клієнта',
+            self::Piece => 'Обрано',
+        };
+    }
 }

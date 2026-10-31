@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Fleet;
 
+use App\Modules\Orders\Enums\OrderItemKind;
 use App\Modules\Orders\Enums\OrderItemVariantRole;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Rental\Filament\Resources\FleetUnits\FleetUnitResource;
@@ -14,8 +15,10 @@ use Illuminate\Support\Collection;
  * P-543: what the manager reads before the phone call (owner, 2026-10-28: the visitor's colour is a WISH, the
  * manager confirms it or steers him to another one). Two facts, nothing more:
  *
- *  - {@see self::wishLabel()} - the variant the visitor picked, read off the line's ROLE
- *    ({@see OrderItemVariantRole::Wish}, P-542), never off the variant's `condition`;
+ *  - {@see self::chosen()} - the variant the visitor picked and what the pick MEANS, read off the line's ROLE
+ *    ({@see OrderItemVariantRole}, P-542), never off the variant's `condition`. P-573 widened this from the wish
+ *    alone to both roles: {@see self::wishLabel()} is now the narrowing that answers «was it a wish», for the
+ *    screens that ask only that;
  *  - {@see self::left()} - the units of the product that are free for the dates
  *    ({@see UnitAvailability::freeFor()}, the one counter there is), counted by the variant each names.
  *
@@ -31,10 +34,21 @@ final class FreeByVariant
 
     public function __construct(private readonly UnitAvailability $availability) {}
 
-    /** The visitor's wish on the line, or null when the line is not a wish (a migrated line, a sale, a used piece). */
-    public function wishLabel(OrderItem $item): ?string
+    /**
+     * P-573: the variant chosen on a RENTAL line, with the role that says what the choice means - the one reader of
+     * that fact for both screens. Until this card only a `Wish` was shown, so the ordinary case - a line naming a
+     * used piece, role `Piece` - showed the manager nothing at all, though the visitor had chosen a colour or a size.
+     *
+     * A SALE line answers null on purpose: there the variant IS the thing sold, and the row already names it; a
+     * second sentence under it would say the same thing twice. A line with no role (no variant was ever chosen on
+     * it) and a line whose variant has no label in any language ({@see FleetUnitResource::labelsFor()}) answer null
+     * as well - nothing is invented here.
+     *
+     * @return array{role: OrderItemVariantRole, label: string}|null
+     */
+    public function chosen(OrderItem $item): ?array
     {
-        if ($item->variant_role !== OrderItemVariantRole::Wish || $item->catalogue_product_variant_id === null) {
+        if ($item->kind !== OrderItemKind::Rental || $item->variant_role === null || $item->catalogue_product_variant_id === null) {
             return null;
         }
 
@@ -49,8 +63,20 @@ final class FreeByVariant
         if (! $set->contains('id', $variant->id)) {
             $set->push($variant->loadMissing('translations'));
         }
+        $label = FleetUnitResource::labelsFor($set)[$variant->id] ?? null;
 
-        return FleetUnitResource::labelsFor($set)[$variant->id] ?? null;
+        return $label === null ? null : ['role' => $item->variant_role, 'label' => $label];
+    }
+
+    /**
+     * The narrowing of {@see self::chosen()} to the wish alone - for a reader that asks «did the visitor WISH for
+     * something», not «what did he choose». Null for a migrated line, a sale and a chosen used piece.
+     */
+    public function wishLabel(OrderItem $item): ?string
+    {
+        $chosen = $this->chosen($item);
+
+        return $chosen !== null && $chosen['role'] === OrderItemVariantRole::Wish ? $chosen['label'] : null;
     }
 
     /**
