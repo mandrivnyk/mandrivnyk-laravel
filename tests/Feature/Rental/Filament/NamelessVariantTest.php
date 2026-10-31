@@ -141,7 +141,7 @@ class NamelessVariantTest extends TestCase
 
         $p = $p->fresh();
         $this->assertSame(RentalChoiceSource::GRID, RentalChoiceSource::of($p));
-        // P-570: the grid is no source of the storefront's choice; these two new variants have no stock, so nothing is offered.
+        // P-570: the choice is the park alone, and this park names no variant - so nothing is offered, whatever the catalogue holds.
         $this->assertSame([], RentalVariants::choices($p, 'uk'), 'the unnamed park offers nothing and the grid is not read');
         $this->assertSame('Варіант не названо', RentalChoiceSource::listWord($p, 1));
     }

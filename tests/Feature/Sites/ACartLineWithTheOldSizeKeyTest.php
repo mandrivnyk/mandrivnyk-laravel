@@ -3,9 +3,11 @@
 namespace Tests\Feature\Sites;
 
 use App\Modules\Orders\Models\OrderItem;
+use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
+use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalTariff;
 use App\Modules\Sites\Cart\CartStore;
@@ -31,12 +33,23 @@ class ACartLineWithTheOldSizeKeyTest extends TestCase
         for ($day = 1; $day <= 14; $day++) {
             $tariff->tiers()->create(['day' => $day, 'price' => 100 * $day]);
         }
+        // P-570: the variant a stale line names must be a real choice, and a choice comes only from the park.
+        // A unit goes only on a product tracked unit by unit (P-107, FleetUnit's own guard).
+        $product->update(['tracks_units' => true]);
+        // The ONE active customer location, reused: checkout demands exactly one, and a test that makes its own calls
+        // this helper after it (P-570).
+        $depot = Location::query()->where('role', LocationRole::Customer)->where('is_active', true)->first()
+            ?? Location::create(['code' => 'p540-park', 'name' => 'P540 park', 'role' => LocationRole::Customer, 'address' => 'Kyiv', 'is_active' => true]);
         foreach (['Розмір: 165 см', 'Розмір: 175 см'] as $sort => $label) {
             $variant = CatalogueProductVariant::create([
-                'catalogue_product_id' => $product->id, 'condition' => 'new', 'price' => 1000, 'is_available' => true, 'stock' => 5, 'sort' => $sort,
+                'catalogue_product_id' => $product->id, 'condition' => 'new', 'price' => 1000, 'is_available' => true, 'sort' => $sort,
             ]);
             $variant->translations()->create(['locale' => 'uk', 'name' => $label]);
             $variant->translations()->create(['locale' => 'ru', 'name' => $label]);
+            FleetUnit::create([
+                'catalogue_product_id' => $product->id, 'inventory_no' => $slug.'-'.$sort, 'catalogue_product_variant_id' => $variant->id,
+                'current_location_id' => $depot->id, 'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01',
+            ]);
         }
 
         return $product->fresh();

@@ -2,7 +2,6 @@
 
 namespace App\Modules\Sites\Catalogue;
 
-use App\Modules\Orders\Sale\NewForSale;
 use App\Modules\Rental\Catalogue\RentalChoiceSource;
 use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
 use App\Modules\Rental\Models\CatalogueProduct;
@@ -13,7 +12,8 @@ use App\Modules\Rental\Models\CatalogueProductVariant;
  * visitor never picked one - and among the skis and the ski bags the variants differ by SIZE, so the
  * request said nothing about which one was wanted.
  *
- * P-570 replaced the source: see {@see self::choices()}. The catalogue grid is no longer read here.
+ * P-570 replaced the source: see {@see self::choices()}. Neither the catalogue grid nor what is for sale
+ * is read here any more.
  *
  * The label is NOT built here: {@see VariantsBlockPresenter::variantColumnLabel()} (P-40) already builds
  * «Колір: червоний» and «Розмір: 165 см, Колір: BIEGE», and it is the same code that writes the product
@@ -26,33 +26,26 @@ use App\Modules\Rental\Models\CatalogueProductVariant;
 class RentalVariants
 {
     /**
-     * P-570 (owner's decision 31.10): the choice comes from TWO sources and from nothing else - the named variants
-     * of the park's ready units ({@see RentalChoiceSource::variants()}) and the new variants that are really for sale
-     * ({@see NewForSale::offersOf()}: on offer, stock left after what is sold, a sane price). The catalogue grid is a
-     * source nowhere: legacy noise (a new variant with stock 0, or a price held back) is not offered, and stays in the
-     * database untouched.
+     * P-570 (owner's decision 31.10, confirmed the same evening on the live storefront): the choice is the PARK and
+     * nothing else - the named variants of the units that are ready to hand over ({@see RentalChoiceSource::variants()}).
+     * What is for sale is no rental choice: a first reading of this card let the new-for-sale variants in as a second
+     * source, and on a product with an empty park they filled the list with exactly what the owner had complained
+     * about. The catalogue grid is no source either. An empty park means an empty choice - 193 of the 198 products on
+     * dev as this is written - and it fills up when a person enters the park, never from the catalogue.
      *
-     * Every entry of the sources comes back - none, one or many - so that the page can tell «nothing to say» from
+     * Everything the park offers comes back - none, one or many - so that the page can tell «nothing to say» from
      * «exactly one, shown as chosen» ({@see self::needsChoice()}). Two variants that read the same are one entry.
      * The label is the catalogue's own ({@see VariantsBlockPresenter::variantColumnLabel()}), never built here.
+     *
+     * The buying list below the calculator is a different block with a different rule ({@see SaleOffers}): it keeps
+     * printing the used pieces and the new variants really for sale. Mixing the two blocks is what went wrong first.
      *
      * @return list<array{id: int, label: string}>
      */
     public static function choices(CatalogueProduct $product, string $locale): array
     {
-        $byLabel = [];
-        foreach (RentalChoiceSource::variants($product, $locale) as $v) {
-            $byLabel[$v['label']] ??= ['id' => $v['id'], 'label' => $v['label']];
-        }
-        foreach (NewForSale::offersOf($product) as $variant) {
-            $label = VariantsBlockPresenter::variantColumnLabel($variant, $locale);
-            if ($label === null || trim($label) === '' || isset($byLabel[$label])) {
-                continue;
-            }
-            $byLabel[$label] = ['id' => (int) $variant->id, 'label' => $label];
-        }
-
-        return array_values($byLabel);
+        // One source, already deduplicated by label there: nothing is added, filtered or reordered on the way out.
+        return RentalChoiceSource::variants($product, $locale);
     }
 
     /** True where there is something to choose between: two entries or more. One entry is shown as chosen. */
