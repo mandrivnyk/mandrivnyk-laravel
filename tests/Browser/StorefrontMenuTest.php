@@ -65,6 +65,62 @@ class StorefrontMenuTest extends DuskTestCase
         });
     }
 
+    /**
+     * P-576 (owner's two findings of 31.10, his recommendations taken on 01.11 under «роби без мене»):
+     *
+     *  (a) the cell the visitor stands in carries NO line - P-557 took the lines off the whole site, and this was the
+     *      one exception left standing - and is still told apart, by a ground and the weight;
+     *  (b) the green strip is as wide as the CONTENT, not as the window: it used to sit on .catalogue-bar, which is
+     *      the whole screen wide, while the cells inside stood in the frame's 1140 px.
+     *
+     * Both are what only a browser can answer: the first needs the computed style of a real link, the second the real
+     * geometry at a width where 1140 px is narrower than the window.
+     */
+    public function test_the_cell_you_stand_in_has_no_line_and_the_green_is_as_wide_as_the_content(): void
+    {
+        $this->menuFixture();
+
+        $this->browse(function (Browser $browser) {
+            foreach ([[1600, 900], [1280, 800]] as [$width, $height]) {
+                $this->viewport($browser, $width, $height);
+                $browser->visit($this->base().'/category/mn-tents/')
+                    ->assertVisible('.catalogue-bar a[aria-current="page"]');
+
+                [[$line, $weight, $ground, $barGround, $strip, $frame, $viewport]] = $browser->script(<<<'JS'
+                    const a = document.querySelector('.catalogue-bar a[aria-current="page"]');
+                    const style = getComputedStyle(a);
+                    const strip = document.querySelector('.catalogue-bar > ul').getBoundingClientRect();
+                    const frame = document.querySelector('.frame').getBoundingClientRect();
+                    return [style.textDecorationLine, style.fontWeight, style.backgroundColor,
+                        getComputedStyle(document.querySelector('.catalogue-bar')).backgroundColor,
+                        strip.width, frame.width, window.innerWidth];
+                JS);
+
+                $this->assertSame('none', $line, "the active cell carries no line at {$width} px (P-557's aim, now without an exception)");
+                $this->assertSame('700', $weight, 'and is still told apart - by the weight');
+                $this->assertSame('rgb(234, 243, 232)', $ground, 'and by a ground, the side catalogue\'s own');
+
+                $this->assertSame('rgba(0, 0, 0, 0)', $barGround, 'the bar itself has no green: it would be as wide as the window');
+                $this->assertLessThanOrEqual($frame + 0.5, $strip, "the green runs past the content at {$width} px: {$strip} against {$frame}");
+                $this->assertLessThan($viewport, $strip, 'and it is narrower than the window, which is the whole point');
+                $browser->screenshot("p576-bar-{$width}");
+            }
+
+            // The phone branch is a different bar (one row, the rest behind the dots): the ground and the mark hold there too.
+            $this->viewport($browser, 375, 812);
+            $browser->visit($this->base().'/category/mn-tents/');
+            [[$line, $ground, $pageWidth, $viewport]] = $browser->script(<<<'JS'
+                const a = document.querySelector('.catalogue-bar a[aria-current="page"]');
+                const style = a === null ? {textDecorationLine: 'none', backgroundColor: 'none'} : getComputedStyle(a);
+                return [style.textDecorationLine, style.backgroundColor, document.documentElement.scrollWidth, window.innerWidth];
+            JS);
+            $this->assertSame('none', $line, 'no line on a phone either');
+            $this->assertSame('rgb(234, 243, 232)', $ground, 'the first cell of the phone row is the active one here');
+            $this->assertLessThanOrEqual($viewport, $pageWidth, "the phone bar pushed the page sideways: {$pageWidth} px in {$viewport}");
+            $browser->screenshot('p576-bar-375');
+        });
+    }
+
     public function test_at_375_px_the_page_stays_put_and_the_menu_can_be_used(): void
     {
         $this->menuFixture();

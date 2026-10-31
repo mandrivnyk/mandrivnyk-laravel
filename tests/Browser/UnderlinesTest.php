@@ -152,12 +152,17 @@ class UnderlinesTest extends DuskTestCase
         ]);
     }
 
-    /** Every link really drawn on the page, with its line, apart from the one that is a state (the bar's a[aria-current], kept on purpose). */
+    /**
+     * Every link really drawn on the page, with its line - and NO exception any more. Until P-576 (01.11) the bar's
+     * `a[aria-current]` was skipped here: it kept an underline as a «state», which left the aim of P-557 («no line
+     * anywhere, in any state») saying one thing while the sheet did another. The bar now marks where the visitor
+     * stands with a ground and the weight, so the sweep covers it like every other link.
+     */
     private function lined(Browser $browser): array
     {
         return $browser->driver->executeScript(<<<'JS'
             return [...document.querySelectorAll('a')]
-                .filter(a => a.getBoundingClientRect().height > 0 && !a.matches('.catalogue-bar a[aria-current]'))
+                .filter(a => a.getBoundingClientRect().height > 0)
                 .filter(a => getComputedStyle(a).textDecorationLine !== 'none')
                 .map(a => a.getAttribute('href'));
         JS);

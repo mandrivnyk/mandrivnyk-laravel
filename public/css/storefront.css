@@ -556,10 +556,12 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .cabinet__empty { color: #555555; }
 
 /* ---- P-451: the way round the shop - the bar under the header, the catalogue and the blog beside the content ---- */
-.catalogue-bar { background: #3f8237; }
+/* P-576 (01.11): the green is the STRIP's, not the window's. It used to sit on .catalogue-bar, which is as wide as the
+   screen, while the cells inside it stood in the frame's 1140 px - so on a wide screen the band ran far past the bar of
+   the live site. The ground now sits on the row of cells itself, and the page shows on either side of it. */
 /* P-558: the items are CELLS with a thin divider between them and the first one darker - a strip of tabs, as on the live site; a cell is the link's own
    padding, so the whole cell is the target. If the cells do not fit a row they wrap (decided, not left to chance: see P-558). */
-.catalogue-bar > ul { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; max-width: 1140px; margin: 0 auto; padding: 0 16px; list-style: none; }
+.catalogue-bar > ul { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; max-width: 1140px; margin: 0 auto; padding: 0 16px; background: #3f8237; list-style: none; }
 .catalogue-bar > ul > li { border-left: 1px solid #2f6a29; }
 .catalogue-bar > ul > li:first-child { border-left: 0; background: #2f6a29; }
 .catalogue-bar > ul > li > a, .catalogue-bar summary { display: block; padding: 10px; color: #ffffff; font-size: 15px; font-weight: 600; cursor: pointer; }
@@ -587,7 +589,13 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
    alike: only the sections had none, the others fell back to the browser's underline). P-473: and none on hover or on focus either - the line said nothing there; the hover answers in colour (a:hover) and the keyboard focus in the ring (a:focus-visible, 2px). */
 /* Where the visitor stands: not by colour alone - a bar at the edge, a pale ground and the heavier weight. */
 .side__catalogue a[aria-current="page"] { display: block; flex: 1 1 auto; padding: 2px 8px; border-left: 3px solid #3f8237; background: #eaf3e8; font-weight: 700; }
-.catalogue-bar a[aria-current="page"] { text-decoration: underline; text-underline-offset: 6px; }
+/* P-576 (01.11): where the visitor stands is NOT a line. P-557 took the lines off the whole site and left this one
+   standing as a «state», which made the aim of that card say one thing and the sheet do another (the illness of P-571).
+   The mark is now the side catalogue's own - a pale ground and the heavier weight - which is also how a strip of tabs
+   says «this one is open». The colour of the text goes with the ground: white on pale, and the yellow of :hover on
+   pale, could not be read. */
+.catalogue-bar a[aria-current="page"] { background: #eaf3e8; color: #222222; font-weight: 700; }
+.catalogue-bar > ul > li > a[aria-current="page"]:hover, .catalogue-bar__more li a[aria-current="page"]:hover { color: #222222; }
 .catalogue-bar__more--phone-only { display: none; }
 .side__catalogue > ul { margin-bottom: 0; }
 .side__apart { margin-top: 8px; padding-top: 8px; border-top: 1px solid #eeeeee; }
@@ -611,6 +619,9 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
     .catalogue-bar__more ul { position: static; min-width: 0; max-width: none; padding: 0; border: 0; background: none; }
     .catalogue-bar__more li a { padding: 8px 0; color: #ffffff; font-weight: 600; }
     .catalogue-bar__more li a:hover { color: #ffec64; }
+    /* The row above gives every link of the list white text; the one the visitor stands on keeps its own, or it would
+       be white on the pale ground (P-576). */
+    .catalogue-bar__more li a[aria-current="page"] { color: #222222; }
 }
 @media (min-width: 900px) {
     .frame { grid-template-columns: 250px minmax(0, 1fr); grid-template-areas: "side main"; }
