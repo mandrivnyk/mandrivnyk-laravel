@@ -3,6 +3,7 @@
 namespace Tests\Browser;
 
 use App\Modules\Rental\Enums\AttributeValueType;
+use App\Modules\Rental\Etl\KnownFilterOrder;
 use App\Modules\Rental\Models\CatalogueAttributeValueOption;
 use Laravel\Dusk\Browser;
 use Tests\Concerns\CreatesFilterableCategory;
@@ -14,15 +15,18 @@ use Tests\DuskTestCase;
  * of a narrowed address; what only a browser can show is that the form a visitor opens, fills and sends really narrows the list he
  * sees, and how much of a phone's first screen it takes.
  *
- * The category is the tents of production: the same nine characteristics, in the order of legacy's `shop_category.filter` of category 40,
- * with the Ukrainian names the dev database carries (measured 2026-10-25). Six tents; "two seats, light" - the owner's own check - leaves two.
+ * The category is the tents' nine characteristics in the RAW legacy sequence of `shop_category.filter` of category 40, with the Ukrainian
+ * names the dev database carries (measured 2026-10-25). That is a fixture of the GENERAL order, not of what production prints for category
+ * 40: there «Кількість входів» stands before «Кількість місць», because P-460 (the owner's decision of 25.10) exchanges 94 and 96 - named in
+ * {@see KnownFilterOrder::swaps()}, applied by the importer into `catalogue_category_filter.sort`. This fixture carries no `legacy_id`, so no
+ * swap reaches it. Six tents; "two seats, light" - the owner's own check - leaves two.
  */
 class CategoryFilterTest extends DuskTestCase
 {
     use CreatesFilterableCategory;
     use CreatesStorefrontRecords;
 
-    /** Legacy's list for the tents (legacy ids 120,55,94,96,95,97,98,119,2) and what production prints for them. */
+    /** The tents' raw legacy list (legacy ids 120,55,94,96,95,97,98,119,2), before the 94<->96 swap of P-460 that category 40 carries on production. */
     private const NINE = ['Клас палатки', 'Вага', 'Кількість місць', 'Кількість входів', 'Каркас (дуги)', 'Водостійкість тента', 'Водостійкість дна', 'Захисна спідниця', 'Бренд'];
 
     private function at8000(string $path): string
@@ -104,7 +108,7 @@ class CategoryFilterTest extends DuskTestCase
             $browser->click('details.filter > summary')->pause(100);
             $opened = $browser->script(self::READ)[0][0];
             $this->assertTrue($opened['open']);
-            $this->assertSame(self::NINE, $opened['legends'], 'the tents\' nine parameters, in the order of legacy');
+            $this->assertSame(self::NINE, $opened['legends'], 'the tents\' nine parameters, in the raw legacy order - category 40 on production has 94<->96 swapped (P-460)');
             $browser->screenshot('p460-filter-open-1280');
 
             $seatsTwo = $browser->script("return document.querySelector('input[name=\"vmestitelnost_chelovek[]\"]').closest('label').textContent.trim()")[0];
