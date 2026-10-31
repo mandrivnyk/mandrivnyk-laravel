@@ -626,6 +626,7 @@
 | P-569 | [Правила полів дат із легасі](P-569-the-return-before-the-pickup.md) | porter | review |
 | P-570 | [Вибір лише з парку](P-570-the-choice-comes-only-from-the-park.md) | porter | review |
 | P-571 | [Коментар тесту фільтрів](P-571-the-filter-comment-outlived-the-swap.md) | porter | review |
+| P-572 | [Звіт резерву — ручний диск](P-572-the-daily-report-watches-the-manual-disk.md) | porter | review |
 
 ## Порядок роботи
 
