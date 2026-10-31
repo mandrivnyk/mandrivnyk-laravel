@@ -2,8 +2,10 @@
 
 namespace Tests\Browser;
 
+use App\Modules\Rental\Enums\FleetUnitStatus;
 use App\Modules\Rental\Enums\LocationRole;
 use App\Modules\Rental\Models\CatalogueProductVariant;
+use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalTariff;
 use Laravel\Dusk\Browser;
@@ -27,14 +29,28 @@ class RentingPicksTheVariantTest extends DuskTestCase
     private function bag(): void
     {
         Location::create(['code' => 'p494b', 'name' => 'P494', 'role' => LocationRole::Customer, 'address' => 'Kyiv', 'is_active' => true]);
+        $depot = Location::create(['code' => 'p494d', 'name' => 'P494 depot', 'role' => LocationRole::Customer, 'address' => 'Kyiv', 'is_active' => true]);
         $product = $this->product('p494-bag', uk: 'Чохол для 2 пар лиж Travel Extreme Duo');
+        $product->update(['tracks_units' => true]);
         $tariff = RentalTariff::create(['catalogue_product_id' => $product->id, 'currency' => 'UAH', 'price_next' => 55, 'tier_count' => 14]);
         for ($day = 1; $day <= 14; $day++) {
             $tariff->tiers()->create(['day' => $day, 'price' => 100 * $day]);
         }
+        $variants = [];
         foreach (['Розмір: 165 см, Колір: BIEGE', 'Розмір: 175 см, Колір: BIEGE'] as $sort => $label) {
             $variant = CatalogueProductVariant::create(['catalogue_product_id' => $product->id, 'condition' => 'new', 'price' => 1000, 'is_available' => true, 'sort' => $sort]);
             $variant->translations()->create(['locale' => 'uk', 'name' => $label]);
+            $variants[$sort] = $variant;
+        }
+        // P-570: the rental choice is the park and nothing else. Each variant is named by a Ready unit, so the
+        // visitor really can pick it - without the park there would be no choice at all (that is P-570's intent,
+        // and is why the old fixture, which leaned on the new-for-sale variants, stopped rendering the select).
+        foreach ($variants as $sort => $variant) {
+            FleetUnit::create([
+                'catalogue_product_id' => $product->id, 'inventory_no' => 'p494-bag-'.$sort,
+                'catalogue_product_variant_id' => $variant->id,
+                'current_location_id' => $depot->id, 'status' => FleetUnitStatus::Ready, 'acquired_at' => '2024-05-01',
+            ]);
         }
     }
 
