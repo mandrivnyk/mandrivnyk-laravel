@@ -76,6 +76,52 @@ class NarrowStorefrontTest extends DuskTestCase
         });
     }
 
+    /**
+     * P-577 (the card's own recommendation taken 01.11, under «роби без мене»): the price table hides its «Застава»
+     * column on a phone - and what it hides is a DUPLICATE, not the number. The same screen prints every product's
+     * deposit in its own row, in the storefront's one deposit text (P-477, P-492). Four numeric columns at 375 px
+     * would be tight; nothing is lost by leaving the ninth one hidden.
+     *
+     * This is the half of P-562's measurement that was never taken: that test counted the columns, and the open
+     * question it left was whether the deposit can still be READ on that screen. It can.
+     */
+    public function test_at_375_px_the_hidden_deposit_column_hides_nothing_the_row_does_not_say(): void
+    {
+        // Five, not three: the table is built only from `minimum_products` (4) up - below that there is no table at all
+        // (RentalPriceTable::build() answers null), and this test would be measuring an empty page.
+        $category = $this->categoryWithPricedProducts('p577', 5);
+        foreach ($category->products()->get() as $product) {
+            $product->update(['deposit_amount' => 1900]);
+        }
+
+        $this->browse(function (Browser $browser) {
+            $this->viewport($browser, 375, 812);
+            $browser->visit('http://'.config('sites.prokat.host').':8000/category/p577/')
+                ->assertPresent('.rental-price-table__scroll')
+                ->assertPresent('.deposit');
+
+            [[$all, $shown, $sums]] = $browser->script(<<<'JS'
+                const cells = [...document.querySelectorAll('.rental-price-table__table thead tr:first-child th')];
+                return [
+                    cells.map(c => c.textContent.trim()),
+                    cells.filter(c => getComputedStyle(c).display !== 'none').map(c => c.textContent.trim()),
+                    [...document.querySelectorAll('.product-rows .products > li .deposit .deposit__sum')]
+                        .filter(s => s.getBoundingClientRect().height > 0).map(s => s.textContent.trim()),
+                ];
+            JS);
+
+            $browser->scrollIntoView('.rental-price-table__scroll')->screenshot('p577-deposit-column-375');
+
+            $deposit = __('sites.price_table.deposit');
+            $this->assertContains($deposit, $all, 'the column is in the table');
+            $this->assertNotContains($deposit, $shown, 'and hidden at 375 px, as P-562 left it');
+            $this->assertCount(5, $sums, 'every product of the page says its deposit in its own row, on this same screen');
+            foreach ($sums as $sum) {
+                $this->assertMatchesRegularExpression('/900/u', $sum, 'and says a number, not a dash: '.$sum);
+            }
+        });
+    }
+
     public function test_at_1280_px_all_seven_day_columns_and_the_deposit_are_shown(): void
     {
         $this->categoryWithPricedProducts('wide', 5);
