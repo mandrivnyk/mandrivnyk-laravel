@@ -17,9 +17,27 @@
  */
 
 /* ---- base ---- */
+/* P-580: the two widths of the page, each said ONCE, both read off production's own sheets (the prokat copy):
+   the FRAME - the white page on the texture - is 1280 px (`.bg_tex .site_wrap`, supreme/css/site.css:522-526), and the
+   CONTENT inside it is 1170 px (bootstrap-custom.css:886-890, `.container` at >= 1200 px). Ours were 1140 with no frame
+   at all. Changing either is this one line; no component repeats the number. */
+:root { --frame: 1280px; --content: 1170px; }
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; color: #333333; background: #fff; font: 16px/1.6 "Open Sans", Helvetica, Arial, sans-serif; overflow-wrap: break-word; }
+/* P-580: production's two layers, and ours are the same two - html carries the texture, body IS the frame. Legacy says it with
+   `body.bg_tex` and a `.site_wrap` div inside; html + body is the same shape with no wrapper in the markup, so every
+   `body > header` rule below keeps meaning what it says.
+   Values read from the live prokat site on 01.11 (its head prints them inline) and from the prokat copy's own theme
+   settings (`theme.xml` of the supreme theme: site_bg=bg_tex, bg_tex=skulls.png, bg_color=#e4e4e4; the exact path is in
+   the card): the texture is `skulls.png`, 400x400, copied byte for byte into public/images/bg-skulls.png
+   (sha256 269a2417e6…) and served from here - nothing is read from the legacy copy at runtime. The shop's own theme has
+   the texture switched OFF: this is the prokat setting, not the shop's. */
+html { -webkit-text-size-adjust: 100%; background: #e4e4e4 url("/images/bg-skulls.png") repeat 0 0; }
+body { max-width: var(--frame); min-height: 100vh; margin: 0 auto; color: #333333; background: #fff; box-shadow: 0 -10px 15px 0 rgba(0, 0, 0, 0.15); font: 16px/1.6 "Open Sans", Helvetica, Arial, sans-serif; overflow-wrap: break-word; }
+/* Below the frame's own width the texture goes and the frame is rubber - production does exactly this (site.css:529-535),
+   because a pattern in a 20 px gutter reads as a defect, not as a decoration. */
+@media (max-width: 1280px) {
+    html { background-image: none; }
+}
 img, video, iframe, svg { max-width: 100%; }
 img { height: auto; }
 picture { display: block; }
@@ -41,12 +59,12 @@ h1 { margin: 24px 0 16px; font-size: 32px; font-weight: 700; }
 h2 { margin: 28px 0 14px; font-size: 26px; font-weight: 700; }
 h3 { margin: 0 0 8px; font-size: 20px; font-weight: 700; }
 p { margin: 0 0 12px; }
-main { display: block; max-width: 1140px; margin: 0 auto; padding: 0 16px 40px; }
+main { display: block; max-width: var(--content); margin: 0 auto; padding: 0 16px 40px; }
 table { border-collapse: collapse; }
 small { color: #555555; }
 
 /* ---- frame: header, menu, language switch, footer ---- */
-body > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; max-width: 1140px; margin: 0 auto; padding: 14px 16px; border-bottom: 1px solid #eeeeee; }
+body > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; max-width: var(--content); margin: 0 auto; padding: 14px 16px; border-bottom: 1px solid #eeeeee; }
 body > header > a:first-child { color: #222222; font-size: 22px; font-weight: 700; }
 /* P-473, owner 26.10: no line under the links of the header - every one of them is a control, and there the line said neither "this is a link"
    nor "you are here". It was tied to the header's navs on purpose, against a sweeping `a` - and P-557 (owner 29.10) made the sweeping rule
@@ -64,7 +82,7 @@ body > header nav[aria-label="account"] button:hover, body > header nav[aria-lab
 body > header nav[aria-label="language"] { display: flex; gap: 12px; margin-left: auto; }
 body > header nav[aria-label="language"] span { color: #222222; font-weight: 600; }
 body > footer { margin-top: 24px; border-top: 1px solid #eeeeee; background: #f7faf6; color: #555555; font-size: 14px; }
-body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
+body > footer p { max-width: var(--content); margin: 0 auto; padding: 18px 16px; }
 
 /* ---- lists of cards: products, home categories; and the section buttons (P-469) ----
    P-469: the three used to be ONE set of rules, so a section button could not look unlike a product tile. They are apart now, each in its
@@ -561,7 +579,7 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
    the live site. The ground now sits on the row of cells itself, and the page shows on either side of it. */
 /* P-558: the items are CELLS with a thin divider between them and the first one darker - a strip of tabs, as on the live site; a cell is the link's own
    padding, so the whole cell is the target. If the cells do not fit a row they wrap (decided, not left to chance: see P-558). */
-.catalogue-bar > ul { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; max-width: 1140px; margin: 0 auto; padding: 0 16px; background: #3f8237; list-style: none; }
+.catalogue-bar > ul { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; max-width: var(--content); margin: 0 auto; padding: 0 16px; background: #3f8237; list-style: none; }
 .catalogue-bar > ul > li { border-left: 1px solid #2f6a29; }
 .catalogue-bar > ul > li:first-child { border-left: 0; background: #2f6a29; }
 .catalogue-bar > ul > li > a, .catalogue-bar summary { display: block; padding: 10px; color: #ffffff; font-size: 15px; font-weight: 600; cursor: pointer; }
@@ -570,7 +588,7 @@ body > footer p { max-width: 1140px; margin: 0 auto; padding: 18px 16px; }
 .catalogue-bar__more { position: relative; }
 .catalogue-bar__more ul { position: absolute; z-index: 5; right: 0; min-width: 220px; max-width: calc(100vw - 32px); margin: 0; padding: 8px 14px; border: 1px solid #dedede; background: #fff; list-style: none; }
 .catalogue-bar__more li a { display: block; padding: 6px 0; }
-.frame { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 1140px; margin: 0 auto; }
+.frame { display: grid; grid-template-columns: minmax(0, 1fr); max-width: var(--content); margin: 0 auto; }
 .frame > main { margin: 0; max-width: none; }
 .side { padding: 0 16px 24px; }
 .side nav { margin: 20px 0 0; }
