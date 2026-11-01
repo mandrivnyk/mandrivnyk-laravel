@@ -113,6 +113,56 @@ class DailyReportTest extends TestCase
         $this->assertStringNotContainsString('ПРИЛАДУ НЕМАЄ', DailyReport::skeleton($data));
     }
 
+    /**
+     * P-587: the journal's UPPER edge. The export the container reads is a copy of a journal that lives outside
+     * it, and on 2026-11-01 that copy had been frozen since 10-29 - so the report said «прогони збірки 0» for a
+     * day with 33 runs in the real journal. A file written three days ago is not evidence about today.
+     */
+    public function test_an_export_older_than_the_day_asked_for_says_so_instead_of_printing_zero(): void
+    {
+        $runs = $this->runs([['2026-10-12T10:00:00', 'p', 'mariadb-test', 6, 1, 1, 0, 100, 0, 'ok']]);
+        touch($runs, strtotime('2026-10-29 08:49:00'));
+        clearstatcache();
+
+        $data = DailyReport::of('2026-11-01', $this->dir, $runs, $this->dates([]));
+        $text = DailyReport::skeleton($data);
+
+        $this->assertSame('stale', $data['runs']['state']);
+        $this->assertStringContainsString('журнал прогонів відстав', $text);
+        $this->assertStringContainsString('29.10.2026', $text, 'and names the day the copy really knows about');
+        $this->assertStringContainsString('це не нуль', $text);
+        $this->assertDoesNotMatchRegularExpression('~прогони збірки\s+0~u', $text, 'a stale copy must not read as a zero');
+    }
+
+    /**
+     * And the other half of the same rule: a copy written TODAY that holds no run of today is evidence - the day
+     * really was quiet, and that zero is a statement. Telling the two apart is what the file's own date does; the
+     * last row cannot, because a quiet day leaves no row either.
+     */
+    public function test_a_fresh_export_with_no_run_today_still_prints_a_true_zero(): void
+    {
+        $today = ShopTime::dateString();
+        $runs = $this->runs([['2026-10-12T10:00:00', 'p', 'mariadb-test', 6, 1, 1, 0, 100, 0, 'ok']]);
+        clearstatcache();
+
+        $data = DailyReport::of($today, $this->dir, $runs, $this->dates([]));
+
+        $this->assertSame(['known', 0], [$data['runs']['state'], $data['runs']['count']], 'the copy is of today: its silence is an answer');
+        $this->assertStringNotContainsString('відстав', DailyReport::skeleton($data));
+    }
+
+    /** The copy is refreshed by the runs themselves, so it cannot go stale by being forgotten (P-587). */
+    public function test_both_writers_of_the_journal_leave_the_copy_the_container_reads(): void
+    {
+        foreach (['tools/test-parallel.sh', 'tools/verify.sh'] as $script) {
+            $this->assertStringContainsString(
+                'storage/app/test-runs.tsv',
+                (string) file_get_contents(base_path($script)),
+                $script.': a journal nobody exports is a journal the screen cannot read',
+            );
+        }
+    }
+
     public function test_without_a_journal_at_all_the_report_says_it_cannot_see_one(): void
     {
         $data = DailyReport::of('2026-10-20', $this->dir, $this->dir.'/nothing-here.tsv', $this->dates([]));

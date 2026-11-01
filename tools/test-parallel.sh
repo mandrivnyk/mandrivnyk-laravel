@@ -79,10 +79,22 @@ cd "$(dirname "$0")/.."
 
 run_log="${TEST_RUN_LOG:-$HOME/.local/state/mandrivnyk/test-runs.log}"
 started=$SECONDS
+# P-587: the journal lives on the HOST and the container cannot see it, so every writer leaves a copy where the
+# container reads - storage/app/test-runs.tsv, the same «host writes, container reads» as task-dates.tsv and
+# backup-state.tsv. It is a copy, not a second format: the daily report parses these very columns.
+# Why here and not by hand: the hand-made copy of 2026-10-29 was three days stale by 01.11, and the daily report
+# then printed «прогони збірки 0» on a day with 33 runs (P-587). A copy that every run refreshes cannot rot.
+export_run_log() {
+  [ -f "$run_log" ] || return 0
+  mkdir -p storage/app 2>/dev/null || return 0
+  cp -- "$run_log" storage/app/test-runs.tsv 2>/dev/null || true
+}
+
 # note_run <processes> <tests> <assertions> <failed> <exit> <outcome> [failed test names]
 note_run() {
   mkdir -p "$(dirname "$run_log")" 2>/dev/null || return 0
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date +%Y-%m-%dT%H:%M:%S)" "$prefix" "${host:-?}" "$1" "$2" "$3" "$4" "$((SECONDS - started))" "$5" "$6" "${7:-}" >> "$run_log" 2>/dev/null || true
+  export_run_log
 }
 
 procs="${TEST_PROCESSES:-24}"

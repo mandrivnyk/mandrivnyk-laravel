@@ -16,7 +16,8 @@ use Carbon\CarbonImmutable;
  * commit is 2026-09-20. For the 21 days between them a «0 runs» would be a LIE: it would say «we ran no
  * tests then» where the truth is «nobody measured». So a day before the journal's first line prints a
  * NAMED ABSENCE, and a missing journal file prints a third thing again - that the instrument cannot see
- * the journal at all, which is not a statement about that day.
+ * the journal at all, which is not a statement about that day. P-587 closed the same hole at the other
+ * end: an export written three days ago says nothing about today either, and until then it said «0».
  */
 class DailyReport
 {
@@ -196,6 +197,25 @@ class DailyReport
             return ['state' => 'unknown', 'count' => 0, 'median' => null, 'failed' => 0, 'since' => null];
         }
 
+        /*
+         * P-587: the UPPER edge of the journal, which until this card did not exist.
+         *
+         * The lower one was named from the start (`since`): a day before the journal's first line prints a named
+         * absence, because «0 runs» there would be a lie about three weeks of work. The upper edge is the same lie
+         * from the other side, and on 2026-11-01 it was told: the export in storage/app had frozen on 10-29 (nobody
+         * copies it by hand twice), so the report printed «прогони збірки 0» for a day with 33 runs in the host's
+         * journal.
+         *
+         * What tells «the export is stale» from «today, and nobody has run anything yet» is NOT the last row - a
+         * quiet day has no row either - but WHEN THE FILE WAS WRITTEN. That is the same shape as the backup line's
+         * `checked` (P-559): a photograph is only about the moment it was taken.
+         */
+        $asOf = @filemtime($path);
+        if ($asOf !== false && ShopTime::dateOf(CarbonImmutable::createFromTimestamp($asOf)) < $date) {
+            return ['state' => 'stale', 'count' => 0, 'median' => null, 'failed' => 0, 'since' => null,
+                'as_of' => CarbonImmutable::createFromTimestamp($asOf)];
+        }
+
         $since = null;
         $seconds = [];
         $failed = 0;
@@ -253,6 +273,11 @@ class DailyReport
                 ."\n".'                     тож про тести цього дня ПРИЛАДУ НЕМАЄ — це не нуль',
             'unknown' => 'прогони збірки     — журнал прогонів недоступний цьому прогонові команди'
                 ."\n".'                     (експортуйте його у '.self::RUNS.'), тож число не друкується',
+            // P-587: the export is older than the day asked for, so it says nothing about it - and nothing is not nought.
+            'stale' => 'прогони збірки     — журнал прогонів відстав: копію для читання оновлено '
+                .ShopTime::format($runs['as_of']).','
+                ."\n".'                     тож про цей день вона не каже нічого — це не нуль'
+                ."\n".'                     (копію оновлює кожен прогін через tools/test-parallel.sh і tools/verify.sh)',
             default => mb_str_pad('прогони збірки', 19).str_pad((string) $runs['count'], 3, ' ', STR_PAD_LEFT)
                 .($runs['median'] === null ? '' : '   медіана '.$runs['median'].' с')
                 .($runs['failed'] > 0 ? '   невдалих '.$runs['failed'] : ''),

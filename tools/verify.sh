@@ -106,6 +106,9 @@ note_gate() {
   gate_noted=1
   mkdir -p "$(dirname "$gate_log")" 2>/dev/null || return 0
   printf '%s\t%s\tgate\t-\t-\t-\t%s\t%s\t%s\t%s\t%s\n' "$(date +%Y-%m-%dT%H:%M:%S)" "$prefix" "$3" "$((SECONDS - started))" "$2" "$1" "$4" >> "$gate_log" 2>/dev/null || true
+  # P-587: and the copy the container reads goes with it - see tools/test-parallel.sh for why it is not done by hand.
+  # The file is git-ignored (storage/app/*), so the `tree` step above does not see it and this cannot redden the gate.
+  [ -f "$gate_log" ] && mkdir -p storage/app 2>/dev/null && cp -- "$gate_log" storage/app/test-runs.tsv 2>/dev/null || true
 }
 on_exit() {
   local rc=$?
