@@ -18,6 +18,27 @@
 
     var SELECTOR = '[data-toc] h2';
 
+    /*
+     * P-585: a page may ask for a NESTED contents (`data-toc="nested"`), and then its h3 stand under the h2
+     * they follow. Only the page that asks gets it: the other two keep the flat list they had.
+     *
+     * And one exclusion, which the flat list needed too: headings that belong to a document the page merely
+     * PRINTS are not sections of the page. The daily reports carry their own «Зміряно» and «Що сталося», and
+     * with every day now open-able (P-585) that is 84 strays in a contents of a dozen real sections.
+     */
+    var NESTED_SELECTOR = '[data-toc] h2, [data-toc] h3';
+
+    var NOT_A_SECTION = '[data-daily-text]';
+
+    function headingsOf(root) {
+        var nested = root.getAttribute('data-toc') === 'nested';
+        var found = document.querySelectorAll(nested ? NESTED_SELECTOR : SELECTOR);
+
+        return Array.prototype.slice.call(found).filter(function (h) {
+            return !h.closest(NOT_A_SECTION);
+        });
+    }
+
     function slug(text, used) {
         var base = text.toLowerCase().replace(/[^\wа-яїієґё\s-]+/gi, '').trim().replace(/\s+/g, '-');
         if (!base) {
@@ -44,7 +65,7 @@
             old.remove();
         }
 
-        var headings = Array.prototype.slice.call(document.querySelectorAll(SELECTOR));
+        var headings = headingsOf(root);
         // one heading is a page, not a contents: the nav would say nothing the eye does not already see
         if (headings.length < 2) {
             return;
@@ -62,6 +83,7 @@
 
         var list = document.createElement('ol');
         list.className = 'adm-toc-list';
+        var top = null;   // the last h2's item: where an h3 goes
 
         headings.forEach(function (h) {
             var text = (h.textContent || '').replace(/\s+/g, ' ').trim();
@@ -77,7 +99,22 @@
             a.textContent = text;
             a.setAttribute('data-toc-link', h.id);
             li.appendChild(a);
+
+            // An h3 hangs under the h2 above it; one with no h2 above it stands on its own, which is honest -
+            // inventing a parent would say the page has a section it does not.
+            if (h.tagName === 'H3' && top) {
+                var sub = top.querySelector('.adm-toc-sub');
+                if (!sub) {
+                    sub = document.createElement('ol');
+                    sub.className = 'adm-toc-sub';
+                    top.appendChild(sub);
+                }
+                sub.appendChild(li);
+
+                return;
+            }
             list.appendChild(li);
+            top = li;
         });
 
         nav.appendChild(list);

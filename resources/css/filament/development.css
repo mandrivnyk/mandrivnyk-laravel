@@ -146,8 +146,27 @@
     color: var(--gray-500);
 }
 
-.dev-review-details[open] > .dev-toggle::after {
+.dev-review-details[open] > .dev-toggle::after,
+.dev-daily-all[open] > .dev-toggle::after,
+.dev-daily-day[open] > .dev-toggle::after {
     content: " \25B4";
+}
+
+/*
+ * P-585: the daily reports are an accordion of the same kind as the review cards above - one pattern on
+ * this screen, not two. The text of a day is indented under its date so a long report cannot be mistaken
+ * for the next day's heading.
+ */
+.dev-daily-all > .dev-toggle {
+    font-weight: 600;
+}
+
+.dev-daily-day {
+    margin: 0.25rem 0;
+}
+
+.dev-daily-text {
+    margin: 0.25rem 0 0.75rem 1.25rem;
 }
 
 .dev-toggle:focus-visible {

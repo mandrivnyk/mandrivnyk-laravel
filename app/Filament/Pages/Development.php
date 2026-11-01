@@ -24,6 +24,7 @@ use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
+use Tests\Feature\Admin\DevelopmentPageWeightTest;
 use UnitEnum;
 
 /**
@@ -348,10 +349,24 @@ class Development extends Page
     public function latestDailyReportHtml(): ?HtmlString
     {
         $latest = $this->dailyReports()[0] ?? null;
-        if ($latest === null) {
-            return null;
-        }
-        $text = (string) file_get_contents($latest['path']);
+
+        return $latest === null ? null : $this->dailyReportHtml($latest);
+    }
+
+    /**
+     * P-585: the text of ONE day, for the accordion that now holds every day and not only the newest.
+     *
+     * It reads the file on every draw, as the newest one always did (ADR 0030 §1: the screen reads and
+     * recomputes nothing), and the whole set is cheap: 42 reports were 38 882 bytes of markdown and
+     * 42 328 of html, about 1 KB a day (measured 2026-11-01). The page itself was 721 KB of a 1 MiB
+     * ceiling that {@see DevelopmentPageWeightTest} holds, so the whole corpus
+     * fits with room to spare - and grows by that kilobyte a day, which is the number to watch.
+     *
+     * @param  array{date: string, title: string, path: string}  $report
+     */
+    public function dailyReportHtml(array $report): HtmlString
+    {
+        $text = (string) file_get_contents($report['path']);
 
         return new HtmlString(Str::markdown($text, ['html_input' => 'escape', 'allow_unsafe_links' => false]));
     }

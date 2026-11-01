@@ -16,7 +16,10 @@
     $fmt = fn ($d) => $d?->format('d.m.Y');
 @endphp
 
-<x-filament-panels::page data-toc>
+{{-- P-585: `nested` - this page has subheadings that belong under their section («Усі картки» holds the
+     milestones), and the contents must show that instead of standing them side by side. The other two pages
+     with a contents keep the flat list they had. --}}
+<x-filament-panels::page data-toc="nested">
     @if ($catalogue->directoryMissing)
         <div class="dev-notice dev-notice-warn">
             Каталог карток <code>docs/tasks</code> не знайдено ({{ $catalogue->dir }}). Це не означає, що карток нуль: екран просто не має звідки їх прочитати.
@@ -487,8 +490,14 @@
 
             {{-- P-510: the daily reports. The screen READS them and recomputes nothing (ADR 0030 §1): the
                  numbers in a report describe THAT day, are frozen in its file, and the date is their
-                 signature (§3). Only the newest day is shown whole - thirty-five days of text would make
-                 this screen unusable - and the rest are a list of dates. --}}
+                 signature (§3).
+                 P-585: every day opens where it stands, not only the newest - the same native details/summary
+                 the review cards use (:194, P-180): no script, it opens from the keyboard and says its own
+                 state to assistive technology. The whole list folds the same way, and every day starts CLOSED
+                 (owner, 01.11): the screen opens as a list of dates, and text appears where it is asked for.
+                 The text of a report is excluded from the page's contents (data-daily-text): a report's own
+                 «Зміряно» is a heading of THAT day, not a section of this page - 42 reports would otherwise
+                 put 84 strays into the contents. --}}
             <section class="dev-standing-suite" data-daily-reports>
                 <h2 class="dev-title">Денні звіти</h2>
                 @php $reports = $this->dailyReports(); @endphp
@@ -498,15 +507,28 @@
                     <p class="dev-muted">
                         Усього днів: <strong data-daily-count>{{ count($reports) }}</strong>. Числа кожного звіту
                         зміряні <em>того</em> дня і більше не перераховуються — їхній підпис і є дата дня.
-                        Нижче розгорнуто останній; решта переліком.
+                        Кожен день розкривається на місці; за замовчуванням усі закриті.
                     </p>
-                    <h3 class="dev-title dev-title-sub" data-daily-latest-date>{{ $reports[0]['title'] }}</h3>
-                    <div class="dev-text" data-daily-latest>{!! $this->latestDailyReportHtml() !!}</div>
-                    <ul class="dev-list" data-daily-list>
-                        @foreach (array_slice($reports, 1) as $report)
-                            <li data-daily-day="{{ $report['date'] }}">{{ $report['title'] }}</li>
-                        @endforeach
-                    </ul>
+                    <details class="dev-daily-all" data-daily-all open>
+                        <summary class="dev-toggle" data-daily-all-toggle>Перелік днів <span class="dev-muted">{{ count($reports) }}</span></summary>
+                        <ul class="dev-list" data-daily-list>
+                            @foreach ($reports as $report)
+                                @php $isLatest = $loop->first; @endphp
+                                <li data-daily-day="{{ $report['date'] }}">
+                                    {{-- Closed by default, every one of them (owner, 01.11): the screen opens as a LIST of days,
+                                         and a day is read because someone asked for it. The newest is no exception - it is the
+                                         first line, which is where the eye goes anyway. --}}
+                                    <details class="dev-daily-day" data-daily-details>
+                                        {{-- A ternary, not an inline @if: Blade does not see a directive whose @ follows a letter
+                                             (`...-date@endif`), so the @if would never close - and the attribute has to end right
+                                             at the `>` for the guard that reads `data-daily-latest-date>`. --}}
+                                        <summary class="dev-toggle" {{ $isLatest ? 'data-daily-latest-date' : '' }}>{{ $report['title'] }}</summary>
+                                        <div class="dev-text dev-daily-text" data-daily-text {{ $isLatest ? 'data-daily-latest' : '' }}>{!! $this->dailyReportHtml($report) !!}</div>
+                                    </details>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </details>
                 @endif
             </section>
 
@@ -533,9 +555,12 @@
             {{-- P-181: the heading is a button, not an Alpine or details state: the open set lives in the address, so the server draws it. A folded section keeps its heading and its count. --}}
             @foreach ($groups as $milestone => $cards)
                 @php $isOpen = $this->sectionIsOpen($milestone); @endphp
-                <h2 class="dev-title dev-section-title" data-section="{{ D::sectionKey($milestone) }}">
+                {{-- P-585: a milestone is a SUBheading of «Усі картки», so the contents nest it there instead of
+                     standing it beside the section it belongs to. The classes and the fold of P-181 are untouched:
+                     only the level of the heading changed. --}}
+                <h3 class="dev-title dev-title-sub dev-section-title" data-section="{{ D::sectionKey($milestone) }}">
                     <button type="button" class="dev-fold" wire:click="toggleSection('{{ D::sectionKey($milestone) }}')" aria-expanded="{{ $isOpen ? 'true' : 'false' }}" data-section-toggle @disabled($this->filtering())>{{ $milestone === '' ? 'без віхи' : $milestone }} <span class="dev-muted">{{ count($cards) }}</span></button>
-                </h2>
+                </h3>
                 @if ($isOpen)
                 <table class="adm-rows dev-table" data-section-rows="{{ D::sectionKey($milestone) }}">
                     <thead><tr><th>Картка</th><th>Ярлик</th><th>Вид</th><th>Статус</th><th>Виконавець</th><th>Закрито</th><th>Тривалість <span class="dev-muted">(самозвіт)</span></th><th>Тести <span class="dev-muted">(зміряно)</span></th></tr></thead>

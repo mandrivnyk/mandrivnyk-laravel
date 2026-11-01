@@ -92,6 +92,30 @@
     color: var(--gray-600);
 }
 
+/*
+ * P-585: a subheading stands UNDER its section - indented, smaller, and without a number of its own.
+ * The number belongs to the section; a second counter beside it would read as a second list, and the
+ * top list must keep counting 1, 2, 3 through the sections it names (hence counter-increment: none).
+ */
+.adm-toc-sub {
+    margin: 0.125rem 0 0.375rem 1.5rem;
+    padding: 0;
+    list-style: none;
+}
+
+.adm-toc-sub li {
+    counter-increment: none;
+}
+
+.adm-toc-sub a {
+    padding-left: 0.375rem;
+    font-size: 0.75rem;
+}
+
+.adm-toc-sub a::before {
+    content: none;
+}
+
 .adm-toc-list a:hover,
 .adm-toc-list a:focus-visible {
     background: var(--gray-100);

@@ -283,7 +283,10 @@ MD);
         $doc = new \DOMDocument;
         @$doc->loadHTML('<?xml encoding="utf-8"?><body>'.$this->standing($html).'</body>');
         $xpath = new \DOMXPath($doc);
-        foreach (iterator_to_array($xpath->query('//*[@data-card-text]')) as $node) {
+        // A card's label is quoted text, not the screen's own word - and since P-585 so is the text of a daily
+        // report: every day is now on the page, and a report may well say «63 %» about the week it describes.
+        // The guard is about what the SCREEN says of its own accord, so both are dropped before it reads.
+        foreach (iterator_to_array($xpath->query('//*[@data-card-text] | //*[@data-daily-text]')) as $node) {
             $node->parentNode?->removeChild($node);
         }
 
@@ -358,7 +361,9 @@ MD);
 
     public function test_no_speed_is_shown(): void
     {
-        $text = mb_strtolower($this->text($this->standing($this->html())));
+        // The screen's OWN words, as in the guards above: a daily report may well write «за тиждень» about the
+        // week it describes, and a card's label is quoted too - neither is this screen claiming a speed.
+        $text = mb_strtolower($this->ownText($this->html()));
 
         foreach (['за тиждень', 'на тиждень', 'швидкість', 'карток/тиж'] as $needle) {
             $this->assertStringNotContainsString($needle, $text);

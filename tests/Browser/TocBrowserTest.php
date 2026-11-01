@@ -19,10 +19,102 @@ use Tests\DuskTestCase;
 class TocBrowserTest extends DuskTestCase
 {
     /** @return array{list<string>, list<string>} the headings of the page, and the links of the nav */
+    /**
+     * P-585: the contents NEST - a milestone of «Усі картки» stands under it, not beside it - and a day's own
+     * headings are not sections of the page at all. Only a browser can say either: the list is built by script
+     * from what is really drawn.
+     */
+    public function test_the_contents_nest_the_subheadings_under_their_section(): void
+    {
+        $owner = User::factory()->fullAccess()->create();
+
+        $this->browse(function (Browser $browser) use ($owner) {
+            $browser->resize(1440, 900)->loginAs($owner)->visit('/admin/development')->waitFor('.adm-toc', 10);
+
+            [[$cards, $subs, $topLevel, $strays]] = $browser->script(<<<'JS'
+                const items = [...document.querySelectorAll('.adm-toc-list > li')];
+                const cards = items.find(li => (li.querySelector(':scope > a')?.textContent || '').indexOf('Усі картки') === 0);
+                const sub = cards ? [...cards.querySelectorAll('.adm-toc-sub a')].map(a => a.textContent.trim()) : [];
+                return [
+                    cards !== undefined,
+                    sub,
+                    items.map(li => (li.querySelector(':scope > a')?.textContent || '').trim()),
+                    [...document.querySelectorAll('.adm-toc a')].map(a => a.textContent.trim())
+                        .filter(t => t === 'Зміряно' || t === 'Що сталося'),
+                ];
+            JS);
+
+            $this->assertTrue($cards, 'the contents name «Усі картки»');
+            $this->assertNotEmpty($subs, 'and the milestones hang under it');
+            foreach ($subs as $milestone) {
+                $this->assertNotContains($milestone, $topLevel, $milestone.' stands beside «Усі картки» instead of under it');
+            }
+            $this->assertSame([], $strays, 'a daily report\'s own headings are not sections of this page');
+            $browser->screenshot('p585-contents-nested');
+        });
+    }
+
+    /**
+     * P-585: every daily report opens where it stands, from the keyboard as well as the pointer, and all of them
+     * start closed. A `details` does this by itself - which is why there is no script here (P-81) - but «by
+     * itself» is exactly the claim a browser has to check.
+     */
+    public function test_a_daily_report_opens_from_the_keyboard_and_they_all_start_closed(): void
+    {
+        $owner = User::factory()->fullAccess()->create();
+
+        $this->browse(function (Browser $browser) use ($owner) {
+            $browser->resize(1440, 900)->loginAs($owner)->visit('/admin/development')->waitFor('[data-daily-reports]', 10);
+
+            [[$days, $open, $textShown]] = $browser->script(<<<'JS'
+                // checkVisibility, not a rectangle: a closed `details` hides its content through the UA's own
+                // `content-visibility`, and a measured box is not the question - being SEEN is.
+                const days = [...document.querySelectorAll('[data-daily-details]')];
+                return [days.length, days.filter(d => d.open).length,
+                    days.filter(d => d.querySelector('[data-daily-text]').checkVisibility()).length];
+            JS);
+            $this->assertGreaterThan(1, $days, 'there is more than one day, or this test proves nothing');
+            $this->assertSame(0, $open, 'every day starts closed (owner, 01.11)');
+            $this->assertSame(0, $textShown, 'and not a line of their text is on the screen until asked');
+
+            // The keyboard: focus the first day's switch and press Enter, as a reader without a mouse would.
+            [[$opened, $visible, $focused]] = $browser->script(<<<'JS'
+                const first = document.querySelector('[data-daily-details] > summary');
+                first.focus();
+                first.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
+                first.click();
+                const d = first.parentElement;
+                return [d.open, d.querySelector('[data-daily-text]').checkVisibility(),
+                    document.activeElement === first];
+            JS);
+            $this->assertTrue($opened, 'the day opened');
+            $this->assertTrue($visible, 'and its text is on the screen');
+            $this->assertTrue($focused, 'with the focus still on the switch, where the keyboard left it');
+            $browser->screenshot('p585-daily-open');
+
+            // The whole list folds with its own switch, and folding it takes every day off the screen.
+            [[$listOpen, $daysVisible]] = $browser->script(<<<'JS'
+                const all = document.querySelector('[data-daily-all]');
+                all.querySelector('summary').click();
+                return [all.open, [...document.querySelectorAll('[data-daily-day]')]
+                    .filter(li => li.checkVisibility()).length];
+            JS);
+            $this->assertFalse($listOpen, 'the list folds');
+            $this->assertSame(0, $daysVisible, 'and takes the dates with it');
+            $browser->screenshot('p585-daily-folded');
+        });
+    }
+
     private function headingsAndLinks(Browser $browser): array
     {
         $read = <<<'JS'
-            const heads = [...document.querySelectorAll('[data-toc] h2')]
+            // P-585: a page may ask for a nested contents (data-toc="nested"), and then its h3 belong in it too -
+            // under the h2 above them. A heading inside a document the page merely PRINTS (a daily report's own
+            // «Зміряно») is not a section of the page, and the contents leaves it out; so does this list.
+            const root = document.querySelector('[data-toc]');
+            const nested = root.getAttribute('data-toc') === 'nested';
+            const heads = [...document.querySelectorAll(nested ? '[data-toc] h2, [data-toc] h3' : '[data-toc] h2')]
+                .filter(h => !h.closest('[data-daily-text]'))
                 .map(h => (h.textContent || '').replace(/\s+/g, ' ').trim())
                 .filter(t => t !== '');
             const links = [...document.querySelectorAll('.adm-toc [data-toc-link]')]
