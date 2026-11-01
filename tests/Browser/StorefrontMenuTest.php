@@ -66,17 +66,19 @@ class StorefrontMenuTest extends DuskTestCase
     }
 
     /**
-     * P-576 (owner's two findings of 31.10, his recommendations taken on 01.11 under «роби без мене»):
+     * P-581 (01.11), which took over P-576's half of this: the bar wears production's colours, and «where you stand» is
+     * said by the SAME green, darker - not by a line (P-557 took those off the site), not by the pale patch P-576 put
+     * here for one night, and with no yellow in any state.
      *
-     *  (a) the cell the visitor stands in carries NO line - P-557 took the lines off the whole site, and this was the
-     *      one exception left standing - and is still told apart, by a ground and the weight;
-     *  (b) the green strip is as wide as the CONTENT, not as the window: it used to sit on .catalogue-bar, which is
-     *      the whole screen wide, while the cells inside stood in the frame's 1140 px.
+     * The numbers are production's own, from the scheme the live site serves (`themes/green1/theme.css`,
+     * `.h_menu2.menu_color`): the strip is a gradient #48943f -> #36702f over a #3f8237 fallback, hover is a white veil
+     * of .08 and the active cell a black veil of .2 (site.css:1667, :1739). The owner measured the active cell from a
+     * render as #3a7632 -> #2b5a26; that pair is exactly .8 of the gradient, so this asserts the veil itself.
      *
-     * Both are what only a browser can answer: the first needs the computed style of a real link, the second the real
-     * geometry at a width where 1140 px is narrower than the window.
+     * Only a browser can answer it: these are computed styles of real links in real states, and the strip's geometry at
+     * a width where the frame (1280, P-580) is narrower than the window.
      */
-    public function test_the_cell_you_stand_in_has_no_line_and_the_green_is_as_wide_as_the_content(): void
+    public function test_the_bar_wears_productions_greens_and_the_cell_you_stand_in_is_the_darker_one(): void
     {
         $this->menuFixture();
 
@@ -86,38 +88,61 @@ class StorefrontMenuTest extends DuskTestCase
                 $browser->visit($this->base().'/category/mn-tents/')
                     ->assertVisible('.catalogue-bar a[aria-current="page"]');
 
-                [[$line, $weight, $ground, $barGround, $strip, $frame, $viewport]] = $browser->script(<<<'JS'
+                [[$line, $active, $activeText, $bar, $gradient, $green, $cells, $body]] = $browser->script(<<<'JS'
                     const a = document.querySelector('.catalogue-bar a[aria-current="page"]');
                     const style = getComputedStyle(a);
-                    const strip = document.querySelector('.catalogue-bar > ul').getBoundingClientRect();
-                    const frame = document.querySelector('.frame').getBoundingClientRect();
-                    return [style.textDecorationLine, style.fontWeight, style.backgroundColor,
-                        getComputedStyle(document.querySelector('.catalogue-bar')).backgroundColor,
-                        strip.width, frame.width, window.innerWidth];
+                    const bar = getComputedStyle(document.querySelector('.catalogue-bar'));
+                    return [style.textDecorationLine, style.backgroundColor, style.color,
+                        bar.backgroundColor, bar.backgroundImage,
+                        // the green is the BAR's; the cells stand in the narrower row inside it
+                        Math.round(document.querySelector('.catalogue-bar').getBoundingClientRect().width),
+                        Math.round(document.querySelector('.catalogue-bar > ul').getBoundingClientRect().width),
+                        Math.round(document.body.getBoundingClientRect().width)];
                 JS);
 
-                $this->assertSame('none', $line, "the active cell carries no line at {$width} px (P-557's aim, now without an exception)");
-                $this->assertSame('700', $weight, 'and is still told apart - by the weight');
-                $this->assertSame('rgb(234, 243, 232)', $ground, 'and by a ground, the side catalogue\'s own');
+                $this->assertSame('none', $line, "the active cell carries no line at {$width} px");
+                $this->assertSame('rgba(0, 0, 0, 0.2)', $active, 'it is the same green, darker: production\'s own veil');
+                $this->assertSame('rgb(255, 255, 255)', $activeText, 'and its text stays white');
 
-                $this->assertSame('rgba(0, 0, 0, 0)', $barGround, 'the bar itself has no green: it would be as wide as the window');
-                $this->assertLessThanOrEqual($frame + 0.5, $strip, "the green runs past the content at {$width} px: {$strip} against {$frame}");
-                $this->assertLessThan($viewport, $strip, 'and it is narrower than the window, which is the whole point');
-                $browser->screenshot("p576-bar-{$width}");
+                $this->assertSame('rgb(63, 130, 55)', $bar, 'the strip keeps #3f8237 as the fallback under the gradient');
+                $this->assertStringContainsString('linear-gradient', $gradient, 'and carries the gradient itself, not a flat fill');
+                $this->assertStringContainsString('rgb(72, 148, 63)', $gradient, 'top #48943f');
+                $this->assertStringContainsString('rgb(54, 112, 47)', $gradient, 'bottom #36702f');
+
+                // P-581 undid P-576's narrowing: the green is the whole strip, as wide as the frame (P-580); the CELLS
+                // sit in the content width inside it, which is what production does too.
+                $this->assertSame($body, $green, "the green spans the frame at {$width} px");
+                $this->assertSame(1170, $cells, 'and the cells stand in production\'s content width inside it');
+
+                // Not one yellow anywhere in the bar, at rest, on hover or on focus.
+                $yellow = $browser->script(<<<'JS'
+                    const seen = [];
+                    for (const a of document.querySelectorAll('.catalogue-bar a, .catalogue-bar summary')) {
+                        const s = getComputedStyle(a);
+                        seen.push(s.color, s.backgroundColor, s.outlineColor);
+                    }
+                    return seen.filter(v => /236, 100|221, 47|200, 8/.test(v));
+                JS)[0];
+                $this->assertSame([], $yellow, 'a yellow is left in the bar: '.json_encode($yellow));
+                $browser->screenshot("p581-bar-{$width}");
             }
 
-            // The phone branch is a different bar (one row, the rest behind the dots): the ground and the mark hold there too.
+            // The phone branch is a different bar (one row, the rest behind the dots): production drops the gradient
+            // there and keeps the flat colour, and the active cell is still the darker one.
             $this->viewport($browser, 375, 812);
             $browser->visit($this->base().'/category/mn-tents/');
-            [[$line, $ground, $pageWidth, $viewport]] = $browser->script(<<<'JS'
+            [[$line, $active, $gradient, $pageWidth, $viewport]] = $browser->script(<<<'JS'
                 const a = document.querySelector('.catalogue-bar a[aria-current="page"]');
-                const style = a === null ? {textDecorationLine: 'none', backgroundColor: 'none'} : getComputedStyle(a);
-                return [style.textDecorationLine, style.backgroundColor, document.documentElement.scrollWidth, window.innerWidth];
+                const style = getComputedStyle(a);
+                return [style.textDecorationLine, style.backgroundColor,
+                    getComputedStyle(document.querySelector('.catalogue-bar')).backgroundImage,
+                    document.documentElement.scrollWidth, window.innerWidth];
             JS);
             $this->assertSame('none', $line, 'no line on a phone either');
-            $this->assertSame('rgb(234, 243, 232)', $ground, 'the first cell of the phone row is the active one here');
+            $this->assertSame('rgba(0, 0, 0, 0.2)', $active, 'the same darker green marks the row you stand on');
+            $this->assertSame('none', $gradient, 'and the gradient is dropped, as production drops it under 767 px');
             $this->assertLessThanOrEqual($viewport, $pageWidth, "the phone bar pushed the page sideways: {$pageWidth} px in {$viewport}");
-            $browser->screenshot('p576-bar-375');
+            $browser->screenshot('p581-bar-375');
         });
     }
 

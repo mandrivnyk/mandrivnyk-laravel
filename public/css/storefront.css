@@ -574,17 +574,29 @@ body > footer p { max-width: var(--content); margin: 0 auto; padding: 18px 16px;
 .cabinet__empty { color: #555555; }
 
 /* ---- P-451: the way round the shop - the bar under the header, the catalogue and the blog beside the content ---- */
-/* P-576 (01.11): the green is the STRIP's, not the window's. It used to sit on .catalogue-bar, which is as wide as the
-   screen, while the cells inside it stood in the frame's 1140 px - so on a wide screen the band ran far past the bar of
-   the live site. The ground now sits on the row of cells itself, and the page shows on either side of it. */
+/* P-581: the bar's colours are production's own, copied from the theme the live site really serves - the `green1` scheme
+   with `color_scheme_type: not_flat` (`themes/green1/theme.css`, rule `.h_menu2.menu_color`): the flat #3f8237 we had is
+   that rule's own `background-color`, i.e. the fallback under the gradient, which is why the hue was right and the glass
+   missing. The green belongs to the WHOLE strip, as wide as the frame (P-580), which is also what production does: its
+   bar sits inside `.site_wrap` and its cells inside a narrower container. This undoes P-576's narrowing on purpose. */
+.catalogue-bar { background: #3f8237 linear-gradient(to bottom, #48943f 0%, #36702f 100%); background-repeat: repeat-x; }
 /* P-558: the items are CELLS with a thin divider between them and the first one darker - a strip of tabs, as on the live site; a cell is the link's own
    padding, so the whole cell is the target. If the cells do not fit a row they wrap (decided, not left to chance: see P-558). */
-.catalogue-bar > ul { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; max-width: var(--content); margin: 0 auto; padding: 0 16px; background: #3f8237; list-style: none; }
+.catalogue-bar > ul { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; max-width: var(--content); margin: 0 auto; padding: 0 16px; list-style: none; }
 .catalogue-bar > ul > li { border-left: 1px solid #2f6a29; }
-.catalogue-bar > ul > li:first-child { border-left: 0; background: #2f6a29; }
+/* P-558's darker first cell, said as a VEIL rather than a flat #2f6a29: a flat cell against gradient neighbours shows a
+   seam, and the veil keeps the glass. It also stacks with the active veil below, so an active first cell is darker than
+   a resting first cell - which a flat colour could not say. */
+.catalogue-bar > ul > li:first-child { border-left: 0; background: rgba(0, 0, 0, 0.12); }
 .catalogue-bar > ul > li > a, .catalogue-bar summary { display: block; padding: 10px; color: #ffffff; font-size: 15px; font-weight: 600; cursor: pointer; }
-.catalogue-bar > ul > li > a:hover, .catalogue-bar summary:hover { color: #ffec64; }
-.catalogue-bar > ul > li > a:focus-visible, .catalogue-bar summary:focus-visible { outline-color: #ffec64; }
+/* Production's own hover and active, and they are VEILS, not colours: `.no-touch .h_menu2 .menu > li:hover > .link a`
+   is rgba(255,255,255,.08) and `.h_menu2 .menu > li.active > .link a` is rgba(0,0,0,.2) (site.css:1667, :1739). The
+   owner measured the active cell as #3a7632 -> #2b5a26 from a render; that pair IS .8 of the gradient above, so the veil
+   reproduces his numbers exactly and keeps doing so if the gradient is ever retuned. No yellow in any state: the yellow
+   #ffec64 hover was ours, never production's. */
+.catalogue-bar > ul > li > a:hover, .catalogue-bar summary:hover { background: rgba(255, 255, 255, 0.08); }
+/* White, because the sheet's own focus ring (#253345) on dark green is 1.3:1 - and because yellow is out. */
+.catalogue-bar > ul > li > a:focus-visible, .catalogue-bar summary:focus-visible { outline-color: #ffffff; }
 .catalogue-bar__more { position: relative; }
 .catalogue-bar__more ul { position: absolute; z-index: 5; right: 0; min-width: 220px; max-width: calc(100vw - 32px); margin: 0; padding: 8px 14px; border: 1px solid #dedede; background: #fff; list-style: none; }
 .catalogue-bar__more li a { display: block; padding: 6px 0; }
@@ -607,13 +619,10 @@ body > footer p { max-width: var(--content); margin: 0 auto; padding: 18px 16px;
    alike: only the sections had none, the others fell back to the browser's underline). P-473: and none on hover or on focus either - the line said nothing there; the hover answers in colour (a:hover) and the keyboard focus in the ring (a:focus-visible, 2px). */
 /* Where the visitor stands: not by colour alone - a bar at the edge, a pale ground and the heavier weight. */
 .side__catalogue a[aria-current="page"] { display: block; flex: 1 1 auto; padding: 2px 8px; border-left: 3px solid #3f8237; background: #eaf3e8; font-weight: 700; }
-/* P-576 (01.11): where the visitor stands is NOT a line. P-557 took the lines off the whole site and left this one
-   standing as a «state», which made the aim of that card say one thing and the sheet do another (the illness of P-571).
-   The mark is now the side catalogue's own - a pale ground and the heavier weight - which is also how a strip of tabs
-   says «this one is open». The colour of the text goes with the ground: white on pale, and the yellow of :hover on
-   pale, could not be read. */
-.catalogue-bar a[aria-current="page"] { background: #eaf3e8; color: #222222; font-weight: 700; }
-.catalogue-bar > ul > li > a[aria-current="page"]:hover, .catalogue-bar__more li a[aria-current="page"]:hover { color: #222222; }
+/* P-581: where the visitor stands is the SAME green, darker - production's `rgba(0,0,0,.2)` over the gradient. Not a
+   line (P-557 took those off the whole site; P-576 removed the bar's last one), and not the pale patch P-576 put here
+   instead: that was a light blot on a dark strip, and the live bar has nothing of the kind. The text stays white. */
+.catalogue-bar a[aria-current="page"] { background: rgba(0, 0, 0, 0.2); }
 .catalogue-bar__more--phone-only { display: none; }
 .side__catalogue > ul { margin-bottom: 0; }
 .side__apart { margin-top: 8px; padding-top: 8px; border-top: 1px solid #eeeeee; }
@@ -623,7 +632,9 @@ body > footer p { max-width: var(--content); margin: 0 auto; padding: 18px 16px;
    product below the first screen. As on production's own bar, what fits stays (the first root, cut with an ellipsis if it must) and the rest is behind the
    dots; the dots open the other roots as a list under the row, and every root stays reachable. No script: the open state of the details is read with :has. */
 @media (max-width: 700px) {
-    .catalogue-bar { position: relative; font-size: 15px; line-height: 1.4; }
+    /* Production drops the gradient on a phone too (`@media (max-width: 767px) { .h_menu2 { background-image: none } }`,
+       site.css:1671-1675): the strip is one row there and the glass reads as a smear. The flat colour stays. */
+    .catalogue-bar { position: relative; background-image: none; font-size: 15px; line-height: 1.4; }
     .catalogue-bar > ul > li > a, .catalogue-bar summary { padding: 8px 0; }
     .catalogue-bar > ul > li, .catalogue-bar > ul > li:first-child { border-left: 0; background: none; }
     .catalogue-bar > ul { display: block; margin: 0; padding: 0 64px 0 16px; }
@@ -636,10 +647,7 @@ body > footer p { max-width: var(--content); margin: 0 auto; padding: 18px 16px;
     .catalogue-bar__more summary { position: absolute; top: 0; right: 8px; width: 48px; text-align: center; }
     .catalogue-bar__more ul { position: static; min-width: 0; max-width: none; padding: 0; border: 0; background: none; }
     .catalogue-bar__more li a { padding: 8px 0; color: #ffffff; font-weight: 600; }
-    .catalogue-bar__more li a:hover { color: #ffec64; }
-    /* The row above gives every link of the list white text; the one the visitor stands on keeps its own, or it would
-       be white on the pale ground (P-576). */
-    .catalogue-bar__more li a[aria-current="page"] { color: #222222; }
+    .catalogue-bar__more li a:hover { background: rgba(255, 255, 255, 0.08); }
 }
 @media (min-width: 900px) {
     .frame { grid-template-columns: 250px minmax(0, 1fr); grid-template-areas: "side main"; }
@@ -651,12 +659,16 @@ body > footer p { max-width: var(--content); margin: 0 auto; padding: 18px 16px;
    THE PALETTE - every use of a colour that came from production's theme, by name. Measured 2026-10-24 on production's
    css (supreme: site.css, critical-src.css, themes/green1/theme-flat.css); the choice of the shades is the owner's, where each goes is ours.
    Contrast against what each is drawn on is in the head of this file's list; white on #3f8237 is 4.71, #2e7d32 on white 5.13.
-   GREEN #3f8237  (theme green1: the bar, the buttons)      -> the bar under the header (.catalogue-bar), the buttons (below)
+   GREEN #3f8237  (theme green1: the bar, the buttons)      -> the buttons (below), and the bar's own fallback under its
+                                                              gradient #48943f -> #36702f (P-581 took the gradient and
+                                                              production's two veils: hover rgba(255,255,255,.08),
+                                                              active rgba(0,0,0,.2))
    GREEN #2e7d32  (site.css .faq-highlight; 5.13 on white)   -> every link, instead of the blue #245f9f; production's links are #3f8237 (4.71 on white) but
                                                               that falls under 4.5 on our pale panels (#eaf3e8), so the darker of the two greens takes links
    GREEN #265f2c  (ours, kept)                               -> table heads, the "+" of the questions, the hover of a link
    YELLOW #f5dd2f -> #ffec64 (site.css .side_menu_wrap .title: the gradient of the title "Katalog") -> the title of the catalogue beside the content (.side__catalogue > .side__title)
-   YELLOW #ffec64 (site.css .slick-arrow)                    -> the arrows of the picture viewer (.gallery-lightbox__prev/next), the hover of the bar, and, from before, the current page and the price-table button
+   YELLOW #ffec64 (site.css .slick-arrow)                    -> the arrows of the picture viewer (.gallery-lightbox__prev/next), the current page and the price-table button.
+                                                              NOT the bar any more: P-581 took every yellow out of it, in every state - production has none there.
    YELLOW #f0c808 (critical-src.css, stars and the slider handle) -> the edge under the yellow title only; production uses it for stars, we have none
    NOT TAKEN: #1d9622 (production's badges, 3.86 on white - under 4.5 for text) and #288418 (the tick on its checkout result - we have another page). */
 .brand-mark { display: block; width: auto; height: 72px; }

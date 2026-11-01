@@ -29,9 +29,9 @@ class BrandMarkAndIconsTest extends DuskTestCase
             const logo = document.querySelector('body > header > a:first-child > img.brand-mark');
             const icon = document.querySelector('link[rel="icon"]');
             const icons = Array.from(document.querySelectorAll('body > header nav[aria-label="menu"] a[href$="/cart/"], body > header nav[aria-label="account"] a')).map(a => { const p = getComputedStyle(a, '::before'); return Object.assign(box(a), {words: a.textContent.trim(), pseudoW: p.width, pseudoH: p.height, mask: p.webkitMaskImage || p.maskImage, colour: p.backgroundColor, linkColour: getComputedStyle(a).color}); });
-            // P-576: the green sits on the STRIP of cells, not on .catalogue-bar - the bar is the window's width, and the
-            // live site's band is as wide as the content. The colour is read where it now lives.
-            const bar = document.querySelector('.catalogue-bar > ul');
+            // P-581: the green is the bar's own again (P-576 had moved it to the strip of cells for one night, and
+            // P-580 gave the page a 1280 frame, so «the window's width» is no longer what .catalogue-bar means).
+            const bar = document.querySelector('.catalogue-bar');
             const title = document.querySelector('.side__catalogue > .side__title');
             return {
                 logo: Object.assign(box(logo), {src: logo.getAttribute('src'), alt: logo.alt, href: logo.parentElement.getAttribute('href')}),
@@ -104,7 +104,7 @@ class BrandMarkAndIconsTest extends DuskTestCase
             $this->viewport($browser, 1280, 900);
             $browser->visit(self::ORIGIN.'/category/brand/');
             $seen = $this->seen($browser);
-            $this->assertSame('rgb(63, 130, 55)', $seen['bar'], 'the strip of cells is production\'s green #3f8237 (P-576 moved the ground there; the palette is unchanged)');
+            $this->assertSame('rgb(63, 130, 55)', $seen['bar'], 'the bar keeps production\'s #3f8237 as the fallback under its gradient (P-581)');
             $this->assertStringContainsString('rgb(245, 221, 47)', (string) $seen['title'], 'the title of the catalogue is production\'s yellow gradient #f5dd2f to #ffec64');
             $this->assertStringContainsString('rgb(255, 236, 100)', (string) $seen['title']);
             $this->assertSame('rgb(46, 125, 50)', $seen['link'], 'links are #2e7d32');
