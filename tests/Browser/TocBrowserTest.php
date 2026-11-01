@@ -105,6 +105,60 @@ class TocBrowserTest extends DuskTestCase
         });
     }
 
+    /**
+     * P-586: the dynamics chart. A browser is the only place to ask whether a drawing is DRAWN - that the lines
+     * have length and the colours change with the theme - and whether the same numbers can be reached without a
+     * mouse, which is why the chart carries a table and not only a picture.
+     */
+    public function test_the_chart_is_drawn_reads_in_the_dark_theme_and_its_table_opens_from_the_keyboard(): void
+    {
+        $owner = User::factory()->fullAccess()->create();
+
+        $this->browse(function (Browser $browser) use ($owner) {
+            $browser->resize(1440, 900)->loginAs($owner)->visit('/admin/development')->waitFor('[data-daily-chart]', 10)
+                ->scrollIntoView('[data-daily-chart]');
+
+            [[$wide, $tall, $lines, $legend, $light]] = $browser->script(<<<'JS'
+                const svg = document.querySelector('[data-chart-svg]').getBoundingClientRect();
+                const lines = [...document.querySelectorAll('.dev-chart-line')];
+                return [Math.round(svg.width), Math.round(svg.height),
+                    lines.map(l => (l.getAttribute('points') || '').split(' ').length),
+                    document.querySelectorAll('[data-chart-legend] li').length,
+                    getComputedStyle(document.querySelector('.dev-chart-closed')).stroke];
+            JS);
+
+            $this->assertGreaterThan(400, $wide, 'the chart really occupies the page');
+            $this->assertGreaterThan(100, $tall);
+            $this->assertCount(3, $lines, 'three series');
+            foreach ($lines as $points) {
+                $this->assertGreaterThan(5, $points, 'a series with two points is not a trend');
+            }
+            $this->assertSame(3, $legend, 'and the legend names all three');
+            $browser->screenshot('p586-chart-light');
+
+            // The dark theme: the stroke is a CSS matter here, so it must really change - a canvas would have
+            // carried the colour in script, where the theme cannot reach it.
+            $browser->script("document.documentElement.classList.add('dark');");
+            $dark = $browser->script("return getComputedStyle(document.querySelector('.dev-chart-closed')).stroke;")[0];
+            $this->assertNotSame($light, $dark, 'the chart keeps its light colours in the dark theme');
+            $browser->screenshot('p586-chart-dark');
+            $browser->script("document.documentElement.classList.remove('dark');");
+
+            // The numbers without a mouse: the table opens from the keyboard and holds a row per day.
+            [[$open, $rows, $focused]] = $browser->script(<<<'JS'
+                const table = document.querySelector('[data-chart-table]');
+                const summary = table.querySelector('summary');
+                summary.focus();
+                summary.click();
+                return [table.open, document.querySelectorAll('[data-chart-day]').length, document.activeElement === summary];
+            JS);
+            $this->assertTrue($open);
+            $this->assertGreaterThan(5, $rows, 'a row per day of the chart');
+            $this->assertTrue($focused);
+            $browser->screenshot('p586-chart-table');
+        });
+    }
+
     private function headingsAndLinks(Browser $browser): array
     {
         $read = <<<'JS'

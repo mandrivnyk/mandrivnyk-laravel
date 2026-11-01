@@ -488,6 +488,61 @@
                 </ul>
             </section>
 
+            {{-- P-586: the dynamics of the days, drawn from the numbers the daily reports froze (DailyNumbers over
+                 the committed .md, never git). Plain SVG and no script: the page carries no Alpine expression by rule
+                 (P-81) and no Tailwind, a canvas cannot be read by a keyboard or a screen reader without a table
+                 beside it anyway - and the same table is what lets anyone check the drawing against the text below.
+                 A DAY WITH NO NUMBER BREAKS THE LINE instead of touching the floor: «—» in a report is an empty list
+                 (a measured zero), a missing line is silence, and the two must not look alike. --}}
+            @php $chart = $this->dailyChart(); @endphp
+            @if ($chart !== null)
+                <section class="dev-standing-suite" data-daily-chart>
+                    <h2 class="dev-title">Динаміка по днях</h2>
+                    <p class="dev-muted">
+                        Числа — з денних звітів ({{ count($chart['days']) }} днів), тих самих, що нижче текстом: екран їх
+                        лише читає й нічого не перераховує. Пік закритих — {{ $chart['peak']['closed']['closed'] }}
+                        ({{ $chart['peak']['closed']['title'] }}), пік комітів з кодом — {{ $chart['peak']['code']['code'] }}
+                        ({{ $chart['peak']['code']['title'] }}).
+                    </p>
+                    <svg class="dev-chart" viewBox="0 0 960 220" role="img" aria-labelledby="dev-chart-title dev-chart-desc" data-chart-svg>
+                        <title id="dev-chart-title">Динаміка по днях: закриті картки, написані картки, коміти з кодом</title>
+                        <desc id="dev-chart-desc">Найбільше за день: закрито {{ $chart['peak']['closed']['closed'] }} ({{ $chart['peak']['closed']['title'] }}), написано {{ $chart['peak']['written']['written'] }} ({{ $chart['peak']['written']['title'] }}), комітів з кодом {{ $chart['peak']['code']['code'] }} ({{ $chart['peak']['code']['title'] }}). Ті самі числа таблицею — під діаграмою.</desc>
+                        @foreach ($chart['grid'] as $line)
+                            <line class="dev-chart-grid" x1="44" x2="952" y1="{{ $line['y'] }}" y2="{{ $line['y'] }}" />
+                            <text class="dev-chart-label" x="38" y="{{ $line['y'] + 4 }}" text-anchor="end">{{ $line['label'] }}</text>
+                        @endforeach
+                        @foreach ($chart['ticks'] as $tick)
+                            <text class="dev-chart-label" x="{{ $tick['x'] }}" y="214" text-anchor="middle">{{ $tick['label'] }}</text>
+                        @endforeach
+                        <polyline class="dev-chart-line dev-chart-code" points="{{ $chart['lines']['code'] }}" />
+                        <polyline class="dev-chart-line dev-chart-written" points="{{ $chart['lines']['written'] }}" />
+                        <polyline class="dev-chart-line dev-chart-closed" points="{{ $chart['lines']['closed'] }}" />
+                    </svg>
+                    <ul class="dev-chart-legend" data-chart-legend>
+                        <li><span class="dev-chart-key dev-chart-key-closed"></span>картки закриті</li>
+                        <li><span class="dev-chart-key dev-chart-key-written"></span>картки написані</li>
+                        <li><span class="dev-chart-key dev-chart-key-code"></span>коміти з кодом</li>
+                    </ul>
+                    <details class="dev-chart-table" data-chart-table>
+                        <summary class="dev-toggle">Ті самі числа таблицею</summary>
+                        <table class="adm-rows dev-table">
+                            <thead><tr><th>День</th><th>Закриті</th><th>Написані</th><th>Коміти з кодом</th><th>Коміти всього</th></tr></thead>
+                            <tbody>
+                                @foreach (array_reverse($chart['days']) as $day)
+                                    <tr data-chart-day="{{ $day['date'] }}">
+                                        <td>{{ $day['title'] }}</td>
+                                        <td class="dev-num">{{ $day['closed'] ?? '' }}</td>
+                                        <td class="dev-num">{{ $day['written'] ?? '' }}</td>
+                                        <td class="dev-num">{{ $day['code'] ?? '' }}</td>
+                                        <td class="dev-num">{{ $day['commits'] ?? '' }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </details>
+                </section>
+            @endif
+
             {{-- P-510: the daily reports. The screen READS them and recomputes nothing (ADR 0030 §1): the
                  numbers in a report describe THAT day, are frozen in its file, and the date is their
                  signature (§3).

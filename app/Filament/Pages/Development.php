@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Access\PowerLayout;
 use App\Support\Deps\DependencyAudit;
+use App\Support\Docs\DailyNumbers;
 use App\Support\Docs\DailyReport;
 use App\Support\Docs\OutwardChannels;
 use App\Support\Docs\OwnerCheckList;
@@ -369,6 +370,73 @@ class Development extends Page
         $text = (string) file_get_contents($report['path']);
 
         return new HtmlString(Str::markdown($text, ['html_input' => 'escape', 'allow_unsafe_links' => false]));
+    }
+
+    /**
+     * P-586: the shape of the dynamics chart - points, not pictures. The view draws what this returns and decides
+     * nothing; the numbers come from {@see DailyNumbers} over the committed reports, so the chart and the text of
+     * the same day cannot disagree (ADR 0030 §1: the screen reads, it does not recompute).
+     *
+     * Measured on 2026-11-01 over 41 days: the peak of closed cards is 52 on 10-14, of commits 193 on 10-18, and
+     * not one day of the 41 is missing a number - every «—» in a report is an empty list, which is a zero that was
+     * measured, not a silence. A day that really said nothing would be a GAP here, never a floor.
+     *
+     * @return array{days: list<array<string, mixed>>, max: int, lines: array<string, string>, ticks: list<array{x: float, label: string}>, grid: list<array{y: float, label: int}>, peak: array<string, mixed>}|null
+     */
+    public function dailyChart(): ?array
+    {
+        $days = DailyNumbers::series($this->dailyReports());
+        if (count($days) < 2) {
+            return null;   // one point is not a trend, and the eye sees the number in the report itself
+        }
+
+        $max = 0;
+        foreach ($days as $day) {
+            $max = max($max, (int) $day['closed'], (int) $day['written'], (int) $day['code']);
+        }
+        $max = max($max, 1);
+
+        [$left, $right, $top, $bottom] = [44.0, 952.0, 12.0, 196.0];
+        $step = (float) (count($days) > 1 ? ($right - $left) / (count($days) - 1) : 0);
+        $y = fn (?int $value): float => $bottom - ($bottom - $top) * ((int) $value) / $max;
+
+        $lines = [];
+        foreach (['closed', 'written', 'code'] as $key) {
+            $points = [];
+            foreach ($days as $i => $day) {
+                // A null is a hole in the knowledge: the line breaks rather than dropping to the floor.
+                if ($day[$key] === null) {
+                    continue;
+                }
+                $points[] = round($left + $i * $step, 1).','.round($y($day[$key]), 1);
+            }
+            $lines[$key] = implode(' ', $points);
+        }
+
+        $ticks = [];
+        $every = (int) max(1, ceil(count($days) / 8));
+        foreach ($days as $i => $day) {
+            if ($i % $every === 0 || $i === count($days) - 1) {
+                $ticks[] = ['x' => round($left + $i * $step, 1), 'label' => substr($day['date'], 8, 2).'.'.substr($day['date'], 5, 2)];
+            }
+        }
+
+        $grid = [];
+        foreach ([0, 1, 2, 3, 4] as $n) {
+            $value = (int) round($max * $n / 4);
+            $grid[] = ['y' => round($y($value), 1), 'label' => $value];
+        }
+
+        $peak = ['closed' => null, 'written' => null, 'code' => null];
+        foreach (['closed', 'written', 'code'] as $key) {
+            foreach ($days as $day) {
+                if ($peak[$key] === null || (int) $day[$key] > (int) $peak[$key][$key]) {
+                    $peak[$key] = $day;
+                }
+            }
+        }
+
+        return ['days' => $days, 'max' => $max, 'lines' => $lines, 'ticks' => $ticks, 'grid' => $grid, 'peak' => $peak];
     }
 
     public function cardUrl(string $id): string

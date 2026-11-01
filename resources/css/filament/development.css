@@ -425,3 +425,107 @@
 .dev-details[open] > .dev-toggle::after {
     content: " \25B4";
 }
+
+/*
+ * P-586: the dynamics chart. Plain SVG, so the colours live here and follow the theme - a canvas would carry them
+ * in JavaScript, where the dark theme cannot reach. Colour by MEANING, not a rainbow: green is work finished,
+ * amber is work taken on, slate is the commits under both.
+ */
+.dev-chart {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 0.5rem 0 0.25rem;
+}
+
+.dev-chart-grid {
+    stroke: var(--gray-200);
+    stroke-width: 1;
+}
+
+.dev-chart-label {
+    fill: var(--gray-500);
+    font-size: 11px;
+}
+
+.dev-chart-line {
+    fill: none;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.dev-chart-closed {
+    stroke: #16a34a;
+}
+
+.dev-chart-written {
+    stroke: #d97706;
+}
+
+.dev-chart-code {
+    stroke: #64748b;
+}
+
+.dark .dev-chart-grid {
+    stroke: var(--gray-700);
+}
+
+.dark .dev-chart-closed {
+    stroke: #4ade80;
+}
+
+.dark .dev-chart-written {
+    stroke: #fbbf24;
+}
+
+.dark .dev-chart-code {
+    stroke: #94a3b8;
+}
+
+.dev-chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin: 0 0 0.5rem;
+    padding: 0;
+    list-style: none;
+    font-size: 0.8125rem;
+}
+
+.dev-chart-key {
+    display: inline-block;
+    width: 1.5rem;
+    height: 0.25rem;
+    margin-right: 0.375rem;
+    border-radius: 2px;
+    vertical-align: middle;
+}
+
+.dev-chart-key-closed {
+    background: #16a34a;
+}
+
+.dev-chart-key-written {
+    background: #d97706;
+}
+
+.dev-chart-key-code {
+    background: #64748b;
+}
+
+.dark .dev-chart-key-closed {
+    background: #4ade80;
+}
+
+.dark .dev-chart-key-written {
+    background: #fbbf24;
+}
+
+.dark .dev-chart-key-code {
+    background: #94a3b8;
+}
+
+.dev-chart-table {
+    margin-bottom: 0.5rem;
+}
