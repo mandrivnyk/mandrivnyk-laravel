@@ -638,10 +638,10 @@
 | P-582 | [Hover-підменю смуги](P-582-the-hover-submenu-of-the-catalogue-bar.md) | porter | review |
 | P-583 | [Верхня смужка інфо-лінків](P-583-the-top-strip-of-info-links.md) | porter | review |
 | P-584 | [Футер як легасі](P-584-the-footer-like-legacy.md) | porter | review |
-| P-585 | [Розробка — акордеон і вкладений зміст](P-585-the-development-page-accordion-and-nested-contents.md) | porter | review |
-| P-587 | [Журнал прогонів відстав](P-587-the-run-journal-export-goes-stale-in-silence.md) | porter | review |
-| P-588 | [Диск резерву в документації](P-588-the-manual-backup-disk-has-no-page.md) | porter | review |
-| P-586 | [Діаграма динаміки](P-586-the-dynamics-chart-on-the-development-page.md) | porter | review |
+| P-585 | [Розробка — акордеон і вкладений зміст](P-585-the-development-page-accordion-and-nested-contents.md) | porter | done |
+| P-587 | [Журнал прогонів відстав](P-587-the-run-journal-export-goes-stale-in-silence.md) | porter | done |
+| P-588 | [Диск резерву в документації](P-588-the-manual-backup-disk-has-no-page.md) | porter | done |
+| P-586 | [Діаграма динаміки](P-586-the-dynamics-chart-on-the-development-page.md) | porter | done |
 
 ## Порядок роботи
 
