@@ -629,7 +629,7 @@
 | P-572 | [Звіт резерву — ручний диск](P-572-the-daily-report-watches-the-manual-disk.md) | porter | review |
 | P-573 | [Обраний варіант у замовленні](P-573-the-chosen-variant-is-visible-to-the-manager.md) | porter | review |
 | P-574 | [«Що лишилось» лише до видачі](P-574-what-is-left-is-only-before-issuance.md) | porter | review |
-| P-576 | [Смуга каталогу — риска й ширина](P-576-the-catalogue-bar-underline-and-width.md) | porter | review |
+| P-576 | [Смуга каталогу — риска й ширина](P-576-the-catalogue-bar-underline-and-width.md) | porter | скасовано |
 | P-577 | [Застава в таблиці на телефоні](P-577-the-deposit-column-on-a-phone.md) | porter | review |
 | P-578 | [Модалка порядку дат](P-578-the-wrong-date-order-modal.md) | porter | review |
 | P-579 | [Безіменні варіанти видно](P-579-a-variant-nameless-in-any-language.md) | porter | review |
