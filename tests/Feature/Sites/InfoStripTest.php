@@ -1,0 +1,133 @@
+<?php
+
+namespace Tests\Feature\Sites;
+
+use App\Modules\Content\Models\StaticPage;
+use App\Modules\Sites\Support\InfoPages;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\CreatesStorefrontRecords;
+use Tests\TestCase;
+
+/**
+ * P-583: the strip of information pages above the header, which the storefront did not have at all - its header began
+ * with the mark, while the live site opens with FAQ, rules, delivery, warranty, used gear, about, contacts and the
+ * privacy policy (read off its `#topnav` on 2026-11-01).
+ *
+ * What is held here: the SET lives in one place and the strip prints it in that order; every link leads to a page that
+ * really answers; a page the storefront cannot serve is absent instead of being a dead link; and the language is still
+ * switched in one place, not two.
+ */
+class InfoStripTest extends TestCase
+{
+    use CreatesStorefrontRecords;
+    use RefreshDatabase;
+
+    /** The pages of the live strip, by the legacy ids the config names; `privacy-policy` has no Russian page. */
+    private function infoPages(): void
+    {
+        $pages = [
+            20 => ['uk' => ['faq/', 'Часті питання (FAQ)'], 'ru' => ['faq/', 'FAQ (частые вопросы)']],
+            6 => ['uk' => ['pravila-prokatu-ta-kompensatsya/', 'Правила прокату та компенсація'], 'ru' => ['pravila-prokata-i-kompensatsiya/', 'Правила проката']],
+            2 => ['uk' => ['dostavka-ta-oplata/', 'Доставка і оплата'], 'ru' => ['dostavka-i-oplata/', 'Доставка и оплата']],
+            3 => ['uk' => ['garantya/', 'Гарантія'], 'ru' => ['garantiya/', 'Гарантия']],
+            7 => ['uk' => ['sporyadzhennya-dlya-turizmu-bv/', 'Спорядження для туризму б/в'], 'ru' => ['snaryazhenie-dlya-turizma-bu/', 'Снаряжение б/у']],
+            8 => ['uk' => ['pro-nas/', 'Про нас'], 'ru' => ['o-nas/', 'О нас']],
+            1 => ['uk' => ['kontakti/', 'Контакти'], 'ru' => ['contact/', 'Контакты']],
+            22 => ['uk' => ['privacy-policy/', 'Політика конфіденційності']],
+        ];
+
+        foreach ($pages as $legacyId => $byLocale) {
+            $page = StaticPage::create(['legacy_id' => $legacyId, 'is_published' => true, 'sort' => $legacyId]);
+            foreach ($byLocale as $locale => [$slug, $name]) {
+                $page->translations()->create(['locale' => $locale, 'slug' => $slug, 'name' => $name, 'title' => '', 'content' => '<p>text</p>']);
+            }
+        }
+    }
+
+    public function test_the_strip_prints_the_configured_set_in_the_live_sites_order_above_the_header(): void
+    {
+        $this->infoPages();
+
+        $html = $this->get($this->at('/'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('class="info-strip"', $html);
+        // Above the header, which is where the live site has it.
+        $this->assertLessThan(strpos($html, '<header>'), strpos($html, 'class="info-strip"'), 'the strip stands above the header');
+
+        preg_match('~<nav class="info-strip".*?</nav>~s', $html, $strip);
+        preg_match_all('~<li><a href="([^"]+)"[^>]*>([^<]+)</a></li>~', $strip[0], $m, PREG_SET_ORDER);
+        $this->assertSame([
+            '/faq/',
+            '/pravila-prokatu-ta-kompensatsya/',
+            '/dostavka-ta-oplata/',
+            '/garantya/',
+            '/sporyadzhennya-dlya-turizmu-bv/',
+            '/pro-nas/',
+            '/kontakti/',
+            '/privacy-policy/',
+        ], array_column($m, 1), 'the order is the one the config names, which is the live site\'s own');
+        $this->assertSame('Часті питання (FAQ)', $m[0][2], 'the name is the page\'s own, not a word invented here');
+    }
+
+    public function test_every_link_of_the_strip_leads_to_a_page_that_answers(): void
+    {
+        $this->infoPages();
+
+        foreach (['uk' => '/', 'ru' => '/ru/'] as $locale => $home) {
+            $html = $this->get($this->at($home))->assertOk()->getContent();
+            preg_match('~<nav class="info-strip".*?</nav>~s', $html, $strip);
+            preg_match_all('~href="([^"]+)"~', $strip[0] ?? '', $m);
+
+            $this->assertNotEmpty($m[1], $locale.': the strip has links');
+            foreach ($m[1] as $href) {
+                $answer = $this->get($this->at($href));
+                $this->assertSame(200, $answer->getStatusCode(), $locale.': '.$href.' answers '.$answer->getStatusCode().' '.(string) $answer->headers->get('location'));
+            }
+        }
+    }
+
+    /**
+     * The privacy policy has no Russian page - so it has no Russian address either (P-312), and a strip that printed
+     * it in Russian would print a 404. It is absent instead, and that is the rule for every page that is hidden or
+     * untranslated: the config says which pages belong to the set, the data says which of them can be shown.
+     */
+    public function test_a_page_the_storefront_cannot_serve_is_absent_not_a_dead_link(): void
+    {
+        $this->infoPages();
+
+        $uk = InfoPages::links('uk');
+        $ru = InfoPages::links('ru');
+
+        $this->assertCount(8, $uk);
+        $this->assertCount(7, $ru);
+        $this->assertNotContains('privacy-policy/', array_column($ru, 'slug'), 'no Russian page, no Russian link');
+
+        // And a page that is taken off the storefront drops out of the strip with it.
+        StaticPage::query()->where('legacy_id', 3)->update(['is_published' => false]);
+        $html = $this->get($this->at('/'))->assertOk()->getContent();
+        $this->assertStringNotContainsString('/garantya/', $html, 'a hidden page is a 404, so the strip does not point at it');
+    }
+
+    public function test_the_set_is_named_in_one_place_and_the_views_do_not_list_it(): void
+    {
+        $this->assertSame([20, 6, 2, 3, 7, 8, 1, 22], config('sites.prokat.info_pages'));
+
+        foreach (['partials/info-strip', 'partials/footer', 'layouts/app'] as $view) {
+            $source = (string) file_get_contents(resource_path('views/sites/prokat/'.$view.'.blade.php'));
+            foreach (['faq', 'kontakti', 'pro-nas', 'privacy-policy'] as $slug) {
+                $this->assertStringNotContainsString($slug, $source, $view.' spells out '.$slug.' instead of asking InfoPages');
+            }
+        }
+    }
+
+    public function test_the_language_is_still_switched_in_one_place(): void
+    {
+        $this->infoPages();
+
+        $html = $this->get($this->at('/'))->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, 'aria-label="language"'), 'one switch on the page, not two different ones');
+        preg_match('~<nav class="info-strip".*?</nav>~s', $html, $strip);
+        $this->assertStringNotContainsString('hreflang', $strip[0], 'and it is not in the strip: the header already has it');
+    }
+}

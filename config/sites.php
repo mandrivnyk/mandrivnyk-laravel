@@ -69,6 +69,20 @@ return [
         ],
 
         /*
+         * P-583: the information pages of the strip above the header, and of the footer's own column
+         * (P-584) - ONE set, said once. The order is the live site's own, read off its `#topnav` on
+         * 2026-11-01; the keys are the pages' `legacy_id`, because a slug belongs to its language
+         * (P-312: `kontakti/` and `contact/` are one page) and the id does not.
+         *
+         * 20 FAQ · 6 правила прокату · 2 доставка і оплата · 3 гарантія · 7 спорядження б/в ·
+         * 8 про нас · 1 контакти · 22 політика конфіденційності (no Russian translation yet, so it
+         * is simply absent from the Russian strip - the same rule the page's own route follows).
+         * A page that is hidden, or missing a translation, drops out of the list by itself
+         * ({@see \App\Modules\Sites\Support\InfoPages}).
+         */
+        'info_pages' => [20, 6, 2, 3, 7, 8, 1, 22],
+
+        /*
          * P-326: the product sets of the home page, in the order of legacy's theme settings
          * (`homepage_productset1_*`, `homepage_productset2_*` in the live `theme.xml` of `supreme`; the
          * third is off). `slug` is the set's id in our collections (legacy `shop_set.id`), `limit` the

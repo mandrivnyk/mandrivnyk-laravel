@@ -37,6 +37,8 @@
     @stack('head')
 </head>
 <body>
+    {{-- P-583: the strip of information pages, above the header, as on the live site. --}}
+    @include('sites.prokat.partials.info-strip')
     @include('sites.prokat.partials.header')
     {{-- P-451: the way round the shop - the bar under the header, the catalogue and the blog beside the content, on every page. --}}
     {{-- P-451: the menu is told where the visitor stands (the slug of a category page, null elsewhere) so it can open that branch. --}}

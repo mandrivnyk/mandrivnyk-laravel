@@ -64,6 +64,25 @@ table { border-collapse: collapse; }
 small { color: #555555; }
 
 /* ---- frame: header, menu, language switch, footer ---- */
+/* P-583: the strip of information pages above the header - production's own `#topnav` (site.css:1743-1755, :1805-1813):
+   a 42 px band of #f0eff0 fading to #e6e8ea with a 1 px edge under it, 13 px text, each link 41 px tall with 12 px of
+   room on each side.
+   Two named departures from that sheet, both forced by rules of ours that are younger than it:
+     - the text is #555555, not production's #6f6f6f: that grey is 4.38:1 on this band (4.09 on its lower edge), under
+       the 4.5 floor this file keeps for every text colour - the same reason #777 is used for no text here;
+     - hover is a colour, not an underline: P-557 (owner, 29.10) took the lines off the whole site, in every state.
+   The links WRAP instead of being clipped (production hides the overflow behind a «Ще» dropdown): eight names do not
+   always fit 1170 px, and a second row keeps every one of them readable, which clipping would not. */
+.info-strip { border-bottom: 1px solid #e6e8ea; background: #f0eff0 linear-gradient(to bottom, #f0eff0, #f0eff0 41px, #e6e8ea 42px); background-size: 100% 42px; font-size: 13px; }
+.info-strip ul { display: flex; flex-wrap: wrap; max-width: var(--content); margin: 0 auto; padding: 0 4px; list-style: none; }
+.info-strip a { display: block; padding: 0 12px; color: #555555; line-height: 41px; }
+.info-strip a:hover { color: #222222; }
+.info-strip a[aria-current="page"] { color: #000000; font-weight: 600; }
+/* Legacy's own `hidden-xs` edge (768 px): the strip is not shown on a phone, where eight long names would eat the first
+   screen - and every one of them stands in the footer, which a phone does show (P-584). */
+@media (max-width: 767px) {
+    .info-strip { display: none; }
+}
 body > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; max-width: var(--content); margin: 0 auto; padding: 14px 16px; border-bottom: 1px solid #eeeeee; }
 body > header > a:first-child { color: #222222; font-size: 22px; font-weight: 700; }
 /* P-473, owner 26.10: no line under the links of the header - every one of them is a control, and there the line said neither "this is a link"
