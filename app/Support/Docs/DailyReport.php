@@ -290,7 +290,10 @@ class DailyReport
             'unknown' => '— НЕВІДОМО: сьогодні стан не питали ('.$backup['why'].')'
                 .$pad.'це не «немає» і не «усе гаразд»; спитати: tools/backup-state.sh на хості, копія: tools/backup-disk.sh',
             'none' => '— НЕМАЄ: жодної копії диска ('.($backup['message'] !== '' ? $backup['message'] : 'слід диска порожній').')'
-                .$pad.'що робити: під\'єднати диск і зробити копію — tools/backup-disk.sh',
+                // P-588 put the manual disk into docs/backups.md, so the advice may point at a document again:
+                // P-572 took that pointer away precisely because the document described only the timer that is
+                // not installed here.
+                .$pad.'що робити: під\'єднати диск і зробити копію — tools/backup-disk.sh, docs/backups.md',
             default => '— остання копія '.ShopTime::format($backup['copy']).' (ручний диск)'
                 .', доведене відновлення: '.($backup['offsite'] === null ? 'НІ' : ShopTime::format($backup['offsite']))
                 .($backup['ok'] ? '' : $pad.'увага: '.($backup['message'] !== '' ? $backup['message'] : 'tools/backup-restore-check.sh')),

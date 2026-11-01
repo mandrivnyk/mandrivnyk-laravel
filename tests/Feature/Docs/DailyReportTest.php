@@ -285,6 +285,9 @@ class DailyReportTest extends TestCase
 
         $this->assertStringContainsString('резерв             — НЕМАЄ: жодної копії диска', $text);
         $this->assertStringContainsString('tools/backup-disk.sh', $text, 'the line says what to do, not only that it is wrong');
+        // P-588: and it may name the document again - it describes the manual disk now, which is why P-572 had
+        // taken that pointer away.
+        $this->assertStringContainsString('docs/backups.md', $text);
         $this->assertStringNotContainsString('tools/backup.sh run', $text, 'and not the dead command of P-444');
         $this->assertStringNotContainsString('НЕВІДОМО', $text);
     }
