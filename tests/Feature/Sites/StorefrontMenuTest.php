@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Sites;
 
+use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Sites\Support\StorefrontMenu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesAMenuFixture;
 use Tests\TestCase;
@@ -53,9 +55,12 @@ class StorefrontMenuTest extends TestCase
 
         preg_match('~<nav class="catalogue-bar".*?</nav>~s', $html, $bar);
         $row = preg_replace('~<li class="catalogue-bar__more">.*~s', '', $bar[0]);
-        $this->assertSame(4, preg_match_all('~<li><a href~', $row));
+        // P-582 hung a submenu of sub-sections under the cells that have them, so the CELLS are counted here - the row's
+        // own links - and not every `<li><a` of the bar: the submenu's items are links of the bar too now.
+        $cells = preg_replace('~<ul class="catalogue-bar__sub">.*?</ul>~s', '', $row);
+        $this->assertSame(4, preg_match_all('~<li[^>]*>\s*<a href~s', $cells));
         // P-558: the repair is the 4th cell (legacy: left_key 111, between the furniture and the ski), not behind the dots where the catalogue order put it
-        preg_match_all('~href="/category/([^/"]+)/"~', $row, $inRow);
+        preg_match_all('~href="/category/([^/"]+)/"~', $cells, $inRow);
         $this->assertSame(['mn-tents', 'mn-bags', 'mn-skis', 'remont-turisticheskogo-snaryazheniya'], $inRow[1]);
         $this->assertMatchesRegularExpression('~catalogue-bar__more.*mn-furniture.*mn-extra~s', $bar[0]);
         $this->assertStringNotContainsString('remont-turisticheskogo-snaryazheniya', substr($bar[0], strpos($bar[0], 'catalogue-bar__more')));
@@ -63,6 +68,58 @@ class StorefrontMenuTest extends TestCase
         $this->assertMatchesRegularExpression('~side__apart.*remont-turisticheskogo-snaryazheniya~s', $html);
         preg_match('~<nav class="side__catalogue".*?</nav>~s', $html, $side);
         $this->assertLessThan(strpos($side[0], 'remont-turisticheskogo-snaryazheniya'), strpos($side[0], 'mn-extra'));
+    }
+
+    /**
+     * P-582: the bar's cells carry their sub-sections, which legacy opens on hover and we showed nowhere - the side
+     * catalogue has them, but only under the branch the visitor already stands in.
+     *
+     * The data is the menu's OWN: StorefrontMenu already reads the whole tree for the side catalogue (one query), so
+     * this test holds that the submenu says exactly what that tree says - no second source, nothing invented, and no
+     * hidden category smuggled in.
+     */
+    public function test_each_cell_of_the_bar_carries_its_own_sub_sections_from_the_menus_one_source(): void
+    {
+        $this->menuFixture();
+        $html = $this->get($this->at('/'))->assertOk()->getContent();
+        $menu = StorefrontMenu::for('uk');
+
+        preg_match('~<nav class="catalogue-bar".*?</nav>~s', $html, $bar);
+        $row = preg_replace('~<li class="catalogue-bar__more">.*~s', '', $bar[0]);
+
+        $expected = [];
+        foreach ($menu['bar'] as $item) {
+            foreach ($item['children'] as $child) {
+                $expected[] = $child['url'];
+            }
+        }
+        $this->assertNotEmpty($expected, 'the fixture has a root with sub-sections, or this test proves nothing');
+
+        preg_match_all('~<ul class="catalogue-bar__sub">(.*?)</ul>~s', $row, $subs);
+        $shown = [];
+        foreach ($subs[1] as $sub) {
+            preg_match_all('~href="([^"]+)"~', $sub, $m);
+            $shown = [...$shown, ...$m[1]];
+        }
+        $this->assertSame($expected, $shown, 'the submenu is the menu tree\'s own children, in its own order');
+
+        // A cell without sub-sections gets no empty layer, and no cell is marked as having one when it has none.
+        $withSub = count(array_filter($menu['bar'], fn (array $item): bool => $item['children'] !== []));
+        $this->assertSame($withSub, preg_match_all('~catalogue-bar__has-sub~', $row));
+        $this->assertSame($withSub, count($subs[1]));
+    }
+
+    /** A hidden category is nowhere in the bar either - the submenu reads the same filtered tree (P-582). */
+    public function test_the_submenu_shows_no_hidden_category(): void
+    {
+        $this->menuFixture();
+        CatalogueCategory::query()->where('slug', 'mn-tent-2')->update(['is_active' => false]);
+
+        $html = $this->get($this->at('/'))->assertOk()->getContent();
+        preg_match('~<nav class="catalogue-bar".*?</nav>~s', $html, $bar);
+
+        $this->assertStringNotContainsString('mn-tent-2', $bar[0], 'a hidden sub-section is not in the bar');
+        $this->assertStringNotContainsString('mn-tent-2-light', $bar[0], 'nor is its child, whose parent is gone');
     }
 
     public function test_the_blog_block_shows_the_three_newest_published_posts_with_dates_and_all_posts(): void

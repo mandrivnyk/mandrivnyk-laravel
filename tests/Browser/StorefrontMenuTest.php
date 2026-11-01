@@ -146,6 +146,87 @@ class StorefrontMenuTest extends DuskTestCase
         });
     }
 
+    /**
+     * P-582: the submenu of sub-sections, which only a browser can answer for - it is opened by hover and by keyboard
+     * focus, and neither is in the markup. Legacy opens the same layer on hover; we had the sub-sections only in the
+     * side catalogue, and only under the branch the visitor already stood in.
+     */
+    public function test_hover_and_the_keyboard_open_the_submenu_and_it_stays_inside_the_frame(): void
+    {
+        $this->menuFixture();
+
+        $this->browse(function (Browser $browser) {
+            $this->viewport($browser, 1600, 900);
+            $browser->visit($this->base().'/')->assertPresent('.catalogue-bar__has-sub');
+
+            // At rest it is not drawn at all.
+            $this->assertSame('none', $browser->script("return getComputedStyle(document.querySelector('.catalogue-bar__sub')).display;")[0]);
+            $this->assertFalse($browser->script("return document.querySelector('.catalogue-bar__sub a').getBoundingClientRect().height > 0;")[0]);
+
+            // Hover: the real pointer over the cell.
+            $browser->mouseover('.catalogue-bar__has-sub > a');
+            [[$display, $links, $top, $cellBottom, $right, $frameRight]] = $browser->script(<<<'JS'
+                const sub = document.querySelector('.catalogue-bar__has-sub > .catalogue-bar__sub');
+                const box = sub.getBoundingClientRect();
+                const cell = document.querySelector('.catalogue-bar__has-sub > a').getBoundingClientRect();
+                const body = document.body.getBoundingClientRect();
+                return [getComputedStyle(sub).display,
+                    [...sub.querySelectorAll('a')].filter(a => a.getBoundingClientRect().height > 0).map(a => a.getAttribute('href')),
+                    Math.round(box.top), Math.round(cell.bottom), Math.round(box.right), Math.round(body.right)];
+            JS);
+
+            $this->assertSame('block', $display, 'hover opens the submenu');
+            $this->assertNotEmpty($links, 'and its links are really drawn');
+            $this->assertSame($cellBottom, $top, 'it hangs right under its cell');
+            $this->assertLessThanOrEqual($frameRight, $right, 'and stays inside the frame, not cut off by it');
+            $browser->screenshot('p582-submenu-hover');
+
+            // The keyboard: focus the cell's link and the layer opens for it too (`:focus-within`), so Tab can walk in.
+            $browser->script("document.querySelector('.catalogue-bar__has-sub > a').focus();");
+            $this->assertSame('block', $browser->script("return getComputedStyle(document.querySelector('.catalogue-bar__has-sub > .catalogue-bar__sub')).display;")[0], 'keyboard focus opens it');
+            $browser->script("document.querySelector('.catalogue-bar__has-sub .catalogue-bar__sub a').focus();");
+            $this->assertSame('block', $browser->script("return getComputedStyle(document.querySelector('.catalogue-bar__has-sub > .catalogue-bar__sub')).display;")[0], 'and it stays open while the keyboard is inside it');
+            $this->assertTrue($browser->script("return document.activeElement.closest('.catalogue-bar__sub') !== null;")[0], 'the focus really is on a link of the submenu');
+
+            // A link of the submenu goes where it says.
+            $href = $browser->script("return document.querySelector('.catalogue-bar__has-sub .catalogue-bar__sub a').getAttribute('href');")[0];
+            $browser->visit($this->base().$href)->assertPathIs($href);
+        });
+    }
+
+    /** On a phone it is a list and not a layer - and only with the dots open, so the bar stays ONE row (P-451). */
+    public function test_on_a_phone_the_submenu_is_a_list_that_comes_with_the_dots(): void
+    {
+        $this->menuFixture();
+        $this->product('mn-prod');
+
+        $this->browse(function (Browser $browser) {
+            $this->viewport($browser, 375, 812);
+            $browser->visit($this->base().'/product/mn-prod/');
+
+            [[$closed, $pageClosed]] = $browser->script(<<<'JS'
+                return [getComputedStyle(document.querySelector('.catalogue-bar__sub')).display, document.documentElement.scrollWidth];
+            JS);
+            $this->assertSame('none', $closed, 'with the dots closed the bar is one row: no sub-sections hanging under it');
+
+            $browser->click('.catalogue-bar__more summary');
+            [[$open, $position, $links, $pageOpen, $viewport]] = $browser->script(<<<'JS'
+                const sub = document.querySelector('.catalogue-bar__has-sub > .catalogue-bar__sub');
+                const style = getComputedStyle(sub);
+                return [style.display, style.position,
+                    [...sub.querySelectorAll('a')].filter(a => a.getBoundingClientRect().height > 0).length,
+                    document.documentElement.scrollWidth, window.innerWidth];
+            JS);
+
+            $this->assertSame('block', $open, 'the dots bring the sub-sections with the rest of the list');
+            $this->assertSame('static', $position, 'as a list in the flow, not a layer hanging over the page');
+            $this->assertGreaterThan(0, $links);
+            $this->assertLessThanOrEqual($viewport, $pageOpen, "the open list pushed the page sideways: {$pageOpen} px in {$viewport}");
+            $this->assertLessThanOrEqual($viewport, $pageClosed);
+            $browser->screenshot('p582-submenu-375');
+        });
+    }
+
     public function test_at_375_px_the_page_stays_put_and_the_menu_can_be_used(): void
     {
         $this->menuFixture();
@@ -194,7 +275,11 @@ class StorefrontMenuTest extends DuskTestCase
 
             $measure = <<<'JS'
                 const bar = document.querySelector('.catalogue-bar');
-                const visible = [...bar.querySelectorAll('a')].filter(a => a.checkVisibility()).map(a => a.getAttribute('href'));
+                // The ROOTS of the bar: its cells and the ones behind the dots. Since P-582 the bar also holds the
+                // sub-sections of each cell, and this test is about the roots - what fits, what the dots bring back.
+                const visible = [...bar.querySelectorAll('a')]
+                    .filter(a => a.closest('.catalogue-bar__sub') === null)
+                    .filter(a => a.checkVisibility()).map(a => a.getAttribute('href'));
                 const dots = document.querySelector('.catalogue-bar__more summary').getBoundingClientRect();
                 return [{height: Math.round(bar.getBoundingClientRect().height), visible: visible, scroll: document.documentElement.scrollWidth, dotsInside: dots.right <= window.innerWidth && dots.left >= 0}];
             JS;

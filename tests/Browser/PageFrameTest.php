@@ -62,7 +62,10 @@ class PageFrameTest extends DuskTestCase
             $this->assertSame(1600, $seen['viewport'], 'the window really is wider than the frame, so the rest means what it says');
             $this->assertSame(1280, $seen['frame'], 'the frame is production\'s 1280 px');
             $this->assertSame(1170, $seen['content'], 'and the content inside it production\'s 1170 px');
-            $this->assertSame(160, $seen['left'], 'centred: (1600 - 1280) / 2 of texture on each side');
+            // Centred: half of what is left over on each side. Counted from the width really available, not from the
+            // window - a page tall enough for a scrollbar leaves 15 px less, and P-583/P-584 made every page that tall.
+            $this->assertSame((int) round(($seen['available'] - 1280) / 2), $seen['left'], 'the frame is centred on the texture');
+            $this->assertGreaterThan(100, $seen['left'], 'and there is a broad band of texture on each side of it');
 
             $this->assertStringContainsString('/images/bg-skulls.png', $seen['texture'], 'the texture is the legacy file, served from our own public/');
             $this->assertSame('rgb(228, 228, 228)', $seen['ground'], 'on production\'s #e4e4e4, which shows through the pattern');

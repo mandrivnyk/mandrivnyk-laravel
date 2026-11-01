@@ -629,6 +629,16 @@ body > footer p { max-width: var(--content); margin: 0 auto; padding: 18px 16px;
 .catalogue-bar > ul > li > a:hover, .catalogue-bar summary:hover { background: rgba(255, 255, 255, 0.08); }
 /* White, because the sheet's own focus ring (#253345) on dark green is 1.3:1 - and because yellow is out. */
 .catalogue-bar > ul > li > a:focus-visible, .catalogue-bar summary:focus-visible { outline-color: #ffffff; }
+/* P-582: the submenu of sub-sections, which legacy opens on hover (`.hassub`/`.menu_dropdown` of its topnav) and we
+   had nowhere - sub-sections were visible only in the side catalogue, and only under the branch the visitor stood in.
+   No script: hover opens it, `:focus-within` opens it for the keyboard (and keeps it open while the keyboard walks
+   through it, which a `:hover`-only rule cannot do). The cell above stays ONE link, so a tap is never spent on opening
+   a layer - on a touch screen the cell goes to its category page, where the same sub-sections are listed. */
+.catalogue-bar__has-sub { position: relative; }
+.catalogue-bar__sub { position: absolute; z-index: 6; top: 100%; left: 0; display: none; min-width: 220px; max-width: calc(var(--content) - 32px); margin: 0; padding: 8px 14px; border: 1px solid #dedede; background: #fff; list-style: none; }
+.catalogue-bar__has-sub:hover > .catalogue-bar__sub, .catalogue-bar__has-sub:focus-within > .catalogue-bar__sub { display: block; }
+.catalogue-bar__sub li a { display: block; padding: 6px 0; }
+.catalogue-bar__sub a[aria-current="page"] { font-weight: 700; }
 .catalogue-bar__more { position: relative; }
 .catalogue-bar__more ul { position: absolute; z-index: 5; right: 0; min-width: 220px; max-width: calc(100vw - 32px); margin: 0; padding: 8px 14px; border: 1px solid #dedede; background: #fff; list-style: none; }
 .catalogue-bar__more li a { display: block; padding: 6px 0; }
@@ -674,6 +684,13 @@ body > footer p { max-width: var(--content); margin: 0 auto; padding: 18px 16px;
     .catalogue-bar > ul > li:first-child, .catalogue-bar:has(details[open]) > ul > li { display: block; }
     .catalogue-bar > ul > li:first-child > a { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     .catalogue-bar:has(details[open]) > ul > li:first-child > a { white-space: normal; }
+    /* P-582 on a phone: a list, not a hovering layer - and only when the dots are open. The bar is ONE row there
+       (P-451: five roots on five lines pushed a product's price below the first screen), so the sub-sections appear
+       with the rest of the list and not under the one cell that is always shown. */
+    .catalogue-bar__sub { position: static; display: none; min-width: 0; max-width: none; padding: 0 0 4px 16px; border: 0; background: none; }
+    .catalogue-bar:has(details[open]) .catalogue-bar__sub { display: block; }
+    .catalogue-bar__sub li a { padding: 6px 0; color: #ffffff; font-weight: 600; }
+    .catalogue-bar__sub li a:hover { background: rgba(255, 255, 255, 0.08); }
     .catalogue-bar__more { position: static; }
     .catalogue-bar__more--phone-only { display: block; }
     .catalogue-bar__more summary { position: absolute; top: 0; right: 8px; width: 48px; text-align: center; }
