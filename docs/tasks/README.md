@@ -533,21 +533,21 @@
 | P-476 | [Креслення у лупі](P-476-the-drawing-already-opens.md) | porter | done |
 | P-477 | [Застава трьома рядками](P-477-the-deposit-in-three-lines-with-sums.md) | porter | done |
 | P-478 | [Застава на товарі, який не орендують](P-478-a-thing-that-is-sold-shows-a-deposit.md) | porter | done |
-| P-479 | [Вкладки на картці товару](P-479-the-tabs-nobody-requires.md) | porter | review |
+| P-479 | [Вкладки на картці товару](P-479-the-tabs-nobody-requires.md) | porter | done |
 | P-480 | [Блок порівняння](P-480-the-comparison-block-stayed-named.md) | porter | done |
 | P-481 | [Порожня кнопка завелика](P-481-an-empty-section-button-is-as-tall.md) | porter | done |
 | P-482 | [Кошик бере неорендне](P-482-the-cart-takes-what-is-not-rented.md) | porter | done |
 | P-483 | [Нове не продається](P-483-new-is-not-for-sale.md) | porter | done |
 | P-484 | [Аналіз stocksync](P-484-porting-the-stock-sync.md) | — | done |
-| P-485 | [Схема stocksync](P-485-the-schema-of-the-stock-sync.md) | porter | review |
-| P-486 | [Читачі прайсів](P-486-reading-a-suppliers-price-list.md) | porter | review |
-| P-487 | [Джерела прайсів](P-487-where-the-price-list-comes-from.md) | porter | review |
-| P-488 | [Зіставлення прайсу](P-488-matching-a-price-row-to-our-variant.md) | porter | review |
-| P-489 | [Пробний прогін](P-489-the-dry-run-and-its-report.md) | porter | review |
-| P-490 | [Застосування stocksync](P-490-applying-the-sync-to-the-catalogue.md) | porter | review |
+| P-485 | [Схема stocksync](P-485-the-schema-of-the-stock-sync.md) | porter | done |
+| P-486 | [Читачі прайсів](P-486-reading-a-suppliers-price-list.md) | porter | done |
+| P-487 | [Джерела прайсів](P-487-where-the-price-list-comes-from.md) | porter | done |
+| P-488 | [Зіставлення прайсу](P-488-matching-a-price-row-to-our-variant.md) | porter | done |
+| P-489 | [Пробний прогін](P-489-the-dry-run-and-its-report.md) | porter | done |
+| P-490 | [Застосування stocksync](P-490-applying-the-sync-to-the-catalogue.md) | porter | done |
 | P-491 | [Сторож міряє не кнопку](P-491-the-guard-measures-the-grid-cell.md) | porter | done |
-| P-492 | [Одна застава](P-492-one-deposit-for-the-whole-shop.md) | porter | review |
-| P-493 | [Кошик по продакшну](P-493-the-cart-follows-production.md) | porter | review |
+| P-492 | [Одна застава](P-492-one-deposit-for-the-whole-shop.md) | porter | done |
+| P-493 | [Кошик по продакшну](P-493-the-cart-follows-production.md) | porter | done |
 | P-494 | [Оренда без вибору варіанта](P-494-renting-without-choosing-a-variant.md) | porter | review |
 | P-495 | [Час тестів на екрані](P-495-the-measured-test-time-on-the-screen.md) | porter | done |
 | P-496 | [Швидкість збірки](P-496-three-levers-on-the-suite.md) | porter | done |
