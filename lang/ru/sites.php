@@ -259,7 +259,17 @@ return [
         'h1' => 'Блог',
         'continue' => 'Читать далее →',
     ],
-    'footer' => 'Туристический прокат в Киеве',
+    // P-584: the footer, as the live site writes it - two columns and the line under them. The copyright and the
+    // line of cities are legacy's own wording, copied from the live page on 2026-11-01 (the Russian one really is
+    // mostly Ukrainian there: see the card, it is not a typo of ours).
+    'footer' => [
+        'pages' => 'Страницы',
+        'contacts' => 'Контакты',
+        'reviews' => 'Отзывы о нас в Google',
+        'copyright' => '© :year Mandrivnyk - Мандривник Киев - Аренда туристического снаряжения в Киеве, Львов, Украина :',
+        'seo' => 'Аренда / прокат туристичного спорядження Київ, Львів, Івано-Франківськ, Чернівці, Вінниця, Ровно, Одеса, Житомир. Доставка новою поштою.',
+        'developer' => 'Разработка Rudenko',
+    ],
     'not_found' => ['title' => 'Страница не найдена | Mandrivnyk', 'h1' => 'Страница не найдена'],
     // P-451: the way round the shop on every page.
     'nav' => ['catalogue' => 'Каталог', 'blog' => 'Блог', 'all_posts' => 'Все записи', 'more' => 'Ещё', 'more_label' => 'Другие разделы', 'trail' => 'Вы здесь', 'up' => 'На уровень выше', 'bar' => 'Разделы каталога', 'info' => 'Информация'],

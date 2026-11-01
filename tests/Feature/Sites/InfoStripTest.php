@@ -3,6 +3,8 @@
 namespace Tests\Feature\Sites;
 
 use App\Modules\Content\Models\StaticPage;
+use App\Modules\Rental\Models\RentalShopSetting;
+use App\Modules\Rental\ShopTime;
 use App\Modules\Sites\Support\InfoPages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesStorefrontRecords;
@@ -106,6 +108,50 @@ class InfoStripTest extends TestCase
         StaticPage::query()->where('legacy_id', 3)->update(['is_published' => false]);
         $html = $this->get($this->at('/'))->assertOk()->getContent();
         $this->assertStringNotContainsString('/garantya/', $html, 'a hidden page is a 404, so the strip does not point at it');
+    }
+
+    /**
+     * P-584: the footer's column of pages is the SAME list as the strip - that is the whole point of InfoPages, and
+     * it is what keeps the two from drifting. On a phone it is also the ONLY place those links are, because the strip
+     * is hidden there.
+     */
+    public function test_the_footer_prints_the_same_set_the_strip_does_and_the_shops_own_contacts(): void
+    {
+        $this->infoPages();
+        RentalShopSetting::fetch()->update(['phone' => '093 662 49 36', 'sender_email' => 'shop@example.test']);
+
+        $html = $this->get($this->at('/'))->assertOk()->getContent();
+        preg_match('~<footer>.*?</footer>~s', $html, $footer);
+        preg_match('~<nav class="info-strip".*?</nav>~s', $html, $strip);
+
+        preg_match_all('~<li><a href="([^"]+)"[^>]*>([^<]+)</a></li>~', $strip[0], $above, PREG_SET_ORDER);
+        preg_match_all('~<li><a href="([^"]+)">([^<]+)</a></li>~', $footer[0], $below, PREG_SET_ORDER);
+        $pagesBelow = array_values(array_filter(array_column($below, 1), fn (string $href): bool => ! str_starts_with($href, 'tel:') && ! str_starts_with($href, 'mailto:') && ! str_starts_with($href, 'http')));
+
+        $this->assertSame(array_column($above, 1), $pagesBelow, 'the footer prints the same pages, in the same order');
+
+        // The contacts are the shop's settings, not numbers typed into the view.
+        $this->assertStringContainsString('<a href="tel:+380936624936">', $footer[0]);
+        $this->assertStringContainsString('<a href="mailto:shop@example.test">shop@example.test</a>', $footer[0]);
+        $this->assertStringContainsString(config('sites.prokat.google_reviews'), $footer[0], 'and the Google reviews go to the live site\'s own address');
+    }
+
+    public function test_the_bottom_line_of_the_footer_is_legacys_own_wording(): void
+    {
+        $this->infoPages();
+
+        $html = $this->get($this->at('/'))->assertOk()->getContent();
+        preg_match('~<p class="footer-bottom">.*?</p>~s', $html, $bottom);
+        $text = preg_replace('/\s+/u', ' ', strip_tags($bottom[0]));
+
+        $this->assertStringContainsString('© '.ShopTime::today()->year.' Mandrivnyk', $text, 'the year is the shop\'s own clock, not the server\'s');
+        $this->assertStringContainsString('Оренда туристичного спорядження Київ, Львів, Україна', $text);
+        $this->assertStringContainsString('Івано-Франківськ, Чернівці, Вінниця, Рівне, Одеса, Житомир. Доставка поштою.', $text, 'the line of cities, in legacy\'s own words');
+        $this->assertStringContainsString('Розробка Rudenko', $text);
+
+        $ru = $this->get($this->at('/ru/'))->assertOk()->getContent();
+        $this->assertStringContainsString('Разработка Rudenko', $ru);
+        $this->assertStringContainsString('Аренда туристического снаряжения в Киеве', $ru);
     }
 
     public function test_the_set_is_named_in_one_place_and_the_views_do_not_list_it(): void

@@ -80,4 +80,48 @@ class InfoLinksTest extends DuskTestCase
             $browser->screenshot('p583-strip-375');
         });
     }
+
+    /**
+     * P-584: the footer's two columns, and the one shape that fits a phone. Only a browser can say that the columns
+     * really stand side by side on a wide screen and one under the other on a narrow one - a stylesheet can only be
+     * read - and that nothing of it pushes the page sideways at 375 px.
+     */
+    public function test_the_footer_is_two_columns_wide_and_one_column_on_a_phone(): void
+    {
+        $this->infoPages();
+        $this->product('p584-tent');
+
+        $this->browse(function (Browser $browser) {
+            $this->viewport($browser, 1600, 900);
+            $browser->visit($this->origin().'/product/p584-tent/')->assertVisible('footer .footer-pages')->assertVisible('footer .footer-contacts');
+
+            [[$pages, $contacts, $sameRow, $links, $bottom]] = $browser->script(<<<'JS'
+                const pages = document.querySelector('footer .footer-pages').getBoundingClientRect();
+                const contacts = document.querySelector('footer .footer-contacts').getBoundingClientRect();
+                return [Math.round(pages.left), Math.round(contacts.left), Math.round(pages.top) === Math.round(contacts.top),
+                    [...document.querySelectorAll('footer .footer-pages a')].filter(a => a.getBoundingClientRect().height > 0).length,
+                    document.querySelector('footer .footer-bottom').textContent.replace(/\s+/g, ' ').trim()];
+            JS);
+
+            $this->assertTrue($sameRow, 'the two columns stand side by side on a wide screen');
+            $this->assertLessThan($contacts, $pages, 'pages on the left, contacts on the right, as on the live site');
+            $this->assertSame(8, $links, 'the whole set of pages is in the footer too');
+            $this->assertStringContainsString('Розробка Rudenko', $bottom);
+            $browser->screenshot('p584-footer-1600');
+
+            $this->viewport($browser, 375, 812);
+            $browser->visit($this->origin().'/product/p584-tent/')->scrollIntoView('footer');
+            [[$pagesTop, $contactsTop, $pageWidth, $viewport, $visible]] = $browser->script(<<<'JS'
+                const pages = document.querySelector('footer .footer-pages').getBoundingClientRect();
+                const contacts = document.querySelector('footer .footer-contacts').getBoundingClientRect();
+                return [Math.round(pages.top), Math.round(contacts.top), document.documentElement.scrollWidth, window.innerWidth,
+                    [...document.querySelectorAll('footer .footer-pages a')].filter(a => a.getBoundingClientRect().height > 0).length];
+            JS);
+
+            $this->assertLessThan($contactsTop, $pagesTop, 'on a phone one column stands under the other');
+            $this->assertSame(8, $visible, 'and the information links are REACHABLE there, where the strip is hidden');
+            $this->assertLessThanOrEqual($viewport, $pageWidth, "the footer pushed the page sideways: {$pageWidth} px in {$viewport}");
+            $browser->screenshot('p584-footer-375');
+        });
+    }
 }

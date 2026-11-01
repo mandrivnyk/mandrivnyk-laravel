@@ -21,8 +21,14 @@ class StorefrontStylesheetTest extends TestCase
 
     private const CSS = 'public/css/storefront.css';
 
-    /** Classes the views carry for tests, scripts or the next card, with no look of their own. */
-    private const HOOKS = ['attribute-value', 'value-text', 'home-categories--popular', 'home-categories--roots', 'home-collection', 'seo-kit'];
+    /**
+     * Classes the views carry for tests, scripts or the next card, with no look of their own.
+     *
+     * P-584 added the footer's two columns: the grid above them places both (`2fr 1fr`, one column on a phone), so
+     * neither needs a rule of its own - they are there to be NAMED, by the tests of the footer and by whoever has to
+     * find the column of pages again.
+     */
+    private const HOOKS = ['attribute-value', 'value-text', 'home-categories--popular', 'home-categories--roots', 'home-collection', 'seo-kit', 'footer-pages', 'footer-contacts'];
 
     public function test_the_frame_links_the_one_stylesheet_exactly_once(): void
     {

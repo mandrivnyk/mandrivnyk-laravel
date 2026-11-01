@@ -100,8 +100,21 @@ body > header nav[aria-label="account"] button { padding: 0; border: 0; backgrou
 body > header nav[aria-label="account"] button:hover, body > header nav[aria-label="account"] button:focus { color: #265f2c; }
 body > header nav[aria-label="language"] { display: flex; gap: 12px; margin-left: auto; }
 body > header nav[aria-label="language"] span { color: #222222; font-weight: 600; }
+/* P-584: the footer of the live site - two columns of links and one line under them, on the grey ground inside the
+   frame (P-580). Its own type is small, as production's is; the links keep the storefront's green. On a phone the
+   columns become one, which is the only shape that fits 375 px - and this is where the information links live there,
+   because the strip above the header is hidden (P-583). */
 body > footer { margin-top: 24px; border-top: 1px solid #eeeeee; background: #f7faf6; color: #555555; font-size: 14px; }
 body > footer p { max-width: var(--content); margin: 0 auto; padding: 18px 16px; }
+.footer-columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 8px 32px; max-width: var(--content); margin: 0 auto; padding: 20px 16px 4px; }
+.footer-columns h2 { margin: 0 0 8px; color: #222222; font-size: 15px; font-weight: 700; text-transform: uppercase; }
+.footer-columns ul { margin: 0; padding: 0; list-style: none; }
+.footer-columns li { padding: 3px 0; }
+.footer-bottom { color: #555555; font-size: 13px; line-height: 1.5; }
+.footer-developer { white-space: nowrap; }
+@media (max-width: 767px) {
+    .footer-columns { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
 
 /* ---- lists of cards: products, home categories; and the section buttons (P-469) ----
    P-469: the three used to be ONE set of rules, so a section button could not look unlike a product tile. They are apart now, each in its

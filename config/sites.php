@@ -83,6 +83,13 @@ return [
         'info_pages' => [20, 6, 2, 3, 7, 8, 1, 22],
 
         /*
+         * P-584: where «Відгуки про нас у Google» in the footer leads - the live site's own address, read off its
+         * footer on 2026-11-01. Not under `sites.contacts`: that key is the messengers of the header and a guard
+         * pins its two names (P-421).
+         */
+        'google_reviews' => 'https://maps.google.com/?cid=10385598911716003171',
+
+        /*
          * P-326: the product sets of the home page, in the order of legacy's theme settings
          * (`homepage_productset1_*`, `homepage_productset2_*` in the live `theme.xml` of `supreme`; the
          * third is off). `slug` is the set's id in our collections (legacy `shop_set.id`), `limit` the
