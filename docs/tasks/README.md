@@ -632,7 +632,7 @@
 | P-576 | [Смуга каталогу — риска й ширина](P-576-the-catalogue-bar-underline-and-width.md) | porter | скасовано |
 | P-577 | [Застава в таблиці на телефоні](P-577-the-deposit-column-on-a-phone.md) | porter | review |
 | P-578 | [Модалка порядку дат](P-578-the-wrong-date-order-modal.md) | porter | review |
-| P-579 | [Безіменні варіанти видно](P-579-a-variant-nameless-in-any-language.md) | porter | review |
+| P-579 | [Безіменні варіанти видно](P-579-a-variant-nameless-in-any-language.md) | porter | todo |
 | P-580 | [Рамка й фон сторінки](P-580-the-page-frame-and-background-like-legacy.md) | porter | review |
 | P-581 | [Смуга каталогу — кольори легасі](P-581-the-catalogue-bar-colours-of-legacy.md) | porter | review |
 | P-582 | [Hover-підменю смуги](P-582-the-hover-submenu-of-the-catalogue-bar.md) | porter | review |
