@@ -652,7 +652,7 @@
 | P-596 | [Ціни рядками в порівнянні](P-596-prices-compare-as-rows.md) | porter | done |
 | P-597 | [Набір інфо-сторінок в адмінці](P-597-the-info-pages-set-is-managed-in-the-admin.md) | porter | review |
 | P-598 | [Мобільний каталог акордеоном](P-598-the-mobile-catalogue-is-an-accordion-like-legacy.md) | porter | review |
-| P-599 | [Браузерна збірка червона](P-599-the-browser-suite-is-red-after-the-bottom-bar.md) | porter | in progress |
+| P-599 | [Браузерна збірка червона](P-599-the-browser-suite-is-red-after-the-bottom-bar.md) | porter | review |
 
 ## Порядок роботи
 
