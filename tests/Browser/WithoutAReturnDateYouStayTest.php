@@ -129,7 +129,7 @@ class WithoutAReturnDateYouStayTest extends DuskTestCase
 
             $this->type($browser, 'from', '2031-03-04');
             $this->type($browser, 'to', '2031-03-07');
-            $browser->pause(700)->click('[data-cart-add] button')->waitForLocation('/cart/');
+            $browser->pause(700)->addToTheCart()->visit($this->origin().'/cart/');
             $browser->screenshot('p536-cart-1280');
 
             $browser->assertPresent('.cart__line')->assertDontSee('Перевірте дати й кількість');

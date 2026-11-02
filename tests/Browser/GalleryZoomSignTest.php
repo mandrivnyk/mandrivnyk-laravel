@@ -110,7 +110,7 @@ class GalleryZoomSignTest extends DuskTestCase
 
                 // The click on the sign's place opens the lightbox: the sign does not take the click.
                 $browser->script('const r = document.querySelector(".gallery > li.is-active img").getBoundingClientRect(); window.__x = r.right - 26; window.__y = r.bottom - 26;');
-                $browser->click('.gallery > li.is-active a')->waitFor('.gallery-lightbox:not([hidden])', 5);
+                $browser->clickClearOfTheBar('.gallery > li.is-active a')->waitFor('.gallery-lightbox:not([hidden])', 5);
                 $browser->waitUsing(5, 100, fn () => $browser->script('return document.querySelector(".gallery-lightbox img").naturalWidth;')[0] > 0);
                 foreach ([1, 2, 3] as $n) {
                     $shown = $browser->script('const i = document.querySelector(".gallery-lightbox img"); const r = i.getBoundingClientRect(); return [{nat: i.naturalWidth + "x" + i.naturalHeight, w: Math.round(r.width), h: Math.round(r.height)}];')[0][0];
@@ -127,7 +127,7 @@ class GalleryZoomSignTest extends DuskTestCase
 
                 // The other two files in the big place, to measure the box (a click on a thumbnail swaps it in).
                 foreach ([2, 3] as $n) {
-                    $browser->click(".gallery > li:nth-child($n) a");
+                    $browser->clickClearOfTheBar(".gallery > li:nth-child($n) a");
                     $browser->waitUsing(5, 100, fn () => $browser->script('return document.querySelector(".gallery > li.is-active img").naturalWidth;')[0] > 0);
                     $row = $browser->script(self::READ)[0][0];
                     $this->assertSame('""', $row['content'], 'the sign follows the photo that is big now');

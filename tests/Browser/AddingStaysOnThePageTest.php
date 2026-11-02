@@ -93,20 +93,6 @@ class AddingStaysOnThePageTest extends DuskTestCase
         return $product;
     }
 
-    /**
-     * Press a button the way a visitor does - with it in the middle of the screen.
-     *
-     * Not a nicety: a sticky strip 46 px tall covers the foot of the window, and WebDriver's own «scroll into
-     * view» puts an element at the very BOTTOM edge, under it, where the click lands on the bar instead (measured:
-     * the button at y=929 of a 950 px window). `scroll-padding-bottom` in the stylesheet fixes that for anchors and
-     * the keyboard, which is the visitor's case, but WebDriver does not honour it - so the view is set here.
-     */
-    private function press(Browser $browser, string $selector): void
-    {
-        $browser->script("document.querySelector('{$selector}').scrollIntoView({block: 'center'});");
-        $browser->pause(150)->click($selector);
-    }
-
     private const DATES = <<<'JS'
         const set = (name, value) => {
             const el = document.querySelector(`[data-calculator] input[name="${name}"]`);
@@ -143,7 +129,7 @@ class AddingStaysOnThePageTest extends DuskTestCase
             $browser->script(self::DATES);
             $browser->pause(400);
 
-            $this->press($browser, '[data-cart-add] button');
+            $browser->clickClearOfTheBar('[data-cart-add] button');
 
             // The clone is a real element for the length of the flight (legacy's 850 ms), so it can be caught.
             $browser->waitFor('.cart-fly', 3);
@@ -175,7 +161,7 @@ class AddingStaysOnThePageTest extends DuskTestCase
              * numbers from CartSummary: a script counting its own clicks would be showing «2» here, and the cart
              * page would then say something else. The visitor is still on the product page.
              */
-            $this->press($browser, '[data-cart-add] button');
+            $browser->clickClearOfTheBar('[data-cart-add] button');
             $browser->pause(1400);
             $again = $browser->driver->executeScript(self::READ)[0];
             $this->assertSame('/product/p593-tent/', $again['url']);
@@ -199,7 +185,7 @@ class AddingStaysOnThePageTest extends DuskTestCase
             $browser->script(self::DATES);
             $browser->pause(400);
 
-            $this->press($browser, '[data-cart-add] button');
+            $browser->clickClearOfTheBar('[data-cart-add] button');
             $browser->pause(1200);
             $seen = $browser->driver->executeScript(self::READ)[0];
             $flew = $browser->driver->executeScript('return document.querySelectorAll(".cart-fly").length;');
@@ -227,7 +213,7 @@ class AddingStaysOnThePageTest extends DuskTestCase
             $this->arrive($browser, '/product/p593-tent/');
             $browser->assertPresent('[data-sale-offers]');
 
-            $this->press($browser, '[data-sale-offers] button');
+            $browser->clickClearOfTheBar('[data-sale-offers] button');
             $browser->pause(1600);
             $seen = $browser->driver->executeScript(self::READ)[0];
 
@@ -257,7 +243,7 @@ class AddingStaysOnThePageTest extends DuskTestCase
                 set('to', '2031-03-07');
                 set('quantity', '1');
             JS);
-            $this->press($browser, '[data-cart-add] button');
+            $browser->clickClearOfTheBar('[data-cart-add] button');
             $browser->pause(1200);
 
             $this->assertStringContainsString('/cart/', $browser->driver->getCurrentURL(), 'the old road still leads to the cart page');

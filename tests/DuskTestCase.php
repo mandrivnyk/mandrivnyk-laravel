@@ -52,6 +52,8 @@ abstract class DuskTestCase extends BaseTestCase
         // teardown, not in its body. The data stays until the next test's `migrate:fresh`, which is what
         // RefreshDatabase of a plain run does first anyway.
         Artisan::call('migrate:fresh', ['--force' => true]);
+
+        $this->storefrontSteps();
     }
 
     public function createApplication(): Application
@@ -73,6 +75,60 @@ abstract class DuskTestCase extends BaseTestCase
             'cmd' => 'Emulation.setDeviceMetricsOverride',
             'params' => ['width' => $width, 'height' => $height, 'deviceScaleFactor' => 1, 'mobile' => false],
         ]);
+    }
+
+    /**
+     * P-599: the two steps every storefront test repeats, in ONE place.
+     *
+     * `clickClearOfTheBar` exists because of P-589: a sticky bar 37-46 px tall stands at the foot of every
+     * storefront window, and WebDriver's own «scroll into view» puts the element at the very BOTTOM edge - under
+     * it. The click then lands on a cell of the bar («Вибране», «Переглянуті», «Кошик»), and the error names the
+     * bar, not the test. `scroll-padding-bottom` in the stylesheet answers this for anchors and the keyboard,
+     * which is the visitor's case; WebDriver does not honour it, so the view is set here. Measured 02.11 on the
+     * full run: 26 of 28 errors were this one thing.
+     *
+     * `pressClearOfTheBar` is the same step for a button named by its text, which is how a form's submit is
+     * pressed here.
+     *
+     * `addToTheCart` exists because of P-593: pressing «Взяти в оренду» no longer leaves the page, so
+     * `waitForLocation('/cart/')` after it waits for something that will never happen. What DOES happen is the
+     * line cart-add.js prints - a status when the thing went in, an alert when it was refused - and that is what
+     * is waited for; a test that wants the cart page asks for it itself.
+     *
+     * The cart's own NUMBER was the first thing tried here and it is the wrong signal: two of the same thing
+     * merge into one row, so the number does not move, and the browser of a class carries its cookie from one
+     * test to the next. Measured 02.11: six tests timed out waiting for a count that was never going to change.
+     */
+    private function storefrontSteps(): void
+    {
+        if (Browser::hasMacro('clickClearOfTheBar')) {
+            return;
+        }
+
+        // Dusk's own resolver, not a `querySelector` of our own: it honours the prefix of `with()` and the names,
+        // ids and texts a `press()` accepts, so the element scrolled is the element pressed.
+        Browser::macro('clickClearOfTheBar', function (string $selector) {
+            $this->driver->executeScript('arguments[0].scrollIntoView({block: "center"});', [$this->resolver->findOrFail($selector)]);
+
+            return $this->pause(150)->click($selector);
+        });
+
+        Browser::macro('pressClearOfTheBar', function (string $button) {
+            $this->driver->executeScript('arguments[0].scrollIntoView({block: "center"});', [$this->resolver->resolveForButtonPress($button)]);
+
+            return $this->pause(150)->press($button);
+        });
+
+        Browser::macro('addToTheCart', function (string $selector = '[data-cart-add] button') {
+            // The line of the PREVIOUS add stands for four seconds (cart-add.js), and a wait that finds it would
+            // measure nothing. It is taken away first, so what is waited for is this add's own answer.
+            $this->script("var t = document.querySelector('.cart-toast'); if (t) { t.classList.remove('is-visible'); }");
+
+            $this->clickClearOfTheBar($selector);
+
+            return $this->waitFor('.cart-toast.is-visible', 10)
+                ->assertMissing('.cart-toast--bad');
+        });
     }
 
     protected function driver(): RemoteWebDriver

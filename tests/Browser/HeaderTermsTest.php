@@ -64,7 +64,7 @@ class HeaderTermsTest extends DuskTestCase
                 set('from', '2031-03-04');
                 set('to', '2031-03-07');
             JS);
-            $browser->pause(700)->click('[data-cart-add] button')->waitForLocation('/cart/');
+            $browser->pause(700)->addToTheCart();
         }
     }
 

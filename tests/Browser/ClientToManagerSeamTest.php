@@ -193,7 +193,7 @@ class ClientToManagerSeamTest extends DuskTestCase
             $browser->screenshot('seam-1-calculator');
 
             // ---- the cart ----
-            $browser->click('[data-cart-add] button')->waitForLocation('/cart/')->assertPresent('.cart__line');
+            $browser->addToTheCart()->visit(self::ORIGIN.'/cart/')->assertPresent('.cart__line');
             // P-493: five columns. The name, the billed days and the two dates all stand in the item's cell,
             // and the deposit is the strip under the table, for the whole cart.
             $cartName = trim($browser->text('.cart__name'));
@@ -206,15 +206,15 @@ class ClientToManagerSeamTest extends DuskTestCase
             // ---- the checkout: contacts, delivery, the confirmation step, send ----
             $browser->visit(self::ORIGIN.'/checkout/')
                 ->type('#checkout-name', 'Орест Покупець')->type('#checkout-phone', '+38 (050) 123-45-67')
-                ->press('button[type=submit]')->waitForLocation('/checkout/delivery/')
-                ->radio('method', 'pickup')->press('button[type=submit]')->waitForLocation('/checkout/confirm/')
+                ->pressClearOfTheBar('button[type=submit]')->waitForLocation('/checkout/delivery/')
+                ->radio('method', 'pickup')->pressClearOfTheBar('button[type=submit]')->waitForLocation('/checkout/confirm/')
                 ->assertPresent('.checkout__line');
             $confirmName = trim($browser->text('.checkout__name'));
             $confirmDates = $this->termIn($browser->text('.checkout__item .cart__facts'));
             $confirmTotal = $this->digits($browser->text('.checkout__line td:nth-child(4)'));
             $confirmDeposit = $this->digits($browser->text('.cart__strip .deposit__sum'));
             $browser->screenshot('seam-3-confirm');
-            $browser->press('.checkout__form button[type=submit]')->waitForLocation('/checkout/success/');
+            $browser->pressClearOfTheBar('.checkout__form button[type=submit]')->waitForLocation('/checkout/success/');
             $successText = $browser->text('.checkout__result');
             $browser->screenshot('seam-4-success');
 
@@ -344,18 +344,18 @@ class ClientToManagerSeamTest extends DuskTestCase
 
             // ---- the client: the button, the cart, the checkout ----
             $browser->visit(self::ORIGIN.'/product/seam-tent/')->waitFor('.sale-offers button');
-            $browser->click('.sale-offers button')->waitForLocation('/cart/')->assertPresent('.cart__sale-line');
+            $browser->addToTheCart('.sale-offers button')->visit(self::ORIGIN.'/cart/')->assertPresent('.cart__sale-line');
             $cartRow = $browser->text('.cart__sale-line');
             $cartName = trim($browser->text('.cart__sale-line td:nth-child(1)'));
             $browser->screenshot('seam-sale-1-cart');
             $browser->visit(self::ORIGIN.'/checkout/')
                 ->type('#checkout-name', 'Покупець Б/в')->type('#checkout-phone', '+38 (050) 123-45-67')
-                ->press('button[type=submit]')->waitForLocation('/checkout/delivery/')
-                ->radio('method', 'pickup')->press('button[type=submit]')->waitForLocation('/checkout/confirm/')
+                ->pressClearOfTheBar('button[type=submit]')->waitForLocation('/checkout/delivery/')
+                ->radio('method', 'pickup')->pressClearOfTheBar('button[type=submit]')->waitForLocation('/checkout/confirm/')
                 ->assertPresent('.checkout__sale-line');
             $confirmRow = $browser->text('.checkout__sale-line');
             $confirmName = trim($browser->text('.checkout__sale-line td:nth-child(1)'));
-            $browser->press('.checkout__form button[type=submit]')->waitForLocation('/checkout/success/');
+            $browser->pressClearOfTheBar('.checkout__form button[type=submit]')->waitForLocation('/checkout/success/');
             $successText = $browser->text('.checkout__result');
 
             // ---- what was stored: ONE sale line, NO booking ----

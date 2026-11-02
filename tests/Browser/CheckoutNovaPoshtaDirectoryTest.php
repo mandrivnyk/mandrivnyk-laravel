@@ -87,12 +87,11 @@ class CheckoutNovaPoshtaDirectoryTest extends DuskTestCase
         $browser->visit(self::ORIGIN.'/product/db-tent/')
             ->waitFor('[data-cart-add] button');
         $browser->script("document.querySelector('[data-calculator] [name=from]').value = '2031-07-12'; document.querySelector('[data-calculator] [name=to]').value = '2031-07-15';");
-        $browser->click('[data-cart-add] button')
-            ->waitForLocation('/cart/')
+        $browser->addToTheCart()
             ->visit(self::ORIGIN.'/checkout/')
             ->type('name', 'Тест Покупець')
             ->type('phone', '+38 (050) 123-45-67')
-            ->press('button[type=submit]')
+            ->pressClearOfTheBar('button[type=submit]')
             ->waitForLocation('/checkout/delivery/');
     }
 

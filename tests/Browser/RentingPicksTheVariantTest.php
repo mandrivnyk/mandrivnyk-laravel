@@ -75,12 +75,12 @@ class RentingPicksTheVariantTest extends DuskTestCase
 
             // A browser does not send the form while the question is unanswered: the select is `required`
             // with an empty option, so the page stays where it is.
-            $browser->click('[data-cart-add] button')->pause(500);
+            $browser->clickClearOfTheBar('[data-cart-add] button')->pause(500);
             $this->assertStringContainsString('/product/p494-bag/', $browser->driver->getCurrentURL(), 'without an answer nothing is sent');
 
             $browser->select('variant', (string) CatalogueProductVariant::query()->where('sort', 1)->value('id'));
             $chosen = trim($browser->text('.calculator__variant select option:checked'));
-            $browser->click('[data-cart-add] button')->waitForLocation('/cart/')->assertPresent('.cart__variant');
+            $browser->addToTheCart()->visit($this->origin().'/cart/')->assertPresent('.cart__variant');
 
             $inCart = trim($browser->text('.cart__variant'));
             $browser->screenshot('p494-cart-1280');
@@ -89,8 +89,8 @@ class RentingPicksTheVariantTest extends DuskTestCase
 
             $browser->visit($this->origin().'/checkout/')
                 ->type('#checkout-name', 'Орест Покупець')->type('#checkout-phone', '+38 (050) 123-45-67')
-                ->press('button[type=submit]')->waitForLocation('/checkout/delivery/')
-                ->radio('method', 'pickup')->press('button[type=submit]')->waitForLocation('/checkout/confirm/')
+                ->pressClearOfTheBar('button[type=submit]')->waitForLocation('/checkout/delivery/')
+                ->radio('method', 'pickup')->pressClearOfTheBar('button[type=submit]')->waitForLocation('/checkout/confirm/')
                 ->assertPresent('.checkout__line');
             $inConfirm = trim($browser->text('.checkout__item .cart__variant'));
             $browser->screenshot('p494-confirm-1280');

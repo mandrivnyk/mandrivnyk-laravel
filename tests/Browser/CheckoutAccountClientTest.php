@@ -32,14 +32,14 @@ class CheckoutAccountClientTest extends DuskTestCase
     {
         $browser->visit(self::ORIGIN.'/product/ac-tent/')->waitFor('[data-cart-add] button');
         $browser->script("document.querySelector('[data-calculator] [name=from]').value = '2031-07-12'; document.querySelector('[data-calculator] [name=to]').value = '2031-07-15';");
-        $browser->click('[data-cart-add] button')->waitForLocation('/cart/')->visit(self::ORIGIN.'/checkout/');
+        $browser->addToTheCart()->visit(self::ORIGIN.'/checkout/');
     }
 
     private function finish(Browser $browser): void
     {
-        $browser->press('button[type=submit]')->waitForLocation('/checkout/delivery/')
-            ->radio('method', 'pickup')->press('button[type=submit]')->waitForLocation('/checkout/confirm/')
-            ->press('button[type=submit]')->waitForLocation('/checkout/success/');
+        $browser->pressClearOfTheBar('button[type=submit]')->waitForLocation('/checkout/delivery/')
+            ->radio('method', 'pickup')->pressClearOfTheBar('button[type=submit]')->waitForLocation('/checkout/confirm/')
+            ->pressClearOfTheBar('button[type=submit]')->waitForLocation('/checkout/success/');
     }
 
     private function seedShop(): void

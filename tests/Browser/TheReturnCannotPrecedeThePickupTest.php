@@ -123,7 +123,7 @@ class TheReturnCannotPrecedeThePickupTest extends DuskTestCase
             $browser->pause(300);
 
             // The real click on a disabled button, then a submit that goes round it (Enter in a field does that).
-            $browser->click('[data-cart-add] button')->pause(400);
+            $browser->clickClearOfTheBar('[data-cart-add] button')->pause(400);
             $this->js($browser, 'document.querySelector("[data-cart-add]").requestSubmit()');
             $browser->pause(800);
 

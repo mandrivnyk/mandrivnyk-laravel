@@ -43,8 +43,8 @@ class BuyUsedTest extends DuskTestCase
     {
         $browser->visit(self::ORIGIN.'/product/bu-tent/')
             ->waitFor('.sale-offers button');
-        $browser->click('.sale-offers button')
-            ->waitForLocation('/cart/')
+        $browser->addToTheCart('.sale-offers button')
+            ->visit(self::ORIGIN.'/cart/')
             ->assertPresent('.cart__sale-line')
             ->assertSee('3 700');
         $browser->screenshot('buy-used-cart');
@@ -52,10 +52,10 @@ class BuyUsedTest extends DuskTestCase
             ->waitForLocation('/checkout/')
             ->type('name', $name)
             ->type('phone', '+38 (050) 123-45-67')
-            ->press('button[type=submit]')
+            ->pressClearOfTheBar('button[type=submit]')
             ->waitForLocation('/checkout/delivery/')
             ->radio('method', 'pickup')
-            ->press('button[type=submit]')
+            ->pressClearOfTheBar('button[type=submit]')
             ->waitForLocation('/checkout/confirm/')
             ->assertPresent('.checkout__sale-line')
             ->assertSee('3 700');
@@ -74,7 +74,7 @@ class BuyUsedTest extends DuskTestCase
 
             $this->toTheConfirmation($browser, 'Браузерний Покупець');
             $browser->screenshot('buy-used-confirm');
-            $browser->press('.checkout__form button[type=submit]')
+            $browser->pressClearOfTheBar('.checkout__form button[type=submit]')
                 ->waitForLocation('/checkout/success/');
             $browser->screenshot('buy-used-success');
 
@@ -107,7 +107,7 @@ class BuyUsedTest extends DuskTestCase
 
             $browser->driver->manage()->deleteAllCookies();
             $this->toTheConfirmation($browser, 'Другий');
-            $browser->press('.checkout__form button[type=submit]')->waitForLocation('/checkout/success/');
+            $browser->pressClearOfTheBar('.checkout__form button[type=submit]')->waitForLocation('/checkout/success/');
             $this->assertSame(1, OrderItem::query()->where('kind', 'sale')->count());
 
             $browser->driver->manage()->deleteAllCookies();
@@ -116,7 +116,7 @@ class BuyUsedTest extends DuskTestCase
             }
             $browser->visit(self::ORIGIN.'/checkout/confirm/')
                 ->assertPresent('.checkout__sale-line')
-                ->press('.checkout__form button[type=submit]')
+                ->pressClearOfTheBar('.checkout__form button[type=submit]')
                 ->waitForLocation('/cart/')
                 ->assertPresent('.cart__sale-taken')
                 ->assertMissing('.cart__sale-line');

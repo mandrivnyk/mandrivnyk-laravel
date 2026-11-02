@@ -58,11 +58,11 @@ class OrderNameLanguageTest extends DuskTestCase
 
         $browser->visit(self::ORIGIN.$prefix.'/product/'.$slug.'/')->waitFor('[data-cart-add] button');
         $browser->script("document.querySelector('[data-calculator] [name=from]').value = '2031-07-12'; document.querySelector('[data-calculator] [name=to]').value = '2031-07-15';");
-        $browser->click('[data-cart-add] button')->waitForLocation($prefix.'/cart/')->visit(self::ORIGIN.$prefix.'/checkout/')
+        $browser->addToTheCart()->visit(self::ORIGIN.$prefix.'/checkout/')
             ->type('#checkout-name', 'Орест Покупець')->type('#checkout-phone', '+38 (050) 123-45-67')
-            ->press('button[type=submit]')->waitForLocation($prefix.'/checkout/delivery/')
-            ->radio('method', 'pickup')->press('button[type=submit]')->waitForLocation($prefix.'/checkout/confirm/')
-            ->press('button[type=submit]')->waitForLocation($prefix.'/checkout/success/');
+            ->pressClearOfTheBar('button[type=submit]')->waitForLocation($prefix.'/checkout/delivery/')
+            ->radio('method', 'pickup')->pressClearOfTheBar('button[type=submit]')->waitForLocation($prefix.'/checkout/confirm/')
+            ->pressClearOfTheBar('button[type=submit]')->waitForLocation($prefix.'/checkout/success/');
     }
 
     public function test_an_order_from_the_ukrainian_page_shows_the_ukrainian_name_even_after_the_product_is_gone(): void

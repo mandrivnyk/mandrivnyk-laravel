@@ -115,7 +115,7 @@ class CategoryFilterTest extends DuskTestCase
             $this->assertSame('2', $seatsTwo);
             $browser->click('input[name="vmestitelnost_chelovek[]"]')
                 ->click('input[name="klass_palatki[]"]')
-                ->press(__('sites.filter.apply'))->waitUntil('document.querySelectorAll("ul.products > li").length < 6');
+                ->pressClearOfTheBar(__('sites.filter.apply'))->waitUntil('document.querySelectorAll("ul.products > li").length < 6');
             $after = $browser->script(self::READ)[0][0];
             $browser->screenshot('p460-filter-two-seats-light-1280');
 
@@ -137,10 +137,10 @@ class CategoryFilterTest extends DuskTestCase
             $this->assertTrue($browser->script("return document.querySelector('input[name=\"vmestitelnost_chelovek[]\"]').checked")[0], 'opened by hand, what was picked is ticked');
             $browser->click('details.filter > summary')->pause(100);
 
-            $browser->click('details.filter > summary')->pause(100)->type('ves[max]', '2,5')->press(__('sites.filter.apply'))->waitUntil('document.querySelectorAll("ul.products > li").length < 2');
+            $browser->click('details.filter > summary')->pause(100)->type('ves[max]', '2,5')->pressClearOfTheBar(__('sites.filter.apply'))->waitUntil('document.querySelectorAll("ul.products > li").length < 2');
             $this->assertSame(['/product/p460-t1/'], $browser->script(self::READ)[0][0]['names'], 'a decimal comma narrows to the 2.0 kg tent');
 
-            $browser->click('details.filter > summary')->pause(100)->type('ves[min]', '100')->press(__('sites.filter.apply'))->waitFor('.filter-none');
+            $browser->click('details.filter > summary')->pause(100)->type('ves[min]', '100')->pressClearOfTheBar(__('sites.filter.apply'))->waitFor('.filter-none');
             $none = $browser->script(self::READ)[0][0];
             $browser->screenshot('p460-filter-nothing-1280');
             $this->assertSame(0, $none['products']);
@@ -173,7 +173,7 @@ class CategoryFilterTest extends DuskTestCase
 
             $browser->click('input[name="vmestitelnost_chelovek[]"]')
                 ->click('input[name="klass_palatki[]"]')
-                ->press(__('sites.filter.apply'))->waitUntil('document.querySelectorAll("ul.products > li").length < 6');
+                ->pressClearOfTheBar(__('sites.filter.apply'))->waitUntil('document.querySelectorAll("ul.products > li").length < 6');
             $after = $browser->script(self::READ)[0][0];
 
             fwrite(STDERR, sprintf(

@@ -103,7 +103,7 @@ class CartIsFiveColumnsTest extends DuskTestCase
                 set('from', '2031-03-04');
                 set('to', '2031-03-07');
             JS);
-            $browser->pause(700)->click('[data-cart-add] button')->waitForLocation('/cart/');
+            $browser->pause(700)->addToTheCart();
         }
     }
 
@@ -187,8 +187,8 @@ class CartIsFiveColumnsTest extends DuskTestCase
 
             $browser->visit($this->origin().'/checkout/')
                 ->type('#checkout-name', 'Орест Покупець')->type('#checkout-phone', '+38 (050) 123-45-67')
-                ->press('button[type=submit]')->waitForLocation('/checkout/delivery/')
-                ->radio('method', 'pickup')->press('button[type=submit]')->waitForLocation('/checkout/confirm/')
+                ->pressClearOfTheBar('button[type=submit]')->waitForLocation('/checkout/delivery/')
+                ->radio('method', 'pickup')->pressClearOfTheBar('button[type=submit]')->waitForLocation('/checkout/confirm/')
                 ->assertPresent('.checkout__line');
 
             $m = $this->measure($browser, '.checkout__lines', '.checkout__item', '.checkout__name');

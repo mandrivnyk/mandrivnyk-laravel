@@ -391,7 +391,7 @@ class ProductCardTest extends DuskTestCase
                     $this->assertLessThanOrEqual(375, $m['scroll']);
                 }
 
-                $browser->click('label[for="tab-specs"]');
+                $browser->clickClearOfTheBar('label[for="tab-specs"]');
                 $opened = $browser->script("return [...document.querySelectorAll('.tabs__panel--specs tr')].filter(r => r.checkVisibility()).length;")[0];
                 $browser->screenshot("p519-$width-specs");
                 $this->assertSame(41, $opened, 'one tap on the tab and every row is visible');

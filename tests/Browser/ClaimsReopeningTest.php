@@ -56,7 +56,7 @@ class ClaimsReopeningTest extends DuskTestCase
 
             for ($i = 1; $i <= 3; $i++) {
                 $buyer->visit(self::ORIGIN.'/account/claim/')->type('#account-phone', '0501110008')->type('#account-claim-order', '9000'.$i)
-                    ->press('Знайти')->waitFor('[data-claim-fact-error]');
+                    ->pressClearOfTheBar('Знайти')->waitFor('[data-claim-fact-error]');
             }
             $buyer->visit(self::ORIGIN.'/account/claim/')->assertVisible('[data-claim-closed="locked"]')
                 ->assertSee('Це не означає, що історії немає')->assertSee('контакти вгорі сторінки')->screenshot('claim-closed-buyer-1280');
@@ -75,7 +75,7 @@ class ClaimsReopeningTest extends DuskTestCase
 
             $buyer->visit(self::ORIGIN.'/account/claim/')->assertMissing('[data-claim-closed]')
                 ->type('#account-phone', '0501110008')->type('#account-claim-order', OrderNumber::format($orders[0]->number))
-                ->press('Знайти')->waitFor('[data-claim-status]')
+                ->pressClearOfTheBar('Знайти')->waitFor('[data-claim-status]')
                 ->assertSee('Знайшли ваші замовлення за цим номером')->assertSee(OrderNumber::format($orders[1]->number))
                 ->screenshot('claim-reopened-buyer-1280');
         });

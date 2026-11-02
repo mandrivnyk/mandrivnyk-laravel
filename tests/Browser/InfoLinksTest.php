@@ -38,7 +38,10 @@ class InfoLinksTest extends DuskTestCase
             1 => ['kontakti/', 'Контакти'],
             22 => ['privacy-policy/', 'Політика конфіденційності та захисту персональних даних'],
         ] as $legacyId => [$slug, $name]) {
-            $page = StaticPage::create(['legacy_id' => $legacyId, 'is_published' => true, 'sort' => $legacyId]);
+            // P-597 (P-599, 02.11): the strip is the OWNER's set now - a page is in it because its own flag says
+            // so, not because a config names its legacy id. Without the flag this fixture builds eight pages that
+            // exist and are published, and a storefront with no strip and no footer column at all.
+            $page = StaticPage::create(['legacy_id' => $legacyId, 'is_published' => true, 'in_info_strip' => true, 'sort' => $legacyId]);
             $page->translations()->create(['locale' => 'uk', 'slug' => $slug, 'name' => $name, 'title' => '', 'content' => '<p>text</p>']);
         }
     }
