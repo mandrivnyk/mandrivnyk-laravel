@@ -159,6 +159,10 @@ return [
         'total' => 'Разом',
         'update' => 'Змінити',
         'remove' => 'Видалити',
+        'rent_heading' => 'Оренда',
+        // P-601: what a reader hears on the two halves of the stepper, which show only a sign.
+        'less' => 'Менше',
+        'more' => 'Більше',
         'rent_total' => 'Разом оренда',
         'deposit_total' => 'Разом застава',
         'deposit_note' => 'Застава не входить у вартість оренди: її лишають і забирають назад.',

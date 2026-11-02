@@ -168,9 +168,11 @@ class CartIsFiveColumnsTest extends DuskTestCase
                 }
                 $this->assertLessThanOrEqual($m['inner'], $m['scroll'], 'the page does not slide sideways');
                 if ($width === 375) {
-                    // The phone rule of the stylesheet is still earning its place: five columns still need more
-                    // than a phone has, and the scroll lives INSIDE the table, not under the page.
-                    $this->assertGreaterThan($m['table'], $m['tableScroll'], 'the table still scrolls inside its own box on a phone');
+                    // P-601 (02.11) turned this round, and on purpose: the inner scroll WAS the defect the owner
+                    // named, not the cure for it. The five columns are the desktop's (they are still in the
+                    // markup, and the head row above still has five cells); on a phone the line is a column and
+                    // nothing scrolls sideways at all. What the phone really shows is measured by MobileCartTest.
+                    $this->assertLessThanOrEqual($m['table'], $m['tableScroll'], 'the lines still scroll inside their own box on a phone: that is the sideways scroll of P-601');
                 }
             }
         });

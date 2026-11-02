@@ -543,7 +543,33 @@ body > footer p { max-width: var(--content); margin: 0 auto; padding: 18px 16px;
 .cart__invalid, .cart__sale-taken { margin: 12px 0; padding: 10px 14px; border: 1px solid #e0b4b4; background: #fff6f6; color: #7a2a2a; }
 .cart__empty { margin: 18px 0; }
 .cart__suggestions { margin-top: 28px; }
-@media (max-width: 767px) { .cart__lines, .cart__sale { display: block; overflow-x: auto; } }
+/* ---- P-601 / ADR 0040: on a phone a cart line is a COLUMN, not a row of a table ----
+   The table used to be `overflow-x: auto` under 767 px, which is the sideways scroll the owner named: five
+   columns do not fit 375 px, «Оновити» was cut and «Видалити» stood off the right edge (P-493 measured the same
+   thing from the other side - eight columns came to 908 px in an 890 px main).
+
+   The markup stays ONE table, because the desktop's five columns are the owner's own sample (P-493) and two
+   markups would be two things to keep in step. The cells become blocks and say what they are: the head row is
+   gone on a phone, so each value carries its own label from `data-label`. */
+@media (max-width: 767px) {
+    .cart__lines, .cart__sale, .cart__lines tbody, .cart__sale tbody { display: block; width: 100%; }
+    .cart__lines thead, .cart__sale thead { display: none; }
+    .cart__line, .cart__sale-line { display: block; padding: 14px 0; border-bottom: 1px solid #e3e8e1; }
+    .cart__lines td, .cart__sale td { display: block; padding: 2px 0; border: 0; }
+    .cart__lines td[data-label]::before, .cart__sale td[data-label]::before { content: attr(data-label) ": "; color: #555555; font-size: 13px; }
+    .cart__item, .checkout__item { min-width: 0; }
+    .cart__line img { max-width: 72px; }
+}
+/* `main button[type="submit"]` below is the storefront's filled green, and it would win on specificity alone -
+   so the quiet one says both words of it. ADR 0040: a secondary action is text, not a block of colour. */
+main button[type="submit"].cart__remove { padding: 6px 0; border: 0; background: none; color: #555555; font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
+main button[type="submit"].cart__remove:hover, main button[type="submit"].cart__remove:focus { background: none; color: #7a2a2a; }
+/* The stepper cart-quantity.js builds: one control, a thumb's width on each half (44 px, the tap target of the
+   bottom bar and of the phone accordion), the number between them. */
+.cart__stepper { display: inline-flex; align-items: center; border: 1px solid #cbd5c4; border-radius: 999px; background: #ffffff; }
+.cart__stepper-step { width: 44px; height: 44px; border: 0; border-radius: 999px; background: none; color: #222222; font: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
+.cart__stepper-step:disabled { color: #aaaaaa; cursor: default; }
+.cart__stepper-count { min-width: 2ch; padding: 0 4px; text-align: center; font-weight: 600; }
 .cart__line .cart__rent, .cart__line .cart__unit { white-space: nowrap; }
 .cart__rent-total, .cart__deposit-total { color: #222222; }
 /* P-493: the item's cell carries what used to be three columns - the billed days and the two dates - so the name
@@ -559,7 +585,8 @@ body > footer p { max-width: var(--content); margin: 0 auto; padding: 18px 16px;
 .cart__facts dd { margin: 0; color: #222222; white-space: nowrap; }
 /* The deposit's strip: the whole width under the table, the storefront's own yellow of «look at this» (the same
    pair as the calculator's plate), and ONE line while the width allows it - the break lives here, never in a <br>. */
-.cart__strip { margin: 14px 0 18px; padding: 12px 16px; border: 1px solid #e0aa27; border-radius: 10px; background: #fffbe9; color: #5c4a14; }
+/* ADR 0040: a light block, not a box in a thick rule - the ground says «look here» on its own. */
+.cart__strip { margin: 14px 0 18px; padding: 12px 16px; border: 0; border-radius: 10px; background: #fffbe9; color: #5c4a14; }
 .cart__strip .cart__strip-deposit { margin: 0; color: #5c4a14; font-size: 15px; }
 .cart__strip .cart__strip-deposit .deposit__part { display: inline; }
 .cart__strip-note { margin: 6px 0 0; color: #6b5a28; font-size: 13px; }

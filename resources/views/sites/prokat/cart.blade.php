@@ -51,6 +51,10 @@
     @endif
 
     @if ($lines !== [])
+        {{-- P-601: the rental section is named, as the purchase one has been since P-447. Without it the first
+             table stood straight under «Кошик» and read as the whole cart, and the second one, titled «Купівля»,
+             looked like an afterthought. --}}
+        <h2>{{ __('sites.cart.rent_heading') }}</h2>
         {{-- P-493: FIVE columns, by the owner's own sample from production. The period, the billed days and the
              deposit used to be columns of their own, and the arithmetic of that is measured in the card: eight
              columns came to 908 px inside an 890 px main, so every column stood at min-content and the first one
@@ -92,21 +96,25 @@
                                 <dd>{{ $line['return'] }}</dd>
                             </dl>
                         </td>
-                        <td class="cart__unit">{{ $money($line['unit']) }}</td>
-                        <td>
-                            <form method="post" action="{{ $cartUrl }}update/" class="cart__quantity">
+                        <td class="cart__unit" data-label="{{ __('sites.cart.unit') }}">{{ $money($line['unit']) }}</td>
+                        <td data-label="{{ __('sites.cart.quantity') }}">
+                            {{-- P-601: the stepper «− N +» is built by cart-quantity.js over THIS form. Without a
+                                 script the field and its button are what they always were, and they work (ADR 0033). --}}
+                            <form method="post" action="{{ $cartUrl }}update/" class="cart__quantity" data-cart-quantity data-label-less="{{ __('sites.cart.less') }}" data-label-more="{{ __('sites.cart.more') }}">
                                 @csrf
                                 <input type="hidden" name="line" value="{{ $line['id'] }}">
                                 <input type="number" name="quantity" min="1" step="1" value="{{ $line['quantity'] }}" required aria-label="{{ __('sites.cart.quantity') }}">
                                 <button type="submit">{{ __('sites.cart.update') }}</button>
                             </form>
                         </td>
-                        <td class="cart__rent">{{ $money($line['total']) }}</td>
+                        <td class="cart__rent" data-label="{{ __('sites.cart.total') }}">{{ $money($line['total']) }}</td>
                         <td>
+                            {{-- ADR 0040: a secondary action is quiet - a small text button, not a filled one. The
+                                 only filled thing on the screen is «Оформити заявку». --}}
                             <form method="post" action="{{ $cartUrl }}remove/">
                                 @csrf
                                 <input type="hidden" name="line" value="{{ $line['id'] }}">
-                                <button type="submit">{{ __('sites.cart.remove') }}</button>
+                                <button type="submit" class="cart__remove">{{ __('sites.cart.remove') }}</button>
                             </form>
                         </td>
                     </tr>
@@ -152,12 +160,12 @@
                                 <span>{{ $piece['name'] }}</span>
                             </a>
                         </td>
-                        <td class="cart__sale-price">{{ $money($piece['price']) }}</td>
+                        <td class="cart__sale-price" data-label="{{ __('sites.cart.sale_price') }}">{{ $money($piece['price']) }}</td>
                         <td>
                             <form method="post" action="{{ $cartUrl }}unbuy/">
                                 @csrf
                                 <input type="hidden" name="piece" value="{{ $piece['id'] }}">
-                                <button type="submit">{{ __('sites.cart.remove') }}</button>
+                                <button type="submit" class="cart__remove">{{ __('sites.cart.remove') }}</button>
                             </form>
                         </td>
                     </tr>
@@ -177,6 +185,12 @@
     @endif
 
     <p><a href="{{ $homeUrl }}">{{ __('sites.cart.continue') }}</a></p>
+
+    {{-- P-601: the stepper. Deferred, and in the page rather than the frame, as gallery.js is: only the cart
+         needs it, and a page that never runs it keeps the field and the button it always had (ADR 0033). --}}
+    @if ($lines !== [])
+        <script src="/js/cart-quantity.js?v={{ filemtime(public_path('js/cart-quantity.js')) }}" defer></script>
+    @endif
 
     {{-- ADR 0010: shown whenever the cart's products have products tied to them by hand - a fact of the data, never of the park. --}}
     @if ($suggestions !== [])

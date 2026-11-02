@@ -62,7 +62,9 @@ class CartTest extends TestCase
     /** @return list<int> the whole numbers in the cells with the class, in order */
     private function cells(string $html, string $class): array
     {
-        preg_match_all('~class="'.preg_quote($class, '~').'">(?:<strong>)?([^<]*)~u', $html, $m);
+        // P-601: a cell may carry `data-label` after its class now (on a phone the head row is gone and each
+        // value says what it is), so anything up to the closing `>` is allowed between the two.
+        preg_match_all('~class="'.preg_quote($class, '~').'"[^>]*>(?:<strong>)?([^<]*)~u', $html, $m);
 
         return array_map(fn (string $cell) => (int) preg_replace('/\D/', '', $cell), $m[1]);
     }
