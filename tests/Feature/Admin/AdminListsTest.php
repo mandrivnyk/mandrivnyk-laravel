@@ -246,7 +246,8 @@ class AdminListsTest extends TestCase
         ListRoles::class => ['keeps' => 'name', 'visible' => 4],
         ListUsers::class => ['keeps' => 'name', 'visible' => 4],
         ListDeposits::class => ['keeps' => 'order.number', 'visible' => 7],
-        ListStaticPages::class => ['keeps' => 'name', 'visible' => 4],
+        // P-597 added «У смужці й футері» - the owner's own set of information pages, switchable off like the rest.
+        ListStaticPages::class => ['keeps' => 'name', 'visible' => 5],
     ];
 
     public function test_every_column_of_every_list_can_be_switched_off_except_the_one_that_names_the_row(): void
