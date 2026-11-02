@@ -635,7 +635,7 @@
 | P-579 | [Безіменні варіанти видно](P-579-a-variant-nameless-in-any-language.md) | porter | done |
 | P-580 | [Рамка й фон сторінки](P-580-the-page-frame-and-background-like-legacy.md) | porter | review |
 | P-581 | [Смуга каталогу — кольори легасі](P-581-the-catalogue-bar-colours-of-legacy.md) | porter | review |
-| P-582 | [Hover-підменю смуги](P-582-the-hover-submenu-of-the-catalogue-bar.md) | porter | review |
+| P-582 | [Hover-підменю смуги](P-582-the-hover-submenu-of-the-catalogue-bar.md) | porter | done |
 | P-583 | [Верхня смужка інфо-лінків](P-583-the-top-strip-of-info-links.md) | porter | done |
 | P-584 | [Футер як легасі](P-584-the-footer-like-legacy.md) | porter | done |
 | P-585 | [Розробка — акордеон і вкладений зміст](P-585-the-development-page-accordion-and-nested-contents.md) | porter | done |
@@ -651,6 +651,7 @@
 | P-595 | [Кнопка не затуляє назву](P-595-the-list-toggle-covers-the-product-name.md) | porter | done |
 | P-596 | [Ціни рядками в порівнянні](P-596-prices-compare-as-rows.md) | porter | done |
 | P-597 | [Набір інфо-сторінок в адмінці](P-597-the-info-pages-set-is-managed-in-the-admin.md) | porter | todo |
+| P-598 | [Мобільний каталог акордеоном](P-598-the-mobile-catalogue-is-an-accordion-like-legacy.md) | porter | todo |
 
 ## Порядок роботи
 
