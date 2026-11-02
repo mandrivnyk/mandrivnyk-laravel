@@ -241,4 +241,40 @@ class StorefrontMenuTest extends TestCase
         $this->assertStringContainsString('catalogue-bar', $html);
         $this->assertStringNotContainsString('catalogue-bar__more', $html);
     }
+
+    /**
+     * P-598: the phone's «Каталог» button is SERVED HIDDEN, and that is the whole safety of it - a page whose script
+     * never ran keeps the catalogue it always had (the sections open under their own title) instead of a control that
+     * does nothing. side-catalogue.js shows it where it works.
+     */
+    public function test_the_catalogue_is_served_with_its_phone_button_hidden_and_the_lists_it_names(): void
+    {
+        $this->menuFixture();
+        $html = $this->get($this->at('/'))->assertOk()->getContent();
+
+        preg_match('~<nav class="side__catalogue".*?</nav>~s', $html, $side);
+        preg_match('~<button type="button" class="side__fold"([^>]*)>([^<]*)</button>~', $side[0], $button);
+
+        $this->assertNotEmpty($button, 'the side catalogue has no phone button');
+        $this->assertStringContainsString(' hidden', $button[1], 'the button is served visible: a page without the script would show a dead control');
+        $this->assertStringContainsString('aria-expanded="true"', $button[1], 'served open, which is the state of the page as served');
+        // The same word as the title, from the same key: the button is the title on a phone, not a second name for it.
+        // Taken out of the same markup, because the locale of the storefront is the page's, not this test's.
+        preg_match('~<div class="side__title">([^<]*)</div>~', $side[0], $title);
+        $this->assertSame('Каталог', trim($title[1]));
+        $this->assertSame(trim($title[1]), trim($button[2]));
+        // What it folds is named, so the state it announces belongs to something: both lists of the block.
+        $this->assertStringContainsString('aria-controls="side-catalogue-sections side-catalogue-apart"', $button[1]);
+        $this->assertStringContainsString('<ul id="side-catalogue-sections">', $side[0]);
+        $this->assertStringContainsString('<ul class="side__apart" id="side-catalogue-apart">', $side[0]);
+    }
+
+    public function test_the_phone_button_names_only_the_list_that_is_there(): void
+    {
+        $this->category('one', uk: 'Перший');
+        $html = $this->get($this->at('/'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('aria-controls="side-catalogue-sections"', $html, 'with no section apart there is no second list to name');
+        $this->assertStringNotContainsString('side-catalogue-apart', $html);
+    }
 }

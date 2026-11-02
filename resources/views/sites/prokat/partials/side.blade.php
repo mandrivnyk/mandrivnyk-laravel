@@ -3,14 +3,19 @@
 <aside class="side">
     @if ($menu['tree'] !== [] || $menu['apart'] !== [])
         <nav class="side__catalogue" aria-label="{{ __('sites.nav.catalogue') }}">
+            {{-- P-598: on a phone «Каталог» is the BUTTON that hides and shows the sections, as the live site has it
+                 (`span.menu_toggle` with a hamburger inside `div.menu_header.visible-xs-block`, read 02.11). It is
+                 printed `hidden`: a page whose script never ran keeps the catalogue it always had, open under its own
+                 title, and side-catalogue.js shows the button only where it does something. --}}
+            <button type="button" class="side__fold" aria-expanded="true" aria-controls="side-catalogue-sections{{ $menu['apart'] !== [] ? ' side-catalogue-apart' : '' }}" hidden>{{ __('sites.nav.catalogue') }}</button>
             <div class="side__title">{{ __('sites.nav.catalogue') }}</div>
-            <ul>
+            <ul id="side-catalogue-sections">
                 @foreach ($menu['tree'] as $item)
                     @include('sites.prokat.partials.side-item', ['item' => $item])
                 @endforeach
             </ul>
             @if ($menu['apart'] !== [])
-                <ul class="side__apart">
+                <ul class="side__apart" id="side-catalogue-apart">
                     @foreach ($menu['apart'] as $item)
                         <li><a href="{{ $item['url'] }}"{!! $item['current'] ? ' aria-current="page"' : '' !!}>{{ $item['name'] }}</a></li>
                     @endforeach
@@ -35,7 +40,7 @@
         </nav>
     @endif
 </aside>
-{{-- P-598: on a phone the roots of the catalogue are folded, as the live site has them. The one thing a stylesheet
-     cannot do: `open` is an attribute, and the branch the visitor stands in is opened by the server (P-451). Without
-     this file the page is what it was - open on every width. --}}
+{{-- P-598: on a phone the catalogue is the legacy accordion - the «Каталог» button, one open root at a time, and the
+     branch the server opened folded. All three are things a stylesheet cannot do: `open` is an attribute, and so is
+     `hidden`. Without this file the page is what it was - the sections open under their title, on every width. --}}
 <script src="/js/side-catalogue.js?v={{ filemtime(public_path('js/side-catalogue.js')) }}" defer></script>

@@ -247,7 +247,10 @@ class StorefrontMenuTest extends DuskTestCase
             $this->assertLessThanOrEqual($viewport, $barRight + 0.5, 'the list behind the dots is cut off by the right edge of the screen');
             $browser->assertVisible('.catalogue-bar a[href="/category/remont-turisticheskogo-snaryazheniya/"]');
 
-            $browser->scrollIntoView('.side__catalogue')->click('.side__catalogue details > summary > .side__toggle')
+            // P-598: on a phone the sections stand behind the «Каталог» button, as they do on the live site, so the
+            // way into the catalogue starts there - and a root still opens its own sub-sections afterwards.
+            $browser->scrollIntoView('.side__catalogue')->click('.side__fold')
+                ->click('.side__catalogue details > summary > .side__toggle')
                 ->assertVisible('.side__catalogue a[href="/category/mn-tent-2/"]')
                 ->scrollIntoView('.side__blog')->assertVisible('.side__blog')->screenshot('storefront-menu-narrow');
             $this->assertLessThanOrEqual(375, $browser->script('return document.documentElement.scrollWidth')[0], 'opening the catalogue pushed the page sideways');
@@ -368,9 +371,10 @@ class StorefrontMenuTest extends DuskTestCase
             $this->assertSame('2px', $focused['width'], 'the ring is the 2px of a:focus-visible, now the only mark of the focus (P-473)');
             $browser->screenshot('p451-side-1280-branch');
 
-            // the same on a phone: the branch is open there too, below the page
+            // the same block on a phone: P-598 put it behind the «Каталог» button there (the live site's own
+            // accordion), so what the screenshot holds is the bar, and the branch is one tap away
             $this->viewport($browser, 375, 812);
-            $browser->scrollIntoView('.side__catalogue')->screenshot('p451-side-375-branch');
+            $browser->scrollIntoView('.side__catalogue')->assertVisible('.side__fold')->screenshot('p451-side-375-branch');
             $this->assertLessThanOrEqual(375, $browser->script('return document.documentElement.scrollWidth')[0]);
         });
     }
