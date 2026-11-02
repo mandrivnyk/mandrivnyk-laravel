@@ -167,6 +167,58 @@ class StaticPagesScreenTest extends TestCase
         $this->get($this->at('/pravila/'))->assertNotFound();
     }
 
+    /**
+     * P-597: which pages stand in the strip above the header and in the footer's column is the owner's to set, here,
+     * with no file to edit. ONE switch for both places - the two show the same set by design (P-584), and a second
+     * switch is how two lists of one thing begin.
+     */
+    public function test_the_strip_is_a_flag_on_the_page_and_is_saved(): void
+    {
+        $page = $this->page('dostavka/', 'dostavka-ru/', published: true);
+        // `fresh()`: the column has a default in the database, and a model that was never told about it holds null.
+        $this->assertFalse($page->fresh()->in_info_strip, 'a page is out of the strip until somebody puts it in');
+
+        $this->edit($page)->fillForm(['in_info_strip' => true])->call('save')->assertHasNoFormErrors();
+        $this->assertTrue($page->fresh()->in_info_strip);
+
+        // And the storefront has it - in the strip AND in the footer, on the next page view.
+        $html = $this->get($this->at('/'))->assertOk()->getContent();
+        preg_match('~<nav class="info-strip".*?</nav>~s', $html, $strip);
+        preg_match('~<footer>.*?</footer>~s', $html, $footer);
+        $this->assertStringContainsString('/dostavka/', $strip[0]);
+        $this->assertStringContainsString('/dostavka/', $footer[0]);
+
+        // The journal says what the owner did, under a word of its own - not «публікація», which would be a false
+        // record: the page's own address answers either way.
+        $this->assertStringContainsString(
+            'смужка інфо-лінків',
+            (string) StaticPageEvent::query()->where('static_page_id', $page->id)->latest('id')->value('note'),
+        );
+
+        $this->edit($page)->fillForm(['in_info_strip' => false])->call('save');
+        $this->assertStringNotContainsString('/dostavka/', $this->get($this->at('/'))->getContent());
+        // The page itself still answers: the strip is a SET, not a publication state.
+        $this->get($this->at('/dostavka/'))->assertOk();
+    }
+
+    /** The list says which pages are in the strip, and the owner drags that list to order them. */
+    public function test_the_list_shows_the_flag_and_can_be_reordered(): void
+    {
+        // Distinct `sort`s: the helper derives `legacy_id` from it, and two pages of the same sort collide.
+        $inStrip = $this->page('kontakti/', 'contact/', published: true, sort: 5);
+        $inStrip->update(['in_info_strip' => true]);
+        $outside = $this->page('arkhiv/', null, published: true, sort: 6);
+
+        $page = Livewire::actingAs($this->admin())->test(ListStaticPages::class);
+        $table = $page->instance()->getTable();
+        $cell = fn (StaticPage $record) => $table->getColumn('in_info_strip')->record($page->instance()->getTableRecords()->firstWhere('id', $record->id));
+
+        $this->assertTrue((bool) $cell($inStrip)->getState());
+        $this->assertFalse((bool) $cell($outside)->getState());
+        // The order of the strip is the order of THIS list, so the list is what he drags - `sort` is the column.
+        $this->assertSame('sort', $table->getReorderColumn());
+    }
+
     public function test_a_save_that_changes_nothing_leaves_no_mark_and_no_line(): void
     {
         $page = $this->page('pravila/', 'pravila-ru/');

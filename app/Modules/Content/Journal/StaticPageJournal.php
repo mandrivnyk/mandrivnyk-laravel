@@ -25,11 +25,15 @@ final class StaticPageJournal
 
     public const PUBLISHED = 'публікація';
 
+    /** P-597: whether the page stands in the strip above the header and in the footer - the owner's set. */
+    public const STRIP = 'смужка інфо-лінків';
+
     /**
      * @param  array<string, list<string>>  $fields  locale => keys of {@see FIELDS} that changed
      * @param  bool  $status  whether the publication flag changed
+     * @param  bool  $strip  whether the page was put into the strip and the footer, or taken out (P-597)
      */
-    public static function edited(?User $actor, StaticPage $page, string $label, array $fields, bool $status): void
+    public static function edited(?User $actor, StaticPage $page, string $label, array $fields, bool $status, bool $strip = false): void
     {
         $parts = [];
         foreach (self::LOCALES as $locale => $word) {
@@ -45,6 +49,11 @@ final class StaticPageJournal
         }
         if ($status) {
             $parts[] = self::PUBLISHED;
+        }
+        // Its own word, and not folded into «публікація»: a page can be out of the strip and still answer, and a
+        // line that said «публікація» for it would be a false record of what the owner did.
+        if ($strip) {
+            $parts[] = self::STRIP;
         }
         if ($parts === []) {
             return;

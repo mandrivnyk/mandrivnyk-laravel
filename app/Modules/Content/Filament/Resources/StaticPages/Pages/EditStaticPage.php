@@ -34,7 +34,7 @@ class EditStaticPage extends EditRecord
     protected function mutateFormDataBeforeFill(array $data): array
     {
         $record = $this->getRecord();
-        $state = ['is_published' => (bool) $record->is_published];
+        $state = ['is_published' => (bool) $record->is_published, 'in_info_strip' => (bool) $record->in_info_strip];
         foreach ($record->translations as $translation) {
             $state[$translation->locale] = array_intersect_key($translation->getAttributes(), array_flip(self::FIELDS));
         }
@@ -48,8 +48,9 @@ class EditStaticPage extends EditRecord
         /** @var StaticPage $record */
         $changed = [];
         $statusChanged = false;
+        $stripChanged = false;
 
-        DB::transaction(function () use ($record, $data, &$changed, &$statusChanged): void {
+        DB::transaction(function () use ($record, $data, &$changed, &$statusChanged, &$stripChanged): void {
             foreach ($record->translations as $translation) {
                 $given = $data[$translation->locale] ?? null;
                 if (! is_array($given)) {
@@ -76,15 +77,24 @@ class EditStaticPage extends EditRecord
                 $statusChanged = true;
             }
 
-            if ($changed !== [] || $statusChanged) {
+            // P-597: where the page is LINKED from - the strip above the header and the footer's column, one set for
+            // both. Saved like the publication flag and journalled under a word of its own, because it is a
+            // different fact: a page out of the strip still answers at its own address.
+            $inStrip = (bool) ($data['in_info_strip'] ?? false);
+            if ($inStrip !== (bool) $record->in_info_strip) {
+                $record->in_info_strip = $inStrip;
+                $stripChanged = true;
+            }
+
+            if ($changed !== [] || $statusChanged || $stripChanged) {
                 $record->save();
                 OurPages::mark($record);
             }
         });
 
-        if ($changed !== [] || $statusChanged) {
+        if ($changed !== [] || $statusChanged || $stripChanged) {
             $label = (string) ($record->translations->firstWhere('locale', 'uk') ?? $record->translations->first())?->name;
-            StaticPageJournal::edited(auth()->user(), $record, $label, $changed, $statusChanged);
+            StaticPageJournal::edited(auth()->user(), $record, $label, $changed, $statusChanged, $stripChanged);
         }
 
         return $record;

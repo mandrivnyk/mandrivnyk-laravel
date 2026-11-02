@@ -20,7 +20,10 @@ class StaticPagesMigrationRollbackTest extends TestCase
      * P-346: the description column is added to the table this one creates, so it goes back first. P-550: so does the
      * ownership mark with the table of events, which holds a foreign key to `static_pages`.
      */
-    private const MIGRATIONS = ['2026_10_29_000002_add_ownership_and_events_to_static_pages', '2026_10_18_000004_add_description_to_static_page_translations', '2026_10_17_000001_create_static_pages_tables'];
+    // Newest first: every migration that touches these tables, or the roll-back drops the table out from under a
+    // later one and `migrate` - which only runs what it has not run - brings it back WITHOUT that one's column.
+    // P-597 added the fourth.
+    private const MIGRATIONS = ['2026_11_02_000001_add_the_info_strip_flag_to_static_pages', '2026_10_29_000002_add_ownership_and_events_to_static_pages', '2026_10_18_000004_add_description_to_static_page_translations', '2026_10_17_000001_create_static_pages_tables'];
 
     protected function tearDown(): void
     {

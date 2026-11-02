@@ -38,8 +38,11 @@ class InfoStripTest extends TestCase
             22 => ['uk' => ['privacy-policy/', 'Політика конфіденційності']],
         ];
 
+        // P-597: the set is the owner's flag now, and the order is the order of the list of pages - so the fixture
+        // switches the flag on and numbers `sort` by the place each page has in the live strip above.
+        $place = 0;
         foreach ($pages as $legacyId => $byLocale) {
-            $page = StaticPage::create(['legacy_id' => $legacyId, 'is_published' => true, 'sort' => $legacyId]);
+            $page = StaticPage::create(['legacy_id' => $legacyId, 'is_published' => true, 'in_info_strip' => true, 'sort' => ++$place]);
             foreach ($byLocale as $locale => [$slug, $name]) {
                 $page->translations()->create(['locale' => $locale, 'slug' => $slug, 'name' => $name, 'title' => '', 'content' => '<p>text</p>']);
             }
@@ -67,7 +70,7 @@ class InfoStripTest extends TestCase
             '/pro-nas/',
             '/kontakti/',
             '/privacy-policy/',
-        ], array_column($m, 1), 'the order is the one the config names, which is the live site\'s own');
+        ], array_column($m, 1), 'the order is the owner\'s own, which the migration seeded from the live site\'s');
         $this->assertSame('Часті питання (FAQ)', $m[0][2], 'the name is the page\'s own, not a word invented here');
     }
 
@@ -156,7 +159,14 @@ class InfoStripTest extends TestCase
 
     public function test_the_set_is_named_in_one_place_and_the_views_do_not_list_it(): void
     {
-        $this->assertSame([20, 6, 2, 3, 7, 8, 1, 22], config('sites.prokat.info_pages'));
+        // P-597: that one place is the DATA - the flag on the page - and no longer a list in the config. A key of
+        // that name coming back would be a second source of the set, and the two would part company in a week.
+        $this->assertNull(config('sites.prokat.info_pages'));
+        $this->assertStringNotContainsString(
+            "'info_pages' =>",
+            (string) file_get_contents(base_path('config/sites.php')),
+            'the config names the set again',
+        );
 
         foreach (['partials/info-strip', 'partials/footer', 'layouts/app'] as $view) {
             $source = (string) file_get_contents(resource_path('views/sites/prokat/'.$view.'.blade.php'));
@@ -164,6 +174,53 @@ class InfoStripTest extends TestCase
                 $this->assertStringNotContainsString($slug, $source, $view.' spells out '.$slug.' instead of asking InfoPages');
             }
         }
+    }
+
+    /**
+     * P-597: the switch in «Текстові сторінки» is the whole point - on the next page view the page is in both places
+     * or in neither. Asked of the storefront after a change of the flag, because that is what the owner does.
+     */
+    public function test_the_owners_switch_adds_the_page_to_both_places_and_takes_it_out_of_both(): void
+    {
+        $this->infoPages();
+        $strip = fn (string $html): array => preg_match('~<nav class="info-strip".*?</nav>~s', $html, $m) ? $m : [''];
+        $footer = fn (string $html): array => preg_match('~<footer>.*?</footer>~s', $html, $m) ? $m : [''];
+
+        // A page nobody put in the strip: it exists, it is published, and it is in neither place.
+        $extra = StaticPage::create(['legacy_id' => 999, 'is_published' => true, 'in_info_strip' => false, 'sort' => 99]);
+        $extra->translations()->create(['locale' => 'uk', 'slug' => 'orenda-velosipediv/', 'name' => 'Оренда велосипедів', 'title' => '', 'content' => '<p>text</p>']);
+
+        $html = $this->get($this->at('/'))->assertOk()->getContent();
+        $this->assertStringNotContainsString('/orenda-velosipediv/', $strip($html)[0]);
+        $this->assertStringNotContainsString('/orenda-velosipediv/', $footer($html)[0]);
+
+        // Switched on - and it is in BOTH, with no deploy and no cache to clear.
+        $extra->update(['in_info_strip' => true]);
+        $html = $this->get($this->at('/'))->assertOk()->getContent();
+        $this->assertStringContainsString('/orenda-velosipediv/', $strip($html)[0]);
+        $this->assertStringContainsString('/orenda-velosipediv/', $footer($html)[0]);
+
+        // Switched off on a page that WAS there - and it leaves both.
+        StaticPage::query()->where('legacy_id', 1)->update(['in_info_strip' => false]);
+        $html = $this->get($this->at('/'))->assertOk()->getContent();
+        $this->assertStringNotContainsString('/kontakti/', $strip($html)[0], 'taken out of the strip');
+        $this->assertStringNotContainsString('/kontakti/', $footer($html)[0], 'and out of the footer with it');
+        // ...and the page itself still answers: the strip is a set, not a publication state.
+        $this->get($this->at('/kontakti/'))->assertOk();
+    }
+
+    /** The order is the order of the list of pages, and a change of it shows in both places at once. */
+    public function test_the_order_follows_the_pages_own_order(): void
+    {
+        $this->infoPages();
+
+        StaticPage::query()->where('legacy_id', 1)->update(['sort' => 0]);
+        $html = $this->get($this->at('/'))->assertOk()->getContent();
+        preg_match('~<nav class="info-strip".*?</nav>~s', $html, $strip);
+        preg_match_all('~<li><a href="([^"]+)"~', $strip[0], $m);
+
+        $this->assertSame('/kontakti/', $m[1][0], 'the page the owner moved to the front stands first');
+        $this->assertSame(InfoPages::links('uk')[0]['slug'], 'kontakti/');
     }
 
     public function test_the_language_is_still_switched_in_one_place(): void

@@ -80,7 +80,13 @@ return [
          * A page that is hidden, or missing a translation, drops out of the list by itself
          * ({@see \App\Modules\Sites\Support\InfoPages}).
          */
-        'info_pages' => [20, 6, 2, 3, 7, 8, 1, 22],
+        /*
+         * P-597: the set of information pages (the strip above the header, P-583, and the footer's column, P-584)
+         * was a list of `legacy_id` here - [20, 6, 2, 3, 7, 8, 1, 22], the live site's own `#topnav` order. It is
+         * the OWNER's now: the flag `in_info_strip` on the page, ordered by `sort`, both set in «Текстові сторінки».
+         * The migration 2026_11_02_000001 seeded the flag from that very list, so nothing moved with the change.
+         * Nothing reads a key of this name any more; putting one back would create a second source of the set.
+         */
 
         /*
          * P-584: where «Відгуки про нас у Google» in the footer leads - the live site's own address, read off its

@@ -102,6 +102,11 @@ class StaticPageResource extends SentenceCaseResource
         return $schema->components([
             Section::make('Публікація')->schema([
                 Checkbox::make('is_published')->label('Сторінку опубліковано'),
+                // P-597: ONE switch for BOTH places on purpose - the strip above the header (P-583) and the column
+                // of the footer (P-584) show the same set, and splitting the switch is how two lists of one thing
+                // begin. The order is the order of this list (`sort`), which the table below lets him drag.
+                Checkbox::make('in_info_strip')->label('Показувати у смужці інфо-лінків і у футері')
+                    ->helperText('Обидва місця беруть один набір. Неопублікована сторінка й сторінка без перекладу цією мовою не показуються в жодному разі.'),
             ]),
             ...$sections,
         ]);
@@ -119,6 +124,9 @@ class StaticPageResource extends SentenceCaseResource
     {
         return $table
             ->defaultSort('sort')
+            // P-597: the place of a page in the strip and in the footer is its place in THIS list, so the list is
+            // the thing he drags - no second order to keep in step with the first.
+            ->reorderable('sort')
             ->modifyQueryUsing(fn ($query) => $query->with('translations'))
             ->columns([
                 TextColumn::make('name')->label('Сторінка')
@@ -127,6 +135,7 @@ class StaticPageResource extends SentenceCaseResource
                 TextColumn::make('languages')->label('Мови')->toggleable()
                     ->state(fn (StaticPage $record): string => $record->translations->pluck('locale')->sort()->map(fn (string $l) => strtoupper($l))->implode(', ')),
                 IconColumn::make('is_published')->label('Опубліковано')->boolean()->toggleable(),
+                IconColumn::make('in_info_strip')->label('У смужці й футері')->boolean()->toggleable(),
                 TextColumn::make('edited')->label('Остання правка')->toggleable()
                     ->state(fn (StaticPage $record): string => self::lastEdit($record)),
             ])
