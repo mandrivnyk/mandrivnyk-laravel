@@ -958,16 +958,24 @@ html { scroll-padding-bottom: 56px; }
    and «−» open, and takes `rgba(255, 255, 255, .08)` while its root is open; a sub-list sits on
    `rgba(0, 0, 0, .08)` and starts 40 px in (25 of its own on the row's 15). The ▸/▾ of P-451 stay on the wide
    screen, where the block is a column beside the content and nothing is folded away from the visitor.
-   What CSS cannot do here, and side-catalogue.js does: the roots START folded, the sections start hidden behind
-   the «Каталог» button, and only one root is open at a time - `open` and `hidden` are attributes. */
+   What CSS cannot do here, and side-catalogue.js does: the roots start folded on a phone and only one is open at
+   a time - `open` is an attribute.
+
+   P-598, third pass (02.11): WHAT IS HIDDEN IS HIDDEN BY THIS SHEET, from the first frame, as production does it
+   (`.menubar .menu_wrapper { display: none }` under 767 px, opened by a class). It used to be the script that hid
+   the sections, and the script is `defer`: the page drew the whole open catalogue and then folded it away, which
+   the owner saw on every fresh load. A rule costs nothing and runs before the first paint; an attribute set by a
+   deferred file cannot. The script now only adds `--open`, and the no-script page is answered in the partial's
+   own `<noscript>`. */
+.side__fold { display: none; }
 @media (max-width: 899px) {
     .side__catalogue { background: #3f8237; }
-    /* The button replaces the yellow title, it does not stand above it - production's phone header is one bar. The
-       class is set by the script, so a page that never ran one keeps its title and loses nothing. */
-    .side__catalogue--phone > .side__title { display: none; }
-    /* `:not([hidden])`, because a class beats the browser's own `[hidden] { display: none }` and the button would
-       come back on the wide screen - where the script hides it, there being nothing there to fold. */
-    .side__fold:not([hidden]) { display: flex; align-items: center; gap: 10px; width: 100%; padding: 14px 15px; border: 0; border-bottom: 1px solid rgba(0, 0, 0, 0.2); background: none; color: #ffffff; font: inherit; font-size: 18px; line-height: 22px; text-align: left; cursor: pointer; -webkit-appearance: none; appearance: none; }
+    /* The button replaces the yellow title, it does not stand above it - production's phone header is one bar. */
+    .side__catalogue > .side__title { display: none; }
+    /* Behind the button from the first frame; the script's class is the only thing that opens it. */
+    .side__catalogue > ul { display: none; }
+    .side__catalogue--open > ul { display: block; }
+    .side__fold { display: flex; align-items: center; gap: 10px; width: 100%; padding: 14px 15px; border: 0; border-bottom: 1px solid rgba(0, 0, 0, 0.2); background: none; color: #ffffff; font: inherit; font-size: 18px; line-height: 22px; text-align: left; cursor: pointer; -webkit-appearance: none; appearance: none; }
     .side__fold::before { content: ""; flex: none; width: 22px; height: 22px; background: currentColor; -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h16'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h16'/%3E%3C/svg%3E"); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; -webkit-mask-size: 22px 22px; mask-size: 22px 22px; }
     .side__catalogue li { padding: 0; border-bottom: 1px solid rgba(0, 0, 0, 0.2); }
     .side__catalogue a { display: block; padding: 15px; color: #ffffff; font-size: 16px; line-height: 18px; }

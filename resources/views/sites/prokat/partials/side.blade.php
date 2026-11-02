@@ -4,10 +4,14 @@
     @if ($menu['tree'] !== [] || $menu['apart'] !== [])
         <nav class="side__catalogue" aria-label="{{ __('sites.nav.catalogue') }}">
             {{-- P-598: on a phone «Каталог» is the BUTTON that hides and shows the sections, as the live site has it
-                 (`span.menu_toggle` with a hamburger inside `div.menu_header.visible-xs-block`, read 02.11). It is
-                 printed `hidden`: a page whose script never ran keeps the catalogue it always had, open under its own
-                 title, and side-catalogue.js shows the button only where it does something. --}}
-            <button type="button" class="side__fold" aria-expanded="true" aria-controls="side-catalogue-sections{{ $menu['apart'] !== [] ? ' side-catalogue-apart' : '' }}" hidden>{{ __('sites.nav.catalogue') }}</button>
+                 (`span.menu_toggle` with a hamburger inside `div.menu_header.visible-xs-block`, read 02.11).
+
+                 Third pass (02.11): it carries NO `hidden`, and the sections carry none either. Which of the two is
+                 shown is the stylesheet's answer, and a stylesheet answers before the first paint - `hidden` set by
+                 a deferred script answers after it, and the owner saw the whole open catalogue flash past on every
+                 fresh load. `aria-expanded` is `false` because that is the phone's first state; on a wide screen
+                 the button is `display: none` and says nothing to anyone. --}}
+            <button type="button" class="side__fold" aria-expanded="false" aria-controls="side-catalogue-sections{{ $menu['apart'] !== [] ? ' side-catalogue-apart' : '' }}">{{ __('sites.nav.catalogue') }}</button>
             <div class="side__title">{{ __('sites.nav.catalogue') }}</div>
             <ul id="side-catalogue-sections">
                 @foreach ($menu['tree'] as $item)
@@ -40,7 +44,14 @@
         </nav>
     @endif
 </aside>
+{{-- P-598 (third pass), the compromise this costs, named: on a phone WITHOUT a script the sections stay behind a
+     button that cannot open them. That is exactly where the live site stands (`.menubar .menu_wrapper` is
+     `display: none` under 767 px and only its JS adds `.open`), and the card allows it - what cannot be had is both
+     this and no flash, because the sheet draws before it can know whether a script is coming.
+     A `<noscript>` block carrying a rule of its own would give the no-script page its catalogue back, and it is not
+     here on purpose: ADR 0033 says the storefront's look is ONE file, and `StorefrontStylesheetTest` holds that -
+     it refuses an inline sheet in any view of the storefront, this one included. Worth the owner's word. --}}
 {{-- P-598: on a phone the catalogue is the legacy accordion - the «Каталог» button, one open root at a time, and the
-     branch the server opened folded. All three are things a stylesheet cannot do: `open` is an attribute, and so is
-     `hidden`. Without this file the page is what it was - the sections open under their title, on every width. --}}
+     branch the server opened folded. The sheet hides and shows; this file sets what a sheet cannot - `open` on the
+     roots - and adds the one class the button's state hangs on. --}}
 <script src="/js/side-catalogue.js?v={{ filemtime(public_path('js/side-catalogue.js')) }}" defer></script>

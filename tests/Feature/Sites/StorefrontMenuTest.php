@@ -243,11 +243,12 @@ class StorefrontMenuTest extends TestCase
     }
 
     /**
-     * P-598: the phone's «Каталог» button is SERVED HIDDEN, and that is the whole safety of it - a page whose script
-     * never ran keeps the catalogue it always had (the sections open under their own title) instead of a control that
-     * does nothing. side-catalogue.js shows it where it works.
+     * P-598, third pass: the page is served with NO `hidden` anywhere in the block - neither on the button nor on the
+     * lists. Which of them a width shows is the stylesheet's answer, and the sheet answers before the first paint;
+     * `hidden` put there by a deferred script answered after it, and the owner saw the open catalogue flash past on
+     * every fresh load. This test is the guard on that: an attribute creeping back here brings the flash back.
      */
-    public function test_the_catalogue_is_served_with_its_phone_button_hidden_and_the_lists_it_names(): void
+    public function test_the_catalogue_is_served_with_no_hidden_anywhere_and_names_the_lists_it_folds(): void
     {
         $this->menuFixture();
         $html = $this->get($this->at('/'))->assertOk()->getContent();
@@ -256,8 +257,9 @@ class StorefrontMenuTest extends TestCase
         preg_match('~<button type="button" class="side__fold"([^>]*)>([^<]*)</button>~', $side[0], $button);
 
         $this->assertNotEmpty($button, 'the side catalogue has no phone button');
-        $this->assertStringContainsString(' hidden', $button[1], 'the button is served visible: a page without the script would show a dead control');
-        $this->assertStringContainsString('aria-expanded="true"', $button[1], 'served open, which is the state of the page as served');
+        $this->assertStringNotContainsString(' hidden', $button[1], 'served `hidden`, the button can only appear after the script runs - which is the flash');
+        $this->assertSame(0, preg_match_all('~\shidden(=|\s|>)~', $side[0]), 'nothing in the block carries the `hidden` attribute: hiding is the sheet\'s work now');
+        $this->assertStringContainsString('aria-expanded="false"', $button[1], 'folded is the phone\'s first state, and the phone is the only width this button has');
         // The same word as the title, from the same key: the button is the title on a phone, not a second name for it.
         // Taken out of the same markup, because the locale of the storefront is the page's, not this test's.
         preg_match('~<div class="side__title">([^<]*)</div>~', $side[0], $title);

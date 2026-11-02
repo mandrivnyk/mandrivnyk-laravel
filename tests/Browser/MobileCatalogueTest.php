@@ -14,6 +14,11 @@ use Tests\DuskTestCase;
  * The markup was already `<details>` (P-451) and the first pass of this card folded the roots; the owner looked at it
  * on 02.11 and named what was still missing - the button, the green and the one-at-a-time. All three are attributes or
  * colours no stylesheet can set alone, so the proof is a real Chrome at 375 px, not a reading of the sheet.
+ *
+ * Third pass, same day: and NO FLASH. The owner saw the whole open catalogue drawn and then folded away on every
+ * fresh load, because the folding was the deferred script's work. The last test here is the guard on that, and it
+ * proves it the only way a browser can: it blocks the script's own file and looks at the page that is left, which is
+ * the page of the first frame.
  */
 class MobileCatalogueTest extends DuskTestCase
 {
@@ -97,7 +102,7 @@ class MobileCatalogueTest extends DuskTestCase
             $folded = $browser->driver->executeScript(self::READ)[0];
 
             // The button is there, it is the title of the block on a phone, and it says the sections are away.
-            $this->assertFalse($folded['fold']['hidden'], 'the button stayed hidden on a phone, where it is the only way in');
+            $this->assertFalse($folded['fold']['hidden'], 'the `hidden` attribute is back on the button: that is the flash of the second pass');
             $this->assertTrue($folded['fold']['seen']);
             $this->assertSame('Каталог', $folded['fold']['words']);
             $this->assertSame('false', $folded['fold']['expanded']);
@@ -179,7 +184,9 @@ class MobileCatalogueTest extends DuskTestCase
             $this->assertTrue((bool) $wide['roots'][0]['open'], 'beside the content the branch is open, as P-451 has it');
             $this->assertSame(1, $wide['subsOnScreen']);
             $this->assertSame('"▸"', (string) $wide['roots'][1]['sign'], 'and the sign is the one P-451 drew');
-            $this->assertTrue($wide['fold']['hidden'], 'the phone button is on a wide screen, where there is nothing to fold');
+            // Not the `hidden` attribute any more (third pass): the sheet keeps the button off the wide screen, which
+            // is why it never blinks there either. What is asked is therefore whether it is SEEN, not what it carries.
+            $this->assertFalse($wide['fold']['seen'], 'the phone button is on a wide screen, where there is nothing to fold');
             $this->assertTrue($wide['titleSeen'], 'and the title of the block is its own again');
             $this->assertSame(2, $wide['listsOnScreen'], 'the column shows what it always showed');
             $this->assertSame('rgba(0, 0, 0, 0)', $wide['background'], 'the green is the phone\'s, not the column\'s');
@@ -218,6 +225,58 @@ class MobileCatalogueTest extends DuskTestCase
             $this->assertSame('true', $after['fold']['expanded'], 'Enter did not open the sections');
             $this->assertSame(2, $after['listsOnScreen']);
             $this->assertSame($after['fold']['controls'], 'side-catalogue-sections side-catalogue-apart', 'what it announces belongs to the lists it names');
+        });
+    }
+
+    /** A CDP command, the way `viewport()` sends one: the browser's own protocol, through the WebDriver session. */
+    private function cdp(Browser $browser, string $command, array $params = []): void
+    {
+        $browser->driver->executeCustomCommand('/session/:sessionId/goog/cdp/execute', 'POST', [
+            'cmd' => $command,
+            'params' => $params === [] ? (object) [] : $params,
+        ]);
+    }
+
+    /**
+     * The flash, and why it is measured like this.
+     *
+     * `side-catalogue.js` is `defer`: it runs after the document is parsed, which is after the first paint. So
+     * whatever the page looks like WITHOUT it is what the visitor sees for that moment - and until the third pass
+     * that was the whole catalogue, open, which the script then folded away. The file is blocked here and the page
+     * read as it stands: that is the first frame, held still.
+     *
+     * Blocking it rather than turning scripting off is the point: with scripting off a browser would also render
+     * `<noscript>`, and the question here is what the page looks like while the script is still COMING.
+     */
+    public function test_there_is_no_flash_the_page_is_already_folded_before_its_script_runs(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->cdp($browser, 'Network.enable');
+            $this->cdp($browser, 'Network.setBlockedURLs', ['urls' => ['*side-catalogue.js*']]);
+
+            try {
+                $this->viewport($browser, 375, 700);
+                $browser->visit($this->origin().'/')->pause(400)->scrollIntoView('.side__catalogue');
+                $phone = $browser->driver->executeScript(self::READ)[0];
+
+                $this->assertSame(0, $phone['listsOnScreen'], 'with no script the sections are on the screen - that is the flash, drawn and then taken away');
+                $this->assertTrue($phone['fold']['seen'], 'and the button that folds them is not even there yet');
+                $this->assertFalse($phone['titleSeen'], 'the yellow title would be swapped for the button a moment later: another flash');
+                $browser->screenshot('p598-phone-first-frame');
+
+                // The same page on a wide screen, where there is nothing to fold: the column stands from the first
+                // frame too, and the button is not in it. Hiding BOTH ways is the sheet's, so neither can blink.
+                $this->viewport($browser, 1280, 900);
+                $browser->visit($this->origin().'/')->pause(400);
+                $wide = $browser->driver->executeScript(self::READ)[0];
+
+                $this->assertSame(2, $wide['listsOnScreen'], 'the wide column is not drawn until the script says so');
+                $this->assertFalse($wide['fold']['seen'], 'the phone button shows on a wide screen until the script hides it');
+                $this->assertTrue($wide['titleSeen']);
+                $browser->screenshot('p598-wide-first-frame');
+            } finally {
+                $this->cdp($browser, 'Network.setBlockedURLs', ['urls' => []]);
+            }
         });
     }
 }

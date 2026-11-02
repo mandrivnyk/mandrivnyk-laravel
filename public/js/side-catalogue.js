@@ -2,18 +2,20 @@
  * P-598: on a phone the catalogue is the accordion the live site has - the «Каталог» button, green rows, one root
  * open at a time.
  *
- * Plain JavaScript, no library, no build (ADR 0005, ADR 0033), and it does only what a stylesheet CANNOT do, which
- * is set and unset attributes:
+ * Plain JavaScript, no library, no build (ADR 0005, ADR 0033). Third pass (02.11): HIDING IS THE SHEET'S WORK, not
+ * this file's. It used to set `hidden` on the button and on the lists, and because it is `defer` the page drew the
+ * whole open catalogue first and folded it away after - the flash the owner kept seeing on a fresh load. The sheet
+ * now hides the sections under 900 px from the first frame, as production does it, and what is left here is only
+ * what no sheet can do:
  *
- *   1. `hidden` on the «Каталог» button, so that it exists only where it works. The page is served with the button
- *      hidden and the sections open under their title - exactly what it was before this file - and a browser that
- *      never ran the script keeps that catalogue instead of a dead control.
- *   2. `hidden` on the lists, which is what the button does: on a phone the sections start hidden behind it, as
- *      production starts them (`.menubar .menu_wrapper { display: none }` under 767 px, shown by `.open`).
- *   3. `open` on the roots: the branch the visitor stands in is opened by the SERVER (P-451), which is right beside
+ *   1. the CLASS the button's state hangs on (`side__catalogue--open`), and `aria-expanded` with it;
+ *   2. `open` on the roots: the branch the visitor stands in is opened by the SERVER (P-451), which is right beside
  *      the content and wrong under it on a phone - there the fifteen sub-sections of «Прокат туристичного
  *      спорядження» are the whole first screen of the block. And one root at a time: opening the second folds the
  *      first, which is what the owner asked for after the first pass of this card.
+ *
+ * A page without this file is answered by the partial's own `<noscript>`: the sections open under their title, no
+ * dead button. Nothing here needs to run before the first paint, which is the whole point of the change.
  *
  * The width is asked with the SAME media query the layout uses for the side column (min-width: 900px), so there is
  * no second number to keep in step with the first. The visitor's own taps are never undone: what is remembered is
@@ -42,24 +44,18 @@
     var wide = window.matchMedia('(min-width: 900px)');
 
     function show(open) {
-        lists.forEach(function (list) {
-            list.hidden = !open;
-        });
+        // One class, and the sheet does the rest - under 900 px it shows the lists, above it the rule does not
+        // apply at all and the column stands as it always did.
+        side.classList.toggle('side__catalogue--open', open);
         if (fold) {
             fold.setAttribute('aria-expanded', open ? 'true' : 'false');
         }
     }
 
     function apply() {
-        if (fold) {
-            fold.hidden = wide.matches;
-        }
-        // The class says the button is live, and the sheet swaps the yellow title for it. Nothing else hangs on it:
-        // the green rows of the phone are the media query's own doing, so a page without this script still looks
-        // like the live site - it is only unfoldable.
-        side.classList.toggle('side__catalogue--phone', !wide.matches);
-        // Behind the button on a phone, as production has it; beside the content it is a column and nothing hides.
-        show(wide.matches);
+        // Folded again whenever the width changes: the phone's first state is folded, and coming back from a wide
+        // screen must not leave the sections open behind a button that says they are not.
+        show(false);
 
         roots.forEach(function (root) {
             if (!wide.matches) {
@@ -77,7 +73,7 @@
 
     if (fold) {
         fold.addEventListener('click', function () {
-            show(fold.getAttribute('aria-expanded') !== 'true');
+            show(!side.classList.contains('side__catalogue--open'));
         });
     }
 
