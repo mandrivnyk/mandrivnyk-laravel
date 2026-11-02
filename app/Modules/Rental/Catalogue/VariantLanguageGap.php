@@ -47,67 +47,76 @@ class VariantLanguageGap
     }
 
     /**
-     * The product's own variants that no customer can read, in the catalogue's order. Read off the ROW's loaded
-     * relation, never from a catalogue-wide list: a table asks this for every row it draws, and a count that costs a
-     * query per row would grow the list's queries with its length - which `AdminListsTest` measures and refuses.
+     * P-579, the owner's narrowing of 2026-11-01: NOTHING IS TYPED - the raw name row is empty, or there is none, in
+     * every language. Asked BEFORE the composer, not after.
+     *
+     * This is the narrower of two neighbours, and the difference is the whole of the owner's decision. Measured on
+     * dev 01.11: {@see self::isNameless()} finds 157 variants, of which only 4 are blank (ids 310-313); the other
+     * 153 have text - «б/у», «Стан: новий» - which the one composer (P-40) strips because the state is shown in its
+     * own column. Those 153 are the lighter illness: something WAS typed, it is visible and it is fixed by ordinary
+     * translating. The hole the owner wants to see is where nobody typed anything, and a list of 157 would drown it.
+     */
+    public static function isBlank(CatalogueProductVariant $variant): bool
+    {
+        $variant->loadMissing('translations');
+
+        return $variant->translations
+            ->every(fn ($row): bool => $row->name === null || trim((string) $row->name) === '');
+    }
+
+    /**
+     * The product's own variants with no name typed in any language, in the catalogue's order. Read off the ROW's
+     * loaded relation, never from a catalogue-wide list: a table asks this for every row it draws, and a count that
+     * costs a query per row would grow the list's queries with its length - which `AdminListsTest` measures and
+     * refuses.
      *
      * @return list<CatalogueProductVariant>
      */
-    public static function namelessOf(CatalogueProduct $product): array
+    public static function blankOf(CatalogueProduct $product): array
     {
         $product->loadMissing('variants.translations');
 
         return $product->variants
-            ->filter(fn (CatalogueProductVariant $v): bool => self::isNameless($v))
+            ->filter(fn (CatalogueProductVariant $v): bool => self::isBlank($v))
             ->sortBy(fn (CatalogueProductVariant $v): array => [$v->sort, $v->id])
             ->values()->all();
     }
 
     /**
-     * Every product that holds one, for the FILTER - the only reader that needs the catalogue at once. Measured on
-     * dev 2026-11-01: 157 of 597 variants across 99 products; 4 of them carry no name text at all (ids 310-313), the
-     * other 153 are «named» by their STATE alone («б/у», «Стан: новий»), which the one composer strips because the
-     * state is shown in its own column (P-40). Asked of the data, never written down.
+     * Every product that holds one, for the FILTER - the only reader that needs the catalogue at once. Asked of the
+     * data, never written down.
      *
      * @return list<int> product ids
      */
-    public static function productsWithNameless(): array
+    public static function productsWithBlank(): array
     {
         return CatalogueProductVariant::query()->with('translations')->get()
-            ->filter(fn (CatalogueProductVariant $v): bool => self::isNameless($v))
+            ->filter(fn (CatalogueProductVariant $v): bool => self::isBlank($v))
             ->pluck('catalogue_product_id')->unique()->values()->all();
     }
 
-    /** How many of this product's variants no customer can read - the number the catalogue list prints (P-579). */
-    public static function namelessCount(CatalogueProduct $product): int
+    /** How many of this product's variants have no name typed at all - the number the catalogue list prints. */
+    public static function blankCount(CatalogueProduct $product): int
     {
-        return count(self::namelessOf($product));
+        return count(self::blankOf($product));
     }
 
     /**
-     * P-579: WHICH of them, so the owner can go and name them - the id, the state, and why it reads as nameless. The
-     * raw name is quoted when there is one: «б/у» tells the owner at once that the row says nothing but its state.
+     * P-579: WHICH of them, so the owner can go and name them - the id and the state. The reason is one now, and is
+     * said rather than left to be guessed: there is no name text anywhere.
      */
-    public static function namelessNote(CatalogueProduct $product): string
+    public static function blankNote(CatalogueProduct $product): string
     {
-        $rows = self::namelessOf($product);
+        $rows = self::blankOf($product);
         if ($rows === []) {
             return '';
         }
 
-        return implode('; ', array_map(function (CatalogueProductVariant $v): string {
-            $state = $v->condition === VariantCondition::Used ? 'б/в' : 'новий';
-            $raw = '';
-            foreach (['uk', 'ru'] as $locale) {
-                $name = $v->translations->firstWhere('locale', $locale)?->name;
-                if ($name !== null && trim($name) !== '') {
-                    $raw = $name;
-                    break;
-                }
-            }
-
-            return '#'.$v->getKey().' '.$state.' — '.($raw === '' ? 'назви немає зовсім' : 'лише стан: «'.trim($raw).'»');
-        }, $rows));
+        return implode('; ', array_map(
+            fn (CatalogueProductVariant $v): string => '#'.$v->getKey().' '
+                .($v->condition === VariantCondition::Used ? 'б/в' : 'новий').' — назви немає зовсім',
+            $rows,
+        ));
     }
 
     public static function lacks(CatalogueProductVariant $variant): bool

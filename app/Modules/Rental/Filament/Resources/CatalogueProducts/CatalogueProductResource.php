@@ -420,13 +420,15 @@ class CatalogueProductResource extends SentenceCaseResource
                         default => 'gray',
                     })
                     ->toggleable(),
-                // P-579: the variants no customer can read in ANY language. Harmless on the storefront (they offer
-                // themselves nowhere, P-556) and therefore invisible - so they are named HERE, where a person comes
-                // to name them. The description says WHICH, with the id and the raw text, never a count alone.
+                // P-579: the variants with NOTHING typed for a name, in any language. Harmless on the storefront
+                // (they offer themselves nowhere, P-556) and therefore invisible - so they are named HERE, where a
+                // person comes to name them. The description says WHICH, by id and state, never a count alone.
+                // The owner's narrowing of 01.11: only the truly blank ones, not the 153 whose name is their state
+                // alone - those are the lighter illness and would drown this list ({@see VariantLanguageGap::isBlank}).
                 TextColumn::make('nameless_variants')
                     ->label('Без назви')
-                    ->state(fn (CatalogueProduct $record): int => VariantLanguageGap::namelessCount($record))
-                    ->description(fn (CatalogueProduct $record): string => VariantLanguageGap::namelessNote($record))
+                    ->state(fn (CatalogueProduct $record): int => VariantLanguageGap::blankCount($record))
+                    ->description(fn (CatalogueProduct $record): string => VariantLanguageGap::blankNote($record))
                     ->badge()
                     ->color(fn (int $state): string => $state > 0 ? 'warning' : 'gray')
                     ->toggleable(),
@@ -505,7 +507,7 @@ class CatalogueProductResource extends SentenceCaseResource
                 Filter::make('nameless_variants')
                     ->label('Є варіанти без назви (жодною мовою)')
                     ->toggle()
-                    ->query(fn (Builder $query): Builder => $query->whereIn('id', VariantLanguageGap::productsWithNameless())),
+                    ->query(fn (Builder $query): Builder => $query->whereIn('id', VariantLanguageGap::productsWithBlank())),
                 TernaryFilter::make('is_rentable')
                     ->label('Здається в прокат'),
                 TernaryFilter::make('is_published')

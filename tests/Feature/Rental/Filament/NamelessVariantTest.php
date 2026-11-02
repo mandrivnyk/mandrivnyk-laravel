@@ -85,29 +85,61 @@ class NamelessVariantTest extends TestCase
         $cell = fn (CatalogueProduct $product) => $table->getColumn('nameless_variants')
             ->record($page->instance()->getTableRecords()->firstWhere('id', $product->id));
 
-        $this->assertSame(2, $cell($p)->getState(), 'the one with no text and the one that says only «б/у»');
+        // The owner's narrowing of 01.11: ONLY the one with nothing typed. The «б/у» row is the lighter illness -
+        // something was typed, it is visible and it is fixed by ordinary translating - and 153 of those on dev
+        // would drown the four this column exists for.
+        $this->assertSame(1, $cell($p)->getState(), 'only the one with no text at all');
         $this->assertSame(0, $cell($clean)->getState());
 
         $note = (string) $cell($p)->getDescriptionBelow();
         $this->assertStringContainsString('#'.$bare->id.' новий — назви немає зовсім', $note);
-        $this->assertStringContainsString('#'.$stateOnly->id.' б/в — лише стан: «б/у»', $note);
+        $this->assertStringNotContainsString('#'.$stateOnly->id, $note, 'a name that is only the state is not this column\'s hole');
         $this->assertStringNotContainsString('#'.$named->id, $note, 'a variant a customer CAN read is no hole');
         $this->assertSame('', (string) $cell($clean)->getDescriptionBelow());
     }
 
-    public function test_the_filter_leaves_exactly_the_products_whose_variants_cannot_be_read(): void
+    public function test_the_filter_leaves_exactly_the_products_with_a_variant_nobody_has_named(): void
     {
         $holes = $this->product('p579-holes');
         $this->variant($holes, 'used', null, 1);
         $clean = $this->product('p579-clean');
         $this->variant($clean, 'used', 'Колір: синій', 1);
+        // Typed, and still unreadable after the composer strips the state - the neighbouring illness, which this
+        // filter deliberately leaves alone (the owner's narrowing of 01.11).
+        $stateOnly = $this->product('p579-state');
+        $this->variant($stateOnly, 'used', 'б/у', 1, 'б/у');
 
         Livewire::test(ListCatalogueProducts::class)
             ->filterTable('nameless_variants', true)
             ->assertCanSeeTableRecords([$holes])
-            ->assertCanNotSeeTableRecords([$clean])
+            ->assertCanNotSeeTableRecords([$clean, $stateOnly])
             ->removeTableFilter('nameless_variants')
-            ->assertCanSeeTableRecords([$holes, $clean]);
+            ->assertCanSeeTableRecords([$holes, $clean, $stateOnly]);
+    }
+
+    /**
+     * The three predicates are three different questions, and the column answers the NARROWEST of them. Held
+     * together here so that none of them can quietly become another.
+     */
+    public function test_blank_is_narrower_than_nameless_which_is_narrower_than_lacking_ukrainian(): void
+    {
+        $p = $this->product('p579-three');
+        $bare = $this->variant($p, 'used', null, 1);                   // nothing typed anywhere
+        $empty = $this->variant($p, 'used', '  ', 2, '');              // typed, but empty in both languages
+        $stateOnly = $this->variant($p, 'used', 'б/у', 3, 'б/у');      // typed, readable, and only the state
+        $ruOnly = $this->variant($p, 'used', null, 4, 'Цвет: хаки');   // typed in Russian alone
+
+        foreach ([$bare, $empty] as $blank) {
+            $this->assertTrue(VariantLanguageGap::isBlank($blank), 'nobody typed anything');
+            $this->assertTrue(VariantLanguageGap::isNameless($blank), 'so there is nothing to read either');
+        }
+
+        $this->assertFalse(VariantLanguageGap::isBlank($stateOnly), 'something WAS typed - it is just not a name');
+        $this->assertTrue(VariantLanguageGap::isNameless($stateOnly), 'and the composer leaves nothing of it');
+
+        $this->assertFalse(VariantLanguageGap::isBlank($ruOnly));
+        $this->assertFalse(VariantLanguageGap::isNameless($ruOnly), 'a customer reads it in Russian');
+        $this->assertTrue(VariantLanguageGap::lacks($ruOnly), 'and P-547 still says what it always said');
     }
 
     /** The two illnesses are not the same one, and P-579 must not be read as P-547 (P-547 stays as it was). */
