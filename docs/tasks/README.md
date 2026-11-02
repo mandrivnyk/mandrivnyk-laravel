@@ -548,7 +548,7 @@
 | P-491 | [Сторож міряє не кнопку](P-491-the-guard-measures-the-grid-cell.md) | porter | done |
 | P-492 | [Одна застава](P-492-one-deposit-for-the-whole-shop.md) | porter | done |
 | P-493 | [Кошик по продакшну](P-493-the-cart-follows-production.md) | porter | done |
-| P-494 | [Оренда без вибору варіанта](P-494-renting-without-choosing-a-variant.md) | porter | review |
+| P-494 | [Оренда без вибору варіанта](P-494-renting-without-choosing-a-variant.md) | porter | done |
 | P-495 | [Час тестів на екрані](P-495-the-measured-test-time-on-the-screen.md) | porter | done |
 | P-496 | [Швидкість збірки](P-496-three-levers-on-the-suite.md) | porter | done |
 | P-497 | [Дамп схеми](P-497-the-schema-dump-against-the-ddl-queue.md) | porter | done |
@@ -561,9 +561,9 @@
 | P-504 | [Кеш таблиць на 4000](P-504-the-table-cache-goes-to-four-thousand.md) | porter | done |
 | P-505 | [Дошка і правило 23](P-505-the-board-writes-while-one-card-is-unexplained.md) | porter | done |
 | P-506 | [Примітка перевідкриття окремо](P-506-the-reopen-note-moves-into-a-field-of-its-own.md) | porter | done |
-| P-507 | [Один перелік купівлі](P-507-one-list-of-variants-with-one-buy-button.md) | porter | review |
-| P-508 | [Калькулятор як картка](P-508-the-rental-block-becomes-a-card.md) | porter | review |
-| P-509 | [Відмова на зміну кількості](P-509-the-quantity-refusal-names-the-quantity.md) | porter | review |
+| P-507 | [Один перелік купівлі](P-507-one-list-of-variants-with-one-buy-button.md) | porter | done |
+| P-508 | [Калькулятор як картка](P-508-the-rental-block-becomes-a-card.md) | porter | done |
+| P-509 | [Відмова на зміну кількості](P-509-the-quantity-refusal-names-the-quantity.md) | porter | done |
 | P-510 | [Денні звіти](P-510-the-daily-report-and-its-instrument.md) | porter | review |
 | P-511 | [Журнал прогонів](P-511-the-run-log-names-the-test-that-fell.md) | porter | done |
 | P-512 | [Залежності](P-512-the-library-we-already-use-is-declared.md) | porter | done |
@@ -647,6 +647,7 @@
 | P-591 | [Список вибраного](P-591-a-favourites-list-for-the-shopper.md) | porter | review |
 | P-592 | [Порівняння товарів](P-592-comparing-products-side-by-side.md) | porter | review |
 | P-593 | [Додавання лишає на сторінці](P-593-add-to-cart-stays-on-the-page-and-flies.md) | porter | review |
+| P-594 | [Калькулятор підсвічує помилки](P-594-the-calculator-highlights-its-errors.md) | porter | todo |
 
 ## Порядок роботи
 
