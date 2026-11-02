@@ -658,7 +658,7 @@
 | P-602 | [Мобільний каталог угорі, один](P-602-the-mobile-catalogue-is-one-accordion-at-the-top.md) | porter | review |
 | P-603 | [Вибірковий чекаут](P-603-the-cart-checks-out-only-the-ticked-lines.md) | porter | todo |
 | P-604 | [Поділитися кошиком](P-604-the-whole-cart-is-shared-by-a-link.md) | porter | todo |
-| P-605 | [Оформлення мінімалістичне](P-605-the-checkout-is-minimalist-on-the-phone.md) | porter | todo |
+| P-605 | [Оформлення мінімалістичне](P-605-the-checkout-is-minimalist-on-the-phone.md) | porter | review |
 
 ## Порядок роботи
 
