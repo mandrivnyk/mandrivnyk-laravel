@@ -175,8 +175,6 @@ archive() { # <name>  -> files/<ID>/<name>.tar.zst, when the tree under SRC_ROOT
   say "ok    $name -> files/$ID/$name.tar.zst ($(du -h "$target" | cut -f1)), content changed"
   FILES_NOTE+=("$name: written to files/$ID ($(du -h "$target" | cut -f1))")
 }
-archive legacy
-archive legacy-data
 
 # the git bundle: all branches; written only when some ref moved
 refsig="$(git for-each-ref --format='%(refname) %(objectname)' | sha256sum | cut -d' ' -f1)"
