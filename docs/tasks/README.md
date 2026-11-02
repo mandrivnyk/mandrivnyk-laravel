@@ -654,6 +654,8 @@
 | P-598 | [Мобільний каталог акордеоном](P-598-the-mobile-catalogue-is-an-accordion-like-legacy.md) | porter | review |
 | P-599 | [Браузерна збірка червона](P-599-the-browser-suite-is-red-after-the-bottom-bar.md) | porter | done |
 | P-600 | [Лінк у summary прибрати](P-600-the-catalogue-summary-holds-no-link.md) | porter | review |
+| P-601 | [Мобільний кошик без скролу](P-601-the-mobile-cart-reads-without-a-sideways-scroll.md) | porter | todo |
+| P-602 | [Мобільний каталог угорі, один](P-602-the-mobile-catalogue-is-one-accordion-at-the-top.md) | porter | todo |
 
 ## Порядок роботи
 
