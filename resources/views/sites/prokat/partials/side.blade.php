@@ -35,3 +35,7 @@
         </nav>
     @endif
 </aside>
+{{-- P-598: on a phone the roots of the catalogue are folded, as the live site has them. The one thing a stylesheet
+     cannot do: `open` is an attribute, and the branch the visitor stands in is opened by the server (P-451). Without
+     this file the page is what it was - open on every width. --}}
+<script src="/js/side-catalogue.js?v={{ filemtime(public_path('js/side-catalogue.js')) }}" defer></script>

@@ -947,3 +947,15 @@ html { scroll-padding-bottom: 56px; }
 .compare-table tbody th { width: 30%; color: #555555; font-weight: 600; }
 .compare-table tbody tr:nth-child(even) { background: #f7faf6; }
 .compare-more { color: #555555; }
+
+/* ---- P-598: on a phone the catalogue is an accordion of roots ---- */
+/* The live site marks a foldable root with «+» and an open one with «−» (read on a phone, 02.11); the ▸/▾ of P-451
+   stay on the wide screen, where the block is a column beside the content and nothing is folded away from the
+   visitor. The sign is the only thing CSS can say here - that the roots START folded is the business of
+   public/js/side-catalogue.js, because `open` is an attribute. */
+@media (max-width: 899px) {
+    .side__catalogue > ul > li > details > summary > .side__toggle::before { content: "+"; font-size: 18px; font-weight: 700; }
+    .side__catalogue > ul > li > details[open] > summary > .side__toggle::before { content: "\2212"; }
+    /* A row of the accordion is a row to TAP, so it is as tall as a thumb (the same 44 px the bar's cells are). */
+    .side__catalogue > ul > li > details > summary { min-height: 44px; }
+}

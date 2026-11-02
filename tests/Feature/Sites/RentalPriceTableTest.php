@@ -203,7 +203,7 @@ class RentalPriceTableTest extends TestCase
         // of scripts, pinned, so a script for the fold could not arrive unnoticed.
         $this->assertDoesNotMatchRegularExpression('~<script(?![^>]*type="application/ld\+json")~', $table);
         preg_match_all('~<script src="/js/([a-z-]+)\.js~', $html, $scripts);
-        $this->assertSame(['bottom-bar', 'guest-lists'], $scripts[1], 'nothing scripted touches the table');
+        $this->assertSame(['side-catalogue', 'bottom-bar', 'guest-lists'], $scripts[1], 'nothing scripted touches the table');
         $this->assertDoesNotMatchRegularExpression('~<(table|div class="rental-price-table__scroll)[^>]*(hidden|display:\s*none)~', $table);
         $this->assertSame(5, substr_count($table, '<th scope="row">'), 'every row is in the markup');
     }
