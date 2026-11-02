@@ -497,13 +497,17 @@ body > footer p { max-width: var(--content); margin: 0 auto; padding: 18px 16px;
 .calculator__step:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
 .calculator__step:hover, .calculator__step:focus { border-color: #2e7d32; color: #2e7d32; }
 .calculator__closed, .calculator__note { margin: 0 16px; color: #555555; font-size: 13px; }
-/* P-594 (owner, 02.11): the note says WHICH of two things it is, and says it in colour as well as in words. An
-   alarm is the sheet's own red (#8a1c1c on #fdeaea is 8.0:1), a correction its own green (#265f2c on #f2f7f0,
-   7.02:1 - the pair already in the table at the top of this file). Both are blocks with an accent down the side, so
-   the difference is visible before a word of either is read. */
-.calculator__note.is-alert, .calculator__note.is-info { margin: 8px 16px; padding: 8px 10px; border-left: 3px solid currentColor; border-radius: 0 4px 4px 0; font-size: 14px; }
-.calculator__note.is-alert { background: #fdeaea; color: #8a1c1c; font-weight: 600; }
-.calculator__note.is-info { background: #f2f7f0; color: #265f2c; }
+/* P-594 (owner, 02.11): the note says WHICH of two things it is, and says it in colour as well as in words. A
+   correction keeps the calm green of this sheet (#265f2c on #f2f7f0, 7.02:1 - the pair is in the table at the top
+   of the file) and stays a line with an accent down its side.
+   An ALARM is a BANNER, and the owner's reopening of the same day is why: the first version tinted it pale pink and
+   he «saw a pink plate and did not stop at it». So the red is now the FILL - white on #8a1c1c, 9.28:1, the darkest
+   red this sheet has - with a sign in front of it, a size of its own and room around it. The sign is a mask, as
+   every other icon here is: a `content: "⚠"` glyph would be read out by a screen reader, which already hears the
+   whole sentence through `role="alert"`. */
+.calculator__note.is-info { margin: 8px 16px; padding: 8px 10px; border-left: 3px solid currentColor; border-radius: 0 4px 4px 0; background: #f2f7f0; color: #265f2c; font-size: 14px; }
+.calculator__note.is-alert { display: flex; align-items: center; gap: 10px; margin: 12px 16px; padding: 12px 14px; border-radius: 6px; background: #8a1c1c; box-shadow: 0 2px 10px rgba(138, 28, 28, 0.35); color: #ffffff; font-size: 16px; font-weight: 700; line-height: 1.35; }
+.calculator__note.is-alert::before { content: ""; flex: 0 0 24px; width: 24px; height: 24px; background-color: currentColor; -webkit-mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5 1.8 20.5h20.4z'/%3E%3Cpath d='M12 9.5v5'/%3E%3Cpath d='M12 17.6v.1'/%3E%3C/svg%3E"); mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5 1.8 20.5h20.4z'/%3E%3Cpath d='M12 9.5v5'/%3E%3Cpath d='M12 17.6v.1'/%3E%3C/svg%3E"); }
 .calculator__price { margin: 0 16px; padding: 12px 14px; border: 1px solid #d8e1d5; border-radius: 10px; background: #f7faf6; }
 .calculator__price-label { margin: 0; color: #555555; font-size: 14px; }
 .calculator__price-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin: 2px 0 0; color: #222222; font-size: 26px; font-weight: 700; }

@@ -54,6 +54,12 @@ class CalculatorNoteTest extends DuskTestCase
             info: note.classList.contains('is-info'),
             ink: style.color,
             paper: style.backgroundColor,
+            weight: style.fontWeight,
+            size: style.fontSize,
+            height: Math.round(box.height),
+            // The sign in front of the sentence is a mask, as every other icon of this sheet is - a glyph would be
+            // read out on top of a sentence the reader already hears through role=alert.
+            sign: getComputedStyle(note, '::before').maskImage || getComputedStyle(note, '::before').webkitMaskImage,
             inView: box.top >= 0 && box.bottom <= window.innerHeight,
             buttonOff: button ? button.disabled : null,
         }];
@@ -90,8 +96,12 @@ class CalculatorNoteTest extends DuskTestCase
             $this->assertFalse($alarm['info']);
             $this->assertSame('alert', $alarm['role'], 'a screen reader is interrupted by it');
             $this->assertSame('assertive', $alarm['live']);
-            $this->assertSame('rgb(138, 28, 28)', $alarm['ink'], 'the sheet\'s own red');
-            $this->assertSame('rgb(253, 234, 234)', $alarm['paper']);
+            // The owner's reopening of 02.11: the red is the FILL, not a tint. White on #8a1c1c is 9.28:1.
+            $this->assertSame('rgb(255, 255, 255)', $alarm['ink']);
+            $this->assertSame('rgb(138, 28, 28)', $alarm['paper'], 'filled, not the pale pink he did not stop at');
+            $this->assertSame('700', $alarm['weight']);
+            $this->assertSame('16px', $alarm['size'], 'bigger than the note it used to be');
+            $this->assertStringContainsString('svg', (string) $alarm['sign'], 'the sign of attention stands in front of it');
             $this->assertTrue($alarm['inView'], 'and it is on the screen, not below it');
             // P-569 is untouched: the button still waits while the pair is wrong.
             $this->assertTrue($alarm['buttonOff'], 'the button is still dumb - it is simply no longer the only signal');
@@ -108,6 +118,9 @@ class CalculatorNoteTest extends DuskTestCase
             $this->assertSame('polite', $calm['live']);
             $this->assertSame('rgb(38, 95, 44)', $calm['ink'], 'the sheet\'s own green');
             $this->assertNotSame($alarm['paper'], $calm['paper'], 'the two are told apart before a word is read');
+            $this->assertSame('none', (string) $calm['sign'], 'a courtesy carries no sign of attention');
+            $this->assertLessThan($alarm['height'], $calm['height'], 'the alarm is a banner, the courtesy a line');
+            $this->assertNotSame($alarm['weight'], $calm['weight']);
             $browser->screenshot('p594-correction');
 
             // A good pair says nothing at all, and the node goes away rather than standing empty.
@@ -117,6 +130,51 @@ class CalculatorNoteTest extends DuskTestCase
             $this->assertFalse($quiet['alert']);
             $this->assertFalse($quiet['info']);
             $this->assertFalse((bool) $quiet['buttonOff'], 'and the button is alive again');
+        });
+    }
+
+    /**
+     * The one beat it gives as it appears, and the silence it keeps for a visitor who asked for no motion. Both are
+     * read in the SAME breath as the event that starts them: an animation of 420 ms is over and gone by the time a
+     * second script could ask, so `getAnimations()` is called in the handler's own turn.
+     */
+    public function test_the_alarm_beats_once_and_not_at_all_under_reduced_motion(): void
+    {
+        $count = <<<'JS'
+            const set = (name, value) => {
+                const el = document.querySelector(`[data-calculator] input[name="${name}"]`);
+                el.value = value;
+                el.dispatchEvent(new Event('input', {bubbles: true}));
+                el.dispatchEvent(new Event('change', {bubbles: true}));
+            };
+            set('from', '2031-03-07');
+            set('to', '2031-03-04');
+            return [document.querySelector('[data-calculator-note]').getAnimations().length];
+        JS;
+
+        $this->browse(function (Browser $browser) use ($count) {
+            $this->viewport($browser, 1280, 950);
+            $browser->visit($this->origin().'/product/p594-tent/')->pause(300);
+            // At least one: the fixture dispatches `input` AND `change` for the same field, as a browser does, so the
+            // handler runs twice and the beat is restarted - which is the point of starting it from the script
+            // rather than from a class (a class already on the node starts nothing).
+            $this->assertGreaterThanOrEqual(1, $browser->driver->executeScript($count)[0], 'it beats as it appears');
+
+            $browser->driver->executeCustomCommand('/session/:sessionId/goog/cdp/execute', 'POST', [
+                'cmd' => 'Emulation.setEmulatedMedia',
+                'params' => ['features' => [['name' => 'prefers-reduced-motion', 'value' => 'reduce']]],
+            ]);
+            $browser->visit($this->origin().'/product/p594-tent/')->pause(300);
+            $this->assertSame(0, $browser->driver->executeScript($count)[0], 'and not at all when no motion was asked for');
+
+            // The signal is then the fill and the sign alone, which is why they had to be enough on their own.
+            $seen = $browser->driver->executeScript(self::READ)[0];
+            $this->assertSame('rgb(138, 28, 28)', $seen['paper']);
+            $this->assertStringContainsString('svg', (string) $seen['sign']);
+
+            $browser->driver->executeCustomCommand('/session/:sessionId/goog/cdp/execute', 'POST', [
+                'cmd' => 'Emulation.setEmulatedMedia', 'params' => ['features' => []],
+            ]);
         });
     }
 

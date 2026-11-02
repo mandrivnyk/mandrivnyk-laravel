@@ -137,10 +137,25 @@
         if (!alarm || !text) {
             return;
         }
+
+        var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         var box = note.getBoundingClientRect();
         if (box.top < 0 || box.bottom > (window.innerHeight || 0)) {
-            var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             note.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+        }
+
+        /*
+         * One short beat as it appears - the owner's reopening of 02.11, after a pale version he «saw and did not
+         * stop at». It is done from here and not from a stylesheet because a class that is ALREADY on the node
+         * starts no animation: the second wrong pair in a row would arrive in silence. `transform` only, so nothing
+         * on the page moves around it, and nothing at all when the visitor asked for no motion - then the fill and
+         * the sign are the whole of the signal, which is why they had to be enough on their own.
+         */
+        if (!calm && typeof note.animate === 'function') {
+            note.animate(
+                [{ transform: 'scale(1)' }, { transform: 'scale(1.035)' }, { transform: 'scale(1)' }],
+                { duration: 420, easing: 'ease-out' },
+            );
         }
     }
 
