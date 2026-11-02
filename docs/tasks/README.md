@@ -632,7 +632,7 @@
 | P-576 | [Смуга каталогу — риска й ширина](P-576-the-catalogue-bar-underline-and-width.md) | porter | скасовано |
 | P-577 | [Застава в таблиці на телефоні](P-577-the-deposit-column-on-a-phone.md) | porter | review |
 | P-578 | [Модалка порядку дат](P-578-the-wrong-date-order-modal.md) | porter | review |
-| P-579 | [Безіменні варіанти видно](P-579-a-variant-nameless-in-any-language.md) | porter | todo |
+| P-579 | [Безіменні варіанти видно](P-579-a-variant-nameless-in-any-language.md) | porter | review |
 | P-580 | [Рамка й фон сторінки](P-580-the-page-frame-and-background-like-legacy.md) | porter | review |
 | P-581 | [Смуга каталогу — кольори легасі](P-581-the-catalogue-bar-colours-of-legacy.md) | porter | review |
 | P-582 | [Hover-підменю смуги](P-582-the-hover-submenu-of-the-catalogue-bar.md) | porter | review |
@@ -642,11 +642,11 @@
 | P-587 | [Журнал прогонів відстав](P-587-the-run-journal-export-goes-stale-in-silence.md) | porter | done |
 | P-588 | [Диск резерву в документації](P-588-the-manual-backup-disk-has-no-page.md) | porter | done |
 | P-586 | [Діаграма динаміки](P-586-the-dynamics-chart-on-the-development-page.md) | porter | done |
-| P-589 | [Нижня панель вітрини](P-589-the-storefront-sticky-bottom-bar.md) | porter | todo |
-| P-590 | [Переглянуті товари](P-590-recently-viewed-products.md) | porter | todo |
-| P-591 | [Список вибраного](P-591-a-favourites-list-for-the-shopper.md) | porter | todo |
-| P-592 | [Порівняння товарів](P-592-comparing-products-side-by-side.md) | porter | todo |
-| P-593 | [Додавання лишає на сторінці](P-593-add-to-cart-stays-on-the-page-and-flies.md) | porter | todo |
+| P-589 | [Нижня панель вітрини](P-589-the-storefront-sticky-bottom-bar.md) | porter | review |
+| P-590 | [Переглянуті товари](P-590-recently-viewed-products.md) | porter | review |
+| P-591 | [Список вибраного](P-591-a-favourites-list-for-the-shopper.md) | porter | review |
+| P-592 | [Порівняння товарів](P-592-comparing-products-side-by-side.md) | porter | review |
+| P-593 | [Додавання лишає на сторінці](P-593-add-to-cart-stays-on-the-page-and-flies.md) | porter | review |
 
 ## Порядок роботи
 
