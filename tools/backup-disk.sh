@@ -155,10 +155,10 @@ tree_signature() { # <directory under SRC_ROOT>
   ( cd "$SRC_ROOT" && find "$1" -printf '%p\t%s\t%T@\t%y\n' | LC_ALL=C sort | sha256sum | cut -d' ' -f1 )
 }
 FILES_NOTE=()
-archive() { # <name>  -> files/<ID>/<name>.tar.zst, when the tree under SRC_ROOT/<name> differs from the last archive
-  local name="$1" sig last
-  [ -d "$SRC_ROOT/$name" ] || { say "skip  $name: $SRC_ROOT/$name does not exist"; FILES_NOTE+=("$name: no source"); return; }
-  sig="$(tree_signature "$name")" || { fail "cannot list $SRC_ROOT/$name"; bad=1; return; }
+archive() { # <name> [<path-under-SRC_ROOT>]  -> files/<ID>/<name>.tar.zst, when the tree differs from the last archive (path defaults to name)
+  local name="$1" path="${2:-$1}" sig last
+  [ -d "$SRC_ROOT/$path" ] || { say "skip  $name: $SRC_ROOT/$path does not exist"; FILES_NOTE+=("$name: no source"); return; }
+  sig="$(tree_signature "$path")" || { fail "cannot list $SRC_ROOT/$path"; bad=1; return; }
   last="$(newest_of "$BASE"/files/*/"$name".tar.zst)"
   if [ -n "$last" ] && [ -f "$last.sig" ] && [ "$(cat "$last.sig")" = "$sig" ]; then
     say "same  $name unchanged since $(basename "$(dirname "$last")"): not rewritten ($(du -h "$last" | cut -f1))"
@@ -166,7 +166,7 @@ archive() { # <name>  -> files/<ID>/<name>.tar.zst, when the tree under SRC_ROOT
   fi
   mkdir -p "$BASE/files/$ID"
   local target="$BASE/files/$ID/$name.tar.zst"
-  tar -C "$SRC_ROOT" -cf - "$name" 2>"$ERR" | zstd -q -T0 -3 -c > "$target.partial"
+  tar -C "$SRC_ROOT" -cf - "$path" 2>"$ERR" | zstd -q -T0 -3 -c > "$target.partial"
   local rc=("${PIPESTATUS[@]}")
   if [ "${rc[0]}" -ne 0 ] || [ "${rc[1]}" -ne 0 ] || ! zstd -tq -- "$target.partial" 2>/dev/null; then
     rm -f -- "$target.partial"; fail "$name: the archive failed (exit codes ${rc[*]}) $(head -c 300 "$ERR" | tr '\n' ' ')"; bad=1; return
@@ -176,7 +176,7 @@ archive() { # <name>  -> files/<ID>/<name>.tar.zst, when the tree under SRC_ROOT
   FILES_NOTE+=("$name: written to files/$ID ($(du -h "$target" | cut -f1))")
 }
 
-archive storage
+archive uploads app/storage/app
 # the git bundle: all branches; written only when some ref moved
 refsig="$(git for-each-ref --format='%(refname) %(objectname)' | sha256sum | cut -d' ' -f1)"
 lastb="$(newest_of "$BASE"/repo/mandrivnyk-app-*.bundle)"
@@ -215,6 +215,7 @@ prune_group() { # <paths in byte order of the name…>: all but the last that ar
 }
 prune_glob() { local -a g=(); local f; while IFS= read -r f; do [ -n "$f" ] && g+=("$f"); done < <(by_id "$@"); [ "${#g[@]}" -gt 0 ] && prune_group "${g[@]}"; return 0; }
 prune_glob "$BASE"/db/[0-9]*
+prune_glob "$BASE"/files/*/uploads.tar.zst
 prune_glob "$BASE"/files/*/legacy.tar.zst
 prune_glob "$BASE"/files/*/legacy-data.tar.zst
 prune_glob "$BASE"/repo/mandrivnyk-app-*.bundle
