@@ -12,6 +12,10 @@
 <li{!! $removeFrom ? ' data-list-item="'.$product['id'].'"' : '' !!}>
     @if ($removeFrom)
         <button type="button" class="list-remove" data-list-remove="{{ $removeFrom }}" data-product="{{ $product['id'] }}" aria-label="{{ __('sites.lists.remove') }}" hidden>&times;</button>
+    @else
+        {{-- P-591: the same button as the product page's, from the same component. Not on a list page: there the
+             card already carries the one that takes it off, and two buttons about one list on one card is a trap. --}}
+        <x-storefront.list-toggle list="favourites" :product="$product['id']" :active="\App\Modules\Sites\Support\GuestLists::has(\App\Modules\Sites\Support\GuestLists::FAVOURITES, $product['id'])" />
     @endif
     <a href="{{ $product['url'] }}">
         @if ($product['image'])

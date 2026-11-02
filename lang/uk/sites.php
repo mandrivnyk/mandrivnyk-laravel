@@ -96,6 +96,13 @@ return [
     // bottom bar's word (sites.bar.*), because they are the same list.
     'lists' => [
         'remove' => 'Прибрати зі списку',
+        'favourites' => [
+            'title' => 'Вибране | Mandrivnyk',
+            'description' => 'Спорядження, яке ви позначили як вибране.',
+            'h1' => 'Вибране',
+            'empty' => 'У вибраному поки нічого немає.',
+            'toggle' => 'У вибране',
+        ],
         'viewed' => [
             'title' => 'Переглянуті | Mandrivnyk',
             'description' => 'Спорядження, яке ви нещодавно дивилися.',

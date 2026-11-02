@@ -93,6 +93,13 @@ return [
     // P-590/591/592: see the Ukrainian file.
     'lists' => [
         'remove' => 'Убрать из списка',
+        'favourites' => [
+            'title' => 'Избранное | Mandrivnyk',
+            'description' => 'Снаряжение, которое вы отметили как избранное.',
+            'h1' => 'Избранное',
+            'empty' => 'В избранном пока ничего нет.',
+            'toggle' => 'В избранное',
+        ],
         'viewed' => [
             'title' => 'Просмотренные | Mandrivnyk',
             'description' => 'Снаряжение, которое вы недавно смотрели.',

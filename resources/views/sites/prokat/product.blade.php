@@ -12,6 +12,8 @@
          heading is the product: /js/guest-lists.js reads it to write «Переглянуті», and the toggles of P-591/592
          will read the same one. It is an id of a published product, which the page already prints everywhere. --}}
     <h1 data-product="{{ $productId }}">{{ $name }}</h1>
+    {{-- P-591: «у вибране» for this product - the same component the cards of a listing print. --}}
+    <p class="product-lists"><x-storefront.list-toggle list="favourites" :product="$productId" :active="$inFavourites" /></p>
 
     {{-- P-446: one big photo and the rest as thumbnails. Every photo is a link to its large file, so without the script a
          click still opens it; /js/gallery.js (plain, no library) swaps the clicked thumbnail into the big place, and a click on the

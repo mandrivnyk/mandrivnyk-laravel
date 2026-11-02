@@ -297,6 +297,8 @@ final class ProductPage
             $loaded = CatalogueProduct::query()->with(['translations', 'variants', 'images', 'tariff.tiers'])->whereIn('id', $ids)->get()->keyBy('id');
             $lists[$kind] = $ids->map(fn (int $id) => [
                 'name' => $this->translated($loaded[$id]->translations, 'name') ?? $loaded[$id]->slug,
+                // P-590/591: a card is named by its id on the guest lists, so every builder of one gives it.
+                'id' => $id,
                 'url' => StorefrontUrl::catalogue($this->locale, 'product', $loaded[$id]->slug),
                 'image' => $loaded[$id]->images->first(),
                 'prices' => ProductCards::pricesOf($loaded[$id]),

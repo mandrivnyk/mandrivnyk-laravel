@@ -150,6 +150,8 @@ final class HomePage
                 'heading' => (string) __('home.collections.'.$set['slug'], [], $this->locale),
                 'products' => $ids->map(fn (int $id) => [
                     'name' => $this->name($loaded[$id]->translations) ?? $loaded[$id]->slug,
+                    // P-590/591: a card is named by its id on the guest lists, so every builder of one gives it.
+                    'id' => $id,
                     'url' => StorefrontUrl::catalogue($this->locale, 'product', $loaded[$id]->slug),
                     'image' => $loaded[$id]->images->first(),
                     'prices' => ProductCards::pricesOf($loaded[$id]),

@@ -97,6 +97,34 @@
         lists.add('viewed', heading.getAttribute('data-product'));
     }
 
+    /* ---- the buttons that put a thing on a list and take it off (P-591/592) ---- */
+
+    function paint(button, on) {
+        button.classList.toggle('is-active', on);
+        button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+
+    [].forEach.call(document.querySelectorAll('[data-list-toggle]'), function (button) {
+        // Printed `hidden`: the cookie can only be written here, so a page without this file shows no button that
+        // could not work. The state it arrives in is the server's reading of the same cookie - nothing to correct.
+        button.hidden = false;
+        button.addEventListener('click', function () {
+            var list = button.getAttribute('data-list-toggle');
+            var id = button.getAttribute('data-product');
+            var on = lists.toggle(list, id);
+
+            // Every button about the same product on this page, not only the one pressed: a listing can show the
+            // same thing twice (the related block under a product), and two buttons of one list disagreeing is
+            // the sort of thing nobody reports and everybody notices.
+            [].forEach.call(document.querySelectorAll('[data-list-toggle="' + list + '"][data-product="' + id + '"]'), function (same) {
+                paint(same, on);
+            });
+            if (window.storefrontBar) {
+                window.storefrontBar.highlight(list);
+            }
+        });
+    });
+
     /* ---- a list page takes a thing off ---- */
 
     // The buttons are printed `hidden`: without this file there is nothing to press, because the cookie can only be

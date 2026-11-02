@@ -15,6 +15,7 @@ use App\Modules\Sites\Catalogue\RentalVariants;
 use App\Modules\Sites\Catalogue\SaleOffers;
 use App\Modules\Sites\Seo\CatalogueJsonLd;
 use App\Modules\Sites\Seo\PageMeta;
+use App\Modules\Sites\Support\GuestLists;
 use App\Modules\Sites\Support\RetiredHiddenProductAddresses;
 use App\Modules\Sites\Support\SocialCard;
 use App\Modules\Sites\Support\StorefrontUrl;
@@ -131,6 +132,9 @@ class ProductController extends CatalogueRecordController
             'cartProduct' => $record->slug,
             // P-590: the id the guest lists name this product by (legacy's `data-product`), printed on the heading.
             'productId' => (int) $record->id,
+            // P-591: whether it is on the visitor's list of favourites already - read from the same cookie the
+            // script writes, so the button is drawn in the right state by the SERVER and does not flicker.
+            'inFavourites' => GuestLists::has(GuestLists::FAVOURITES, (int) $record->id, $request),
             // P-494: what this product's renter chooses between, or an empty list when there is nothing to choose.
             'variantChoices' => RentalVariants::choices($record, $locale),
             // P-507: ONE list of what can be bought - used pieces and new variants together, each with whether it can be

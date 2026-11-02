@@ -41,5 +41,9 @@
             <p class="used">{{ __('sites.card.used') }}: {{ number_format($product['prices']['used'], 0, '', ' ') }} {{ $currency }}</p>
         @endif
         <a class="btn" href="{{ $product['url'] }}">{{ __('sites.card.row_choose') }}</a>
+        {{-- P-591: the same component the product page and the tile print - the category list is the main listing,
+             and «у вибране» has to be where the visitor is choosing. Beside the button that goes to the product,
+             not in the corner: a row has room to say the word. --}}
+        <x-storefront.list-toggle list="favourites" :product="$product['id']" :active="\App\Modules\Sites\Support\GuestLists::has(\App\Modules\Sites\Support\GuestLists::FAVOURITES, $product['id'])" />
     </div>
 </li>

@@ -96,6 +96,15 @@ final class GuestLists
         return array_map('intval', array_keys($ids));
     }
 
+    /**
+     * P-591: is this product on that list already? The button has to be drawn in its state by the SERVER - a
+     * button that arrives wrong and is corrected by a script flickers, and on a cached page it would simply lie.
+     */
+    public static function has(string $cookie, int $id, ?Request $request = null): bool
+    {
+        return in_array($id, self::ids($cookie, $request), true);
+    }
+
     /** How many ids the list holds - what the bar's counter shows. No cookie, or a spoiled one, is a zero. */
     public static function count(string $cookie, ?Request $request = null): int
     {

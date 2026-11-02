@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Sites;
 
+use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\RentalTariff;
 use App\Modules\Sites\Support\GuestLists;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -103,13 +104,18 @@ class GuestListTest extends TestCase
         $id = $this->rentable('p590-only', 'Намет');
         $category = $this->category('p590-cat');
         $category->products()->attach($id, ['sort' => 0]);
+        // Both halves, or the listing is empty and the assertion below passes by saying nothing - a card has to be
+        // on that page for «the remove button is not on it» to mean anything.
+        CatalogueProduct::whereKey($id)->update(['catalogue_category_id' => $category->id]);
 
         $list = $this->withUnencryptedCookie(GuestLists::VIEWED, (string) $id)->get($this->at('/viewed/'))->assertOk()->getContent();
         $this->assertStringContainsString('data-list-remove="viewed" data-product="'.$id.'"', $list);
         // Printed hidden: without the script there is nothing that could write the cookie, so there is nothing to press.
         $this->assertSame(1, preg_match('~<button type="button" class="list-remove"[^>]*hidden>~', $list));
 
-        $this->assertStringNotContainsString('data-list-remove', $this->get($this->at('/category/p590-cat/'))->assertOk()->getContent());
+        $listing = $this->get($this->at('/category/p590-cat/'))->assertOk()->getContent();
+        $this->assertStringContainsString('Намет', $listing, 'the card really is on the listing');
+        $this->assertStringNotContainsString('data-list-remove', $listing);
     }
 
     /** E-06: a list is the browser's. Opening the page writes nothing - asked of the database itself, not of the code. */

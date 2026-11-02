@@ -894,3 +894,15 @@ html { scroll-padding-bottom: 56px; }
 .list-remove { position: absolute; top: 4px; right: 4px; z-index: 1; width: 28px; height: 28px; padding: 0; border: 1px solid #e0e0e0; border-radius: 14px; background: #fff; color: #555555; font-size: 18px; line-height: 1; cursor: pointer; }
 .list-remove:hover { border-color: #8a1c1c; color: #8a1c1c; }
 .list-empty { color: #555555; }
+
+/* ---- P-591/592: the button that puts a thing on a guest list ---- */
+/* One look for both lists, on the product page and on every card. Pressed is a STATE and is said twice - a tinted
+   button and `aria-pressed` - because a colour alone is nothing to a reader who hears the page. Printed hidden and
+   shown by the script (the cookie can only be written in the browser). */
+.list-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 1px solid #d7e3d5; border-radius: 16px; background: #f7faf6; color: #2e7d32; font: inherit; font-size: 0.9em; cursor: pointer; }
+.list-toggle:hover { border-color: #2e7d32; }
+.list-toggle.is-active { border-color: #2e7d32; background: #2e7d32; color: #ffffff; }
+.list-toggle::before { content: ""; width: 16px; height: 16px; background-color: currentColor; -webkit-mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20.5C12 20.5 4 16 4 10.5A4 4 0 0 1 12 7.5a4 4 0 0 1 8 3c0 5.5-8 10-8 10z'/%3E%3C/svg%3E"); mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20.5C12 20.5 4 16 4 10.5A4 4 0 0 1 12 7.5a4 4 0 0 1 8 3c0 5.5-8 10-8 10z'/%3E%3C/svg%3E"); }
+/* On a card it sits in the corner, as the remove button does on a list page - the card's own flow is the prices. */
+.products > li .list-toggle { position: absolute; top: 6px; right: 6px; z-index: 1; padding: 4px 8px; font-size: 0.8em; }
+.product-lists { margin: 0 0 12px; }

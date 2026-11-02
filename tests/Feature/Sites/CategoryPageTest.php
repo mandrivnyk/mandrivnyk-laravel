@@ -68,8 +68,11 @@ class CategoryPageTest extends TestCase
 
         $this->assertSame(['first', 'second'], $this->listed($html));
         $this->assertStringContainsString('Перший', $html);
-        $this->assertStringNotContainsString('hidden', $html);
-        $this->assertStringNotContainsString('stranger', $html);
+        // By their ADDRESSES, not by the words: the unpublished product's slug is «hidden», and since P-591 the
+        // page carries a `hidden` attribute on the button the script shows - a word that says nothing about this
+        // product. `listed()` above already reads the slugs the page printed, so the question is asked of those.
+        $this->assertStringNotContainsString('/product/hidden/', $html);
+        $this->assertStringNotContainsString('/product/stranger/', $html);
     }
 
     private function tariff(CatalogueProduct $product, array $tiers): void
@@ -215,7 +218,7 @@ class CategoryPageTest extends TestCase
         }
         app()->setLocale('uk');
         $html = view('sites.prokat.partials.product-card', [
-            'product' => ['name' => 'T', 'url' => '/product/tiled/', 'image' => null, 'prices' => CardPrices::of($tiled->fresh(['tariff.tiers', 'variants']))],
+            'product' => ['id' => (int) $tiled->id, 'name' => 'T', 'url' => '/product/tiled/', 'image' => null, 'prices' => CardPrices::of($tiled->fresh(['tariff.tiers', 'variants']))],
         ])->render();
         $html = preg_replace('~\s+~', ' ', $html);
 
@@ -231,14 +234,14 @@ class CategoryPageTest extends TestCase
         // P-474, owner 26.10: the unit is spelled out, so the Russian forms are worth a line of their own - nothing else reads them.
         app()->setLocale('ru');
         $ru = preg_replace('~\s+~', ' ', view('sites.prokat.partials.product-card', [
-            'product' => ['name' => 'T', 'url' => '/product/tiled/', 'image' => null, 'prices' => CardPrices::of($tiled->fresh(['tariff.tiers', 'variants']))],
+            'product' => ['id' => (int) $tiled->id, 'name' => 'T', 'url' => '/product/tiled/', 'image' => null, 'prices' => CardPrices::of($tiled->fresh(['tariff.tiers', 'variants']))],
         ])->render());
         $this->assertStringContainsString('>за 2* дня</dt> <dd>250 грн</dd>', $ru);
         $this->assertStringContainsString('>за 5 дней</dt> <dd>400 грн</dd>', $ru);
         app()->setLocale('uk');
 
         $bare = preg_replace('~\s+~', ' ', view('sites.prokat.partials.product-card', [
-            'product' => ['name' => 'T', 'url' => '/product/old/', 'image' => null, 'prices' => CardPrices::of($old->fresh(['tariff.tiers', 'variants']))],
+            'product' => ['id' => (int) $old->id, 'name' => 'T', 'url' => '/product/old/', 'image' => null, 'prices' => CardPrices::of($old->fresh(['tariff.tiers', 'variants']))],
         ])->render());
         $this->assertStringNotContainsString('rent-prices', $bare, 'only 1, 7 and 14: nothing the tile prints, so no empty block');
     }

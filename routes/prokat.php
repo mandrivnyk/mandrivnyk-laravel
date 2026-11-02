@@ -65,6 +65,7 @@ foreach ((array) config('sites.locales') as $locale => $prefix) {
             // controller, the list named by the route, the address the same word as the node of the bottom bar.
             // Before the static-page route, which would take them for pages.
             Route::get('viewed', GuestListController::class)->defaults('list', 'viewed')->name('viewed');
+            Route::get('favourites', GuestListController::class)->defaults('list', 'favourites')->name('favourites');
             // P-453: the search; the word is in the query string, as in production. Before the static-page route, which would take `search` for a page.
             Route::get('search', SearchController::class)->name('search');
             // P-340: the only route that answers a question - what a rental costs - and not with a page.
