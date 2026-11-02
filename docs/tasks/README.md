@@ -564,7 +564,7 @@
 | P-507 | [Один перелік купівлі](P-507-one-list-of-variants-with-one-buy-button.md) | porter | done |
 | P-508 | [Калькулятор як картка](P-508-the-rental-block-becomes-a-card.md) | porter | done |
 | P-509 | [Відмова на зміну кількості](P-509-the-quantity-refusal-names-the-quantity.md) | porter | done |
-| P-510 | [Денні звіти](P-510-the-daily-report-and-its-instrument.md) | porter | review |
+| P-510 | [Денні звіти](P-510-the-daily-report-and-its-instrument.md) | porter | done |
 | P-511 | [Журнал прогонів](P-511-the-run-log-names-the-test-that-fell.md) | porter | done |
 | P-512 | [Залежності](P-512-the-library-we-already-use-is-declared.md) | porter | done |
 | P-513 | [Читачі прайсів](P-513-three-hundred-and-seventy-seven-lines-the-suite-never-runs.md) | porter | done |
@@ -632,7 +632,7 @@
 | P-576 | [Смуга каталогу — риска й ширина](P-576-the-catalogue-bar-underline-and-width.md) | porter | скасовано |
 | P-577 | [Застава в таблиці на телефоні](P-577-the-deposit-column-on-a-phone.md) | porter | review |
 | P-578 | [Модалка порядку дат](P-578-the-wrong-date-order-modal.md) | porter | review |
-| P-579 | [Безіменні варіанти видно](P-579-a-variant-nameless-in-any-language.md) | porter | review |
+| P-579 | [Безіменні варіанти видно](P-579-a-variant-nameless-in-any-language.md) | porter | done |
 | P-580 | [Рамка й фон сторінки](P-580-the-page-frame-and-background-like-legacy.md) | porter | review |
 | P-581 | [Смуга каталогу — кольори легасі](P-581-the-catalogue-bar-colours-of-legacy.md) | porter | review |
 | P-582 | [Hover-підменю смуги](P-582-the-hover-submenu-of-the-catalogue-bar.md) | porter | review |
