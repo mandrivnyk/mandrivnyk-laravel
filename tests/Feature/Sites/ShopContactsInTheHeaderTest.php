@@ -86,6 +86,8 @@ class ShopContactsInTheHeaderTest extends TestCase
             // P-590: a page of a guest list, which a visitor with no cookie sees empty - and still with the shop's
             // telephone in its header, which is what this test is about.
             'sites.prokat.guest-list' => '/viewed/',
+            // P-592: the comparison table; empty for a visitor with no cookie, and the header is the point here.
+            'sites.prokat.comparison' => '/compare/',
             // P-453: the page of a search result; the guard of the views on disk asks for every view, and the search is one.
             'sites.prokat.search' => '/search/?query=%D0%BC%D1%96%D1%82%D0%BA%D0%B0',
             'sites.prokat.static-page' => '/pro-nas/',

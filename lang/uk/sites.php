@@ -96,6 +96,16 @@ return [
     // bottom bar's word (sites.bar.*), because they are the same list.
     'lists' => [
         'remove' => 'Прибрати зі списку',
+        'compare' => [
+            'title' => 'Порівняння | Mandrivnyk',
+            'description' => 'Порівняння характеристик обраного спорядження.',
+            'h1' => 'Порівняння',
+            'empty' => 'Щоб порівняти, позначте принаймні два товари.',
+            'toggle' => 'До порівняння',
+            'diff' => 'Лише різні',
+            'no_rows' => 'У цих товарів ще немає характеристик, які можна порівняти.',
+            'too_many' => 'Позначено :marked; поруч стоять найновіші :columns.',
+        ],
         'favourites' => [
             'title' => 'Вибране | Mandrivnyk',
             'description' => 'Спорядження, яке ви позначили як вибране.',

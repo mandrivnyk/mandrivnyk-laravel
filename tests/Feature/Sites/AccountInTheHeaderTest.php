@@ -109,6 +109,8 @@ class AccountInTheHeaderTest extends TestCase
             'sites.prokat.tag' => '/tag/'.rawurlencode('мітка').'/',
             // P-590: a page of a guest list; a visitor with no cookie sees it empty, and the header is the point here.
             'sites.prokat.guest-list' => '/viewed/',
+            // P-592: the comparison table.
+            'sites.prokat.comparison' => '/compare/',
             // P-453: the page of a search result; the guard of the views on disk asks for every view, and the search is one.
             'sites.prokat.search' => '/search/?query=%D0%BC%D1%96%D1%82%D0%BA%D0%B0',
             'sites.prokat.static-page' => '/pro-nas/',

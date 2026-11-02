@@ -6,6 +6,7 @@ use App\Modules\Sites\Http\Controllers\Prokat\CalculateController;
 use App\Modules\Sites\Http\Controllers\Prokat\CartController;
 use App\Modules\Sites\Http\Controllers\Prokat\CategoryController;
 use App\Modules\Sites\Http\Controllers\Prokat\CheckoutController;
+use App\Modules\Sites\Http\Controllers\Prokat\ComparisonController;
 use App\Modules\Sites\Http\Controllers\Prokat\GuestListController;
 use App\Modules\Sites\Http\Controllers\Prokat\HomeController;
 use App\Modules\Sites\Http\Controllers\Prokat\IntentLandingController;
@@ -66,6 +67,8 @@ foreach ((array) config('sites.locales') as $locale => $prefix) {
             // Before the static-page route, which would take them for pages.
             Route::get('viewed', GuestListController::class)->defaults('list', 'viewed')->name('viewed');
             Route::get('favourites', GuestListController::class)->defaults('list', 'favourites')->name('favourites');
+            // P-592: the third list is a TABLE, not a listing, so it has a page of its own; the cookie is the same.
+            Route::get('compare', ComparisonController::class)->name('compare');
             // P-453: the search; the word is in the query string, as in production. Before the static-page route, which would take `search` for a page.
             Route::get('search', SearchController::class)->name('search');
             // P-340: the only route that answers a question - what a rental costs - and not with a page.

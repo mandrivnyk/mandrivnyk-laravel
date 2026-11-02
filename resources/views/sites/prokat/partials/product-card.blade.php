@@ -16,6 +16,7 @@
         {{-- P-591: the same button as the product page's, from the same component. Not on a list page: there the
              card already carries the one that takes it off, and two buttons about one list on one card is a trap. --}}
         <x-storefront.list-toggle list="favourites" :product="$product['id']" :active="\App\Modules\Sites\Support\GuestLists::has(\App\Modules\Sites\Support\GuestLists::FAVOURITES, $product['id'])" />
+        <x-storefront.list-toggle list="compare" :product="$product['id']" :active="\App\Modules\Sites\Support\GuestLists::has(\App\Modules\Sites\Support\GuestLists::COMPARE, $product['id'])" />
     @endif
     <a href="{{ $product['url'] }}">
         @if ($product['image'])

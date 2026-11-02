@@ -45,5 +45,6 @@
              and «у вибране» has to be where the visitor is choosing. Beside the button that goes to the product,
              not in the corner: a row has room to say the word. --}}
         <x-storefront.list-toggle list="favourites" :product="$product['id']" :active="\App\Modules\Sites\Support\GuestLists::has(\App\Modules\Sites\Support\GuestLists::FAVOURITES, $product['id'])" />
+        <x-storefront.list-toggle list="compare" :product="$product['id']" :active="\App\Modules\Sites\Support\GuestLists::has(\App\Modules\Sites\Support\GuestLists::COMPARE, $product['id'])" />
     </div>
 </li>

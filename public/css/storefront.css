@@ -906,3 +906,25 @@ html { scroll-padding-bottom: 56px; }
 /* On a card it sits in the corner, as the remove button does on a list page - the card's own flow is the prices. */
 .products > li .list-toggle { position: absolute; top: 6px; right: 6px; z-index: 1; padding: 4px 8px; font-size: 0.8em; }
 .product-lists { margin: 0 0 12px; }
+
+/* ---- P-592: the comparison table ---- */
+/* The switch is a checkbox and a label, exactly as the price table's fold is (P-325): «лише різні» works on a page
+   that never ran a script, because the rows that are the same carry a class and this rule hides them. */
+.compare-switch { margin: 0 0 10px; }
+.compare-fold { margin-right: 6px; }
+/* `:has` and not the sibling trick the price table uses (P-325): there the checkbox stands directly beside the box
+   it folds, here it belongs with its label, and `~` only reaches a SIBLING - measured in Chrome, the rows stayed.
+   A browser without `:has` simply shows every row, which is the state the page is served in anyway. */
+.compare-switch:has(.compare-fold:checked) ~ .compare-scroll .compare-table tr.is-same { display: none; }
+/* A wide table scrolls inside its own box, as the two other wide tables of this sheet do - never the page. */
+.compare-scroll { overflow-x: auto; }
+.compare-table { width: 100%; border-collapse: collapse; }
+.compare-table th, .compare-table td { padding: 8px 10px; border-bottom: 1px solid #eee; text-align: left; vertical-align: top; }
+.compare-table thead th { position: relative; min-width: 160px; border-bottom: 2px solid #e0e0e0; vertical-align: bottom; }
+.compare-table thead th a { display: block; color: #2e7d32; text-decoration: none; }
+.compare-table tbody th { width: 30%; color: #555555; font-weight: 600; }
+.compare-table tbody tr:nth-child(even) { background: #f7faf6; }
+.compare-rates { display: grid; grid-template-columns: auto auto; gap: 2px 8px; margin: 6px 0 0; font-size: 0.85em; }
+.compare-rates dt { color: #555555; }
+.compare-rates dd { margin: 0; font-weight: 700; }
+.compare-more { color: #555555; }

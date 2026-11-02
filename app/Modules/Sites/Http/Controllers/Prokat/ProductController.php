@@ -135,6 +135,7 @@ class ProductController extends CatalogueRecordController
             // P-591: whether it is on the visitor's list of favourites already - read from the same cookie the
             // script writes, so the button is drawn in the right state by the SERVER and does not flicker.
             'inFavourites' => GuestLists::has(GuestLists::FAVOURITES, (int) $record->id, $request),
+            'inComparison' => GuestLists::has(GuestLists::COMPARE, (int) $record->id, $request),
             // P-494: what this product's renter chooses between, or an empty list when there is nothing to choose.
             'variantChoices' => RentalVariants::choices($record, $locale),
             // P-507: ONE list of what can be bought - used pieces and new variants together, each with whether it can be
