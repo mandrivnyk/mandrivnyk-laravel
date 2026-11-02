@@ -10,14 +10,20 @@
      writes it - so without a script there is nothing here to press, and the page is still the list. --}}
 @php($removeFrom = $removeFrom ?? null)
 <li{!! $removeFrom ? ' data-list-item="'.$product['id'].'"' : '' !!}>
-    @if ($removeFrom)
-        <button type="button" class="list-remove" data-list-remove="{{ $removeFrom }}" data-product="{{ $product['id'] }}" aria-label="{{ __('sites.lists.remove') }}" hidden>&times;</button>
-    @else
-        {{-- P-591: the same button as the product page's, from the same component. Not on a list page: there the
-             card already carries the one that takes it off, and two buttons about one list on one card is a trap. --}}
-        <x-storefront.list-toggle list="favourites" :product="$product['id']" :active="\App\Modules\Sites\Support\GuestLists::has(\App\Modules\Sites\Support\GuestLists::FAVOURITES, $product['id'])" />
-        <x-storefront.list-toggle list="compare" :product="$product['id']" :active="\App\Modules\Sites\Support\GuestLists::has(\App\Modules\Sites\Support\GuestLists::COMPARE, $product['id'])" />
-    @endif
+    {{-- P-595: the buttons have a STRIP of their own at the top of the card, in the normal flow. They used to be
+         pinned to the card's top-right corner, where they lay over the heading - and both at the same point, so the
+         second lay over the first as well. A strip costs one row of its own and takes nothing from the title; the
+         title then has the card's whole width, whatever the buttons are. --}}
+    <div class="card-lists">
+        @if ($removeFrom)
+            <button type="button" class="list-remove" data-list-remove="{{ $removeFrom }}" data-product="{{ $product['id'] }}" aria-label="{{ __('sites.lists.remove') }}" hidden>&times;</button>
+        @else
+            {{-- P-591: the same button as the product page's, from the same component. Not on a list page: there the
+                 card already carries the one that takes it off, and two buttons about one list on one card is a trap. --}}
+            <x-storefront.list-toggle list="favourites" :product="$product['id']" :active="\App\Modules\Sites\Support\GuestLists::has(\App\Modules\Sites\Support\GuestLists::FAVOURITES, $product['id'])" />
+            <x-storefront.list-toggle list="compare" :product="$product['id']" :active="\App\Modules\Sites\Support\GuestLists::has(\App\Modules\Sites\Support\GuestLists::COMPARE, $product['id'])" />
+        @endif
+    </div>
     <a href="{{ $product['url'] }}">
         @if ($product['image'])
             <x-catalogue.picture :image="$product['image']" :alt="$product['name']" />

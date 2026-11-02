@@ -890,8 +890,11 @@ html { scroll-padding-bottom: 56px; }
 /* The cards are the catalogue's own, so there is almost nothing to say here: a button in the corner of the card
    that takes the thing off the list, and the line an empty list shows. The button is printed `hidden` and shown by
    the script - without it the cookie cannot be written, and a button that does nothing is worse than none. */
-.products > li { position: relative; }
-.list-remove { position: absolute; top: 4px; right: 4px; z-index: 1; width: 28px; height: 28px; padding: 0; border: 1px solid #e0e0e0; border-radius: 14px; background: #fff; color: #555555; font-size: 18px; line-height: 1; cursor: pointer; }
+/* P-595: the remove button stands in the same strip as the toggles (`.card-lists`), for the same reason - a button
+   pinned to the corner of a card covers whatever the card's first line is. In the comparison table it DOES sit in the
+   corner of a column's head, where there is nothing under it. */
+.list-remove { width: 28px; height: 28px; padding: 0; border: 1px solid #e0e0e0; border-radius: 14px; background: #fff; color: #555555; font-size: 18px; line-height: 1; cursor: pointer; }
+.compare-table thead th .list-remove { position: absolute; top: 4px; right: 4px; z-index: 1; }
 .list-remove:hover { border-color: #8a1c1c; color: #8a1c1c; }
 .list-empty { color: #555555; }
 
@@ -903,8 +906,16 @@ html { scroll-padding-bottom: 56px; }
 .list-toggle:hover { border-color: #2e7d32; }
 .list-toggle.is-active { border-color: #2e7d32; background: #2e7d32; color: #ffffff; }
 .list-toggle::before { content: ""; width: 16px; height: 16px; background-color: currentColor; -webkit-mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20.5C12 20.5 4 16 4 10.5A4 4 0 0 1 12 7.5a4 4 0 0 1 8 3c0 5.5-8 10-8 10z'/%3E%3C/svg%3E"); mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20.5C12 20.5 4 16 4 10.5A4 4 0 0 1 12 7.5a4 4 0 0 1 8 3c0 5.5-8 10-8 10z'/%3E%3C/svg%3E"); }
-/* On a card it sits in the corner, as the remove button does on a list page - the card's own flow is the prices. */
-.products > li .list-toggle { position: absolute; top: 6px; right: 6px; z-index: 1; padding: 4px 8px; font-size: 0.8em; }
+/* P-595: each list carries its OWN sign, the bottom bar's - a heart for «у вибране», the bars for «до
+   порівняння». Two buttons side by side with one icon between them say the same thing twice. */
+.list-toggle[data-list-toggle="compare"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 20V11M12 20V4M19 20v-6'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 20V11M12 20V4M19 20v-6'/%3E%3C/svg%3E"); }
+/* P-595: on a card the buttons stand in a STRIP of their own at the top, not pinned to the corner. Pinned, they lay
+   over the heading (the owner's screenshot) - and over each other, since two of them asked for the same corner. The
+   strip is the card's first row, so the title keeps the full width however many buttons there are. */
+.card-lists { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; min-height: 28px; margin: 0 0 6px; }
+/* In a category ROW the strip comes after the offer, so the air belongs above it, not under. */
+.row-offer .card-lists { margin: 10px 0 0; }
+.card-lists .list-toggle { padding: 4px 8px; font-size: 0.8em; }
 .product-lists { margin: 0 0 12px; }
 
 /* ---- P-592: the comparison table ---- */

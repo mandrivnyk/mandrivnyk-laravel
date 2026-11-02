@@ -42,9 +42,12 @@
         @endif
         <a class="btn" href="{{ $product['url'] }}">{{ __('sites.card.row_choose') }}</a>
         {{-- P-591: the same component the product page and the tile print - the category list is the main listing,
-             and «у вибране» has to be where the visitor is choosing. Beside the button that goes to the product,
-             not in the corner: a row has room to say the word. --}}
-        <x-storefront.list-toggle list="favourites" :product="$product['id']" :active="\App\Modules\Sites\Support\GuestLists::has(\App\Modules\Sites\Support\GuestLists::FAVOURITES, $product['id'])" />
-        <x-storefront.list-toggle list="compare" :product="$product['id']" :active="\App\Modules\Sites\Support\GuestLists::has(\App\Modules\Sites\Support\GuestLists::COMPARE, $product['id'])" />
+             and «у вибране» has to be where the visitor is choosing. P-595: in the same strip as the tile's, under
+             the button that goes to the product - a row has room to say the word, and nothing of it lies over
+             anything else. --}}
+        <div class="card-lists">
+            <x-storefront.list-toggle list="favourites" :product="$product['id']" :active="\App\Modules\Sites\Support\GuestLists::has(\App\Modules\Sites\Support\GuestLists::FAVOURITES, $product['id'])" />
+            <x-storefront.list-toggle list="compare" :product="$product['id']" :active="\App\Modules\Sites\Support\GuestLists::has(\App\Modules\Sites\Support\GuestLists::COMPARE, $product['id'])" />
+        </div>
     </div>
 </li>
