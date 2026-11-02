@@ -78,7 +78,9 @@ class HeaderSaysTheTermsTest extends TestCase
 
     private function cartLink(string $header): string
     {
-        preg_match('~<a href="/(?:ru/)?cart/">(.*?)</a>~s', $header, $m);
+        // P-593 put the two sentences the script writes on this link as attributes, so the open tag is no longer
+        // just the address: the text is read from after the tag, whatever the tag carries.
+        preg_match('~<a href="/(?:ru/)?cart/"[^>]*>(.*?)</a>~s', $header, $m);
 
         return html_entity_decode($m[1] ?? '');
     }

@@ -78,7 +78,10 @@ class BrandMarkAndIconsTest extends TestCase
         $header = $this->header($this->get($this->at('/')));
 
         // The words are in the link and nothing else is: the icon is a pseudo-element, so it can never stand alone.
-        $this->assertStringContainsString('<a href="/cart/">Кошик</a>', $header);
+        // P-593: the cart's link now carries the two sentences the script writes into it (data-cart-*), so what is
+        // asked is that the WORD is the whole of its text - the icon is still a pseudo-element and still cannot
+        // stand alone.
+        $this->assertSame(1, preg_match('~<a href="/cart/"[^>]*>Кошик</a>~', $header), $header);
         $this->assertStringContainsString('<a href="/account/login/">Вхід</a>', $header);
         $this->assertStringNotContainsString('<svg', $header);
         $this->assertStringNotContainsString('<i ', $header);

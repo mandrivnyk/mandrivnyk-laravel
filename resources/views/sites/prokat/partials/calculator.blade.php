@@ -6,7 +6,6 @@
      inert. Words for the script travel as data attributes, in the page's language. --}}
 @push('head')
     <script src="/js/calculator.js?v={{ filemtime(public_path('js/calculator.js')) }}" defer></script>
-    <script src="/js/cart-add.js?v={{ filemtime(public_path('js/cart-add.js')) }}" defer></script>
 @endpush
 
 <section class="calculator"

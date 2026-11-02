@@ -850,8 +850,14 @@ main button[type="submit"]:hover, main button[type="submit"]:focus, .btn:hover, 
 .bottom-bar [data-bar-node="cart"] a::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 3.5h3l2.4 11.5h10.2l2.4-8.5H6.2'/%3E%3Ccircle cx='9.5' cy='19.5' r='1.6'/%3E%3Ccircle cx='17' cy='19.5' r='1.6'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 3.5h3l2.4 11.5h10.2l2.4-8.5H6.2'/%3E%3Ccircle cx='9.5' cy='19.5' r='1.6'/%3E%3Ccircle cx='17' cy='19.5' r='1.6'/%3E%3C/svg%3E"); }
 /* The flash a list or the cart gets when something lands in it (legacy's `li.added`, here from bottom-bar.js). */
 .bottom-bar li.is-added a { background: #c04e00; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35), 0 -3px 12px rgba(192, 78, 0, 0.5); color: #ffffff; }
-/* The page ends above the bar, not under it: the strip is 46 px and the air after the footer is the usual ten. */
+/* The page ends above the bar, not under it: the strip is 46 px and the air after the footer is the usual ten.
+   `scroll-padding-bottom` is the OTHER half, and it was missing until P-593 walked into it: the padding protects the
+   END of the document, but anything the browser scrolls to the bottom edge on purpose - an anchor, a keyboard, a
+   script's scrollIntoView - lands UNDER the strip. Measured in Chrome: the «Взяти в оренду» button at y=929 of a
+   950 px window took the click on the bar instead, and the owner would have met the same thing by following a link
+   to it. The scroll now stops the height of the bar short. */
 body { padding-bottom: 56px; }
+html { scroll-padding-bottom: 56px; }
 /* On a phone the four words do not fit beside four icons and four counts (4 x 93 px at 375), so the word becomes the
    link's NAME and stops taking room: clipped, not `display: none`, because a reader who hears the bar still needs to
    be told which list each cell is. The cells then share the width, and the cart takes what the other three leave -
@@ -867,3 +873,15 @@ body { padding-bottom: 56px; }
     .bottom-bar li:last-child a { border-right: 0; }
     .bottom-bar__word { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+
+/* ---- P-593: adding to the cart without leaving the page - the flying photo and the line that says what happened ---- */
+/* Both are built by the script and never printed, so a page without it carries no dead markup. The colours are this
+   file's own: #2e7d32 (white on it 5.13:1) for «it went in», #8a1c1c (9.28:1) for a refusal - the same two the
+   storefront already uses for a good and a bad sentence. The box sits above the bottom bar (46 px + air). */
+.cart-toast { position: fixed; bottom: 66px; left: 50%; z-index: 103; max-width: min(92vw, 560px); margin: 0; padding: 10px 16px; transform: translateX(-50%); border-radius: 8px; background: #2e7d32; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25); color: #ffffff; visibility: hidden; opacity: 0; transition: opacity 0.2s ease-out, visibility 0.2s ease-out; }
+.cart-toast.is-visible { visibility: visible; opacity: 1; }
+.cart-toast--bad { background: #8a1c1c; }
+/* The flying clone of the photo. Where it starts and where it lands is geometry the script measures on the screen
+   it is on; its LOOK is here - legacy's own white card with a shadow (prokat-v2.js `prokat-v2-fly-image`). */
+.cart-fly { position: fixed; z-index: 10050; overflow: hidden; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22); pointer-events: none; }
+.cart-fly img { display: block; width: 100%; max-width: none; height: 100%; object-fit: contain; }

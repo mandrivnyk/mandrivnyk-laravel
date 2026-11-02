@@ -205,3 +205,11 @@
         @endif
     @endforeach
 @endsection
+
+{{-- P-593: one script for BOTH ways in - renting (data-cart-add, inside the calculator) and buying
+     (data-sale-offers, below it). It lives on the PAGE and not in the calculator partial, because a product with
+     something to buy and no tariff has no calculator at all, and the buy button must behave the same there.
+     Pushed last so the head keeps its order: the calculator's own script, then this one. --}}
+@push('head')
+    <script src="/js/cart-add.js?v={{ filemtime(public_path('js/cart-add.js')) }}" defer></script>
+@endpush

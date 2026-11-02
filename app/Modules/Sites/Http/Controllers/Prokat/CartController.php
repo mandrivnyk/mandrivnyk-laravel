@@ -9,6 +9,7 @@ use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Pricing\TariffFactory;
+use App\Modules\Sites\Cart\CartAnswer;
 use App\Modules\Sites\Cart\CartPage;
 use App\Modules\Sites\Cart\CartStore;
 use App\Modules\Sites\Cart\SaleCartPage;
@@ -16,6 +17,7 @@ use App\Modules\Sites\Cart\SaleCartStore;
 use App\Modules\Sites\Catalogue\RentalVariants;
 use App\Modules\Sites\Support\RentalDates;
 use App\Modules\Sites\Support\StorefrontUrl;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -67,7 +69,7 @@ class CartController extends StorefrontController
         ]);
     }
 
-    public function add(Request $request): RedirectResponse
+    public function add(Request $request): RedirectResponse|JsonResponse
     {
         $valid = Validator::make($request->all(), [
             'product' => ['required', 'string'],
@@ -81,7 +83,7 @@ class CartController extends StorefrontController
             : null;
 
         if ($product === null) {
-            return $this->back($request, true);
+            return $this->answer($request, ['cart_invalid' => true]);
         }
 
         // P-482: a thing that is not let out (ADR 0024) still does not go in, but the rule stands here rather than in
@@ -89,9 +91,7 @@ class CartController extends StorefrontController
         // true of a request that is not a request; of this one it is not - the dates and the quantity were right, and
         // the cause is the thing itself. That cause we know, so we say it.
         if (! $product->is_rentable) {
-            $request->session()->flash('cart_not_rentable', true);
-
-            return $this->back($request, false);
+            return $this->answer($request, ['cart_not_rentable' => true]);
         }
 
         // P-387: the page's script has already put corrected dates in the fields; this is the same rule for a
@@ -104,13 +104,11 @@ class CartController extends StorefrontController
                 (new TariffFactory)->make($product->tariff)->isWeekendEnabled(),
             );
         } catch (DateRefused $refused) {
-            $request->session()->flash('cart_dates_refused', $refused->reason);
-
-            return $this->back($request, false);
+            return $this->answer($request, ['cart_dates_refused' => $refused->reason]);
         }
-        if ($dates['corrected']) {
-            $request->session()->flash('cart_dates_corrected', $dates['reason']);
-        }
+        // Not a refusal: the line goes in, with the dates moved, and the visitor is told so. It travels with the
+        // answer rather than being flashed on the spot, because a script that stays on the page never reads a flash.
+        $notes = $dates['corrected'] ? ['cart_dates_corrected' => $dates['reason']] : [];
 
         // P-494: where the new variants differ by their label - size, colour - the visitor picks one, and
         // the line carries it. Where there is nothing to choose between (one label or none), nothing is
@@ -120,14 +118,12 @@ class CartController extends StorefrontController
         $locale = app()->getLocale();
         $variant = RentalVariants::chosen($product, $locale, $request->input('variant'));
         if ($variant === null && RentalVariants::needsChoice($product, $locale)) {
-            $request->session()->flash('cart_variant_needed', true);
-
-            return $this->back($request, false);
+            return $this->answer($request, ['cart_variant_needed' => true]);
         }
 
         (new CartStore($request->session()))->add($product->id, $dates['from'], $dates['to'], (int) $request->input('quantity'), $variant);
 
-        return $this->back($request, false);
+        return $this->answer($request, $notes, __('sites.cart.added_rental'));
     }
 
     /**
@@ -145,7 +141,7 @@ class CartController extends StorefrontController
      * available), so this is the first time an unavailable id can reach the server from our own markup.
      * `disabled` is a hint to a browser; the guard is here, and the two phrases stay apart (P-447, P-483).
      */
-    public function buy(Request $request): RedirectResponse
+    public function buy(Request $request): RedirectResponse|JsonResponse
     {
         $id = $request->input('variant');
         $variant = is_string($id) && ctype_digit($id) && strlen($id) < 10
@@ -154,26 +150,20 @@ class CartController extends StorefrontController
         $product = $variant?->product;
 
         if ($variant === null || $product === null) {
-            $request->session()->flash('cart_no_such_piece', true);
-
-            return $this->back($request, false);
+            return $this->answer($request, ['cart_no_such_piece' => true]);
         }
 
         if ($variant->condition === VariantCondition::Used) {
             if (! UsedForSale::isOffered($variant) || UsedForSale::held([(int) $variant->id]) !== []) {
-                $request->session()->flash('cart_sale_taken', true);
-
-                return $this->back($request, false);
+                return $this->answer($request, ['cart_sale_taken' => true]);
             }
         } elseif (! NewForSale::offersOf($product)->contains('id', $variant->id)) {
-            $request->session()->flash('cart_new_taken', true);
-
-            return $this->back($request, false);
+            return $this->answer($request, ['cart_new_taken' => true]);
         }
 
         (new SaleCartStore($request->session()))->add($variant->id);
 
-        return $this->back($request, false);
+        return $this->answer($request, [], __('sites.cart.added_sale'));
     }
 
     public function unbuy(Request $request): RedirectResponse
@@ -207,6 +197,27 @@ class CartController extends StorefrontController
     public function remove(Request $request): RedirectResponse
     {
         (new CartStore($request->session()))->remove((string) $request->input('line'));
+
+        return $this->back($request, false);
+    }
+
+    /**
+     * ADR 0039 / P-593: the one exit of `add` and `buy`. A script is answered in JSON and stays where it is; a
+     * plain form is answered exactly as before, with a 303 to the cart and the sentence flashed for the page to
+     * print. The flags are the same in both branches - they only travel differently ({@see CartAnswer}).
+     *
+     * @param  array<string, true|string>  $flags  what the cart page would have been told
+     * @param  string|null  $toast  the line a script shows when it went in
+     */
+    private function answer(Request $request, array $flags, ?string $toast = null): RedirectResponse|JsonResponse
+    {
+        if (CartAnswer::asked($request)) {
+            return CartAnswer::json($flags, (string) $toast);
+        }
+
+        foreach ($flags as $flag => $value) {
+            $request->session()->flash($flag, $value);
+        }
 
         return $this->back($request, false);
     }

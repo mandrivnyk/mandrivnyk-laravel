@@ -32,7 +32,7 @@
                 <span class="bottom-bar__count" data-bar-count aria-label="{{ __('sites.bar.cart_count', ['count' => $barCart === null ? 0 : $barCart['count']]) }}">{{ $barCart === null ? 0 : $barCart['count'] }}</span>
                 {{-- An empty cart has no sum to name: legacy hides it too (`#ft_cart .empty .cart_total`). The node
                      stays in the markup, because the script fills it when the first line goes in (P-593). --}}
-                <span class="bottom-bar__sum" data-bar-sum>{{ $barCart === null ? '' : number_format($barCart['sum'], 0, '', ' ').' '.__('sites.calculator.currency') }}</span>
+                <span class="bottom-bar__sum" data-bar-sum>{{ $barCart === null ? '' : \App\Modules\Sites\Support\CartSummary::sumText($barCart['sum']) }}</span>
             </a>
         </li>
     </ul>

@@ -97,6 +97,11 @@ return [
         'h1' => 'Кошик',
         'link' => 'Кошик',
         'summary' => 'Кошик (:count) на суму :sum',
+        // P-593: what the visitor is told when the thing went in and he STAYED on the page (ADR 0039). The
+        // rental sentence is the owner's own wording of 02.11; the purchase has its own, because a thing bought
+        // is not rented and «для оформлення оренди» would be a lie about it.
+        'added_rental' => 'Спорядження додано в кошик для оформлення оренди.',
+        'added_sale' => 'Товар додано в кошик.',
         'empty' => 'У кошику поки нічого немає.',
         'continue' => 'Продовжити вибір',
         'invalid' => 'Перевірте дати й кількість.',

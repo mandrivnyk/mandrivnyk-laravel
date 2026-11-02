@@ -4,6 +4,11 @@
              comes back, and only where there is something to say. A page has a session only where the visitor's cookie already was (ADR 0037),
              so a visitor with none costs nothing; an empty cart is the bare word, as before. The numbers are the cart page's own (CartSummary). --}}
         @php($cart = \App\Modules\Sites\Support\CartSummary::current())
-        <li><a href="{{ \App\Modules\Sites\Support\StorefrontUrl::path(app()->getLocale(), 'cart') }}">{{ $cart === null ? __('sites.cart.link') : __('sites.cart.summary', ['count' => $cart['count'], 'sum' => number_format($cart['sum'], 0, '', ' ').' '.__('sites.calculator.currency')]) }}</a></li>
+        {{-- P-593: the two sentences the script puts here when a line goes in without a page change - the summary
+             with `%c`/`%s` where the numbers go, and the bare word for an emptied cart. The words stay in the
+             language files; the link's text is the only thing the script writes. --}}
+        <li><a href="{{ \App\Modules\Sites\Support\StorefrontUrl::path(app()->getLocale(), 'cart') }}" data-cart-link
+               data-cart-word="{{ __('sites.cart.link') }}"
+               data-cart-summary="{{ __('sites.cart.summary', ['count' => '%c', 'sum' => '%s']) }}">{{ $cart === null ? __('sites.cart.link') : __('sites.cart.summary', ['count' => $cart['count'], 'sum' => \App\Modules\Sites\Support\CartSummary::sumText($cart['sum'])]) }}</a></li>
     </ul>
 </nav>

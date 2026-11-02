@@ -28,6 +28,16 @@ final class CartSummary
         return request()->hasSession() ? (self::read() ?: null) : null;
     }
 
+    /**
+     * P-593: the sum as the storefront writes it - thousands apart, the currency after it. Said once, because three
+     * places print it now: the header (P-549), the bottom bar (P-589) and the answer a script gets (CartAnswer).
+     * Whole hryvnias, no kopecks, as the owner decided on 2026-10-02.
+     */
+    public static function sumText(int|float $sum): string
+    {
+        return number_format($sum, 0, '', ' ').' '.__('sites.calculator.currency');
+    }
+
     /** @return array{count: int, sum: int|float}|false */
     private static function read(): array|false
     {
