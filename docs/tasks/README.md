@@ -572,7 +572,7 @@
 | P-515 | [Команди](P-515-one-word-one-meaning.md) | porter | done |
 | P-516 | [Профілі постачальників](P-516-the-credentials-are-entered-where-the-refusal-points.md) | porter | done |
 | P-517 | [Синхронізація залишків](P-517-the-run-leaves-a-trace-and-counts-what-landed.md) | porter | done |
-| P-518 | [Прокат](P-518-the-rental-choice-comes-from-the-park.md) | porter | review |
+| P-518 | [Прокат](P-518-the-rental-choice-comes-from-the-park.md) | porter | done |
 | P-519 | [Сторінка товару](P-519-the-characteristics-live-in-the-tab.md) | porter | review |
 | P-520 | [Профіль постачальника — уся форма](P-520-the-supplier-profile-is-ported-as-it-is.md) | porter | done |
 | P-521 | [Опис решти екранів модуля складу](P-521-the-other-five-tabs-of-the-module.md) | legacy-scout | done |
@@ -647,9 +647,9 @@
 | P-591 | [Список вибраного](P-591-a-favourites-list-for-the-shopper.md) | porter | done |
 | P-592 | [Порівняння товарів](P-592-comparing-products-side-by-side.md) | porter | done |
 | P-593 | [Додавання лишає на сторінці](P-593-add-to-cart-stays-on-the-page-and-flies.md) | porter | done |
-| P-594 | [Калькулятор підсвічує помилки](P-594-the-calculator-highlights-its-errors.md) | porter | review |
-| P-595 | [Кнопка не затуляє назву](P-595-the-list-toggle-covers-the-product-name.md) | porter | review |
-| P-596 | [Ціни рядками в порівнянні](P-596-prices-compare-as-rows.md) | porter | review |
+| P-594 | [Калькулятор підсвічує помилки](P-594-the-calculator-highlights-its-errors.md) | porter | todo |
+| P-595 | [Кнопка не затуляє назву](P-595-the-list-toggle-covers-the-product-name.md) | porter | done |
+| P-596 | [Ціни рядками в порівнянні](P-596-prices-compare-as-rows.md) | porter | done |
 
 ## Порядок роботи
 
