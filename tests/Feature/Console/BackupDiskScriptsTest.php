@@ -241,8 +241,13 @@ class BackupDiskScriptsTest extends TestCase
 
     public function test_the_big_files_are_written_once_and_again_only_when_their_content_changed(): void
     {
+        // The one big-files tree the script archives is `uploads` (app/storage/app, user uploads and images); the legacy
+        // file tree is no longer archived to the disk (only the legacy DATABASES are dumped), so the source lives here.
         $this->makeSources();
-        $archive = fn (string $dir) => $this->dest.'/mandrivnyk/files/'.$dir.'/legacy.tar.zst';
+        $uploads = $this->src.'/app/storage/app';
+        mkdir($uploads, 0777, true);
+        file_put_contents($uploads.'/upload.txt', "an upload\n");
+        $archive = fn (string $dir) => $this->dest.'/mandrivnyk/files/'.$dir.'/uploads.tar.zst';
 
         $one = $this->backup();
         $this->assertSame(0, $one->getExitCode(), $this->everything($one));
@@ -256,7 +261,7 @@ class BackupDiskScriptsTest extends TestCase
 
         $two = $this->backup();
         $this->assertSame(0, $two->getExitCode(), $this->everything($two));
-        $this->assertStringContainsString('same  legacy unchanged', $two->getOutput());
+        $this->assertStringContainsString('same  uploads unchanged', $two->getOutput());
         $this->assertStringContainsString('same  git bundle unchanged', $two->getOutput());
         $this->assertStringContainsString('same  .env unchanged', $two->getOutput());
         $this->assertSame($before['mtime'], stat($archive($dirs[0]))['mtime'], 'the archive was not rewritten');
@@ -264,12 +269,11 @@ class BackupDiskScriptsTest extends TestCase
         $this->assertCount($bundleCount, glob($this->dest.'/mandrivnyk/repo/*.bundle'));
         $this->assertCount(2, $this->sets(), 'the databases, in contrast, are saved on every run');
 
-        file_put_contents($this->src.'/legacy/a.txt', "legacy file, now longer\n");
+        file_put_contents($uploads.'/upload.txt', "an upload, now longer\n");
         $three = $this->backup();
         $this->assertSame(0, $three->getExitCode(), $this->everything($three));
-        $this->assertStringContainsString('ok    legacy ->', $three->getOutput());
-        $this->assertStringContainsString('same  legacy-data unchanged', $three->getOutput());
-        $this->assertCount(2, glob($this->dest.'/mandrivnyk/files/*/legacy.tar.zst'), 'the old version stays, the new one is beside it');
+        $this->assertStringContainsString('ok    uploads ->', $three->getOutput());
+        $this->assertCount(2, glob($this->dest.'/mandrivnyk/files/*/uploads.tar.zst'), 'the old version stays, the new one is beside it');
 
         // Two versions now lie in files/<date> and files/<date>-HHMMSS. The NEWEST must be found by the byte order of the names:
         // in a locale that ignores the hyphen the plain date sorts last, and the first real run of 29.10 rewrote 3.6 GB
@@ -277,8 +281,8 @@ class BackupDiskScriptsTest extends TestCase
         // as text too: this test cannot make the host locale appear.
         $four = $this->backup();
         $this->assertSame(0, $four->getExitCode(), $this->everything($four));
-        $this->assertStringContainsString('same  legacy unchanged since '.date('Y-m-d').'-', $four->getOutput());
-        $this->assertCount(2, glob($this->dest.'/mandrivnyk/files/*/legacy.tar.zst'));
+        $this->assertStringContainsString('same  uploads unchanged since '.date('Y-m-d').'-', $four->getOutput());
+        $this->assertCount(2, glob($this->dest.'/mandrivnyk/files/*/uploads.tar.zst'));
         foreach (['backup-disk.sh', 'backup-restore-check.sh'] as $f) {
             $this->assertMatchesRegularExpression('/^export LC_ALL=C$/m', (string) file_get_contents(base_path('tools/'.$f)), $f);
         }
@@ -287,6 +291,9 @@ class BackupDiskScriptsTest extends TestCase
     public function test_an_old_set_is_pruned_but_the_only_copy_of_a_kind_never_is(): void
     {
         $this->makeSources();
+        $uploads = $this->src.'/app/storage/app';
+        mkdir($uploads, 0777, true);
+        file_put_contents($uploads.'/upload.txt', "an upload\n");
         $this->assertSame(0, $this->backup()->getExitCode());
         // make everything that the first run wrote look four years old
         $old = '2020-01-01';
@@ -304,8 +311,7 @@ class BackupDiskScriptsTest extends TestCase
         $this->assertSame(0, $p->getExitCode(), $this->everything($p));
         $this->assertSame([date('Y-m-d')], $this->sets(), 'the four-year-old set went, because a newer one exists');
         // the big files did not change: the 2020 archive is the ONLY one of its kind, and it stays
-        $this->assertFileExists($m.'/files/'.$old.'/legacy.tar.zst');
-        $this->assertFileExists($m.'/files/'.$old.'/legacy-data.tar.zst');
+        $this->assertFileExists($m.'/files/'.$old.'/uploads.tar.zst');
         $this->assertFileExists($m.'/repo/mandrivnyk-app-'.$old.'.bundle');
         $this->assertFileExists($m.'/env/.env-'.$old);
         $this->assertStringContainsString('prune', $p->getOutput());
@@ -328,6 +334,9 @@ class BackupDiskScriptsTest extends TestCase
     public function test_the_readme_on_the_disk_gets_a_fresh_date_and_the_list_and_keeps_the_owners_text(): void
     {
         $this->makeSources();
+        $uploads = $this->src.'/app/storage/app';
+        mkdir($uploads, 0777, true);
+        file_put_contents($uploads.'/upload.txt', "an upload\n");
         file_put_contents($this->dest.'/README.md', "# Owner text\nkeep me\n");
         $this->assertSame(0, $this->backup()->getExitCode());
         $this->assertSame(0, $this->backup()->getExitCode());
@@ -337,7 +346,8 @@ class BackupDiskScriptsTest extends TestCase
         $this->assertSame(1, substr_count($readme, '<!-- backup-disk:begin -->'), 'the block is replaced, not appended twice');
         $this->assertStringContainsString('Остання копія: '.date('Y-m-d'), $readme);
         $this->assertStringContainsString('mandrivnyk_app.sql.zst`: 4 таблиць, 8 рядків', $readme);
-        $this->assertStringContainsString('legacy: unchanged', $readme);
+        // the second run found the uploads tree unchanged, so the README names it as kept, not rewritten
+        $this->assertStringContainsString('uploads: unchanged', $readme);
         $this->assertStringContainsString('перевипускаються', $readme);
     }
 
