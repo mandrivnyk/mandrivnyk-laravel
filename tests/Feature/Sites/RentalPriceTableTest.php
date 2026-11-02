@@ -198,7 +198,12 @@ class RentalPriceTableTest extends TestCase
         // Nothing hides the table: no script anywhere, no `hidden`, no display:none on the box. (P-315: the
         // page now carries structured data, which is a data block the browser never runs; every OTHER
         // script is still forbidden, so the pattern lets only `application/ld+json` through.)
-        $this->assertDoesNotMatchRegularExpression('~<script(?![^>]*type="application/ld\+json")~', $html);
+        // P-589 put one script in the frame (the bottom bar), so «no script on the page» is no longer the way to
+        // say this. The claim is unchanged and is now said of the TABLE, where it belongs - plus the page's own list
+        // of scripts, pinned, so a script for the fold could not arrive unnoticed.
+        $this->assertDoesNotMatchRegularExpression('~<script(?![^>]*type="application/ld\+json")~', $table);
+        preg_match_all('~<script src="/js/([a-z-]+)\.js~', $html, $scripts);
+        $this->assertSame(['bottom-bar'], $scripts[1], 'nothing scripted touches the table');
         $this->assertDoesNotMatchRegularExpression('~<(table|div class="rental-price-table__scroll)[^>]*(hidden|display:\s*none)~', $table);
         $this->assertSame(5, substr_count($table, '<th scope="row">'), 'every row is in the markup');
     }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Sites\Support\GuestLists;
 use App\Support\Migrations\PendingMigrations;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
@@ -20,6 +21,13 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR
             | Request::HEADER_X_FORWARDED_PORT
             | Request::HEADER_X_FORWARDED_PROTO);
+
+        // P-589: the three guest lists of the storefront are written by a script in the visitor's browser
+        // (GuestLists), so they arrive as plain text. EncryptCookies would try to decrypt them, fail, and hand
+        // the page a null - and it does run on a catalogue page as soon as the visitor has a session cookie
+        // (StartSessionWhereCookieIs), so the counters would read right for one visitor and zero for another.
+        // There is nothing in these to hide: a list of ids of our own published products.
+        $middleware->encryptCookies(except: GuestLists::COOKIES);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // P-209: a screen whose table does not exist yet (its migration waits) says so in words.

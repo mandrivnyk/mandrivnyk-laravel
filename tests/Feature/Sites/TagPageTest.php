@@ -101,7 +101,11 @@ class TagPageTest extends TestCase
         foreach (['/tag/'.rawurlencode('мітка').'/', '/ru/tag/'.rawurlencode('метка').'/', '/tag/'.rawurlencode('мітка').'/?page=2'] as $path) {
             $html = $this->get($this->at($path))->assertOk()->getContent();
             $this->assertSame(1, substr_count($html, '<meta name="robots" content="noindex,follow">'), $path);
-            $this->assertStringNotContainsString('nofollow', $html, $path);
+            // The claim is about the DIRECTIVE, not about the word: P-589 put four `rel="nofollow"` links in the
+            // frame (the bar of guest lists), and they say nothing about this page. So the robots tag is read on
+            // its own, which is what the test always meant.
+            preg_match_all('~<meta name="robots" content="([^"]*)">~', $html, $robots);
+            $this->assertSame(['noindex,follow'], $robots[1], $path);
         }
     }
 

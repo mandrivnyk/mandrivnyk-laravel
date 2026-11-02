@@ -65,7 +65,8 @@ class TheProductPageHasThreeTabsTest extends TestCase
         preg_match_all('~<script src="/js/([a-z-]+)\.js~', $html, $m);
         // This fixture has no photos, so the gallery's script is absent too: what matters is that the list holds
         // only the two the calculator needs, and nothing for the tabs.
-        $this->assertSame(['calculator', 'cart-add'], $m[1], 'no script was added for the tabs');
+        // P-589 added one script to the FRAME (the bottom bar), so it stands on every page, this one included.
+        $this->assertSame(['calculator', 'cart-add', 'bottom-bar'], $m[1], 'no script was added for the tabs');
         $this->assertStringNotContainsString('data-tab', $html, 'and no hook for one');
     }
 

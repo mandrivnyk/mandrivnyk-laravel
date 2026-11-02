@@ -51,5 +51,9 @@
         @include('sites.prokat.partials.side')
     </div>
     @include('sites.prokat.partials.footer')
+    {{-- P-589: the sticky bar of the lists and the cart, under everything and over the page, on every storefront
+         page. Last in the markup on purpose: the keyboard reaches the content and the footer first, and a reader
+         without the stylesheet gets it as the four links it is. --}}
+    @include('sites.prokat.partials.bottom-bar')
 </body>
 </html>

@@ -81,6 +81,17 @@ return [
         'offer_text' => 'Вартість вибраного прокату зрівнялася з ціною цього вживаного спорядження. Ви можете придбати його й залишити собі.',
         'currency' => 'грн',
     ],
+    // P-589: the sticky bar at the bottom of every storefront page - the three guest lists and the cart.
+    // The cart's own word is `cart.link` above: one word, one place, so the header and the bar cannot disagree.
+    'bar' => [
+        'label' => 'Списки й кошик',
+        'favourites' => 'Вибране',
+        'compare' => 'Порівняння',
+        'viewed' => 'Переглянуті',
+        // The counter is a bare number on screen; a reader who hears it needs the noun with it.
+        'count' => ':count у списку',
+        'cart_count' => ':count у кошику',
+    ],
     'cart' => [
         'title' => 'Кошик | Mandrivnyk',
         'h1' => 'Кошик',

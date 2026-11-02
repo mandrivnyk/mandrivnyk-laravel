@@ -822,3 +822,48 @@ main button[type="submit"]:hover, main button[type="submit"]:focus, .btn:hover, 
     .filter > summary { min-height: 34px; }
     .filter-option { padding: 7px 0; }
 }
+
+/* ---- P-589: the sticky bar at the bottom - the three guest lists and the cart ---- */
+/* Values read from the legacy theme's own `#fixed_toolbar` (supreme, shop.min.css): a white strip across the whole
+   window, 46 px tall, `0 0 10px 0 rgba(0,0,0,.2)`, z-index 102, the cells clustered in the MIDDLE (an inline list in a
+   centred strip, not stretched), each cell 0/14 px of padding with a 1 px #eee divider either side, text #555 (7.46:1
+   on white, the table at the top of this file), the count bold, and #eee under the pointer.
+   Two departures, both named. (1) The highlight colour: legacy flashes #d35400, and white on it is 4.17:1 - under the
+   4.5 this file holds every text colour to - so the flash is #c04e00 (4.85:1), the same orange one step darker.
+   (2) Legacy sets `.added{color:#fdfdfd}` for ALL four cells but a background for the CART only, so a flash of the
+   other three is white on white - invisible. Here all four get the same flash; the cart just holds it longer (P-593). */
+.bottom-bar { position: fixed; right: 0; bottom: 0; left: 0; z-index: 102; height: 46px; background: #fff; box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.2); text-align: center; }
+.bottom-bar ul { display: inline-flex; margin: 0; padding: 0; list-style: none; }
+.bottom-bar li { margin: 0 0 0 -1px; }
+.bottom-bar a { position: relative; display: flex; align-items: center; gap: 4px; height: 46px; padding: 0 14px; border-right: 1px solid #eee; border-left: 1px solid #eee; color: #555555; text-decoration: none; }
+.bottom-bar a:hover { background: #eee; }
+.bottom-bar__count { font-weight: 700; }
+/* A little more air before the sum than between the other words: "Кошик 2 1 100 грн" has two numbers in a row, and
+   the eye needs the seam (legacy says the same thing with `.cart_total{margin-left:6px}`). */
+.bottom-bar__sum { margin-left: 4px; white-space: nowrap; }
+/* The icons are masks, as the header's cart and person are (P-452): they take the link's own colour, so the flash
+   below recolours them with the words and no second set of files is needed. */
+.bottom-bar a::before { content: ""; flex: 0 0 20px; width: 20px; height: 20px; background-color: currentColor; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+.bottom-bar [data-bar-node="favourites"] a::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20.5C12 20.5 4 16 4 10.5A4 4 0 0 1 12 7.5a4 4 0 0 1 8 3c0 5.5-8 10-8 10z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20.5C12 20.5 4 16 4 10.5A4 4 0 0 1 12 7.5a4 4 0 0 1 8 3c0 5.5-8 10-8 10z'/%3E%3C/svg%3E"); }
+.bottom-bar [data-bar-node="compare"] a::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 20V11M12 20V4M19 20v-6'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 20V11M12 20V4M19 20v-6'/%3E%3C/svg%3E"); }
+.bottom-bar [data-bar-node="viewed"] a::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 7v5l3.5 2'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 7v5l3.5 2'/%3E%3C/svg%3E"); }
+.bottom-bar [data-bar-node="cart"] a::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 3.5h3l2.4 11.5h10.2l2.4-8.5H6.2'/%3E%3Ccircle cx='9.5' cy='19.5' r='1.6'/%3E%3Ccircle cx='17' cy='19.5' r='1.6'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 3.5h3l2.4 11.5h10.2l2.4-8.5H6.2'/%3E%3Ccircle cx='9.5' cy='19.5' r='1.6'/%3E%3Ccircle cx='17' cy='19.5' r='1.6'/%3E%3C/svg%3E"); }
+/* The flash a list or the cart gets when something lands in it (legacy's `li.added`, here from bottom-bar.js). */
+.bottom-bar li.is-added a { background: #c04e00; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35), 0 -3px 12px rgba(192, 78, 0, 0.5); color: #ffffff; }
+/* The page ends above the bar, not under it: the strip is 46 px and the air after the footer is the usual ten. */
+body { padding-bottom: 56px; }
+/* On a phone the four words do not fit beside four icons and four counts (4 x 93 px at 375), so the word becomes the
+   link's NAME and stops taking room: clipped, not `display: none`, because a reader who hears the bar still needs to
+   be told which list each cell is. The cells then share the width, and the cart takes what the other three leave -
+   it is the one with a sum to print. */
+@media (max-width: 700px) {
+    .bottom-bar ul { display: flex; width: 100%; }
+    /* The -1 px that collapses two borders into one on a wide screen would here push the whole row a pixel off the
+       left edge and cut the last cell's border off the right: measured in Chrome, the row ran -1..374 of 375. On a
+       full-width row the divider is the right border alone, and the last cell has none. */
+    .bottom-bar li { flex: 0 0 auto; margin: 0; }
+    .bottom-bar li[data-bar-node="cart"] { flex: 1 1 auto; }
+    .bottom-bar a { justify-content: center; padding: 0 10px; border-left: 0; }
+    .bottom-bar li:last-child a { border-right: 0; }
+    .bottom-bar__word { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

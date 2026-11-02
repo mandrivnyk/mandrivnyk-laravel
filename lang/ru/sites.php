@@ -81,6 +81,15 @@ return [
         'offer_text' => 'Стоимость выбранного проката сравнялась с ценой этого б/у снаряжения. Вы можете купить его и оставить себе.',
         'currency' => 'грн',
     ],
+    // P-589: the sticky bar at the bottom of every storefront page - the three guest lists and the cart.
+    'bar' => [
+        'label' => 'Списки и корзина',
+        'favourites' => 'Избранное',
+        'compare' => 'Сравнение',
+        'viewed' => 'Просмотренные',
+        'count' => ':count в списке',
+        'cart_count' => ':count в корзине',
+    ],
     'cart' => [
         'title' => 'Корзина | Mandrivnyk',
         'h1' => 'Корзина',

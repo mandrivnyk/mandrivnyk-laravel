@@ -193,7 +193,10 @@ class CatalogueJsonLdTest extends TestCase
         $html = $this->get($this->at('/product/hostile/'))->assertOk()->getContent();
 
         $this->assertSame(3, substr_count($html, '<script type="application/ld+json">'));
-        $this->assertSame(3, substr_count($html, '</script>'), 'a name cannot add a closing tag of its own');
+        // Every script that is opened is closed once, and no name adds a closing tag of its own. Said as the two
+        // counts rather than as the number 3: the frame carries scripts of its own since P-589, and a page is free
+        // to carry more - what may never happen is a `</script>` that nobody opened.
+        $this->assertSame(substr_count($html, '<script'), substr_count($html, '</script>'), 'a name cannot add a closing tag of its own');
         $this->assertSame('Намет </script><b>"x"</b>', $this->jsonLdObjects($this->jsonLdBlocks($html), 'Product')[0]['name']);
     }
 
