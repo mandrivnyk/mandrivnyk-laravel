@@ -176,6 +176,7 @@ archive() { # <name>  -> files/<ID>/<name>.tar.zst, when the tree under SRC_ROOT
   FILES_NOTE+=("$name: written to files/$ID ($(du -h "$target" | cut -f1))")
 }
 
+archive storage
 # the git bundle: all branches; written only when some ref moved
 refsig="$(git for-each-ref --format='%(refname) %(objectname)' | sha256sum | cut -d' ' -f1)"
 lastb="$(newest_of "$BASE"/repo/mandrivnyk-app-*.bundle)"
