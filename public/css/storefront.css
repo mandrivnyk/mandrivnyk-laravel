@@ -927,7 +927,8 @@ html { scroll-padding-bottom: 56px; }
 /* In a category ROW the strip comes after the offer, so the air belongs above it, not under. */
 .row-offer .card-lists { margin: 10px 0 0; }
 .card-lists .list-toggle { padding: 4px 8px; font-size: 0.8em; }
-.product-lists { margin: 0 0 12px; }
+/* P-599 (02.11): the row stands UNDER the buying block now, as it does in legacy, so the air belongs above it. */
+.product-lists { margin: 12px 0 16px; }
 
 /* ---- P-592: the comparison table ---- */
 /* The switch is a checkbox and a label, exactly as the price table's fold is (P-325): «лише різні» works on a page

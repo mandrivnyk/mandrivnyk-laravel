@@ -12,13 +12,6 @@
          heading is the product: /js/guest-lists.js reads it to write «Переглянуті», and the toggles of P-591/592
          will read the same one. It is an id of a published product, which the page already prints everywhere. --}}
     <h1 data-product="{{ $productId }}">{{ $name }}</h1>
-    {{-- P-591: «у вибране» for this product - the same component the cards of a listing print. --}}
-    {{-- P-591/592: the two guest lists a visitor can put this product on, from the one component. --}}
-    <p class="product-lists">
-        <x-storefront.list-toggle list="favourites" :product="$productId" :active="$inFavourites" />
-        <x-storefront.list-toggle list="compare" :product="$productId" :active="$inComparison" />
-    </p>
-
     {{-- P-446: one big photo and the rest as thumbnails. Every photo is a link to its large file, so without the script a
          click still opens it; /js/gallery.js (plain, no library) swaps the clicked thumbnail into the big place, and a click on the
          big photo opens it in a lightbox. The markup stays one <picture> per photo (the first is the big one, is-active). --}}
@@ -101,6 +94,18 @@
              Never both: that was the defect P-508 found (the same sentence twice on one screen). --}}
         <x-storefront.deposit :sum="$prices['deposit']" />
     @endif
+
+    {{-- P-591/592: the two guest lists a visitor can put this product on, from the one component.
+
+         Under the buying block, which is where legacy puts them too: `div.p_buttons` stands right after
+         `product.cart.html` in `wa-data/public/shop/themes/supreme/product.html` (read 02.11), not under the title.
+         P-599 moved them here on the owner's decision of 02.11: under the title the row cost 63 px (the title ended
+         at 301, the gallery began at 364) and pushed the bottom of the price to 826 px on a 375x812 phone, past the
+         812 of P-450 - the one thing the first screen is for. --}}
+    <p class="product-lists">
+        <x-storefront.list-toggle list="favourites" :product="$productId" :active="$inFavourites" />
+        <x-storefront.list-toggle list="compare" :product="$productId" :active="$inComparison" />
+    </p>
 
     {{-- P-507 (owner, 26.10): ONE list of what can be bought - used pieces and new variants together, under the
          calculator, with ONE button. Used pieces are here, available or not; a NEW variant only where NewForSale
