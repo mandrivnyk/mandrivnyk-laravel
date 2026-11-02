@@ -3,7 +3,7 @@ Description=Mandrivnyk backup, every night (P-444)
 
 [Timer]
 # Counted on the clock of the shop, as the night schedule of the application is (P-369), and before 03:30 of the Nova Poshta load.
-OnCalendar=*-*-* 10:00:00 Europe/Berlin
+OnCalendar=*-*-* 02:30:00 Europe/Kyiv
 # A night the machine was off is made up at the next start.
 Persistent=true
 RandomizedDelaySec=300
