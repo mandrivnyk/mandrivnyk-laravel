@@ -83,6 +83,9 @@ class ShopContactsInTheHeaderTest extends TestCase
             'sites.prokat.category' => '/category/ctc/',
             'sites.prokat.product' => '/product/ctc-tent/',
             'sites.prokat.tag' => '/tag/'.rawurlencode('мітка').'/',
+            // P-590: a page of a guest list, which a visitor with no cookie sees empty - and still with the shop's
+            // telephone in its header, which is what this test is about.
+            'sites.prokat.guest-list' => '/viewed/',
             // P-453: the page of a search result; the guard of the views on disk asks for every view, and the search is one.
             'sites.prokat.search' => '/search/?query=%D0%BC%D1%96%D1%82%D0%BA%D0%B0',
             'sites.prokat.static-page' => '/pro-nas/',
@@ -143,7 +146,11 @@ class ShopContactsInTheHeaderTest extends TestCase
         $views = $this->viewsOnDisk();
 
         $this->assertSame($views, collect($openings)->keys()->sort()->values()->all(), 'the views on disk and the views opened here must be the same list');
-        $this->assertCount(24, $views, 'fifteen views on 2026-10-22 plus the six of the account (P-423) and the order page of the cabinet (P-424), and the claim form (P-426), and the search (P-453); the card said fourteen');
+        // A FLOOR, not a count. The line above is the real guard - the list from disk and the list opened here must
+        // be the same - and an exact number here has to be bumped by every card that adds a view, which is the trap
+        // CLAUDE.md names: a number that lives longer than its measurement and ages in silence (it was 14, then 23,
+        // then 24). What this line is for is the scan finding nothing at all.
+        $this->assertGreaterThanOrEqual(25, count($views), 'the scan found the views on disk');
 
         $shown = [];
         foreach ($openings as $view => $opening) {

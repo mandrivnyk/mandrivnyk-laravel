@@ -92,6 +92,17 @@ return [
         'count' => ':count у списку',
         'cart_count' => ':count у кошику',
     ],
+    // P-590/591/592: the three lists a visitor keeps in his own browser. Each has a page; the word of each is the
+    // bottom bar's word (sites.bar.*), because they are the same list.
+    'lists' => [
+        'remove' => 'Прибрати зі списку',
+        'viewed' => [
+            'title' => 'Переглянуті | Mandrivnyk',
+            'description' => 'Спорядження, яке ви нещодавно дивилися.',
+            'h1' => 'Переглянуті',
+            'empty' => 'Ви ще нічого не дивилися.',
+        ],
+    ],
     'cart' => [
         'title' => 'Кошик | Mandrivnyk',
         'h1' => 'Кошик',

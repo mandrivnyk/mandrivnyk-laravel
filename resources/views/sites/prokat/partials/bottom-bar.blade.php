@@ -9,7 +9,7 @@
      what is already there.
 
      Filling the three lists is P-590/591/592; this card gives them their place, their counter and the highlight. --}}
-@php($bar = ['favourites' => \App\Modules\Sites\Support\GuestLists::FAVOURITES, 'compare' => \App\Modules\Sites\Support\GuestLists::COMPARE, 'viewed' => \App\Modules\Sites\Support\GuestLists::VIEWED])
+@php($bar = \App\Modules\Sites\Support\GuestLists::LISTS)
 @php($barCart = \App\Modules\Sites\Support\CartSummary::current())
 <nav class="bottom-bar" aria-label="{{ __('sites.bar.label') }}" data-bottom-bar
      {{-- The two sentences a reader HEARS instead of a bare digit, with `%s` where the number goes: the script
@@ -40,3 +40,6 @@
 {{-- The bar stands without this file; it is the one place that knows where a count lives and how long the
      flash lasts, so P-590/591/592 and P-593 change the bar through it and not by hand. --}}
 <script src="/js/bottom-bar.js?v={{ filemtime(public_path('js/bottom-bar.js')) }}" defer></script>
+{{-- P-590: the one place that reads and writes the three guest-list cookies, on every page: the product page
+     records the view, a list page takes a thing off the list, and the buttons of P-591/592 toggle. --}}
+<script src="/js/guest-lists.js?v={{ filemtime(public_path('js/guest-lists.js')) }}" defer></script>

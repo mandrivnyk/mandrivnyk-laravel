@@ -90,6 +90,16 @@ return [
         'count' => ':count в списке',
         'cart_count' => ':count в корзине',
     ],
+    // P-590/591/592: see the Ukrainian file.
+    'lists' => [
+        'remove' => 'Убрать из списка',
+        'viewed' => [
+            'title' => 'Просмотренные | Mandrivnyk',
+            'description' => 'Снаряжение, которое вы недавно смотрели.',
+            'h1' => 'Просмотренные',
+            'empty' => 'Вы ещё ничего не смотрели.',
+        ],
+    ],
     'cart' => [
         'title' => 'Корзина | Mandrivnyk',
         'h1' => 'Корзина',

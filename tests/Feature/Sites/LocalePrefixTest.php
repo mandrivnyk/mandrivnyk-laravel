@@ -23,8 +23,12 @@ class LocalePrefixTest extends TestCase
         $uk = $this->get($this->at('/product/tent-a/'))->assertOk();
         $ru = $this->get($this->at('/ru/product/tent-a/'))->assertOk();
 
-        $uk->assertSee('<html lang="uk">', false)->assertSee('<h1>Намет А</h1>', false);
-        $ru->assertSee('<html lang="ru">', false)->assertSee('<h1>Палатка А</h1>', false);
+        // P-590 put the product's id on its heading (`data-product`, legacy's own hook for the guest lists), so
+        // the heading is read with its attributes - and the hook is pinned here rather than passed over.
+        $uk->assertSee('<html lang="uk">', false);
+        $ru->assertSee('<html lang="ru">', false);
+        $this->assertMatchesRegularExpression('~<h1 data-product="\d+">Намет А</h1>~u', $uk->getContent());
+        $this->assertMatchesRegularExpression('~<h1 data-product="\d+">Палатка А</h1>~u', $ru->getContent());
 
         $root = 'http://'.config('sites.prokat.host');
         $uk->assertSee('<link rel="canonical" href="'.$root.'/product/tent-a/">', false);
@@ -58,7 +62,7 @@ class LocalePrefixTest extends TestCase
         $product = $this->product('tent-b');
         $product->translations()->where('locale', 'uk')->delete();
 
-        $this->get($this->at('/product/tent-b/'))->assertOk()->assertSee('<h1>Товар ru tent-b</h1>', false);
+        $this->assertMatchesRegularExpression('~<h1 data-product="\d+">Товар ru tent-b</h1>~u', $this->get($this->at('/product/tent-b/'))->assertOk()->getContent());
     }
 
     public function test_the_three_pages_without_hreflang_get_none_and_every_other_page_gets_all_three(): void

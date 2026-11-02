@@ -124,8 +124,9 @@ class ProductPageTest extends TestCase
         $uk = $this->page($product);
         $ru = $this->page($product, 'ru');
 
-        $this->assertStringContainsString('<h1>Намет</h1>', $uk);
-        $this->assertStringContainsString('<h1>Палатка</h1>', $ru);
+        // P-590: the heading carries the product's id for the guest lists, so it is matched with its attributes.
+        $this->assertMatchesRegularExpression('~<h1 data-product="\d+">Намет</h1>~u', $uk);
+        $this->assertMatchesRegularExpression('~<h1 data-product="\d+">Палатка</h1>~u', $ru);
         $this->assertStringContainsString('<link rel="canonical" href="http://'.config('sites.prokat.host').'/product/tent-one/">', $uk);
         $this->assertStringContainsString('<link rel="canonical" href="http://'.config('sites.prokat.host').'/ru/product/tent-one/">', $ru);
         $this->assertStringContainsString('hreflang="x-default" href="http://'.config('sites.prokat.host').'/product/tent-one/"', $ru);
@@ -141,7 +142,7 @@ class ProductPageTest extends TestCase
 
         $html = $this->page($product);
 
-        $this->assertStringContainsString('<h1>Рюкзак на прокат Tramp</h1>', $html);
+        $this->assertMatchesRegularExpression('~<h1 data-product="\d+">Рюкзак на прокат Tramp</h1>~u', $html);
         $this->assertStringContainsString('<title>Рюкзак на прокат Tramp у Києві | Mandrivnyk</title>', $html);
         $this->assertStringNotContainsString('Рюкзак  на', $html, 'a doubled space is printed nowhere on the page');
     }
@@ -421,8 +422,8 @@ class ProductPageTest extends TestCase
         $product = CatalogueProduct::create(['slug' => 'half', 'is_rentable' => true, 'servicing_days' => 1, 'is_published' => true]);
         $product->translations()->create(['locale' => 'ru', 'name' => 'Только русское']);
 
-        $this->assertStringContainsString('<h1>Только русское</h1>', $this->page($product));
-        $this->assertStringContainsString('<h1>Только русское</h1>', $this->page($product, 'ru'));
+        $this->assertMatchesRegularExpression('~<h1 data-product="\d+">Только русское</h1>~u', $this->page($product));
+        $this->assertMatchesRegularExpression('~<h1 data-product="\d+">Только русское</h1>~u', $this->page($product, 'ru'));
     }
 
     /**
@@ -467,7 +468,7 @@ class ProductPageTest extends TestCase
         $product->translations()->create(['locale' => 'ru', 'name' => 'Только русское', 'description' => '<p>Только-ru-текст</p>', 'summary' => 'Только-ru-кратко']);
 
         $uk = $this->page($product);
-        $this->assertStringContainsString('<h1>Только русское</h1>', $uk);
+        $this->assertMatchesRegularExpression('~<h1 data-product="\d+">Только русское</h1>~u', $uk);
         $this->assertStringNotContainsString('Только-ru', $uk);
         $this->assertStringContainsString('Только-ru-текст', $this->page($product, 'ru'));
     }

@@ -129,6 +129,8 @@ class ProductController extends CatalogueRecordController
             'calculatorUrl' => StorefrontUrl::catalogue($locale, 'product', $record->slug).'calculate/',
             'cartAddUrl' => StorefrontUrl::path($locale, 'cart').'add/',
             'cartProduct' => $record->slug,
+            // P-590: the id the guest lists name this product by (legacy's `data-product`), printed on the heading.
+            'productId' => (int) $record->id,
             // P-494: what this product's renter chooses between, or an empty list when there is nothing to choose.
             'variantChoices' => RentalVariants::choices($record, $locale),
             // P-507: ONE list of what can be bought - used pieces and new variants together, each with whether it can be

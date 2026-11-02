@@ -4,7 +4,15 @@
      deposit with its alternative of documents, then the used price when there is one.
      P-477: the deposit is written by `partials/deposit-lines`, the same three lines with sums as a row's. --}}
 @php($currency = __('sites.category.currency'))
-<li>
+{{-- P-590: on a guest-list page the card carries the button that takes the thing off the list. `removeFrom` is the
+     list's name and is given only there, so a category, a tag and the search print the card exactly as before.
+     The button is the script's (public/js/guest-lists.js): the cookie lives in the browser, and the server never
+     writes it - so without a script there is nothing here to press, and the page is still the list. --}}
+@php($removeFrom = $removeFrom ?? null)
+<li{!! $removeFrom ? ' data-list-item="'.$product['id'].'"' : '' !!}>
+    @if ($removeFrom)
+        <button type="button" class="list-remove" data-list-remove="{{ $removeFrom }}" data-product="{{ $product['id'] }}" aria-label="{{ __('sites.lists.remove') }}" hidden>&times;</button>
+    @endif
     <a href="{{ $product['url'] }}">
         @if ($product['image'])
             <x-catalogue.picture :image="$product['image']" :alt="$product['name']" />

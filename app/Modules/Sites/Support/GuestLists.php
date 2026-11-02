@@ -35,6 +35,25 @@ final class GuestLists
     public const COOKIES = [self::FAVOURITES, self::COMPARE, self::VIEWED];
 
     /**
+     * P-590: the name of each list as the storefront calls it - the node of the bottom bar, the last segment of its
+     * address and the `data-list` a script writes. One map, so a page, a counter and a button cannot mean three
+     * different things by «viewed».
+     *
+     * @var array<string, string>
+     */
+    public const LISTS = [
+        'favourites' => self::FAVOURITES,
+        'compare' => self::COMPARE,
+        'viewed' => self::VIEWED,
+    ];
+
+    /** The cookie a list is kept in, or null for a name that is no list of ours. */
+    public static function cookieOf(string $list): ?string
+    {
+        return self::LISTS[$list] ?? null;
+    }
+
+    /**
      * How many ids a list keeps. Legacy's own ceiling for `shop_viewed` (supreme.shop.js: `var limit = 100`),
      * taken for all three: a cookie is 4 KB by convention, and a hundred ids of five digits is a tenth of that.
      */

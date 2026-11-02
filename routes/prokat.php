@@ -6,6 +6,7 @@ use App\Modules\Sites\Http\Controllers\Prokat\CalculateController;
 use App\Modules\Sites\Http\Controllers\Prokat\CartController;
 use App\Modules\Sites\Http\Controllers\Prokat\CategoryController;
 use App\Modules\Sites\Http\Controllers\Prokat\CheckoutController;
+use App\Modules\Sites\Http\Controllers\Prokat\GuestListController;
 use App\Modules\Sites\Http\Controllers\Prokat\HomeController;
 use App\Modules\Sites\Http\Controllers\Prokat\IntentLandingController;
 use App\Modules\Sites\Http\Controllers\Prokat\LegacyUkrainianPrefixController;
@@ -60,6 +61,10 @@ foreach ((array) config('sites.locales') as $locale => $prefix) {
             Route::get('tag/{tag}', TagController::class)->name('tag');
             // P-345: the brand archives production sends to a category (RetiredTagAddresses). Any other brand is a 404: there is no brand page.
             Route::get('brand/{brand}', RetiredTagAddressController::class)->where('brand', '[^/]+')->name('brand');
+            // P-590/591: the pages of the guest lists - what the visitor looked at and what he marked. One
+            // controller, the list named by the route, the address the same word as the node of the bottom bar.
+            // Before the static-page route, which would take them for pages.
+            Route::get('viewed', GuestListController::class)->defaults('list', 'viewed')->name('viewed');
             // P-453: the search; the word is in the query string, as in production. Before the static-page route, which would take `search` for a page.
             Route::get('search', SearchController::class)->name('search');
             // P-340: the only route that answers a question - what a rental costs - and not with a page.

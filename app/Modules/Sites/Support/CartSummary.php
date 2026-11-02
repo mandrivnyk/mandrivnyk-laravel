@@ -22,10 +22,29 @@ use App\Modules\Sites\Cart\SaleCartStore;
  */
 final class CartSummary
 {
-    /** @return array{count: int, sum: int|float}|null */
+    /** Where the one reading of this request is kept. */
+    private const ONCE = 'sites.cart.summary';
+
+    /**
+     * @return array{count: int, sum: int|float}|null
+     *
+     * P-589/P-590: read ONCE per request. Two places print this now - the header (P-549) and the bottom bar
+     * (P-589) - and each asking on its own meant the cart's lines were built twice on every page a signed-in
+     * visitor opens. `HeaderSaysTheTermsTest` counts the queries of the cart page and caught it at 34 against the
+     * 33 it was measured at. The memory is the REQUEST's own bag, not a static: a static would carry one request's
+     * answer into the next, and a test that adds a line and then opens the cart would read the number from before.
+     */
     public static function current(): ?array
     {
-        return request()->hasSession() ? (self::read() ?: null) : null;
+        $request = request();
+        if (! $request->hasSession()) {
+            return null;
+        }
+        if (! $request->attributes->has(self::ONCE)) {
+            $request->attributes->set(self::ONCE, self::read() ?: null);
+        }
+
+        return $request->attributes->get(self::ONCE);
     }
 
     /**

@@ -885,3 +885,12 @@ html { scroll-padding-bottom: 56px; }
    it is on; its LOOK is here - legacy's own white card with a shadow (prokat-v2.js `prokat-v2-fly-image`). */
 .cart-fly { position: fixed; z-index: 10050; overflow: hidden; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22); pointer-events: none; }
 .cart-fly img { display: block; width: 100%; max-width: none; height: 100%; object-fit: contain; }
+
+/* ---- P-590/591: a page of one guest list ---- */
+/* The cards are the catalogue's own, so there is almost nothing to say here: a button in the corner of the card
+   that takes the thing off the list, and the line an empty list shows. The button is printed `hidden` and shown by
+   the script - without it the cookie cannot be written, and a button that does nothing is worse than none. */
+.products > li { position: relative; }
+.list-remove { position: absolute; top: 4px; right: 4px; z-index: 1; width: 28px; height: 28px; padding: 0; border: 1px solid #e0e0e0; border-radius: 14px; background: #fff; color: #555555; font-size: 18px; line-height: 1; cursor: pointer; }
+.list-remove:hover { border-color: #8a1c1c; color: #8a1c1c; }
+.list-empty { color: #555555; }

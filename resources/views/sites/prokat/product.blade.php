@@ -8,7 +8,10 @@
 
 @section('content')
     @include('sites.prokat.partials.trail', ['crumbs' => $crumbs])
-    <h1>{{ $name }}</h1>
+    {{-- P-590: `data-product` is legacy's own hook (`data-product=ID`), and it is on the heading because the
+         heading is the product: /js/guest-lists.js reads it to write «Переглянуті», and the toggles of P-591/592
+         will read the same one. It is an id of a published product, which the page already prints everywhere. --}}
+    <h1 data-product="{{ $productId }}">{{ $name }}</h1>
 
     {{-- P-446: one big photo and the rest as thumbnails. Every photo is a link to its large file, so without the script a
          click still opens it; /js/gallery.js (plain, no library) swaps the clicked thumbnail into the big place, and a click on the

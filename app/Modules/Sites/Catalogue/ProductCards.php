@@ -37,7 +37,7 @@ final class ProductCards
     /**
      * @param  Collection<int, int>  $ids  product ids, in the order to print
      * @param  ?Collection<int, CatalogueProduct>  $loaded  the result of {@see self::load()} when the caller has it already
-     * @return list<array{name: string, url: string, image: mixed, prices: array<string, mixed>, weight: ?string}>
+     * @return list<array{id: int, name: string, url: string, image: mixed, prices: array<string, mixed>, weight: ?string}>
      */
     public static function of(Collection $ids, string $locale, ?Collection $loaded = null): array
     {
@@ -49,6 +49,9 @@ final class ProductCards
             $row = $product->translations->firstWhere('locale', $locale) ?? $product->translations->first();
 
             return [
+                // P-590/591/592: the guest lists name a product by its id, as legacy does (`data-product=ID`), so a
+                // card has to carry it - the remove button of a list page and the toggles of the other two read it.
+                'id' => (int) $product->id,
                 'name' => $row?->name ?? $product->slug,
                 'url' => StorefrontUrl::catalogue($locale, 'product', $product->slug),
                 'image' => $product->images->first(),
