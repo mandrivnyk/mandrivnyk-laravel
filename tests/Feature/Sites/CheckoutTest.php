@@ -17,6 +17,7 @@ use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Rental\Availability\OccupancyGrid;
 use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Enums\LocationRole;
+use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductRelation;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\Location;
@@ -134,6 +135,64 @@ class CheckoutTest extends TestCase
     private function theOrder(): Order
     {
         return $this->siteOrders()->latest('id')->firstOrFail();
+    }
+
+    /** P-603: the ids of the cart's lines, in the order they were put there. */
+    private function cartLineIds(): array
+    {
+        return array_map('strval', array_keys((array) session('prokat.cart', [])));
+    }
+
+    /**
+     * P-603: a cart of two, one of them unticked. What the order takes is the ticked one; the other is
+     * still in the cart afterwards, with its own dates, waiting for an order of its own.
+     */
+    public function test_the_checkout_takes_the_ticked_lines_and_leaves_the_rest_in_the_cart(): void
+    {
+        $this->inCart('ck-bag', '2031-08-12', '2031-08-15', 1);
+        $this->inCart('ck-tent', '2031-09-02', '2031-09-04', 2);
+        [$bag, $tent] = $this->cartLineIds();
+
+        // The ticks reach the server the way the cart's own button sends them: everything that IS ticked.
+        $this->post($this->at('/cart/select/'), ['lines' => [$bag]])
+            ->assertStatus(303)->assertRedirect($this->at('/checkout/'));
+
+        // The cart still SHOWS both - the visitor kept the second on purpose - and counts only the first.
+        $cart = $this->get($this->at('/cart/'))->assertOk()->getContent();
+        $this->assertStringContainsString('data-line="'.$tent.'"', $cart, 'the unticked line is gone from the page');
+        $this->assertSame(2, substr_count($cart, 'class="cart__tick"'));
+        $this->assertSame(1, substr_count($cart, 'name="lines[]" value="'.$bag.'" form="cart-select" checked'), 'the ticked line is not ticked on the page');
+        $this->assertSame(0, substr_count($cart, 'name="lines[]" value="'.$tent.'" form="cart-select" checked'), 'the unticked line came back ticked');
+
+        $this->walk()->assertStatus(303)->assertRedirect($this->at('/checkout/success/'));
+
+        $order = $this->theOrder();
+        $this->assertSame(1, $order->items()->count(), 'the order took more than the ticked line');
+        $this->assertSame('ck-bag', CatalogueProduct::whereKey($order->items()->value('catalogue_product_id'))->value('slug'));
+
+        $left = $this->cartLineIds();
+        $this->assertSame([$tent], $left, 'what was not ordered did not stay in the cart, or what was ordered stayed');
+        // And the one that stayed is ticked again: the choice was about that order, not about this line.
+        $this->assertStringContainsString('name="lines[]" value="'.$tent.'" form="cart-select" checked', $this->get($this->at('/cart/'))->getContent());
+    }
+
+    /** P-603: the choice is the session's, so it is still there when the page is read again. */
+    public function test_the_choice_of_lines_survives_a_reload_and_an_empty_one_bars_the_checkout(): void
+    {
+        $this->inCart('ck-bag', '2031-08-12', '2031-08-15', 1);
+        $this->inCart('ck-tent', '2031-09-02', '2031-09-04', 2);
+        [$bag, $tent] = $this->cartLineIds();
+
+        $this->post($this->at('/cart/select/'), ['lines' => [$tent], 'stay' => '1'])->assertNoContent();
+
+        $cart = $this->get($this->at('/cart/'))->assertOk()->getContent();
+        $this->assertSame(1, substr_count($cart, 'name="lines[]" value="'.$tent.'" form="cart-select" checked'));
+        $this->assertSame(0, substr_count($cart, 'name="lines[]" value="'.$bag.'" form="cart-select" checked'));
+
+        // Nothing ticked is nothing to order: the first step sends the visitor back to the cart rather than
+        // walking three pages to say so at the end.
+        $this->post($this->at('/cart/select/'), ['stay' => '1'])->assertNoContent();
+        $this->get($this->at('/checkout/'))->assertStatus(303)->assertRedirect($this->at('/cart/'));
     }
 
     /**
@@ -434,7 +493,9 @@ class CheckoutTest extends TestCase
     public function test_the_cart_leads_to_the_checkout_and_csrf_guards_its_forms(): void
     {
         $this->inCart('ck-bag', '2031-08-12', '2031-08-15', 1);
-        $this->get($this->at('/cart/'))->assertSee('href="/checkout/"', false)->assertSee('Оформити заявку');
+        // P-603: the way on is the SUBMIT of the ticks now - the choice has to reach the server before the
+        // first step - so what the cart shows is the form that posts them, not a link to the checkout.
+        $this->get($this->at('/cart/'))->assertSee('action="/cart/select/"', false)->assertSee('Оформити заявку');
         $this->get($this->at('/checkout/'))->assertOk()->assertSee('<meta name="robots" content="noindex">', false)->assertSee('name="_token"', false);
 
         $this->app->detectEnvironment(fn () => 'production');

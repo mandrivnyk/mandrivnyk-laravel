@@ -202,6 +202,35 @@ class CartController extends StorefrontController
     }
 
     /**
+     * P-603: the ticks of the cart - which lines the next order takes.
+     *
+     * The request says what IS ticked, because that is all a form can say: an unticked checkbox sends
+     * nothing. So what is off is worked out here, against the cart as it stands - and a line that was
+     * added in another tab in the meantime is ticked, which is the safe way round.
+     *
+     * Two answers, one for each caller: a form sends the visitor on to the checkout (that button IS
+     * «Оформити заявку»), a script sends `stay` and gets 204, because it has already drawn the change.
+     */
+    public function select(Request $request): RedirectResponse|Response
+    {
+        $cart = new CartStore($request->session());
+        $sale = new SaleCartStore($request->session());
+
+        $cart->selection()->keep(
+            array_map('strval', (array) $request->input('lines', [])),
+            array_map('strval', array_keys($cart->all())),
+            array_map('intval', (array) $request->input('pieces', [])),
+            array_map('intval', $sale->all()),
+        );
+
+        if ($request->boolean('stay')) {
+            return response()->noContent();
+        }
+
+        return redirect()->to($request->getSchemeAndHttpHost().StorefrontUrl::path(app()->getLocale(), 'checkout'), 303);
+    }
+
+    /**
      * ADR 0039 / P-593: the one exit of `add` and `buy`. A script is answered in JSON and stays where it is; a
      * plain form is answered exactly as before, with a 303 to the cart and the sentence flashed for the page to
      * print. The flags are the same in both branches - they only travel differently ({@see CartAnswer}).

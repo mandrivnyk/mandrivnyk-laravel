@@ -21,6 +21,12 @@ final class SaleCartStore
 
     public function __construct(private readonly Session $session) {}
 
+    /** P-603: the same selection the rental cart uses - one set for the whole cart, both of its halves. */
+    public function selection(): CartSelection
+    {
+        return new CartSelection($this->session);
+    }
+
     /** @return list<int> in the order added */
     public function all(): array
     {

@@ -50,6 +50,13 @@
         <p class="cart__empty">{{ __('sites.cart.empty') }}</p>
     @endif
 
+    {{-- P-603: the ticks of the cart travel in THIS form. It is empty and stands apart on purpose: the
+         lines hold forms of their own (the stepper, «Видалити»), and a form inside a form is not markup -
+         so every tick and the button that sends them carry `form="cart-select"` instead. --}}
+    @if ($lines !== [] || $sale !== [])
+        <form method="post" action="{{ $cartUrl }}select/" id="cart-select" data-cart-select data-word-all="{{ __('sites.cart.take_all') }}" data-word-none="{{ __('sites.cart.take_none') }}">@csrf</form>
+    @endif
+
     @if ($lines !== [])
         {{-- P-601: the rental section is named, as the purchase one has been since P-447. Without it the first
              table stood straight under «Кошик» and read as the whole cart, and the second one, titled «Купівля»,
@@ -72,8 +79,11 @@
             </thead>
             <tbody>
                 @foreach ($lines as $line)
-                    <tr class="cart__line" data-line="{{ $line['id'] }}">
+                    <tr class="cart__line" data-line="{{ $line['id'] }}" data-rent="{{ $line['total'] }}" data-deposit="{{ $line['deposit'] }}">
                         <td class="cart__item">
+                            {{-- P-603: inside the item's cell, not a column of its own - the table is the
+                                 owner's five (P-493), and a tick belongs to the thing it ticks. --}}
+                            <input type="checkbox" class="cart__tick" name="lines[]" value="{{ $line['id'] }}" form="cart-select" @checked($line['ticked']) aria-label="{{ __('sites.cart.take', ['name' => $line['name']]) }}">
                             <a href="{{ $line['url'] }}">
                                 @if ($line['image'])
                                     <x-catalogue.picture :image="$line['image']" :alt="$line['name']" />
@@ -151,8 +161,9 @@
             </thead>
             <tbody>
                 @foreach ($sale as $piece)
-                    <tr class="cart__sale-line" data-piece="{{ $piece['id'] }}">
+                    <tr class="cart__sale-line" data-piece="{{ $piece['id'] }}" data-price="{{ $piece['price'] }}">
                         <td>
+                            <input type="checkbox" class="cart__tick" name="pieces[]" value="{{ $piece['id'] }}" form="cart-select" @checked($piece['ticked']) aria-label="{{ __('sites.cart.take', ['name' => $piece['name']]) }}">
                             <a href="{{ $piece['url'] }}">
                                 @if ($piece['image'])
                                     <x-catalogue.picture :image="$piece['image']" :alt="$piece['name']" />
@@ -180,11 +191,21 @@
     @endif
 
     @if ($lines !== [] || $sale !== [])
-        {{-- P-342: the way on. The same link for every cart; the checkout makes a request, not a booking. --}}
-        <p class="cart__checkout"><a href="{{ $checkoutUrl }}">{{ __('sites.cart.checkout') }}</a></p>
+        {{-- P-342 / P-603: the way on. It was a link to the checkout and is now the SUBMIT of the ticks:
+             the choice has to reach the server before the first step, or the three steps would price a cart
+             the visitor did not ask for. The checkout makes a request, not a booking. --}}
+        @php($takes = count(array_filter($lines, fn ($line) => $line['ticked'])) + count(array_filter($sale, fn ($piece) => $piece['ticked'])))
+        <p class="cart__checkout">
+            <button type="submit" form="cart-select" data-cart-checkout @disabled($takes === 0)>{{ __('sites.cart.checkout') }} <span data-cart-takes>({{ $takes }})</span></button>
+        </p>
     @endif
 
     <p><a href="{{ $homeUrl }}">{{ __('sites.cart.continue') }}</a></p>
+
+    {{-- P-603: the ticks - «вибрати все», the count in the button, and the choice kept across a reload. --}}
+    @if ($lines !== [] || $sale !== [])
+        <script src="/js/cart-select.js?v={{ filemtime(public_path('js/cart-select.js')) }}" defer></script>
+    @endif
 
     {{-- P-601: the stepper. Deferred, and in the page rather than the frame, as gallery.js is: only the cart
          needs it, and a page that never runs it keeps the field and the button it always had (ADR 0033). --}}

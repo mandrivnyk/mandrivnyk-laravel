@@ -593,8 +593,19 @@ main button[type="submit"].cart__remove:hover, main button[type="submit"].cart__
 .cart__line img { display: block; max-width: 96px; height: auto; }
 
 /* ---- P-342: the checkout, a request the manager takes in hand ---- */
+/* ---- P-603: the ticks of the cart ---- */
+/* The tick sits in the item's own cell, not in a column of its own: the table is the owner's five (P-493),
+   and on a phone a line is a column anyway. ADR 0040 keeps it quiet - the brand green on the box itself,
+   nothing drawn around it - and 24 px with the row's own height gives the thumb its 44. */
+.cart__tick { width: 24px; height: 24px; margin-right: 10px; vertical-align: middle; accent-color: #3f8237; }
+/* «Вибрати все» is built by the script, so it is a button with no look of a button: ADR 0040's quiet
+   secondary action, beside the lines it governs. */
+.cart__tick-all { display: inline-block; margin: 0 0 8px; padding: 10px 0; border: 0; background: none; color: #2f6b3a; font: inherit; font-weight: 600; cursor: pointer; }
 .cart__checkout { margin: 12px 0 18px; }
-.cart__checkout a { display: inline-block; padding: 10px 22px; background: #2f6b3a; color: #ffffff; font-weight: 600; }
+/* P-603: the way on is a submit now (it carries the ticks), and it keeps the one filled look it had as a
+   link - ADR 0040's single filled action of the screen. */
+.cart__checkout a, main button[type="submit"].cart__checkout-button, .cart__checkout button { display: inline-block; min-height: 44px; padding: 10px 22px; border: 0; border-radius: 8px; background: #2f6b3a; color: #ffffff; font: inherit; font-weight: 600; cursor: pointer; }
+.cart__checkout button:disabled { background: #cbd5c4; color: #ffffff; cursor: default; }
 .checkout__steps { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 12px 0 20px; padding: 0; list-style: none; counter-reset: checkout-step; }
 .checkout__step { color: #777777; counter-increment: checkout-step; }
 .checkout__step::before { content: counter(checkout-step) ". "; }

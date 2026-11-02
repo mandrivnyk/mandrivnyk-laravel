@@ -160,7 +160,9 @@ class CheckoutController extends StorefrontController
             $contact = $store->contact();
             $delivery = $store->delivery();
             $cartStore = new CartStore($request->session());
-            $shown = array_column($cart->lines(), 'id');
+            // P-603: the ticked lines of the page, not all of them - the rest wait in the cart for an order
+            // of their own.
+            $shown = array_column($cart->ticked(), 'id');
             $lines = [];
             foreach ($cartStore->all() as $id => $line) {
                 if (in_array((string) $id, $shown, true)) {
@@ -200,8 +202,16 @@ class CheckoutController extends StorefrontController
                 return $this->go($request, 'checkout/error');
             }
 
-            $cartStore->clear();
-            (new SaleCartStore($request->session()))->clear();
+            // P-603: what went into the order leaves the cart; what the visitor kept unticked stays, and is
+            // ticked again - the selection was about THIS order and says nothing about the next one.
+            $saleStore = new SaleCartStore($request->session());
+            foreach ($shown as $id) {
+                $cartStore->remove((string) $id);
+            }
+            foreach ($sale as $variantId) {
+                $saleStore->remove((int) $variantId);
+            }
+            $cartStore->selection()->clear();
             $store->forget();
 
             return $this->go($request, 'checkout/success');
@@ -227,7 +237,9 @@ class CheckoutController extends StorefrontController
         $cart = new CartPage(new CartStore($request->session()), app()->getLocale());
         $store = new CheckoutStore($request->session());
 
-        if ($cart->lines() === [] && (new SaleCartPage(new SaleCartStore($request->session()), app()->getLocale()))->lines() === []) {
+        // P-603: TICKED, not merely present. A cart whose every line is unticked has nothing to order, and
+        // sending the visitor through three steps to find that out at the end would be a worse answer.
+        if ($cart->ticked() === [] && (new SaleCartPage(new SaleCartStore($request->session()), app()->getLocale()))->ticked() === []) {
             return $this->go($request, 'cart');
         }
         if ($needs !== null && $store->contact() === null) {

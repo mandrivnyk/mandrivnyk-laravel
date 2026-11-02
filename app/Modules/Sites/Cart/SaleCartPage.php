@@ -55,6 +55,8 @@ final class SaleCartPage
                 'url' => StorefrontUrl::catalogue($this->locale, 'product', $variant->product->slug),
                 'image' => $variant->product->images->first(),
                 'price' => (int) round((float) $variant->price),
+                // P-603: whether this piece goes with the next order. One nobody unticked is ticked.
+                'ticked' => $this->store->selection()->isPieceTicked($id),
             ];
         }
 
@@ -69,14 +71,25 @@ final class SaleCartPage
         return in_array(true, $new, true) ? (in_array(false, $new, true) ? 'mixed' : 'new') : 'used';
     }
 
+    /** P-603: of the TICKED pieces - what this order will be asked for, not what the cart holds. */
     public function total(): int|float
     {
-        return array_sum(array_column($this->lines(), 'price'));
+        return array_sum(array_column($this->ticked(), 'price'));
+    }
+
+    /**
+     * P-603: the pieces the next order takes; the unticked ones stay in the cart.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function ticked(): array
+    {
+        return array_values(array_filter($this->lines(), fn (array $line) => $line['ticked'] === true));
     }
 
     /** @return list<int> what the order is asked to hold */
     public function variantIds(): array
     {
-        return array_column($this->lines(), 'id');
+        return array_column($this->ticked(), 'id');
     }
 }

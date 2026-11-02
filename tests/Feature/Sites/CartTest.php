@@ -407,6 +407,10 @@ class CartTest extends TestCase
                 resource_path('views/sites/prokat/cart.blade.php'),
                 resource_path('views/sites/prokat/partials/calculator.blade.php'),
                 public_path('js/cart-add.js'),
+                // P-601 and P-603 gave the cart two more scripts, and they are the cart's sources too:
+                // the stepper and the ticks must no more reach for the park than the page they stand on.
+                public_path('js/cart-quantity.js'),
+                public_path('js/cart-select.js'),
             ]);
 
         $pattern = '~(BookingConflicts|OccupancyGrid|Occupancy|FleetUnit|UnitAvailability|LostDemand|RentalBooking|CatalogueVariantStock|CatalogueVariantSupplierStock|Rental\\\\(Availability|Fleet)\b|is_available|fleet_capacity|tracks_units|blocked_dates|stock|quantity_left|InStock|OutOfStock)~i';
@@ -416,7 +420,8 @@ class CartTest extends TestCase
             $this->assertDoesNotMatchRegularExpression($pattern, $file->getContents(), "{$file->getPathname()} reaches for the park");
         }
 
-        // P-593 added CartAnswer.php to this directory, and this list is the ledger that noticed it.
-        $this->assertEqualsCanonicalizing(['CartAnswer.php', 'CartController.php', 'CartPage.php', 'CartStore.php', 'SaleCartPage.php', 'SaleCartStore.php', 'cart-add.js', 'cart.blade.php', 'calculator.blade.php'], $scanned);
+        // P-593 added CartAnswer.php to this directory, and this list is the ledger that noticed it;
+        // P-603 added CartSelection.php, and it noticed that too.
+        $this->assertEqualsCanonicalizing(['CartAnswer.php', 'CartController.php', 'CartPage.php', 'CartSelection.php', 'CartStore.php', 'SaleCartPage.php', 'SaleCartStore.php', 'cart-add.js', 'cart-quantity.js', 'cart-select.js', 'cart.blade.php', 'calculator.blade.php'], $scanned);
     }
 }

@@ -815,8 +815,9 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
     public function test_the_checkout_answers_the_same_for_booked_and_free_dates_at_every_step_and_prints_nothing_of_the_fleet(): void
     {
         $normal = fn (string $html) => (string) preg_replace(
-            ['~value="[A-Za-z0-9]{40}"~', '~data-line="[a-z0-9]+"~', '~name="line" value="[a-z0-9]+"~', '~(\d\d)\.0[578]\b~', '~^(Date|Set-Cookie):.*$~m'],
-            ['value="TOKEN"', 'data-line="ID"', 'name="line" value="ID"', '$1.MM', '$1: -'],
+            // P-603: a line's id also rides in the tick that selects it, so it is masked the same way.
+            ['~value="[A-Za-z0-9]{40}"~', '~data-line="[a-z0-9]+"~', '~name="line" value="[a-z0-9]+"~', '~name="lines\[\]" value="[a-z0-9]+"~', '~(\d\d)\.0[578]\b~', '~^(Date|Set-Cookie):.*$~m'],
+            ['value="TOKEN"', 'data-line="ID"', 'name="line" value="ID"', 'name="lines[]" value="ID"', '$1.MM', '$1: -'],
             $html,
         );
         $markers = ['contacts' => 'name="phone"', 'delivery' => 'name="method"', 'confirm' => 'checkout__line', 'success' => 'checkout__result', 'error' => 'checkout__result'];
@@ -871,8 +872,8 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
     public function test_the_cart_answers_the_same_for_booked_and_free_dates_and_for_the_fleets_own_numbers_as_quantities(): void
     {
         $normal = fn (string $html) => (string) preg_replace(
-            ['~value="[A-Za-z0-9]{40}"~', '~data-line="[a-z0-9]+"~', '~name="line" value="[a-z0-9]+"~', '~(\d\d)\.0[578]\b~'],
-            ['value="TOKEN"', 'data-line="ID"', 'name="line" value="ID"', '$1.MM'],
+            ['~value="[A-Za-z0-9]{40}"~', '~data-line="[a-z0-9]+"~', '~name="line" value="[a-z0-9]+"~', '~name="lines\[\]" value="[a-z0-9]+"~', '~(\d\d)\.0[578]\b~'],
+            ['value="TOKEN"', 'data-line="ID"', 'name="line" value="ID"', 'name="lines[]" value="ID"', '$1.MM'],
             $html,
         );
         $pages = 0;

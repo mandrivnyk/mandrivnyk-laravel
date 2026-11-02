@@ -162,6 +162,10 @@ return [
         'rent_heading' => 'Оренда',
         // P-601: what a reader hears on the two halves of the stepper, which show only a sign.
         'less' => 'Менше',
+        // P-603: what a reader hears on a line's tick, which shows no words of its own.
+        'take' => 'Оформити: :name',
+        'take_all' => 'Вибрати все',
+        'take_none' => 'Зняти все',
         'more' => 'Більше',
         'rent_total' => 'Разом оренда',
         'deposit_total' => 'Разом застава',

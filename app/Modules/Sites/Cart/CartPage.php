@@ -93,6 +93,8 @@ final class CartPage
                 'total' => self::whole($quote->totalPrice),
                 'depositUnit' => $depositUnit,
                 'deposit' => $depositUnit * $line['quantity'],
+                // P-603: whether this line goes with the next order. A line nobody has unticked is ticked.
+                'ticked' => $this->store->selection()->isTicked((string) $id),
                 'product' => $product,
             ];
         }
@@ -103,14 +105,28 @@ final class CartPage
     /**
      * Two numbers, never added together: what the customer pays and what the customer leaves.
      *
+     * P-603: of the TICKED lines. An unticked line stays in the cart and is not in this order, so counting
+     * it would promise a sum nobody is about to be asked for.
+     *
      * @return array{rent: int|float, deposit: int|float}
      */
     public function totals(): array
     {
         return [
-            'rent' => array_sum(array_column($this->lines(), 'total')),
-            'deposit' => array_sum(array_column($this->lines(), 'deposit')),
+            'rent' => array_sum(array_column($this->ticked(), 'total')),
+            'deposit' => array_sum(array_column($this->ticked(), 'deposit')),
         ];
+    }
+
+    /**
+     * P-603: the lines the next order takes. The page still SHOWS the others - they are in the cart, and
+     * the visitor keeps them on purpose - so this is a second reading of the same list, not a filter of it.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function ticked(): array
+    {
+        return array_values(array_filter($this->lines(), fn (array $line) => $line['ticked'] === true));
     }
 
     /**

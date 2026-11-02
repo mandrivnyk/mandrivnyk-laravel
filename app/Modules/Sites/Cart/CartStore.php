@@ -22,6 +22,15 @@ final class CartStore
     public function __construct(private readonly Session $session) {}
 
     /**
+     * P-603: which of these lines the next order takes. It hangs off the store rather than being passed
+     * in, so every page that already has a cart has the selection too, and the two cannot come apart.
+     */
+    public function selection(): CartSelection
+    {
+        return new CartSelection($this->session);
+    }
+
+    /**
      * @return array<string, array{product: int, from: string, to: string, quantity: int, variant?: int|null}> by line id, in the order added
      */
     public function all(): array

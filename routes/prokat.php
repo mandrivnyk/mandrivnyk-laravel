@@ -83,6 +83,10 @@ foreach ((array) config('sites.locales') as $locale => $prefix) {
             Route::post('cart/unbuy', [CartController::class, 'unbuy'])->middleware('prokat.cart.write')->name('cart.unbuy');
             Route::post('cart/update', [CartController::class, 'update'])->middleware('prokat.cart.write')->name('cart.update');
             Route::post('cart/remove', [CartController::class, 'remove'])->middleware('prokat.cart.write')->name('cart.remove');
+            // P-603: which lines the next order takes. It is the cart's own «Оформити заявку» - the form posts
+            // here, the choice is kept and the visitor goes on to the checkout; a script posts the same thing
+            // with `stay` when a tick changes, so the choice survives a reload without going anywhere.
+            Route::post('cart/select', [CartController::class, 'select'])->middleware('prokat.cart.write')->name('cart.select');
             // P-342: the checkout - the request the manager takes in hand. The cart's session, nothing more; the POSTs carry the CSRF check too.
             Route::get('checkout', [CheckoutController::class, 'contacts'])->middleware('prokat.cart')->name('checkout');
             Route::post('checkout', [CheckoutController::class, 'saveContacts'])->middleware('prokat.cart.write')->name('checkout.contacts');

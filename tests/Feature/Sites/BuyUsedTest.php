@@ -170,7 +170,8 @@ class BuyUsedTest extends TestCase
         $this->assertStringContainsString('Товар bu-tent', $cart);
         $this->assertStringContainsString('3 700', $cart);
         $this->assertStringNotContainsString('cart__line"', $cart, 'no rental line');
-        $this->assertStringContainsString('/checkout/', $cart, 'the way on is there for a cart of one piece');
+        // P-603: the way on posts the ticks and the server sends the visitor to the checkout.
+        $this->assertStringContainsString('/cart/select/', $cart, 'the way on is there for a cart of one piece');
 
         $this->walk()->assertStatus(303)->assertRedirect($this->at('/checkout/success/'));
 

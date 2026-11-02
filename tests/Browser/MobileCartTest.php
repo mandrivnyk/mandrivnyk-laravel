@@ -161,6 +161,73 @@ class MobileCartTest extends DuskTestCase
     }
 
     /** ADR 0033: the page is served working, and the stepper is what a script ADDS to it. */
+    /**
+     * P-603: the ticks. What only a browser answers is that «вибрати все» appears at all (the script builds
+     * it), that unticking one line redraws the page with the sums of the rest, and that the way on is
+     * barred when nothing is ticked.
+     */
+    public function test_the_ticks_choose_what_the_next_order_takes(): void
+    {
+        $this->priced('p601-tent', 'Прокат тримісного намету Alpine Lodge 3');
+        $this->priced('p603-bag', 'Прокат спальника Pinguin Comfort');
+
+        $this->browse(function (Browser $browser) {
+            $this->viewport($browser, 375, 812);
+            $this->fill($browser);
+            $browser->visit($this->origin().'/product/p603-bag/')->assertPresent('[data-calculator]');
+            $browser->script(<<<'JS'
+                const set = (name, value) => {
+                    const el = document.querySelector(`[data-calculator] input[name="${name}"]`);
+                    el.value = value;
+                    el.dispatchEvent(new Event('input', {bubbles: true}));
+                    el.dispatchEvent(new Event('change', {bubbles: true}));
+                };
+                set('from', '2031-03-04');
+                set('to', '2031-03-07');
+            JS);
+            $browser->pause(700)->addToTheCart();
+
+            $browser->visit($this->origin().'/cart/')->assertPresent('.cart__tick-all');
+            $read = <<<'JS'
+                const ticks = [...document.querySelectorAll('.cart__tick')];
+                const all = document.querySelector('.cart__tick-all');
+                const button = document.querySelector('[data-cart-checkout]');
+                return [{
+                    ticks: ticks.length,
+                    on: ticks.filter(t => t.checked).length,
+                    allWords: all ? all.textContent.trim() : null,
+                    takes: (document.querySelector('[data-cart-takes]') || {}).textContent || null,
+                    disabled: button ? button.disabled : null,
+                    total: (document.querySelector('.cart__rent-total') || {}).textContent.replace(/\s+/g, ' ').trim(),
+                }];
+            JS;
+
+            $before = $browser->driver->executeScript($read)[0];
+            $this->assertSame(2, $before['ticks'], 'two lines, two ticks');
+            $this->assertSame(2, $before['on'], 'a line nobody unticked is ticked');
+            $this->assertSame('(2)', trim((string) $before['takes']));
+            $this->assertFalse($before['disabled']);
+            $browser->screenshot('p603-cart-375');
+
+            // One tick off: the script sends the choice and the page comes back with the other line's sums.
+            $browser->script("document.querySelectorAll('.cart__tick')[0].click();");
+            $browser->pause(2500)->assertPresent('.cart__tick-all');
+            $after = $browser->driver->executeScript($read)[0];
+
+            $this->assertSame(1, $after['on'], 'the tick did not stay off across the redraw');
+            $this->assertSame('(1)', trim((string) $after['takes']));
+            $this->assertNotSame($before['total'], $after['total'], 'the rent total still counts the unticked line');
+            $browser->screenshot('p603-cart-375-one');
+
+            // Nothing ticked: there is nothing to order, and the way on says so instead of leading nowhere.
+            $browser->script("document.querySelectorAll('.cart__tick').forEach(t => { if (t.checked) { t.click(); } });");
+            $browser->pause(2500);
+            $none = $browser->driver->executeScript($read)[0];
+            $this->assertSame(0, $none['on']);
+            $this->assertTrue($none['disabled'], 'the way on is open with nothing ticked');
+        });
+    }
+
     public function test_without_the_script_the_field_and_its_button_are_what_they_always_were(): void
     {
         $this->priced('p601-tent', 'Прокат тримісного намету Alpine Lodge 3');
