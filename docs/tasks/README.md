@@ -643,11 +643,13 @@
 | P-588 | [Диск резерву в документації](P-588-the-manual-backup-disk-has-no-page.md) | porter | done |
 | P-586 | [Діаграма динаміки](P-586-the-dynamics-chart-on-the-development-page.md) | porter | done |
 | P-589 | [Нижня панель вітрини](P-589-the-storefront-sticky-bottom-bar.md) | porter | done |
-| P-590 | [Переглянуті товари](P-590-recently-viewed-products.md) | porter | review |
-| P-591 | [Список вибраного](P-591-a-favourites-list-for-the-shopper.md) | porter | review |
-| P-592 | [Порівняння товарів](P-592-comparing-products-side-by-side.md) | porter | review |
+| P-590 | [Переглянуті товари](P-590-recently-viewed-products.md) | porter | done |
+| P-591 | [Список вибраного](P-591-a-favourites-list-for-the-shopper.md) | porter | done |
+| P-592 | [Порівняння товарів](P-592-comparing-products-side-by-side.md) | porter | done |
 | P-593 | [Додавання лишає на сторінці](P-593-add-to-cart-stays-on-the-page-and-flies.md) | porter | done |
 | P-594 | [Калькулятор підсвічує помилки](P-594-the-calculator-highlights-its-errors.md) | porter | todo |
+| P-595 | [Кнопка не затуляє назву](P-595-the-list-toggle-covers-the-product-name.md) | porter | todo |
+| P-596 | [Ціни рядками в порівнянні](P-596-prices-compare-as-rows.md) | porter | todo |
 
 ## Порядок роботи
 
