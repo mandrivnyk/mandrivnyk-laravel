@@ -51,8 +51,8 @@ class MobileCatalogueTest extends DuskTestCase
         const roots = [].map.call(nav.querySelectorAll('#side-catalogue-sections > li'), li => {
             const details = li.querySelector(':scope > details');
             const sub = li.querySelector(':scope > details > ul');
-            const link = li.querySelector('summary a') || li.querySelector('a');
-            const sign = details ? getComputedStyle(details.querySelector(':scope > summary > .side__toggle'), '::before') : null;
+            const link = li.querySelector(':scope > a') || li.querySelector('a');
+            const sign = details ? getComputedStyle(details.querySelector(':scope > summary.side__toggle'), '::before') : null;
             return {
                 name: link.textContent.trim(),
                 foldable: !!details,
@@ -149,8 +149,8 @@ class MobileCatalogueTest extends DuskTestCase
             $browser->visit($this->origin().'/')->pause(400)
                 ->scrollIntoView('.side__catalogue')->click('.side__fold')->pause(300);
 
-            $first = '#side-catalogue-sections > li:nth-child(1) > details > summary > .side__toggle';
-            $second = '#side-catalogue-sections > li:nth-child(2) > details > summary > .side__toggle';
+            $first = '#side-catalogue-sections > li:nth-child(1) > details > summary.side__toggle';
+            $second = '#side-catalogue-sections > li:nth-child(2) > details > summary.side__toggle';
 
             $browser->scrollIntoView($first)->click($first)->pause(300);
             $one = $browser->driver->executeScript(self::READ)[0];

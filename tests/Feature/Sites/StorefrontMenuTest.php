@@ -5,6 +5,7 @@ namespace Tests\Feature\Sites;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Sites\Support\StorefrontMenu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Symfony\Component\Finder\Finder;
 use Tests\Concerns\CreatesAMenuFixture;
 use Tests\TestCase;
 
@@ -170,7 +171,8 @@ class StorefrontMenuTest extends TestCase
     {
         $html = $this->get($this->at($path))->assertOk()->getContent();
         preg_match('~<nav class="side__catalogue".*?</nav>~s', $html, $side);
-        preg_match_all('~<details open>\s*<summary><a href="/category/([^/"]+)/"~', $side[0], $open);
+        // P-600: the name now stands BEFORE its `<details>`, not inside its `<summary>` - the summary is the sign.
+        preg_match_all('~<a href="/category/([^/"]+)/"[^>]*>[^<]*</a>\s*<details open>~', $side[0], $open);
         preg_match_all('~<a href="/category/([^/"]+)/" aria-current="page"~', $side[0], $current);
 
         return ['open' => $open[1], 'current' => $current[1], 'all' => preg_match_all('~<details>|<details open>~', $side[0])];
@@ -278,5 +280,42 @@ class StorefrontMenuTest extends TestCase
 
         $this->assertStringContainsString('aria-controls="side-catalogue-sections"', $html, 'with no section apart there is no second list to name');
         $this->assertStringNotContainsString('side-catalogue-apart', $html);
+    }
+
+    /**
+     * P-600: a `<summary>` is itself the control that opens its `<details>`, so nothing interactive goes inside one.
+     * Chrome's Issues panel said it seven times on one page («Interactive element inside of a <summary> element …
+     * will not be reliably accessible to keyboard or screen reader users»), all seven from the side catalogue.
+     *
+     * Scanned off the disk rather than off one page, for the reason P-433 taught: a count taken from a page ages,
+     * a list built from the views cannot. Whoever writes the next `<details>` is held to the same rule.
+     */
+    public function test_no_summary_in_the_storefront_holds_an_interactive_element(): void
+    {
+        $seen = 0;
+        foreach ((new Finder)->files()->in(resource_path('views/sites/prokat'))->name('*.blade.php') as $file) {
+            // The comments of a view are not its markup: a summary quoted in an explanation is not one on a page.
+            $source = (string) preg_replace('~\{\{--.*?--\}\}~s', '', $file->getContents());
+            preg_match_all('~<summary\b[^>]*>(.*?)</summary>~s', $source, $summaries);
+            foreach ($summaries[1] as $inside) {
+                $seen++;
+                $this->assertSame(0, preg_match('~<(a|button|input|select|textarea|label)\b~i', $inside), $file->getRelativePathname().': a summary holds an interactive element');
+            }
+        }
+
+        $this->assertGreaterThanOrEqual(5, $seen, 'the scan found the views');
+    }
+
+    /** And the two actions the row had are both still there: the name goes to the section, the sign only unfolds. */
+    public function test_the_name_of_a_branch_is_a_link_beside_the_sign_that_unfolds_it(): void
+    {
+        $slugs = $this->menuFixture();
+        $html = $this->get($this->at('/'))->assertOk()->getContent();
+
+        preg_match('~<li class="side__branch">\s*<a href="([^"]+)"[^>]*>([^<]*)</a>\s*<details[^>]*>\s*<summary class="side__toggle" aria-label="([^"]*)"></summary>~', $html, $row);
+
+        $this->assertNotEmpty($row, 'the branch is not a link beside a summary any more');
+        $this->assertStringContainsString($slugs[0], $row[1], 'the name leads to the section it names');
+        $this->assertStringContainsString(trim($row[2]), $row[3], 'the sign says which section it unfolds, or a reader hears a bare triangle');
     }
 }

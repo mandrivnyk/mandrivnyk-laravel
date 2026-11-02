@@ -662,12 +662,20 @@ body > footer p { max-width: var(--content); margin: 0 auto; padding: 18px 16px;
 .side__catalogue > .side__title { padding: 8px 12px; border-bottom: 2px solid #f0c808; background: linear-gradient(to bottom, #f5dd2f, #ffec64); }
 .side li { padding: 4px 0; }
 .side li ul { padding-left: 16px; }
-.side summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; list-style: none; }
+/* P-600 (02.11): the row is a GRID, because the name and the sign are no longer nested one in the other - the name
+   is a link and the sign is the `<summary>` beside it (an interactive element inside a summary is what Chrome's
+   Issues panel warned about seven times). `display: contents` on the `<details>` puts both of its own children into
+   this grid: the sign in the second column, the sub-list across both, under them. */
+.side__branch { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+.side__branch > details { display: contents; }
+.side__branch > a { grid-column: 1; }
+.side__branch > details > summary { grid-column: 2; cursor: pointer; list-style: none; }
+.side__branch > details > ul { grid-column: 1 / -1; }
 .side summary::-webkit-details-marker { display: none; }
+.side__branch > a { color: #222222; font-weight: 600; }
 .side__toggle { flex: none; width: 32px; height: 28px; text-align: center; color: #555555; line-height: 28px; }
 .side__toggle::before { content: "\25B8"; }
-.side details[open] > summary > .side__toggle::before { content: "\25BE"; }
-.side summary a { color: #222222; font-weight: 600; }
+.side details[open] > summary.side__toggle::before { content: "\25BE"; }
 /* P-451 (returned 24.10): the links of the side catalogue are a list of navigation, so they carry no line at rest (the sections and the sub-sections
    alike: only the sections had none, the others fell back to the browser's underline). P-473: and none on hover or on focus either - the line said nothing there; the hover answers in colour (a:hover) and the keyboard focus in the ring (a:focus-visible, 2px). */
 /* Where the visitor stands: not by colour alone - a bar at the edge, a pale ground and the heavier weight. */
@@ -980,13 +988,14 @@ html { scroll-padding-bottom: 56px; }
     .side__catalogue li { padding: 0; border-bottom: 1px solid rgba(0, 0, 0, 0.2); }
     .side__catalogue a { display: block; padding: 15px; color: #ffffff; font-size: 16px; line-height: 18px; }
     /* A row of the accordion is a row to TAP, so it is as tall as a thumb (the same 44 px the bar's cells are). */
-    .side__catalogue summary { gap: 0; min-height: 44px; }
-    /* The colour is named again here because `.side summary a` (P-451, dark on white) is the more specific rule. */
-    .side__catalogue summary a { flex: 1 1 auto; color: #ffffff; font-weight: 600; }
+    .side__catalogue .side__branch { min-height: 44px; }
+    /* The colour is named again here because `.side__branch > a` (P-451/P-600, dark on white) is the more specific
+       rule than `.side__catalogue a`. */
+    .side__catalogue .side__branch > a { color: #ffffff; font-weight: 600; }
     .side__catalogue .side__toggle { align-self: stretch; width: 50px; height: auto; color: #ffffff; font-size: 18px; line-height: 48px; }
     .side__catalogue .side__toggle::before { content: "+"; font-weight: 700; }
-    .side__catalogue details[open] > summary > .side__toggle::before { content: "\2212"; }
-    .side__catalogue details[open] > summary > .side__toggle { background: rgba(255, 255, 255, 0.08); }
+    .side__catalogue details[open] > summary.side__toggle::before { content: "\2212"; }
+    .side__catalogue details[open] > summary.side__toggle { background: rgba(255, 255, 255, 0.08); }
     .side__catalogue li ul { padding-left: 25px; background: rgba(0, 0, 0, 0.08); }
     /* The repair stands apart in the data (StorefrontMenu), not on the screen: production shows it as one more row
        of the same strip, a leaf with no opener. */

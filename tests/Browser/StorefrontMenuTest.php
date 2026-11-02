@@ -43,10 +43,10 @@ class StorefrontMenuTest extends DuskTestCase
             // the side catalogue: a root opens its sub-section, which opens its own
             $browser->assertVisible('.side__catalogue a[href="/category/mn-tents/"]')
                 ->assertMissing('.side__catalogue a[href="/category/mn-tent-2/"]')
-                ->click('.side__catalogue details > summary > .side__toggle')
+                ->click('.side__catalogue details > summary.side__toggle')
                 ->assertVisible('.side__catalogue a[href="/category/mn-tent-2/"]')
                 ->assertMissing('.side__catalogue a[href="/category/mn-tent-2-light/"]')
-                ->click('.side__catalogue details details > summary > .side__toggle')
+                ->click('.side__catalogue details details > summary.side__toggle')
                 ->assertVisible('.side__catalogue a[href="/category/mn-tent-2-light/"]')
                 ->assertVisible('.side__apart a[href="/category/remont-turisticheskogo-snaryazheniya/"]');
 
@@ -250,7 +250,7 @@ class StorefrontMenuTest extends DuskTestCase
             // P-598: on a phone the sections stand behind the «Каталог» button, as they do on the live site, so the
             // way into the catalogue starts there - and a root still opens its own sub-sections afterwards.
             $browser->scrollIntoView('.side__catalogue')->click('.side__fold')
-                ->click('.side__catalogue details > summary > .side__toggle')
+                ->click('.side__catalogue details > summary.side__toggle')
                 ->assertVisible('.side__catalogue a[href="/category/mn-tent-2/"]')
                 ->scrollIntoView('.side__blog')->assertVisible('.side__blog')->screenshot('storefront-menu-narrow');
             $this->assertLessThanOrEqual(375, $browser->script('return document.documentElement.scrollWidth')[0], 'opening the catalogue pushed the page sideways');
@@ -327,7 +327,7 @@ class StorefrontMenuTest extends DuskTestCase
 
             // markup as the browser holds it: the details that are open, and the page that is marked
             [$open, $current] = $browser->script(<<<'JS'
-                return [[...document.querySelectorAll('.side__catalogue details[open] > summary > a')].map(a => a.getAttribute('href')), [...document.querySelectorAll('.side__catalogue [aria-current="page"]')].map(a => a.getAttribute('href'))];
+                return [[...document.querySelectorAll('.side__catalogue details[open]')].map(d => d.previousElementSibling).filter(Boolean).map(a => a.getAttribute('href')), [...document.querySelectorAll('.side__catalogue [aria-current="page"]')].map(a => a.getAttribute('href'))];
             JS)[0];
             $this->assertSame(["/category/{$tourist}/"], $open, 'the root of the branch is open and nothing else is');
             $this->assertSame(["/category/{$tourist}-3/"], $current);
