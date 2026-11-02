@@ -44,7 +44,7 @@ class ComparisonTest extends DuskTestCase
     }
 
     /** @param array<string, string> $features */
-    private function thing(string $slug, string $uk, array $features): CatalogueProduct
+    private function thing(string $slug, string $uk, array $features, int $step = 100): CatalogueProduct
     {
         $this->type ??= tap(CatalogueProductType::create(['code' => 'p592b-type', 'sort' => 1]), function (CatalogueProductType $type) {
             $type->translations()->create(['locale' => 'uk', 'name' => 'Спорядження']);
@@ -53,9 +53,9 @@ class ComparisonTest extends DuskTestCase
 
         $product = $this->product($slug, uk: $uk);
         $product->update(['catalogue_product_type_id' => $this->type->id]);
-        $tariff = RentalTariff::create(['catalogue_product_id' => $product->id, 'currency' => 'UAH', 'price_next' => 90, 'tier_count' => 3]);
-        for ($day = 1; $day <= 3; $day++) {
-            $tariff->tiers()->create(['day' => $day, 'price' => 100 * $day]);
+        $tariff = RentalTariff::create(['catalogue_product_id' => $product->id, 'currency' => 'UAH', 'price_next' => 90, 'tier_count' => 10]);
+        for ($day = 1; $day <= 10; $day++) {
+            $tariff->tiers()->create(['day' => $day, 'price' => $step * $day]);
         }
 
         foreach ($features as $name => $value) {
@@ -103,8 +103,8 @@ class ComparisonTest extends DuskTestCase
 
     public function test_two_marked_things_stand_side_by_side_and_only_different_hides_the_rest(): void
     {
-        $tent = $this->thing('p592b-tent', 'Намет', ['Місць' => '3', 'Матеріал' => 'нейлон']);
-        $bag = $this->thing('p592b-bag', 'Рюкзак', ['Місць' => '1', 'Матеріал' => 'нейлон']);
+        $tent = $this->thing('p592b-tent', 'Намет', ['Місць' => '3', 'Матеріал' => 'нейлон'], step: 100);
+        $bag = $this->thing('p592b-bag', 'Рюкзак', ['Місць' => '1', 'Матеріал' => 'нейлон'], step: 50);
 
         $this->browse(function (Browser $browser) use ($bag) {
             $this->viewport($browser, 1280, 950);
@@ -120,8 +120,10 @@ class ComparisonTest extends DuskTestCase
 
             $this->assertSame(2, $seen['columns']);
             $this->assertSame('2', $seen['count']);
+            // P-596: the rates are rows of the same table and stand first - the tent costs twice the bag at every
+            // tier, so all three differ; «Матеріал» is нейлон for both and is the row «лише різні» exists for.
             $this->assertSame(
-                [['Місць', false, true], ['Матеріал', true, true]],
+                [['за 2* дні', false, true], ['за 5 днів', false, true], ['за 10 днів', false, true], ['Місць', false, true], ['Матеріал', true, true]],
                 array_map(fn (array $row) => [$row['name'], $row['same'], $row['seen']], $seen['rows']),
             );
             $browser->screenshot('p592-compare-all');
@@ -129,7 +131,11 @@ class ComparisonTest extends DuskTestCase
             // «Лише різні» is a checkbox and a rule - no script ran to hide anything.
             $browser->click('label[for="compare-diff"]')->pause(250);
             $after = $browser->driver->executeScript(self::READ)[0];
-            $this->assertSame([true, false], array_map(fn (array $row) => $row['seen'], $after['rows']), 'the row that is the same everywhere is gone, the different one stayed');
+            $this->assertSame(
+                [true, true, true, true, false],
+                array_map(fn (array $row) => $row['seen'], $after['rows']),
+                'the row that is the same everywhere is gone - and a rate row obeys the switch exactly as a characteristic does',
+            );
             $browser->screenshot('p592-compare-diff');
 
             // And a column comes off: the cookie, the table and the counter together.

@@ -34,15 +34,9 @@
                                     @endif
                                     <span>{{ $product['name'] }}</span>
                                 </a>
-                                @php($shown = array_filter($product['prices']['shown'] ?? [], fn ($rate) => $rate !== null))
-                                @if ($shown !== [])
-                                    <dl class="compare-rates">
-                                        @foreach ($shown as $day => $rate)
-                                            <dt>{{ trans_choice('sites.card.days', $day, ['count' => $day.($day === 2 ? '*' : '')]) }}</dt>
-                                            <dd>{{ number_format($rate, 0, '', ' ') }} {{ __('sites.category.currency') }}</dd>
-                                        @endforeach
-                                    </dl>
-                                @endif
+                                {{-- P-596: the rates are rows of the table now, not a list under each name - one day of
+                                     two things is read across one line, and «лише різні» hides a day they agree on.
+                                     Printed in both places they would be the same number said twice. --}}
                             </th>
                         @endforeach
                     </tr>

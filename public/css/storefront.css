@@ -935,7 +935,4 @@ html { scroll-padding-bottom: 56px; }
 .compare-table thead th a { display: block; color: #2e7d32; text-decoration: none; }
 .compare-table tbody th { width: 30%; color: #555555; font-weight: 600; }
 .compare-table tbody tr:nth-child(even) { background: #f7faf6; }
-.compare-rates { display: grid; grid-template-columns: auto auto; gap: 2px 8px; margin: 6px 0 0; font-size: 0.85em; }
-.compare-rates dt { color: #555555; }
-.compare-rates dd { margin: 0; font-weight: 700; }
 .compare-more { color: #555555; }

@@ -44,7 +44,7 @@ class ComparisonTest extends TestCase
      *
      * @param  array<string, string>  $features  name => value
      */
-    private function thing(string $slug, string $uk, array $features = []): CatalogueProduct
+    private function thing(string $slug, string $uk, array $features = [], int $step = 100): CatalogueProduct
     {
         $this->type ??= tap(CatalogueProductType::create(['code' => 'p592-type', 'sort' => 1]), function (CatalogueProductType $type) {
             $type->translations()->create(['locale' => 'uk', 'name' => 'Спорядження']);
@@ -53,9 +53,9 @@ class ComparisonTest extends TestCase
 
         $product = $this->product($slug, uk: $uk);
         $product->update(['catalogue_product_type_id' => $this->type->id]);
-        $tariff = RentalTariff::create(['catalogue_product_id' => $product->id, 'currency' => 'UAH', 'price_next' => 90, 'tier_count' => 3]);
-        for ($day = 1; $day <= 3; $day++) {
-            $tariff->tiers()->create(['day' => $day, 'price' => 100 * $day]);
+        $tariff = RentalTariff::create(['catalogue_product_id' => $product->id, 'currency' => 'UAH', 'price_next' => 90, 'tier_count' => 10]);
+        for ($day = 1; $day <= 10; $day++) {
+            $tariff->tiers()->create(['day' => $day, 'price' => $step * $day]);
         }
 
         foreach ($features as $name => $value) {
@@ -191,6 +191,69 @@ class ComparisonTest extends TestCase
             '.compare-switch:has(.compare-fold:checked) ~ .compare-scroll .compare-table tr.is-same { display: none; }',
             (string) file_get_contents(base_path('public/css/storefront.css')),
         );
+    }
+
+    /**
+     * P-596 (owner, 02.11): the rates are ROWS, first, in the same shape as the characteristics - so one day of two
+     * things is read across one line instead of up and down two column heads.
+     */
+    public function test_the_rates_stand_as_rows_before_the_characteristics(): void
+    {
+        $tent = $this->thing('p596-tent', 'Намет', ['Місць' => '3'], step: 100);
+        $bag = $this->thing('p596-bag', 'Рюкзак', ['Місць' => '1'], step: 40);
+
+        $html = $this->page($tent->id.','.$bag->id);
+        $table = $this->tableOf($html);
+
+        $this->assertSame('200 грн|80 грн', $table['за 2* дні'][0], 'the weekend pair, with legacy\'s own star');
+        $this->assertSame('500 грн|200 грн', $table['за 5 днів'][0]);
+        $this->assertSame('1 000 грн|400 грн', $table['за 10 днів'][0]);
+        $this->assertFalse($table['за 2* дні'][1], 'different rates are a difference');
+
+        // First in the table, before whatever the things are made of.
+        $names = array_keys($table);
+        $this->assertSame(['за 2* дні', 'за 5 днів', 'за 10 днів', 'Місць'], $names);
+
+        // And the head of a column no longer repeats them: one number, one place.
+        $this->assertStringNotContainsString('compare-rates', $html);
+        $this->assertSame(6, substr_count($html, 'грн</td>'), 'three rows of money, a cell of it per thing - and nowhere else');
+    }
+
+    /** The numbers are the card's own - a row here can never show a sum the tile of the same thing does not. */
+    public function test_a_rate_row_says_what_the_tile_of_the_same_thing_says(): void
+    {
+        $tent = $this->thing('p596-one', 'Намет', ['Місць' => '3'], step: 70);
+        $bag = $this->thing('p596-two', 'Рюкзак', ['Місць' => '1'], step: 40);
+        $category = $this->category('p596-cat');
+        foreach ([$tent, $bag] as $product) {
+            $category->products()->attach($product->id, ['sort' => 0]);
+            CatalogueProduct::whereKey($product->id)->update(['catalogue_category_id' => $category->id]);
+        }
+
+        $table = $this->tableOf($this->page($tent->id.','.$bag->id));
+        $listing = $this->get($this->at('/category/p596-cat/'))->assertOk()->getContent();
+
+        foreach (explode('|', $table['за 5 днів'][0]) as $money) {
+            $this->assertStringContainsString($money, $listing, 'the listing prints the very same sum');
+        }
+    }
+
+    public function test_a_rate_every_thing_agrees_on_is_marked_the_same_and_a_day_nobody_has_is_no_row(): void
+    {
+        $tent = $this->thing('p596-a', 'Намет', ['Місць' => '3'], step: 50);
+        $bag = $this->thing('p596-b', 'Рюкзак', ['Місць' => '1'], step: 50);
+
+        $table = $this->tableOf($this->page($tent->id.','.$bag->id));
+
+        $this->assertSame('250 грн|250 грн', $table['за 5 днів'][0]);
+        $this->assertTrue($table['за 5 днів'][1], '«лише різні» hides a day they agree on, as it hides a characteristic');
+
+        // A thing with no tariff at all has no rate to show, and a day nobody has is not a line of dashes.
+        $bare = $this->product('p596-bare', uk: 'Без тарифу');
+        $withTariff = $this->thing('p596-c', 'З тарифом', ['Місць' => '2'], step: 30);
+        $two = $this->tableOf($this->page($bare->id.','.$withTariff->id));
+        $this->assertSame('—|60 грн', $two['за 2* дні'][0], 'a dash where the thing has no rate');
+        $this->assertFalse($two['за 2* дні'][1]);
     }
 
     public function test_an_unpublished_thing_does_not_stand_in_the_table(): void

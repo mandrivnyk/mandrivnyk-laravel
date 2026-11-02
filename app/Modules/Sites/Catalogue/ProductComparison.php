@@ -49,6 +49,8 @@ final class ProductComparison
             return ['products' => [], 'rows' => [], 'shown' => $standing->count()];
         }
 
+        $cards = ProductCards::of($standing, $locale, $loaded);
+
         $columns = [];
         foreach ($standing as $id) {
             $columns[] = self::characteristicsOf($loaded[$id], $locale);
@@ -74,10 +76,50 @@ final class ProductComparison
         }
 
         return [
-            'products' => ProductCards::of($standing, $locale, $loaded),
-            'rows' => $rows,
+            'products' => $cards,
+            // P-596 (owner, 02.11): the rates stand FIRST and as rows of the same table, so one day of two things
+            // is read across one line. They used to sit in each column's head, where comparing them meant looking
+            // up and down. They obey «лише різні» by being ordinary rows - nothing in the switch knows about them.
+            'rows' => [...self::rateRows($cards), ...$rows],
             'shown' => $standing->count(),
         ];
+    }
+
+    /**
+     * The rental rates as rows - one per day the card shows, a cell per thing.
+     *
+     * The numbers are the CARD's own ({@see CardPrices::SHOWN_DAYS} through {@see ProductCards}), not a second
+     * reading: a row of this table can therefore never show a sum the tile of the same thing does not.
+     *
+     * @param  list<array<string, mixed>>  $cards
+     * @return list<array{name: string, cells: list<?string>, same: bool}>
+     */
+    private static function rateRows(array $cards): array
+    {
+        $currency = __('sites.category.currency');
+        $rows = [];
+
+        foreach (CardPrices::SHOWN_DAYS as $day) {
+            $cells = array_map(function (array $card) use ($day, $currency): ?string {
+                $rate = $card['prices']['shown'][$day] ?? null;
+
+                return $rate === null ? null : number_format($rate, 0, '', ' ').' '.$currency;
+            }, $cards);
+
+            // A day nobody has a rate for is not a row: an empty line across the table says nothing.
+            if (array_filter($cells) === []) {
+                continue;
+            }
+
+            $rows[] = [
+                // The label is the card's own, star and all - day 2 is the weekend pair (P-474).
+                'name' => trans_choice('sites.card.days', $day, ['count' => $day.($day === 2 ? '*' : '')]),
+                'cells' => array_values($cells),
+                'same' => ! in_array(null, $cells, true) && count(array_unique($cells)) === 1,
+            ];
+        }
+
+        return $rows;
     }
 
     /**
