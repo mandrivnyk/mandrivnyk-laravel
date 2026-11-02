@@ -40,9 +40,11 @@
                             <dd>{{ $line['return'] }}</dd>
                         </dl>
                     </td>
-                    <td>{{ $money($line['unit']) }}</td>
-                    <td>{{ $line['quantity'] }}</td>
-                    <td>{{ $money($line['total']) }}</td>
+                    {{-- P-605: the labels a phone needs - there the head row is gone and every value says what
+                         it is, exactly as the cart's own lines do since P-601. --}}
+                    <td data-label="{{ __('sites.cart.unit') }}">{{ $money($line['unit']) }}</td>
+                    <td data-label="{{ __('sites.cart.quantity') }}">{{ $line['quantity'] }}</td>
+                    <td data-label="{{ __('sites.cart.total') }}">{{ $money($line['total']) }}</td>
                 </tr>
             @endforeach
         </tbody>

@@ -27,6 +27,11 @@ class CustomerAccountJourneyTest extends DuskTestCase
         return 'http://'.config('sites.prokat.host').':8000'.$path;
     }
 
+    /**
+     * P-605 (02.11): every press here goes through the shared step of P-599. The account forms wear the
+     * checkout's own classes, so when ADR 0040 gave those fields the height of a thumb the buttons moved down
+     * into the strip of the bottom bar - and the click landed on «Кошик» instead (measured in the full run).
+     */
     public function test_from_registration_through_the_letter_to_sign_in_and_a_new_password(): void
     {
         $this->browse(function (Browser $browser) {
@@ -35,7 +40,7 @@ class CustomerAccountJourneyTest extends DuskTestCase
                 ->type('#account-email', 'orest@example.com')
                 ->type('#account-password', 'long-enough-1')
                 ->type('#account-password_confirmation', 'long-enough-1')
-                ->press('Зареєструватися')
+                ->pressClearOfTheBar('Зареєструватися')
                 ->waitForText('Перевірте пошту')
                 ->assertPathIs('/account/verify/');
 
@@ -46,7 +51,7 @@ class CustomerAccountJourneyTest extends DuskTestCase
             $browser->visit($this->at('/account/login/'))
                 ->type('#account-email', 'orest@example.com')
                 ->type('#account-password', 'long-enough-1')
-                ->press('Увійти')
+                ->pressClearOfTheBar('Увійти')
                 ->waitForText('ще не підтверджено')
                 ->assertPathIs('/account/login/')
                 ->visit($this->at('/account/'))
@@ -60,7 +65,7 @@ class CustomerAccountJourneyTest extends DuskTestCase
 
             $browser->type('#account-email', 'orest@example.com')
                 ->type('#account-password', 'long-enough-1')
-                ->press('Увійти')
+                ->pressClearOfTheBar('Увійти')
                 ->waitForText('Вітаємо, Орест!')
                 ->assertPathIs('/account/')
                 ->screenshot('account-signed-in');
@@ -68,30 +73,30 @@ class CustomerAccountJourneyTest extends DuskTestCase
             // the account is not a key to the admin panel
             $browser->visit($this->at('/admin'))->assertPathIs('/admin/login');
 
-            $browser->visit($this->at('/account/'))->press('Вийти')
+            $browser->visit($this->at('/account/'))->pressClearOfTheBar('Вийти')
                 ->visit($this->at('/account/'))
                 ->assertPathIs('/account/login/');
 
             // a new password: the page, the answer, the link, the form, the sign-in
             $browser->visit($this->at('/account/forgot-password/'))
                 ->type('#account-email', 'orest@example.com')
-                ->press('Надіслати посилання')
+                ->pressClearOfTheBar('Надіслати посилання')
                 ->waitForText('Якщо така адреса зареєстрована');
 
             $token = Password::broker('customer_accounts')->createToken($account);
             $browser->visit($this->at('/account/reset-password/'.$token.'/?email='.rawurlencode('orest@example.com')))
                 ->type('#account-password', 'brand-new-pass-2')
                 ->type('#account-password_confirmation', 'brand-new-pass-2')
-                ->press('Зберегти пароль')
+                ->pressClearOfTheBar('Зберегти пароль')
                 ->waitForText('Пароль змінено')
                 ->assertPathIs('/account/login/');
 
             $browser->type('#account-email', 'orest@example.com')
                 ->type('#account-password', 'long-enough-1')
-                ->press('Увійти')
+                ->pressClearOfTheBar('Увійти')
                 ->waitForText('Адреса або пароль не підходять')
                 ->type('#account-password', 'brand-new-pass-2')
-                ->press('Увійти')
+                ->pressClearOfTheBar('Увійти')
                 ->waitForText('Вітаємо, Орест!')
                 ->assertPathIs('/account/');
         });
@@ -106,7 +111,7 @@ class CustomerAccountJourneyTest extends DuskTestCase
                 ->assertSee('Вход')
                 ->type('#account-email', 'staff@example.com')
                 ->type('#account-password', 'staff-pass-123')
-                ->press('Войти')
+                ->pressClearOfTheBar('Войти')
                 ->waitForText('Адрес или пароль не подходят')
                 ->assertPathIs('/ru/account/login/')
                 ->visit($this->at('/account/'))

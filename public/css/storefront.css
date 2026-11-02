@@ -600,13 +600,24 @@ main button[type="submit"].cart__remove:hover, main button[type="submit"].cart__
 .checkout__step::before { content: counter(checkout-step) ". "; }
 .checkout__step--current { color: #222222; font-weight: 600; }
 .checkout__form { max-width: 520px; margin: 12px 0 24px; }
-.checkout__field { display: flex; flex-direction: column; gap: 4px; margin: 0 0 14px; }
+/* ---- P-605 / ADR 0040: the steps of the checkout in the same quiet style as the cart ----
+   Nothing of the FLOW is touched here - the steps, the fields and what they refuse are P-342's and stay. What
+   changes is what the eye meets: a field is a line with air around it rather than a thin box, a choice is a row
+   a thumb can hit (44 px, the same target the bottom bar and the phone accordion use), and the only block of
+   colour on a step is its one way on. */
+.checkout__field { display: flex; flex-direction: column; gap: 6px; margin: 0 0 16px; }
 .checkout__field label { font-size: 14px; color: #555555; }
-.checkout__field input, .checkout__field textarea { padding: 8px 10px; font: inherit; border: 1px solid #c9d1c6; }
+/* 16 px is not a taste: a smaller font in a field makes iOS zoom the page on focus, and the step then stands
+   sideways. The radius and the softer rule are ADR 0040's «lines, not boxes». */
+.checkout__field input, .checkout__field textarea { min-height: 44px; padding: 10px 14px; border: 1px solid #d7dfd4; border-radius: 8px; background: #ffffff; font: inherit; font-size: 16px; }
+.checkout__field input:focus, .checkout__field textarea:focus { border-color: #3f8237; }
 .checkout__error { color: #7a2a2a; font-size: 14px; }
 .checkout__options { margin: 0 0 16px; padding: 0; border: 0; }
 .checkout__options legend { padding: 0; margin-bottom: 6px; color: #555555; font-size: 14px; }
-.checkout__option { display: block; margin: 4px 0; }
+/* A way of delivery is a row to tap, with a hairline between the rows instead of a box around the set. */
+.checkout__option { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; padding: 4px 0; border-bottom: 1px solid #eef1ed; cursor: pointer; }
+.checkout__option:last-of-type { border-bottom: 0; }
+.checkout__option input { width: 20px; height: 20px; accent-color: #3f8237; }
 .checkout__note { color: #555555; font-size: 14px; margin: 8px 0 14px; }
 /* P-390: with a way chosen only its own explanation stays; a browser without :has drops these rules and shows both */
 .checkout__form:has(input[name="method"][value="pickup"]:checked) .checkout__info[data-info="delivery"] { display: none; }
@@ -619,8 +630,12 @@ main button[type="submit"].cart__remove:hover, main button[type="submit"].cart__
 /* P-402: the sentence is the caption of those fields, so it goes when they all go; without :has it stays and is true again */
 .checkout__form:has(input[name="method"][value="pickup"]:checked) .checkout__note[data-hint="fields"] { display: none; }
 .calculator__subtitle { margin: 0 0 10px; font-size: 14px; color: #555555; }
-.checkout__actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 18px 0 0; }
-.checkout__actions button { padding: 10px 22px; font: inherit; font-weight: 600; background: #2f6b3a; color: #ffffff; border: 0; cursor: pointer; }
+/* The one filled thing on a step, and the quiet way back beside it. The back is a link and stays a link - it
+   only gets the height of a thumb, because a 14 px line of text is not a target. */
+.checkout__actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 22px 0 0; }
+.checkout__actions button { min-height: 44px; padding: 10px 24px; border: 0; border-radius: 8px; background: #2f6b3a; color: #ffffff; font: inherit; font-weight: 600; cursor: pointer; }
+.checkout__actions a { display: inline-flex; align-items: center; min-height: 44px; color: #555555; }
+.checkout__actions a:hover, .checkout__actions a:focus { color: #2f6b3a; }
 .checkout__lines { width: 100%; border-collapse: collapse; margin: 16px 0; }
 .checkout__lines th, .checkout__lines td { padding: 8px 10px; border-bottom: 1px solid #e3e8e1; text-align: left; vertical-align: top; }
 .checkout__lines th { font-size: 13px; color: #555555; font-weight: 600; }
@@ -630,8 +645,18 @@ main button[type="submit"].cart__remove:hover, main button[type="submit"].cart__
 .checkout__totals dd { margin: 0; }
 .checkout__summary { margin: 4px 0 14px; }
 .checkout__result { margin: 28px 0; }
-@media (max-width: 767px) { .checkout__lines { display: block; overflow-x: auto; } }
-.calculator__offer { margin: 0; padding: 10px 12px; border: 1px solid #cccccc; background: #f7f7f7; }
+/* P-605: the same turn the cart's lines took in P-601 - a column on a phone instead of a box that scrolls
+   sideways. The table is still a table on a wide screen; here its cells are blocks and name themselves. */
+@media (max-width: 767px) {
+    .checkout__lines, .checkout__sale, .checkout__lines tbody, .checkout__sale tbody { display: block; width: 100%; }
+    .checkout__lines thead { display: none; }
+    .checkout__line, .checkout__sale-line { display: block; padding: 14px 0; border-bottom: 1px solid #e3e8e1; }
+    .checkout__lines td, .checkout__sale td { display: block; padding: 2px 0; border: 0; }
+    .checkout__lines td[data-label]::before { content: attr(data-label) ": "; color: #555555; font-size: 13px; }
+    .checkout__line td:nth-child(n+4) { white-space: normal; }
+}
+/* ADR 0040: a note is a note, not a framed box. */
+.calculator__offer { margin: 0; padding: 10px 12px; border: 0; border-left: 3px solid #d7dfd4; background: #f7f9f6; }
 .calculator__offer p { margin: 4px 0 0; font-size: 14px; color: #333333; }
 
 /* P-424: the buyer's cabinet - a list of orders and one order, as stacked blocks so 375 px needs no sideways scroll. */
