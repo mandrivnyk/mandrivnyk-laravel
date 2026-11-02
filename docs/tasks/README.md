@@ -650,8 +650,8 @@
 | P-594 | [Калькулятор підсвічує помилки](P-594-the-calculator-highlights-its-errors.md) | porter | done |
 | P-595 | [Кнопка не затуляє назву](P-595-the-list-toggle-covers-the-product-name.md) | porter | done |
 | P-596 | [Ціни рядками в порівнянні](P-596-prices-compare-as-rows.md) | porter | done |
-| P-597 | [Набір інфо-сторінок в адмінці](P-597-the-info-pages-set-is-managed-in-the-admin.md) | porter | todo |
-| P-598 | [Мобільний каталог акордеоном](P-598-the-mobile-catalogue-is-an-accordion-like-legacy.md) | porter | todo |
+| P-597 | [Набір інфо-сторінок в адмінці](P-597-the-info-pages-set-is-managed-in-the-admin.md) | porter | review |
+| P-598 | [Мобільний каталог акордеоном](P-598-the-mobile-catalogue-is-an-accordion-like-legacy.md) | porter | review |
 
 ## Порядок роботи
 
