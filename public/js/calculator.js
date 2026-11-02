@@ -112,9 +112,36 @@
         return value === null ? '—' : String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ' + currency;
     }
 
-    function say(text) {
-        note.textContent = text || '';
+    /*
+     * P-594 (owner, 02.11): ONE node carried two different kinds of message, drawn the same pale grey - «the return
+     * cannot be earlier than the pickup», which BLOCKS the add, looked exactly like «we moved your dates to the
+     * nearest working ones», which is a courtesy. The visitor saw a grey line and a dead button and did not connect
+     * the two.
+     *
+     * So the kind is said three times over, because the three readers are different people: a COLOUR for the eye,
+     * `role` for the screen reader (alert interrupts, status waits its turn), and the view itself - an alert that is
+     * off the screen is brought into it, which a colour cannot do.
+     *
+     * The texts are untouched: they were always right, and only their dress was wrong.
+     */
+    function say(text, kind) {
+        var alarm = kind === 'alert';
+        // The role is set BEFORE the text, or the reader is told the role of a message it has already read.
+        note.setAttribute('role', alarm ? 'alert' : 'status');
+        note.setAttribute('aria-live', alarm ? 'assertive' : 'polite');
+        note.classList.toggle('is-alert', alarm && !!text);
+        note.classList.toggle('is-info', !alarm && !!text);
         note.hidden = !text;
+        note.textContent = text || '';
+
+        if (!alarm || !text) {
+            return;
+        }
+        var box = note.getBoundingClientRect();
+        if (box.top < 0 || box.bottom > (window.innerHeight || 0)) {
+            var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            note.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+        }
     }
 
     // P-569: the add button waits while the pair is wrong, and only then. Legacy's :499 disables it while a PRESS is being
@@ -154,7 +181,7 @@
         ++serial;
         if (syncPair()) {
             // P-569: legacy's calculate() stops here and says `invalid`; the server is not asked about a pair it can only refuse.
-            say(root.dataset.textReturnBeforePickup);
+            say(root.dataset.textReturnBeforePickup, 'alert');
 
             return;
         }
@@ -178,7 +205,7 @@
                 }
                 if (!answer.ok) {
                     // P-454: a 422 may carry the sentence of a refused date (`auto_correct_dates` off); a plain bad request has the usual one.
-                    say(answer.status === 422 ? (answer.data.reason ? answer.data.message : root.dataset.textInvalid) : root.dataset.textFailed);
+                    say(answer.status === 422 ? (answer.data.reason ? answer.data.message : root.dataset.textInvalid) : root.dataset.textFailed, 'alert');
                     return;
                 }
                 var data = answer.data;
@@ -232,12 +259,13 @@
                 if (data.weekend && data.reason !== 'weekend_minimum') {
                     notes.push(root.dataset.textWeekend);
                 }
-                say(notes.join(' '));
+                // A correction is not an alarm: the visitor must notice that his dates moved, and no more.
+                say(notes.join(' '), 'info');
                 remember(from, to);
             })
             .catch(function () {
                 if (ticket === serial) {
-                    say(root.dataset.textFailed);
+                    say(root.dataset.textFailed, 'alert');
                 }
             });
     }
