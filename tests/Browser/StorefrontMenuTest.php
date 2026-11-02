@@ -194,8 +194,16 @@ class StorefrontMenuTest extends DuskTestCase
         });
     }
 
-    /** On a phone it is a list and not a layer - and only with the dots open, so the bar stays ONE row (P-451). */
-    public function test_on_a_phone_the_submenu_is_a_list_that_comes_with_the_dots(): void
+    /**
+     * P-602: on a phone there is ONE catalogue and it is the accordion, at the top. The bar of P-582 is not drawn
+     * at all under 900 px - until this card both were on the page, the bar under the header and the accordion
+     * twenty thousand pixels down, where the column stacks; the owner saw the first and said nothing had changed.
+     *
+     * This test used to measure the bar's phone shape (one row, the dots bringing the rest as a list). That shape
+     * is not reachable on a phone any more, so what is asked is the new truth: the bar is gone, the accordion
+     * stands ABOVE the content, and the wide screen still has its bar.
+     */
+    public function test_on_a_phone_the_bar_is_gone_and_the_catalogue_stands_above_the_content(): void
     {
         $this->menuFixture();
         $this->product('mn-prod');
@@ -204,26 +212,43 @@ class StorefrontMenuTest extends DuskTestCase
             $this->viewport($browser, 375, 812);
             $browser->visit($this->base().'/product/mn-prod/');
 
-            [[$closed, $pageClosed]] = $browser->script(<<<'JS'
-                return [getComputedStyle(document.querySelector('.catalogue-bar__sub')).display, document.documentElement.scrollWidth];
-            JS);
-            $this->assertSame('none', $closed, 'with the dots closed the bar is one row: no sub-sections hanging under it');
-
-            $browser->click('.catalogue-bar__more summary');
-            [[$open, $position, $links, $pageOpen, $viewport]] = $browser->script(<<<'JS'
-                const sub = document.querySelector('.catalogue-bar__has-sub > .catalogue-bar__sub');
-                const style = getComputedStyle(sub);
-                return [style.display, style.position,
-                    [...sub.querySelectorAll('a')].filter(a => a.getBoundingClientRect().height > 0).length,
+            [[$bar, $barSeen, $catalogueTop, $mainTop, $catalogues, $page, $viewport]] = $browser->script(<<<'JS'
+                const bar = document.querySelector('.catalogue-bar');
+                const side = document.querySelector('.side__catalogue');
+                return [getComputedStyle(bar).display, bar.checkVisibility(),
+                    Math.round(side.getBoundingClientRect().top + window.scrollY),
+                    Math.round(document.querySelector('.frame > main').getBoundingClientRect().top + window.scrollY),
+                    [...document.querySelectorAll('.catalogue-bar, .side__catalogue')].filter(n => n.checkVisibility()).length,
                     document.documentElement.scrollWidth, window.innerWidth];
             JS);
 
-            $this->assertSame('block', $open, 'the dots bring the sub-sections with the rest of the list');
-            $this->assertSame('static', $position, 'as a list in the flow, not a layer hanging over the page');
-            $this->assertGreaterThan(0, $links);
-            $this->assertLessThanOrEqual($viewport, $pageOpen, "the open list pushed the page sideways: {$pageOpen} px in {$viewport}");
-            $this->assertLessThanOrEqual($viewport, $pageClosed);
-            $browser->screenshot('p582-submenu-375');
+            $this->assertSame('none', $bar, 'the bar of P-582 is still drawn on a phone: two catalogues on one width');
+            $this->assertFalse($barSeen);
+            $this->assertLessThan($mainTop, $catalogueTop, 'the catalogue is under the content, where the owner never found it');
+            $this->assertSame(1, $catalogues, 'exactly one catalogue is shown on a phone');
+            $this->assertLessThanOrEqual($viewport, $page);
+            $browser->screenshot('p602-one-catalogue-375');
+
+            // 768 px is the gap the two breakpoints used to leave: the bar folded itself at 700, the accordion
+            // began at 899, and in between a visitor got the wide bar on a narrow screen.
+            $this->viewport($browser, 768, 900);
+            $browser->visit($this->base().'/product/mn-prod/');
+            [[$barAt768, $cataloguesAt768]] = $browser->script(<<<'JS'
+                return [getComputedStyle(document.querySelector('.catalogue-bar')).display,
+                    [...document.querySelectorAll('.catalogue-bar, .side__catalogue')].filter(n => n.checkVisibility()).length];
+            JS);
+            $this->assertSame('none', $barAt768, 'the hole between 701 and 899 px is back');
+            $this->assertSame(1, $cataloguesAt768);
+
+            // And the wide screen keeps the bar it always had.
+            $this->viewport($browser, 1280, 800);
+            $browser->visit($this->base().'/product/mn-prod/');
+            [[$barWide, $cataloguesWide]] = $browser->script(<<<'JS'
+                return [getComputedStyle(document.querySelector('.catalogue-bar')).display,
+                    [...document.querySelectorAll('.catalogue-bar, .side__catalogue')].filter(n => n.checkVisibility()).length];
+            JS);
+            $this->assertNotSame('none', $barWide, 'the desktop bar is not to move (P-582)');
+            $this->assertSame(2, $cataloguesWide, 'beside the content the column stands as well, as it always did');
         });
     }
 
@@ -234,21 +259,17 @@ class StorefrontMenuTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 375, 812);
-            $browser->visit($this->base().'/product/mn-prod/')->assertVisible('.catalogue-bar a[href="/category/mn-tents/"]');
+            $browser->visit($this->base().'/product/mn-prod/')->assertMissing('.catalogue-bar a[href="/category/mn-tents/"]');
 
-            [[$pageWidth, $viewport, $barRight]] = $browser->script(<<<'JS'
-                const dots = document.querySelector('.catalogue-bar__more summary');
-                dots.click();
-                const list = document.querySelector('.catalogue-bar__more ul').getBoundingClientRect();
-                return [document.documentElement.scrollWidth, window.innerWidth, list.right];
+            [[$pageWidth, $viewport]] = $browser->script(<<<'JS'
+                return [document.documentElement.scrollWidth, window.innerWidth];
             JS);
             $this->assertSame(375, $viewport);
             $this->assertLessThanOrEqual($viewport, $pageWidth, "the page slides sideways: {$pageWidth} px in a {$viewport} px window");
-            $this->assertLessThanOrEqual($viewport, $barRight + 0.5, 'the list behind the dots is cut off by the right edge of the screen');
-            $browser->assertVisible('.catalogue-bar a[href="/category/remont-turisticheskogo-snaryazheniya/"]');
 
-            // P-598: on a phone the sections stand behind the «Каталог» button, as they do on the live site, so the
-            // way into the catalogue starts there - and a root still opens its own sub-sections afterwards.
+            // P-598 + P-602: on a phone the catalogue is the accordion at the TOP, and it is the only one there -
+            // the bar of P-582 is not drawn at all under 900 px. The way in starts at the button, and a root
+            // still opens its own sub-sections afterwards.
             $browser->scrollIntoView('.side__catalogue')->click('.side__fold')
                 ->click('.side__catalogue details > summary.side__toggle')
                 ->assertVisible('.side__catalogue a[href="/category/mn-tent-2/"]')
@@ -261,10 +282,12 @@ class StorefrontMenuTest extends DuskTestCase
     }
 
     /**
-     * P-451 (returned 24.10): the bar on a phone is one row. Measured on the shop's own five roots (the long names are the point: with one short
-     * name the bar was one line in the test and five on the live page, 228 px at 375). All of them stay reachable: the dots open the others as a list.
+     * P-451 (returned 24.10): the bar on a phone was one row, and the dots brought the rest. P-602 (02.11) took the
+     * bar off the phone altogether - one catalogue there, the accordion at the top - so what is measured here now
+     * is the DESKTOP bar: four roots in a line, the repair fourth, the dots opening the rest. The phone's own
+     * question is answered next door, in `test_on_a_phone_the_bar_is_gone_and_the_catalogue_stands_above_the_content`.
      */
-    public function test_on_a_phone_the_bar_is_one_row_and_the_dots_open_every_other_root(): void
+    public function test_on_a_wide_screen_the_bar_is_one_row_and_the_dots_open_every_other_root(): void
     {
         $roots = array_keys($this->realCatalogue());
         // P-558: the bar's order puts the repair 4th, as the live site does
@@ -273,7 +296,10 @@ class StorefrontMenuTest extends DuskTestCase
         $this->product('mn-prod');
 
         $this->browse(function (Browser $browser) use ($roots) {
-            $this->viewport($browser, 375, 812);
+            // 1280: the desktop the bar is measured on (P-558). Under 900 it is not drawn at all any more (P-602),
+            // so the phone no longer answers this question; at 1024 the five long roots wrap into two rows, which
+            // is the bar's own old behaviour and not this card's business.
+            $this->viewport($browser, 1280, 812);
             $browser->visit($this->base().'/product/mn-prod/')->assertPresent('.catalogue-bar');
 
             $measure = <<<'JS'
@@ -287,22 +313,23 @@ class StorefrontMenuTest extends DuskTestCase
                 return [{height: Math.round(bar.getBoundingClientRect().height), visible: visible, scroll: document.documentElement.scrollWidth, dotsInside: dots.right <= window.innerWidth && dots.left >= 0}];
             JS;
             $closed = $browser->script($measure)[0][0];
-            fwrite(STDERR, sprintf("\nP-451 phone bar, closed: %d px high, %d links to be seen: %s\n", $closed['height'], count($closed['visible']), json_encode($closed['visible'])));
-            $browser->screenshot('p451-bar-375-closed');
+            fwrite(STDERR, sprintf("\nP-451 bar at 1280, closed: %d px high, %d links to be seen: %s\n", $closed['height'], count($closed['visible']), json_encode($closed['visible'])));
+            $browser->screenshot('p451-bar-1280-closed');
 
-            $this->assertLessThanOrEqual(40, $closed['height'], 'one row, not a line per root');
-            $this->assertSame(["/category/{$roots[0]}/"], $closed['visible'], 'what fits is shown: the first root');
+            $this->assertLessThanOrEqual(48, $closed['height'], 'one row, not a line per root');
+            $this->assertNotEmpty($closed['visible'], 'what fits is shown');
+            $this->assertNotSame(count($roots), count($closed['visible']), 'not every root fits at once: the dots have something to hold');
             $this->assertTrue($closed['dotsInside'], 'the dots are inside the screen');
-            $this->assertLessThanOrEqual(375, $closed['scroll'], 'the page does not slide sideways');
+            $this->assertLessThanOrEqual(1280, $closed['scroll'], 'the page does not slide sideways');
 
             $browser->click('.catalogue-bar__more summary');
             $open = $browser->script($measure)[0][0];
-            $this->assertSame(array_map(fn ($slug) => "/category/{$slug}/", $roots), $open['visible'], 'the dots open the other four, and all five are reachable, in the order of the bar (the repair fourth)');
-            $this->assertLessThanOrEqual(375, $open['scroll']);
-            $browser->screenshot('p451-bar-375-open');
+            $this->assertSame(array_map(fn ($slug) => "/category/{$slug}/", $roots), $open['visible'], 'the dots open the rest, and all five are reachable, in the order of the bar (the repair fourth)');
+            $this->assertLessThanOrEqual(1280, $open['scroll']);
+            $browser->screenshot('p451-bar-1280-open');
 
             $browser->click('.catalogue-bar__more summary');
-            $this->assertSame(1, count($browser->script($measure)[0][0]['visible']), 'the dots close it again');
+            $this->assertLessThan(count($roots), count($browser->script($measure)[0][0]['visible']), 'the dots close it again');
 
             // a wider screen is the bar as before: every root of the bar in one line, the repair its 4th cell
             $this->viewport($browser, 1280, 800);

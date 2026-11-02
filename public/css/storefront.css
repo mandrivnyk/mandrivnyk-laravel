@@ -722,6 +722,32 @@ body > footer p { max-width: var(--content); margin: 0 auto; padding: 18px 16px;
     .frame > main { grid-area: main; }
     .frame > .side { grid-area: side; padding-top: 0; }
 }
+/* ---- P-602: on a phone there is ONE catalogue, and it stands at the top ----
+   Two were drawn: the bar of P-582 under the header, and the accordion of P-451/P-598 at the very bottom, because
+   the side column stacks UNDER the content when the frame is one column. The owner saw the first and said the menu
+   had not changed; the second was 20 000 px down the page. The live site has one, at the top, and the owner's word
+   of 02.11 is the same: the bar goes, the accordion comes up.
+
+   `display: contents` on the column rather than a second copy in the markup: its two blocks become items of the
+   frame's own grid, so the catalogue can be ordered above `main` and the blog left below it. One menu is rendered,
+   once, from one source (StorefrontMenu) - a second copy would be two things to keep in step.
+
+   The width is 900, the same as the column's own, so there is no gap: the bar used to fold itself at 700 and the
+   accordion began at 899, and between the two a visitor got the bar in its wide shape on a narrow screen. */
+@media (max-width: 899px) {
+    .catalogue-bar { display: none; }
+    .frame > .side { display: contents; }
+    /* No air of its own under it, and less above the page's title than a page without it needs: the green bar
+       IS the separation, and the first screen of a product is the one thing P-450 measures. The bar costs 51 px
+       - legacy's own number, `padding: 14px 15px` on `line-height: 22px` plus its 1 px rule (site.css 1418-1429,
+       read 02.11) - so it is not the bar that gives the pixels back; it is the air that no longer has work to do.
+       Measured at 375 on the real product page: the trail is the first thing in `main` and carried 4 px of air
+       above it; with the bar flush over it that air has no work to do, and the price ends at 809 px of the 812
+       the owner set on 24.10 - who said then that the pixels are found in the frame, not in the claim. */
+    .side__catalogue { order: -1; margin-bottom: 0; }
+    .frame > main > :first-child { margin-top: 0; }
+    .side__blog { order: 1; padding: 0 16px 24px; }
+}
 
 /* ---- P-452: the mark, the icons, the colours of the shop.
    THE PALETTE - every use of a colour that came from production's theme, by name. Measured 2026-10-24 on production's
