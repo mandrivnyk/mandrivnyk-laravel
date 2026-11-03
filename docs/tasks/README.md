@@ -673,6 +673,9 @@
 | P-617 | [Месенджери у фірмових кольорах](P-617-messengers-in-brand-colours.md) | porter | done |
 | P-618 | [Кошик у новому дизайні](P-618-the-cart-wears-the-new-design.md) | porter | review |
 | P-619 | [Головна у дизайні solar](P-619-the-home-page-wears-the-solar-design.md) | porter | todo |
+| P-620 | [Категорія: каркас solar](P-620-the-category-page-shell-in-solar.md) | porter | todo |
+| P-621 | [Фільтр категорії](P-621-the-category-filter.md) | porter | todo |
+| P-622 | [Категорія: товари й дії](P-622-category-products-tariffs-favourites-comparison.md) | porter | todo |
 
 ## Порядок роботи
 
