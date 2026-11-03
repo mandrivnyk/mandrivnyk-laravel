@@ -1,0 +1,1 @@
+<section class="ct-sidebar-blog"><h2>Блог</h2><a href="/blog/ski-size">Як підібрати бігові лижі та палиці за зростом: таблиця розмірів</a><a href="/blog/winter-packing">Що взяти в зимовий похід у Карпати — список спорядження</a><a href="/blog/autumn-packing">Що взяти в похід у Карпати восени — список спорядження</a><a href="{{ $links['blog'] }}">Усі записи →</a></section>

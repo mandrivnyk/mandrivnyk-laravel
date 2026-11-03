@@ -1,0 +1,239 @@
+{
+  "links": {
+    "home": "/",
+    "catalog": "/catalog",
+    "kits": "/kits",
+    "sale": "/shop",
+    "repair": "/repair",
+    "rules": "/rental-rules",
+    "delivery": "/delivery",
+    "contacts": "/contacts",
+    "login": "/login",
+    "cart": "/cart",
+    "search": "/search",
+    "uk": "/uk",
+    "ru": "/ru",
+    "prices": "/prices",
+    "privacy": "/privacy",
+    "telegram": null,
+    "category": "/catalog/tents",
+    "favorites": "/favorites",
+    "compare": "/compare",
+    "recent": "/recent",
+    "faq": "/faq",
+    "guarantee": "/guarantee",
+    "used": "/shop/used",
+    "about": "/about",
+    "blog": "/blog",
+    "weekend": "/weekend"
+  },
+  "cartCount": 3,
+  "cartTotal": 10790,
+  "favoriteCount": 0,
+  "compareCount": 0,
+  "recentCount": 1,
+  "subcategories": [
+    {
+      "name": "1-м намети",
+      "url": "/catalog/tents/solo"
+    },
+    {
+      "name": "2-м намети",
+      "url": "/catalog/tents/two"
+    },
+    {
+      "name": "3-м намети",
+      "url": "/catalog/tents/three"
+    },
+    {
+      "name": "4-м намети",
+      "url": "/catalog/tents/four"
+    },
+    {
+      "name": "Прокат кемпінгових наметів",
+      "url": "/catalog/tents/camping"
+    },
+    {
+      "name": "Тенти, шатри",
+      "url": "/catalog/tents/tarps"
+    },
+    {
+      "name": "Прокат зимових наметів",
+      "url": "/catalog/tents/winter"
+    }
+  ],
+  "otherCategories": [
+    {
+      "name": "Прокат рюкзаків",
+      "url": "/catalog/backpacks"
+    },
+    {
+      "name": "Прокат спальників",
+      "url": "/catalog/sleeping-bags"
+    },
+    {
+      "name": "Прокат килимків",
+      "url": "/catalog/mats"
+    },
+    {
+      "name": "Прокат Poncho від дощу",
+      "url": "/catalog/ponchos"
+    },
+    {
+      "name": "Прокат тентів та шатрів",
+      "url": "/catalog/tarps"
+    },
+    {
+      "name": "Прокат трекінгових палиць",
+      "url": "/catalog/poles"
+    },
+    {
+      "name": "Прокат бахіл",
+      "url": "/catalog/gaiters"
+    },
+    {
+      "name": "Прокат ліхтариків",
+      "url": "/catalog/lights"
+    },
+    {
+      "name": "Прокат пальників",
+      "url": "/catalog/stoves"
+    },
+    {
+      "name": "Прокат термохолодильника, термосумок",
+      "url": "/catalog/coolers"
+    },
+    {
+      "name": "Прокат котелків, посуду",
+      "url": "/catalog/cookware"
+    },
+    {
+      "name": "Прокат сокири, пилки туристичної",
+      "url": "/catalog/tools"
+    },
+    {
+      "name": "Прокат мангалу з шампурами",
+      "url": "/catalog/grills"
+    },
+    {
+      "name": "Прокат пляжного інвентарю",
+      "url": "/catalog/beach"
+    }
+  ],
+  "footerLinks": [
+    {
+      "name": "Часті питання (FAQ)",
+      "url": "/faq"
+    },
+    {
+      "name": "Правила прокату та компенсація",
+      "url": "/rental-rules"
+    },
+    {
+      "name": "Доставка і оплата",
+      "url": "/delivery"
+    },
+    {
+      "name": "Гарантія",
+      "url": "/guarantee"
+    },
+    {
+      "name": "Спорядження для туризму б/в",
+      "url": "/shop/used"
+    },
+    {
+      "name": "Про нас",
+      "url": "/about"
+    },
+    {
+      "name": "Контакти",
+      "url": "/contacts"
+    },
+    {
+      "name": "Політика конфіденційності та захисту персональних даних",
+      "url": "/privacy"
+    }
+  ],
+  "googleReviewsUrl": null,
+  "demo": true,
+  "checkoutAction": "",
+  "shareUrl": "",
+  "groups": [
+    {
+      "type": "rent",
+      "title": "Оренда",
+      "total": 1900,
+      "items": [
+        {
+          "id": "rent-alfa3",
+          "title": "Terra Incognita Alfa 3+1",
+          "url": "/products/alfa3",
+          "badge": "Оренда",
+          "color": "Хакі (зелений)",
+          "image": "vendor/mandrivnyk-cart-solar/tent.svg",
+          "quantity": 1,
+          "max": 10,
+          "fixed": false,
+          "selected": true,
+          "price": 1900,
+          "deposit": 3700,
+          "documentDeposit": 1850,
+          "start": "2026-11-03",
+          "end": "2026-11-19",
+          "days": 16
+        }
+      ]
+    },
+    {
+      "type": "buy",
+      "title": "Купівля",
+      "total": 8890,
+      "items": [
+        {
+          "id": "used-alfa3",
+          "title": "Намет Terra Incognita Alfa 3",
+          "url": "/products/alfa3",
+          "badge": "Б/в",
+          "color": "Хакі",
+          "image": "vendor/mandrivnyk-cart-solar/tent.svg",
+          "quantity": 1,
+          "max": 1,
+          "fixed": true,
+          "selected": true,
+          "price": 3700,
+          "deposit": 0,
+          "documentDeposit": 0,
+          "start": "",
+          "end": "",
+          "days": 0
+        },
+        {
+          "id": "new-alfa3",
+          "title": "Намет Terra Incognita Alfa 3",
+          "url": "/products/alfa3",
+          "badge": "Новий",
+          "color": "Хакі",
+          "image": "vendor/mandrivnyk-cart-solar/tent.svg",
+          "quantity": 1,
+          "max": 10,
+          "fixed": false,
+          "selected": true,
+          "price": 5190,
+          "deposit": 0,
+          "documentDeposit": 0,
+          "start": "",
+          "end": "",
+          "days": 0
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "selected": 3,
+    "rent": 1900,
+    "buy": 8890,
+    "total": 10790,
+    "deposit": 3700,
+    "documentDeposit": 1850
+  }
+}
