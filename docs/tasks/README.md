@@ -659,9 +659,9 @@
 | P-603 | [Вибірковий чекаут](P-603-the-cart-checks-out-only-the-ticked-lines.md) | porter | review |
 | P-604 | [Поділитися кошиком](P-604-the-whole-cart-is-shared-by-a-link.md) | porter | review |
 | P-605 | [Оформлення мінімалістичне](P-605-the-checkout-is-minimalist-on-the-phone.md) | porter | review |
-| P-606 | [Кількість без перезавантаження](P-606-the-quantity-changes-without-a-reload.md) | porter | todo |
-| P-607 | [Рядок кошика читається](P-607-the-cart-line-reads-as-one-card.md) | porter | todo |
-| P-608 | [Заголовок не під смугою](P-608-the-page-heading-is-not-pinned-to-the-bar.md) | porter | todo |
+| P-606 | [Кількість без перезавантаження](P-606-the-quantity-changes-without-a-reload.md) | porter | review |
+| P-607 | [Рядок кошика читається](P-607-the-cart-line-reads-as-one-card.md) | porter | review |
+| P-608 | [Заголовок не під смугою](P-608-the-page-heading-is-not-pinned-to-the-bar.md) | porter | review |
 
 ## Порядок роботи
 
