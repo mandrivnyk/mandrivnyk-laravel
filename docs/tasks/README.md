@@ -676,7 +676,7 @@
 | P-620 | [Категорія: каркас solar](P-620-the-category-page-shell-in-solar.md) | porter | review |
 | P-621 | [Фільтр категорії](P-621-the-category-filter.md) | porter | review |
 | P-622 | [Категорія: товари й дії](P-622-category-products-tariffs-favourites-comparison.md) | porter | review |
-| P-623 | [Товар: каркас і деталі](P-623-the-product-page-shell-gallery-details.md) | porter | todo |
+| P-623 | [Товар: каркас і деталі](P-623-the-product-page-shell-gallery-details.md) | porter | review |
 | P-624 | [Калькулятор прокату](P-624-the-rental-calculator.md) | porter | todo |
 | P-625 | [Товар: купівля й дії](P-625-buy-used-new-favourites-comparison.md) | porter | todo |
 | P-626 | [Кошик solar: каркас](P-626-the-solar-cart-shell.md) | porter | todo |
