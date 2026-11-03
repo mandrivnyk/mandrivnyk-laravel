@@ -1,0 +1,1 @@
+<a class="sn-kit" href="{{ $kit['url'] }}"><img src="{{ $kit['image'] }}" alt="" width="600" height="400" loading="lazy"><span><strong>{{ $kit['name'] }}</strong><small>Переглянути →</small></span></a>

@@ -1,0 +1,134 @@
+{
+  "categories": [
+    {
+      "name": "Намети",
+      "image": "tent.svg",
+      "url": "/catalog/tent"
+    },
+    {
+      "name": "Спальники",
+      "image": "bag.svg",
+      "url": "/catalog/bag"
+    },
+    {
+      "name": "Рюкзаки",
+      "image": "backpack.svg",
+      "url": "/catalog/backpack"
+    },
+    {
+      "name": "Килимки",
+      "image": "mat.svg",
+      "url": "/catalog/mat"
+    },
+    {
+      "name": "Меблі",
+      "image": "chair.svg",
+      "url": "/catalog/chair"
+    },
+    {
+      "name": "Пальники та посуд",
+      "image": "pot.svg",
+      "url": "/catalog/pot"
+    }
+  ],
+  "products": [
+    {
+      "id": "alfa",
+      "name": "Terra Incognita Alfa 2+1",
+      "description": "Двомісний намет",
+      "image": "tent.svg",
+      "rent": 250,
+      "deposit": 3100,
+      "buy": 3100,
+      "url": "/products/alfa",
+      "rent_url": "/products/alfa?mode=rental",
+      "buy_url": "/products/alfa?mode=purchase"
+    },
+    {
+      "id": "alaska",
+      "name": "Terra Incognita Alaska 450",
+      "description": "Зимовий спальник",
+      "image": "bag.svg",
+      "rent": 450,
+      "deposit": 3100,
+      "buy": 3100,
+      "url": "/products/alaska",
+      "rent_url": "/products/alaska?mode=rental",
+      "buy_url": "/products/alaska?mode=purchase"
+    },
+    {
+      "id": "tsl",
+      "name": "TSL 325",
+      "description": "Снігоступи",
+      "image": "snow.svg",
+      "rent": 300,
+      "deposit": 4400,
+      "buy": 4400,
+      "url": "/products/tsl",
+      "rent_url": "/products/tsl?mode=rental",
+      "buy_url": "/products/tsl?mode=purchase"
+    }
+  ],
+  "kits": [
+    {
+      "name": "Для одного",
+      "url": "/kits/1",
+      "image": "hero.png"
+    },
+    {
+      "name": "Для двох",
+      "url": "/kits/2",
+      "image": "hero.png"
+    },
+    {
+      "name": "Для компанії",
+      "url": "/kits/3",
+      "image": "hero.png"
+    }
+  ],
+  "articles": [
+    {
+      "name": "Що взяти в похід у Карпати",
+      "url": "/blog/packing",
+      "image": "hero.png"
+    },
+    {
+      "name": "Як обрати спальник",
+      "url": "/blog/sleeping-bag",
+      "image": "hero.png"
+    }
+  ],
+  "faqs": [
+    {
+      "question": "Як отримати спорядження?",
+      "answer": "Самовивіз у Бучі за домовленістю або доставка Новою поштою. Узгодьте спосіб та час отримання під час оформлення заявки."
+    },
+    {
+      "question": "Як працює застава?",
+      "answer": "Застава сплачується окремо від оренди. Суму та доступні варіанти дивіться у картці спорядження та правилах прокату."
+    },
+    {
+      "question": "Як рахується вартість оренди?",
+      "answer": "Вартість залежить від спорядження й терміну оренди. Вікенд: отримання у п’ятницю та повернення у понеділок рахується як 2 доби."
+    }
+  ],
+  "links": {
+    "home": "/",
+    "catalog": "/catalog",
+    "kits": "/kits",
+    "sale": "/shop",
+    "repair": "/repair",
+    "rules": "/rental-rules",
+    "delivery": "/delivery",
+    "contacts": "/contacts",
+    "login": "/login",
+    "cart": "/cart",
+    "search": "/search",
+    "uk": "/uk",
+    "ru": "/ru",
+    "prices": "/prices",
+    "privacy": "/privacy",
+    "telegram": null
+  },
+  "cartCount": 3
+}

@@ -1,0 +1,1 @@
+<a class="sn-category" href="{{ $category['url'] }}"><img src="{{ $category['image'] }}" alt="" width="260" height="200" loading="lazy"><span>{{ $category['name'] }}</span></a>

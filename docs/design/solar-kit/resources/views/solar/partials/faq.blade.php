@@ -1,0 +1,1 @@
+<details class="sn-faq"><summary>{{ $faq['question'] }}<span aria-hidden="true">+</span></summary><p>{{ $faq['answer'] }}</p></details>

@@ -1,0 +1,1 @@
+<a class="sn-article" href="{{ $article['url'] }}"><img src="{{ $article['image'] }}" alt="" width="400" height="260" loading="lazy"><span><strong>{{ $article['name'] }}</strong><b aria-hidden="true">→</b></span></a>
