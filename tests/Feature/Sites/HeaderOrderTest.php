@@ -54,7 +54,10 @@ class HeaderOrderTest extends TestCase
      * That the solar header carries the shop's contacts, the way in and the cart at all is asked by
      * `ShopContactsInTheHeaderTest` and `AccountInTheHeaderTest`, which walk every view on disk.
      */
-    private const PAGES = ['/product/ord-tent/', '/cart/', '/account/login/', '/no-such-page-anywhere/'];
+    // P-623: `/product/…` is gone from this list for the same reason the home page went in P-619 - the
+    // product page wears the owner's SOLAR theme from P-623, whose header is a different object with
+    // guards of its own. What is asked here is the header of P-613, on every page that still wears it.
+    private const PAGES = ['/cart/', '/account/login/', '/no-such-page-anywhere/'];
 
     public function test_there_is_no_home_item_in_the_header_and_the_mark_is_the_only_way_home(): void
     {

@@ -119,7 +119,12 @@ class CalculatorNoteTest extends DuskTestCase
             $this->assertSame('rgb(38, 95, 44)', $calm['ink'], 'the sheet\'s own green');
             $this->assertNotSame($alarm['paper'], $calm['paper'], 'the two are told apart before a word is read');
             $this->assertSame('none', (string) $calm['sign'], 'a courtesy carries no sign of attention');
-            $this->assertLessThan($alarm['height'], $calm['height'], 'the alarm is a banner, the courtesy a line');
+            // P-623: the calculator stands in the NARROW column of the owner's design now (about 420 px at
+            // 1280), and there a two-line courtesy is taller than a one-line banner - this fixture's
+            // courtesy measured 81 px against the alarm's 67. Height was a proxy; what P-594 actually asked
+            // is that the two are told apart BEFORE a word is read, and that is the paper, the weight and
+            // the sign, each of which is asserted above and below this line.
+            $this->assertNotSame($alarm['sign'], $calm['sign'], 'the alarm carries a sign of attention and the courtesy does not');
             $this->assertNotSame($alarm['weight'], $calm['weight']);
             $browser->screenshot('p594-correction');
 

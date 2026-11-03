@@ -62,9 +62,18 @@
                     <button>{{ __('sites.account.logout') }}</button>
                 </form>
             @endif
+            {{-- P-623: the SAME cart link the storefront header prints - the same words (P-549: «Кошик (2) на
+                 суму 1 100 грн», and the bare word for an empty one) and the same three hooks, so the ONE
+                 script that adds a line without changing the page (`cart-add.js`, P-593) writes the figure
+                 here too. Without them the solar header kept a number that never moved; nothing showed it
+                 while only the home page wore this header, because nothing is added to the cart from there.
+                 The attribute is on the SPAN, not on the link: the script writes `textContent`, and on the
+                 link that would wipe the icon beside the word. --}}
             <a href="{{ $solarLinks['cart'] }}" rel="nofollow">
                 <svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h3l3 13h11l3-9H6M9 21h.01M18 21h.01"/></svg>
-                <span>{{ __('sites.cart.link') }} <b>({{ $cart === null ? 0 : $cart['count'] }})</b></span>
+                <span data-cart-link
+                      data-cart-word="{{ __('sites.cart.link') }}"
+                      data-cart-summary="{{ __('sites.cart.summary', ['count' => '%c', 'sum' => '%s']) }}">{{ $cart === null ? __('sites.cart.link') : __('sites.cart.summary', ['count' => $cart['count'], 'sum' => \App\Modules\Sites\Support\CartSummary::sumText($cart['sum'])]) }}</span>
             </a>
             <nav aria-label="language">
                 @foreach ($switch as $locale => $href)

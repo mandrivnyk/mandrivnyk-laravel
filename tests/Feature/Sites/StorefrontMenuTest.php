@@ -30,7 +30,12 @@ class StorefrontMenuTest extends TestCase
         $slugs = $this->menuFixture();
         $this->product('mn-prod');
 
-        $links = $this->categoryLinks($this->get($this->at('/product/mn-prod/'))->assertOk()->getContent());
+        // P-623: the product page wears the SOLAR theme, whose header carries one fixed «Каталог» button -
+        // the catalogue ROOT named in `sites.landings.categories.catalogue`, which is configuration and not
+        // a row of the menu. It is taken out here so the claim stays what it says: the MENU links every
+        // published category and no hidden one.
+        $catalogue = (string) config('sites.landings.categories.catalogue');
+        $links = array_values(array_diff($this->categoryLinks($this->get($this->at('/product/mn-prod/'))->assertOk()->getContent()), [$catalogue]));
 
         $this->assertEqualsCanonicalizing($slugs, $links);
         $this->assertNotContains('mn-hidden', $links);

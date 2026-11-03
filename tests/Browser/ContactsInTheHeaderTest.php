@@ -30,7 +30,7 @@ class ContactsInTheHeaderTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 375, 812);
-            $browser->visit('http://'.config('sites.prokat.host').':8000/product/contacts-tent/')
+            $browser->visit('http://'.config('sites.prokat.host').':8000/cart/')
                 ->assertPresent('> header nav[aria-label="contacts"]');
 
             $seen = $browser->script(<<<'JS'
@@ -82,7 +82,7 @@ class ContactsInTheHeaderTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 375, 812);
-            $browser->visit('http://'.config('sites.prokat.host').':8000/product/p613-tent/')
+            $browser->visit('http://'.config('sites.prokat.host').':8000/cart/')
                 ->assertPresent('> header nav[aria-label="contacts"]');
 
             $m = $browser->driver->executeScript(<<<'JS'

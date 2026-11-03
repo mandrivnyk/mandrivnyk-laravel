@@ -39,7 +39,7 @@ class TypographyTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($host, $expected) {
             foreach ($expected as $width => $sizes) {
                 $this->viewport($browser, $width, 900);
-                $browser->visit($host.'/product/type-tent/')->assertPresent('.site-search__button');
+                $browser->visit($host.'/cart/')->assertPresent('.site-search__button');
                 $m = $browser->script(<<<'JS'
                     const main = document.querySelector('main');
                     const out = {};

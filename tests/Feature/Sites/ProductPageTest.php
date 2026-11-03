@@ -555,7 +555,17 @@ class ProductPageTest extends TestCase
         $this->assertStringNotContainsString('attributes-more', $css);
     }
 
-    public function test_the_short_text_stands_after_the_price_table_and_before_the_deposit_and_the_calculator(): void
+    /**
+     * P-623 turned this claim around, and the owner's design is why. The page now has TWO COLUMNS: the
+     * photographs on one side, and on the other everything a visitor decides with - the price of a thing
+     * that is sold, the table of every rate, the calculator with its deposit, and what can be bought. The
+     * product's own prose stands UNDER both columns.
+     *
+     * P-459 put the short text right after the price table so that nothing stood between the title and the
+     * price (P-450); the order inside the column keeps that promise - what it costs, then what YOUR dates
+     * cost - and `ProductCardTest` measures in a real browser how high the first rate ends up.
+     */
+    public function test_the_short_text_stands_under_the_two_columns_and_the_price_table_above_the_calculator(): void
     {
         $product = $this->product('order-summary');
         $product->translations()->where('locale', 'uk')->update(['summary' => 'Коротко-тут']);
@@ -565,8 +575,8 @@ class ProductPageTest extends TestCase
 
         $html = $this->page($product);
 
-        $this->assertLessThan(strpos($html, 'Коротко-тут'), strpos($html, 'class="tariff"'));
-        $this->assertLessThan(strpos($html, 'class="deposit'), strpos($html, 'Коротко-тут'));
-        $this->assertLessThan(strpos($html, 'class="calculator'), strpos($html, 'Коротко-тут'));
+        $this->assertLessThan(strpos($html, 'class="calculator'), strpos($html, 'class="tariff"'), 'the table of every rate stands above the calculator');
+        $this->assertLessThan(strpos($html, 'Коротко-тут'), strpos($html, 'class="calculator'), 'the calculator stands above the prose');
+        $this->assertLessThan(strpos($html, 'Коротко-тут'), strpos($html, 'class="deposit'), 'and so does the deposit, which is printed on its plate');
     }
 }

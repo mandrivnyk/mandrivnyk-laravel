@@ -27,7 +27,9 @@ class BottomBarBrowserTest extends DuskTestCase
     private const READ = <<<'JS'
         const bar = document.querySelector('[data-bottom-bar]');
         const box = bar.getBoundingClientRect();
-        const footer = document.querySelector('body > footer').getBoundingClientRect();
+        // P-623: in the SOLAR frame the footer stands inside the page's container, not as a child of the
+        // body. What is asked here is the FOOTER, not where it hangs in the tree.
+        const footer = document.querySelector('footer').getBoundingClientRect();
         const cells = [].map.call(bar.querySelectorAll('[data-bar-node]'), li => ({
             node: li.getAttribute('data-bar-node'),
             seen: li.checkVisibility(),

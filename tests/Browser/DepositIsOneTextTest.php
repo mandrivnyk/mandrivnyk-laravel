@@ -57,7 +57,7 @@ class DepositIsOneTextTest extends DuskTestCase
         }];
     JS;
 
-    public function test_the_longest_part_fits_the_narrow_box_and_the_wide_strip_is_one_line(): void
+    public function test_the_longest_part_fits_the_narrow_box_and_the_two_column_page_keeps_the_same_words(): void
     {
         $this->priced('p492-tent');
 
@@ -79,15 +79,22 @@ class DepositIsOneTextTest extends DuskTestCase
             $this->assertSame(3, $tile['rows'], 'P-477: a list still shows three rows - the sum and the two parts, by CSS and not by a <br>');
             $browser->screenshot('p492-tile-1280');
 
-            // the WIDE place: the product page's strip, one line
+            // the product page: the deposit in the narrow column of the two (P-623)
             $browser->visit('http://'.config('sites.prokat.host').':8000/product/p492-tent/')->assertPresent('.deposit');
             $strip = $browser->driver->executeScript(self::READ, ['main'])[0];
             fwrite(STDERR, "P-492 product page: box {$strip['box']} px, height {$strip['height']} px against one line of {$strip['line']} px, rows {$strip['rows']}\n");
 
-            // One line is one ROW of parts and the height of a single line - a Range's rect count is fragments, not lines.
-            $this->assertSame(1, $strip['rows'], 'the wide strip puts the sum and both parts on one row');
-            $this->assertLessThanOrEqual($strip['line'] + 2, $strip['height'], 'and its height is one line');
+            // P-623: the product page has TWO COLUMNS from the owner's design, and the deposit stands in the
+            // narrow one - about 420 px at 1280, where the one-line strip of P-492 cannot fit and wraps. The
+            // design itself draws the deposit there as a BLOCK of three variants inside the rental card, and
+            // that block is P-624's work; this card only moved the page onto the frame. What is asked here
+            // now is what the move must NOT break: the same words as the tile, no document name torn in the
+            // middle, and a box that grows by lines rather than without bound.
             $this->assertSame($tile['texts'], $strip['texts'], 'the same words, narrow and wide');
+            foreach ($strip['nameLines'] as $i => $boxes) {
+                $this->assertSame(1, $boxes, "the name in \"{$strip['texts'][$i]}\" is never torn in the middle");
+            }
+            $this->assertLessThanOrEqual($strip['line'] * 3 + 2, $strip['height'], 'and it is three lines at the very most');
             $browser->screenshot('p492-strip-1280');
         });
     }

@@ -2,9 +2,25 @@
      (P-338, CardPrices::of: deposit and used, whole hryvnias, each null when absent; the daily rates live only in the $tariff table), $offers and $firstOffer (P-507, SaleOffers::of: every variant of the product with its state, name, price and whether it can be bought, used first - and the id checked by default, or null when nothing can), $attributes
      (type, rows), $tags (P-344: each name and url - the url is null for a tag with no page in this language), $tariff (tiers, next, after, or null), $cartAddUrl and $cartProduct (P-341: where the calculator's dates go into the cart, and the product's slug), $buyUrl (P-507: the ONE address the one purchase button posts a variant's id to), $calculatorUrl and $closedDates (P-340: where the calculator asks, and the shop's closed dates, the same on every page), $guide (P-339, ProductGuide::for: url, title, ukrainianOnly), $related (P-339: cross and up, each a list of listing cards), $summary (P-334: plain text or null) and $description (html or null, own language only). A block with nothing to show is
      not printed. Nothing here may touch the park's stock or bookings (ADR 0010). --}}
-@extends('sites.prokat.layouts.app', ['title' => $metaTitle, 'description' => $metaDescription])
+@extends('sites.prokat.layouts.solar', ['title' => $metaTitle, 'description' => $metaDescription])
 
 @include('sites.prokat.partials.json-ld', ['blocks' => $jsonLd])
+
+{{-- P-623: the product wears the SOLAR theme, over the `ct` frame of the category (the column beside the
+     page is the same object) plus its own `pd` block. --}}
+@section('theme', 'ct pd')
+
+@section('aside')
+    {{-- P-451: the menu is told which branch the visitor stands in - here the product's own category. --}}
+    {{-- The BLOCK form on purpose: Blade pulls `@php … @endphp` out of the file FIRST, with one
+         non-greedy match, so a one-line `@php(…)` standing above a later `@php … @endphp` block pairs
+         with THAT block's `@endphp` and swallows everything between them. This page has such a block in
+         the gallery; the category page has none, which is why the same line works there. --}}
+    @php
+        $menu = \App\Modules\Sites\Support\StorefrontMenu::for(app()->getLocale(), (string) $categorySlug);
+    @endphp
+    @include('sites.prokat.partials.solar.catalogue')
+@endsection
 
 @section('content')
     @include('sites.prokat.partials.trail', ['crumbs' => $crumbs])
@@ -12,135 +28,162 @@
          heading is the product: /js/guest-lists.js reads it to write «Переглянуті», and the toggles of P-591/592
          will read the same one. It is an id of a published product, which the page already prints everywhere. --}}
     <h1 data-product="{{ $productId }}">{{ $name }}</h1>
-    {{-- P-446: one big photo and the rest as thumbnails. Every photo is a link to its large file, so without the script a
-         click still opens it; /js/gallery.js (plain, no library) swaps the clicked thumbnail into the big place, and a click on the
-         big photo opens it in a lightbox. The markup stays one <picture> per photo (the first is the big one, is-active). --}}
-    @if ($images->isNotEmpty())
-        @php
-            $derivatives = app(\App\Modules\Rental\Images\ImageDerivativeService::class);
-            $disk = \Illuminate\Support\Facades\Storage::disk('public');
-            $sizesMain = '(min-width: 640px) 640px, 100vw';
-            $sizesThumb = '72px';
-        @endphp
-        <ul class="gallery{{ $images->count() === 1 ? ' gallery-single' : '' }}" data-gallery data-sizes-main="{{ $sizesMain }}" data-sizes-thumb="{{ $sizesThumb }}" data-close="{{ __('sites.product.gallery_close') }}" data-prev="{{ __('sites.product.gallery_prev') }}" data-next="{{ __('sites.product.gallery_next') }}">
-            @foreach ($images as $image)
-                @php
-                    // P-446: the link goes to the ORIGINAL file (catalogue_images.path), the one the derivatives are cut from: on the real data no
-                    // derivative is wider than 400 px, so "the widest derivative" would open a picture smaller than the one on the page.
-                    // An original that is not on the disk falls back to the widest derivative.
-                    if ($disk->exists($image->path)) {
-                        $large = $disk->url($image->path);
-                    } else {
-                        $widths = $derivatives->applicableWidths($image->width);
-                        $large = $widths === [] ? $disk->url($image->path) : $disk->url($derivatives->derivativePath($image->path, max($widths), 'jpeg'));
-                    }
-                @endphp
-                <li{!! $loop->first ? ' class="is-active"' : '' !!}>
-                    <a href="{{ $large }}"><x-catalogue.picture :image="$image" :alt="$name" :eager="$loop->first" :sizes="$loop->first ? $sizesMain : $sizesThumb" /></a>
-                </li>
-            @endforeach
-        </ul>
-        <script src="/js/gallery.js?v={{ filemtime(public_path('js/gallery.js')) }}" defer></script>
-    @endif
 
-    {{-- P-338: the same numbers and words as a card in a listing (partials/product-card), minus the four daily
-         rates: the tariff table below is their one place. "Used" is the used variant's own price, not
-         price() (ADR 0023: that falls back to the first new variant, which the label would misname). --}}
-    {{-- P-450: the ORDER below is the point. Between the photos and the rental price stands only the PRICE of a thing that is
-         sold (P-478), nothing else: the deposit, the short text and the tags used to stand there (57 + 82 + 112 px at 375 px,
-         measured on the owner's own product), and with 28 photos the price was 1075 px down.
-         P-507 (owner, 26.10) moved the buying itself DOWN, under the calculator: production keeps the purchase button on the
-         first screen (theme supreme, product.html + product.cart.html) and P-447 followed it, but a list of nine variants is
-         not a button and would push the rental price off the screen again. So the first screen keeps the price, and the choice
-         of what to buy stands under the calculator, where there is room for it. Nothing is dropped - only lower. --}}
-    @include('sites.prokat.partials.sale-price', ['prices' => $prices])
+    {{-- P-623: the two columns of the owner's design - the photographs on one side, and on the other
+         everything a visitor DECIDES with: the price of a thing that is sold, the calculator, the lists,
+         and what can be bought. On a phone they stack in that order, which is the order P-450 measured:
+         nothing of the page's prose stands between the pictures and the price. --}}
+    <div class="pd-top">
+        <div class="pd-media">
+        {{-- P-446: one big photo and the rest as thumbnails. Every photo is a link to its large file, so without the script a
+             click still opens it; /js/gallery.js (plain, no library) swaps the clicked thumbnail into the big place, and a click on the
+             big photo opens it in a lightbox. The markup stays one <picture> per photo (the first is the big one, is-active). --}}
+        @if ($images->isNotEmpty())
+            @php
+                $derivatives = app(\App\Modules\Rental\Images\ImageDerivativeService::class);
+                $disk = \Illuminate\Support\Facades\Storage::disk('public');
+                $sizesMain = '(min-width: 640px) 640px, 100vw';
+                $sizesThumb = '72px';
+            @endphp
+            <ul class="gallery{{ $images->count() === 1 ? ' gallery-single' : '' }}" data-gallery data-sizes-main="{{ $sizesMain }}" data-sizes-thumb="{{ $sizesThumb }}" data-close="{{ __('sites.product.gallery_close') }}" data-prev="{{ __('sites.product.gallery_prev') }}" data-next="{{ __('sites.product.gallery_next') }}">
+                @foreach ($images as $image)
+                    @php
+                        // P-446: the link goes to the ORIGINAL file (catalogue_images.path), the one the derivatives are cut from: on the real data no
+                        // derivative is wider than 400 px, so "the widest derivative" would open a picture smaller than the one on the page.
+                        // An original that is not on the disk falls back to the widest derivative.
+                        if ($disk->exists($image->path)) {
+                            $large = $disk->url($image->path);
+                        } else {
+                            $widths = $derivatives->applicableWidths($image->width);
+                            $large = $widths === [] ? $disk->url($image->path) : $disk->url($derivatives->derivativePath($image->path, max($widths), 'jpeg'));
+                        }
+                    @endphp
+                    <li{!! $loop->first ? ' class="is-active"' : '' !!}>
+                        <a href="{{ $large }}"><x-catalogue.picture :image="$image" :alt="$name" :eager="$loop->first" :sizes="$loop->first ? $sizesMain : $sizesThumb" /></a>
+                    </li>
+                @endforeach
+            </ul>
+            <script src="/js/gallery.js?v={{ filemtime(public_path('js/gallery.js')) }}" defer></script>
+        @endif
+        </div>
+        <div class="pd-offer" id="rental">
+        {{-- P-338: the same numbers and words as a card in a listing (partials/product-card), minus the four daily
+             rates: the tariff table below is their one place. "Used" is the used variant's own price, not
+             price() (ADR 0023: that falls back to the first new variant, which the label would misname). --}}
+        {{-- P-450: the ORDER below is the point. Between the photos and the rental price stands only the PRICE of a thing that is
+             sold (P-478), nothing else: the deposit, the short text and the tags used to stand there (57 + 82 + 112 px at 375 px,
+             measured on the owner's own product), and with 28 photos the price was 1075 px down.
+             P-507 (owner, 26.10) moved the buying itself DOWN, under the calculator: production keeps the purchase button on the
+             first screen (theme supreme, product.html + product.cart.html) and P-447 followed it, but a list of nine variants is
+             not a button and would push the rental price off the screen again. So the first screen keeps the price, and the choice
+             of what to buy stands under the calculator, where there is room for it. Nothing is dropped - only lower. --}}
+        @include('sites.prokat.partials.sale-price', ['prices' => $prices])
 
-    @if ($tariff !== null)
-        <section class="tariff">
-            <h2>{{ __('sites.product.tariff') }}</h2>
-            {{-- P-446: has-next lets the stylesheet make the last row (the rate of every next day) a full-width line; the rows themselves stay plain. --}}
-            <table>
-                <tbody{!! $tariff['next'] !== null ? ' class="has-next"' : '' !!}>
-                    @foreach ($tariff['tiers'] as $tier)
-                        <tr>
-                            <th scope="row">{{ trans_choice('sites.product.days', $tier['day'], ['count' => $tier['day']]) }}</th>
-                            <td>{{ number_format($tier['price'], 0, '', ' ') }} {{ __('sites.category.currency') }}</td>
-                        </tr>
+        {{-- P-623: every tariff of the table, on the kit's own card - but in the COLUMN, above the calculator,
+             where the kit draws it full width under both columns. P-450 is why: the owner measured that the
+             price must be read on the first 812 px screen of a phone with 28 photographs, and on a phone the
+             columns stack, so a card below them lands at 2163 px (measured 03.11, `ProductCardTest`). Above
+             the calculator it also reads in the right order - what it costs, then what YOUR dates cost.
+
+             Three things of the kit are NOT taken here.
+             It is a `<details>` that folds - ours does not, and the heading inside is an `<h2>` the outline
+             guard counts (`sites:snapshot:content`), so a `<summary>` saying the same words would either
+             duplicate that heading or remove it. Its grid of 14 tiles is not taken either: the TABLE is ours
+             (P-307/P-508), and its cells are the very cells a category row prints as chips - `ProductRowsTest`
+             compares the two by their computed border, radius and ground, so restyling one restyles both. --}}
+        @if ($tariff !== null)
+            <div class="pd-card pd-rates">
+                <section class="tariff">
+                    <h2>{{ __('sites.product.tariff') }}</h2>
+                    {{-- P-446: has-next lets the stylesheet make the last row (the rate of every next day) a full-width line; the rows themselves stay plain. --}}
+                    <table>
+                        <tbody{!! $tariff['next'] !== null ? ' class="has-next"' : '' !!}>
+                            @foreach ($tariff['tiers'] as $tier)
+                                <tr>
+                                    <th scope="row">{{ trans_choice('sites.product.days', $tier['day'], ['count' => $tier['day']]) }}</th>
+                                    <td>{{ number_format($tier['price'], 0, '', ' ') }} {{ __('sites.category.currency') }}</td>
+                                </tr>
+                            @endforeach
+                            @if ($tariff['next'] !== null)
+                                <tr>
+                                    <th scope="row">{{ __('sites.product.next_day') }}</th>
+                                    <td>{{ number_format($tariff['next'], 0, '', ' ') }} {{ __('sites.category.currency') }}</td>
+                                </tr>
+                            @endif
+                        </tbody>
+                    </table>
+                </section>
+            </div>
+        @endif
+
+        @if ($tariff !== null)
+            {{-- P-340: prices a rental for the visitor's dates; asks nothing about the park (ADR 0010). --}}
+            @include('sites.prokat.partials.calculator', ['url' => $calculatorUrl, 'closedDates' => $closedDates, 'cartAddUrl' => $cartAddUrl, 'cartProduct' => $cartProduct, 'hasUsedPrice' => $prices['used'] !== null, 'depositSum' => $prices['deposit'], 'variantChoices' => $variantChoices])
+        @else
+            {{-- P-508: the deposit is printed ONCE, and its place is the calculator's plate. A product with no tariff has no
+                 calculator, so the plate has nowhere to stand and the line stands on its own - as it did before this card.
+                 Never both: that was the defect P-508 found (the same sentence twice on one screen). --}}
+            <x-storefront.deposit :sum="$prices['deposit']" />
+        @endif
+
+        {{-- P-591/592: the two guest lists a visitor can put this product on, from the one component.
+
+             Under the buying block, which is where legacy puts them too: `div.p_buttons` stands right after
+             `product.cart.html` in `wa-data/public/shop/themes/supreme/product.html` (read 02.11), not under the title.
+             P-599 moved them here on the owner's decision of 02.11: under the title the row cost 63 px (the title ended
+             at 301, the gallery began at 364) and pushed the bottom of the price to 826 px on a 375x812 phone, past the
+             812 of P-450 - the one thing the first screen is for. --}}
+        <p class="product-lists">
+            <x-storefront.list-toggle list="favourites" :product="$productId" :active="$inFavourites" />
+            <x-storefront.list-toggle list="compare" :product="$productId" :active="$inComparison" />
+        </p>
+
+        {{-- P-507 (owner, 26.10): ONE list of what can be bought - used pieces and new variants together, under the
+             calculator, with ONE button. Used pieces are here, available or not; a NEW variant only where NewForSale
+             offers it (P-570); the list comes ready from SaleOffers, so nothing is decided here.
+             `disabled` is a hint to the browser - the guard is CartController::buy, and since P-570 only a used row can
+             carry it: every new row printed can be bought. A row with no price is a used piece with none in the catalogue
+             (a new one always has a price - NewForSale::isOffered demands it). No availability, no counts (ADR 0010). --}}
+        @if ($offers !== [])
+            <form class="sale-offers" method="post" action="{{ $buyUrl }}" data-sale-offers>
+                <fieldset class="sale-offers__choice">
+                    <legend>{{ __('sites.product.buy_choice') }}</legend>
+                    @foreach ($offers as $offer)
+                        <label class="sale-offers__option{{ $offer['state'] === 'used' ? ' is-used' : '' }}{{ $offer['available'] ? '' : ' is-off' }}">
+                            <input type="radio" name="variant" value="{{ $offer['id'] }}" required @disabled(! $offer['available']) @checked($offer['id'] === $firstOffer)>
+                            <span class="sale-offers__mark">{{ __('sites.product.state_'.$offer['state']) }}</span>
+                            <span class="sale-offers__name">{{ $offer['name'] ?? __('sites.product.variant') }}</span>
+                            @if ($offer['price'] !== null)
+                                <span class="sale-offers__price">{{ number_format($offer['price'], 0, '', ' ') }} {{ __('sites.category.currency') }}</span>
+                            @endif
+                            @unless ($offer['available'])
+                                <span class="sale-offers__off">{{ __('sites.product.not_for_sale') }}</span>
+                            @endunless
+                        </label>
                     @endforeach
-                    @if ($tariff['next'] !== null)
-                        <tr>
-                            <th scope="row">{{ __('sites.product.next_day') }}</th>
-                            <td>{{ number_format($tariff['next'], 0, '', ' ') }} {{ __('sites.category.currency') }}</td>
-                        </tr>
-                    @endif
-                </tbody>
-            </table>
-        </section>
-    @endif
+                </fieldset>
+                {{-- A button that always refuses is worse than no button: when nothing can be bought, the list stands alone. --}}
+                @if ($firstOffer !== null)
+                    <button type="submit" class="btn">{{ __('sites.cart.buy') }}</button>
+                @endif
+            </form>
+        @endif
+        </div>
+    </div>
 
+    {{-- P-623: the product's own words and its tags, under the two columns. The kit puts them beside the
+         photographs; here they stand below, because above them is the one thing P-450 keeps on the first
+         screen of a phone - the price - and prose between the pictures and the price would push it off. --}}
     {{-- P-459: the short text stands right after the price table, as it stands right under the title in production (nothing may go between
          the title and the price: P-450 keeps the price on the first 812 px screen). It used to come after the calculator, at 1541 px. --}}
     @if ($summary !== null)
         <p class="product-summary">{{ $summary }}</p>
     @endif
 
-
-    @if ($tariff !== null)
-        {{-- P-340: prices a rental for the visitor's dates; asks nothing about the park (ADR 0010). --}}
-        @include('sites.prokat.partials.calculator', ['url' => $calculatorUrl, 'closedDates' => $closedDates, 'cartAddUrl' => $cartAddUrl, 'cartProduct' => $cartProduct, 'hasUsedPrice' => $prices['used'] !== null, 'depositSum' => $prices['deposit'], 'variantChoices' => $variantChoices])
-    @else
-        {{-- P-508: the deposit is printed ONCE, and its place is the calculator's plate. A product with no tariff has no
-             calculator, so the plate has nowhere to stand and the line stands on its own - as it did before this card.
-             Never both: that was the defect P-508 found (the same sentence twice on one screen). --}}
-        <x-storefront.deposit :sum="$prices['deposit']" />
-    @endif
-
-    {{-- P-591/592: the two guest lists a visitor can put this product on, from the one component.
-
-         Under the buying block, which is where legacy puts them too: `div.p_buttons` stands right after
-         `product.cart.html` in `wa-data/public/shop/themes/supreme/product.html` (read 02.11), not under the title.
-         P-599 moved them here on the owner's decision of 02.11: under the title the row cost 63 px (the title ended
-         at 301, the gallery began at 364) and pushed the bottom of the price to 826 px on a 375x812 phone, past the
-         812 of P-450 - the one thing the first screen is for. --}}
-    <p class="product-lists">
-        <x-storefront.list-toggle list="favourites" :product="$productId" :active="$inFavourites" />
-        <x-storefront.list-toggle list="compare" :product="$productId" :active="$inComparison" />
-    </p>
-
-    {{-- P-507 (owner, 26.10): ONE list of what can be bought - used pieces and new variants together, under the
-         calculator, with ONE button. Used pieces are here, available or not; a NEW variant only where NewForSale
-         offers it (P-570); the list comes ready from SaleOffers, so nothing is decided here.
-         `disabled` is a hint to the browser - the guard is CartController::buy, and since P-570 only a used row can
-         carry it: every new row printed can be bought. A row with no price is a used piece with none in the catalogue
-         (a new one always has a price - NewForSale::isOffered demands it). No availability, no counts (ADR 0010). --}}
-    @if ($offers !== [])
-        <form class="sale-offers" method="post" action="{{ $buyUrl }}" data-sale-offers>
-            <fieldset class="sale-offers__choice">
-                <legend>{{ __('sites.product.buy_choice') }}</legend>
-                @foreach ($offers as $offer)
-                    <label class="sale-offers__option{{ $offer['state'] === 'used' ? ' is-used' : '' }}{{ $offer['available'] ? '' : ' is-off' }}">
-                        <input type="radio" name="variant" value="{{ $offer['id'] }}" required @disabled(! $offer['available']) @checked($offer['id'] === $firstOffer)>
-                        <span class="sale-offers__mark">{{ __('sites.product.state_'.$offer['state']) }}</span>
-                        <span class="sale-offers__name">{{ $offer['name'] ?? __('sites.product.variant') }}</span>
-                        @if ($offer['price'] !== null)
-                            <span class="sale-offers__price">{{ number_format($offer['price'], 0, '', ' ') }} {{ __('sites.category.currency') }}</span>
-                        @endif
-                        @unless ($offer['available'])
-                            <span class="sale-offers__off">{{ __('sites.product.not_for_sale') }}</span>
-                        @endunless
-                    </label>
-                @endforeach
-            </fieldset>
-            {{-- A button that always refuses is worse than no button: when nothing can be bought, the list stands alone. --}}
-            @if ($firstOffer !== null)
-                <button type="submit" class="btn">{{ __('sites.cart.buy') }}</button>
-            @endif
-        </form>
-    @endif
-
     @if ($tags !== [])
         <p class="tags">{{ __('sites.product.tags') }}: @foreach ($tags as $tag)@if ($tag['url'] !== null)<a href="{{ $tag['url'] }}">{{ $tag['name'] }}</a>@else{{ $tag['name'] }}@endif{{ $loop->last ? '' : ', ' }}@endforeach</p>
     @endif
+
 
     {{-- P-459 (the owner's return of 25.10): the three tabs of production's product page - Огляд, Характеристики,
          Відгуки. Radio buttons and CSS, no library and no script (ADR 0033): the tabs work with JavaScript off,
@@ -218,6 +261,21 @@
             </section>
         @endif
     @endforeach
+    {{-- P-623: on a phone the calculator is a screen away from the photographs, so the design keeps one
+         button in sight that goes to it. It is a LINK to the block, not a second way to rent: pressing it
+         scrolls, and the deciding is still done in the calculator itself. Only where there is one. --}}
+    @if ($tariff !== null)
+        <div class="pd-mobile-bar">
+            <a class="sn-button" href="#rental">{{ __('sites.solar.choose_dates') }}</a>
+        </div>
+    @endif
+@endsection
+
+{{-- P-623: the menu and the first folded state of the column beside the page - the same script the category
+     page uses, because it is the same frame. The product adds nothing to it; its own two scripts are the
+     gallery's (printed beside the gallery) and cart-add.js below. --}}
+@section('scripts')
+    <script src="/js/category-nav.js?v={{ filemtime(public_path('js/category-nav.js')) }}" defer></script>
 @endsection
 
 {{-- P-593: one script for BOTH ways in - renting (data-cart-add, inside the calculator) and buying

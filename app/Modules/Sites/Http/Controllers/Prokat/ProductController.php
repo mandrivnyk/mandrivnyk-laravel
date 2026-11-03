@@ -18,6 +18,7 @@ use App\Modules\Sites\Seo\PageMeta;
 use App\Modules\Sites\Support\GuestLists;
 use App\Modules\Sites\Support\RetiredHiddenProductAddresses;
 use App\Modules\Sites\Support\SocialCard;
+use App\Modules\Sites\Support\SolarLinks;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -109,6 +110,10 @@ class ProductController extends CatalogueRecordController
 
         return $this->page($request, 'sites.prokat.product', 'product/'.$record->slug, [
             'jsonLd' => $jsonLd,
+            // P-623: what the SOLAR frame needs - the theme's named routes, and the slug of the category the
+            // product stands in, so the column beside the page opens that branch (P-451) as it does on a category.
+            'solarLinks' => SolarLinks::of($locale),
+            'categorySlug' => $category?->slug,
             'crumbs' => CatalogueJsonLd::crumbs($category === null ? [] : CategoryTrail::of($category, $locale, true), $page->name(), __('sites.menu.home'), StorefrontUrl::path($locale)),
             'name' => $page->name(),
             'socialKind' => 'product',

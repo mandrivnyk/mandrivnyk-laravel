@@ -65,9 +65,13 @@ class UnderlinesTest extends DuskTestCase
                 $this->assertSame('none', $hover['line'], "the trail at {$width} px: no line on hover either (P-473)");
                 $this->assertNotSame($rest['color'], $hover['color'], "the trail at {$width} px: the hover still answers, in colour");
 
-                $other = $this->read($browser, 'body > header nav[aria-label="language"] a[hreflang]');
+                // P-623: the trail lives on the pages that wear the owner's SOLAR theme (the category and the
+                // product), and the language switch with a `<span>` for the current one lives on the pages
+                // that still wear the storefront's header. Two claims, two pages, both read.
+                $browser->visit($this->at8000('/cart/'))->assertPresent('header nav[aria-label="language"]');
+                $other = $this->read($browser, 'header nav[aria-label="language"] a[hreflang]');
                 $this->assertSame('none', $other['line'], "the other language at {$width} px: a control, no line the browser gave by default (P-473)");
-                $span = $browser->script('const s = document.querySelector(\'body > header nav[aria-label="language"] span\'); return [getComputedStyle(s).fontWeight, getComputedStyle(s).color];')[0];
+                $span = $browser->script('const s = document.querySelector(\'header nav[aria-label="language"] span\'); return [getComputedStyle(s).fontWeight, getComputedStyle(s).color];')[0];
                 $this->assertSame('600', $span[0], 'the current language stays heavier, which is how it is told from the other one');
                 $this->assertNotSame($span[1], $other['color'], 'and in another colour');
                 $browser->screenshot("p473-trail-language-{$width}");
@@ -83,10 +87,10 @@ class UnderlinesTest extends DuskTestCase
         $this->browse(function (Browser $browser) {
             foreach ([[1280, 900], [375, 812]] as [$width, $height]) {
                 $this->viewport($browser, $width, $height);
-                $browser->visit($this->at8000('/product/p473-tent/'))->assertPresent('header nav[aria-label="account"]');
+                $browser->visit($this->at8000('/cart/'))->assertPresent('header nav[aria-label="account"]');
 
                 [$drawn, $lined] = $browser->driver->executeScript(<<<'JS'
-                    const links = [...document.querySelectorAll('body > header a')].filter(a => a.getBoundingClientRect().height > 0);
+                    const links = [...document.querySelectorAll('header a')].filter(a => a.getBoundingClientRect().height > 0);
                     return [links.length, links.filter(a => getComputedStyle(a).textDecorationLine !== 'none').length];
                 JS);
                 $this->assertGreaterThanOrEqual(7, $drawn, "the scan found the header at {$width} px");
@@ -96,7 +100,7 @@ class UnderlinesTest extends DuskTestCase
                 $line = $browser->script(<<<'JS'
                     const b = document.createElement('button');
                     b.textContent = 'x';
-                    document.querySelector('body > header nav[aria-label="account"]').appendChild(b);
+                    document.querySelector('header nav[aria-label="account"]').appendChild(b);
                     const line = getComputedStyle(b).textDecorationLine;
                     b.remove();
                     return line;
@@ -121,7 +125,7 @@ class UnderlinesTest extends DuskTestCase
         $this->browse(function (Browser $browser) {
             foreach ([[1280, 900], [375, 812]] as [$width, $height]) {
                 $this->viewport($browser, $width, $height);
-                $browser->visit($this->at8000('/product/p473-tent/'));
+                $browser->visit($this->at8000('/cart/'));
                 // injected, the way P-473 injected it: a bare link in a paragraph of the page body
                 [$line, $weight, $around] = $browser->script(<<<'JS'
                     const p = document.createElement('p'); p.textContent = 'words ';

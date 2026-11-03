@@ -70,7 +70,7 @@ class SearchInTheHeaderTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($host) {
             foreach ([375 => 812, 1280 => 800] as $width => $height) {
                 $this->viewport($browser, $width, $height);
-                foreach (['/product/search-tent/', '/ru/cart/', '/cart/'] as $path) {
+                foreach (['/account/login/', '/ru/cart/', '/cart/'] as $path) {
                     $browser->visit($host.$path)->assertPresent('> header form.site-search input[name="query"]');
                     $m = $this->measure($browser);
                     $at = "{$path} at {$width}";
@@ -97,7 +97,7 @@ class SearchInTheHeaderTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) use ($host) {
             $this->viewport($browser, 375, 812);
-            $browser->visit($host.'/product/search-tent/');
+            $browser->visit($host.'/cart/');
             $folded = $this->measure($browser);
 
             $browser->click('.site-search__field');
@@ -121,7 +121,7 @@ class SearchInTheHeaderTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) use ($host) {
             $this->viewport($browser, 375, 812);
-            $browser->visit($host.'/product/search-tent/')
+            $browser->visit($host.'/cart/')
                 ->click('.site-search__field')
                 ->type('.site-search__field', 'намет')
                 ->click('.site-search__button')

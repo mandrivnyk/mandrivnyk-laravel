@@ -28,7 +28,7 @@ class StorefrontMenuTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 1280, 800);
-            $browser->visit($this->base().'/product/mn-prod/')
+            $browser->visit($this->base().'/cart/')
                 ->assertVisible('.catalogue-bar a[href="/category/mn-tents/"]')
                 ->assertVisible('.catalogue-bar > ul > li > a[href="/category/remont-turisticheskogo-snaryazheniya/"]')
                 ->assertMissing('.catalogue-bar__more a[href="/category/mn-extra/"]');
@@ -85,7 +85,7 @@ class StorefrontMenuTest extends DuskTestCase
         $this->browse(function (Browser $browser) {
             foreach ([[1600, 900], [1280, 800]] as [$width, $height]) {
                 $this->viewport($browser, $width, $height);
-                $browser->visit($this->base().'/product/mn-prod/')->assertVisible('.catalogue-bar a');
+                $browser->visit($this->base().'/cart/')->assertVisible('.catalogue-bar a');
                 // P-620: the bar marks a cell only on a CATEGORY page (`layouts/app` passes the slug there and
                 // nowhere else), and category pages wear the owner's solar theme from this card on - so no page
                 // of the site marks a cell in this bar any more. The RULE is still the subject here, and the bar
@@ -137,7 +137,7 @@ class StorefrontMenuTest extends DuskTestCase
             // The phone branch is a different bar (one row, the rest behind the dots): production drops the gradient
             // there and keeps the flat colour, and the active cell is still the darker one.
             $this->viewport($browser, 375, 812);
-            $browser->visit($this->base().'/product/mn-prod/');
+            $browser->visit($this->base().'/cart/');
             $browser->script('document.querySelector(\'.catalogue-bar a\').setAttribute(\'aria-current\', \'page\');');
             [[$line, $active, $gradient, $pageWidth, $viewport]] = $browser->script(<<<'JS'
                 const a = document.querySelector('.catalogue-bar a[aria-current="page"]');
@@ -218,7 +218,7 @@ class StorefrontMenuTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 375, 812);
-            $browser->visit($this->base().'/product/mn-prod/');
+            $browser->visit($this->base().'/cart/');
 
             [[$bar, $barSeen, $catalogueTop, $mainTop, $catalogues, $page, $viewport]] = $browser->script(<<<'JS'
                 const bar = document.querySelector('.catalogue-bar');
@@ -240,7 +240,7 @@ class StorefrontMenuTest extends DuskTestCase
             // 768 px is the gap the two breakpoints used to leave: the bar folded itself at 700, the accordion
             // began at 899, and in between a visitor got the wide bar on a narrow screen.
             $this->viewport($browser, 768, 900);
-            $browser->visit($this->base().'/product/mn-prod/');
+            $browser->visit($this->base().'/cart/');
             [[$barAt768, $cataloguesAt768]] = $browser->script(<<<'JS'
                 return [getComputedStyle(document.querySelector('.catalogue-bar')).display,
                     [...document.querySelectorAll('.catalogue-bar, .side__catalogue')].filter(n => n.checkVisibility()).length];
@@ -250,7 +250,7 @@ class StorefrontMenuTest extends DuskTestCase
 
             // And the wide screen keeps the bar it always had.
             $this->viewport($browser, 1280, 800);
-            $browser->visit($this->base().'/product/mn-prod/');
+            $browser->visit($this->base().'/cart/');
             [[$barWide, $cataloguesWide]] = $browser->script(<<<'JS'
                 return [getComputedStyle(document.querySelector('.catalogue-bar')).display,
                     [...document.querySelectorAll('.catalogue-bar, .side__catalogue')].filter(n => n.checkVisibility()).length];
@@ -267,7 +267,7 @@ class StorefrontMenuTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 375, 812);
-            $browser->visit($this->base().'/product/mn-prod/')->assertMissing('.catalogue-bar a[href="/category/mn-tents/"]');
+            $browser->visit($this->base().'/cart/')->assertMissing('.catalogue-bar a[href="/category/mn-tents/"]');
 
             [[$pageWidth, $viewport]] = $browser->script(<<<'JS'
                 return [document.documentElement.scrollWidth, window.innerWidth];
@@ -308,7 +308,7 @@ class StorefrontMenuTest extends DuskTestCase
             // so the phone no longer answers this question; at 1024 the five long roots wrap into two rows, which
             // is the bar's own old behaviour and not this card's business.
             $this->viewport($browser, 1280, 812);
-            $browser->visit($this->base().'/product/mn-prod/')->assertPresent('.catalogue-bar');
+            $browser->visit($this->base().'/cart/')->assertPresent('.catalogue-bar');
 
             $measure = <<<'JS'
                 const bar = document.querySelector('.catalogue-bar');

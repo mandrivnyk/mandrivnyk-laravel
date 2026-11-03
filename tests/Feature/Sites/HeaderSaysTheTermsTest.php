@@ -96,7 +96,10 @@ class HeaderSaysTheTermsTest extends TestCase
     {
         // P-619: the home page is the owner's SOLAR theme now; its own header prints the same three lines, and
         // `HomePageTest` asks for them there. Every page that still wears the header of P-613 is asked here.
-        foreach (['/product/hdr-tent/', '/cart/', '/account/login/', '/no-such-page-anywhere/'] as $path) {
+        // P-623: `/product/…` is gone from this list for the same reason the home page went in P-619 - the
+        // product page wears the owner's SOLAR theme from P-623, whose header is a different object with
+        // guards of its own. What is asked here is the header of P-613, on every page that still wears it.
+        foreach (['/cart/', '/account/login/', '/no-such-page-anywhere/'] as $path) {
             $this->assertSame(self::UK, $this->termsIn($this->header($path)), "uk, {$path}");
             $this->assertSame(self::RU, $this->termsIn($this->header('/ru'.$path)), "ru, {$path}");
         }
@@ -156,7 +159,9 @@ class HeaderSaysTheTermsTest extends TestCase
         preg_match('~class="cart__rent-total">([^<]*)~u', $cartPage, $rent);
         $sum = html_entity_decode($rent[1]);
         $this->assertSame('Кошик (2) на суму '.$sum, $this->cartLink($this->header('/cart/')), 'the cart page: what the page itself totals');
-        $this->assertSame('Кошик (2) на суму '.$sum, $this->cartLink($this->header('/product/hdr-tent/')), 'a catalogue page with the cookie');
+        // P-623: a catalogue page in the P-613 header - the category and the product both wear solar now,
+        // so the page asked here is one that still carries this header and is not the cart itself.
+        $this->assertSame('Кошик (2) на суму '.$sum, $this->cartLink($this->header('/account/login/')), 'another page with the cookie');
         $this->assertSame('Корзина (2) на сумму '.$sum, $this->cartLink($this->header('/ru/cart/')));
         $this->assertMatchesRegularExpression('~^Кошик \(2\) на суму [1-9][\d ]* грн$~u', $this->cartLink($this->header('/cart/')));
 

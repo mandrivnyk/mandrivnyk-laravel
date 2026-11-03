@@ -343,7 +343,15 @@ class IntentLandingTest extends TestCase
 
         $occurrences = 0;
         foreach ($pages as $path) {
-            preg_match('~<nav aria-label="menu">.*?</nav>~s', $this->body($path), $menu);
+            // P-623: a page in the SOLAR theme has no `nav aria-label="menu"`; its navigation is `.sn-nav`.
+            // The claim is the same on both - the menu of a page holds no landing - so the block that IS its
+            // menu is the one read, and a page with neither would fail here rather than pass unseen.
+            $body = $this->body($path);
+            preg_match('~<nav aria-label="menu">.*?</nav>~s', $body, $menu);
+            if ($menu === []) {
+                preg_match('~<nav class="sn-nav"[^>]*>.*?</nav>~s', $body, $menu);
+            }
+            $this->assertNotSame([], $menu, "{$path}: the page has a menu to read");
             foreach ($slugs as $slug) {
                 $occurrences += substr_count($menu[0], $slug);
             }

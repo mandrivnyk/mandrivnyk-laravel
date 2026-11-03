@@ -1335,3 +1335,50 @@ main button[type="submit"].mc-primary:disabled { background: #cbd5c4; color: #ff
 @media(max-width:1100px){.ct-layout{grid-template-columns:195px minmax(0,1fr);gap:20px}.ct-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ct-info-grid{grid-template-columns:1fr}.ct-info-grid>div{padding:12px}.ct-product{grid-template-columns:150px minmax(0,1fr);gap:14px;padding:14px}.ct-product-photo img{height:180px}.ct-product h2{font-size:18px}.ct-product-actions{align-items:flex-start;flex-direction:column}.ct-advice-grid{grid-template-columns:1fr}.ct-team-advice{grid-template-columns:1fr}.ct-team-advice>div:last-child{max-width:260px}.ct-footer{grid-template-columns:1fr 1fr}.ct-footer>div:first-child{grid-column:1/-1}.ct-intro{padding:20px}}
 @media(max-width:767px){.sn.ct{padding-bottom:80px}.ct-layout{display:flex;flex-direction:column;gap:18px}.ct-sidebar{width:100%;font-size:14px}.ct-sidebar-blog{display:block}.ct-catalog>summary{min-height:48px}.ct-sidebar nav>details>summary{min-height:44px}.ct-catalog a{min-height:40px}.ct main>h1{font-size:30px}.ct-intro h2{font-size:23px}.ct-intro>p{font-size:14px}.ct-intro{padding:18px}.ct-info-grid{gap:9px}.ct-chips{gap:8px}.ct-chips a{font-size:11px;padding:9px 10px}.ct-filter form{padding:16px}.ct-filter-grid{gap:20px}.ct-choice{min-height:38px;font-size:12px}.ct-filter legend{font-size:13px}.ct-product{grid-template-columns:1fr;padding:16px}.ct-product-photo img{height:220px}.ct-product h2{font-size:20px}.ct-tariffs{gap:6px}.ct-tariffs>div{padding:8px 4px}.ct-tariffs strong{font-size:16px}.ct-tariffs small{font-size:10px}.ct-product-actions>.sn-button{width:100%}.ct-sale{width:100%;justify-content:space-between}.ct-personal-actions{justify-content:flex-start}.ct-section>h2{font-size:24px}.ct-prices{padding:16px}.ct-team-advice{padding:18px}.ct-footer{grid-template-columns:1fr;gap:24px}.ct-footer>div:first-child{grid-column:auto}.ct-footer .ct-copyright{grid-column:auto}.ct-sidebar-blog.is-visible{display:block}}
 @media(max-width:420px){.ct-filter-grid{grid-template-columns:1fr}.ct-info-grid h3{font-size:16px}.ct-intro-actions>.sn-button{width:100%}.ct-product h2{font-size:18px}.ct-tariffs strong{font-size:14px}}
+
+/* P-623: the PRODUCT page of the owner's design (docs/design/product-kit), over the `ct` frame of the
+   category. What is here is the FRAME only: the two columns, the cards, the words under them, the guide
+   and the button a phone keeps in sight. The kit's calculator and purchase rules are deliberately NOT
+   here - they belong to P-624 and P-625, and dead CSS from a kit is exactly what rots (the dock of P-620).
+   Nor are its gallery rules: ours is measured in a real browser (P-446, P-476, P-481) and its zoom already
+   answers Escape and gives the focus back. Nor its `:focus-visible` (P-473 keeps one ring on this site),
+   nor the underlines under its links (P-557). */
+.pd [hidden]{display:none!important}
+.pd main>h1{font-size:clamp(24px,2.5vw,35px);line-height:1.2}
+.pd-top{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px;align-items:start}
+.pd-media,.pd-offer{min-width:0}
+.pd-card{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:22px;margin-bottom:16px}
+.pd-card h2{font-size:23px;margin-bottom:8px}
+.pd-rates{margin-top:28px}
+/* The theme dresses the elements the page ALREADY has, by their own names. A second class on our markup
+   would be read as a change by the guards that grep these views (P-620's four rounds of red), and some of
+   them match `class="tags"` or `class="seo-context-links seo-product-guide"` to the character. */
+.pd .product-summary{font-size:15px;line-height:1.75}
+.pd .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;align-items:center}
+.pd .tabs h2{font-size:22px;margin-bottom:12px}
+.pd .seo-product-guide{padding:26px;border-radius:13px;background:linear-gradient(100deg,#f1dbc7,#fff9f0);margin:10px 0 35px}
+.pd .seo-product-guide h2{margin:8px 0;font-size:27px}
+.pd #rental{scroll-margin-top:20px}
+.pd-mobile-bar{display:none}
+@media(max-width:1150px){.pd .ct-layout{grid-template-columns:190px minmax(0,1fr);gap:18px}.pd-top{grid-template-columns:1fr}}
+@media(max-width:760px){.sn.ct.pd{padding-bottom:124px}.pd .ct-layout{display:flex;flex-direction:column}.pd .ct-sidebar-blog{padding:12px}.pd-card{padding:16px}.pd-guide h2{font-size:23px}
+/* The bar stands ON TOP of the storefront's own bottom bar (P-589, 46 px), not instead of it. */
+.pd-mobile-bar{display:block;position:fixed;bottom:calc(46px + env(safe-area-inset-bottom));left:0;right:0;background:#fffaf4;padding:8px 16px;border-top:1px solid var(--line);z-index:30}
+.pd-mobile-bar a{display:flex;justify-content:center;width:100%}}
+
+/* P-623: the SOLAR theme fades every link's background (`.sn a { transition: background-color .15s }`),
+   and the bar at the foot of the page is NOT the theme's - it is the storefront's own (P-589), where the
+   cart cell FLASHES to say a line went in, the way legacy lights `#ft_cart`. A flash that fades in over
+   150 ms is not a flash; and a browser asked for the colour at the moment the class is put on still
+   answers «transparent», which is what `BottomBarBrowserTest` measured. The bar keeps its instant paint. */
+.bottom-bar a { transition: none; }
+
+/* P-623: the solar theme paints every link `color: inherit` (`.sn a`), which is right for its own chrome -
+   the header, the navigation, the footer, the cards that ARE links - and wrong for the content of this
+   page, which is made of the storefront's own components: the breadcrumbs, the link to the FAQ, the guide,
+   the related cards. A link with no class of its own is content, and it keeps the storefront's green and
+   its answer to the pointer (P-473: the hover answers in COLOUR, since the line was taken off). Scoped to
+   `.pd` on purpose: the category page shipped with the kit's own colours on its content and is not
+   touched here. */
+.pd main a:not([class]) { color: #2e7d32; }
+.pd main a:not([class]):hover, .pd main a:not([class]):focus { color: #265f2c; }

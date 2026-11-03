@@ -40,9 +40,9 @@ class CalculatorCardTest extends DuskTestCase
             $this->viewport($browser, 1280, 900);
             $browser->visit($this->url())->assertPresent('.calculator__stepper');
 
-            $browser->click('[data-calculator-more]')->click('[data-calculator-more]');
+            $browser->clickClearOfTheBar('[data-calculator-more]')->clickClearOfTheBar('[data-calculator-more]');
             $this->assertSame('3', $browser->value('input[name="quantity"]'));
-            $browser->click('[data-calculator-less]')->click('[data-calculator-less]')->click('[data-calculator-less]');
+            $browser->clickClearOfTheBar('[data-calculator-less]')->clickClearOfTheBar('[data-calculator-less]')->clickClearOfTheBar('[data-calculator-less]');
             $this->assertSame('1', $browser->value('input[name="quantity"]'), 'never below one');
 
             // and the field is still a field: typing into it works, so the stepper is an addition and not the only way
@@ -72,6 +72,11 @@ class CalculatorCardTest extends DuskTestCase
                 set('to', '2031-11-09');
             JS);
             $browser->waitUntilMissing('[data-calculator-result][hidden]', 10)->pause(500);
+            // P-623: the block is shown by the FIRST answer, and the first answer to this pair is a 422 with a
+            // reason - the shop is closed on that date and the calculator moves the period (the note below says
+            // so). The numbers arrive with the second. Waiting for the block alone reads between the two, which
+            // is what made this read empty on the solar page, where the page is heavier and the gap wider.
+            $browser->waitUntil("document.querySelector('[data-calculator-total]').textContent.trim() !== ''", 10);
 
             $m = $browser->script(<<<'JS'
                 const root = document.querySelector('[data-calculator]');
@@ -81,16 +86,19 @@ class CalculatorCardTest extends DuskTestCase
                          deposit: root.querySelector('[data-calculator-deposit]').textContent.trim(),
                          docs: root.querySelector('[data-calculator-deposit-docs]').textContent.replace(/\s+/g, ' ').trim(),
                          names: root.querySelectorAll('[data-calculator-deposit-docs] .deposit__name').length,
+                         // P-623: what the calculator SAID, if anything - an empty total with a message in the
+                         // note means the server refused the pair, and the number alone would not say so.
+                         note: (root.querySelector('[data-calculator-note]') || {textContent: ''}).textContent.trim(),
                          unitHidden: unit.hidden}];
             JS)[0][0];
-            fwrite(STDERR, "\nP-508 one thing: days badge \"{$m['days']}\", total {$m['total']}, deposit {$m['deposit']} {$m['docs']} (names in spans: {$m['names']}), per-unit hidden: ".var_export($m['unitHidden'], true)."\n");
+            fwrite(STDERR, "\nP-508 one thing: days badge \"{$m['days']}\", total {$m['total']}, deposit {$m['deposit']} {$m['docs']} (names in spans: {$m['names']}), per-unit hidden: ".var_export($m['unitHidden'], true).", note \"{$m['note']}\"\n");
 
             $this->assertSame('за 6 днів', $m['days'], 'the badge says the unit, not a bare number (P-474)');
             $this->assertTrue($m['unitHidden'], 'at one thing the per-unit line repeats the total, so it is hidden');
             $this->assertStringContainsString('АБО вод. посв.', $m['docs'], 'the deposit plate was updated by the answer');
             $this->assertSame(2, $m['names'], 'and the names kept their own spans, so neither tears mid-phrase');
 
-            $browser->click('[data-calculator-more]')->waitUntilMissing('[data-calculator-unit-row][hidden]', 10)->pause(700);
+            $browser->clickClearOfTheBar('[data-calculator-more]')->waitUntilMissing('[data-calculator-unit-row][hidden]', 10)->pause(700);
             $after = $browser->script('const u = document.querySelector("[data-calculator-unit-row]"); return [{hidden: u.hidden, quantity: document.querySelector("input[name=quantity]").value, total: document.querySelector("[data-calculator-total]").textContent.trim(), text: u.textContent.replace(/\s+/g, " ").trim()}];')[0][0];
             fwrite(STDERR, "P-508 two things: quantity {$after['quantity']}, total {$after['total']}, per-unit hidden ".var_export($after['hidden'], true).", line \"{$after['text']}\"\n");
             $this->assertFalse($after['hidden'], 'above one thing it is the only place the price of a single thing is visible');

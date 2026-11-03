@@ -67,7 +67,10 @@ class TheProductPageHasThreeTabsTest extends TestCase
         // only the two the calculator needs, and nothing for the tabs.
         // P-589 added one script to the FRAME (the bottom bar), so it stands on every page, this one included.
         // P-598 added the side catalogue's own one to the frame as well (it folds the roots on a phone).
-        $this->assertSame(['calculator', 'cart-add', 'side-catalogue', 'bottom-bar', 'guest-lists'], $m[1], 'no script was added for the tabs');
+        // P-623: the page wears the SOLAR theme now, so `side-catalogue.js` is gone with the frame that
+        // carried it and `category-nav.js` stands in its place - the same two duties (the menu, and the
+        // column folded on a phone) in the theme the page now wears. Still nothing for the tabs.
+        $this->assertSame(['calculator', 'cart-add', 'bottom-bar', 'guest-lists', 'category-nav'], $m[1], 'no script was added for the tabs');
         $this->assertStringNotContainsString('data-tab', $html, 'and no hook for one');
     }
 

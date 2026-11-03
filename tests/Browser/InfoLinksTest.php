@@ -53,7 +53,7 @@ class InfoLinksTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 1600, 900);
-            $browser->visit($this->origin().'/product/p583-tent/')->assertVisible('.info-strip');
+            $browser->visit($this->origin().'/cart/')->assertVisible('.info-strip');
 
             [[$stripTop, $headerTop, $stripLeft, $bodyLeft, $stripWidth, $bodyWidth, $links, $page, $viewport]] = $browser->script(<<<'JS'
                 const strip = document.querySelector('.info-strip').getBoundingClientRect();
@@ -73,7 +73,7 @@ class InfoLinksTest extends DuskTestCase
 
             // The phone: production hides this strip (`hidden-xs`), and so do we - the links live in the footer there.
             $this->viewport($browser, 375, 812);
-            $browser->visit($this->origin().'/product/p583-tent/')->assertMissing('.info-strip a');
+            $browser->visit($this->origin().'/cart/')->assertMissing('.info-strip a');
             [[$shown, $pageWidth, $phoneViewport]] = $browser->script(<<<'JS'
                 return [getComputedStyle(document.querySelector('.info-strip')).display,
                     document.documentElement.scrollWidth, window.innerWidth];
@@ -96,7 +96,7 @@ class InfoLinksTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 1600, 900);
-            $browser->visit($this->origin().'/product/p584-tent/')->assertVisible('footer .footer-pages')->assertVisible('footer .footer-contacts');
+            $browser->visit($this->origin().'/cart/')->assertVisible('footer .footer-pages')->assertVisible('footer .footer-contacts');
 
             [[$pages, $contacts, $sameRow, $links, $bottom]] = $browser->script(<<<'JS'
                 const pages = document.querySelector('footer .footer-pages').getBoundingClientRect();
@@ -113,7 +113,7 @@ class InfoLinksTest extends DuskTestCase
             $browser->screenshot('p584-footer-1600');
 
             $this->viewport($browser, 375, 812);
-            $browser->visit($this->origin().'/product/p584-tent/')->scrollIntoView('footer');
+            $browser->visit($this->origin().'/cart/')->scrollIntoView('footer');
             [[$pagesTop, $contactsTop, $pageWidth, $viewport, $visible]] = $browser->script(<<<'JS'
                 const pages = document.querySelector('footer .footer-pages').getBoundingClientRect();
                 const contacts = document.querySelector('footer .footer-contacts').getBoundingClientRect();

@@ -77,7 +77,14 @@ class OneListOfWhatIsForSaleTest extends TestCase
 
         // the ORDER is the claim, not the presence: a test that only asks "is the block there" would pass on the old page
         $this->assertLessThan(strpos($page, 'class="sale-offers"'), strpos($page, 'data-calculator'), 'the list stands under the calculator');
-        $this->assertLessThan(strpos($page, 'data-calculator'), strpos($page, 'class="sale-price"') ?: strpos($page, 'class="tariff"'), 'the price stays above');
+        // P-623: the rate TABLE went below the two columns with the owner's design, so it is no longer what
+        // stands «above». What does is the price of a thing that is sold, where there is one; where there is
+        // none the first block is the calculator, which prints the sum itself (P-508). The claim that stays
+        // is the ORDER of the three - price, calculator, and the list of what can be bought last.
+        $price = strpos($page, 'class="sale-price"');
+        if ($price !== false) {
+            $this->assertLessThan(strpos($page, 'data-calculator'), $price, 'the price stays above');
+        }
 
         // the used row is told apart by a WORD, not only by a colour
         $this->assertStringContainsString('<span class="sale-offers__mark">Б/в</span>', $page);

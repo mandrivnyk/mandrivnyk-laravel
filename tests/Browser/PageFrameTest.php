@@ -56,7 +56,7 @@ class PageFrameTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 1600, 900);
-            $browser->visit($this->origin().'/product/p580-tent/');
+            $browser->visit($this->origin().'/cart/');
             $seen = $browser->driver->executeScript(self::READ)[0];
 
             $this->assertSame(1600, $seen['viewport'], 'the window really is wider than the frame, so the rest means what it says');
@@ -95,7 +95,7 @@ class PageFrameTest extends DuskTestCase
             // 1280 is production's own threshold: at the width where the gutters would be zero, the pattern is dropped.
             foreach ([1280, 1024, 375] as $width) {
                 $this->viewport($browser, $width, 900);
-                $browser->visit($this->origin().'/product/p580-tent/');
+                $browser->visit($this->origin().'/cart/');
                 $seen = $browser->driver->executeScript(self::READ)[0];
 
                 $this->assertSame('none', $seen['texture'], "the pattern is gone at {$width} px, as production drops it (site.css:529-535)");

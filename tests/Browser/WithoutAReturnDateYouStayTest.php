@@ -55,7 +55,8 @@ class WithoutAReturnDateYouStayTest extends DuskTestCase
     /** @return array{url: string, focus: string, invalid: string} where the browser stayed and what it points at */
     private function press(Browser $browser): array
     {
-        $browser->click('[data-cart-add] button')->pause(600);
+        // P-623: the solar page is longer, so the calculator's own button lands under the fixed bottom bar.
+        $browser->clickClearOfTheBar('[data-cart-add] button')->pause(600);
 
         return [
             'url' => $browser->driver->getCurrentURL(),
