@@ -183,7 +183,7 @@ class StaticPagesScreenTest extends TestCase
 
         // And the storefront has it - in the strip AND in the footer, on the next page view.
         // P-619: the strip stands on every page that wears the storefront's header; the home is SOLAR now.
-        $html = $this->get($this->at('/cart/'))->assertOk()->getContent();
+        $html = $this->get($this->at('/account/login/'))->assertOk()->getContent();
         preg_match('~<nav class="info-strip".*?</nav>~s', $html, $strip);
         preg_match('~<footer>.*?</footer>~s', $html, $footer);
         $this->assertStringContainsString('/dostavka/', $strip[0]);
@@ -197,7 +197,7 @@ class StaticPagesScreenTest extends TestCase
         );
 
         $this->edit($page)->fillForm(['in_info_strip' => false])->call('save');
-        $this->assertStringNotContainsString('/dostavka/', $this->get($this->at('/cart/'))->getContent());
+        $this->assertStringNotContainsString('/dostavka/', $this->get($this->at('/account/login/'))->getContent());
         // The page itself still answers: the strip is a SET, not a publication state.
         $this->get($this->at('/dostavka/'))->assertOk();
     }

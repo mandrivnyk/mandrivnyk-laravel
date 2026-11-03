@@ -24,7 +24,9 @@ class ShopSettingsBrandMarkTest extends TestCase
 
     /** P-619: the home page wears the owner's SOLAR theme; this reads the storefront's own header, which
      * every other page still has. */
-    private function header(string $path = '/cart/'): string
+    // P-626: the cart wears the SOLAR theme now, as the home, the category and the product already do. What
+    // is read here is the STOREFRONT's header, so the page is one that still wears it.
+    private function header(string $path = '/account/login/'): string
     {
         $response = $this->get('http://prokat.mandrivnyk.test'.$path)->assertOk();
         preg_match('~<header>(.*?)</header>~s', $response->getContent(), $m);
