@@ -672,7 +672,7 @@
 | P-616 | [Розділити кількість і суму](P-616-the-bar-splits-count-from-sum.md) | porter | done |
 | P-617 | [Месенджери у фірмових кольорах](P-617-messengers-in-brand-colours.md) | porter | done |
 | P-618 | [Кошик у новому дизайні](P-618-the-cart-wears-the-new-design.md) | porter | скасовано |
-| P-619 | [Головна у дизайні solar](P-619-the-home-page-wears-the-solar-design.md) | porter | review |
+| P-619 | [Головна у дизайні solar](P-619-the-home-page-wears-the-solar-design.md) | porter | todo |
 | P-620 | [Категорія: каркас solar](P-620-the-category-page-shell-in-solar.md) | porter | review |
 | P-621 | [Фільтр категорії](P-621-the-category-filter.md) | porter | review |
 | P-622 | [Категорія: товари й дії](P-622-category-products-tariffs-favourites-comparison.md) | porter | review |
