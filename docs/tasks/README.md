@@ -667,8 +667,9 @@
 | P-611 | [Іконка розшарення](P-611-the-share-button-shows-an-icon.md) | porter | review |
 | P-612 | [Видалення без перезавантаження](P-612-removing-a-line-does-not-reload.md) | porter | review |
 | P-613 | [Шапка упорядкована](P-613-the-header-messengers-become-icons.md) | porter | review |
-| P-614 | [Кількість нових у купівлі](P-614-new-goods-buy-a-quantity.md) | porter | todo |
-| P-615 | [Розшарення: шторка і копія](P-615-share-opens-the-native-sheet-and-copy-really-copies.md) | porter | todo |
+| P-614 | [Кількість нових у купівлі](P-614-new-goods-buy-a-quantity.md) | porter | review |
+| P-615 | [Розшарення: шторка і копія](P-615-share-opens-the-native-sheet-and-copy-really-copies.md) | porter | review |
+| P-616 | [Розділити кількість і суму](P-616-the-bar-splits-count-from-sum.md) | porter | todo |
 
 ## Порядок роботи
 
