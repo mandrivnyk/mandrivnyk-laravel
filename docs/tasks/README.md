@@ -680,7 +680,7 @@
 | P-624 | [Калькулятор прокату](P-624-the-rental-calculator.md) | porter | review |
 | P-625 | [Товар: купівля й дії](P-625-buy-used-new-favourites-comparison.md) | porter | review |
 | P-626 | [Кошик solar: каркас](P-626-the-solar-cart-shell.md) | porter | review |
-| P-627 | [Кошик solar: адаптер](P-627-the-cart-adapter-select-share-undo.md) | porter | todo |
+| P-627 | [Кошик solar: адаптер](P-627-the-cart-adapter-select-share-undo.md) | porter | review |
 | P-628 | [Кошик: редагування дат](P-628-inline-date-editing-in-the-cart.md) | porter | todo |
 
 ## Порядок роботи
