@@ -118,7 +118,7 @@
 
         @if ($tariff !== null)
             {{-- P-340: prices a rental for the visitor's dates; asks nothing about the park (ADR 0010). --}}
-            @include('sites.prokat.partials.calculator', ['url' => $calculatorUrl, 'closedDates' => $closedDates, 'cartAddUrl' => $cartAddUrl, 'cartProduct' => $cartProduct, 'hasUsedPrice' => $prices['used'] !== null, 'depositSum' => $prices['deposit'], 'variantChoices' => $variantChoices])
+            @include('sites.prokat.partials.calculator', ['url' => $calculatorUrl, 'closedDates' => $closedDates, 'cartAddUrl' => $cartAddUrl, 'cartProduct' => $cartProduct, 'hasUsedPrice' => $prices['used'] !== null, 'depositSum' => $prices['deposit'], 'variantChoices' => $variantChoices, 'productUrl' => $productUrl, 'calculated' => $calculated])
         @else
             {{-- P-508: the deposit is printed ONCE, and its place is the calculator's plate. A product with no tariff has no
                  calculator, so the plate has nowhere to stand and the line stands on its own - as it did before this card.

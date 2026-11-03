@@ -11,6 +11,7 @@ use App\Modules\Sites\Catalogue\CategoryTrail;
 use App\Modules\Sites\Catalogue\DepositLine;
 use App\Modules\Sites\Catalogue\ProductGuide;
 use App\Modules\Sites\Catalogue\ProductPage;
+use App\Modules\Sites\Catalogue\RentalCalculation;
 use App\Modules\Sites\Catalogue\RentalVariants;
 use App\Modules\Sites\Catalogue\SaleOffers;
 use App\Modules\Sites\Seo\CatalogueJsonLd;
@@ -25,6 +26,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Validator;
 
 /**
  * `/product/<slug>/` (P-306): gallery, variants, type and characteristics, tags, price and the
@@ -133,6 +135,8 @@ class ProductController extends CatalogueRecordController
             'tags' => $page->tagLinks(),
             'tariff' => $page->tariff(),
             'calculatorUrl' => StorefrontUrl::catalogue($locale, 'product', $record->slug).'calculate/',
+            // P-624: where the calculator's form goes when there is no script - this page itself.
+            'productUrl' => StorefrontUrl::catalogue($locale, 'product', $record->slug),
             'cartAddUrl' => StorefrontUrl::path($locale, 'cart').'add/',
             'cartProduct' => $record->slug,
             // P-590: the id the guest lists name this product by (legacy's `data-product`), printed on the heading.
@@ -149,10 +153,42 @@ class ProductController extends CatalogueRecordController
             'firstOffer' => SaleOffers::firstAvailable($offers),
             'buyUrl' => StorefrontUrl::path($locale, 'cart').'buy/',
             'closedDates' => $page->closedDates(),
+            // P-624: the calculator without JavaScript. Its form is a plain GET to this very page, so a
+            // visitor whose script did not load presses «Порахувати» and the SERVER answers - the same
+            // numbers, from the same one place (ADR 0033: the page works, the script makes it quicker).
+            // Nothing is judged here that the fetch road does not judge; a query that is not three good
+            // values is simply not an answer, and the panel stays as it is on a first visit.
+            'calculated' => $this->calculated($request, $record),
             'summary' => $page->summary(),
             'description' => $page->description(),
             'guide' => ProductGuide::for($category?->slug, $locale),
             'related' => $page->related(),
         ]);
+    }
+
+    /**
+     * P-624: the numbers for `?from=&to=&quantity=` - the calculator's road without a script.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function calculated(Request $request, CatalogueProduct $product): ?array
+    {
+        $from = (string) $request->query('from', '');
+        $to = (string) $request->query('to', '');
+        $quantity = $request->query('quantity', '');
+
+        if ($from === '' || $to === '' || ! ctype_digit((string) $quantity) || (int) $quantity < 1) {
+            return null;
+        }
+
+        $validator = Validator::make(['from' => $from, 'to' => $to], [
+            'from' => ['required', 'date_format:Y-m-d'],
+            'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
+        ]);
+        if ($validator->fails()) {
+            return ['refused' => 'invalid'];
+        }
+
+        return RentalCalculation::of($product, $from, $to, (int) $quantity);
     }
 }

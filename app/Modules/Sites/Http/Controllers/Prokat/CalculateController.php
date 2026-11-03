@@ -2,17 +2,8 @@
 
 namespace App\Modules\Sites\Http\Controllers\Prokat;
 
-use App\Modules\Rental\Calendar\DateRefused;
 use App\Modules\Rental\Models\CatalogueProduct;
-use App\Modules\Rental\Models\RentalShopSetting;
-use App\Modules\Rental\Pricing\RentalQuote;
-use App\Modules\Rental\Pricing\TariffFactory;
-use App\Modules\Sites\Catalogue\CardPrices;
-use App\Modules\Sites\Catalogue\DepositLine;
-use App\Modules\Sites\Catalogue\DepositText;
-use App\Modules\Sites\Catalogue\PurchaseOffer;
-use App\Modules\Sites\Support\RentalDates;
-use Carbon\CarbonImmutable;
+use App\Modules\Sites\Catalogue\RentalCalculation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -66,54 +57,21 @@ class CalculateController extends Controller
             return response()->json(['message' => __('sites.calculator.invalid')], 422);
         }
 
-        try {
-            $dates = RentalDates::normalize(
-                (string) $request->input('from'),
-                (string) $request->input('to'),
-                (new TariffFactory)->make($product->tariff)->isWeekendEnabled(),
-            );
-        } catch (DateRefused $refused) {
-            // P-454: `auto_correct_dates` off - the dates break a rule and the visitor is told which, not given a price for other dates.
-            return response()->json(['message' => __('sites.calculator.'.$refused->reason), 'reason' => $refused->reason], 422);
-        }
-
-        $quote = RentalQuote::for(
+        // P-624: the arithmetic lives in ONE place now - a visitor with no JavaScript gets the same
+        // numbers from the product page itself (ADR 0033), and two roads to one number is how two
+        // numbers are born. This address is still the browser's `fetch` road and its contract is unchanged.
+        $answer = RentalCalculation::of(
             $product,
-            CarbonImmutable::createFromFormat('!Y-m-d', $dates['from']),
-            CarbonImmutable::createFromFormat('!Y-m-d', $dates['to']),
-            (float) $request->input('quantity'),
+            (string) $request->input('from'),
+            (string) $request->input('to'),
+            (int) $request->input('quantity'),
         );
 
-        $total = self::whole($quote->totalPrice);
-        $prices = CardPrices::of($product);
-        $offer = is_int($total) && PurchaseOffer::applies($total, $prices['used'], (int) $request->input('quantity'));
+        if (isset($answer['refused'])) {
+            // P-454: `auto_correct_dates` off - the dates break a rule and the visitor is told which.
+            return response()->json(['message' => __('sites.calculator.'.$answer['refused']), 'reason' => $answer['refused']], 422);
+        }
 
-        // P-464 (owner, 25.10): the deposit is multiplied by the quantity, as the cart does; the share left in money when a document is left is a share of that sum.
-        $deposit = $prices['deposit'] === null ? null : $prices['deposit'] * (int) $request->input('quantity');
-
-        return response()->json([
-            'unit_price' => self::whole($quote->unitPrice),
-            'total' => $total,
-            'deposit' => $deposit,
-            'deposit_part' => DepositLine::part($deposit, RentalShopSetting::current()->depositRule()),
-            // P-492: the words come from DepositText, the one place that writes a deposit. The browser inserts
-            // them; it no longer glues "АБО <name> + <money>" with a money() of its own, which is how the one
-            // code fell apart on the first edit. No deposit means no keys at all, never "+ 0 грн".
-            'deposit_text' => DepositText::forSum($deposit),
-            'days' => $quote->billedDays,
-            // P-508: the badge of the price panel says "за 5 днів", and the unit may not be glued in the browser
-            // (P-474: "за 5" beside a price reads as five PIECES). So the words are made here, where they always were.
-            'days_text' => trans_choice('sites.product.days', $quote->billedDays, ['count' => $quote->billedDays]),
-            'weekend' => $quote->weekend,
-        ]
-        + ($dates['corrected'] ? ['corrected' => true, 'from' => $dates['from'], 'to' => $dates['to'], 'reason' => $dates['reason']] : [])
-        + ($offer ? ['offer' => true] : []));
-    }
-
-    private static function whole(float $money): int|float
-    {
-        $rounded = round($money);
-
-        return abs($rounded) < 1e15 ? (int) $rounded : $rounded;
+        return response()->json($answer);
     }
 }

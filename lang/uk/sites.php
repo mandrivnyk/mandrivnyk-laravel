@@ -69,6 +69,8 @@ return [
         'past_rejected' => 'Неможливо оформити оренду на минулі дати. Оберіть доступний майбутній період.',
         'weekend_rejected' => 'У вихідні спорядження можна орендувати щонайменше на 2 дні. Оберіть повний період акції Weekend.',
         'schedule_rejected' => 'Вибрана дата недоступна за графіком прокату. Оберіть інший робочий день.',
+        // P-624: натискають лише там, де немає скрипта - зі скриптом відповідь уже прийшла (ADR 0033).
+        'count' => 'Порахувати',
         'invalid' => 'Перевірте дати й кількість.',
         // P-569: legacy's `invalid` (prokat-v2.js:131, messages.php:10) - the ONE condition it was written for, a return before the pickup. Not the key above: that one is the 422 of a validator that judges the quantity and the date format too.
         'return_before_pickup' => 'Дата повернення не може бути раніше дати отримання.',

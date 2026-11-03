@@ -1394,3 +1394,8 @@ html:has(body.sn) { background: #faf4ec; }
 .sn-prices { display: grid; gap: 10px; justify-items: start; border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 22px 24px; }
 .sn-prices p { color: var(--muted); }
 .sn-product-lists { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+/* P-624: the calculator's own button for a visitor with no script. With one it never shows: the answer
+   arrives while he types, and a button that recomputes what is already on the screen is noise. */
+.calculator__count { width: 100%; margin-top: 12px; }
+.calculator.is-live .calculator__count { display: none; }

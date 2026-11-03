@@ -29,6 +29,12 @@
         return;
     }
 
+    // P-624: the mark that a script is here. Without it the page keeps the button that sends the form to the
+    // server (ADR 0033); with it the answer arrives while the visitor types, and the stylesheet takes the
+    // button away. It is put on by THIS file and by nothing else, so the failure is the right way round:
+    // a script that did not load leaves the road that works.
+    root.classList.add('is-live');
+
     var form = root.querySelector('form');
     var note = root.querySelector('[data-calculator-note]');
     var offer = root.querySelector('[data-calculator-offer]');
