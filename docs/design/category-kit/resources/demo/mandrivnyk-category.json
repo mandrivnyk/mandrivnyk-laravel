@@ -1,0 +1,407 @@
+{
+  "links": {
+    "home": "/",
+    "catalog": "/catalog",
+    "kits": "/kits",
+    "sale": "/shop",
+    "repair": "/repair",
+    "rules": "/rental-rules",
+    "delivery": "/delivery",
+    "contacts": "/contacts",
+    "login": "/login",
+    "cart": "/cart",
+    "search": "/search",
+    "uk": "/uk",
+    "ru": "/ru",
+    "prices": "/prices",
+    "privacy": "/privacy",
+    "telegram": null,
+    "category": "/catalog/tents",
+    "favorites": "/favorites",
+    "compare": "/compare",
+    "recent": "/recent",
+    "faq": "/faq",
+    "guarantee": "/guarantee",
+    "used": "/shop/used",
+    "about": "/about",
+    "blog": "/blog",
+    "weekend": "/weekend"
+  },
+  "cartCount": 3,
+  "cartTotal": 9260,
+  "favoriteCount": 1,
+  "compareCount": 1,
+  "recentCount": 2,
+  "subcategories": [
+    {
+      "name": "1-м намети",
+      "url": "/catalog/tents/solo"
+    },
+    {
+      "name": "2-м намети",
+      "url": "/catalog/tents/two"
+    },
+    {
+      "name": "3-м намети",
+      "url": "/catalog/tents/three"
+    },
+    {
+      "name": "4-м намети",
+      "url": "/catalog/tents/four"
+    },
+    {
+      "name": "Прокат кемпінгових наметів",
+      "url": "/catalog/tents/camping"
+    },
+    {
+      "name": "Тенти, шатри",
+      "url": "/catalog/tents/tarps"
+    },
+    {
+      "name": "Прокат зимових наметів",
+      "url": "/catalog/tents/winter"
+    }
+  ],
+  "otherCategories": [
+    {
+      "name": "Прокат рюкзаків",
+      "url": "/catalog/backpacks"
+    },
+    {
+      "name": "Прокат спальників",
+      "url": "/catalog/sleeping-bags"
+    },
+    {
+      "name": "Прокат килимків",
+      "url": "/catalog/mats"
+    },
+    {
+      "name": "Прокат Poncho від дощу",
+      "url": "/catalog/ponchos"
+    },
+    {
+      "name": "Прокат тентів та шатрів",
+      "url": "/catalog/tarps"
+    },
+    {
+      "name": "Прокат трекінгових палиць",
+      "url": "/catalog/poles"
+    },
+    {
+      "name": "Прокат бахіл",
+      "url": "/catalog/gaiters"
+    },
+    {
+      "name": "Прокат ліхтариків",
+      "url": "/catalog/lights"
+    },
+    {
+      "name": "Прокат пальників",
+      "url": "/catalog/stoves"
+    },
+    {
+      "name": "Прокат термохолодильника, термосумок",
+      "url": "/catalog/coolers"
+    },
+    {
+      "name": "Прокат котелків, посуду",
+      "url": "/catalog/cookware"
+    },
+    {
+      "name": "Прокат сокири, пилки туристичної",
+      "url": "/catalog/tools"
+    },
+    {
+      "name": "Прокат мангалу з шампурами",
+      "url": "/catalog/grills"
+    },
+    {
+      "name": "Прокат пляжного інвентарю",
+      "url": "/catalog/beach"
+    }
+  ],
+  "filters": [
+    {
+      "key": "class",
+      "label": "Клас намету",
+      "options": [
+        "Кемпінгова",
+        "Туристична",
+        "Експедиційна",
+        "Легка"
+      ]
+    },
+    {
+      "key": "weight",
+      "label": "Вага, кг",
+      "options": []
+    },
+    {
+      "key": "entrances",
+      "label": "Кількість входів",
+      "options": [
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    {
+      "key": "capacity",
+      "label": "Кількість місць",
+      "options": [
+        "2",
+        "3",
+        "3+1",
+        "4"
+      ]
+    },
+    {
+      "key": "frame",
+      "label": "Каркас (дуги)",
+      "options": [
+        "Алюміній",
+        "Фіберглас",
+        "Безкаркасна",
+        "Сталь"
+      ]
+    },
+    {
+      "key": "fly_water",
+      "label": "Водостійкість тенту",
+      "options": [
+        "3000 мм",
+        "4000 мм",
+        "5000 мм",
+        "6000 мм",
+        "8000 мм"
+      ]
+    },
+    {
+      "key": "floor_water",
+      "label": "Водостійкість дна",
+      "options": [
+        "4000 мм",
+        "5000 мм",
+        "8000 мм",
+        "10000 мм"
+      ]
+    },
+    {
+      "key": "skirt",
+      "label": "Захисна спідниця",
+      "options": [
+        "Будь-яке",
+        "Так",
+        "Ні"
+      ]
+    },
+    {
+      "key": "brand",
+      "label": "Бренд",
+      "options": [
+        "SOL (Китай)",
+        "Travel Extreme (Україна)",
+        "Terra Incognita (Україна)",
+        "Tramp (Україна)",
+        "FJORD NANSEN (Польща)"
+      ]
+    }
+  ],
+  "selectedFilters": {},
+  "products": [
+    {
+      "id": "alfa-3",
+      "name": "Прокат тримісного намету Terra Incognita Alfa 3+1",
+      "weight": "3,9",
+      "image": "tent.svg",
+      "prices": [
+        280,
+        600,
+        1150
+      ],
+      "deposit": 3700,
+      "document_deposit": 1850,
+      "buy": 3700,
+      "url": "/products/alfa-3",
+      "rent_url": "/products/alfa-3?mode=rental",
+      "buy_url": "/products/alfa-3?mode=purchase"
+    },
+    {
+      "id": "sputnik",
+      "name": "Оренда намету суперлегка Tramp SPUTNIK 1+1",
+      "weight": "1,25",
+      "image": "tent.svg",
+      "prices": [
+        500,
+        800,
+        1300
+      ],
+      "deposit": 2500,
+      "document_deposit": 1250,
+      "buy": 2500,
+      "url": "/products/sputnik",
+      "rent_url": "/products/sputnik?mode=rental",
+      "buy_url": "/products/sputnik?mode=purchase"
+    },
+    {
+      "id": "tarp",
+      "name": "Прокат тенту Tramp Tent 4x6 + стійки",
+      "weight": "1,6",
+      "image": "tent.svg",
+      "prices": [
+        700,
+        1000,
+        1350
+      ],
+      "deposit": 2200,
+      "document_deposit": 1100,
+      "buy": 2200,
+      "url": "/products/tramp-tent",
+      "rent_url": "/products/tramp-tent?mode=rental",
+      "buy_url": "/products/tramp-tent?mode=purchase"
+    }
+  ],
+  "comparison": [
+    [
+      "1-м намети",
+      "1",
+      "1,25 кг",
+      "400",
+      "від 500"
+    ],
+    [
+      "2-м намети",
+      "9",
+      "2,01–4 кг",
+      "150–800",
+      "від 250"
+    ],
+    [
+      "3-м намети",
+      "8",
+      "2,5–5,6 кг",
+      "170–1000",
+      "від 280"
+    ],
+    [
+      "4-м намети",
+      "5",
+      "4,9–9,4 кг",
+      "300–1100",
+      "від 600"
+    ],
+    [
+      "Прокат кемпінгових наметів",
+      "3",
+      "7,6–9,4 кг",
+      "1100",
+      "від 1100"
+    ],
+    [
+      "Тенти, шатри",
+      "5",
+      "0,7–13,4 кг",
+      "400–1100",
+      "від 400"
+    ],
+    [
+      "Прокат зимових наметів",
+      "6",
+      "3,1–5,3 кг",
+      "400–1100",
+      "від 450"
+    ]
+  ],
+  "priceRows": [
+    {
+      "group": "1-м намети",
+      "name": "Оренда намету суперлегка Tramp SPUTNIK 1+1",
+      "values": [
+        400,
+        500,
+        600,
+        700,
+        800,
+        900,
+        1000,
+        2500
+      ]
+    },
+    {
+      "group": "2-м намети",
+      "name": "Прокат двомісного намету Terra Incognita Alfa 2+1",
+      "values": [
+        150,
+        250,
+        350,
+        430,
+        510,
+        580,
+        650,
+        3100
+      ]
+    }
+  ],
+  "faqs": [
+    {
+      "question": "Скільки коштує оренда намету на вихідні?",
+      "answer": "Ціна залежить від моделі. Дивіться тариф за 2 доби у картці: отримання у п’ятницю та повернення у понеділок рахується як 2 доби."
+    },
+    {
+      "question": "Яка застава за намет (палатку)?",
+      "answer": "Сума та варіанти застави зазначені у картці моделі. Застава не входить у вартість оренди; повні умови наведені у правилах прокату."
+    },
+    {
+      "question": "Чи можна взяти намет у прокат із доставкою по Україні?",
+      "answer": "Так, передбачена доставка Новою поштою. Узгодьте строки відправлення та повернення під час бронювання."
+    },
+    {
+      "question": "Двомісний чи тримісний намет брати для двох?",
+      "answer": "Порівняйте ширину спального місця, вагу та необхідний простір для речей. Для кемпінгу важливіший простір, для пішого маршруту — також вага."
+    },
+    {
+      "question": "У якому стані повертати намет?",
+      "answer": "Поверніть спорядження цілим, чистим та сухим. Детальні умови повернення й компенсації зазначені у правилах прокату."
+    },
+    {
+      "question": "Як забронювати намет і коли це краще зробити?",
+      "answer": "Оберіть модель і дати, оформіть заявку та узгодьте отримання. Бронювання — 30% вартості прокату. На популярні дати рекомендуємо бронювати завчасно."
+    }
+  ],
+  "footerLinks": [
+    {
+      "name": "Часті питання (FAQ)",
+      "url": "/faq"
+    },
+    {
+      "name": "Правила прокату та компенсація",
+      "url": "/rental-rules"
+    },
+    {
+      "name": "Доставка і оплата",
+      "url": "/delivery"
+    },
+    {
+      "name": "Гарантія",
+      "url": "/guarantee"
+    },
+    {
+      "name": "Спорядження для туризму б/в",
+      "url": "/shop/used"
+    },
+    {
+      "name": "Про нас",
+      "url": "/about"
+    },
+    {
+      "name": "Контакти",
+      "url": "/contacts"
+    },
+    {
+      "name": "Політика конфіденційності та захисту персональних даних",
+      "url": "/privacy"
+    }
+  ],
+  "nextPageUrl": "/catalog/tents?page=2",
+  "googleReviewsUrl": null
+}

@@ -1,0 +1,1 @@
+<section class="ct-section"><h2>Питання про оренду наметів</h2>@foreach($faqs as $faq)<details class="sn-faq"><summary>{{ $faq['question'] }}<span aria-hidden="true">+</span></summary><p>{{ $faq['answer'] }}</p></details>@endforeach</section>

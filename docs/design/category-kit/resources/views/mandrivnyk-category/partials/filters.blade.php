@@ -1,0 +1,8 @@
+<details class="ct-filter" open id="filters"><summary>Фільтр <span aria-hidden="true">⌄</span></summary><form method="GET" action="{{ $links['category'] }}" data-filter-form><div class="ct-filter-grid">@foreach($filters as $filter)<fieldset><legend>{{ $filter['label'] }}</legend>
+@if($filter['key'] === 'weight')
+<div class="ct-weight"><label>від <input type="number" name="weight_min" value="{{ $selectedFilters['weight_min'] ?? '' }}" placeholder="0.7" min="0" max="100" step="0.01"></label><label>до <input type="number" name="weight_max" value="{{ $selectedFilters['weight_max'] ?? '' }}" placeholder="13.4" min="0" max="100" step="0.01"></label></div>
+@elseif($filter['key'] === 'skirt')
+@foreach($filter['options'] as $option)<label class="ct-choice"><input type="radio" name="skirt" value="{{ $option }}" @checked(($selectedFilters['skirt'] ?? 'Будь-яке') === $option)> {{ $option }}</label>@endforeach
+@else
+@foreach($filter['options'] as $option)<label class="ct-choice"><input type="checkbox" name="{{ $filter['key'] }}[]" value="{{ $option }}" @checked(in_array($option, $selectedFilters[$filter['key']] ?? [], true))> {{ $option }}</label>@endforeach
+@endif</fieldset>@endforeach</div><p class="ct-filter-error" data-filter-error role="alert"></p><div class="ct-filter-actions"><button class="sn-button" type="submit">Показати</button><a href="{{ $links['category'] }}" data-reset-filters>Скинути</a></div></form></details>
