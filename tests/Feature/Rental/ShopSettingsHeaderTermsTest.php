@@ -24,7 +24,9 @@ class ShopSettingsHeaderTermsTest extends TestCase
     use RefreshDatabase;
 
     /** @return list<string> the lines of the header's list of terms, minus the pickup one (it is not a setting) */
-    private function header(string $path = '/'): array
+    /** P-619: the home page wears the owner's SOLAR theme; this reads the storefront's own header, which
+     * every other page still has. */
+    private function header(string $path = '/cart/'): array
     {
         $response = $this->get($this->at($path))->assertOk();
         preg_match_all('~<ul class="shop-terms">.*?</ul>~s', $response->getContent(), $list);
@@ -61,8 +63,8 @@ class ShopSettingsHeaderTermsTest extends TestCase
             ->fillForm(['terms_delivery_uk' => 'Доставка Новою Поштою або кур’єром'])
             ->call('save')->assertHasNoFormErrors();
 
-        $this->assertSame(['Доставка Новою Поштою або кур’єром', 'Оплата тільки за дні прокату'], $this->header('/'));
-        $this->assertSame(['Доставка Новой Почтой', 'Оплата только за дни проката'], $this->header('/ru/'), 'the Russian line did not move');
+        $this->assertSame(['Доставка Новою Поштою або кур’єром', 'Оплата тільки за дні прокату'], $this->header('/cart/'));
+        $this->assertSame(['Доставка Новой Почтой', 'Оплата только за дни проката'], $this->header('/ru/cart/'), 'the Russian line did not move');
 
         $notes = RentalShopSettingEvent::query()->pluck('note', 'field');
         $this->assertSame(['terms_delivery_uk'], $notes->keys()->all(), 'one line of the journal, for the one line changed');
@@ -77,8 +79,8 @@ class ShopSettingsHeaderTermsTest extends TestCase
             ->fillForm(['terms_delivery_ru' => '  ', 'terms_payment_ru' => null])
             ->call('save')->assertHasNoFormErrors();
 
-        $this->assertSame([], $this->header('/ru/'), 'nothing typed in Russian, nothing said - and not the Ukrainian instead');
-        $this->assertCount(2, $this->header('/'));
+        $this->assertSame([], $this->header('/ru/cart/'), 'nothing typed in Russian, nothing said - and not the Ukrainian instead');
+        $this->assertCount(2, $this->header('/cart/'));
         $this->assertSame('Туристический прокат Mandrivnyk', RentalShopSetting::current()->nameIn('ru'), 'the name in the same row survived');
         $this->assertSame(1, DB::table('rental_shop_setting_translations')->where('locale', 'ru')->count());
 
@@ -88,7 +90,7 @@ class ShopSettingsHeaderTermsTest extends TestCase
             ->call('save')->assertHasNoFormErrors();
         $this->assertSame(0, DB::table('rental_shop_setting_translations')->where('locale', 'uk')->count());
         $this->assertNull(RentalShopSetting::current()->nameIn('uk'));
-        $this->assertSame([], $this->header('/'));
+        $this->assertSame([], $this->header('/cart/'));
     }
 
     public function test_typing_the_name_into_a_row_that_only_holds_terms_and_clearing_it_again_leaves_the_terms(): void

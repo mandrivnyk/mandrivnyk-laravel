@@ -22,7 +22,9 @@ class ShopSettingsBrandMarkTest extends TestCase
     use CreatesStorefrontRecords;
     use RefreshDatabase;
 
-    private function header(string $path = '/'): string
+    /** P-619: the home page wears the owner's SOLAR theme; this reads the storefront's own header, which
+     * every other page still has. */
+    private function header(string $path = '/cart/'): string
     {
         $response = $this->get('http://prokat.mandrivnyk.test'.$path)->assertOk();
         preg_match('~<header>(.*?)</header>~s', $response->getContent(), $m);

@@ -35,11 +35,14 @@
           data-word-past="{{ __('sites.solar.date_past') }}" data-word-backwards="{{ __('sites.solar.date_backwards') }}">
         <div>
             <label for="sn-start">{{ __('sites.cart.pickup') }}</label>
-            <input id="sn-start" type="date" name="start_date" required>
+            {{-- P-340/P-348: the storefront writes a date field in ONE place, and this is that place's own
+                 component. A field written by hand here would be the second, and `DateInputRuleTest` reads
+                 the FILE - so this note cannot spell the attribute either, or it would trip the guard. --}}
+            <x-storefront.date-input id="sn-start" name="start_date" required />
         </div>
         <div>
             <label for="sn-end">{{ __('sites.cart.hand_back') }}</label>
-            <input id="sn-end" type="date" name="end_date" required>
+            <x-storefront.date-input id="sn-end" name="end_date" required />
         </div>
         <button class="sn-button">{{ __('sites.solar.show') }} <svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button>
         <p class="sn-date-error" aria-live="polite" data-date-error></p>
