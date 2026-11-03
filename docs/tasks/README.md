@@ -669,8 +669,8 @@
 | P-613 | [Шапка упорядкована](P-613-the-header-messengers-become-icons.md) | porter | review |
 | P-614 | [Кількість нових у купівлі](P-614-new-goods-buy-a-quantity.md) | porter | review |
 | P-615 | [Розшарення: шторка і копія](P-615-share-opens-the-native-sheet-and-copy-really-copies.md) | porter | review |
-| P-616 | [Розділити кількість і суму](P-616-the-bar-splits-count-from-sum.md) | porter | todo |
-| P-617 | [Месенджери у фірмових кольорах](P-617-messengers-in-brand-colours.md) | porter | todo |
+| P-616 | [Розділити кількість і суму](P-616-the-bar-splits-count-from-sum.md) | porter | review |
+| P-617 | [Месенджери у фірмових кольорах](P-617-messengers-in-brand-colours.md) | porter | review |
 
 ## Порядок роботи
 
