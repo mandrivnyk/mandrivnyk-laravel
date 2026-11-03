@@ -662,6 +662,10 @@
 | P-606 | [Кількість без перезавантаження](P-606-the-quantity-changes-without-a-reload.md) | porter | review |
 | P-607 | [Рядок кошика читається](P-607-the-cart-line-reads-as-one-card.md) | porter | review |
 | P-608 | [Заголовок не під смугою](P-608-the-page-heading-is-not-pinned-to-the-bar.md) | porter | review |
+| P-609 | [Колещатко не зміщує крокер](P-609-the-spinner-does-not-shove-the-stepper.md) | porter | todo |
+| P-610 | [Прибрати підказку купівлі](P-610-the-buy-section-drops-its-hint.md) | porter | todo |
+| P-611 | [Іконка розшарення](P-611-the-share-button-shows-an-icon.md) | porter | todo |
+| P-612 | [Видалення без перезавантаження](P-612-removing-a-line-does-not-reload.md) | porter | todo |
 
 ## Порядок роботи
 
