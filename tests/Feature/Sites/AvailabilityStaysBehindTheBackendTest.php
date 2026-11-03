@@ -879,8 +879,11 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
     public function test_the_cart_answers_the_same_for_booked_and_free_dates_and_for_the_fleets_own_numbers_as_quantities(): void
     {
         $normal = fn (string $html) => (string) preg_replace(
-            ['~value="[A-Za-z0-9]{40}"~', '~data-line="[a-z0-9]+"~', '~name="line" value="[a-z0-9]+"~', '~name="lines\[\]" value="[a-z0-9]+"~', '~/cart/shared/[A-Za-z0-9_-]+~', '~(\d\d)\.0[578]\b~'],
-            ['value="TOKEN"', 'data-line="ID"', 'name="line" value="ID"', 'name="lines[]" value="ID"', '/cart/shared/SET', '$1.MM'],
+            // P-628: the editor in a card prints the dates as a FIELD holds them, `2031-05-12`, beside the
+            // sentence a person reads - so the month is normalised in that shape too. The claim is unchanged:
+            // the two carts differ in their dates and in NOTHING else.
+            ['~value="[A-Za-z0-9]{40}"~', '~data-line="[a-z0-9]+"~', '~name="line" value="[a-z0-9]+"~', '~name="lines\[\]" value="[a-z0-9]+"~', '~/cart/shared/[A-Za-z0-9_-]+~', '~(\d\d)\.0[578]\b~', '~(203\d)-0[578]-(\d\d)~'],
+            ['value="TOKEN"', 'data-line="ID"', 'name="line" value="ID"', 'name="lines[]" value="ID"', '/cart/shared/SET', '$1.MM', '$1-MM-$2'],
             $html,
         );
         $pages = 0;

@@ -84,6 +84,11 @@ final class CartPage
                 // stored before that card has no variant and simply shows no label.
                 'variant' => $line['variant'] ?? null,
                 'variantLabel' => RentalVariants::label($line['variant'] ?? null, $this->locale),
+                // P-628: the dates as a FIELD reads them - `Y-m-d`, not the sentence a person reads. The
+                // editor in the card needs the one, the card's own line needs the other, and working the
+                // first back out of the second is how a date gets lost in a format.
+                'fromDate' => $line['from'],
+                'toDate' => $line['to'],
                 'pickup' => ShopTime::span($line['from'], $line['from']),
                 'return' => ShopTime::span($line['to'], $line['to']),
                 'days' => $quote->billedDays,

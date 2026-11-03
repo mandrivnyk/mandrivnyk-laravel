@@ -1449,3 +1449,11 @@ html:has(body.sn) { background: #faf4ec; }
    not a floating toast that slides away while a person is still reading it. */
 .cart__undo { display: flex; align-items: center; gap: 14px; margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); font-size: 14px; }
 .cart__undo button { min-height: 40px; padding: 0 14px; border: 1px solid var(--coral); border-radius: 8px; background: transparent; color: var(--coral-hover); font: inherit; font-weight: 600; cursor: pointer; }
+
+/* P-628: the editor of the dates inside a card of the cart. A `<details>`, so it opens without a script
+   and says `aria-expanded` of its own. */
+.cart__dates { margin: 10px 0 0; font-size: 14px; }
+.cart__dates > summary { display: inline-flex; align-items: center; min-height: 40px; color: var(--teal, #216459); cursor: pointer; }
+.cart__dates form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 10px; }
+.cart__dates label { display: grid; gap: 4px; font-size: 13px; }
+.cart__dates input { min-height: 44px; padding: 8px 10px; border: 1px solid #dddddd; border-radius: 8px; font: inherit; }

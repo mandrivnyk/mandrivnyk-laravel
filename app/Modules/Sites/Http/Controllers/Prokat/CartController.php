@@ -339,6 +339,67 @@ class CartController extends StorefrontController
     }
 
     /**
+     * P-628: new dates for a line that is already in the cart.
+     *
+     * The dates are judged exactly as the calculator judges them - by {@see RentalDates}, the shop's
+     * calendar and nothing else: a period that starts in the past is moved, the weekend minimum applies,
+     * a closed day is stepped over, and `auto_correct_dates` off refuses with the reason. What this
+     * address does NOT do is ask whether the thing is free on those days: the storefront says nothing
+     * about the park, here as everywhere (ADR 0010), and adding to the cart never asked either (P-341).
+     *
+     * The numbers come back from the server - the tariff for the new period (P-508/P-340, three days are
+     * not three times one day) and the deposit (P-464). The browser is told them; it works out none.
+     */
+    public function dates(Request $request): RedirectResponse|JsonResponse
+    {
+        $store = new CartStore($request->session());
+        $id = (string) $request->input('line');
+        $line = $store->all()[$id] ?? null;
+
+        if ($line === null) {
+            return $this->answer($request, ['cart_invalid' => true]);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'from' => ['required', 'string', 'date_format:Y-m-d'],
+            'to' => ['required', 'string', 'date_format:Y-m-d', 'after_or_equal:from'],
+        ]);
+        if ($validator->fails()) {
+            return $this->answer($request, ['cart_invalid' => true]);
+        }
+
+        $product = CatalogueProduct::query()->with('tariff.tiers')->find((int) $line['product']);
+        if ($product === null) {
+            return $this->answer($request, ['cart_invalid' => true]);
+        }
+
+        try {
+            $dates = RentalDates::normalize(
+                (string) $request->input('from'),
+                (string) $request->input('to'),
+                (new TariffFactory)->make($product->tariff)->isWeekendEnabled(),
+            );
+        } catch (DateRefused $refused) {
+            // P-454: the dates break a rule and the visitor is told which, not given another period quietly.
+            return $this->answer($request, [], __('sites.calculator.'.$refused->reason));
+        }
+
+        $line['from'] = $dates['from'];
+        $line['to'] = $dates['to'];
+        $store->put($id, $line);
+
+        if (CartAnswer::asked($request)) {
+            return $this->numbers($request, $id);
+        }
+
+        if ($dates['corrected']) {
+            $request->session()->flash('cart_dates_moved', __('sites.calculator.'.$dates['reason'].'_corrected'));
+        }
+
+        return $this->back($request, false);
+    }
+
+    /**
      * P-627: «Повернути» - the row goes back exactly as it was, and the token is spent.
      *
      * A token nobody holds, or one already used, puts nothing back and says so: this address changes the
@@ -548,6 +609,12 @@ class CartController extends StorefrontController
                 'id' => (string) $line['id'],
                 'quantity' => $line['quantity'],
                 'total' => $money($line['total']),
+                // P-628: a rental line can change its DATES in the cart, so the answer carries them and the
+                // billed days with them - from the server, in the page's own words. A piece that is bought
+                // has no dates and says so with nulls, which is the same shape either half.
+                'pickup' => $line['pickup'] ?? null,
+                'return' => $line['return'] ?? null,
+                'days' => isset($line['days']) ? __('sites.cart.days', ['count' => $line['days']]) : null,
             ],
             'totals' => [
                 'rent' => $money($totals['rent']),

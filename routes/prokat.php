@@ -83,6 +83,9 @@ foreach ((array) config('sites.locales') as $locale => $prefix) {
             Route::post('cart/unbuy', [CartController::class, 'unbuy'])->middleware('prokat.cart.write')->name('cart.unbuy');
             Route::post('cart/update', [CartController::class, 'update'])->middleware('prokat.cart.write')->name('cart.update');
             Route::post('cart/remove', [CartController::class, 'remove'])->middleware('prokat.cart.write')->name('cart.remove');
+            // P-628: new dates for a line already in the cart - judged by the shop's calendar, priced by the
+            // tariff, and never asked about the park (ADR 0010).
+            Route::post('cart/dates', [CartController::class, 'dates'])->middleware('prokat.cart.write')->name('cart.dates');
             // P-627: «Повернути» after a removal - the row the session itself remembered, under its token.
             Route::post('cart/restore', [CartController::class, 'restore'])->middleware('prokat.cart.write')->name('cart.restore');
             // P-603: which lines the next order takes. It is the cart's own «Оформити заявку» - the form posts

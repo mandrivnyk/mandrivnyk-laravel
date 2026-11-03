@@ -177,6 +177,31 @@
                                     <div class="mc-days"><b>{{ __('sites.cart.days', ['count' => $line['days']]) }}</b>@if ($line['weekend'])<span class="hint">{{ __('sites.cart.weekend') }}</span>@endif</div>
                                 </div>
 
+                                {{-- P-628 (the owner's usability note of 03.11): the dates are changed HERE, in the
+                                     card, and not on another page. A `<details>` opens the editor and carries its own
+                                     `aria-expanded` - no script is needed for that, and none is needed for the change
+                                     either: the form posts, the server judges the dates by the shop's calendar
+                                     (P-387/P-454), prices the new period from the tariff (P-508 - three days are not
+                                     three times one day) and the page comes back with the new numbers. The script
+                                     only spares the page change.
+
+                                     Nothing here asks whether the thing is free on the new days: the storefront says
+                                     nothing about the park (ADR 0010), and adding to the cart never asked either. --}}
+                                <details class="cart__dates">
+                                    <summary>{{ __('sites.cart.change_dates') }}</summary>
+                                    <form method="post" action="{{ $cartUrl }}dates/" data-cart-dates>
+                                        @csrf
+                                        <input type="hidden" name="line" value="{{ $line['id'] }}">
+                                        <label>{{ __('sites.cart.pickup') }}
+                                            <x-storefront.date-input name="from" :value="$line['fromDate']" :min="\App\Modules\Sites\Support\RentalDates::earliest()" required />
+                                        </label>
+                                        <label>{{ __('sites.cart.hand_back') }}
+                                            <x-storefront.date-input name="to" :value="$line['toDate']" :min="\App\Modules\Sites\Support\RentalDates::earliest()" required />
+                                        </label>
+                                        <button type="submit" class="btn">{{ __('sites.cart.apply_dates') }}</button>
+                                    </form>
+                                </details>
+
                                 <div class="mc-price-row">
                                     <span><b class="cart__unit">{{ $money($line['unit']) }}</b><small>{{ __('sites.cart.per_item_period') }}</small></span>
                                     {{-- P-601: the stepper «− N +» is built by cart-quantity.js over THIS form. Without a
