@@ -601,6 +601,17 @@ main button[type="submit"].cart__remove:hover, main button[type="submit"].cart__
 /* «Вибрати все» is built by the script, so it is a button with no look of a button: ADR 0040's quiet
    secondary action, beside the lines it governs. */
 .cart__tick-all { display: inline-block; margin: 0 0 8px; padding: 10px 0; border: 0; background: none; color: #2f6b3a; font: inherit; font-weight: 600; cursor: pointer; }
+/* ---- P-604: the set as a link ---- */
+/* A quiet disclosure (ADR 0040), not a button of colour: sharing is a secondary thing beside ordering. */
+.cart__share { margin: 10px 0 16px; }
+.cart__share > summary { display: inline-flex; align-items: center; min-height: 44px; color: #2f6b3a; font-weight: 600; cursor: pointer; }
+.cart__share input { width: 100%; min-height: 44px; margin-top: 6px; padding: 10px 12px; border: 1px solid #d7dfd4; border-radius: 8px; font: inherit; font-size: 14px; }
+.cart__share-copy { min-height: 44px; margin-top: 6px; padding: 10px 16px; border: 1px solid #d7dfd4; border-radius: 8px; background: none; color: #2f6b3a; font: inherit; font-weight: 600; cursor: pointer; }
+.cart__shared { margin: 12px 0 18px; padding: 0; list-style: none; }
+.cart__shared li { padding: 10px 0; border-bottom: 1px solid #e3e8e1; }
+.cart__shared .hint { display: block; }
+.cart__shared-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 16px 0; }
+main button[type="submit"].cart__checkout-button { min-height: 44px; padding: 10px 22px; border: 0; border-radius: 8px; background: #2f6b3a; color: #ffffff; font: inherit; font-weight: 600; cursor: pointer; }
 .cart__checkout { margin: 12px 0 18px; }
 /* P-603: the way on is a submit now (it carries the ticks), and it keeps the one filled look it had as a
    link - ADR 0040's single filled action of the screen. */

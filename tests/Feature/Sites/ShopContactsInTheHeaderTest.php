@@ -10,6 +10,7 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Rental\Models\CatalogueTag;
 use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Rental\Models\RentalTariff;
+use App\Modules\Sites\Cart\CartSnapshot;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\Finder\Finder;
@@ -95,6 +96,10 @@ class ShopContactsInTheHeaderTest extends TestCase
             'sites.prokat.blog-post' => '/turistichniy-prokat-mandrivnyk/a-post/',
             'sites.prokat.landing' => '/prokat-na-vykhidni/',
             'sites.prokat.cart' => '/cart/',
+            // P-604: the page a shared link opens. The set names a product that cannot exist, so the page
+            // says «there is nothing here any more» - the view, drawn whole, without touching the session
+            // of the openings around it.
+            'sites.prokat.cart-shared' => '/cart/shared/'.CartSnapshot::encode(['x' => ['product' => 99999999, 'from' => '2031-03-04', 'to' => '2031-03-07', 'quantity' => 1, 'variant' => null]], []).'/',
             'sites.prokat.checkout.contacts' => '/checkout/',
             'sites.prokat.checkout.delivery' => '/checkout/delivery/',
             'sites.prokat.checkout.confirm' => '/checkout/confirm/',

@@ -228,6 +228,35 @@ class MobileCartTest extends DuskTestCase
         });
     }
 
+    /** P-604: the link that carries the set - printed by the server, with «Скопіювати» added by the script. */
+    public function test_the_cart_can_be_shared_by_a_link(): void
+    {
+        $this->priced('p601-tent', 'Прокат тримісного намету Alpine Lodge 3');
+
+        $this->browse(function (Browser $browser) {
+            $this->viewport($browser, 375, 812);
+            $this->fill($browser);
+            $browser->visit($this->origin().'/cart/')->assertPresent('[data-cart-share]');
+
+            [[$seen, $link, $copy]] = $browser->script(<<<'JS'
+                const box = document.querySelector('[data-cart-share]');
+                const field = box.querySelector('[data-cart-share-link]');
+                const copy = box.querySelector('.cart__share-copy');
+                box.open = true;
+                return [field.checkVisibility(), field.value, copy ? copy.textContent.trim() : null];
+            JS);
+
+            $this->assertTrue($seen, 'the link is not on the page');
+            $this->assertStringContainsString('/cart/shared/', (string) $link);
+            $this->assertSame('Скопіювати', $copy, 'the script did not add the copy button');
+            $browser->screenshot('p604-share-375');
+
+            // The link opens as a page of its own for a visitor who already has a cart: it asks first.
+            $browser->visit((string) $link)->assertSee('Набір, яким з вами поділились')->assertSee('Додати до мого кошика');
+            $browser->screenshot('p604-shared-375');
+        });
+    }
+
     public function test_without_the_script_the_field_and_its_button_are_what_they_always_were(): void
     {
         $this->priced('p601-tent', 'Прокат тримісного намету Alpine Lodge 3');

@@ -38,6 +38,14 @@
         <p class="cart__invalid" role="alert">{{ __('sites.calculator.'.$datesRefused) }}</p>
     @endif
 
+    @if ($sharedTaken)
+        <p class="cart__corrected" role="status">{{ __('sites.cart.shared_taken') }}</p>
+    @endif
+
+    @if ($sharedEmpty)
+        <p class="cart__invalid" role="alert">{{ __('sites.cart.shared_empty') }}</p>
+    @endif
+
     @if ($saleTaken)
         <p class="cart__sale-taken" role="alert">{{ __('sites.cart.sale_taken') }}</p>
     @endif
@@ -190,6 +198,17 @@
         <p class="hint">{{ __($saleKind === 'used' ? 'sites.cart.sale_note' : 'sites.cart.sale_note_'.$saleKind) }}</p>
     @endif
 
+    {{-- P-604: the set as a link. It is PRINTED, not made by a script: a visitor without JavaScript can
+         still read it off the page and send it. The script only adds «Скопіювати». The link carries ids,
+         dates and quantities - nothing a person could be recognised by. --}}
+    @if ($lines !== [] || $sale !== [])
+        <details class="cart__share" data-cart-share data-word-copy="{{ __('sites.cart.share_copy') }}" data-word-copied="{{ __('sites.cart.share_copied') }}">
+            <summary>{{ __('sites.cart.share') }}</summary>
+            <p class="hint">{{ __('sites.cart.share_hint') }}</p>
+            <input type="text" readonly value="{{ $shareUrl }}" aria-label="{{ __('sites.cart.share') }}" data-cart-share-link>
+        </details>
+    @endif
+
     @if ($lines !== [] || $sale !== [])
         {{-- P-342 / P-603: the way on. It was a link to the checkout and is now the SUBMIT of the ticks:
              the choice has to reach the server before the first step, or the three steps would price a cart
@@ -202,9 +221,11 @@
 
     <p><a href="{{ $homeUrl }}">{{ __('sites.cart.continue') }}</a></p>
 
-    {{-- P-603: the ticks - «вибрати все», the count in the button, and the choice kept across a reload. --}}
+    {{-- P-603: the ticks - «вибрати все», the count in the button, and the choice kept across a reload.
+         P-604: and «Скопіювати» beside the link. --}}
     @if ($lines !== [] || $sale !== [])
         <script src="/js/cart-select.js?v={{ filemtime(public_path('js/cart-select.js')) }}" defer></script>
+        <script src="/js/cart-share.js?v={{ filemtime(public_path('js/cart-share.js')) }}" defer></script>
     @endif
 
     {{-- P-601: the stepper. Deferred, and in the page rather than the frame, as gallery.js is: only the cart

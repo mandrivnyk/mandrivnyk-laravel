@@ -87,6 +87,10 @@ foreach ((array) config('sites.locales') as $locale => $prefix) {
             // here, the choice is kept and the visitor goes on to the checkout; a script posts the same thing
             // with `stay` when a tick changes, so the choice survives a reload without going anywhere.
             Route::post('cart/select', [CartController::class, 'select'])->middleware('prokat.cart.write')->name('cart.select');
+            // P-604: a cart somebody shared. The whole set is IN the address (no row, no account), and the
+            // page it opens asks what to do with it when the visitor's own cart is not empty.
+            Route::get('cart/shared/{code}', [CartController::class, 'shared'])->middleware('prokat.cart')->name('cart.shared');
+            Route::post('cart/shared', [CartController::class, 'takeShared'])->middleware('prokat.cart.write')->name('cart.shared.take');
             // P-342: the checkout - the request the manager takes in hand. The cart's session, nothing more; the POSTs carry the CSRF check too.
             Route::get('checkout', [CheckoutController::class, 'contacts'])->middleware('prokat.cart')->name('checkout');
             Route::post('checkout', [CheckoutController::class, 'saveContacts'])->middleware('prokat.cart.write')->name('checkout.contacts');

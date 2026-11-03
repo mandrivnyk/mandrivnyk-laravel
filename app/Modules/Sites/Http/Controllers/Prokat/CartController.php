@@ -11,6 +11,8 @@ use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Pricing\TariffFactory;
 use App\Modules\Sites\Cart\CartAnswer;
 use App\Modules\Sites\Cart\CartPage;
+use App\Modules\Sites\Cart\CartSnapshot;
+use App\Modules\Sites\Cart\CartSnapshotPage;
 use App\Modules\Sites\Cart\CartStore;
 use App\Modules\Sites\Cart\SaleCartPage;
 use App\Modules\Sites\Cart\SaleCartStore;
@@ -44,8 +46,10 @@ class CartController extends StorefrontController
 {
     public function show(Request $request): Response
     {
-        $page = new CartPage(new CartStore($request->session()), app()->getLocale());
-        $sale = new SaleCartPage(new SaleCartStore($request->session()), app()->getLocale());
+        $store = new CartStore($request->session());
+        $saleStore = new SaleCartStore($request->session());
+        $page = new CartPage($store, app()->getLocale());
+        $sale = new SaleCartPage($saleStore, app()->getLocale());
 
         return $this->page($request, 'sites.prokat.cart', 'cart', [
             'lines' => $page->lines(),
@@ -63,6 +67,12 @@ class CartController extends StorefrontController
             'variantNeeded' => (bool) $request->session()->get('cart_variant_needed', false),
             'datesCorrected' => $request->session()->get('cart_dates_corrected'),
             'datesRefused' => $request->session()->get('cart_dates_refused'),
+            // P-604: the whole set inside one address - what the visitor copies and sends. It is built from
+            // the STORE, not from the page: a line the page cannot show today is still part of the set, and
+            // whoever opens the link is answered by the same rules the cart answers itself.
+            'shareUrl' => $request->getSchemeAndHttpHost().StorefrontUrl::path(app()->getLocale(), 'cart/shared/'.CartSnapshot::encode($store->all(), $saleStore->all())),
+            'sharedTaken' => (bool) $request->session()->get('cart_shared_taken', false),
+            'sharedEmpty' => (bool) $request->session()->get('cart_shared_empty', false),
             'cartUrl' => StorefrontUrl::path(app()->getLocale(), 'cart'),
             'homeUrl' => StorefrontUrl::path(app()->getLocale()),
             'checkoutUrl' => StorefrontUrl::path(app()->getLocale(), 'checkout'),
@@ -249,6 +259,87 @@ class CartController extends StorefrontController
         }
 
         return $this->back($request, false);
+    }
+
+    /**
+     * P-604: a cart somebody shared. Nothing is loaded on sight - a link a person opens must not empty
+     * the cart they already have - so this page says what the link holds and asks what to do with it.
+     * An empty cart has nothing to lose and is filled at once.
+     */
+    public function shared(Request $request, string $code): RedirectResponse|Response
+    {
+        $set = CartSnapshot::decode($code);
+        $cart = new CartStore($request->session());
+        $sale = new SaleCartStore($request->session());
+
+        // What the link holds AND the shop still has. A link outlives a catalogue: a set whose every thing
+        // is gone is answered ON the page, not by a silent redirect to a cart that looks untouched - the
+        // visitor pressed a link somebody sent them, and «there is nothing here any more» answers that.
+        //
+        // Through the controller's own `page()`, like every other view: the frame wants its title, its
+        // language switch and its canonical, and a view built by hand would be missing all three.
+        $lines = (new CartSnapshotPage($set, app()->getLocale()))->lines();
+
+        if ($lines !== [] && $cart->all() === [] && $sale->all() === []) {
+            $this->load($request, $set, true);
+
+            return $this->back($request, false);
+        }
+
+        return $this->page($request, 'sites.prokat.cart-shared', 'cart/shared/'.$code, [
+            'code' => $code,
+            'lines' => $lines,
+            'cartUrl' => StorefrontUrl::path(app()->getLocale(), 'cart'),
+            'title' => __('sites.cart.shared_title'),
+            'noindex' => true,
+        ]);
+    }
+
+    /** P-604: «замінити мій набір» or «додати до нього» - the two answers the page above asks for. */
+    public function takeShared(Request $request): RedirectResponse
+    {
+        $this->load($request, CartSnapshot::decode((string) $request->input('code')), $request->input('mode') === 'replace');
+
+        return $this->back($request, false);
+    }
+
+    /**
+     * What a shared set becomes in THIS visitor's cart. A product that is gone, unpublished or no longer
+     * let out is skipped in silence - the cart already answers that way for a piece somebody else bought
+     * (P-507) and for a thing that stopped being rented (P-482), and a link is older than both by design.
+     *
+     * @param  array{rentals: list<array{product: int, from: string, to: string, quantity: int, variant: int|null}>, pieces: list<int>}  $set
+     */
+    private function load(Request $request, array $set, bool $replace): void
+    {
+        $cart = new CartStore($request->session());
+        $sale = new SaleCartStore($request->session());
+
+        if ($replace) {
+            $cart->clear();
+            $sale->clear();
+            $cart->selection()->clear();
+        }
+
+        $rentable = CatalogueProduct::query()
+            ->whereIn('id', array_column($set['rentals'], 'product'))
+            ->where('is_published', true)->where('is_rentable', true)
+            ->pluck('id')->all();
+
+        $taken = 0;
+        foreach ($set['rentals'] as $line) {
+            if (! in_array($line['product'], $rentable, true)) {
+                continue;
+            }
+            $cart->add($line['product'], $line['from'], $line['to'], $line['quantity'], $line['variant']);
+            $taken++;
+        }
+        foreach ($set['pieces'] as $id) {
+            $sale->add($id);
+            $taken++;
+        }
+
+        $request->session()->flash($taken > 0 ? 'cart_shared_taken' : 'cart_shared_empty', true);
     }
 
     private function back(Request $request, bool $invalid): RedirectResponse

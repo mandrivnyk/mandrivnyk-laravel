@@ -399,6 +399,84 @@ class CartTest extends TestCase
      * ADR 0010 in the cart's own code. The source guard of `AvailabilityStaysBehindTheBackendTest` scans the
      * whole Sites module; this one names the cart's files so that a moved file cannot slip out of both.
      */
+    /**
+     * P-604: the cart as a link. What the set has to carry is the least that rebuilds it - ids, dates,
+     * quantities - and the test says BOTH halves of that: the same set comes back, and nothing about the
+     * person who sent it ever went in.
+     */
+    public function test_a_shared_link_rebuilds_the_same_set_for_whoever_opens_it(): void
+    {
+        $this->add('cart-tent', '2031-03-04', '2031-03-07', 2);
+        $this->add('cart-bag', '2031-03-11', '2031-03-14', 1);
+
+        preg_match('~/cart/shared/([A-Za-z0-9_-]+)~', $this->cart(), $link);
+        $this->assertNotEmpty($link, 'the cart does not print a link of its own set');
+        $code = $link[1];
+
+        // The link says ids, dates and numbers - and no word of the visitor.
+        $said = (string) base64_decode(strtr($code, '-_', '+/'), true);
+        $this->assertStringContainsString('2031-03-04', $said);
+        $this->assertStringNotContainsString('@', $said);
+        $this->assertSame(0, preg_match('~[\x{0400}-\x{04FF}]~u', $said), 'a name or a word of a person travelled in the link');
+        $this->assertStringNotContainsString(session()->getId(), $said);
+
+        // Another visitor, an empty cart: the set arrives whole and without a question.
+        $this->flushSession();
+        $this->get($this->at('/cart/shared/'.$code.'/'))->assertStatus(303)->assertRedirect($this->at('/cart/'));
+
+        $html = $this->cart();
+        $this->assertSame(2, substr_count($html, 'class="cart__line"'), 'the set did not come back as two lines');
+        $this->assertStringContainsString('04.03', $html);
+        $this->assertStringContainsString('11.03', $html);
+        preg_match_all('~name="quantity"[^>]*value="(\d+)"~', $html, $quantities);
+        $this->assertSame([2, 1], array_map('intval', $quantities[1]), 'the quantities of the set did not survive the link');
+    }
+
+    /** P-604: a cart that already holds something is never emptied on sight - the page asks first. */
+    public function test_a_shared_link_asks_before_it_touches_a_cart_that_is_not_empty(): void
+    {
+        $this->add('cart-tent', '2031-03-04', '2031-03-07', 1);
+        preg_match('~/cart/shared/([A-Za-z0-9_-]+)~', $this->cart(), $link);
+
+        $this->flushSession();
+        $this->add('cart-stove', '2031-05-01', '2031-05-03', 1);
+
+        $asked = $this->get($this->at('/cart/shared/'.$link[1].'/'))->assertOk();
+        $asked->assertSee('Набір, яким з вами поділились')->assertSee('Додати до мого кошика')->assertSee('Замінити мій кошик');
+        $this->assertSame(1, count((array) session('prokat.cart')), 'the link emptied a cart it was only asked about');
+
+        // «Додати» keeps what was there; «замінити» would have left one line, and that is the other button.
+        $this->post($this->at('/cart/shared/'), ['code' => $link[1], 'mode' => 'merge'])->assertStatus(303);
+        $this->assertSame(2, count((array) session('prokat.cart')));
+
+        $this->post($this->at('/cart/shared/'), ['code' => $link[1], 'mode' => 'replace'])->assertStatus(303);
+        $this->assertSame(1, count((array) session('prokat.cart')), 'replacing left more than the shared set');
+    }
+
+    /** P-604: a link is older than the shop. What is gone from it is skipped, and nothing breaks. */
+    public function test_a_shared_link_skips_what_the_shop_no_longer_lets_out(): void
+    {
+        $this->add('cart-tent', '2031-03-04', '2031-03-07', 1);
+        $this->add('cart-bag', '2031-03-11', '2031-03-14', 1);
+        preg_match('~/cart/shared/([A-Za-z0-9_-]+)~', $this->cart(), $link);
+
+        CatalogueProduct::where('slug', 'cart-bag')->update(['is_rentable' => false]);
+
+        $this->flushSession();
+        $this->get($this->at('/cart/shared/'.$link[1].'/'))->assertStatus(303);
+        $html = $this->cart();
+
+        $this->assertSame(1, substr_count($html, 'class="cart__line"'), 'the line of a thing that is no longer let out came back');
+        $this->assertStringNotContainsString('Товар cart-bag', $html);
+
+        // And a link that holds nothing we still rent says so ON the page, instead of filling nothing and
+        // sending the visitor to a cart that looks untouched.
+        CatalogueProduct::where('slug', 'cart-tent')->update(['is_rentable' => false]);
+        $this->flushSession();
+        $this->get($this->at('/cart/shared/'.$link[1].'/'))->assertOk()->assertSee('Набір, яким з вами поділились');
+        $this->assertSame([], (array) session('prokat.cart'), 'a link of things we no longer let out put something in the cart');
+    }
+
     public function test_the_carts_own_sources_never_reach_for_the_park(): void
     {
         $files = Finder::create()->files()->in(app_path('Modules/Sites/Cart'))->name('*.php')
@@ -411,6 +489,9 @@ class CartTest extends TestCase
                 // the stepper and the ticks must no more reach for the park than the page they stand on.
                 public_path('js/cart-quantity.js'),
                 public_path('js/cart-select.js'),
+                // P-604: the link that carries a set, and the page it opens.
+                public_path('js/cart-share.js'),
+                resource_path('views/sites/prokat/cart-shared.blade.php'),
             ]);
 
         $pattern = '~(BookingConflicts|OccupancyGrid|Occupancy|FleetUnit|UnitAvailability|LostDemand|RentalBooking|CatalogueVariantStock|CatalogueVariantSupplierStock|Rental\\\\(Availability|Fleet)\b|is_available|fleet_capacity|tracks_units|blocked_dates|stock|quantity_left|InStock|OutOfStock)~i';
@@ -422,6 +503,6 @@ class CartTest extends TestCase
 
         // P-593 added CartAnswer.php to this directory, and this list is the ledger that noticed it;
         // P-603 added CartSelection.php, and it noticed that too.
-        $this->assertEqualsCanonicalizing(['CartAnswer.php', 'CartController.php', 'CartPage.php', 'CartSelection.php', 'CartStore.php', 'SaleCartPage.php', 'SaleCartStore.php', 'cart-add.js', 'cart-quantity.js', 'cart-select.js', 'cart.blade.php', 'calculator.blade.php'], $scanned);
+        $this->assertEqualsCanonicalizing(['CartAnswer.php', 'CartController.php', 'CartPage.php', 'CartSelection.php', 'CartStore.php', 'SaleCartPage.php', 'CartSnapshot.php', 'CartSnapshotPage.php', 'SaleCartStore.php', 'cart-add.js', 'cart-quantity.js', 'cart-select.js', 'cart-share.js', 'cart.blade.php', 'cart-shared.blade.php', 'calculator.blade.php'], $scanned);
     }
 }

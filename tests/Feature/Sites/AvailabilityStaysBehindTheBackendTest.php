@@ -726,6 +726,11 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
                 if ($m[1] === 'order') {
                     return '1';
                 }
+                // P-604: a shared cart's whole set rides in the address. An empty set is taken straight back to
+                // the cart with a sentence, which is a page of the storefront like any other and prints no fleet.
+                if ($m[1] === 'code') {
+                    return 'not-a-set-at-all';
+                }
                 $this->assertSame('slug', $m[1], "Route {$route->uri()} has a parameter the availability guard does not know how to fill; teach it here, do not skip it.");
 
                 // P-320: a blog post is found by the slug of the fixture's post, not of a product.
@@ -816,8 +821,8 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
     {
         $normal = fn (string $html) => (string) preg_replace(
             // P-603: a line's id also rides in the tick that selects it, so it is masked the same way.
-            ['~value="[A-Za-z0-9]{40}"~', '~data-line="[a-z0-9]+"~', '~name="line" value="[a-z0-9]+"~', '~name="lines\[\]" value="[a-z0-9]+"~', '~(\d\d)\.0[578]\b~', '~^(Date|Set-Cookie):.*$~m'],
-            ['value="TOKEN"', 'data-line="ID"', 'name="line" value="ID"', 'name="lines[]" value="ID"', '$1.MM', '$1: -'],
+            ['~value="[A-Za-z0-9]{40}"~', '~data-line="[a-z0-9]+"~', '~name="line" value="[a-z0-9]+"~', '~name="lines\[\]" value="[a-z0-9]+"~', '~/cart/shared/[A-Za-z0-9_-]+~', '~(\d\d)\.0[578]\b~', '~^(Date|Set-Cookie):.*$~m'],
+            ['value="TOKEN"', 'data-line="ID"', 'name="line" value="ID"', 'name="lines[]" value="ID"', '/cart/shared/SET', '$1.MM', '$1: -'],
             $html,
         );
         $markers = ['contacts' => 'name="phone"', 'delivery' => 'name="method"', 'confirm' => 'checkout__line', 'success' => 'checkout__result', 'error' => 'checkout__result'];
@@ -872,8 +877,8 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
     public function test_the_cart_answers_the_same_for_booked_and_free_dates_and_for_the_fleets_own_numbers_as_quantities(): void
     {
         $normal = fn (string $html) => (string) preg_replace(
-            ['~value="[A-Za-z0-9]{40}"~', '~data-line="[a-z0-9]+"~', '~name="line" value="[a-z0-9]+"~', '~name="lines\[\]" value="[a-z0-9]+"~', '~(\d\d)\.0[578]\b~'],
-            ['value="TOKEN"', 'data-line="ID"', 'name="line" value="ID"', 'name="lines[]" value="ID"', '$1.MM'],
+            ['~value="[A-Za-z0-9]{40}"~', '~data-line="[a-z0-9]+"~', '~name="line" value="[a-z0-9]+"~', '~name="lines\[\]" value="[a-z0-9]+"~', '~/cart/shared/[A-Za-z0-9_-]+~', '~(\d\d)\.0[578]\b~'],
+            ['value="TOKEN"', 'data-line="ID"', 'name="line" value="ID"', 'name="lines[]" value="ID"', '/cart/shared/SET', '$1.MM'],
             $html,
         );
         $pages = 0;
