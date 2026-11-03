@@ -666,6 +666,7 @@
 | P-610 | [Прибрати підказку купівлі](P-610-the-buy-section-drops-its-hint.md) | porter | todo |
 | P-611 | [Іконка розшарення](P-611-the-share-button-shows-an-icon.md) | porter | todo |
 | P-612 | [Видалення без перезавантаження](P-612-removing-a-line-does-not-reload.md) | porter | todo |
+| P-613 | [Шапка упорядкована](P-613-the-header-messengers-become-icons.md) | porter | todo |
 
 ## Порядок роботи
 
