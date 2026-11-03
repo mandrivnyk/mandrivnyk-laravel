@@ -34,11 +34,20 @@ class BrandMarkAndIconsTest extends TestCase
         // P-548: a shop's row now starts with the live site's mark; this test pins the markup of the VECTOR, which is what an empty setting shows.
         RentalShopSetting::fetch()->update(['brand_mark' => null]);
 
+        // P-619 (the owner's review of 03.11, finding 2): a page in the SOLAR theme carries the mark the
+        // designer drew for it - graphite mountains with a sun - and not the live site's one. Two themes,
+        // two marks, and each is asked for where it stands; both lead home and both say the same word in
+        // place of the picture, which is what a reader follows.
+        $solar = ['/', '/category/mark/'];
+
         foreach (['uk' => '', 'ru' => '/ru'] as $locale => $prefix) {
             foreach (['/', '/category/mark/', '/cart/', '/account/login/', '/no-such-page-anywhere/'] as $path) {
                 $header = $this->header($this->get($this->at($prefix.$path)));
+                $mark = in_array($path, $solar, true)
+                    ? '<img class="brand-mark" src="/images/solar/logo\.svg" width="390" height="80" alt="Mandrivnyk - Мандрівник Київ">'
+                    : '<img class="brand-mark" src="/images/logo\.svg" width="64" height="64" alt="Mandrivnyk - Мандрівник Київ">';
 
-                $this->assertMatchesRegularExpression('~<a href="'.preg_quote($prefix.'/', '~').'"><img class="brand-mark" src="/images/logo\.svg" width="64" height="64" alt="Mandrivnyk - Мандрівник Київ"></a>~', $header, "{$locale} {$path}");
+                $this->assertMatchesRegularExpression('~<a href="'.preg_quote($prefix.'/', '~').'">'.$mark.'</a>~', $header, "{$locale} {$path}");
             }
         }
     }

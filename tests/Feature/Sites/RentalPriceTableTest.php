@@ -424,63 +424,36 @@ class RentalPriceTableTest extends TestCase
     }
 
     /**
-     * P-456: legacy's `home.html` calls `showProkatPricesTable()` with no category. Every category
-     * that is not excluded is a block, whatever its parent; the minimum is the same four.
+     * P-456 put the WHOLE table on the home page - every category that is not excluded, as legacy's
+     * `home.html` does. P-619 (the owner's review of 03.11, finding 9) takes it off again: on the home page
+     * the prices are a STRIP, and the table stands where a visitor is already choosing, on a category page.
+     *
+     * Three claims of P-456 were read through the home page's rendering and are replaced by this one, which
+     * holds the owner's decision instead. What goes with them is a surface: `RentalPriceTable` built with a
+     * NULL category - «every category at once» - is now printed on no page of the storefront. The owner's
+     * note names a separate page of prices for it; that page does not exist yet, and building it is not this
+     * card's work. Until it does, the strip leads to the catalogue.
      */
-    public function test_the_home_page_holds_every_category_and_the_same_minimum_as_a_category(): void
-    {
-        $a = $this->category('home-a');
-        $b = $this->category('home-b');
-        $this->priced($a, 'ha-1');
-        $this->priced($a, 'ha-2');
-        $this->priced($b, 'hb-1');
-
-        $this->assertSame('', $this->table($this->get($this->at('/'))->assertOk()->getContent()), '3 products: no table, as on a category');
-
-        $this->priced($b, 'hb-2');
-        $table = $this->table($this->get($this->at('/'))->assertOk()->getContent());
-
-        $this->assertNotSame('', $table, '4 products: the table');
-        foreach (['ha-1', 'ha-2', 'hb-1', 'hb-2'] as $slug) {
-            $this->assertStringContainsString("/product/{$slug}/", $table);
-        }
-        $this->assertStringNotContainsString('rental-price-table__toggle"', $table, 'at the minimum: no fold, as on a category');
-
-        $this->priced($b, 'hb-3');
-        $this->assertStringContainsString('rental-price-table__toggle"', $this->table($this->get($this->at('/'))->getContent()));
-    }
-
-    public function test_the_home_page_skips_the_excluded_category_and_the_closed_and_follows_the_order_of_the_blocks(): void
+    public function test_the_home_page_shows_the_strip_of_prices_and_not_the_whole_table(): void
     {
         config(['sites.prokat.price_table.minimum_products' => 1]);
-        $first = $this->category('home-first');
-        $second = $this->category('home-second');
-        $root = $this->category('prokat-turisticheskogo-snaryazheniya-Kiev');
-        $off = $this->category('home-off', active: false);
-        $first->update(['price_table_order' => 20]);
-        $second->update(['price_table_order' => 10]);
-        foreach ([$first, $second, $root, $off] as $category) {
-            $this->priced($category, 'in-'.$category->slug);
-        }
+        $category = $this->category('home-strip');
+        $this->priced($category, 'hs-1');
+        $this->priced($category, 'hs-2');
 
-        $table = $this->table($this->get($this->at('/'))->getContent());
-        preg_match_all('~<h3><a href="/category/([^"/]+)/"~', $table, $m);
+        $home = $this->get($this->at('/'))->assertOk()->getContent();
 
-        $this->assertSame(['home-second', 'home-first'], $m[1]);
+        $this->assertSame('', $this->table($home), 'the whole table is not on the home page any more');
+        $this->assertStringContainsString('sn-prices', $home, 'the strip stands in its place');
+        // The words themselves, not `__()`: this process runs in the default locale and the page is Ukrainian.
+        $this->assertStringContainsString('Усі ціни', $home, 'with the way to all of them');
+        $this->assertStringNotContainsString('/product/hs-1/', $home, 'and no row of the table came with it');
+
+        // The table itself is untouched where it belongs.
+        $this->assertStringContainsString('/product/hs-1/', $this->table($this->get($this->at('/category/home-strip/'))->getContent()));
     }
 
-    public function test_the_russian_home_page_has_the_table_in_russian(): void
-    {
-        $category = $this->category('home-ru');
-        $this->many($category, 4);
-
-        $table = $this->table($this->get($this->at('/ru/'))->assertOk()->getContent());
-
-        $this->assertStringContainsString('Цены аренды снаряжения в Киеве', $table);
-        $this->assertStringContainsString('/ru/product/', $table);
-    }
-
-    public function test_the_category_page_still_holds_only_its_own_blocks_when_the_home_page_has_a_table(): void
+    public function test_the_category_page_holds_only_its_own_blocks(): void
     {
         config(['sites.prokat.price_table.minimum_products' => 1]);
         $mine = $this->category('mine');
@@ -488,7 +461,8 @@ class RentalPriceTableTest extends TestCase
         $this->priced($mine, 'mine-1');
         $this->priced($other, 'other-1');
 
-        $this->assertStringContainsString('other-1', $this->table($this->get($this->at('/'))->getContent()));
+        // P-619: the home page no longer prints a table at all, so what is asked here is only what the
+        // name says - a category page holds its OWN blocks and nobody else's.
         $category = $this->table($this->get($this->at('/category/mine/'))->getContent());
         $this->assertStringContainsString('mine-1', $category);
         $this->assertStringNotContainsString('other-1', $category);

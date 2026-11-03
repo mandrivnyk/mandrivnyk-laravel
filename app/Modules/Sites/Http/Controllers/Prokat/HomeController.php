@@ -4,7 +4,6 @@ namespace App\Modules\Sites\Http\Controllers\Prokat;
 
 use App\Modules\Content\Models\BlogPost;
 use App\Modules\Sites\Catalogue\HomePage;
-use App\Modules\Sites\Catalogue\RentalPriceTable;
 use App\Modules\Sites\Seo\HomeJsonLd;
 use App\Modules\Sites\Support\SolarLinks;
 use App\Modules\Sites\Support\StorefrontUrl;
@@ -30,7 +29,8 @@ use Illuminate\Support\Facades\Lang;
  *               never price times days - with our deposit (P-464) and the used price (P-507).
  *   articles    our blog (P-313). Its posts carry no picture either.
  *   faq         `home.faq.items`, the same source the structured data reads (Ukrainian only, as production).
- *   priceTable  P-456, with no category, as legacy's own `home.html`.
+ *   P-619 (owner, 03.11): the whole table is no longer built here - the home page shows a STRIP of
+ *   prices and the table stands on the category pages (P-307), where a visitor is already choosing.
  *   links       {@see SolarLinks} - our routes, and a key simply absent where we have no page.
  *
  * Reads nothing about the park's stock or bookings - ADR 0010; `AvailabilityStaysBehindTheBackendTest`
@@ -59,7 +59,6 @@ class HomeController extends StorefrontController
             'kits' => array_map(fn (array $intent) => ['name' => $intent['title'], 'url' => $intent['url']], $page->intents()),
             'products' => $this->products($collections),
             'articles' => $this->articles($locale),
-            'priceTable' => (new RentalPriceTable(null, $locale))->build(),
             'faq' => $faq === [] ? null : ['title' => (string) __('home.faq.title', [], $locale), 'items' => $faq, 'link' => $faqLink],
         ]);
     }
@@ -83,6 +82,10 @@ class HomeController extends StorefrontController
             $days = array_key_exists(2, $shown) ? 2 : (int) (array_key_first($shown) ?? 0);
 
             return [
+                // P-619 (the owner's review of 03.11, finding 8): the card needs the product's id, because
+                // «обране» and «порівняння» are drawn by the storefront's own component and it names a
+                // product by id (P-590/P-591).
+                'id' => $product['id'],
                 'name' => $product['name'],
                 'url' => $product['url'],
                 'image' => $product['image'],

@@ -4,7 +4,7 @@
      to be reused ({@see layouts/solar.blade.php} and `partials/solar/`), and switched on HERE alone until
      the owner sends the designs of the other pages.
 
-     Variables: $solarLinks (SolarLinks), $categories, $kits, $products, $articles, $faq, $priceTable,
+     Variables: $solarLinks (SolarLinks), $categories, $kits, $products, $articles, $faq,
      $jsonLd, and the frame's own ($title, $canonical, $alternates, $switch, $socialKind).
 
      Nothing on this page reads the park - ADR 0010, and `AvailabilityStaysBehindTheBackendTest` keeps it so.
@@ -34,14 +34,14 @@
     <form class="sn-dates" action="{{ $solarLinks['catalog'] }}" method="GET" data-dates
           data-word-past="{{ __('sites.solar.date_past') }}" data-word-backwards="{{ __('sites.solar.date_backwards') }}">
         <div>
-            <label for="sn-start">{{ __('sites.cart.pickup') }}</label>
+            <label for="sn-start">{{ __('sites.solar.date_from') }}</label>
             {{-- P-340/P-348: the storefront writes a date field in ONE place, and this is that place's own
                  component. A field written by hand here would be the second, and `DateInputRuleTest` reads
                  the FILE - so this note cannot spell the attribute either, or it would trip the guard. --}}
             <x-storefront.date-input id="sn-start" name="start_date" required />
         </div>
         <div>
-            <label for="sn-end">{{ __('sites.cart.hand_back') }}</label>
+            <label for="sn-end">{{ __('sites.solar.date_to') }}</label>
             <x-storefront.date-input id="sn-end" name="end_date" required />
         </div>
         <button class="sn-button">{{ __('sites.solar.show') }} <svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button>
@@ -51,8 +51,12 @@
     @if ($categories !== [])
         <section class="sn-section">
             <div class="sn-heading"><h2>{{ __('sites.solar.categories') }}</h2></div>
+            {{-- P-619 (the owner's review of 03.11, finding 6): the design draws SIX tiles, and the page was
+                 printing twelve - two ragged rows. WHICH six is not decided here: it is the «show on the home
+                 page» flag of a category in the admin, in its own sort order. The design's count is the only
+                 thing this line holds. --}}
             <div class="sn-categories">
-                @foreach ($categories as $category)
+                @foreach (array_slice($categories, 0, 6) as $category)
                     @include('sites.prokat.partials.solar.category')
                 @endforeach
             </div>
@@ -94,14 +98,18 @@
         </ol>
     </section>
 
-    {{-- P-456: our own table of every model's tariff. The kit put a LINK here to a page of prices; we have
-         the prices themselves on this page already, so the section holds them instead of sending anybody
-         away for what is under their thumb. --}}
-    @if ($priceTable !== null)
-        <section class="sn-section" id="sn-prices">
-            @include('sites.prokat.partials.price-table', ['table' => $priceTable])
-        </section>
-    @endif
+    {{-- P-456 put the WHOLE table of every model's tariff on the home page: the prices were already here, and
+         sending a visitor away for what is under his thumb seemed wrong. P-619 (the owner's review of 03.11,
+         finding 9) decides otherwise, and it is his design: on the home page the prices are a STRIP - what
+         they are, one sentence about them, and the way to all of them. The table itself is not lost; it
+         stands on the category pages, where a visitor is already choosing (P-307). --}}
+    {{-- The strip says what is true of every tariff, so it does not wait for a table to be built: it stands
+         whether or not there are enough priced models for one. --}}
+    <section class="sn-prices sn-section" id="sn-prices">
+        <h2>{{ __('sites.solar.prices') }}</h2>
+        <p>{{ __('sites.solar.prices_strip') }}</p>
+        <a class="sn-button sn-outline" href="{{ $solarLinks['catalog'] }}">{{ __('sites.solar.prices_all') }}</a>
+    </section>
 
     @if ($faq !== null)
         <section class="sn-faq-section sn-section">

@@ -25,6 +25,13 @@
         <p class="deposit sn-deposit">{{ __('sites.deposit.label') }}: <x-storefront.deposit :sum="$product['deposit']" only="sum" />@isset($solarLinks['rules']) · <a href="{{ $solarLinks['rules'] }}">{{ __('sites.solar.terms') }}</a>@endisset</p>
     @endif
     <a class="sn-button" href="{{ $product['url'] }}">{{ __('sites.solar.choose_dates') }}</a>
+    {{-- P-619 (the owner's review of 03.11, finding 8): «обране» and «порівняння» belong on the card, and
+         they are the storefront's own component (P-591/P-599) - the same button, the same API, and the state
+         comes from the SERVER so it is drawn right and does not flicker. --}}
+    <div class="card-lists sn-product-lists">
+        <x-storefront.list-toggle list="favourites" :product="$product['id']" :active="\App\Modules\Sites\Support\GuestLists::has(\App\Modules\Sites\Support\GuestLists::FAVOURITES, $product['id'])" />
+        <x-storefront.list-toggle list="compare" :product="$product['id']" :active="\App\Modules\Sites\Support\GuestLists::has(\App\Modules\Sites\Support\GuestLists::COMPARE, $product['id'])" />
+    </div>
     {{-- P-478: a thing that is SOLD and not let out has its own line, written by the storefront's one place
          for it; a used piece beside a rental keeps the design's own wording. --}}
     @if ($product['sale'] !== null)
