@@ -671,6 +671,7 @@
 | P-615 | [Розшарення: шторка і копія](P-615-share-opens-the-native-sheet-and-copy-really-copies.md) | porter | review |
 | P-616 | [Розділити кількість і суму](P-616-the-bar-splits-count-from-sum.md) | porter | review |
 | P-617 | [Месенджери у фірмових кольорах](P-617-messengers-in-brand-colours.md) | porter | review |
+| P-618 | [Кошик у новому дизайні](P-618-the-cart-wears-the-new-design.md) | porter | todo |
 
 ## Порядок роботи
 
