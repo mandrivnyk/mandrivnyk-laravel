@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Sites;
 
+use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\RentalTariff;
 use App\Modules\Sites\Cart\CartAnswer;
@@ -182,5 +183,74 @@ class CartAnswersAScriptTest extends TestCase
                 $this->assertSame($flag !== 'cart_dates_corrected', CartAnswer::isRefusal($flag), "{$flag} is on the wrong side of «it went in»");
             }
         }
+    }
+
+    /**
+     * P-612: a removal answers a script with what is LEFT, and a plain form exactly as it did before the card.
+     *
+     * Both branches again, and for the same reason as the rest of this file: the moment the form branch stops
+     * being a 303 to the cart, a visitor without JavaScript cannot take anything out, and the screen says
+     * nothing about it.
+     */
+    public function test_a_removal_answers_a_script_with_what_is_left(): void
+    {
+        $this->asAScript(self::GOOD)->assertOk();
+        $this->asAScript(['product' => 'p593-bag', 'from' => '2031-07-12', 'to' => '2031-07-15', 'quantity' => 1])->assertOk();
+
+        $lines = array_keys(session('prokat.cart', []));
+        $this->assertCount(2, $lines);
+
+        $answer = $this->asAScript(['line' => $lines[0]], '/cart/remove/')->assertOk();
+        $answer->assertJsonPath('ok', true);
+        $answer->assertJsonPath('empty', false);
+        $answer->assertJsonPath('cart.count', 1);
+        // The count of what the next order takes is the SERVER's, because the choice lives in the session.
+        $answer->assertJsonPath('takes', 1);
+        // The deposit comes back as the sentence the page prints, never as a number for a script to format.
+        $this->assertStringContainsString('deposit', (string) $answer->json('totals.deposit'));
+        $this->assertCount(1, session('prokat.cart', []));
+
+        $last = $this->asAScript(['line' => $lines[1]], '/cart/remove/')->assertOk();
+        $last->assertJsonPath('empty', true);
+        $last->assertJsonPath('takes', 0);
+        $last->assertJsonPath('cart.count', 0);
+        $this->assertSame([], session('prokat.cart', []));
+    }
+
+    public function test_a_removal_by_a_plain_form_is_the_redirect_it_always_was(): void
+    {
+        $this->asAScript(self::GOOD)->assertOk();
+        $lines = array_keys(session('prokat.cart', []));
+
+        $this->asAForm(['line' => $lines[0]], '/cart/remove/')
+            ->assertStatus(303)
+            ->assertRedirectContains('/cart');
+        $this->assertSame([], session('prokat.cart', []));
+    }
+
+    /** P-612: the purchase half answers the same way, because to a visitor the two halves are one list. */
+    public function test_unbuying_a_piece_answers_a_script_too(): void
+    {
+        // A USED piece: a new one is bought only where there is stock (P-483), and these variants are the
+        // deposit's, which carry none.
+        $piece = CatalogueProductVariant::create([
+            'catalogue_product_id' => CatalogueProduct::query()->where('slug', 'p593-bag')->firstOrFail()->id,
+            'condition' => 'used', 'price' => 3000, 'is_available' => true, 'sort' => 1,
+        ]);
+
+        // The id goes as a STRING, as a form sends it and as `buy` requires (it refuses anything that is not
+        // a string of digits); `postJson` would otherwise send a number and be answered «no such piece».
+        $this->asAScript(['variant' => (string) $piece->id], '/cart/buy/')->assertJsonPath('added', true);
+        $this->assertSame([$piece->id], array_values(session('prokat.sale', [])));
+
+        $answer = $this->asAScript(['piece' => $piece->id], '/cart/unbuy/')->assertOk();
+        $answer->assertJsonPath('ok', true);
+        $answer->assertJsonPath('empty', true);
+        $answer->assertJsonPath('takes', 0);
+        $this->assertSame([], session('prokat.sale', []));
+
+        $this->asAScript(['variant' => (string) $piece->id], '/cart/buy/')->assertJsonPath('added', true);
+        $this->asAForm(['piece' => $piece->id], '/cart/unbuy/')->assertStatus(303)->assertRedirectContains('/cart');
+        $this->assertSame([], session('prokat.sale', []));
     }
 }

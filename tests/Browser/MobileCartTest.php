@@ -446,6 +446,229 @@ class MobileCartTest extends DuskTestCase
         });
     }
 
+    /**
+     * P-609: the wheel has a slot. Its appearing and disappearing must not move the stepper, and the row is
+     * `space-between` (P-607), so anything that enters the flow on the right shoves the stepper left.
+     *
+     * The class is put on by hand rather than caught mid-request on purpose: the claim is about the SHEET,
+     * not about timing, and a rectangle read during a race would prove it only on the runs where the race
+     * went the right way. The real request is measured too, from inside the observer, so both readings have
+     * to agree.
+     */
+    public function test_the_wheel_does_not_move_the_stepper(): void
+    {
+        $this->priced('p601-tent', 'Прокат тримісного намету Alpine Lodge 3');
+
+        $this->browse(function (Browser $browser) {
+            $this->viewport($browser, 375, 812);
+            $this->fill($browser);
+            $browser->visit($this->origin().'/cart/')->assertPresent('.cart__stepper');
+
+            $m = $browser->driver->executeScript(<<<'JS'
+                const box = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return {left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top)}; };
+                const line = document.querySelector('.cart__line');
+                const quiet = box('.cart__stepper');
+                line.classList.add('cart__line--working');
+                const busy = box('.cart__stepper');
+                const wheel = box('.cart__spinner');
+                const seen = getComputedStyle(document.querySelector('.cart__spinner')).visibility;
+                line.classList.remove('cart__line--working');
+                return [{quiet: quiet, busy: busy, wheel: wheel, seen: seen, hidden: getComputedStyle(document.querySelector('.cart__spinner')).visibility}];
+            JS)[0];
+            fwrite(STDERR, "\nP-609 stepper with and without the wheel: ".json_encode($m, JSON_UNESCAPED_UNICODE).PHP_EOL);
+            $browser->screenshot('p609-cart-375-working');
+
+            $this->assertSame($m['quiet'], $m['busy'], 'the wheel moved the stepper');
+            $this->assertLessThanOrEqual($m['busy']['left'], $m['wheel']['right'], 'the wheel is not to the left of the stepper');
+            $this->assertSame('visible', $m['seen'], 'the wheel is not shown while the request is in the air');
+            $this->assertSame('hidden', $m['hidden'], 'the wheel stays on the screen after the answer');
+
+            // And the same thing during a real request: the rectangle is read from inside the observer, so
+            // it is the one that was true while the wheel was actually on the screen.
+            $browser->script(<<<'JS'
+                window.__p609 = null;
+                const line = document.querySelector('.cart__line');
+                new MutationObserver(() => {
+                    if (line.classList.contains('cart__line--working') && window.__p609 === null) {
+                        const r = document.querySelector('.cart__stepper').getBoundingClientRect();
+                        window.__p609 = {left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top)};
+                    }
+                }).observe(line, {attributes: true, attributeFilter: ['class']});
+                document.querySelectorAll('.cart__stepper-step')[1].click();
+            JS);
+            $browser->pause(2500);
+            $flight = $browser->driver->executeScript('return [window.__p609];')[0];
+            $this->assertNotNull($flight, 'the request never reported itself as in flight');
+            $this->assertSame($m['quiet'], $flight, 'during a real request the stepper stood somewhere else');
+        });
+    }
+
+    /** P-611: the share button wears a sign, drawn by this storefront's own means - a mask, as every other sign is (P-452). */
+    public function test_the_share_button_wears_a_sign(): void
+    {
+        $this->priced('p601-tent', 'Прокат тримісного намету Alpine Lodge 3');
+
+        $this->browse(function (Browser $browser) {
+            $this->viewport($browser, 375, 812);
+            $this->fill($browser);
+            $browser->visit($this->origin().'/cart/')->assertPresent('[data-cart-share]');
+
+            $m = $browser->driver->executeScript(<<<'JS'
+                const summary = document.querySelector('.cart__share > summary');
+                const sign = getComputedStyle(summary, '::before');
+                return [{
+                    content: sign.content,
+                    width: sign.width,
+                    height: sign.height,
+                    mask: (sign.maskImage || sign.webkitMaskImage || '').slice(0, 40),
+                    colour: sign.backgroundColor,
+                    words: summary.textContent.trim(),
+                    files: [...document.querySelectorAll('img, svg')].filter(n => n.closest('.cart__share')).length,
+                }];
+            JS)[0];
+            fwrite(STDERR, 'P-611 share sign: '.json_encode($m, JSON_UNESCAPED_UNICODE).PHP_EOL);
+            $browser->screenshot('p611-share-375');
+
+            $this->assertNotSame('none', $m['content'], 'the share button has no sign at all');
+            $this->assertSame('18px', $m['width'], 'the sign is not the size the card asked for');
+            $this->assertSame('18px', $m['height']);
+            $this->assertStringContainsString('data:image/svg+xml', $m['mask'], 'the sign is a file or a font, not a drawing of ours');
+            $this->assertSame('Поділитися кошиком', $m['words'], 'the words are no longer the label');
+            $this->assertSame(0, $m['files'], 'something was added to the markup: the storefront draws its signs in the sheet');
+        });
+    }
+
+    /**
+     * P-612: «Видалити» takes the line out where it stands. The same proof as P-606's - something is left in
+     * THIS document and found afterwards - because «it looked instant» says nothing about a reload.
+     */
+    public function test_a_line_is_removed_without_the_page_being_drawn_again(): void
+    {
+        $this->priced('p601-tent', 'Прокат тримісного намету Alpine Lodge 3');
+        $this->priced('p612-bag', 'Прокат спальника Pinguin Comfort');
+
+        $this->browse(function (Browser $browser) {
+            $this->viewport($browser, 375, 812);
+            $this->fill($browser);
+            $browser->visit($this->origin().'/product/p612-bag/')->assertPresent('[data-calculator]');
+            $browser->script(<<<'JS'
+                const set = (name, value) => {
+                    const el = document.querySelector(`[data-calculator] input[name="${name}"]`);
+                    el.value = value;
+                    el.dispatchEvent(new Event('input', {bubbles: true}));
+                    el.dispatchEvent(new Event('change', {bubbles: true}));
+                };
+                set('from', '2031-03-04');
+                set('to', '2031-03-07');
+            JS);
+            $browser->pause(700)->addToTheCart();
+
+            $browser->visit($this->origin().'/cart/')->assertPresent('.cart__line');
+            $before = $browser->driver->executeScript(<<<'JS'
+                return [{
+                    lines: document.querySelectorAll('.cart__line').length,
+                    total: document.querySelector('.cart__rent-total').textContent.replace(/\s+/g, ' ').trim(),
+                    takes: document.querySelector('[data-cart-takes]').textContent.trim(),
+                }];
+            JS)[0];
+            $this->assertSame(2, $before['lines']);
+            $this->assertSame('(2)', $before['takes']);
+
+            $browser->script("window.__p612 = 'the same document'; document.querySelectorAll('.cart__line .cart__remove')[0].click();");
+            $browser->pause(2500);
+
+            $m = $browser->driver->executeScript(<<<'JS'
+                return [{
+                    mark: window.__p612 || null,
+                    lines: document.querySelectorAll('.cart__line').length,
+                    names: [...document.querySelectorAll('.cart__name')].map(n => n.textContent.trim()),
+                    total: document.querySelector('.cart__rent-total').textContent.replace(/\s+/g, ' ').trim(),
+                    takes: document.querySelector('[data-cart-takes]').textContent.trim(),
+                    disabled: document.querySelector('[data-cart-checkout]').disabled,
+                    link: document.querySelector('[data-cart-link]').textContent.replace(/\s+/g, ' ').trim(),
+                }];
+            JS)[0];
+            fwrite(STDERR, 'P-612 after one removal: '.json_encode($m, JSON_UNESCAPED_UNICODE).PHP_EOL);
+            $browser->screenshot('p612-cart-375-one-gone');
+
+            $this->assertSame('the same document', $m['mark'], 'the page WAS drawn again');
+            $this->assertSame(1, $m['lines'], 'the row did not leave');
+            $this->assertNotSame($before['total'], $m['total'], 'the rent total still counts the line that went');
+            $this->assertSame('(1)', $m['takes'], 'the way on still counts the line that went');
+            $this->assertFalse($m['disabled']);
+            $this->assertStringContainsString('(1)', $m['link'], 'the header still counts the line that went');
+
+            // And the server kept it: the page is asked for afresh.
+            $browser->visit($this->origin().'/cart/');
+            $kept = $browser->driver->executeScript("return [document.querySelectorAll('.cart__line').length];")[0];
+            $this->assertSame(1, $kept, 'the line came back: the removal never reached the server');
+        });
+    }
+
+    /** P-612: the last line out means the cart is empty, and the empty state is the page's, not the script's. */
+    public function test_the_last_line_out_leaves_the_empty_cart(): void
+    {
+        $this->priced('p601-tent', 'Прокат тримісного намету Alpine Lodge 3');
+
+        $this->browse(function (Browser $browser) {
+            $this->viewport($browser, 375, 812);
+            $this->fill($browser);
+            $browser->visit($this->origin().'/cart/')->assertPresent('.cart__line');
+
+            $browser->script("document.querySelector('.cart__line .cart__remove').click();");
+            $browser->waitFor('.cart__empty', 10)->assertMissing('.cart__line');
+            $browser->screenshot('p612-cart-375-empty');
+
+            $m = $browser->driver->executeScript("return [document.querySelector('.cart__empty').textContent.trim(), document.querySelectorAll('.cart__share, [data-cart-checkout]').length];")[0];
+            $this->assertNotSame('', $m, 'the empty cart says nothing');
+        });
+    }
+
+    /** P-612 / ADR 0033: with the script blocked, «Видалити» is the form it always was. */
+    public function test_without_its_script_removal_posts_and_reloads(): void
+    {
+        $this->priced('p601-tent', 'Прокат тримісного намету Alpine Lodge 3');
+        $this->priced('p612-bag', 'Прокат спальника Pinguin Comfort');
+
+        $this->browse(function (Browser $browser) {
+            $this->viewport($browser, 375, 812);
+            $this->fill($browser);
+            $browser->visit($this->origin().'/product/p612-bag/')->assertPresent('[data-calculator]');
+            $browser->script(<<<'JS'
+                const set = (name, value) => {
+                    const el = document.querySelector(`[data-calculator] input[name="${name}"]`);
+                    el.value = value;
+                    el.dispatchEvent(new Event('input', {bubbles: true}));
+                    el.dispatchEvent(new Event('change', {bubbles: true}));
+                };
+                set('from', '2031-03-04');
+                set('to', '2031-03-07');
+            JS);
+            $browser->pause(700)->addToTheCart();
+
+            $browser->driver->executeCustomCommand('/session/:sessionId/goog/cdp/execute', 'POST', [
+                'cmd' => 'Network.enable', 'params' => (object) [],
+            ]);
+            $browser->driver->executeCustomCommand('/session/:sessionId/goog/cdp/execute', 'POST', [
+                'cmd' => 'Network.setBlockedURLs', 'params' => ['urls' => ['*cart-remove.js*']],
+            ]);
+
+            try {
+                $browser->visit($this->origin().'/cart/')->assertPresent('.cart__line');
+                $browser->script("window.__p612 = 'the same document';");
+                $browser->pressClearOfTheBar('.cart__line .cart__remove')->pause(2000);
+
+                $m = $browser->driver->executeScript("return [{mark: window.__p612 || null, lines: document.querySelectorAll('.cart__line').length}];")[0];
+                $this->assertNull($m['mark'], 'the page was NOT drawn again: the plain form no longer posts');
+                $this->assertSame(1, $m['lines'], 'the plain form no longer removes the line');
+            } finally {
+                $browser->driver->executeCustomCommand('/session/:sessionId/goog/cdp/execute', 'POST', [
+                    'cmd' => 'Network.setBlockedURLs', 'params' => ['urls' => []],
+                ]);
+            }
+        });
+    }
+
     public function test_without_the_script_the_field_and_its_button_are_what_they_always_were(): void
     {
         $this->priced('p601-tent', 'Прокат тримісного намету Alpine Lodge 3');

@@ -23,61 +23,16 @@
     'use strict';
 
     var forms = [].slice.call(document.querySelectorAll('[data-cart-quantity]'));
-    if (forms.length === 0) {
+    if (forms.length === 0 || !window.cartNumbers) {
         return;
     }
 
     var WAIT = 600;
 
-    /** The words of the page, never of this file: it only moves them. */
-    function say(text, bad) {
-        var node = document.querySelector('.cart-toast') || (function () {
-            var made = document.createElement('p');
-            made.className = 'cart-toast';
-            document.body.appendChild(made);
-
-            return made;
-        }());
-        node.setAttribute('role', bad ? 'alert' : 'status');
-        node.classList.toggle('cart-toast--bad', !!bad);
-        node.textContent = text;
-        node.classList.add('is-visible');
-        setTimeout(function () { node.classList.remove('is-visible'); }, 4000);
-    }
-
-    /** What the server just said, put where the page keeps it. */
-    function show(answer, line) {
-        if (answer.line && line) {
-            var sum = line.querySelector('.cart__rent');
-            if (sum) {
-                sum.textContent = answer.line.total;
-            }
-        }
-        var rent = document.querySelector('.cart__rent-total');
-        if (rent && answer.totals) {
-            (rent.querySelector('strong') || rent).textContent = answer.totals.rent;
-        }
-        var deposit = document.querySelector('.cart__strip .cart__strip-deposit');
-        if (deposit && answer.totals && answer.totals.deposit) {
-            deposit.outerHTML = answer.totals.deposit;
-        }
-        var sale = document.querySelector('.cart__sale-total');
-        if (sale && answer.totals && answer.totals.sale) {
-            (sale.querySelector('strong') || sale).textContent = answer.totals.sale;
-        }
-        // The two numbers of the bar and of the header come from one reading (P-549), so they are set from
-        // the same answer rather than each being worked out again.
-        if (answer.cart && window.storefrontBar) {
-            window.storefrontBar.cart(answer.cart.count, answer.cart.sum_text);
-        }
-        var link = document.querySelector('[data-cart-link]');
-        if (link && answer.cart) {
-            var summary = link.getAttribute('data-cart-summary') || '';
-            link.textContent = answer.cart.count
-                ? summary.replace('%c', answer.cart.count).replace('%s', answer.cart.sum_text)
-                : (link.getAttribute('data-cart-word') || link.textContent);
-        }
-    }
+    // P-606 / P-612: where the server's numbers go, and how a row says it is busy, is ONE piece of
+    // knowledge about this page's markup, and it lives in cart-numbers.js - two copies of it would rot
+    // in silence. This file keeps only what is the stepper's own.
+    var numbers = window.cartNumbers;
 
     forms.forEach(function (form) {
         var field = form.querySelector('input[name="quantity"]');
@@ -98,12 +53,10 @@
         out.textContent = field.value;
 
         function working(yes) {
-            line.classList.toggle('cart__line--working', yes);
+            numbers.working(line, yes);
+            // The shared step shuts every control of the row; «−» has a rule of its own on top of it, because
+            // a line is at least one thing whether a request is in the air or not.
             less.disabled = yes || (parseInt(field.value, 10) || 1) <= 1;
-            more.disabled = yes;
-            [].slice.call(line.querySelectorAll('.cart__remove, .cart__tick')).forEach(function (control) {
-                control.disabled = yes;
-            });
         }
 
         function send() {
@@ -125,14 +78,14 @@
                     throw said.answer;
                 }
                 confirmed = said.answer.line ? said.answer.line.quantity : confirmed;
-                show(said.answer, line);
+                numbers.show(said.answer, line);
             }).catch(function (answer) {
                 working(false);
                 // Back to the last number the server confirmed, and the page's own sentence if it sent one.
                 field.value = String(confirmed);
                 out.textContent = String(confirmed);
                 less.disabled = confirmed <= 1;
-                say((answer && answer.refusal && answer.refusal.text) || form.dataset.labelFailed || '', true);
+                numbers.say((answer && answer.refusal && answer.refusal.text) || form.dataset.labelFailed || '', true);
             });
         }
 
@@ -165,8 +118,10 @@
         stepper.appendChild(less);
         stepper.appendChild(out);
         stepper.appendChild(more);
-        form.appendChild(stepper);
+        // P-609: the wheel goes in FIRST, to the left of the stepper, and keeps its place whether it is seen
+        // or not - the owner asked for the left, and the stepper must not be pushed about by a request.
         form.appendChild(spinner);
+        form.appendChild(stepper);
 
         // The field keeps the value that is sent, and the button keeps working for a keyboard that reaches
         // it; both are taken off the screen, because the stepper now says the same thing in one control.

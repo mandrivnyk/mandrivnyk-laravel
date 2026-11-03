@@ -83,7 +83,8 @@ class HeaderTermsTest extends DuskTestCase
     private const MEASURE = <<<'JS'
         const box = e => { if (!e) { return null; } const r = e.getBoundingClientRect(); return {l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top + window.scrollY), b: Math.round(r.bottom + window.scrollY), h: Math.round(r.height), w: Math.round(r.width)}; };
         const header = document.querySelector('body > header');
-        const link = n => Array.from(document.querySelectorAll('body > header nav[aria-label="contacts"] a')).find(a => a.textContent.trim() === n);
+        // P-613: the three ways to write are signs; their name lives in `aria-label`, which is what is read aloud.
+        const link = n => Array.from(document.querySelectorAll('body > header nav[aria-label="contacts"] a')).find(a => (a.getAttribute('aria-label') || a.textContent).trim() === n);
         const cart = document.querySelector('body > header nav[aria-label="menu"] a[href$="/cart/"]');
         const lines = Array.from(document.querySelectorAll('body > header .shop-terms li'));
         const cell = document.querySelector('.tariff td');

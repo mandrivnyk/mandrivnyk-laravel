@@ -129,7 +129,7 @@
                         <td>
                             {{-- ADR 0040: a secondary action is quiet - a small text button, not a filled one. The
                                  only filled thing on the screen is «Оформити заявку». --}}
-                            <form method="post" action="{{ $cartUrl }}remove/">
+                            <form method="post" action="{{ $cartUrl }}remove/" data-label-failed="{{ __('sites.cart.not_removed') }}">
                                 @csrf
                                 <input type="hidden" name="line" value="{{ $line['id'] }}">
                                 <button type="submit" class="cart__remove">{{ __('sites.cart.remove') }}</button>
@@ -181,7 +181,7 @@
                         </td>
                         <td class="cart__sale-price" data-label="{{ __('sites.cart.sale_price') }}">{{ $money($piece['price']) }}</td>
                         <td>
-                            <form method="post" action="{{ $cartUrl }}unbuy/">
+                            <form method="post" action="{{ $cartUrl }}unbuy/" data-label-failed="{{ __('sites.cart.not_removed') }}">
                                 @csrf
                                 <input type="hidden" name="piece" value="{{ $piece['id'] }}">
                                 <button type="submit" class="cart__remove">{{ __('sites.cart.remove') }}</button>
@@ -195,7 +195,6 @@
             <dt>{{ __('sites.cart.sale_total') }}</dt>
             <dd class="cart__sale-total"><strong>{{ $money($saleTotal) }}</strong></dd>
         </dl>
-        <p class="hint">{{ __($saleKind === 'used' ? 'sites.cart.sale_note' : 'sites.cart.sale_note_'.$saleKind) }}</p>
     @endif
 
     {{-- P-604: the set as a link. It is PRINTED, not made by a script: a visitor without JavaScript can
@@ -224,8 +223,13 @@
     {{-- P-603: the ticks - «вибрати все», the count in the button, and the choice kept across a reload.
          P-604: and «Скопіювати» beside the link. --}}
     @if ($lines !== [] || $sale !== [])
+        {{-- P-612: cart-numbers.js stands FIRST and is `defer` like the rest, so document order is the order
+             they run in: the two scripts that change the cart on the spot both ask it where the server's
+             numbers go, and neither works without it (each checks and stands down). --}}
+        <script src="/js/cart-numbers.js?v={{ filemtime(public_path('js/cart-numbers.js')) }}" defer></script>
         <script src="/js/cart-select.js?v={{ filemtime(public_path('js/cart-select.js')) }}" defer></script>
         <script src="/js/cart-share.js?v={{ filemtime(public_path('js/cart-share.js')) }}" defer></script>
+        <script src="/js/cart-remove.js?v={{ filemtime(public_path('js/cart-remove.js')) }}" defer></script>
     @endif
 
     {{-- P-601: the stepper. Deferred, and in the page rather than the frame, as gallery.js is: only the cart

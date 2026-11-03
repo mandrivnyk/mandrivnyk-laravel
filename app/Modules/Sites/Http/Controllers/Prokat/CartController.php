@@ -178,9 +178,14 @@ class CartController extends StorefrontController
         return $this->answer($request, [], __('sites.cart.added_sale'));
     }
 
-    public function unbuy(Request $request): RedirectResponse
+    /** P-612: the same for a piece of the purchase half - one removal, one way of answering it. */
+    public function unbuy(Request $request): RedirectResponse|JsonResponse
     {
         (new SaleCartStore($request->session()))->remove((int) $request->input('piece'));
+
+        if (CartAnswer::asked($request)) {
+            return $this->numbers($request, null);
+        }
 
         return $this->back($request, false);
     }
@@ -222,9 +227,20 @@ class CartController extends StorefrontController
         return $this->back($request, false);
     }
 
-    public function remove(Request $request): RedirectResponse
+    /**
+     * P-612: a line goes, and a script is answered with what is LEFT rather than with a new page.
+     *
+     * Nothing about the removal itself changed - the store is the same store, and a plain form still gets its
+     * 303. What a script gets back is the cart's own numbers ({@see numbers}), so the row can be taken out
+     * where it stands instead of the whole page being drawn again for one line.
+     */
+    public function remove(Request $request): RedirectResponse|JsonResponse
     {
         (new CartStore($request->session()))->remove((string) $request->input('line'));
+
+        if (CartAnswer::asked($request)) {
+            return $this->numbers($request, null);
+        }
 
         return $this->back($request, false);
     }
@@ -368,21 +384,27 @@ class CartController extends StorefrontController
      * component's rendered sentence, because it is a sentence and not a number (P-464, P-492). Nothing here is
      * computed for the occasion.
      */
-    private function numbers(Request $request, string $lineId): JsonResponse
+    private function numbers(Request $request, ?string $lineId): JsonResponse
     {
         $locale = app()->getLocale();
         $page = new CartPage(new CartStore($request->session()), $locale);
         $sale = new SaleCartPage(new SaleCartStore($request->session()), $locale);
         $money = fn (int|float $value) => number_format($value, 0, '', ' ').' '.__('sites.calculator.currency');
 
+        $lines = $page->lines();
+        $pieces = $sale->lines();
         $line = null;
-        foreach ($page->lines() as $one) {
+        foreach ($lines as $one) {
             if ($one['id'] === $lineId) {
                 $line = $one;
             }
         }
         $totals = $page->totals();
         $summary = CartSummary::current();
+        // P-612: how many the next order would take, counted HERE. A script that took a row out of the page
+        // cannot work this out from what is left on screen - the choice lives in the session (P-603), and a
+        // line removed in another tab would make the two disagree.
+        $takes = count(array_filter($lines, fn ($one) => $one['ticked'])) + count(array_filter($pieces, fn ($one) => $one['ticked']));
 
         return response()->json([
             'ok' => true,
@@ -404,6 +426,13 @@ class CartController extends StorefrontController
                 'count' => $summary['count'] ?? 0,
                 'sum_text' => $summary === null ? '' : CartSummary::sumText($summary['sum']),
             ],
+            // P-612: nothing left. The script asks for the page again rather than building the empty state
+            // itself - that state is six branches of the view (the heading, the ticks, the link, the way on),
+            // and a script that rebuilt them would be a second, quieter copy of the cart page.
+            'empty' => $lines === [] && $pieces === [],
+            'rentEmpty' => $lines === [],
+            'saleEmpty' => $pieces === [],
+            'takes' => $takes,
         ]);
     }
 

@@ -65,4 +65,91 @@ class ContactsInTheHeaderTest extends DuskTestCase
             $this->assertStringStartsWith('https://wa.me/', $seen[3][0]);
         });
     }
+
+    /**
+     * P-613: the three ways to write are signs a thumb can hit, and «Вхід» stands at the right end of its row.
+     *
+     * The numbers are rectangles because the card is about numbers: 44x44 px is WCAG 2.5.5 (AAA) and Apple's
+     * HIG, Material asks 48 dp with about 8 between, and WCAG 2.2's AA floor is 24 - so what is measured here
+     * is the target of each LINK, not the size of the drawing inside it, and the gap between neighbours.
+     *
+     * The name is measured too, and from `aria-label`, because the words left the screen with this card: a sign
+     * with no accessible name is not a smaller link, it is an unreadable one.
+     */
+    public function test_at_375_px_the_ways_to_write_are_signs_a_thumb_can_hit(): void
+    {
+        $this->product('p613-tent');
+
+        $this->browse(function (Browser $browser) {
+            $this->viewport($browser, 375, 812);
+            $browser->visit('http://'.config('sites.prokat.host').':8000/product/p613-tent/')
+                ->assertPresent('> header nav[aria-label="contacts"]');
+
+            $m = $browser->driver->executeScript(<<<'JS'
+                const box = (el) => { const r = el.getBoundingClientRect(); return {left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height)}; };
+                const ways = [...document.querySelectorAll('body > header nav[aria-label="contacts"] .contact-way')].map(a => ({
+                    name: a.getAttribute('aria-label'),
+                    href: a.getAttribute('href'),
+                    words: a.textContent.trim(),
+                    sign: getComputedStyle(a, '::before').maskImage.slice(0, 24),
+                    box: box(a),
+                }));
+                // P-450/P-613: the 44 px targets reach into the 6 px gaps above and below their row, so the one
+                // thing that must be asked is whether they took anybody else's tap: what is under the middle of
+                // each neighbour has to be that neighbour.
+                const onTop = (el) => { const r = el.getBoundingClientRect(); const o = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return o === el || el.contains(o); };
+                const neighbours = [...document.querySelectorAll('body > header nav[aria-label="language"] a, body > header nav[aria-label="language"] span, body > header nav[aria-label="menu"] a, body > header .shop-terms li')]
+                    .map(el => [el.textContent.trim().slice(0, 20), onTop(el)]);
+                const phone = document.querySelector('body > header nav[aria-label="contacts"] a[href^="tel:"]');
+                const login = document.querySelector('body > header nav[aria-label="account"] a');
+                return [{
+                    ways: ways,
+                    neighbours: neighbours,
+                    phone: {words: phone.textContent.trim(), href: phone.getAttribute('href'), box: box(phone)},
+                    login: {words: login.textContent.trim(), box: box(login)},
+                    frame: box(document.querySelector('body > header')),
+                    padding: parseFloat(getComputedStyle(document.querySelector('body > header')).paddingRight),
+                    scroll: document.documentElement.scrollWidth,
+                    inner: window.innerWidth,
+                }];
+            JS)[0];
+            fwrite(STDERR, "\nP-613 header at 375 px: ".json_encode($m, JSON_UNESCAPED_UNICODE).PHP_EOL);
+            $browser->screenshot('p613-header-375');
+
+            $this->assertCount(3, $m['ways'], 'Viber, Telegram and WhatsApp');
+            $this->assertSame(['Viber', 'Telegram', 'WhatsApp'], array_column($m['ways'], 'name'), 'the three lost their accessible names');
+
+            foreach ($m['ways'] as $way) {
+                $this->assertSame('', $way['words'], "{$way['name']} is still a word on the screen");
+                $this->assertStringContainsString('url(', $way['sign'], "{$way['name']} has no sign drawn");
+                $this->assertGreaterThanOrEqual(44, $way['box']['w'], "{$way['name']} is narrower than 44 px");
+                $this->assertGreaterThanOrEqual(44, $way['box']['h'], "{$way['name']} is shorter than 44 px");
+                $this->assertLessThanOrEqual($m['inner'], $way['box']['right'], "{$way['name']} sticks out on the right");
+            }
+            $this->assertStringStartsWith('viber://', (string) $m['ways'][0]['href']);
+            $this->assertStringStartsWith('https://t.me/', (string) $m['ways'][1]['href']);
+            $this->assertStringStartsWith('https://wa.me/', (string) $m['ways'][2]['href']);
+
+            // Eight between neighbours, so the thumb does not land on the next one.
+            foreach ([[0, 1], [1, 2]] as [$a, $b]) {
+                $gap = $m['ways'][$b]['box']['left'] - $m['ways'][$a]['box']['right'];
+                $this->assertGreaterThanOrEqual(8, $gap, "{$m['ways'][$a]['name']} and {$m['ways'][$b]['name']} are {$gap} px apart");
+            }
+
+            // Nothing below or above the signs lost its tap to them.
+            foreach ($m['neighbours'] as [$words, $reachable]) {
+                $this->assertTrue($reachable, "«{$words}» is covered by something else - most likely by a 44 px target of this card");
+            }
+
+            // The phone is still a number one can read, and still dials.
+            $this->assertNotSame('', $m['phone']['words'], 'the phone became a sign too');
+            $this->assertStringStartsWith('tel:', (string) $m['phone']['href']);
+
+            // «Вхід» at the right end of its row, and level with whatever stands beside it.
+            $this->assertSame('Вхід', $m['login']['words']);
+            $right = $m['frame']['right'] - $m['padding'];
+            $this->assertLessThanOrEqual(2, abs($right - $m['login']['box']['right']), 'the way in is not at the right end of the header');
+            $this->assertLessThanOrEqual($m['inner'], $m['scroll'], 'the page slides sideways');
+        });
+    }
 }

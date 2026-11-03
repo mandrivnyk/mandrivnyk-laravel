@@ -16,10 +16,16 @@
     @php($contacts = \App\Modules\Sites\Support\ShopContacts::current())
     <nav aria-label="contacts">
         <a href="tel:{{ $contacts['e164'] }}">{{ $contacts['display'] }}</a>
-        <a href="viber://chat?number={{ $contacts['viber'] }}">Viber</a>
-        <a href="{{ $contacts['telegram'] }}" target="_blank" rel="noopener">Telegram</a>
+        {{-- P-613, owner 03.11: the three ways to write are SIGNS, not words - each a 44x44 px target with 8 px
+             between them (WCAG 2.5.5 AAA, Apple HIG 44 pt, Material 48 dp; WCAG 2.2's AA floor is 24). The sign is a
+             mask in the stylesheet, as the search, the cart and the person are (P-452, P-453), so the markup stays
+             clean and the sign takes the link's own colour. The name does NOT disappear with the word: `aria-label`
+             carries it, which is what a screen reader reads and what the tests that pinned these three now ask for.
+             The phone stays a VISIBLE number - it is the main contact, and a number one can read is not an icon. --}}
+        <a class="contact-way contact-way--viber" href="viber://chat?number={{ $contacts['viber'] }}" aria-label="Viber"></a>
+        <a class="contact-way contact-way--telegram" href="{{ $contacts['telegram'] }}" target="_blank" rel="noopener" aria-label="Telegram"></a>
         {{-- P-549: WhatsApp on the Viber number - the live site's own pair (its link goes to +380936008890, the Viber one). --}}
-        <a href="{{ $contacts['whatsapp'] }}" target="_blank" rel="noopener">WhatsApp</a>
+        <a class="contact-way contact-way--whatsapp" href="{{ $contacts['whatsapp'] }}" target="_blank" rel="noopener" aria-label="WhatsApp"></a>
     </nav>
     {{-- P-433 / ADR 0037: the way in for a guest; for a signed-in buyer the cabinet and the way out. A page has a session only where the visitor's cookie was (StartSessionWhereCookieIs), so without one this is the guest's. --}}
     @php($signedIn = request()->hasSession() ? auth('customer')->user() : null)

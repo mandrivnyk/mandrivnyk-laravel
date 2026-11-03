@@ -505,4 +505,42 @@ class CartTest extends TestCase
         // P-603 added CartSelection.php, and it noticed that too.
         $this->assertEqualsCanonicalizing(['CartAnswer.php', 'CartController.php', 'CartPage.php', 'CartSelection.php', 'CartStore.php', 'SaleCartPage.php', 'CartSnapshot.php', 'CartSnapshotPage.php', 'SaleCartStore.php', 'cart-add.js', 'cart-quantity.js', 'cart-select.js', 'cart-share.js', 'cart.blade.php', 'cart-shared.blade.php', 'calculator.blade.php'], $scanned);
     }
+
+    /**
+     * P-610: the purchase half no longer carries the hint under it.
+     *
+     * The owner asked for the paragraph to go, and it carried meaning - that a thing is bought without dates
+     * and without a deposit, and that somebody will ring about paying and collecting. That meaning leaves the
+     * screen with it; this test only holds that it is gone and that nothing is left calling for words that no
+     * longer exist. The three keys went with the paragraph, because nothing else printed them.
+     */
+    public function test_the_purchase_half_carries_no_hint_under_it(): void
+    {
+        // A USED piece: the setUp's variants are the deposit's, `new` and with no stock, and a new one is
+        // bought only where there is stock (P-483).
+        $piece = CatalogueProductVariant::create([
+            'catalogue_product_id' => CatalogueProduct::query()->where('slug', 'cart-bag')->firstOrFail()->id,
+            'condition' => 'used', 'price' => 3000, 'is_available' => true, 'sort' => 1,
+        ]);
+        $this->post($this->at('/cart/buy/'), ['variant' => (string) $piece->id])->assertStatus(303);
+        $this->assertSame([$piece->id], array_values(session('prokat.sale', [])), 'the piece never went into the cart, so this proves nothing');
+
+        foreach (['' => 'uk', '/ru' => 'ru'] as $prefix => $locale) {
+            $page = $this->get($this->at($prefix.'/cart/'))->assertOk()->getContent();
+
+            $this->assertStringNotContainsString('без дат і застави', $page, "{$locale}: the hint is still printed");
+            $this->assertStringNotContainsString('без дат и залога', $page);
+            // And the view is not asking for a key that is not there any more: an unresolved key prints itself.
+            $this->assertStringNotContainsString('sites.cart.sale_note', $page, "{$locale}: the view still calls for the words");
+            // The rest of the half stands: the heading, the price and the total.
+            $this->assertStringContainsString('cart__sale-total', $page, "{$locale}: the purchase total went with the hint");
+        }
+
+        foreach (['uk', 'ru'] as $locale) {
+            $words = require base_path("lang/{$locale}/sites.php");
+            foreach (['sale_note', 'sale_note_new', 'sale_note_mixed'] as $key) {
+                $this->assertArrayNotHasKey($key, $words['cart'], "{$locale}: {$key} is still in the language file with nothing printing it");
+            }
+        }
+    }
 }

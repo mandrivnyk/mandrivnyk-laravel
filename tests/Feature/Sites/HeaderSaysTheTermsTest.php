@@ -173,7 +173,9 @@ class HeaderSaysTheTermsTest extends TestCase
         preg_match('~<nav aria-label="contacts">(.*?)</nav>~s', $this->header('/'), $nav);
         $number = ltrim(config('sites.contacts.viber'), '+');
 
-        preg_match_all('~<a href="([^"]+)"[^>]*>(Viber|Telegram|WhatsApp)</a>~', $nav[1], $links, PREG_SET_ORDER);
+        // P-613: the three are SIGNS now, so the name is in `aria-label` and not between the tags. That is what a
+        // screen reader reads, so it is what this test reads too - and an empty link with no label would fail here.
+        preg_match_all('~<a class="contact-way[^"]*" href="([^"]+)"[^>]*aria-label="(Viber|Telegram|WhatsApp)"~', $nav[1], $links, PREG_SET_ORDER);
         $this->assertSame(['Viber', 'Telegram', 'WhatsApp'], array_column($links, 2), 'the three, in this order');
         $byName = array_column($links, 1, 2);
         $this->assertSame('viber://chat?number=+'.$number, $byName['Viber']);

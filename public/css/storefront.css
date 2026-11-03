@@ -90,7 +90,25 @@ body > header > a:first-child { color: #222222; font-size: 22px; font-weight: 70
    anyway, so that rule is gone from here and lives at the top of this file; what it took from the links inside a text is paid for by the
    weight (600), see there. The way out below is a BUTTON and declares its own line, which is all that says it behaves like a link. */
 body > header ul { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; list-style: none; }
-body > header nav[aria-label="contacts"] { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+body > header nav[aria-label="contacts"] { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+/* P-613, owner 03.11: Viber, Telegram and WhatsApp are SIGNS with a target a thumb can hit. 44x44 px is WCAG
+   2.5.5 (AAA) and Apple's HIG; Material asks 48 dp with about 8 between, and WCAG 2.2's AA floor is 24 - so 44
+   with 8 clears all three. The target is the LINK; the drawing inside it is 22 px, because a 44 px glyph beside
+   a 15 px phone number would read as a button, not as a sign. Masks, like every other sign of this storefront
+   (P-452, P-453): they take the link's colour, and the markup carries no drawing. */
+body > header nav[aria-label="contacts"] .contact-way { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -9px 0; }
+/* The negative margins are the whole of P-450's answer to this card, and they are deliberate: the TARGET is a
+   full 44x44 px (hit testing uses the border box, which is what WCAG 2.5.5 measures), while the ROW is charged
+   only the 26 px the words used to cost. Without them the header grew 18 px and the price of a 28-photo product
+   fell off the first screen - 827 against the 812 P-450 pins, measured, not feared. What the targets overrun is
+   the 6 px gaps above and below; the browser test reads the element under the middle of every neighbour (the
+   cart, the language switch) to say that no tap of theirs was taken. */
+/* The three rules under this one must repeat the whole chain: the `mask:` SHORTHAND here sets mask-image to
+   none as well, and a shorter selector loses that cascade - the signs then draw nothing at all, silently. */
+body > header nav[aria-label="contacts"] .contact-way::before { content: ""; display: block; width: 22px; height: 22px; background-color: currentColor; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+body > header nav[aria-label="contacts"] .contact-way--viber::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.8 3.4h10.4a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-5.6L7 19.6V15.4h-.2a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3z'/%3E%3Cpath d='M9.2 8c0 3.1 2.2 5.3 5.3 5.3l.6-1.4 1.9.9-.4 1.5c-3.6.4-7-3-6.6-6.6l1.5-.4.9 1.9z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.8 3.4h10.4a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-5.6L7 19.6V15.4h-.2a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3z'/%3E%3Cpath d='M9.2 8c0 3.1 2.2 5.3 5.3 5.3l.6-1.4 1.9.9-.4 1.5c-3.6.4-7-3-6.6-6.6l1.5-.4.9 1.9z'/%3E%3C/svg%3E"); }
+body > header nav[aria-label="contacts"] .contact-way--telegram::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.4 3.6 2.6 11.1l5.9 2.1 1.1 5.9 3-3.3 4.9 3.5z'/%3E%3Cpath d='M8.5 13.2 21.4 3.6'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.4 3.6 2.6 11.1l5.9 2.1 1.1 5.9 3-3.3 4.9 3.5z'/%3E%3Cpath d='M8.5 13.2 21.4 3.6'/%3E%3C/svg%3E"); }
+body > header nav[aria-label="contacts"] .contact-way--whatsapp::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.3a8.7 8.7 0 0 0-7.4 13.2L3.3 20.7l4.3-1.2A8.7 8.7 0 1 0 12 3.3z'/%3E%3Cpath d='M9.2 8.1c0 3.1 2.2 5.3 5.3 5.3l.6-1.4 1.9.9-.4 1.5c-3.6.4-7-3-6.6-6.6l1.5-.4.9 1.9z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.3a8.7 8.7 0 0 0-7.4 13.2L3.3 20.7l4.3-1.2A8.7 8.7 0 1 0 12 3.3z'/%3E%3Cpath d='M9.2 8.1c0 3.1 2.2 5.3 5.3 5.3l.6-1.4 1.9.9-.4 1.5c-3.6.4-7-3-6.6-6.6l1.5-.4.9 1.9z'/%3E%3C/svg%3E"); }
 /* P-549: the three lines of terms beside the mark, as on the live site: one under another on a wide screen, one running row on a phone, where a column of three
    would cost three lines of the first screen (P-450 keeps the price of a product on it). */
 body > header .shop-terms { display: block; margin: 0; padding: 0; list-style: none; color: #555555; font-size: 14px; line-height: 1.4; }
@@ -402,7 +420,10 @@ body > footer p { max-width: var(--content); margin: 0 auto; padding: 18px 16px;
     /* P-450 (24.10): on a phone the header is three rows, so its row gap is paid three times. 6 px still parts them visibly and
        the two it gives back are two the price of a 28-photo product needed to stay on the first screen (measured: 813 -> 811). */
     body > header { gap: 6px 12px; padding: 10px 16px; }
-    body > header nav[aria-label="contacts"] { gap: 4px 10px; }
+    body > header nav[aria-label="contacts"] { gap: 8px 10px; }
+    /* P-613: «Вхід» to the right end of the row it lands in, and level with the signs beside it. One auto margin,
+       as the cart has (P-563): it costs no width, it only takes room that is already spare. */
+    body > header nav[aria-label="account"] { align-items: center; margin-left: auto; }
     body > header nav[aria-label="language"] { margin-left: 0; }
     /* P-563 (owner 29.10): the cart is the last thing of the header (P-554), so on a phone it sits in the right end of ITS row, where the thumb is. One auto margin
        on the cart itself, not on the language switch: the switch keeps margin-left 0 above (that was for the row gaps, P-450), and the cart takes the free room of
@@ -594,9 +615,13 @@ main button[type="submit"].cart__remove:hover, main button[type="submit"].cart__
 .cart__stepper-count { min-width: 2ch; padding: 0 4px; text-align: center; font-weight: 600; }
 /* P-606: while the new quantity is in the air the line is dimmed and its own controls are shut, so nothing
    is pressed twice and nothing looks changed before the server has said so. The wheel is drawn, not an image:
-   one more file to fetch for a mark that lives two hundred milliseconds would cost more than it says. */
-.cart__spinner { display: none; width: 16px; height: 16px; margin-left: 8px; border: 2px solid #cbd5c4; border-top-color: #4a7c3f; border-radius: 50%; }
-.cart__line--working .cart__spinner { display: inline-block; animation: cart-spin 0.7s linear infinite; }
+   one more file to fetch for a mark that lives two hundred milliseconds would cost more than it says.
+
+   P-609: and it has a SLOT - it is always in the flow, to the left of the stepper, and only turns visible.
+   `display: none` made it appear INTO the row, and the row is `space-between` (P-607), so every request
+   shoved the stepper sideways and back. `visibility` costs the same 16 px whether it is seen or not. */
+.cart__spinner { display: inline-block; flex: none; align-self: center; visibility: hidden; width: 16px; height: 16px; margin-right: 8px; border: 2px solid #cbd5c4; border-top-color: #4a7c3f; border-radius: 50%; }
+.cart__line--working .cart__spinner { visibility: visible; animation: cart-spin 0.7s linear infinite; }
 .cart__line--working { opacity: 0.55; }
 @keyframes cart-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .cart__line--working .cart__spinner { animation-duration: 2.4s; } }
@@ -635,6 +660,12 @@ main button[type="submit"].cart__remove:hover, main button[type="submit"].cart__
 /* A quiet disclosure (ADR 0040), not a button of colour: sharing is a secondary thing beside ordering. */
 .cart__share { margin: 10px 0 16px; }
 .cart__share > summary { display: inline-flex; align-items: center; min-height: 44px; color: #2f6b3a; font-weight: 600; cursor: pointer; }
+/* P-611: the share sign beside the words. A MASK, as every other sign of the storefront is (P-452): hand-drawn
+   SVG that lives in this sheet, takes the link's own colour and leaves the markup clean. It is decoration -
+   «Поділитися кошиком» is the label - so it is drawn by CSS and never reaches the accessibility tree at all,
+   which is a stronger `aria-hidden` than an attribute. The card asked for an <svg> in the markup; this is the
+   same drawing in the place the storefront keeps its drawings, and the difference is named in the card. */
+.cart__share > summary::before { content: ""; flex: none; width: 18px; height: 18px; margin-right: 8px; background-color: currentColor; -webkit-mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='18' cy='5' r='3'/%3E%3Ccircle cx='6' cy='12' r='3'/%3E%3Ccircle cx='18' cy='19' r='3'/%3E%3Cpath d='M8.6 10.6 15.4 6.5'/%3E%3Cpath d='M8.6 13.4 15.4 17.5'/%3E%3C/svg%3E"); mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='18' cy='5' r='3'/%3E%3Ccircle cx='6' cy='12' r='3'/%3E%3Ccircle cx='18' cy='19' r='3'/%3E%3Cpath d='M8.6 10.6 15.4 6.5'/%3E%3Cpath d='M8.6 13.4 15.4 17.5'/%3E%3C/svg%3E"); }
 .cart__share input { width: 100%; min-height: 44px; margin-top: 6px; padding: 10px 12px; border: 1px solid #d7dfd4; border-radius: 8px; font: inherit; font-size: 14px; }
 .cart__share-copy { min-height: 44px; margin-top: 6px; padding: 10px 16px; border: 1px solid #d7dfd4; border-radius: 8px; background: none; color: #2f6b3a; font: inherit; font-weight: 600; cursor: pointer; }
 .cart__shared { margin: 12px 0 18px; padding: 0; list-style: none; }
@@ -881,6 +912,19 @@ main button[type="submit"].cart__checkout-button { min-height: 44px; padding: 10
 body > header nav[aria-label="menu"] a[href$="/cart/"]::before, body > header nav[aria-label="account"] a::before { content: ""; display: inline-block; width: 20px; height: 20px; margin-right: 6px; vertical-align: -4px; background-color: currentColor; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 body > header nav[aria-label="menu"] a[href$="/cart/"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 3.5h3l2.4 11.5h10.2l2.4-8.5H6.2'/%3E%3Ccircle cx='9.5' cy='19.5' r='1.6'/%3E%3Ccircle cx='17' cy='19.5' r='1.6'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 3.5h3l2.4 11.5h10.2l2.4-8.5H6.2'/%3E%3Ccircle cx='9.5' cy='19.5' r='1.6'/%3E%3Ccircle cx='17' cy='19.5' r='1.6'/%3E%3C/svg%3E"); }
 body > header nav[aria-label="account"] a::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7'/%3E%3C/svg%3E"); }
+/* P-613 against P-450: three 44 px targets make the contacts row 18 px taller, and the price of a 28-photo
+   product left the first screen (827 against the 812 P-450 pins). «Вхід» therefore stands IN the contacts row -
+   which is also what the card asks, «level with the icons» - and the row it used to have is given back: 32 px
+   with its gap, more than the 18 the signs cost. For it to fit beside them at 375 px the person of P-452 steps
+   aside on a PHONE only: 58 px of link against 32, and the row then ends at 329 of the 344 there are. The word
+   stays, so the link reads the same to a person and to a reader; on anything wider the sign is untouched.
+
+   It stands here, after the rule it overrides, and not up in the phone block with the rest: the two selectors
+   weigh the same, a media query adds nothing to that, and the one written later wins. Put it above and it is
+   silently ignored - which is how it was first written, and what the measurement caught. */
+@media all and (max-width: 767px) {
+    body > header nav[aria-label="account"] a::before { display: none; }
+}
 main button[type="submit"], .btn { padding: 8px 18px; border: 0; border-radius: 6px; background: #3f8237; color: #ffffff; font: inherit; font-weight: 600; cursor: pointer; }
 main button[type="submit"]:hover, main button[type="submit"]:focus, .btn:hover, .btn:focus { background: #265f2c; color: #ffffff; }
 .btn { display: inline-block; }

@@ -16,9 +16,20 @@
     'use strict';
 
     var form = document.querySelector('[data-cart-select]');
-    var ticks = [].slice.call(document.querySelectorAll('.cart__tick'));
-    if (!form || ticks.length === 0) {
+    if (!form || document.querySelectorAll('.cart__tick').length === 0) {
         return;
+    }
+
+    /*
+     * P-612: the ticks are read from the DOM every time, not kept in an array from load.
+     *
+     * «Видалити» now takes a row OUT of the page without drawing it again, and a cached array would still
+     * hold that row's checkbox - detached, invisible and still counted. The count in «Оформити заявку»
+     * would then name a line that is not in the cart, which is exactly the kind of wrong number nothing
+     * turns red over.
+     */
+    function ticked() {
+        return [].slice.call(document.querySelectorAll('.cart__tick'));
     }
 
     var WAIT = 600;
@@ -27,11 +38,12 @@
     var timer = null;
 
     function counted() {
-        return ticks.filter(function (tick) { return tick.checked; }).length;
+        return ticked().filter(function (tick) { return tick.checked; }).length;
     }
 
     function say() {
         var many = counted();
+        var every = ticked().length;
         if (takes) {
             takes.textContent = '(' + many + ')';
         }
@@ -39,14 +51,14 @@
             button.disabled = many === 0;
         }
         if (all) {
-            all.textContent = many === ticks.length ? all.dataset.none : all.dataset.all;
-            all.setAttribute('aria-pressed', many === ticks.length ? 'true' : 'false');
+            all.textContent = many === every ? all.dataset.none : all.dataset.all;
+            all.setAttribute('aria-pressed', many === every ? 'true' : 'false');
         }
     }
 
     function send() {
         var body = new FormData(form);
-        ticks.forEach(function (tick) {
+        ticked().forEach(function (tick) {
             if (tick.checked) {
                 body.append(tick.name, tick.value);
             }
@@ -69,21 +81,26 @@
     all.dataset.all = form.dataset.wordAll || 'Вибрати все';
     all.dataset.none = form.dataset.wordNone || 'Зняти все';
     all.addEventListener('click', function () {
-        var turnOn = counted() !== ticks.length;
-        ticks.forEach(function (tick) { tick.checked = turnOn; });
+        var now = ticked();
+        var turnOn = counted() !== now.length;
+        now.forEach(function (tick) { tick.checked = turnOn; });
         say();
         clearTimeout(timer);
         timer = setTimeout(send, WAIT);
     });
     form.parentNode.insertBefore(all, form.nextSibling);
 
-    ticks.forEach(function (tick) {
+    ticked().forEach(function (tick) {
         tick.addEventListener('change', function () {
             say();
             clearTimeout(timer);
             timer = setTimeout(send, WAIT);
         });
     });
+
+    // P-612: what a removal calls after it has taken a row out, so «вибрати все» and the count in the way
+    // on speak about the lines that are actually there.
+    window.cartTicks = { recount: say };
 
     say();
 }());
