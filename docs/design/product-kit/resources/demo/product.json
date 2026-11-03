@@ -1,0 +1,216 @@
+{
+  "links": {
+    "home": "/",
+    "catalog": "/catalog",
+    "kits": "/kits",
+    "sale": "/shop",
+    "repair": "/repair",
+    "rules": "/rental-rules",
+    "delivery": "/delivery",
+    "contacts": "/contacts",
+    "login": "/login",
+    "cart": "/cart",
+    "search": "/search",
+    "uk": "/uk",
+    "ru": "/ru",
+    "prices": "/prices",
+    "privacy": "/privacy",
+    "telegram": null,
+    "category": "/catalog/tents",
+    "favorites": "/favorites",
+    "compare": "/compare",
+    "recent": "/recent",
+    "faq": "/faq",
+    "guarantee": "/guarantee",
+    "used": "/shop/used",
+    "about": "/about",
+    "blog": "/blog",
+    "weekend": "/weekend"
+  },
+  "cartCount": 3,
+  "cartTotal": 21102,
+  "favoriteCount": 1,
+  "compareCount": 1,
+  "recentCount": 2,
+  "subcategories": [
+    {
+      "name": "1-м намети",
+      "url": "/catalog/tents/solo"
+    },
+    {
+      "name": "2-м намети",
+      "url": "/catalog/tents/two"
+    },
+    {
+      "name": "3-м намети",
+      "url": "/catalog/tents/three"
+    },
+    {
+      "name": "4-м намети",
+      "url": "/catalog/tents/four"
+    },
+    {
+      "name": "Прокат кемпінгових наметів",
+      "url": "/catalog/tents/camping"
+    },
+    {
+      "name": "Тенти, шатри",
+      "url": "/catalog/tents/tarps"
+    },
+    {
+      "name": "Прокат зимових наметів",
+      "url": "/catalog/tents/winter"
+    }
+  ],
+  "otherCategories": [
+    {
+      "name": "Прокат рюкзаків",
+      "url": "/catalog/backpacks"
+    },
+    {
+      "name": "Прокат спальників",
+      "url": "/catalog/sleeping-bags"
+    },
+    {
+      "name": "Прокат килимків",
+      "url": "/catalog/mats"
+    },
+    {
+      "name": "Прокат Poncho від дощу",
+      "url": "/catalog/ponchos"
+    },
+    {
+      "name": "Прокат тентів та шатрів",
+      "url": "/catalog/tarps"
+    },
+    {
+      "name": "Прокат трекінгових палиць",
+      "url": "/catalog/poles"
+    },
+    {
+      "name": "Прокат бахіл",
+      "url": "/catalog/gaiters"
+    },
+    {
+      "name": "Прокат ліхтариків",
+      "url": "/catalog/lights"
+    },
+    {
+      "name": "Прокат пальників",
+      "url": "/catalog/stoves"
+    },
+    {
+      "name": "Прокат термохолодильника, термосумок",
+      "url": "/catalog/coolers"
+    },
+    {
+      "name": "Прокат котелків, посуду",
+      "url": "/catalog/cookware"
+    },
+    {
+      "name": "Прокат сокири, пилки туристичної",
+      "url": "/catalog/tools"
+    },
+    {
+      "name": "Прокат мангалу з шампурами",
+      "url": "/catalog/grills"
+    },
+    {
+      "name": "Прокат пляжного інвентарю",
+      "url": "/catalog/beach"
+    }
+  ],
+  "footerLinks": [
+    {
+      "name": "Часті питання (FAQ)",
+      "url": "/faq"
+    },
+    {
+      "name": "Правила прокату та компенсація",
+      "url": "/rental-rules"
+    },
+    {
+      "name": "Доставка і оплата",
+      "url": "/delivery"
+    },
+    {
+      "name": "Гарантія",
+      "url": "/guarantee"
+    },
+    {
+      "name": "Спорядження для туризму б/в",
+      "url": "/shop/used"
+    },
+    {
+      "name": "Про нас",
+      "url": "/about"
+    },
+    {
+      "name": "Контакти",
+      "url": "/contacts"
+    },
+    {
+      "name": "Політика конфіденційності та захисту персональних даних",
+      "url": "/privacy"
+    }
+  ],
+  "googleReviewsUrl": null,
+  "product": {
+    "id": "alfa-2",
+    "title": "Прокат двомісного намету Terra Incognita Alfa 2+1",
+    "color": "Хакі (зелений)",
+    "description": "Класичний трисезонний намет для двох Terra Incognita Alfa 2. Має тамбур і широкий вхід, просто та швидко встановлюється, забезпечує ефективну вентиляцію.",
+    "images": [
+      {
+        "src": "vendor/mandrivnyk-product/tent.svg",
+        "alt": "Намет — демонстраційна ілюстрація"
+      }
+    ],
+    "rates": [
+      150,
+      250,
+      350,
+      430,
+      510,
+      580,
+      650,
+      750,
+      850,
+      950,
+      1050,
+      1150,
+      1250,
+      1350
+    ],
+    "extraDay": 80,
+    "deposit": 3100,
+    "documentDeposit": 1550,
+    "usedPrice": 3100,
+    "newPrice": 4371,
+    "weekend": true,
+    "specs": [
+      {
+        "name": "Модель",
+        "value": "Terra Incognita Alfa 2+1"
+      },
+      {
+        "name": "Місткість",
+        "value": "2 особи"
+      },
+      {
+        "name": "Сезонність",
+        "value": "Трисезонний"
+      },
+      {
+        "name": "Колір",
+        "value": "Хакі (зелений)"
+      }
+    ],
+    "reviews": []
+  },
+  "rentAction": "",
+  "buyAction": "",
+  "guideUrl": "/blog/hiking-with-tent",
+  "initialStart": "",
+  "initialEnd": ""
+}
