@@ -20,8 +20,9 @@ use Tests\DuskTestCase;
  * (P-549, P-563, P-613). The storefront frame still stands on every page with no solar design yet, so the
  * reading moved to `/cart/` - one of them, and one that needs no fixture. When the last page moves, so do these.
  * P-626: the cart wears the SOLAR theme from that card on, as the home, the category and the product
- * already do, so the page read here for the STOREFRONT's frame is `/account/login/` - one that still
- * wears it and needs no fixture. The frame is leaving the site page by page; when the last one goes,
+ * already do, so the page read here for the STOREFRONT's frame is `/favourites/` - one that still
+ * wears it, needs no fixture and is not rate-limited (the sign-in page is, and twenty guards knocking
+ * on it turned the browser suite red with 429s). The frame is leaving the site page by page; when the last one goes,
  * these claims go with it rather than being pointed at a fourth page.
  */
 class BrandMarkAndIconsTest extends DuskTestCase
@@ -102,7 +103,7 @@ class BrandMarkAndIconsTest extends DuskTestCase
 
             foreach ([[1280, 900, 'computer', 48], [375, 812, '375', 30]] as [$width, $height, $name, $minSide]) {
                 $this->viewport($browser, $width, $height);
-                $browser->visit(self::ORIGIN.'/account/login/');
+                $browser->visit(self::ORIGIN.'/favourites/');
                 $seen = $this->seen($browser);
                 $this->assertSame($width, $seen['viewport']);
                 $this->assertMarkAndIcons($seen, ['Вхід', 'Кошик'], $minSide, width: $width === 1280 ? 150 : 72);
@@ -111,7 +112,7 @@ class BrandMarkAndIconsTest extends DuskTestCase
 
             // The palette on the computer's width, where the bar and the title are both on the page.
             $this->viewport($browser, 1280, 900);
-            $browser->visit(self::ORIGIN.'/account/login/');
+            $browser->visit(self::ORIGIN.'/favourites/');
             $seen = $this->seen($browser);
             $this->assertSame('rgb(63, 130, 55)', $seen['bar'], 'the bar keeps production\'s #3f8237 as the fallback under its gradient (P-581)');
             $this->assertStringContainsString('rgb(245, 221, 47)', (string) $seen['title'], 'the title of the catalogue is production\'s yellow gradient #f5dd2f to #ffec64');
@@ -137,7 +138,7 @@ class BrandMarkAndIconsTest extends DuskTestCase
             $browser->visit(self::ORIGIN.'/account/login/')
                 ->type('#account-email', 'orest-brand@example.com')->type('#account-password', 'long-enough-1')
                 ->press('Увійти')->waitForText('Вітаємо, Орест!');
-            $browser->visit(self::ORIGIN.'/account/login/');
+            $browser->visit(self::ORIGIN.'/favourites/');
             $seen = $this->seen($browser);
             $this->assertMarkAndIcons($seen, ['Орест', 'Кошик'], 30, width: 72);
             $browser->screenshot('brand-mark-signed-in-375');
@@ -152,7 +153,7 @@ class BrandMarkAndIconsTest extends DuskTestCase
         $this->browse(function (Browser $browser) {
             foreach ([[1280, 900, 'computer', 72], [375, 812, '375', 32]] as [$width, $height, $name, $side]) {
                 $this->viewport($browser, $width, $height);
-                $browser->visit(self::ORIGIN.'/account/login/');
+                $browser->visit(self::ORIGIN.'/favourites/');
                 $seen = $this->seen($browser);
                 $this->assertMarkAndIcons($seen, ['Вхід', 'Кошик'], $side, '/images/logo.svg');
                 $this->assertEqualsWithDelta($side, $seen['logo']['h'], 0.5);

@@ -16,7 +16,9 @@ use Tests\TestCase;
  * Real HTTP requests, the markup of the whole <header>.
  * P-626: the cart wears the owner's SOLAR theme from this card on, as the home (P-619), the category
  * (P-620) and the product (P-623) already do. What is asked here is the STOREFRONT's frame, so the page
- * read is one that still wears it - `/account/login/`, which needs no fixture. The frame is leaving the
+ * read is one that still wears it - `/favourites/`, which needs no fixture. NOT the sign-in page:
+ * it is rate-limited (five a minute, P-? `customer-account`), and twenty guards knocking on it turned
+ * the whole browser suite red with 429s. The frame is leaving the
  * site page by page; when the last one goes, these claims go with it rather than being pointed somewhere
  * else again.
  */
@@ -62,7 +64,7 @@ class HeaderOrderTest extends TestCase
     // P-623: `/product/…` is gone from this list for the same reason the home page went in P-619 - the
     // product page wears the owner's SOLAR theme from P-623, whose header is a different object with
     // guards of its own. What is asked here is the header of P-613, on every page that still wears it.
-    private const PAGES = ['/account/login/', '/no-such-page-anywhere/'];
+    private const PAGES = ['/favourites/', '/no-such-page-anywhere/'];
 
     public function test_there_is_no_home_item_in_the_header_and_the_mark_is_the_only_way_home(): void
     {

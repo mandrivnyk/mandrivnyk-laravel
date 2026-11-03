@@ -15,7 +15,9 @@ use Tests\TestCase;
  * the canonical with no query; what is searched is our decision, written in {@see ProductSearch}.
  * P-626: the cart wears the owner's SOLAR theme from this card on, as the home (P-619), the category
  * (P-620) and the product (P-623) already do. What is asked here is the STOREFRONT's frame, so the page
- * read is one that still wears it - `/account/login/`, which needs no fixture. The frame is leaving the
+ * read is one that still wears it - `/favourites/`, which needs no fixture. NOT the sign-in page:
+ * it is rate-limited (five a minute, P-? `customer-account`), and twenty guards knocking on it turned
+ * the whole browser suite red with 429s. The frame is leaving the
  * site page by page; when the last one goes, these claims go with it rather than being pointed somewhere
  * else again.
  */
@@ -179,7 +181,7 @@ class SearchTest extends TestCase
 
     public function test_every_page_has_the_field_in_the_header_and_a_search_page_keeps_the_word_in_it(): void
     {
-        $html = $this->get($this->at('/account/login/'))->assertOk()->getContent();
+        $html = $this->get($this->at('/favourites/'))->assertOk()->getContent();
         $this->assertSame(1, preg_match('~<header>.*<nav aria-label="account">.*?</nav>\s*<form class="site-search" role="search" method="get" action="/search/">\s*<input class="site-search__field" type="search" name="query" value="" maxlength="100" autocomplete="off" placeholder="Пошук" aria-label="Пошук по сайту">\s*<button class="site-search__button" aria-label="Шукати"></button>\s*</form>\s*<nav aria-label="language">~s', $html), 'the field stands in the header, empty');
 
         $ru = $this->get($this->at('/ru/'))->assertOk()->getContent();
@@ -188,6 +190,6 @@ class SearchTest extends TestCase
 
         $kept = $this->get($this->at('/search/?query='.rawurlencode('"намет"')))->assertOk()->getContent();
         $this->assertStringContainsString('name="query" value="&quot;намет&quot;"', $kept);
-        $this->assertStringContainsString('role="search"', $this->get($this->at('/account/login/'))->getContent(), 'and on a page that is not the catalogue');
+        $this->assertStringContainsString('role="search"', $this->get($this->at('/favourites/'))->getContent(), 'and on a page that is not the catalogue');
     }
 }

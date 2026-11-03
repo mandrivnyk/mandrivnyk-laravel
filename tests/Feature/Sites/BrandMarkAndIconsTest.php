@@ -17,7 +17,9 @@ use Tests\TestCase;
  * What a real Chrome shows (the mark seen, the page not sliding at 375 px) is tests/Browser/BrandMarkAndIconsTest.
  * P-626: the cart wears the owner's SOLAR theme from this card on, as the home (P-619), the category
  * (P-620) and the product (P-623) already do. What is asked here is the STOREFRONT's frame, so the page
- * read is one that still wears it - `/account/login/`, which needs no fixture. The frame is leaving the
+ * read is one that still wears it - `/favourites/`, which needs no fixture. NOT the sign-in page:
+ * it is rate-limited (five a minute, P-? `customer-account`), and twenty guards knocking on it turned
+ * the whole browser suite red with 429s. The frame is leaving the
  * site page by page; when the last one goes, these claims go with it rather than being pointed somewhere
  * else again.
  */
@@ -46,7 +48,7 @@ class BrandMarkAndIconsTest extends TestCase
         $solar = ['/', '/category/mark/'];
 
         foreach (['uk' => '', 'ru' => '/ru'] as $locale => $prefix) {
-            foreach (['/', '/category/mark/', '/account/login/', '/no-such-page-anywhere/'] as $path) {
+            foreach (['/', '/category/mark/', '/favourites/', '/no-such-page-anywhere/'] as $path) {
                 $header = $this->header($this->get($this->at($prefix.$path)));
                 $mark = in_array($path, $solar, true)
                     ? '<img class="brand-mark" src="/images/solar/logo\.svg" width="390" height="80" alt="Mandrivnyk - Мандрівник Київ">'
@@ -90,7 +92,7 @@ class BrandMarkAndIconsTest extends TestCase
     public function test_the_cart_and_the_way_in_keep_their_words_and_the_icons_are_drawn_by_the_stylesheet_beside_them(): void
     {
         // P-619: a page that still wears the storefront's own header; the home page is the SOLAR theme now.
-        $header = $this->header($this->get($this->at('/account/login/')));
+        $header = $this->header($this->get($this->at('/favourites/')));
 
         // The words are in the link and nothing else is: the icon is a pseudo-element, so it can never stand alone.
         // P-593: the cart's link now carries the two sentences the script writes into it (data-cart-*), so what is

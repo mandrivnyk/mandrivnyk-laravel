@@ -14,8 +14,9 @@ use Tests\DuskTestCase;
  * What a PHP test cannot answer is whether the switch is THERE and reachable: a Filament form is built at runtime,
  * and a field that never rendered passes every assertion made about the model behind it.
  * P-626: the cart wears the SOLAR theme from that card on, as the home, the category and the product
- * already do, so the page read here for the STOREFRONT's frame is `/account/login/` - one that still
- * wears it and needs no fixture. The frame is leaving the site page by page; when the last one goes,
+ * already do, so the page read here for the STOREFRONT's frame is `/favourites/` - one that still
+ * wears it, needs no fixture and is not rate-limited (the sign-in page is, and twenty guards knocking
+ * on it turned the browser suite red with 429s). The frame is leaving the site page by page; when the last one goes,
  * these claims go with it rather than being pointed at a fourth page.
  */
 class InfoStripSetTest extends DuskTestCase
@@ -45,7 +46,7 @@ class InfoStripSetTest extends DuskTestCase
             $this->viewport($browser, 1400, 950);
 
             // Before: the page exists and is published, and neither place links to it.
-            $browser->visit($this->origin().'/account/login/');
+            $browser->visit($this->origin().'/favourites/');
             $seen = $browser->driver->executeScript(<<<'JS'
                 const strip = document.querySelector('.info-strip').innerHTML;
                 const footer = document.querySelector('body > footer').innerHTML;
@@ -75,7 +76,7 @@ class InfoStripSetTest extends DuskTestCase
             $browser->screenshot('p597-admin-switch');
 
             // After: the storefront has it ABOVE the header and in the footer, with no deploy between.
-            $browser->visit($this->origin().'/account/login/')->pause(300);
+            $browser->visit($this->origin().'/favourites/')->pause(300);
             $after = $browser->driver->executeScript(<<<'JS'
                 const strip = document.querySelector('.info-strip');
                 const footer = document.querySelector('body > footer');

@@ -20,8 +20,9 @@ use Tests\DuskTestCase;
  * proves it the only way a browser can: it blocks the script's own file and looks at the page that is left, which is
  * the page of the first frame.
  * P-626: the cart wears the SOLAR theme from that card on, as the home, the category and the product
- * already do, so the page read here for the STOREFRONT's frame is `/account/login/` - one that still
- * wears it and needs no fixture. The frame is leaving the site page by page; when the last one goes,
+ * already do, so the page read here for the STOREFRONT's frame is `/favourites/` - one that still
+ * wears it, needs no fixture and is not rate-limited (the sign-in page is, and twenty guards knocking
+ * on it turned the browser suite red with 429s). The frame is leaving the site page by page; when the last one goes,
  * these claims go with it rather than being pointed at a fourth page.
  */
 class MobileCatalogueTest extends DuskTestCase
@@ -101,7 +102,7 @@ class MobileCatalogueTest extends DuskTestCase
     {
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 375, 700);
-            $browser->visit($this->origin().'/account/login/')->pause(400)->scrollIntoView('.side__catalogue');
+            $browser->visit($this->origin().'/favourites/')->pause(400)->scrollIntoView('.side__catalogue');
 
             $folded = $browser->driver->executeScript(self::READ)[0];
 
@@ -150,7 +151,7 @@ class MobileCatalogueTest extends DuskTestCase
     {
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 375, 700);
-            $browser->visit($this->origin().'/account/login/')->pause(400)
+            $browser->visit($this->origin().'/favourites/')->pause(400)
                 ->scrollIntoView('.side__catalogue')->click('.side__fold')->pause(300);
 
             $first = '#side-catalogue-sections > li:nth-child(1) > details > summary.side__toggle';
@@ -183,7 +184,7 @@ class MobileCatalogueTest extends DuskTestCase
         $this->browse(function (Browser $browser) {
             // The wide screen first: nothing of P-451 or P-582 may move there.
             $this->viewport($browser, 1280, 900);
-            $browser->visit($this->origin().'/account/login/')->pause(400);
+            $browser->visit($this->origin().'/favourites/')->pause(400);
             $wide = $browser->driver->executeScript(self::READ)[0];
             // P-620: «the branch the visitor stands in» can only be seen on a CATEGORY page, and those wear
             // the owner's SOLAR theme now, whose side catalogue is `.ct-catalog` and has none of the things
@@ -202,7 +203,7 @@ class MobileCatalogueTest extends DuskTestCase
 
             // The same page on a phone: behind the button, and folded under it.
             $this->viewport($browser, 375, 700);
-            $browser->visit($this->origin().'/account/login/')->pause(400)
+            $browser->visit($this->origin().'/favourites/')->pause(400)
                 ->scrollIntoView('.side__catalogue');
             $arrived = $browser->driver->executeScript(self::READ)[0];
             $this->assertSame(0, $arrived['listsOnScreen'], 'no list is dumped under the content');
@@ -223,7 +224,7 @@ class MobileCatalogueTest extends DuskTestCase
     {
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 375, 700);
-            $browser->visit($this->origin().'/account/login/')->pause(400)->scrollIntoView('.side__catalogue');
+            $browser->visit($this->origin().'/favourites/')->pause(400)->scrollIntoView('.side__catalogue');
 
             [$before] = $browser->script('document.querySelector(".side__fold").focus(); return [document.activeElement === document.querySelector(".side__fold"), getComputedStyle(document.querySelector(".side__fold")).outlineColor];');
             $this->assertTrue($before[0], 'the button cannot be focused');
@@ -264,7 +265,7 @@ class MobileCatalogueTest extends DuskTestCase
 
             try {
                 $this->viewport($browser, 375, 700);
-                $browser->visit($this->origin().'/account/login/')->pause(400)->scrollIntoView('.side__catalogue');
+                $browser->visit($this->origin().'/favourites/')->pause(400)->scrollIntoView('.side__catalogue');
                 $phone = $browser->driver->executeScript(self::READ)[0];
 
                 $this->assertSame(0, $phone['listsOnScreen'], 'with no script the sections are on the screen - that is the flash, drawn and then taken away');
@@ -275,7 +276,7 @@ class MobileCatalogueTest extends DuskTestCase
                 // The same page on a wide screen, where there is nothing to fold: the column stands from the first
                 // frame too, and the button is not in it. Hiding BOTH ways is the sheet's, so neither can blink.
                 $this->viewport($browser, 1280, 900);
-                $browser->visit($this->origin().'/account/login/')->pause(400);
+                $browser->visit($this->origin().'/favourites/')->pause(400);
                 $wide = $browser->driver->executeScript(self::READ)[0];
 
                 $this->assertSame(2, $wide['listsOnScreen'], 'the wide column is not drawn until the script says so');

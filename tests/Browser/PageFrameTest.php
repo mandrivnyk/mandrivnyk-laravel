@@ -19,8 +19,9 @@ use Tests\DuskTestCase;
  * frame casts a shadow» is geometry plus a real image load, and «below 1280 the pattern goes» is a media
  * query the sheet states and only the browser applies.
  * P-626: the cart wears the SOLAR theme from that card on, as the home, the category and the product
- * already do, so the page read here for the STOREFRONT's frame is `/account/login/` - one that still
- * wears it and needs no fixture. The frame is leaving the site page by page; when the last one goes,
+ * already do, so the page read here for the STOREFRONT's frame is `/favourites/` - one that still
+ * wears it, needs no fixture and is not rate-limited (the sign-in page is, and twenty guards knocking
+ * on it turned the browser suite red with 429s). The frame is leaving the site page by page; when the last one goes,
  * these claims go with it rather than being pointed at a fourth page.
  */
 class PageFrameTest extends DuskTestCase
@@ -60,7 +61,7 @@ class PageFrameTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 1600, 900);
-            $browser->visit($this->origin().'/account/login/');
+            $browser->visit($this->origin().'/favourites/');
             $seen = $browser->driver->executeScript(self::READ)[0];
 
             $this->assertSame(1600, $seen['viewport'], 'the window really is wider than the frame, so the rest means what it says');
@@ -99,7 +100,7 @@ class PageFrameTest extends DuskTestCase
             // 1280 is production's own threshold: at the width where the gutters would be zero, the pattern is dropped.
             foreach ([1280, 1024, 375] as $width) {
                 $this->viewport($browser, $width, 900);
-                $browser->visit($this->origin().'/account/login/');
+                $browser->visit($this->origin().'/favourites/');
                 $seen = $browser->driver->executeScript(self::READ)[0];
 
                 $this->assertSame('none', $seen['texture'], "the pattern is gone at {$width} px, as production drops it (site.css:529-535)");

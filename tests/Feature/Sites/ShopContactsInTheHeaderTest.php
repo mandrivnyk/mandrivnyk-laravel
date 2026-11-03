@@ -24,7 +24,9 @@ use Tests\TestCase;
  * disk, so a view added later has no answer in this test until someone says how to open it - it cannot slip by.
  * P-626: the cart wears the owner's SOLAR theme from this card on, as the home (P-619), the category
  * (P-620) and the product (P-623) already do. What is asked here is the STOREFRONT's frame, so the page
- * read is one that still wears it - `/account/login/`, which needs no fixture. The frame is leaving the
+ * read is one that still wears it - `/favourites/`, which needs no fixture. NOT the sign-in page:
+ * it is rate-limited (five a minute, P-? `customer-account`), and twenty guards knocking on it turned
+ * the whole browser suite red with 429s. The frame is leaving the
  * site page by page; when the last one goes, these claims go with it rather than being pointed somewhere
  * else again.
  */
@@ -190,11 +192,11 @@ class ShopContactsInTheHeaderTest extends TestCase
     {
         RentalShopSetting::fetch()->update(['phone' => 'тел. 050 111 22 33']);
         // P-619: a page that still wears the storefront's own header; the home page is the SOLAR theme now.
-        $first = $this->contactsOf($this->get($this->at('/account/login/')));
+        $first = $this->contactsOf($this->get($this->at('/favourites/')));
         $this->assertStringContainsString('<a href="tel:+380501112233">050-111-22-33</a>', $first);
 
         RentalShopSetting::fetch()->update(['phone' => '067 444 55 66']);
-        $second = $this->contactsOf($this->get($this->at('/ru/account/login/')));
+        $second = $this->contactsOf($this->get($this->at('/ru/favourites/')));
         $this->assertStringContainsString('<a href="tel:+380674445566">067-444-55-66</a>', $second);
         $this->assertStringNotContainsString('380501112233', $second);
     }

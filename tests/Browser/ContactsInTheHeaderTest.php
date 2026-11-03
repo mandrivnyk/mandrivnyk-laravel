@@ -13,8 +13,9 @@ use Tests\DuskTestCase;
  * sliding sideways. The Feature test holds that the links are in the markup of every view; only a real Chrome
  * can say they are seen.
  * P-626: the cart wears the SOLAR theme from that card on, as the home, the category and the product
- * already do, so the page read here for the STOREFRONT's frame is `/account/login/` - one that still
- * wears it and needs no fixture. The frame is leaving the site page by page; when the last one goes,
+ * already do, so the page read here for the STOREFRONT's frame is `/favourites/` - one that still
+ * wears it, needs no fixture and is not rate-limited (the sign-in page is, and twenty guards knocking
+ * on it turned the browser suite red with 429s). The frame is leaving the site page by page; when the last one goes,
  * these claims go with it rather than being pointed at a fourth page.
  */
 class ContactsInTheHeaderTest extends DuskTestCase

@@ -28,7 +28,7 @@ class ShopSettingsHeaderTermsTest extends TestCase
      * every other page still has. */
     // P-626: the cart wears the SOLAR theme now, as the home, the category and the product already do. What
     // is read here is the STOREFRONT's header, so the page is one that still wears it.
-    private function header(string $path = '/account/login/'): array
+    private function header(string $path = '/favourites/'): array
     {
         $response = $this->get($this->at($path))->assertOk();
         preg_match_all('~<ul class="shop-terms">.*?</ul>~s', $response->getContent(), $list);
@@ -65,8 +65,8 @@ class ShopSettingsHeaderTermsTest extends TestCase
             ->fillForm(['terms_delivery_uk' => 'Доставка Новою Поштою або кур’єром'])
             ->call('save')->assertHasNoFormErrors();
 
-        $this->assertSame(['Доставка Новою Поштою або кур’єром', 'Оплата тільки за дні прокату'], $this->header('/account/login/'));
-        $this->assertSame(['Доставка Новой Почтой', 'Оплата только за дни проката'], $this->header('/ru/account/login/'), 'the Russian line did not move');
+        $this->assertSame(['Доставка Новою Поштою або кур’єром', 'Оплата тільки за дні прокату'], $this->header('/favourites/'));
+        $this->assertSame(['Доставка Новой Почтой', 'Оплата только за дни проката'], $this->header('/ru/favourites/'), 'the Russian line did not move');
 
         $notes = RentalShopSettingEvent::query()->pluck('note', 'field');
         $this->assertSame(['terms_delivery_uk'], $notes->keys()->all(), 'one line of the journal, for the one line changed');
@@ -81,8 +81,8 @@ class ShopSettingsHeaderTermsTest extends TestCase
             ->fillForm(['terms_delivery_ru' => '  ', 'terms_payment_ru' => null])
             ->call('save')->assertHasNoFormErrors();
 
-        $this->assertSame([], $this->header('/ru/account/login/'), 'nothing typed in Russian, nothing said - and not the Ukrainian instead');
-        $this->assertCount(2, $this->header('/account/login/'));
+        $this->assertSame([], $this->header('/ru/favourites/'), 'nothing typed in Russian, nothing said - and not the Ukrainian instead');
+        $this->assertCount(2, $this->header('/favourites/'));
         $this->assertSame('Туристический прокат Mandrivnyk', RentalShopSetting::current()->nameIn('ru'), 'the name in the same row survived');
         $this->assertSame(1, DB::table('rental_shop_setting_translations')->where('locale', 'ru')->count());
 
@@ -92,7 +92,7 @@ class ShopSettingsHeaderTermsTest extends TestCase
             ->call('save')->assertHasNoFormErrors();
         $this->assertSame(0, DB::table('rental_shop_setting_translations')->where('locale', 'uk')->count());
         $this->assertNull(RentalShopSetting::current()->nameIn('uk'));
-        $this->assertSame([], $this->header('/account/login/'));
+        $this->assertSame([], $this->header('/favourites/'));
     }
 
     public function test_typing_the_name_into_a_row_that_only_holds_terms_and_clearing_it_again_leaves_the_terms(): void

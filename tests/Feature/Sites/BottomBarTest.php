@@ -28,7 +28,9 @@ use Tests\TestCase;
  * by `ShopContactsInTheHeaderTest`, which would see a view that stopped extending it.
  * P-626: the cart wears the owner's SOLAR theme from this card on, as the home (P-619), the category
  * (P-620) and the product (P-623) already do. What is asked here is the STOREFRONT's frame, so the page
- * read is one that still wears it - `/account/login/`, which needs no fixture. The frame is leaving the
+ * read is one that still wears it - `/favourites/`, which needs no fixture. NOT the sign-in page:
+ * it is rate-limited (five a minute, P-? `customer-account`), and twenty guards knocking on it turned
+ * the whole browser suite red with 429s. The frame is leaving the
  * site page by page; when the last one goes, these claims go with it rather than being pointed somewhere
  * else again.
  */
@@ -90,6 +92,9 @@ class BottomBarTest extends TestCase
         $this->post($this->at('/cart/add/'), ['product' => 'bar-tent', 'from' => '2031-07-12', 'to' => '2031-07-15', 'quantity' => 1])->assertRedirect();
         $this->post($this->at('/cart/add/'), ['product' => 'bar-bag', 'from' => '2031-07-12', 'to' => '2031-07-15', 'quantity' => 1])->assertRedirect();
 
+        // P-626: the cart's figures live in the SESSION, and a catalogue page has none (ADR 0037, P-433) -
+        // `/favourites/` would print the bare word whatever is in the cart. The sign-in page is in the
+        // cart's own group, so it has the session, and it still wears the storefront's header.
         $html = $this->get($this->at('/account/login/'))->assertOk()->getContent();
 
         // What the header prints, taken from the page itself and not worked out here.
@@ -102,7 +107,7 @@ class BottomBarTest extends TestCase
 
     public function test_an_empty_cart_is_a_zero_and_no_sum(): void
     {
-        $html = $this->get($this->at('/account/login/'))->assertOk()->getContent();
+        $html = $this->get($this->at('/favourites/'))->assertOk()->getContent();
 
         $this->assertSame(['count' => '0', 'sum' => ''], $this->cartCell($html));
     }
@@ -149,7 +154,7 @@ class BottomBarTest extends TestCase
     public function test_a_script_written_cookie_is_read_where_the_cookie_layer_runs(): void
     {
         $html = $this->withUnencryptedCookie(GuestLists::COMPARE, '4,5')
-            ->get($this->at('/account/login/'))->assertOk()->getContent();
+            ->get($this->at('/favourites/'))->assertOk()->getContent();
 
         $this->assertSame('2', $this->listCount($html, 'compare'), 'EncryptCookies leaves the three guest lists alone');
         $this->assertContains(GuestLists::COMPARE, GuestLists::COOKIES);
