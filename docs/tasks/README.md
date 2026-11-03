@@ -672,6 +672,7 @@
 | P-616 | [Розділити кількість і суму](P-616-the-bar-splits-count-from-sum.md) | porter | done |
 | P-617 | [Месенджери у фірмових кольорах](P-617-messengers-in-brand-colours.md) | porter | done |
 | P-618 | [Кошик у новому дизайні](P-618-the-cart-wears-the-new-design.md) | porter | todo |
+| P-619 | [Головна у дизайні solar](P-619-the-home-page-wears-the-solar-design.md) | porter | todo |
 
 ## Порядок роботи
 
