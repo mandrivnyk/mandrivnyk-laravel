@@ -179,10 +179,14 @@ class MobileCatalogueTest extends DuskTestCase
         $this->browse(function (Browser $browser) {
             // The wide screen first: nothing of P-451 or P-582 may move there.
             $this->viewport($browser, 1280, 900);
-            $browser->visit($this->origin().'/category/p598-tur-0/')->pause(400);
+            $browser->visit($this->origin().'/cart/')->pause(400);
             $wide = $browser->driver->executeScript(self::READ)[0];
-            $this->assertTrue((bool) $wide['roots'][0]['open'], 'beside the content the branch is open, as P-451 has it');
-            $this->assertSame(1, $wide['subsOnScreen']);
+            // P-620: «the branch the visitor stands in» can only be seen on a CATEGORY page, and those wear
+            // the owner's SOLAR theme now, whose side catalogue is `.ct-catalog` and has none of the things
+            // this file measures (the fold button, the sign, the green of P-451/P-582). That the solar one
+            // opens the branch and marks it is asked by `StorefrontMenuTest` on a category; what is asked
+            // HERE is the column of the storefront, on a page that still has one.
+            $this->assertSame(0, $wide['subsOnScreen'], 'no branch is current off a category page');
             $this->assertSame('"▸"', (string) $wide['roots'][1]['sign'], 'and the sign is the one P-451 drew');
             // Not the `hidden` attribute any more (third pass): the sheet keeps the button off the wide screen, which
             // is why it never blinks there either. What is asked is therefore whether it is SEEN, not what it carries.
@@ -194,14 +198,14 @@ class MobileCatalogueTest extends DuskTestCase
 
             // The same page on a phone: behind the button, and folded under it.
             $this->viewport($browser, 375, 700);
-            $browser->visit($this->origin().'/category/p598-tur-0/')->pause(400)
+            $browser->visit($this->origin().'/cart/')->pause(400)
                 ->scrollIntoView('.side__catalogue');
             $arrived = $browser->driver->executeScript(self::READ)[0];
             $this->assertSame(0, $arrived['listsOnScreen'], 'no list is dumped under the content');
 
             $browser->click('.side__fold')->pause(300);
             $narrow = $browser->driver->executeScript(self::READ)[0];
-            $this->assertSame(0, $narrow['subsOnScreen'], 'the branch the server opened is unfolded on a phone too');
+            $this->assertSame(0, $narrow['subsOnScreen'], 'no branch is open on a phone either');
             foreach ($narrow['roots'] as $root) {
                 $this->assertFalse((bool) $root['open'], $root['name'].' is open on a phone');
             }

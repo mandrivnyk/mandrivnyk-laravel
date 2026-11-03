@@ -70,7 +70,7 @@ class CategoryFilterTest extends TestCase
     private function listed(string $html): array
     {
         preg_match('~<ul class="products">(.*?)</ul>~s', $html, $block);
-        preg_match_all('~<li>\s*<a href="(?:/ru)?/product/([^"/]+)/"~', $block[1] ?? '', $m);
+        preg_match_all('~<li[^>]*>\s*<a href="(?:/ru)?/product/([^"/]+)/"~', $block[1] ?? '', $m);
 
         return $m[1];
     }
@@ -83,14 +83,14 @@ class CategoryFilterTest extends TestCase
         $this->assertSame(['ves', 'brand', 'skirt'], $groups[1]);
         $this->assertSame(['Вага', 'Бренд', 'Спідниця'], $groups[2], 'the name is trimmed, in the visitor\'s language');
 
-        $this->assertStringContainsString('<form class="filter-form" method="get" action="/category/tents/">', $html);
+        $this->assertStringContainsString('<form class="filter-form" method="get" action="/category/tents/" data-filter-form>', $html);
         $this->assertStringContainsString('Альфа', $html, 'a value is shown in the visitor\'s language');
         $this->assertStringContainsString('placeholder="0.7"', $html);
         $this->assertStringContainsString('placeholder="5.25"', $html);
         $this->assertStringContainsString('name="skirt" value="1"', $html);
         $this->assertStringContainsString('name="skirt" value="0"', $html);
         $this->assertSame(['tent-a', 'tent-b', 'tent-c', 'tent-d'], $this->listed($html));
-        $this->assertMatchesRegularExpression('~<details class="filter" id="filter">~', $html, 'closed until something is picked');
+        $this->assertMatchesRegularExpression('~<details class="filter ct-filter" id="filter">~', $html, 'closed until something is picked');
         $this->assertStringNotContainsString('data-filter-applied', $html);
         $this->assertStringNotContainsString('category-filter.js', $html, 'the script is only printed for a narrowed page');
     }
@@ -102,7 +102,7 @@ class CategoryFilterTest extends TestCase
 
         $html = $this->get($this->at('/category/plain/'))->assertOk()->getContent();
 
-        $this->assertStringNotContainsString('class="filter"', $html);
+        $this->assertStringNotContainsString('class="filter ct-filter"', $html);
         $this->assertStringNotContainsString('filter-form', $html);
     }
 
@@ -161,8 +161,8 @@ class CategoryFilterTest extends TestCase
         $html = $this->get($this->at("/category/tents/?brand[]={$alfa}&skirt=1&ves[min]=2"))->assertOk()->getContent();
 
         // P-560 (owner, 2026-10-29): after "Show" the filter is CLOSED, so that the result is on the screen; before, P-460 opened it.
-        $this->assertStringContainsString('<details class="filter" id="filter" data-filter-applied>', $html);
-        $this->assertDoesNotMatchRegularExpression('~<details class="filter"[^>]*\sopen[\s>]~', $html);
+        $this->assertStringContainsString('<details class="filter ct-filter" id="filter" data-filter-applied>', $html);
+        $this->assertDoesNotMatchRegularExpression('~<details class="filter ct-filter"[^>]*\sopen[\s>]~', $html);
         $this->assertMatchesRegularExpression('~<summary>Фільтр <span class="filter-picked">вибрано: 3</span></summary>~', $html);
         $this->assertMatchesRegularExpression('~value="'.$alfa.'"\s+checked~', $html);
         $this->assertMatchesRegularExpression('~name="skirt" value="1"\s+checked~', $html);
@@ -178,7 +178,7 @@ class CategoryFilterTest extends TestCase
 
         // Without a script the page is whole: the closed filter, the result below it, the form behind the bar. The script only scrolls, and is deferred.
         $this->assertSame(['tent-a', 'tent-b'], $this->listed($html));
-        $this->assertStringContainsString('<form class="filter-form" method="get" action="/category/tents/">', $html);
+        $this->assertStringContainsString('<form class="filter-form" method="get" action="/category/tents/" data-filter-form>', $html);
         $this->assertStringContainsString('<script src="/js/category-filter.js?v=', $html);
         $this->assertMatchesRegularExpression('~<script src="/js/category-filter\.js[^"]*" defer></script>~', $html);
         $this->assertStringNotContainsString('#filter', $html, 'the address carries no fragment');
@@ -244,7 +244,7 @@ class CategoryFilterTest extends TestCase
         $this->assertStringContainsString('За вибраними параметрами нічого не знайдено.', $html);
         $this->assertStringContainsString('<a href="/category/tents/">скиньте фільтр</a>', $html);
         // P-560: closed here too - the sentence and the way back stand in the page; the bar says "picked 1".
-        $this->assertStringContainsString('<details class="filter" id="filter" data-filter-applied>', $html);
+        $this->assertStringContainsString('<details class="filter ct-filter" id="filter" data-filter-applied>', $html);
         $this->assertSame([], $this->listed($html));
         $this->assertStringNotContainsString('У цій категорії ще немає товарів', $html);
 
@@ -259,7 +259,7 @@ class CategoryFilterTest extends TestCase
             $html = $this->get($this->at('/category/tents/'.$query))->assertOk()->getContent();
 
             $this->assertSame(['tent-a', 'tent-b', 'tent-c', 'tent-d'], $this->listed($html), $query);
-            $this->assertStringNotContainsString('<details class="filter" id="filter" data-filter-applied>', $html, $query);
+            $this->assertStringNotContainsString('<details class="filter ct-filter" id="filter" data-filter-applied>', $html, $query);
             $this->assertStringContainsString('<meta name="robots" content="noindex,follow">', $html, 'any query but a bare page is noindex: '.$query);
         }
     }

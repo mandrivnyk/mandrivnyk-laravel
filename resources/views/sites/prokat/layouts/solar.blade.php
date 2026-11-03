@@ -47,19 +47,34 @@
     <link rel="stylesheet" href="/css/storefront.css?v={{ filemtime(public_path('css/storefront.css')) }}">
     @stack('head')
 </head>
-<body class="sn">
+{{-- P-620: a page of the theme may add a word of its own to the wrapper (the category is `.sn.ct`) and may
+     put a block BESIDE the content - its side catalogue. A page that does neither, like the home, is laid
+     out exactly as it was. --}}
+<body class="sn @yield('theme')">
     <a class="sn-skip" href="#main">{{ __('sites.solar.skip') }}</a>
     <div class="sn-container">
         @include('sites.prokat.partials.solar.header')
-        <main id="main">
-            @yield('content')
-        </main>
+        @hasSection('aside')
+            <div class="ct-layout">
+                @yield('aside')
+                <main id="main">
+                    @yield('content')
+                </main>
+            </div>
+        @else
+            <main id="main">
+                @yield('content')
+            </main>
+        @endif
         @include('sites.prokat.partials.solar.footer')
     </div>
     {{-- P-589: the sticky bar of the lists and the cart, under everything and over the page, on every
          storefront page - this one included. It is behaviour, and the design of the home page says nothing
          about it; `body { padding-bottom }` above already keeps it off the footer. --}}
     @include('sites.prokat.partials.bottom-bar')
-    <script src="/js/solar-nav.js?v={{ filemtime(public_path('js/solar-nav.js')) }}" defer></script>
+    {{-- P-620: the script is the PAGE's, not the frame's. The home's solar-nav.js expects its date form, and
+         the category drives its own menu (the kit's README says the same) - loading both would put two
+         listeners on one button. Each page names the one it needs. --}}
+    @yield('scripts')
 </body>
 </html>

@@ -58,7 +58,7 @@ class AccountInTheHeaderTest extends DuskTestCase
             $this->viewport($browser, 375, 812);
             $browser->visit(self::ORIGIN.'/')->driver->manage()->deleteAllCookies();
 
-            $browser->visit(self::ORIGIN.'/category/hdr/');
+            $browser->visit(self::ORIGIN.'/cart/');
             $this->assertReachable($this->seen($browser), ['Вхід']);
             $browser->screenshot('account-in-the-header-guest-375');
 
@@ -66,14 +66,14 @@ class AccountInTheHeaderTest extends DuskTestCase
                 ->type('#account-email', 'orest-hdr@example.com')->type('#account-password', 'long-enough-1')
                 ->press('Увійти')->waitForText('Вітаємо, Орест!');
 
-            $browser->visit(self::ORIGIN.'/category/hdr/');
+            $browser->visit(self::ORIGIN.'/cart/');
             $this->assertReachable($this->seen($browser), ['Орест', 'Вийти']);
             $browser->screenshot('account-in-the-header-signed-in-375');
 
             $browser->press('Вийти')->waitForLocation('/');
             // P-619: the way out lands on the home page, which is the SOLAR theme now; what is measured
             // here is the storefront's own header, so the buyer is followed back to a page that wears it.
-            $browser->visit(self::ORIGIN.'/category/hdr/');
+            $browser->visit(self::ORIGIN.'/cart/');
             $this->assertReachable($this->seen($browser), ['Вхід']);
         });
     }

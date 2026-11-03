@@ -47,7 +47,7 @@ class CategoryPageTest extends TestCase
     private function listed(string $html): array
     {
         preg_match('~<ul class="products">(.*?)</ul>~s', $html, $block);
-        preg_match_all('~<li>\s*<a href="(?:/ru)?/product/([^"/]+)/"~', $block[1] ?? '', $m);
+        preg_match_all('~<li[^>]*>\s*<a href="(?:/ru)?/product/([^"/]+)/"~', $block[1] ?? '', $m);
 
         return $m[1];
     }
@@ -86,7 +86,7 @@ class CategoryPageTest extends TestCase
     /** @return string the markup of the one card of `$slug` */
     private function card(string $html, string $slug): string
     {
-        preg_match('~<li>\s*<a href="(?:/ru)?/product/'.preg_quote($slug, '~').'/">.*?</li>\s*(?=<li>|</ul>)~s', $html, $m);
+        preg_match('~<li[^>]*>\s*<a href="(?:/ru)?/product/'.preg_quote($slug, '~').'/"[^>]*>.*?</li>\s*(?=<li|</ul>)~s', $html, $m);
 
         return preg_replace('~\s+~', ' ', $m[0] ?? '');
     }
@@ -115,7 +115,11 @@ class CategoryPageTest extends TestCase
         $this->assertStringContainsString('Купити б/у: 1 800 грн', $uk, 'the used variant, whole hryvnias');
         $this->assertStringNotContainsString('Купівля', $uk);
         $this->assertStringNotContainsString('.40', $uk);
-        $this->assertStringContainsString('<a class="btn" href="/product/tent/">Обрати дати</a>', $uk, 'the button leads to the product, nothing goes to the cart');
+        // P-622: the button wears the theme's class beside its own; what matters is unchanged - it leads to
+        // the PRODUCT. «Купити» beside it does the same, and for the same reason: a purchase names a variant
+        // (P-507), and a GET that filled the cart would do it from a crawler too.
+        $this->assertStringContainsString('<a class="btn sn-button" href="/product/tent/">Обрати дати</a>', $uk, 'the button leads to the product, nothing goes to the cart');
+        $this->assertSame(0, substr_count($uk, '/cart/'), 'nothing on a row goes to the cart');
         $this->assertSame(1, substr_count($uk, 'Товар tent'), 'P-470: the name is printed once - production prints it twice for two screens of the old bootstrap');
 
         $ru = $this->card($this->get($this->at('/ru/category/prices/'))->assertOk()->getContent(), 'tent');
@@ -360,11 +364,12 @@ class CategoryPageTest extends TestCase
 
         $html = $this->get($this->at('/category/prokat-gornolyzhnogo-snaryazheniya-Kiev/'))->assertOk()->getContent();
 
-        preg_match('~<ul class="subcategories">(.*?)</ul>~s', $html, $block);
+        // P-620: the owner's design shows the subcategories as CHIPS - the names, and no pictures. The set
+        // and the order are what they were; the pictures are the loss the card names.
+        preg_match('~<nav class="ct-chips"[^>]*>(.*?)</nav>~s', $html, $block);
         preg_match_all('~href="/category/([^"/]+)/"~', $block[1], $m);
         $this->assertSame(['first-child', 'kept'], $m[1]);
-        $this->assertStringContainsString('pic-160.avif', $block[1]);
-        $this->assertStringContainsString('alt="Залишена"', $block[1]);
+        $this->assertStringContainsString('Залишена', $block[1]);
         $this->assertStringNotContainsString('This category', $html);
     }
 

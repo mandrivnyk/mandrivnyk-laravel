@@ -14,6 +14,11 @@ use Tests\DuskTestCase;
  * names (our vector, P-349) really loads, and the 16x16 raster stays after it as the fallback; the cart and the person icons are drawn beside their
  * words, for a guest and for the one signed in; the bar under the header is production's green and the title of the
  * catalogue its yellow. The Feature test holds the markup; only a browser can say it is seen and coloured.
+ *
+ * P-620: these are the STOREFRONT header's claims, and the category page used to be where they were read. From
+ * P-620 a category wears the owner's solar theme, whose header is a different thing with guards of its own
+ * (P-549, P-563, P-613). The storefront frame still stands on every page with no solar design yet, so the
+ * reading moved to `/cart/` - one of them, and one that needs no fixture. When the last page moves, so do these.
  */
 class BrandMarkAndIconsTest extends DuskTestCase
 {
@@ -93,7 +98,7 @@ class BrandMarkAndIconsTest extends DuskTestCase
 
             foreach ([[1280, 900, 'computer', 48], [375, 812, '375', 30]] as [$width, $height, $name, $minSide]) {
                 $this->viewport($browser, $width, $height);
-                $browser->visit(self::ORIGIN.'/category/brand/');
+                $browser->visit(self::ORIGIN.'/cart/');
                 $seen = $this->seen($browser);
                 $this->assertSame($width, $seen['viewport']);
                 $this->assertMarkAndIcons($seen, ['Вхід', 'Кошик'], $minSide, width: $width === 1280 ? 150 : 72);
@@ -102,7 +107,7 @@ class BrandMarkAndIconsTest extends DuskTestCase
 
             // The palette on the computer's width, where the bar and the title are both on the page.
             $this->viewport($browser, 1280, 900);
-            $browser->visit(self::ORIGIN.'/category/brand/');
+            $browser->visit(self::ORIGIN.'/cart/');
             $seen = $this->seen($browser);
             $this->assertSame('rgb(63, 130, 55)', $seen['bar'], 'the bar keeps production\'s #3f8237 as the fallback under its gradient (P-581)');
             $this->assertStringContainsString('rgb(245, 221, 47)', (string) $seen['title'], 'the title of the catalogue is production\'s yellow gradient #f5dd2f to #ffec64');
@@ -128,7 +133,7 @@ class BrandMarkAndIconsTest extends DuskTestCase
             $browser->visit(self::ORIGIN.'/account/login/')
                 ->type('#account-email', 'orest-brand@example.com')->type('#account-password', 'long-enough-1')
                 ->press('Увійти')->waitForText('Вітаємо, Орест!');
-            $browser->visit(self::ORIGIN.'/category/brand/');
+            $browser->visit(self::ORIGIN.'/cart/');
             $seen = $this->seen($browser);
             $this->assertMarkAndIcons($seen, ['Орест', 'Кошик'], 30, width: 72);
             $browser->screenshot('brand-mark-signed-in-375');
@@ -143,7 +148,7 @@ class BrandMarkAndIconsTest extends DuskTestCase
         $this->browse(function (Browser $browser) {
             foreach ([[1280, 900, 'computer', 72], [375, 812, '375', 32]] as [$width, $height, $name, $side]) {
                 $this->viewport($browser, $width, $height);
-                $browser->visit(self::ORIGIN.'/category/vector/');
+                $browser->visit(self::ORIGIN.'/cart/');
                 $seen = $this->seen($browser);
                 $this->assertMarkAndIcons($seen, ['Вхід', 'Кошик'], $side, '/images/logo.svg');
                 $this->assertEqualsWithDelta($side, $seen['logo']['h'], 0.5);

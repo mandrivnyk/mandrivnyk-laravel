@@ -167,7 +167,11 @@ class CategoryFilterTest extends DuskTestCase
             $closed = $browser->script(self::READ)[0][0];
             $browser->screenshot('p460-filter-closed-375');
 
-            $browser->click('details.filter > summary')->pause(100);
+            // P-620: the solar page is longer, so at 375 px the closed bar of the filter lands under the fixed
+            // bottom bar (P-589) when the browser scrolls it into view - and Chrome refuses a click the bar
+            // would receive. `clickClearOfTheBar` is this project's own answer to that, already used below for
+            // the submit; the claim is unchanged, only where the page stands while it is pressed.
+            $browser->clickClearOfTheBar('details.filter > summary')->pause(100);
             $opened = $browser->script(self::READ)[0][0];
             $browser->screenshot('p460-filter-open-375');
 

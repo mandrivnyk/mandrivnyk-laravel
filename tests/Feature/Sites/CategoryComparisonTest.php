@@ -192,7 +192,9 @@ class CategoryComparisonTest extends TestCase
             $first = $this->get($this->at("/category/{$slug}/"))->assertOk()->getContent();
             $at = [
                 'intro' => strpos($first, 'seo-landing seo-landing--intro'),
-                'buttons' => strpos($first, 'class="subcategories"'),
+                // P-620: the subcategories are CHIPS in the owner's design; the ORDER they stand in is what
+                // this test is about, and it is unchanged.
+                'buttons' => strpos($first, 'class="ct-chips"'),
                 'list' => strpos($first, 'id="product-list"'),
                 'table' => strpos($first, 'class="seo-landing" aria-labelledby="seo-compare-title"'),
                 'prices' => strpos($first, 'class="rental-price-table"'),

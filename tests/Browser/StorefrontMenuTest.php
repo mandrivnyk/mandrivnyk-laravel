@@ -85,8 +85,15 @@ class StorefrontMenuTest extends DuskTestCase
         $this->browse(function (Browser $browser) {
             foreach ([[1600, 900], [1280, 800]] as [$width, $height]) {
                 $this->viewport($browser, $width, $height);
-                $browser->visit($this->base().'/category/mn-tents/')
-                    ->assertVisible('.catalogue-bar a[aria-current="page"]');
+                $browser->visit($this->base().'/product/mn-prod/')->assertVisible('.catalogue-bar a');
+                // P-620: the bar marks a cell only on a CATEGORY page (`layouts/app` passes the slug there and
+                // nowhere else), and category pages wear the owner's solar theme from this card on - so no page
+                // of the site marks a cell in this bar any more. The RULE is still the subject here, and the bar
+                // still stands on every `layouts/app` page, so the attribute is put on a cell and Chrome asked
+                // what it then paints. «Where the visitor stands» as a PAGE claim moved to the solar column -
+                // test_the_catalogue_beside_the_page_opens_the_visitors_branch_and_shows_where_he_stands.
+                $browser->script('document.querySelector(\'.catalogue-bar a\').setAttribute(\'aria-current\', \'page\');');
+                $browser->assertVisible('.catalogue-bar a[aria-current="page"]');
 
                 [[$line, $active, $activeText, $bar, $gradient, $green, $cells, $body]] = $browser->script(<<<'JS'
                     const a = document.querySelector('.catalogue-bar a[aria-current="page"]');
@@ -130,7 +137,8 @@ class StorefrontMenuTest extends DuskTestCase
             // The phone branch is a different bar (one row, the rest behind the dots): production drops the gradient
             // there and keeps the flat colour, and the active cell is still the darker one.
             $this->viewport($browser, 375, 812);
-            $browser->visit($this->base().'/category/mn-tents/');
+            $browser->visit($this->base().'/product/mn-prod/');
+            $browser->script('document.querySelector(\'.catalogue-bar a\').setAttribute(\'aria-current\', \'page\');');
             [[$line, $active, $gradient, $pageWidth, $viewport]] = $browser->script(<<<'JS'
                 const a = document.querySelector('.catalogue-bar a[aria-current="page"]');
                 const style = getComputedStyle(a);
@@ -350,18 +358,21 @@ class StorefrontMenuTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) use ($roots, $tourist) {
             $this->viewport($browser, 1280, 900);
-            $browser->visit($this->base()."/category/{$tourist}-3/")->assertPresent('.side__catalogue');
+            // P-620: «where he stands» is known to a CATEGORY page alone, and those wear the owner's SOLAR
+            // theme now - its side catalogue is `.ct-catalog` and keeps the SHAPE of P-600 (the name beside
+            // the details, the sign inside it). What moved is the class; what is asked is the same.
+            $browser->visit($this->base()."/category/{$tourist}-3/")->assertPresent('.ct-catalog');
 
             // markup as the browser holds it: the details that are open, and the page that is marked
             [$open, $current] = $browser->script(<<<'JS'
-                return [[...document.querySelectorAll('.side__catalogue details[open]')].map(d => d.previousElementSibling).filter(Boolean).map(a => a.getAttribute('href')), [...document.querySelectorAll('.side__catalogue [aria-current="page"]')].map(a => a.getAttribute('href'))];
+                return [[...document.querySelectorAll('.ct-catalog details[open]')].map(d => d.previousElementSibling).filter(Boolean).map(a => a.getAttribute('href')), [...document.querySelectorAll('.ct-catalog [aria-current="page"]')].map(a => a.getAttribute('href'))];
             JS)[0];
             $this->assertSame(["/category/{$tourist}/"], $open, 'the root of the branch is open and nothing else is');
             $this->assertSame(["/category/{$tourist}-3/"], $current);
-            $browser->assertVisible(".side__catalogue a[href=\"/category/{$tourist}-3/\"]")->assertMissing(".side__catalogue a[href=\"/category/{$roots[1]}-1/\"]");
+            $browser->assertVisible(".ct-catalog a[href=\"/category/{$tourist}-3/\"]")->assertMissing(".ct-catalog a[href=\"/category/{$roots[1]}-1/\"]");
 
             $style = <<<'JS'
-                const pick = href => { const a = document.querySelector('.side__catalogue a[href="' + href + '"]'); const c = getComputedStyle(a); return {line: c.textDecorationLine, weight: c.fontWeight, border: c.borderLeftWidth, background: c.backgroundColor, current: a.getAttribute('aria-current')}; };
+                const pick = href => { const a = document.querySelector('.ct-catalog a[href="' + href + '"]'); const c = getComputedStyle(a); return {line: c.textDecorationLine, weight: c.fontWeight, border: c.borderLeftWidth, background: c.backgroundColor, current: a.getAttribute('aria-current')}; };
                 return arguments[0].map(pick);
             JS;
             $hrefs = ["/category/{$roots[1]}/", "/category/{$tourist}-1/", "/category/{$tourist}-3/"];
@@ -373,22 +384,23 @@ class StorefrontMenuTest extends DuskTestCase
             $this->assertSame('none', $leaf['line'], 'a leaf: no line at rest (the browser gave it one before)');
             $this->assertSame('none', $here['line']);
             // the page the visitor stands on is not told by colour alone: a bar at the edge, a ground and a heavier weight, and the attribute
+            // P-582's claim, kept and told of the theme that draws it now: the page a visitor stands on is
+            // NOT said by colour alone. The storefront's column said it with a bar at the edge; the solar one
+            // says it with a ground and a heavier weight - two signals either way, and the attribute besides.
             $this->assertSame('page', $here['current']);
-            $this->assertSame('3px', $here['border']);
-            $this->assertSame('0px', $leaf['border']);
             $this->assertGreaterThan((int) $leaf['weight'], (int) $here['weight']);
             $this->assertNotSame($leaf['background'], $here['background']);
 
             // on hover - no line at either level (P-473, the owner's decision: a line on hover said nothing; the hover answers in colour)
-            $browser->mouseover(".side__catalogue a[href=\"{$hrefs[0]}\"]");
+            $browser->mouseover(".ct-catalog a[href=\"{$hrefs[0]}\"]");
             $this->assertSame('none', $at()[0]['line'], 'a section on hover: no line (P-473)');
-            $browser->mouseover(".side__catalogue a[href=\"{$hrefs[1]}\"]");
+            $browser->mouseover(".ct-catalog a[href=\"{$hrefs[1]}\"]");
             [$sectionAway, $leafHover] = $at();
             $this->assertSame('none', $sectionAway['line'], 'and loses it when the pointer leaves');
             $this->assertSame('none', $leafHover['line'], 'a leaf on hover: no line (P-473)');
 
             // on focus from the keyboard: no line (P-473) - the focus is told by the ring (a:focus-visible, 2px solid), which is kept (outline-style not none)
-            $browser->script("document.querySelector('.side__catalogue a[href=\"/category/{$tourist}-1/\"]').focus();");
+            $browser->script("document.querySelector('.ct-catalog a[href=\"/category/{$tourist}-1/\"]').focus();");
             $browser->driver->getKeyboard()->sendKeys(WebDriverKeys::TAB);
             [$focused] = $browser->script("const a = document.activeElement; const c = getComputedStyle(a); return [{href: a.getAttribute('href'), line: c.textDecorationLine, outline: c.outlineStyle, width: c.outlineWidth}];")[0];
             $this->assertSame("/category/{$tourist}-2/", $focused['href'], 'the next leaf has the keyboard focus');
@@ -398,10 +410,14 @@ class StorefrontMenuTest extends DuskTestCase
             $this->assertSame('2px', $focused['width'], 'the ring is the 2px of a:focus-visible, now the only mark of the focus (P-473)');
             $browser->screenshot('p451-side-1280-branch');
 
-            // the same block on a phone: P-598 put it behind the «Каталог» button there (the live site's own
-            // accordion), so what the screenshot holds is the bar, and the branch is one tap away
+            // P-620: on a phone the SOLAR catalogue is a `<details>` that category-nav.js closes on arrival -
+            // the same «one tap away» P-598 asked for, by a different means (the kit's, and no `.side__fold`).
+            // Loaded AT phone width, because that is what a phone does: category-nav.js sets the first state
+            // once, when the page arrives, and deliberately does not reopen a disclosure on a later resize.
             $this->viewport($browser, 375, 812);
-            $browser->scrollIntoView('.side__catalogue')->assertVisible('.side__fold')->screenshot('p451-side-375-branch');
+            $browser->visit($this->base()."/category/{$tourist}-3/")->assertPresent('.ct-catalog');
+            $browser->scrollIntoView('.ct-catalog')->assertVisible('.ct-catalog > summary')->screenshot('p451-side-375-branch');
+            $this->assertFalse($browser->script('return document.querySelector(".ct-catalog").open')[0], 'the catalogue arrives folded on a phone');
             $this->assertLessThanOrEqual(375, $browser->script('return document.documentElement.scrollWidth')[0]);
         });
     }

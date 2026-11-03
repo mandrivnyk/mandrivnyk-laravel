@@ -162,6 +162,19 @@ class ProductRowsTest extends DuskTestCase
             $this->viewport($browser, 375, 812);
             $browser->visit('http://'.config('sites.prokat.host').':8000/category/p470-tents/')->assertPresent('ul.products');
             $browser->screenshot('p470-rows-375');
+            // P-620: the category page wears the solar theme and is LONGER, so at 375 px the lower rows start
+            // well below the fold - and their photos carry `loading="lazy"` (the picture component's default).
+            // An image that has not loaded has a width and NO height, which reads here as «an empty square».
+            // The page is walked to its foot first, as a visitor walks it, and every row's photo is awaited.
+            // A JUMP to the foot is not a walk: an image that never came near the window on the way is still
+            // not asked for, so the page is passed in steps, as a thumb passes it.
+            $tall = (int) $browser->script('return document.body.scrollHeight;')[0];
+            for ($y = 0; $y <= $tall; $y += 400) {
+                $browser->script("window.scrollTo(0, {$y});");
+            }
+            $browser->waitUntil('[...document.querySelectorAll("ul.products picture img")].every(i => i.complete && i.naturalWidth > 0)', 10);
+            $browser->script('window.scrollTo(0, 0);');
+            $browser->pause(200);
             $narrow = $browser->script(self::READ)[0][0];
             $this->assertLessThanOrEqual(375, $narrow['scroll'], 'the page does not slide sideways on a phone');
             foreach ($narrow['rows'] as $row) {

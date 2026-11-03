@@ -131,3 +131,7 @@
         </section>
     @endif
 @endsection
+
+@section('scripts')
+    <script src="/js/solar-nav.js?v={{ filemtime(public_path('js/solar-nav.js')) }}" defer></script>
+@endsection

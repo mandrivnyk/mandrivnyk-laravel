@@ -187,7 +187,10 @@ class AccountInTheHeaderTest extends TestCase
         foreach (['/category/acc/', '/no-such-page-anywhere/', '/account/', '/account/claim/'] as $path) {
             $response = $this->get($this->at($path));
             $account = $this->accountOf($response);
-            $this->assertStringContainsString('<a href="/account/">Олена Покупець</a>', $account, "{$path}: the buyer is not shown");
+            // P-619/P-620: the home and the category wear the SOLAR theme, whose account block is a sign and
+            // the name beside it; the rest keep the storefront's plain link. Both are asked the same thing.
+            $this->assertStringContainsString('href="/account/"', $account, "{$path}: the buyer is not shown");
+            $this->assertStringContainsString('Олена Покупець', $account, "{$path}: the buyer has no name");
             if ($path === '/account/') {
                 // The cabinet has its own button; a second one of the same name on one screen is what made a browser scenario a race.
                 $this->assertStringNotContainsString('<form', $account, 'the cabinet page has one way out, its own');
@@ -219,7 +222,9 @@ class AccountInTheHeaderTest extends TestCase
 
         $this->post($this->at('/account/logout/'), ['_token' => $m[1]])->assertStatus(303)->assertRedirect($this->at('/'));
         $this->carry($this->get($this->at('/category/acc/')));
-        $this->assertStringContainsString('<a href="/account/login/">Вхід</a>', $this->accountOf($this->get($this->at('/category/acc/'))));
+        $afterLogout = $this->accountOf($this->get($this->at('/category/acc/')));
+        $this->assertStringContainsString('href="/account/login/"', $afterLogout);
+        $this->assertStringContainsString('Вхід', $afterLogout);
         $this->get($this->at('/account/'))->assertStatus(303);
     }
 

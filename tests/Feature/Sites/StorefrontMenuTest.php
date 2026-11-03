@@ -68,7 +68,12 @@ class StorefrontMenuTest extends TestCase
         $this->assertStringNotContainsString('remont-turisticheskogo-snaryazheniya', substr($bar[0], strpos($bar[0], 'catalogue-bar__more')));
         // the side catalogue is not touched: the repair is still apart at its bottom, after every other root
         $this->assertMatchesRegularExpression('~side__apart.*remont-turisticheskogo-snaryazheniya~s', $html);
-        preg_match('~<nav class="side__catalogue".*?</nav>~s', $html, $side);
+        // P-620: a category page wears the SOLAR theme, whose side catalogue is `.ct-catalog`; every other
+        // page keeps `.side__catalogue`. The SHAPE is the same in both (P-600: the name beside the details,
+        // the sign inside it), which is what this reads.
+        if (preg_match('~<nav class="side__catalogue".*?</nav>~s', $html, $side) !== 1) {
+            preg_match('~<details class="ct-catalog".*?</nav>~s', $html, $side);
+        }
         $this->assertLessThan(strpos($side[0], 'remont-turisticheskogo-snaryazheniya'), strpos($side[0], 'mn-extra'));
     }
 
@@ -172,7 +177,12 @@ class StorefrontMenuTest extends TestCase
     private function sideState(string $path): array
     {
         $html = $this->get($this->at($path))->assertOk()->getContent();
-        preg_match('~<nav class="side__catalogue".*?</nav>~s', $html, $side);
+        // P-620: a category page wears the SOLAR theme, whose side catalogue is `.ct-catalog`; every other
+        // page keeps `.side__catalogue`. The SHAPE is the same in both (P-600: the name beside the details,
+        // the sign inside it), which is what this reads.
+        if (preg_match('~<nav class="side__catalogue".*?</nav>~s', $html, $side) !== 1) {
+            preg_match('~<details class="ct-catalog".*?</nav>~s', $html, $side);
+        }
         // P-600: the name now stands BEFORE its `<details>`, not inside its `<summary>` - the summary is the sign.
         preg_match_all('~<a href="/category/([^/"]+)/"[^>]*>[^<]*</a>\s*<details open>~', $side[0], $open);
         preg_match_all('~<a href="/category/([^/"]+)/" aria-current="page"~', $side[0], $current);
@@ -201,10 +211,13 @@ class StorefrontMenuTest extends TestCase
         $state = $this->sideState('/category/mn-other/');
         $this->assertSame(['mn-other'], $state['open']);
         $this->assertSame(['mn-other'], $state['current']);
-        // and a root that stands in the bar says so there too (the bar and the side are two lists of the same pages)
-        $html = $this->get($this->at('/category/mn-tents/'))->assertOk()->getContent();
+        // P-620: the horizontal bar of roots is the storefront's chrome, and a category page wears the
+        // owner's SOLAR theme now - its navigation is «Каталог» and three links, not a list of roots, so
+        // there is nothing on it to mark. The side catalogue still marks where the visitor stands, which is
+        // what the two lines above ask; the bar is asked of a page that still has one.
+        $html = $this->get($this->at('/cart/'))->assertOk()->getContent();
         preg_match('~<nav class="catalogue-bar".*?</nav>~s', $html, $bar);
-        $this->assertSame(1, preg_match_all('~aria-current="page"~', $bar[0]));
+        $this->assertSame(0, preg_match_all('~aria-current="page"~', $bar[0]), 'nothing is current in the bar off a category page');
     }
 
     public function test_a_page_that_is_not_a_category_opens_nothing_and_marks_nothing(): void
@@ -225,7 +238,9 @@ class StorefrontMenuTest extends TestCase
         $this->menuFixture();
         $html = $this->get($this->at('/ru/category/mn-tent-2-light/'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('<a href="/ru/category/mn-tent-2-light/" aria-current="page">', $html);
+        // P-620: the SOLAR side catalogue marks the current page the same way and opens the same branches;
+        // the leaf the visitor stands on carries the theme's own class after the landmark.
+        $this->assertMatchesRegularExpression('~<a href="/ru/category/mn-tent-2-light/" aria-current="page"~', $html);
         $this->assertSame(2, preg_match_all('~<details open>~', $html));
     }
 
@@ -258,7 +273,12 @@ class StorefrontMenuTest extends TestCase
         $this->menuFixture();
         $html = $this->get($this->at('/cart/'))->assertOk()->getContent();
 
-        preg_match('~<nav class="side__catalogue".*?</nav>~s', $html, $side);
+        // P-620: a category page wears the SOLAR theme, whose side catalogue is `.ct-catalog`; every other
+        // page keeps `.side__catalogue`. The SHAPE is the same in both (P-600: the name beside the details,
+        // the sign inside it), which is what this reads.
+        if (preg_match('~<nav class="side__catalogue".*?</nav>~s', $html, $side) !== 1) {
+            preg_match('~<details class="ct-catalog".*?</nav>~s', $html, $side);
+        }
         preg_match('~<button type="button" class="side__fold"([^>]*)>([^<]*)</button>~', $side[0], $button);
 
         $this->assertNotEmpty($button, 'the side catalogue has no phone button');

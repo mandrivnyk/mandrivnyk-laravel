@@ -113,6 +113,11 @@ class ListButtonsDoNotCoverTheNameTest extends DuskTestCase
                 $this->viewport($browser, $width, 900);
                 $browser->visit($this->origin().'/category/p595-cat/')->pause(300);
 
+                // P-620: the row of a category page now stands under a long solar intro, so at 375 px it begins
+                // below the fold - and `elementFromPoint` answers null outside the window, which would read as
+                // «something is painted over the name». The name is brought into view first; the claim is unchanged.
+                $browser->scrollIntoView('.product-rows .products > li > a span')->pause(100);
+
                 $seen = $browser->driver->executeScript(self::READ, ['.product-rows .products > li > a span'])[0];
                 $this->assertNameIsClear($seen, 2, "row at {$width}");
 

@@ -12,12 +12,14 @@ use App\Modules\Sites\Catalogue\RentalPriceTable;
 use App\Modules\Sites\Seo\CatalogueJsonLd;
 use App\Modules\Sites\Seo\PageMeta;
 use App\Modules\Sites\Support\PageLinks;
+use App\Modules\Sites\Support\SolarLinks;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Lang;
 
 /**
  * `/category/<slug>/` (P-305). A category is served when it is active and so are all its
@@ -167,7 +169,18 @@ class CategoryController extends CatalogueRecordController
             StorefrontUrl::path($locale),
         );
 
+        // P-620: the category page wears the owner's SOLAR theme, which names its own routes and shows the
+        // shop's FAQ. The FAQ is the one we have - it is about the rental and not about a category, and it
+        // is the same source the home page and the structured data read (a FAQ per category is its own card).
+        $faq = Lang::has('home.faq.items', $locale, false) ? (array) __('home.faq.items', [], $locale) : [];
+
         return $this->page($request, 'sites.prokat.category', 'category/'.$record->slug, [
+            'solarLinks' => SolarLinks::of($locale),
+            'faq' => $faq === [] ? null : [
+                'title' => (string) __('home.faq.title', [], $locale),
+                'items' => $faq,
+                'link' => StorefrontUrl::path($locale, (string) config("sites.landings.links.{$locale}.faq")),
+            ],
             'jsonLd' => $jsonLd,
             'crumbs' => CatalogueJsonLd::crumbs(CategoryTrail::of($record, $locale, false), $name, __('sites.menu.home'), StorefrontUrl::path($locale)),
             'name' => $name,
