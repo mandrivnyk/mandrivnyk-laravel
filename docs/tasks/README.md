@@ -659,18 +659,18 @@
 | P-603 | [Вибірковий чекаут](P-603-the-cart-checks-out-only-the-ticked-lines.md) | porter | review |
 | P-604 | [Поділитися кошиком](P-604-the-whole-cart-is-shared-by-a-link.md) | porter | review |
 | P-605 | [Оформлення мінімалістичне](P-605-the-checkout-is-minimalist-on-the-phone.md) | porter | review |
-| P-606 | [Кількість без перезавантаження](P-606-the-quantity-changes-without-a-reload.md) | porter | review |
-| P-607 | [Рядок кошика читається](P-607-the-cart-line-reads-as-one-card.md) | porter | review |
-| P-608 | [Заголовок не під смугою](P-608-the-page-heading-is-not-pinned-to-the-bar.md) | porter | review |
-| P-609 | [Колещатко не зміщує крокер](P-609-the-spinner-does-not-shove-the-stepper.md) | porter | review |
-| P-610 | [Прибрати підказку купівлі](P-610-the-buy-section-drops-its-hint.md) | porter | review |
-| P-611 | [Іконка розшарення](P-611-the-share-button-shows-an-icon.md) | porter | review |
-| P-612 | [Видалення без перезавантаження](P-612-removing-a-line-does-not-reload.md) | porter | review |
-| P-613 | [Шапка упорядкована](P-613-the-header-messengers-become-icons.md) | porter | review |
-| P-614 | [Кількість нових у купівлі](P-614-new-goods-buy-a-quantity.md) | porter | review |
-| P-615 | [Розшарення: шторка і копія](P-615-share-opens-the-native-sheet-and-copy-really-copies.md) | porter | review |
-| P-616 | [Розділити кількість і суму](P-616-the-bar-splits-count-from-sum.md) | porter | review |
-| P-617 | [Месенджери у фірмових кольорах](P-617-messengers-in-brand-colours.md) | porter | review |
+| P-606 | [Кількість без перезавантаження](P-606-the-quantity-changes-without-a-reload.md) | porter | done |
+| P-607 | [Рядок кошика читається](P-607-the-cart-line-reads-as-one-card.md) | porter | done |
+| P-608 | [Заголовок не під смугою](P-608-the-page-heading-is-not-pinned-to-the-bar.md) | porter | done |
+| P-609 | [Колещатко не зміщує крокер](P-609-the-spinner-does-not-shove-the-stepper.md) | porter | done |
+| P-610 | [Прибрати підказку купівлі](P-610-the-buy-section-drops-its-hint.md) | porter | done |
+| P-611 | [Іконка розшарення](P-611-the-share-button-shows-an-icon.md) | porter | done |
+| P-612 | [Видалення без перезавантаження](P-612-removing-a-line-does-not-reload.md) | porter | done |
+| P-613 | [Шапка упорядкована](P-613-the-header-messengers-become-icons.md) | porter | done |
+| P-614 | [Кількість нових у купівлі](P-614-new-goods-buy-a-quantity.md) | porter | done |
+| P-615 | [Розшарення: шторка і копія](P-615-share-opens-the-native-sheet-and-copy-really-copies.md) | porter | done |
+| P-616 | [Розділити кількість і суму](P-616-the-bar-splits-count-from-sum.md) | porter | done |
+| P-617 | [Месенджери у фірмових кольорах](P-617-messengers-in-brand-colours.md) | porter | done |
 | P-618 | [Кошик у новому дизайні](P-618-the-cart-wears-the-new-design.md) | porter | todo |
 
 ## Порядок роботи
