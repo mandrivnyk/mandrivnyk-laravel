@@ -34,6 +34,63 @@
 
     var numbers = window.cartNumbers;
 
+    /*
+     * P-627: «Товар видалено · Повернути». The strip is the one the SERVER prints after a removal without a
+     * script - same class, same form, same address - so there is one thing to look at and one to style, and
+     * a visitor sees the same offer whichever road his browser took. It is built here and not kept hidden in
+     * the page because an empty form with a token that does not exist yet is a thing that can be pressed.
+     *
+     * It stays until the page changes. A strip that slides away after three seconds is a kindness only to
+     * whoever is already looking at it.
+     */
+    function offerToPutItBack(token) {
+        if (!token) {
+            return;
+        }
+
+        var cart = document.querySelector('[data-cart]');
+        var words = cart && cart.dataset;
+        if (!cart || !words || !words.undoRemoved) {
+            return;
+        }
+
+        var old = cart.querySelector('[data-cart-undo]');
+        if (old) {
+            old.remove();
+        }
+
+        var form = document.createElement('form');
+        form.className = 'cart__undo';
+        form.method = 'post';
+        form.action = words.undoUrl;
+        form.setAttribute('role', 'status');
+        form.setAttribute('data-cart-undo', '');
+
+        var csrf = document.createElement('input');
+        csrf.type = 'hidden';
+        csrf.name = '_token';
+        // The token is the one already on the page - every form of the cart carries it. Printing a second
+        // copy as an attribute would be the same secret written twice, and `AvailabilityStaysBehindTheBackendTest`
+        // compares two renders of this page byte for byte, where a fresh token reads as a difference.
+        var onThePage = document.querySelector('input[name="_token"]');
+        csrf.value = onThePage ? onThePage.value : '';
+        var undo = document.createElement('input');
+        undo.type = 'hidden';
+        undo.name = 'undo';
+        undo.value = token;
+        var said = document.createElement('span');
+        said.textContent = words.undoRemoved;
+        var button = document.createElement('button');
+        button.type = 'submit';
+        button.textContent = words.undoWord || '';
+
+        form.appendChild(csrf);
+        form.appendChild(undo);
+        form.appendChild(said);
+        form.appendChild(button);
+        cart.insertBefore(form, cart.children[1] || null);
+    }
+
     forms.forEach(function (form) {
         var line = form.closest('.mc-item') || form.closest('tr');
         var button = form.querySelector('.cart__remove');
@@ -77,6 +134,7 @@
                 if (window.cartTicks) {
                     window.cartTicks.recount();
                 }
+                offerToPutItBack(said.answer.undo);
             }).catch(function (answer) {
                 numbers.working(line, false);
                 numbers.say((answer && answer.refusal && answer.refusal.text) || form.dataset.labelFailed || '', true);

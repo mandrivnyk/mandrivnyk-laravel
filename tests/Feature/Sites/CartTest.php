@@ -517,8 +517,8 @@ class CartTest extends TestCase
         }
 
         // P-593 added CartAnswer.php to this directory, and this list is the ledger that noticed it;
-        // P-603 added CartSelection.php, and it noticed that too.
-        $this->assertEqualsCanonicalizing(['CartAnswer.php', 'CartController.php', 'CartPage.php', 'CartSelection.php', 'CartStore.php', 'SaleCartPage.php', 'CartSnapshot.php', 'CartSnapshotPage.php', 'SaleCartStore.php', 'cart-add.js', 'cart-numbers.js', 'cart-quantity.js', 'cart-remove.js', 'cart-select.js', 'cart-share.js', 'cart.blade.php', 'cart-shared.blade.php', 'calculator.blade.php'], $scanned);
+        // P-603 added CartSelection.php, and it noticed that too; P-627 added RemovedLines.php.
+        $this->assertEqualsCanonicalizing(['CartAnswer.php', 'CartController.php', 'CartPage.php', 'CartSelection.php', 'CartStore.php', 'RemovedLines.php', 'SaleCartPage.php', 'CartSnapshot.php', 'CartSnapshotPage.php', 'SaleCartStore.php', 'cart-add.js', 'cart-numbers.js', 'cart-quantity.js', 'cart-remove.js', 'cart-select.js', 'cart-share.js', 'cart.blade.php', 'cart-shared.blade.php', 'calculator.blade.php'], $scanned);
     }
 
     /**

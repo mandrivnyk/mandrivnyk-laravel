@@ -1444,3 +1444,8 @@ html:has(body.sn) { background: #faf4ec; }
    measurements moved with it. A ring paints inside the same box. */
 .sn .products picture, .sn .gallery > li { background: #ffffff; box-shadow: inset 0 0 0 1px var(--line); border-radius: 8px; }
 .sn .products picture img, .sn .gallery > li img { background: #ffffff; }
+
+/* P-627: the strip that lets a removal be undone. It stands where the page's own messages stand - this is
+   not a floating toast that slides away while a person is still reading it. */
+.cart__undo { display: flex; align-items: center; gap: 14px; margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); font-size: 14px; }
+.cart__undo button { min-height: 40px; padding: 0 14px; border: 1px solid var(--coral); border-radius: 8px; background: transparent; color: var(--coral-hover); font: inherit; font-weight: 600; cursor: pointer; }

@@ -55,6 +55,32 @@ final class CartSelection
         ]);
     }
 
+    /**
+     * P-627: one row goes back UNTICKED - a line put back by «Повернути» is the line that was taken out,
+     * tick and all, and a row the visitor had unticked before removing it must not come back ticked.
+     */
+    public function untick(string $id): void
+    {
+        $stored = $this->stored();
+        $lines = $this->untickedLines();
+        if (! in_array($id, $lines, true)) {
+            $lines[] = $id;
+        }
+        $stored['lines'] = $lines;
+        $this->session->put(self::KEY, $stored);
+    }
+
+    public function untickPiece(int $variantId): void
+    {
+        $stored = $this->stored();
+        $pieces = $this->untickedPieces();
+        if (! in_array($variantId, $pieces, true)) {
+            $pieces[] = $variantId;
+        }
+        $stored['pieces'] = $pieces;
+        $this->session->put(self::KEY, $stored);
+    }
+
     /** Everything is taken again: the state after an order, and what a cart with nothing in it means. */
     public function clear(): void
     {

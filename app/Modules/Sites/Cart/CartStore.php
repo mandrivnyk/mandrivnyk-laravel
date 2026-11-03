@@ -69,6 +69,20 @@ final class CartStore
         }
     }
 
+    /**
+     * P-627: a line back under its OWN id, exactly as it was - the one thing «Повернути» has to do. It is
+     * not `add()`: that would merge it into a line with the same product and dates, and the id a tick is
+     * remembered by would be another one.
+     *
+     * @param  array{product: int, from: string, to: string, quantity: int, variant?: int|null}  $line
+     */
+    public function put(string $id, array $line): void
+    {
+        $lines = $this->all();
+        $lines[$id] = $line;
+        $this->session->put(self::KEY, $lines);
+    }
+
     public function remove(string $id): void
     {
         $lines = $this->all();

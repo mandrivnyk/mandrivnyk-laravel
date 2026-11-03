@@ -14,6 +14,7 @@ use App\Modules\Sites\Cart\CartPage;
 use App\Modules\Sites\Cart\CartSnapshot;
 use App\Modules\Sites\Cart\CartSnapshotPage;
 use App\Modules\Sites\Cart\CartStore;
+use App\Modules\Sites\Cart\RemovedLines;
 use App\Modules\Sites\Cart\SaleCartPage;
 use App\Modules\Sites\Cart\SaleCartStore;
 use App\Modules\Sites\Catalogue\RentalVariants;
@@ -200,10 +201,24 @@ class CartController extends StorefrontController
     /** P-612: the same for a piece of the purchase half - one removal, one way of answering it. */
     public function unbuy(Request $request): RedirectResponse|JsonResponse
     {
-        (new SaleCartStore($request->session()))->remove((int) $request->input('piece'));
+        $sale = new SaleCartStore($request->session());
+        $piece = (int) $request->input('piece');
+        // P-627: the same hand on the shoulder for a piece that is bought.
+        $quantity = $sale->quantityOf($piece);
+        $undo = $quantity < 1 ? null : (new RemovedLines($request->session()))->remember([
+            'kind' => 'sale',
+            'id' => $piece,
+            'quantity' => $quantity,
+            'ticked' => $sale->selection()->isPieceTicked($piece),
+        ]);
+        if ($undo !== null) {
+            $request->session()->flash('cart_undo', $undo);
+        }
+
+        $sale->remove($piece);
 
         if (CartAnswer::asked($request)) {
-            return $this->numbers($request, null);
+            return $this->numbers($request, null, null, $undo);
         }
 
         return $this->back($request, false);
@@ -298,7 +313,59 @@ class CartController extends StorefrontController
      */
     public function remove(Request $request): RedirectResponse|JsonResponse
     {
-        (new CartStore($request->session()))->remove((string) $request->input('line'));
+        $store = new CartStore($request->session());
+        $id = (string) $request->input('line');
+        // P-627: what is taken out waits under a token, so «Повернути» can put back THIS line with its
+        // dates, its quantity, its variant and its tick - not another one that merely looks like it.
+        $line = $store->all()[$id] ?? null;
+        $undo = $line === null ? null : (new RemovedLines($request->session()))->remember([
+            'kind' => 'rent',
+            'id' => $id,
+            'line' => $line,
+            'ticked' => $store->selection()->isTicked($id),
+        ]);
+
+        $store->remove($id);
+
+        if (CartAnswer::asked($request)) {
+            return $this->numbers($request, null, null, $undo);
+        }
+
+        if ($undo !== null) {
+            $request->session()->flash('cart_undo', $undo);
+        }
+
+        return $this->back($request, false);
+    }
+
+    /**
+     * P-627: «Повернути» - the row goes back exactly as it was, and the token is spent.
+     *
+     * A token nobody holds, or one already used, puts nothing back and says so: this address changes the
+     * cart, so it believes no id a browser sends and takes only what the session itself remembered.
+     */
+    public function restore(Request $request): RedirectResponse|JsonResponse
+    {
+        $what = (new RemovedLines($request->session()))->take((string) $request->input('undo'));
+
+        if ($what === null) {
+            return $this->answer($request, ['cart_not_restored' => true]);
+        }
+
+        if (($what['kind'] ?? null) === 'rent') {
+            $line = (array) $what['line'];
+            $store = new CartStore($request->session());
+            $store->put((string) $what['id'], $line);
+            if (! ($what['ticked'] ?? true)) {
+                $store->selection()->untick((string) $what['id']);
+            }
+        } else {
+            $sale = new SaleCartStore($request->session());
+            $sale->setQuantity((int) $what['id'], (int) $what['quantity']);
+            if (! ($what['ticked'] ?? true)) {
+                $sale->selection()->untickPiece((int) $what['id']);
+            }
+        }
 
         if (CartAnswer::asked($request)) {
             return $this->numbers($request, null);
@@ -446,7 +513,7 @@ class CartController extends StorefrontController
      * component's rendered sentence, because it is a sentence and not a number (P-464, P-492). Nothing here is
      * computed for the occasion.
      */
-    private function numbers(Request $request, ?string $lineId, ?int $pieceId = null): JsonResponse
+    private function numbers(Request $request, ?string $lineId, ?int $pieceId = null, ?string $undo = null): JsonResponse
     {
         $locale = app()->getLocale();
         $page = new CartPage(new CartStore($request->session()), $locale);
@@ -507,6 +574,8 @@ class CartController extends StorefrontController
             'takes' => $takes,
             // P-618: the badge beside «Кошик» - how many lines the cart holds, both halves together.
             'positions' => count($lines) + count($pieces),
+            // P-627: the token «Повернути» presses, when this answer followed a removal.
+            'undo' => $undo,
         ]);
     }
 

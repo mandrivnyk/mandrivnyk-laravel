@@ -40,13 +40,36 @@
 @php($payable = $totals['rent'] + $saleTotal)
 
 @section('content')
-<div class="mc" data-cart>
+{{-- P-627: the words and the address the script needs to print the SAME «Товар видалено · Повернути»
+     strip the server prints without one. They travel as data, in the page's language, because this file
+     writes no Ukrainian into JavaScript (ADR 0005). --}}
+<div class="mc" data-cart
+     data-undo-url="{{ $cartUrl }}restore/"
+     data-undo-removed="{{ __('sites.cart.removed') }}"
+     data-undo-word="{{ __('sites.cart.undo') }}">
     <div class="mc-title">
         <h1>{{ __('sites.cart.h1') }}</h1>
         @if ($lines !== [] || $sale !== [])
             <span class="mc-badge">{{ __('sites.cart.positions') }}: <b data-cart-positions>{{ count($lines) + count($sale) }}</b></span>
         @endif
     </div>
+
+    {{-- P-627: «Товар видалено · Повернути» instead of a window asking «are you sure». The difference is not
+         decoration: a confirmation stops EVERY removal to guard against the rare wrong one, and an undo
+         stops none and mends that one. It is a FORM, so it works with no script at all; the script shows
+         the same strip without a page change, and the token is spent either way. --}}
+    @if (session('cart_undo'))
+        <form class="cart__undo" method="post" action="{{ $cartUrl }}restore/" role="status" data-cart-undo>
+            @csrf
+            <input type="hidden" name="undo" value="{{ session('cart_undo') }}">
+            <span>{{ __('sites.cart.removed') }}</span>
+            <button type="submit">{{ __('sites.cart.undo') }}</button>
+        </form>
+    @endif
+
+    @if (session('cart_not_restored'))
+        <p class="cart__invalid" role="alert">{{ __('sites.cart.not_restored') }}</p>
+    @endif
 
     @if ($invalid)
         <p class="cart__invalid" role="alert">{{ __('sites.cart.invalid') }}</p>
