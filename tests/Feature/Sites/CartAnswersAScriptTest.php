@@ -241,7 +241,8 @@ class CartAnswersAScriptTest extends TestCase
         // The id goes as a STRING, as a form sends it and as `buy` requires (it refuses anything that is not
         // a string of digits); `postJson` would otherwise send a number and be answered «no such piece».
         $this->asAScript(['variant' => (string) $piece->id], '/cart/buy/')->assertJsonPath('added', true);
-        $this->assertSame([$piece->id], array_values(session('prokat.sale', [])));
+        // P-614: the session holds variant id => quantity now, so the IDS are the keys.
+        $this->assertSame([$piece->id], array_keys(session('prokat.sale', [])));
 
         $answer = $this->asAScript(['piece' => $piece->id], '/cart/unbuy/')->assertOk();
         $answer->assertJsonPath('ok', true);

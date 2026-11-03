@@ -46,6 +46,12 @@
         <p class="cart__invalid" role="alert">{{ __('sites.cart.shared_empty') }}</p>
     @endif
 
+    {{-- P-614: a quantity the stock brought down since it was asked for. Said out loud, with the names: a number
+         that changes by itself and says nothing is the one thing a shop is not forgiven. --}}
+    @if ($saleTrimmed !== [])
+        <p class="cart__corrected" role="status">{{ __('sites.cart.sale_trimmed', ['names' => implode(', ', $saleTrimmed)]) }}</p>
+    @endif
+
     @if ($saleTaken)
         <p class="cart__sale-taken" role="alert">{{ __('sites.cart.sale_taken') }}</p>
     @endif
@@ -159,11 +165,16 @@
     {{-- P-447: used pieces to buy. Apart from the rental table because they have none of its columns: no period, no days, no quantity (a piece is one), no deposit. --}}
     @if ($sale !== [])
         <h2>{{ __($saleKind === 'used' ? 'sites.cart.sale_heading' : 'sites.cart.sale_heading_'.$saleKind) }}</h2>
+        {{-- P-614: a quantity and a sum of its own, because a NEW thing is stock and a visitor may want three of
+             it. A used piece keeps «1 шт» in that cell and no stepper: there is one of it, and a control that
+             offered two would be offering something the shop has not got. --}}
         <table class="cart__sale">
             <thead>
                 <tr>
                     <th scope="col">{{ __('sites.cart.item') }}</th>
                     <th scope="col">{{ __('sites.cart.sale_price') }}</th>
+                    <th scope="col">{{ __('sites.cart.quantity') }}</th>
+                    <th scope="col">{{ __('sites.cart.total') }}</th>
                     <th scope="col"></th>
                 </tr>
             </thead>
@@ -180,6 +191,19 @@
                             </a>
                         </td>
                         <td class="cart__sale-price" data-label="{{ __('sites.cart.sale_price') }}">{{ $money($piece['price']) }}</td>
+                        <td data-label="{{ __('sites.cart.quantity') }}">
+                            @if ($piece['new'] && $piece['limit'] > 1)
+                                <form method="post" action="{{ $cartUrl }}update/" class="cart__quantity" data-cart-quantity data-limit="{{ $piece['limit'] }}" data-label-less="{{ __('sites.cart.less') }}" data-label-more="{{ __('sites.cart.more') }}" data-label-failed="{{ __('sites.cart.not_changed') }}">
+                                    @csrf
+                                    <input type="hidden" name="piece" value="{{ $piece['id'] }}">
+                                    <input type="number" name="quantity" min="1" max="{{ $piece['limit'] }}" step="1" value="{{ $piece['quantity'] }}" required aria-label="{{ __('sites.cart.quantity') }}">
+                                    <button type="submit">{{ __('sites.cart.update') }}</button>
+                                </form>
+                            @else
+                                {{ $piece['quantity'] }}
+                            @endif
+                        </td>
+                        <td class="cart__sale-sum" data-label="{{ __('sites.cart.total') }}">{{ $money($piece['total']) }}</td>
                         <td>
                             <form method="post" action="{{ $cartUrl }}unbuy/" data-label-failed="{{ __('sites.cart.not_removed') }}">
                                 @csrf
@@ -201,7 +225,9 @@
          still read it off the page and send it. The script only adds «Скопіювати». The link carries ids,
          dates and quantities - nothing a person could be recognised by. --}}
     @if ($lines !== [] || $sale !== [])
-        <details class="cart__share" data-cart-share data-word-copy="{{ __('sites.cart.share_copy') }}" data-word-copied="{{ __('sites.cart.share_copied') }}">
+        {{-- P-615: the words of the sheet travel in attributes, as the copy button's already did - the script
+             writes no Ukrainian of its own (uk/ru live in lang/, ADR 0005). --}}
+        <details class="cart__share" data-cart-share data-word-copy="{{ __('sites.cart.share_copy') }}" data-word-copied="{{ __('sites.cart.share_copied') }}" data-word-share="{{ __('sites.cart.share_now') }}" data-word-title="{{ __('sites.cart.share_title') }}">
             <summary>{{ __('sites.cart.share') }}</summary>
             <p class="hint">{{ __('sites.cart.share_hint') }}</p>
             <input type="text" readonly value="{{ $shareUrl }}" aria-label="{{ __('sites.cart.share') }}" data-cart-share-link>
@@ -234,7 +260,9 @@
 
     {{-- P-601: the stepper. Deferred, and in the page rather than the frame, as gallery.js is: only the cart
          needs it, and a page that never runs it keeps the field and the button it always had (ADR 0033). --}}
-    @if ($lines !== [])
+    {{-- P-614: the purchase half has steppers of its own now, so the file is wanted whenever EITHER half has a
+         line - a cart holding one new thing and no rental at all still needs it. --}}
+    @if ($lines !== [] || $sale !== [])
         <script src="/js/cart-quantity.js?v={{ filemtime(public_path('js/cart-quantity.js')) }}" defer></script>
     @endif
 

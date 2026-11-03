@@ -53,19 +53,20 @@ final class PlaceSiteRequest
     /**
      * @param  array{name: string, phone: string, email?: ?string}  $contact
      * @param  list<array{product_id: int|string, date_from: string, date_to: string, quantity: int|string}>  $lines
-     * @param  list<int>  $saleVariantIds  P-447: used pieces to buy, see {@see CreateOrder}; a request may be these alone
+     * @param  list<int>  $saleVariantIds  P-447: pieces to buy, see {@see CreateOrder}; a request may be these alone
+     * @param  array<int, int>  $saleQuantities  P-614: how many of each NEW thing; a used piece is always one
      */
-    public function __invoke(array $contact, array $lines, DeliveryCorrection $delivery, ?string $comment, ?CustomerAccount $account = null, array $saleVariantIds = []): CreatedOrder
+    public function __invoke(array $contact, array $lines, DeliveryCorrection $delivery, ?string $comment, ?CustomerAccount $account = null, array $saleVariantIds = [], array $saleQuantities = []): CreatedOrder
     {
         $locale = OrderNotifier::known(app()->getLocale());
-        $placed = DB::transaction(function () use ($contact, $lines, $delivery, $comment, $account, $locale, $saleVariantIds): CreatedOrder {
+        $placed = DB::transaction(function () use ($contact, $lines, $delivery, $comment, $account, $locale, $saleVariantIds, $saleQuantities): CreatedOrder {
             // P-449: before anything is read, see OrderNumber::holdTheCounter(). Six visitors at once were 10 orders and 50 errors.
             OrderNumber::holdTheCounter();
 
             // P-425: a guest: as before, a new client row for the order. A signed-in buyer: see forAccount().
             $created = $account === null
-                ? ($this->create)(null, null, $contact, $lines, OrderStatus::Request, null, OrderChannel::Site, $delivery, $comment, $locale, $saleVariantIds)
-                : $this->forAccount($account, $contact, $lines, $delivery, $comment, $locale, $saleVariantIds);
+                ? ($this->create)(null, null, $contact, $lines, OrderStatus::Request, null, OrderChannel::Site, $delivery, $comment, $locale, $saleVariantIds, $saleQuantities)
+                : $this->forAccount($account, $contact, $lines, $delivery, $comment, $locale, $saleVariantIds, $saleQuantities);
             $order = $created->order;
             // P-382: the telling is promised with the order; a promise nobody settles is "not tried".
             NoticeLedger::promise($order, OrderMoment::Created);
@@ -107,12 +108,12 @@ final class PlaceSiteRequest
      * @param  array{name: string, phone: string, email?: ?string}  $contact
      * @param  list<array{product_id: int|string, date_from: string, date_to: string, quantity: int|string}>  $lines
      */
-    private function forAccount(CustomerAccount $account, array $contact, array $lines, DeliveryCorrection $delivery, ?string $comment, string $locale, array $saleVariantIds = []): CreatedOrder
+    private function forAccount(CustomerAccount $account, array $contact, array $lines, DeliveryCorrection $delivery, ?string $comment, string $locale, array $saleVariantIds = [], array $saleQuantities = []): CreatedOrder
     {
         CustomerAccount::query()->whereKey($account->getKey())->lockForUpdate()->first();
         $clientId = AccountClients::placedOnByPhone($account, (string) ($contact['phone'] ?? ''));
 
-        $created = ($this->create)(null, $clientId, $clientId === null ? $contact : null, $lines, OrderStatus::Request, null, OrderChannel::Site, $delivery, $comment, $locale, $saleVariantIds);
+        $created = ($this->create)(null, $clientId, $clientId === null ? $contact : null, $lines, OrderStatus::Request, null, OrderChannel::Site, $delivery, $comment, $locale, $saleVariantIds, $saleQuantities);
         $created->order->update(['placed_by_account_id' => $account->getKey()]);
 
         return $created;

@@ -22,10 +22,28 @@
              clean and the sign takes the link's own colour. The name does NOT disappear with the word: `aria-label`
              carries it, which is what a screen reader reads and what the tests that pinned these three now ask for.
              The phone stays a VISIBLE number - it is the main contact, and a number one can read is not an icon. --}}
-        <a class="contact-way contact-way--viber" href="viber://chat?number={{ $contacts['viber'] }}" aria-label="Viber"></a>
-        <a class="contact-way contact-way--telegram" href="{{ $contacts['telegram'] }}" target="_blank" rel="noopener" aria-label="Telegram"></a>
+        {{-- P-617, owner 03.11: these three are drawn in COLOUR, and that is a named exception to P-452's one-colour
+             masks rather than a drift away from it. P-613 made them masks in the link's own green, and in green a
+             handset in a bubble is a handset in a bubble: Viber and WhatsApp could not be told apart (seen on the
+             owner's screen, and on our own screenshot). What separates them for a person is the COLOUR first, so the
+             colour has to be in the drawing, and a `currentColor` mask cannot hold one. Hence inline SVG here and
+             nowhere else.
+
+             The shapes are OURS - a handset in a bubble, a paper plane - and deliberately not pixel copies of the
+             official marks: recognition comes from the colour plus a simple form, and nobody else's logotype is
+             redrawn. The sign is decoration, `aria-hidden`; the name is the link's `aria-label`, which is what a
+             reader speaks and what the tests ask for. Everything P-613 measured stays: 44x44 px of target, 8 px
+             between, the href, the name. --}}
+        <a class="contact-way" href="viber://chat?number={{ $contacts['viber'] }}" aria-label="Viber">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="#7360F2" d="M6.8 2.6h10.4a3.8 3.8 0 0 1 3.8 3.8v6a3.8 3.8 0 0 1-3.8 3.8h-5.3L7 20.6v-4.4h-.2A3.8 3.8 0 0 1 3 12.4v-6a3.8 3.8 0 0 1 3.8-3.8z"/><path fill="#ffffff" d="M9.3 6.4c.3 0 .5.2.6.4l.7 1.5c.1.3 0 .6-.2.8l-.6.4c.4 1.1 1.2 1.9 2.3 2.3l.4-.6c.2-.2.5-.3.8-.2l1.5.7c.2.1.4.3.4.6-.1 1-.9 1.7-1.9 1.7a5.9 5.9 0 0 1-5.7-5.7c0-1 .7-1.8 1.7-1.9z"/></svg>
+        </a>
+        <a class="contact-way" href="{{ $contacts['telegram'] }}" target="_blank" rel="noopener" aria-label="Telegram">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="#26A5E4"/><path fill="#ffffff" d="M17.6 7.3 15.7 16c-.1.5-.5.6-.9.4l-2.5-1.9-1.2 1.2c-.2.2-.3.2-.5.2l.2-2.5 4.6-4.1c.2-.2 0-.3-.3-.1l-5.7 3.6-2.4-.8c-.5-.2-.5-.5.1-.8l9.6-3.7c.4-.2.8.1.7.8z"/></svg>
+        </a>
         {{-- P-549: WhatsApp on the Viber number - the live site's own pair (its link goes to +380936008890, the Viber one). --}}
-        <a class="contact-way contact-way--whatsapp" href="{{ $contacts['whatsapp'] }}" target="_blank" rel="noopener" aria-label="WhatsApp"></a>
+        <a class="contact-way" href="{{ $contacts['whatsapp'] }}" target="_blank" rel="noopener" aria-label="WhatsApp">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="#25D366" d="M12 2.4a9.6 9.6 0 0 0-8.2 14.6L2.4 21.6l4.7-1.3A9.6 9.6 0 1 0 12 2.4z"/><path fill="#ffffff" d="M9.3 6.9c.3 0 .5.2.6.4l.7 1.5c.1.3 0 .6-.2.8l-.6.4c.4 1.1 1.2 1.9 2.3 2.3l.4-.6c.2-.2.5-.3.8-.2l1.5.7c.2.1.4.3.4.6-.1 1-.9 1.7-1.9 1.7a5.9 5.9 0 0 1-5.7-5.7c0-1 .7-1.8 1.7-1.9z"/></svg>
+        </a>
     </nav>
     {{-- P-433 / ADR 0037: the way in for a guest; for a signed-in buyer the cabinet and the way out. A page has a session only where the visitor's cookie was (StartSessionWhereCookieIs), so without one this is the guest's. --}}
     @php($signedIn = request()->hasSession() ? auth('customer')->user() : null)

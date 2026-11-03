@@ -60,6 +60,7 @@ class CartController extends StorefrontController
             'sale' => $sale->lines(),
             'saleTotal' => $sale->total(),
             'saleKind' => $sale->kind(),
+            'saleTrimmed' => $sale->trimmed(),
             'newTaken' => (bool) $request->session()->get('cart_new_taken', false),
             'saleTaken' => (bool) $request->session()->get('cart_sale_taken', false),
             'invalid' => (bool) $request->session()->get('cart_invalid', false),
@@ -173,7 +174,15 @@ class CartController extends StorefrontController
             return $this->answer($request, ['cart_new_taken' => true]);
         }
 
-        (new SaleCartStore($request->session()))->add($variant->id);
+        // P-614: asking for the same NEW thing again means one more of it, up to what is left in stock; asking for
+        // the same used piece again means nothing, because there is one of it. The ceiling is read here rather than
+        // in the store: the store never touches the database, and which rule applies is written on the variant.
+        $store = new SaleCartStore($request->session());
+        if ($variant->condition === VariantCondition::Used) {
+            $store->add($variant->id);
+        } else {
+            $store->add($variant->id, NewForSale::availableOf($variant));
+        }
 
         return $this->answer($request, [], __('sites.cart.added_sale'));
     }
@@ -192,6 +201,13 @@ class CartController extends StorefrontController
 
     public function update(Request $request): RedirectResponse|JsonResponse
     {
+        // P-614: the same address changes the quantity of a line of either half - a rental line names `line`, a new
+        // thing to buy names `piece`. One address because to a visitor it is one control, and because the answer a
+        // script needs is the same answer in both cases: the cart's numbers after the change.
+        if ($request->has('piece')) {
+            return $this->requantify($request);
+        }
+
         $valid = Validator::make($request->all(), [
             'line' => ['required', 'string'],
             'quantity' => ['required', 'integer', 'min:1'],
@@ -223,6 +239,42 @@ class CartController extends StorefrontController
         // quantity" sends a person to look for a mistake in a field they never filled in. The behaviour is
         // untouched - a wrong quantity is still not applied - only the sentence is its own.
         $request->session()->flash('cart_quantity_invalid', true);
+
+        return $this->back($request, false);
+    }
+
+    /**
+     * P-614: how many of a NEW thing to buy. The number the visitor asks for is taken as a wish and measured
+     * against the stock here, because the page must never hold a quantity the order would refuse; a used piece
+     * has no quantity at all, so it is refused with the page's own sentence rather than silently ignored.
+     */
+    private function requantify(Request $request): RedirectResponse|JsonResponse
+    {
+        $valid = Validator::make($request->all(), [
+            'piece' => ['required', 'integer', 'min:1'],
+            'quantity' => ['required', 'integer', 'min:1'],
+        ])->passes();
+
+        $variant = $valid ? CatalogueProductVariant::query()->with('product')->find((int) $request->input('piece')) : null;
+        $store = new SaleCartStore($request->session());
+
+        if ($variant === null || $variant->condition !== VariantCondition::New || $store->quantityOf((int) $variant->id) === 0) {
+            if (CartAnswer::asked($request)) {
+                $request->session()->flash('cart_quantity_invalid', true);
+
+                return response()->json(['ok' => false, 'refusal' => ['flag' => 'cart_quantity_invalid', 'text' => __('sites.cart.check_quantity')]], 422);
+            }
+            $request->session()->flash('cart_quantity_invalid', true);
+
+            return $this->back($request, false);
+        }
+
+        // Never above what is left: the stepper caps itself too, but the page is not where the truth is kept.
+        $store->setQuantity((int) $variant->id, max(1, min(NewForSale::availableOf($variant), (int) $request->input('quantity'))));
+
+        if (CartAnswer::asked($request)) {
+            return $this->numbers($request, null, (int) $variant->id);
+        }
 
         return $this->back($request, false);
     }
@@ -384,7 +436,7 @@ class CartController extends StorefrontController
      * component's rendered sentence, because it is a sentence and not a number (P-464, P-492). Nothing here is
      * computed for the occasion.
      */
-    private function numbers(Request $request, ?string $lineId): JsonResponse
+    private function numbers(Request $request, ?string $lineId, ?int $pieceId = null): JsonResponse
     {
         $locale = app()->getLocale();
         $page = new CartPage(new CartStore($request->session()), $locale);
@@ -399,6 +451,13 @@ class CartController extends StorefrontController
                 $line = $one;
             }
         }
+        // P-614: a thing to buy answers in the same shape as a rental line - its own quantity and its own sum -
+        // so the script that patches one patches the other without knowing which half it is looking at.
+        foreach ($pieces as $one) {
+            if ($pieceId !== null && $one['id'] === $pieceId) {
+                $line = ['id' => (string) $one['id'], 'quantity' => $one['quantity'], 'total' => $one['total']];
+            }
+        }
         $totals = $page->totals();
         $summary = CartSummary::current();
         // P-612: how many the next order would take, counted HERE. A script that took a row out of the page
@@ -409,7 +468,7 @@ class CartController extends StorefrontController
         return response()->json([
             'ok' => true,
             'line' => $line === null ? null : [
-                'id' => $line['id'],
+                'id' => (string) $line['id'],
                 'quantity' => $line['quantity'],
                 'total' => $money($line['total']),
             ],

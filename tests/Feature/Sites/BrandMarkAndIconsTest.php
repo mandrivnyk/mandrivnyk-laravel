@@ -83,8 +83,18 @@ class BrandMarkAndIconsTest extends TestCase
         // stand alone.
         $this->assertSame(1, preg_match('~<a href="/cart/"[^>]*>Кошик</a>~', $header), $header);
         $this->assertStringContainsString('<a href="/account/login/">Вхід</a>', $header);
-        $this->assertStringNotContainsString('<svg', $header);
         $this->assertStringNotContainsString('<i ', $header);
+
+        // P-617, owner 03.11: there IS `<svg>` in the header now, and it is a named exception to P-452 rather than
+        // a drift away from it. Viber, Telegram and WhatsApp are drawn in their BRAND colours, because in one
+        // colour Viber and WhatsApp are both a handset in a bubble and cannot be told apart - and a
+        // `currentColor` mask cannot hold three colours. So the exception is bounded here instead of the ban
+        // being dropped: every `<svg>` of the header is inside one of those three links, and the cart's and the
+        // person's signs are still masks (asked below).
+        $this->assertSame(3, substr_count($header, '<svg'), 'the header has an <svg> that is not one of the three messengers');
+        $this->assertSame(3, preg_match_all('~<a class="contact-way" href="[^"]+"[^>]*aria-label="(?:Viber|Telegram|WhatsApp)"[^>]*>\s*<svg~', $header), 'an <svg> stands somewhere other than a messenger link');
+        // The drawing is decoration: the name of each is the LINK's, which is what a reader speaks.
+        $this->assertSame(3, substr_count($header, '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"'));
 
         $css = file_get_contents(public_path('css/storefront.css'));
         $this->assertSame(1, preg_match('~nav\[aria-label="menu"\] a\[href\$="/cart/"\]::before \{ -webkit-mask-image: url\("data:image/svg\+xml,[^"]*~', $css));

@@ -345,7 +345,13 @@ class ClientToManagerSeamTest extends DuskTestCase
             // ---- the client: the button, the cart, the checkout ----
             $browser->visit(self::ORIGIN.'/product/seam-tent/')->waitFor('.sale-offers button');
             $browser->addToTheCart('.sale-offers button')->visit(self::ORIGIN.'/cart/')->assertPresent('.cart__sale-line');
-            $cartRow = $browser->text('.cart__sale-line');
+            // P-614: the purchase row now names a price, a quantity and a sum of its own, so reading the WHOLE
+            // row for «the price» reads all three run together («3700» + «1» + «3700»). The price cell is read
+            // by itself, and the sum is checked beside it - which is the stronger statement anyway: for one
+            // used piece the two must agree, because there is one of it.
+            $cartRow = $browser->text('.cart__sale-line .cart__sale-price');
+            $cartSum = $browser->text('.cart__sale-line .cart__sale-sum');
+            $cartCount = trim($browser->text('.cart__sale-line td:nth-child(3)'));
             $cartName = trim($browser->text('.cart__sale-line td:nth-child(1)'));
             $browser->screenshot('seam-sale-1-cart');
             $browser->visit(self::ORIGIN.'/checkout/')
@@ -370,7 +376,9 @@ class ClientToManagerSeamTest extends DuskTestCase
             $this->same('name: cart', self::NAME, $cartName);
             $this->same('name: confirmation', self::NAME, $confirmName);
             $this->same('name: stored snapshot (suffix added by CreateOrder)', self::USED_NAME, $item->name_snapshot, self::NAME);
-            $this->same('price: cart', 3700, $this->digits(str_replace($cartName, '', $cartRow)));
+            $this->same('price: cart', 3700, $this->digits($cartRow));
+            $this->same('sum: cart', 3700, $this->digits($cartSum));
+            $this->same('quantity: cart (one piece is one piece, P-614)', '1', $cartCount);
             $this->same('price: confirmation', 3700, $this->digits(str_replace($confirmName, '', $confirmRow)));
             $this->same('price: stored line', 3700, (int) round((float) $item->total_price));
             $this->same('price: order total', 3700, (int) round((float) $order->total_amount));

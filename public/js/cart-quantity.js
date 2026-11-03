@@ -44,6 +44,9 @@
         var line = form.closest('tr') || form.parentNode;
         var timer = null;
         var confirmed = parseInt(field.value, 10) || 1;
+        // P-614: a thing to BUY has a ceiling - what is left in stock - and a rental line has none: the shop does
+        // not say how many tents it owns (ADR 0010). No ceiling named, no ceiling applied.
+        var ceiling = parseInt(form.dataset.limit, 10) || 0;
         var stepper = document.createElement('div');
         stepper.className = 'cart__stepper';
 
@@ -56,7 +59,9 @@
             numbers.working(line, yes);
             // The shared step shuts every control of the row; «−» has a rule of its own on top of it, because
             // a line is at least one thing whether a request is in the air or not.
-            less.disabled = yes || (parseInt(field.value, 10) || 1) <= 1;
+            var showing = parseInt(field.value, 10) || 1;
+            less.disabled = yes || showing <= 1;
+            more.disabled = yes || (ceiling > 0 && showing >= ceiling);
         }
 
         function send() {
@@ -78,6 +83,11 @@
                     throw said.answer;
                 }
                 confirmed = said.answer.line ? said.answer.line.quantity : confirmed;
+                // The server has the last word on the number: if it brought it down, the stepper follows.
+                field.value = String(confirmed);
+                out.textContent = String(confirmed);
+                less.disabled = confirmed <= 1;
+                more.disabled = ceiling > 0 && confirmed >= ceiling;
                 numbers.show(said.answer, line);
             }).catch(function (answer) {
                 working(false);
@@ -85,6 +95,7 @@
                 field.value = String(confirmed);
                 out.textContent = String(confirmed);
                 less.disabled = confirmed <= 1;
+                more.disabled = ceiling > 0 && confirmed >= ceiling;
                 numbers.say((answer && answer.refusal && answer.refusal.text) || form.dataset.labelFailed || '', true);
             });
         }
@@ -97,9 +108,13 @@
             node.setAttribute('aria-label', label);
             node.addEventListener('click', function () {
                 var now = Math.max(1, (parseInt(field.value, 10) || 1) + sign);
+                if (ceiling > 0) {
+                    now = Math.min(ceiling, now);
+                }
                 field.value = String(now);
                 out.textContent = String(now);
                 less.disabled = now <= 1;
+                more.disabled = ceiling > 0 && now >= ceiling;
                 clearTimeout(timer);
                 timer = setTimeout(send, WAIT);
             });
@@ -110,6 +125,7 @@
         var less = button(-1, form.dataset.labelLess || '−');
         var more = button(1, form.dataset.labelMore || '+');
         less.disabled = (parseInt(field.value, 10) || 1) <= 1;
+        more.disabled = ceiling > 0 && (parseInt(field.value, 10) || 1) >= ceiling;
 
         var spinner = document.createElement('span');
         spinner.className = 'cart__spinner';

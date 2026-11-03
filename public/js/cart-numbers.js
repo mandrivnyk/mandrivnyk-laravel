@@ -53,7 +53,9 @@
             return;
         }
         if (answer.line && line) {
-            var sum = line.querySelector('.cart__rent');
+            // The rental half calls its sum `.cart__rent`, the purchase half `.cart__sale-sum` (P-614); the script
+            // that patches one patches the other without knowing which half it is looking at.
+            var sum = line.querySelector('.cart__rent, .cart__sale-sum');
             if (sum) {
                 sum.textContent = answer.line.total;
             }

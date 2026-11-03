@@ -423,4 +423,98 @@ class BuyNewTest extends TestCase
             $inside = false;
         }
     }
+
+    /**
+     * P-614: a new thing is STOCK, so a visitor may want several of it; a used piece is one object in a shed.
+     *
+     * Everything here is the cart's own arithmetic and the order's reservation - what a browser adds is the
+     * stepper, and that is measured next door in `MobileCartTest`.
+     */
+    public function test_a_new_thing_is_bought_by_the_quantity_and_a_used_piece_is_one(): void
+    {
+        $this->shelf('bn-many', [[4, 1000, null]], used: 700);
+        $new = $this->newId('bn-many');
+        $used = $this->usedId('bn-many');
+
+        $this->buyNew($new)->assertStatus(303);
+        $this->buyNew($used)->assertStatus(303);
+
+        // Asking for the same NEW thing again is one more of it; the same used piece again is still one piece.
+        $this->buyNew($new)->assertStatus(303);
+        $this->buyNew($used)->assertStatus(303);
+        $this->assertSame([$new => 2, $used => 1], session('prokat.sale'));
+
+        $page = $this->get($this->at('/cart/'))->assertOk()->getContent();
+        preg_match('~<table class="cart__sale">.*?</table>~s', $page, $table);
+        // The new line carries a stepper with its ceiling; the used one carries the number 1 and no form.
+        $this->assertMatchesRegularExpression('~data-cart-quantity[^>]*data-limit="4"~', $table[0], 'the new line has no stepper, or no ceiling on it');
+        $this->assertSame(1, preg_match_all('~data-cart-quantity~', $table[0]), 'the used piece was given a stepper: there is one of it');
+        $this->assertStringContainsString('2 000 грн', $table[0], 'the sum of the new line is not price times quantity');
+        $this->assertStringContainsString('700 грн', $table[0]);
+        // «Разом купівля» is the sum of the lines, not of the prices.
+        $this->assertMatchesRegularExpression('~cart__sale-total[^>]*><strong>2 700 грн~', $page);
+    }
+
+    public function test_the_quantity_of_a_new_thing_never_goes_past_what_is_left(): void
+    {
+        $this->shelf('bn-cap', [[2, 1500, null]], used: null);
+        $new = $this->newId('bn-cap');
+        $this->buyNew($new)->assertStatus(303);
+
+        // Asked for five of two: the server keeps two, because the page must never hold a number the order
+        // would refuse. The ceiling is the stock's, not the stepper's - a hand-made request meets the same wall.
+        $this->post($this->at('/cart/update/'), ['piece' => (string) $new, 'quantity' => '5'])->assertStatus(303);
+        $this->assertSame([$new => 2], session('prokat.sale'));
+
+        // And pressing «+» once more is answered with the same two, so the stepper cannot run ahead of the shop.
+        $this->buyNew($new)->assertStatus(303);
+        $this->assertSame([$new => 2], session('prokat.sale'));
+
+        // A used piece has no quantity at all: the request is refused with the page's own sentence.
+        $this->shelf('bn-one', [], used: 900);
+        $used = $this->usedId('bn-one');
+        $this->buyNew($used)->assertStatus(303);
+        $this->post($this->at('/cart/update/'), ['piece' => (string) $used, 'quantity' => '3'])->assertStatus(303);
+        $this->assertSame(1, session('prokat.sale')[$used], 'a used piece was given a quantity');
+        $this->assertTrue(session('cart_quantity_invalid'), 'nothing was said about the refusal');
+    }
+
+    public function test_the_order_reserves_as_many_new_things_as_the_line_asks_for(): void
+    {
+        $this->shelf('bn-three', [[5, 1200, null]], used: null);
+        $new = $this->newId('bn-three');
+        $this->buyNew($new)->assertStatus(303);
+        $this->post($this->at('/cart/update/'), ['piece' => (string) $new, 'quantity' => '3'])->assertStatus(303);
+
+        $this->post($this->at('/checkout/'), ['name' => 'Тест Покупець', 'phone' => '+38 (050) 123-45-67', 'email' => ''])->assertStatus(303);
+        $this->post($this->at('/checkout/delivery/'), ['method' => 'pickup'])->assertStatus(303);
+        $this->get($this->at('/checkout/confirm/'))->assertOk();
+        $this->post($this->at('/checkout/confirm/'), ['comment' => ''])->assertStatus(303);
+
+        $item = OrderItem::query()->where('kind', OrderItemKind::Sale)->where('catalogue_product_variant_id', $new)->sole();
+        $this->assertSame(3, (int) $item->quantity, 'the order took one of what the line asked three of');
+        $this->assertSame('1200.0000', (string) $item->unit_price);
+        $this->assertSame('3600.0000', (string) $item->total_price, 'the sum of the line is not price times quantity');
+
+        // And the stock is three lighter, so the next buyer is offered what is really left.
+        $this->assertSame(2, NewForSale::availableOf(CatalogueProductVariant::query()->findOrFail($new)));
+    }
+
+    /** P-614: the stock fell under the quantity asked for - the number comes down and the cart says so, rather than failing. */
+    public function test_a_quantity_the_stock_fell_under_is_brought_down_and_said_out_loud(): void
+    {
+        $this->shelf('bn-drop', [[5, 800, null]], used: null);
+        $new = $this->newId('bn-drop');
+        $this->buyNew($new)->assertStatus(303);
+        $this->post($this->at('/cart/update/'), ['piece' => (string) $new, 'quantity' => '4'])->assertStatus(303);
+
+        // Somebody else buys three of the five.
+        CatalogueProductVariant::query()->whereKey($new)->update(['stock' => 2]);
+
+        $page = $this->get($this->at('/cart/'))->assertOk()->getContent();
+        $this->assertStringContainsString('Залишилось менше, ніж ви просили', $page, 'the number came down in silence');
+        $this->assertMatchesRegularExpression('~data-cart-quantity[^>]*data-limit="2"~', $page);
+        $this->assertStringContainsString('1 600 грн', $page, 'the sum is not of the quantity that is actually left');
+        $this->assertMatchesRegularExpression('~cart__sale-total[^>]*><strong>1 600 грн~', $page);
+    }
 }

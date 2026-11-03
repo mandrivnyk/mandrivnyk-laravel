@@ -100,6 +100,7 @@ final class CreateOrder
         ?string $comment = null,
         ?string $locale = null,
         array $saleVariantIds = [],
+        array $saleQuantities = [],
     ): CreatedOrder {
         if ($actor !== null && ! $actor->exists) {
             throw new InvalidArgumentException('Creating an order needs a stored actor.');
@@ -118,7 +119,7 @@ final class CreateOrder
 
         $rule = RentalShopSetting::current()->depositRule();
 
-        return DB::transaction(function () use ($actor, $clientId, $newClient, $parsed, $status, $rule, $customDeposit, $channel, $delivery, $comment, $locale, $saleVariantIds): CreatedOrder {
+        return DB::transaction(function () use ($actor, $clientId, $newClient, $parsed, $status, $rule, $customDeposit, $channel, $delivery, $comment, $locale, $saleVariantIds, $saleQuantities): CreatedOrder {
             // P-449: the number's lock before the client or anything else is read.
             OrderNumber::holdTheCounter();
             $client = $clientId !== null ? Client::query()->findOrFail($clientId) : $this->newClient($newClient);
@@ -216,9 +217,13 @@ final class CreateOrder
                     $saleNotes[] = "Купівля б/у: «{$name}», ".OrderTotal::show($price).' грн. Одиницю з парку це замовлення не знімає: після підтвердження її списує менеджер.';
                 }
 
-                $fresh = $newIds === [] ? collect() : NewForSale::lockAndTake($newIds);
+                // P-614: a new thing is stock, so the order may ask for several. The number is checked UNDER THE
+                // LOCK, with everything else, and a used piece is still one - there is one of it.
+                $fresh = $newIds === [] ? collect() : NewForSale::lockAndTake($newIds, $saleQuantities);
                 foreach ($fresh as $variant) {
                     $price = number_format((float) $variant->price, 4, '.', '');
+                    $units = max(1, (int) ($saleQuantities[(int) $variant->id] ?? 1));
+                    $sum = number_format((float) $variant->price * $units, 4, '.', '');
                     $name = NewForSale::lineName($variant, $locale ?? 'uk');
                     OrderItem::create([
                         'order_id' => $order->id,
@@ -229,11 +234,11 @@ final class CreateOrder
                         'kind' => OrderItemKind::Sale,
                         'name_snapshot' => $name,
                         'unit_price' => $price,
-                        'quantity' => 1,
-                        'total_price' => $price,
+                        'quantity' => $units,
+                        'total_price' => $sum,
                     ]);
-                    $total = bcadd($total, $price, 4);
-                    $saleNotes[] = "Купівля нового: «{$name}», ".OrderTotal::show($price).' грн за одиницю. '
+                    $total = bcadd($total, $sum, 4);
+                    $saleNotes[] = "Купівля нового: «{$name}», {$units} шт по ".OrderTotal::show($price).' грн за одиницю. '
                         .'Залишок нового взято з легасі станом на '.NewForSale::STOCK_AS_OF.' і після того не оновлювався, тож наявність підтверджує менеджер, а не сайт. '
                         .'Парку це замовлення не стосується.';
                 }

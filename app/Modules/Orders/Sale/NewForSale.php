@@ -150,13 +150,17 @@ final class NewForSale
 
     /**
      * Inside the order's transaction: lock the variants' rows (in id order, so two orders never wait on each other
-     * crosswise), then refuse any that is not for sale or has nothing left. What the check reads is read AFTER the
-     * lock. One unit is asked for per variant, which is what a sale line of the site carries today.
+     * crosswise), then refuse any that is not for sale or has too little left. What the check reads is read AFTER
+     * the lock.
+     *
+     * P-614: how many are asked for is now said, because a visitor may want three of a new thing. A variant not
+     * named in `$wanted` is one unit, which is every caller written before that card.
      *
      * @param  list<int>  $variantIds
+     * @param  array<int, int>  $wanted  variant id => units asked for
      * @return Collection<int, CatalogueProductVariant> by id, with the product
      */
-    public static function lockAndTake(array $variantIds): Collection
+    public static function lockAndTake(array $variantIds, array $wanted = []): Collection
     {
         $ids = array_values(array_unique(array_map('intval', $variantIds)));
         sort($ids);
@@ -171,7 +175,7 @@ final class NewForSale
 
         $sold = self::soldOf($ids, locking: true);
         foreach ($ids as $id) {
-            if ((int) $variants->get($id)->stock - ($sold[$id] ?? 0) < 1) {
+            if ((int) $variants->get($id)->stock - ($sold[$id] ?? 0) < max(1, (int) ($wanted[$id] ?? 1))) {
                 throw SaleRefused::soldOut($id);
             }
         }

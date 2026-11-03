@@ -26,6 +26,22 @@ class MobileCartTest extends DuskTestCase
         return 'http://'.config('sites.prokat.host').':8000';
     }
 
+    /** P-614: a product with NEW goods on the shelf - stock, so a visitor may want several. */
+    private function shelved(string $slug, string $name, int $stock, int $price): int
+    {
+        $product = $this->product($slug, uk: $name);
+        $tariff = RentalTariff::create(['catalogue_product_id' => $product->id, 'currency' => 'UAH', 'price_next' => 55, 'tier_count' => 3]);
+        foreach ([1, 2, 3] as $day) {
+            $tariff->tiers()->create(['day' => $day, 'price' => 100 * $day]);
+        }
+        CatalogueProductVariant::create(['catalogue_product_id' => $product->id, 'condition' => 'used', 'price' => $price - 100, 'is_available' => true, 'sort' => 0]);
+
+        return (int) CatalogueProductVariant::create([
+            'catalogue_product_id' => $product->id, 'condition' => 'new', 'price' => $price,
+            'is_available' => true, 'stock' => $stock, 'sort' => 1, 'article' => 'A-'.$slug,
+        ])->id;
+    }
+
     private function priced(string $slug, string $name): void
     {
         $product = $this->product($slug, uk: $name);
@@ -666,6 +682,260 @@ class MobileCartTest extends DuskTestCase
                     'cmd' => 'Network.setBlockedURLs', 'params' => ['urls' => []],
                 ]);
             }
+        });
+    }
+
+    /**
+     * P-615: «Скопіювати» really copies - over plain http too, which is where the owner found it not copying.
+     *
+     * The proof is not the button's own word: the link is copied and then PASTED into another field with the
+     * keyboard, so what is read back came out of the system clipboard. `navigator.clipboard` is given only to
+     * a secure context and the dev site is http, so this is exactly the path that was silently doing nothing.
+     */
+    public function test_the_copy_button_really_copies(): void
+    {
+        $this->priced('p601-tent', 'Прокат тримісного намету Alpine Lodge 3');
+
+        $this->browse(function (Browser $browser) {
+            $this->viewport($browser, 375, 812);
+            $this->fill($browser);
+            $browser->visit($this->origin().'/cart/')->assertPresent('[data-cart-share]');
+
+            $link = $browser->driver->executeScript(<<<'JS'
+                const box = document.querySelector('[data-cart-share]');
+                box.open = true;
+                // The field to paste into is pinned to the TOP of the window: at the foot of the page the
+                // bottom bar (P-589) takes the click, which is what it is there for.
+                const paste = document.createElement('input');
+                paste.id = 'p615-paste';
+                paste.type = 'text';
+                paste.style.cssText = 'position:fixed;top:0;left:0;z-index:99999;width:200px';
+                document.body.appendChild(paste);
+                return [box.querySelector('[data-cart-share-link]').value];
+            JS)[0];
+            $this->assertStringContainsString('/cart/shared/', (string) $link);
+
+            $browser->clickClearOfTheBar('.cart__share-copy')->pause(300);
+            $said = $browser->driver->executeScript("return [document.querySelector('.cart__share-copy').textContent.trim()];")[0];
+
+            $browser->click('#p615-paste')->keys('#p615-paste', ['{control}', 'v'])->pause(300);
+            $pasted = $browser->driver->executeScript("return [document.querySelector('#p615-paste').value];")[0];
+            fwrite(STDERR, "\nP-615 copy: button said «{$said}», clipboard held «{$pasted}»".PHP_EOL);
+            $browser->screenshot('p615-copy-375');
+
+            $this->assertSame($link, $pasted, 'the clipboard does not hold the link: the button only selected the text');
+            $this->assertSame('Скопійовано', $said, 'the button did not say the copy had happened');
+        });
+    }
+
+    /**
+     * P-615: where the browser has a share sheet, the button opens it with the LINK and nothing else.
+     *
+     * `navigator.share` has to be in place before the page's own script runs - it asks once, at load, whether
+     * the browser has one - so it is put there by CDP, on every new document, rather than afterwards.
+     */
+    public function test_where_the_browser_has_a_share_sheet_the_button_opens_it(): void
+    {
+        $this->priced('p601-tent', 'Прокат тримісного намету Alpine Lodge 3');
+
+        $this->browse(function (Browser $browser) {
+            $this->viewport($browser, 375, 812);
+            $this->fill($browser);
+
+            $browser->driver->executeCustomCommand('/session/:sessionId/goog/cdp/execute', 'POST', [
+                'cmd' => 'Page.addScriptToEvaluateOnNewDocument',
+                'params' => ['source' => 'window.__p615 = null; navigator.share = function (data) { window.__p615 = data; return Promise.resolve(); };'],
+            ]);
+
+            try {
+                $browser->visit($this->origin().'/cart/')->assertPresent('.cart__share-now');
+
+                $m = $browser->driver->executeScript(<<<'JS'
+                    const box = document.querySelector('[data-cart-share]');
+                    box.open = true;
+                    const now = document.querySelector('.cart__share-now');
+                    return [{
+                        words: now.textContent.trim(),
+                        filled: getComputedStyle(now).backgroundColor,
+                        tall: Math.round(now.getBoundingClientRect().height),
+                        field: document.querySelector('[data-cart-share-link]').value,
+                    }];
+                JS)[0];
+
+                $browser->clickClearOfTheBar('.cart__share-now')->pause(400);
+                $shared = $browser->driver->executeScript('return [window.__p615];')[0];
+                fwrite(STDERR, 'P-615 sheet: '.json_encode([$m, $shared], JSON_UNESCAPED_UNICODE).PHP_EOL);
+                $browser->screenshot('p615-sheet-375');
+
+                $this->assertNotNull($shared, 'the button did not open the sheet');
+                $this->assertSame($m['field'], $shared['url'], 'the sheet was handed something other than the cart link');
+                $this->assertStringContainsString('/cart/shared/', (string) $shared['url']);
+                // P-604's privacy: ids, dates and quantities travel, nothing of the person does.
+                $this->assertSame(['title', 'url'], array_keys($shared), 'something besides the title and the link was handed to the sheet');
+                $this->assertSame('Надіслати', $m['words']);
+                $this->assertSame('rgba(0, 0, 0, 0)', $m['filled'], 'the share button is filled: ADR 0040 allows one filled action, and it is the way on');
+                $this->assertGreaterThanOrEqual(44, $m['tall'], 'the share button is too small to hit');
+
+                // And the link stays on the page for whoever would rather paste it somewhere the sheet does not list.
+                $browser->assertPresent('[data-cart-share-link]')->assertPresent('.cart__share-copy');
+            } finally {
+                $browser->driver->executeCustomCommand('/session/:sessionId/goog/cdp/execute', 'POST', [
+                    'cmd' => 'Page.removeScriptToEvaluateOnNewDocument', 'params' => ['identifier' => '1'],
+                ]);
+            }
+        });
+    }
+
+    /**
+     * P-614: a NEW thing to buy has a stepper with a ceiling; a used piece has one of itself and no stepper.
+     *
+     * What only a browser answers: that the stepper the script builds really stands on the purchase line, that
+     * «+» stops dead at what is left in stock, and that the sum and «Разом купівля» come back from the server
+     * without the page being drawn again - the same proof as P-606's, a mark left in THIS document.
+     */
+    public function test_a_new_thing_to_buy_has_a_stepper_and_a_ceiling(): void
+    {
+        $this->shelved('p614-stove', 'Пальник Kovea Supalite', stock: 3, price: 1000);
+
+        $this->browse(function (Browser $browser) {
+            $this->viewport($browser, 375, 812);
+            $browser->visit($this->origin().'/cart/');
+            $browser->driver->manage()->deleteAllCookies();
+
+            // Both halves of the shelf: the new one and the used piece beside it.
+            $browser->visit($this->origin().'/product/p614-stove/')->assertPresent('.sale-offers');
+            $browser->script("document.querySelectorAll('.sale-offers input[name=\"variant\"]')[1].checked = true;");
+            $browser->pressClearOfTheBar('.sale-offers button[type=submit]')->pause(800);
+            $browser->visit($this->origin().'/product/p614-stove/')->assertPresent('.sale-offers');
+            $browser->script("document.querySelectorAll('.sale-offers input[name=\"variant\"]')[0].checked = true;");
+            $browser->pressClearOfTheBar('.sale-offers button[type=submit]')->pause(800);
+
+            $browser->visit($this->origin().'/cart/')->assertPresent('.cart__sale-line');
+            $before = $browser->driver->executeScript(<<<'JS'
+                const rows = [...document.querySelectorAll('.cart__sale-line')].map(r => ({
+                    name: r.querySelector('span') ? r.querySelector('span').textContent.trim().slice(0, 30) : null,
+                    stepper: !!r.querySelector('.cart__stepper'),
+                    limit: r.querySelector('[data-cart-quantity]') ? r.querySelector('[data-cart-quantity]').dataset.limit : null,
+                    count: r.querySelector('.cart__stepper-count') ? r.querySelector('.cart__stepper-count').textContent.trim() : r.children[2].textContent.trim(),
+                    sum: r.querySelector('.cart__sale-sum').textContent.replace(/\s+/g, ' ').trim(),
+                }));
+                return [{rows: rows, total: document.querySelector('.cart__sale-total').textContent.replace(/\s+/g, ' ').trim()}];
+            JS)[0];
+            fwrite(STDERR, "\nP-614 purchase lines: ".json_encode($before, JSON_UNESCAPED_UNICODE).PHP_EOL);
+            $browser->screenshot('p614-sale-375');
+
+            $this->assertCount(2, $before['rows'], 'the new thing and the used piece');
+            $withStepper = array_values(array_filter($before['rows'], fn ($row) => $row['stepper']));
+            $this->assertCount(1, $withStepper, 'exactly one line has a stepper: the used piece is one of itself');
+            $this->assertSame('3', $withStepper[0]['limit'], 'the stepper does not carry the stock as its ceiling');
+            $this->assertSame('1', $withStepper[0]['count']);
+
+            // The mark that says the page was never drawn again, and the ceiling that says «+» stops.
+            $browser->script(<<<'JS'
+                window.__p614 = 'the same document';
+                const more = document.querySelectorAll('.cart__sale-line .cart__stepper-step')[1];
+                more.click(); more.click(); more.click(); more.click();
+            JS);
+            $browser->pause(2500);
+
+            $m = $browser->driver->executeScript(<<<'JS'
+                const row = document.querySelector('.cart__sale-line [data-cart-quantity]').closest('tr');
+                return [{
+                    mark: window.__p614 || null,
+                    quantity: row.querySelector('input[name="quantity"]').value,
+                    count: row.querySelector('.cart__stepper-count').textContent.trim(),
+                    moreOff: document.querySelectorAll('.cart__sale-line .cart__stepper-step')[1].disabled,
+                    sum: row.querySelector('.cart__sale-sum').textContent.replace(/\s+/g, ' ').trim(),
+                    total: document.querySelector('.cart__sale-total').textContent.replace(/\s+/g, ' ').trim(),
+                }];
+            JS)[0];
+            fwrite(STDERR, 'P-614 after four taps on «+»: '.json_encode($m, JSON_UNESCAPED_UNICODE).PHP_EOL);
+            $browser->screenshot('p614-sale-375-three');
+
+            $this->assertSame('the same document', $m['mark'], 'the page WAS drawn again');
+            $this->assertSame('3', $m['quantity'], 'four taps on «+» went past the three there are');
+            $this->assertSame('3', $m['count']);
+            $this->assertTrue($m['moreOff'], '«+» is still pressable at the ceiling');
+            $this->assertStringContainsString('3 000', $m['sum'], 'the sum of the line is not price times quantity');
+            $this->assertNotSame($before['total'], $m['total'], '«Разом купівля» did not follow');
+
+            // And the server kept it: the page is asked for afresh.
+            $browser->visit($this->origin().'/cart/');
+            $kept = $browser->driver->executeScript("return [document.querySelector('.cart__sale-line input[name=\"quantity\"]').value];")[0];
+            $this->assertSame('3', $kept, 'the quantity the stepper showed was never kept');
+        });
+    }
+
+    /**
+     * P-616: the bar's count and sum stop running together - «4 21 950 грн» read three ways, and the owner
+     * said so on 03.11.
+     *
+     * The brackets are CSS, and this test is mostly about that: the sum's text is what the script REWRITES
+     * after every change (P-593, P-606, P-612), so a bracket typed into that string would last until the first
+     * «+». So the brackets are read back after a change of quantity AND after a removal, and the empty cart is
+     * asked whether it is wearing a pair around nothing.
+     */
+    public function test_the_bars_count_and_sum_do_not_run_together(): void
+    {
+        $this->priced('p601-tent', 'Прокат тримісного намету Alpine Lodge 3');
+
+        $this->browse(function (Browser $browser) {
+            $this->viewport($browser, 375, 812);
+            $this->fill($browser);
+            $browser->visit($this->origin().'/cart/')->assertPresent('.cart__stepper');
+
+            $read = <<<'JS'
+                const cell = document.querySelector('[data-bar-node="cart"]');
+                const sum = cell.querySelector('[data-bar-sum]');
+                const count = cell.querySelector('[data-bar-count]');
+                const before = getComputedStyle(sum, '::before').content;
+                const after = getComputedStyle(sum, '::after').content;
+                return [{
+                    count: count.textContent.trim(),
+                    label: count.getAttribute('aria-label'),
+                    sum: sum.textContent.trim(),
+                    open: before,
+                    close: after,
+                    // `innerText` leaves CSS-drawn content out, so it is NOT where the brackets are read from -
+                    // it is here only to show what the rest of the cell says. The brackets are the computed
+                    // `::before`/`::after` above, and the screenshot beside this run.
+                    seen: cell.innerText.replace(/\s+/g, ' ').trim(),
+                    // That they take room, and are not drawn into nothing: the sum's box against its own text.
+                    wide: Math.round(sum.getBoundingClientRect().width),
+                    textWide: Math.round(((r) => { const s = document.createElement('span'); s.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font:' + getComputedStyle(sum).font; s.textContent = sum.textContent; document.body.appendChild(s); const w = s.getBoundingClientRect().width; s.remove(); return w; })()),
+                }];
+            JS;
+
+            $one = $browser->driver->executeScript($read)[0];
+            fwrite(STDERR, "\nP-616 bar with one line: ".json_encode($one, JSON_UNESCAPED_UNICODE).PHP_EOL);
+            $browser->screenshot('p616-bar-375');
+
+            $this->assertSame('"("', $one['open'], 'the sum of the bar wears no opening bracket');
+            $this->assertSame('")"', $one['close']);
+            $this->assertNotSame('', $one['sum']);
+            $this->assertGreaterThan($one['textWide'], $one['wide'], 'the brackets take no room: they are drawn into nothing');
+            $this->assertNotSame('', trim((string) $one['label']), 'the count lost its spoken label');
+
+            // The script rewrites the sum: the brackets have to be there afterwards too.
+            $browser->script("const b = document.querySelectorAll('.cart__stepper-step'); b[1].click(); b[1].click();");
+            $browser->pause(2500);
+            $three = $browser->driver->executeScript($read)[0];
+            fwrite(STDERR, 'P-616 bar after the quantity changed: '.json_encode($three, JSON_UNESCAPED_UNICODE).PHP_EOL);
+
+            $this->assertSame('"("', $three['open'], 'the brackets did not survive the script rewriting the sum');
+            $this->assertSame('")"', $three['close']);
+            $this->assertNotSame($one['sum'], $three['sum'], 'the sum of the bar did not follow the change');
+
+            // And the last line out: no sum, and therefore no brackets around nothing.
+            $browser->script("document.querySelector('.cart__line .cart__remove').click();");
+            $browser->waitFor('.cart__empty', 10);
+            $none = $browser->driver->executeScript($read)[0];
+            fwrite(STDERR, 'P-616 bar with an empty cart: '.json_encode($none, JSON_UNESCAPED_UNICODE).PHP_EOL);
+            $browser->screenshot('p616-bar-375-empty');
+
+            $this->assertSame('', $none['sum'], 'the empty cart still names a sum');
+            $this->assertSame('none', $none['open'], 'an empty cart is wearing a pair of brackets around nothing');
+            $this->assertSame('none', $none['close']);
         });
     }
 

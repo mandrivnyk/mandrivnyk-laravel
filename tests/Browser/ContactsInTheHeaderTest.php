@@ -91,7 +91,12 @@ class ContactsInTheHeaderTest extends DuskTestCase
                     name: a.getAttribute('aria-label'),
                     href: a.getAttribute('href'),
                     words: a.textContent.trim(),
-                    sign: getComputedStyle(a, '::before').maskImage.slice(0, 24),
+                    // P-617: the sign is a coloured drawing in the markup now, not a one-colour mask, so what is
+                    // read is the drawing itself and the brand colour it is filled with.
+                    sign: a.querySelector('svg') ? a.querySelector('svg').getAttribute('width') : null,
+                    colours: [...a.querySelectorAll('svg [fill]')].map(n => n.getAttribute('fill')),
+                    hidden: a.querySelector('svg') ? a.querySelector('svg').getAttribute('aria-hidden') : null,
+                    painted: a.querySelector('svg') ? Math.round(a.querySelector('svg').getBoundingClientRect().width) : 0,
                     box: box(a),
                 }));
                 // P-450/P-613: the 44 px targets reach into the 6 px gaps above and below their row, so the one
@@ -121,11 +126,20 @@ class ContactsInTheHeaderTest extends DuskTestCase
 
             foreach ($m['ways'] as $way) {
                 $this->assertSame('', $way['words'], "{$way['name']} is still a word on the screen");
-                $this->assertStringContainsString('url(', $way['sign'], "{$way['name']} has no sign drawn");
+                $this->assertSame('22', $way['sign'], "{$way['name']} has no sign drawn");
+                $this->assertSame(22, $way['painted'], "{$way['name']}'s sign is not on the screen at its own size");
+                $this->assertSame('true', $way['hidden'], "{$way['name']}'s sign reaches the accessibility tree: the label is the link's");
                 $this->assertGreaterThanOrEqual(44, $way['box']['w'], "{$way['name']} is narrower than 44 px");
                 $this->assertGreaterThanOrEqual(44, $way['box']['h'], "{$way['name']} is shorter than 44 px");
                 $this->assertLessThanOrEqual($m['inner'], $way['box']['right'], "{$way['name']} sticks out on the right");
             }
+            // P-617: the brand colours, which is what tells the three apart at a glance - in one colour Viber and
+            // WhatsApp are both a handset in a bubble, and that is the defect this card was written for.
+            $this->assertSame(['#7360F2', '#ffffff'], $m['ways'][0]['colours'], 'Viber is not purple');
+            $this->assertSame(['#26A5E4', '#ffffff'], $m['ways'][1]['colours'], 'Telegram is not blue');
+            $this->assertSame(['#25D366', '#ffffff'], $m['ways'][2]['colours'], 'WhatsApp is not green');
+            $this->assertNotSame($m['ways'][0]['colours'][0], $m['ways'][2]['colours'][0], 'Viber and WhatsApp are the same colour again');
+
             $this->assertStringStartsWith('viber://', (string) $m['ways'][0]['href']);
             $this->assertStringStartsWith('https://t.me/', (string) $m['ways'][1]['href']);
             $this->assertStringStartsWith('https://wa.me/', (string) $m['ways'][2]['href']);

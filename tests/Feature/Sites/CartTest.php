@@ -491,10 +491,25 @@ class CartTest extends TestCase
                 public_path('js/cart-select.js'),
                 // P-604: the link that carries a set, and the page it opens.
                 public_path('js/cart-share.js'),
+                // P-612: the one place that writes the server's numbers into the page, and the removal that
+                // uses it. They are the cart's sources as much as the stepper is.
+                public_path('js/cart-numbers.js'),
+                public_path('js/cart-remove.js'),
                 resource_path('views/sites/prokat/cart-shared.blade.php'),
             ]);
 
-        $pattern = '~(BookingConflicts|OccupancyGrid|Occupancy|FleetUnit|UnitAvailability|LostDemand|RentalBooking|CatalogueVariantStock|CatalogueVariantSupplierStock|Rental\\\\(Availability|Fleet)\b|is_available|fleet_capacity|tracks_units|blocked_dates|stock|quantity_left|InStock|OutOfStock)~i';
+        // P-614 narrows ONE word of this pattern, and only that one: the bare «stock» became «->stock» and the
+        // two stock tables by name.
+        //
+        // The guard is about the PARK - ADR 0010, the storefront never says how many tents the shop owns. Goods
+        // for SALE are a different thing and always were: P-483 gave a new variant a stock and the purchase half
+        // has asked `NewForSale::availableOf()` since, which this pattern has never matched. What P-614 adds is a
+        // quantity for those goods, and with it the word «stock» in the prose that explains why a thing to buy
+        // has a ceiling and a thing to rent has none. Banning the word banned the explanation, not the reach.
+        //
+        // What stays banned is the reach itself: reading a stock column here (`->stock`) instead of asking the
+        // purchase half's own authority, and every class and column of the park.
+        $pattern = '~(BookingConflicts|OccupancyGrid|Occupancy|FleetUnit|UnitAvailability|LostDemand|RentalBooking|CatalogueVariantStock|CatalogueVariantSupplierStock|Rental\\\\(Availability|Fleet)\b|is_available|fleet_capacity|tracks_units|blocked_dates|->stock\b|catalogue_variant_stock|variant_stock|quantity_left|InStock|OutOfStock)~i';
         $scanned = [];
         foreach ($files as $file) {
             $scanned[] = $file->getFilename();
@@ -503,7 +518,7 @@ class CartTest extends TestCase
 
         // P-593 added CartAnswer.php to this directory, and this list is the ledger that noticed it;
         // P-603 added CartSelection.php, and it noticed that too.
-        $this->assertEqualsCanonicalizing(['CartAnswer.php', 'CartController.php', 'CartPage.php', 'CartSelection.php', 'CartStore.php', 'SaleCartPage.php', 'CartSnapshot.php', 'CartSnapshotPage.php', 'SaleCartStore.php', 'cart-add.js', 'cart-quantity.js', 'cart-select.js', 'cart-share.js', 'cart.blade.php', 'cart-shared.blade.php', 'calculator.blade.php'], $scanned);
+        $this->assertEqualsCanonicalizing(['CartAnswer.php', 'CartController.php', 'CartPage.php', 'CartSelection.php', 'CartStore.php', 'SaleCartPage.php', 'CartSnapshot.php', 'CartSnapshotPage.php', 'SaleCartStore.php', 'cart-add.js', 'cart-numbers.js', 'cart-quantity.js', 'cart-remove.js', 'cart-select.js', 'cart-share.js', 'cart.blade.php', 'cart-shared.blade.php', 'calculator.blade.php'], $scanned);
     }
 
     /**
@@ -523,7 +538,8 @@ class CartTest extends TestCase
             'condition' => 'used', 'price' => 3000, 'is_available' => true, 'sort' => 1,
         ]);
         $this->post($this->at('/cart/buy/'), ['variant' => (string) $piece->id])->assertStatus(303);
-        $this->assertSame([$piece->id], array_values(session('prokat.sale', [])), 'the piece never went into the cart, so this proves nothing');
+        // P-614: the session holds variant id => quantity now, so the IDS are the keys.
+        $this->assertSame([$piece->id], array_keys(session('prokat.sale', [])), 'the piece never went into the cart, so this proves nothing');
 
         foreach (['' => 'uk', '/ru' => 'ru'] as $prefix => $locale) {
             $page = $this->get($this->at($prefix.'/cart/'))->assertOk()->getContent();

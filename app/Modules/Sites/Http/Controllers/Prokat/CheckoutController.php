@@ -172,13 +172,18 @@ class CheckoutController extends StorefrontController
                 }
             }
 
-            $sale = (new SaleCartPage(new SaleCartStore($request->session()), app()->getLocale()))->variantIds();
+            $salePage = new SaleCartPage(new SaleCartStore($request->session()), app()->getLocale());
+            $sale = $salePage->variantIds();
+            // P-614: how many of each NEW thing. The page has already measured every quantity against what is left
+            // in stock, so what goes to the order is what the visitor was shown; the order checks it again under
+            // its own lock, which is the only check that binds.
+            $saleQuantities = $salePage->orderedQuantities();
 
             try {
                 (new PlaceSiteRequest)($contact, $lines, new DeliveryCorrection(
                     DeliveryMethod::from($delivery['method']), $delivery['city'], $delivery['branch_name'], $delivery['branch_address'], $delivery['address'],
                     ($delivery['city_ref'] ?? '') === '' ? null : $delivery['city_ref'], ($delivery['branch_ref'] ?? '') === '' ? null : $delivery['branch_ref'],
-                ), $comment === '' ? null : $comment, $this->account(), $sale);
+                ), $comment === '' ? null : $comment, $this->account(), $sale, $saleQuantities);
             } catch (SaleRefused $e) {
                 (new SaleCartStore($request->session()))->remove($e->variantId);
                 // P-483: two different events, two different sentences: a used piece somebody else asked for, and a new one that ran out.
