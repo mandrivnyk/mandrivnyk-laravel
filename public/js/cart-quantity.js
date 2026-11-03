@@ -41,7 +41,8 @@
             return;
         }
 
-        var line = form.closest('tr') || form.parentNode;
+        // P-618: a line is a `.mc-item` card now (the owner's kit); it was a table row until this card.
+        var line = form.closest('.mc-item') || form.closest('tr') || form.parentNode;
         var timer = null;
         var confirmed = parseInt(field.value, 10) || 1;
         // P-614: a thing to BUY has a ceiling - what is left in stock - and a rental line has none: the shop does

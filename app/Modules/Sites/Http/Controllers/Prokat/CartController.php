@@ -480,6 +480,9 @@ class CartController extends StorefrontController
                     ['sum' => $totals['deposit'], 'label' => __('sites.cart.deposit_total')],
                 )),
                 'sale' => $money($sale->total()),
+                // P-618: what the visitor pays, deposit apart (P-464 - it is left and comes back). Summed
+                // HERE, from the same two readings the page prints, so a script never adds money of its own.
+                'payable' => $money($totals['rent'] + $sale->total()),
             ],
             'cart' => [
                 'count' => $summary['count'] ?? 0,
@@ -492,6 +495,8 @@ class CartController extends StorefrontController
             'rentEmpty' => $lines === [],
             'saleEmpty' => $pieces === [],
             'takes' => $takes,
+            // P-618: the badge beside «Кошик» - how many lines the cart holds, both halves together.
+            'positions' => count($lines) + count($pieces),
         ]);
     }
 

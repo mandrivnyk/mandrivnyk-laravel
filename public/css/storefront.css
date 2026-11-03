@@ -549,17 +549,15 @@ body > footer p { max-width: var(--content); margin: 0 auto; padding: 18px 16px;
 }
 
 /* ---- P-341: the rental cart ---- */
-.cart__lines, .cart__sale, .checkout__sale { width: 100%; border-collapse: collapse; margin: 16px 0; }
-.cart__lines th, .cart__lines td, .cart__sale th, .cart__sale td, .checkout__sale td { padding: 8px 10px; border-bottom: 1px solid #e3e8e1; text-align: left; vertical-align: top; }
-.cart__lines th, .cart__sale th { font-size: 13px; color: #555555; font-weight: 600; }
+/* P-618: the cart is cards now (`.mc-item`, far below); the TABLE rules that stood here were the cart's and
+   are gone with it. The checkout's own table stays - it is a different screen and was never redesigned. */
+.checkout__sale { width: 100%; border-collapse: collapse; margin: 16px 0; }
+.checkout__sale td { padding: 8px 10px; border-bottom: 1px solid #e3e8e1; text-align: left; vertical-align: top; }
 .cart__quantity { display: flex; gap: 6px; }
 .cart__quantity input { width: 72px; padding: 4px 6px; font: inherit; }
-.cart__totals { margin: 18px 0 8px; display: grid; grid-template-columns: max-content max-content; gap: 6px 24px; font-size: 18px; }
-.cart__totals dt { color: #555555; }
-.cart__totals dd { margin: 0; }
 .cart__corrected { margin: 12px 0; padding: 10px 14px; border: 1px solid #e6d9a8; background: #fffbe9; color: #5c4a14; }
 /* P-447: a used piece to buy: a line of its own, a price that does not wrap. */
-.cart__sale-line td, .checkout__sale-line td { vertical-align: top; }
+.checkout__sale-line td { vertical-align: top; }
 .cart__sale-price, .cart__sale-total { white-space: nowrap; }
 .cart__invalid, .cart__sale-taken { margin: 12px 0; padding: 10px 14px; border: 1px solid #e0b4b4; background: #fff6f6; color: #7a2a2a; }
 .cart__empty { margin: 18px 0; }
@@ -573,35 +571,10 @@ body > footer p { max-width: var(--content); margin: 0 auto; padding: 18px 16px;
    markups would be two things to keep in step. The cells become blocks and say what they are: the head row is
    gone on a phone, so each value carries its own label from `data-label`. */
 @media (max-width: 767px) {
-    .cart__lines, .cart__sale, .cart__lines tbody, .cart__sale tbody { display: block; width: 100%; }
-    .cart__lines thead, .cart__sale thead { display: none; }
-    /* P-607: a line is a CARD, and a card has a top edge. The rule under each line was there since P-601;
-       the one above the first is new, so the set begins at the heading instead of floating under it. */
-    .cart__lines, .cart__sale { border-top: 1px solid #e3e8e1; }
-    .cart__line, .cart__sale-line { position: relative; display: block; padding: 14px 0; border-bottom: 1px solid #e3e8e1; }
-    .cart__lines td, .cart__sale td { display: block; padding: 2px 0; border: 0; }
-    .cart__lines td[data-label]::before, .cart__sale td[data-label]::before { content: attr(data-label) ": "; color: #555555; font-size: 13px; }
-    .cart__item, .checkout__item { min-width: 0; }
-    .cart__line img { max-width: 72px; }
-
-    /* P-607: the head of the card is ONE row - the tick, then the photo and the name, and «Видалити» at its
-       right end. The tick stood on a line of its own above the photo and the removal on a line of its own
-       below the facts, which cost two rows of height and left the eye nothing to hold the card together. */
-    /* `.cart__lines td` above sets the padding of every cell and is the MORE specific of the two, so the
-       gutter that keeps the name out from under «Видалити» is said with the same weight - measured 03.11:
-       with `.cart__item` alone the name ran 38 px under the button. */
-    .cart__lines .cart__item, .cart__sale .cart__sale-line > td:first-child { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: start; padding: 2px 96px 2px 0; }
-    .cart__item > .cart__tick, .cart__sale-line > td:first-child > .cart__tick { grid-column: 1; grid-row: 1; margin: 0; }
-    .cart__item > a, .cart__sale-line > td:first-child > a { grid-column: 2; grid-row: 1; }
-    .cart__item > .cart__variant, .cart__item > .cart__facts { grid-column: 2; }
-    /* The removal rides at the top right of the card, out of the flow: it belongs to the whole line, and the
-       cell it lives in is the table's own last column, which a phone has no room to keep as a column. A thumb
-       still needs its 44 px, and 14 px of text with its own padding came to 35 (measured 03.11). */
-    .cart__lines .cart__line > td:last-child, .cart__sale .cart__sale-line > td:last-child { position: absolute; top: 8px; right: 0; width: auto; padding: 0; }
-    main button[type="submit"].cart__remove { display: inline-flex; align-items: center; min-height: 44px; }
-    /* «Кількість:» and the stepper share a row, label left and control right: a label of its own cost a row. */
-    .cart__lines td[data-label]:has(.cart__quantity), .cart__sale td[data-label]:has(.cart__quantity) { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; }
-    .cart__lines td[data-label]:has(.cart__quantity)::before, .cart__sale td[data-label]:has(.cart__quantity)::before { flex: none; }
+    /* P-618: what stood here was the cart table folded into cards for a phone (P-607, P-601). The cart is
+       cards at every width now, written by the owner's kit, so the folding is gone; the checkout's table
+       keeps its own, below. */
+    .checkout__item { min-width: 0; }
 }
 /* `main button[type="submit"]` below is the storefront's filled green, and it would win on specificity alone -
    so the quiet one says both words of it. ADR 0040: a secondary action is text, not a block of colour. */
@@ -630,7 +603,7 @@ main button[type="submit"].cart__remove:hover, main button[type="submit"].cart__
 /* P-493: the item's cell carries what used to be three columns - the billed days and the two dates - so the name
    has the width to read in a line or two. The facts are a <dl> laid out as «label: value» pairs, small and grey;
    they never become a table of their own. */
-.cart__item, .checkout__item { min-width: 220px; }
+.checkout__item { min-width: 220px; }
 .cart__name, .checkout__name { font-weight: 600; }
 .cart__variant { margin: 4px 0 0; color: #2f6b3a; font-size: 14px; }
 .calculator__variant { display: block; margin: 0; color: #333333; font-size: 14px; }
@@ -645,7 +618,6 @@ main button[type="submit"].cart__remove:hover, main button[type="submit"].cart__
 .cart__strip .cart__strip-deposit { margin: 0; color: #5c4a14; font-size: 15px; }
 .cart__strip .cart__strip-deposit .deposit__part { display: inline; }
 .cart__strip-note { margin: 6px 0 0; color: #6b5a28; font-size: 13px; }
-.cart__line img { display: block; max-width: 96px; height: auto; }
 
 /* ---- P-342: the checkout, a request the manager takes in hand ---- */
 /* ---- P-603: the ticks of the cart ---- */
@@ -655,7 +627,10 @@ main button[type="submit"].cart__remove:hover, main button[type="submit"].cart__
 .cart__tick { width: 24px; height: 24px; margin-right: 10px; vertical-align: middle; accent-color: #3f8237; }
 /* «Вибрати все» is built by the script, so it is a button with no look of a button: ADR 0040's quiet
    secondary action, beside the lines it governs. */
-.cart__tick-all { display: inline-block; margin: 0 0 8px; padding: 10px 0; border: 0; background: none; color: #2f6b3a; font: inherit; font-weight: 600; cursor: pointer; }
+/* P-618: «Вибрати все» is a CHECKBOX now, as the owner's kit has it - it can show the third state a button
+   cannot: some ticked, not all (`indeterminate`). The script still builds it, so it still has no look of a
+   control of the page's own. */
+.cart__tick-all { display: flex; align-items: center; gap: 9px; width: fit-content; min-height: 44px; margin: 0 0 14px; color: #2f6b3a; font-weight: 600; cursor: pointer; }
 /* ---- P-604: the set as a link ---- */
 /* A quiet disclosure (ADR 0040), not a button of colour: sharing is a secondary thing beside ordering. */
 /* P-614: the sum of a purchase line - price times quantity, written by the server. */
@@ -1199,4 +1174,111 @@ html { scroll-padding-bottom: 56px; }
     /* White, for the same reason the bar's ring is white (P-582): the sheet's #253345 on dark green is 1.3:1. */
     .side__catalogue a:focus-visible, .side__catalogue summary:focus-visible { outline-color: #ffffff; }
     .side__fold:focus-visible { outline: 2px solid #ffffff; outline-offset: -2px; }
+}
+
+/* ---- P-618: the cart in the owner's design (docs/design/cart-kit) ----
+
+   The kit arrived as its own page with its own stylesheet. ADR 0033 allows the storefront ONE plain file, and
+   `StorefrontStylesheetTest` holds the frame to exactly one `rel="stylesheet"`, so the kit's rules live here
+   rather than beside it. Everything is under `.mc`, which is the kit's own namespace: nothing above this line
+   changes, and nothing here reaches outside the cart.
+
+   THREE things were left behind on the way in, and each for a reason.
+   - Its `.mc-shell` and `.mc-header`: our frame is the shell and our header is already the design (P-613,
+     P-617). A second shell inside ours would double the gutters.
+   - Its `.mc-stepper` selectors: our stepper is BUILT by cart-quantity.js and has carried `.cart__stepper`
+     since P-601, so the kit's stepper look is written against our class names. The markup keeps the field and
+     the button a browser without JavaScript needs (ADR 0033), which the kit's own stepper does not.
+   - Its colours stay as drawn: they are the same green family as ours (P-452, P-582), and the owner chose
+     them on the screen he sent. */
+.mc { --mc-green: #2e6f28; --mc-ink: #242822; --mc-muted: #697064; --mc-line: #dfe2da; --mc-tint: #f0f3e9; color: var(--mc-ink); }
+.mc h1, .mc h2, .mc h3 { margin: 0; }
+.mc h3 { font-size: 17px; line-height: 1.35; }
+.mc small { font-size: 13px; }
+.mc [hidden] { display: none !important; }
+
+.mc-title { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 18px; }
+.mc-badge { font-size: 13px; background: var(--mc-tint); padding: 7px 12px; border-radius: 30px; color: var(--mc-green); white-space: nowrap; }
+
+.mc-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: start; }
+.mc-section { margin-bottom: 24px; }
+.mc-section-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.mc-section-title > span { font-size: 13px; color: var(--mc-muted); white-space: nowrap; }
+
+/* A line is a card: the tick, the photo and the name in one row, the removal at its right end. */
+.mc-item { padding: 16px; border: 1px solid var(--mc-line); border-radius: 16px; background: #ffffff; margin-bottom: 12px; }
+.mc-product { display: grid; grid-template-columns: 24px 110px minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.mc-product .cart__tick { margin: 5px 0; }
+.mc-photo { display: block; width: 100%; }
+.mc-photo img { display: block; width: 100%; height: 100px; object-fit: contain; }
+.mc-product-info { padding-top: 4px; min-width: 0; }
+.mc-product-info h3 a { color: var(--mc-green); }
+.mc-product-info p { margin: 7px 0 0; color: var(--mc-muted); font-size: 14px; }
+/* P-618: the removal is a SIGN, as the owner's kit draws it, and the word lives in `aria-label`. It was
+   «Видалити» in words until this card, and on a 375 px card those seven letters took the room the NAME
+   needed: the longer of the owner's two samples read in FIVE lines, which is the tearing P-493 was
+   written about. A mask, like every other sign of this storefront (P-452), and 44 px of target. */
+main button[type="submit"].mc-remove { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--mc-muted); }
+main button[type="submit"].mc-remove::before { content: ""; display: block; width: 22px; height: 22px; background-color: currentColor; -webkit-mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7'/%3E%3C/svg%3E"); mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7'/%3E%3C/svg%3E"); }
+main button[type="submit"].mc-remove:hover, main button[type="submit"].mc-remove:focus { background: none; color: #a4452f; }
+
+.mc-dates { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--mc-tint); border-radius: 10px; padding: 12px; margin-top: 14px; font-size: 14px; }
+.mc-dates dl { margin: 0; flex: 1; }
+.mc-dates dl > div { display: flex; justify-content: space-between; gap: 12px; }
+.mc-dates dt { color: var(--mc-muted); }
+.mc-dates dd { margin: 0; font-variant-numeric: tabular-nums; }
+.mc-days { border-left: 1px solid var(--mc-line); padding-left: 16px; min-width: 90px; }
+
+.mc-price-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; }
+.mc-price-row b { font-size: 18px; font-weight: 550; }
+.mc-price-row small { color: var(--mc-muted); margin-left: 4px; }
+.cart__one { min-width: 44px; text-align: center; font-weight: 700; }
+.mc-line-total { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--mc-line); padding-top: 12px; margin-top: 12px; }
+.mc-line-total strong { font-size: 20px; }
+
+.mc-subtotal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 13px 16px; background: var(--mc-tint); border-radius: 10px; font-size: 18px; }
+.mc-subtotal strong { color: var(--mc-green); }
+.mc-subtotal small { width: 100%; color: var(--mc-muted); }
+.mc-deposit { background: #fff4d8; border: 1px solid #f4e6bd; border-radius: 14px; padding: 16px; margin-top: 14px; font-size: 14px; }
+.mc-deposit h3 { margin-bottom: 8px; }
+.mc-deposit small { display: block; border-top: 1px solid #e6d8b1; padding-top: 10px; margin-top: 10px; color: #625a43; }
+
+/* The summary: a column at the right of a desktop, a sticky panel at the foot of a phone. */
+.mc-checkout { position: sticky; top: 20px; background: #ffffff; border: 1px solid var(--mc-line); border-radius: 16px; padding: 18px; box-shadow: 0 8px 30px #273f1c08; }
+.mc-summary { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; }
+.mc-summary small { display: block; color: var(--mc-muted); }
+.mc-summary > strong { font-size: 28px; white-space: nowrap; }
+.cart__payable { color: var(--mc-ink); }
+main button[type="submit"].mc-primary { width: 100%; min-height: 52px; border: 0; border-radius: 11px; background: var(--mc-green); color: #ffffff; font-weight: 700; padding: 12px; font-size: 16px; }
+main button[type="submit"].mc-primary:hover:not(:disabled), main button[type="submit"].mc-primary:focus:not(:disabled) { background: #245b20; }
+main button[type="submit"].mc-primary:disabled { background: #cbd5c4; color: #ffffff; cursor: default; }
+.mc-secondary { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+.mc-secondary > a { min-height: 44px; display: flex; align-items: center; }
+
+@media (min-width: 900px) {
+    .mc-layout { grid-template-columns: minmax(0, 1fr) 320px; }
+}
+@media (max-width: 899px) {
+    /* The panel leaves the flow at the foot of the window, where the thumb is. The side margins answer the
+       frame's own 16 px gutter, so it reaches the edges of the screen and not 4 px short of them. */
+    /* It sticks ABOVE the storefront's own bottom bar (P-589), which is fixed at `bottom: 0` and 46 px tall.
+       Measured 03.11: at `bottom: 0` the bar covered «Оформити заявку» outright - the kit was drawn for a page
+       that has no such bar, and this is the one number of the design that had to be told about ours. */
+    .mc-checkout { position: sticky; bottom: 46px; top: auto; z-index: 5; margin: 24px -16px 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; box-shadow: 0 -6px 20px #273f1c0b; }
+    .mc-summary { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 14px; gap: 8px; }
+    .mc-summary > strong { font-size: 25px; }
+}
+@media (max-width: 480px) {
+    .mc h1 { font-size: 30px; }
+    .mc-item { padding: 12px; }
+    .mc-product { grid-template-columns: 24px 76px minmax(0, 1fr) auto; gap: 7px; }
+    .mc-photo img { height: 85px; }
+    .mc h3 { font-size: 15px; }
+    .mc-product-info p { font-size: 12px; }
+    .mc-dates { font-size: 12px; padding: 10px; gap: 9px; }
+    .mc-days { padding-left: 9px; min-width: 67px; }
+    .mc-price-row { flex-wrap: wrap; gap: 10px; }
+    .mc-price-row > span { flex: 1; min-width: 130px; }
+    .mc-price-row small { display: block; margin-left: 0; }
+    .mc-summary > strong { font-size: 23px; }
 }

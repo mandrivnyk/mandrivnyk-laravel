@@ -151,7 +151,7 @@ class HeaderSaysTheTermsTest extends TestCase
         $this->fillCart();
 
         $cartPage = $this->get($this->at('/cart/'))->assertOk()->getContent();
-        preg_match('~class="cart__rent-total"><strong>([^<]*)~u', $cartPage, $rent);
+        preg_match('~class="cart__rent-total">([^<]*)~u', $cartPage, $rent);
         $sum = html_entity_decode($rent[1]);
         $this->assertSame('Кошик (2) на суму '.$sum, $this->cartLink($this->header('/')), 'the cart page: what the page itself totals');
         $this->assertSame('Кошик (2) на суму '.$sum, $this->cartLink($this->header('/product/hdr-tent/')), 'a catalogue page with the cookie');

@@ -159,6 +159,15 @@ return [
         'total' => 'Разом',
         'update' => 'Змінити',
         'remove' => 'Видалити',
+        // P-618: заголовки й підсумки нового вигляду кошика.
+        'positions' => 'Позицій',
+        'deposit_apart' => 'Застава — окремо',
+        'chosen' => 'Вибрано позицій',
+        'payable' => 'Разом без застави',
+        'nothing_chosen' => 'Товари не вибрані',
+        'per_item' => '/ шт.',
+        'per_item_period' => '/ шт. за період',
+        'days' => ':count днів',
         'rent_heading' => 'Оренда',
         // P-601: what a reader hears on the two halves of the stepper, which show only a sign.
         'less' => 'Менше',

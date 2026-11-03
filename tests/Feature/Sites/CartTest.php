@@ -204,7 +204,7 @@ class CartTest extends TestCase
             $this->add('cart-gas', '2031-03-04', '2031-03-06', 1, $prefix)->assertRedirect($this->at($prefix.'/cart/'));
             $page = $this->cart($prefix);
             $this->assertStringContainsString($sentence, $page, $prefix);
-            $this->assertStringNotContainsString('class="cart__line"', $page, $prefix);
+            $this->assertStringNotContainsString('cart__line', $page, $prefix);
         }
 
         // The other way round: a request whose dates really are wrong keeps the sentence about the dates.
@@ -276,8 +276,8 @@ class CartTest extends TestCase
         $this->assertSame([array_sum(array_column($answers, 'deposit'))], $this->stripDeposit($html), 'P-464: the calculator deposit is already multiplied by the quantity, as the cart line is');
         $this->assertTrue($answers[2]['weekend']);
         $this->assertStringContainsString(__('sites.cart.weekend', [], 'uk'), $html);
-        // P-493: the billed days are the first fact of the item's cell now, not a column.
-        preg_match_all('~<dd>(\d+)(?: <span class="hint">[^<]*</span>)?</dd>~u', $html, $days);
+        // P-618: the billed days stand beside the two dates, in the card's own strip («N днів»), not in a <dd>.
+        preg_match_all('~<div class="mc-days"><b>(\d+) [^<]*</b>~u', $html, $days);
         $this->assertSame(array_column($answers, 'days'), array_map('intval', $days[1]));
     }
 
@@ -425,7 +425,7 @@ class CartTest extends TestCase
         $this->get($this->at('/cart/shared/'.$code.'/'))->assertStatus(303)->assertRedirect($this->at('/cart/'));
 
         $html = $this->cart();
-        $this->assertSame(2, substr_count($html, 'class="cart__line"'), 'the set did not come back as two lines');
+        $this->assertSame(2, substr_count($html, 'cart__line'), 'the set did not come back as two lines');
         $this->assertStringContainsString('04.03', $html);
         $this->assertStringContainsString('11.03', $html);
         preg_match_all('~name="quantity"[^>]*value="(\d+)"~', $html, $quantities);
@@ -466,7 +466,7 @@ class CartTest extends TestCase
         $this->get($this->at('/cart/shared/'.$link[1].'/'))->assertStatus(303);
         $html = $this->cart();
 
-        $this->assertSame(1, substr_count($html, 'class="cart__line"'), 'the line of a thing that is no longer let out came back');
+        $this->assertSame(1, substr_count($html, 'cart__line'), 'the line of a thing that is no longer let out came back');
         $this->assertStringNotContainsString('Товар cart-bag', $html);
 
         // And a link that holds nothing we still rent says so ON the page, instead of filling nothing and

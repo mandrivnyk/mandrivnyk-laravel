@@ -51,7 +51,7 @@ class MobileCheckoutTest extends DuskTestCase
         const small = pressable
             .map(el => ({what: (el.textContent || el.getAttribute('aria-label') || el.name || el.tagName).replace(/\s+/g, ' ').trim().slice(0, 40), height: Math.round(el.getBoundingClientRect().height)}))
             .filter(el => el.height < 44);
-        const filled = [...document.querySelectorAll('main button, main .cart__checkout a')]
+        const filled = [...document.querySelectorAll('main button, main .mc-checkout a')]
             .filter(el => el.checkVisibility())
             .map(el => getComputedStyle(el).backgroundColor)
             .filter(colour => colour !== 'rgba(0, 0, 0, 0)' && colour !== 'transparent');

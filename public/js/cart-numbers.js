@@ -91,11 +91,23 @@
             var takes = document.querySelector('[data-cart-takes]');
             var button = document.querySelector('[data-cart-checkout]');
             if (takes) {
-                takes.textContent = '(' + answer.takes + ')';
+                takes.textContent = String(answer.takes);
             }
             if (button) {
                 button.disabled = answer.takes === 0;
+                // P-618: the way on names the number it will take.
+                button.textContent = (button.dataset.word || button.textContent).replace(/\s*\(\d+\)\s*$/, '') + ' (' + answer.takes + ')';
             }
+        }
+        // P-618: what the visitor pays, without the deposit - the kit's summary prints it, and it is the
+        // SERVER's sum of the two halves, never these two numbers added up here.
+        var payable = document.querySelector('.cart__payable');
+        if (payable && totals.payable) {
+            payable.textContent = totals.payable;
+        }
+        var positions = document.querySelector('[data-cart-positions]');
+        if (positions && typeof answer.positions === 'number') {
+            positions.textContent = String(answer.positions);
         }
     }
 

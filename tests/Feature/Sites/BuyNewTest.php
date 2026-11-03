@@ -445,14 +445,14 @@ class BuyNewTest extends TestCase
         $this->assertSame([$new => 2, $used => 1], session('prokat.sale'));
 
         $page = $this->get($this->at('/cart/'))->assertOk()->getContent();
-        preg_match('~<table class="cart__sale">.*?</table>~s', $page, $table);
+        preg_match('~<h2>Купівля.*?</section>~su', $page, $table);
         // The new line carries a stepper with its ceiling; the used one carries the number 1 and no form.
         $this->assertMatchesRegularExpression('~data-cart-quantity[^>]*data-limit="4"~', $table[0], 'the new line has no stepper, or no ceiling on it');
         $this->assertSame(1, preg_match_all('~data-cart-quantity~', $table[0]), 'the used piece was given a stepper: there is one of it');
         $this->assertStringContainsString('2 000 грн', $table[0], 'the sum of the new line is not price times quantity');
         $this->assertStringContainsString('700 грн', $table[0]);
         // «Разом купівля» is the sum of the lines, not of the prices.
-        $this->assertMatchesRegularExpression('~cart__sale-total[^>]*><strong>2 700 грн~', $page);
+        $this->assertMatchesRegularExpression('~cart__sale-total">2 700 грн~', $page);
     }
 
     public function test_the_quantity_of_a_new_thing_never_goes_past_what_is_left(): void
@@ -515,6 +515,6 @@ class BuyNewTest extends TestCase
         $this->assertStringContainsString('Залишилось менше, ніж ви просили', $page, 'the number came down in silence');
         $this->assertMatchesRegularExpression('~data-cart-quantity[^>]*data-limit="2"~', $page);
         $this->assertStringContainsString('1 600 грн', $page, 'the sum is not of the quantity that is actually left');
-        $this->assertMatchesRegularExpression('~cart__sale-total[^>]*><strong>1 600 грн~', $page);
+        $this->assertMatchesRegularExpression('~cart__sale-total">1 600 грн~', $page);
     }
 }

@@ -158,7 +158,7 @@ class RentalDatesRuleTest extends TestCase
         foreach (['08.03', '09.03', '15.03', '16.03'] as $closedDay) {
             $this->assertStringNotContainsString($closedDay, $cart, "{$closedDay} is a Saturday or a Sunday");
         }
-        $this->assertSame(3, substr_count($cart, 'class="cart__line"') ?: substr_count($cart, 'cart__line'), 'the three lines are there, moved');
+        $this->assertSame(3, substr_count($cart, 'cart__line'), 'the three lines are there, moved');
     }
 
     public function test_with_auto_correct_off_the_calculator_refuses_and_says_why_in_the_visitors_language(): void

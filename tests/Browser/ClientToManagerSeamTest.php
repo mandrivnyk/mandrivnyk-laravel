@@ -197,8 +197,9 @@ class ClientToManagerSeamTest extends DuskTestCase
             // P-493: five columns. The name, the billed days and the two dates all stand in the item's cell,
             // and the deposit is the strip under the table, for the whole cart.
             $cartName = trim($browser->text('.cart__name'));
-            $cartDates = $this->termIn($browser->text('.cart__item .cart__facts'));
-            $cartDays = (int) $browser->text('.cart__item .cart__facts dd');
+            // P-618: the dates and the billed days live in the card's own strip now, not in a cell of facts.
+            $cartDates = $this->termIn($browser->text('.cart__line .mc-dates'));
+            $cartDays = (int) $browser->text('.cart__line .mc-days b');
             $cartTotal = $this->digits($browser->text('.cart__rent'));
             $cartDeposit = $this->digits($browser->text('.cart__strip .deposit__sum'));
             $browser->screenshot('seam-2-cart');
@@ -351,8 +352,8 @@ class ClientToManagerSeamTest extends DuskTestCase
             // used piece the two must agree, because there is one of it.
             $cartRow = $browser->text('.cart__sale-line .cart__sale-price');
             $cartSum = $browser->text('.cart__sale-line .cart__sale-sum');
-            $cartCount = trim($browser->text('.cart__sale-line td:nth-child(3)'));
-            $cartName = trim($browser->text('.cart__sale-line td:nth-child(1)'));
+            $cartCount = trim($browser->text('.cart__sale-line .cart__one'));
+            $cartName = trim($browser->text('.cart__sale-line .cart__name'));
             $browser->screenshot('seam-sale-1-cart');
             $browser->visit(self::ORIGIN.'/checkout/')
                 ->type('#checkout-name', 'Покупець Б/в')->type('#checkout-phone', '+38 (050) 123-45-67')

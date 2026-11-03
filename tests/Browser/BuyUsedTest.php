@@ -49,7 +49,7 @@ class BuyUsedTest extends DuskTestCase
             ->assertSee('3 700');
         $browser->screenshot('buy-used-cart');
         // P-603: the way on is the submit of the ticks now, not a link.
-        $browser->pressClearOfTheBar('.cart__checkout button')
+        $browser->pressClearOfTheBar('.mc-checkout button')
             ->waitForLocation('/checkout/')
             ->type('name', $name)
             ->type('phone', '+38 (050) 123-45-67')

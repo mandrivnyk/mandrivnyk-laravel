@@ -34,6 +34,9 @@
 
     var WAIT = 600;
     var button = document.querySelector('[data-cart-checkout]');
+    if (button) {
+        button.dataset.word = button.textContent.replace(/\s*\(\d+\)\s*$/, '').trim();
+    }
     var takes = document.querySelector('[data-cart-takes]');
     var timer = null;
 
@@ -45,14 +48,19 @@
         var many = counted();
         var every = ticked().length;
         if (takes) {
-            takes.textContent = '(' + many + ')';
+            takes.textContent = String(many);
         }
         if (button) {
             button.disabled = many === 0;
+            // P-618: the way on names the number it will take, as the owner's kit has it.
+            button.textContent = (button.dataset.word || button.textContent).replace(/\s*\(\d+\)\s*$/, '') + ' (' + many + ')';
         }
-        if (all) {
-            all.textContent = many === every ? all.dataset.none : all.dataset.all;
-            all.setAttribute('aria-pressed', many === every ? 'true' : 'false');
+        if (box) {
+            // P-618: the THIRD state a button could not show - some ticked, not all. `indeterminate` is a
+            // property and not an attribute, so it is set on the element and never written into the markup.
+            box.checked = many > 0;
+            box.indeterminate = many > 0 && many < every;
+            word.textContent = many === every ? box.dataset.none : box.dataset.all;
         }
     }
 
@@ -75,12 +83,18 @@
             });
     }
 
-    var all = document.createElement('button');
-    all.type = 'button';
+    // P-618: «Вибрати все» is a checkbox with a label, as the owner's kit draws it. It is still BUILT here
+    // and not served: without a script there is nothing it could do, and a dead control is worse than none.
+    var all = document.createElement('label');
     all.className = 'cart__tick-all';
-    all.dataset.all = form.dataset.wordAll || 'Вибрати все';
-    all.dataset.none = form.dataset.wordNone || 'Зняти все';
-    all.addEventListener('click', function () {
+    var box = document.createElement('input');
+    box.type = 'checkbox';
+    box.dataset.all = form.dataset.wordAll || 'Вибрати все';
+    box.dataset.none = form.dataset.wordNone || 'Зняти все';
+    var word = document.createElement('span');
+    all.appendChild(box);
+    all.appendChild(word);
+    box.addEventListener('change', function () {
         var now = ticked();
         var turnOn = counted() !== now.length;
         now.forEach(function (tick) { tick.checked = turnOn; });

@@ -1,14 +1,37 @@
-{{-- P-341: the rental cart. Variables: $lines (CartPage::lines: id, name, url, image, period, days, weekend,
-     quantity, unit, total, depositUnit, deposit), $totals (rent and deposit: two numbers, never added),
-     $suggestions (CartPage::suggestions: listing cards), $sale (P-447, SaleCartPage::lines: id, name, url, image, price - used pieces to buy, no dates, no deposit), $saleTotal, $saleTaken, $invalid, $notRentable (P-482: a hand-made request for a thing that is not let out), $quantityInvalid (P-509: the quantity of a line, the one field that request carries), $noSuchPiece (P-507: an id of a variant that is not on this page at all), $datesCorrected (P-387; P-454: the reason the dates were moved, or null), $datesRefused (P-454: the reason they were refused, or null), $cartUrl, $homeUrl, $checkoutUrl. Nothing here reads or shows
-     the park (ADR 0010): the same page for gear that is busy and gear that is free. --}}
+{{-- P-341 / P-618: the rental cart, in the owner's design (docs/design/cart-kit).
+
+     Variables: $lines (CartPage::lines: id, name, url, image, days, weekend, quantity, unit, total,
+     depositUnit, deposit, variantLabel, pickup, return, ticked), $totals (rent and deposit: two numbers,
+     never added), $suggestions, $sale (SaleCartPage::lines: id, new, name, url, image, price, quantity,
+     limit, total, ticked), $saleTotal, $saleKind, $saleTrimmed, the flashed flags, $shareUrl, $cartUrl,
+     $homeUrl, $checkoutUrl. Nothing here reads or shows the park (ADR 0010): the same page for gear that
+     is busy and gear that is free.
+
+     P-618, what was taken from the kit and what was not. TAKEN: the look and the shape of the body - the
+     `.mc` cards, the section counters, «Застава — окремо», the summary at the right of a desktop and the
+     sticky panel at the foot of a phone. NOT taken: its `<html>/<head>/<body>` and its own header (ours
+     already matches the design - P-613, P-617), and its `cart.js`, which multiplies price by quantity and
+     scales the deposit IN THE BROWSER. Our numbers are the server's: the rent of a line comes from the
+     tariff (three days are not three times one day, P-340/P-508) and the deposit is a SENTENCE, not a
+     number (P-464). The kit's own README says the same thing about its POST contract: it is a demo until a
+     backend implements it, and ours is implemented differently - per-line forms, which is also what keeps
+     the page working with no JavaScript at all (ADR 0033).
+--}}
 @extends('sites.prokat.layouts.app', ['title' => __('sites.cart.title'), 'noindex' => true])
 
 @php($currency = __('sites.calculator.currency'))
 @php($money = fn ($value) => number_format($value, 0, '', ' ').' '.$currency)
+@php($takes = count(array_filter($lines, fn ($line) => $line['ticked'])) + count(array_filter($sale, fn ($piece) => $piece['ticked'])))
+@php($payable = $totals['rent'] + $saleTotal)
 
 @section('content')
-    <h1>{{ __('sites.cart.h1') }}</h1>
+<div class="mc" data-cart>
+    <div class="mc-title">
+        <h1>{{ __('sites.cart.h1') }}</h1>
+        @if ($lines !== [] || $sale !== [])
+            <span class="mc-badge">{{ __('sites.cart.positions') }}: <b data-cart-positions>{{ count($lines) + count($sale) }}</b></span>
+        @endif
+    </div>
 
     @if ($invalid)
         <p class="cart__invalid" role="alert">{{ __('sites.cart.invalid') }}</p>
@@ -69,212 +92,186 @@
          so every tick and the button that sends them carry `form="cart-select"` instead. --}}
     @if ($lines !== [] || $sale !== [])
         <form method="post" action="{{ $cartUrl }}select/" id="cart-select" data-cart-select data-word-all="{{ __('sites.cart.take_all') }}" data-word-none="{{ __('sites.cart.take_none') }}">@csrf</form>
-    @endif
 
-    @if ($lines !== [])
-        {{-- P-601: the rental section is named, as the purchase one has been since P-447. Without it the first
-             table stood straight under «Кошик» and read as the whole cart, and the second one, titled «Купівля»,
-             looked like an afterthought. --}}
-        <h2>{{ __('sites.cart.rent_heading') }}</h2>
-        {{-- P-493: FIVE columns, by the owner's own sample from production. The period, the billed days and the
-             deposit used to be columns of their own, and the arithmetic of that is measured in the card: eight
-             columns came to 908 px inside an 890 px main, so every column stood at min-content and the first one
-             was as wide as the photo - the name tore into one word a line. Fewer columns, not a wider one:
-             a min-width on the name only moves the overflow sideways (measured too). --}}
-        <table class="cart__lines">
-            <thead>
-                <tr>
-                    <th scope="col">{{ __('sites.cart.item') }}</th>
-                    <th scope="col">{{ __('sites.cart.unit') }}</th>
-                    <th scope="col">{{ __('sites.cart.quantity') }}</th>
-                    <th scope="col">{{ __('sites.cart.total') }}</th>
-                    <th scope="col"></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($lines as $line)
-                    <tr class="cart__line" data-line="{{ $line['id'] }}" data-rent="{{ $line['total'] }}" data-deposit="{{ $line['deposit'] }}">
-                        <td class="cart__item">
-                            {{-- P-603: inside the item's cell, not a column of its own - the table is the
-                                 owner's five (P-493), and a tick belongs to the thing it ticks. --}}
-                            <input type="checkbox" class="cart__tick" name="lines[]" value="{{ $line['id'] }}" form="cart-select" @checked($line['ticked']) aria-label="{{ __('sites.cart.take', ['name' => $line['name']]) }}">
-                            <a href="{{ $line['url'] }}">
-                                @if ($line['image'])
-                                    <x-catalogue.picture :image="$line['image']" :alt="$line['name']" />
-                                @endif
-                                <span class="cart__name">{{ $line['name'] }}</span>
-                            </a>
-                            {{-- P-494: the variant the visitor chose, written by the same code as the product
-                                 page's own list (P-40). A line from before that card has none and prints none. --}}
-                            @if ($line['variantLabel'] !== null)
-                                <p class="cart__variant">{{ $line['variantLabel'] }}</p>
-                            @endif
-                            {{-- The facts that used to be three columns. They belong to the thing, so they stand
-                                 with it, and the name gets the width back. --}}
-                            <dl class="cart__facts">
-                                <dt>{{ __('sites.cart.line_days') }}</dt>
-                                <dd>{{ $line['days'] }}@if ($line['weekend']) <span class="hint">{{ __('sites.cart.weekend') }}</span>@endif</dd>
-                                <dt>{{ __('sites.cart.pickup') }}</dt>
-                                <dd>{{ $line['pickup'] }}</dd>
-                                <dt>{{ __('sites.cart.hand_back') }}</dt>
-                                <dd>{{ $line['return'] }}</dd>
-                            </dl>
-                        </td>
-                        <td class="cart__unit" data-label="{{ __('sites.cart.unit') }}">{{ $money($line['unit']) }}</td>
-                        <td data-label="{{ __('sites.cart.quantity') }}">
-                            {{-- P-601: the stepper «− N +» is built by cart-quantity.js over THIS form. Without a
-                                 script the field and its button are what they always were, and they work (ADR 0033). --}}
-                            <form method="post" action="{{ $cartUrl }}update/" class="cart__quantity" data-cart-quantity data-label-less="{{ __('sites.cart.less') }}" data-label-more="{{ __('sites.cart.more') }}" data-label-failed="{{ __('sites.cart.not_changed') }}">
-                                @csrf
-                                <input type="hidden" name="line" value="{{ $line['id'] }}">
-                                <input type="number" name="quantity" min="1" step="1" value="{{ $line['quantity'] }}" required aria-label="{{ __('sites.cart.quantity') }}">
-                                <button type="submit">{{ __('sites.cart.update') }}</button>
-                            </form>
-                        </td>
-                        <td class="cart__rent" data-label="{{ __('sites.cart.total') }}">{{ $money($line['total']) }}</td>
-                        <td>
-                            {{-- ADR 0040: a secondary action is quiet - a small text button, not a filled one. The
-                                 only filled thing on the screen is «Оформити заявку». --}}
-                            <form method="post" action="{{ $cartUrl }}remove/" data-label-failed="{{ __('sites.cart.not_removed') }}">
-                                @csrf
-                                <input type="hidden" name="line" value="{{ $line['id'] }}">
-                                <button type="submit" class="cart__remove">{{ __('sites.cart.remove') }}</button>
-                            </form>
-                        </td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
+        <div class="mc-layout">
+            <div>
+                @if ($lines !== [])
+                    <section class="mc-section">
+                        <div class="mc-section-title">
+                            <h2>{{ __('sites.cart.rent_heading') }}</h2>
+                            <span>{{ __('sites.cart.positions') }}: <b>{{ count($lines) }}</b></span>
+                        </div>
 
-        {{-- Two different sums on purpose: the customer pays the rent and leaves the deposit, which comes back. --}}
-        <dl class="cart__totals">
-            <dt>{{ __('sites.cart.rent_total') }}</dt>
-            <dd class="cart__rent-total"><strong>{{ $money($totals['rent']) }}</strong></dd>
-        </dl>
+                        @foreach ($lines as $line)
+                            <article class="mc-item cart__line" data-line="{{ $line['id'] }}">
+                                <div class="mc-product">
+                                    {{-- P-603: the tick belongs to the thing it ticks, and travels in the form above. --}}
+                                    <input type="checkbox" class="cart__tick" name="lines[]" value="{{ $line['id'] }}" form="cart-select" @checked($line['ticked']) aria-label="{{ __('sites.cart.take', ['name' => $line['name']]) }}">
+                                    <a class="mc-photo" href="{{ $line['url'] }}">
+                                        @if ($line['image'])
+                                            <x-catalogue.picture :image="$line['image']" :alt="$line['name']" />
+                                        @endif
+                                    </a>
+                                    <div class="mc-product-info">
+                                        <h3><a href="{{ $line['url'] }}"><span class="cart__name">{{ $line['name'] }}</span></a></h3>
+                                        {{-- P-494: the variant the visitor chose, written by the same code as the product page's own list (P-40). --}}
+                                        @if ($line['variantLabel'] !== null)
+                                            <p class="cart__variant">{{ $line['variantLabel'] }}</p>
+                                        @endif
+                                    </div>
+                                    <form method="post" action="{{ $cartUrl }}remove/" data-label-failed="{{ __('sites.cart.not_removed') }}">
+                                        @csrf
+                                        <input type="hidden" name="line" value="{{ $line['id'] }}">
+                                        <button type="submit" class="mc-remove cart__remove" aria-label="{{ __('sites.cart.remove') }}: {{ $line['name'] }}"></button>
+                                    </form>
+                                </div>
 
-        {{-- P-493: the deposit is not a column any more - it is a strip under the table, on the whole width, for
-             the WHOLE cart. Measured in the card: the three-line deposit inside a column made the table 1 242 px
-             and pushed the page 162 px sideways, and letting it wrap broke the documents mid-phrase. The words
-             are the one component's (P-492); the note stays, because it answers a real question. --}}
-        <div class="cart__strip">
-            <x-storefront.deposit :sum="$totals['deposit']" :label="__('sites.cart.deposit_total')" lines class="cart__strip-deposit" />
-            <p class="cart__strip-note">{{ __('sites.cart.deposit_note') }}</p>
+                                <div class="mc-dates">
+                                    <dl>
+                                        <div><dt>{{ __('sites.cart.pickup') }}</dt><dd>{{ $line['pickup'] }}</dd></div>
+                                        <div><dt>{{ __('sites.cart.hand_back') }}</dt><dd>{{ $line['return'] }}</dd></div>
+                                    </dl>
+                                    <div class="mc-days"><b>{{ __('sites.cart.days', ['count' => $line['days']]) }}</b>@if ($line['weekend'])<span class="hint">{{ __('sites.cart.weekend') }}</span>@endif</div>
+                                </div>
+
+                                <div class="mc-price-row">
+                                    <span><b class="cart__unit">{{ $money($line['unit']) }}</b><small>{{ __('sites.cart.per_item_period') }}</small></span>
+                                    {{-- P-601: the stepper «− N +» is built by cart-quantity.js over THIS form. Without a
+                                         script the field and its button are what they always were, and they work (ADR 0033). --}}
+                                    <form method="post" action="{{ $cartUrl }}update/" class="cart__quantity" data-cart-quantity data-label-less="{{ __('sites.cart.less') }}" data-label-more="{{ __('sites.cart.more') }}" data-label-failed="{{ __('sites.cart.not_changed') }}">
+                                        @csrf
+                                        <input type="hidden" name="line" value="{{ $line['id'] }}">
+                                        <input type="number" name="quantity" min="1" step="1" value="{{ $line['quantity'] }}" required aria-label="{{ __('sites.cart.quantity') }}">
+                                        <button type="submit">{{ __('sites.cart.update') }}</button>
+                                    </form>
+                                </div>
+
+                                <div class="mc-line-total"><span>{{ __('sites.cart.total') }}:</span><strong class="cart__rent">{{ $money($line['total']) }}</strong></div>
+                            </article>
+                        @endforeach
+
+                        <div class="mc-subtotal">
+                            <span>{{ __('sites.cart.rent_total') }}</span>
+                            <strong class="cart__rent-total">{{ $money($totals['rent']) }}</strong>
+                            @if ($takes === 0)<small>{{ __('sites.cart.nothing_chosen') }}</small>@endif
+                        </div>
+
+                        {{-- P-493/P-464: the deposit is a strip of its own under the lines, for the WHOLE cart, and its
+                             words are the one component's - never a number this page works out. --}}
+                        <aside class="mc-deposit cart__strip">
+                            <h3>{{ __('sites.cart.deposit_apart') }}</h3>
+                            <x-storefront.deposit :sum="$totals['deposit']" :label="__('sites.cart.deposit_total')" lines class="cart__strip-deposit" />
+                            <small class="cart__strip-note">{{ __('sites.cart.deposit_note') }}</small>
+                        </aside>
+                    </section>
+                @endif
+
+                {{-- P-447: pieces to buy. A section of its own because they have none of the rental's facts: no
+                     period, no days, no deposit. P-614: a NEW thing has a stock, so it has a quantity too. --}}
+                @if ($sale !== [])
+                    <section class="mc-section">
+                        <div class="mc-section-title">
+                            <h2>{{ __($saleKind === 'used' ? 'sites.cart.sale_heading' : 'sites.cart.sale_heading_'.$saleKind) }}</h2>
+                            <span>{{ __('sites.cart.positions') }}: <b>{{ count($sale) }}</b></span>
+                        </div>
+
+                        @foreach ($sale as $piece)
+                            <article class="mc-item cart__sale-line" data-piece="{{ $piece['id'] }}">
+                                <div class="mc-product">
+                                    <input type="checkbox" class="cart__tick" name="pieces[]" value="{{ $piece['id'] }}" form="cart-select" @checked($piece['ticked']) aria-label="{{ __('sites.cart.take', ['name' => $piece['name']]) }}">
+                                    <a class="mc-photo" href="{{ $piece['url'] }}">
+                                        @if ($piece['image'])
+                                            <x-catalogue.picture :image="$piece['image']" :alt="$piece['name']" />
+                                        @endif
+                                    </a>
+                                    <div class="mc-product-info">
+                                        <h3><a href="{{ $piece['url'] }}"><span class="cart__name">{{ $piece['name'] }}</span></a></h3>
+                                    </div>
+                                    <form method="post" action="{{ $cartUrl }}unbuy/" data-label-failed="{{ __('sites.cart.not_removed') }}">
+                                        @csrf
+                                        <input type="hidden" name="piece" value="{{ $piece['id'] }}">
+                                        <button type="submit" class="mc-remove cart__remove" aria-label="{{ __('sites.cart.remove') }}: {{ $piece['name'] }}"></button>
+                                    </form>
+                                </div>
+
+                                <div class="mc-price-row">
+                                    <span><b class="cart__sale-price">{{ $money($piece['price']) }}</b><small>{{ __('sites.cart.per_item') }}</small></span>
+                                    @if ($piece['new'] && $piece['limit'] > 1)
+                                        <form method="post" action="{{ $cartUrl }}update/" class="cart__quantity" data-cart-quantity data-limit="{{ $piece['limit'] }}" data-label-less="{{ __('sites.cart.less') }}" data-label-more="{{ __('sites.cart.more') }}" data-label-failed="{{ __('sites.cart.not_changed') }}">
+                                            @csrf
+                                            <input type="hidden" name="piece" value="{{ $piece['id'] }}">
+                                            <input type="number" name="quantity" min="1" max="{{ $piece['limit'] }}" step="1" value="{{ $piece['quantity'] }}" required aria-label="{{ __('sites.cart.quantity') }}">
+                                            <button type="submit">{{ __('sites.cart.update') }}</button>
+                                        </form>
+                                    @else
+                                        <span class="cart__one">{{ $piece['quantity'] }}</span>
+                                    @endif
+                                </div>
+
+                                <div class="mc-line-total"><span>{{ __('sites.cart.total') }}:</span><strong class="cart__sale-sum">{{ $money($piece['total']) }}</strong></div>
+                            </article>
+                        @endforeach
+
+                        <div class="mc-subtotal">
+                            <span>{{ __('sites.cart.sale_total') }}</span>
+                            <strong class="cart__sale-total">{{ $money($saleTotal) }}</strong>
+                            @if ($takes === 0)<small>{{ __('sites.cart.nothing_chosen') }}</small>@endif
+                        </div>
+                    </section>
+                @endif
+
+                <div class="mc-secondary">
+                    {{-- P-604/P-615: the set as a link, PRINTED by the server - a visitor without JavaScript can read
+                         it off the page and send it. The script adds «Скопіювати», and the system's own share sheet
+                         where the browser has one. The link carries ids, dates and quantities - nothing a person
+                         could be recognised by. --}}
+                    <details class="cart__share" data-cart-share data-word-copy="{{ __('sites.cart.share_copy') }}" data-word-copied="{{ __('sites.cart.share_copied') }}" data-word-share="{{ __('sites.cart.share_now') }}" data-word-title="{{ __('sites.cart.share_title') }}">
+                        <summary>{{ __('sites.cart.share') }}</summary>
+                        <p class="hint">{{ __('sites.cart.share_hint') }}</p>
+                        <input type="text" readonly value="{{ $shareUrl }}" aria-label="{{ __('sites.cart.share') }}" data-cart-share-link>
+                    </details>
+                    <a href="{{ $homeUrl }}">{{ __('sites.cart.continue') }}</a>
+                </div>
+            </div>
+
+            {{-- P-342 / P-603: the way on. It is the SUBMIT of the ticks, not a link: the choice has to reach the
+                 server before the first step, or the three steps would price a cart the visitor did not ask for. --}}
+            <aside class="mc-checkout" aria-label="{{ __('sites.cart.checkout') }}">
+                <div class="mc-summary">
+                    <div>
+                        <span>{{ __('sites.cart.chosen') }}: <b data-cart-takes>{{ $takes }}</b></span>
+                        <small>{{ __('sites.cart.payable') }}</small>
+                    </div>
+                    <strong class="cart__payable">{{ $money($payable) }}</strong>
+                </div>
+                <button class="mc-primary" type="submit" form="cart-select" data-cart-checkout @disabled($takes === 0)>{{ __('sites.cart.checkout') }} ({{ $takes }})</button>
+            </aside>
         </div>
+    @else
+        <p><a href="{{ $homeUrl }}">{{ __('sites.cart.continue') }}</a></p>
     @endif
-
-    {{-- P-447: used pieces to buy. Apart from the rental table because they have none of its columns: no period, no days, no quantity (a piece is one), no deposit. --}}
-    @if ($sale !== [])
-        <h2>{{ __($saleKind === 'used' ? 'sites.cart.sale_heading' : 'sites.cart.sale_heading_'.$saleKind) }}</h2>
-        {{-- P-614: a quantity and a sum of its own, because a NEW thing is stock and a visitor may want three of
-             it. A used piece keeps «1 шт» in that cell and no stepper: there is one of it, and a control that
-             offered two would be offering something the shop has not got. --}}
-        <table class="cart__sale">
-            <thead>
-                <tr>
-                    <th scope="col">{{ __('sites.cart.item') }}</th>
-                    <th scope="col">{{ __('sites.cart.sale_price') }}</th>
-                    <th scope="col">{{ __('sites.cart.quantity') }}</th>
-                    <th scope="col">{{ __('sites.cart.total') }}</th>
-                    <th scope="col"></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($sale as $piece)
-                    <tr class="cart__sale-line" data-piece="{{ $piece['id'] }}" data-price="{{ $piece['price'] }}">
-                        <td>
-                            <input type="checkbox" class="cart__tick" name="pieces[]" value="{{ $piece['id'] }}" form="cart-select" @checked($piece['ticked']) aria-label="{{ __('sites.cart.take', ['name' => $piece['name']]) }}">
-                            <a href="{{ $piece['url'] }}">
-                                @if ($piece['image'])
-                                    <x-catalogue.picture :image="$piece['image']" :alt="$piece['name']" />
-                                @endif
-                                <span>{{ $piece['name'] }}</span>
-                            </a>
-                        </td>
-                        <td class="cart__sale-price" data-label="{{ __('sites.cart.sale_price') }}">{{ $money($piece['price']) }}</td>
-                        <td data-label="{{ __('sites.cart.quantity') }}">
-                            @if ($piece['new'] && $piece['limit'] > 1)
-                                <form method="post" action="{{ $cartUrl }}update/" class="cart__quantity" data-cart-quantity data-limit="{{ $piece['limit'] }}" data-label-less="{{ __('sites.cart.less') }}" data-label-more="{{ __('sites.cart.more') }}" data-label-failed="{{ __('sites.cart.not_changed') }}">
-                                    @csrf
-                                    <input type="hidden" name="piece" value="{{ $piece['id'] }}">
-                                    <input type="number" name="quantity" min="1" max="{{ $piece['limit'] }}" step="1" value="{{ $piece['quantity'] }}" required aria-label="{{ __('sites.cart.quantity') }}">
-                                    <button type="submit">{{ __('sites.cart.update') }}</button>
-                                </form>
-                            @else
-                                {{ $piece['quantity'] }}
-                            @endif
-                        </td>
-                        <td class="cart__sale-sum" data-label="{{ __('sites.cart.total') }}">{{ $money($piece['total']) }}</td>
-                        <td>
-                            <form method="post" action="{{ $cartUrl }}unbuy/" data-label-failed="{{ __('sites.cart.not_removed') }}">
-                                @csrf
-                                <input type="hidden" name="piece" value="{{ $piece['id'] }}">
-                                <button type="submit" class="cart__remove">{{ __('sites.cart.remove') }}</button>
-                            </form>
-                        </td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-        <dl class="cart__totals">
-            <dt>{{ __('sites.cart.sale_total') }}</dt>
-            <dd class="cart__sale-total"><strong>{{ $money($saleTotal) }}</strong></dd>
-        </dl>
-    @endif
-
-    {{-- P-604: the set as a link. It is PRINTED, not made by a script: a visitor without JavaScript can
-         still read it off the page and send it. The script only adds «Скопіювати». The link carries ids,
-         dates and quantities - nothing a person could be recognised by. --}}
-    @if ($lines !== [] || $sale !== [])
-        {{-- P-615: the words of the sheet travel in attributes, as the copy button's already did - the script
-             writes no Ukrainian of its own (uk/ru live in lang/, ADR 0005). --}}
-        <details class="cart__share" data-cart-share data-word-copy="{{ __('sites.cart.share_copy') }}" data-word-copied="{{ __('sites.cart.share_copied') }}" data-word-share="{{ __('sites.cart.share_now') }}" data-word-title="{{ __('sites.cart.share_title') }}">
-            <summary>{{ __('sites.cart.share') }}</summary>
-            <p class="hint">{{ __('sites.cart.share_hint') }}</p>
-            <input type="text" readonly value="{{ $shareUrl }}" aria-label="{{ __('sites.cart.share') }}" data-cart-share-link>
-        </details>
-    @endif
-
-    @if ($lines !== [] || $sale !== [])
-        {{-- P-342 / P-603: the way on. It was a link to the checkout and is now the SUBMIT of the ticks:
-             the choice has to reach the server before the first step, or the three steps would price a cart
-             the visitor did not ask for. The checkout makes a request, not a booking. --}}
-        @php($takes = count(array_filter($lines, fn ($line) => $line['ticked'])) + count(array_filter($sale, fn ($piece) => $piece['ticked'])))
-        <p class="cart__checkout">
-            <button type="submit" form="cart-select" data-cart-checkout @disabled($takes === 0)>{{ __('sites.cart.checkout') }} <span data-cart-takes>({{ $takes }})</span></button>
-        </p>
-    @endif
-
-    <p><a href="{{ $homeUrl }}">{{ __('sites.cart.continue') }}</a></p>
 
     {{-- P-603: the ticks - «вибрати все», the count in the button, and the choice kept across a reload.
-         P-604: and «Скопіювати» beside the link. --}}
+         P-612: cart-numbers.js stands FIRST and is `defer` like the rest, so document order is the order they
+         run in: the scripts that change the cart on the spot both ask it where the server's numbers go. --}}
     @if ($lines !== [] || $sale !== [])
-        {{-- P-612: cart-numbers.js stands FIRST and is `defer` like the rest, so document order is the order
-             they run in: the two scripts that change the cart on the spot both ask it where the server's
-             numbers go, and neither works without it (each checks and stands down). --}}
         <script src="/js/cart-numbers.js?v={{ filemtime(public_path('js/cart-numbers.js')) }}" defer></script>
         <script src="/js/cart-select.js?v={{ filemtime(public_path('js/cart-select.js')) }}" defer></script>
         <script src="/js/cart-share.js?v={{ filemtime(public_path('js/cart-share.js')) }}" defer></script>
         <script src="/js/cart-remove.js?v={{ filemtime(public_path('js/cart-remove.js')) }}" defer></script>
-    @endif
-
-    {{-- P-601: the stepper. Deferred, and in the page rather than the frame, as gallery.js is: only the cart
-         needs it, and a page that never runs it keeps the field and the button it always had (ADR 0033). --}}
-    {{-- P-614: the purchase half has steppers of its own now, so the file is wanted whenever EITHER half has a
-         line - a cart holding one new thing and no rental at all still needs it. --}}
-    @if ($lines !== [] || $sale !== [])
         <script src="/js/cart-quantity.js?v={{ filemtime(public_path('js/cart-quantity.js')) }}" defer></script>
     @endif
+</div>
 
-    {{-- ADR 0010: shown whenever the cart's products have products tied to them by hand - a fact of the data, never of the park. --}}
-    @if ($suggestions !== [])
-        <section class="related cart__suggestions">
-            <h2>{{ __('sites.cart.suggestions') }}</h2>
-            <ul class="products">
-                @foreach ($suggestions as $product)
-                    @include('sites.prokat.partials.product-card', ['product' => $product])
-                @endforeach
-            </ul>
-        </section>
-    @endif
+{{-- ADR 0010: shown whenever the cart's products have products tied to them by hand - a fact of the data, never of the park. --}}
+@if ($suggestions !== [])
+    <section class="related cart__suggestions">
+        <h2>{{ __('sites.cart.suggestions') }}</h2>
+        <ul class="products">
+            @foreach ($suggestions as $product)
+                @include('sites.prokat.partials.product-card', ['product' => $product])
+            @endforeach
+        </ul>
+    </section>
+@endif
 @endsection

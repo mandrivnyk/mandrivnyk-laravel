@@ -13,12 +13,18 @@ use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\DuskTestCase;
 
 /**
- * P-493: the cart's own numbers, which only a browser can give - the height of the item's cell, how many lines
- * the name takes, the width of the table against `main`, and whether the page slides sideways.
+ * P-493, then P-618: the cart's own numbers, which only a browser can give.
  *
- * The two names are the owner's own samples, the ones he showed torn into one word a line.
+ * P-493 measured a TABLE of five columns and asked whether the name tore into one word a line. The owner
+ * replaced that table on 03.11 with a design of his own (docs/design/cart-kit), so what is measured here is
+ * the shape he asked for: cards, the summary at the right of a desktop, the same summary stuck to the foot
+ * of a phone. The two product names are still his own samples - the ones he showed torn - and they are still
+ * the question the width has to answer.
+ *
+ * The confirmation page below is NOT redesigned and keeps its table; it is measured as it always was, which
+ * is also what says that this card stopped where it was told to.
  */
-class CartIsFiveColumnsTest extends DuskTestCase
+class CartInTheOwnersDesignTest extends DuskTestCase
 {
     use CreatesStorefrontRecords;
 
@@ -140,7 +146,7 @@ class CartIsFiveColumnsTest extends DuskTestCase
         return $browser->script(str_replace(['__TABLE__', '__CELL__', '__NAME__'], [$table, $cell, $name], $js))[0][0];
     }
 
-    public function test_the_cart_is_five_columns_the_name_reads_in_two_lines_and_the_page_does_not_slide(): void
+    public function test_the_cart_wears_the_owners_design_at_every_width(): void
     {
         $this->priced('p493-snowshoes', self::SNOWSHOES);
         $this->priced('p493-backpack', self::BACKPACK);
@@ -149,30 +155,73 @@ class CartIsFiveColumnsTest extends DuskTestCase
             $this->viewport($browser, 1536, 950);
             $this->fill($browser);
 
+            $read = <<<'JS'
+                const lines = (el) => {
+                    const range = document.createRange();
+                    range.selectNodeContents(el);
+                    return new Set([...range.getClientRects()].map(r => Math.round(r.top))).size;
+                };
+                const box = (el) => { const r = el.getBoundingClientRect(); return {left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height)}; };
+                const cards = [...document.querySelectorAll('.mc-item')];
+                const summary = document.querySelector('.mc-checkout');
+                const deposit = document.querySelector('.mc-deposit .deposit');
+                return [{
+                    cards: cards.length,
+                    tables: document.querySelectorAll('main table').length,
+                    firstCard: box(cards[0]),
+                    summary: box(summary),
+                    summaryStuck: getComputedStyle(summary).position,
+                    nameLines: [...document.querySelectorAll('.cart__name')].map(lines),
+                    badge: (document.querySelector('.mc-badge') || {}).textContent.replace(/\s+/g, ' ').trim(),
+                    sections: [...document.querySelectorAll('.mc-section-title')].map(s => s.textContent.replace(/\s+/g, ' ').trim()),
+                    depositLines: deposit ? lines(deposit) : 0,
+                    depositSaid: deposit ? deposit.textContent.replace(/\s+/g, ' ').trim().slice(0, 24) : null,
+                    takes: (document.querySelector('[data-cart-takes]') || {}).textContent,
+                    payable: (document.querySelector('.cart__payable') || {}).textContent,
+                    main: Math.round(document.querySelector('main').getBoundingClientRect().width),
+                    scroll: document.documentElement.scrollWidth,
+                    inner: window.innerWidth,
+                    height: window.innerHeight,
+                }];
+            JS;
+
             foreach ([1536, 1280, 375] as $width) {
                 $this->viewport($browser, $width, 950);
-                $browser->visit($this->origin().'/cart/')->assertPresent('.cart__line');
-                $m = $this->measure($browser, '.cart__lines', '.cart__item', '.cart__name');
-                fwrite(STDERR, "\nP-493 cart at {$width} px: ".json_encode($m, JSON_UNESCAPED_UNICODE).PHP_EOL);
-                $browser->screenshot("p493-cart-{$width}");
+                $browser->visit($this->origin().'/cart/')->assertPresent('.mc-item');
+                $m = $browser->driver->executeScript($read)[0];
+                fwrite(STDERR, "\nP-618 cart at {$width} px: ".json_encode($m, JSON_UNESCAPED_UNICODE).PHP_EOL);
+                $browser->screenshot("p618-cart-{$width}");
 
-                $this->assertSame(5, $m['columns'], 'five columns, by the owner s sample');
-                $this->assertSame(0, $m['depositsInTable'], 'and the deposit is not one of them');
-                $this->assertCount(2, $m['cellHeights']);
+                // The shape: cards, not a table. The confirmation page keeps its own, and is measured below.
+                $this->assertSame(2, $m['cards'], 'two lines, two cards');
+                $this->assertSame(0, $m['tables'], 'the cart still draws a table');
+                $this->assertSame('Позицій: 2', $m['badge'], 'the badge beside the heading does not count the lines');
+                $this->assertSame(['Оренда Позицій: 2'], $m['sections'], 'the section does not name itself and its count');
+
+                // The deposit is the server's SENTENCE in its own block, never a number this page worked out.
+                $this->assertGreaterThan(0, $m['depositLines'], 'the deposit block is empty');
+                $this->assertStringStartsWith('Разом застава', (string) $m['depositSaid']);
+
+                $this->assertSame('2', $m['takes'], 'the summary does not say what it will take');
+                $this->assertNotSame('', trim((string) $m['payable']), 'the summary names no sum');
+                $this->assertLessThanOrEqual($m['inner'], $m['scroll'], 'the page slides sideways');
                 foreach ($m['nameLines'] as $index => $lines) {
                     $this->assertLessThanOrEqual($width === 375 ? 4 : 2, $lines, "the name of sample {$index} reads in a glance at {$width} px");
                 }
-                if ($width > 767) {
-                    $this->assertLessThanOrEqual($m['main'], $m['table'], 'the table fits main, so no column is squeezed to min-content');
-                    $this->assertSame(1, $m['stripLines'], 'the strip is one line on a wide screen');
-                }
-                $this->assertLessThanOrEqual($m['inner'], $m['scroll'], 'the page does not slide sideways');
-                if ($width === 375) {
-                    // P-601 (02.11) turned this round, and on purpose: the inner scroll WAS the defect the owner
-                    // named, not the cure for it. The five columns are the desktop's (they are still in the
-                    // markup, and the head row above still has five cells); on a phone the line is a column and
-                    // nothing scrolls sideways at all. What the phone really shows is measured by MobileCartTest.
-                    $this->assertLessThanOrEqual($m['table'], $m['tableScroll'], 'the lines still scroll inside their own box on a phone: that is the sideways scroll of P-601');
+
+                if ($width > 899) {
+                    // A column at the RIGHT of the cards, and sticky, so it stays in sight down a long cart.
+                    $this->assertSame('sticky', $m['summaryStuck']);
+                    $this->assertGreaterThanOrEqual($m['firstCard']['right'], $m['summary']['left'], 'the summary is not to the right of the lines');
+                    $this->assertLessThanOrEqual($m['main'], $m['summary']['right'] - $m['firstCard']['left'] + 1, 'the two columns do not fit main');
+                } else {
+                    // On a phone the same block is the panel at the foot of the window, where the thumb is.
+                    $this->assertSame('sticky', $m['summaryStuck']);
+                    $this->assertLessThan($m['firstCard']['left'], $m['summary']['left'], 'the panel does not reach the edges of the screen');
+                    $this->assertGreaterThan($m['firstCard']['bottom'], $m['summary']['top'], 'the panel stands beside the cards instead of under them');
+                    // And it stands ABOVE the storefront's own bottom bar, which is fixed and 46 px tall: at
+                    // `bottom: 0` the bar covered «Оформити заявку» outright (measured 03.11).
+                    $this->assertLessThanOrEqual($m['height'] - 46, $m['summary']['bottom'], 'the bottom bar covers the panel');
                 }
             }
         });

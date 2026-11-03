@@ -83,15 +83,16 @@ class MobileCartTest extends DuskTestCase
         const stepper = document.querySelector('.cart__stepper');
         const remove = document.querySelector('.cart__remove');
         // Every action on the screen, and whether it is FILLED: ADR 0040 allows exactly one.
-        const filled = [...document.querySelectorAll('main button, main .cart__checkout a')]
+        const filled = [...document.querySelectorAll('main button, main .mc-checkout a')]
             .filter(el => el.checkVisibility())
             .map(el => getComputedStyle(el).backgroundColor)
             .filter(colour => colour !== 'rgba(0, 0, 0, 0)' && colour !== 'transparent');
         return [{
             scroll: document.documentElement.scrollWidth,
             inner: window.innerWidth,
-            tableScroll: document.querySelector('.cart__lines').scrollWidth,
-            tableWidth: Math.round(document.querySelector('.cart__lines').getBoundingClientRect().width),
+            // P-618: the cart is cards now, so what used to be the table's own sideways scroll is the card's.
+            tableScroll: document.querySelector('.cart__line').scrollWidth,
+            tableWidth: Math.round(document.querySelector('.cart__line').getBoundingClientRect().width),
             headings: [...document.querySelectorAll('main h2')].map(h => h.textContent.trim()),
             quantity: field ? field.value : null,
             fieldSeen: field ? field.checkVisibility() : false,
@@ -104,7 +105,7 @@ class MobileCartTest extends DuskTestCase
             filled: filled.length,
             rent: money(document.querySelector('.cart__rent')),
             total: money(document.querySelector('.cart__rent-total')),
-            days: money(document.querySelector('.cart__facts dd')),
+            days: money(document.querySelector('.mc-days b')),
         }];
     JS;
 
@@ -332,6 +333,8 @@ class MobileCartTest extends DuskTestCase
                     on: ticks.filter(t => t.checked).length,
                     allWords: all ? all.textContent.trim() : null,
                     takes: (document.querySelector('[data-cart-takes]') || {}).textContent || null,
+                    allOn: document.querySelector('.cart__tick-all input').checked,
+                    allMixed: document.querySelector('.cart__tick-all input').indeterminate,
                     disabled: button ? button.disabled : null,
                     total: (document.querySelector('.cart__rent-total') || {}).textContent.replace(/\s+/g, ' ').trim(),
                 }];
@@ -340,7 +343,7 @@ class MobileCartTest extends DuskTestCase
             $before = $browser->driver->executeScript($read)[0];
             $this->assertSame(2, $before['ticks'], 'two lines, two ticks');
             $this->assertSame(2, $before['on'], 'a line nobody unticked is ticked');
-            $this->assertSame('(2)', trim((string) $before['takes']));
+            $this->assertSame('2', trim((string) $before['takes']));
             $this->assertFalse($before['disabled']);
             $browser->screenshot('p603-cart-375');
 
@@ -350,7 +353,12 @@ class MobileCartTest extends DuskTestCase
             $after = $browser->driver->executeScript($read)[0];
 
             $this->assertSame(1, $after['on'], 'the tick did not stay off across the redraw');
-            $this->assertSame('(1)', trim((string) $after['takes']));
+            $this->assertSame('1', trim((string) $after['takes']));
+            // P-618: «Вибрати все» is a checkbox now and can show the third state a button could not -
+            // some ticked, not all. That state is a PROPERTY, so it is read from the element, not the markup.
+            $this->assertTrue($after['allMixed'], 'one of two ticked, and «Вибрати все» does not say «some»');
+            $this->assertTrue($before['allOn'], 'everything ticked, and «Вибрати все» is not on');
+            $this->assertFalse($before['allMixed']);
             $this->assertNotSame($before['total'], $after['total'], 'the rent total still counts the unticked line');
             $browser->screenshot('p603-cart-375-one');
 
@@ -360,6 +368,8 @@ class MobileCartTest extends DuskTestCase
             $none = $browser->driver->executeScript($read)[0];
             $this->assertSame(0, $none['on']);
             $this->assertTrue($none['disabled'], 'the way on is open with nothing ticked');
+            $this->assertFalse($none['allOn'], 'nothing ticked, and «Вибрати все» is still on');
+            $this->assertFalse($none['allMixed']);
         });
     }
 
@@ -399,15 +409,19 @@ class MobileCartTest extends DuskTestCase
                 const tick = line.querySelector('.cart__tick');
                 const name = line.querySelector('.cart__name');
                 const remove = line.querySelector('.cart__remove');
-                const quantity = line.querySelector('.cart__quantity').closest('td');
+                // P-618: the price and the stepper share the card's own row now (`.mc-price-row`), and the
+                // label beside them is the price itself rather than a `data-label` drawn by CSS.
+                const quantity = line.querySelector('.mc-price-row');
                 const stepper = line.querySelector('.cart__stepper');
-                const label = getComputedStyle(quantity, '::before');
+                const label = {content: quantity.querySelector('b') ? '"' + quantity.querySelector('b').textContent.trim() + '"' : 'none'};
                 return [{
                     tick: box(tick), name: box(name), remove: box(remove),
                     quantityRow: box(quantity), stepper: box(stepper),
                     labelShown: label.content !== 'none' && label.content !== '',
+                    // P-618: every line is a bordered card of the owner's design, so the rule that divided
+                    // them is the card's own edge - all four sides, not a line under each.
                     rules: [...document.querySelectorAll('.cart__line')].map(l => getComputedStyle(l).borderBottomWidth),
-                    aboveTheFirst: getComputedStyle(document.querySelector('.cart__lines')).borderTopWidth,
+                    aboveTheFirst: getComputedStyle(document.querySelector('.cart__line')).borderTopWidth,
                     scroll: document.documentElement.scrollWidth,
                     inner: window.innerWidth,
                 }];
@@ -588,7 +602,7 @@ class MobileCartTest extends DuskTestCase
                 }];
             JS)[0];
             $this->assertSame(2, $before['lines']);
-            $this->assertSame('(2)', $before['takes']);
+            $this->assertSame('2', $before['takes']);
 
             $browser->script("window.__p612 = 'the same document'; document.querySelectorAll('.cart__line .cart__remove')[0].click();");
             $browser->pause(2500);
@@ -610,7 +624,7 @@ class MobileCartTest extends DuskTestCase
             $this->assertSame('the same document', $m['mark'], 'the page WAS drawn again');
             $this->assertSame(1, $m['lines'], 'the row did not leave');
             $this->assertNotSame($before['total'], $m['total'], 'the rent total still counts the line that went');
-            $this->assertSame('(1)', $m['takes'], 'the way on still counts the line that went');
+            $this->assertSame('1', $m['takes'], 'the way on still counts the line that went');
             $this->assertFalse($m['disabled']);
             $this->assertStringContainsString('(1)', $m['link'], 'the header still counts the line that went');
 
@@ -813,10 +827,10 @@ class MobileCartTest extends DuskTestCase
             $browser->visit($this->origin().'/cart/')->assertPresent('.cart__sale-line');
             $before = $browser->driver->executeScript(<<<'JS'
                 const rows = [...document.querySelectorAll('.cart__sale-line')].map(r => ({
-                    name: r.querySelector('span') ? r.querySelector('span').textContent.trim().slice(0, 30) : null,
+                    name: r.querySelector('.cart__name') ? r.querySelector('.cart__name').textContent.trim().slice(0, 30) : null,
                     stepper: !!r.querySelector('.cart__stepper'),
                     limit: r.querySelector('[data-cart-quantity]') ? r.querySelector('[data-cart-quantity]').dataset.limit : null,
-                    count: r.querySelector('.cart__stepper-count') ? r.querySelector('.cart__stepper-count').textContent.trim() : r.children[2].textContent.trim(),
+                    count: r.querySelector('.cart__stepper-count') ? r.querySelector('.cart__stepper-count').textContent.trim() : r.querySelector('.cart__one').textContent.trim(),
                     sum: r.querySelector('.cart__sale-sum').textContent.replace(/\s+/g, ' ').trim(),
                 }));
                 return [{rows: rows, total: document.querySelector('.cart__sale-total').textContent.replace(/\s+/g, ' ').trim()}];
@@ -839,7 +853,7 @@ class MobileCartTest extends DuskTestCase
             $browser->pause(2500);
 
             $m = $browser->driver->executeScript(<<<'JS'
-                const row = document.querySelector('.cart__sale-line [data-cart-quantity]').closest('tr');
+                const row = document.querySelector('.cart__sale-line [data-cart-quantity]').closest('.mc-item');
                 return [{
                     mark: window.__p614 || null,
                     quantity: row.querySelector('input[name="quantity"]').value,

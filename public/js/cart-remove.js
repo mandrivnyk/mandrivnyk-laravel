@@ -27,6 +27,7 @@
     'use strict';
 
     var forms = [].slice.call(document.querySelectorAll('.cart__line form[action*="/remove/"], .cart__sale-line form[action*="/unbuy/"]'));
+    // P-618: a line is a `.mc-item` card inside a `.mc-section`, not a row inside a table.
     if (forms.length === 0 || !window.cartNumbers) {
         return;
     }
@@ -34,7 +35,7 @@
     var numbers = window.cartNumbers;
 
     forms.forEach(function (form) {
-        var line = form.closest('tr');
+        var line = form.closest('.mc-item') || form.closest('tr');
         var button = form.querySelector('.cart__remove');
         if (!line || !button) {
             return;
@@ -62,12 +63,12 @@
 
                     return;
                 }
-                var table = line.closest('table');
+                var half = line.closest('.mc-section');
                 line.remove();
-                // The last line of ONE half: its table, its heading and its total would stand there empty.
-                // The whole page is cheaper to be right about than three nodes are (the same reasoning as
-                // the empty cart above), and this happens once per cart at most.
-                if (table && table.querySelectorAll('tr.cart__line, tr.cart__sale-line').length === 0) {
+                // The last line of ONE half: its heading, its counter and its total would stand there empty.
+                // The whole page is cheaper to be right about than four nodes are (the same reasoning as the
+                // empty cart above), and this happens once per cart at most.
+                if (half && half.querySelectorAll('.mc-item').length === 0) {
                     window.location.reload();
 
                     return;
