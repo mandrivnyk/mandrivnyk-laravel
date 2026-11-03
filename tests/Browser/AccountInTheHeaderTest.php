@@ -11,6 +11,10 @@ use Tests\DuskTestCase;
  * P-433 in a real Chrome at 375 px: a guest SEES the way in on a catalogue page; after a real sign-in through the
  * form the buyer, on a catalogue page, sees his name (the way to the cabinet) and the way out, both drawn, inside the
  * window and on top; the way out, pressed there, signs him out (the token of a page that had no session of its own).
+ * P-626: the cart wears the SOLAR theme from that card on, as the home, the category and the product
+ * already do, so the page read here for the STOREFRONT's frame is `/account/login/` - one that still
+ * wears it and needs no fixture. The frame is leaving the site page by page; when the last one goes,
+ * these claims go with it rather than being pointed at a fourth page.
  */
 class AccountInTheHeaderTest extends DuskTestCase
 {
@@ -58,7 +62,7 @@ class AccountInTheHeaderTest extends DuskTestCase
             $this->viewport($browser, 375, 812);
             $browser->visit(self::ORIGIN.'/')->driver->manage()->deleteAllCookies();
 
-            $browser->visit(self::ORIGIN.'/cart/');
+            $browser->visit(self::ORIGIN.'/account/login/');
             $this->assertReachable($this->seen($browser), ['Вхід']);
             $browser->screenshot('account-in-the-header-guest-375');
 
@@ -66,14 +70,17 @@ class AccountInTheHeaderTest extends DuskTestCase
                 ->type('#account-email', 'orest-hdr@example.com')->type('#account-password', 'long-enough-1')
                 ->press('Увійти')->waitForText('Вітаємо, Орест!');
 
-            $browser->visit(self::ORIGIN.'/cart/');
+            // P-626: the one signed in is read on a page that is neither the sign-in (it sends him away) nor
+            // his cabinet - the cabinet has a way out of its own, so the header's is deliberately absent
+            // there (P-424). `/favourites/` is an ordinary page of the storefront frame.
+            $browser->visit(self::ORIGIN.'/favourites/');
             $this->assertReachable($this->seen($browser), ['Орест', 'Вийти']);
             $browser->screenshot('account-in-the-header-signed-in-375');
 
             $browser->press('Вийти')->waitForLocation('/');
             // P-619: the way out lands on the home page, which is the SOLAR theme now; what is measured
             // here is the storefront's own header, so the buyer is followed back to a page that wears it.
-            $browser->visit(self::ORIGIN.'/cart/');
+            $browser->visit(self::ORIGIN.'/account/login/');
             $this->assertReachable($this->seen($browser), ['Вхід']);
         });
     }

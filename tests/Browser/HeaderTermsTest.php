@@ -18,6 +18,10 @@ use Tests\DuskTestCase;
  * pickup town, a cart of two lines. The header is measured WITH the new things and again with them hidden by a style (as
  * ProductCardTest measures the bar), so the number is what they cost, not what the header weighs. This test does NOT say
  * the cost is nil: it prints it, and keeps what has to be true whatever it is.
+ * P-626: the cart wears the SOLAR theme from that card on, as the home, the category and the product
+ * already do, so the page read here for the STOREFRONT's frame is `/account/login/` - one that still
+ * wears it and needs no fixture. The frame is leaving the site page by page; when the last one goes,
+ * these claims go with it rather than being pointed at a fourth page.
  */
 class HeaderTermsTest extends DuskTestCase
 {
@@ -106,7 +110,7 @@ class HeaderTermsTest extends DuskTestCase
             $this->freshVisitor($browser);
             $this->fillCart($browser);
 
-            $browser->visit($this->origin().'/cart/')->assertPresent('header nav[aria-label="contacts"]');
+            $browser->visit($this->origin().'/account/login/')->assertPresent('header nav[aria-label="contacts"]');
             $with = $browser->script(self::MEASURE)[0][0];
             $browser->screenshot('p549-header-375');
 
@@ -164,7 +168,7 @@ class HeaderTermsTest extends DuskTestCase
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 375, 812);
             $this->freshVisitor($browser);
-            $browser->visit($this->origin().'/cart/')->assertPresent('header nav[aria-label="contacts"]');
+            $browser->visit($this->origin().'/account/login/')->assertPresent('header nav[aria-label="contacts"]');
             $with = $browser->script(self::MEASURE)[0][0];
             $browser->script("const bare = document.createElement('style'); bare.textContent = 'body > header .shop-terms { display: none !important; }'; document.head.appendChild(bare);");
             $without = $browser->script(self::MEASURE)[0][0];
@@ -185,7 +189,7 @@ class HeaderTermsTest extends DuskTestCase
             $this->viewport($browser, 1280, 900);
             $this->freshVisitor($browser);
             $this->fillCart($browser);
-            $browser->visit($this->origin().'/cart/')->assertPresent('header nav[aria-label="contacts"]');
+            $browser->visit($this->origin().'/account/login/')->assertPresent('header nav[aria-label="contacts"]');
             $m = $browser->script(self::MEASURE)[0][0];
             $browser->screenshot('p549-header-1280');
             fwrite(STDERR, "\nP-549 header at 1280 px: ".json_encode($m, JSON_UNESCAPED_UNICODE).PHP_EOL);
@@ -222,7 +226,7 @@ class HeaderTermsTest extends DuskTestCase
             // An empty cart is the bare word and shares the row with the language switch: the switch on the left of it, the cart in the right end.
             $this->viewport($browser, 375, 812);
             $this->freshVisitor($browser);
-            $browser->visit($this->origin().'/cart/')->assertPresent('header nav[aria-label="contacts"]');
+            $browser->visit($this->origin().'/account/login/')->assertPresent('header nav[aria-label="contacts"]');
             $empty = $browser->script($where)[0][0];
             $browser->screenshot('p563-header-375-empty-cart');
             fwrite(STDERR, "\nP-563 at 375 px, empty cart: ".json_encode($empty, JSON_UNESCAPED_UNICODE).PHP_EOL);
@@ -238,7 +242,7 @@ class HeaderTermsTest extends DuskTestCase
 
             // The dearest cart (the count and the sum) does not fit beside the switch and takes a row of its own: the right end of it all the same.
             $this->fillCart($browser);
-            $browser->visit($this->origin().'/cart/')->assertPresent('header nav[aria-label="contacts"]');
+            $browser->visit($this->origin().'/account/login/')->assertPresent('header nav[aria-label="contacts"]');
             $phone = $browser->script($where)[0][0];
             $browser->screenshot('p563-header-375');
             fwrite(STDERR, 'P-563 at 375 px, full cart: '.json_encode($phone, JSON_UNESCAPED_UNICODE).PHP_EOL);
@@ -249,7 +253,7 @@ class HeaderTermsTest extends DuskTestCase
             $this->assertEqualsWithDelta($phone['content'], $phone['cart']['r'], 1.0, 'the full cart does not stand in the right end of its row');
 
             $this->viewport($browser, 1280, 900);
-            $browser->visit($this->origin().'/cart/')->assertPresent('header nav[aria-label="contacts"]');
+            $browser->visit($this->origin().'/account/login/')->assertPresent('header nav[aria-label="contacts"]');
             $computer = $browser->script($where)[0][0];
             $browser->screenshot('p563-header-1280');
             fwrite(STDERR, 'P-563 at 1280 px: '.json_encode($computer, JSON_UNESCAPED_UNICODE).PHP_EOL);

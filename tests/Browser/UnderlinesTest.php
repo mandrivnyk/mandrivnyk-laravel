@@ -15,6 +15,10 @@ use Tests\DuskTestCase;
  * Gone: the trail's links on hover, and the language switch's other language at rest (the browser gave it a line because no rule said otherwise).
  * The side catalogue (hover and keyboard focus) is pinned in StorefrontMenuTest, beside its focus ring. P-557 (owner 29.10) then took the line off the
  * links inside a text too: see test_a_link_inside_a_text_has_no_line_but_is_heavier_than_the_words_around_it, which replaces the P-473 one.
+ * P-626: the cart wears the SOLAR theme from that card on, as the home, the category and the product
+ * already do, so the page read here for the STOREFRONT's frame is `/account/login/` - one that still
+ * wears it and needs no fixture. The frame is leaving the site page by page; when the last one goes,
+ * these claims go with it rather than being pointed at a fourth page.
  */
 class UnderlinesTest extends DuskTestCase
 {
@@ -68,7 +72,7 @@ class UnderlinesTest extends DuskTestCase
                 // P-623: the trail lives on the pages that wear the owner's SOLAR theme (the category and the
                 // product), and the language switch with a `<span>` for the current one lives on the pages
                 // that still wear the storefront's header. Two claims, two pages, both read.
-                $browser->visit($this->at8000('/cart/'))->assertPresent('header nav[aria-label="language"]');
+                $browser->visit($this->at8000('/account/login/'))->assertPresent('header nav[aria-label="language"]');
                 $other = $this->read($browser, 'header nav[aria-label="language"] a[hreflang]');
                 $this->assertSame('none', $other['line'], "the other language at {$width} px: a control, no line the browser gave by default (P-473)");
                 $span = $browser->script('const s = document.querySelector(\'header nav[aria-label="language"] span\'); return [getComputedStyle(s).fontWeight, getComputedStyle(s).color];')[0];
@@ -87,7 +91,7 @@ class UnderlinesTest extends DuskTestCase
         $this->browse(function (Browser $browser) {
             foreach ([[1280, 900], [375, 812]] as [$width, $height]) {
                 $this->viewport($browser, $width, $height);
-                $browser->visit($this->at8000('/cart/'))->assertPresent('header nav[aria-label="account"]');
+                $browser->visit($this->at8000('/account/login/'))->assertPresent('header nav[aria-label="account"]');
 
                 [$drawn, $lined] = $browser->driver->executeScript(<<<'JS'
                     const links = [...document.querySelectorAll('header a')].filter(a => a.getBoundingClientRect().height > 0);
@@ -125,7 +129,7 @@ class UnderlinesTest extends DuskTestCase
         $this->browse(function (Browser $browser) {
             foreach ([[1280, 900], [375, 812]] as [$width, $height]) {
                 $this->viewport($browser, $width, $height);
-                $browser->visit($this->at8000('/cart/'));
+                $browser->visit($this->at8000('/account/login/'));
                 // injected, the way P-473 injected it: a bare link in a paragraph of the page body
                 [$line, $weight, $around] = $browser->script(<<<'JS'
                     const p = document.createElement('p'); p.textContent = 'words ';

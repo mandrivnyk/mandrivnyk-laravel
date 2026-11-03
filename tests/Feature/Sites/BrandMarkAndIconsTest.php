@@ -15,6 +15,11 @@ use Tests\TestCase;
  * file of 0 bytes answered with 200); the cart and the person icons are drawn into the header, are decorative, and never
  * stand alone (their words are beside them); and the files that carry all this are ours, in public/, not read from the legacy copy.
  * What a real Chrome shows (the mark seen, the page not sliding at 375 px) is tests/Browser/BrandMarkAndIconsTest.
+ * P-626: the cart wears the owner's SOLAR theme from this card on, as the home (P-619), the category
+ * (P-620) and the product (P-623) already do. What is asked here is the STOREFRONT's frame, so the page
+ * read is one that still wears it - `/account/login/`, which needs no fixture. The frame is leaving the
+ * site page by page; when the last one goes, these claims go with it rather than being pointed somewhere
+ * else again.
  */
 class BrandMarkAndIconsTest extends TestCase
 {
@@ -41,7 +46,7 @@ class BrandMarkAndIconsTest extends TestCase
         $solar = ['/', '/category/mark/'];
 
         foreach (['uk' => '', 'ru' => '/ru'] as $locale => $prefix) {
-            foreach (['/', '/category/mark/', '/cart/', '/account/login/', '/no-such-page-anywhere/'] as $path) {
+            foreach (['/', '/category/mark/', '/account/login/', '/no-such-page-anywhere/'] as $path) {
                 $header = $this->header($this->get($this->at($prefix.$path)));
                 $mark = in_array($path, $solar, true)
                     ? '<img class="brand-mark" src="/images/solar/logo\.svg" width="390" height="80" alt="Mandrivnyk - Мандрівник Київ">'
@@ -85,7 +90,7 @@ class BrandMarkAndIconsTest extends TestCase
     public function test_the_cart_and_the_way_in_keep_their_words_and_the_icons_are_drawn_by_the_stylesheet_beside_them(): void
     {
         // P-619: a page that still wears the storefront's own header; the home page is the SOLAR theme now.
-        $header = $this->header($this->get($this->at('/cart/')));
+        $header = $this->header($this->get($this->at('/account/login/')));
 
         // The words are in the link and nothing else is: the icon is a pseudo-element, so it can never stand alone.
         // P-593: the cart's link now carries the two sentences the script writes into it (data-cart-*), so what is
@@ -123,7 +128,9 @@ class BrandMarkAndIconsTest extends TestCase
             $this->withUnencryptedCookie($cookie->getName(), $cookie->getValue());
         }
 
-        $header = $this->header($this->get($this->at('/cart/')));
+        // The one signed in cannot be read on the page he signs in on - it sends him away. His cabinet is a
+        // page of the storefront frame too, and it is where his name is in the header.
+        $header = $this->header($this->get($this->at('/account/')));
 
         $this->assertStringContainsString('<a href="/account/">Олена Покупець</a>', $header);
         $this->assertStringNotContainsString('Вхід', $header);

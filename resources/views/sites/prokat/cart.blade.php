@@ -17,7 +17,22 @@
      backend implements it, and ours is implemented differently - per-line forms, which is also what keeps
      the page working with no JavaScript at all (ADR 0033).
 --}}
-@extends('sites.prokat.layouts.app', ['title' => __('sites.cart.title'), 'noindex' => true])
+{{-- P-626: the cart moves into the SOLAR frame - the same header, the same column beside the page and the
+     same footer as the home (P-619), the category (P-620) and the product (P-623). The body of the page -
+     the `.mc` cards, the sections, the summary, the panel at the foot of a phone - is the owner's own cart
+     kit and stays; what this card adds is the frame around it and the two things his new kit draws
+     differently (the short labels of a card, and «one of it» where a quantity cannot change). --}}
+@extends('sites.prokat.layouts.solar', ['title' => __('sites.cart.title'), 'noindex' => true])
+
+@section('theme', 'ct sc')
+
+@section('aside')
+    {{-- The cart stands in no category, so the column opens nothing and simply shows the way round. --}}
+    @php
+        $menu = \App\Modules\Sites\Support\StorefrontMenu::for(app()->getLocale(), null);
+    @endphp
+    @include('sites.prokat.partials.solar.catalogue')
+@endsection
 
 @php($currency = __('sites.calculator.currency'))
 @php($money = fn ($value) => number_format($value, 0, '', ' ').' '.$currency)
@@ -114,6 +129,11 @@
                                     </a>
                                     <div class="mc-product-info">
                                         <h3><a href="{{ $line['url'] }}"><span class="cart__name">{{ $line['name'] }}</span></a></h3>
+                                        {{-- P-626 (the owner's new cart kit, point 4): a SHORT word for what this line is,
+                                             beside the name and not inside it. A card of the cart answers three questions -
+                                             what it is, in what way it is taken, and which one of it - and until now the
+                                             second answer had to be read out of the section heading above. --}}
+                                        <p class="cart__badge">{{ __('sites.cart.badge_rent') }}</p>
                                         {{-- P-494: the variant the visitor chose, written by the same code as the product page's own list (P-40). --}}
                                         @if ($line['variantLabel'] !== null)
                                             <p class="cart__variant">{{ $line['variantLabel'] }}</p>
@@ -186,6 +206,10 @@
                                     </a>
                                     <div class="mc-product-info">
                                         <h3><a href="{{ $piece['url'] }}"><span class="cart__name">{{ $piece['name'] }}</span></a></h3>
+                                        {{-- P-626, point 4: «Новий» or «Б/в» as a word of its own. It is the one thing that
+                                             changes what a line MEANS - a used piece is that very piece and there is one of
+                                             it - and it used to live only in the long name. --}}
+                                        <p class="cart__badge">{{ $piece['new'] ? __('sites.cart.badge_new') : __('sites.cart.badge_used') }}</p>
                                     </div>
                                     <form method="post" action="{{ $cartUrl }}unbuy/" data-label-failed="{{ __('sites.cart.not_removed') }}">
                                         @csrf
@@ -204,7 +228,12 @@
                                             <button type="submit">{{ __('sites.cart.update') }}</button>
                                         </form>
                                     @else
+                                        {{-- P-626, point 5: the number stands, and beside it the reason it cannot change.
+                                             A stepper that refuses is worse than no stepper; a bare «1» says nothing. The
+                                             words appear only where the quantity is really fixed - a used piece is unique
+                                             (P-614), and a new one whose shelf holds one is the same case. --}}
                                         <span class="cart__one">{{ $piece['quantity'] }}</span>
+                                        <small class="cart__unique">{{ $piece['new'] ? __('sites.cart.only_one_left') : __('sites.cart.only_one') }}</small>
                                     @endif
                                 </div>
 

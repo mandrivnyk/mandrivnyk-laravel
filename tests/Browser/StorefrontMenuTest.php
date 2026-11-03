@@ -11,6 +11,10 @@ use Tests\DuskTestCase;
  * P-451: the menu of the storefront in a real Chrome. The Feature test counts links in the markup; what only a browser
  * says is whether the bar and the catalogue can be USED: a details opens by a click, the dots reveal the rest, the page
  * does not slide sideways at 375 px, and the blog links lead to pages that answer.
+ * P-626: the cart wears the SOLAR theme from that card on, as the home, the category and the product
+ * already do, so the page read here for the STOREFRONT's frame is `/account/login/` - one that still
+ * wears it and needs no fixture. The frame is leaving the site page by page; when the last one goes,
+ * these claims go with it rather than being pointed at a fourth page.
  */
 class StorefrontMenuTest extends DuskTestCase
 {
@@ -28,7 +32,7 @@ class StorefrontMenuTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 1280, 800);
-            $browser->visit($this->base().'/cart/')
+            $browser->visit($this->base().'/account/login/')
                 ->assertVisible('.catalogue-bar a[href="/category/mn-tents/"]')
                 ->assertVisible('.catalogue-bar > ul > li > a[href="/category/remont-turisticheskogo-snaryazheniya/"]')
                 ->assertMissing('.catalogue-bar__more a[href="/category/mn-extra/"]');
@@ -85,7 +89,7 @@ class StorefrontMenuTest extends DuskTestCase
         $this->browse(function (Browser $browser) {
             foreach ([[1600, 900], [1280, 800]] as [$width, $height]) {
                 $this->viewport($browser, $width, $height);
-                $browser->visit($this->base().'/cart/')->assertVisible('.catalogue-bar a');
+                $browser->visit($this->base().'/account/login/')->assertVisible('.catalogue-bar a');
                 // P-620: the bar marks a cell only on a CATEGORY page (`layouts/app` passes the slug there and
                 // nowhere else), and category pages wear the owner's solar theme from this card on - so no page
                 // of the site marks a cell in this bar any more. The RULE is still the subject here, and the bar
@@ -137,7 +141,7 @@ class StorefrontMenuTest extends DuskTestCase
             // The phone branch is a different bar (one row, the rest behind the dots): production drops the gradient
             // there and keeps the flat colour, and the active cell is still the darker one.
             $this->viewport($browser, 375, 812);
-            $browser->visit($this->base().'/cart/');
+            $browser->visit($this->base().'/account/login/');
             $browser->script('document.querySelector(\'.catalogue-bar a\').setAttribute(\'aria-current\', \'page\');');
             [[$line, $active, $gradient, $pageWidth, $viewport]] = $browser->script(<<<'JS'
                 const a = document.querySelector('.catalogue-bar a[aria-current="page"]');
@@ -165,7 +169,7 @@ class StorefrontMenuTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 1600, 900);
-            $browser->visit($this->base().'/cart/')->assertPresent('.catalogue-bar__has-sub');
+            $browser->visit($this->base().'/account/login/')->assertPresent('.catalogue-bar__has-sub');
 
             // At rest it is not drawn at all.
             $this->assertSame('none', $browser->script("return getComputedStyle(document.querySelector('.catalogue-bar__sub')).display;")[0]);
@@ -218,7 +222,7 @@ class StorefrontMenuTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 375, 812);
-            $browser->visit($this->base().'/cart/');
+            $browser->visit($this->base().'/account/login/');
 
             [[$bar, $barSeen, $catalogueTop, $mainTop, $catalogues, $page, $viewport]] = $browser->script(<<<'JS'
                 const bar = document.querySelector('.catalogue-bar');
@@ -240,7 +244,7 @@ class StorefrontMenuTest extends DuskTestCase
             // 768 px is the gap the two breakpoints used to leave: the bar folded itself at 700, the accordion
             // began at 899, and in between a visitor got the wide bar on a narrow screen.
             $this->viewport($browser, 768, 900);
-            $browser->visit($this->base().'/cart/');
+            $browser->visit($this->base().'/account/login/');
             [[$barAt768, $cataloguesAt768]] = $browser->script(<<<'JS'
                 return [getComputedStyle(document.querySelector('.catalogue-bar')).display,
                     [...document.querySelectorAll('.catalogue-bar, .side__catalogue')].filter(n => n.checkVisibility()).length];
@@ -250,7 +254,7 @@ class StorefrontMenuTest extends DuskTestCase
 
             // And the wide screen keeps the bar it always had.
             $this->viewport($browser, 1280, 800);
-            $browser->visit($this->base().'/cart/');
+            $browser->visit($this->base().'/account/login/');
             [[$barWide, $cataloguesWide]] = $browser->script(<<<'JS'
                 return [getComputedStyle(document.querySelector('.catalogue-bar')).display,
                     [...document.querySelectorAll('.catalogue-bar, .side__catalogue')].filter(n => n.checkVisibility()).length];
@@ -267,7 +271,7 @@ class StorefrontMenuTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 375, 812);
-            $browser->visit($this->base().'/cart/')->assertMissing('.catalogue-bar a[href="/category/mn-tents/"]');
+            $browser->visit($this->base().'/account/login/')->assertMissing('.catalogue-bar a[href="/category/mn-tents/"]');
 
             [[$pageWidth, $viewport]] = $browser->script(<<<'JS'
                 return [document.documentElement.scrollWidth, window.innerWidth];
@@ -308,7 +312,7 @@ class StorefrontMenuTest extends DuskTestCase
             // so the phone no longer answers this question; at 1024 the five long roots wrap into two rows, which
             // is the bar's own old behaviour and not this card's business.
             $this->viewport($browser, 1280, 812);
-            $browser->visit($this->base().'/cart/')->assertPresent('.catalogue-bar');
+            $browser->visit($this->base().'/account/login/')->assertPresent('.catalogue-bar');
 
             $measure = <<<'JS'
                 const bar = document.querySelector('.catalogue-bar');

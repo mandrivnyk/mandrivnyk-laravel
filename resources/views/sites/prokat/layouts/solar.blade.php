@@ -15,6 +15,10 @@
 {{-- P-350: the description is trimmed at its edges once, here, because both tags that print it (the meta description and the og:/twitter: ones) are made below from this one variable. --}}
 @php
     $description = isset($description) ? \App\Modules\Sites\Seo\PageMeta::trimEdges($description) : null;
+    // P-626: the theme's named routes belong to the FRAME, not to each page that wears it. A controller may
+    // still hand them over (the home and the category work them out anyway), and a page that simply extends
+    // this layout no longer has to remember - the header and the footer are never left without them.
+    $solarLinks = $solarLinks ?? \App\Modules\Sites\Support\SolarLinks::of(app()->getLocale());
 @endphp
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">

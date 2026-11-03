@@ -171,6 +171,8 @@ class CartInTheOwnersDesignTest extends DuskTestCase
                     firstCard: box(cards[0]),
                     summary: box(summary),
                     summaryStuck: getComputedStyle(summary).position,
+                    // P-626: how much room the page keeps at its foot for the panel that stands there.
+                    reserved: Math.round(parseFloat(getComputedStyle(document.body).paddingBottom) || 0),
                     nameLines: [...document.querySelectorAll('.cart__name')].map(lines),
                     badge: (document.querySelector('.mc-badge') || {}).textContent.replace(/\s+/g, ' ').trim(),
                     sections: [...document.querySelectorAll('.mc-section-title')].map(s => s.textContent.replace(/\s+/g, ' ').trim()),
@@ -213,12 +215,21 @@ class CartInTheOwnersDesignTest extends DuskTestCase
                     // A column at the RIGHT of the cards, and sticky, so it stays in sight down a long cart.
                     $this->assertSame('sticky', $m['summaryStuck']);
                     $this->assertGreaterThanOrEqual($m['firstCard']['right'], $m['summary']['left'], 'the summary is not to the right of the lines');
-                    $this->assertLessThanOrEqual($m['main'], $m['summary']['right'] - $m['firstCard']['left'] + 1, 'the two columns do not fit main');
+                    // P-626: both numbers are rounded from fractions - in the solar frame `main` is 1113.x wide
+                    // and the span of the two columns 1113.y - so a difference of one pixel is the rounding,
+                    // not an overflow. Anything a person could see is wider than that.
+                    $this->assertLessThanOrEqual($m['main'] + 1, $m['summary']['right'] - $m['firstCard']['left'] + 1, 'the two columns do not fit main');
                 } else {
                     // On a phone the same block is the panel at the foot of the window, where the thumb is.
                     $this->assertSame('sticky', $m['summaryStuck']);
                     $this->assertLessThan($m['firstCard']['left'], $m['summary']['left'], 'the panel does not reach the edges of the screen');
-                    $this->assertGreaterThan($m['firstCard']['bottom'], $m['summary']['top'], 'the panel stands beside the cards instead of under them');
+                    // P-626: this used to ask that the panel begin below the FIRST card, which held only
+                    // while that card was short enough - it is a fixed panel at the foot of the window, and
+                    // where a card ends says nothing about it. What the claim is really about is that the
+                    // panel is the width of the screen rather than a column beside the cards (the line
+                    // above), and that the page keeps room for it so the end of the cart is not hidden
+                    // behind it. That room is what is measured now.
+                    $this->assertGreaterThanOrEqual($m['summary']['bottom'] - $m['summary']['top'], $m['reserved'], 'the page keeps no room for the panel, so the last card hides behind it');
                     // And it stands ABOVE the storefront's own bottom bar, which is fixed and 46 px tall: at
                     // `bottom: 0` the bar covered «Оформити заявку» outright (measured 03.11).
                     $this->assertLessThanOrEqual($m['height'] - 46, $m['summary']['bottom'], 'the bottom bar covers the panel');

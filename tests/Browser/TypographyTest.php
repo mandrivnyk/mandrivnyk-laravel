@@ -14,6 +14,10 @@ use Tests\DuskTestCase;
  * 27 pushes the price of the product page to 814 px of the 812 the P-450 guard allows (see the card). The search button has
  * the page's own font, not the browser's 13.33 px. The links stay green: that is the owner's decision (P-452), not a slip.
  * Bare h1, h2 and h3 are put into the page so the stylesheet is what is measured, not what a template happens to use.
+ * P-626: the cart wears the SOLAR theme from that card on, as the home, the category and the product
+ * already do, so the page read here for the STOREFRONT's frame is `/account/login/` - one that still
+ * wears it and needs no fixture. The frame is leaving the site page by page; when the last one goes,
+ * these claims go with it rather than being pointed at a fourth page.
  */
 class TypographyTest extends DuskTestCase
 {
@@ -39,7 +43,7 @@ class TypographyTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($host, $expected) {
             foreach ($expected as $width => $sizes) {
                 $this->viewport($browser, $width, 900);
-                $browser->visit($host.'/cart/')->assertPresent('.site-search__button');
+                $browser->visit($host.'/account/login/')->assertPresent('.site-search__button');
                 $m = $browser->script(<<<'JS'
                     const main = document.querySelector('main');
                     const out = {};

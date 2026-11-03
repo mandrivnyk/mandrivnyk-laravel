@@ -15,6 +15,10 @@ use Tests\Feature\Sites\InfoStripTest;
  * it is NOT there - legacy hides it at `hidden-xs`, and eight long names would otherwise eat the first screen, which
  * P-450 keeps for the price of a product. Whether the links are the right ones, in the right order, is a Feature test's
  * question ({@see InfoStripTest}).
+ * P-626: the cart wears the SOLAR theme from that card on, as the home, the category and the product
+ * already do, so the page read here for the STOREFRONT's frame is `/account/login/` - one that still
+ * wears it and needs no fixture. The frame is leaving the site page by page; when the last one goes,
+ * these claims go with it rather than being pointed at a fourth page.
  */
 class InfoLinksTest extends DuskTestCase
 {
@@ -53,7 +57,7 @@ class InfoLinksTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 1600, 900);
-            $browser->visit($this->origin().'/cart/')->assertVisible('.info-strip');
+            $browser->visit($this->origin().'/account/login/')->assertVisible('.info-strip');
 
             [[$stripTop, $headerTop, $stripLeft, $bodyLeft, $stripWidth, $bodyWidth, $links, $page, $viewport]] = $browser->script(<<<'JS'
                 const strip = document.querySelector('.info-strip').getBoundingClientRect();
@@ -73,7 +77,7 @@ class InfoLinksTest extends DuskTestCase
 
             // The phone: production hides this strip (`hidden-xs`), and so do we - the links live in the footer there.
             $this->viewport($browser, 375, 812);
-            $browser->visit($this->origin().'/cart/')->assertMissing('.info-strip a');
+            $browser->visit($this->origin().'/account/login/')->assertMissing('.info-strip a');
             [[$shown, $pageWidth, $phoneViewport]] = $browser->script(<<<'JS'
                 return [getComputedStyle(document.querySelector('.info-strip')).display,
                     document.documentElement.scrollWidth, window.innerWidth];
@@ -96,7 +100,7 @@ class InfoLinksTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 1600, 900);
-            $browser->visit($this->origin().'/cart/')->assertVisible('footer .footer-pages')->assertVisible('footer .footer-contacts');
+            $browser->visit($this->origin().'/account/login/')->assertVisible('footer .footer-pages')->assertVisible('footer .footer-contacts');
 
             [[$pages, $contacts, $sameRow, $links, $bottom]] = $browser->script(<<<'JS'
                 const pages = document.querySelector('footer .footer-pages').getBoundingClientRect();
@@ -113,7 +117,7 @@ class InfoLinksTest extends DuskTestCase
             $browser->screenshot('p584-footer-1600');
 
             $this->viewport($browser, 375, 812);
-            $browser->visit($this->origin().'/cart/')->scrollIntoView('footer');
+            $browser->visit($this->origin().'/account/login/')->scrollIntoView('footer');
             [[$pagesTop, $contactsTop, $pageWidth, $viewport, $visible]] = $browser->script(<<<'JS'
                 const pages = document.querySelector('footer .footer-pages').getBoundingClientRect();
                 const contacts = document.querySelector('footer .footer-contacts').getBoundingClientRect();

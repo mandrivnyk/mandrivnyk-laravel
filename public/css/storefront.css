@@ -1273,7 +1273,9 @@ main button[type="submit"].mc-primary:disabled { background: #cbd5c4; color: #ff
 @media (max-width: 480px) {
     .mc h1 { font-size: 30px; }
     .mc-item { padding: 12px; }
-    .mc-product { grid-template-columns: 24px 76px minmax(0, 1fr) auto; gap: 7px; }
+    /* P-626: on a phone the name is the narrowest thing on the card and the photo the most forgiving - 64 px
+   is still a thumbnail that tells one tent from another, and the twelve pixels go to the words. */
+.mc-product { grid-template-columns: 24px 64px minmax(0, 1fr) auto; gap: 7px; }
     .mc-photo img { height: 85px; }
     .mc h3 { font-size: 15px; }
     .mc-product-info p { font-size: 12px; }
@@ -1404,3 +1406,20 @@ html:has(body.sn) { background: #faf4ec; }
 .sale-offers__quantity { display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; font-size: 14px; }
 .sale-offers__quantity input { width: 90px; min-height: 44px; padding: 8px 10px; border: 1px solid #dddddd; border-radius: 8px; font: inherit; }
 .sale-offers__unique { margin: 0 0 12px; color: #555555; font-size: 13px; }
+
+/* P-626: the owner's solar cart kit, points 4 and 5 - a short word for what a line IS, and the reason a
+   quantity cannot change. The cards themselves are his earlier kit's and are not redrawn. */
+.cart__badge { display: inline-block; margin: 2px 0 0; padding: 2px 9px; border-radius: 20px; background: #f1ece4; color: #5a5349; font-size: 12px; font-weight: 600; }
+.cart__unique { display: block; color: #68655e; font-size: 12px; }
+
+/* P-626: the cart is a working page, not a showcase - on a phone its cards need the pixels the theme's
+   gutter takes. With 18 px on each side a long name of a sample took five lines where the owner measured
+   four (`CartInTheOwnersDesignTest`: «the name reads in a glance»); 12 px gives them back. The gutter of
+   every other solar page is unchanged. */
+@media (max-width: 767px) { .sn.sc .sn-container { padding: 0 12px; } }
+
+/* P-626: the cart's panel at the foot of a phone is 134 px tall and stands above the storefront's own bar
+   (46 px). The solar frame reserves 74 px for the bar alone, so the last card of a cart hid behind the
+   panel - found by `CartInTheOwnersDesignTest` when it was taught to measure the room instead of where the
+   FIRST card happens to end. 190 px is the panel, the bar and a finger's worth of air. */
+@media (max-width: 899px) { .sn.sc { padding-bottom: 190px; } }

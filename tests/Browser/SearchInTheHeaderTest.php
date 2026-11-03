@@ -13,6 +13,10 @@ use Tests\DuskTestCase;
  * drawn, inside the window, on top (the element under its middle is the field itself), tall enough to put a finger on, with the
  * page not sliding sideways; on a phone it is folded into a square with the magnifier and unfolds under the finger; a word typed into it and the button pressed lead to the page of the results with the product on it.
  * The Feature test (SearchTest) holds the markup and the results; only a real Chrome can say the field is where a person can type.
+ * P-626: the cart wears the SOLAR theme from that card on, as the home, the category and the product
+ * already do, so the page read here for the STOREFRONT's frame is `/account/login/` - one that still
+ * wears it and needs no fixture. The frame is leaving the site page by page; when the last one goes,
+ * these claims go with it rather than being pointed at a fourth page.
  */
 class SearchInTheHeaderTest extends DuskTestCase
 {
@@ -70,7 +74,7 @@ class SearchInTheHeaderTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($host) {
             foreach ([375 => 812, 1280 => 800] as $width => $height) {
                 $this->viewport($browser, $width, $height);
-                foreach (['/account/login/', '/ru/cart/', '/cart/'] as $path) {
+                foreach (['/account/login/', '/ru/account/login/', '/no-such-page-anywhere/'] as $path) {
                     $browser->visit($host.$path)->assertPresent('> header form.site-search input[name="query"]');
                     $m = $this->measure($browser);
                     $at = "{$path} at {$width}";
@@ -85,7 +89,7 @@ class SearchInTheHeaderTest extends DuskTestCase
                         $this->assertSame('none', $m['button']['display'], "{$at}: a folded field has no button");
                     }
                 }
-                $browser->visit($host.'/cart/')->screenshot("search-in-the-header-{$width}");
+                $browser->visit($host.'/account/login/')->screenshot("search-in-the-header-{$width}");
             }
         });
     }
@@ -97,7 +101,7 @@ class SearchInTheHeaderTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) use ($host) {
             $this->viewport($browser, 375, 812);
-            $browser->visit($host.'/cart/');
+            $browser->visit($host.'/account/login/');
             $folded = $this->measure($browser);
 
             $browser->click('.site-search__field');
@@ -121,7 +125,7 @@ class SearchInTheHeaderTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) use ($host) {
             $this->viewport($browser, 375, 812);
-            $browser->visit($host.'/cart/')
+            $browser->visit($host.'/account/login/')
                 ->click('.site-search__field')
                 ->type('.site-search__field', 'намет')
                 ->click('.site-search__button')

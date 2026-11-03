@@ -14,6 +14,11 @@ use Tests\TestCase;
  * P-554, owner 29.10: the header has no "Home" item (the mark is the same link) and the cart is the last thing in it.
  * The key `sites.menu.home` stays: the trail and the JSON-LD still name the home page (VisibleTrailTest, CatalogueJsonLdTest).
  * Real HTTP requests, the markup of the whole <header>.
+ * P-626: the cart wears the owner's SOLAR theme from this card on, as the home (P-619), the category
+ * (P-620) and the product (P-623) already do. What is asked here is the STOREFRONT's frame, so the page
+ * read is one that still wears it - `/account/login/`, which needs no fixture. The frame is leaving the
+ * site page by page; when the last one goes, these claims go with it rather than being pointed somewhere
+ * else again.
  */
 class HeaderOrderTest extends TestCase
 {
@@ -57,7 +62,7 @@ class HeaderOrderTest extends TestCase
     // P-623: `/product/…` is gone from this list for the same reason the home page went in P-619 - the
     // product page wears the owner's SOLAR theme from P-623, whose header is a different object with
     // guards of its own. What is asked here is the header of P-613, on every page that still wears it.
-    private const PAGES = ['/cart/', '/account/login/', '/no-such-page-anywhere/'];
+    private const PAGES = ['/account/login/', '/no-such-page-anywhere/'];
 
     public function test_there_is_no_home_item_in_the_header_and_the_mark_is_the_only_way_home(): void
     {
