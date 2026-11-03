@@ -163,6 +163,8 @@ return [
         // P-601: what a reader hears on the two halves of the stepper, which show only a sign.
         'less' => 'Менше',
         // P-603: what a reader hears on a line's tick, which shows no words of its own.
+        // P-606: коли зміна кількості не дійшла до сервера - число вертається, і це сказано вголос.
+        'not_changed' => 'Кількість не змінилась — спробуйте ще раз.',
         'take' => 'Оформити: :name',
         'take_all' => 'Вибрати все',
         'take_none' => 'Зняти все',

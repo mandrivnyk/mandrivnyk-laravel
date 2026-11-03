@@ -118,7 +118,7 @@
                         <td data-label="{{ __('sites.cart.quantity') }}">
                             {{-- P-601: the stepper «− N +» is built by cart-quantity.js over THIS form. Without a
                                  script the field and its button are what they always were, and they work (ADR 0033). --}}
-                            <form method="post" action="{{ $cartUrl }}update/" class="cart__quantity" data-cart-quantity data-label-less="{{ __('sites.cart.less') }}" data-label-more="{{ __('sites.cart.more') }}">
+                            <form method="post" action="{{ $cartUrl }}update/" class="cart__quantity" data-cart-quantity data-label-less="{{ __('sites.cart.less') }}" data-label-more="{{ __('sites.cart.more') }}" data-label-failed="{{ __('sites.cart.not_changed') }}">
                                 @csrf
                                 <input type="hidden" name="line" value="{{ $line['id'] }}">
                                 <input type="number" name="quantity" min="1" step="1" value="{{ $line['quantity'] }}" required aria-label="{{ __('sites.cart.quantity') }}">

@@ -17,12 +17,14 @@ use App\Modules\Sites\Cart\CartStore;
 use App\Modules\Sites\Cart\SaleCartPage;
 use App\Modules\Sites\Cart\SaleCartStore;
 use App\Modules\Sites\Catalogue\RentalVariants;
+use App\Modules\Sites\Support\CartSummary;
 use App\Modules\Sites\Support\RentalDates;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Validator;
 
 /**
@@ -183,7 +185,7 @@ class CartController extends StorefrontController
         return $this->back($request, false);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(Request $request): RedirectResponse|JsonResponse
     {
         $valid = Validator::make($request->all(), [
             'line' => ['required', 'string'],
@@ -193,7 +195,23 @@ class CartController extends StorefrontController
         if ($valid) {
             (new CartStore($request->session()))->setQuantity((string) $request->input('line'), (int) $request->input('quantity'));
 
+            // P-606: a script is answered with the NUMBERS, so the page does not have to be drawn again. They
+            // are the same numbers the page would print - the line's sum comes from the tariff (P-508), the
+            // deposit is the component's own sentence (P-464) - because the one thing a script must not do
+            // here is arithmetic of its own.
+            if (CartAnswer::asked($request)) {
+                return $this->numbers($request, (string) $request->input('line'));
+            }
+
             return $this->back($request, false);
+        }
+
+        // P-606: a refusal reaches a script as a refusal, with the page's own sentence (P-509), and the script
+        // puts the number back - it never leaves the line looking as though the change had been taken.
+        if (CartAnswer::asked($request)) {
+            $request->session()->flash('cart_quantity_invalid', true);
+
+            return response()->json(['ok' => false, 'refusal' => ['flag' => 'cart_quantity_invalid', 'text' => __('sites.cart.check_quantity')]], 422);
         }
 
         // P-509: this request carries `line` and `quantity` and NOTHING else, so "check the dates and the
@@ -340,6 +358,53 @@ class CartController extends StorefrontController
         }
 
         $request->session()->flash($taken > 0 ? 'cart_shared_taken' : 'cart_shared_empty', true);
+    }
+
+    /**
+     * P-606: the cart's numbers after a change, as a script needs them - the line's own sum, the two totals
+     * of the rental half, the purchase total, and the pair the bar and the header print (P-549).
+     *
+     * Every one of them is read from the SAME page objects the cart view reads; the deposit comes back as the
+     * component's rendered sentence, because it is a sentence and not a number (P-464, P-492). Nothing here is
+     * computed for the occasion.
+     */
+    private function numbers(Request $request, string $lineId): JsonResponse
+    {
+        $locale = app()->getLocale();
+        $page = new CartPage(new CartStore($request->session()), $locale);
+        $sale = new SaleCartPage(new SaleCartStore($request->session()), $locale);
+        $money = fn (int|float $value) => number_format($value, 0, '', ' ').' '.__('sites.calculator.currency');
+
+        $line = null;
+        foreach ($page->lines() as $one) {
+            if ($one['id'] === $lineId) {
+                $line = $one;
+            }
+        }
+        $totals = $page->totals();
+        $summary = CartSummary::current();
+
+        return response()->json([
+            'ok' => true,
+            'line' => $line === null ? null : [
+                'id' => $line['id'],
+                'quantity' => $line['quantity'],
+                'total' => $money($line['total']),
+            ],
+            'totals' => [
+                'rent' => $money($totals['rent']),
+                // The strip is the one place the deposit is written out, and it is the component's words.
+                'deposit' => trim(Blade::render(
+                    '<x-storefront.deposit :sum="$sum" :label="$label" lines class="cart__strip-deposit" />',
+                    ['sum' => $totals['deposit'], 'label' => __('sites.cart.deposit_total')],
+                )),
+                'sale' => $money($sale->total()),
+            ],
+            'cart' => [
+                'count' => $summary['count'] ?? 0,
+                'sum_text' => $summary === null ? '' : CartSummary::sumText($summary['sum']),
+            ],
+        ]);
     }
 
     private function back(Request $request, bool $invalid): RedirectResponse

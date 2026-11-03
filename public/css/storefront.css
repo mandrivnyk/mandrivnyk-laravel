@@ -554,11 +554,33 @@ body > footer p { max-width: var(--content); margin: 0 auto; padding: 18px 16px;
 @media (max-width: 767px) {
     .cart__lines, .cart__sale, .cart__lines tbody, .cart__sale tbody { display: block; width: 100%; }
     .cart__lines thead, .cart__sale thead { display: none; }
-    .cart__line, .cart__sale-line { display: block; padding: 14px 0; border-bottom: 1px solid #e3e8e1; }
+    /* P-607: a line is a CARD, and a card has a top edge. The rule under each line was there since P-601;
+       the one above the first is new, so the set begins at the heading instead of floating under it. */
+    .cart__lines, .cart__sale { border-top: 1px solid #e3e8e1; }
+    .cart__line, .cart__sale-line { position: relative; display: block; padding: 14px 0; border-bottom: 1px solid #e3e8e1; }
     .cart__lines td, .cart__sale td { display: block; padding: 2px 0; border: 0; }
     .cart__lines td[data-label]::before, .cart__sale td[data-label]::before { content: attr(data-label) ": "; color: #555555; font-size: 13px; }
     .cart__item, .checkout__item { min-width: 0; }
     .cart__line img { max-width: 72px; }
+
+    /* P-607: the head of the card is ONE row - the tick, then the photo and the name, and «Видалити» at its
+       right end. The tick stood on a line of its own above the photo and the removal on a line of its own
+       below the facts, which cost two rows of height and left the eye nothing to hold the card together. */
+    /* `.cart__lines td` above sets the padding of every cell and is the MORE specific of the two, so the
+       gutter that keeps the name out from under «Видалити» is said with the same weight - measured 03.11:
+       with `.cart__item` alone the name ran 38 px under the button. */
+    .cart__lines .cart__item, .cart__sale .cart__sale-line > td:first-child { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: start; padding: 2px 96px 2px 0; }
+    .cart__item > .cart__tick, .cart__sale-line > td:first-child > .cart__tick { grid-column: 1; grid-row: 1; margin: 0; }
+    .cart__item > a, .cart__sale-line > td:first-child > a { grid-column: 2; grid-row: 1; }
+    .cart__item > .cart__variant, .cart__item > .cart__facts { grid-column: 2; }
+    /* The removal rides at the top right of the card, out of the flow: it belongs to the whole line, and the
+       cell it lives in is the table's own last column, which a phone has no room to keep as a column. A thumb
+       still needs its 44 px, and 14 px of text with its own padding came to 35 (measured 03.11). */
+    .cart__lines .cart__line > td:last-child, .cart__sale .cart__sale-line > td:last-child { position: absolute; top: 8px; right: 0; width: auto; padding: 0; }
+    main button[type="submit"].cart__remove { display: inline-flex; align-items: center; min-height: 44px; }
+    /* «Кількість:» and the stepper share a row, label left and control right: a label of its own cost a row. */
+    .cart__lines td[data-label]:has(.cart__quantity) { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; }
+    .cart__lines td[data-label]:has(.cart__quantity)::before { flex: none; }
 }
 /* `main button[type="submit"]` below is the storefront's filled green, and it would win on specificity alone -
    so the quiet one says both words of it. ADR 0040: a secondary action is text, not a block of colour. */
@@ -570,6 +592,14 @@ main button[type="submit"].cart__remove:hover, main button[type="submit"].cart__
 .cart__stepper-step { width: 44px; height: 44px; border: 0; border-radius: 999px; background: none; color: #222222; font: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
 .cart__stepper-step:disabled { color: #aaaaaa; cursor: default; }
 .cart__stepper-count { min-width: 2ch; padding: 0 4px; text-align: center; font-weight: 600; }
+/* P-606: while the new quantity is in the air the line is dimmed and its own controls are shut, so nothing
+   is pressed twice and nothing looks changed before the server has said so. The wheel is drawn, not an image:
+   one more file to fetch for a mark that lives two hundred milliseconds would cost more than it says. */
+.cart__spinner { display: none; width: 16px; height: 16px; margin-left: 8px; border: 2px solid #cbd5c4; border-top-color: #4a7c3f; border-radius: 50%; }
+.cart__line--working .cart__spinner { display: inline-block; animation: cart-spin 0.7s linear infinite; }
+.cart__line--working { opacity: 0.55; }
+@keyframes cart-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .cart__line--working .cart__spinner { animation-duration: 2.4s; } }
 .cart__line .cart__rent, .cart__line .cart__unit { white-space: nowrap; }
 .cart__rent-total, .cart__deposit-total { color: #222222; }
 /* P-493: the item's cell carries what used to be three columns - the billed days and the two dates - so the name
@@ -819,7 +849,10 @@ main button[type="submit"].cart__checkout-button { min-height: 44px; padding: 10
        above it; with the bar flush over it that air has no work to do, and the price ends at 809 px of the 812
        the owner set on 24.10 - who said then that the pixels are found in the frame, not in the claim. */
     .side__catalogue { order: -1; margin-bottom: 0; }
-    .frame > main > :first-child { margin-top: 0; }
+    /* P-608: the TRAIL, not whatever happens to be first. The rule was written for a product page, where the
+       first thing in `main` is the trail and the green bar above it is separation enough; on a cart, where the
+       first thing is the heading, it glued «Кошик» to the bar. A heading has its own air and keeps it. */
+    .frame > main > .trail:first-child { margin-top: 0; }
     .side__blog { order: 1; padding: 0 16px 24px; }
 }
 
