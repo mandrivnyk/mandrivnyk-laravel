@@ -177,11 +177,21 @@ class CartController extends StorefrontController
         // P-614: asking for the same NEW thing again means one more of it, up to what is left in stock; asking for
         // the same used piece again means nothing, because there is one of it. The ceiling is read here rather than
         // in the store: the store never touches the database, and which rule applies is written on the variant.
+        // P-625: the product page may now say HOW MANY of a new thing are wanted. A used piece ignores the
+        // number entirely - there is one of it - and a new one is taken up to what is left in stock, which is
+        // read HERE and not believed from the browser: the field carries a `max` for a person, the ceiling
+        // below is for everyone else. Asking again still means one more (P-614), so a page with no number
+        // behaves exactly as it did.
+        $wanted = $request->input('quantity');
+        $wanted = is_string($wanted) && ctype_digit($wanted) && strlen($wanted) < 6 ? max(1, (int) $wanted) : 1;
+
         $store = new SaleCartStore($request->session());
         if ($variant->condition === VariantCondition::Used) {
             $store->add($variant->id);
-        } else {
+        } elseif ($wanted === 1) {
             $store->add($variant->id, NewForSale::availableOf($variant));
+        } else {
+            $store->setQuantity($variant->id, min($wanted, max(1, NewForSale::availableOf($variant))));
         }
 
         return $this->answer($request, [], __('sites.cart.added_sale'));

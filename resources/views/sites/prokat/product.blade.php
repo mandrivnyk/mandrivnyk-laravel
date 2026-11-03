@@ -162,6 +162,20 @@
                         </label>
                     @endforeach
                 </fieldset>
+                {{-- P-625: HOW MANY. A used piece is one thing and says so; a new one may be taken up to what
+                     is left in stock - and the field carries NO `max`, because the stock is a gate and never a
+                     figure on a page (`BuyNewTest`: «the stock is a gate, not a figure for a page»). What
+                     binds is the SERVER: `CartController::buy` reads the stock of the CHOSEN variant again
+                     and clamps to it, which is also the only ceiling that can follow a radio without a
+                     script. Printed where a new row can be bought at all; a page of used pieces alone keeps
+                     the one-press purchase it had, because there is one of each of them. --}}
+                @php($canBuyNew = collect($offers)->contains(fn (array $offer) => $offer['state'] === 'new' && $offer['available']))
+                @if ($canBuyNew)
+                    <label class="sale-offers__quantity">{{ __('sites.cart.quantity') }}
+                        <input type="number" name="quantity" min="1" step="1" value="1" inputmode="numeric">
+                    </label>
+                    <p class="sale-offers__unique">{{ __('sites.product.used_is_one') }}</p>
+                @endif
                 {{-- A button that always refuses is worse than no button: when nothing can be bought, the list stands alone. --}}
                 @if ($firstOffer !== null)
                     <button type="submit" class="btn">{{ __('sites.cart.buy') }}</button>

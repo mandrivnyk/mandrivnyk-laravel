@@ -1399,3 +1399,8 @@ html:has(body.sn) { background: #faf4ec; }
    arrives while he types, and a button that recomputes what is already on the screen is noise. */
 .calculator__count { width: 100%; margin-top: 12px; }
 .calculator.is-live .calculator__count { display: none; }
+
+/* P-625: how many of a NEW thing are wanted, and the sentence that says a used piece is one. */
+.sale-offers__quantity { display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; font-size: 14px; }
+.sale-offers__quantity input { width: 90px; min-height: 44px; padding: 8px 10px; border: 1px solid #dddddd; border-radius: 8px; font: inherit; }
+.sale-offers__unique { margin: 0 0 12px; color: #555555; font-size: 13px; }
