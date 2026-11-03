@@ -31,7 +31,7 @@ class ShopContactsInTheHeaderTest extends TestCase
 
     private function contactsOf(TestResponse $response): string
     {
-        preg_match('~<header>.*?<nav aria-label="contacts">(.*?)</nav>.*?</header>~s', $response->getContent(), $m);
+        preg_match('~<header[^>]*>.*?<nav aria-label="contacts">(.*?)</nav>.*?</header>~s', $response->getContent(), $m);
 
         return $m[1] ?? '';
     }
@@ -41,7 +41,9 @@ class ShopContactsInTheHeaderTest extends TestCase
     {
         $names = [];
         foreach ((new Finder)->files()->in(resource_path('views/sites/prokat'))->name('*.blade.php') as $file) {
-            if (str_contains($file->getContents(), "@extends('sites.prokat.layouts.app'")) {
+            // P-619: two layouts now - the storefront's own and the owner's SOLAR theme, which the home page
+            // wears. A view that extends either is a page of the storefront, and this guard walks both.
+            if (str_contains($file->getContents(), "@extends('sites.prokat.layouts.app'") || str_contains($file->getContents(), "@extends('sites.prokat.layouts.solar'")) {
                 $names[] = 'sites.prokat.'.str_replace('/', '.', substr($file->getRelativePathname(), 0, -strlen('.blade.php')));
             }
         }
@@ -182,11 +184,12 @@ class ShopContactsInTheHeaderTest extends TestCase
     public function test_the_number_in_the_tel_link_is_the_one_in_the_settings_and_follows_a_change(): void
     {
         RentalShopSetting::fetch()->update(['phone' => 'тел. 050 111 22 33']);
-        $first = $this->contactsOf($this->get($this->at('/')));
+        // P-619: a page that still wears the storefront's own header; the home page is the SOLAR theme now.
+        $first = $this->contactsOf($this->get($this->at('/cart/')));
         $this->assertStringContainsString('<a href="tel:+380501112233">050-111-22-33</a>', $first);
 
         RentalShopSetting::fetch()->update(['phone' => '067 444 55 66']);
-        $second = $this->contactsOf($this->get($this->at('/ru/')));
+        $second = $this->contactsOf($this->get($this->at('/ru/cart/')));
         $this->assertStringContainsString('<a href="tel:+380674445566">067-444-55-66</a>', $second);
         $this->assertStringNotContainsString('380501112233', $second);
     }

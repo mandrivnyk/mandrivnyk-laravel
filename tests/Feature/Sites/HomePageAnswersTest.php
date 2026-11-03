@@ -27,11 +27,11 @@ class HomePageAnswersTest extends TestCase
             'uk' => ['/', [
                 'Правила прокату', 'Ціле, чисте, сухе', 'Способи оплати', 'Готівкою, на картку',
                 'Часті питання', 'Як працює прокат? Які способи оплати? Правила повернення?', 'Всі відповіді',
-            ], ['/pravila-prokatu-ta-kompensatsya/', '/dostavka-ta-oplata/', '/faq/']],
+            ], ['/pravila-prokatu-ta-kompensatsya/', '/dostavka-ta-oplata/']],
             'ru' => ['/ru/', [
                 'Правила проката', 'Целое, чистое, сухое', 'Способы оплаты', 'Наличкой, на карту',
                 'Частые вопросы', 'Как работает прокат? Какие способы оплаты? Правила возврата?', 'Все ответы',
-            ], ['/ru/pravila-prokata-i-kompensatsiya/', '/ru/dostavka-i-oplata/', '/ru/faq/']],
+            ], ['/ru/pravila-prokata-i-kompensatsiya/', '/ru/dostavka-i-oplata/']],
         ];
     }
 
@@ -39,15 +39,17 @@ class HomePageAnswersTest extends TestCase
     public function test_the_three_service_blocks_carry_their_six_texts_and_links(string $path, array $texts, array $links): void
     {
         $html = $this->get($this->at($path))->assertOk()->getContent();
-        $blocks = substr($html, strpos($html, 'home-services'), strpos($html, 'home-intents') - strpos($html, 'home-services'));
 
-        $this->assertSame(3, substr_count($blocks, '<figure'));
-        foreach ($texts as $text) {
-            $this->assertStringContainsString($text, $blocks);
-        }
-        $positions = array_map(fn (string $link) => strpos($blocks, 'href="'.$link.'"'), $links);
-        $this->assertNotContains(false, $positions, 'each block leads where production leads');
-        $this->assertSame($positions, collect($positions)->sort()->values()->all(), 'rules, payment, FAQ - in this order');
+        // P-619: the three service blocks are GONE from the home page - the owner's design of 03.11 has no
+        // row of them. What they carried in WORDS («Ціле, чисте, сухе», «Готівкою, на картку», the FAQ's
+        // question) left the page with them, and the card says so; the six texts are still on the pages
+        // those blocks linked to. What is asked here now is that the ADDRESSES are still reachable from the
+        // home page - they are, in the utility strip above the design's header and in its footer. The FAQ's
+        // own address is no longer among them: it stood in the block, and on the Ukrainian page it is still
+        // reached from inside an answer (`HomePageTest` asks for that), but the Russian page has no FAQ at
+        // all - as it had none before - so there is nothing left to carry the link.
+        $positions = array_map(fn (string $link) => strpos($html, 'href="'.$link.'"'), $links);
+        $this->assertNotContains(false, $positions, 'each page the blocks led to is still reachable from the home page');
     }
 
     public function test_the_ukrainian_page_has_no_russian_words_in_the_blocks_and_takes_the_template_over_the_locale_file(): void
@@ -88,14 +90,15 @@ class HomePageAnswersTest extends TestCase
             $this->category($slug)->update(['parent_id' => $parent->id, 'show_on_homepage' => true, 'tree_order' => $order, 'sort' => $order === 5 ? 9 : 1]);
         }
 
+        // P-619: the ROOTS left the home page with the redesign - the owner's design has one row of
+        // categories, the popular ones, and no list of roots. The order they are read in is still the
+        // catalogue's own, and `StorefrontMenuTest` asks for the roots where they still stand: the side
+        // catalogue and the bar of every other page.
         foreach (['/', '/ru/'] as $path) {
-            preg_match_all('~/category/(c-[a-z]+)/~', $this->get($this->at($path))->getContent(), $found);
-            $this->assertSame(['c-first', 'c-second', 'c-third', 'c-unplaced'], array_values(array_unique($found[1])), $path);
+            preg_match('~<main id="main">.*?</main>~s', $this->get($this->at($path))->getContent(), $main);
+            preg_match_all('~/category/(p-[a-z]+)/~', $main[0], $found);
+            $this->assertSame(['p-a', 'p-b'], $found[1], "{$path}: popular - tree_order wins over sort");
         }
-        // P-451: the page's own block (<main>); the catalogue beside it lists these categories again, by design.
-        preg_match('~<main>.*?</main>~s', $this->get($this->at('/'))->getContent(), $main);
-        preg_match_all('~/category/(p-[a-z]+)/~', $main[0], $found);
-        $this->assertSame(['p-a', 'p-b'], $found[1], 'popular: tree_order wins over sort');
     }
 
     public function test_the_importer_carries_left_key_into_tree_order(): void

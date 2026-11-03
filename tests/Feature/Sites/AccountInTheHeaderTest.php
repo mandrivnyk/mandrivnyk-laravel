@@ -37,7 +37,7 @@ class AccountInTheHeaderTest extends TestCase
 
     private function accountOf(TestResponse $response): string
     {
-        preg_match('~<header>.*?<nav aria-label="account">(.*?)</nav>.*?</header>~s', $response->getContent(), $m);
+        preg_match('~<header[^>]*>.*?<nav aria-label="account">(.*?)</nav>.*?</header>~s', $response->getContent(), $m);
 
         return $m[1] ?? '';
     }
@@ -69,7 +69,9 @@ class AccountInTheHeaderTest extends TestCase
     {
         $names = [];
         foreach ((new Finder)->files()->in(resource_path('views/sites/prokat'))->name('*.blade.php') as $file) {
-            if (str_contains($file->getContents(), "@extends('sites.prokat.layouts.app'")) {
+            // P-619: two layouts now - the storefront's own and the owner's SOLAR theme, which the home page
+            // wears. A view that extends either is a page of the storefront, and this guard walks both.
+            if (str_contains($file->getContents(), "@extends('sites.prokat.layouts.app'") || str_contains($file->getContents(), "@extends('sites.prokat.layouts.solar'")) {
                 $names[] = 'sites.prokat.'.str_replace('/', '.', substr($file->getRelativePathname(), 0, -strlen('.blade.php')));
             }
         }
@@ -150,18 +152,27 @@ class AccountInTheHeaderTest extends TestCase
             $response->assertViewIs($view);
 
             $account = $this->accountOf($response);
-            $this->assertStringContainsString('<a href="/account/login/">Вхід</a>', $account, "{$view}: a guest has no way in");
+            // P-619: the home page wears the owner's SOLAR theme, whose way in is a sign and the word beside
+            // it; every other page has the storefront's plain link. What is asked of both is the same thing -
+            // the address and the word - rather than one theme's markup.
+            $this->assertStringContainsString('href="/account/login/"', $account, "{$view}: a guest has no way in");
+            $this->assertStringContainsString('Вхід', $account, "{$view}: the way in has lost its word");
             $this->assertStringNotContainsString('<form', $account, "{$view}: a guest has no way out");
         }
     }
 
     public function test_the_russian_pages_say_it_in_russian_and_point_at_the_russian_addresses(): void
     {
-        $this->assertStringContainsString('<a href="/ru/account/login/">Вход</a>', $this->accountOf($this->get($this->at('/ru/'))));
+        // P-619: the home page is the SOLAR theme, whose way in is a sign and the word; the address and the
+        // word are what is asked of it, as of the storefront's own header above.
+        $russianHome = $this->accountOf($this->get($this->at('/ru/')));
+        $this->assertStringContainsString('href="/ru/account/login/"', $russianHome);
+        $this->assertStringContainsString('Вход', $russianHome);
 
         $this->signIn();
         $account = $this->accountOf($this->get($this->at('/ru/')));
-        $this->assertStringContainsString('<a href="/ru/account/">Олена Покупець</a>', $account);
+        $this->assertStringContainsString('href="/ru/account/"', $account);
+        $this->assertStringContainsString('Олена Покупець', $account);
         $this->assertStringContainsString('action="/ru/account/logout/"', $account);
         $this->assertStringContainsString('>Выйти</button>', $account);
     }
@@ -172,7 +183,8 @@ class AccountInTheHeaderTest extends TestCase
         $this->category('acc');
         $this->signIn();
 
-        foreach (['/', '/category/acc/', '/no-such-page-anywhere/', '/account/', '/account/claim/'] as $path) {
+        // P-619: a page that still wears the storefront's own header; the home page is the SOLAR theme now.
+        foreach (['/category/acc/', '/no-such-page-anywhere/', '/account/', '/account/claim/'] as $path) {
             $response = $this->get($this->at($path));
             $account = $this->accountOf($response);
             $this->assertStringContainsString('<a href="/account/">Олена Покупець</a>', $account, "{$path}: the buyer is not shown");
@@ -219,7 +231,8 @@ class AccountInTheHeaderTest extends TestCase
         $this->category('acc');
         $before = DB::table('sessions')->count();
 
-        foreach (['/', '/category/acc/', '/ru/', '/no-such-page-anywhere/'] as $path) {
+        // P-619: a page that still wears the storefront's own header; the home page is the SOLAR theme now.
+        foreach (['/category/acc/', '/ru/category/acc/', '/no-such-page-anywhere/'] as $path) {
             $response = $this->get($this->at($path));
             $this->assertSame([], $response->headers->getCookies(), "{$path} must not set a cookie");
             $this->assertStringContainsString('<a href="/'.(str_starts_with($path, '/ru') ? 'ru/' : '').'account/login/">', $this->accountOf($response));

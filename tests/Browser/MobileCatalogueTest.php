@@ -97,7 +97,7 @@ class MobileCatalogueTest extends DuskTestCase
     {
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 375, 700);
-            $browser->visit($this->origin().'/')->pause(400)->scrollIntoView('.side__catalogue');
+            $browser->visit($this->origin().'/cart/')->pause(400)->scrollIntoView('.side__catalogue');
 
             $folded = $browser->driver->executeScript(self::READ)[0];
 
@@ -146,7 +146,7 @@ class MobileCatalogueTest extends DuskTestCase
     {
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 375, 700);
-            $browser->visit($this->origin().'/')->pause(400)
+            $browser->visit($this->origin().'/cart/')->pause(400)
                 ->scrollIntoView('.side__catalogue')->click('.side__fold')->pause(300);
 
             $first = '#side-catalogue-sections > li:nth-child(1) > details > summary.side__toggle';
@@ -215,7 +215,7 @@ class MobileCatalogueTest extends DuskTestCase
     {
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 375, 700);
-            $browser->visit($this->origin().'/')->pause(400)->scrollIntoView('.side__catalogue');
+            $browser->visit($this->origin().'/cart/')->pause(400)->scrollIntoView('.side__catalogue');
 
             [$before] = $browser->script('document.querySelector(".side__fold").focus(); return [document.activeElement === document.querySelector(".side__fold"), getComputedStyle(document.querySelector(".side__fold")).outlineColor];');
             $this->assertTrue($before[0], 'the button cannot be focused');
@@ -256,7 +256,7 @@ class MobileCatalogueTest extends DuskTestCase
 
             try {
                 $this->viewport($browser, 375, 700);
-                $browser->visit($this->origin().'/')->pause(400)->scrollIntoView('.side__catalogue');
+                $browser->visit($this->origin().'/cart/')->pause(400)->scrollIntoView('.side__catalogue');
                 $phone = $browser->driver->executeScript(self::READ)[0];
 
                 $this->assertSame(0, $phone['listsOnScreen'], 'with no script the sections are on the screen - that is the flash, drawn and then taken away');
@@ -267,7 +267,7 @@ class MobileCatalogueTest extends DuskTestCase
                 // The same page on a wide screen, where there is nothing to fold: the column stands from the first
                 // frame too, and the button is not in it. Hiding BOTH ways is the sheet's, so neither can blink.
                 $this->viewport($browser, 1280, 900);
-                $browser->visit($this->origin().'/')->pause(400);
+                $browser->visit($this->origin().'/cart/')->pause(400);
                 $wide = $browser->driver->executeScript(self::READ)[0];
 
                 $this->assertSame(2, $wide['listsOnScreen'], 'the wide column is not drawn until the script says so');

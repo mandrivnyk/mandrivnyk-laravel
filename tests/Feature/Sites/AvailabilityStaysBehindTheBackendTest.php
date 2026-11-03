@@ -581,7 +581,9 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
                 $body = $response->getContent();
                 $everything = $body."\n".$response->headers;
 
-                $this->assertStringContainsString('data-collection="promo"', $body, "{$path} prints the set: the fixture reaches the real page");
+                // P-619: the set has no `data-collection` of its own in the owner's design - it is the row of
+                // products, and what matters here is that the real page was reached and printed its things.
+                $this->assertStringContainsString('class="sn-products"', $body, "{$path} prints the set: the fixture reaches the real page");
                 $this->assertStringContainsString('/product/guard-tracked/', $body);
                 $this->assertStringContainsString('/product/guard-counted/', $body);
                 $this->assertStringContainsString('250', $body, 'the price from the variants is on the page');

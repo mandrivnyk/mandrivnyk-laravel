@@ -71,6 +71,9 @@ class AccountInTheHeaderTest extends DuskTestCase
             $browser->screenshot('account-in-the-header-signed-in-375');
 
             $browser->press('Вийти')->waitForLocation('/');
+            // P-619: the way out lands on the home page, which is the SOLAR theme now; what is measured
+            // here is the storefront's own header, so the buyer is followed back to a page that wears it.
+            $browser->visit(self::ORIGIN.'/category/hdr/');
             $this->assertReachable($this->seen($browser), ['Вхід']);
         });
     }

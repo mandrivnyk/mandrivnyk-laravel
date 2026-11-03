@@ -48,7 +48,13 @@ class HeaderOrderTest extends TestCase
         return array_map(fn (array $a) => [$a[1], $a[2]], $m);
     }
 
-    private const PAGES = ['/', '/product/ord-tent/', '/cart/', '/account/login/', '/no-such-page-anywhere/'];
+    /**
+     * P-619: not the home page. It wears the owner's SOLAR theme now, whose header has an order of its own -
+     * his, from the design - and the order pinned here is P-554's, for the header every OTHER page wears.
+     * That the solar header carries the shop's contacts, the way in and the cart at all is asked by
+     * `ShopContactsInTheHeaderTest` and `AccountInTheHeaderTest`, which walk every view on disk.
+     */
+    private const PAGES = ['/product/ord-tent/', '/cart/', '/account/login/', '/no-such-page-anywhere/'];
 
     public function test_there_is_no_home_item_in_the_header_and_the_mark_is_the_only_way_home(): void
     {

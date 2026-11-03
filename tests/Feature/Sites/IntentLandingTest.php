@@ -332,7 +332,9 @@ class IntentLandingTest extends TestCase
 
     public function test_the_landings_are_in_no_navigation(): void
     {
-        $pages = ['/', '/ru/', '/product/kit-306/', ...array_merge(...array_values(self::PAGES))];
+        // P-619: the home page is the owner's SOLAR theme now and has no `nav aria-label="menu"` at all; the
+        // landings stand on it ON PURPOSE, as its «ready-made sets», which is content and not navigation.
+        $pages = ['/product/kit-306/', ...array_merge(...array_values(self::PAGES))];
         $slugs = [];
         foreach ((array) config('sites.landings.pages') as $page) {
             array_push($slugs, ...array_values($page['slug']));

@@ -94,7 +94,9 @@ class HeaderSaysTheTermsTest extends TestCase
 
     public function test_the_three_lines_stand_in_the_header_of_different_pages_in_each_language(): void
     {
-        foreach (['/', '/product/hdr-tent/', '/cart/', '/account/login/', '/no-such-page-anywhere/'] as $path) {
+        // P-619: the home page is the owner's SOLAR theme now; its own header prints the same three lines, and
+        // `HomePageTest` asks for them there. Every page that still wears the header of P-613 is asked here.
+        foreach (['/product/hdr-tent/', '/cart/', '/account/login/', '/no-such-page-anywhere/'] as $path) {
             $this->assertSame(self::UK, $this->termsIn($this->header($path)), "uk, {$path}");
             $this->assertSame(self::RU, $this->termsIn($this->header('/ru'.$path)), "ru, {$path}");
         }
@@ -102,61 +104,61 @@ class HeaderSaysTheTermsTest extends TestCase
 
     public function test_two_lines_are_the_settings_and_follow_a_change(): void
     {
-        $this->assertSame(self::UK, $this->termsIn($this->header('/')));
+        $this->assertSame(self::UK, $this->termsIn($this->header('/cart/')));
 
         RentalShopSetting::fetch()->setTermIn('uk', 'terms_delivery', 'Доставка кур’єром');
-        $this->assertSame([self::UK[0], 'Доставка кур’єром', self::UK[2]], $this->termsIn($this->header('/')));
-        $this->assertSame(self::RU, $this->termsIn($this->header('/ru/')), 'the other language did not move');
+        $this->assertSame([self::UK[0], 'Доставка кур’єром', self::UK[2]], $this->termsIn($this->header('/cart/')));
+        $this->assertSame(self::RU, $this->termsIn($this->header('/ru/cart/')), 'the other language did not move');
 
         RentalShopSetting::fetch()->setTermIn('ru', 'terms_payment', 'Оплата по факту');
-        $this->assertSame([self::RU[0], self::RU[1], 'Оплата по факту'], $this->termsIn($this->header('/ru/')));
+        $this->assertSame([self::RU[0], self::RU[1], 'Оплата по факту'], $this->termsIn($this->header('/ru/cart/')));
     }
 
     public function test_the_pickup_line_is_the_locations_town_not_a_second_copy_of_it(): void
     {
         Location::where('code', 'shop')->update(['address' => 'Ірпінь']);
 
-        $this->assertSame(['м. Ірпінь (самовивіз за домовленністю)', self::UK[1], self::UK[2]], $this->termsIn($this->header('/')));
-        $this->assertSame(['г. Ірпінь (самовывоз по договоренности)', self::RU[1], self::RU[2]], $this->termsIn($this->header('/ru/')));
-        $this->assertStringNotContainsString('Буча', $this->header('/').$this->header('/ru/'));
+        $this->assertSame(['м. Ірпінь (самовивіз за домовленністю)', self::UK[1], self::UK[2]], $this->termsIn($this->header('/cart/')));
+        $this->assertSame(['г. Ірпінь (самовывоз по договоренности)', self::RU[1], self::RU[2]], $this->termsIn($this->header('/ru/cart/')));
+        $this->assertStringNotContainsString('Буча', $this->header('/cart/').$this->header('/ru/cart/'));
 
         // The switch the pickup sentences of the category pages already obey: off, and the site says nothing of pickup.
         config(['sites.landings.pickup' => false]);
-        $this->assertSame([self::UK[1], self::UK[2]], $this->termsIn($this->header('/')));
+        $this->assertSame([self::UK[1], self::UK[2]], $this->termsIn($this->header('/cart/')));
         config(['sites.landings.pickup' => true]);
 
         Location::where('code', 'shop')->update(['address' => '']);
-        $this->assertSame([self::UK[1], self::UK[2]], $this->termsIn($this->header('/')), 'no town, no pickup line');
+        $this->assertSame([self::UK[1], self::UK[2]], $this->termsIn($this->header('/cart/')), 'no town, no pickup line');
     }
 
     public function test_an_empty_line_leaves_no_place_and_no_line_leaves_no_list(): void
     {
         RentalShopSetting::fetch()->setTermIn('uk', 'terms_delivery', '   ');
-        $header = $this->header('/');
+        $header = $this->header('/cart/');
         $this->assertSame([self::UK[0], self::UK[2]], $this->termsIn($header));
         $this->assertStringNotContainsString('<li></li>', preg_replace('~\s+~', '', $header));
 
         RentalShopSetting::fetch()->setTermIn('uk', 'terms_payment', null);
         Location::where('code', 'shop')->delete();
-        $header = $this->header('/');
+        $header = $this->header('/cart/');
         $this->assertSame([], $this->termsIn($header));
         $this->assertStringNotContainsString('shop-terms', $header, 'no lines, no empty list');
-        $this->assertSame([self::RU[1], self::RU[2]], $this->termsIn($this->header('/ru/')), 'a locale is never filled from the other one');
+        $this->assertSame([self::RU[1], self::RU[2]], $this->termsIn($this->header('/ru/cart/')), 'a locale is never filled from the other one');
     }
 
     public function test_the_cart_says_its_count_and_sum_beside_the_number_and_an_empty_one_says_nothing(): void
     {
-        $this->assertSame('Кошик', $this->cartLink($this->header('/')), 'no cookie, no cart');
+        $this->assertSame('Кошик', $this->cartLink($this->header('/cart/')), 'no cookie, no cart');
 
         $this->fillCart();
 
         $cartPage = $this->get($this->at('/cart/'))->assertOk()->getContent();
         preg_match('~class="cart__rent-total">([^<]*)~u', $cartPage, $rent);
         $sum = html_entity_decode($rent[1]);
-        $this->assertSame('Кошик (2) на суму '.$sum, $this->cartLink($this->header('/')), 'the cart page: what the page itself totals');
+        $this->assertSame('Кошик (2) на суму '.$sum, $this->cartLink($this->header('/cart/')), 'the cart page: what the page itself totals');
         $this->assertSame('Кошик (2) на суму '.$sum, $this->cartLink($this->header('/product/hdr-tent/')), 'a catalogue page with the cookie');
-        $this->assertSame('Корзина (2) на сумму '.$sum, $this->cartLink($this->header('/ru/')));
-        $this->assertMatchesRegularExpression('~^Кошик \(2\) на суму [1-9][\d ]* грн$~u', $this->cartLink($this->header('/')));
+        $this->assertSame('Корзина (2) на сумму '.$sum, $this->cartLink($this->header('/ru/cart/')));
+        $this->assertMatchesRegularExpression('~^Кошик \(2\) на суму [1-9][\d ]* грн$~u', $this->cartLink($this->header('/cart/')));
 
         // Emptied: the same buyer, the same cookie - the bare word again.
         preg_match_all('~name="line" value="([a-z0-9]+)"~', $cartPage, $ids);
@@ -165,12 +167,12 @@ class HeaderSaysTheTermsTest extends TestCase
         foreach ($lines as $id) {
             $this->carry($this->post($this->at('/cart/remove/'), ['line' => $id]));
         }
-        $this->assertSame('Кошик', $this->cartLink($this->header('/')));
+        $this->assertSame('Кошик', $this->cartLink($this->header('/cart/')));
     }
 
     public function test_whatsapp_stands_beside_viber_and_telegram_on_the_same_number(): void
     {
-        preg_match('~<nav aria-label="contacts">(.*?)</nav>~s', $this->header('/'), $nav);
+        preg_match('~<nav aria-label="contacts">(.*?)</nav>~s', $this->header('/cart/'), $nav);
         $number = ltrim(config('sites.contacts.viber'), '+');
 
         // P-613: the three are SIGNS now, so the name is in `aria-label` and not between the tags. That is what a

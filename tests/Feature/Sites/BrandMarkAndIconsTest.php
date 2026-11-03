@@ -23,7 +23,7 @@ class BrandMarkAndIconsTest extends TestCase
 
     private function header(TestResponse $response): string
     {
-        preg_match('~<header>(.*?)</header>~s', $response->getContent(), $m);
+        preg_match('~<header[^>]*>(.*?)</header>~s', $response->getContent(), $m);
 
         return $m[1] ?? '';
     }
@@ -75,7 +75,8 @@ class BrandMarkAndIconsTest extends TestCase
 
     public function test_the_cart_and_the_way_in_keep_their_words_and_the_icons_are_drawn_by_the_stylesheet_beside_them(): void
     {
-        $header = $this->header($this->get($this->at('/')));
+        // P-619: a page that still wears the storefront's own header; the home page is the SOLAR theme now.
+        $header = $this->header($this->get($this->at('/cart/')));
 
         // The words are in the link and nothing else is: the icon is a pseudo-element, so it can never stand alone.
         // P-593: the cart's link now carries the two sentences the script writes into it (data-cart-*), so what is

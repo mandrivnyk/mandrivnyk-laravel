@@ -41,7 +41,7 @@ class InfoStripSetTest extends DuskTestCase
             $this->viewport($browser, 1400, 950);
 
             // Before: the page exists and is published, and neither place links to it.
-            $browser->visit($this->origin().'/');
+            $browser->visit($this->origin().'/cart/');
             $seen = $browser->driver->executeScript(<<<'JS'
                 const strip = document.querySelector('.info-strip').innerHTML;
                 const footer = document.querySelector('body > footer').innerHTML;
@@ -71,7 +71,7 @@ class InfoStripSetTest extends DuskTestCase
             $browser->screenshot('p597-admin-switch');
 
             // After: the storefront has it ABOVE the header and in the footer, with no deploy between.
-            $browser->visit($this->origin().'/')->pause(300);
+            $browser->visit($this->origin().'/cart/')->pause(300);
             $after = $browser->driver->executeScript(<<<'JS'
                 const strip = document.querySelector('.info-strip');
                 const footer = document.querySelector('body > footer');

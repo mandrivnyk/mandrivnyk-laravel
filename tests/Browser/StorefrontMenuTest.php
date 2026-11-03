@@ -157,7 +157,7 @@ class StorefrontMenuTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 1600, 900);
-            $browser->visit($this->base().'/')->assertPresent('.catalogue-bar__has-sub');
+            $browser->visit($this->base().'/cart/')->assertPresent('.catalogue-bar__has-sub');
 
             // At rest it is not drawn at all.
             $this->assertSame('none', $browser->script("return getComputedStyle(document.querySelector('.catalogue-bar__sub')).display;")[0]);

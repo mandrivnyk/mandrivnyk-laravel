@@ -55,9 +55,10 @@ class HomePageTest extends TestCase
         $other->entries()->create(['catalogue_product_id' => $this->product('hp-other')->id, 'sort' => 0, 'legacy_id' => '123:x']);
     }
 
+    /** P-619: a section of the SOLAR design - its grid of tiles, by the class the kit gives the grid. */
     private function block(string $html, string $class): string
     {
-        $this->assertSame(1, preg_match('~<ul class="'.preg_quote($class, '~').'">(.*?)</ul>~s', $html, $m), "{$class} is on the page");
+        $this->assertSame(1, preg_match('~<div class="'.preg_quote($class, '~').'">(.*?)</section>~s', $html, $m), "{$class} is on the page");
 
         return $m[1];
     }
@@ -68,18 +69,29 @@ class HomePageTest extends TestCase
         return ['uk' => ['/', 'uk'], 'ru' => ['/ru/', 'ru']];
     }
 
+    /**
+     * P-619: the sections the owner's design asks for, and what each is made of.
+     *
+     * The roots of the catalogue left the page with the redesign - the kit has no row for them - so what is
+     * counted here is what the design DOES have: the popular categories, the three landings as «ready-made
+     * sets», and the products of the first set.
+     */
     #[DataProvider('languages')]
-    public function test_the_home_page_answers_200_and_carries_its_three_blocks(string $path, string $locale): void
+    public function test_the_home_page_answers_200_and_carries_the_sections_of_the_design(string $path, string $locale): void
     {
         $html = $this->get($this->at($path))->assertOk()->getContent();
 
-        $this->assertSame(3, substr_count($this->between($html, 'home-intents', '</section>'), '<li>'), 'three scenario cards');
-        $roots = $this->block($html, 'home-categories home-categories--roots');
-        $this->assertSame(2, substr_count($roots, '<li>'), 'the served roots only');
-        $popular = $this->block($html, 'home-categories home-categories--popular');
-        $this->assertSame(1, substr_count($popular, '<li>'), 'a popular category counts when it and its parents are published');
-        $this->assertSame(1, substr_count($html, 'data-collection='), 'the set that is in the settings and in the data; `bestsellers` has no row, `123` is not on the page');
-        $this->assertSame(1, substr_count($html, 'data-collection="promo"'));
+        $popular = $this->block($html, 'sn-categories');
+        $this->assertSame(1, substr_count($popular, 'sn-category'), 'a popular category counts when it and its parents are published');
+        $this->assertSame(3, substr_count($this->block($html, 'sn-kits'), 'class="sn-kit"'), 'the three landings');
+        $this->assertSame(2, substr_count($this->block($html, 'sn-products'), '<article class="sn-product">'), 'the unpublished product is not listed');
+        // The hero, the dates, the three steps and the price table are the design's own, and all of them stand.
+        // The price table is here when there is a tariff to show; `RentalPriceTableTest` is where that is asked.
+        // The price table and the blog stand when there is something in them; this fixture has neither, and
+        // `RentalPriceTableTest` and the blog's own tests are where each is asked for.
+        foreach (['sn-hero', 'sn-dates', 'sn-how', 'sn-footer'] as $section) {
+            $this->assertStringContainsString($section, $html, "{$section} is missing");
+        }
     }
 
     #[DataProvider('languages')]
@@ -87,23 +99,20 @@ class HomePageTest extends TestCase
     {
         $html = $this->get($this->at($path))->assertOk()->getContent();
 
-        $this->assertStringContainsString($locale === 'uk' ? 'Корінь Один' : 'Корень Один', $html);
-        $this->assertStringContainsString('/'.($locale === 'uk' ? '' : 'ru/').'category/hp-root/', $html);
-        $this->assertStringContainsString($locale === 'uk' ? 'Популярна' : 'Популярная', $this->block($html, 'home-categories home-categories--popular'));
+        $this->assertStringContainsString($locale === 'uk' ? 'Популярна' : 'Популярная', $this->block($html, 'sn-categories'));
 
-        $set = $this->between($html, 'data-collection="promo"', '</section>');
-        $this->assertSame(2, substr_count($set, '<li>'), 'the unpublished product is not listed');
+        $set = $this->block($html, 'sn-products');
         $this->assertStringNotContainsString('hp-hidden', $set);
         $this->assertLessThan(strpos($set, 'hp-first'), strpos($set, 'hp-second'), 'the set keeps its own order');
         $this->assertStringContainsString('hp-first', $set);
         $this->assertStringNotContainsString('hp-other', $html);
-        $this->assertStringContainsString($locale === 'uk' ? 'Найкращі пропозиції пункту прокату' : 'Лучшие предложения пункта проката', $html);
     }
 
     public function test_the_cards_lead_to_the_three_landings_in_the_language_of_the_page(): void
     {
         foreach ([['/', 'uk'], ['/ru/', 'ru']] as [$path, $locale]) {
-            $cards = $this->between($this->get($this->at($path))->getContent(), 'home-intents', '</section>');
+            // P-619: the three landings are the «ready-made sets» of the design now; the addresses are the same.
+            $cards = $this->block($this->get($this->at($path))->getContent(), 'sn-kits');
             foreach ((array) config('sites.landings.pages') as $page) {
                 $this->assertStringContainsString('href="'.StorefrontUrl::path($locale, $page['slug'][$locale]).'"', $cards);
             }
@@ -136,7 +145,7 @@ class HomePageTest extends TestCase
         $this->assertCount(1, $faq);
         $this->assertCount(6, $faq[0]['mainEntity']);
         // P-451: the questions are the page's own block (<main>); the menu beside it opens its sections with the same element.
-        preg_match('~<main>.*?</main>~s', $uk, $main);
+        preg_match('~<main id="main">.*?</main>~s', $uk, $main);
         $this->assertSame(6, substr_count($main[0], '<details'));
         foreach ($faq[0]['mainEntity'] as $question) {
             $this->assertStringContainsString($question['name'], $uk, 'the structured question is a visible one');
@@ -145,7 +154,7 @@ class HomePageTest extends TestCase
 
         $ru = $this->get($this->at('/ru/'))->getContent();
         $this->assertSame([], $this->jsonLdObjects($this->jsonLdBlocks($ru), 'FAQPage'));
-        preg_match('~<main>.*?</main>~s', $ru, $ruMain);
+        preg_match('~<main id="main">.*?</main>~s', $ru, $ruMain);
         $this->assertStringNotContainsString('<details', $ruMain[0]);
     }
 

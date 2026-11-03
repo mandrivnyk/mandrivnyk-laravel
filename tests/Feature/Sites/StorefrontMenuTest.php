@@ -41,7 +41,8 @@ class StorefrontMenuTest extends TestCase
     {
         $slugs = $this->menuFixture();
 
-        foreach (['/', '/category/mn-tents/', '/cart/', '/turistichniy-prokat-mandrivnyk/'] as $path) {
+        // P-619: not the home page - it wears the owner's SOLAR theme now, which has a navigation of its own.
+        foreach (['/category/mn-tents/', '/cart/', '/turistichniy-prokat-mandrivnyk/'] as $path) {
             $links = $this->categoryLinks($this->get($this->at($path))->assertOk()->getContent());
             foreach ($slugs as $slug) {
                 $this->assertContains($slug, $links, "{$slug} is missing on {$path}");
@@ -52,7 +53,7 @@ class StorefrontMenuTest extends TestCase
     public function test_the_bar_holds_four_roots_with_the_repair_fourth_as_on_the_live_site_and_the_rest_behind_the_dots_while_the_side_keeps_the_repair_apart(): void
     {
         $this->menuFixture();
-        $html = $this->get($this->at('/'))->assertOk()->getContent();
+        $html = $this->get($this->at('/cart/'))->assertOk()->getContent();
 
         preg_match('~<nav class="catalogue-bar".*?</nav>~s', $html, $bar);
         $row = preg_replace('~<li class="catalogue-bar__more">.*~s', '', $bar[0]);
@@ -82,7 +83,7 @@ class StorefrontMenuTest extends TestCase
     public function test_each_cell_of_the_bar_carries_its_own_sub_sections_from_the_menus_one_source(): void
     {
         $this->menuFixture();
-        $html = $this->get($this->at('/'))->assertOk()->getContent();
+        $html = $this->get($this->at('/cart/'))->assertOk()->getContent();
         $menu = StorefrontMenu::for('uk');
 
         preg_match('~<nav class="catalogue-bar".*?</nav>~s', $html, $bar);
@@ -116,7 +117,7 @@ class StorefrontMenuTest extends TestCase
         $this->menuFixture();
         CatalogueCategory::query()->where('slug', 'mn-tent-2')->update(['is_active' => false]);
 
-        $html = $this->get($this->at('/'))->assertOk()->getContent();
+        $html = $this->get($this->at('/cart/'))->assertOk()->getContent();
         preg_match('~<nav class="catalogue-bar".*?</nav>~s', $html, $bar);
 
         $this->assertStringNotContainsString('mn-tent-2', $bar[0], 'a hidden sub-section is not in the bar');
@@ -126,7 +127,7 @@ class StorefrontMenuTest extends TestCase
     public function test_the_blog_block_shows_the_three_newest_published_posts_with_dates_and_all_posts(): void
     {
         $this->menuFixture();
-        $html = $this->get($this->at('/'))->assertOk()->getContent();
+        $html = $this->get($this->at('/cart/'))->assertOk()->getContent();
         preg_match('~<nav class="side__blog".*?</nav>~s', $html, $block);
 
         $this->assertSame(3, preg_match_all('~<li>~', $block[0]));
@@ -141,7 +142,7 @@ class StorefrontMenuTest extends TestCase
     public function test_the_titles_are_not_headings_so_the_outline_that_production_has_is_not_changed(): void
     {
         $this->menuFixture();
-        $html = $this->get($this->at('/'))->assertOk()->getContent();
+        $html = $this->get($this->at('/cart/'))->assertOk()->getContent();
 
         preg_match('~<div class="frame">.*~s', $html, $frame);
         preg_match('~<aside.*</aside>~s', $frame[0], $aside);
@@ -151,7 +152,7 @@ class StorefrontMenuTest extends TestCase
     public function test_a_page_without_a_blog_still_serves_the_catalogue(): void
     {
         $this->category('only-one');
-        $html = $this->get($this->at('/'))->assertOk()->getContent();
+        $html = $this->get($this->at('/cart/'))->assertOk()->getContent();
 
         $this->assertStringContainsString('href="/category/only-one/"', $html);
         $this->assertStringNotContainsString('side__blog', $html);
@@ -160,7 +161,8 @@ class StorefrontMenuTest extends TestCase
     public function test_the_russian_page_has_russian_names_and_russian_addresses(): void
     {
         $this->menuFixture();
-        $html = $this->get($this->at('/ru/'))->assertOk()->getContent();
+        // P-619: a page that still wears the storefront's own header; the home page is the SOLAR theme now.
+        $html = $this->get($this->at('/ru/cart/'))->assertOk()->getContent();
 
         $this->assertStringContainsString('href="/ru/category/mn-tents/"', $html);
         $this->assertStringContainsString('Категория mn-tents', $html);
@@ -210,7 +212,8 @@ class StorefrontMenuTest extends TestCase
         $this->menuFixture();
         $this->product('mn-prod');
 
-        foreach (['/', '/product/mn-prod/', '/cart/'] as $path) {
+        // P-619: the home page wears the owner's SOLAR theme, which has no side catalogue of its own.
+        foreach (['/product/mn-prod/', '/cart/'] as $path) {
             $state = $this->sideState($path);
             $this->assertSame([], $state['open'], $path);
             $this->assertSame([], $state['current'], $path);
@@ -231,14 +234,14 @@ class StorefrontMenuTest extends TestCase
         // two roots, no apart one: nothing is behind the dots on a wide screen, but on a phone the dots are the way to the second root
         $this->category('one', uk: 'Перший');
         $this->category('two', uk: 'Другий');
-        $html = $this->get($this->at('/'))->assertOk()->getContent();
+        $html = $this->get($this->at('/cart/'))->assertOk()->getContent();
         $this->assertStringContainsString('catalogue-bar__more catalogue-bar__more--phone-only', $html);
     }
 
     public function test_a_single_root_is_the_whole_bar_and_has_no_dots(): void
     {
         $this->category('only-one');
-        $html = $this->get($this->at('/'))->assertOk()->getContent();
+        $html = $this->get($this->at('/cart/'))->assertOk()->getContent();
 
         $this->assertStringContainsString('catalogue-bar', $html);
         $this->assertStringNotContainsString('catalogue-bar__more', $html);
@@ -253,7 +256,7 @@ class StorefrontMenuTest extends TestCase
     public function test_the_catalogue_is_served_with_no_hidden_anywhere_and_names_the_lists_it_folds(): void
     {
         $this->menuFixture();
-        $html = $this->get($this->at('/'))->assertOk()->getContent();
+        $html = $this->get($this->at('/cart/'))->assertOk()->getContent();
 
         preg_match('~<nav class="side__catalogue".*?</nav>~s', $html, $side);
         preg_match('~<button type="button" class="side__fold"([^>]*)>([^<]*)</button>~', $side[0], $button);
@@ -276,7 +279,7 @@ class StorefrontMenuTest extends TestCase
     public function test_the_phone_button_names_only_the_list_that_is_there(): void
     {
         $this->category('one', uk: 'Перший');
-        $html = $this->get($this->at('/'))->assertOk()->getContent();
+        $html = $this->get($this->at('/cart/'))->assertOk()->getContent();
 
         $this->assertStringContainsString('aria-controls="side-catalogue-sections"', $html, 'with no section apart there is no second list to name');
         $this->assertStringNotContainsString('side-catalogue-apart', $html);
@@ -310,7 +313,7 @@ class StorefrontMenuTest extends TestCase
     public function test_the_name_of_a_branch_is_a_link_beside_the_sign_that_unfolds_it(): void
     {
         $slugs = $this->menuFixture();
-        $html = $this->get($this->at('/'))->assertOk()->getContent();
+        $html = $this->get($this->at('/cart/'))->assertOk()->getContent();
 
         preg_match('~<li class="side__branch">\s*<a href="([^"]+)"[^>]*>([^<]*)</a>\s*<details[^>]*>\s*<summary class="side__toggle" aria-label="([^"]*)"></summary>~', $html, $row);
 

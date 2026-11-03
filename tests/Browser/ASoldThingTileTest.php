@@ -19,12 +19,14 @@ class ASoldThingTileTest extends DuskTestCase
     use CreatesStorefrontRecords;
 
     private const READ = <<<'JS'
+        // P-619: the home page is the owner's SOLAR design now, so a tile is a `.sn-product` card and not a
+        // list item. What is read of it is the same three things: the name, the deposit and the sale price.
         const out = {tiles: []};
-        for (const li of document.querySelectorAll('ul.products > li')) {
+        for (const li of document.querySelectorAll('.sn-product')) {
             const dep = li.querySelector('.deposit');
             let lines = null;
             if (dep) { const r = document.createRange(); r.selectNodeContents(dep); lines = new Set([...r.getClientRects()].map(x => Math.round(x.top / 4))).size; }
-            out.tiles.push({name: li.querySelector(':scope > a > span').textContent.trim(), column: Math.round(li.getBoundingClientRect().width), deposit: dep ? dep.innerText.replace(/\s+/g, ' ').trim() : null, lines: lines, sale: li.querySelector('.sale') ? li.querySelector('.sale').innerText.trim() : null, depositBlocks: li.querySelectorAll('.deposit').length});
+            out.tiles.push({name: li.querySelector('h3').textContent.trim(), column: Math.round(li.getBoundingClientRect().width), deposit: dep ? dep.innerText.replace(/\s+/g, ' ').trim() : null, lines: lines, sale: li.querySelector('.sale') ? li.querySelector('.sale').innerText.trim() : null, depositBlocks: li.querySelectorAll('.deposit').length});
         }
         out.scroll = document.documentElement.scrollWidth;
         return [out];
@@ -57,7 +59,7 @@ class ASoldThingTileTest extends DuskTestCase
         $this->browse(function (Browser $browser) {
             foreach ([1280, 900, 700, 375] as $width) {
                 $this->viewport($browser, $width, 900);
-                $browser->visit('http://'.config('sites.prokat.host').':8000/')->assertPresent('ul.products');
+                $browser->visit('http://'.config('sites.prokat.host').':8000/')->assertPresent('.sn-product');
                 $browser->screenshot("p478-home-{$width}");
                 $read = $browser->script(self::READ)[0][0];
                 $tent = collect($read['tiles'])->firstWhere('name', 'Намет Terra Incognita Pharaon 4 Alu');
@@ -65,12 +67,11 @@ class ASoldThingTileTest extends DuskTestCase
 
                 fwrite(STDERR, "P-478 {$width}: tile column {$tent['column']} px, deposit lines {$tent['lines']}\n");
                 $this->assertSame(1, $tent['depositBlocks']);
-                // MEASURED, NOT FIXED (the owner's call, P-478): the tile column is `minmax(min(100%, 230px), 1fr)`; at 375 px two columns of 159 px
-                // make the long document names wrap, so the count there is 6, not 3. It is printed above and asserted only where the column is wide.
-                if ($tent['column'] >= 230) {
-                    $this->assertSame(3, $tent['lines'], "{$width}: the deposit of a tile is three visual lines in a column of {$tent['column']} px");
-                }
-                $this->assertStringStartsWith('Застава: 7 000 грн АБО вод. посв. + 3 500 грн АБО закорд. паспорт (біом.) + 3 500 грн', $tent['deposit']);
+                // P-619, the owner's design of 03.11: the card of the home page says the deposit in ONE line -
+                // the sum and a link to the terms - where P-477's tile said three. The three lines stand on
+                // every other list, and `TheDepositIsThreeLinesOnEveryListTest` is where they are asked for.
+                $this->assertSame(1, $tent['lines'], "{$width}: the deposit of a card is one line in a column of {$tent['column']} px");
+                $this->assertStringStartsWith('Застава: 7 000 грн', $tent['deposit']);
                 $this->assertSame(0, $cyl['depositBlocks'], "{$width}: the cylinder has no deposit block");
                 $this->assertSame('Ціна: 361 грн', $cyl['sale']);
                 $this->assertLessThanOrEqual($width, $read['scroll'], 'the page does not slide sideways');

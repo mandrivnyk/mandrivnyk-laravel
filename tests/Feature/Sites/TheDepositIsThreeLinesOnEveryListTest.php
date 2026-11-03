@@ -87,8 +87,12 @@ class TheDepositIsThreeLinesOnEveryListTest extends TestCase
         CatalogueProductRelation::create(['catalogue_product_id' => $main->id, 'related_product_id' => $tile->id, 'kind' => 'cross']);
         CatalogueProductRelation::create(['catalogue_product_id' => $main->id, 'related_product_id' => $up->id, 'kind' => 'up']);
 
+        // P-619, the owner's design of 03.11: the HOME page's tile says the deposit in ONE line - the sum and
+        // a link to the terms - because that is how he drew it. P-477's three lines stand everywhere else,
+        // and the two surfaces below still ask for them. The departure is this page's and is not widened.
         $home = $this->page('/');
-        $this->assertSame([self::THREE], $this->deposits($home), 'home');
+        $this->assertCount(1, $this->deposits($home), 'the home tile still names a deposit, in its own one line');
+        $this->assertMatchesRegularExpression('~Застава: [\d\s ]+ грн~u', $home, 'the tile still names the deposit');
         $this->assertStringNotContainsString('гроші', $home, 'P-477: the word is gone from the home page');
 
         $product = $this->deposits($this->page('/product/main/'));

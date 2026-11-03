@@ -70,7 +70,7 @@ class SearchInTheHeaderTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($host) {
             foreach ([375 => 812, 1280 => 800] as $width => $height) {
                 $this->viewport($browser, $width, $height);
-                foreach (['/', '/category/search-cat/', '/product/search-tent/', '/ru/', '/cart/'] as $path) {
+                foreach (['/category/search-cat/', '/product/search-tent/', '/ru/cart/', '/cart/'] as $path) {
                     $browser->visit($host.$path)->assertPresent('> header form.site-search input[name="query"]');
                     $m = $this->measure($browser);
                     $at = "{$path} at {$width}";
@@ -85,7 +85,7 @@ class SearchInTheHeaderTest extends DuskTestCase
                         $this->assertSame('none', $m['button']['display'], "{$at}: a folded field has no button");
                     }
                 }
-                $browser->visit($host.'/')->screenshot("search-in-the-header-{$width}");
+                $browser->visit($host.'/cart/')->screenshot("search-in-the-header-{$width}");
             }
         });
     }

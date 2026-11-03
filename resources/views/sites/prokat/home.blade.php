@@ -1,74 +1,130 @@
-{{-- P-326: the home page. Variables: $jsonLd (App\Modules\Sites\Seo\HomeJsonLd), $services (title, body, body2, url), $intents (url, title, text),
-     $rootCategories and $popularCategories (name, url, image), $priceTable (RentalPriceTable::build() with no category, or null), $collections (heading, products as in a category
-     listing), $faq (title, items [question, answer html, answer text], link; null where the language has none).
-     Nothing here may touch the park's stock or bookings (ADR 0010). --}}
-@extends('sites.prokat.layouts.app', ['title' => __('sites.home.title'), 'description' => __('sites.home.description')])
+{{-- P-326, then P-619: the home page, in the owner's SOLAR design (docs/design/solar-kit).
+
+     It is the first step of a redesign of the whole site: the theme - header, navigation, footer - is built
+     to be reused ({@see layouts/solar.blade.php} and `partials/solar/`), and switched on HERE alone until
+     the owner sends the designs of the other pages.
+
+     Variables: $solarLinks (SolarLinks), $categories, $kits, $products, $articles, $faq, $priceTable,
+     $jsonLd, and the frame's own ($title, $canonical, $alternates, $switch, $socialKind).
+
+     Nothing on this page reads the park - ADR 0010, and `AvailabilityStaysBehindTheBackendTest` keeps it so.
+--}}
+@extends('sites.prokat.layouts.solar', ['title' => __('sites.home.title'), 'description' => __('sites.home.description')])
 
 @include('sites.prokat.partials.json-ld', ['blocks' => $jsonLd])
 
+@php($money = fn ($value) => number_format($value, 0, '', ' ').' '.__('sites.calculator.currency'))
+
 @section('content')
-    <h1>{{ __('sites.home.h1') }}</h1>
-
-    <div class="home-services">
-        @foreach ($services as $service)
-            <figure class="home-service">
-                <a href="{{ $service['url'] }}" aria-label="{{ $service['title'] }}">
-                    <h3>{{ $service['title'] }}</h3>
-                    <p>{{ $service['body'] }}@if ($service['body2'] !== null) <span class="home-service__more">{{ $service['body2'] }} →</span>@endif</p>
-                </a>
-            </figure>
-        @endforeach
-    </div>
-
-    <section class="home-intents" aria-label="{{ __('home.intents_label') }}">
-        <ul>
-            @foreach ($intents as $intent)
-                <li><h3><a href="{{ $intent['url'] }}">{{ $intent['title'] }}</a></h3><p>{{ $intent['text'] }}</p></li>
-            @endforeach
-        </ul>
+    <section class="sn-hero" aria-labelledby="sn-hero-title">
+        <div class="sn-hero-content">
+            <p class="sn-eyebrow">{{ __('sites.solar.eyebrow') }}</p>
+            <h1 id="sn-hero-title">{{ __('sites.solar.hero_title') }}</h1>
+            <p>{{ __('sites.solar.hero_text') }}</p>
+            <div class="sn-hero-actions">
+                <a class="sn-button" href="{{ $solarLinks['catalog'] }}">{{ __('sites.solar.hero_catalogue') }}</a>
+                <a class="sn-button sn-outline" href="{{ $solarLinks['kits'] }}">{{ __('sites.solar.hero_kits') }}</a>
+            </div>
+        </div>
     </section>
 
-    @if ($rootCategories !== [])
-        <ul class="home-categories home-categories--roots">
-            @foreach ($rootCategories as $category)
-                @include('sites.prokat.partials.home-category', ['category' => $category])
-            @endforeach
-        </ul>
-    @endif
+    {{-- The two dates go to the catalogue as plain parameters. What binds is the server: availability and the
+         tariff are its business (P-307, P-508), and the script beside this form only says «back to front»
+         early and politely. --}}
+    <form class="sn-dates" action="{{ $solarLinks['catalog'] }}" method="GET" data-dates
+          data-word-past="{{ __('sites.solar.date_past') }}" data-word-backwards="{{ __('sites.solar.date_backwards') }}">
+        <div>
+            <label for="sn-start">{{ __('sites.cart.pickup') }}</label>
+            <input id="sn-start" type="date" name="start_date" required>
+        </div>
+        <div>
+            <label for="sn-end">{{ __('sites.cart.hand_back') }}</label>
+            <input id="sn-end" type="date" name="end_date" required>
+        </div>
+        <button class="sn-button">{{ __('sites.solar.show') }} <svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button>
+        <p class="sn-date-error" aria-live="polite" data-date-error></p>
+    </form>
 
-    @if ($popularCategories !== [])
-        <div class="title">{{ __('home.popular') }}</div>
-        <ul class="home-categories home-categories--popular">
-            @foreach ($popularCategories as $category)
-                @include('sites.prokat.partials.home-category', ['category' => $category])
-            @endforeach
-        </ul>
-    @endif
-
-    @if ($priceTable !== null)
-        @include('sites.prokat.partials.price-table', ['table' => $priceTable])
-    @endif
-
-    @foreach ($collections as $collection)
-        <section class="home-collection" data-collection="{{ $collection['slug'] }}">
-            <div class="title">{{ $collection['heading'] }}</div>
-            <ul class="products">
-                @foreach ($collection['products'] as $product)
-                    @include('sites.prokat.partials.product-card', ['product' => $product])
+    @if ($categories !== [])
+        <section class="sn-section">
+            <div class="sn-heading"><h2>{{ __('sites.solar.categories') }}</h2></div>
+            <div class="sn-categories">
+                @foreach ($categories as $category)
+                    @include('sites.prokat.partials.solar.category')
                 @endforeach
-            </ul>
+            </div>
         </section>
-    @endforeach
+    @endif
+
+    @if ($kits !== [])
+        <section class="sn-section" id="sn-kits">
+            <div class="sn-heading"><h2>{{ __('sites.solar.kits_heading') }}</h2></div>
+            <div class="sn-kits">
+                @foreach ($kits as $kit)
+                    @include('sites.prokat.partials.solar.kit')
+                @endforeach
+            </div>
+        </section>
+    @endif
+
+    @if ($products !== [])
+        <section class="sn-section">
+            <div class="sn-heading">
+                <h2>{{ __('sites.solar.products') }}</h2>
+                <a href="{{ $solarLinks['catalog'] }}">{{ __('sites.solar.whole_catalogue') }}</a>
+            </div>
+            <div class="sn-products">
+                @foreach ($products as $product)
+                    @include('sites.prokat.partials.solar.product')
+                @endforeach
+            </div>
+            <p class="sn-weekend">{{ __('sites.solar.weekend') }}</p>
+        </section>
+    @endif
+
+    <section class="sn-how">
+        <h2>{{ __('sites.solar.how') }}</h2>
+        <ol>
+            <li><b>01</b><span>{{ __('sites.solar.how_1') }}</span></li>
+            <li><b>02</b><span>{{ __('sites.solar.how_2') }}</span></li>
+            <li><b>03</b><span>{{ __('sites.solar.how_3') }}</span></li>
+        </ol>
+    </section>
+
+    {{-- P-456: our own table of every model's tariff. The kit put a LINK here to a page of prices; we have
+         the prices themselves on this page already, so the section holds them instead of sending anybody
+         away for what is under their thumb. --}}
+    @if ($priceTable !== null)
+        <section class="sn-section" id="sn-prices">
+            @include('sites.prokat.partials.price-table', ['table' => $priceTable])
+        </section>
+    @endif
 
     @if ($faq !== null)
-        <section class="faq-block" id="faq">
+        <section class="sn-faq-section sn-section">
             <h2>{{ $faq['title'] }}</h2>
-            @foreach ($faq['items'] as $index => [$question, $answer])
-                <details{{ $index < 2 ? ' open' : '' }}>
-                    <summary>{{ $question }}</summary>
-                    <p>{!! str_replace(':faq', $faq['link'], $answer) !!}</p>
-                </details>
-            @endforeach
+            <div>
+                {{-- The answer is OUR text, from `lang/*/home.php`, and it carries `<strong>` and the one
+                     `:faq` the FAQ page's address goes into - exactly as the page printed it before this
+                     card. Nothing here comes from a visitor. --}}
+                @foreach ($faq['items'] as [$question, $answer])
+                    <details class="sn-faq">
+                        <summary>{{ $question }}<span aria-hidden="true">+</span></summary>
+                        <p>{!! str_replace(':faq', $faq['link'], $answer) !!}</p>
+                    </details>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
+    @if ($articles !== [])
+        <section class="sn-section">
+            <div class="sn-heading"><h2>{{ __('sites.solar.articles') }}</h2></div>
+            <div class="sn-articles">
+                @foreach ($articles as $article)
+                    @include('sites.prokat.partials.solar.article')
+                @endforeach
+            </div>
         </section>
     @endif
 @endsection

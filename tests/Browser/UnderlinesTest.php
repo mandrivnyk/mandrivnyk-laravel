@@ -180,7 +180,9 @@ class UnderlinesTest extends DuskTestCase
                 'blog' => ['/turistichniy-prokat-mandrivnyk/', ['#post-stream h3 a', '.side__all', '.side__blog a']],
                 'post' => ['/turistichniy-prokat-mandrivnyk/p557-post/', ['.text a']],
                 'forgot' => ['/account/login/', ['main a[href*="forgot-password"]', 'main a[href*="register"]']],
-                'home-tiles' => ['/', ['.home-categories a', '.home-service a']],
+                // P-619: the home page is the owner's SOLAR design now - its tiles are `.sn-category` and the
+                // cards of its products, and the rule of P-557 is asked of them exactly as of the old ones.
+                'home-tiles' => ['/', ['.sn-category', '.sn-product a', '.sn-kit']],
                 'price-table' => ['/category/p473-leaf/', ['main a[href*="/product/"]', 'main a.btn']],
                 'price-sections' => ['/category/p473-top/', ['.subcategories a']],
             ];

@@ -2,25 +2,45 @@
 
 namespace App\Modules\Sites\Http\Controllers\Prokat;
 
+use App\Modules\Content\Models\BlogPost;
 use App\Modules\Sites\Catalogue\HomePage;
 use App\Modules\Sites\Catalogue\RentalPriceTable;
 use App\Modules\Sites\Seo\HomeJsonLd;
+use App\Modules\Sites\Support\SolarLinks;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Lang;
 
 /**
- * `/` and `/ru/` (P-326): the three scenario cards, the root and the popular categories, the product
- * sets, the FAQ (Ukrainian only, as on production) and the structured data ({@see HomeJsonLd}).
+ * `/` and `/ru/` - the home page.
  *
- * The price table of all models (P-456) is {@see RentalPriceTable} with no category, as legacy's `home.html`.
+ * P-326 built it on the shape of legacy's own. P-619 moves it to the owner's SOLAR design
+ * (docs/design/solar-kit): a hero, the two dates, the popular categories, the three landings as «ready-made
+ * sets», the products, how the rental works, the price table, the FAQ and the blog.
  *
- * Not on this page yet, and said so: the icons of the service blocks, the brand text. Reads nothing
- * about the park's stock or bookings - ADR 0010; `AvailabilityStaysBehindTheBackendTest` keeps it so.
+ * What the design asked for and what we had to give it, named here because the mapping is the whole of this
+ * controller's work:
+ *
+ *   categories  popular categories (P-326), with their own pictures
+ *   kits        the three LANDINGS of P-326 - for a hike, for a weekend, for a group. We have no «kit» of
+ *               our own: P-309 gave product SETS, and a set has no page to send anybody to. The landings
+ *               are real pages that read as the design means. They carry no picture.
+ *   products    the first product set (P-309), priced from the TARIFF for a named term (P-307, P-508) -
+ *               never price times days - with our deposit (P-464) and the used price (P-507).
+ *   articles    our blog (P-313). Its posts carry no picture either.
+ *   faq         `home.faq.items`, the same source the structured data reads (Ukrainian only, as production).
+ *   priceTable  P-456, with no category, as legacy's own `home.html`.
+ *   links       {@see SolarLinks} - our routes, and a key simply absent where we have no page.
+ *
+ * Reads nothing about the park's stock or bookings - ADR 0010; `AvailabilityStaysBehindTheBackendTest`
+ * keeps it so.
  */
 class HomeController extends StorefrontController
 {
+    /** How many posts of the blog the design's two columns hold. */
+    private const ARTICLES = 4;
+
     public function __invoke(Request $request): Response
     {
         $locale = app()->getLocale();
@@ -29,16 +49,77 @@ class HomeController extends StorefrontController
         $faq = Lang::has('home.faq.items', $locale, false) ? (array) __('home.faq.items', [], $locale) : [];
         $faqLink = StorefrontUrl::path($locale, (string) config("sites.landings.links.{$locale}.faq"));
 
+        $collections = $page->collections();
+
         return $this->page($request, 'sites.prokat.home', '', [
             'socialKind' => 'home',
             'jsonLd' => HomeJsonLd::blocks($request->getSchemeAndHttpHost(), $locale, $faq),
-            'services' => $page->services(),
-            'intents' => $page->intents(),
-            'rootCategories' => $page->rootCategories(),
-            'popularCategories' => $page->popularCategories(),
+            'solarLinks' => SolarLinks::of($locale),
+            'categories' => $page->popularCategories(),
+            'kits' => array_map(fn (array $intent) => ['name' => $intent['title'], 'url' => $intent['url']], $page->intents()),
+            'products' => $this->products($collections),
+            'articles' => $this->articles($locale),
             'priceTable' => (new RentalPriceTable(null, $locale))->build(),
-            'collections' => $page->collections(),
             'faq' => $faq === [] ? null : ['title' => (string) __('home.faq.title', [], $locale), 'items' => $faq, 'link' => $faqLink],
         ]);
+    }
+
+    /**
+     * The cards of «Спорядження для ваших мандрівок», out of the first set that has anything in it.
+     *
+     * The rent is the tariff for a NAMED term, and the term travels with it: «за 2 доби» written over the
+     * price of another one is exactly the quiet lie this project keeps paying for. Two days when the table
+     * shows two, otherwise the shortest term that has a price.
+     *
+     * @param  list<array{slug: string, heading: string, products: list<array<string, mixed>>}>  $collections
+     * @return list<array<string, mixed>>
+     */
+    private function products(array $collections): array
+    {
+        $set = $collections[0]['products'] ?? [];
+
+        return array_values(array_map(function (array $product): array {
+            $shown = array_filter((array) ($product['prices']['shown'] ?? []), fn ($price) => $price !== null);
+            $days = array_key_exists(2, $shown) ? 2 : (int) (array_key_first($shown) ?? 0);
+
+            return [
+                'name' => $product['name'],
+                'url' => $product['url'],
+                'image' => $product['image'],
+                'rent' => $days === 0 ? null : (int) $shown[$days],
+                'rent_days' => $days,
+                'deposit' => $product['prices']['deposit'] ?? null,
+                'buy' => $product['prices']['used'] ?? null,
+                // P-478: a thing that is SOLD and not let out has no used price and no deposit - its own
+                // price is the `sale` one, written by the storefront's one place for it. Without this it
+                // stood on the home page with no price at all.
+                'sale' => $product['prices']['sale'] ?? null,
+            ];
+        }, array_slice($set, 0, 6)));
+    }
+
+    /**
+     * The newest posts of this language's blog. The same reading the blog's own index makes, cut to what
+     * the design's two columns hold; a blog that does not exist in this language gives none.
+     *
+     * @return list<array{name: string, url: string, image: null}>
+     */
+    private function articles(string $locale): array
+    {
+        $slug = (string) (config("sites.blogs.{$locale}.blog") ?? '');
+        $posts = BlogPost::query()
+            ->when($slug !== '', fn ($q) => $q->whereHas('blog', fn ($b) => $b->where('slug', $slug)))
+            ->where('status', 'published')
+            ->orderByDesc('published_at')
+            ->orderByDesc('id')
+            ->limit(self::ARTICLES)
+            ->get();
+
+        return $posts->map(fn (BlogPost $post) => [
+            'name' => (string) $post->title,
+            'url' => StorefrontUrl::blog($locale, (string) $post->slug),
+            // P-313 keeps no picture for a post; the tile shows its own ground until the owner gives one.
+            'image' => null,
+        ])->all();
     }
 }
