@@ -17,6 +17,13 @@
 
 @section('content')
     <section class="sn-hero" aria-labelledby="sn-hero-title">
+        {{-- P-619 (the owner's reviews of 03.11 and 04.11): the hero stood on a plain cream panel because the
+             photograph did not exist on our side; the owner has now committed the kit's own
+             (`public/images/solar/hero.png`, 1536 x 1024). The stylesheet was ready for it from the start -
+             `.sn-hero > img` lays it over the whole block and the gradient after it keeps the words
+             readable - so what was missing was this line. `fetchpriority` is the kit's: it is the picture
+             the visitor sees first, above everything else on the page. --}}
+        <img src="/images/solar/hero.png" alt="{{ __('sites.solar.hero_photo') }}" width="1536" height="1024" fetchpriority="high">
         <div class="sn-hero-content">
             <p class="sn-eyebrow">{{ __('sites.solar.eyebrow') }}</p>
             <h1 id="sn-hero-title">{{ __('sites.solar.hero_title') }}</h1>

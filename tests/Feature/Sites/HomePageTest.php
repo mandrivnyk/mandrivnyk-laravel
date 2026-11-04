@@ -94,6 +94,34 @@ class HomePageTest extends TestCase
         }
     }
 
+    /**
+     * P-619, the owner's reviews of 03.11 (findings 2 and 3 of the second one) and 04.11. The hero stood on a
+     * bare cream panel and the three tiles were dark rectangles, because the photograph existed only in the
+     * design. The owner has now committed the kit's own, and these are the two places it goes.
+     *
+     * One photograph in three tiles is the DESIGNER's answer, not a shortcut: his demo data gives all three
+     * `hero.png` and his stylesheet crops each differently. The width and the height are the file's own,
+     * measured here - a box reserved at the wrong shape moves the page as the picture lands.
+     */
+    #[DataProvider('languages')]
+    public function test_the_hero_and_the_three_tiles_carry_the_photograph_of_the_design(string $path, string $locale): void
+    {
+        $this->assertSame([1536, 1024], array_slice(getimagesize(public_path('images/solar/hero.png')), 0, 2), 'the markup reserves the shape of the file');
+
+        $html = $this->get($this->at($path))->assertOk()->getContent();
+
+        $alt = $locale === 'uk' ? 'Намет і мандрівник на гірському схилі на світанку' : 'Палатка и путешественник на горном склоне на рассвете';
+        $this->assertSame(1, preg_match(
+            '~<section class="sn-hero"[^>]*>\s*(?:<!--.*?-->\s*)?<img src="/images/solar/hero\.png" alt="'.preg_quote($alt, '~').'" width="1536" height="1024" fetchpriority="high">~s',
+            $html
+        ), "{$locale}: the hero carries the photograph, said in its own language, before the words");
+
+        // Each tile the same picture, saying nothing - the name beside it is the link's own text - and lazy,
+        // because the tiles are below the first screen.
+        $tiles = $this->block($html, 'sn-kits');
+        $this->assertSame(3, preg_match_all('~<a class="sn-kit" href="[^"]+">\s*<img src="/images/solar/hero\.png" alt="" width="600" height="400" loading="lazy">~', $tiles));
+    }
+
     #[DataProvider('languages')]
     public function test_the_names_are_the_rows_and_the_set_keeps_its_order_and_hides_what_is_unpublished(string $path, string $locale): void
     {

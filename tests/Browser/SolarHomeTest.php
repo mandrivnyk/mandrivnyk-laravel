@@ -44,6 +44,8 @@ class SolarHomeTest extends DuskTestCase
                     const body = document.body.getBoundingClientRect();
                     const mark = document.querySelector('.sn-logo img');
                     const foot = document.querySelector('footer.sn-footer');
+                    const hero = document.querySelector('.sn-hero > img');
+                    const heroBox = hero.getBoundingClientRect();
                     const footMark = foot.querySelector('.sn-logo img');
                     return [{
                         viewport: window.innerWidth,
@@ -58,6 +60,10 @@ class SolarHomeTest extends DuskTestCase
                         bodyPaint: getComputedStyle(document.body).backgroundImage,
                         markSrc: mark ? mark.getAttribute('src') : null,
                         markWidth: mark ? Math.round(mark.getBoundingClientRect().width) : 0,
+                        heroSrc: hero.getAttribute('src'),
+                        heroLoaded: hero.complete && hero.naturalWidth > 0,
+                        heroNatural: [hero.naturalWidth, hero.naturalHeight],
+                        heroCovers: Math.round(heroBox.width) >= Math.round(hero.parentElement.getBoundingClientRect().width),
                         footPaint: getComputedStyle(foot).backgroundImage,
                         footHeight: Math.round(foot.getBoundingClientRect().height),
                         footMarkSrc: footMark ? footMark.getAttribute('src') : null,
@@ -96,6 +102,14 @@ class SolarHomeTest extends DuskTestCase
                 $this->assertGreaterThan(100, $seen['footMarkWidth'], 'and it is drawn');
                 $this->assertSame('none', $seen['footPaint'], "the footer paints a silhouette of its own: {$seen['footPaint']}");
 
+                // P-619, round five: the photograph the owner committed on 04.11. It is read as PAINTED, not as
+                // written: a src in the markup is a guard's business, and what was wrong here was a hero with
+                // nothing behind the words.
+                $this->assertSame('/images/solar/hero.png', $seen['heroSrc']);
+                $this->assertTrue($seen['heroLoaded'], 'the hero photograph did not load');
+                $this->assertSame([1536, 1024], $seen['heroNatural'], 'the file behind the hero is the one the design ships');
+                $this->assertTrue($seen['heroCovers'], 'the photograph does not fill the hero');
+
                 // Down to the foot a window at a time, then its picture - for the owner's own eyes.
                 $browser->script(<<<'JS'
                     let y = 0;
@@ -109,6 +123,17 @@ class SolarHomeTest extends DuskTestCase
                     step();
                 JS);
                 $browser->pause(1500)->screenshot("p619-home-foot-{$width}");
+
+                // The three tiles are lazy, so they are asked for AFTER the page has been walked down past
+                // them - which is the only state in which a reader ever sees them.
+                [$tiles] = $browser->script(<<<'JS'
+                    return [Array.from(document.querySelectorAll('.sn-kit > img')).map(i => [i.getAttribute('src'), i.naturalWidth])];
+                JS)[0];
+                $this->assertCount(3, $tiles, 'the three ready-made sets of the design');
+                foreach ($tiles as $i => [$src, $natural]) {
+                    $this->assertSame('/images/solar/hero.png', $src, "tile {$i}");
+                    $this->assertGreaterThan(0, $natural, "tile {$i} shows no picture");
+                }
             }
         });
     }
