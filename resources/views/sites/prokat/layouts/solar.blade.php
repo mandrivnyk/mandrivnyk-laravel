@@ -70,6 +70,15 @@
                 @yield('content')
             </main>
         @endif
+        {{-- P-620 (the owner's review of 04.11, finding 4): a page with a side catalogue may put its lower
+             blocks BESIDE the grid rather than inside it - the full width of the container, as the footer
+             has. The editorial and SEO texts of a category are long, and in the narrow column of products
+             they became a ribbon the reader scrolls twice as far. The kit keeps them inside `main`; this is
+             a departure from it, and the owner's own. A page that yields nothing here is laid out as
+             before. --}}
+        @hasSection('wide')
+            <div class="ct-wide">@yield('wide')</div>
+        @endif
         @include('sites.prokat.partials.solar.footer')
     </div>
     {{-- P-589: the sticky bar of the lists and the cart, under everything and over the page, on every

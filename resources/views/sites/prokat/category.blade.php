@@ -37,23 +37,44 @@
             @include('sites.prokat.partials.category-seo', ['block' => $block])
         @endforeach
 
-        <div class="ct-info-grid">
-            <div><h3>{{ __('sites.solar.fit') }}</h3><p>{{ __('sites.solar.fit_text') }}</p></div>
-            <div><h3>{{ __('sites.solar.conditions') }}</h3><p>{{ __('sites.solar.conditions_text') }}</p></div>
-            <div><h3>{{ __('sites.solar.booking') }}</h3><p>{{ __('sites.solar.booking_text') }}</p></div>
-        </div>
+        {{-- P-620 (the owner's review of 04.11, finding 3): the intro stood TWICE on the pages that have
+             words of their own. The block above is the category's (P-335) and it already carries the three
+             facts and the two actions - in ITS own words («Обрати намет», not «Обрати спорядження») - so
+             the theme's generic copy below it said the same thing a second time, a line lower.
 
-        <div class="ct-intro-actions">
-            <a class="sn-button" href="#products">{{ __('sites.solar.choose') }}</a>
-            @isset($solarLinks['rules'])
-                <a class="sn-button sn-outline" href="{{ $solarLinks['rules'] }}">{{ __('sites.solar.rules') }}</a>
-            @endisset
-        </div>
+             It is kept, and not deleted, because most categories have no text of their own: there the
+             theme's three cards are the only intro there is. One block on every page - the page's own
+             where it exists, the theme's where it does not. --}}
+        @if ($seo['before'] === [])
+            <div class="ct-info-grid">
+                <div><h3>{{ __('sites.solar.fit') }}</h3><p>{{ __('sites.solar.fit_text') }}</p></div>
+                <div><h3>{{ __('sites.solar.conditions') }}</h3><p>{{ __('sites.solar.conditions_text') }}</p></div>
+                <div><h3>{{ __('sites.solar.booking') }}</h3><p>{{ __('sites.solar.booking_text') }}</p></div>
+            </div>
 
-        {{-- P-620: the design's chips - a short way to a child category from the intro itself. They do NOT
-             replace the section grid below: that grid carries the categories' own PHOTOS and its rows are
-             measured by P-469/P-481/P-491, so the page keeps both - the chips to jump, the grid to browse. --}}
+            <div class="ct-intro-actions">
+                <a class="sn-button" href="#products">{{ __('sites.solar.choose') }}</a>
+                @isset($solarLinks['rules'])
+                    <a class="sn-button sn-outline" href="{{ $solarLinks['rules'] }}">{{ __('sites.solar.rules') }}</a>
+                @endisset
+            </div>
+        @endif
+
+        {{-- P-620 (the owner's review of 04.11, finding 2): the children of a section are shown ONCE, as the
+             design's chips. Until this round the page printed them twice - these chips and, below the intro,
+             a grid of big buttons with the categories' photographs. The note that stood here said the page
+             «keeps both»; the owner read it and decided otherwise, so the grid is gone.
+
+             What goes with it is named, because it cannot be read off the page any more: the photographs of
+             the child categories (`category-images:import` brings them, and nothing else on the storefront
+             shows them), and the two browser guards that measured that grid's rows - P-469 (every cell of a
+             row the same height) and P-481 (a row as tall as ITS tallest cell, not the grid's). Both are
+             retired with this card rather than pointed at something else: there is no second page with such
+             a grid. The heading the CMS writes above the children (P-335) stays, and titles the chips. --}}
         @if ($subcategories !== [])
+            @if ($seo['catalogTitle'] !== null)
+                <h2 class="seo-landing-catalog-title">{{ $seo['catalogTitle'] }}</h2>
+            @endif
             <nav class="ct-chips" aria-label="{{ __('sites.solar.subcategories') }}">
                 @foreach ($subcategories as $sub)
                     <a href="{{ $sub['url'] }}">{{ $sub['name'] }}</a>
@@ -61,24 +82,6 @@
             </nav>
         @endif
     </section>
-
-    @if ($subcategories !== [])
-        @if ($seo['catalogTitle'] !== null)
-            <h2 class="seo-landing-catalog-title">{{ $seo['catalogTitle'] }}</h2>
-        @endif
-        <ul class="subcategories">
-            @foreach ($subcategories as $sub)
-                <li>
-                    <a href="{{ $sub['url'] }}">
-                        @if ($sub['image'])
-                            <x-catalogue.picture :image="$sub['image']" :alt="$sub['name']" />
-                        @endif
-                        <span>{{ $sub['name'] }}</span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    @endif
 
     @if ($filter !== null)
         @include('sites.prokat.partials.category-filter', ['filter' => $filter])
@@ -102,6 +105,13 @@
         @endif
     </section>
 
+@endsection
+
+{{-- P-620 (the owner's review of 04.11, finding 4): everything below the list of products stands at the
+     FULL width of the container, out of the narrow column the side catalogue leaves. Those blocks are text
+     and tables - the category's own words, the price table, the advice, the FAQ - and none of them belongs
+     to the list beside the catalogue. The order on the page is unchanged; only the width is. --}}
+@section('wide')
     @foreach ($seo['below-list'] as $block)
         @include('sites.prokat.partials.category-seo', ['block' => $block])
     @endforeach

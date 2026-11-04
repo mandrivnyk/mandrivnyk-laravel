@@ -45,7 +45,7 @@ class ComparisonUnderTheListTest extends DuskTestCase
                 const top = s => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().top + window.scrollY) : null; };
                 const bottom = s => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().bottom + window.scrollY) : null; };
                 return [{
-                    intro: top('#seo-intro-title'), buttons: top('ul.subcategories'), list: top('#product-list'), listEnd: bottom('#product-list'),
+                    intro: top('#seo-intro-title'), chips: top('nav.ct-chips'), list: top('#product-list'), listEnd: bottom('#product-list'),
                     compare: top('#seo-compare-title'), prices: top('.rental-price-table'), support: top('#seo-support-title'), faq: top('#seo-faq-title'),
                     scroll: document.documentElement.scrollWidth,
                 }];
@@ -56,8 +56,11 @@ class ComparisonUnderTheListTest extends DuskTestCase
             foreach ($m as $name => $value) {
                 $this->assertNotNull($value, "{$name} is on the page");
             }
-            $this->assertLessThan($m['buttons'], $m['intro']);
-            $this->assertLessThan($m['list'], $m['buttons']);
+            // P-620 (04.11): the children of a section are the design's CHIPS now - the grid of photo
+            // buttons this used to measure against is gone. The claim is the same claim: the way to a
+            // child comes after the intro and before the list.
+            $this->assertLessThan($m['chips'], $m['intro']);
+            $this->assertLessThan($m['list'], $m['chips']);
             $this->assertLessThanOrEqual($m['compare'], $m['listEnd'], 'the comparison starts below the end of the list');
             $this->assertLessThan($m['prices'], $m['compare']);
             $this->assertLessThan($m['support'], $m['prices']);

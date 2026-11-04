@@ -153,18 +153,13 @@ body > footer p { max-width: var(--content); margin: 0 auto; padding: 18px 16px;
 .home-categories img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: contain; }
 .home-categories a > span { display: block; }
 
-/* The section buttons: production's `.btn.btn-default` in `.categories_compact` - edge #ccc, 64 px at least, text in the middle, line-height 1.3.
-   The grid stays ours (auto-fill from 150 px, five a row on a desktop; production has two): that is the owner's to decide. A row is as high as its
-   own tallest button and the buttons beside it fill that height (the li stretches, the a fills the li), so a long name does not leave the row
-   beside it ragged. NOT `grid-auto-rows: 1fr` (P-469 had it, P-481 took it out): that makes EVERY row of the grid as high as the tallest button
-   of the whole grid, so ten buttons without a photo were as tall as the two with one. */
-.subcategories { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 12px; margin: 0 0 24px; padding: 0; list-style: none; }
-.subcategories > li { display: flex; min-width: 0; }
-.subcategories a { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; min-width: 0; min-height: 64px; padding: 10px 8px; border: 1px solid #cccccc; border-radius: 10px; background: #fff; color: #222222; font-weight: 600; line-height: 1.3; text-align: center; }
-.subcategories a:hover, .subcategories a:focus { border-color: #2e7d32; color: #2e7d32; }
-.subcategories picture { margin-bottom: 8px; }
-.subcategories img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: contain; }
-.subcategories a > span { display: block; }
+/* The section buttons - the grid of big buttons with the categories' photographs - stood on the category page and
+   nowhere else, and the owner took it off on 04.11 (P-620): the children of a section are the design's chips now, and
+   two lists of the same names was what he saw. The rules went with the markup; `git show` of that card's commit has
+   both, and the pictures the grid showed are still imported (`category-images:import`) and still on the categories.
+   What the rules used to hold, so that it is not re-learned: a row as high as ITS own tallest button and the buttons
+   beside it filling that height - NOT `grid-auto-rows: 1fr` (P-469 had it, P-481 took it out, because that makes every
+   row as high as the tallest button of the WHOLE grid). */
 
 /* the card's prices (P-327) */
 .rent-prices { margin-top: 10px; color: #555555; font-size: 14px; }
@@ -431,7 +426,7 @@ body > footer p { max-width: var(--content); margin: 0 auto; padding: 18px 16px;
        on the cart itself, not on the language switch: the switch keeps margin-left 0 above (that was for the row gaps, P-450), and the cart takes the free room of
        the row it stands in - beside the switch, or alone if it wraps. It adds no width: a margin takes room only when there is some left over. */
     body > header nav[aria-label="menu"] { margin-left: auto; }
-    .products, .home-categories, .subcategories { gap: 10px; }
+    .products, .home-categories { gap: 10px; }
     .products { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
     .products > li, .home-categories > li { padding: 8px; }
     .seo-landing h2 { font-size: 23px; }
@@ -1363,6 +1358,28 @@ main button[type="submit"].mc-primary:disabled { background: #cbd5c4; color: #ff
 @media(max-width:1100px){.ct-layout{grid-template-columns:195px minmax(0,1fr);gap:20px}.ct-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ct-info-grid{grid-template-columns:1fr}.ct-info-grid>div{padding:12px}.ct-product{grid-template-columns:150px minmax(0,1fr);gap:14px;padding:14px}.ct-product-photo img{height:180px}.ct-product h2{font-size:18px}.ct-product-actions{align-items:flex-start;flex-direction:column}.ct-advice-grid{grid-template-columns:1fr}.ct-team-advice{grid-template-columns:1fr}.ct-team-advice>div:last-child{max-width:260px}.ct-footer{grid-template-columns:1fr 1fr}.ct-footer>div:first-child{grid-column:1/-1}.ct-intro{padding:20px}}
 @media(max-width:767px){.sn.ct{padding-bottom:80px}.ct-layout{display:flex;flex-direction:column;gap:18px}.ct-sidebar{width:100%;font-size:14px}.ct-sidebar-blog{display:block}.ct-catalog>summary{min-height:48px}.ct-sidebar nav>details>summary{min-height:44px}.ct-catalog a{min-height:40px}.ct main>h1{font-size:30px}.ct-intro h2{font-size:23px}.ct-intro>p{font-size:14px}.ct-intro{padding:18px}.ct-info-grid{gap:9px}.ct-chips{gap:8px}.ct-chips a{font-size:11px;padding:9px 10px}.ct-filter form{padding:16px}.ct-filter-grid{gap:20px}.ct-choice{min-height:38px;font-size:12px}.ct-filter legend{font-size:13px}.ct-product{grid-template-columns:1fr;padding:16px}.ct-product-photo img{height:220px}.ct-product h2{font-size:20px}.ct-tariffs{gap:6px}.ct-tariffs>div{padding:8px 4px}.ct-tariffs strong{font-size:16px}.ct-tariffs small{font-size:10px}.ct-product-actions>.sn-button{width:100%}.ct-sale{width:100%;justify-content:space-between}.ct-personal-actions{justify-content:flex-start}.ct-section>h2{font-size:24px}.ct-prices{padding:16px}.ct-team-advice{padding:18px}.ct-footer{grid-template-columns:1fr;gap:24px}.ct-footer>div:first-child{grid-column:auto}.ct-footer .ct-copyright{grid-column:auto}.ct-sidebar-blog.is-visible{display:block}}
 @media(max-width:420px){.ct-filter-grid{grid-template-columns:1fr}.ct-info-grid h3{font-size:16px}.ct-intro-actions>.sn-button{width:100%}.ct-product h2{font-size:18px}.ct-tariffs strong{font-size:14px}}
+
+/* P-620 (the owner's review of 04.11, findings 3 and 4).
+
+   3. ONE intro block. The page's own words (P-335, `.seo-landing--intro`) already carry the three facts and
+      the two actions; the theme's generic copy of them now prints only where a category has no words of its
+      own. What is left here is to let the survivor wear this theme: it was drawn in the storefront's greens
+      inside a cream page.
+
+   4. The lower blocks stand at the full width of the container, outside the grid that holds the side
+      catalogue. They need a top margin of their own, because they are no longer separated from the list of
+      products by the grid's gap. */
+.ct .seo-landing{color:inherit}
+.ct .seo-landing h2,.ct .seo-landing h3{color:inherit}
+.ct .seo-landing__facts li{border-color:var(--line);background:var(--card);border-radius:10px}
+.ct .seo-landing__facts strong{color:var(--ink);font-size:17px}
+.ct .seo-landing__facts span{color:var(--muted);font-size:13px}
+.ct .seo-landing__actions .btn{border-radius:7px;background:var(--coral);color:#fff;font-weight:700;padding:11px 20px}
+.ct .seo-landing__actions .btn:hover,.ct .seo-landing__actions .btn:focus{background:var(--coral-hover)}
+.ct .seo-landing__actions .btn-default{border:1px solid var(--coral);background:transparent;color:var(--coral-hover)}
+.ct .seo-landing__actions .btn-default:hover,.ct .seo-landing__actions .btn-default:focus{background:#f4e0cf;color:var(--coral-hover)}
+.ct .ct-intro .seo-landing{margin:0}
+.ct-wide{margin-top:28px}
 
 /* P-623: the PRODUCT page of the owner's design (docs/design/product-kit), over the `ct` frame of the
    category. What is here is the FRAME only: the two columns, the cards, the words under them, the guide

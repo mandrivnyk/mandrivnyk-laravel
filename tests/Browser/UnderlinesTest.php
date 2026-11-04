@@ -195,7 +195,8 @@ class UnderlinesTest extends DuskTestCase
                 // cards of its products, and the rule of P-557 is asked of them exactly as of the old ones.
                 'home-tiles' => ['/', ['.sn-category', '.sn-product a', '.sn-kit']],
                 'price-table' => ['/category/p473-leaf/', ['main a[href*="/product/"]', 'main a.btn']],
-                'price-sections' => ['/category/p473-top/', ['.subcategories a']],
+                // P-620 (04.11): the section's children are chips now; the grid of photo buttons is gone.
+                'price-sections' => ['/category/p473-top/', ['nav.ct-chips a']],
             ];
             foreach ([[1280, 900], [375, 812]] as [$width, $height]) {
                 $this->viewport($browser, $width, $height);
