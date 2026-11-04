@@ -55,6 +55,7 @@ class BottomBarBrowserTest extends DuskTestCase
             barHeight: Math.round(box.height),
             footerBottom: Math.round(footer.bottom),
             scrolled: Math.round(window.scrollY),
+            pageHeight: Math.round(document.documentElement.scrollHeight),
             left: Math.round(document.body.getBoundingClientRect().left),
             cells,
         }];
@@ -84,7 +85,13 @@ class BottomBarBrowserTest extends DuskTestCase
             // that is the padding under the page doing its work, and it is the half of «sticky» that can go wrong.
             $browser->script('window.scrollTo(0, document.body.scrollHeight);');
             $after = $browser->driver->executeScript(self::READ)[0];
-            $this->assertGreaterThan(100, $after['scrolled'], 'the page really scrolled');
+            // «Really scrolled» is asked of the PAGE, not of a number of pixels: it moved, and it moved to its
+            // very end. The number here was 100 px, which was nothing but this fixture's own height - and when
+            // P-619 gave the footer the theme's vector mark in place of the old site's raster one, the page lost
+            // about a hundred pixels and a true claim went red at 91. A page shorter than the window would still
+            // be caught, and by the thing that matters.
+            $this->assertGreaterThan(0, $after['scrolled'], 'the page really scrolled');
+            $this->assertGreaterThanOrEqual($after['pageHeight'] - 2, $after['scrolled'] + $after['height'], 'and it is scrolled to its very end');
             $this->assertSame($after['height'], $after['barBottom'], 'the bar did not scroll away with the page');
             $this->assertLessThanOrEqual($after['barTop'], $after['footerBottom'], 'the end of the page is not under the bar');
 
