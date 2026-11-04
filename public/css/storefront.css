@@ -1316,6 +1316,15 @@ main button[type="submit"].mc-primary:disabled { background: #cbd5c4; color: #ff
    16 px. On a wide screen they keep the sizes the design draws - the zoom is a phone's behaviour, and the
    desktop look is the owner's own. */
 .sn{max-width:none;box-shadow:none;--paper:#faf4ec;--card:#fffcf8;--ink:#252623;--muted:#68655e;--coral:#bc4827;--coral-hover:#9c361b;--line:#e7d6c6;--teal:#216459;--tint:#f8e8d9;margin:0;color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--paper) url('/images/solar/mountains.svg') center 120px/1920px auto no-repeat}
+/* P-619 (the owner's review of 04.11, round seven): the chrome filled the theme's container and the CONTENT
+   did not. `main` of the storefront is capped at the legacy `--content` (1170 px) and centred in whatever
+   holds it (P-580, read off production); inside this theme's 1320 px container that left the words about
+   86 px narrower than the header above them and inset some 43 px from the logo - a page whose middle does
+   not line up with its own top and bottom. The kit caps nothing: its container IS the width. So in this
+   theme `main` is the container, as it is already inside the category's grid (`.ct-layout main`, P-620);
+   the storefront's own frame keeps the 1170 it was measured at. */
+.sn main{max-width:none;margin:0;padding:0}
+
 .sn *{box-sizing:border-box}.sn [hidden]{display:none!important}.sn a{color:inherit;text-decoration:none}.sn button,.sn input{font:inherit}.sn button,.sn a,.sn input{touch-action:manipulation}.sn button{cursor:pointer}.sn img{display:block;max-width:100%}.sn h1,.sn h2,.sn h3,.sn p{margin:0}.sn h2{font-size:27px;letter-spacing:-.7px;line-height:1.2}.sn h3{font-size:17px;line-height:1.4}.sn-container{max-width:1320px;margin:auto;padding:0 32px}.sn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}.sn-skip{position:absolute;left:12px;top:-80px;background:white;padding:12px;z-index:20}.sn-skip:focus{top:12px}.sn-icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}/* P-619: the kit styles `.sn-header-main` and the rows inside it, but never the header itself - it had the
    page's own flow around it. Ours stands inside our frame, so it is named here and given the one thing it
    needs: a bottom edge, like every other header of this storefront. */

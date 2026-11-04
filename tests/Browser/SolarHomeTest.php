@@ -46,6 +46,9 @@ class SolarHomeTest extends DuskTestCase
                     const foot = document.querySelector('footer.sn-footer');
                     const hero = document.querySelector('.sn-hero > img');
                     const heroBox = hero.getBoundingClientRect();
+                    const mainBox = document.querySelector('main#main').getBoundingClientRect();
+                    const headBox = document.querySelector('header.sn-header').getBoundingClientRect();
+                    const footBox = foot.getBoundingClientRect();
                     const footMark = foot.querySelector('.sn-logo img');
                     return [{
                         viewport: window.innerWidth,
@@ -60,6 +63,12 @@ class SolarHomeTest extends DuskTestCase
                         bodyPaint: getComputedStyle(document.body).backgroundImage,
                         markSrc: mark ? mark.getAttribute('src') : null,
                         markWidth: mark ? Math.round(mark.getBoundingClientRect().width) : 0,
+                        mainLeft: Math.round(mainBox.left),
+                        mainRight: Math.round(mainBox.right),
+                        headLeft: Math.round(headBox.left),
+                        headRight: Math.round(headBox.right),
+                        footLeft: Math.round(footBox.left),
+                        footRight: Math.round(footBox.right),
                         heroSrc: hero.getAttribute('src'),
                         heroLoaded: hero.complete && hero.naturalWidth > 0,
                         heroNatural: [hero.naturalWidth, hero.naturalHeight],
@@ -101,6 +110,16 @@ class SolarHomeTest extends DuskTestCase
                 $this->assertSame('/images/solar/logo.svg', $seen['footMarkSrc'], 'the foot of the page wears the mark of this theme');
                 $this->assertGreaterThan(100, $seen['footMarkWidth'], 'and it is drawn');
                 $this->assertSame('none', $seen['footPaint'], "the footer paints a silhouette of its own: {$seen['footPaint']}");
+
+                // P-619, round seven (his review of 04.11): the middle of the page lines up with its own top
+                // and bottom. It did not - `main` of the storefront is capped at the legacy 1170 px and
+                // centred (P-580), so inside the theme's 1320 container the words stood narrower than the
+                // header over them and inset from the logo. Read as EDGES, not as a width: what he saw was
+                // two left margins that did not agree.
+                $this->assertSame($seen['headLeft'], $seen['mainLeft'], "the content starts where the header does at {$width} px");
+                $this->assertSame($seen['headRight'], $seen['mainRight'], "the content ends where the header does at {$width} px");
+                $this->assertSame($seen['footLeft'], $seen['mainLeft'], 'the content and the footer share a left edge');
+                $this->assertSame($seen['footRight'], $seen['mainRight'], 'the content and the footer share a right edge');
 
                 // P-619, round five: the photograph the owner committed on 04.11. It is read as PAINTED, not as
                 // written: a src in the markup is a guard's business, and what was wrong here was a hero with
