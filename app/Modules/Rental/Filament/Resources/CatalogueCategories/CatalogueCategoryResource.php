@@ -136,8 +136,15 @@ class CatalogueCategoryResource extends SentenceCaseResource
         return [
             TextInput::make("translations.{$locale}.name")
                 ->label('Назва')
-                ->rule("required_with:data.translations.{$locale}.summary,data.translations.{$locale}.description,data.translations.{$locale}.seo_title,data.translations.{$locale}.seo_description,data.translations.{$locale}.seo_keywords")
+                ->rule("required_with:data.translations.{$locale}.short_name,data.translations.{$locale}.summary,data.translations.{$locale}.description,data.translations.{$locale}.seo_title,data.translations.{$locale}.seo_description,data.translations.{$locale}.seo_keywords")
                 ->maxLength(255),
+            // P-620 (the owner's review of 04.11): the name the SIDE CATALOGUE says - «Намети» where the
+            // full name is «Прокат наметів». Empty means the full name is shown there too, which is what
+            // most sections do; the mockup's compact tree is short names, and a short name is a word of
+            // the shop, so it is typed here and not worked out from the full one.
+            TextInput::make("translations.{$locale}.short_name")
+                ->label('Коротка назва (бічний каталог)')
+                ->maxLength(64),
             Textarea::make("translations.{$locale}.summary")
                 ->label('Анонс'),
             Textarea::make("translations.{$locale}.description")

@@ -73,6 +73,11 @@ final class StorefrontMenu
             return [
                 'slug' => $category->slug,
                 'name' => $translation?->name ?? $category->slug,
+                // P-620 (the owner's review of 04.11): the name the SIDE CATALOGUE says, when the shop has
+                // typed one - «Намети» beside the full «Прокат наметів». Null here is the ordinary state;
+                // whoever prints it falls back to the full name, and the bar, the breadcrumbs and the
+                // heading keep the full name whatever this holds.
+                'short' => $translation?->short_name,
                 'url' => StorefrontUrl::catalogue($locale, 'category', $category->slug),
                 'current' => $current,
                 'open' => $children !== [] && ($current || array_filter($children, fn (array $child) => $child['current'] || $child['open']) !== []),

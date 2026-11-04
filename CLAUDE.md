@@ -1156,6 +1156,7 @@ docker compose exec app php artisan rental:catalogue:category-fields:import
 docker compose exec app php artisan rental:catalogue:verify-all
 docker compose exec app php artisan orders:import --verify
 docker compose exec app php artisan db:seed --class=ProductShortNamesSeeder
+docker compose exec app php artisan db:seed --class=CategoryShortNamesSeeder
 docker compose exec app php artisan suppliers:presets:import --apply --verify
 docker compose --profile legacy stop legacy-db
 ```
@@ -1193,6 +1194,12 @@ unchanged 1707`. Власних замовлень (без `legacy_id`) вона
 `stock_sync_items` (`stock_to IS NOT NULL` — прогін це змінив; обнулені мають `status = 'zeroed'`), а
 `variants:verify` не звіряє `stock` саме тих варіантів, які досі тримають число, виставлене прогоном, і
 називає їх кількість.
+
+`CategoryShortNamesSeeder` (`P-620`) вписує **сім коротких назв розділів**, які власник назвав 04.11
+(«Намети», «Рюкзаки», «Спальники», «Килимки», «Меблі», «Альпіністське спорядження», «Ремонт»): ними
+підписаний **бічний каталог** вітрини, бо макет показує короткі назви, а наші звуться «Прокат наметів».
+Тільки українською — російські короткі назви власник вписує в адмінці, і доки їх немає, російський каталог
+показує повну назву. Сидер заповнює лише **порожні**, тож повторний запуск нічого не псує.
 
 `ProductShortNamesSeeder` (`P-257`) вписує сім коротких назв моделей, названих власником: без
 них шапка дошки зайнятості обрізає заголовки, і це **дані**, а не верстка (`P-185`). Сидер

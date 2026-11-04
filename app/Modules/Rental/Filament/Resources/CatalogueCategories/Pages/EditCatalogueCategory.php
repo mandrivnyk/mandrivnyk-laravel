@@ -34,7 +34,7 @@ class EditCatalogueCategory extends EditRecord
      */
     protected function translationFields(): array
     {
-        return ['name', 'summary', 'description', 'seo_title', 'seo_description', 'seo_keywords'];
+        return ['name', 'short_name', 'summary', 'description', 'seo_title', 'seo_description', 'seo_keywords'];
     }
 
     /**

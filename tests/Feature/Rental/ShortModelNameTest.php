@@ -133,19 +133,39 @@ class ShortModelNameTest extends TestCase
 
     public function test_the_short_name_is_read_only_by_the_board_and_the_admin_form(): void
     {
+        // P-620 (04.11): there is now a SECOND column with this name, and it is a different thing - the short
+        // name of a CATEGORY, on `catalogue_category_translations`, which the side catalogue of the storefront
+        // says out loud («Намети» for «Прокат наметів»). It is the owner's word, typed per language in the
+        // admin, and it has nothing to do with the model name of the board. The six files that carry it are
+        // named below, each one marked, so this list keeps doing its one job: no NEW file reads either column
+        // without somebody deciding that it should.
         $allowed = [
             'app/Modules/Rental/Availability/OccupancyGrid.php',
             // P-123: the sheet import writes the name, and only from the owner-confirmed list.
             'app/Modules/Rental/Console/Commands/RentalFleetApplySheetCommand.php',
             'app/Modules/Rental/Filament/Resources/BoardGroups/Pages/BoardModelOrder.php',
+            // P-620: the CATEGORY's short name - the field, and the two pages that load and save it.
+            'app/Modules/Rental/Filament/Resources/CatalogueCategories/CatalogueCategoryResource.php',
+            'app/Modules/Rental/Filament/Resources/CatalogueCategories/Pages/CreateCatalogueCategory.php',
+            'app/Modules/Rental/Filament/Resources/CatalogueCategories/Pages/EditCatalogueCategory.php',
             'app/Modules/Rental/Filament/Resources/CatalogueProducts/CatalogueProductResource.php',
             'app/Modules/Rental/Fleet/Sheet/FleetSheetApplier.php',
+            // P-620: the CATEGORY's short name lives on the translation, so the model has it among its fields.
+            'app/Modules/Rental/Models/CatalogueCategoryTranslation.php',
             'app/Modules/Rental/Models/CatalogueProduct.php',
+            // P-620: the menu of the storefront hands the CATEGORY's short name to the side catalogue. This is
+            // the one storefront reader, and it is of the other column: the model name of the board still
+            // reaches no page of the shop.
+            'app/Modules/Sites/Support/StorefrontMenu.php',
             // P-260: database/ is scanned too. The P-257 work moved here from the command, out of the guard's sight.
             // The migration that created the column and can drop it.
             'database/migrations/2026_10_04_000017_add_short_name_to_catalogue_products.php',
             // Only places its own column: `->after('short_name')` names the column it sits behind, it does not read it.
             'database/migrations/2026_10_04_000019_add_board_sort_to_catalogue_products.php',
+            // P-620: the migration that creates the CATEGORY's column and can drop it.
+            'database/migrations/2026_11_04_000001_add_short_name_to_catalogue_category_translations.php',
+            // P-620: the seven short names of the SECTIONS, as the owner wrote them on 04.11.
+            'database/seeders/CategoryShortNamesSeeder.php',
             // The seven names dictated by the owner and the only path that writes them (P-257).
             'database/seeders/ProductShortNamesSeeder.php',
             'resources/views/filament/rental/fleet/occupancy-board.blade.php',

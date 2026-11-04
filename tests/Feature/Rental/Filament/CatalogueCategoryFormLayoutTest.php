@@ -132,6 +132,31 @@ class CatalogueCategoryFormLayoutTest extends TestCase
             ]);
     }
 
+    /**
+     * P-620 (the owner's review of 04.11): the short name of a section - what the SIDE CATALOGUE says - is a
+     * word of the shop and is typed here, per language. The storefront's side of it is
+     * tests/Feature/Sites/CategoryShortNamesTest.
+     */
+    public function test_the_short_name_of_the_side_catalogue_is_a_field_of_each_language_and_is_saved_and_read(): void
+    {
+        $category = $this->category('Прокат наметів', 'Прокат палаток');
+
+        Livewire::test(EditCatalogueCategory::class, ['record' => $category->getKey()])
+            ->assertSee('Коротка назва (бічний каталог)')
+            ->fillForm(['translations' => [
+                'uk' => ['short_name' => 'Намети'],
+                'ru' => ['short_name' => 'Палатки'],
+            ]])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('Намети', CatalogueCategoryTranslation::where('catalogue_category_id', $category->id)->where('locale', 'uk')->value('short_name'));
+        $this->assertSame('Палатки', CatalogueCategoryTranslation::where('catalogue_category_id', $category->id)->where('locale', 'ru')->value('short_name'));
+
+        Livewire::test(EditCatalogueCategory::class, ['record' => $category->getKey()])
+            ->assertFormSet(['translations.uk.short_name' => 'Намети', 'translations.ru.short_name' => 'Палатки']);
+    }
+
     public function test_existing_keywords_survive_opening_and_saving_the_form_byte_for_byte(): void
     {
         $uk = "намети,  прокат ,\nтуристичні намети";
