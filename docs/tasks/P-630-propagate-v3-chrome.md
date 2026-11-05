@@ -40,7 +40,12 @@ ID:           P-630
 
 ## Перевірка власником
 
-На `/category/prokat-turisticheskogo-snaryazheniya-Kiev/`, `/product/snegostupy-tramp-Wide-tra-001/`, `/cart/`: той самий Manrope, фон і шапка/футер, що на головній; функціонал (калькулятор, кошик, каталог) працює як раніше.
+**Де:** відкрий поруч чотири сторінки — [головну](http://prokat.mandrivnyk.test:8080/),
+[категорію](http://prokat.mandrivnyk.test:8080/category/prokat-turisticheskogo-snaryazheniya-Kiev/),
+[товар](http://prokat.mandrivnyk.test:8080/product/snegostupy-tramp-Wide-tra-001/) і
+[кошик](http://prokat.mandrivnyk.test:8080/cart/) — на широкому екрані й на телефоні.
+
+**Що:** на `/category/prokat-turisticheskogo-snaryazheniya-Kiev/`, `/product/snegostupy-tramp-Wide-tra-001/`, `/cart/`: той самий Manrope, фон і шапка/футер, що на головній; функціонал (калькулятор, кошик, каталог) працює як раніше.
 
 ## Зроблено
 
