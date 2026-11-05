@@ -108,8 +108,20 @@ Compose 5.4.0, `main` на `7a1dc9ce`) у **окремому** Compose-проє�
    docker compose run --rm --no-deps app php artisan storage:link
    docker compose run --rm --no-deps app php artisan filament:assets
    docker compose run --rm --no-deps app php artisan db:seed --class=LocationSeeder --force
+   docker compose run --rm --no-deps app php artisan db:seed --class=CategoryShortNamesSeeder --force
+   docker compose run --rm --no-deps app php artisan db:seed --class=ProductShortNamesSeeder --force
    ```
    **Не** `db:seed` без `--class`: `DatabaseSeeder` створює користувача `test@example.com` (розділ 9, п. 3).
+
+   **Два останні тут майже напевно нічого не напишуть, і це не помилка.** Короткі назви (`P-257` для
+   моделей, `P-620` для розділів каталогу) шукають **наявні** рядки за id і слагом, а на порожній базі ні
+   товарів, ні категорій ще немає: вони приходять ETL-командами з легасі (розділ 5). Обидва сидери
+   **ідемпотентні** й заповнюють лише **порожнє**, тож їх повторюють **після** імпорту каталогу — там вони
+   й спрацюють. Рядки стоять тут, щоб їх не загубити при відновленні бази, у якій каталог уже є.
+
+   Жодного dev-обмеження на цих сидерах немає — на відміну від команди `rental:catalogue:short-names:fill`,
+   яка навмисно працює лише на dev і на тестових базах (`P-218`/`P-228`). Короткі назви потрібні на проді:
+   бічний каталог вітрини підписаний саме ними.
 9. **Підняти все.**
    ```
    docker compose up -d --wait
@@ -141,6 +153,8 @@ Compose 5.4.0, `main` на `7a1dc9ce`) у **окремому** Compose-проє�
 [ADR 0026](decisions/0026-hosting.md), у нього своє вікно, і **цей опис його не виконує**. Для нього на сервері знадобляться
 дамп легасі-бази й тека `wa-data` (оригінали зображень) і профіль `legacy` (`docker compose --profile legacy up -d legacy-db`,
 монтує `../legacy-data/…`); порядок імпортів — розділ «Як відновити dev-базу» в `CLAUDE.md`.
+**Після імпорту каталогу** там-таки стоять обидва сидери коротких назв (`ProductShortNamesSeeder`,
+`CategoryShortNamesSeeder`) — на проді це ті самі дві команди з кроку 8, і саме тут вони пишуть.
 **Не перевірено**, чи це проходить на сервері (розділ 10).
 
 Альтернатива — відновити дамп dev-бази. **Вирішує власник:** у дампі справжні персональні дані покупців і облікові
