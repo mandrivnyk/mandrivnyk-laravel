@@ -17,7 +17,8 @@ class BlogMigrationRollbackTest extends TestCase
     use RollsBackMigrationFiles;
 
     // P-328: the params table has a foreign key to `blog_posts`, so its migration goes back with the blog's.
-    private const MIGRATIONS = ['2026_10_17_000010_create_blog_tables', '2026_10_17_000011_create_blog_post_params_table'];
+    // P-631 added the picture of a post; it is part of the blog's schema and rolls back with it.
+    private const MIGRATIONS = ['2026_10_17_000010_create_blog_tables', '2026_10_17_000011_create_blog_post_params_table', '2026_11_05_000001_add_featured_image_to_blog_posts'];
 
     private const TABLES = ['blogs', 'blog_posts', 'blog_comments', 'blog_post_params'];
 

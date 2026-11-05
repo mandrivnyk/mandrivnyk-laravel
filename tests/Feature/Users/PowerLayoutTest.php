@@ -114,13 +114,13 @@ class PowerLayoutTest extends TestCase
         PowerLayout::opens(User::factory()->fullAccess()->create(), 'App\\Filament\\Pages\\NoSuchScreen');
     }
 
-    public function test_the_forty_two_abilities_and_thirteen_screens_are_laid_out_without_remainder(): void
+    public function test_the_forty_two_abilities_and_fourteen_screens_are_laid_out_without_remainder(): void
     {
         $abilities = array_filter($this->allHomed(), fn (string $item) => str_contains($item, '::'));
         $screens = array_filter($this->allHomed(), fn (string $item) => ! str_contains($item, '::'));
 
         $this->assertCount(42, $abilities); // P-426: + ClientPolicy::revokeClaim, under Clients
-        $this->assertCount(13, $screens); // P-550: + StaticPageResource, under Setup; P-383: + NewProjectInstruction, under Development; P-354: + NovaPoshtaDirectoryScreen, under Setup; P-380: + HowItIsBuilt, under Development; P-516: + StockSyncSupplierResource, under Setup
+        $this->assertCount(14, $screens); // P-631: + BlogPostResource, under Setup; P-550: + StaticPageResource, under Setup; P-383: + NewProjectInstruction, under Development; P-354: + NovaPoshtaDirectoryScreen, under Setup; P-380: + HowItIsBuilt, under Development; P-516: + StockSyncSupplierResource, under Setup
         $this->assertSame([], array_diff($this->discoveredAbilities(), $abilities));
         $this->assertSame([], array_diff($this->discoveredScreens(), $screens, PowerLayout::fullAccessOnly()));
         $this->assertCount(3, PowerLayout::fullAccessOnly(), 'P-258/P-259/P-280: the roles screen, the users screen and the journals screen are the three that only full access opens');
@@ -137,7 +137,7 @@ class PowerLayoutTest extends TestCase
             'deposits' => 3,
             'fleet' => 7,
             'catalogue' => 0,
-            'setup' => 15,
+            'setup' => 16,
             'development' => 3,
         ], $perPower, 'ADR 0031: a policy lives under the power named after its subject; the setup powers hold the status captions and the six setup screens; the board of bookings is rental');
     }
@@ -173,6 +173,8 @@ class PowerLayoutTest extends TestCase
             'App\\Modules\\Rental\\Filament\\Resources\\BoardMarks\\BoardMarkResource' => Power::Setup,
             'App\\Modules\\Suppliers\\Filament\\Resources\\StockSyncSuppliers\\StockSyncSupplierResource' => Power::Setup,
             'App\\Modules\\Content\\Filament\\Resources\\StaticPages\\StaticPageResource' => Power::Setup,
+            'App\\Modules\\Content\\Filament\\Resources\\BlogPosts\\BlogPostResource' => Power::Setup,
+            'App\\Modules\\Content\\Filament\\Resources\\BlogPosts\\BlogPostResource' => Power::Setup,
             'App\\Filament\\Pages\\Development' => Power::Development,
             'App\\Filament\\Pages\\HowItIsBuilt' => Power::Development,
             'App\\Filament\\Pages\\NewProjectInstruction' => Power::Development,
