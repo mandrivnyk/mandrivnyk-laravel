@@ -1,0 +1,1 @@
+<details><summary>{{ $faq['question'] }}<span>+</span></summary><p>{{ $faq['answer'] }}</p></details>

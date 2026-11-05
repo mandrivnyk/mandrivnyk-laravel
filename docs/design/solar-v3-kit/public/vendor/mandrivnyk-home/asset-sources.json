@@ -1,0 +1,41 @@
+{
+  "source": "https://prokat.mandrivnyk.kiev.ua/",
+  "images": [
+    [
+      "/wa-data/public/shop/wmimageincatPlugin/categories/40/image_104.jpg",
+      "category-0.jpg"
+    ],
+    [
+      "/wa-data/public/shop/wmimageincatPlugin/categories/42/image_101.jpg",
+      "category-1.jpg"
+    ],
+    [
+      "/wa-data/public/shop/wmimageincatPlugin/categories/41/image_103.jpg",
+      "category-2.jpg"
+    ],
+    [
+      "/wa-data/public/shop/wmimageincatPlugin/categories/43/image_89.jpg",
+      "category-3.jpg"
+    ],
+    [
+      "/wa-data/public/shop/wmimageincatPlugin/categories/53/image_70.jpg",
+      "category-4.jpg"
+    ],
+    [
+      "/wa-data/public/shop/wmimageincatPlugin/categories/46/image_50.jpg",
+      "category-5.jpg"
+    ],
+    [
+      "/wa-data/public/shop/products/84/04/484/images/3456/prokat-minima-3.250@2x.jpg",
+      "product-0.jpg"
+    ],
+    [
+      "/wa-data/public/shop/products/42/03/342/images/2636/prokat-alaska-450.250@2x.jpg",
+      "product-1.jpg"
+    ],
+    [
+      "/wa-data/public/shop/products/49/04/449/images/3119/snegostupi-TSL-325-RENTAL-2.250@2x.jpg",
+      "product-2.jpg"
+    ]
+  ]
+}

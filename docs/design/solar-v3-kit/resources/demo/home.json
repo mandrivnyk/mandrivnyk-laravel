@@ -1,0 +1,182 @@
+{
+  "categories": [
+    {
+      "name": "Намети",
+      "image": "category-0.jpg",
+      "url": "/catalog/tent",
+      "sprite": 0,
+      "detail": "Для гір і кемпінгу"
+    },
+    {
+      "name": "Спальники",
+      "image": "category-1.jpg",
+      "url": "/catalog/bag",
+      "sprite": 1,
+      "detail": "Тепло щовечора"
+    },
+    {
+      "name": "Рюкзаки",
+      "image": "category-2.jpg",
+      "url": "/catalog/backpack",
+      "sprite": 2,
+      "detail": "Все необхідне із собою"
+    },
+    {
+      "name": "Килимки",
+      "image": "category-3.jpg",
+      "url": "/catalog/mat",
+      "sprite": 3,
+      "detail": "Комфортний відпочинок"
+    },
+    {
+      "name": "Меблі",
+      "image": "category-4.jpg",
+      "url": "/catalog/chair",
+      "sprite": 4,
+      "detail": "Затишок просто неба"
+    },
+    {
+      "name": "Пальники та посуд",
+      "image": "category-5.jpg",
+      "url": "/catalog/pot",
+      "sprite": 5,
+      "detail": "Готуйте з краєвидом"
+    }
+  ],
+  "products": [
+    {
+      "id": "alfa",
+      "name": "Terra Incognita Minima 3",
+      "description": "Ультралегкий тримісний намет",
+      "image": "product-0.jpg",
+      "rent": 1200,
+      "deposit": 9700,
+      "buy": 9700,
+      "url": "/product/prokat-palatki-minima-3/",
+      "rent_url": "/product/prokat-palatki-minima-3/?mode=rental",
+      "buy_url": "/product/prokat-palatki-minima-3/?mode=purchase",
+      "sprite": 0,
+      "spec": "3 місця · 2,7 кг"
+    },
+    {
+      "id": "alaska",
+      "name": "Terra Incognita Alaska 450",
+      "description": "Зимовий спальник-кокон",
+      "image": "product-1.jpg",
+      "rent": 450,
+      "deposit": 3100,
+      "buy": 3100,
+      "url": "/product/spalnik-na-prokat-Alaska-450/",
+      "rent_url": "/product/spalnik-na-prokat-Alaska-450/?mode=rental",
+      "buy_url": "/product/spalnik-na-prokat-Alaska-450/?mode=purchase",
+      "sprite": 1,
+      "spec": "Зимовий · кокон"
+    },
+    {
+      "id": "tsl",
+      "name": "TSL 325",
+      "description": "Снігоступи для зимових маршрутів",
+      "image": "product-2.jpg",
+      "rent": 300,
+      "deposit": 4400,
+      "buy": 4400,
+      "url": "/product/snegostupy-TSL-325-na-prokat/",
+      "rent_url": "/product/snegostupy-TSL-325-na-prokat/?mode=rental",
+      "buy_url": "/product/snegostupy-TSL-325-na-prokat/?mode=purchase",
+      "sprite": 2,
+      "spec": "До 120 кг · 1,79 кг"
+    }
+  ],
+  "kits": [
+    {
+      "name": "Для одного",
+      "url": "/kits/1",
+      "image": null,
+      "sprite": 0,
+      "caption": "Свобода власного маршруту",
+      "tag": "СОЛО-ПОХІД"
+    },
+    {
+      "name": "Для двох",
+      "url": "/kits/2",
+      "image": null,
+      "sprite": 1,
+      "caption": "Пригоди, які хочеться ділити",
+      "tag": "ПОДОРОЖ УДВОХ"
+    },
+    {
+      "name": "Для компанії",
+      "url": "/kits/3",
+      "image": null,
+      "sprite": 2,
+      "caption": "Більше людей. Більше історій.",
+      "tag": "З ДРУЗЯМИ"
+    }
+  ],
+  "articles": [
+    {
+      "name": "Що взяти в похід у Карпати",
+      "url": "/blog/packing",
+      "image": null,
+      "sprite": 0,
+      "category": "МАРШРУТИ",
+      "detail": "Збираємо рюкзак без зайвого: практичний список для першої мандрівки."
+    },
+    {
+      "name": "Як обрати спальник",
+      "url": "/blog/sleeping-bag",
+      "image": null,
+      "sprite": 1,
+      "category": "ПОРАДИ",
+      "detail": "Температура, вага й наповнювач: що важливо для комфортної ночівлі."
+    }
+  ],
+  "faqs": [
+    {
+      "question": "Як отримати спорядження?",
+      "answer": "Самовивіз у Бучі за домовленістю або доставка Новою поштою. Узгодьте спосіб та час отримання під час оформлення заявки."
+    },
+    {
+      "question": "Як працює застава?",
+      "answer": "Застава сплачується окремо від оренди. Суму та доступні варіанти дивіться у картці спорядження та правилах прокату."
+    },
+    {
+      "question": "Як рахується вартість оренди?",
+      "answer": "Вартість залежить від спорядження й терміну оренди. Вікенд: отримання у п’ятницю та повернення у понеділок рахується як 2 доби."
+    }
+  ],
+  "links": {
+    "home": "/",
+    "catalog": "/catalog",
+    "kits": "/kits",
+    "sale": "/shop",
+    "repair": "/repair",
+    "rules": "/rental-rules",
+    "delivery": "/delivery",
+    "contacts": "/contacts",
+    "login": "/login",
+    "cart": "/cart",
+    "search": "/search",
+    "uk": "/uk",
+    "ru": "/ru",
+    "prices": "/prices",
+    "privacy": "/privacy",
+    "telegram": "https://t.me/artem_r19999",
+    "blog": "/blog",
+    "faq": "/faq",
+    "warranty": "/warranty",
+    "about": "/about",
+    "favorites": "/favorites",
+    "compare": "/compare",
+    "viewed": "/recently-viewed"
+  },
+  "cartCount": 3,
+  "seo": {
+    "title": "Прокат туристичного спорядження — Mandrivnyk | Буча, доставка Україною",
+    "description": "Намети, спальники, рюкзаки та готові комплекти напрокат. Тарифи за термінами оренди, самовивіз у Бучі та доставка Новою поштою по Україні.",
+    "robots": "noindex, follow",
+    "canonical": null,
+    "image": null,
+    "alternates": []
+  }
+}
