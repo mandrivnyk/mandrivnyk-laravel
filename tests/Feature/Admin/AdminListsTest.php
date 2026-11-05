@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Filament\Resources\Roles\Pages\ListRoles;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Models\User;
+use App\Modules\Content\Filament\Resources\BlogPosts\Pages\ListBlogPosts;
 use App\Modules\Content\Filament\Resources\StaticPages\Pages\ListStaticPages;
 use App\Modules\Customers\Filament\Resources\Clients\ClientResource;
 use App\Modules\Customers\Filament\Resources\Clients\Pages\ListClients;
@@ -248,6 +249,8 @@ class AdminListsTest extends TestCase
         ListDeposits::class => ['keeps' => 'order.number', 'visible' => 7],
         // P-597 added «У смужці й футері» - the owner's own set of information pages, switchable off like the rest.
         ListStaticPages::class => ['keeps' => 'name', 'visible' => 5],
+        // P-631: the picture of a post and the title that says which post it is; the title stays, the rest go.
+        ListBlogPosts::class => ['keeps' => 'title', 'visible' => 5],
     ];
 
     public function test_every_column_of_every_list_can_be_switched_off_except_the_one_that_names_the_row(): void

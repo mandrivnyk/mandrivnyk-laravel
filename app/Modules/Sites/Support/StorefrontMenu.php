@@ -6,6 +6,7 @@ use App\Modules\Content\Models\Blog;
 use App\Modules\Content\Models\BlogPost;
 use App\Modules\Rental\Models\CatalogueCategory;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * P-451: what the frame of every storefront page shows to get somewhere - the horizontal bar, the
@@ -102,6 +103,9 @@ final class StorefrontMenu
             ->map(fn (BlogPost $post) => [
                 'title' => $post->title,
                 'href' => StorefrontUrl::blog($locale, $post->slug),
+                // P-631: the picture of the post, where the owner has chosen one. Null is the ordinary
+                // state and whoever prints the list shows the row without a thumbnail.
+                'image' => $post->featured_image === null ? null : Storage::disk('public')->url($post->featured_image),
                 'date' => $post->published_at === null ? null : Carbon::parse($post->published_at)->locale($locale)->translatedFormat('j F Y'),
                 'datetime' => $post->published_at === null ? null : Carbon::parse($post->published_at)->format('Y-m-d'),
             ])->all();

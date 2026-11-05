@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * docs/tasks/P-313-the-blog-data.md. The language of a post is the language of its blog.
  */
 #[Fillable([
-    'legacy_id', 'blog_id', 'slug', 'title', 'status', 'published_at', 'body', 'body_before_cut', 'cut_link_label',
+    'legacy_id', 'blog_id', 'slug', 'title', 'featured_image', 'status', 'published_at', 'body', 'body_before_cut', 'cut_link_label',
     'comments_allowed', 'meta_title', 'meta_keywords', 'meta_description', 'legacy_author_id', 'author_name',
 ])]
 class BlogPost extends Model

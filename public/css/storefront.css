@@ -1635,6 +1635,12 @@ body.solar{max-width:none;box-shadow:none;min-height:100vh}
    storefront is left alone, because `margin-inline: auto` is what centres the container. */
 body.solar main{max-width:none;padding:0}
 
+/* P-631: a post of the side catalogue, with the picture the owner chose. A row with no picture is the title
+   alone and keeps the same shape - the grid is the text column plus the thumbnail only when there is one. */
+.ct-sidebar-post{display:flex;align-items:flex-start;gap:10px}
+.ct-sidebar-post img{width:64px;height:48px;flex:0 0 auto;object-fit:cover;border-radius:6px;background:var(--card)}
+.ct-sidebar-post span{min-width:0}
+
 /* ---- P-630: the same chrome on the category, the product and the cart ----
 
    Those three keep their own bodies (`sn`, with `ct`, `pd` and `sc` over it) and wear v3's chrome around

@@ -52,6 +52,7 @@ class EveryListGetsTheGridTest extends TestCase
     private const FILAMENT_TABLES = [
         'Filament/Resources/Roles/RoleResource.php',
         'Filament/Resources/Users/UserResource.php',
+        'Modules/Content/Filament/Resources/BlogPosts/BlogPostResource.php',
         'Modules/Content/Filament/Resources/StaticPages/StaticPageResource.php',
         'Modules/Customers/Filament/Resources/Clients/ClientResource.php',
         'Modules/Orders/Filament/Resources/OrderStatusLabels/OrderStatusLabelResource.php',

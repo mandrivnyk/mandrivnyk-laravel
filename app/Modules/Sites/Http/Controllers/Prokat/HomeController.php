@@ -10,6 +10,7 @@ use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * `/` and `/ru/` - the home page.
@@ -126,8 +127,9 @@ class HomeController extends StorefrontController
         return $posts->map(fn (BlogPost $post) => [
             'name' => (string) $post->title,
             'url' => StorefrontUrl::blog($locale, (string) $post->slug),
-            // P-313 keeps no picture for a post; the tile shows its own ground until the owner gives one.
-            'image' => null,
+            // P-631: the picture of the post, where the owner has chosen one; the tile shows the kit's own
+            // ground until he does.
+            'image' => $post->featured_image === null ? null : Storage::disk('public')->url($post->featured_image),
         ])->all();
     }
 }

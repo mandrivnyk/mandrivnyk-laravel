@@ -9,6 +9,7 @@ use App\Filament\Pages\NewProjectInstruction;
 use App\Filament\Resources\Roles\RoleResource;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
+use App\Modules\Content\Filament\Resources\BlogPosts\BlogPostResource;
 use App\Modules\Content\Filament\Resources\StaticPages\StaticPageResource;
 use App\Modules\Customers\Policies\ClientPolicy;
 use App\Modules\Delivery\Filament\Pages\NovaPoshtaDirectoryScreen;
@@ -96,6 +97,9 @@ final class PowerLayout
                 // P-550: the texts of the site's pages (Rules, FAQ, Delivery). Setup, as the other things that are not daily
                 // work and change how the SITE reads; not fullAccessOnly - it does not decide who is let into the panel.
                 StaticPageResource::class,
+                // P-631: the picture of a post of the blog, and only that. Setup for the same reason the
+                // line above gives: not daily work, and it changes how the SITE reads.
+                BlogPostResource::class,
             ],
             Power::Development->value => [
                 Development::class,
