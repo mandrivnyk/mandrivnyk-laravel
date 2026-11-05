@@ -31,10 +31,12 @@ class SolarTypeSizesTest extends DuskTestCase
             viewport: window.innerWidth,
             page: document.documentElement.scrollWidth,
             body: px(document.body),
-            utility: px(document.querySelector('.sn-utility span')),
+            // P-630: the chrome of this page is v3's now, with the audited scale of that kit; what the owner
+            // raised on 04.11 was the CONTENT of the category, and that is what is read here. The utility
+            // strip and the footer of the first solar no longer exist to be measured.
             language: px(document.querySelector('[aria-label="language"] a')),
-            footer: px(document.querySelector('.sn-footer p')),
-            search: px(document.querySelector('.sn-search input')),
+            search: px(document.querySelector('.search input')),
+            prose: px(document.querySelector('.ct-editorial p, .ct-intro p, .seo-landing p')),
         }];
     JS;
 
@@ -57,9 +59,9 @@ class SolarTypeSizesTest extends DuskTestCase
                 $this->assertLessThanOrEqual($seen['viewport'], $seen['page'], 'the page slides sideways');
 
                 $this->assertSame(16, $seen['body'], 'the body is the browser\'s own default size, not a point below it');
-                $this->assertGreaterThanOrEqual(12, $seen['utility'], 'the utility strip is under the legible floor');
                 $this->assertGreaterThanOrEqual(12, $seen['language'], 'the language switch is under the legible floor');
-                $this->assertGreaterThanOrEqual(13, $seen['footer'], 'the footer is set smaller than a footer is read at');
+                // The chips need a child category to exist; `SolarCategoryTest` has one and measures them.
+                $this->assertGreaterThanOrEqual(16, $seen['prose'], 'the prose of the page (the owner, 04.11)');
 
                 if ($width === 375) {
                     // The whole of the claim: anything under 16 px here zooms the page on iOS. The two date

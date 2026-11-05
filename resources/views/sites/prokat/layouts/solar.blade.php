@@ -19,6 +19,8 @@
     // still hand them over (the home and the category work them out anyway), and a page that simply extends
     // this layout no longer has to remember - the header and the footer are never left without them.
     $solarLinks = $solarLinks ?? \App\Modules\Sites\Support\SolarLinks::of(app()->getLocale());
+    // P-630: the v3 chrome names them `$v3Links`; the same addresses under the name its partials use.
+    $v3Links = $v3Links ?? $solarLinks;
 @endphp
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">
@@ -48,16 +50,29 @@
          Owner 24.10: the icon is OUR vector (P-349), so it is not blurred on a dense screen; the 16x16 raster stays after it for whoever cannot read an SVG icon. --}}
     <link rel="icon" href="/images/logo.svg?v={{ filemtime(public_path('images/logo.svg')) }}" type="image/svg+xml">
     <link rel="icon" href="/favicon.ico?v={{ filemtime(public_path('favicon.ico')) }}" sizes="16x16">
+    <link rel="preload" href="/fonts/manrope-cyrillic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/manrope-cyrillic-800-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/storefront.css?v={{ filemtime(public_path('css/storefront.css')) }}">
     @stack('head')
 </head>
 {{-- P-620: a page of the theme may add a word of its own to the wrapper (the category is `.sn.ct`) and may
      put a block BESIDE the content - its side catalogue. A page that does neither, like the home, is laid
      out exactly as it was. --}}
+{{-- P-630: the CHROME of this frame is v3's, the same one the home wears (P-629) - the header, the footer,
+     the face, the width and the landscape. The BODY of each page is its own and is not touched: the side
+     catalogue with its short names (P-620), the server's calculator (P-624), the cart with its deposit
+     (P-626..P-628) and the price tables stand as they were, under the classes they were written with.
+
+     `solar` is therefore on a WRAPPER around the header and the footer, and not on the body. That is not
+     tidiness: the kit's stylesheet begins with a reset - `a`, `button`, `:focus-visible`, `img`, and a
+     `.deposit` of its own - and on the body it reached the pages themselves. Measured, in one browser run:
+     the three-line deposit of a row became seven lines, the three chips of a row broke onto two, the focus
+     ring went back to the kit's 3 px where P-473 allows one of 2, a disabled button lost its own dimming
+     and the breadcrumbs lost their colour. Around the chrome alone it reaches the chrome alone. --}}
 <body class="sn @yield('theme')">
     <a class="sn-skip" href="#main">{{ __('sites.solar.skip') }}</a>
     <div class="sn-container">
-        @include('sites.prokat.partials.solar.header')
+        <div class="solar v3-chrome">@include('sites.prokat.partials.v3.header')</div>
         @hasSection('aside')
             <div class="ct-layout">
                 @yield('aside')
@@ -79,12 +94,17 @@
         @hasSection('wide')
             <div class="ct-wide">@yield('wide')</div>
         @endif
-        @include('sites.prokat.partials.solar.footer')
+        <div class="solar v3-chrome">@include('sites.prokat.partials.v3.footer')</div>
     </div>
     {{-- P-589: the sticky bar of the lists and the cart, under everything and over the page, on every
          storefront page - this one included. It is behaviour, and the design of the home page says nothing
          about it; `body { padding-bottom }` above already keeps it off the footer. --}}
     @include('sites.prokat.partials.bottom-bar')
+    {{-- P-630: the script of the CHROME belongs to the chrome, not to a page. The navigation of v3 is served
+         open (ADR 0033) and folded on a phone only when this file puts `solar-js` on - so a page that wore
+         the chrome without it kept the menu open over its own content, which is what the browser run caught
+         on the category and the product. It binds the date finder too, where there is one. --}}
+    <script src="/js/v3-nav.js?v={{ filemtime(public_path('js/v3-nav.js')) }}" defer></script>
     {{-- P-620: the script is the PAGE's, not the frame's. The home's solar-nav.js expects its date form, and
          the category drives its own menu (the kit's README says the same) - loading both would put two
          listeners on one button. Each page names the one it needs. --}}

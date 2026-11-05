@@ -16,14 +16,17 @@
 (function () {
     'use strict';
 
-    var root = document.querySelector('body.solar');
+    // P-630: on the home the whole body wears the theme; on the category, the product and the cart only the
+    // chrome does, in a wrapper of its own. The class that lets the stylesheet fold the menu goes on
+    // whichever of the two is there, and the rest of this file looks inside the document either way.
+    var root = document.querySelector('body.solar') || document.querySelector('.v3-chrome');
     if (!root) {
         return;
     }
-    root.classList.add('solar-js');
+    (document.querySelector('body.solar') || root).classList.add('solar-js');
 
-    var toggle = root.querySelector('[data-menu-toggle]');
-    var menu = root.querySelector('#v3-nav');
+    var toggle = document.querySelector('[data-menu-toggle]');
+    var menu = document.querySelector('#v3-nav');
     if (toggle && menu) {
         var close = function () {
             menu.classList.remove('is-open');
@@ -47,7 +50,7 @@
         });
     }
 
-    var form = root.querySelector('[data-dates]');
+    var form = document.querySelector('[data-dates]');
     if (!form) {
         return;
     }

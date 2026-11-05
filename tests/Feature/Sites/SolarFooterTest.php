@@ -30,7 +30,7 @@ class SolarFooterTest extends TestCase
     private function footer(string $path): string
     {
         $html = $this->get($this->at($path))->assertOk()->getContent();
-        $this->assertSame(1, preg_match('~<footer class="sn-footer">(.*?)</footer>~s', $html, $m), "{$path} has the theme's footer");
+        $this->assertSame(1, preg_match('~<footer class="footer">(.*?)</footer>~s', $html, $m), "{$path} has the theme's footer");
 
         return $m[1];
     }
@@ -50,7 +50,7 @@ class SolarFooterTest extends TestCase
                 $footer = $this->footer($path);
 
                 $this->assertSame(1, preg_match(
-                    '~<a href="'.preg_quote($prefix.'/', '~').'"><img class="brand-mark" src="/images/solar/logo\.svg" width="390" height="80" alt="Mandrivnyk - Мандрівник Київ"></a>~',
+                    '~<a class="brand" href="'.preg_quote($prefix.'/', '~').'"><img class="brand-mark" src="/images/solar/v3/logo\.svg" alt="Mandrivnyk - Мандрівник Київ" width="254" height="54"></a>~',
                     $footer
                 ), "{$locale} {$path}: the theme's own mark, leading home");
 
@@ -69,20 +69,30 @@ class SolarFooterTest extends TestCase
 
         $footer = $this->footer('/category/solar-footer/');
         $this->assertStringNotContainsString('own-mark.png', $footer, 'the theme prints its own mark whatever the setting holds');
-        $this->assertStringContainsString('/images/solar/logo.svg', $footer);
+        $this->assertStringContainsString('/images/solar/v3/logo.svg', $footer);
     }
 
-    public function test_the_footer_of_the_theme_has_no_silhouette_of_its_own(): void
+    /**
+     * P-630: the ground of the theme, after v3 took the chrome of every solar page.
+     *
+     * What P-619 fought here was a SECOND silhouette: the first kit put `mountains.svg` behind the footer
+     * with `cover`, and that turned a drawing of 1600 x 500 into two flat shapes in a strip of 153 px. v3
+     * draws its own landscape, in the margins of the page and before the footer, and it is the ONLY ground
+     * on these pages now - `mountains.svg` is drawn nowhere and the file is gone with it.
+     */
+    public function test_the_theme_has_one_ground_and_it_is_the_landscape_of_v3(): void
     {
-        // The comments of this stylesheet quote the rules they explain - including the one dropped here - so
-        // what is counted is the RULES.
+        // The comments of this stylesheet quote the rules they explain - including the ones dropped - so
+        // what is read is the RULES.
         $css = (string) preg_replace('~/\*.*?\*/~s', '', (string) file_get_contents(public_path('css/storefront.css')));
 
-        $this->assertSame(1, preg_match('~\.sn-footer\{([^}]*)\}~', $css, $m), 'the footer of the theme is styled once');
-        $this->assertStringNotContainsString('background', $m[1], 'the footer paints a second silhouette: cover turns the drawing into flat shapes');
+        $this->assertSame(0, preg_match_all('~url\([\'"]?/images/solar/mountains~', $css), 'the old silhouette is drawn nowhere');
+        $this->assertFileDoesNotExist(public_path('images/solar/mountains.svg'), 'and the file went with the rule');
 
-        // And the page still draws the one the design shows, at the top, once.
-        $this->assertSame(1, preg_match('~\.sn\{[^}]*background:var\(--paper\) url\(\'/images/solar/mountains\.svg\'\) center 120px/1920px auto no-repeat\}~', $css), 'the one silhouette of the theme');
-        $this->assertSame(1, preg_match_all('~url\(\'/images/solar/mountains\.svg\'\)~', $css), 'the drawing is asked for once in the whole stylesheet');
+        // The landscape of v3, and only where it belongs: the margins of the page and the strip before the
+        // footer - never a ground under the content.
+        $this->assertGreaterThan(0, preg_match_all('~url\(\'/images/solar/v3/landscape\.svg\'\)~', $css), 'v3 draws its landscape');
+        $this->assertSame(1, preg_match('~\.solar \.footer:before\{([^}]*)\}~', $css, $m), 'the strip before the footer is written once');
+        $this->assertStringContainsString('landscape.svg', $m[1]);
     }
 }

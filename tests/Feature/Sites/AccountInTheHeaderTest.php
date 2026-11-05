@@ -247,7 +247,9 @@ class AccountInTheHeaderTest extends TestCase
         foreach (['/category/acc/', '/ru/category/acc/', '/no-such-page-anywhere/'] as $path) {
             $response = $this->get($this->at($path));
             $this->assertSame([], $response->headers->getCookies(), "{$path} must not set a cookie");
-            $this->assertStringContainsString('<a href="/'.(str_starts_with($path, '/ru') ? 'ru/' : '').'account/login/">', $this->accountOf($response));
+            // P-630: the catalogue pages wear the v3 chrome, where the way in is `<a class="header-action"
+            // href="…">`; the 404 still wears the storefront's own bare link. What is asked is the ADDRESS.
+            $this->assertStringContainsString('href="/'.(str_starts_with($path, '/ru') ? 'ru/' : '').'account/login/"', $this->accountOf($response));
         }
         $this->assertSame($before, DB::table('sessions')->count(), 'a catalogue page wrote a session');
 

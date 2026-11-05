@@ -47,8 +47,10 @@ class BrandMarkAndIconsTest extends TestCase
         // place of the picture, which is what a reader follows.
         // P-629: the home wears v3 and carries the mark of THAT kit; the category still wears the first
         // solar and carries its 390x80 one. Two kits, two files, each asked for where it stands.
-        $v3 = ['/'];
-        $solar = ['/category/mark/'];
+        // P-630: the category wears the v3 chrome now too, so both pages of the theme carry its mark; the
+        // first solar's 390x80 one is on no page at all any more.
+        $v3 = ['/', '/category/mark/'];
+        $solar = [];
 
         foreach (['uk' => '', 'ru' => '/ru'] as $locale => $prefix) {
             foreach (['/', '/category/mark/', '/favourites/', '/no-such-page-anywhere/'] as $path) {

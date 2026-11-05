@@ -156,6 +156,3 @@
     @endif
 @endsection
 
-@section('scripts')
-    <script src="/js/v3-nav.js?v={{ filemtime(public_path('js/v3-nav.js')) }}" defer></script>
-@endsection
