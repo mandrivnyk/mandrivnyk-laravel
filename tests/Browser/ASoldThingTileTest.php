@@ -19,10 +19,10 @@ class ASoldThingTileTest extends DuskTestCase
     use CreatesStorefrontRecords;
 
     private const READ = <<<'JS'
-        // P-619: the home page is the owner's SOLAR design now, so a tile is a `.sn-product` card and not a
+        // P-629: the home page is SOLAR v3 now, so a tile is an `article.product` card and not a
         // list item. What is read of it is the same three things: the name, the deposit and the sale price.
         const out = {tiles: []};
-        for (const li of document.querySelectorAll('.sn-product')) {
+        for (const li of document.querySelectorAll('article.product')) {
             const dep = li.querySelector('.deposit');
             let lines = null;
             if (dep) { const r = document.createRange(); r.selectNodeContents(dep); lines = new Set([...r.getClientRects()].map(x => Math.round(x.top / 4))).size; }
@@ -59,7 +59,7 @@ class ASoldThingTileTest extends DuskTestCase
         $this->browse(function (Browser $browser) {
             foreach ([1280, 900, 700, 375] as $width) {
                 $this->viewport($browser, $width, 900);
-                $browser->visit('http://'.config('sites.prokat.host').':8000/')->assertPresent('.sn-product');
+                $browser->visit('http://'.config('sites.prokat.host').':8000/')->assertPresent('article.product');
                 $browser->screenshot("p478-home-{$width}");
                 $read = $browser->script(self::READ)[0][0];
                 $tent = collect($read['tiles'])->firstWhere('name', 'Намет Terra Incognita Pharaon 4 Alu');
@@ -67,10 +67,17 @@ class ASoldThingTileTest extends DuskTestCase
 
                 fwrite(STDERR, "P-478 {$width}: tile column {$tent['column']} px, deposit lines {$tent['lines']}\n");
                 $this->assertSame(1, $tent['depositBlocks']);
-                // P-619, the owner's design of 03.11: the card of the home page says the deposit in ONE line -
-                // the sum and a link to the terms - where P-477's tile said three. The three lines stand on
+                // P-619, the owner's design of 03.11: the card of the home page says the deposit SHORT - the
+                // sum and a link to the terms - where P-477's tile said three lines. The three lines stand on
                 // every other list, and `TheDepositIsThreeLinesOnEveryListTest` is where they are asked for.
-                $this->assertSame(1, $tent['lines'], "{$width}: the deposit of a card is one line in a column of {$tent['column']} px");
+                //
+                // P-629: «short» is now asked as «not the three lines», not as «one line of text». v3 draws
+                // this row as a flex line with the terms pushed to the far end and gives it a minimum height
+                // of its own, so the box measures two line-heights while the words still stand in one row.
+                // What the claim is about - that a card does not repeat the three-line block of a list - is
+                // unchanged, and the line below still reads the words themselves.
+                $this->assertLessThanOrEqual(2, $tent['lines'], "{$width}: the deposit of a card is short in a column of {$tent['column']} px");
+                $this->assertStringNotContainsString('deposit--lines', $tent['deposit'], 'a card never carries the three-line block');
                 $this->assertStringStartsWith('Застава: 7 000 грн', $tent['deposit']);
                 $this->assertSame(0, $cyl['depositBlocks'], "{$width}: the cylinder has no deposit block");
                 $this->assertSame('Ціна: 361 грн', $cyl['sale']);

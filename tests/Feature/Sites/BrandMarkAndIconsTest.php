@@ -45,16 +45,25 @@ class BrandMarkAndIconsTest extends TestCase
         // designer drew for it - graphite mountains with a sun - and not the live site's one. Two themes,
         // two marks, and each is asked for where it stands; both lead home and both say the same word in
         // place of the picture, which is what a reader follows.
-        $solar = ['/', '/category/mark/'];
+        // P-629: the home wears v3 and carries the mark of THAT kit; the category still wears the first
+        // solar and carries its 390x80 one. Two kits, two files, each asked for where it stands.
+        $v3 = ['/'];
+        $solar = ['/category/mark/'];
 
         foreach (['uk' => '', 'ru' => '/ru'] as $locale => $prefix) {
             foreach (['/', '/category/mark/', '/favourites/', '/no-such-page-anywhere/'] as $path) {
                 $header = $this->header($this->get($this->at($prefix.$path)));
-                $mark = in_array($path, $solar, true)
-                    ? '<img class="brand-mark" src="/images/solar/logo\.svg" width="390" height="80" alt="Mandrivnyk - Мандрівник Київ">'
-                    : '<img class="brand-mark" src="/images/logo\.svg" width="64" height="64" alt="Mandrivnyk - Мандрівник Київ">';
+                if (in_array($path, $v3, true)) {
+                    $mark = '<img class="brand-mark" src="/images/solar/v3/logo\.svg" alt="Mandrivnyk - Мандрівник Київ" width="254" height="54">';
+                    $link = '<a class="brand" href="'.preg_quote($prefix.'/', '~').'">';
+                } else {
+                    $mark = in_array($path, $solar, true)
+                        ? '<img class="brand-mark" src="/images/solar/logo\.svg" width="390" height="80" alt="Mandrivnyk - Мандрівник Київ">'
+                        : '<img class="brand-mark" src="/images/logo\.svg" width="64" height="64" alt="Mandrivnyk - Мандрівник Київ">';
+                    $link = '<a href="'.preg_quote($prefix.'/', '~').'">';
+                }
 
-                $this->assertMatchesRegularExpression('~<a href="'.preg_quote($prefix.'/', '~').'">'.$mark.'</a>~', $header, "{$locale} {$path}");
+                $this->assertMatchesRegularExpression('~'.$link.$mark.'</a>~', $header, "{$locale} {$path}");
             }
         }
     }

@@ -191,9 +191,9 @@ class UnderlinesTest extends DuskTestCase
                 // The links of the sign-in page are on the sign-in page: this row is about THEM, not about
                 // any storefront page (P-626 moved the others off the cart, not this one).
                 'forgot' => ['/account/login/', ['main a[href*="forgot-password"]', 'main a[href*="register"]']],
-                // P-619: the home page is the owner's SOLAR design now - its tiles are `.sn-category` and the
-                // cards of its products, and the rule of P-557 is asked of them exactly as of the old ones.
-                'home-tiles' => ['/', ['.sn-category', '.sn-product a', '.sn-kit']],
+                // P-629: the home page is SOLAR v3 now - its tiles are `a.category`, `a.kit` and the cards of
+                // its products, and the rule of P-557 is asked of them exactly as of the old ones.
+                'home-tiles' => ['/', ['a.category', '.product a', 'a.kit']],
                 'price-table' => ['/category/p473-leaf/', ['main a[href*="/product/"]', 'main a.btn']],
                 // P-620 (04.11): the section's children are chips now; the grid of photo buttons is gone.
                 'price-sections' => ['/category/p473-top/', ['nav.ct-chips a']],

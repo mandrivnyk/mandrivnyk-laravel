@@ -55,7 +55,7 @@ class HomePageTest extends TestCase
         $other->entries()->create(['catalogue_product_id' => $this->product('hp-other')->id, 'sort' => 0, 'legacy_id' => '123:x']);
     }
 
-    /** P-619: a section of the SOLAR design - its grid of tiles, by the class the kit gives the grid. */
+    /** P-629: a section of SOLAR v3 - its grid of tiles, by the class the kit gives the grid. */
     private function block(string $html, string $class): string
     {
         $this->assertSame(1, preg_match('~<div class="'.preg_quote($class, '~').'">(.*?)</section>~s', $html, $m), "{$class} is on the page");
@@ -81,15 +81,15 @@ class HomePageTest extends TestCase
     {
         $html = $this->get($this->at($path))->assertOk()->getContent();
 
-        $popular = $this->block($html, 'sn-categories');
-        $this->assertSame(1, substr_count($popular, 'sn-category'), 'a popular category counts when it and its parents are published');
-        $this->assertSame(3, substr_count($this->block($html, 'sn-kits'), 'class="sn-kit"'), 'the three landings');
-        $this->assertSame(2, substr_count($this->block($html, 'sn-products'), '<article class="sn-product">'), 'the unpublished product is not listed');
+        $popular = $this->block($html, 'categories');
+        $this->assertSame(1, substr_count($popular, '<a class="category"'), 'a popular category counts when it and its parents are published');
+        $this->assertSame(3, substr_count($this->block($html, 'kits'), '<a class="kit"'), 'the three landings');
+        $this->assertSame(2, substr_count($this->block($html, 'products'), '<article class="product">'), 'the unpublished product is not listed');
         // The hero, the dates, the three steps and the price table are the design's own, and all of them stand.
         // The price table is here when there is a tariff to show; `RentalPriceTableTest` is where that is asked.
         // The price table and the blog stand when there is something in them; this fixture has neither, and
         // `RentalPriceTableTest` and the blog's own tests are where each is asked for.
-        foreach (['sn-hero', 'sn-dates', 'sn-how', 'sn-footer'] as $section) {
+        foreach (['class="hero"', 'class="finder"', 'class="how section"', 'class="footer"', 'class="benefits"', 'class="price-banner"'] as $section) {
             $this->assertStringContainsString($section, $html, "{$section} is missing");
         }
     }
@@ -106,20 +106,21 @@ class HomePageTest extends TestCase
     #[DataProvider('languages')]
     public function test_the_hero_and_the_three_tiles_carry_the_photograph_of_the_design(string $path, string $locale): void
     {
-        $this->assertSame([1536, 1024], array_slice(getimagesize(public_path('images/solar/hero.png')), 0, 2), 'the markup reserves the shape of the file');
+        $this->assertSame([1536, 1024], array_slice(getimagesize(public_path('images/solar/v3/hero.webp')), 0, 2), 'the markup reserves the shape of the file');
 
         $html = $this->get($this->at($path))->assertOk()->getContent();
 
         $alt = $locale === 'uk' ? 'Намет і мандрівник на гірському схилі на світанку' : 'Палатка и путешественник на горном склоне на рассвете';
         $this->assertSame(1, preg_match(
-            '~<section class="sn-hero"[^>]*>\s*(?:<!--.*?-->\s*)?<img src="/images/solar/hero\.png" alt="'.preg_quote($alt, '~').'" width="1536" height="1024" fetchpriority="high">~s',
+            '~<section class="hero"[^>]*>\s*(?:<!--.*?-->\s*)?<img class="hero-photo" src="/images/solar/v3/hero\.webp" alt="'.preg_quote($alt, '~').'" width="1536" height="1024" fetchpriority="high">~s',
             $html
         ), "{$locale}: the hero carries the photograph, said in its own language, before the words");
 
-        // Each tile the same picture, saying nothing - the name beside it is the link's own text - and lazy,
-        // because the tiles are below the first screen.
-        $tiles = $this->block($html, 'sn-kits');
-        $this->assertSame(3, preg_match_all('~<a class="sn-kit" href="[^"]+">\s*<img src="/images/solar/hero\.png" alt="" width="600" height="400" loading="lazy">~', $tiles));
+        // P-629: the three tiles of the sets no longer carry the hero a second time. v3 gives them the kit's
+        // own editorial ground, cropped differently per tile by the stylesheet - a picture of its own for
+        // each set is still the owner's to supply.
+        $tiles = $this->block($html, 'kits');
+        $this->assertSame(3, preg_match_all('~<span class="editorial-photo scene-[0-2]" aria-hidden="true"></span>~', $tiles));
     }
 
     #[DataProvider('languages')]
@@ -127,9 +128,9 @@ class HomePageTest extends TestCase
     {
         $html = $this->get($this->at($path))->assertOk()->getContent();
 
-        $this->assertStringContainsString($locale === 'uk' ? 'Популярна' : 'Популярная', $this->block($html, 'sn-categories'));
+        $this->assertStringContainsString($locale === 'uk' ? 'Популярна' : 'Популярная', $this->block($html, 'categories'));
 
-        $set = $this->block($html, 'sn-products');
+        $set = $this->block($html, 'products');
         $this->assertStringNotContainsString('hp-hidden', $set);
         $this->assertLessThan(strpos($set, 'hp-first'), strpos($set, 'hp-second'), 'the set keeps its own order');
         $this->assertStringContainsString('hp-first', $set);
@@ -140,7 +141,7 @@ class HomePageTest extends TestCase
     {
         foreach ([['/', 'uk'], ['/ru/', 'ru']] as [$path, $locale]) {
             // P-619: the three landings are the «ready-made sets» of the design now; the addresses are the same.
-            $cards = $this->block($this->get($this->at($path))->getContent(), 'sn-kits');
+            $cards = $this->block($this->get($this->at($path))->getContent(), 'kits');
             foreach ((array) config('sites.landings.pages') as $page) {
                 $this->assertStringContainsString('href="'.StorefrontUrl::path($locale, $page['slug'][$locale]).'"', $cards);
             }
@@ -173,7 +174,7 @@ class HomePageTest extends TestCase
         $this->assertCount(1, $faq);
         $this->assertCount(6, $faq[0]['mainEntity']);
         // P-451: the questions are the page's own block (<main>); the menu beside it opens its sections with the same element.
-        preg_match('~<main id="main">.*?</main>~s', $uk, $main);
+        preg_match('~<main id="main"[^>]*>.*?</main>~s', $uk, $main);
         $this->assertSame(6, substr_count($main[0], '<details'));
         foreach ($faq[0]['mainEntity'] as $question) {
             $this->assertStringContainsString($question['name'], $uk, 'the structured question is a visible one');
@@ -182,7 +183,7 @@ class HomePageTest extends TestCase
 
         $ru = $this->get($this->at('/ru/'))->getContent();
         $this->assertSame([], $this->jsonLdObjects($this->jsonLdBlocks($ru), 'FAQPage'));
-        preg_match('~<main id="main">.*?</main>~s', $ru, $ruMain);
+        preg_match('~<main id="main"[^>]*>.*?</main>~s', $ru, $ruMain);
         $this->assertStringNotContainsString('<details', $ruMain[0]);
     }
 

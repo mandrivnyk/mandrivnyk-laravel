@@ -186,6 +186,10 @@ final class HomePage
             'name' => $this->name($category->translations) ?? $category->slug,
             'url' => StorefrontUrl::catalogue($this->locale, 'category', $category->slug),
             'image' => $category->image,
+            // P-629: v3 draws a line under the name. It is the category's OWN summary where the shop has
+            // written one, in this language, and nothing where it has not - a sentence made up here would
+            // be content invented by the template.
+            'detail' => $this->summary($category->translations),
         ])->values()->all();
     }
 
@@ -193,5 +197,16 @@ final class HomePage
     private function name(Collection $translations): ?string
     {
         return ($translations->firstWhere('locale', $this->locale) ?? $translations->first())?->name;
+    }
+
+    /**
+     * P-629: the summary of a category IN THIS LANGUAGE, and no fallback to the other one - a Ukrainian
+     * sentence under a Russian name is worse than no sentence (P-312 keeps the two apart everywhere else).
+     */
+    private function summary(Collection $translations): ?string
+    {
+        $summary = trim((string) $translations->firstWhere('locale', $this->locale)?->summary);
+
+        return $summary === '' ? null : $summary;
     }
 }

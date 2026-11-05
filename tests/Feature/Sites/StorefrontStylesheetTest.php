@@ -28,7 +28,9 @@ class StorefrontStylesheetTest extends TestCase
      * neither needs a rule of its own - they are there to be NAMED, by the tests of the footer and by whoever has to
      * find the column of pages again.
      */
-    private const HOOKS = ['attribute-value', 'value-text', 'home-categories--popular', 'home-categories--roots', 'home-collection', 'seo-kit', 'footer-pages', 'footer-contacts', 'cart__sale-line', 'ct-info'];
+    private const HOOKS = ['attribute-value', 'value-text', 'home-categories--popular', 'home-categories--roots', 'home-collection', 'seo-kit', 'footer-pages', 'cart__sale-line', 'ct-info'];
+
+    // P-629: `footer-contacts` left this list with the v3 kit - its stylesheet gives the column a rule of its own.
 
     public function test_the_frame_links_the_one_stylesheet_exactly_once(): void
     {

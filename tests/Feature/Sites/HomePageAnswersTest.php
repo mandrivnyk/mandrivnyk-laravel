@@ -95,7 +95,7 @@ class HomePageAnswersTest extends TestCase
         // catalogue's own, and `StorefrontMenuTest` asks for the roots where they still stand: the side
         // catalogue and the bar of every other page.
         foreach (['/', '/ru/'] as $path) {
-            preg_match('~<main id="main">.*?</main>~s', $this->get($this->at($path))->getContent(), $main);
+            preg_match('~<main id="main"[^>]*>.*?</main>~s', $this->get($this->at($path))->getContent(), $main);
             preg_match_all('~/category/(p-[a-z]+)/~', $main[0], $found);
             $this->assertSame(['p-a', 'p-b'], $found[1], "{$path}: popular - tree_order wins over sort");
         }
@@ -130,8 +130,11 @@ class HomePageAnswersTest extends TestCase
         $queries = collect(DB::getQueryLog())->pluck('query')->filter(fn ($q) => str_contains($q, 'catalogue_collection_products'));
         $this->assertTrue($queries->contains(fn ($q) => str_contains($q, 'order by `sort` asc, `id` asc')), 'the entries query names both fields');
 
+        // P-629: v3 draws THREE cards of a set, where the first solar drew six. The claim is the ORDER the
+        // entries come back in, and three of the four still say it; the fourth is below what the design
+        // shows, so the page never names it.
         preg_match_all('~/product/(s-[a-z])/~', $html, $found);
-        $this->assertSame(['s-b', 's-c', 's-a', 's-d'], array_values(array_unique($found[1])));
+        $this->assertSame(['s-b', 's-c', 's-a'], array_values(array_unique($found[1])));
         $again = $this->get($this->at('/'))->getContent();
         preg_match_all('~/product/(s-[a-z])/~', $again, $second);
         $this->assertSame($found[1], $second[1], 'two requests, one sequence');

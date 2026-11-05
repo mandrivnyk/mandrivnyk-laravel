@@ -50,6 +50,17 @@ final class SolarLinks
             'delivery' => StorefrontUrl::path($locale, (string) config("sites.landings.links.{$locale}.delivery")),
         ];
 
+        // P-629: v3 names two more of our own pages - the blog in the navigation and the footer, and the
+        // page of questions. Both are addresses we serve; a language whose blog does not exist simply has
+        // no key, and the template leaves the link out.
+        if (config("sites.blogs.{$locale}.path") !== null) {
+            $links['blog'] = StorefrontUrl::blog($locale);
+        }
+        $faq = (string) config("sites.landings.links.{$locale}.faq");
+        if ($faq !== '') {
+            $links['faq'] = StorefrontUrl::path($locale, $faq);
+        }
+
         $repair = (array) config('sites.prokat.menu.apart');
         if ($repair !== []) {
             $links['repair'] = StorefrontUrl::catalogue($locale, 'category', (string) $repair[0]);

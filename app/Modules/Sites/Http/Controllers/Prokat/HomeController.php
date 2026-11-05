@@ -55,8 +55,13 @@ class HomeController extends StorefrontController
             'socialKind' => 'home',
             'jsonLd' => HomeJsonLd::blocks($request->getSchemeAndHttpHost(), $locale, $faq),
             'solarLinks' => SolarLinks::of($locale),
+            // P-629: the v3 frame names them `$v3Links`; the same addresses, under the name the frame that
+            // P-630 will carry to the other pages uses.
+            'v3Links' => SolarLinks::of($locale),
             'categories' => $page->popularCategories(),
-            'kits' => array_map(fn (array $intent) => ['name' => $intent['title'], 'url' => $intent['url']], $page->intents()),
+            // P-629: v3 writes a second line under the name of a set. It is the landing's own text, which
+            // the shop wrote (`home.intents.*`), and the controller stopped dropping it.
+            'kits' => array_map(fn (array $intent) => ['name' => $intent['title'], 'url' => $intent['url'], 'caption' => $intent['text']], $page->intents()),
             'products' => $this->products($collections),
             'articles' => $this->articles($locale),
             'faq' => $faq === [] ? null : ['title' => (string) __('home.faq.title', [], $locale), 'items' => $faq, 'link' => $faqLink],

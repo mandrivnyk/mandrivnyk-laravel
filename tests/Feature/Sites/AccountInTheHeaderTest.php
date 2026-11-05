@@ -37,7 +37,7 @@ class AccountInTheHeaderTest extends TestCase
 
     private function accountOf(TestResponse $response): string
     {
-        preg_match('~<header[^>]*>.*?<nav aria-label="account">(.*?)</nav>.*?</header>~s', $response->getContent(), $m);
+        preg_match('~<header[^>]*>.*?<nav aria-label="account"[^>]*>(.*?)</nav>.*?</header>~s', $response->getContent(), $m);
 
         return $m[1] ?? '';
     }
@@ -71,7 +71,14 @@ class AccountInTheHeaderTest extends TestCase
         foreach ((new Finder)->files()->in(resource_path('views/sites/prokat'))->name('*.blade.php') as $file) {
             // P-619: two layouts now - the storefront's own and the owner's SOLAR theme, which the home page
             // wears. A view that extends either is a page of the storefront, and this guard walks both.
-            if (str_contains($file->getContents(), "@extends('sites.prokat.layouts.app'") || str_contains($file->getContents(), "@extends('sites.prokat.layouts.solar'")) {
+            // P-629: three frames now - the storefront's own, the SOLAR of P-619 and the v3 of P-629, which
+            // the home page wears and which P-630 carries to the rest. A view that extends any of them is a
+            // page of this storefront, and this guard walks all three.
+            $extends = $file->getContents();
+            $wears = str_contains($extends, "@extends('sites.prokat.layouts.app'")
+                || str_contains($extends, "@extends('sites.prokat.layouts.solar'")
+                || str_contains($extends, "@extends('sites.prokat.layouts.v3'");
+            if ($wears) {
                 $names[] = 'sites.prokat.'.str_replace('/', '.', substr($file->getRelativePathname(), 0, -strlen('.blade.php')));
             }
         }

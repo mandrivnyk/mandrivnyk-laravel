@@ -35,7 +35,6 @@ class SolarTypeSizesTest extends DuskTestCase
             language: px(document.querySelector('[aria-label="language"] a')),
             footer: px(document.querySelector('.sn-footer p')),
             search: px(document.querySelector('.sn-search input')),
-            dates: [].map.call(document.querySelectorAll('.sn-dates input[type=date]'), px),
         }];
     JS;
 
@@ -46,7 +45,10 @@ class SolarTypeSizesTest extends DuskTestCase
         $this->browse(function (Browser $browser) {
             foreach ([1440, 375] as $width) {
                 $this->viewport($browser, $width, 900);
-                $browser->visit('http://'.config('sites.prokat.host').':8000/')->assertPresent('.sn-container');
+                // P-629: the home wears v3 now, which has an audited scale of its own. What is measured here
+                // is the scale of the SOLAR theme of P-619 - the one the owner raised on 04.11 - and the
+                // category still wears it. When P-630 carries v3 there too, this moves with it or goes.
+                $browser->visit('http://'.config('sites.prokat.host').':8000/category/solar-type/')->assertPresent('.sn-container');
                 $seen = $browser->script(self::READ)[0][0];
 
                 fwrite(STDERR, "\nP-619 type at {$width} px: ".json_encode($seen)."\n");
@@ -59,13 +61,11 @@ class SolarTypeSizesTest extends DuskTestCase
                 $this->assertGreaterThanOrEqual(12, $seen['language'], 'the language switch is under the legible floor');
                 $this->assertGreaterThanOrEqual(13, $seen['footer'], 'the footer is set smaller than a footer is read at');
 
-                $this->assertCount(2, $seen['dates'], 'the two dates of the form');
                 if ($width === 375) {
-                    // The whole of the claim: anything under 16 px here zooms the page on iOS.
+                    // The whole of the claim: anything under 16 px here zooms the page on iOS. The two date
+                    // fields moved to the v3 home with the redesign (P-629) and `SolarHomeTest` asks them
+                    // there; this page has the search.
                     $this->assertGreaterThanOrEqual(16, $seen['search'], 'the search field zooms an iPhone');
-                    foreach ($seen['dates'] as $i => $size) {
-                        $this->assertGreaterThanOrEqual(16, $size, "date field {$i} zooms an iPhone");
-                    }
                 }
             }
         });

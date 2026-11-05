@@ -43,7 +43,10 @@ class SolarFooterTest extends TestCase
         $this->assertNotNull(BrandMark::current(), 'the setting that used to be printed here is not empty');
 
         foreach (['uk' => '', 'ru' => '/ru'] as $locale => $prefix) {
-            foreach ([$prefix.'/', $prefix.'/category/solar-footer/'] as $path) {
+            // P-629: the home wears v3 now and has the four-column footer of that kit. What is held here is
+            // the footer of the SOLAR theme of P-619, and the category still wears it - until P-630 carries
+            // v3 there too, at which point these claims move with it or go.
+            foreach ([$prefix.'/category/solar-footer/'] as $path) {
                 $footer = $this->footer($path);
 
                 $this->assertSame(1, preg_match(
@@ -59,11 +62,12 @@ class SolarFooterTest extends TestCase
 
     public function test_the_uploaded_mark_of_the_setting_never_reaches_this_footer(): void
     {
+        $this->category('solar-footer', true, 'Намети', 'Палатки');
         $row = RentalShopSetting::fetch();
         $row->brand_mark = 'brand/own-mark.png';
         $row->save();
 
-        $footer = $this->footer('/');
+        $footer = $this->footer('/category/solar-footer/');
         $this->assertStringNotContainsString('own-mark.png', $footer, 'the theme prints its own mark whatever the setting holds');
         $this->assertStringContainsString('/images/solar/logo.svg', $footer);
     }
