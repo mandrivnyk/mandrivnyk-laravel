@@ -1444,6 +1444,20 @@ main button[type="submit"].mc-primary:disabled { background: #cbd5c4; color: #ff
 /* The fields of the two forms, on every screen (iOS zooms anything under 16 when it takes focus). */
 .sn-search input,.sn-dates input{font-size:16px}
 
+/* P-620, the same review, option B (05.11). He looked at what was still small after the pass above and chose:
+   the CARDS of the products stay as dense as they are - the tariff, the deposit, the buttons, the badges and
+   the list toggles are not touched - and two things rise, because they are read as prose and not as a label
+   beside a number: the question and the answer of the FAQ, and the breadcrumbs.
+
+   Scoped to `.sn`, that is to the pages already in this theme (the category, the product, the cart, the home).
+   The storefront's own frame keeps the 14 it was measured at off production (P-465, P-580); its pages change
+   when their own design arrives, not from here. */
+.sn .sn-faq summary,.sn .sn-faq p{font-size:16px}
+.sn .trail{font-size:16px;line-height:22px}
+/* On a phone the row stays as short as it can at this size: the first price of a product must stay on the
+   first 812 px screen (P-450/P-458), and every pixel of the trail is taken from it. */
+@media(max-width:700px){.sn .trail{line-height:18px}}
+
 /* P-623: the PRODUCT page of the owner's design (docs/design/product-kit), over the `ct` frame of the
    category. What is here is the FRAME only: the two columns, the cards, the words under them, the guide
    and the button a phone keeps in sight. The kit's calculator and purchase rules are deliberately NOT

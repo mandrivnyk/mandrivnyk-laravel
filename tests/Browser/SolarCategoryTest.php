@@ -106,6 +106,12 @@ class SolarCategoryTest extends DuskTestCase
                         gaps,
                         chip: px(document.querySelector('.ct-chips a')),
                         side: px(document.querySelector('.ct-catalog a')),
+                        // P-620, option B of the same review: these two are prose and rise to 16; the cards
+                        // of the products stay dense, and the unit label of a tariff is what says so.
+                        faqSummary: document.querySelector('.sn-faq summary') ? px(document.querySelector('.sn-faq summary')) : null,
+                        faqText: document.querySelector('.sn-faq p') ? px(document.querySelector('.sn-faq p')) : null,
+                        trail: document.querySelector('.trail') ? px(document.querySelector('.trail')) : null,
+                        unit: document.querySelector('.tariff th[scope="row"]') ? px(document.querySelector('.tariff th[scope="row"]')) : null,
                     }];
                 JS)[0];
 
@@ -124,6 +130,18 @@ class SolarCategoryTest extends DuskTestCase
                 $this->assertGreaterThan(0, $seen['signWidth'], 'the sign is drawn');
                 $this->assertGreaterThanOrEqual(40, $seen['signHeight'], 'the sign is a 44 px target');
                 $this->assertGreaterThan($seen['nameRight'] - 60, $seen['signRight'], 'the sign stands at the right end of the row');
+
+                // P-620, option B (05.11): the FAQ and the breadcrumbs are read as prose - 16 - while the
+                // cards stay as dense as he wants them, which is what the tariff's unit label still says.
+                $this->assertSame(16, $seen['trail'], 'the breadcrumbs');
+                foreach (['faqSummary', 'faqText'] as $key) {
+                    if ($seen[$key] !== null) {
+                        $this->assertSame(16, $seen[$key], "the FAQ ({$key})");
+                    }
+                }
+                if ($seen['unit'] !== null) {
+                    $this->assertSame(12, $seen['unit'], 'the cards stay compact: the unit of a tariff is not touched');
+                }
 
                 // And the blocks of the page stand apart.
                 foreach ($seen['gaps'] as $i => $gap) {
