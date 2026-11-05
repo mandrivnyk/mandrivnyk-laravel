@@ -41,6 +41,98 @@ class SolarCategoryTest extends DuskTestCase
         return $category;
     }
 
+    /**
+     * P-620, the owner's review of 05.11, read the way he read it: he walked the live category at 1440 px and
+     * counted 440 of 509 text nodes under 16 px. So the measurement here is a WALK over every element that
+     * carries text of its own, not a list of selectors somebody remembered to name - a rule added tomorrow in
+     * 12 px is caught by this and by nothing else.
+     *
+     * Three claims, all of them pixels and all of them his:
+     *   - nothing on the page is drawn under 14 px, and the running text is 16;
+     *   - the sign that opens a branch of the catalogue is ON the row of its name, at its right end - it used
+     *     to be the browser's own marker on a line of its own above the name;
+     *   - the big blocks of the page do not touch.
+     */
+    public function test_the_content_is_read_at_sixteen_the_branch_sign_sits_on_its_row_and_the_blocks_do_not_touch(): void
+    {
+        $parent = $this->categoryWithProducts('solar-type', 3);
+        // A branch to open and a chip to measure: both of them are a CHILD of the section, and without one
+        // the page has neither.
+        $this->category('solar-type-two', uk: 'Двомісні', ru: 'Двухместные')->update(['parent_id' => $parent->id]);
+
+        $this->browse(function (Browser $browser) {
+            foreach ([1440, 375] as $width) {
+                $this->viewport($browser, $width, 900);
+                $browser->visit('http://'.config('sites.prokat.host').':8000/category/solar-type/');
+
+                [$seen] = $browser->script(<<<'JS'
+                    const px = el => Math.round(parseFloat(getComputedStyle(el).fontSize));
+                    const small = [];
+                    let counted = 0;
+                    for (const el of document.querySelectorAll('main *, .ct-sidebar *')) {
+                        const own = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim() !== '');
+                        if (! own) continue;
+                        const s = getComputedStyle(el);
+                        if (s.display === 'none' || s.visibility === 'hidden') continue;
+                        counted++;
+                        const size = px(el);
+                        // The unit label inside a tariff chip («за добу») is 12 and stays 12: see the
+                        // stylesheet - raising it broke two guards the owner's earlier reviews put there.
+                        const unit = el.matches('.tariff th[scope="row"]');
+                        if (size < 14 && ! unit) {
+                            small.push([el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).join('.') : ''), size]);
+                        }
+                    }
+
+                    // The sign of a branch, against the row of its own name.
+                    const branch = document.querySelector('.ct-branch');
+                    const name = branch.querySelector(':scope > a').getBoundingClientRect();
+                    const sign = branch.querySelector(':scope > details > summary').getBoundingClientRect();
+
+                    // The blocks of the page, in the order they stand, and the gap between each pair.
+                    const blocks = [...document.querySelectorAll('main > section, main > div.ct-wide > section, main > details')]
+                        .map(e => e.getBoundingClientRect()).filter(r => r.height > 0);
+                    const gaps = [];
+                    for (let i = 1; i < blocks.length; i++) {
+                        gaps.push(Math.round(blocks[i].top - blocks[i - 1].bottom));
+                    }
+
+                    return [{
+                        counted, small: small.slice(0, 10), smallCount: small.length,
+                        nameTop: Math.round(name.top), nameBottom: Math.round(name.bottom),
+                        signTop: Math.round(sign.top), signBottom: Math.round(sign.bottom),
+                        signRight: Math.round(sign.right), nameRight: Math.round(name.right),
+                        signWidth: Math.round(sign.width), signHeight: Math.round(sign.height),
+                        gaps,
+                        chip: px(document.querySelector('.ct-chips a')),
+                        side: px(document.querySelector('.ct-catalog a')),
+                    }];
+                JS)[0];
+
+                fwrite(STDERR, "\nP-620 type at {$width} px: ".json_encode($seen, JSON_UNESCAPED_UNICODE)."\n");
+                $browser->screenshot("p620-type-{$width}");
+
+                $this->assertGreaterThan(20, $seen['counted'], 'the walk found the text of the page');
+                $this->assertSame([], $seen['small'], "text under 14 px at {$width} px");
+                $this->assertGreaterThanOrEqual(15, $seen['chip'], 'the chips of the design');
+                $this->assertGreaterThanOrEqual(16, $seen['side'], 'the side catalogue');
+
+                // The sign is beside the name, not above it: its band is inside the name's row, and it ends
+                // at the right of the row rather than before the name begins.
+                $this->assertGreaterThanOrEqual($seen['nameTop'] - 1, $seen['signTop'], "the sign is above the row at {$width} px");
+                $this->assertLessThanOrEqual($seen['nameBottom'] + 1, $seen['signBottom'], 'the sign hangs below the row');
+                $this->assertGreaterThan(0, $seen['signWidth'], 'the sign is drawn');
+                $this->assertGreaterThanOrEqual(40, $seen['signHeight'], 'the sign is a 44 px target');
+                $this->assertGreaterThan($seen['nameRight'] - 60, $seen['signRight'], 'the sign stands at the right end of the row');
+
+                // And the blocks of the page stand apart.
+                foreach ($seen['gaps'] as $i => $gap) {
+                    $this->assertGreaterThanOrEqual(12, $gap, "blocks {$i} and ".($i + 1)." touch at {$width} px");
+                }
+            }
+        });
+    }
+
     public function test_the_category_page_does_not_slide_sideways_at_any_of_the_cards_widths(): void
     {
         $this->categoryWithProducts('solar-cat', 6);

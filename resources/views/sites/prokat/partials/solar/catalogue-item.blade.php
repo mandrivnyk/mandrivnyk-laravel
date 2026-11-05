@@ -15,10 +15,17 @@
 @if ($item['children'] === [])
     <li><a href="{{ $item['url'] }}"{!! $item['current'] ? ' aria-current="page" class="ct-active"' : '' !!}>{{ $label }}</a></li>
 @else
-    <li>
+    {{-- P-620 (the owner's review of 05.11): the sign that opens a branch stands ON the row of its name, at
+         the right end of it. It used to be an EMPTY `<summary>`, which the browser draws as its own default
+         marker - a bare disclosure triangle on a line of its own, above the name. The name is still not
+         inside the summary (P-600: a link within a summary gives the row two meanings and Chrome's Issues
+         panel says so), so the two are laid side by side by the stylesheet instead: `.ct-branch` is the row,
+         the summary is pulled onto its right end, and the sign is this span - a `+` that turns into a cross
+         when the branch is open, the same sign the FAQ of this theme uses. --}}
+    <li class="ct-branch">
         <a href="{{ $item['url'] }}"{!! $item['current'] ? ' aria-current="page" class="ct-active"' : '' !!}>{{ $label }}</a>
         <details{!! $item['open'] ? ' open' : '' !!}>
-            <summary aria-label="{{ __('sites.nav.unfold', ['name' => $label]) }}"></summary>
+            <summary aria-label="{{ __('sites.nav.unfold', ['name' => $label]) }}"><span class="ct-sign" aria-hidden="true">+</span></summary>
             <ul class="ct-subnav">
                 @foreach ($item['children'] as $child)
                     @include('sites.prokat.partials.solar.catalogue-item', ['item' => $child])

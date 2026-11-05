@@ -1390,6 +1390,60 @@ main button[type="submit"].mc-primary:disabled { background: #cbd5c4; color: #ff
 .ct .ct-intro .seo-landing{margin:0}
 .ct-wide{margin-top:28px}
 
+/* ---- P-620, the owner's review of 05.11: the content of this theme is read at 16 px ----
+
+   He measured the live category at 1440 px: 440 of its 509 text nodes were under 16 px, most of them 12-13.
+   The port is faithful - the kit itself is drawn small - so this is a DECIDED departure from it, his, and it
+   is written in one place instead of being edited into every rule the kit shipped.
+
+   The scale: running text 16, chips 15, captions and micro-labels never under 14. The header and the footer
+   are already 16 (P-619); this is the middle of the page catching up. Three more things come with it, all
+   from the same review: the sign that opens a branch of the catalogue stands on the row of its name, the
+   sections no longer abut, and the form fields are 16 on EVERY screen - his earlier «at least on a phone»
+   (P-619) was about iOS zoom, and he has now asked for the size itself. */
+
+/* The row of a branch: the name, and the sign at the right end of the same row. The summary is taken out of
+   the flow - that is what kept the default marker on a line of its own - and the sub-list below it is not
+   touched, so it still opens and closes by markup alone. */
+.ct-catalog .ct-branch{position:relative}
+.ct-catalog .ct-branch>a{display:flex;align-items:center;min-height:44px;padding-right:46px}
+.ct-catalog .ct-branch>details>summary{position:absolute;top:0;right:0;display:grid;place-items:center;width:44px;height:44px;list-style:none;cursor:pointer;color:var(--muted)}
+.ct-catalog .ct-branch>details>summary::-webkit-details-marker{display:none}
+.ct-catalog .ct-branch>details>summary:hover{color:var(--coral-hover)}
+/* On the row the visitor stands on - coral, white text - the sign is read with it, not against it. */
+.ct-catalog .ct-branch>.ct-active~details>summary{color:#fff}
+.ct-sign{font-size:21px;font-weight:400;line-height:1}
+.ct-catalog .ct-branch>details[open]>summary .ct-sign{transform:rotate(45deg)}
+
+/* 16 px for everything that is read as text. */
+.ct .ct-sidebar{font-size:16px}
+.ct .ct-intro>p,.ct .ct-info-grid p,.ct .ct-section>p,.ct .ct-editorial p,.ct .ct-editorial li,
+.ct .ct-advice-grid p,.ct .ct-team-advice p,.ct .ct-team-advice>div:last-child,.ct .ct-related,
+.ct .ct-choice,.ct .ct-filter legend,.ct .seo-landing__facts span,.ct .seo-landing p,.ct .seo-landing li{font-size:16px}
+.ct .ct-chips a{font-size:15px}
+/* Captions, signs and the small print of a card: smaller than the text, never smaller than 14. */
+.ct .ct-breadcrumbs,.ct .ct-deposit,.ct .ct-note,.ct .ct-muted,.ct .ct-sale,.ct .ct-weight label,
+.ct .ct-weight-label,.ct .ct-filter-error,.ct .ct-tariffs small,.ct .ct-personal-actions button{font-size:14px}
+/* The table of tariffs (P-307) is read at 16 on a computer. On a PHONE it stays as it was, and that is a
+   named exception rather than an oversight: at 16 px the four columns no longer fit 375 px and the box
+   starts to scroll - which is exactly what the owner forbade in P-562/P-577, and what
+   `NarrowStorefrontTest` measures. Two of his decisions meet here, and the older one is the narrower. */
+@media(min-width:768px){.rental-price-table__table th,.rental-price-table__table td{font-size:16px}}
+/* And the unit labels inside a tariff CHIP («за добу», «за 5 днів») stay at their 12: raising them to 14
+   pushed the fourteen-tier block of the product card past half the screen and broke the three chips of a
+   product row onto two lines - both measured the same evening, both the owner's earlier decisions with
+   guards of their own (ProductCardTest, ProductRowsTest). They are a unit beside a number, not prose. */
+
+/* The rhythm he asked for: sections stand 28 px apart instead of touching, and running text breathes - the
+   theme sets `p{margin:0}` on everything, which is right inside a card and wrong in an article. */
+.ct .ct-intro{margin-bottom:28px}
+.ct main>section+section,.ct .ct-wide>section+section{margin-top:28px}
+.ct .seo-landing p,.ct .ct-editorial p,.ct .ct-section>p{margin:0 0 12px}
+.ct .ct-chips{gap:12px}
+
+/* The fields of the two forms, on every screen (iOS zooms anything under 16 when it takes focus). */
+.sn-search input,.sn-dates input{font-size:16px}
+
 /* P-623: the PRODUCT page of the owner's design (docs/design/product-kit), over the `ct` frame of the
    category. What is here is the FRAME only: the two columns, the cards, the words under them, the guide
    and the button a phone keeps in sight. The kit's calculator and purchase rules are deliberately NOT
