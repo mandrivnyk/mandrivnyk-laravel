@@ -86,7 +86,8 @@ class HomeCardsReadAsARowTest extends DuskTestCase
             price: box(card.querySelector('.rental-price')),
             deposit: box(card.querySelector('.deposit')),
             button: box(card.querySelector('.product-body > .button')),
-            buy: box(card.querySelector('.buy-row')),
+            buy: box(card.querySelector('.buy-rows')),
+            buyButtons: card.querySelectorAll('.buy-rows > a').length,
             // P-629 (12): the link to the terms belongs to the deposit's own line, not to a line of its own.
             termsInsideDeposit: !!card.querySelector('.deposit .deposit-terms'),
             termsOutside: !!card.querySelector('.product-body > .deposit-terms'),
@@ -120,6 +121,9 @@ class HomeCardsReadAsARowTest extends DuskTestCase
                     $fillsHeight = $card['photo']['height'] >= $card['photoBox']['height'] - 40;
                     $this->assertTrue($fillsWidth || $fillsHeight, "{$width} {$card['name']}: the photograph fills the box it is in (".json_encode($card['photo']).' in '.json_encode($card['photoBox']).')');
                     $this->assertLessThanOrEqual($card['photoBox']['height'] + 1, $card['photo']['height'], "{$width} {$card['name']}: and is not cut by it");
+
+                    // 13: one button for both lines of buying, whatever they say.
+                    $this->assertSame(1, $card['buyButtons'], "{$width} {$card['name']}: one «Купити» for the block, not one per line");
 
                     // 12: «Умови» at the end of the deposit's line, and on every card.
                     $this->assertTrue($card['termsInsideDeposit'], "{$width} {$card['name']}: the terms stand in the deposit's own line");

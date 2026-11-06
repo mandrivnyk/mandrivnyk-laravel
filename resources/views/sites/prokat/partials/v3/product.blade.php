@@ -55,23 +55,22 @@
                  `NewForSale`, i.e. the very row «Що купити» would print on the product page; where there is
                  no such offer the line is not written at all.
 
-                 They share a block of their own because a ROW of cards must line up (his tenth note): the
-                 block keeps the height of two rows whether it holds one or two, so the «Купити» of one card
-                 stands level with the next card's. --}}
-            <div class="buy-rows">
-                @if ($product['buy'] !== null)
-                    <div class="buy-row">
-                        <span>{{ __('sites.solar.buy_used', ['price' => $money($product['buy'])]) }}</span>
-                        <a href="{{ $product['url'] }}">{{ __('sites.solar.buy') }}</a>
-                    </div>
-                @endif
-                @if (($product['new_from'] ?? null) !== null)
-                    <div class="buy-row buy-row--new">
-                        <span>{{ __('sites.solar.buy_new', ['price' => $money($product['new_from'])]) }}</span>
-                        <a href="{{ $product['url'] }}">{{ __('sites.solar.buy') }}</a>
-                    </div>
-                @endif
-            </div>
+                 They share ONE block and ONE button (his thirteenth note): two lines of words on the left,
+                 a single «Купити» on the right, the whole no taller than that button. The block keeps the
+                 height of two lines whether it holds one or two, because a ROW of cards must line up (his
+                 tenth note) - otherwise the «Купити» of one card stands below the next card's. --}}
+            @if ($product['buy'] !== null || ($product['new_from'] ?? null) !== null)
+                <div class="buy-rows">
+                    <span class="buy-lines">
+                        @if ($product['buy'] !== null)<span>{{ __('sites.solar.buy_used', ['price' => $money($product['buy'])]) }}</span>@endif
+                        @if (($product['new_from'] ?? null) !== null)<span>{{ __('sites.solar.buy_new', ['price' => $money($product['new_from'])]) }}</span>@endif
+                    </span>
+                    {{-- P-629 (the owner, 06.11, his thirteenth note): ONE button for both lines. They lead to
+                         the same page - the product's - so a second one said nothing and made the block two
+                         strips tall. --}}
+                    <a href="{{ $product['url'] }}">{{ __('sites.solar.buy') }}</a>
+                </div>
+            @endif
         @endif
     </div>
 </article>
