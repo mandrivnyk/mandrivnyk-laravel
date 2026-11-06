@@ -36,13 +36,16 @@
          fields are the storefront's ONE date component (P-340/P-348) and not the kit's hand-written inputs. --}}
     <form class="finder" action="{{ $v3Links['catalog'] }}" method="GET" data-dates
           data-word-past="{{ __('sites.solar.date_past') }}" data-word-backwards="{{ __('sites.solar.date_backwards') }}">
+        {{-- P-629 (the owner, 06.11): the name of the field is IN the field while it is empty, where the
+             browser would otherwise draw «дд.мм.рррр». The label above it is kept for the screen reader
+             and the `for` it carries - it is the only thing that names the input to anything but an eye. --}}
         <div class="field">
-            <label for="v3-start">{{ __('sites.solar.date_from') }}</label>
-            <x-storefront.date-input id="v3-start" name="start_date" required />
+            <label class="sr-only" for="v3-start">{{ __('sites.solar.date_from') }}</label>
+            <x-storefront.date-input id="v3-start" name="start_date" required :placeholder="__('sites.solar.date_from')" />
         </div>
         <div class="field">
-            <label for="v3-end">{{ __('sites.solar.date_to') }}</label>
-            <x-storefront.date-input id="v3-end" name="end_date" required />
+            <label class="sr-only" for="v3-end">{{ __('sites.solar.date_to') }}</label>
+            <x-storefront.date-input id="v3-end" name="end_date" required :placeholder="__('sites.solar.date_to')" />
         </div>
         <button class="button" type="submit">{{ __('sites.solar.show') }} <svg class="icon" aria-hidden="true"><use href="{{ $icons }}#mn-search"></use></svg></button>
         <p class="form-error" role="status" data-date-error></p>

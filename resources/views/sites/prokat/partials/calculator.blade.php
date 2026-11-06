@@ -43,11 +43,13 @@
     <form class="calculator__form" method="get" action="{{ $productUrl }}" onsubmit="return false">
         {{-- Two dates side by side on a wide screen, a column on a narrow one (both of the owner's mock-ups). --}}
         <div class="calculator__dates">
-            <label>{{ __('sites.calculator.from') }}
-                <x-storefront.date-input name="from" :min="\App\Modules\Sites\Support\RentalDates::earliest()" :value="request()->query('from')" required />
+            {{-- P-629 (the owner, 06.11): the name stands IN the field while it is empty. The word is still
+                 in the label, which is what names the input to a screen reader; only its picture moves. --}}
+            <label><span class="sr-only">{{ __('sites.calculator.from') }}</span>
+                <x-storefront.date-input name="from" :min="\App\Modules\Sites\Support\RentalDates::earliest()" :value="request()->query('from')" required :placeholder="__('sites.calculator.from')" />
             </label>
-            <label>{{ __('sites.calculator.to') }}
-                <x-storefront.date-input name="to" :min="\App\Modules\Sites\Support\RentalDates::earliest()" :value="request()->query('to')" required />
+            <label><span class="sr-only">{{ __('sites.calculator.to') }}</span>
+                <x-storefront.date-input name="to" :min="\App\Modules\Sites\Support\RentalDates::earliest()" :value="request()->query('to')" required :placeholder="__('sites.calculator.to')" />
             </label>
         </div>
         {{-- P-508: a stepper, and the field STAYS a number field - the buttons are an addition, never the only way in. --}}

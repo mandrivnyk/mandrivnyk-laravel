@@ -249,4 +249,73 @@ class SolarHomeTest extends DuskTestCase
             }
         });
     }
+
+    /**
+     * P-629, the owner's review of 06.11 (his eighth note, which refines the fourth): an empty date field
+     * drew «дд.мм.рррр» - the browser's format mask - where the shop's own words belong, and the ring the
+     * kit puts round a focused field was 3 px with 5 px of air, which on a small box reads as an error.
+     *
+     * A native `<input type="date">` has no placeholder, so the name is a span over the field and the
+     * field's own text is transparent while it is empty; `date-input.js` marks the state because only the
+     * browser knows whether a value is there. That is three moving parts, and only a browser can say they
+     * meet: the attribute, the computed colour of the field, and what is actually drawn over it.
+     */
+    public function test_an_empty_date_field_says_its_name_and_a_focused_one_is_barely_ringed(): void
+    {
+        $this->category('v3-dates', uk: 'Намети');
+
+        $this->browse(function (Browser $browser) {
+            $this->viewport($browser, 1600, 950);
+            $browser->visit('http://'.config('sites.prokat.host').':8000/')->assertPresent('.finder .date-field');
+
+            [$empty] = $browser->script(<<<'JS'
+                const box = document.querySelector('.finder .date-field');
+                const input = box.querySelector('input[type=date]');
+                const label = box.querySelector('.date-field__label');
+                return [{
+                    marked: box.hasAttribute('data-empty'),
+                    value: input.value,
+                    // Transparent means the mask is not drawn: the colour is the only thing that paints it.
+                    fieldColour: getComputedStyle(input).color,
+                    labelShown: getComputedStyle(label).display !== 'none',
+                    labelText: label.textContent.trim(),
+                }];
+            JS)[0];
+            fwrite(STDERR, "\nP-629 date field, empty: ".json_encode($empty, JSON_UNESCAPED_UNICODE)."\n");
+
+            $this->assertTrue($empty['marked'], 'the empty field is marked as empty');
+            $this->assertSame('', $empty['value']);
+            $this->assertSame('rgba(0, 0, 0, 0)', $empty['fieldColour'], 'the browser\'s format mask is not painted');
+            $this->assertTrue($empty['labelShown'], 'the name of the field is drawn in its place');
+            $this->assertSame('Дата отримання', $empty['labelText']);
+
+            // A value, and the field goes back to being a field.
+            [$filled] = $browser->script(<<<'JS'
+                const box = document.querySelector('.finder .date-field');
+                const input = box.querySelector('input[type=date]');
+                input.value = '2031-03-04';
+                input.dispatchEvent(new Event('input', {bubbles: true}));
+                const label = box.querySelector('.date-field__label');
+                return [{marked: box.hasAttribute('data-empty'), fieldColour: getComputedStyle(input).color, labelShown: getComputedStyle(label).display !== 'none'}];
+            JS)[0];
+            fwrite(STDERR, 'P-629 date field, filled: '.json_encode($filled).PHP_EOL);
+
+            $this->assertFalse($filled['marked'], 'a field with a date in it is not empty');
+            $this->assertNotSame('rgba(0, 0, 0, 0)', $filled['fieldColour'], 'the date is painted');
+            $this->assertFalse($filled['labelShown'], 'and the name steps aside');
+
+            // The ring: the owner asked for it to be all but gone, and never for nothing at all.
+            [$ring] = $browser->script(<<<'JS'
+                const input = document.querySelectorAll('.finder .date-field input')[1];
+                input.focus();
+                const s = getComputedStyle(input);
+                return [{width: s.outlineWidth, offset: s.outlineOffset, border: s.borderColor}];
+            JS)[0];
+            fwrite(STDERR, 'P-629 date field, focused: '.json_encode($ring).PHP_EOL);
+            $browser->screenshot('p629-dates-1600');
+
+            $this->assertLessThanOrEqual(1, (int) $ring['width'], 'the ring round a focused date field is a line, not a band');
+            $this->assertSame('0px', $ring['offset'], 'and it sits on the field, not around it');
+        });
+    }
 }

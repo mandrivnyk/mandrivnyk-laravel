@@ -37,4 +37,41 @@
     }
 
     document.addEventListener('click', open);
+
+    /**
+     * P-629 (the owner, 06.11): an empty field says its own name instead of the browser's format mask. Only
+     * the browser knows whether a value is in there, so the state is marked here and drawn by the
+     * stylesheet - `data-empty` on the wrapper. A page served without this script keeps the plain field it
+     * had before, mask and all.
+     */
+    function mark(field) {
+        var box = field.closest ? field.closest('[data-date-field]') : null;
+        if (box) {
+            box.toggleAttribute('data-empty', field.value === '');
+        }
+    }
+
+    function markAll() {
+        var fields = document.querySelectorAll('[data-date-field] input[data-date-input]');
+        for (var i = 0; i < fields.length; i++) {
+            mark(fields[i]);
+        }
+    }
+
+    document.addEventListener('input', function (event) {
+        if (event.target && event.target.hasAttribute && event.target.hasAttribute('data-date-input')) {
+            mark(event.target);
+        }
+    });
+    document.addEventListener('change', function (event) {
+        if (event.target && event.target.hasAttribute && event.target.hasAttribute('data-date-input')) {
+            mark(event.target);
+        }
+    });
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', markAll);
+    } else {
+        markAll();
+    }
 })();

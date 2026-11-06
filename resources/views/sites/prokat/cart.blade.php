@@ -192,11 +192,12 @@
                                     <form method="post" action="{{ $cartUrl }}dates/" data-cart-dates>
                                         @csrf
                                         <input type="hidden" name="line" value="{{ $line['id'] }}">
+                                        {{-- P-629: the name of the field stands in the field while it is empty (here it rarely is - a line of the cart already has its dates). --}}
                                         <label>{{ __('sites.cart.pickup') }}
-                                            <x-storefront.date-input name="from" :value="$line['fromDate']" :min="\App\Modules\Sites\Support\RentalDates::earliest()" required />
+                                            <x-storefront.date-input name="from" :value="$line['fromDate']" :min="\App\Modules\Sites\Support\RentalDates::earliest()" required :placeholder="__('sites.cart.pickup')" />
                                         </label>
                                         <label>{{ __('sites.cart.hand_back') }}
-                                            <x-storefront.date-input name="to" :value="$line['toDate']" :min="\App\Modules\Sites\Support\RentalDates::earliest()" required />
+                                            <x-storefront.date-input name="to" :value="$line['toDate']" :min="\App\Modules\Sites\Support\RentalDates::earliest()" required :placeholder="__('sites.cart.hand_back')" />
                                         </label>
                                         <button type="submit" class="btn">{{ __('sites.cart.apply_dates') }}</button>
                                     </form>
