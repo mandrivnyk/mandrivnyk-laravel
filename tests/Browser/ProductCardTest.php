@@ -508,8 +508,12 @@ class ProductCardTest extends DuskTestCase
         $this->realProduct('p623-restack', 3);
 
         $read = <<<'JS'
-            const box = sel => { const el = document.querySelector(sel); if (!el) { return null; } const r = el.getBoundingClientRect(); return {top: Math.round(r.top + window.scrollY), bottom: Math.round(r.bottom + window.scrollY), left: Math.round(r.left), width: Math.round(r.width)}; };
-            return [{media: box('.pd-media'), offer: box('.pd-offer'), rates: box('.pd-top > .pd-rates'), buy: box('.pd-buy'), scroll: document.documentElement.scrollWidth}];
+            // P-623 (the owner, round two): the CELLS were level and the blocks inside them were not - the
+            // calculator carried 24 px of its own margin and began below the photographs beside it. So what
+            // is read is the first block each cell actually draws, which is what a reader sees.
+            const box = el => { if (!el) { return null; } const r = el.getBoundingClientRect(); return {top: Math.round(r.top + window.scrollY), bottom: Math.round(r.bottom + window.scrollY), left: Math.round(r.left), width: Math.round(r.width)}; };
+            const first = sel => { const el = document.querySelector(sel); return box(el ? el.firstElementChild : null); };
+            return [{media: first('.pd-media'), offer: first('.pd-offer'), rates: box(document.querySelector('.pd-top > .pd-rates')), buy: first('.pd-buy'), scroll: document.documentElement.scrollWidth}];
         JS;
 
         $this->browse(function (Browser $browser) use ($read) {

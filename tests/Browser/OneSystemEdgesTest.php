@@ -93,4 +93,48 @@ class OneSystemEdgesTest extends DuskTestCase
             }
         });
     }
+
+    /**
+     * P-630, the owner's review of 06.11 (round four): the first row of an inner page reads as two blocks
+     * that start at different heights - the cream box of «Каталог» on the left and the breadcrumbs on the
+     * right. He measured 196 against 204 at 1600 px, and the label inside the box sits lower still,
+     * because the box is taller than one line and centres its text in it.
+     *
+     * So the claim is about the LINES, not the boxes: the first line of the breadcrumbs and the label of
+     * the catalogue are read as one row, and that is what is measured here - the rect of the text itself,
+     * through a Range, on the category and on the product.
+     */
+    public function test_the_breadcrumbs_and_the_catalogue_label_read_as_one_row(): void
+    {
+        $category = $this->category('row-cat', uk: 'Намети', ru: 'Палатки');
+        $product = $this->product('row-prod', uk: 'Намет туристичний', ru: 'Палатка туристическая');
+        $category->products()->attach($product->id, ['sort' => 1]);
+        $product->update(['catalogue_category_id' => $category->id]);
+
+        $read = <<<'JS'
+            const line = el => { if (!el) { return null; } const r = document.createRange(); r.selectNodeContents(el); const b = r.getClientRects()[0]; return b ? {top: Math.round(b.top), bottom: Math.round(b.bottom), middle: Math.round((b.top + b.bottom) / 2)} : null; };
+            const box = sel => { const el = document.querySelector(sel); if (!el) { return null; } const r = el.getBoundingClientRect(); return {top: Math.round(r.top), bottom: Math.round(r.bottom)}; };
+            return [{
+                catalogueBox: box('.ct-catalog > summary'),
+                catalogueLine: line(document.querySelector('.ct-catalog > summary')),
+                trailBox: box('.trail'),
+                trailLine: line(document.querySelector('.trail li')),
+            }];
+        JS;
+
+        $this->browse(function (Browser $browser) use ($read) {
+            foreach ([1920, 1600] as $width) {
+                $this->viewport($browser, $width, 950);
+
+                foreach (['category' => '/category/row-cat/', 'product' => '/product/row-prod/'] as $name => $path) {
+                    $browser->visit('http://'.config('sites.prokat.host').':8000'.$path)->assertPresent('.ct-catalog > summary');
+                    $seen = $browser->script($read)[0][0];
+                    fwrite(STDERR, "\nP-630 row {$width} {$name}: ".json_encode($seen)."\n");
+
+                    $this->assertNotNull($seen['trailLine'], "{$width} {$name}: the breadcrumbs are on the page");
+                    $this->assertLessThanOrEqual(3, abs($seen['catalogueLine']['middle'] - $seen['trailLine']['middle']), "{$width} {$name}: the label of the catalogue and the first line of the breadcrumbs are read as one row");
+                }
+            }
+        });
+    }
 }
