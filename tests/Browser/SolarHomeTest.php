@@ -318,4 +318,58 @@ class SolarHomeTest extends DuskTestCase
             $this->assertSame('0px', $ring['offset'], 'and it sits on the field, not around it');
         });
     }
+
+    /**
+     * P-629, the owner's fifteenth note of 06.11: the coral button of this theme turned GREEN the moment it
+     * was pressed. The green came from P-618's interim theme - `main button[type="submit"]:focus` - which
+     * outweighs the theme's own base (0,2,2 against 0,2,0), and a click is what gives a button focus. The
+     * theme had a `:hover` and no `:focus` at all, so nothing of its own stood in the way.
+     *
+     * The claim is the colour in every state a visitor can put the button in, read from the browser: at
+     * rest, focused, and focused from the keyboard. `:active` is held by the same declaration as `:focus`,
+     * which is why it is written there and not asserted separately - a browser cannot be asked to hold a
+     * mouse button down and report a colour at the same time.
+     */
+    public function test_a_button_of_the_theme_is_coral_in_every_state_and_never_green(): void
+    {
+        $this->category('v3-button', uk: 'Намети');
+
+        $this->browse(function (Browser $browser) {
+            foreach ([1600, 390] as $width) {
+                $this->viewport($browser, $width, 950);
+                $browser->visit('http://'.config('sites.prokat.host').':8000/')->assertPresent('.finder button[type=submit]');
+
+                [$seen] = $browser->script(<<<'JS'
+                    const paint = el => { const s = getComputedStyle(el); return (s.backgroundColor + ' ' + s.backgroundImage); };
+                    const button = document.querySelector('.finder button[type=submit]');
+                    const rest = paint(button);
+                    button.focus();
+                    const focused = paint(button);
+                    const ring = getComputedStyle(button).outlineColor + ' ' + getComputedStyle(button).outlineWidth;
+                    return [{tag: button.tagName.toLowerCase(), rest: rest, focused: focused, ring: ring}];
+                JS)[0];
+
+                fwrite(STDERR, "\nP-629 button at {$width}: ".json_encode($seen)."\n");
+                $browser->screenshot("p629-button-{$width}");
+
+                $this->assertSame('button', $seen['tag'], 'the finder really submits with a <button>, which is what the green rule caught');
+                foreach (['rest' => $seen['rest'], 'focused' => $seen['focused']] as $state => $paint) {
+                    // The green of P-618, in the two spellings a browser may answer with.
+                    $this->assertStringNotContainsString('rgb(38, 95, 44)', $paint, "{$width}: the button is not green when {$state}");
+                    $this->assertStringNotContainsString('rgb(63, 130, 55)', $paint, "{$width}: nor the lighter green of the same theme when {$state}");
+                    // And it IS coral: more red than green, in every colour the paint names.
+                    $colours = [];
+                    preg_match_all('~rgba?\((\d+), (\d+), (\d+)~', $paint, $colours, PREG_SET_ORDER);
+                    // `background-color` answers `rgba(0, 0, 0, 0)` when the paint is a gradient: that is the
+                    // absence of a colour, not a colour, and it is not asked to be coral.
+                    $painted = array_values(array_filter($colours, fn (array $c) => ! str_starts_with($c[0], 'rgba(0, 0, 0')));
+                    $this->assertNotSame([], $painted, "{$width}: the button is painted at all when {$state}");
+                    foreach ($painted as $colour) {
+                        $this->assertGreaterThan((int) $colour[2], (int) $colour[1], "{$width}: {$state} is a coral, not a green ({$colour[0]})");
+                    }
+                }
+                $this->assertStringNotContainsString('rgb(40, 115, 102)', $seen['ring'], "{$width}: and the ring is the theme's coral, not the kit's teal");
+            }
+        });
+    }
 }

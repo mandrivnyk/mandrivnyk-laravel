@@ -909,8 +909,14 @@ body:not(.solar) > header nav[aria-label="account"] a::before { -webkit-mask-ima
 @media all and (max-width: 767px) {
     body:not(.solar) > header nav[aria-label="account"] a::before { display: none; }
 }
-main button[type="submit"], .btn { padding: 8px 18px; border: 0; border-radius: 6px; background: #3f8237; color: #ffffff; font: inherit; font-weight: 600; cursor: pointer; }
-main button[type="submit"]:hover, main button[type="submit"]:focus, .btn:hover, .btn:focus { background: #265f2c; color: #ffffff; }
+/* P-629 (the owner, 06.11, his fifteenth note): this pair is the green interim theme of P-618, and it
+   reached the SOLAR buttons. `.solar .button` has a base and a `:hover` of its own but had no
+   `:focus`, and a click gives a button focus - so `main button[type="submit"]:focus` (0,2,2) beat the
+   solar base (0,2,0) and painted the finder's «Показати спорядження» green the moment it was pressed.
+   The selector is narrowed to the buttons that are NOT the theme's; `.btn` keeps its green, which is
+   the storefront's own and not part of this design. */
+main button[type="submit"]:not(.button), .btn { padding: 8px 18px; border: 0; border-radius: 6px; background: #3f8237; color: #ffffff; font: inherit; font-weight: 600; cursor: pointer; }
+main button[type="submit"]:not(.button):hover, main button[type="submit"]:not(.button):focus, .btn:hover, .btn:focus { background: #265f2c; color: #ffffff; }
 .btn { display: inline-block; }
 .btn-default { border: 1px solid #3f8237; background: #ffffff; color: #265f2c; }
 .btn-default:hover, .btn-default:focus { background: #f2f7f0; color: #265f2c; }
@@ -1744,7 +1750,16 @@ input[type=date]:focus-visible{outline:1px solid #b84b2e;outline-offset:0;border
    pairs of shoulders and the right one a row of torsos. `adventures.webp` is 1536x1024, three scenes
    of 512 side by side, and a tile shows a window of about 220 px of an image scaled to ~832: at 65 %
    that window began below every face in the frame. The numbers below put the faces inside it. */
-.solar .kit>.scene-0{background-position-y:20%}.solar .kit>.scene-1{background-position-y:45%}.solar .kit>.scene-2{background-position-y:30%}.solar .header-main{flex-wrap:wrap}.solar .button-outline{background:#fff9ef;border-color:#b5472b;color:#96391f!important;box-shadow:none}.solar .button-outline:hover{background:#fff}.solar .footer-brand .eyebrow{color:#59604f}.solar .weekend{color:#555d50}
+.solar .kit>.scene-0{background-position-y:20%}.solar .kit>.scene-1{background-position-y:45%}.solar .kit>.scene-2{background-position-y:30%}.solar .header-main{flex-wrap:wrap}.solar .button-outline{background:#fff9ef;border-color:#b5472b;color:#96391f!important;box-shadow:none}
+/* P-629 (the owner, 06.11): a button of this theme is CORAL in every state - at rest, under the pointer,
+   pressed, and focused from the keyboard. Narrowing the green rule above is only half of it: without a
+   state of its own a pressed button would simply stop answering, and a press that says nothing reads as
+   a press that did not happen. The keyboard keeps a visible mark, in the theme's own colour and not the
+   kit's teal ring, which is what `.solar :focus-visible` would otherwise put round it. */
+.solar .button:focus,.solar .button:active,.solar .button:focus-visible{background:linear-gradient(180deg,#a93f24,#96351c);color:#fff!important}
+.solar .button:active{transform:translateY(0)}
+.solar .button:focus-visible{outline:2px solid #7d2c19;outline-offset:2px}
+.solar .button-outline:focus,.solar .button-outline:active,.solar .button-outline:focus-visible{background:#fff6e7;color:#96391f!important}.solar .button-outline:hover{background:#fff}.solar .footer-brand .eyebrow{color:#59604f}.solar .weekend{color:#555d50}
 /* P-629: the storefront's frame, switched off under this theme. `.solar` sets the page's own background and
    margin but says nothing about the 1280 card of P-580 or the 1170 column of `main`, because in the kit's own
    document there is no such frame to switch off. The container of v3 is `.container`, and `main` must not cap
