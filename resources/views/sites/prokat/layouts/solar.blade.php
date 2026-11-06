@@ -71,8 +71,12 @@
      and the breadcrumbs lost their colour. Around the chrome alone it reaches the chrome alone. --}}
 <body class="sn @yield('theme')">
     <a class="sn-skip" href="#main">{{ __('sites.solar.skip') }}</a>
+    {{-- P-630 (the owner's measurement of 06.11): the chrome stands OUTSIDE the content's container. Nested
+         inside it, the header and the footer of v3 drew their own `.container` within an already padded box
+         and came out at 1136 px against the 1280 of the content beside them and of the home - 144 px
+         narrower than the page they frame. They carry their own width; they need no box around them. --}}
+    <div class="solar v3-chrome">@include('sites.prokat.partials.v3.header')</div>
     <div class="sn-container">
-        <div class="solar v3-chrome">@include('sites.prokat.partials.v3.header')</div>
         @hasSection('aside')
             <div class="ct-layout">
                 @yield('aside')
@@ -94,8 +98,8 @@
         @hasSection('wide')
             <div class="ct-wide">@yield('wide')</div>
         @endif
-        <div class="solar v3-chrome">@include('sites.prokat.partials.v3.footer')</div>
     </div>
+    <div class="solar v3-chrome">@include('sites.prokat.partials.v3.footer')</div>
     {{-- P-589: the sticky bar of the lists and the cart, under everything and over the page, on every
          storefront page - this one included. It is behaviour, and the design of the home page says nothing
          about it; `body { padding-bottom }` above already keeps it off the footer. --}}

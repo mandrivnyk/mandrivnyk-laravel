@@ -184,9 +184,13 @@ class SearchTest extends TestCase
         $html = $this->get($this->at('/favourites/'))->assertOk()->getContent();
         $this->assertSame(1, preg_match('~<header>.*<nav aria-label="account">.*?</nav>\s*<form class="site-search" role="search" method="get" action="/search/">\s*<input class="site-search__field" type="search" name="query" value="" maxlength="100" autocomplete="off" placeholder="Пошук" aria-label="Пошук по сайту">\s*<button class="site-search__button" aria-label="Шукати"></button>\s*</form>\s*<nav aria-label="language">~s', $html), 'the field stands in the header, empty');
 
+        // P-629 (the owner's review of 06.11): the home wears v3, whose search box invites in the kit's own
+        // words. The address is the claim here, and it is the same one; the placeholder of the STOREFRONT's
+        // own field is read above, on a page that still wears that frame.
         $ru = $this->get($this->at('/ru/'))->assertOk()->getContent();
         $this->assertStringContainsString('action="/ru/search/"', $ru);
-        $this->assertStringContainsString('placeholder="Поиск"', $ru);
+        $this->assertStringContainsString('placeholder="Что берём в путешествие?"', $ru);
+        $this->assertStringContainsString('placeholder="Поиск"', $this->get($this->at('/ru/favourites/'))->getContent());
 
         $kept = $this->get($this->at('/search/?query='.rawurlencode('"намет"')))->assertOk()->getContent();
         $this->assertStringContainsString('name="query" value="&quot;намет&quot;"', $kept);

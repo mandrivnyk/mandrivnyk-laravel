@@ -28,7 +28,7 @@
         {{-- P-453: our search, at our address and with our parameter. --}}
         <form class="search" role="search" action="{{ $v3Links['search'] }}" method="GET">
             <label class="sr-only" for="v3-search">{{ __('sites.search.label') }}</label>
-            <input id="v3-search" name="query" type="search" maxlength="100" autocomplete="off" placeholder="{{ __('sites.search.placeholder') }}" required>
+            <input id="v3-search" name="query" type="search" maxlength="100" autocomplete="off" placeholder="{{ __('sites.solar.search_placeholder') }}" required>
             <button aria-label="{{ __('sites.search.button') }}"><svg class="icon" aria-hidden="true"><use href="{{ $icons }}#mn-search"></use></svg></button>
         </form>
 
@@ -79,7 +79,7 @@
         <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="v3-nav" data-menu-toggle><svg class="icon" aria-hidden="true"><use href="{{ $icons }}#mn-menu"></use></svg> {{ __('sites.solar.menu') }}</button>
         <nav aria-label="{{ __('sites.solar.main_navigation') }}" id="v3-nav">
             <a href="{{ $v3Links['kits'] }}">{{ __('sites.solar.kits') }}</a>
-            @isset($v3Links['sale'])<a href="{{ $v3Links['sale'] }}">{{ __('sites.solar.sale') }}</a>@endisset
+            @isset($v3Links['sale'])<a href="{{ $v3Links['sale'] }}">{{ __('sites.solar.sale') }} <span class="nav-tag">{{ __('sites.solar.sale_tag') }}</span></a>@endisset
             @isset($v3Links['repair'])<a href="{{ $v3Links['repair'] }}">{{ __('sites.solar.repair') }}</a>@endisset
             @isset($v3Links['blog'])<a href="{{ $v3Links['blog'] }}">{{ __('sites.nav.blog') }}</a>@endisset
         </nav>
