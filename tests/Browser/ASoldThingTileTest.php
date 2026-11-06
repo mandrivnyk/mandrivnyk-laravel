@@ -28,6 +28,11 @@ class ASoldThingTileTest extends DuskTestCase
             if (dep) { const r = document.createRange(); r.selectNodeContents(dep); lines = new Set([...r.getClientRects()].map(x => Math.round(x.top / 4))).size; }
             out.tiles.push({name: li.querySelector('h3').textContent.trim(), column: Math.round(li.getBoundingClientRect().width), deposit: dep ? dep.innerText.replace(/\s+/g, ' ').trim() : null, lines: lines, sale: li.querySelector('.sale') ? li.querySelector('.sale').innerText.trim() : null, depositBlocks: li.querySelectorAll('.deposit').length});
         }
+                // P-629 (the owner, 06.11): the rent of a card was set at 30 px against the 12-16 px of everything
+        // around it, and shouted. Read here because the card is already being measured, and because a size
+        // is what the cascade computes - five rules in this stylesheet set it, one per width.
+        const strong = document.querySelector('article.product .rental-price strong');
+        out.priceSize = strong ? Math.round(parseFloat(getComputedStyle(strong).fontSize)) : null;
         out.scroll = document.documentElement.scrollWidth;
         return [out];
     JS;
@@ -82,6 +87,9 @@ class ASoldThingTileTest extends DuskTestCase
                 $this->assertSame(0, $cyl['depositBlocks'], "{$width}: the cylinder has no deposit block");
                 $this->assertSame('Ціна: 361 грн', $cyl['sale']);
                 $this->assertLessThanOrEqual($width, $read['scroll'], 'the page does not slide sideways');
+                $this->assertNotNull($read['priceSize'], "{$width}: a card with a rent is on the page");
+                $this->assertLessThanOrEqual(22, $read['priceSize'], "{$width}: the rent of a card does not shout (the owner, 06.11)");
+                $this->assertGreaterThanOrEqual(18, $read['priceSize'], "{$width}: and it is still the loudest line of the card");
             }
         });
     }

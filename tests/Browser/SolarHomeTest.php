@@ -2,6 +2,7 @@
 
 namespace Tests\Browser;
 
+use App\Modules\Content\Models\Blog;
 use Laravel\Dusk\Browser;
 use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\DuskTestCase;
@@ -119,6 +120,81 @@ class SolarHomeTest extends DuskTestCase
                 $this->assertStringContainsString('landscape.svg', $seen['footerPaint'], 'and before the footer');
                 $this->assertSame('none', $seen['bodyPaint'], 'and it is not a ground under the content');
             }
+        });
+    }
+
+    /**
+     * P-629, the owner's review of 06.11, finding 3: the forest of the kit was drawn in FRONT of the cards
+     * of «Корисне перед походом».
+     *
+     * Two layers draw it, and the claim is about both. The one in the margins (`.solar::before`) had no
+     * `z-index` at all, so, being positioned, it painted ABOVE every in-flow block of the page - the mask
+     * that keeps it in the margins is the only reason it was not over the content everywhere. The one
+     * before the footer (`.footer::before`) is raised by its own `top`, and raised far enough it reaches up
+     * into the section of articles.
+     *
+     * What is asked here is the result, not the rules: the band of the lower layer, computed from the
+     * footer's own rect and the pseudo-element's `top`, must begin BELOW the last card; and both layers
+     * must be strictly behind (`z-index: -1`), which is the only state in which nothing of theirs can land
+     * on a card whatever a later rule does to their geometry.
+     */
+    public function test_the_landscape_is_strictly_behind_the_content_and_clear_of_the_articles(): void
+    {
+        $this->category('v3-layer', uk: 'Намети');
+        // The section this is about exists only where there are posts to fill it.
+        $blog = Blog::create(['locale' => 'uk', 'slug' => (string) config('sites.blogs.uk.blog'), 'name' => 'Журнал', 'status' => 'public', 'sort' => 0]);
+        foreach (['shcho-vzyaty-v-pohid' => 'Що взяти в похід', 'yak-obraty-namet' => 'Як обрати намет'] as $slug => $title) {
+            $blog->posts()->create(['slug' => $slug, 'title' => $title, 'status' => 'published', 'published_at' => '2026-10-01 10:00:00', 'body' => '<p>текст</p>']);
+        }
+
+        $this->browse(function (Browser $browser) {
+            $all = [];
+            foreach ([1920, 1600, 1024, 768, 390] as $width) {
+                $this->viewport($browser, $width, 950);
+                $browser->visit('http://'.config('sites.prokat.host').':8000/')->assertPresent('main#main.container');
+
+                [$seen] = $browser->script(<<<'JS'
+                    const px = v => Math.round(parseFloat(v) || 0);
+                    const foot = document.querySelector('.footer');
+                    const footBox = foot.getBoundingClientRect();
+                    const before = getComputedStyle(foot, '::before');
+                    const cards = [...document.querySelectorAll('.journal .article')];
+                    const last = cards.length ? cards[cards.length - 1].getBoundingClientRect() : null;
+                    return [{
+                        cards: cards.length,
+                        marginZ: getComputedStyle(document.body, '::before').zIndex,
+                        // Below 900 px the kit draws no landscape in the margins - there are none - so the
+                        // layer is asked about only where it exists.
+                        marginDrawn: getComputedStyle(document.body, '::before').backgroundImage.includes('landscape'),
+                        footerZ: before.zIndex,
+                        // The band the lower layer paints, in the page's own coordinates.
+                        bandTop: Math.round(footBox.top + window.scrollY + px(before.top)),
+                        bandBottom: Math.round(footBox.top + window.scrollY + px(before.top) + px(before.height)),
+                        articlesBottom: last ? Math.round(last.bottom + window.scrollY) : null,
+                        footerTop: Math.round(footBox.top + window.scrollY),
+                    }];
+                JS)[0];
+
+                fwrite(STDERR, "\nP-629 landscape at {$width}: ".json_encode($seen)."\n");
+                $all[$width] = $seen;
+            }
+
+            $this->viewport($browser, 1600, 950);
+            $browser->visit('http://'.config('sites.prokat.host').':8000/');
+            $browser->script("document.querySelector('.journal').scrollIntoView({block: 'center'});");
+            $browser->screenshot('p629-journal-1600');
+            $browser->script("document.querySelector('.kits').scrollIntoView({block: 'center'});");
+            $browser->screenshot('p629-kits-1600');
+
+            foreach ($all as $width => $seen) {
+                $this->assertSame(2, $seen['cards'], 'the page really has the two cards this is about');
+                if ($seen['marginDrawn']) {
+                    $this->assertSame('-1', $seen['marginZ'], "{$width}: the landscape in the margins is behind the page, not over it");
+                }
+                $this->assertSame('-1', $seen['footerZ'], "{$width}: and so is the one before the footer");
+                $this->assertGreaterThanOrEqual($seen['articlesBottom'], $seen['bandTop'], "{$width}: the band before the footer begins below the last card");
+            }
+
         });
     }
 }
