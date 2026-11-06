@@ -488,4 +488,63 @@ class ProductCardTest extends DuskTestCase
             $this->assertSame([0, false], $found, 'no heading, no table, no <details> over nothing');
         });
     }
+
+    /**
+     * P-623, the owner's review of 06.11: the top of the page is four blocks in TWO ROWS, not two columns.
+     * Photographs and the calculator on the first row, the rate table and «Що купити» on the second; the top
+     * of the gallery level with the top of the calculator, and the two of the second row level with each
+     * other.
+     *
+     * Why a browser and not the stylesheet: the claim is about the SUM of the rules. The four blocks are laid
+     * out by `grid-template-areas`, and the placement does not follow the order of the file - the rate table
+     * stands second in the markup so that a phone, which has one column and reads the file, keeps it right
+     * under the photographs where P-450 needs it. A rule read from disk cannot tell those two apart; the
+     * rects can, and they are also what caught the first attempt, where the names asked for an implicit
+     * column at 375 px and gave the gallery 253 px of a 343 px page.
+     */
+    public function test_the_top_of_the_page_is_four_blocks_in_two_rows_and_one_column_on_a_phone(): void
+    {
+        $this->realCatalogue();
+        $this->realProduct('p623-restack', 3);
+
+        $read = <<<'JS'
+            const box = sel => { const el = document.querySelector(sel); if (!el) { return null; } const r = el.getBoundingClientRect(); return {top: Math.round(r.top + window.scrollY), bottom: Math.round(r.bottom + window.scrollY), left: Math.round(r.left), width: Math.round(r.width)}; };
+            return [{media: box('.pd-media'), offer: box('.pd-offer'), rates: box('.pd-top > .pd-rates'), buy: box('.pd-buy'), scroll: document.documentElement.scrollWidth}];
+        JS;
+
+        $this->browse(function (Browser $browser) use ($read) {
+            foreach ([1920, 1600, 1280] as $width) {
+                $this->viewport($browser, $width, 950);
+                $browser->visit($this->page('p623-restack'))->assertPresent('.pd-buy');
+                $seen = $browser->script($read)[0][0];
+                fwrite(STDERR, "\nP-623 restack at {$width}: ".json_encode($seen)."\n");
+                $browser->screenshot("p623-restack-{$width}");
+
+                $this->assertLessThanOrEqual($width, $seen['scroll'], "{$width}: the page does not slide sideways");
+                $this->assertLessThanOrEqual(1, abs($seen['media']['top'] - $seen['offer']['top']), "{$width}: the gallery and the calculator start on one line");
+                $this->assertLessThanOrEqual(1, abs($seen['rates']['top'] - $seen['buy']['top']), "{$width}: the rate table and «Що купити» start on one line");
+                $this->assertLessThanOrEqual(1, abs($seen['media']['left'] - $seen['rates']['left']), "{$width}: the rate table is under the gallery");
+                $this->assertLessThanOrEqual(1, abs($seen['offer']['left'] - $seen['buy']['left']), "{$width}: «Що купити» is under the calculator");
+                $this->assertGreaterThan($seen['media']['left'], $seen['offer']['left'], "{$width}: two columns, the deciding one on the right");
+                $this->assertGreaterThanOrEqual($seen['media']['bottom'], $seen['rates']['top'], "{$width}: the second row begins below the photographs");
+            }
+
+            // One column on a phone, in the order of the FILE - and that order is the one P-450 measured:
+            // photographs, what it costs, what your dates cost, what you can buy.
+            $this->viewport($browser, 375, 812);
+            $browser->visit($this->page('p623-restack'))->assertPresent('.pd-buy');
+            $phone = $browser->script($read)[0][0];
+            fwrite(STDERR, 'P-623 restack at 375: '.json_encode($phone).PHP_EOL);
+            $browser->screenshot('p623-restack-375');
+
+            $this->assertLessThanOrEqual(375, $phone['scroll'], '375: the page does not slide sideways');
+            foreach (['media', 'rates', 'offer', 'buy'] as $block) {
+                $this->assertSame($phone['media']['left'], $phone[$block]['left'], "375: {$block} stands in the one column");
+                $this->assertGreaterThan(300, $phone[$block]['width'], "375: {$block} has the width of the page, not of a column");
+            }
+            $this->assertGreaterThanOrEqual($phone['media']['bottom'], $phone['rates']['top'], '375: the rate table is right under the photographs');
+            $this->assertGreaterThanOrEqual($phone['rates']['bottom'], $phone['offer']['top'], '375: then the calculator');
+            $this->assertGreaterThanOrEqual($phone['offer']['bottom'], $phone['buy']['top'], '375: and what can be bought last');
+        });
+    }
 }

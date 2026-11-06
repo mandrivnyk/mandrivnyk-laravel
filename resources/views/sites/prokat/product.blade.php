@@ -66,24 +66,13 @@
             <script src="/js/gallery.js?v={{ filemtime(public_path('js/gallery.js')) }}" defer></script>
         @endif
         </div>
-        <div class="pd-offer" id="rental">
-        {{-- P-338: the same numbers and words as a card in a listing (partials/product-card), minus the four daily
-             rates: the tariff table below is their one place. "Used" is the used variant's own price, not
-             price() (ADR 0023: that falls back to the first new variant, which the label would misname). --}}
-        {{-- P-450: the ORDER below is the point. Between the photos and the rental price stands only the PRICE of a thing that is
-             sold (P-478), nothing else: the deposit, the short text and the tags used to stand there (57 + 82 + 112 px at 375 px,
-             measured on the owner's own product), and with 28 photos the price was 1075 px down.
-             P-507 (owner, 26.10) moved the buying itself DOWN, under the calculator: production keeps the purchase button on the
-             first screen (theme supreme, product.html + product.cart.html) and P-447 followed it, but a list of nine variants is
-             not a button and would push the rental price off the screen again. So the first screen keeps the price, and the choice
-             of what to buy stands under the calculator, where there is room for it. Nothing is dropped - only lower. --}}
-        @include('sites.prokat.partials.sale-price', ['prices' => $prices])
-
-        {{-- P-623: every tariff of the table, on the kit's own card - but in the COLUMN, above the calculator,
-             where the kit draws it full width under both columns. P-450 is why: the owner measured that the
-             price must be read on the first 812 px screen of a phone with 28 photographs, and on a phone the
-             columns stack, so a card below them lands at 2163 px (measured 03.11, `ProductCardTest`). Above
-             the calculator it also reads in the right order - what it costs, then what YOUR dates cost.
+        {{-- P-623 (the owner's review of 06.11): the rate table is the LOWER LEFT of the four blocks the
+             owner laid out - under the gallery, beside «Що купити» and below the calculator. It keeps the
+             square grid of all fourteen tariffs; the owner cancelled the full-width horizontal version on
+             the same day. In the SOURCE it stands right after the photographs, and that is deliberate: a
+             phone has one column, the order of the file is the order of the screen, and P-450 asks for the
+             rate to be read as high as the theme allows. On a wide screen `grid-template-areas` puts it in
+             the second row, so what the file says and what the eye sees are both right.
 
              Three things of the kit are NOT taken here.
              It is a `<details>` that folds - ours does not, and the heading inside is an `<h2>` the outline
@@ -116,6 +105,23 @@
             </div>
         @endif
 
+        {{-- P-623 (the owner, 06.11): the UPPER RIGHT block - the calculator, its top level with the top
+             of the gallery beside it. The price of a thing that is SOLD stays above it, where P-508 and
+             `OneListOfWhatIsForSaleTest` ask for it («the price stays above»): it is one line, and it is
+             the answer to «what does it cost» that comes before «what do my dates cost». --}}
+        <div class="pd-offer" id="rental">
+        {{-- P-338: the same numbers and words as a card in a listing (partials/product-card), minus the four daily
+             rates: the tariff table below is their one place. "Used" is the used variant's own price, not
+             price() (ADR 0023: that falls back to the first new variant, which the label would misname). --}}
+        {{-- P-450: the ORDER below is the point. Between the photos and the rental price stands only the PRICE of a thing that is
+             sold (P-478), nothing else: the deposit, the short text and the tags used to stand there (57 + 82 + 112 px at 375 px,
+             measured on the owner's own product), and with 28 photos the price was 1075 px down.
+             P-507 (owner, 26.10) moved the buying itself DOWN, under the calculator: production keeps the purchase button on the
+             first screen (theme supreme, product.html + product.cart.html) and P-447 followed it, but a list of nine variants is
+             not a button and would push the rental price off the screen again. So the first screen keeps the price, and the choice
+             of what to buy stands under the calculator, where there is room for it. Nothing is dropped - only lower. --}}
+        @include('sites.prokat.partials.sale-price', ['prices' => $prices])
+
         @if ($tariff !== null)
             {{-- P-340: prices a rental for the visitor's dates; asks nothing about the park (ADR 0010). --}}
             @include('sites.prokat.partials.calculator', ['url' => $calculatorUrl, 'closedDates' => $closedDates, 'cartAddUrl' => $cartAddUrl, 'cartProduct' => $cartProduct, 'hasUsedPrice' => $prices['used'] !== null, 'depositSum' => $prices['deposit'], 'variantChoices' => $variantChoices, 'productUrl' => $productUrl, 'calculated' => $calculated])
@@ -125,7 +131,13 @@
                  Never both: that was the defect P-508 found (the same sentence twice on one screen). --}}
             <x-storefront.deposit :sum="$prices['deposit']" />
         @endif
+        </div>
 
+        {{-- P-623 (the owner, 06.11): «Що купити» - the LOWER RIGHT block, under the calculator and level
+             with the rate table beside it. Everything the visitor buys with in one place: the two lists,
+             the used and new pieces, how many, and the one button. Nothing here changed but WHERE it
+             stands: the offers come ready from SaleOffers and the server decides (P-625). --}}
+        <div class="pd-buy">
         {{-- P-591/592: the two guest lists a visitor can put this product on, from the one component.
 
              Under the buying block, which is where legacy puts them too: `div.p_buttons` stands right after
