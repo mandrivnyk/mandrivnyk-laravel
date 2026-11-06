@@ -94,7 +94,9 @@ class TheDepositIsThreeLinesOnEveryListTest extends TestCase
         // What it still does NOT take is the three-line SHAPE (`deposit--lines`, P-477): in a column of
         // 230 px that block is seven lines, and the words, not the shape, were what the owner asked for.
         $home = $this->page('/');
-        $this->assertSame([self::THREE], $this->deposits($home), 'the home tile says the whole deposit, as every other list does');
+        // P-629 (his twelfth note of the same day): and the link to the terms stands at the END of that line,
+        // inside the deposit's own paragraph, instead of on a line below it - so it is read here too.
+        $this->assertSame([self::THREE.' Умови'], $this->deposits($home), 'the home tile says the whole deposit, as every other list does, and ends with the terms');
         $this->assertStringNotContainsString('deposit--lines', $home, 'the words, not the three-line block: the card is a narrow column');
         $this->assertStringNotContainsString('гроші', $home, 'P-477: the word is gone from the home page');
 

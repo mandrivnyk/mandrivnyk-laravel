@@ -41,8 +41,7 @@
                  This reverses the shape P-619 gave the card on 03.11, where the deposit was asked to be
                  SHORT. The owner has decided the other way round on 06.11; `ASoldThingTileTest` holds the
                  new claim and names the old one. --}}
-            <x-storefront.deposit :sum="$product['deposit']" />
-            @isset($v3Links['rules'])<a class="deposit-terms" href="{{ $v3Links['rules'] }}">{{ __('sites.solar.terms') }}</a>@endisset
+            <x-storefront.deposit :sum="$product['deposit']" :terms="$v3Links['rules'] ?? null" />
         @endif
         <a class="button" href="{{ $product['url'] }}">{{ __('sites.solar.choose_dates') }} <svg class="icon" aria-hidden="true"><use href="/images/solar/v3/icons.svg#mn-arrow"></use></svg></a>
         @if ($product['sale'] !== null)
@@ -54,19 +53,25 @@
             {{-- P-629 (the owner, 06.11): the two ways to buy stand on two ROWS, not side by side - what a
                  used piece costs, and under it what a new one costs. The new price is the first offer of
                  `NewForSale`, i.e. the very row «Що купити» would print on the product page; where there is
-                 no such offer the line is not written at all. --}}
-            @if ($product['buy'] !== null)
-                <div class="buy-row">
-                    <span>{{ __('sites.solar.buy_used', ['price' => $money($product['buy'])]) }}</span>
-                    <a href="{{ $product['url'] }}">{{ __('sites.solar.buy') }}</a>
-                </div>
-            @endif
-            @if (($product['new_from'] ?? null) !== null)
-                <div class="buy-row buy-row--new">
-                    <span>{{ __('sites.solar.buy_new', ['price' => $money($product['new_from'])]) }}</span>
-                    <a href="{{ $product['url'] }}">{{ __('sites.solar.buy') }}</a>
-                </div>
-            @endif
+                 no such offer the line is not written at all.
+
+                 They share a block of their own because a ROW of cards must line up (his tenth note): the
+                 block keeps the height of two rows whether it holds one or two, so the «Купити» of one card
+                 stands level with the next card's. --}}
+            <div class="buy-rows">
+                @if ($product['buy'] !== null)
+                    <div class="buy-row">
+                        <span>{{ __('sites.solar.buy_used', ['price' => $money($product['buy'])]) }}</span>
+                        <a href="{{ $product['url'] }}">{{ __('sites.solar.buy') }}</a>
+                    </div>
+                @endif
+                @if (($product['new_from'] ?? null) !== null)
+                    <div class="buy-row buy-row--new">
+                        <span>{{ __('sites.solar.buy_new', ['price' => $money($product['new_from'])]) }}</span>
+                        <a href="{{ $product['url'] }}">{{ __('sites.solar.buy') }}</a>
+                    </div>
+                @endif
+            </div>
         @endif
     </div>
 </article>

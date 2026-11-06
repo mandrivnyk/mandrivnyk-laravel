@@ -60,7 +60,10 @@ class HomeCardBuyRowsTest extends TestCase
         $this->assertStringContainsString('Купити б/в — 3 600 грн', $html);
         $this->assertStringContainsString('Купити нове — 5 190 грн', $html);
         // Two rows, not one line with both: the owner asked for the new one UNDER the used one.
-        $this->assertSame(2, substr_count($html, 'class="buy-row'), 'the two ways to buy are two rows');
+        // The block that holds them is `buy-rows`, so the rows are counted by their own class and not by a
+        // prefix of it (P-629: the block exists to keep the height of two rows when there is one).
+        $this->assertSame(2, preg_match_all('~class="buy-row[ "]~', $html), 'the two ways to buy are two rows');
+        $this->assertSame(1, substr_count($html, 'class="buy-rows"'), 'in one block');
         $this->assertLessThan(strpos($html, 'Купити нове'), strpos($html, 'Купити б/в'), 'the used one first');
     }
 
