@@ -683,7 +683,7 @@
 | P-627 | [Кошик solar: адаптер](P-627-the-cart-adapter-select-share-undo.md) | porter | review |
 | P-628 | [Кошик: редагування дат](P-628-inline-date-editing-in-the-cart.md) | porter | review |
 | P-629 | [Головна під v3](P-629-home-to-v3.md) | porter | review |
-| P-630 | [v3-каркас на інші сторінки](P-630-propagate-v3-chrome.md) | porter | review |
+| P-630 | [v3-каркас на інші сторінки](P-630-propagate-v3-chrome.md) | porter | todo |
 | P-631 | [Блог: featured-фото](P-631-blog-featured-image.md) | porter | review |
 
 ## Порядок роботи
