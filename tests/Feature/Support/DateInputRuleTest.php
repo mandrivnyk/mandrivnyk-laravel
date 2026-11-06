@@ -87,7 +87,7 @@ class DateInputRuleTest extends TestCase
         $this->assertSame(2, preg_match_all('/<input[^>]*type="date"[^>]*data-date-input[^>]*>/', $html), 'both calculator dates carry the hook');
         $this->assertSame(0, substr_count($html, 'x-on:click'));
         $this->assertSame(0, substr_count($html, 'x-data'));
-        $this->assertStringContainsString('/js/calculator.js', $html, 'the page that prints the hook must load the script that listens to it');
+        $this->assertStringContainsString('/js/date-input.js', $html, 'the page that prints the hook must load the script that listens to it (P-629: the frame loads it, not the calculator)');
     }
 
     /**
@@ -105,7 +105,9 @@ class DateInputRuleTest extends TestCase
             }
         }
 
-        $this->assertSame(['calculator.js'], $scripts, 'No script in public/js opens the picker on a click on [data-date-input]: the storefront date field lost its click-anywhere rule (P-340, P-348).');
+        // P-629: ONE script, and it is the storefront's own - not the calculator's. The rule used to sit in
+        // `calculator.js`, bound to that form, so the finder of the home page and the cart never had it.
+        $this->assertSame(['date-input.js'], $scripts, 'No script in public/js opens the picker on a click on [data-date-input]: the storefront date field lost its click-anywhere rule (P-340, P-348, P-629).');
     }
 
     /**
@@ -168,11 +170,64 @@ class DateInputRuleTest extends TestCase
                 $i++;
             }
             if ($depth === 0) {
+                // P-629: a handler may be passed by NAME - `addEventListener('click', open)` - when the same
+                // function answers a second event too, which is exactly what the storefront's date rule does
+                // (click and focusin). The contract is unchanged: the atoms must be in the function that the
+                // CLICK runs. A name with no declaration in the file resolves to nothing and fails, as it should.
+                $named = rtrim(trim($body), ')');
+                if (preg_match('/^[A-Za-z_$][\w$]*$/', $named) === 1) {
+                    $body = self::functionBody($js, $named) ?? '';
+                }
                 $bodies[] = $body;
             }
         }
 
         return $bodies;
+    }
+
+    /** The brace-balanced body of `function <name>(…) { … }`, comments skipped as above, or null if there is none. */
+    private static function functionBody(string $js, string $name): ?string
+    {
+        if (preg_match('/function\s+'.preg_quote($name, '/').'\s*\([^)]*\)\s*\{/', $js, $m, PREG_OFFSET_CAPTURE) !== 1) {
+            return null;
+        }
+        $length = strlen($js);
+        $i = $m[0][1] + strlen($m[0][0]);
+        $depth = 1;
+        $body = '';
+        while ($i < $length && $depth > 0) {
+            $c = $js[$i];
+            $next = $js[$i + 1] ?? '';
+            if ($c === '/' && $next === '/') {
+                $end = strpos($js, "\n", $i);
+                $i = $end === false ? $length : $end;
+
+                continue;
+            }
+            if ($c === '/' && $next === '*') {
+                $end = strpos($js, '*/', $i + 2);
+                $i = $end === false ? $length : $end + 2;
+
+                continue;
+            }
+            if ($c === "'" || $c === '"' || $c === '`') {
+                $start = $i++;
+                while ($i < $length && $js[$i] !== $c) {
+                    $i += $js[$i] === '\\' ? 2 : 1;
+                }
+                $body .= substr($js, $start, $i - $start + 1);
+                $i++;
+
+                continue;
+            }
+            $depth += $c === '{' ? 1 : ($c === '}' ? -1 : 0);
+            if ($depth > 0) {
+                $body .= $c;
+            }
+            $i++;
+        }
+
+        return $depth === 0 ? $body : null;
     }
 
     /**
@@ -194,6 +249,10 @@ class DateInputRuleTest extends TestCase
             'the hook and the call in TWO click handlers' => ["form.addEventListener('click', function (e) {\n e.target.hasAttribute('data-date-input');\n});\nform.addEventListener('click', function (e) {\n e.target.showPicker();\n});\n", false],
             'showPicker only in a comment' => ["form.addEventListener('click', function (e) {\n e.target.hasAttribute('data-date-input'); // .showPicker()\n});\n", false],
             'the call in a listener of another event' => ["form.addEventListener('click', function (e) {\n e.target.hasAttribute('data-date-input');\n});\nform.addEventListener('focus', function (e) {\n e.target.showPicker();\n});\n", false],
+            // P-629: the shape the storefront's own script uses - one named function for click and focusin.
+            'a named handler the file declares' => ["function open(event) {\n{$body}}\ndocument.addEventListener('click', open);\ndocument.addEventListener('focusin', open);\n", true],
+            'a named handler the file does not declare' => ["document.addEventListener('click', open);\n", false],
+            'a named handler whose body lacks the hook' => ["function open(event) {\n event.target.showPicker();\n}\ndocument.addEventListener('click', open);\n", false],
         ];
     }
 

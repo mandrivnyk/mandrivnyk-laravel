@@ -93,13 +93,9 @@
         return null;
     }
 
-    // P-340: the click-to-open rule of <x-storefront.date-input>; the page has no Alpine to run x-on:click.
-    form.addEventListener('click', function (event) {
-        var field = event.target;
-        if (field.hasAttribute && field.hasAttribute('data-date-input') && typeof field.showPicker === 'function') {
-            field.showPicker();
-        }
-    });
+    // P-340, moved to public/js/date-input.js by P-629: the click-to-open rule of <x-storefront.date-input>
+    // is the storefront's, not this form's - the home page and the cart have the same field. One delegated
+    // listener there serves all three; keeping a second one here would fire showPicker twice on this one.
 
     // P-508: the stepper. The number field stays the input - these two buttons only nudge it, and a page without
     // JavaScript loses nothing but them.

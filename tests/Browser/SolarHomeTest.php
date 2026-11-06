@@ -197,4 +197,56 @@ class SolarHomeTest extends DuskTestCase
 
         });
     }
+
+    /**
+     * P-629, the owner's review of 06.11, finding 3 - and the RULE he wrote beside it: text over an image is
+     * checked for readability before it is called done.
+     *
+     * The tiles of «Готові комплекти» carried a DARK heading: `h1,h2,h3{color:#222}` of the storefront is a
+     * declaration on the element, and a declaration beats the white the tile hands down by inheritance -
+     * `!important` on the parent does not reach it. So the heading was dark over a photograph, and under
+     * the kit's own gradient it was dark on dark.
+     *
+     * What a browser can say here is the pair the defect was made of: the colour the cascade COMPUTES for
+     * the text, and whether there is a scrim under it at all. It cannot read the pixel behind the letter -
+     * nothing in this suite can - so the screenshot `p629-kits-1600.png` stays the eye's part of the check.
+     */
+    public function test_the_headings_over_the_photographs_are_light_and_stand_on_a_scrim(): void
+    {
+        $this->category('v3-kit', uk: 'Намети');
+
+        $this->browse(function (Browser $browser) {
+            foreach ([1600, 390] as $width) {
+                $this->viewport($browser, $width, 950);
+                $browser->visit('http://'.config('sites.prokat.host').':8000/')->assertPresent('.kit h3');
+
+                [$seen] = $browser->script(<<<'JS'
+                    // The relative luminance of a computed colour, as WCAG defines it.
+                    const lum = css => { const n = css.match(/[0-9.]+/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * n[0] + 0.7152 * n[1] + 0.0722 * n[2]; };
+                    const tiles = [...document.querySelectorAll('.kit')];
+                    return [{
+                        tiles: tiles.length,
+                        headings: tiles.map(t => Math.round(lum(getComputedStyle(t.querySelector('h3')).color) * 100)),
+                        captions: tiles.map(t => { const p = t.querySelector('p'); return p ? Math.round(lum(getComputedStyle(p).color) * 100) : null; }),
+                        scrim: getComputedStyle(tiles[0], '::after').backgroundImage,
+                    }];
+                JS)[0];
+
+                fwrite(STDERR, "\nP-629 tiles at {$width}: ".json_encode($seen)."\n");
+
+                $this->assertGreaterThanOrEqual(3, $seen['tiles'], 'the three tiles of the design are on the page');
+                foreach ($seen['headings'] as $i => $luminance) {
+                    $this->assertGreaterThanOrEqual(85, $luminance, "{$width}: the heading of tile {$i} is light over its photograph");
+                }
+                foreach ($seen['captions'] as $i => $luminance) {
+                    if ($luminance !== null) {
+                        $this->assertGreaterThanOrEqual(85, $luminance, "{$width}: the caption of tile {$i} is light too");
+                    }
+                }
+                $this->assertStringContainsString('linear-gradient', $seen['scrim'], 'and there is a scrim between the words and the picture');
+                $browser->script("document.querySelector('.kits').scrollIntoView({block: 'center'});");
+                $browser->screenshot("p629-kits-{$width}");
+            }
+        });
+    }
 }

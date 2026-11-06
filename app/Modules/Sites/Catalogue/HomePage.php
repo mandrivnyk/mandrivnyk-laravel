@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sites\Catalogue;
 
+use App\Modules\Orders\Sale\NewForSale;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueCollection;
 use App\Modules\Rental\Models\CatalogueProduct;
@@ -155,6 +156,13 @@ final class HomePage
                     'url' => StorefrontUrl::catalogue($this->locale, 'product', $loaded[$id]->slug),
                     'image' => $loaded[$id]->images->first(),
                     'prices' => ProductCards::pricesOf($loaded[$id]),
+                    // P-629 (the owner, 06.11): the card of the home page also names what a NEW piece
+                    // costs, and it must be the same offer the product page lists under «Що купити»
+                    // - NewForSale, with its stock and its sanity rule (P-483, P-570), not merely the
+                    // cheapest new variant. It is asked HERE and not in CardPrices on purpose: that
+                    // class serves every category listing too, and the question costs a query per
+                    // product. The home shows six.
+                    'new_from' => CardPrices::whole(NewForSale::offersOf($loaded[$id])->first()?->price),
                 ])->all(),
             ];
         }

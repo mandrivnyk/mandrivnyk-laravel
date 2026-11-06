@@ -109,6 +109,9 @@
          the chrome without it kept the menu open over its own content, which is what the browser run caught
          on the category and the product. It binds the date finder too, where there is one. --}}
     <script src="/js/v3-nav.js?v={{ filemtime(public_path('js/v3-nav.js')) }}" defer></script>
+    {{-- P-629: the click-to-open rule of every date field of the storefront, in one delegated listener
+         (P-340 had it inside the calculator's own form, so the finder and the cart went without). --}}
+    <script src="/js/date-input.js?v={{ filemtime(public_path('js/date-input.js')) }}" defer></script>
     {{-- P-620: the script is the PAGE's, not the frame's. The home's solar-nav.js expects its date form, and
          the category drives its own menu (the kit's README says the same) - loading both would put two
          listeners on one button. Each page names the one it needs. --}}

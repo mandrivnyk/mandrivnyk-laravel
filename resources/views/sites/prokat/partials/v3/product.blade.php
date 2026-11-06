@@ -31,10 +31,18 @@
             </div>
         @endif
         @if ($product['deposit'] !== null)
-            {{-- A `<p>`, and that is not a detail: the storefront writes the deposit in one place (P-464/P-492)
-                 and the guards that walk every list read `<p class="deposit…">`. The kit draws a div; the
-                 element is the only thing changed, and the line it draws is the same one. --}}
-            <p class="deposit">{{ __('sites.deposit.label') }}: <x-storefront.deposit :sum="$product['deposit']" only="sum" />@isset($v3Links['rules']) <a href="{{ $v3Links['rules'] }}">{{ __('sites.solar.terms') }}</a>@endisset</p>
+            {{-- P-629, the owner's review of 06.11: the deposit of this shop is not a sum, it is a CHOICE -
+                 the money, or a document and a smaller payment. The card used to print `only="sum"` and so
+                 said «Застава: 500 грн», which is the one thing it is not. The component that writes it is
+                 the storefront's single place for the phrase (P-464/P-492) and it brings its own
+                 `<p class="deposit">` - the element the guards that walk every list look for - so the card
+                 no longer wraps it in one of its own (a `<p>` inside a `<p>` is not markup).
+
+                 This reverses the shape P-619 gave the card on 03.11, where the deposit was asked to be
+                 SHORT. The owner has decided the other way round on 06.11; `ASoldThingTileTest` holds the
+                 new claim and names the old one. --}}
+            <x-storefront.deposit :sum="$product['deposit']" />
+            @isset($v3Links['rules'])<a class="deposit-terms" href="{{ $v3Links['rules'] }}">{{ __('sites.solar.terms') }}</a>@endisset
         @endif
         <a class="button" href="{{ $product['url'] }}">{{ __('sites.solar.choose_dates') }} <svg class="icon" aria-hidden="true"><use href="/images/solar/v3/icons.svg#mn-arrow"></use></svg></a>
         @if ($product['sale'] !== null)
@@ -42,11 +50,23 @@
                 @include('sites.prokat.partials.sale-price', ['prices' => ['sale' => $product['sale']]])
                 <a href="{{ $product['url'] }}">{{ __('sites.solar.buy') }}</a>
             </div>
-        @elseif ($product['buy'] !== null)
-            <div class="buy-row">
-                <span>{{ __('sites.solar.buy_used', ['price' => $money($product['buy'])]) }}</span>
-                <a href="{{ $product['url'] }}">{{ __('sites.solar.buy') }}</a>
-            </div>
+        @else
+            {{-- P-629 (the owner, 06.11): the two ways to buy stand on two ROWS, not side by side - what a
+                 used piece costs, and under it what a new one costs. The new price is the first offer of
+                 `NewForSale`, i.e. the very row «Що купити» would print on the product page; where there is
+                 no such offer the line is not written at all. --}}
+            @if ($product['buy'] !== null)
+                <div class="buy-row">
+                    <span>{{ __('sites.solar.buy_used', ['price' => $money($product['buy'])]) }}</span>
+                    <a href="{{ $product['url'] }}">{{ __('sites.solar.buy') }}</a>
+                </div>
+            @endif
+            @if (($product['new_from'] ?? null) !== null)
+                <div class="buy-row buy-row--new">
+                    <span>{{ __('sites.solar.buy_new', ['price' => $money($product['new_from'])]) }}</span>
+                    <a href="{{ $product['url'] }}">{{ __('sites.solar.buy') }}</a>
+                </div>
+            @endif
         @endif
     </div>
 </article>

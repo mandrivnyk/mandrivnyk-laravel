@@ -19,8 +19,13 @@ use Filament\Forms\Components\DatePicker;
  *    `<x-admin.date-input>`, which merges {@see self::attributes()};
  *  - the storefront loads NO Alpine (ADR 0005, ADR 0033), so an `x-on:click` there would never run, and
  *    OPEN_ON_CLICK, an Alpine expression over `$el`, is not valid plain JS anyway. `<x-storefront.date-input>`
- *    prints only `data-date-input`, and a plain listener in `public/js/calculator.js` calls `showPicker()`
- *    on a click on such an element.
+ *    prints only `data-date-input`, and a plain listener in `public/js/date-input.js` calls `showPicker()`
+ *    on a click on such an element. P-629 moved that listener there from `public/js/calculator.js`, where
+ *    it was bound to the calculator's own form and so left the finder of the home page and the cart
+ *    without the rule; it is delegated on the document now, and the frames load the file once. A PRESS and
+ *    not the focus: Chrome treats the keydown of Tab as user activation, so opening the calendar on focus
+ *    really opened it and the native popup then ate every further Tab - measured on the product page,
+ *    where the keyboard could no longer reach the tabs below the calculator (P-629).
  * The only atom the two share is the word `showPicker`; the link is by BEHAVIOUR. DateInputRuleTest guards
  * both ends of the storefront contract (the listener in public/js, the attribute the component prints),
  * and a raw `type="date"` anywhere else is red there.

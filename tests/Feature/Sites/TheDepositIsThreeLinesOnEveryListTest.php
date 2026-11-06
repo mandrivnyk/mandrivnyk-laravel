@@ -87,12 +87,15 @@ class TheDepositIsThreeLinesOnEveryListTest extends TestCase
         CatalogueProductRelation::create(['catalogue_product_id' => $main->id, 'related_product_id' => $tile->id, 'kind' => 'cross']);
         CatalogueProductRelation::create(['catalogue_product_id' => $main->id, 'related_product_id' => $up->id, 'kind' => 'up']);
 
-        // P-619, the owner's design of 03.11: the HOME page's tile says the deposit in ONE line - the sum and
-        // a link to the terms - because that is how he drew it. P-477's three lines stand everywhere else,
-        // and the two surfaces below still ask for them. The departure is this page's and is not widened.
+        // P-629, the owner's review of 06.11, which REVERSES the departure P-619 made on 03.11. That
+        // departure let the home page's tile print the sum alone - «Застава: 2 000 грн» - and the owner has
+        // decided it misstates the shop: the deposit here is a CHOICE between money and a document, and a
+        // bare sum is not the offer. So the home tile says what every other list says, word for word.
+        // What it still does NOT take is the three-line SHAPE (`deposit--lines`, P-477): in a column of
+        // 230 px that block is seven lines, and the words, not the shape, were what the owner asked for.
         $home = $this->page('/');
-        $this->assertCount(1, $this->deposits($home), 'the home tile still names a deposit, in its own one line');
-        $this->assertMatchesRegularExpression('~Застава: [\d\s ]+ грн~u', $home, 'the tile still names the deposit');
+        $this->assertSame([self::THREE], $this->deposits($home), 'the home tile says the whole deposit, as every other list does');
+        $this->assertStringNotContainsString('deposit--lines', $home, 'the words, not the three-line block: the card is a narrow column');
         $this->assertStringNotContainsString('гроші', $home, 'P-477: the word is gone from the home page');
 
         $product = $this->deposits($this->page('/product/main/'));

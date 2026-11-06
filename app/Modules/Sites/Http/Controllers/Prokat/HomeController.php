@@ -103,6 +103,11 @@ class HomeController extends StorefrontController
                 // price is the `sale` one, written by the storefront's one place for it. Without this it
                 // stood on the home page with no price at all.
                 'sale' => $product['prices']['sale'] ?? null,
+                // P-629 (the owner, 06.11): and what a NEW piece costs, on a line of its own under the
+                // used one. `sale` above is a different thing and must not be confused with it: that is
+                // the price of a thing which is only SOLD (P-478); this is the first offer of a rentable
+                // thing's new variants, the same offer «Що купити» lists on the product page.
+                'new_from' => $product['new_from'] ?? null,
             ];
         }, array_slice($set, 0, 6)));
     }

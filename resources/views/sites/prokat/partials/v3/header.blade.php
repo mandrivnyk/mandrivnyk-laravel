@@ -21,6 +21,15 @@
             @isset($v3Links['delivery'])<a href="{{ $v3Links['delivery'] }}">{{ __('sites.solar.delivery') }}</a>@endisset
             @isset($v3Links['contacts'])<a href="{{ $v3Links['contacts'] }}">{{ __('sites.solar.contacts') }}</a>@endisset
         </nav>
+        {{-- P-629 (the owner, 06.11): the language switch stands HERE, at the right end of the utility strip
+             beside the information links, and not in the main row - which gives the cart the width to write
+             its count and its sum without crowding. On a phone the strip drops the information links and
+             keeps this one: it is the only way to the other language. --}}
+        <nav aria-label="language" class="languages">
+            @foreach ($switch as $locale => $href)
+                <a href="{{ $href }}" hreflang="{{ $locale }}" @if ($locale === app()->getLocale()) aria-current="page" @endif>{{ __('sites.language.'.$locale) }}</a>
+            @endforeach
+        </nav>
     </div>
     <div class="header-main container">
         <a class="brand" href="{{ $v3Links['home'] }}"><img class="brand-mark" src="/images/solar/v3/logo.svg" alt="{{ __('sites.brand_alt') }}" width="254" height="54"></a>
@@ -66,12 +75,6 @@
                       data-cart-word="{{ __('sites.cart.link') }}"
                       data-cart-summary="{{ __('sites.cart.summary', ['count' => '%c', 'sum' => '%s']) }}">{{ $cart === null ? __('sites.cart.link') : __('sites.cart.summary', ['count' => $cart['count'], 'sum' => \App\Modules\Sites\Support\CartSummary::sumText($cart['sum'])]) }}</span>
             </a>
-        </nav>
-
-        <nav aria-label="language" class="languages">
-            @foreach ($switch as $locale => $href)
-                <a href="{{ $href }}" hreflang="{{ $locale }}" @if ($locale === app()->getLocale()) aria-current="page" @endif>{{ __('sites.language.'.$locale) }}</a>
-            @endforeach
         </nav>
     </div>
     <div class="navigation container">

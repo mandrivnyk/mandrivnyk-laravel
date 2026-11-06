@@ -70,7 +70,7 @@ class TheProductPageHasThreeTabsTest extends TestCase
         // P-623: the page wears the SOLAR theme now, so `side-catalogue.js` is gone with the frame that
         // carried it and `category-nav.js` stands in its place - the same two duties (the menu, and the
         // column folded on a phone) in the theme the page now wears. Still nothing for the tabs.
-        $this->assertSame(['calculator', 'cart-add', 'bottom-bar', 'guest-lists', 'category-nav'], $m[1], 'no script was added for the tabs');
+        $this->assertSame(['calculator', 'cart-add', 'bottom-bar', 'guest-lists', 'date-input', 'category-nav'], $m[1], 'no script was added for the tabs');
         $this->assertStringNotContainsString('data-tab', $html, 'and no hook for one');
     }
 

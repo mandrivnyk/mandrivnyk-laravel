@@ -69,6 +69,9 @@
          the chrome without it kept the menu open over its own content, which is what the browser run caught
          on the category and the product. It binds the date finder too, where there is one. --}}
     <script src="/js/v3-nav.js?v={{ filemtime(public_path('js/v3-nav.js')) }}" defer></script>
+    {{-- P-629: the click-to-open rule of every date field of the storefront, in one delegated listener
+         (P-340 had it inside the calculator's own form, so the finder and the cart went without). --}}
+    <script src="/js/date-input.js?v={{ filemtime(public_path('js/date-input.js')) }}" defer></script>
     @yield('scripts')
 </body>
 </html>

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sites\Catalogue;
 
+use App\Modules\Orders\Sale\NewForSale;
 use App\Modules\Rental\Deposit\ProductDeposit;
 use App\Modules\Rental\Models\CatalogueProduct;
 
@@ -97,7 +98,12 @@ final class CardPrices
         return $out;
     }
 
-    private static function whole(mixed $price): ?int
+    /**
+     * Whole hryvnias, and zero is «no number». Public since P-629: {@see HomePage} asks the same question of
+     * the price of a new variant it reads from {@see NewForSale}, and a second
+     * rounding of money in a second place is exactly what this class exists to prevent.
+     */
+    public static function whole(mixed $price): ?int
     {
         return $price !== null && (float) $price > 0 ? (int) round((float) $price) : null;
     }

@@ -65,6 +65,8 @@ class ASoldThingTileTest extends DuskTestCase
             foreach ([1280, 900, 700, 375] as $width) {
                 $this->viewport($browser, $width, 900);
                 $browser->visit('http://'.config('sites.prokat.host').':8000/')->assertPresent('article.product');
+                // The cards are far down the page; a picture of the top of it says nothing about them.
+                $browser->script("document.querySelector('article.product').scrollIntoView({block: 'center'});");
                 $browser->screenshot("p478-home-{$width}");
                 $read = $browser->script(self::READ)[0][0];
                 $tent = collect($read['tiles'])->firstWhere('name', 'Намет Terra Incognita Pharaon 4 Alu');
@@ -72,18 +74,18 @@ class ASoldThingTileTest extends DuskTestCase
 
                 fwrite(STDERR, "P-478 {$width}: tile column {$tent['column']} px, deposit lines {$tent['lines']}\n");
                 $this->assertSame(1, $tent['depositBlocks']);
-                // P-619, the owner's design of 03.11: the card of the home page says the deposit SHORT - the
-                // sum and a link to the terms - where P-477's tile said three lines. The three lines stand on
-                // every other list, and `TheDepositIsThreeLinesOnEveryListTest` is where they are asked for.
+                // P-629, the owner's review of 06.11, which REVERSES what P-619 asked here on 03.11. Then the
+                // card was to say the deposit SHORT - the sum and a link - and this line held it to two line
+                // boxes. The owner has decided the short form misstates the shop: the deposit is a CHOICE
+                // between money and a document, and «Застава: 7 000 грн» is not that offer. So what is asked
+                // now is the WORDS - the same ones every other list carries.
                 //
-                // P-629: «short» is now asked as «not the three lines», not as «one line of text». v3 draws
-                // this row as a flex line with the terms pushed to the far end and gives it a minimum height
-                // of its own, so the box measures two line-heights while the words still stand in one row.
-                // What the claim is about - that a card does not repeat the three-line block of a list - is
-                // unchanged, and the line below still reads the words themselves.
-                $this->assertLessThanOrEqual(2, $tent['lines'], "{$width}: the deposit of a card is short in a column of {$tent['column']} px");
+                // What is still not taken is the three-line BLOCK of P-477 (`deposit--lines`): in a column of
+                // 230 px it is seven lines. The words flow; the shape does not come with them.
                 $this->assertStringNotContainsString('deposit--lines', $tent['deposit'], 'a card never carries the three-line block');
                 $this->assertStringStartsWith('Застава: 7 000 грн', $tent['deposit']);
+                $this->assertStringContainsString('АБО', $tent['deposit'], "{$width}: the card names the alternatives, not a bare sum (the owner, 06.11)");
+                $this->assertGreaterThanOrEqual(2, $tent['lines'], "{$width}: and that takes more than the one line the short form had, in a column of {$tent['column']} px");
                 $this->assertSame(0, $cyl['depositBlocks'], "{$width}: the cylinder has no deposit block");
                 $this->assertSame('Ціна: 361 грн', $cyl['sale']);
                 $this->assertLessThanOrEqual($width, $read['scroll'], 'the page does not slide sideways');
