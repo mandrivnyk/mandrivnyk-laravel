@@ -672,19 +672,19 @@
 | P-616 | [Розділити кількість і суму](P-616-the-bar-splits-count-from-sum.md) | porter | done |
 | P-617 | [Месенджери у фірмових кольорах](P-617-messengers-in-brand-colours.md) | porter | done |
 | P-618 | [Кошик у новому дизайні](P-618-the-cart-wears-the-new-design.md) | porter | скасовано |
-| P-619 | [Головна у дизайні solar](P-619-the-home-page-wears-the-solar-design.md) | porter | review |
-| P-620 | [Категорія: каркас solar](P-620-the-category-page-shell-in-solar.md) | porter | review |
-| P-621 | [Фільтр категорії](P-621-the-category-filter.md) | porter | review |
-| P-622 | [Категорія: товари й дії](P-622-category-products-tariffs-favourites-comparison.md) | porter | review |
+| P-619 | [Головна у дизайні solar](P-619-the-home-page-wears-the-solar-design.md) | porter | done |
+| P-620 | [Категорія: каркас solar](P-620-the-category-page-shell-in-solar.md) | porter | done |
+| P-621 | [Фільтр категорії](P-621-the-category-filter.md) | porter | done |
+| P-622 | [Категорія: товари й дії](P-622-category-products-tariffs-favourites-comparison.md) | porter | done |
 | P-623 | [Товар: каркас і деталі](P-623-the-product-page-shell-gallery-details.md) | porter | todo |
-| P-624 | [Калькулятор прокату](P-624-the-rental-calculator.md) | porter | review |
-| P-625 | [Товар: купівля й дії](P-625-buy-used-new-favourites-comparison.md) | porter | review |
-| P-626 | [Кошик solar: каркас](P-626-the-solar-cart-shell.md) | porter | review |
-| P-627 | [Кошик solar: адаптер](P-627-the-cart-adapter-select-share-undo.md) | porter | review |
-| P-628 | [Кошик: редагування дат](P-628-inline-date-editing-in-the-cart.md) | porter | review |
-| P-629 | [Головна під v3](P-629-home-to-v3.md) | porter | review |
-| P-630 | [v3-каркас на інші сторінки](P-630-propagate-v3-chrome.md) | porter | review |
-| P-631 | [Блог: featured-фото](P-631-blog-featured-image.md) | porter | review |
+| P-624 | [Калькулятор прокату](P-624-the-rental-calculator.md) | porter | done |
+| P-625 | [Товар: купівля й дії](P-625-buy-used-new-favourites-comparison.md) | porter | done |
+| P-626 | [Кошик solar: каркас](P-626-the-solar-cart-shell.md) | porter | done |
+| P-627 | [Кошик solar: адаптер](P-627-the-cart-adapter-select-share-undo.md) | porter | done |
+| P-628 | [Кошик: редагування дат](P-628-inline-date-editing-in-the-cart.md) | porter | done |
+| P-629 | [Головна під v3](P-629-home-to-v3.md) | porter | done |
+| P-630 | [v3-каркас на інші сторінки](P-630-propagate-v3-chrome.md) | porter | done |
+| P-631 | [Блог: featured-фото](P-631-blog-featured-image.md) | porter | done |
 
 ## Порядок роботи
 
