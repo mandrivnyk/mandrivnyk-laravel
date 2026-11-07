@@ -370,14 +370,22 @@ class StorefrontMenuTest extends DuskTestCase
 
             // markup as the browser holds it: the details that are open, and the page that is marked
             [$open, $current] = $browser->script(<<<'JS'
-                return [[...document.querySelectorAll('.ct-catalog details[open]')].map(d => d.previousElementSibling).filter(Boolean).map(a => a.getAttribute('href')), [...document.querySelectorAll('.ct-catalog [aria-current="page"]')].map(a => a.getAttribute('href'))];
+                // P-632 (second review): the name of a branch lives inside `.ct-row` beside the details, not
+                // directly before them - the pill of the current section has to stop at the line, and an
+                // element is what stops it. The SHAPE the claim is about (the name beside the details, the
+                // sign inside them) did not move; the walk reaches one level further in to find the link.
+                const nameOf = el => el && (el.matches('a') ? el : el.querySelector('a'));
+                return [[...document.querySelectorAll('.ct-catalog details[open]')].map(d => nameOf(d.previousElementSibling)).filter(Boolean).map(a => a.getAttribute('href')), [...document.querySelectorAll('.ct-catalog [aria-current="page"]')].map(a => a.getAttribute('href'))];
             JS)[0];
             $this->assertSame(["/category/{$tourist}/"], $open, 'the root of the branch is open and nothing else is');
             $this->assertSame(["/category/{$tourist}-3/"], $current);
             $browser->assertVisible(".ct-catalog a[href=\"/category/{$tourist}-3/\"]")->assertMissing(".ct-catalog a[href=\"/category/{$roots[1]}-1/\"]");
 
             $style = <<<'JS'
-                const pick = href => { const a = document.querySelector('.ct-catalog a[href="' + href + '"]'); const c = getComputedStyle(a); return {line: c.textDecorationLine, weight: c.fontWeight, border: c.borderLeftWidth, background: c.backgroundColor, current: a.getAttribute('aria-current')}; };
+                // The GROUND of the current page moved with the same card: it is painted on `.ct-row`, so
+                // that a branch's children stay outside it. The claim below is unchanged - two signals, not
+                // colour alone - and it is read where the ground now is.
+                const pick = href => { const a = document.querySelector('.ct-catalog a[href="' + href + '"]'); const c = getComputedStyle(a); const row = a.closest('.ct-row') || a; return {line: c.textDecorationLine, weight: c.fontWeight, border: c.borderLeftWidth, background: getComputedStyle(row).backgroundColor, current: a.getAttribute('aria-current')}; };
                 return arguments[0].map(pick);
             JS;
             $hrefs = ["/category/{$roots[1]}/", "/category/{$tourist}-1/", "/category/{$tourist}-3/"];
