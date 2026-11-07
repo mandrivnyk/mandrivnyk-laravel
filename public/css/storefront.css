@@ -1712,7 +1712,13 @@ input[type=date]:focus-visible{outline:1px solid #b84b2e;outline-offset:0;border
 .solar .nav-drop>summary{display:inline-flex;align-items:center;gap:8px;cursor:pointer;list-style:none}
 .solar .nav-drop>summary::-webkit-details-marker{display:none}
 .solar .nav-sign{width:0;height:0;border:4px solid transparent;border-top:5px solid currentColor;margin-top:3px;flex-shrink:0}
-.solar .nav-branch{display:inline-flex;align-items:center;gap:6px}
+/* P-633 (the owner, 07.11): the panel opens under the NAME of the section, not under the little sign.
+   The trigger a reader sees is the whole of `.nav-branch` - the name and the chevron beside it - but
+   the `<details>` wraps only the chevron, so `left: 0` was the left edge of the chevron and the panel
+   slid right. The containing block moves to the branch; the `<details>` keeps the opening and gives up
+   the positioning. */
+.solar .nav-branch{display:inline-flex;align-items:center;gap:6px;position:relative}
+.solar .nav-branch>.nav-drop{position:static}
 .solar .nav-panel{position:absolute;z-index:8;top:calc(100% + 10px);left:0;min-width:230px;margin:0;padding:10px;list-style:none;background:var(--paper);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 34px #4840311f;font-weight:600}
 .solar .nav-panel li{list-style:none}
 .solar .nav-panel a{display:block;padding:7px 10px;border-radius:6px;white-space:nowrap}

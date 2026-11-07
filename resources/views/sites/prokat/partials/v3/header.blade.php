@@ -150,10 +150,10 @@
                     </ul>
                 </details>
             @endif
-            <a href="{{ $v3Links['kits'] }}">{{ __('sites.solar.kits') }}</a>
-            @isset($v3Links['sale'])<a href="{{ $v3Links['sale'] }}">{{ __('sites.solar.sale') }} <span class="nav-tag">{{ __('sites.solar.sale_tag') }}</span></a>@endisset
-            @isset($v3Links['repair'])<a href="{{ $v3Links['repair'] }}">{{ __('sites.solar.repair') }}</a>@endisset
-            @isset($v3Links['blog'])<a href="{{ $v3Links['blog'] }}">{{ __('sites.nav.blog') }}</a>@endisset
+            {{-- P-633 (the owner, 07.11): the pages - «Готові комплекти», «Купити спорядження», «Ремонт
+                 спорядження», «Блог» - are NOT in this row any more. The header carries the catalogue and
+                 nothing else: the button, the top sections with their panels, and «Ще». The pages are in
+                 the footer, where they were all along. --}}
         </nav>
         <span class="nav-note"><svg class="icon" aria-hidden="true"><use href="{{ $icons }}#mn-mountain"></use></svg> {{ $terms[count($terms) - 1] ?? '' }}</span>
     </div>

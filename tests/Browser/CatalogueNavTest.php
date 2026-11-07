@@ -55,6 +55,13 @@ class CatalogueNavTest extends DuskTestCase
             linksInSummaries: document.querySelectorAll('#v3-nav summary a').length,
             // A root WITHOUT them is a plain link in the navigation, with no sign of its own.
             plainNames: [...document.querySelectorAll('#v3-nav > a')].map(a => a.textContent.trim()),
+            // P-633 (the owner, 07.11): the panel opens under the NAME of its section, not under the sign
+            // beside it. The left edge of the two is the measurement; the pages are gone from this row.
+            edges: [...document.querySelectorAll('[data-nav-drop]')].filter(d => d.open).map(d => {
+                const trigger = d.closest('.nav-branch') || d;
+                const panel = d.querySelector('.nav-panel');
+                return {trigger: Math.round(trigger.getBoundingClientRect().left), panel: panel ? Math.round(panel.getBoundingClientRect().left) : null};
+            }),
             active: document.activeElement.tagName.toLowerCase() + '.' + (document.activeElement.className || ''),
         }];
     JS;
@@ -74,7 +81,7 @@ class CatalogueNavTest extends DuskTestCase
             $this->assertSame(0, $shut['shownPanels'], 'nothing is open before anything is pressed');
             $this->assertSame(0, $shut['linksInSummaries'], 'a name is a link BESIDE the sign, never inside the summary (P-600)');
             $this->assertSame(['Туристичне', 'Альпінізм'], $shut['branchNames'], 'the two roots that have sub-sections carry a sign');
-            $this->assertContains('Меблі', $shut['plainNames'], 'and a root without them is a plain link');
+            $this->assertSame(['Меблі', 'Гірськолижне'], $shut['plainNames'], 'a root without sub-sections is a plain link, and the PAGES are no longer in this row (the owner, 07.11)');
             $this->assertTrue($shut['more'], 'the fifth root fell to «Ще»');
             $this->assertSame(['Поза баром'], $shut['moreLinks']);
 
@@ -95,12 +102,21 @@ class CatalogueNavTest extends DuskTestCase
             $this->assertSame(1, $opened['open'], 'one panel open');
             $this->assertSame(8, $opened['catalogueLinks'], 'five sections and the three sub-sections under them');
 
+            // The panel hangs from the left edge of its own trigger. A closed one has no box at all
+            // (`content-visibility`), so only the open one is measured - here «Каталог».
+            $this->assertCount(1, $opened['edges']);
+            $this->assertLessThanOrEqual(1, abs($opened['edges'][0]['panel'] - $opened['edges'][0]['trigger']), 'the catalogue panel opens under its button');
+
             // A second trigger closes the first: one panel at a time is the script's whole job here.
             $browser->click('#v3-nav .nav-branch:first-child .nav-drop > summary');
             $second = $read();
             fwrite(STDERR, 'P-633 after the second press: '.json_encode($second, JSON_UNESCAPED_UNICODE).PHP_EOL);
             $this->assertSame(1, $second['open'], 'the first panel closed when the second opened');
             $this->assertFalse($second['catalogueShown']);
+            // And a SECTION's panel under the section's NAME, which is the whole of the owner's note: the
+            // `<details>` wraps only the chevron, so without this the panel slid to the right of the name.
+            $this->assertCount(1, $second['edges']);
+            $this->assertLessThanOrEqual(1, abs($second['edges'][0]['panel'] - $second['edges'][0]['trigger']), 'a section opens under its name, not beside the sign');
 
             // Escape closes the open one and gives the focus back to the sign that opened it.
             $browser->driver->getKeyboard()->sendKeys(WebDriverKeys::ESCAPE);
