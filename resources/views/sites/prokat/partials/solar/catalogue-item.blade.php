@@ -16,18 +16,25 @@
      DECORATION - `aria-hidden` - and the name beside it carries the meaning; a reader who hears the page
      hears exactly what it heard before. Where none is chosen nothing is printed at all, so the row keeps
      the shape it has had since P-620 and the `+` of a branch stays where it was. --}}
+{{-- P-632 (the owner's second review, 07.11): the sign and the name are wrapped in a row of their own.
+     The highlight of the CURRENT section is a coral pill, and a pill on the `<li>` bled over the whole of an
+     open branch - the `<li>` of a branch holds its children too, so «Намети» came out as a coral block with
+     «1-м», «2-м» and the rest inside it. The pill belongs to the ROW, and the row is now a thing that can
+     carry it. A stylesheet alone could not do this: giving the children a background of their own leaves
+     coral showing in every gap between them. --}}
 @if ($item['children'] === [])
-    <li>@isset($item['icon'])<svg class="ct-icon" aria-hidden="true"><use href="{{ $item['icon'] }}"></use></svg> @endisset<a href="{{ $item['url'] }}"{!! $item['current'] ? ' aria-current="page" class="ct-active"' : '' !!}>{{ $label }}</a></li>
+    <li><span class="ct-row">@isset($item['icon'])<svg class="ct-icon" aria-hidden="true"><use href="{{ $item['icon'] }}"></use></svg> @endisset<a href="{{ $item['url'] }}"{!! $item['current'] ? ' aria-current="page" class="ct-active"' : '' !!}>{{ $label }}</a></span></li>
 @else
     {{-- P-620 (the owner's review of 05.11): the sign that opens a branch stands ON the row of its name, at
          the right end of it. It used to be an EMPTY `<summary>`, which the browser draws as its own default
          marker - a bare disclosure triangle on a line of its own, above the name. The name is still not
          inside the summary (P-600: a link within a summary gives the row two meanings and Chrome's Issues
-         panel says so), so the two are laid side by side by the stylesheet instead: `.ct-branch` is the row,
-         the summary is pulled onto its right end, and the sign is this span - a `+` that turns into a cross
-         when the branch is open, the same sign the FAQ of this theme uses. --}}
+         panel says so), so the two are laid side by side by the stylesheet instead: `.ct-branch` is the
+         block, `.ct-row` inside it is the line of the name, the summary is pulled onto that line's right
+         end, and the sign is this span - a `+` that turns into a cross when the branch is open, the same
+         sign the FAQ of this theme uses. --}}
     <li class="ct-branch">
-        @isset($item['icon'])<svg class="ct-icon" aria-hidden="true"><use href="{{ $item['icon'] }}"></use></svg> @endisset<a href="{{ $item['url'] }}"{!! $item['current'] ? ' aria-current="page" class="ct-active"' : '' !!}>{{ $label }}</a>
+        <span class="ct-row">@isset($item['icon'])<svg class="ct-icon" aria-hidden="true"><use href="{{ $item['icon'] }}"></use></svg> @endisset<a href="{{ $item['url'] }}"{!! $item['current'] ? ' aria-current="page" class="ct-active"' : '' !!}>{{ $label }}</a></span>
         <details{!! $item['open'] ? ' open' : '' !!}>
             <summary aria-label="{{ __('sites.nav.unfold', ['name' => $label]) }}"><span class="ct-sign" aria-hidden="true">+</span></summary>
             <ul class="ct-subnav">

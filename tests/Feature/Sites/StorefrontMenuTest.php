@@ -200,7 +200,10 @@ class StorefrontMenuTest extends TestCase
             preg_match('~<details class="ct-catalog".*?</nav>~s', $html, $side);
         }
         // P-600: the name now stands BEFORE its `<details>`, not inside its `<summary>` - the summary is the sign.
-        preg_match_all('~<a href="/category/([^/"]+)/"[^>]*>[^<]*</a>\s*<details open>~', $side[0], $open);
+        // P-632 (second review): and it stands inside `.ct-row`, which closes between the two - the pill of
+        // the current section has to stop at the line, and an element is what stops it. The pattern is
+        // loosened rather than the markup moved back: it reads the ORDER, and the order is what it says.
+        preg_match_all('~<a href="/category/([^/"]+)/"[^>]*>[^<]*</a>\s*(?:</span>\s*)?<details open>~', $side[0], $open);
         preg_match_all('~<a href="/category/([^/"]+)/" aria-current="page"~', $side[0], $current);
 
         return ['open' => $open[1], 'current' => $current[1], 'all' => preg_match_all('~<details>|<details open>~', $side[0])];

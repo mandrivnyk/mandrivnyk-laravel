@@ -40,8 +40,9 @@ class CatalogueIconsTest extends DuskTestCase
 
             [$seen] = $browser->script(<<<'JS'
                 const rows = [...document.querySelectorAll('.ct-catalog li')].map(li => {
-                    const svg = li.querySelector(':scope > .ct-icon');
-                    const link = li.querySelector(':scope > a');
+                    const row = li.querySelector(':scope > .ct-row');
+                    const svg = row ? row.querySelector(':scope > .ct-icon') : null;
+                    const link = row ? row.querySelector(':scope > a') : null;
                     const s = svg ? svg.getBoundingClientRect() : null;
                     const a = link ? link.getBoundingClientRect() : null;
                     return {
@@ -93,6 +94,12 @@ class CatalogueIconsTest extends DuskTestCase
         $current->update(['icon' => 'cat-tent']);
         $current->translations()->where('locale', 'uk')->update(['short_name' => 'Намети']);
 
+        // The bleed showed on a BRANCH: the `<li>` of a section with sub-sections holds them too, so a pill
+        // laid on the `<li>` swallowed them. Without children here the test would have gone on saying yes.
+        foreach (['1-м', '2-м', 'Прокат зимових наметів'] as $n => $child) {
+            $this->category('p632-current-'.$n, uk: $child)->update(['parent_id' => $current->id, 'tree_order' => $n]);
+        }
+
         $other = $this->category('p632-other', uk: 'Прокат рюкзаків');
         $other->update(['icon' => 'cat-backpack']);
         $other->translations()->where('locale', 'uk')->update(['short_name' => 'Рюкзаки']);
@@ -100,24 +107,40 @@ class CatalogueIconsTest extends DuskTestCase
         $probe = <<<'JS'
             const read = li => {
                 if (!li) { return null; }
-                const icon = li.querySelector(':scope > .ct-icon');
-                const link = li.querySelector(':scope > a');
-                const box = li.getBoundingClientRect();
+                const span = li.querySelector(':scope > .ct-row');
+                const icon = span.querySelector(':scope > .ct-icon');
+                const link = span.querySelector(':scope > a');
+                const box = span.getBoundingClientRect();
                 const a = link.getBoundingClientRect();
                 const i = icon.getBoundingClientRect();
+                // The children of a branch, if it has any: what the pill must NOT reach.
+                const kids = [...li.querySelectorAll('.ct-subnav > li > .ct-row')].map(k => k.getBoundingClientRect());
                 return {
-                    row: getComputedStyle(li).backgroundColor,
+                    row: getComputedStyle(span).backgroundColor,
+                    li: getComputedStyle(li).backgroundColor,
                     link: getComputedStyle(link).backgroundColor,
                     icon: getComputedStyle(icon).color,
                     text: getComputedStyle(link).color,
                     // One pill means the paint reaches round BOTH, so the sign has to sit inside the box
                     // that carries it, and the link must not stop short of its right edge.
                     iconInsideRow: i.left >= box.left - 1 && i.right <= box.right + 1,
-                    coversTheRow: Math.round(box.right - a.right) <= 10,
+                    // The pill holds the link: a branch keeps 46 px at the right end for its sign, and that
+                    // space is INSIDE the pill, so «reaches the end of the row» is read as «contains», not
+                    // as «ends where the text ends».
+                    linkInsideRow: a.left >= box.left - 1 && a.right <= box.right + 1,
+                    rowWiderThanLink: Math.round(box.width) > Math.round(a.width),
+                    // P-632, second review: and it must STOP at the line. Every child stands below it.
+                    children: kids.length,
+                    pillHeight: Math.round(box.height),
+                    blockHeight: Math.round(li.getBoundingClientRect().height),
+                    childrenBelowThePill: kids.every(k => k.top >= box.bottom - 1),
                 };
             };
             const rows = [...document.querySelectorAll('.ct-catalog li')];
-            const find = name => rows.find(li => li.querySelector(':scope > a') && li.querySelector(':scope > a').textContent.trim() === name);
+            const find = name => {
+                const named = li => li.querySelector(':scope > .ct-row > a');
+                return rows.find(li => named(li) && named(li).textContent.trim() === name);
+            };
             return [{current: read(find('Намети')), other: read(find('Рюкзаки'))}];
         JS;
 
@@ -138,13 +161,19 @@ class CatalogueIconsTest extends DuskTestCase
                 $browser->screenshot('p632-current-row-'.$where);
 
                 $this->assertSame('rgb(188, 72, 39)', $seen['current']['row'], "{$where}: the coral is on the whole row");
+                $this->assertSame('rgba(0, 0, 0, 0)', $seen['current']['li'], "{$where}: and NOT on the block that holds the sub-sections (the owner's second review)");
+                $this->assertSame(3, $seen['current']['children'], "{$where}: the section under test is a branch, which is where the bleed showed");
+                $this->assertTrue($seen['current']['childrenBelowThePill'], "{$where}: every sub-section stands below the pill, outside it");
+                $this->assertGreaterThan($seen['current']['pillHeight'] * 2, $seen['current']['blockHeight'], "{$where}: the branch is far taller than its line, so a pill that matched it would be the bleed");
                 $this->assertSame('rgba(0, 0, 0, 0)', $seen['current']['link'], "{$where}: and the link paints nothing of its own, so there is one mark and not two");
                 $this->assertSame('rgb(255, 255, 255)', $seen['current']['icon'], "{$where}: the sign is white inside the pill");
                 $this->assertSame('rgb(255, 255, 255)', $seen['current']['text'], "{$where}: and so is the name");
                 $this->assertTrue($seen['current']['iconInsideRow'], "{$where}: the sign stands inside the pill");
-                $this->assertTrue($seen['current']['coversTheRow'], "{$where}: and the pill reaches the end of the row");
+                $this->assertTrue($seen['current']['linkInsideRow'], "{$where}: and the name stands inside the pill");
+                $this->assertTrue($seen['current']['rowWiderThanLink'], "{$where}: which is wider than the name alone - the sign of the branch sits in it too");
 
                 // The section that is not current was never the complaint: outlined coral sign on cream.
+                $this->assertTrue($seen['other']['linkInsideRow'], "{$where}: the row of a section that is not current holds its name the same way");
                 $this->assertSame('rgba(0, 0, 0, 0)', $seen['other']['row'], "{$where}: a section that is not current carries no pill");
                 $this->assertSame('rgb(188, 72, 39)', $seen['other']['icon'], "{$where}: and keeps its coral sign");
             }

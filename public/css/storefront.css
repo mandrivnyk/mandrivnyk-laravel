@@ -1434,27 +1434,32 @@ main button[type="submit"].mc-primary:disabled { background: #cbd5c4; color: #ff
    of a branch is still pinned to its right end. The sign is the theme's coral and never carries
    meaning; the name beside it does. */
 .ct-icon{width:20px;height:20px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:var(--coral)}
-.ct-catalog li:has(>.ct-icon){display:flex;align-items:center;gap:8px;padding-left:9px}
-.ct-catalog li:has(>.ct-icon)>a{flex:1;min-width:0;padding-left:0}
-/* P-632 (the owner, 07.11): a row that is BOTH the current section and carries a sign came out as TWO coral
-   marks - the highlight sat on the link alone, and the sign stayed coral on cream beside it with the row's
-   8 px of gap between them, so the eye read a crooked coral block instead of one selected row. On the coral
-   the sign would also have been coral on coral. The highlight moves to the whole row and the sign turns
-   white: one pill, the sign and the name inside it. A row that is NOT current keeps the outlined coral sign
-   on cream it has had since P-632 - that one was never the complaint. */
-.ct-catalog li:has(>.ct-icon):has(>.ct-active){background:var(--coral);border-radius:5px}
-.ct-catalog li:has(>.ct-icon):has(>.ct-active):hover{background:var(--coral-hover)}
-.ct-catalog li:has(>.ct-icon):has(>.ct-active)>.ct-icon{color:#fff}
-/* and the link inside the pill stops painting one of its own, hover included - otherwise the tint of
+/* P-632 (the owner, 07.11, and his second review the same evening): `.ct-row` is the LINE of a section -
+   its sign and its name - and nothing else. The children of a branch hang below it, outside it.
+   
+   Two faults were fixed here, in this order. First, a row that was BOTH current and had a sign came out as
+   TWO coral marks: the highlight sat on the link alone and the sign stayed coral on cream beside it, with
+   the row's 8 px of gap showing between them. The highlight moved onto the row and the sign turned white.
+   Second, that row was then the whole `<li>` - which for a branch HOLDS its children - so an open «Намети»
+   became a coral block with «1-м», «2-м» and the rest inside it. Hence this element: the paint has
+   something to sit on that stops where the line stops. */
+.ct-catalog .ct-row{display:flex;align-items:center;gap:8px;border-radius:5px}
+.ct-catalog .ct-row>a{flex:1;min-width:0}
+.ct-catalog .ct-row:has(>.ct-icon){padding-left:9px}
+.ct-catalog .ct-row:has(>.ct-icon)>a{padding-left:0}
+.ct-catalog .ct-row:has(>.ct-active){background:var(--coral)}
+.ct-catalog .ct-row:has(>.ct-active):hover{background:var(--coral-hover)}
+.ct-catalog .ct-row:has(>.ct-active)>.ct-icon{color:#fff}
+/* and the link inside the pill paints nothing of its own, hover included - otherwise the tint of
    `.ct-catalog a:hover` would lie over the coral and cut the pill in half again. */
-.ct-catalog li:has(>.ct-icon)>.ct-active,.ct-catalog li:has(>.ct-icon)>.ct-active:hover{background:none}
+.ct-catalog .ct-row>.ct-active,.ct-catalog .ct-row>.ct-active:hover{background:none}
 .ct-catalog .ct-branch{position:relative}
-.ct-catalog .ct-branch>a{display:flex;align-items:center;min-height:44px;padding-right:46px}
+.ct-catalog .ct-branch>.ct-row{min-height:44px;padding-right:46px}
 .ct-catalog .ct-branch>details>summary{position:absolute;top:0;right:0;display:grid;place-items:center;width:44px;height:44px;list-style:none;cursor:pointer;color:var(--muted)}
 .ct-catalog .ct-branch>details>summary::-webkit-details-marker{display:none}
 .ct-catalog .ct-branch>details>summary:hover{color:var(--coral-hover)}
 /* On the row the visitor stands on - coral, white text - the sign is read with it, not against it. */
-.ct-catalog .ct-branch>.ct-active~details>summary{color:#fff}
+.ct-catalog .ct-branch:has(>.ct-row>.ct-active)>details>summary{color:#fff}
 .ct-sign{font-size:21px;font-weight:400;line-height:1}
 .ct-catalog .ct-branch>details[open]>summary .ct-sign{transform:rotate(45deg)}
 

@@ -66,7 +66,10 @@ class CategoryIconsTest extends TestCase
 
         // And the one without carries no empty element: `ct-icon` appears exactly once on the page.
         $this->assertSame(1, substr_count($html, 'ct-icon'), 'a section without a sign prints nothing at all');
-        $this->assertSame(1, preg_match('~<li><a href="[^"]*/category/icon-bare/"~', $html), 'and its row is the plain one P-620 drew');
+        // P-632 (second review): every row is wrapped in `.ct-row` now - it is what the pill of the current
+        // section sits on, so that the pill stops at the line instead of swallowing a branch's children.
+        // A row WITHOUT a sign is still the plain one: the wrapper, then the link, and nothing between.
+        $this->assertSame(1, preg_match('~<li><span class="ct-row"><a href="[^"]*/category/icon-bare/"~', $html), 'and its row is the plain one P-620 drew');
     }
 
     public function test_the_sign_is_decoration_and_the_name_carries_the_meaning(): void

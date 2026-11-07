@@ -86,7 +86,12 @@ class SolarCategoryTest extends DuskTestCase
 
                     // The sign of a branch, against the row of its own name.
                     const branch = document.querySelector('.ct-branch');
-                    const name = branch.querySelector(':scope > a').getBoundingClientRect();
+                    // P-632 (second review): the name now lives in `.ct-row`, beside the branch's children
+                    // rather than around them. The BAND of the row is that element - the link inside it is
+                    // its own height and sits centred, three pixels short of the row at both ends - so the
+                    // band is read off the row and the right edge off the link, which is what it says.
+                    const row = branch.querySelector(':scope > .ct-row').getBoundingClientRect();
+                    const name = branch.querySelector(':scope > .ct-row > a').getBoundingClientRect();
                     const sign = branch.querySelector(':scope > details > summary').getBoundingClientRect();
 
                     // The blocks of the page, in the order they stand, and the gap between each pair.
@@ -99,7 +104,7 @@ class SolarCategoryTest extends DuskTestCase
 
                     return [{
                         counted, small: small.slice(0, 10), smallCount: small.length,
-                        nameTop: Math.round(name.top), nameBottom: Math.round(name.bottom),
+                        nameTop: Math.round(row.top), nameBottom: Math.round(row.bottom),
                         signTop: Math.round(sign.top), signBottom: Math.round(sign.bottom),
                         signRight: Math.round(sign.right), nameRight: Math.round(name.right),
                         signWidth: Math.round(sign.width), signHeight: Math.round(sign.height),
