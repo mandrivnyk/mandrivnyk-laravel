@@ -685,6 +685,7 @@
 | P-629 | [Головна під v3](P-629-home-to-v3.md) | porter | done |
 | P-630 | [v3-каркас на інші сторінки](P-630-propagate-v3-chrome.md) | porter | done |
 | P-631 | [Блог: featured-фото](P-631-blog-featured-image.md) | porter | done |
+| P-632 | [Каталог: іконки в сайдбарі](P-632-catalogue-icons-in-the-sidebar.md) | porter | todo |
 
 ## Порядок роботи
 
