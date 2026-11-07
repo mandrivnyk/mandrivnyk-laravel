@@ -686,7 +686,8 @@
 | P-630 | [v3-каркас на інші сторінки](P-630-propagate-v3-chrome.md) | porter | done |
 | P-631 | [Блог: featured-фото](P-631-blog-featured-image.md) | porter | done |
 | P-632 | [Каталог: іконки в сайдбарі](P-632-catalogue-icons-in-the-sidebar.md) | porter | done |
-| P-633 | [Каталог: випадаюче меню в шапці](P-633-catalogue-dropdown-nav.md) | porter | review |
+| P-633 | [Каталог: випадаюче меню в шапці](P-633-catalogue-dropdown-nav.md) | porter | todo |
+| P-634 | [Головна: блок категорій](P-634-homepage-category-toggle.md) | porter | todo |
 
 ## Порядок роботи
 
