@@ -164,6 +164,10 @@ class ShortModelNameTest extends TestCase
             'database/migrations/2026_10_04_000019_add_board_sort_to_catalogue_products.php',
             // P-620: the migration that creates the CATEGORY's column and can drop it.
             'database/migrations/2026_11_04_000001_add_short_name_to_catalogue_category_translations.php',
+            // P-632: NAMES it in a sentence and does not read it - the icon of a section sits on the category
+            // and the short name on its translation, and the migration says which and why. The same standing
+            // as the `->after('short_name')` line above: a mention is not a reader.
+            'database/migrations/2026_11_07_000001_add_icon_to_catalogue_categories.php',
             // P-620: the seven short names of the SECTIONS, as the owner wrote them on 04.11.
             'database/seeders/CategoryShortNamesSeeder.php',
             // The seven names dictated by the owner and the only path that writes them (P-257).
