@@ -47,6 +47,9 @@ class CatalogueNavTest extends DuskTestCase
             open: drops.filter(d => d.open).length,
             shownPanels: drops.filter(d => shown(d.querySelector('.nav-panel'))).length,
             catalogueShown: shown(document.querySelector('.nav-drop--catalog .nav-panel')),
+            // P-633 round four: on a desktop the button says twice what the row beside it says, so it is
+            // drawn only where that row is folded away - on a phone.
+            catalogueButton: shown(document.querySelector('.nav-drop--catalog')),
             catalogueLinks: document.querySelectorAll('.nav-drop--catalog .nav-panel a').length,
             more: !!document.querySelector('.nav-drop--more'),
             moreLinks: [...document.querySelectorAll('.nav-drop--more .nav-panel a')].map(a => a.textContent.trim()),
@@ -72,7 +75,7 @@ class CatalogueNavTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 1600, 950);
-            $browser->visit('http://'.config('sites.prokat.host').':8000/')->assertPresent('.nav-drop--catalog');
+            $browser->visit('http://'.config('sites.prokat.host').':8000/')->assertPresent('#v3-nav .nav-branch');
 
             $read = fn () => $browser->script(self::SEEN)[0][0];
 
@@ -85,14 +88,7 @@ class CatalogueNavTest extends DuskTestCase
             $this->assertTrue($shut['more'], 'the fifth root fell to «Ще»');
             $this->assertSame(['Поза баром'], $shut['moreLinks']);
 
-            // The pointer alone opens it: that is the rule which overrides the browser's own sheet.
-            $browser->mouseover('.nav-drop--catalog > summary');
-            $browser->pause(150);
-            $this->assertTrue($read()['catalogueShown'], 'the pointer opens the catalogue');
-            // Away from it - the brand, which is on the page at every width this test uses.
-            $browser->mouseover('.brand');
-            $browser->pause(150);
-            $this->assertFalse($read()['catalogueShown'], 'and leaving it closes it again');
+            $this->assertFalse($shut['catalogueButton'], 'the «Каталог» button is not drawn on a desktop: the row beside it is the catalogue (the owner, round four)');
 
             // P-633 (the owner, round three): resting on the NAME of a section opens it - not only on the
             // little sign - and walking from there into the panel does not lose it. Both were one fault:
@@ -112,29 +108,24 @@ class CatalogueNavTest extends DuskTestCase
             $browser->pause(400);
             $this->assertSame(0, $read()['open'], 'leaving the whole of it closes it');
 
-            // A press opens it and keeps it open, with every section and sub-section inside.
-            $browser->click('.nav-drop--catalog > summary');
+            // A press opens a section and keeps it open.
+            $browser->click('#v3-nav .nav-branch:first-child .nav-drop > summary');
             $opened = $read();
             $browser->screenshot('p633-catalogue-panel-1600');
-            $this->assertTrue($opened['catalogueShown']);
             $this->assertSame(1, $opened['open'], 'one panel open');
-            $this->assertSame(8, $opened['catalogueLinks'], 'five sections and the three sub-sections under them');
 
             // The panel hangs from the left edge of its own trigger. A closed one has no box at all
-            // (`content-visibility`), so only the open one is measured - here «Каталог».
+            // (`content-visibility`), so only the open one is measured.
             $this->assertCount(1, $opened['edges']);
-            $this->assertLessThanOrEqual(1, abs($opened['edges'][0]['panel'] - $opened['edges'][0]['trigger']), 'the catalogue panel opens under its button');
+            $this->assertLessThanOrEqual(1, abs($opened['edges'][0]['panel'] - $opened['edges'][0]['trigger']), 'a section opens under its name, not beside the sign');
 
             // A second trigger closes the first: one panel at a time is the script's whole job here.
-            $browser->click('#v3-nav .nav-branch:first-child .nav-drop > summary');
+            $browser->click('.nav-drop--more > summary');
             $second = $read();
             fwrite(STDERR, 'P-633 after the second press: '.json_encode($second, JSON_UNESCAPED_UNICODE).PHP_EOL);
             $this->assertSame(1, $second['open'], 'the first panel closed when the second opened');
-            $this->assertFalse($second['catalogueShown']);
-            // And a SECTION's panel under the section's NAME, which is the whole of the owner's note: the
-            // `<details>` wraps only the chevron, so without this the panel slid to the right of the name.
             $this->assertCount(1, $second['edges']);
-            $this->assertLessThanOrEqual(1, abs($second['edges'][0]['panel'] - $second['edges'][0]['trigger']), 'a section opens under its name, not beside the sign');
+            $this->assertLessThanOrEqual(1, abs($second['edges'][0]['panel'] - $second['edges'][0]['trigger']), '«Ще» opens under itself too');
 
             // Escape closes the open one and gives the focus back to the sign that opened it.
             $browser->driver->getKeyboard()->sendKeys(WebDriverKeys::ESCAPE);
@@ -165,6 +156,8 @@ class CatalogueNavTest extends DuskTestCase
                 return [{
                     toggle: shown(document.querySelector('.menu-toggle')),
                     nav: shown(document.querySelector('#v3-nav')),
+                    // Here the button IS the way in, because the row of sections is folded away.
+                    catalogueButton: shown(document.querySelector('.nav-drop--catalog')),
                     hoverRuleApplies: window.matchMedia('(min-width: 901px)').matches,
                 }];
             JS)[0];
@@ -174,6 +167,7 @@ class CatalogueNavTest extends DuskTestCase
             $this->assertTrue($phone['toggle'], 'the button is the way into the menu on a phone');
             $this->assertFalse($phone['nav'], 'and the navigation is folded behind it');
             $this->assertFalse($phone['hoverRuleApplies'], 'the hover rule does not reach this width');
+            $this->assertTrue($phone['catalogueButton'], 'and the «Каталог» button is here, where the row of sections is not');
         });
     }
 }

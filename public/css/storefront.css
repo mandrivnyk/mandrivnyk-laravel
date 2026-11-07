@@ -1757,6 +1757,11 @@ input[type=date]:focus-visible{outline:1px solid #b84b2e;outline-offset:0;border
 .solar .nav-panel--wide ul ul{list-style:none;margin:0;padding:0}
 .solar .nav-panel--wide ul ul a{font-weight:500;color:var(--muted)}
 .solar .nav-drop--more>summary,.solar .nav-drop--catalog>summary{white-space:nowrap}
+/* P-633 (the owner, 07.11, round four): on a DESKTOP the «Каталог» button says twice what the row beside
+   it already says - the sections are there with their own panels. It goes at the width where that row is
+   shown, which is the same 901 px the pointer menu uses. On a phone the row is folded behind its button
+   and this IS the way into the catalogue, so there it stays. */
+@media(min-width:901px){.solar .nav-drop--catalog{display:none}}
 /* The pointer is NOT done here, and the attempt is worth leaving written down: Chrome hides the body of a
    closed `<details>` with `content-visibility: hidden` on `::details-content`, and no author rule on the
    panel undoes that - `display` still computes to `block`, so even the measurement looked right while
