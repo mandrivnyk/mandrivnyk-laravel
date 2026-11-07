@@ -10,6 +10,6 @@
     @endif
     <div>
         <h3>{{ $article['name'] }}</h3>
-        <span class="text-link">{{ __('sites.solar.read') }} <svg class="icon" aria-hidden="true"><use href="/images/solar/v3/icons.svg#mn-arrow"></use></svg></span>
+        <span class="text-link">{{ __('sites.solar.read') }}</span>
     </div>
 </a>

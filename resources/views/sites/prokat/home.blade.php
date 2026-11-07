@@ -26,7 +26,7 @@
             <h1 id="hero-title">{{ __('sites.solar.hero_title') }}</h1>
             <p class="hero-description">{{ __('sites.solar.hero_text') }}</p>
             <div class="hero-actions">
-                <a class="button" href="{{ $v3Links['catalog'] }}">{{ __('sites.solar.hero_catalogue') }} <svg class="icon" aria-hidden="true"><use href="{{ $icons }}#mn-arrow"></use></svg></a>
+                <a class="button" href="{{ $v3Links['catalog'] }}">{{ __('sites.solar.hero_catalogue') }}</a>
                 <a class="button button-outline" href="{{ $v3Links['kits'] }}">{{ __('sites.solar.hero_kits') }}</a>
             </div>
         </div>
@@ -109,7 +109,7 @@
         <div>
             <p class="eyebrow">{{ __('sites.solar.eyebrow_how') }}</p>
             <h2>{{ __('sites.solar.how') }}</h2>
-            @isset($v3Links['rules'])<a class="text-link" href="{{ $v3Links['rules'] }}">{{ __('sites.solar.rules') }} <svg class="icon" aria-hidden="true"><use href="{{ $icons }}#mn-arrow"></use></svg></a>@endisset
+            @isset($v3Links['rules'])<a class="text-link" href="{{ $v3Links['rules'] }}">{{ __('sites.solar.rules') }}</a>@endisset
         </div>
         <ol>
             <li><span class="step">01</span><h3>{{ __('sites.solar.how_1') }}</h3><p>{{ __('sites.solar.how_1_text') }}</p></li>
@@ -125,7 +125,7 @@
             <h2>{{ __('sites.solar.prices') }}</h2>
             <p>{{ __('sites.solar.prices_strip') }}</p>
         </div>
-        <a class="button button-light" href="{{ $v3Links['catalog'] }}">{{ __('sites.solar.prices_all') }} <svg class="icon" aria-hidden="true"><use href="{{ $icons }}#mn-arrow"></use></svg></a>
+        <a class="button button-light" href="{{ $v3Links['catalog'] }}">{{ __('sites.solar.prices_all') }}</a>
     </section>
 
     @if ($faq !== null)
@@ -134,7 +134,7 @@
                 <p class="eyebrow">{{ __('sites.solar.eyebrow_faq') }}</p>
                 <h2>{{ $faq['title'] }}</h2>
                 <a class="phone" href="tel:{{ \App\Modules\Sites\Support\ShopContacts::current()['e164'] }}">{{ \App\Modules\Sites\Support\ShopContacts::current()['display'] }}</a>
-                <a class="text-link" href="{{ $faq['link'] }}">{{ __('sites.solar.faq_all') }} <svg class="icon" aria-hidden="true"><use href="{{ $icons }}#mn-arrow"></use></svg></a>
+                <a class="text-link" href="{{ $faq['link'] }}">{{ __('sites.solar.faq_all') }}</a>
             </div>
             <div class="faqs">
                 @foreach ($faq['items'] as [$question, $answer])
@@ -148,7 +148,7 @@
         <section class="section journal">
             <div class="section-heading">
                 <div><p class="eyebrow">{{ __('sites.solar.eyebrow_journal') }}</p><h2>{{ __('sites.solar.articles') }}</h2></div>
-                @isset($v3Links['blog'])<a class="text-link" href="{{ $v3Links['blog'] }}">{{ __('sites.nav.blog') }} <svg class="icon" aria-hidden="true"><use href="{{ $icons }}#mn-arrow"></use></svg></a>@endisset
+                @isset($v3Links['blog'])<a class="text-link" href="{{ $v3Links['blog'] }}">{{ __('sites.nav.blog') }}</a>@endisset
             </div>
             <div class="articles">
                 @foreach (array_slice($articles, 0, 2) as $article)

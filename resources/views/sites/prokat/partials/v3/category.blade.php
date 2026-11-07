@@ -7,9 +7,10 @@
             <x-catalogue.picture :image="$category['image']" alt="" />
         @endif
     </div>
+    {{-- P-634 (the owner, 07.11): no arrow on a tile. The whole tile is the link, and a sign saying «this
+         leads somewhere» on something that is nothing but a way somewhere says nothing. --}}
     <div class="category-title">
         <h3>{{ $category['name'] }}</h3>
-        <svg class="icon" aria-hidden="true"><use href="/images/solar/v3/icons.svg#mn-arrow"></use></svg>
     </div>
     @if (($category['detail'] ?? null) !== null)<p>{{ $category['detail'] }}</p>@endif
 </a>

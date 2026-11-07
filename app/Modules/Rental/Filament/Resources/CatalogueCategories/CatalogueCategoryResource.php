@@ -117,6 +117,13 @@ class CatalogueCategoryResource extends SentenceCaseResource
                         Toggle::make('is_active')
                             ->label('Активна')
                             ->default(true),
+                        // P-634 (the owner, 07.11): the block «Популярні категорії» of the home page is
+                        // built from this flag (P-326) and the column has been there all along - it simply
+                        // had no field, so the set could only be changed in the database. The order and the
+                        // cap of six are the home page's own and are not touched here.
+                        Toggle::make('show_on_homepage')
+                            ->label('Показувати на головній')
+                            ->helperText('Категорія потрапляє в блок «Популярні категорії» на головній. Там показано перші шість у порядку каталогу.'),
                         TextInput::make('legacy_id')
                             ->label('ID у легасі')
                             ->numeric()

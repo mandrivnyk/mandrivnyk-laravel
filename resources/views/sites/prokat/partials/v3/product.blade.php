@@ -43,7 +43,7 @@
                  new claim and names the old one. --}}
             <x-storefront.deposit :sum="$product['deposit']" :terms="$v3Links['rules'] ?? null" />
         @endif
-        <a class="button" href="{{ $product['url'] }}">{{ __('sites.solar.choose_dates') }} <svg class="icon" aria-hidden="true"><use href="/images/solar/v3/icons.svg#mn-arrow"></use></svg></a>
+        <a class="button" href="{{ $product['url'] }}">{{ __('sites.solar.choose_dates') }}</a>
         @if ($product['sale'] !== null)
             <div class="buy-row">
                 @include('sites.prokat.partials.sale-price', ['prices' => ['sale' => $product['sale']]])

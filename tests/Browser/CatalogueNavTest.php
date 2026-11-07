@@ -94,6 +94,24 @@ class CatalogueNavTest extends DuskTestCase
             $browser->pause(150);
             $this->assertFalse($read()['catalogueShown'], 'and leaving it closes it again');
 
+            // P-633 (the owner, round three): resting on the NAME of a section opens it - not only on the
+            // little sign - and walking from there into the panel does not lose it. Both were one fault:
+            // the pointer answered on the `<details>`, which wraps the sign alone, so the name did nothing
+            // and the walk down crossed bare page and shut the menu before the hand arrived.
+            $browser->mouseover('#v3-nav .nav-branch:first-child > a');
+            $browser->pause(150);
+            $byName = $read();
+            fwrite(STDERR, 'P-633 pointer on the NAME: '.json_encode($byName, JSON_UNESCAPED_UNICODE).PHP_EOL);
+            $this->assertSame(1, $byName['open'], 'resting on the name of a section opens its panel');
+
+            $browser->mouseover('#v3-nav .nav-branch:first-child .nav-panel a:last-child');
+            $browser->pause(250);
+            $this->assertSame(1, $read()['open'], 'and walking into the panel keeps it open');
+
+            $browser->mouseover('.brand');
+            $browser->pause(400);
+            $this->assertSame(0, $read()['open'], 'leaving the whole of it closes it');
+
             // A press opens it and keeps it open, with every section and sub-section inside.
             $browser->click('.nav-drop--catalog > summary');
             $opened = $read();

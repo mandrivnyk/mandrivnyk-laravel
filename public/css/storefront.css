@@ -1720,6 +1720,11 @@ input[type=date]:focus-visible{outline:1px solid #b84b2e;outline-offset:0;border
 .solar .nav-branch{display:inline-flex;align-items:center;gap:6px;position:relative}
 .solar .nav-branch>.nav-drop{position:static}
 .solar .nav-panel{position:absolute;z-index:8;top:calc(100% + 10px);left:0;min-width:230px;margin:0;padding:10px;list-style:none;background:var(--paper);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 34px #4840311f;font-weight:600}
+/* P-633 (the owner, 07.11, round three): the ten pixels between the trigger and the panel were bare
+   page, and a pointer walking down to a sub-section crossed them - the menu shut under the hand. The
+   gap stays (the design has it); what covers it is a transparent bridge belonging to the panel, so
+   the walk never leaves the menu. */
+.solar .nav-panel:before{content:'';position:absolute;left:0;right:0;top:-12px;height:12px}
 .solar .nav-panel li{list-style:none}
 .solar .nav-panel a{display:block;padding:7px 10px;border-radius:6px;white-space:nowrap}
 .solar .nav-panel a:hover{background:var(--tint);color:var(--coral)}

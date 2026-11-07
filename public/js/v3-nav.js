@@ -154,15 +154,33 @@
     // touch would be a trap.
     var pointer = window.matchMedia('(min-width: 901px) and (hover: hover)');
     drops.forEach(function (drop) {
-        drop.addEventListener('pointerenter', function () {
+        // P-633 (the owner, 07.11, round three): the pointer answers to the WHOLE trigger, not to the
+        // little sign. For a section that is `.nav-branch` - the name, the sign and the panel under them -
+        // so resting on the NAME opens it, and walking from the name down into the panel never leaves the
+        // element that holds the menu open. Hung on the sign alone, as it was, the name did nothing and
+        // the walk down crossed bare page: `pointerleave` fired and the menu shut before the pointer
+        // arrived. «Каталог» and «Ще» are their own trigger and keep it.
+        var zone = drop.closest('.nav-branch') || drop;
+        var leaving = null;
+
+        zone.addEventListener('pointerenter', function () {
+            window.clearTimeout(leaving);
             if (pointer.matches && !drop.hasAttribute('data-pinned')) {
                 drop.open = true;
             }
         });
-        drop.addEventListener('pointerleave', function () {
-            if (pointer.matches && !drop.hasAttribute('data-pinned')) {
-                drop.open = false;
+        zone.addEventListener('pointerleave', function () {
+            window.clearTimeout(leaving);
+            if (!pointer.matches || drop.hasAttribute('data-pinned')) {
+                return;
             }
+            // A short grace, cancelled by coming back: a pointer crossing a border is not a decision to
+            // close, and a menu that vanishes under the hand cannot be used at all.
+            leaving = window.setTimeout(function () {
+                if (!drop.hasAttribute('data-pinned')) {
+                    drop.open = false;
+                }
+            }, 200);
         });
 
         // A PRESS on a pointer device PINS the panel instead of toggling it. Without this the two rules
