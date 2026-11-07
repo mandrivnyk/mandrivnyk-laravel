@@ -689,6 +689,7 @@
 | P-633 | [Каталог: випадаюче меню в шапці](P-633-catalogue-dropdown-nav.md) | porter | todo |
 | P-634 | [Головна: блок категорій](P-634-homepage-category-toggle.md) | porter | todo |
 | P-635 | [Вітрина: аудит стрілок](P-635-arrow-audit.md) | porter | todo |
+| P-636 | [Solar: фокус полів і маска дати](P-636-form-focus-and-date-overlap.md) | porter | todo |
 
 ## Порядок роботи
 
