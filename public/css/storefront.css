@@ -1539,6 +1539,18 @@ main button[type="submit"].mc-primary:disabled { background: #cbd5c4; color: #ff
 .pd .tabs h2{font-size:22px;margin-bottom:12px}
 .pd .seo-product-guide{padding:26px;border-radius:13px;background:linear-gradient(100deg,#f1dbc7,#fff9f0);margin:10px 0 35px}
 .pd .seo-product-guide h2{margin:8px 0;font-size:27px}
+/* P-623 (the owner's review of 07.11): the tiles of «Ціна прокату» are an EVEN grid, and the line about
+   every further day is a tile of DOUBLE width at the end of the last row - not a strip of its own
+   under everything. With fourteen tiers that makes four full rows (4+4+4+2+the double one) and a
+   straight bottom edge, which is what he asked for; the tiles were 90 px wide and wrapped where they
+   fell, so the last row held two and the strip hung below them.
+   Above 480 px only: on a phone the double tile would be ~146 px for two words and a sum, and P-562
+   asks that this table stay readable there without scrolling, so below that width the line keeps the
+   full width it has always had. */
+@media(min-width:481px){
+.pd .tariff tr{flex:0 0 calc((100% - 18px) / 4)}
+.pd .tariff .has-next tr:last-child{flex:0 0 calc((100% - 18px) / 2 + 6px)}
+}
 .pd #rental{scroll-margin-top:20px}
 .pd-mobile-bar{display:none}
 @media(max-width:1150px){.pd .ct-layout{grid-template-columns:190px minmax(0,1fr);gap:18px}.pd-top{grid-template-columns:1fr}}

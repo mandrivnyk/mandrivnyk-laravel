@@ -65,6 +65,19 @@
             </ul>
             <script src="/js/gallery.js?v={{ filemtime(public_path('js/gallery.js')) }}" defer></script>
         @endif
+        {{-- P-623 (the owner's review of 07.11): the product's own words stand UNDER the photographs and
+             ABOVE «Ціна прокату», in this same left column - photo, text, price. They used to stand below
+             both columns, which is where P-450 had put them to keep the price on the first screen of a
+             phone; the owner has looked at the page again and asked for this order instead.
+
+             It cost that first screen NOTHING, which is worth writing down because the opposite was
+             expected: prose above the rate table should push it down. Measured on 07.11 at 375 px, the
+             first rate is read at 1123 px against 1142 before, and on a single-photo product at 1033
+             against 1052 - because the tags went from here to the foot of the page in the same move.
+             `ProductCardTest` holds both numbers. --}}
+        @if ($summary !== null)
+            <p class="product-summary">{{ $summary }}</p>
+        @endif
         </div>
         {{-- P-623 (the owner's review of 06.11): the rate table is the LOWER LEFT of the four blocks the
              owner laid out - under the gallery, beside «Що купити» and below the calculator. It keeps the
@@ -197,19 +210,6 @@
         </div>
     </div>
 
-    {{-- P-623: the product's own words and its tags, under the two columns. The kit puts them beside the
-         photographs; here they stand below, because above them is the one thing P-450 keeps on the first
-         screen of a phone - the price - and prose between the pictures and the price would push it off. --}}
-    {{-- P-459: the short text stands right after the price table, as it stands right under the title in production (nothing may go between
-         the title and the price: P-450 keeps the price on the first 812 px screen). It used to come after the calculator, at 1541 px. --}}
-    @if ($summary !== null)
-        <p class="product-summary">{{ $summary }}</p>
-    @endif
-
-    @if ($tags !== [])
-        <p class="tags">{{ __('sites.product.tags') }}: @foreach ($tags as $tag)@if ($tag['url'] !== null)<a href="{{ $tag['url'] }}">{{ $tag['name'] }}</a>@else{{ $tag['name'] }}@endif{{ $loop->last ? '' : ', ' }}@endforeach</p>
-    @endif
-
 
     {{-- P-459 (the owner's return of 25.10): the three tabs of production's product page - Огляд, Характеристики,
          Відгуки. Radio buttons and CSS, no library and no script (ADR 0033): the tabs work with JavaScript off,
@@ -273,6 +273,13 @@
         @endif
         <a href="{{ $guide['url'] }}">{{ $guide['title'] }}</a>
     </aside>
+
+    {{-- P-623 (the owner, 07.11): the tags belong at the FOOT of the page, under the guide, and not above
+         the tabs where they stood. They are a way further into the catalogue, not a thing to read about
+         this product, and a reader meets them after everything this page had to say. --}}
+    @if ($tags !== [])
+        <p class="tags">{{ __('sites.product.tags') }}: @foreach ($tags as $tag)@if ($tag['url'] !== null)<a href="{{ $tag['url'] }}">{{ $tag['name'] }}</a>@else{{ $tag['name'] }}@endif{{ $loop->last ? '' : ', ' }}@endforeach</p>
+    @endif
 
     {{-- P-339: the products tied by hand, as production's two sliders; a list that is empty is not printed. --}}
     @foreach (['cross' => 'also_bought', 'up' => 'see_also'] as $kind => $heading)

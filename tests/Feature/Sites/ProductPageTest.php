@@ -565,7 +565,14 @@ class ProductPageTest extends TestCase
      * price (P-450); the order inside the column keeps that promise - what it costs, then what YOUR dates
      * cost - and `ProductCardTest` measures in a real browser how high the first rate ends up.
      */
-    public function test_the_short_text_stands_under_the_two_columns_and_the_price_table_above_the_calculator(): void
+    /**
+     * P-623 (the owner's review of 07.11): the order of the LEFT column - the photographs, then the
+     * product's own words, then «Ціна прокату». The prose used to stand below both columns, where P-450
+     * had put it to keep the rate on the first screen of a phone; he has looked at the page again and
+     * asked for this instead. It cost that screen nothing - the tags left the top in the same move, and
+     * the first rate is now read 19 px HIGHER than before (`ProductCardTest` holds the numbers).
+     */
+    public function test_the_words_of_the_product_stand_under_the_photographs_and_above_the_price_table(): void
     {
         $product = $this->product('order-summary');
         $product->translations()->where('locale', 'uk')->update(['summary' => 'Коротко-тут']);
@@ -576,7 +583,10 @@ class ProductPageTest extends TestCase
         $html = $this->page($product);
 
         $this->assertLessThan(strpos($html, 'class="calculator'), strpos($html, 'class="tariff"'), 'the table of every rate stands above the calculator');
-        $this->assertLessThan(strpos($html, 'Коротко-тут'), strpos($html, 'class="calculator'), 'the calculator stands above the prose');
-        $this->assertLessThan(strpos($html, 'Коротко-тут'), strpos($html, 'class="deposit'), 'and so does the deposit, which is printed on its plate');
+        $this->assertLessThan(strpos($html, 'class="tariff"'), strpos($html, 'Коротко-тут'), 'the words stand above the rate table');
+        $this->assertLessThan(strpos($html, 'Коротко-тут'), strpos($html, '<ul class="gallery'), 'and under the photographs');
+        // And they are IN the gallery's own cell, which is what puts them in that column rather than
+        // merely earlier on the page.
+        $this->assertSame(1, preg_match('~<div class="pd-media">.*?Коротко-тут.*?</div>\s*<~s', $html), 'the words are in the left column with the photographs');
     }
 }

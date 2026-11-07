@@ -513,7 +513,11 @@ class ProductCardTest extends DuskTestCase
             // is read is the first block each cell actually draws, which is what a reader sees.
             const box = el => { if (!el) { return null; } const r = el.getBoundingClientRect(); return {top: Math.round(r.top + window.scrollY), bottom: Math.round(r.bottom + window.scrollY), left: Math.round(r.left), width: Math.round(r.width)}; };
             const first = sel => { const el = document.querySelector(sel); return box(el ? el.firstElementChild : null); };
-            return [{media: first('.pd-media'), offer: first('.pd-offer'), rates: box(document.querySelector('.pd-top > .pd-rates')), buy: first('.pd-buy'), scroll: document.documentElement.scrollWidth}];
+            // P-623 (the owner, 07.11): the tiles of «Ціна прокату» as a GRID - every tile the same width,
+            // the rows full, and the line about every further day a tile of double width at the end of the
+            // last row instead of a strip under everything.
+            const tiles = [...document.querySelectorAll('.pd .tariff tbody tr')].map(tr => { const r = tr.getBoundingClientRect(); return {w: Math.round(r.width), top: Math.round(r.top + window.scrollY)}; });
+            return [{media: first('.pd-media'), offer: first('.pd-offer'), rates: box(document.querySelector('.pd-top > .pd-rates')), buy: first('.pd-buy'), tiles: tiles, scroll: document.documentElement.scrollWidth}];
         JS;
 
         $this->browse(function (Browser $browser) use ($read) {
@@ -531,6 +535,19 @@ class ProductCardTest extends DuskTestCase
                 $this->assertLessThanOrEqual(1, abs($seen['offer']['left'] - $seen['buy']['left']), "{$width}: «Що купити» is under the calculator");
                 $this->assertGreaterThan($seen['media']['left'], $seen['offer']['left'], "{$width}: two columns, the deciding one on the right");
                 $this->assertGreaterThanOrEqual($seen['media']['bottom'], $seen['rates']['top'], "{$width}: the second row begins below the photographs");
+
+                // P-623 (the owner, 07.11): fourteen tiers and the line of every further day - four to a
+                // row, every row full, and the bottom edge straight. The fixture of this test has 14 tiers.
+                $tiles = $seen['tiles'];
+                $this->assertCount(15, $tiles, "{$width}: fourteen tiers and the line about every further day");
+                $plain = array_slice($tiles, 0, 14);
+                $widths = array_values(array_unique(array_map(fn (array $tile) => $tile['w'], $plain)));
+                $this->assertCount(1, $widths, "{$width}: every tile of a tier is the same width (".implode(', ', $widths).')');
+                $rows = array_values(array_unique(array_map(fn (array $tile) => $tile['top'], $tiles)));
+                $this->assertCount(4, $rows, "{$width}: four rows, not three and a strip");
+                $last = $tiles[14];
+                $this->assertSame($rows[3], $last['top'], "{$width}: the line of every further day shares the last row");
+                $this->assertEqualsWithDelta($widths[0] * 2 + 6, $last['w'], 2, "{$width}: and is two tiles wide");
             }
 
             // One column on a phone, in the order of the FILE - and that order is the one P-450 measured:
