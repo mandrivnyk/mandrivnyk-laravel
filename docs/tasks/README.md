@@ -676,7 +676,7 @@
 | P-620 | [Категорія: каркас solar](P-620-the-category-page-shell-in-solar.md) | porter | done |
 | P-621 | [Фільтр категорії](P-621-the-category-filter.md) | porter | done |
 | P-622 | [Категорія: товари й дії](P-622-category-products-tariffs-favourites-comparison.md) | porter | done |
-| P-623 | [Товар: каркас і деталі](P-623-the-product-page-shell-gallery-details.md) | porter | review |
+| P-623 | [Товар: каркас і деталі](P-623-the-product-page-shell-gallery-details.md) | porter | done |
 | P-624 | [Калькулятор прокату](P-624-the-rental-calculator.md) | porter | done |
 | P-625 | [Товар: купівля й дії](P-625-buy-used-new-favourites-comparison.md) | porter | done |
 | P-626 | [Кошик solar: каркас](P-626-the-solar-cart-shell.md) | porter | done |
@@ -685,8 +685,8 @@
 | P-629 | [Головна під v3](P-629-home-to-v3.md) | porter | done |
 | P-630 | [v3-каркас на інші сторінки](P-630-propagate-v3-chrome.md) | porter | done |
 | P-631 | [Блог: featured-фото](P-631-blog-featured-image.md) | porter | done |
-| P-632 | [Каталог: іконки в сайдбарі](P-632-catalogue-icons-in-the-sidebar.md) | porter | review |
-| P-633 | [Каталог: випадаюче меню в шапці](P-633-catalogue-dropdown-nav.md) | porter | review |
+| P-632 | [Каталог: іконки в сайдбарі](P-632-catalogue-icons-in-the-sidebar.md) | porter | done |
+| P-633 | [Каталог: випадаюче меню в шапці](P-633-catalogue-dropdown-nav.md) | porter | done |
 
 ## Порядок роботи
 
