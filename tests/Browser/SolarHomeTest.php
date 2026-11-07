@@ -275,6 +275,10 @@ class SolarHomeTest extends DuskTestCase
                 return [{
                     marked: box.hasAttribute('data-empty'),
                     value: input.value,
+                    // P-636 (the owner, 07.11): the browser draws «дд.мм.рррр» in a shadow part of its
+                    // own, which the field's `color` does not reach - so the mask lay under the overlay
+                    // and both were read at once. This is the part itself.
+                    maskColour: getComputedStyle(input, '::-webkit-datetime-edit').color,
                     // Transparent means the mask is not drawn: the colour is the only thing that paints it.
                     fieldColour: getComputedStyle(input).color,
                     labelShown: getComputedStyle(label).display !== 'none',
@@ -286,6 +290,7 @@ class SolarHomeTest extends DuskTestCase
             $this->assertTrue($empty['marked'], 'the empty field is marked as empty');
             $this->assertSame('', $empty['value']);
             $this->assertSame('rgba(0, 0, 0, 0)', $empty['fieldColour'], 'the browser\'s format mask is not painted');
+            $this->assertSame('rgba(0, 0, 0, 0)', $empty['maskColour'], 'and the shadow part that really draws it is not painted either (P-636)');
             $this->assertTrue($empty['labelShown'], 'the name of the field is drawn in its place');
             $this->assertSame('Дата отримання', $empty['labelText']);
 
@@ -309,12 +314,15 @@ class SolarHomeTest extends DuskTestCase
                 const input = document.querySelectorAll('.finder .date-field input')[1];
                 input.focus();
                 const s = getComputedStyle(input);
-                return [{width: s.outlineWidth, offset: s.outlineOffset, border: s.borderColor}];
+                return [{width: s.outlineWidth, style: s.outlineStyle, colour: s.outlineColor, offset: s.outlineOffset, border: s.borderColor}];
             JS)[0];
             fwrite(STDERR, 'P-629 date field, focused: '.json_encode($ring).PHP_EOL);
             $browser->screenshot('p629-dates-1600');
 
             $this->assertLessThanOrEqual(1, (int) $ring['width'], 'the ring round a focused date field is a line, not a band');
+            // P-636: and it is DRAWN. `outline: none` leaves the width at `medium` - 3 px - with the style
+            // off, so a width alone cannot tell a thin mark from no mark.
+            $this->assertNotSame('none', $ring['style'], 'the keyboard still has something to see');
             $this->assertSame('0px', $ring['offset'], 'and it sits on the field, not around it');
         });
     }

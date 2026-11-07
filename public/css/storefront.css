@@ -1671,7 +1671,23 @@ html:has(body.sn) { background: #faf4ec; }
    storefront's frame is still underneath it. `body` is a 1280 card with a shadow (P-580) and `main` is
    capped at 1170 and centred. Those lines are after the kit's and are ours. */
 @font-face{font-family:Manrope;src:url(/fonts/manrope-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap;}@font-face{font-family:Manrope;src:url(/fonts/manrope-cyrillic-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;}@font-face{font-family:Manrope;src:url(/fonts/manrope-latin-700-normal.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap;}@font-face{font-family:Manrope;src:url(/fonts/manrope-cyrillic-700-normal.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap;unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;}@font-face{font-family:Manrope;src:url(/fonts/manrope-latin-800-normal.woff2) format("woff2");font-weight:800;font-style:normal;font-display:swap;}@font-face{font-family:Manrope;src:url(/fonts/manrope-cyrillic-800-normal.woff2) format("woff2");font-weight:800;font-style:normal;font-display:swap;unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;}
-.solar{--cream:#faf4ec;--paper:#fffdf9;--ink:#282a26;--muted:#73766d;--line:#e5dfd4;--coral:#c55334;--teal:#287366;--sand:#efe7da;margin:0;background:var(--cream);color:var(--ink);font:14px/1.65 Manrope,Arial,sans-serif;-webkit-font-smoothing:antialiased}.solar *{box-sizing:border-box}.solar a{color:inherit;text-decoration:none}.solar button,.solar input{font:inherit}.solar button,.solar a,.solar input{ -webkit-tap-highlight-color:transparent}.solar button{cursor:pointer}.solar button:disabled{cursor:not-allowed;opacity:.55}.solar button{color:inherit}.solar img{display:block;max-width:100%}.solar h1,.solar h2,.solar h3,.solar p{margin:0}.solar h1,.solar h2,.solar h3{line-height:1.2}.solar h2{font-size:clamp(25px,2.4vw,35px);letter-spacing:-1.3px;font-weight:800}.solar h3{font-size:18px;letter-spacing:-.4px}.solar :focus-visible{outline:3px solid var(--teal);outline-offset:5px}
+.solar{--cream:#faf4ec;--paper:#fffdf9;--ink:#282a26;--muted:#73766d;--line:#e5dfd4;--coral:#c55334;--teal:#287366;--sand:#efe7da;margin:0;background:var(--cream);color:var(--ink);font:14px/1.65 Manrope,Arial,sans-serif;-webkit-font-smoothing:antialiased}.solar *{box-sizing:border-box}.solar a{color:inherit;text-decoration:none}.solar button,.solar input{font:inherit}.solar button,.solar a,.solar input{ -webkit-tap-highlight-color:transparent}.solar button{cursor:pointer}.solar button:disabled{cursor:not-allowed;opacity:.55}.solar button{color:inherit}.solar img{display:block;max-width:100%}.solar h1,.solar h2,.solar h3,.solar p{margin:0}.solar h1,.solar h2,.solar h3{line-height:1.2}.solar h2{font-size:clamp(25px,2.4vw,35px);letter-spacing:-1.3px;font-weight:800}.solar h3{font-size:18px;letter-spacing:-.4px}/* P-636 (the owner, 07.11): the kit's focus mark was 3 px of teal with 5 px of air, on ANY focused
+   element of the theme - on a small field it reads as an error, and the colour was the interim green
+   theme's, not this one's. A thin line in the theme's own coral, sitting on the element: the keyboard
+   still sees where it is, and nothing else does. Never `outline: none` across the board - a page that
+   says nothing on focus cannot be used without a mouse. */
+.solar :focus-visible{outline:2px solid var(--coral);outline-offset:1px}
+/* A field answers with its OWN border instead of a ring around it: that is the delicate mark the
+   owner asked for, and it is also the one thing on a form that reads as «this is where I am». */
+.solar .search:focus-within{border-color:var(--coral)}
+/* Only the SEARCH gives its ring up, because its wrapper has a border to answer with. The fields of the
+   finder have none (`.solar .field input{border:0}`), so taking the ring from them would leave the
+   keyboard with nothing at all - which is the one thing the owner's note forbids. They keep the thin
+   line above.
+   And `outline: none` is not «no outline» to a measurement: the shorthand sets the STYLE to none and
+   leaves the width at `medium`, so `getComputedStyle` answers 3px for a field that draws nothing.
+   Whoever measures a focus mark reads the style beside the width. */
+.solar .search input:focus-visible{outline:none}
 /* P-629 (the owner, 06.11, twice): the kit's ring on a date field is 3 px with 5 px of air around a small
    box and reads as an error; his second note asked for it to be all but gone. What is left is the
    thinnest mark that still answers the keyboard - the field's own border takes the theme's coral, and
@@ -1692,7 +1708,13 @@ input[type=date]:focus-visible{outline:1px solid #b84b2e;outline-offset:0;border
 .date-field__label{display:none;position:absolute;left:0;top:50%;transform:translateY(-50%);padding-inline:inherit;color:#73766d;pointer-events:none;white-space:nowrap;overflow:hidden;max-width:calc(100% - 28px)}
 /* The theme sets the colour of this very field (`.solar .field input`), and that selector weighs the
    same as a plainer one here, so it would win by standing later. The type is named to settle it. */
+/* P-636 (the owner, 07.11): `color: transparent` on the input does NOT hide «дд.мм.рррр» - Chrome
+   draws the mask in the shadow parts `::-webkit-datetime-edit*`, which take their colour from
+   themselves and not from the field. So the mask showed THROUGH the overlay and the two words lay on
+   each other. The part is named; the field keeps the rule too, for whatever draws the text itself. */
 .date-field[data-empty]>input[type=date]{color:transparent}
+.date-field[data-empty]>input[type=date]::-webkit-datetime-edit{color:transparent}
+.date-field[data-empty]>input[type=date]:focus::-webkit-datetime-edit{color:inherit}
 .date-field[data-empty]>input[type=date]:focus{color:inherit}
 .date-field[data-empty]>.date-field__label{display:block}
 .date-field[data-empty]:focus-within>.date-field__label{display:none}.solar .container{width:min(1280px,calc(100% - 80px));margin-inline:auto}.solar .icon{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}.solar .sr-only,.solar .skip:not(:focus){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}.solar .skip:focus{position:fixed;top:10px;left:10px;background:white;padding:15px;z-index:100}.solar .button{display:inline-flex;justify-content:center;align-items:center;gap:18px;min-height:50px;padding:13px 24px;border:1px solid transparent;border-radius:8px;background:var(--coral);color:#fff!important;font-weight:800;font-size:13px;box-shadow:0 5px 12px #9e412014;transition:background .2s,transform .2s}.solar .button:hover{background:#ac432a;transform:translateY(-2px)}.solar .button-light{background:#fff9ef;color:var(--ink)!important;box-shadow:none}.solar .button-light:hover{background:#fff}.solar .text-link{display:inline-flex;align-items:center;gap:10px;color:var(--teal)!important;font-weight:700;font-size:13px}.solar .text-link:hover{color:var(--coral)!important}.solar .text-link .icon{width:18px}.solar .eyebrow{font-size:12px;font-weight:800;letter-spacing:1.8px;color:var(--coral);margin-bottom:12px!important}.solar .small-label{font-size:12px;letter-spacing:1.6px;color:var(--muted);font-weight:800}.solar .site-header{position:relative;z-index:5;background:#faf4ecf5}/* P-629 (the owner, 06.11): the language switch lives in the utility strip now, at its right end beside
