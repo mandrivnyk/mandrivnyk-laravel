@@ -77,4 +77,77 @@ class CatalogueIconsTest extends DuskTestCase
             $this->assertLessThanOrEqual(1600, $seen['scroll'], 'the page does not slide sideways');
         });
     }
+
+    /**
+     * P-632, the owner's review of 07.11: the row of the CURRENT section, when it also carries a sign, came
+     * out as two coral marks with a gap between them - the highlight on the link, the sign beside it still
+     * coral on cream. What is asked for here is one pill: the paint on the whole row, the sign white inside
+     * it, and the link itself painting nothing of its own.
+     *
+     * Only a browser can say it. The colours are the CASCADE's answer (`getComputedStyle`), not what any one
+     * rule declares, and the two boxes have to be measured against each other to say «one pill».
+     */
+    public function test_the_current_section_with_a_sign_is_one_pill_and_not_two_coral_marks(): void
+    {
+        $current = $this->category('p632-current', uk: 'Прокат наметів');
+        $current->update(['icon' => 'cat-tent']);
+        $current->translations()->where('locale', 'uk')->update(['short_name' => 'Намети']);
+
+        $other = $this->category('p632-other', uk: 'Прокат рюкзаків');
+        $other->update(['icon' => 'cat-backpack']);
+        $other->translations()->where('locale', 'uk')->update(['short_name' => 'Рюкзаки']);
+
+        $probe = <<<'JS'
+            const read = li => {
+                if (!li) { return null; }
+                const icon = li.querySelector(':scope > .ct-icon');
+                const link = li.querySelector(':scope > a');
+                const box = li.getBoundingClientRect();
+                const a = link.getBoundingClientRect();
+                const i = icon.getBoundingClientRect();
+                return {
+                    row: getComputedStyle(li).backgroundColor,
+                    link: getComputedStyle(link).backgroundColor,
+                    icon: getComputedStyle(icon).color,
+                    text: getComputedStyle(link).color,
+                    // One pill means the paint reaches round BOTH, so the sign has to sit inside the box
+                    // that carries it, and the link must not stop short of its right edge.
+                    iconInsideRow: i.left >= box.left - 1 && i.right <= box.right + 1,
+                    coversTheRow: Math.round(box.right - a.right) <= 10,
+                };
+            };
+            const rows = [...document.querySelectorAll('.ct-catalog li')];
+            const find = name => rows.find(li => li.querySelector(':scope > a') && li.querySelector(':scope > a').textContent.trim() === name);
+            return [{current: read(find('Намети')), other: read(find('Рюкзаки'))}];
+        JS;
+
+        $this->browse(function (Browser $browser) use ($probe) {
+            foreach ([[1600, 1200, 'desktop'], [390, 844, 'phone']] as [$w, $h, $where]) {
+                $this->viewport($browser, $w, $h);
+                $browser->visit('http://'.config('sites.prokat.host').':8000/category/p632-current/')->assertPresent('.ct-catalog');
+
+                // On a phone `category-nav.js` serves the accordion folded; the rows have no boxes until it
+                // is opened, and a measurement taken on a folded one would be zeroes all the way down.
+                if ($where === 'phone') {
+                    $browser->script("document.querySelector('.ct-catalog').open = true;");
+                    $browser->pause(100);
+                }
+
+                [$seen] = $browser->script($probe)[0];
+                fwrite(STDERR, "\nP-632 current row ({$where}): ".json_encode($seen, JSON_UNESCAPED_UNICODE)."\n");
+                $browser->screenshot('p632-current-row-'.$where);
+
+                $this->assertSame('rgb(188, 72, 39)', $seen['current']['row'], "{$where}: the coral is on the whole row");
+                $this->assertSame('rgba(0, 0, 0, 0)', $seen['current']['link'], "{$where}: and the link paints nothing of its own, so there is one mark and not two");
+                $this->assertSame('rgb(255, 255, 255)', $seen['current']['icon'], "{$where}: the sign is white inside the pill");
+                $this->assertSame('rgb(255, 255, 255)', $seen['current']['text'], "{$where}: and so is the name");
+                $this->assertTrue($seen['current']['iconInsideRow'], "{$where}: the sign stands inside the pill");
+                $this->assertTrue($seen['current']['coversTheRow'], "{$where}: and the pill reaches the end of the row");
+
+                // The section that is not current was never the complaint: outlined coral sign on cream.
+                $this->assertSame('rgba(0, 0, 0, 0)', $seen['other']['row'], "{$where}: a section that is not current carries no pill");
+                $this->assertSame('rgb(188, 72, 39)', $seen['other']['icon'], "{$where}: and keeps its coral sign");
+            }
+        });
+    }
 }

@@ -2,10 +2,10 @@
  * P-629: the two things the v3 home needs a script for - the menu of a phone, and the dates a visitor must
  * not be allowed to send back to front. The same two as P-619's `solar-nav.js`, against the v3 frame.
  *
- * Plain JavaScript, no library, no build (ADR 0005, ADR 0033), and an improvement over something that works
- * without it: the navigation is SERVED open, and the class that lets the stylesheet fold it (`solar-js`) is
- * put on here. A browser that never runs this keeps every link on the screen, which is the right failure.
- * The FAQ is `details`/`summary` and needs no script at all.
+ * Plain JavaScript, no library, no build (ADR 0005, ADR 0033). P-633 round five took the fold of the phone
+ * menu out of here together with its button: the row of sections is the catalogue of a DESKTOP, and a phone
+ * reaches the catalogue through the page's own «▶ Каталог» accordion, which is `details`/`summary` and needs
+ * no script at all. What is left for the chrome is the pointer behaviour of the row and the dates.
  *
  * What the kit's own `home.js` does and this does NOT: a localStorage «favourite» and a toast. Ours is the
  * storefront's own button (P-591/P-599), which asks the server and is drawn right on the first paint.
@@ -17,37 +17,15 @@
     'use strict';
 
     // P-630: on the home the whole body wears the theme; on the category, the product and the cart only the
-    // chrome does, in a wrapper of its own. The class that lets the stylesheet fold the menu goes on
-    // whichever of the two is there, and the rest of this file looks inside the document either way.
+    // chrome does, in a wrapper of its own. Either one means this page has the chrome; neither means it has
+    // not, and then there is nothing here to bind.
+    //
+    // P-633 round five also retired the `solar-js` class this used to put on. It existed for ONE rule - the
+    // one that folded the phone menu - and with the menu gone a class that dresses nothing is worse than no
+    // class, because the next reader has to prove it is idle.
     var root = document.querySelector('body.solar') || document.querySelector('.v3-chrome');
     if (!root) {
         return;
-    }
-    (document.querySelector('body.solar') || root).classList.add('solar-js');
-
-    var toggle = document.querySelector('[data-menu-toggle]');
-    var menu = document.querySelector('#v3-nav');
-    if (toggle && menu) {
-        var close = function () {
-            menu.classList.remove('is-open');
-            toggle.setAttribute('aria-expanded', 'false');
-        };
-        toggle.addEventListener('click', function () {
-            var open = toggle.getAttribute('aria-expanded') !== 'true';
-            toggle.setAttribute('aria-expanded', String(open));
-            menu.classList.toggle('is-open', open);
-        });
-        root.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape' && menu.classList.contains('is-open')) {
-                close();
-                toggle.focus();
-            }
-        });
-        root.addEventListener('click', function (event) {
-            if (menu.classList.contains('is-open') && !event.target.closest('.navigation')) {
-                close();
-            }
-        });
     }
 
     var form = document.querySelector('[data-dates]');

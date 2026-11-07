@@ -96,32 +96,14 @@
          a press and from the keyboard with no script at all. The script adds only what markup cannot say -
          Escape, a press outside, and one open panel at a time. --}}
     <div class="navigation container">
-        {{-- A shop with no catalogue yet gets the plain button it had: a sign that opens an empty panel
-             would be a promise of nothing. --}}
+        {{-- P-633 (the owner, 07.11, round five): the coral «Каталог» button and the «Меню» button are BOTH
+             gone. The row below is the catalogue on a desktop; on a phone the row is hidden and the way in is
+             the «▶ Каталог» accordion of the page itself (`.ct-sidebar`, partial `solar/catalogue`), plus the
+             hero, «Увесь каталог» and the popular categories on the home. A shop with NO catalogue has neither
+             row nor accordion, so there the plain button it always had is the only entrance and it stays. --}}
         @if ($navMenu['tree'] === [])
             <a class="catalog-button" href="{{ $v3Links['catalog'] }}"><svg class="icon" aria-hidden="true"><use href="{{ $icons }}#mn-menu"></use></svg> {{ __('sites.solar.catalogue') }}</a>
-        @else
-        <details class="nav-drop nav-drop--catalog" data-nav-drop>
-            <summary class="catalog-button" aria-label="{{ __('sites.solar.catalogue') }}"><svg class="icon" aria-hidden="true"><use href="{{ $icons }}#mn-menu"></use></svg> {{ __('sites.solar.catalogue') }} <span class="nav-sign" aria-hidden="true"></span></summary>
-            <div class="nav-panel nav-panel--wide">
-                <ul>
-                    @foreach ($navMenu['tree'] as $root)
-                        <li>
-                            <a href="{{ $root['url'] }}"{!! $root['current'] ? ' aria-current="page"' : '' !!}>{{ $root['short'] ?? $root['name'] }}</a>
-                            @if ($root['children'] !== [])
-                                <ul>
-                                    @foreach ($root['children'] as $child)
-                                        <li><a href="{{ $child['url'] }}"{!! $child['current'] ? ' aria-current="page"' : '' !!}>{{ $child['short'] ?? $child['name'] }}</a></li>
-                                    @endforeach
-                                </ul>
-                            @endif
-                        </li>
-                    @endforeach
-                </ul>
-            </div>
-        </details>
         @endif
-        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="v3-nav" data-menu-toggle><svg class="icon" aria-hidden="true"><use href="{{ $icons }}#mn-menu"></use></svg> {{ __('sites.solar.menu') }}</button>
         <nav aria-label="{{ __('sites.solar.main_navigation') }}" id="v3-nav">
             @foreach ($navMenu['bar'] as $root)
                 @if ($root['children'] === [])

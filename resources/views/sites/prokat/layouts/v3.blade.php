@@ -64,10 +64,10 @@
     @include('sites.prokat.partials.v3.footer')
     {{-- P-589: the sticky bar of the lists and the cart, as on every other page of this storefront. --}}
     @include('sites.prokat.partials.bottom-bar')
-    {{-- P-630: the script of the CHROME belongs to the chrome, not to a page. The navigation of v3 is served
-         open (ADR 0033) and folded on a phone only when this file puts `solar-js` on - so a page that wore
-         the chrome without it kept the menu open over its own content, which is what the browser run caught
-         on the category and the product. It binds the date finder too, where there is one. --}}
+    {{-- P-630: the script of the CHROME belongs to the chrome, not to a page - a page that wore the chrome
+         without it kept the menu open over its own content, which is what the browser run caught on the
+         category and the product. P-633 round five removed that menu and its fold; what the script still
+         binds is the pointer behaviour of the row of sections, and the date finder where there is one. --}}
     <script src="/js/v3-nav.js?v={{ filemtime(public_path('js/v3-nav.js')) }}" defer></script>
     {{-- P-629: the click-to-open rule of every date field of the storefront, in one delegated listener
          (P-340 had it inside the calculator's own form, so the finder and the cart went without). --}}
