@@ -37,7 +37,7 @@ ID:           P-632
 Виконавець:   porter, sonnet
 Залежності:   P-620 (solar-сайдбар категорії / `short`), P-598 P-602 (мобільний каталог), P-630 (v3-каркас),
               P-631 (зразок: поле медіа на сутності + Filament), ADR 0031 (повноваження адмінки)
-Статус:       review
+Статус:       todo
 Перевідкрито:   00f07204
 Після картки: у категорій зʼявилось поле «Іконка»; редактор обирає значок, бічний каталог solar показує його
               поряд із назвою розділу; без значка — текстовий рядок як раніше.
@@ -303,3 +303,21 @@ tests/Unit                                         OK (161 / 441)
 
 Знімки: `p632-current-row-desktop.png` і `p632-current-row-phone.png` — coral лише навколо «Намети», під-розділи
 на звичайному тлі.
+
+## Доробка 3 (гейт планувальника 07.11): .ct-row-перефікс зламав StorefrontMenuTest (Dusk червоний)
+
+Перефікс пігулки (`8a5aaf60`, обгортка значка+назви у `<span class="ct-row">`) ВІЗУАЛЬНО правильний — пігулка
+лише навколо рядка, під-категорії гілки поза coral (підтверджено в markup/CSS). АЛЕ повна browser.sh-сюїта
+ЧЕРВОНА: падає наявний тест `Tests\Browser\StorefrontMenuTest::test_the_catalogue_beside_the_page_opens_the_
+visitors_branch_and_shows_where_he_stands` (StorefrontMenuTest.php ~375, крок «the root of the branch is open and
+nothing else is»): тест читає href кореня ВІДКРИТОЇ гілки, очікує `/category/prokat-turisticheskogo-snaryazheniya-
+Kiev/`, отримує `null` — бо назва-лінк тепер усередині `.ct-row`, і селектор тесту (брав прямий `li > a`) більше
+не знаходить лінк.
+
+Фікс: оновити СЕЛЕКТОР у StorefrontMenuTest під нову структуру (`.ct-row > a` замість `li > a` для рядка
+категорії), щоб тест знову читав href кореня. Нічого ВІЗУАЛЬНОГО не міняти — markup/CSS пігулки лишити як є
+(8a5aaf60). Прогнати ВСЮ browser.sh-сюїту (verify.sh її не містить — саме тому це й спливло лише на browser.sh),
+переконатися, що StorefrontMenuTest і решта зелені.
+
+Перевірка (планувальник): verify.sh зелений + browser.sh зелений (OK, 0 failures), StorefrontMenuTest проходить;
+візуал пігулки незмінний (пігулка лише на рядку, діти поза coral), desktop + mobile.
