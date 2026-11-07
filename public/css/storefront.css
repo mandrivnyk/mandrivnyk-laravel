@@ -1428,6 +1428,14 @@ main button[type="submit"].mc-primary:disabled { background: #cbd5c4; color: #ff
 /* The row of a branch: the name, and the sign at the right end of the same row. The summary is taken out of
    the flow - that is what kept the default marker on a line of its own - and the sub-list below it is not
    touched, so it still opens and closes by markup alone. */
+/* P-632 (the owner, 07.11): the sign of a section stands BEFORE its name, and only a row that has one
+   becomes a row of two things. `:has()` is what keeps that promise: a section without a sign is laid
+   out exactly as it was before this card - the link is still the block that fills the row, and the `+`
+   of a branch is still pinned to its right end. The sign is the theme's coral and never carries
+   meaning; the name beside it does. */
+.ct-icon{width:20px;height:20px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:var(--coral)}
+.ct-catalog li:has(>.ct-icon){display:flex;align-items:center;gap:8px}
+.ct-catalog li:has(>.ct-icon)>a{flex:1;min-width:0}
 .ct-catalog .ct-branch{position:relative}
 .ct-catalog .ct-branch>a{display:flex;align-items:center;min-height:44px;padding-right:46px}
 .ct-catalog .ct-branch>details>summary{position:absolute;top:0;right:0;display:grid;place-items:center;width:44px;height:44px;list-style:none;cursor:pointer;color:var(--muted)}

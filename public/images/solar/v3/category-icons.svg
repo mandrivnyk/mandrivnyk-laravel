@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<!-- P-632: the sections of the catalogue, drawn in the line of this theme - 24x24, no fill, the stroke
+     comes from the stylesheet (`.ct-icon`), round joins, the weight of `icons.svg` beside it. A separate
+     file from the UI sprite on purpose: those are the furniture of the page and these are the shop's own
+     subjects, and the admin offers only this file's symbols for a section to wear. -->
+<symbol id="cat-tent" viewBox="0 0 24 24"><path d="m2 20 10-16 10 16Z"/><path d="m8 20 4-7 4 7"/></symbol>
+<symbol id="cat-backpack" viewBox="0 0 24 24"><path d="M7 7h10a3 3 0 0 1 3 3v10H4V10a3 3 0 0 1 3-3Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/><path d="M9 13h6"/></symbol>
+<symbol id="cat-sleeping-bag" viewBox="0 0 24 24"><path d="M8 2h8a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3Z"/><path d="M9 6h6"/><path d="M12 10v8"/></symbol>
+<symbol id="cat-mat" viewBox="0 0 24 24"><circle cx="7" cy="12" r="4"/><path d="M7 8h10a4 4 0 0 1 0 8H7"/></symbol>
+<symbol id="cat-furniture" viewBox="0 0 24 24"><path d="M7 14V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v7"/><path d="M5 14h14"/><path d="M7 14v6m10-6v6"/></symbol>
+<symbol id="cat-climbing" viewBox="0 0 24 24"><path d="M10 3a6 6 0 0 0 0 18h3a5 5 0 0 0 0-10h-3"/><path d="m14 11-4-4"/></symbol>
+<symbol id="cat-ski" viewBox="0 0 24 24"><path d="m6 21 6-18m6 18L12 3"/><path d="M4 17h5m6 0h5"/></symbol>
+<symbol id="cat-repair" viewBox="0 0 24 24"><path d="M14.5 3.5a5 5 0 0 0-5.6 6.9L3 16.3V21h4.7l5.9-5.9a5 5 0 0 0 6.9-5.6l-3.1 3.1-3-3Z"/></symbol>
+<symbol id="cat-rain" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9Z"/><path d="M12 12v6a2 2 0 0 0 4 0"/></symbol>
+<symbol id="cat-awning" viewBox="0 0 24 24"><path d="m2 10 10-6 10 6"/><path d="M2 10h20"/><path d="M5 10v10m14-10v10"/><path d="M5 20h14"/></symbol>
+<symbol id="cat-lantern" viewBox="0 0 24 24"><path d="M9 2h6v4H9Z"/><path d="M8 6h8l1 14H7Z"/><path d="M10 11h4"/></symbol>
+<symbol id="cat-burner" viewBox="0 0 24 24"><path d="M12 21a5 5 0 0 0 5-5c0-4-3-5-5-13-2 5-5 7-5 11a5 5 0 0 0 5 7Z"/><path d="M12 21a2 2 0 0 0 2-2c0-2-2-2-2-4-1 2-2 2-2 4a2 2 0 0 0 2 2Z"/></symbol>
+<symbol id="cat-cookware" viewBox="0 0 24 24"><path d="M4 9h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z"/><path d="M2 9h20"/><path d="M9 5v4m6-4v4"/></symbol>
+<symbol id="cat-cooler" viewBox="0 0 24 24"><path d="M4 8h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M9 8V5h6v3"/><path d="M10 13h4"/></symbol>
+</svg>

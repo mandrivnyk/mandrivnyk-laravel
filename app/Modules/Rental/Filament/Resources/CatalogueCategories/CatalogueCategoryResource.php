@@ -11,6 +11,7 @@ use App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages\ListCatalogu
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueEvent;
 use App\Modules\Rental\ShopTime;
+use App\Modules\Sites\Support\CategoryIcons;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -102,6 +103,17 @@ class CatalogueCategoryResource extends SentenceCaseResource
                                 'unique' => 'Така адреса вже є в іншої категорії: адреса має бути унікальною серед усіх категорій.',
                                 'max' => 'Адреса задовга: не більше 255 символів.',
                             ]),
+                        // P-632 (the owner, 07.11): the sign this section wears beside its name in the side
+                        // catalogue of the storefront. Here and not in the language tabs beside the short
+                        // name, because a tent is a tent in both languages; the list is `CategoryIcons`, the
+                        // one place that knows which drawings the sprite holds. Empty is the ordinary state
+                        // and then the row is the text it has always been.
+                        Select::make('icon')
+                            ->label('Іконка (бічний каталог)')
+                            ->options(CategoryIcons::options())
+                            ->searchable()
+                            ->native(false)
+                            ->placeholder('Без іконки'),
                         Toggle::make('is_active')
                             ->label('Активна')
                             ->default(true),

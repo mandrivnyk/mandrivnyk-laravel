@@ -12,8 +12,12 @@
      the full name stands, and everywhere else on the site - the bar, the breadcrumbs, the heading - the full
      name stands whatever is typed here. --}}
 @php($label = $item['short'] ?? $item['name'])
+{{-- P-632 (the owner, 07.11): the sign of the section, where the shop has chosen one in the admin. It is
+     DECORATION - `aria-hidden` - and the name beside it carries the meaning; a reader who hears the page
+     hears exactly what it heard before. Where none is chosen nothing is printed at all, so the row keeps
+     the shape it has had since P-620 and the `+` of a branch stays where it was. --}}
 @if ($item['children'] === [])
-    <li><a href="{{ $item['url'] }}"{!! $item['current'] ? ' aria-current="page" class="ct-active"' : '' !!}>{{ $label }}</a></li>
+    <li>@isset($item['icon'])<svg class="ct-icon" aria-hidden="true"><use href="{{ $item['icon'] }}"></use></svg> @endisset<a href="{{ $item['url'] }}"{!! $item['current'] ? ' aria-current="page" class="ct-active"' : '' !!}>{{ $label }}</a></li>
 @else
     {{-- P-620 (the owner's review of 05.11): the sign that opens a branch stands ON the row of its name, at
          the right end of it. It used to be an EMPTY `<summary>`, which the browser draws as its own default
@@ -23,7 +27,7 @@
          the summary is pulled onto its right end, and the sign is this span - a `+` that turns into a cross
          when the branch is open, the same sign the FAQ of this theme uses. --}}
     <li class="ct-branch">
-        <a href="{{ $item['url'] }}"{!! $item['current'] ? ' aria-current="page" class="ct-active"' : '' !!}>{{ $label }}</a>
+        @isset($item['icon'])<svg class="ct-icon" aria-hidden="true"><use href="{{ $item['icon'] }}"></use></svg> @endisset<a href="{{ $item['url'] }}"{!! $item['current'] ? ' aria-current="page" class="ct-active"' : '' !!}>{{ $label }}</a>
         <details{!! $item['open'] ? ' open' : '' !!}>
             <summary aria-label="{{ __('sites.nav.unfold', ['name' => $label]) }}"><span class="ct-sign" aria-hidden="true">+</span></summary>
             <ul class="ct-subnav">

@@ -79,6 +79,10 @@ final class StorefrontMenu
                 // whoever prints it falls back to the full name, and the bar, the breadcrumbs and the
                 // heading keep the full name whatever this holds.
                 'short' => $translation?->short_name,
+                // P-632 (the owner, 07.11): the sign the side catalogue draws beside the name, where the
+                // shop has chosen one. `CategoryIcons::href` answers null for anything the list does not
+                // know, so a value left behind by a removed drawing prints nothing instead of a hole.
+                'icon' => CategoryIcons::href($category->icon),
                 'url' => StorefrontUrl::catalogue($locale, 'category', $category->slug),
                 'current' => $current,
                 'open' => $children !== [] && ($current || array_filter($children, fn (array $child) => $child['current'] || $child['open']) !== []),
