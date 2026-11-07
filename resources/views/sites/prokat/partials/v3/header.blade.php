@@ -12,6 +12,14 @@
     $terms = \App\Modules\Sites\Support\HeaderTerms::lines(app()->getLocale());
     $signedIn = request()->hasSession() ? auth('customer')->user() : null;
     $icons = '/images/solar/v3/icons.svg';
+    // P-633 (the owner's design of 07.11): the catalogue stands in the header itself. The data is the menu's
+    // own - the very tree the side catalogue is drawn from - and `StorefrontMenu::for` keeps its answer for
+    // the request, so asking it here costs no second set of queries. The menu is told where the visitor
+    // stands, the same way the frame of the older theme tells it (P-451), so the branch he is in is open.
+    $navMenu = \App\Modules\Sites\Support\StorefrontMenu::for(
+        app()->getLocale(),
+        str_ends_with((string) request()->route()?->getName(), '.category') ? (string) request()->route('slug') : null
+    );
 @endphp
 <header class="site-header">
     <div class="utility container">
@@ -77,10 +85,71 @@
             </a>
         </nav>
     </div>
+    {{-- P-633 (the owner's design of 07.11): the catalogue is IN the navigation - «Каталог» opens the whole
+         of it, each top section that has sub-sections opens its own, and what does not fit stands under
+         «Ще». The shape is the storefront's own and not the kit's (the kit draws plain links): a NAME is a
+         link, and the sign that opens is a `<summary>` BESIDE it, never around it. A control inside a
+         summary gives the row two meanings at once and Chrome's Issues panel says so (P-600) - the side
+         catalogue has been built this way since P-620 and the header is built the same.
+
+         `<details>` and not a scripted menu, for the same reason the tabs are radios (P-459): it opens from
+         a press and from the keyboard with no script at all. The script adds only what markup cannot say -
+         Escape, a press outside, and one open panel at a time. --}}
     <div class="navigation container">
-        <a class="catalog-button" href="{{ $v3Links['catalog'] }}"><svg class="icon" aria-hidden="true"><use href="{{ $icons }}#mn-menu"></use></svg> {{ __('sites.solar.catalogue') }}</a>
+        {{-- A shop with no catalogue yet gets the plain button it had: a sign that opens an empty panel
+             would be a promise of nothing. --}}
+        @if ($navMenu['tree'] === [])
+            <a class="catalog-button" href="{{ $v3Links['catalog'] }}"><svg class="icon" aria-hidden="true"><use href="{{ $icons }}#mn-menu"></use></svg> {{ __('sites.solar.catalogue') }}</a>
+        @else
+        <details class="nav-drop nav-drop--catalog" data-nav-drop>
+            <summary class="catalog-button" aria-label="{{ __('sites.solar.catalogue') }}"><svg class="icon" aria-hidden="true"><use href="{{ $icons }}#mn-menu"></use></svg> {{ __('sites.solar.catalogue') }} <span class="nav-sign" aria-hidden="true"></span></summary>
+            <div class="nav-panel nav-panel--wide">
+                <ul>
+                    @foreach ($navMenu['tree'] as $root)
+                        <li>
+                            <a href="{{ $root['url'] }}"{!! $root['current'] ? ' aria-current="page"' : '' !!}>{{ $root['short'] ?? $root['name'] }}</a>
+                            @if ($root['children'] !== [])
+                                <ul>
+                                    @foreach ($root['children'] as $child)
+                                        <li><a href="{{ $child['url'] }}"{!! $child['current'] ? ' aria-current="page"' : '' !!}>{{ $child['short'] ?? $child['name'] }}</a></li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        </details>
+        @endif
         <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="v3-nav" data-menu-toggle><svg class="icon" aria-hidden="true"><use href="{{ $icons }}#mn-menu"></use></svg> {{ __('sites.solar.menu') }}</button>
         <nav aria-label="{{ __('sites.solar.main_navigation') }}" id="v3-nav">
+            @foreach ($navMenu['bar'] as $root)
+                @if ($root['children'] === [])
+                    <a href="{{ $root['url'] }}"{!! $root['current'] ? ' aria-current="page"' : '' !!}>{{ $root['short'] ?? $root['name'] }}</a>
+                @else
+                    <span class="nav-branch">
+                        <a href="{{ $root['url'] }}"{!! $root['current'] ? ' aria-current="page"' : '' !!}>{{ $root['short'] ?? $root['name'] }}</a>
+                        <details class="nav-drop" data-nav-drop>
+                            <summary aria-label="{{ __('sites.nav.unfold', ['name' => $root['short'] ?? $root['name']]) }}"><span class="nav-sign" aria-hidden="true"></span></summary>
+                            <ul class="nav-panel">
+                                @foreach ($root['children'] as $child)
+                                    <li><a href="{{ $child['url'] }}"{!! $child['current'] ? ' aria-current="page"' : '' !!}>{{ $child['short'] ?? $child['name'] }}</a></li>
+                                @endforeach
+                            </ul>
+                        </details>
+                    </span>
+                @endif
+            @endforeach
+            @if ($navMenu['more'] !== [])
+                <details class="nav-drop nav-drop--more" data-nav-drop>
+                    <summary>{{ __('sites.nav.more') }} <span class="nav-sign" aria-hidden="true"></span></summary>
+                    <ul class="nav-panel">
+                        @foreach ($navMenu['more'] as $root)
+                            <li><a href="{{ $root['url'] }}"{!! $root['current'] ? ' aria-current="page"' : '' !!}>{{ $root['short'] ?? $root['name'] }}</a></li>
+                        @endforeach
+                    </ul>
+                </details>
+            @endif
             <a href="{{ $v3Links['kits'] }}">{{ __('sites.solar.kits') }}</a>
             @isset($v3Links['sale'])<a href="{{ $v3Links['sale'] }}">{{ __('sites.solar.sale') }} <span class="nav-tag">{{ __('sites.solar.sale_tag') }}</span></a>@endisset
             @isset($v3Links['repair'])<a href="{{ $v3Links['repair'] }}">{{ __('sites.solar.repair') }}</a>@endisset

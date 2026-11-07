@@ -85,3 +85,115 @@
         }
     });
 }());
+
+/**
+ * P-633 (the owner's design of 07.11): the catalogue menu of the header.
+ *
+ * The opening itself is the browser's: every panel is the body of a `<details>`, so a press and the
+ * keyboard work with no script at all, and the stylesheet adds the pointer. What is left for a script is
+ * only what markup cannot say - that ONE panel is open at a time, that Escape closes the open one and
+ * gives the focus back to the sign that opened it, and that a press anywhere else closes it too.
+ *
+ * A page served without this file keeps a menu that opens and closes; it merely keeps two panels open at
+ * once if somebody presses two signs.
+ */
+(function () {
+    'use strict';
+
+    var drops = [].slice.call(document.querySelectorAll('[data-nav-drop]'));
+    if (drops.length === 0) {
+        return;
+    }
+
+    function close(except) {
+        drops.forEach(function (drop) {
+            if (drop !== except) {
+                drop.removeAttribute('data-pinned');
+                drop.open = false;
+            }
+        });
+    }
+
+    drops.forEach(function (drop) {
+        // `toggle` fires after the browser has opened it, which is exactly when the others must go.
+        drop.addEventListener('toggle', function () {
+            if (drop.open) {
+                close(drop);
+            }
+            var summary = drop.querySelector('summary');
+            if (summary) {
+                summary.setAttribute('aria-expanded', drop.open ? 'true' : 'false');
+            }
+        });
+        var summary = drop.querySelector('summary');
+        if (summary) {
+            summary.setAttribute('aria-expanded', 'false');
+        }
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key !== 'Escape') {
+            return;
+        }
+        var open = drops.filter(function (drop) { return drop.open; })[0];
+        if (!open) {
+            return;
+        }
+        open.removeAttribute('data-pinned');
+        open.open = false;
+        var summary = open.querySelector('summary');
+        if (summary) {
+            summary.focus();
+        }
+    });
+
+    // The pointer. A press and the keyboard open these panels without any of this - they are `<details>` -
+    // but hovering cannot be done in the stylesheet: Chrome hides the body of a closed one with
+    // `content-visibility`, which an author rule on the panel does not undo. Only where there IS a pointer
+    // and room for a panel: on a phone the navigation is folded behind its button and opening on a stray
+    // touch would be a trap.
+    var pointer = window.matchMedia('(min-width: 901px) and (hover: hover)');
+    drops.forEach(function (drop) {
+        drop.addEventListener('pointerenter', function () {
+            if (pointer.matches && !drop.hasAttribute('data-pinned')) {
+                drop.open = true;
+            }
+        });
+        drop.addEventListener('pointerleave', function () {
+            if (pointer.matches && !drop.hasAttribute('data-pinned')) {
+                drop.open = false;
+            }
+        });
+
+        // A PRESS on a pointer device PINS the panel instead of toggling it. Without this the two rules
+        // fight: moving the mouse to the sign opens the panel, and the press that follows - the browser's
+        // own toggle - shuts it again, so a click would read as doing nothing. Pinned, it stays until it is
+        // pressed again, Escape, or a press elsewhere. `event.detail` is 0 for the click the KEYBOARD
+        // sends, and there the browser's own toggle is exactly right, so it is left alone.
+        var summary = drop.querySelector('summary');
+        if (summary) {
+            summary.addEventListener('click', function (event) {
+                if (!pointer.matches || event.detail === 0) {
+                    return;
+                }
+                event.preventDefault();
+                if (drop.hasAttribute('data-pinned')) {
+                    drop.removeAttribute('data-pinned');
+                    drop.open = false;
+
+                    return;
+                }
+                drop.setAttribute('data-pinned', '');
+                drop.open = true;
+                close(drop);
+            });
+        }
+    });
+
+    document.addEventListener('pointerdown', function (event) {
+        var inside = drops.some(function (drop) { return drop.contains(event.target); });
+        if (!inside) {
+            close(null);
+        }
+    });
+}());

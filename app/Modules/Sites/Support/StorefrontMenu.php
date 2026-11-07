@@ -32,6 +32,13 @@ final class StorefrontMenu
     /**
      * @return array{bar: list<array<string, mixed>>, more: list<array<string, mixed>>, tree: list<array<string, mixed>>, apart: list<array<string, mixed>>, posts: list<array<string, mixed>>, blog: ?string}
      */
+    /**
+     * P-633: this was memoised in a static for a moment - the header of the solar theme asks the same
+     * question the side catalogue asks - and the memo was taken out again the same hour. A static outlives
+     * a REQUEST: the second page of a test (and of anything that serves two requests in one process) was
+     * answered with the first page's shop, and `BlogPostFeaturedImageTest` caught it - a post whose picture
+     * had just been cleared still had one. Three queries are cheaper than an answer that can be stale.
+     */
     public static function for(string $locale, ?string $currentCategory = null): array
     {
         $roots = self::roots($locale, $currentCategory);
@@ -48,7 +55,7 @@ final class StorefrontMenu
             array_splice($barRoots, min($place[$root['slug']], count($barRoots)), 0, [$root]);
         }
 
-        return [
+        $menu = [
             'bar' => array_slice($barRoots, 0, self::BAR_SIZE),
             'more' => array_slice($barRoots, self::BAR_SIZE),
             'tree' => $main,
@@ -56,6 +63,8 @@ final class StorefrontMenu
             'posts' => self::posts($locale),
             'blog' => config("sites.blogs.{$locale}.path") !== null ? StorefrontUrl::blog($locale) : null,
         ];
+
+        return $menu;
     }
 
     /** @return list<array<string, mixed>> */
