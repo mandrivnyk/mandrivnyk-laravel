@@ -81,7 +81,10 @@ class CatalogueProductResource extends SentenceCaseResource
     {
         return $schema
             ->components([
+                // P-639 (the owner, 08.11): «Основне» is 1261 px on 1600 - taller than the window - so it
+                // folds, and what is under it can be reached without scrolling past the whole of it.
                 Section::make('Основне')
+                    ->collapsible()
                     ->schema([
                         TextInput::make('slug')
                             ->label('Slug')

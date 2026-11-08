@@ -180,7 +180,9 @@ class StockSyncSupplierResource extends SentenceCaseResource
                 $number(TextInput::make('skip_rows')->label('Пропустити рядків'))->helperText('Шапка файлу залишків.'),
             ]),
 
-            Section::make('Колонки')->schema([
+            // P-639 (the owner, 08.11): the three tall blocks of this screen - 645, 1018 and 913 px on 1600 -
+            // fold, so the profile can be read without scrolling past the whole of its mapping.
+            Section::make('Колонки')->collapsible()->schema([
                 Select::make('column_map.match_target')->label('Зіставляти з полем каталогу')
                     ->options(SupplierProfileForm::matchTargets())
                     ->helperText('З яким полем товару порівнювати ключ із файлу залишків. Для цього магазину — штрихкод сканера.'),
@@ -199,7 +201,7 @@ class StockSyncSupplierResource extends SentenceCaseResource
                     ->helperText('Використовується для режимів «позначка» і «стала кількість».'),
             ]),
 
-            Section::make('Що записувати в каталог')->schema([
+            Section::make('Що записувати в каталог')->collapsible()->schema([
                 // No column behind it: P-485 dropped `stock_id` (we keep one stock per variant, P-483). Shown, because
                 // the legacy form has it, but with the one value there is, and never written.
                 Select::make('stock')->label('Склад')->options(self::STOCK_OPTIONS)->default(0)
@@ -224,7 +226,7 @@ class StockSyncSupplierResource extends SentenceCaseResource
                     .' містить <strong>увесь</strong> асортимент бренду — інакше вимкніть, щоб не обнулити те, чого просто нема в цьому файлі.</p>')),
             ]),
 
-            Section::make('Правила назв варіантів')->schema([
+            Section::make('Правила назв варіантів')->collapsible()->schema([
                 Html::make(fn (?StockSyncSupplier $record): HtmlString => self::rulesCard($record)),
                 Text::make('Картка вище — збережений стан. Зміни в полях нижче зʼявляться в ній після «Зберегти».'),
                 Actions::make([

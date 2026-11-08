@@ -82,7 +82,9 @@ class StaticPageResource extends SentenceCaseResource
         $sections = [];
         foreach (self::LOCALES as $locale => $word) {
             $has = fn (?StaticPage $record): bool => $record?->translations->contains('locale', $locale) ?? false;
-            $sections[] = Section::make($word)->schema([
+            // P-639 (the owner, 08.11): each language's block is the whole text of a page - measured 1333 px
+            // on 1600 - and a form of two of them cannot be seen at once. They fold.
+            $sections[] = Section::make($word)->collapsible()->schema([
                 Text::make('Перекладу цією мовою немає, і форма його не вигадує.')
                     ->visible(fn (?StaticPage $record): bool => ! $has($record)),
                 // Plain text, not a disabled field: a field's value reaches the browser through the component's state, and the
