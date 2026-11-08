@@ -690,6 +690,7 @@
 | P-634 | [Головна: блок категорій](P-634-homepage-category-toggle.md) | porter | done |
 | P-635 | [Вітрина: аудит стрілок](P-635-arrow-audit.md) | porter | done |
 | P-636 | [Solar: фокус полів і маска дати](P-636-form-focus-and-date-overlap.md) | porter | done |
+| P-637 | [Футер: фон-ландшафт](P-637-footer-landscape-background.md) | porter | todo |
 
 ## Порядок роботи
 
