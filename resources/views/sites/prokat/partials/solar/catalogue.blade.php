@@ -6,6 +6,7 @@
      (P-600). The sign opens the sub-sections and does nothing else.
 
      $menu: StorefrontMenu::for() - tree, apart, posts, blog. --}}
+@php($withBlog = $withBlog ?? true)
 <aside class="ct-sidebar" aria-label="{{ __('sites.solar.catalogue_and_blog') }}">
     @if ($menu['tree'] !== [] || $menu['apart'] !== [])
         <details class="ct-catalog" open>
@@ -27,20 +28,10 @@
         </details>
     @endif
 
-    @if ($menu['posts'] !== [])
-        <section class="ct-sidebar-blog">
-            <h2>{{ __('sites.nav.blog') }}</h2>
-            {{-- P-631: a post is read by its picture before its title. Where the owner has chosen none the
-                 row is the title alone, and the block keeps its shape either way. --}}
-            @foreach ($menu['posts'] as $post)
-                <a href="{{ $post['href'] }}" class="ct-sidebar-post">
-                    @if ($post['image'] !== null)
-                        <img src="{{ $post['image'] }}" alt="" width="64" height="48" loading="lazy">
-                    @endif
-                    <span>{{ $post['title'] }}</span>
-                </a>
-            @endforeach
-            <a href="{{ $menu['blog'] }}">{{ __('sites.nav.all_posts') }}</a>
-        </section>
+    {{-- P-644 (the owner, 08.11): on a CATEGORY page the blog stands under the list of products, not in
+         this column; the page says so by passing `withBlog => false`. Everywhere else this partial is used
+         the column is as it was, and the markup of the block itself lives in one file either way. --}}
+    @if ($withBlog)
+        @include('sites.prokat.partials.solar.blog-block', ['menu' => $menu])
     @endif
 </aside>

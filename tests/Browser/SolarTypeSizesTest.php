@@ -36,7 +36,11 @@ class SolarTypeSizesTest extends DuskTestCase
             // strip and the footer of the first solar no longer exist to be measured.
             language: px(document.querySelector('[aria-label="language"] a')),
             search: px(document.querySelector('.search input')),
-            prose: px(document.querySelector('.ct-editorial p, .ct-intro p, .seo-landing p')),
+            // P-644: the three cards and their words moved OUT of `.ct-intro` and under the list of
+            // products, so on a section with no text of its own the intro has no paragraph left. The prose
+            // is still on the page - `.ct-info-grid` is where it went - and that is what this adds. The
+            // claim is unchanged: the words of the page are read at 16 or more.
+            prose: px(document.querySelector('.ct-editorial p, .ct-intro p, .ct-info-grid p, .seo-landing p')),
         }];
     JS;
 

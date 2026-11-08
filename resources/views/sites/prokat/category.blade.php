@@ -22,7 +22,7 @@
 @section('aside')
     {{-- P-451: the menu is told where the visitor stands, so it opens that branch. --}}
     @php($menu = \App\Modules\Sites\Support\StorefrontMenu::for(app()->getLocale(), (string) request()->route('slug')))
-    @include('sites.prokat.partials.solar.catalogue')
+    @include('sites.prokat.partials.solar.catalogue', ['withBlog' => false])
 @endsection
 
 @section('content')
@@ -45,20 +45,10 @@
              It is kept, and not deleted, because most categories have no text of their own: there the
              theme's three cards are the only intro there is. One block on every page - the page's own
              where it exists, the theme's where it does not. --}}
-        @if ($seo['before'] === [])
-            <div class="ct-info-grid">
-                <div><h3>{{ __('sites.solar.fit') }}</h3><p>{{ __('sites.solar.fit_text') }}</p></div>
-                <div><h3>{{ __('sites.solar.conditions') }}</h3><p>{{ __('sites.solar.conditions_text') }}</p></div>
-                <div><h3>{{ __('sites.solar.booking') }}</h3><p>{{ __('sites.solar.booking_text') }}</p></div>
-            </div>
-
-            <div class="ct-intro-actions">
-                <a class="sn-button" href="#products">{{ __('sites.solar.choose') }}</a>
-                @isset($solarLinks['rules'])
-                    <a class="sn-button sn-outline" href="{{ $solarLinks['rules'] }}">{{ __('sites.solar.rules') }}</a>
-                @endisset
-            </div>
-        @endif
+        {{-- P-644 (the owner, 08.11): the three cards and the two buttons used to stand HERE, above the
+             list. He moved them under it - see `@section('wide')` below - so that a visitor meets the goods
+             first and the words after them. What stays above is what names the page: the heading and the
+             chips of the sub-sections. --}}
 
         {{-- P-620 (the owner's review of 04.11, finding 2): the children of a section are shown ONCE, as the
              design's chips. Until this round the page printed them twice - these chips and, below the intro,
@@ -112,6 +102,26 @@
      and tables - the category's own words, the price table, the advice, the FAQ - and none of them belongs
      to the list beside the catalogue. The order on the page is unchanged; only the width is. --}}
 @section('wide')
+    {{-- P-644: the blocks the owner moved down, in the order he asked for - his cards and buttons first,
+         the blog after them, and only then everything that was already here (the words of the section, the
+         prices, the advice, the questions). --}}
+    @if ($seo['before'] === [])
+        <div class="ct-info-grid">
+            <div><h3>{{ __('sites.solar.fit') }}</h3><p>{{ __('sites.solar.fit_text') }}</p></div>
+            <div><h3>{{ __('sites.solar.conditions') }}</h3><p>{{ __('sites.solar.conditions_text') }}</p></div>
+            <div><h3>{{ __('sites.solar.booking') }}</h3><p>{{ __('sites.solar.booking_text') }}</p></div>
+        </div>
+
+        <div class="ct-intro-actions">
+            <a class="sn-button" href="#products">{{ __('sites.solar.choose') }}</a>
+            @isset($solarLinks['rules'])
+                <a class="sn-button sn-outline" href="{{ $solarLinks['rules'] }}">{{ __('sites.solar.rules') }}</a>
+            @endisset
+        </div>
+    @endif
+
+    @include('sites.prokat.partials.solar.blog-block', ['menu' => $menu])
+
     @foreach ($seo['below-list'] as $block)
         @include('sites.prokat.partials.category-seo', ['block' => $block])
     @endforeach
