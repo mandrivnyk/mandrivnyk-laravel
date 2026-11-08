@@ -92,6 +92,10 @@ final class StorefrontMenu
                 // shop has chosen one. `CategoryIcons::href` answers null for anything the list does not
                 // know, so a value left behind by a removed drawing prints nothing instead of a hole.
                 'icon' => CategoryIcons::href($category->icon),
+                // P-643 (the owner, 08.11): a picture he uploaded for this section, which the side catalogue
+                // draws INSTEAD of the glyph. Both are carried and the view chooses, so emptying the field
+                // in the admin hands the section back to its glyph with nothing else to undo.
+                'iconImage' => $category->icon_image === null || $category->icon_image === '' ? null : Storage::disk('public')->url($category->icon_image),
                 'url' => StorefrontUrl::catalogue($locale, 'category', $category->slug),
                 'current' => $current,
                 'open' => $children !== [] && ($current || array_filter($children, fn (array $child) => $child['current'] || $child['open']) !== []),

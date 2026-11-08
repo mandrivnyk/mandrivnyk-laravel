@@ -12,6 +12,9 @@
      the full name stands, and everywhere else on the site - the bar, the breadcrumbs, the heading - the full
      name stands whatever is typed here. --}}
 @php($label = $item['short'] ?? $item['name'])
+{{-- P-643 (the owner, 08.11): a picture he UPLOADED for this section wins over the built-in glyph, and the
+     two are separate fields on purpose - emptying the upload hands the section back to its glyph. Decoration
+     either way: `alt=""` and `aria-hidden`, because the name beside it carries the meaning. --}}
 {{-- P-632 (the owner, 07.11): the sign of the section, where the shop has chosen one in the admin. It is
      DECORATION - `aria-hidden` - and the name beside it carries the meaning; a reader who hears the page
      hears exactly what it heard before. Where none is chosen nothing is printed at all, so the row keeps
@@ -23,7 +26,7 @@
      carry it. A stylesheet alone could not do this: giving the children a background of their own leaves
      coral showing in every gap between them. --}}
 @if ($item['children'] === [])
-    <li><span class="ct-row">@isset($item['icon'])<svg class="ct-icon" aria-hidden="true"><use href="{{ $item['icon'] }}"></use></svg> @endisset<a href="{{ $item['url'] }}"{!! $item['current'] ? ' aria-current="page" class="ct-active"' : '' !!}>{{ $label }}</a></span></li>
+    <li><span class="ct-row">@if (! empty($item['iconImage']))<img class="ct-icon" src="{{ $item['iconImage'] }}" alt="" aria-hidden="true" width="20" height="20"> @elseif (! empty($item['icon']))<svg class="ct-icon" aria-hidden="true"><use href="{{ $item['icon'] }}"></use></svg> @endif<a href="{{ $item['url'] }}"{!! $item['current'] ? ' aria-current="page" class="ct-active"' : '' !!}>{{ $label }}</a></span></li>
 @else
     {{-- P-620 (the owner's review of 05.11): the sign that opens a branch stands ON the row of its name, at
          the right end of it. It used to be an EMPTY `<summary>`, which the browser draws as its own default
@@ -34,7 +37,7 @@
          end, and the sign is this span - a `+` that turns into a cross when the branch is open, the same
          sign the FAQ of this theme uses. --}}
     <li class="ct-branch">
-        <span class="ct-row">@isset($item['icon'])<svg class="ct-icon" aria-hidden="true"><use href="{{ $item['icon'] }}"></use></svg> @endisset<a href="{{ $item['url'] }}"{!! $item['current'] ? ' aria-current="page" class="ct-active"' : '' !!}>{{ $label }}</a></span>
+        <span class="ct-row">@if (! empty($item['iconImage']))<img class="ct-icon" src="{{ $item['iconImage'] }}" alt="" aria-hidden="true" width="20" height="20"> @elseif (! empty($item['icon']))<svg class="ct-icon" aria-hidden="true"><use href="{{ $item['icon'] }}"></use></svg> @endif<a href="{{ $item['url'] }}"{!! $item['current'] ? ' aria-current="page" class="ct-active"' : '' !!}>{{ $label }}</a></span>
         <details{!! $item['open'] ? ' open' : '' !!}>
             <summary aria-label="{{ __('sites.nav.unfold', ['name' => $label]) }}"><span class="ct-sign" aria-hidden="true">+</span></summary>
             <ul class="ct-subnav">

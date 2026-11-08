@@ -373,6 +373,7 @@ CREATE TABLE `catalogue_categories` (
   `legacy_id` bigint(20) unsigned DEFAULT NULL,
   `slug` varchar(255) DEFAULT NULL,
   `icon` varchar(32) DEFAULT NULL,
+  `icon_image` varchar(255) DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -1088,7 +1089,7 @@ CREATE TABLE `migrations` (
   `migration` varchar(255) NOT NULL,
   `batch` int(11) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=164 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=165 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `nova_poshta_branches`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -2033,17 +2034,18 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1,'0001_01_01_0000
 (160,'2026_11_04_000001_add_short_name_to_catalogue_category_translations',1),
 (161,'2026_11_05_000001_add_featured_image_to_blog_posts',1),
 (162,'2026_11_07_000001_add_icon_to_catalogue_categories',1),
-(163,'2026_11_08_000001_add_ours_since_to_blog_posts',1);
+(163,'2026_11_08_000001_add_ours_since_to_blog_posts',1),
+(164,'2026_11_08_000002_add_icon_image_to_catalogue_categories',1);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
 
 SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 /*!40000 ALTER TABLE `board_marks` DISABLE KEYS */;
-INSERT INTO `board_marks` (`id`, `code`, `mark`, `name_uk`, `name_ru`, `created_at`, `updated_at`) VALUES (1,'start','З','видано (перший день броні)','выдано (первый день брони)','2026-11-08 10:33:46','2026-11-08 10:33:46'),
-(2,'end','С','здано (останній день броні)','сдано (последний день брони)','2026-11-08 10:33:46','2026-11-08 10:33:46'),
-(3,'verbal','УБ','усна бронь','устная бронь','2026-11-08 10:33:46','2026-11-08 10:33:46'),
-(4,'pinned','П','річ закріплено за бронню, але ще не видано (пунктирна рамка)','вещь закреплена за бронью, но ещё не выдана (пунктирная рамка)','2026-11-08 10:33:46','2026-11-08 10:33:46');
+INSERT INTO `board_marks` (`id`, `code`, `mark`, `name_uk`, `name_ru`, `created_at`, `updated_at`) VALUES (1,'start','З','видано (перший день броні)','выдано (первый день брони)','2026-11-08 13:04:04','2026-11-08 13:04:04'),
+(2,'end','С','здано (останній день броні)','сдано (последний день брони)','2026-11-08 13:04:04','2026-11-08 13:04:04'),
+(3,'verbal','УБ','усна бронь','устная бронь','2026-11-08 13:04:04','2026-11-08 13:04:04'),
+(4,'pinned','П','річ закріплено за бронню, але ще не видано (пунктирна рамка)','вещь закреплена за бронью, но ещё не выдана (пунктирная рамка)','2026-11-08 13:04:04','2026-11-08 13:04:04');
 /*!40000 ALTER TABLE `board_marks` ENABLE KEYS */;
 COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
@@ -2057,8 +2059,8 @@ SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
 
 SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 /*!40000 ALTER TABLE `roles` DISABLE KEYS */;
-INSERT INTO `roles` (`code`, `name`, `is_builtin`, `created_at`, `updated_at`) VALUES ('catalogue_only','Лише каталог',0,'2026-11-08 10:33:46','2026-11-08 10:33:46'),
-('full_access','Повний доступ',1,'2026-11-08 10:33:46','2026-11-08 10:33:46');
+INSERT INTO `roles` (`code`, `name`, `is_builtin`, `created_at`, `updated_at`) VALUES ('catalogue_only','Лише каталог',0,'2026-11-08 13:04:04','2026-11-08 13:04:04'),
+('full_access','Повний доступ',1,'2026-11-08 13:04:04','2026-11-08 13:04:04');
 /*!40000 ALTER TABLE `roles` ENABLE KEYS */;
 COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
@@ -2072,28 +2074,28 @@ SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
 
 SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 /*!40000 ALTER TABLE `rental_shop_setting_translations` DISABLE KEYS */;
-INSERT INTO `rental_shop_setting_translations` (`id`, `rental_shop_setting_id`, `locale`, `name`, `created_at`, `updated_at`, `terms_delivery`, `terms_payment`) VALUES (1,1,'ru','Туристический прокат Mandrivnyk','2026-11-08 10:33:46','2026-11-08 10:33:46','Доставка Новой Почтой','Оплата только за дни проката'),
-(2,1,'uk',NULL,'2026-11-08 10:33:47','2026-11-08 10:33:47','Доставка Новою Поштою','Оплата тільки за дні прокату');
+INSERT INTO `rental_shop_setting_translations` (`id`, `rental_shop_setting_id`, `locale`, `name`, `created_at`, `updated_at`, `terms_delivery`, `terms_payment`) VALUES (1,1,'ru','Туристический прокат Mandrivnyk','2026-11-08 13:04:04','2026-11-08 13:04:04','Доставка Новой Почтой','Оплата только за дни проката'),
+(2,1,'uk',NULL,'2026-11-08 13:04:04','2026-11-08 13:04:04','Доставка Новою Поштою','Оплата тільки за дні прокату');
 /*!40000 ALTER TABLE `rental_shop_setting_translations` ENABLE KEYS */;
 COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
 
 SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 /*!40000 ALTER TABLE `order_status_labels` DISABLE KEYS */;
-INSERT INTO `order_status_labels` (`id`, `code`, `name_uk`, `name_ru`, `color`, `icon`, `sort_order`, `created_at`, `updated_at`) VALUES (1,'request','Заявка','Заявка','gray',NULL,1,'2026-11-08 10:33:46','2026-11-08 10:33:46'),
-(2,'processing','У роботі','В работе','gray',NULL,2,'2026-11-08 10:33:46','2026-11-08 10:33:46'),
-(3,'verbal','Підтверджено по телефону','Подтверждено по телефону','gray',NULL,3,'2026-11-08 10:33:46','2026-11-08 10:33:46'),
-(4,'paid','Оплачена бронь','Оплаченная бронь','gray',NULL,4,'2026-11-08 10:33:46','2026-11-08 10:33:46'),
-(5,'issued','Видано','Выдано','gray',NULL,5,'2026-11-08 10:33:46','2026-11-08 10:33:46'),
-(6,'shipped','Відправлено','Отправлено','gray',NULL,6,'2026-11-08 10:33:46','2026-11-08 10:33:46'),
-(7,'returned','Здано','Сдано','gray',NULL,7,'2026-11-08 10:33:46','2026-11-08 10:33:46');
+INSERT INTO `order_status_labels` (`id`, `code`, `name_uk`, `name_ru`, `color`, `icon`, `sort_order`, `created_at`, `updated_at`) VALUES (1,'request','Заявка','Заявка','gray',NULL,1,'2026-11-08 13:04:04','2026-11-08 13:04:04'),
+(2,'processing','У роботі','В работе','gray',NULL,2,'2026-11-08 13:04:04','2026-11-08 13:04:04'),
+(3,'verbal','Підтверджено по телефону','Подтверждено по телефону','gray',NULL,3,'2026-11-08 13:04:04','2026-11-08 13:04:04'),
+(4,'paid','Оплачена бронь','Оплаченная бронь','gray',NULL,4,'2026-11-08 13:04:04','2026-11-08 13:04:04'),
+(5,'issued','Видано','Выдано','gray',NULL,5,'2026-11-08 13:04:04','2026-11-08 13:04:04'),
+(6,'shipped','Відправлено','Отправлено','gray',NULL,6,'2026-11-08 13:04:04','2026-11-08 13:04:04'),
+(7,'returned','Здано','Сдано','gray',NULL,7,'2026-11-08 13:04:04','2026-11-08 13:04:04');
 /*!40000 ALTER TABLE `order_status_labels` ENABLE KEYS */;
 COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
 
 SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 /*!40000 ALTER TABLE `rental_shop_settings` DISABLE KEYS */;
-INSERT INTO `rental_shop_settings` (`id`, `phone`, `sender_email`, `hours_mode`, `hours_days`, `hours_from`, `hours_to`, `order_number_format`, `created_at`, `updated_at`, `deposit_document_percent`, `deposit_documents`, `deposit_forms`, `term_format`, `term_days_place`, `list_grid`, `term_tones`, `term_repeat`, `weekend_enabled`, `brand_mark`) VALUES (1,'тел. 093 662 49 36','shop@mandrivnyk.kiev.ua','days','[1,2,3,4,5]','10:00','19:00','#100{$order.id}','2026-11-08 10:33:46','2026-11-08 10:33:46',50,'[\"Водійські права\",\"Закордонний паспорт (біометричний)\"]','[\"Готівка\",\"Переказ на рахунок\"]','year_once','under','rows',1,'each',1,'/images/mandrivnyk-mark.png');
+INSERT INTO `rental_shop_settings` (`id`, `phone`, `sender_email`, `hours_mode`, `hours_days`, `hours_from`, `hours_to`, `order_number_format`, `created_at`, `updated_at`, `deposit_document_percent`, `deposit_documents`, `deposit_forms`, `term_format`, `term_days_place`, `list_grid`, `term_tones`, `term_repeat`, `weekend_enabled`, `brand_mark`) VALUES (1,'тел. 093 662 49 36','shop@mandrivnyk.kiev.ua','days','[1,2,3,4,5]','10:00','19:00','#100{$order.id}','2026-11-08 13:04:04','2026-11-08 13:04:04',50,'[\"Водійські права\",\"Закордонний паспорт (біометричний)\"]','[\"Готівка\",\"Переказ на рахунок\"]','year_once','under','rows',1,'each',1,'/images/mandrivnyk-mark.png');
 /*!40000 ALTER TABLE `rental_shop_settings` ENABLE KEYS */;
 COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;

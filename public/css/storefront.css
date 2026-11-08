@@ -1451,6 +1451,9 @@ main button[type="submit"].mc-primary:disabled { background: #cbd5c4; color: #ff
    of a branch is still pinned to its right end. The sign is the theme's coral and never carries
    meaning; the name beside it does. */
 .ct-icon{width:20px;height:20px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:var(--coral)}
+/* P-643: the same box for a picture the owner uploaded. `fill`, `stroke` and `color` above say nothing to an
+   `<img>`; what it needs is to keep its own shape inside the 20 px the row gives every sign. */
+img.ct-icon{object-fit:contain}
 /* P-632 (the owner, 07.11, and his second review the same evening): `.ct-row` is the LINE of a section -
    its sign and its name - and nothing else. The children of a branch hang below it, outside it.
    

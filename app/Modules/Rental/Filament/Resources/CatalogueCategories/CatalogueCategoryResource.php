@@ -17,6 +17,7 @@ use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -77,7 +78,11 @@ class CatalogueCategoryResource extends SentenceCaseResource
                             ->schema(static::translationFieldset('ru')),
                     ]),
 
+                // P-639: «Основне» passed 600 px when P-643 gave it the upload field (477 -> 684 measured on
+                // 1600), and the rule of that card says a block taller than a window folds. Its own guard
+                // is what caught this one.
                 Section::make('Основне')
+                    ->collapsible()
                     ->schema([
                         Select::make('parent_id')
                             ->label('Батьківська категорія')
@@ -114,6 +119,18 @@ class CatalogueCategoryResource extends SentenceCaseResource
                             ->searchable()
                             ->native(false)
                             ->placeholder('Без іконки'),
+                        // P-643 (the owner, 08.11): his own drawing for this section, which the storefront
+                        // shows INSTEAD of the one above. Two fields and not one: clearing this hands the
+                        // section back to its glyph, with nothing else to put back. Beside the select and
+                        // not under it - the layout rule of P-639 asks short things to pair up.
+                        FileUpload::make('icon_image')
+                            ->label('Своя іконка')
+                            ->image()
+                            ->acceptedFileTypes(['image/svg+xml', 'image/png'])
+                            ->disk('public')
+                            ->directory('catalogue-icons')
+                            ->maxSize(256)
+                            ->helperText('SVG або PNG, до 256 КБ. Якщо завантажена — показується вона, а не вибраний вище гліф. Прибрати файл — повернеться гліф.'),
                         Toggle::make('is_active')
                             ->label('Активна')
                             ->default(true),
