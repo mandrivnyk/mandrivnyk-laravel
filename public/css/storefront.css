@@ -1447,6 +1447,14 @@ main button[type="submit"].mc-primary:disabled { background: #cbd5c4; color: #ff
 .ct-catalog .ct-row>a{flex:1;min-width:0}
 .ct-catalog .ct-row:has(>.ct-icon){padding-left:9px}
 .ct-catalog .ct-row:has(>.ct-icon)>a{padding-left:0}
+/* P-632 (the owner, 08.11): the hover was the same fault as the highlight, one step smaller - the tint of
+   `.ct-catalog a:hover` lands on the LINK, and the sign is a flex item beside it, so the ground began after
+   the sign and the line was lit in part. The hover is laid on the row for the same reason the pill is, and
+   the link stops painting its own. A row with NO sign is one element and was never wrong, so it is left
+   alone; the current row keeps its coral, which is why the `:not()` is here rather than an order of rules
+   that the next edit could turn over. */
+.ct-catalog .ct-row:has(>.ct-icon):not(:has(>.ct-active)):hover{background:var(--tint)}
+.ct-catalog .ct-row:has(>.ct-icon):not(:has(>.ct-active))>a:hover{background:none}
 .ct-catalog .ct-row:has(>.ct-active){background:var(--coral)}
 .ct-catalog .ct-row:has(>.ct-active):hover{background:var(--coral-hover)}
 .ct-catalog .ct-row:has(>.ct-active)>.ct-icon{color:#fff}

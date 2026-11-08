@@ -176,6 +176,39 @@ class CatalogueIconsTest extends DuskTestCase
                 $this->assertTrue($seen['other']['linkInsideRow'], "{$where}: the row of a section that is not current holds its name the same way");
                 $this->assertSame('rgba(0, 0, 0, 0)', $seen['other']['row'], "{$where}: a section that is not current carries no pill");
                 $this->assertSame('rgb(188, 72, 39)', $seen['other']['icon'], "{$where}: and keeps its coral sign");
+
+                // P-632, the owner's fourth review (08.11): under the pointer the ground was the link's
+                // alone, so it began AFTER the sign and lit the line in part. A pointer is the only way to
+                // ask this - no markup and no declaration says what the cascade answers while hovering.
+                $browser->mouseover('.ct-catalog .ct-row:has(> .ct-icon):not(:has(> .ct-active)) > a');
+                $browser->pause(120);
+                [$hover] = $browser->script(<<<'JS'
+                    const row = [...document.querySelectorAll('.ct-catalog .ct-row')].find(r => r.matches(':hover'));
+                    if (!row) { return [null]; }
+                    const link = row.querySelector(':scope > a');
+                    const icon = row.querySelector(':scope > .ct-icon');
+                    return [{
+                        name: link.textContent.trim(),
+                        row: getComputedStyle(row).backgroundColor,
+                        link: getComputedStyle(link).backgroundColor,
+                        // The ground has to start at the sign, not after it: the sign's box is inside the
+                        // painted one, and the painted one is the row.
+                        signInsideTheGround: icon.getBoundingClientRect().left >= row.getBoundingClientRect().left - 1,
+                    }];
+                JS)[0];
+                fwrite(STDERR, "P-632 hover ({$where}): ".json_encode($hover, JSON_UNESCAPED_UNICODE).PHP_EOL);
+                $browser->screenshot('p632-hover-row-'.$where);
+
+                $this->assertNotNull($hover, "{$where}: the pointer is resting on a row with a sign");
+                $this->assertSame('rgb(248, 232, 217)', $hover['row'], "{$where}: the whole row is lit under the pointer, the sign with it");
+                $this->assertSame('rgba(0, 0, 0, 0)', $hover['link'], "{$where}: and the link no longer paints a ground of its own, which would have been the half-lit line");
+                $this->assertTrue($hover['signInsideTheGround'], "{$where}: the sign stands inside what is lit, not before it");
+
+                // And the current section is untouched by the pointer rule: it keeps its coral.
+                $browser->mouseover('.ct-catalog .ct-row:has(> .ct-active)');
+                $browser->pause(120);
+                $onCurrent = $browser->script("return [getComputedStyle(document.querySelector('.ct-catalog .ct-row:has(> .ct-active)')).backgroundColor];")[0][0];
+                $this->assertSame('rgb(156, 54, 27)', $onCurrent, "{$where}: the current row answers the pointer in its own colour, not the tint");
             }
         });
     }
