@@ -40,6 +40,27 @@ final class CategoryIcons
         'cat-burner' => 'Пальник',
         'cat-cookware' => 'Котелки, посуд',
         'cat-cooler' => 'Термосумка',
+        // P-642 (the owner, 08.11): the kinds the shop rents that had no sign of their own. Each one names a
+        // row of the tree as it stands - helmets, crampons, snowshoes, poles, gaiters, a dry bag, a grill,
+        // an axe and saw, goggles, ski boots, body protection, beach things, a table, a chair, an ice axe,
+        // clothing, a case for skis - and not a catalogue of icons somebody might want one day.
+        'cat-helmet' => 'Каска, шолом',
+        'cat-crampons' => 'Кішки',
+        'cat-snowshoes' => 'Снігоступи',
+        'cat-poles' => 'Палиці трекінгові, лижні',
+        'cat-gaiters' => 'Бахіли',
+        'cat-drybag' => 'Гермомішок',
+        'cat-grill' => 'Мангал, шампури',
+        'cat-axe' => 'Сокира, пилка',
+        'cat-goggles' => 'Маска гірськолижна',
+        'cat-ski-boots' => 'Черевики лижні',
+        'cat-protection' => 'Захист',
+        'cat-beach' => 'Пляжний інвентар',
+        'cat-table' => 'Стіл',
+        'cat-chair' => 'Стілець',
+        'cat-ice-axe' => 'Льодоруб',
+        'cat-clothing' => 'Одяг',
+        'cat-case' => 'Чохол для лиж, сноуборду',
     ];
 
     public static function has(?string $id): bool

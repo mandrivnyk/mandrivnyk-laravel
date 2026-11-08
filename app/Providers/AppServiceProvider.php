@@ -40,6 +40,7 @@ use App\Modules\Rental\Console\Commands\RentalCatalogueCollectionsImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueCollectionsVerifyCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueFeaturesImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueFeaturesVerifyCommand;
+use App\Modules\Rental\Console\Commands\RentalCatalogueIconsAssignCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueImagesImportCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueImagesMarkRemovedCommand;
 use App\Modules\Rental\Console\Commands\RentalCatalogueImagesPruneOrphansCommand;
@@ -261,6 +262,7 @@ class AppServiceProvider extends ServiceProvider
                 RentalCatalogueImagesMarkRemovedCommand::class,
                 RentalCatalogueImagesPruneOrphansCommand::class,
                 RentalCatalogueRepairCategorySeedCommand::class,
+                RentalCatalogueIconsAssignCommand::class,
                 RentalCatalogueShortNamesFillCommand::class,
                 RentalCatalogueCategoryImagesImportCommand::class,
                 RentalCatalogueCategoryImagesVerifyCommand::class,

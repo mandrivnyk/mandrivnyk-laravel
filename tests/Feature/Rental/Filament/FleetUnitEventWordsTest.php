@@ -107,9 +107,13 @@ class FleetUnitEventWordsTest extends TestCase
     public function test_the_state_words_have_one_home(): void
     {
         $copies = [];
+        // P-642: `CategoryIconGuess` writes «ремонт» as a word of a section's NAME («Ремонт спорядження»),
+        // not as a state of a unit. One spelling, two subjects; the guess must not read a storefront icon
+        // out of the fleet's lifecycle.
+        $elsewhere = ['FleetUnitStatus.php', 'CategoryIconGuess.php'];
         foreach ((new Finder)->files()->in(base_path('app'))->name('*.php') as $file) {
             foreach (["'доукомплектація'", "'чистка'", "'списано'", "'ремонт'", "'готово'"] as $word) {
-                if (str_contains($file->getContents(), $word) && $file->getFilename() !== 'FleetUnitStatus.php') {
+                if (str_contains($file->getContents(), $word) && ! in_array($file->getFilename(), $elsewhere, true)) {
                     $copies[] = $file->getRelativePathname().' : '.$word;
                 }
             }

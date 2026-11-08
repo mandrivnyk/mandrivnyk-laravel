@@ -118,6 +118,13 @@ class FleetUnitStatusWordsTest extends TestCase
                 if (! preg_match('/\.php$/', $file->getFilename()) || $file->getRealPath() === $home) {
                     continue;
                 }
+                // P-642: `CategoryIconGuess` is allowed the word «ремонт». It is not a STATE there - it is a
+                // word of a section's NAME («Ремонт спорядження»), matched to pick that section's sign. The
+                // two meanings share a spelling and nothing else, and reading it from FleetUnitStatus would
+                // tie a storefront icon to the lifecycle of a unit of the fleet.
+                if (str_ends_with($file->getRealPath(), 'Modules/Sites/Support/CategoryIconGuess.php')) {
+                    continue;
+                }
                 $text = file_get_contents($file->getRealPath());
                 foreach ($words as $word) {
                     if (preg_match('/([\'"])'.preg_quote($word, '/').'\1/u', $text)) {
