@@ -691,7 +691,7 @@
 | P-635 | [Вітрина: аудит стрілок](P-635-arrow-audit.md) | porter | done |
 | P-636 | [Solar: фокус полів і маска дати](P-636-form-focus-and-date-overlap.md) | porter | done |
 | P-637 | [Футер: фон-ландшафт](P-637-footer-landscape-background.md) | porter | todo |
-| P-638 | [Блог: редактор статей](P-638-blog-article-editor.md) | porter | todo |
+| P-638 | [Блог: редактор статей](P-638-blog-article-editor.md) | porter | review |
 | P-639 | [Адмінка: компактні розкладки](P-639-admin-compact-layouts.md) | porter | todo |
 
 ## Порядок роботи
