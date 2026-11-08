@@ -690,14 +690,14 @@
 | P-634 | [Головна: блок категорій](P-634-homepage-category-toggle.md) | porter | done |
 | P-635 | [Вітрина: аудит стрілок](P-635-arrow-audit.md) | porter | done |
 | P-636 | [Solar: фокус полів і маска дати](P-636-form-focus-and-date-overlap.md) | porter | done |
-| P-637 | [Футер: фон-ландшафт](P-637-footer-landscape-background.md) | porter | review |
-| P-638 | [Блог: редактор статей](P-638-blog-article-editor.md) | porter | review |
-| P-639 | [Адмінка: компактні розкладки](P-639-admin-compact-layouts.md) | porter | review |
-| P-640 | [Опис категорії на повну ширину](P-640-category-description-full-width.md) | porter | review |
-| P-641 | [Зазор заголовок↔сітка (support)](P-641-support-heading-grid-gap.md) | porter | review |
-| P-642 | [Авто-іконки категорій](P-642-auto-assign-category-icons.md) | porter | review |
-| P-643 | [Своя іконка категорії (upload)](P-643-custom-category-icon-upload.md) | porter | review |
-| P-644 | [Блог+інтро під товари](P-644-move-blog-and-intro-below-products.md) | porter | review |
+| P-637 | [Футер: фон-ландшафт](P-637-footer-landscape-background.md) | porter | done |
+| P-638 | [Блог: редактор статей](P-638-blog-article-editor.md) | porter | done |
+| P-639 | [Адмінка: компактні розкладки](P-639-admin-compact-layouts.md) | porter | done |
+| P-640 | [Опис категорії на повну ширину](P-640-category-description-full-width.md) | porter | done |
+| P-641 | [Зазор заголовок↔сітка (support)](P-641-support-heading-grid-gap.md) | porter | done |
+| P-642 | [Авто-іконки категорій](P-642-auto-assign-category-icons.md) | porter | done |
+| P-643 | [Своя іконка категорії (upload)](P-643-custom-category-icon-upload.md) | porter | done |
+| P-644 | [Блог+інтро під товари](P-644-move-blog-and-intro-below-products.md) | porter | done |
 
 ## Порядок роботи
 
