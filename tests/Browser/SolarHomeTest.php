@@ -167,6 +167,12 @@ class SolarHomeTest extends DuskTestCase
                         // layer is asked about only where it exists.
                         marginDrawn: getComputedStyle(document.body, '::before').backgroundImage.includes('landscape'),
                         footerZ: before.zIndex,
+                        // P-637: what makes that -1 MEAN «behind the page». While the footer carried
+                        // `isolation: isolate` it was its own stacking context, so the layer was negative
+                        // only inside it - and that context paints after the whole flow, which is why the
+                        // ridge lay OVER the cards and P-629 had to hold it down by geometry instead.
+                        footerIsolation: getComputedStyle(foot).isolation,
+                        footerOwnZ: getComputedStyle(foot).zIndex,
                         // The band the lower layer paints, in the page's own coordinates.
                         bandTop: Math.round(footBox.top + window.scrollY + px(before.top)),
                         bandBottom: Math.round(footBox.top + window.scrollY + px(before.top) + px(before.height)),
@@ -192,7 +198,16 @@ class SolarHomeTest extends DuskTestCase
                     $this->assertSame('-1', $seen['marginZ'], "{$width}: the landscape in the margins is behind the page, not over it");
                 }
                 $this->assertSame('-1', $seen['footerZ'], "{$width}: and so is the one before the footer");
-                $this->assertGreaterThanOrEqual($seen['articlesBottom'], $seen['bandTop'], "{$width}: the band before the footer begins below the last card");
+                $this->assertSame('auto', $seen['footerIsolation'], "{$width}: the footer makes no stacking context, so that -1 reaches the page's own and means BEHIND");
+                $this->assertSame('auto', $seen['footerOwnZ'], "{$width}: and neither does a z-index of its own");
+
+                // P-637 replaced what stood here. P-629 asked that the band BEGIN below the last card, and
+                // had to: the layer was painted over the page, so the only way to keep it off the cards was
+                // to keep it away from them. It is behind the page now - the two assertions above are what
+                // says so - and may rise as far as the picture is tall. What must still hold is the other
+                // end: the band stops where the footer starts, because the footer's own background is
+                // opaque and would swallow whatever reached past it.
+                $this->assertSame($seen['footerTop'], $seen['bandBottom'], "{$width}: the band ends exactly where the footer begins");
             }
 
         });
