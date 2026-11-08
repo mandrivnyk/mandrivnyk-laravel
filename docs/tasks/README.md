@@ -693,6 +693,7 @@
 | P-637 | [Футер: фон-ландшафт](P-637-footer-landscape-background.md) | porter | todo |
 | P-638 | [Блог: редактор статей](P-638-blog-article-editor.md) | porter | todo |
 | P-639 | [Адмінка: компактні розкладки](P-639-admin-compact-layouts.md) | porter | todo |
+| P-640 | [Опис категорії на повну ширину](P-640-category-description-full-width.md) | porter | todo |
 
 ## Порядок роботи
 
