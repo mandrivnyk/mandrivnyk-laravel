@@ -104,6 +104,18 @@ class CatalogueIconsTest extends DuskTestCase
         $other->update(['icon' => 'cat-backpack']);
         $other->translations()->where('locale', 'uk')->update(['short_name' => 'Рюкзаки']);
 
+        // A branch that is NOT the current one: its `+` is what the owner's addendum is about. The sign
+        // lives in the `<details>`, outside the row, so resting on it used to light nothing at all.
+        $branch = $this->category('p632-branch', uk: 'Прокат альпіністського спорядження');
+        $branch->update(['icon' => 'cat-climbing']);
+        $branch->translations()->where('locale', 'uk')->update(['short_name' => 'Альпіністське']);
+        $this->category('p632-branch-rope', uk: 'Мотузки')->update(['parent_id' => $branch->id]);
+
+        // A section with NO sign: the owner asks that its pill be the same as one with a sign, so there has
+        // to be one of each to put side by side.
+        $plain = $this->category('p632-plain', uk: 'Прокат ліхтариків');
+        $plain->translations()->where('locale', 'uk')->update(['short_name' => 'Ліхтарики']);
+
         $probe = <<<'JS'
             const read = li => {
                 if (!li) { return null; }
@@ -209,6 +221,102 @@ class CatalogueIconsTest extends DuskTestCase
                 $browser->pause(120);
                 $onCurrent = $browser->script("return [getComputedStyle(document.querySelector('.ct-catalog .ct-row:has(> .ct-active)')).backgroundColor];")[0][0];
                 $this->assertSame('rgb(156, 54, 27)', $onCurrent, "{$where}: the current row answers the pointer in its own colour, not the tint");
+
+                // P-632, the addendum (08.11): the `+` of a branch stands in the `<details>`, outside the
+                // row, and resting on it lit nothing - the one part of the line that did not belong to it.
+                // It does now, and the children below still do not.
+                $sign = '.ct-catalog li.ct-branch:not(:has(> .ct-row > .ct-active)) > details > summary';
+                $browser->mouseover($sign);
+                $browser->pause(120);
+                [$plus] = $browser->script(<<<'JS'
+                    const summary = [...document.querySelectorAll('.ct-catalog li.ct-branch > details > summary')].find(s => s.matches(':hover'));
+                    if (!summary) { return [null]; }
+                    const li = summary.closest('li.ct-branch');
+                    const row = li.querySelector(':scope > .ct-row');
+                    const kid = li.querySelector('.ct-subnav > li > .ct-row');
+                    return [{
+                        name: row.querySelector(':scope > a').textContent.trim(),
+                        row: getComputedStyle(row).backgroundColor,
+                        // The sign is drawn over the right end of the row, so «the whole line» means the
+                        // painted box reaches past it.
+                        signInsideTheGround: summary.getBoundingClientRect().right <= row.getBoundingClientRect().right + 1,
+                        child: kid ? getComputedStyle(kid).backgroundColor : null,
+                    }];
+                JS)[0];
+                fwrite(STDERR, "P-632 hover on the plus ({$where}): ".json_encode($plus, JSON_UNESCAPED_UNICODE).PHP_EOL);
+                $browser->screenshot('p632-hover-plus-'.$where);
+
+                $this->assertNotNull($plus, "{$where}: the pointer is resting on the sign of a branch");
+                $this->assertSame('rgb(248, 232, 217)', $plus['row'], "{$where}: resting on the + lights the whole line it opens (the owner's addendum)");
+                $this->assertTrue($plus['signInsideTheGround'], "{$where}: and the + stands inside what is lit");
+                $this->assertSame('rgba(0, 0, 0, 0)', $plus['child'], "{$where}: the children of the branch stay unlit - the same care the pill needed");
+
+                // P-632, доробка 6 (08.11): the pill of a row WITH a sign and of one WITHOUT must be the
+                // same shape - the only difference the eye should find is the sign. Measured as two boxes
+                // against each other, because «the same» is about geometry and not about a declaration.
+                $box = function (string $name) use ($browser) {
+                    $selector = '.ct-catalog .ct-row:has(> a[href$="/category/'.$name.'/"])';
+                    $browser->mouseover($selector);
+                    $browser->pause(120);
+
+                    // The row is found by its ADDRESS rather than by asking which one is `:hover` - this
+                    // way a failure names the row it is about. That the pointer is really on it is said by
+                    // the background below, which is the tint only while it is.
+                    return $browser->script(<<<JS
+                        const row = document.querySelector('{$selector}');
+                        if (!row) { return [null]; }
+                        const r = row.getBoundingClientRect();
+                        const c = getComputedStyle(row);
+                        const a = row.querySelector(':scope > a').getBoundingClientRect();
+                        return [{
+                            name: row.querySelector(':scope > a').textContent.trim(),
+                            background: c.backgroundColor,
+                            radius: c.borderTopLeftRadius,
+                            width: Math.round(r.width),
+                            height: Math.round(r.height),
+                            left: Math.round(r.left),
+                            // Where the text starts differs by the sign and its gap, and by nothing else.
+                            textFromTheEdge: Math.round(a.left - r.left),
+                            sign: !!row.querySelector(':scope > .ct-icon'),
+                        }];
+                    JS)[0][0];
+                };
+
+                $withSign = $box('p632-other');
+                $withNone = $box('p632-plain');
+                fwrite(STDERR, "P-632 pills ({$where}): ".json_encode([$withSign, $withNone], JSON_UNESCAPED_UNICODE).PHP_EOL);
+
+                $this->assertNotNull($withSign, "{$where}: the row with a sign is on the page");
+                $this->assertNotNull($withNone, "{$where}: and so is the one without");
+                $this->assertSame('rgb(248, 232, 217)', $withSign['background'], "{$where}: the pointer is really resting on the row with a sign");
+                $this->assertTrue($withSign['sign'], "{$where}: one of the two rows carries a sign");
+                $this->assertFalse($withNone['sign'], "{$where}: and the other does not");
+                foreach (['background', 'radius', 'width', 'height', 'left'] as $same) {
+                    $this->assertSame($withNone[$same], $withSign[$same], "{$where}: the pill's {$same} is the same with a sign and without");
+                }
+                $this->assertSame(9, $withNone['textFromTheEdge'], "{$where}: with no sign the step of 9 px holds the first letter");
+                $this->assertSame(37, $withSign['textFromTheEdge'], "{$where}: with one it holds the sign, and the name follows it");
+
+                // P-632, доробка 5 (08.11): the coral met the cream of the row below it edge to edge. Every
+                // row has a gap now, so the colours never touch and the column stays even.
+                [$gaps] = $browser->script(<<<'JS'
+                    // EVERY row, at every depth, in the order they are drawn - the first measurement took
+                    // only the top-level ones, and between two of those lie the open children of a branch,
+                    // which read as a gap of 128 px and hid the one place the colours really touched: a
+                    // current branch and its own first child.
+                    const rows = [...document.querySelectorAll('.ct-catalog .ct-row')]
+                        .map(r => r.getBoundingClientRect()).filter(r => r.height > 0).sort((a, b) => a.top - b.top);
+                    const between = [];
+                    for (let i = 1; i < rows.length; i++) { between.push(Math.round(rows[i].top - rows[i - 1].bottom)); }
+                    return [between];
+                JS)[0];
+                fwrite(STDERR, "P-632 gaps ({$where}): ".json_encode($gaps).PHP_EOL);
+
+                $this->assertNotEmpty($gaps, "{$where}: there are rows to measure between");
+                foreach ($gaps as $gap) {
+                    $this->assertGreaterThanOrEqual(4, $gap, "{$where}: no two rows touch, so the coral never meets the cream");
+                }
+                $this->assertSame([4], array_values(array_unique($gaps)), "{$where}: and the gap is the same everywhere - the column is even");
             }
         });
     }
