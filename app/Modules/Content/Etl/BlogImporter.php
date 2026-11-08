@@ -6,6 +6,7 @@ use App\Modules\Content\Models\Blog;
 use App\Modules\Content\Models\BlogComment;
 use App\Modules\Content\Models\BlogPost;
 use App\Modules\Content\Models\BlogPostParam;
+use App\Modules\Content\OurBlogPosts;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -30,6 +31,12 @@ use RuntimeException;
  * Nothing is cleaned: titles, slugs, HTML and comment texts come across byte for byte, unpublished
  * posts and deleted comments too. Idempotent by `legacy_id`; rows with `legacy_id IS NULL` are
  * hand-made and never touched.
+ *
+ * P-638: and neither is a post a person has EDITED in the admin ({@see OurBlogPosts}). Until that card the
+ * screen wrote only `featured_image`, which this importer happens not to name, so the picture survived by
+ * omission; the editor writes the title, the body, the teaser, the SEO, the status, the date and the author,
+ * every one of which is written below. Such a post is counted and skipped whole, and the count is printed -
+ * a run that left posts alone must not read like one that wrote them.
  */
 class BlogImporter
 {
@@ -70,8 +77,20 @@ class BlogImporter
             }
 
             $postIds = [];
+            $ours = OurBlogPosts::legacyIds();
             foreach ($posts as $id => $row) {
                 $post = BlogPost::firstOrNew(['legacy_id' => $id]);
+                if (in_array($id, $ours, true)) {
+                    // P-638: edited in the admin, so the WORDS are ours - title, body, teaser, SEO, status,
+                    // date, author. The post keeps its place in the tally and its id for the params and the
+                    // comments below, which belong to legacy still; nothing of it is written here.
+                    $summary->ours++;
+                    $summary->posts++;
+                    $summary->postsUnchanged++;
+                    $postIds[$id] = $post->id;
+
+                    continue;
+                }
                 $post->fill([
                     'blog_id' => $blogIds[(int) $row->blog_id],
                     'slug' => $row->url,

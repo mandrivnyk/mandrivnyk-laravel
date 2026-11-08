@@ -35,6 +35,8 @@ class ContentBlogImportCommand extends Command
         $this->components->info("Comments: {$s->comments} (created {$s->commentsCreated}, updated {$s->commentsUpdated}, unchanged {$s->commentsUnchanged}); deleted in legacy {$s->commentsDeleted}, replies {$s->replies}, replies to replies {$s->repliesToReplies}");
         $this->components->info("Post params: {$s->params} (created {$s->paramsCreated}, updated {$s->paramsUpdated}, unchanged {$s->paramsUnchanged}); keys outside the known five: ".($s->paramsOutsideTheSet === [] ? 'none' : implode(', ', $s->paramsOutsideTheSet)));
         $this->components->info("Pruned as gone from legacy: {$s->pruned}");
+        // P-638: a run that left posts alone must not read like one that wrote them.
+        $this->components->info("Ours, edited in the admin and left untouched (P-638): {$s->ours} posts");
 
         if (! $this->option('verify')) {
             return self::SUCCESS;

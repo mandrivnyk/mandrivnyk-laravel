@@ -53,4 +53,7 @@ class BlogImportSummary
 
     /** Rows deleted because legacy no longer has them. */
     public int $pruned = 0;
+
+    /** P-638: posts left as they are because a person edited them in the admin (OurBlogPosts). */
+    public int $ours = 0;
 }

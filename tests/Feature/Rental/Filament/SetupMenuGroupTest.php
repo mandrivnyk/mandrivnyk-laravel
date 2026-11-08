@@ -50,7 +50,7 @@ class SetupMenuGroupTest extends TestCase
         $this->assertSame(
             // P-550: the static pages of the site are edited here, after the suppliers.
             // P-631: and after them the pictures of the blog's posts - the same kind of thing, a word of the site.
-            ['Налаштування прокату', 'Локації', 'Вкладки дошки', 'Статуси замовлень', 'Позначки дошки', 'Ролі', 'Користувачі', 'Журнал', 'Відповідність моделей', 'Місткість моделей', 'Довідник Нової пошти', 'Постачальники', 'Текстові сторінки', 'Фото статей блогу'],
+            ['Налаштування прокату', 'Локації', 'Вкладки дошки', 'Статуси замовлень', 'Позначки дошки', 'Ролі', 'Користувачі', 'Журнал', 'Відповідність моделей', 'Місткість моделей', 'Довідник Нової пошти', 'Постачальники', 'Текстові сторінки', 'Статті блогу'],
             $menu['Наладка']
         );
         $this->assertSame(['', 'Наладка', 'Інструкція', 'Проєкт'], array_keys($menu), 'the group sits before the instruction and the project');

@@ -3,6 +3,7 @@
 namespace App\Modules\Content\Etl;
 
 use App\Modules\Content\Models\BlogPostParam;
+use App\Modules\Content\OurBlogPosts;
 use App\Modules\Rental\Etl\ReconciliationReport;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -39,19 +40,26 @@ class BlogReconciler
         $comments = $this->legacy->comments()->keyBy(fn ($r) => (int) $r->id);
         $params = $this->legacy->postParams();
 
+        // P-638: the words of a post edited in the admin are OURS, so they are not compared with the legacy.
+        // The post itself is still counted and still structurally checked - only its text steps aside.
+        $ours = array_values(array_intersect(OurBlogPosts::legacyIds(), $posts->keys()->map(fn ($id) => (int) $id)->all()));
+
         $this->scope($report, $blogs, $posts, $comments);
-        $this->counts($report, $blogs, $posts, $comments);
+        $this->counts($report, $blogs, $posts, $comments, $ours);
         $this->structure($report, $blogs, $posts, $comments);
         $this->params($report, $blogs, $posts, $params);
         $this->texts($report, 'blogs', $blogs, ['slug' => 'url', 'name' => 'name', 'status' => 'status']);
-        $this->texts($report, 'blog_posts', $posts, [
+        $this->ours($report, $posts, $ours);
+        $theirs = $posts->reject(fn ($row, $id) => in_array((int) $id, $ours, true));
+        $this->texts($report, 'blog_posts', $theirs, [
             'slug' => 'url', 'title' => 'title', 'status' => 'status', 'body' => 'text', 'body_before_cut' => 'text_before_cut',
             'cut_link_label' => 'cut_link_label', 'meta_title' => 'meta_title', 'meta_keywords' => 'meta_keywords',
             'meta_description' => 'meta_description', 'author_name' => 'contact_name', 'published_at' => 'datetime',
-        ], ['body' => 'text_md5']);
-        $named = $posts->filter(fn ($r) => (string) $r->contact_name !== '')->count();
-        $report->check('blog_posts: з іменем автора (COUNT; легасі = ім’я контакту, P-363)', $named, DB::table('blog_posts')->whereNotNull('legacy_id')->where('author_name', '<>', '')->count());
-        $report->check('blog_posts: без імені автора (COUNT; тег Person не пишеться)', $posts->count() - $named, DB::table('blog_posts')->whereNotNull('legacy_id')->where('author_name', '')->count());
+        ], ['body' => 'text_md5'], $ours);
+        $named = $theirs->filter(fn ($r) => (string) $r->contact_name !== '')->count();
+        $notOurs = fn () => DB::table('blog_posts')->whereNotNull('legacy_id')->whereNull('ours_since');
+        $report->check('blog_posts: з іменем автора (COUNT; легасі = ім’я контакту, P-363)', $named, $notOurs()->where('author_name', '<>', '')->count());
+        $report->check('blog_posts: без імені автора (COUNT; тег Person не пишеться)', $theirs->count() - $named, $notOurs()->where('author_name', '')->count());
         $this->texts($report, 'blog_comments', $comments, [
             'status' => 'status', 'body' => 'text', 'posted_at' => 'datetime', 'author_name' => 'name',
             'author_email' => 'email', 'author_site' => 'site', 'auth_provider' => 'auth_provider', 'ip' => 'ip',
@@ -173,7 +181,8 @@ class BlogReconciler
         $report->check('пости з повною парою у нашій базі (COUNT)', count($paired), $appPaired);
     }
 
-    private function counts(ReconciliationReport $report, $blogs, $posts, $comments): void
+    /** @param  list<int>  $ours  legacy ids of the posts that are ours (P-638) */
+    private function counts(ReconciliationReport $report, $blogs, $posts, $comments, array $ours = []): void
     {
         $report->info('-- Кількості --');
         $report->check('blogs (COUNT)', $blogs->count(), DB::table('blogs')->whereNotNull('legacy_id')->count());
@@ -184,7 +193,15 @@ class BlogReconciler
             $mine = $posts->filter(fn ($p) => (int) $p->blog_id === $id);
             $appPosts = DB::table('blog_posts')->join('blogs', 'blogs.id', '=', 'blog_posts.blog_id')->where('blogs.legacy_id', $id);
             $report->check("блог {$id}: постів (COUNT)", $mine->count(), (clone $appPosts)->count());
-            $report->check("блог {$id}: опублікованих постів", $mine->where('status', 'published')->count(), (clone $appPosts)->where('blog_posts.status', 'published')->count());
+            // P-638: the STATE of a post edited in the admin is its own - the owner may have put it back to
+            // a draft - so neither side of this tally counts it. The number of posts above still does: the
+            // post is there either way, and only its words stopped being the legacy's.
+            $theirs = $mine->reject(fn ($p, $pid) => in_array((int) $pid, $ours, true));
+            $report->check(
+                "блог {$id}: опублікованих постів",
+                $theirs->where('status', 'published')->count(),
+                (clone $appPosts)->where('blog_posts.status', 'published')->whereNull('blog_posts.ours_since')->count(),
+            );
             $report->check(
                 "блог {$id}: коментарів (COUNT)",
                 $comments->filter(fn ($c) => (int) $c->blog_id === $id)->count(),
@@ -244,10 +261,30 @@ class BlogReconciler
     }
 
     /**
+     * Says out loud what the reconciliation leaves out, as P-550 does for the pages: a green line that did
+     * not look at a post must not look the same as one that did. Counted in POSTS, the unit the owner edits.
+     *
+     * @param  list<int>  $ours
+     */
+    private function ours(ReconciliationReport $report, $posts, array $ours): void
+    {
+        $report->info('-- Статті, правлені в нас --');
+        $report->info(sprintf(
+            'статей: звірено %d із %d, %d пропущено — їх правили в адмінці, вони наші й від легасі не залежать (legacy id: %s); заголовок, адреса, тіло, тизер, SEO, стан, дата й автор не порівнюються, структура й кількості — порівнюються',
+            $posts->count() - count($ours),
+            $posts->count(),
+            count($ours),
+            $ours === [] ? '-' : implode(', ', $ours),
+        ));
+    }
+
+    /**
      * @param  array<string, string>  $fields  app column => legacy field
      * @param  array<string, string>  $md5s  app column => legacy field holding the legacy server's MD5
+     * @param  list<int>  $skip  legacy ids whose rows are ours (P-638): left out of the sums as well as of
+     *                           the row-by-row walk, or the totals would count text nobody compared
      */
-    private function texts(ReconciliationReport $report, string $table, $rows, array $fields, array $md5s = []): void
+    private function texts(ReconciliationReport $report, string $table, $rows, array $fields, array $md5s = [], array $skip = []): void
     {
         $report->info("-- Тексти: {$table} --");
 
@@ -272,6 +309,7 @@ class BlogReconciler
             $isNumber = $column === 'ip';
             if (! $isNumber) {
                 $app = DB::table($table)->whereNotNull('legacy_id');
+                $skip === [] || $app->whereNotIn('legacy_id', $skip);
                 $report->check("{$table}.{$column}: сума довжин (символів)", $legacyLength, (int) (clone $app)->sum(DB::raw("CHAR_LENGTH({$column})")));
                 $report->check("{$table}.{$column}: сума довжин (байтів)", $legacyBytes, (int) (clone $app)->sum(DB::raw("LENGTH({$column})")));
             }

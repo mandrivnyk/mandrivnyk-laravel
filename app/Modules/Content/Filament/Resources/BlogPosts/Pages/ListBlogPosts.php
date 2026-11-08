@@ -6,13 +6,13 @@ use App\Modules\Content\Filament\Resources\BlogPosts\BlogPostResource;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Contracts\Support\Htmlable;
 
-/** P-631: the posts, so that a picture can be put on one. */
+/** P-638: the posts of the blog, each of which this screen now edits whole (P-631 edited the picture). */
 class ListBlogPosts extends ListRecords
 {
     protected static string $resource = BlogPostResource::class;
 
     public function getTitle(): string|Htmlable
     {
-        return 'Фото статей блогу';
+        return 'Статті блогу';
     }
 }

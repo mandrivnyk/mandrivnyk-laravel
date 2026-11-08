@@ -10,26 +10,39 @@ use App\Modules\Content\Models\BlogPost;
 use App\Modules\Rental\ShopTime;
 use BackedEnum;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Unique;
 
 /**
- * P-631: the PICTURE of a post of the blog, and nothing else.
+ * P-638: the EDITOR of a post of the blog - what P-631 said would be a card of its own.
  *
- * The owner's words of 05.11: the blog in the side catalogue is unreadable as a column of bare links, and
- * he chose variant A - a field, filled by him. The posts themselves come from legacy (P-313) and are not
- * written here: this screen has no create, no delete and no text of the post in its form. What it has is
- * the one thing the storefront was missing, so that the thing he asked for can actually be done.
+ * P-631 put one field here, the picture, because that was the thing the storefront was missing; the owner
+ * asked on 08.11 where the rest of it was. Now the form holds the post: its title and address, its body,
+ * the teaser and the words of its «read on» link, its SEO, its state and date, its author, its picture.
  *
- * A fuller editor of the blog - the body, the dates, the SEO - is a card of its own and a decision of his,
- * not something to grow out of this screen by accident.
+ * TWO FORKS, both answered by the card itself and taken as it says:
+ *   - edit only, no create and no delete. The posts are the legacy's (P-313); a NEW one needs a language, a
+ *     blog and an address nobody has chosen yet, and that is a decision, not a form.
+ *   - the body is a RichEditor. The bodies came from legacy as HTML and the storefront renders them as HTML
+ *     (P-313), so what is stored stays HTML either way; the owner writes prose, not markup.
+ *
+ * A post edited here is OURS ({@see OurBlogPosts}): from the first save the import no longer writes it and
+ * the reconciliation no longer compares its text. Without that mark the next `content:blog:import` would
+ * quietly undo every edit - the picture survived only because the importer never names that column.
  *
  * It sits under `Power::Setup`, beside the texts of the site's pages (P-550) and for the same reason given
  * there: it is not daily work and it changes how the SITE reads.
@@ -38,9 +51,9 @@ class BlogPostResource extends SentenceCaseResource
 {
     protected static ?string $model = BlogPost::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPhoto;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedNewspaper;
 
-    protected static ?string $navigationLabel = 'Фото статей блогу';
+    protected static ?string $navigationLabel = 'Статті блогу';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Наладка';
 
@@ -48,7 +61,7 @@ class BlogPostResource extends SentenceCaseResource
 
     protected static ?string $modelLabel = 'статтю';
 
-    protected static ?string $pluralModelLabel = 'фото статей блогу';
+    protected static ?string $pluralModelLabel = 'статті блогу';
 
     /** ADR 0031: the screen lives under exactly one power; see {@see PowerLayout::homes()}. */
     public static function canAccess(): bool
@@ -73,13 +86,50 @@ class BlogPostResource extends SentenceCaseResource
 
     public static function form(Schema $schema): Schema
     {
+        // P-638 (the owner, 08.11): the panel lays sections two to a row. The first shape of this form put
+        // the four SHORT sections on the left and the two TALL ones on the right, so the left column ran out
+        // and left a hole the height of a body. Now the short ones pair up - «Стаття» beside «Публікація»,
+        // «SEO» beside «Фото» - and the text takes the full width below, where a body has room to be one.
         return $schema->components([
-            Section::make('Стаття')->schema([
-                Text::make(fn (?BlogPost $record): string => 'Заголовок: '.($record?->title ?? '')),
-                Text::make(fn (?BlogPost $record): string => 'Адреса: '.($record?->slug ?? '')),
-                Text::make('Текст статті цей екран не редагує: сюди вантажать лише фото.'),
+            Section::make('Стаття')->columnSpan(1)->schema([
+                TextInput::make('title')->label('Заголовок')->required()->maxLength(255)->columnSpanFull(),
+                // The address is editable and says what it costs: whoever holds the old one gets a 404, and
+                // the legacy's addresses are in the SEO snapshot (P-03). The same stance as the pages of
+                // P-550, where the address is shown and NOT edited - here the owner asked for the field.
+                TextInput::make('slug')
+                    ->label('Адреса')
+                    ->required()
+                    ->maxLength(255)
+                    ->rules([
+                        fn (?BlogPost $record): Unique => Rule::unique('blog_posts', 'slug')
+                            ->where('blog_id', $record?->blog_id)
+                            ->ignore($record?->getKey()),
+                    ])
+                    ->helperText('Частина адреси статті на вітрині. Зміна ламає посилання, яке вже в когось є: стара адреса почне віддавати 404.')
+                    ->columnSpanFull(),
+                Toggle::make('comments_allowed')->label('Дозволити коментарі')->columnSpanFull(),
             ]),
-            Section::make('Фото')->schema([
+            Section::make('Публікація')->columnSpan(1)->schema([
+                Select::make('status')
+                    ->label('Стан')
+                    ->options(self::STATUSES)
+                    ->required()
+                    ->native(false)
+                    ->columnSpanFull(),
+                // ShopTime: the shop's own zone, as every other date on these screens.
+                DateTimePicker::make('published_at')
+                    ->label('Опубліковано')
+                    ->seconds(false)
+                    ->timezone(ShopTime::zone())
+                    ->columnSpanFull(),
+                TextInput::make('author_name')->label('Автор')->maxLength(150)->columnSpanFull(),
+            ]),
+            Section::make('SEO')->columnSpan(1)->schema([
+                TextInput::make('meta_title')->label('Заголовок у пошуку')->maxLength(255)->columnSpanFull(),
+                Textarea::make('meta_description')->label('Опис у пошуку')->rows(2)->columnSpanFull(),
+                Textarea::make('meta_keywords')->label('Ключові слова')->rows(2)->columnSpanFull(),
+            ]),
+            Section::make('Фото')->columnSpan(1)->schema([
                 // The same disk and the same shape as every other picture a person uploads here (P-548): the
                 // public disk, so `public/storage` serves it, and the path is what the column holds.
                 FileUpload::make('featured_image')
@@ -88,10 +138,35 @@ class BlogPostResource extends SentenceCaseResource
                     ->disk('public')
                     ->directory('blog')
                     ->maxSize(5120)
-                    ->helperText('Показується в бічному каталозі вітрини й на головній. Поки фото немає — рядок статті лишається без мініатюри.'),
+                    ->helperText('Показується в бічному каталозі вітрини й на головній. Поки фото немає — рядок статті лишається без мініатюри.')
+                    ->columnSpanFull(),
+            ]),
+            Section::make('Текст')->columnSpanFull()->schema([
+                // The bodies came from legacy as HTML and the storefront renders them as HTML (P-313), so
+                // the editor stores HTML too. The teaser is a field of its own in legacy, not a cut of the
+                // body: the storefront shows it in the list and the body on the page.
+                RichEditor::make('body_before_cut')
+                    ->label('Тизер')
+                    ->helperText('Показується в переліку статей. Порожній — перелік показує початок тіла.')
+                    ->columnSpanFull(),
+                TextInput::make('cut_link_label')->label('Напис посилання «читати далі»')->maxLength(255)->columnSpanFull(),
+                RichEditor::make('body')->label('Тіло статті')->columnSpanFull(),
             ]),
         ]);
     }
+
+    /**
+     * The four states legacy writes, and no more (`BlogImporter::POST_STATUSES`): a fifth would be a value
+     * the storefront has never been asked to read.
+     *
+     * @var array<string, string>
+     */
+    public const STATUSES = [
+        'published' => 'Опубліковано',
+        'draft' => 'Чернетка',
+        'scheduled' => 'За розкладом',
+        'deadline' => 'До дати',
+    ];
 
     public static function table(Table $table): Table
     {
