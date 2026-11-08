@@ -72,6 +72,33 @@ class BlogEditorIsCompactTest extends DuskTestCase
             // threshold is set above that with room, because a sixth section would move it a little and
             // that is not the fault this guards against.
             $this->assertLessThan(250, $seen['hole'], 'the columns end together: no empty place the height of a body under the shorter one');
+
+            // P-638, доробка 2 (08.11): the tall blocks fold, so a page the owner is not editing right now
+            // can be put away. Asked of the BUTTON the panel draws, because `collapsible()` is a promise
+            // only if something on the screen can be pressed - and then pressed and measured.
+            [$folding] = $browser->script(<<<'JS'
+                const of = name => [...document.querySelectorAll('form section')]
+                    .find(s => (s.querySelector('h3, h2')?.textContent || '').trim() === name);
+                const text = of('Текст');
+                return [{
+                    hasAButton: !!text.querySelector('button, [role="button"]'),
+                    height: Math.round(text.getBoundingClientRect().height),
+                }];
+            JS)[0];
+            $this->assertTrue($folding['hasAButton'], 'the «Текст» block has something to press');
+
+            // Pressed through the DOM rather than by a selector: the panel's own markup decides where the
+            // button sits inside the header, and a selector that guesses that is a test about Filament.
+            $browser->script(<<<'JS'
+                const text = [...document.querySelectorAll('form section')]
+                    .find(s => (s.querySelector('h3, h2')?.textContent || '').trim() === 'Текст');
+                (text.querySelector('button, [role="button"]') || text.querySelector('h3')).click();
+            JS);
+            $browser->pause(600);
+            $after = $browser->script("return [Math.round([...document.querySelectorAll('form section')].find(s => (s.querySelector('h3, h2')?.textContent || '').trim() === 'Текст').getBoundingClientRect().height)];")[0][0];
+            fwrite(STDERR, "P-638 fold: {$folding['height']} -> {$after}".PHP_EOL);
+
+            $this->assertLessThan($folding['height'] / 2, $after, 'and pressing it folds the block away');
         });
     }
 }

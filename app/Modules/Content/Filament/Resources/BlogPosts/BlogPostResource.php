@@ -124,7 +124,7 @@ class BlogPostResource extends SentenceCaseResource
                     ->columnSpanFull(),
                 TextInput::make('author_name')->label('Автор')->maxLength(150)->columnSpanFull(),
             ]),
-            Section::make('SEO')->columnSpan(1)->schema([
+            Section::make('SEO')->columnSpan(1)->collapsible()->schema([
                 TextInput::make('meta_title')->label('Заголовок у пошуку')->maxLength(255)->columnSpanFull(),
                 Textarea::make('meta_description')->label('Опис у пошуку')->rows(2)->columnSpanFull(),
                 Textarea::make('meta_keywords')->label('Ключові слова')->rows(2)->columnSpanFull(),
@@ -141,7 +141,11 @@ class BlogPostResource extends SentenceCaseResource
                     ->helperText('Показується в бічному каталозі вітрини й на головній. Поки фото немає — рядок статті лишається без мініатюри.')
                     ->columnSpanFull(),
             ]),
-            Section::make('Текст')->columnSpanFull()->schema([
+            // P-638 (the owner, доробка 2, 08.11): the body is a rich-text field the height of a page, and
+            // a page the owner is not editing right now should not have to be scrolled past. The block
+            // folds. It arrives OPEN, because the text is what the screen is for and a reader who came to
+            // read it should not have to ask twice; folding is for when he is done with it.
+            Section::make('Текст')->columnSpanFull()->collapsible()->schema([
                 // The bodies came from legacy as HTML and the storefront renders them as HTML (P-313), so
                 // the editor stores HTML too. The teaser is a field of its own in legacy, not a cut of the
                 // body: the storefront shows it in the list and the body on the page.
