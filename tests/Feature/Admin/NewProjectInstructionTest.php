@@ -241,6 +241,40 @@ class NewProjectInstructionTest extends TestCase
         $this->assertSame('', $this->value($html, 'cards', 'diff'));
     }
 
+    /**
+     * P-645: the three patterns that read a figure out of a sentence used to insist on ONE spelling, and a
+     * document written correctly fell out of the comparison without saying so.
+     *
+     * Ukrainian asks for «рядки» after a number ending in 2, 3 or 4 and «рядків» otherwise, so «864 рядки»
+     * is the right form and the old pattern did not match it; the only way to keep the page comparing was to
+     * write the figure ungrammatically. The same for a figure wrapped in `**…**`. Both failures are SILENT -
+     * `snapshot = null` reads as «the document says nothing about this», which is exactly what the class's
+     * own docblock warns against.
+     *
+     * @return array<string, array{string, string, string}> name => [key, the sentence, the figure expected]
+     */
+    public static function spellings(): array
+    {
+        return [
+            'lines in the genitive' => ['claude-lines', '| `CLAUDE.md` | 1263 рядків |', '1263'],
+            'lines in the nominative' => ['claude-lines', '| `CLAUDE.md` | 1263 рядки |', '1263'],
+            'lines in bold' => ['claude-lines', '| `CLAUDE.md` | **1263** рядки |', '1263'],
+            'the checker, genitive' => ['checker-lines', '`TaskChecker` — **864 рядків**', '864'],
+            'the checker, nominative' => ['checker-lines', '`TaskChecker` — **864 рядки**', '864'],
+            'the checker, unbolded' => ['checker-lines', '`TaskChecker` — 864 рядки', '864'],
+            'the classes, bare' => ['tool-classes', 'З 30 класів приладів `Modules` згадують', '30'],
+            'the classes, in bold' => ['tool-classes', 'З **30** класів приладів `Modules` згадують', '30'],
+        ];
+    }
+
+    #[DataProvider('spellings')]
+    public function test_a_figure_is_found_whichever_way_the_sentence_is_written(string $key, string $sentence, string $figure): void
+    {
+        $this->rootWith("Знімок 2031-02-03.\n\n{$sentence}\n");
+
+        $this->assertSame($figure, $this->value($this->html(), $key, 'snapshot'));
+    }
+
     public function test_the_real_document_gives_a_figure_for_each_thing_the_page_compares(): void
     {
         $guide = new NewProjectGuide;
