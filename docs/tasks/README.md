@@ -698,6 +698,7 @@
 | P-642 | [Авто-іконки категорій](P-642-auto-assign-category-icons.md) | porter | done |
 | P-643 | [Своя іконка категорії (upload)](P-643-custom-category-icon-upload.md) | porter | done |
 | P-644 | [Блог+інтро під товари](P-644-move-blog-and-intro-below-products.md) | porter | done |
+| P-645 | [Патерни знімка: форма й жирне](P-645-snapshot-patterns-form-and-bold.md) | porter | todo |
 
 ## Порядок роботи
 
