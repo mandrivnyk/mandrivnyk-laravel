@@ -1411,7 +1411,7 @@ main button[type="submit"].mc-primary:disabled { background: #cbd5c4; color: #ff
    that still keep it there, nothing changes. */
 .ct-wide .ct-sidebar-blog{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
 .ct-wide .ct-sidebar-blog h2{font-size:21px;margin-bottom:14px}
-.ct-wide .ct-sidebar-blog .ct-sidebar-post{display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px}
+.ct-wide .ct-sidebar-blog .ct-sidebar-post{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:10px;border-radius:8px}
 .ct-wide .ct-sidebar-blog .ct-sidebar-post:hover{background:var(--tint)}
 @media(min-width:768px){.ct-wide .ct-sidebar-blog{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
 .ct-wide .ct-sidebar-blog h2{grid-column:1/-1;margin:0}
@@ -1952,8 +1952,8 @@ body.solar main{max-width:none;padding:0}
 
 /* P-631: a post of the side catalogue, with the picture the owner chose. A row with no picture is the title
    alone and keeps the same shape - the grid is the text column plus the thumbnail only when there is one. */
-.ct-sidebar-post{display:flex;align-items:flex-start;gap:10px}
-.ct-sidebar-post img{width:96px;height:72px;flex:0 0 auto;object-fit:cover;border-radius:6px;background:var(--card)}/* P-649 (the owner, 03.12): 64x48 was too small to read a post by; 96x72, the same ratio. */
+.ct-sidebar-post{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.ct-sidebar-post img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:6px;background:var(--card)}/* P-653 (the owner, 03.12): the photo across the WHOLE width of the block with the title under it - a card, not a row with a thumbnail beside it. This overrides the 96x72 of P-649 on his say-so, in the sidebar and in the wide grid alike; the 4:3 of P-649 is kept, and object-fit keeps it from being stretched. */
 .ct-sidebar-post span{min-width:0}
 
 /* ---- P-630: the same chrome on the category, the product and the cart ----

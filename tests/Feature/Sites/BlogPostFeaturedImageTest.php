@@ -41,7 +41,7 @@ class BlogPostFeaturedImageTest extends TestCase
         $post = $this->blogWith('blog/p631.jpg');
 
         $html = $this->get($this->at('/category/p631-cat/'))->assertOk()->getContent();
-        $this->assertSame(1, preg_match('~<a href="[^"]+" class="ct-sidebar-post">\s*<img src="([^"]+)" alt="" width="96" height="72" loading="lazy">\s*<span>Що взяти в похід</span>~', $html, $m), 'the row carries the picture before the title, at the size of P-649 (96x72, the owner 03.12)');
+        $this->assertSame(1, preg_match('~<a href="[^"]+" class="ct-sidebar-post">\s*<img src="([^"]+)" alt="" width="400" height="300" loading="lazy">\s*<span>Що взяти в похід</span>~', $html, $m), 'the picture stands before the title and carries the 4:3 the browser reserves for it (P-653, the owner 03.12)');
         $this->assertStringContainsString(Storage::disk('public')->url('blog/p631.jpg'), $m[1]);
 
         // The same post with nothing chosen: the title alone, the row and the block unchanged.

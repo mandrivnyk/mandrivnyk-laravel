@@ -8,17 +8,23 @@ use Tests\Concerns\CreatesStorefrontRecords;
 use Tests\DuskTestCase;
 
 /**
- * P-649 (the owner, 03.12): the thumbnails P-631 gave the blog block were too small to read a post by.
- * 64x48 becomes 96x72 - his own figures, the same ratio.
+ * The picture of the blog block, in a real Chrome. Two chapters of the same question.
  *
- * Why a browser: the size that matters is the DRAWN one, and it is written in two places that must agree -
- * the `width`/`height` attributes in the markup and the `.ct-sidebar-post img` rule. A test reading either
- * one alone would pass with the other still at 64. What else is measured is the shape the card must keep:
- * the row does not slide out of its block, and the title beside the picture is still drawn.
+ * P-649 (the owner, 03.12) made the thumbnails P-631 gave the block bigger - 64x48 to 96x72 - because they
+ * were too small to read a post by. P-653, the same day and his own word again, says the row was the wrong
+ * shape to begin with: the picture takes the WHOLE width of the block and the title stands under it, a card
+ * instead of a row with a thumbnail beside it. The 96x72 is therefore gone, superseded on his say-so, and
+ * what is asked here is the new shape.
  *
- * The narrow sidebar of a PRODUCT page is the owner's aim; the three-column variant of a category page and
- * the phone are here because they must not break, and the guard of P-631 - no picture, no thumbnail - is
- * asked on a post he has left without one.
+ * Why a browser. What must be true is a RELATION between two drawn boxes - the picture as wide as the block
+ * holding it, the title below the picture rather than beside it - and neither the stylesheet nor the markup
+ * can be read for it: the width is 100% of a box whose size only the layout knows, and the height comes from
+ * `aspect-ratio`, which is the browser's arithmetic and not a number anybody wrote. A test reading the file
+ * would pass with the picture still floated left.
+ *
+ * The narrow sidebar of a PRODUCT page is the owner's aim; the three-column variant of a category page is
+ * here because the card asks for the same shape inside a cell, the phone because it must not break, and the
+ * guard of P-631 - no picture, no element at all - because this card must not quietly undo it.
  */
 class BlogThumbnailsTest extends DuskTestCase
 {
@@ -35,14 +41,25 @@ class BlogThumbnailsTest extends DuskTestCase
             thumbs: rows.map(row => {
                 const img = row.querySelector('img');
                 const name = row.querySelector('span');
+                const rowBox = row.getBoundingClientRect();
+                const rowStyle = getComputedStyle(row);
+                // The width the picture is ALLOWED, which is the row's content box: in the sidebar the row
+                // has no padding, in the wide grid it has 10 px of it, and "the whole width of the block"
+                // means this number either way.
+                const inner = Math.round(rowBox.width - parseFloat(rowStyle.paddingLeft) - parseFloat(rowStyle.paddingRight));
                 const r = img ? img.getBoundingClientRect() : null;
+                const n = name ? name.getBoundingClientRect() : null;
                 return {
+                    inner: inner,
                     width: r ? Math.round(r.width) : null,
                     height: r ? Math.round(r.height) : null,
                     attrs: img ? img.getAttribute('width') + 'x' + img.getAttribute('height') : null,
-                    nameWidth: name ? Math.round(name.getBoundingClientRect().width) : null,
+                    fit: img ? getComputedStyle(img).objectFit : null,
+                    radius: img ? getComputedStyle(img).borderTopLeftRadius : null,
+                    // The title's top against the picture's bottom: positive means it stands UNDER it.
+                    titleBelow: (r && n) ? Math.round(n.top - r.bottom) : null,
                     nameShown: name ? name.checkVisibility() : null,
-                    overflowRight: r ? Math.round(row.getBoundingClientRect().right - box.right) : null,
+                    overflowRight: Math.round(rowBox.right - box.right),
                 };
             }),
         }];
@@ -68,7 +85,27 @@ class BlogThumbnailsTest extends DuskTestCase
         }
     }
 
-    public function test_the_thumbnails_of_the_sidebar_blog_are_the_bigger_size_and_the_row_keeps_its_shape(): void
+    /** The shape the card asks for, asserted on whatever width the block happens to have. */
+    private function assertCard(array $seen, string $where): void
+    {
+        $withPictures = array_values(array_filter($seen['thumbs'], fn (array $t) => $t['width'] !== null));
+
+        foreach ($withPictures as $i => $thumb) {
+            $this->assertSame('400x300', $thumb['attrs'], "{$where} photo {$i}: the markup reserves the 4:3 box before the file arrives");
+            $this->assertEqualsWithDelta($thumb['inner'], $thumb['width'], 1, "{$where} photo {$i}: the photo is as wide as the block, not a thumbnail beside the title");
+            $this->assertGreaterThan(120, $thumb['width'], "{$where} photo {$i}: and that width is a real one, not a collapsed box");
+            $this->assertEqualsWithDelta($thumb['width'] * 3 / 4, $thumb['height'], 1.5, "{$where} photo {$i}: 4:3 kept, the photo is not stretched");
+            $this->assertSame('cover', $thumb['fit'], "{$where} photo {$i}: filled by cropping, never by distorting");
+            $this->assertNotSame('0px', $thumb['radius'], "{$where} photo {$i}: the rounded corner stays");
+            $this->assertGreaterThanOrEqual(0, $thumb['titleBelow'], "{$where} photo {$i}: the title stands UNDER the photo");
+            $this->assertLessThanOrEqual(0, $thumb['overflowRight'], "{$where} photo {$i}: the card stays inside the block");
+            $this->assertTrue($thumb['nameShown'], "{$where} photo {$i}: and the title is still drawn");
+        }
+
+        $this->assertCount(2, $withPictures, "{$where}: P-631 - the post the owner left without a picture has no element at all");
+    }
+
+    public function test_the_photo_of_a_post_takes_the_whole_width_of_the_sidebar_block_with_the_title_under_it(): void
     {
         $this->content();
 
@@ -79,27 +116,17 @@ class BlogThumbnailsTest extends DuskTestCase
                 $browser->script("document.querySelector('.ct-sidebar-blog').scrollIntoView({block: 'center'});");
                 $browser->pause(400);
                 $seen = $browser->script(self::READ)[0][0];
-                $browser->screenshot("p649-blog-sidebar-{$width}");
+                $browser->screenshot("p653-blog-sidebar-{$width}");
 
-                fwrite(STDERR, "\nP-649 sidebar at {$width} px: ".json_encode($seen, JSON_UNESCAPED_UNICODE)."\n");
+                fwrite(STDERR, "\nP-653 sidebar at {$width} px: ".json_encode($seen, JSON_UNESCAPED_UNICODE)."\n");
 
                 $this->assertSame(3, $seen['rows'], "{$width}: three posts, one of them with no picture");
-                $withPictures = array_values(array_filter($seen['thumbs'], fn (array $t) => $t['width'] !== null));
-                $this->assertCount(2, $withPictures, "{$width}: P-631 - the post the owner left without a picture has no thumbnail");
-
-                foreach ($withPictures as $i => $thumb) {
-                    $this->assertSame('96x72', $thumb['attrs'], "{$width} thumb {$i}: the markup carries the new intrinsic size");
-                    $this->assertSame(96, $thumb['width'], "{$width} thumb {$i}: 96 px drawn, not 64");
-                    $this->assertSame(72, $thumb['height'], "{$width} thumb {$i}: 72 px drawn");
-                    $this->assertLessThanOrEqual(0, $thumb['overflowRight'], "{$width} thumb {$i}: the row stays inside the block");
-                    $this->assertTrue($thumb['nameShown'], "{$width} thumb {$i}: the title beside the picture is still drawn");
-                    $this->assertGreaterThan(60, $thumb['nameWidth'], "{$width} thumb {$i}: and has room to be read");
-                }
+                $this->assertCard($seen, "sidebar {$width}");
             }
         });
     }
 
-    public function test_the_wide_variant_of_a_category_and_the_phone_are_not_broken(): void
+    public function test_the_wide_grid_of_a_category_shows_the_same_card_and_the_phone_is_not_broken(): void
     {
         $this->content();
 
@@ -110,18 +137,11 @@ class BlogThumbnailsTest extends DuskTestCase
                 $browser->script("document.querySelector('.ct-sidebar-blog').scrollIntoView({block: 'center'});");
                 $browser->pause(400);
                 $seen = $browser->script(self::READ)[0][0];
-                $browser->screenshot("p649-blog-category-{$width}");
+                $browser->screenshot("p653-blog-category-{$width}");
 
-                fwrite(STDERR, "\nP-649 category at {$width} px: ".json_encode($seen, JSON_UNESCAPED_UNICODE)."\n");
+                fwrite(STDERR, "\nP-653 category at {$width} px: ".json_encode($seen, JSON_UNESCAPED_UNICODE)."\n");
 
-                foreach ($seen['thumbs'] as $i => $thumb) {
-                    if ($thumb['width'] === null) {
-                        continue;
-                    }
-                    $this->assertSame(96, $thumb['width'], "{$width} thumb {$i}: the same size here");
-                    $this->assertLessThanOrEqual(0, $thumb['overflowRight'], "{$width} thumb {$i}: inside the block");
-                    $this->assertTrue($thumb['nameShown'], "{$width} thumb {$i}: the title is drawn");
-                }
+                $this->assertCard($seen, "category {$width}");
                 $this->assertLessThanOrEqual($width, $browser->script('return [document.documentElement.scrollWidth];')[0][0], "{$width}: the page does not slide sideways");
             }
         });
