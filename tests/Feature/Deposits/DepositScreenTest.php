@@ -136,9 +136,16 @@ class DepositScreenTest extends TestCase
         ]]])->assertOk();
 
         $this->assertSame(0, Deposit::count());
-        $this->assertContains('notificationsSent', array_column($response->json('components.0.effects.dispatches'), 'name'));
+        // Filament 5.12 (03.12) changed the transport, and with it what an HTTP response can be asked. A sent
+        // notification is pushed into `NotificationMailbox`, whose scope follows the SESSION, and the Livewire
+        // response no longer dispatches `notificationsSent` - only the listener for that event is left in the
+        // component. So the response carries no trace of the notification at all, neither the event it used to
+        // carry nor the text, and the mailbox cannot be read from this process's scope either.
+        //
+        // What this request still proves on its own is the refusal: no deposit was written. That the PERSON is
+        // told, and in which words, is proved right below on the same action - which is where it always was.
 
-        // The wording itself: the HTTP response carries only the event, the text is in the session.
+        // The wording itself: the response leaves no trace of it, so the text is read through the component.
         Livewire::test(ViewOrder::class, ['record' => $order->id])
             ->callAction('takeDeposit', ['kind' => 'cash', 'amount' => 3800])
             ->assertNotified(Notification::make()->danger()->title('Заставу не взято')

@@ -284,7 +284,16 @@ class EveryListGetsTheGridTest extends TestCase
         sort($expected);
         $this->assertSame($expected, $found, 'a new Filament table (or one gone): look at it under the four choices, then change the list');
 
-        $this->assertStringContainsString("'fi-ta-table',", file_get_contents(base_path('vendor/filament/tables/resources/views/index.blade.php')));
+        // Filament 5.12 (03.12): the table is no longer drawn by a Blade view - `resources/views/index.blade.php`
+        // is gone and the markup is built in PHP. The claim is unchanged (the class the grid names is still
+        // Filament's own), only its home moved, so the source files are read instead of the view.
+        $class = collect(['vendor/filament/tables/src/Table/Concerns/HasRecords.php', 'vendor/filament/tables/src/Table/Concerns/HasContent.php'])
+            ->filter(fn (string $path): bool => is_file(base_path($path)))
+            ->map(fn (string $path): string => file_get_contents(base_path($path)))
+            ->implode("\n");
+        $this->assertNotSame('', $class, 'the table source of Filament is where it is expected');
+        $this->assertStringContainsString("'fi-ta-table',", $class);
+        $this->assertFileDoesNotExist(base_path('vendor/filament/tables/resources/views/index.blade.php'), 'if the view is back, read it again instead of the PHP');
         $this->assertDirectoryDoesNotExist(resource_path('views/vendor/filament-tables'), 'a table view of ours would drop the class the grid names');
         $this->assertDirectoryDoesNotExist(resource_path('views/vendor/tables'));
     }

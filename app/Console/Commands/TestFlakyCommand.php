@@ -18,10 +18,19 @@ use Illuminate\Console\Command;
  * ({@see DailyReport::RUNS}). Missing export and «no names yet» are DIFFERENT
  * answers and are printed as such: the first means the instrument cannot see, the second that the
  * instrument sees and the red runs predate the names.
+ *
+ * Named `tests:flaky`, NOT `test:flaky`, and the difference is not cosmetic (03.12). A command under
+ * the `test:` namespace turns `artisan test` itself into a namespace router, and since Symfony Console
+ * 8.2 (which came with laravel/framework 13.45) such a router reads the first positional argument as a
+ * sub-command name and REFUSES any option it does not declare itself. With `test:flaky` present,
+ * `artisan test --parallel --processes=4 tests/Unit` died on «The "--processes" option does not exist»
+ * and «There is no command "tests/Unit" under "test"» - that is, the whole parallel suite, including
+ * `tools/test-parallel.sh` and `tools/verify.sh`. One letter in this signature is what keeps
+ * `artisan test` an ordinary command. Do not move it back.
  */
 class TestFlakyCommand extends Command
 {
-    protected $signature = 'test:flaky
+    protected $signature = 'tests:flaky
         {--log= : the exported run journal; storage/app/test-runs.tsv by default}
         {--full-from= : how many tests make a run full; 4000 by default}
         {--since= : only rows from this day on, Y-m-d}';

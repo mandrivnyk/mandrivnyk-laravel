@@ -15,7 +15,6 @@ use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalBooking;
 use Carbon\CarbonImmutable;
-use Filament\Livewire\Notifications;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
@@ -75,9 +74,7 @@ class ModelCapacityScreenTest extends TestCase
     /** @return array{title:string,body:string} */
     private function lastNotification($page): array
     {
-        $component = new Notifications;
-        $component->mount();
-        $n = $component->notifications->last();
+        $n = $this->sentNotifications()->last();
 
         return ['title' => (string) $n?->getTitle(), 'body' => (string) $n?->getBody()];
     }

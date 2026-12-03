@@ -11,9 +11,9 @@ use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductTranslation;
 use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\Location;
-use Filament\Livewire\Notifications;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use Tests\Concerns\AssertsNotificationBody;
 use Tests\TestCase;
 
 /**
@@ -23,6 +23,7 @@ use Tests\TestCase;
  */
 class FleetModelMapChangeTest extends TestCase
 {
+    use AssertsNotificationBody;
     use RefreshDatabase;
 
     private const HEAD = "# Шапка: попередження про Alfa 2 і Camp 2.\n#\nsheet\tmodel\tproduct_id\tcandidate\n";
@@ -89,10 +90,7 @@ class FleetModelMapChangeTest extends TestCase
     /** @return list<array{title:string,body:string}> what the screen told the person since the last call */
     private function said(): array
     {
-        $component = new Notifications;
-        $component->mount();
-
-        return $component->notifications->map(fn ($n) => ['title' => (string) $n->getTitle(), 'body' => (string) $n->getBody()])->values()->all();
+        return $this->sentNotifications()->map(fn ($n) => ['title' => (string) $n->getTitle(), 'body' => (string) $n->getBody()])->values()->all();
     }
 
     public function test_a_filled_decision_is_changed_from_the_screen_and_every_other_byte_stays(): void

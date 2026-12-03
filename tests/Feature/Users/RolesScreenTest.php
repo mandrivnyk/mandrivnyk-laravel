@@ -16,6 +16,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Modules\Rental\Models\CurrentShopSetting;
 use Filament\Notifications\Notification;
+use Filament\Notifications\NotificationMailbox;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -185,8 +186,14 @@ class RolesScreenTest extends TestCase
     {
         $this->actingAs($this->owner());
 
-        $this->followingRedirects()->get(RoleResource::getUrl('edit', ['record' => 'full_access']))
-            ->assertSee('Вбудовану роль повного доступу не редагують.');
+        // Filament 5.12 (03.12) moved the notifications out of the response: the redirect carries a pointer to
+        // the mailbox, and the browser fetches the words from there. So the claim - the person READS this
+        // sentence, not a bare bounce back to the list - is made where the words now are.
+        $this->followingRedirects()->get(RoleResource::getUrl('edit', ['record' => 'full_access']))->assertOk();
+
+        $mailbox = app(NotificationMailbox::class);
+        $mailbox->flush();
+        $this->assertStringContainsString('Вбудовану роль повного доступу не редагують.', json_encode($mailbox->pull(), JSON_UNESCAPED_UNICODE));
     }
 
     public function test_a_role_is_renamed_and_its_ticks_changed(): void

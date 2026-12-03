@@ -10,12 +10,12 @@ use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Settings\PickupPlace;
 use App\Modules\Rental\Settings\TownInProse;
 use Database\Seeders\LocationSeeder;
-use Filament\Notifications\Livewire\Notifications;
 use Filament\Notifications\Notification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Arr;
 use Livewire\Livewire;
 use Symfony\Component\Finder\Finder;
+use Tests\Concerns\AssertsNotificationBody;
 use Tests\TestCase;
 
 /**
@@ -29,6 +29,7 @@ use Tests\TestCase;
  */
 class TownInProseTest extends TestCase
 {
+    use AssertsNotificationBody;
     use RefreshDatabase;
 
     private function shop(string $address): Location
@@ -39,10 +40,7 @@ class TownInProseTest extends TestCase
     /** @return list<string> */
     private function sentFromSession(): array
     {
-        $component = new Notifications;
-        $component->mount();
-
-        return $component->notifications
+        return $this->sentNotifications()
             ->filter(fn (Notification $n) => str_starts_with((string) $n->getTitle(), 'Місто пункту видачі'))
             ->map(fn (Notification $n) => $n->getTitle().' | '.$n->getBody())->values()->all();
     }

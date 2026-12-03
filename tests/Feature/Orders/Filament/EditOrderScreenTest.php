@@ -24,6 +24,7 @@ use App\Modules\Rental\Models\RentalBooking;
 use App\Modules\Rental\Models\RentalTariff;
 use App\Modules\Rental\Pricing\PriceCalculator;
 use App\Modules\Rental\Pricing\Tariff;
+use Filament\Notifications\NotificationMailbox;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\Concerns\AssertsNotificationBody;
@@ -137,7 +138,12 @@ class EditOrderScreenTest extends TestCase
 
         // a bookmark of the edit page does not open a form: it goes back to the card
         $this->get(OrderResource::getUrl('edit', ['record' => $order]))->assertRedirect(OrderResource::getUrl('view', ['record' => $order]));
-        $this->assertStringContainsString('перепише будь-яку правку', json_encode(session('filament.notifications'), JSON_UNESCAPED_UNICODE));
+        // Filament 5.12 (03.12): the session no longer holds the notifications, only a pointer to the mailbox
+        // that does (`{"mailbox":"<hash>"}`), so the words are read from the mailbox itself. Same claim, new
+        // place; `flush()` moves what this request pushed from pending to readable.
+        $mailbox = app(NotificationMailbox::class);
+        $mailbox->flush();
+        $this->assertStringContainsString('перепише будь-яку правку', json_encode($mailbox->pull(), JSON_UNESCAPED_UNICODE), 'the redirect tells the person why the form did not open');
     }
 
     public function test_the_role_decides_in_both_directions(): void

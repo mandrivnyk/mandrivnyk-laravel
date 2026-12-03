@@ -213,6 +213,11 @@ class OrderFormWidthSwitchTest extends TestCase
      * see the report of P-242). P-392 took twelve of them away: the weekend rule became a
      * constant, so `RentalQuote::for()` and `TariffFactory::make()` no longer read
      * `rental_settings` once each per priced line. 67 -> 55, measured 2026-10-20.
+     *
+     * 56 since 03.12: filament/filament 5.8.4 -> 5.12.4 added one query to an open of the page. The figure is
+     * re-measured, not loosened - the point of this test is that the number does not CREEP, and it is still an
+     * exact `assertSame`. One query arriving with four minor versions of the panel is the panel's business;
+     * twelve arriving with our code would be ours.
      */
     public function test_the_edit_page_costs_this_many_queries(): void
     {
@@ -225,6 +230,6 @@ class OrderFormWidthSwitchTest extends TestCase
         DB::enableQueryLog();
         $this->get(OrderResource::getUrl('edit', ['record' => $order]))->assertOk();
 
-        $this->assertSame(55, count(DB::getQueryLog()));
+        $this->assertSame(56, count(DB::getQueryLog()));
     }
 }

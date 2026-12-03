@@ -386,7 +386,9 @@ class RentalCataloguePageTest extends TestCase
         $response = $this->actingAs(User::factory()->staff()->create())->get(RentalCatalogue::getUrl());
 
         $response->assertOk();
-        $this->assertMatchesRegularExpression('/endif\]-->\s*Ціна\s*$/m', $response->getContent(), 'the "Ціна" column header');
+        // The header cell itself, not the Livewire comment markers that used to stand before it: Filament 5.12
+        // (03.12) builds the table in PHP and those markers moved. Still a HEADER, not the word anywhere.
+        $this->assertMatchesRegularExpression('~<th[^>]*>(?:(?!</th>).)*Ціна(?:(?!</th>).)*</th>~su', $response->getContent(), 'the "Ціна" column header');
         $this->assertMatchesRegularExpression('/7 654 грн/u', $response->getContent(), 'the price of the new-only product');
     }
 
