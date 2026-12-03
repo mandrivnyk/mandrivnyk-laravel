@@ -56,13 +56,12 @@ class CategoryIconsTest extends TestCase
     {
         $withIcon = $this->category('icon-tents', uk: 'Прокат наметів', ru: 'Прокат палаток');
         $withIcon->update(['icon' => 'cat-tent']);
-        $withIcon->translations()->where('locale', 'uk')->update(['short_name' => 'Намети']);
         $this->category('icon-bare', uk: 'Прокат ліхтариків', ru: 'Прокат фонариков');
 
         $html = $this->get($this->at('/category/icon-bare/'))->assertOk()->getContent();
 
         // The sign of the one that has it, before the link, and the name still the link.
-        $this->assertSame(1, preg_match('~<svg class="ct-icon" aria-hidden="true"><use href="/images/solar/v3/category-icons\.svg#cat-tent"></use></svg>\s*<a href="[^"]*/category/icon-tents/"[^>]*>Намети</a>~', $html), 'the section with a sign shows it before its name');
+        $this->assertSame(1, preg_match('~<svg class="ct-icon" aria-hidden="true"><use href="/images/solar/v3/category-icons\.svg#cat-tent"></use></svg>\s*<a href="[^"]*/category/icon-tents/"[^>]*>Прокат наметів</a>~', $html), 'the section with a sign shows it before its name');
 
         // And the one without carries no empty element: `ct-icon` appears exactly once on the page.
         $this->assertSame(1, substr_count($html, 'ct-icon'), 'a section without a sign prints nothing at all');

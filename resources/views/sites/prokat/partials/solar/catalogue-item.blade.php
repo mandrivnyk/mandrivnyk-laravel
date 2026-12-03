@@ -5,13 +5,12 @@
      Chrome's own Issues panel said so seven times on one page. The sign opens the sub-sections and does
      nothing else; the kit draws the name inside the summary, which would put that warning back and say the
      name twice over. --}}
-{{-- P-620 (the owner's review of 04.11): the catalogue says the SHORT name of a section where the shop has
-     typed one («Намети» for «Прокат наметів»), because his mockup's tree is short names and ours was a column
-     of «Прокат …». It is a word of the shop, typed in the admin, not a prefix cut off the full name: «Прокат
-     наметів» without its first word is «наметів», which is not what anybody calls them. Where none is typed
-     the full name stands, and everywhere else on the site - the bar, the breadcrumbs, the heading - the full
-     name stands whatever is typed here. --}}
-@php($label = $item['short'] ?? $item['name'])
+{{-- P-654 (the owner, 03.12): the catalogue says the section's FULL name - «Прокат наметів», not
+     «Намети». P-620 gave categories a short label of their own because his mockup's tree was short words;
+     he has taken it back, and the reason is not taste: a link whose text is the key phrase is worth more
+     to a search engine than a one-word anchor, and only some sections ever had a short label typed, so the
+     tree read «Намети» beside «Прокат тентів…». The short label of PRODUCTS (P-257, the board and the
+     fleet) is a different thing entirely and is untouched. --}}
 {{-- P-643 (the owner, 08.11): a picture he UPLOADED for this section wins over the built-in glyph, and the
      two are separate fields on purpose - emptying the upload hands the section back to its glyph. Decoration
      either way: `alt=""` and `aria-hidden`, because the name beside it carries the meaning. --}}
@@ -26,7 +25,7 @@
      carry it. A stylesheet alone could not do this: giving the children a background of their own leaves
      coral showing in every gap between them. --}}
 @if ($item['children'] === [])
-    <li><span class="ct-row">@if (! empty($item['iconImage']))<img class="ct-icon" src="{{ $item['iconImage'] }}" alt="" aria-hidden="true" width="20" height="20"> @elseif (! empty($item['icon']))<svg class="ct-icon" aria-hidden="true"><use href="{{ $item['icon'] }}"></use></svg> @endif<a href="{{ $item['url'] }}"{!! $item['current'] ? ' aria-current="page" class="ct-active"' : '' !!}>{{ $label }}</a></span></li>
+    <li><span class="ct-row">@if (! empty($item['iconImage']))<img class="ct-icon" src="{{ $item['iconImage'] }}" alt="" aria-hidden="true" width="20" height="20"> @elseif (! empty($item['icon']))<svg class="ct-icon" aria-hidden="true"><use href="{{ $item['icon'] }}"></use></svg> @endif<a href="{{ $item['url'] }}"{!! $item['current'] ? ' aria-current="page" class="ct-active"' : '' !!}>{{ $item['name'] }}</a></span></li>
 @else
     {{-- P-620 (the owner's review of 05.11): the sign that opens a branch stands ON the row of its name, at
          the right end of it. It used to be an EMPTY `<summary>`, which the browser draws as its own default
@@ -37,9 +36,9 @@
          end, and the sign is this span - a `+` that turns into a cross when the branch is open, the same
          sign the FAQ of this theme uses. --}}
     <li class="ct-branch">
-        <span class="ct-row">@if (! empty($item['iconImage']))<img class="ct-icon" src="{{ $item['iconImage'] }}" alt="" aria-hidden="true" width="20" height="20"> @elseif (! empty($item['icon']))<svg class="ct-icon" aria-hidden="true"><use href="{{ $item['icon'] }}"></use></svg> @endif<a href="{{ $item['url'] }}"{!! $item['current'] ? ' aria-current="page" class="ct-active"' : '' !!}>{{ $label }}</a></span>
+        <span class="ct-row">@if (! empty($item['iconImage']))<img class="ct-icon" src="{{ $item['iconImage'] }}" alt="" aria-hidden="true" width="20" height="20"> @elseif (! empty($item['icon']))<svg class="ct-icon" aria-hidden="true"><use href="{{ $item['icon'] }}"></use></svg> @endif<a href="{{ $item['url'] }}"{!! $item['current'] ? ' aria-current="page" class="ct-active"' : '' !!}>{{ $item['name'] }}</a></span>
         <details{!! $item['open'] ? ' open' : '' !!}>
-            <summary aria-label="{{ __('sites.nav.unfold', ['name' => $label]) }}"><span class="ct-sign" aria-hidden="true">+</span></summary>
+            <summary aria-label="{{ __('sites.nav.unfold', ['name' => $item['name']]) }}"><span class="ct-sign" aria-hidden="true">+</span></summary>
             <ul class="ct-subnav">
                 @foreach ($item['children'] as $child)
                     @include('sites.prokat.partials.solar.catalogue-item', ['item' => $child])

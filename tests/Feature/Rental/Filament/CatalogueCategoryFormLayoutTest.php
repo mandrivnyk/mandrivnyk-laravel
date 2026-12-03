@@ -133,28 +133,20 @@ class CatalogueCategoryFormLayoutTest extends TestCase
     }
 
     /**
-     * P-620 (the owner's review of 04.11): the short name of a section - what the SIDE CATALOGUE says - is a
-     * word of the shop and is typed here, per language. The storefront's side of it is
-     * tests/Feature/Sites/CategoryShortNamesTest.
+     * P-654 (the owner, 03.12): the short name of a section is withdrawn, so the field it was typed in
+     * is off this form. P-620 put it here on 04.11; he has taken the feature back whole, and a field left
+     * standing over a dropped column is the way a withdrawal half-happens. The storefront's side of it is
+     * tests/Feature/Sites/CategoryNamesInFullTest.
      */
-    public function test_the_short_name_of_the_side_catalogue_is_a_field_of_each_language_and_is_saved_and_read(): void
+    public function test_there_is_no_short_name_field_on_the_form_any_more(): void
     {
         $category = $this->category('Прокат наметів', 'Прокат палаток');
 
         Livewire::test(EditCatalogueCategory::class, ['record' => $category->getKey()])
-            ->assertSee('Коротка назва (бічний каталог)')
-            ->fillForm(['translations' => [
-                'uk' => ['short_name' => 'Намети'],
-                'ru' => ['short_name' => 'Палатки'],
-            ]])
-            ->call('save')
-            ->assertHasNoFormErrors();
-
-        $this->assertSame('Намети', CatalogueCategoryTranslation::where('catalogue_category_id', $category->id)->where('locale', 'uk')->value('short_name'));
-        $this->assertSame('Палатки', CatalogueCategoryTranslation::where('catalogue_category_id', $category->id)->where('locale', 'ru')->value('short_name'));
-
-        Livewire::test(EditCatalogueCategory::class, ['record' => $category->getKey()])
-            ->assertFormSet(['translations.uk.short_name' => 'Намети', 'translations.ru.short_name' => 'Палатки']);
+            ->assertSuccessful()
+            ->assertDontSee('Коротка назва')
+            ->assertFormFieldDoesNotExist('translations.uk.short_name')
+            ->assertFormFieldDoesNotExist('translations.ru.short_name');
     }
 
     public function test_existing_keywords_survive_opening_and_saving_the_form_byte_for_byte(): void

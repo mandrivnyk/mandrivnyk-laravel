@@ -1168,7 +1168,6 @@ docker compose exec app php artisan rental:catalogue:category-fields:import
 docker compose exec app php artisan rental:catalogue:verify-all
 docker compose exec app php artisan orders:import --verify
 docker compose exec app php artisan db:seed --class=ProductShortNamesSeeder
-docker compose exec app php artisan db:seed --class=CategoryShortNamesSeeder
 docker compose exec app php artisan db:seed --class=CatalogueUkrainianTextSeeder
 docker compose exec app php artisan suppliers:presets:import --apply --verify
 docker compose --profile legacy stop legacy-db
@@ -1216,11 +1215,11 @@ unchanged 1707`. Власних замовлень (без `legacy_id`) вона
 російських рядків (вони запасні), заповнює порожні й переписує лише ті uk-рядки, що тримають сам російський
 текст; будь-яке інше формулювання — чийсь вибір і лишається. Повторний запуск нічого не змінює.
 
-`CategoryShortNamesSeeder` (`P-620`) вписує **сім коротких назв розділів**, які власник назвав 04.11
-(«Намети», «Рюкзаки», «Спальники», «Килимки», «Меблі», «Альпіністське спорядження», «Ремонт»): ними
-підписаний **бічний каталог** вітрини, бо макет показує короткі назви, а наші звуться «Прокат наметів».
-Тільки українською — російські короткі назви власник вписує в адмінці, і доки їх немає, російський каталог
-показує повну назву. Сидер заповнює лише **порожні**, тож повторний запуск нічого не псує.
+**Коротких назв РОЗДІЛІВ більше немає — сидера теж (`P-654`, 03.12).** `CategoryShortNamesSeeder` і колонка
+`catalogue_category_translations.short_name` прибрані: власник скасував фічу, бо коротку назву мала
+лише частина розділів, тож меню читалося як суміш («Намети» поряд із «Прокат тентів…»), а однослівний анкор
+гірший для пошуку, ніж ключова фраза, якою повна назва вже є. Меню, бар і бічний каталог тепер скрізь
+показують «Прокат …». Коротка назва **товарів** (`ProductShortNamesSeeder`, нижче) — інша фіча, вона жива.
 
 `ProductShortNamesSeeder` (`P-257`) вписує сім коротких назв моделей, названих власником: без
 них шапка дошки зайнятості обрізає заголовки, і це **дані**, а не верстка (`P-185`). Сидер

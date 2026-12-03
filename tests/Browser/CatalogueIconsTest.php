@@ -28,11 +28,9 @@ class CatalogueIconsTest extends DuskTestCase
         foreach (array_keys(CategoryIcons::ICONS) as $i => $id) {
             $category = $this->category('p632-'.$i, uk: 'Прокат: '.CategoryIcons::ICONS[$id]);
             $category->update(['icon' => $id]);
-            $category->translations()->where('locale', 'uk')->update(['short_name' => CategoryIcons::ICONS[$id]]);
         }
         // And one without a sign, which is the ordinary state of a section.
         $bare = $this->category('p632-bare', uk: 'Прокат без значка');
-        $bare->translations()->where('locale', 'uk')->update(['short_name' => 'Без значка']);
 
         $this->browse(function (Browser $browser) {
             $this->viewport($browser, 1600, 1200);
@@ -92,7 +90,6 @@ class CatalogueIconsTest extends DuskTestCase
     {
         $current = $this->category('p632-current', uk: 'Прокат наметів');
         $current->update(['icon' => 'cat-tent']);
-        $current->translations()->where('locale', 'uk')->update(['short_name' => 'Намети']);
 
         // The bleed showed on a BRANCH: the `<li>` of a section with sub-sections holds them too, so a pill
         // laid on the `<li>` swallowed them. Without children here the test would have gone on saying yes.
@@ -102,19 +99,16 @@ class CatalogueIconsTest extends DuskTestCase
 
         $other = $this->category('p632-other', uk: 'Прокат рюкзаків');
         $other->update(['icon' => 'cat-backpack']);
-        $other->translations()->where('locale', 'uk')->update(['short_name' => 'Рюкзаки']);
 
         // A branch that is NOT the current one: its `+` is what the owner's addendum is about. The sign
         // lives in the `<details>`, outside the row, so resting on it used to light nothing at all.
         $branch = $this->category('p632-branch', uk: 'Прокат альпіністського спорядження');
         $branch->update(['icon' => 'cat-climbing']);
-        $branch->translations()->where('locale', 'uk')->update(['short_name' => 'Альпіністське']);
         $this->category('p632-branch-rope', uk: 'Мотузки')->update(['parent_id' => $branch->id]);
 
         // A section with NO sign: the owner asks that its pill be the same as one with a sign, so there has
         // to be one of each to put side by side.
         $plain = $this->category('p632-plain', uk: 'Прокат ліхтариків');
-        $plain->translations()->where('locale', 'uk')->update(['short_name' => 'Ліхтарики']);
 
         $probe = <<<'JS'
             const read = li => {

@@ -27,7 +27,7 @@ class CreateCatalogueCategory extends CreateRecord
      */
     protected function translationFields(): array
     {
-        return ['name', 'short_name', 'summary', 'description', 'seo_title', 'seo_description', 'seo_keywords'];
+        return ['name', 'summary', 'description', 'seo_title', 'seo_description', 'seo_keywords'];
     }
 
     public function getTitle(): string|Htmlable

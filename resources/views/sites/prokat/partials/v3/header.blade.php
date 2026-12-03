@@ -107,15 +107,15 @@
         <nav aria-label="{{ __('sites.solar.main_navigation') }}" id="v3-nav">
             @foreach ($navMenu['bar'] as $root)
                 @if ($root['children'] === [])
-                    <a href="{{ $root['url'] }}"{!! $root['current'] ? ' aria-current="page"' : '' !!}>{{ $root['short'] ?? $root['name'] }}</a>
+                    <a href="{{ $root['url'] }}"{!! $root['current'] ? ' aria-current="page"' : '' !!}>{{ $root['name'] }}</a>
                 @else
                     <span class="nav-branch">
-                        <a href="{{ $root['url'] }}"{!! $root['current'] ? ' aria-current="page"' : '' !!}>{{ $root['short'] ?? $root['name'] }}</a>
+                        <a href="{{ $root['url'] }}"{!! $root['current'] ? ' aria-current="page"' : '' !!}>{{ $root['name'] }}</a>
                         <details class="nav-drop" data-nav-drop>
-                            <summary aria-label="{{ __('sites.nav.unfold', ['name' => $root['short'] ?? $root['name']]) }}"><span class="nav-sign" aria-hidden="true"></span></summary>
+                            <summary aria-label="{{ __('sites.nav.unfold', ['name' => $root['name']]) }}"><span class="nav-sign" aria-hidden="true"></span></summary>
                             <ul class="nav-panel">
                                 @foreach ($root['children'] as $child)
-                                    <li><a href="{{ $child['url'] }}"{!! $child['current'] ? ' aria-current="page"' : '' !!}>{{ $child['short'] ?? $child['name'] }}</a></li>
+                                    <li><a href="{{ $child['url'] }}"{!! $child['current'] ? ' aria-current="page"' : '' !!}>{{ $child['name'] }}</a></li>
                                 @endforeach
                             </ul>
                         </details>
@@ -127,7 +127,7 @@
                     <summary>{{ __('sites.nav.more') }} <span class="nav-sign" aria-hidden="true"></span></summary>
                     <ul class="nav-panel">
                         @foreach ($navMenu['more'] as $root)
-                            <li><a href="{{ $root['url'] }}"{!! $root['current'] ? ' aria-current="page"' : '' !!}>{{ $root['short'] ?? $root['name'] }}</a></li>
+                            <li><a href="{{ $root['url'] }}"{!! $root['current'] ? ' aria-current="page"' : '' !!}>{{ $root['name'] }}</a></li>
                         @endforeach
                     </ul>
                 </details>
