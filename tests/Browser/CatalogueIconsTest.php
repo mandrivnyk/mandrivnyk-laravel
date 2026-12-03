@@ -68,7 +68,7 @@ class CatalogueIconsTest extends DuskTestCase
                 $this->assertLessThan($row['linkLeft'], $row['icon']['left'], "«{$row['name']}»: the sign stands BEFORE the name");
             }
 
-            $bare = array_values(array_filter($seen['rows'], fn (array $row) => $row['name'] === 'Без значка'));
+            $bare = array_values(array_filter($seen['rows'], fn (array $row) => $row['name'] === 'Прокат без значка'));
             $this->assertCount(1, $bare, 'the section without a sign is on the page');
             $this->assertNull($bare[0]['icon'], 'and carries no sign at all');
 
@@ -147,7 +147,7 @@ class CatalogueIconsTest extends DuskTestCase
                 const named = li => li.querySelector(':scope > .ct-row > a');
                 return rows.find(li => named(li) && named(li).textContent.trim() === name);
             };
-            return [{current: read(find('Намети')), other: read(find('Рюкзаки'))}];
+            return [{current: read(find('Прокат наметів')), other: read(find('Прокат рюкзаків'))}];
         JS;
 
         $this->browse(function (Browser $browser) use ($probe) {
