@@ -707,6 +707,7 @@
 | P-651 | [Крихти: прибрати останню](P-651-the-last-breadcrumb-duplicates-the-h1.md) | porter | review |
 | P-652 | [Характеристики: укр переклади](P-652-ukrainian-for-type-names-and-option-values.md) | porter | review |
 | P-653 | [Блог: фото на всю ширину](P-653-blog-photo-full-width-of-the-block.md) | porter | todo |
+| P-654 | [Меню: лише повні назви](P-654-drop-category-short-names-full-names-in-menu.md) | porter | todo |
 
 ## Порядок роботи
 
