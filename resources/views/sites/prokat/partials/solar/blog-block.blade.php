@@ -11,7 +11,7 @@
         @foreach ($menu['posts'] as $post)
             <a href="{{ $post['href'] }}" class="ct-sidebar-post">
                 @if ($post['image'] !== null)
-                    <img src="{{ $post['image'] }}" alt="" width="64" height="48" loading="lazy">
+                    <img src="{{ $post['image'] }}" alt="" width="96" height="72" loading="lazy">
                 @endif
                 <span>{{ $post['title'] }}</span>
             </a>

@@ -54,6 +54,12 @@ class UnderlinesTest extends DuskTestCase
         JS, [$selector])[0];
     }
 
+    /**
+     * P-651 (03.12) moved the crumb this reads: the page itself is no longer printed, so the link one level
+     * up - the only one a phone draws - is `:last-child`, not `:nth-last-child(2)`. With the old selector
+     * the probe found no DRAWN link at 375 px and died inside `getComputedStyle`, which is how the change
+     * announced itself.
+     */
     public function test_the_trail_and_the_language_switch_carry_no_line_and_the_trail_still_answers_in_colour(): void
     {
         $this->tree();
@@ -63,9 +69,9 @@ class UnderlinesTest extends DuskTestCase
                 $this->viewport($browser, $width, $height);
                 $browser->visit($this->at8000('/product/p473-tent/'))->assertPresent('nav.trail');
 
-                $rest = $this->read($browser, 'nav.trail li:nth-last-child(2) a');
-                $browser->mouseover('nav.trail li:nth-last-child(2) a');
-                $hover = $this->read($browser, 'nav.trail li:nth-last-child(2) a');
+                $rest = $this->read($browser, 'nav.trail li:last-child a');
+                $browser->mouseover('nav.trail li:last-child a');
+                $hover = $this->read($browser, 'nav.trail li:last-child a');
                 $this->assertSame('none', $rest['line'], "the trail at {$width} px: no line at rest");
                 $this->assertSame('none', $hover['line'], "the trail at {$width} px: no line on hover either (P-473)");
                 $this->assertNotSame($rest['color'], $hover['color'], "the trail at {$width} px: the hover still answers, in colour");

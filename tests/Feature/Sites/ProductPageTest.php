@@ -84,15 +84,28 @@ class ProductPageTest extends TestCase
         return $attribute;
     }
 
-    private function give(CatalogueProduct $product, CatalogueAttribute $attribute, string $uk, string $ru, array $option = [], ?CatalogueProductVariant $variant = null): void
+    private function give(CatalogueProduct $product, CatalogueAttribute $attribute, string $uk, string $ru, array $option = [], ?CatalogueProductVariant $variant = null): CatalogueAttributeValueOption
     {
         $this->seq++;
         $opt = CatalogueAttributeValueOption::create(array_merge(['catalogue_attribute_id' => $attribute->id, 'value' => $ru, 'sort' => $this->seq], $option));
         CatalogueAttributeValueOptionTranslation::create(['catalogue_attribute_value_option_id' => $opt->id, 'locale' => 'uk', 'value' => $uk]);
         CatalogueAttributeValueOptionTranslation::create(['catalogue_attribute_value_option_id' => $opt->id, 'locale' => 'ru', 'value' => $ru]);
+        $this->giveAgain($product, $attribute, $opt, $variant);
+
+        return $opt;
+    }
+
+    /**
+     * The same option on another scope. The dictionary of values is unique per `(attribute_id, value)`
+     * (ADR 0022 - that uniqueness is what keeps the domains apart), so a product and its variant
+     * carrying the same value carry the SAME option, as product 32 does on dev. P-646's fixture needs
+     * that shape and cannot get it from a second `give()` with the same text.
+     */
+    private function giveAgain(CatalogueProduct $product, CatalogueAttribute $attribute, CatalogueAttributeValueOption $option, ?CatalogueProductVariant $variant = null): void
+    {
         CatalogueAttributeValue::create([
             'catalogue_product_id' => $product->id, 'catalogue_attribute_id' => $attribute->id,
-            'catalogue_attribute_value_option_id' => $opt->id, 'catalogue_product_variant_id' => $variant?->id, 'sort' => $this->seq,
+            'catalogue_attribute_value_option_id' => $option->id, 'catalogue_product_variant_id' => $variant?->id, 'sort' => ++$this->seq,
         ]);
     }
 
@@ -379,6 +392,70 @@ class ProductPageTest extends TestCase
         $this->assertSame('зелений', $values[0], 'the product value carries no mark');
         $this->assertSame('червоний (лише для варіанта: Новий, Червоний, арт. ART-77)', $values[1]);
         $this->assertSame('красный (только для варианта: Новый, Червоний (ru), арт. ART-77)', $this->values($this->page($product, 'ru'))[1]);
+    }
+
+    /**
+     * P-646: the shape of product 32 - the product's own "хакі (зелений)" and a used variant carrying
+     * exactly the same. The storefront prints it once; the mark "лише для варіанта" promises a
+     * difference, and on a repeat there is none.
+     */
+    public function test_a_variant_value_that_the_product_already_has_is_not_printed_twice(): void
+    {
+        $type = $this->type();
+        $product = $this->product('variant-repeats-own');
+        $product->update(['catalogue_product_type_id' => $type->id]);
+        $used = $this->variant($product, 'used', '3300.00', 'alfa-3', null, 1);
+        $colour = $this->attribute($type, 'Колір', 'Цвет');
+        $class = $this->attribute($type, 'Клас палатки', 'Класс палатки');
+        $this->give($product, $colour, 'пісочний', 'песочный');
+        $khaki = $this->give($product, $colour, 'хакі (зелений)', 'хаки (зелёный)');
+        $this->giveAgain($product, $colour, $khaki, $used);
+        $touring = $this->give($product, $class, 'Туристична', 'Туристическая');
+        $this->giveAgain($product, $class, $touring, $used);
+
+        $uk = $this->values($this->specsTab($this->page($product)));
+        $ru = $this->values($this->specsTab($this->page($product, 'ru')));
+
+        $this->assertSame(['пісочний', 'хакі (зелений)', 'Туристична'], $uk, 'the variant adds nothing, so it is not printed');
+        $this->assertSame(['песочный', 'хаки (зелёный)', 'Туристическая'], $ru, 'the same in the other language');
+        $this->assertStringNotContainsString('лише для варіанта', $this->page($product), 'no mark where there is no difference');
+        $this->assertStringNotContainsString('только для варианта', $this->page($product, 'ru'));
+    }
+
+    /** P-646: the dedup is variant-against-own only - a value the product does not have stays, with its mark. */
+    public function test_a_variant_value_the_product_does_not_have_stays_with_its_mark(): void
+    {
+        $type = $this->type();
+        $product = $this->product('variant-differs');
+        $product->update(['catalogue_product_type_id' => $type->id]);
+        $used = $this->variant($product, 'used', '3300.00', 'alfa-3', null, 1);
+        $colour = $this->attribute($type, 'Колір', 'Цвет');
+        $this->give($product, $colour, 'пісочний', 'песочный');
+        $this->give($product, $colour, 'хакі (зелений)', 'хаки (зелёный)', variant: $used);
+
+        $values = $this->values($this->specsTab($this->page($product)));
+
+        $this->assertSame('пісочний', $values[0]);
+        $this->assertSame('хакі (зелений) (лише для варіанта: Б/в, арт. alfa-3)', $values[1], 'a different value is still the variant\'s own');
+    }
+
+    /** P-646: variant against variant is a different question, and nothing here decides it - both stay. */
+    public function test_two_variants_carrying_the_same_value_both_stay(): void
+    {
+        $type = $this->type();
+        $product = $this->product('two-variants-one-value');
+        $product->update(['catalogue_product_type_id' => $type->id]);
+        $first = $this->variant($product, 'new', '100.00', 'P-1', null, 1);
+        $second = $this->variant($product, 'new', '200.00', 'P-2', null, 2);
+        $colour = $this->attribute($type, 'Колір', 'Цвет');
+        $green = $this->give($product, $colour, 'зелений', 'зелёный', variant: $first);
+        $this->giveAgain($product, $colour, $green, $second);
+
+        $values = $this->values($this->specsTab($this->page($product)));
+
+        $this->assertCount(2, $values, 'the product has no own value here, so neither variant is a repeat');
+        $this->assertSame('зелений (лише для варіанта: Новий, арт. P-1)', $values[0]);
+        $this->assertSame('зелений (лише для варіанта: Новий, арт. P-2)', $values[1]);
     }
 
     public function test_a_composite_dimension_is_one_measurement_and_a_unit_is_not_printed_twice(): void

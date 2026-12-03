@@ -121,4 +121,75 @@ class CalculatorCardTest extends DuskTestCase
             }
         });
     }
+
+    /**
+     * P-647 (the owner, 03.12): in the two date fields the name laid over an empty field stood AT the
+     * border, and it was not on the same line as the value either. The old rule said
+     * `padding-inline: inherit`, which inherited the 0 of `.date-field` - a bare `span` - while the field's
+     * own text starts after the input's border and padding.
+     *
+     * Measured where the fault is, on what is DRAWN: the left edge of the name against the left edge of the
+     * field, and against the input's own computed border + padding, which is where the value starts. The
+     * claim is both halves - indented, and on the same line as the value.
+     */
+    public function test_the_name_and_the_value_of_a_date_field_are_indented_and_aligned(): void
+    {
+        $this->priced();
+
+        // The calculator FILLS its two dates on load (`calculator.js`: the remembered pair, else the earliest
+        // open days), so an untouched page has no empty field and the name is not drawn at all. Emptying a
+        // field is done the way a person does it - the value, then the `input` event, which is what
+        // `date-input.js` listens for to mark `data-empty`. P-412 paid for learning that a picker cannot be
+        // clicked from Selenium; the same rule applies to a value.
+        $empty = <<<'JS'
+            document.querySelectorAll('.calculator__form input[data-date-input]').forEach(input => {
+                input.value = '';
+                input.dispatchEvent(new Event('input', {bubbles: true}));
+            });
+            JS;
+
+        $read = <<<'JS'
+            return [[...document.querySelectorAll('.calculator__form .date-field')].map(field => {
+                const input = field.querySelector('input[type=date]');
+                const label = field.querySelector('.date-field__label');
+                const style = getComputedStyle(input);
+                const text = parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+                return {
+                    empty: field.hasAttribute('data-empty'),
+                    labelShown: label ? label.checkVisibility() : null,
+                    labelText: label ? label.textContent.trim() : null,
+                    labelLeft: label ? Math.round(label.getBoundingClientRect().left - field.getBoundingClientRect().left) : null,
+                    valueLeft: Math.round(text),
+                };
+            })];
+        JS;
+
+        $this->browse(function (Browser $browser) use ($read, $empty) {
+            foreach ([1280, 390] as $width) {
+                $this->viewport($browser, $width, 900);
+                $browser->visit($this->url())->assertPresent('.calculator__form .date-field');
+                $filled = $browser->script($read)[0][0];
+                $browser->script($empty);
+                $browser->pause(200);
+                $seen = $browser->script($read)[0][0];
+
+                fwrite(STDERR, "\nP-647 the same fields FILLED at {$width} px: ".json_encode($filled, JSON_UNESCAPED_UNICODE)."\n");
+
+                fwrite(STDERR, "\nP-647 date fields at {$width} px: ".json_encode($seen, JSON_UNESCAPED_UNICODE)."\n");
+
+                $this->assertCount(2, $seen, "{$width}: both fields, «Отримати» and «Повернути»");
+                foreach ($filled as $i => $field) {
+                    $this->assertFalse($field['empty'], "{$width} field {$i}: the calculator fills its dates, so this is the usual state");
+                    $this->assertGreaterThanOrEqual(8, $field['valueLeft'], "{$width} field {$i}: the VALUE does not touch the border either");
+                }
+                foreach ($seen as $i => $field) {
+                    $this->assertTrue($field['empty'], "{$width} field {$i}: the field starts empty, which is when the name is shown (P-629)");
+                    $this->assertTrue($field['labelShown'], "{$width} field {$i}: the name is drawn");
+                    $this->assertGreaterThanOrEqual(8, $field['labelLeft'], "{$width} field {$i}: the name does not touch the border");
+                    $this->assertLessThanOrEqual(1, abs($field['labelLeft'] - $field['valueLeft']), "{$width} field {$i}: the name stands where the value starts");
+                }
+                $browser->screenshot("p647-date-fields-{$width}");
+            }
+        });
+    }
 }

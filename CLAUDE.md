@@ -1169,6 +1169,7 @@ docker compose exec app php artisan rental:catalogue:verify-all
 docker compose exec app php artisan orders:import --verify
 docker compose exec app php artisan db:seed --class=ProductShortNamesSeeder
 docker compose exec app php artisan db:seed --class=CategoryShortNamesSeeder
+docker compose exec app php artisan db:seed --class=CatalogueUkrainianTextSeeder
 docker compose exec app php artisan suppliers:presets:import --apply --verify
 docker compose --profile legacy stop legacy-db
 ```
@@ -1206,6 +1207,14 @@ unchanged 1707`. Власних замовлень (без `legacy_id`) вона
 `stock_sync_items` (`stock_to IS NOT NULL` — прогін це змінив; обнулені мають `status = 'zeroed'`), а
 `variants:verify` не звіряє `stock` саме тих варіантів, які досі тримають число, виставлене прогоном, і
 називає їх кількість.
+
+`CatalogueUkrainianTextSeeder` (`P-652`) вписує **український текст характеристик**, якого в даних не було:
+24 назви типів товару (на 03.12 жодна не мала uk, тож «Тип товару» на українській сторінці читався
+російською), українські значення для «Нет»/«Да», «оранжевый», «девочка» і двох брендів із «(Украина)», і
+підпис б/в-варіанта товару 32. Презентер тут ні до чого — він питає uk, потім ru (`AttributesBlockPresenter`),
+тож російське слово на українській сторінці означає **брак рядка**, а не ваду коду. Сідер **не видаляє**
+російських рядків (вони запасні), заповнює порожні й переписує лише ті uk-рядки, що тримають сам російський
+текст; будь-яке інше формулювання — чийсь вибір і лишається. Повторний запуск нічого не змінює.
 
 `CategoryShortNamesSeeder` (`P-620`) вписує **сім коротких назв розділів**, які власник назвав 04.11
 («Намети», «Рюкзаки», «Спальники», «Килимки», «Меблі», «Альпіністське спорядження», «Ремонт»): ними

@@ -12,6 +12,12 @@ use Tests\TestCase;
  * list as the BreadcrumbList (CatalogueJsonLd::crumbs), and this file proves it on the printed page: the
  * visible links and the structured-data items are the same, link for link, and every link answers 200.
  * Every request is a real HTTP one.
+ *
+ * P-651 (the owner, 03.12): the page ITSELF is no longer printed among the visible crumbs - it had no link and
+ * repeated the H1 one line below it. So the two lists are no longer identical, and that is the point of the
+ * card: the visible trail is the BreadcrumbList WITHOUT its last item, and the BreadcrumbList itself still
+ * carries every level, the page included. Both halves are asserted on every page here, because dropping the
+ * crumb from the structured data too would cost the chain Google reads.
  */
 class VisibleTrailTest extends TestCase
 {
@@ -54,13 +60,28 @@ class VisibleTrailTest extends TestCase
         return array_map(fn (array $item) => [$item['name'], isset($item['item']) ? substr($item['item'], strlen($root)) : null], $list);
     }
 
+    /**
+     * P-651: the two lists in one claim - the visible trail is the structured chain without its last item,
+     * and nothing visible is a crumb without a link (that was the repeat of the H1).
+     */
+    private function assertTrail(string $html): void
+    {
+        $structured = $this->structured($html);
+        $this->assertSame(array_slice($structured, 0, -1), $this->visible($html), 'visible = the BreadcrumbList minus the page itself');
+        $this->assertNull(end($structured)[1], 'the last item of the structured chain is the page, and it carries no address');
+        foreach ($this->visible($html) as [$name, $href]) {
+            $this->assertNotNull($href, "a visible crumb is a link: {$name}");
+        }
+    }
+
     public function test_a_product_shows_the_chain_the_breadcrumb_list_carries_link_for_link(): void
     {
         $this->tree();
         $html = $this->get($this->at('/product/crumbs/'))->assertOk()->getContent();
 
-        $this->assertSame([['Головна', '/'], ['Верх', '/category/top/'], ['Середина', '/category/middle/'], ['Намет', null]], $this->visible($html));
-        $this->assertSame($this->structured($html), $this->visible($html));
+        $this->assertSame([['Головна', '/'], ['Верх', '/category/top/'], ['Середина', '/category/middle/']], $this->visible($html));
+        $this->assertSame([['Головна', '/'], ['Верх', '/category/top/'], ['Середина', '/category/middle/'], ['Намет', null]], $this->structured($html), 'the structured data keeps the page');
+        $this->assertTrail($html);
     }
 
     public function test_a_category_shows_its_ancestors_and_itself_without_a_link(): void
@@ -68,8 +89,9 @@ class VisibleTrailTest extends TestCase
         $this->tree();
         $html = $this->get($this->at('/category/middle/'))->assertOk()->getContent();
 
-        $this->assertSame([['Головна', '/'], ['Верх', '/category/top/'], ['Середина', null]], $this->visible($html));
-        $this->assertSame($this->structured($html), $this->visible($html));
+        $this->assertSame([['Головна', '/'], ['Верх', '/category/top/']], $this->visible($html));
+        $this->assertSame([['Головна', '/'], ['Верх', '/category/top/'], ['Середина', null]], $this->structured($html), 'the category itself is still in the structured data');
+        $this->assertTrail($html);
     }
 
     public function test_a_top_level_category_has_home_and_itself(): void
@@ -77,8 +99,9 @@ class VisibleTrailTest extends TestCase
         $this->tree();
         $html = $this->get($this->at('/category/top/'))->assertOk()->getContent();
 
-        $this->assertSame([['Головна', '/'], ['Верх', null]], $this->visible($html));
-        $this->assertSame($this->structured($html), $this->visible($html));
+        $this->assertSame([['Головна', '/']], $this->visible($html));
+        $this->assertSame([['Головна', '/'], ['Верх', null]], $this->structured($html));
+        $this->assertTrail($html);
     }
 
     public function test_the_russian_page_has_the_russian_names_and_addresses(): void
@@ -86,8 +109,9 @@ class VisibleTrailTest extends TestCase
         $this->tree();
         $html = $this->get($this->at('/ru/product/crumbs/'))->assertOk()->getContent();
 
-        $this->assertSame([['Главная', '/ru/'], ['Верх ru', '/ru/category/top/'], ['Середина ru', '/ru/category/middle/'], ['Палатка', null]], $this->visible($html));
-        $this->assertSame($this->structured($html), $this->visible($html));
+        $this->assertSame([['Главная', '/ru/'], ['Верх ru', '/ru/category/top/'], ['Середина ru', '/ru/category/middle/']], $this->visible($html));
+        $this->assertSame([['Главная', '/ru/'], ['Верх ru', '/ru/category/top/'], ['Середина ru', '/ru/category/middle/'], ['Палатка', null]], $this->structured($html));
+        $this->assertTrail($html);
     }
 
     public function test_every_link_of_the_trail_answers_200(): void
@@ -107,7 +131,8 @@ class VisibleTrailTest extends TestCase
         $this->product('lonely', uk: 'Сам');
         $html = $this->get($this->at('/product/lonely/'))->assertOk()->getContent();
 
-        $this->assertSame([['Головна', '/'], ['Сам', null]], $this->visible($html));
-        $this->assertSame($this->structured($html), $this->visible($html));
+        $this->assertSame([['Головна', '/']], $this->visible($html), 'only home is left to show, and the H1 says the name');
+        $this->assertSame([['Головна', '/'], ['Сам', null]], $this->structured($html));
+        $this->assertTrail($html);
     }
 }

@@ -97,14 +97,17 @@ class OneSystemEdgesTest extends DuskTestCase
     /**
      * P-630, the owner's review of 06.11 (round four): the first row of an inner page reads as two blocks
      * that start at different heights - the cream box of «Каталог» on the left and the breadcrumbs on the
-     * right. He measured 196 against 204 at 1600 px, and the label inside the box sits lower still,
-     * because the box is taller than one line and centres its text in it.
+     * right. The claim then was about the LINES: the label inside the box sits lower than the box's own
+     * top, because the box is taller than one line and centres its text, so the trail was lowered to meet
+     * that label.
      *
-     * So the claim is about the LINES, not the boxes: the first line of the breadcrumbs and the label of
-     * the catalogue are read as one row, and that is what is measured here - the rect of the text itself,
-     * through a Range, on the category and on the product.
+     * P-648 (the owner, 03.12) replaces that aim with his new one: the top of the breadcrumbs stands on
+     * the top EDGE of the catalogue frame. The two cannot both hold - a trail aligned to the frame's edge
+     * is necessarily above the label centred inside it - and his review of 03.12 is the later word, so
+     * this test now measures the edge. The old claim is not merely dropped: the distance to the label is
+     * printed on every run, so what the change cost is on the record.
      */
-    public function test_the_breadcrumbs_and_the_catalogue_label_read_as_one_row(): void
+    public function test_the_breadcrumbs_start_on_the_top_edge_of_the_catalogue_frame(): void
     {
         $category = $this->category('row-cat', uk: 'Намети', ru: 'Палатки');
         $product = $this->product('row-prod', uk: 'Намет туристичний', ru: 'Палатка туристическая');
@@ -117,8 +120,10 @@ class OneSystemEdgesTest extends DuskTestCase
             return [{
                 catalogueBox: box('.ct-catalog > summary'),
                 catalogueLine: line(document.querySelector('.ct-catalog > summary')),
+                frameBox: box('.ct-catalog'),
                 trailBox: box('.trail'),
                 trailLine: line(document.querySelector('.trail li')),
+                firstCrumb: box('.trail li'),
             }];
         JS;
 
@@ -129,10 +134,11 @@ class OneSystemEdgesTest extends DuskTestCase
                 foreach (['category' => '/category/row-cat/', 'product' => '/product/row-prod/'] as $name => $path) {
                     $browser->visit('http://'.config('sites.prokat.host').':8000'.$path)->assertPresent('.ct-catalog > summary');
                     $seen = $browser->script($read)[0][0];
-                    fwrite(STDERR, "\nP-630 row {$width} {$name}: ".json_encode($seen)."\n");
+                    fwrite(STDERR, "\nP-648 row {$width} {$name}: ".json_encode($seen)."\n");
 
                     $this->assertNotNull($seen['trailLine'], "{$width} {$name}: the breadcrumbs are on the page");
-                    $this->assertLessThanOrEqual(3, abs($seen['catalogueLine']['middle'] - $seen['trailLine']['middle']), "{$width} {$name}: the label of the catalogue and the first line of the breadcrumbs are read as one row");
+                    $this->assertLessThanOrEqual(2, abs($seen['frameBox']['top'] - $seen['firstCrumb']['top']), "{$width} {$name}: the top of the breadcrumbs is the top edge of the catalogue frame (P-648)");
+                    $this->assertLessThan($seen['catalogueLine']['middle'], $seen['trailLine']['middle'], "{$width} {$name}: so the trail now reads ABOVE the label centred in the frame, which is what the owner asked for");
                 }
             }
         });

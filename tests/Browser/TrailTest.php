@@ -72,7 +72,7 @@ class TrailTest extends DuskTestCase
 
             fwrite(STDERR, sprintf("\nP-458 at 375 px: the trail is %d px high; the price bottom %d px with it, %d without: it costs %d px. Shown: %s\n", $product['height'], $product['priceBottom'], $bare['priceBottom'], $product['priceBottom'] - $bare['priceBottom'], json_encode($product['shown'], JSON_UNESCAPED_UNICODE)));
 
-            $this->assertSame(['3-м намети'], $product['shown'], 'a phone shows the link one level up, the category the product is in');
+            $this->assertSame(['3-м намети'], $product['shown'], 'a phone shows the link one level up, the category the product is in - P-651 moved that from :nth-last-child(2) to :last-child, and the row is the same one');
             $this->assertSame(['/category/p458-leaf/'], $product['links']);
             $this->assertSame(['Прокат наметів'], $category['shown'], 'on a category it is the parent');
             $this->assertSame(['/category/p458-middle/'], $category['links']);
@@ -82,7 +82,8 @@ class TrailTest extends DuskTestCase
         });
     }
 
-    public function test_on_a_wide_screen_the_whole_chain_is_shown_in_one_row_with_the_page_last_and_unlinked(): void
+    /** P-651: the page itself is gone from the visible trail, so the wide row ends at the category it is in. */
+    public function test_on_a_wide_screen_the_chain_is_one_row_and_ends_before_the_page_itself(): void
     {
         $this->tree();
 
@@ -95,10 +96,11 @@ class TrailTest extends DuskTestCase
             $browser->visit($this->at8000('/category/p458-leaf/'))->assertPresent('nav.trail');
             $category = $browser->script(self::READ)[0][0];
 
-            $this->assertSame(['Головна', 'Прокат туристичного спорядження', 'Прокат наметів', '3-м намети', 'Прокат тримісного намету Terra Incognita Alfa 3+1'], $product['shown']);
-            $this->assertSame(['/', '/category/p458-top/', '/category/p458-middle/', '/category/p458-leaf/'], $product['links'], 'the page itself is not a link');
-            $this->assertSame(['Головна', 'Прокат туристичного спорядження', 'Прокат наметів', '3-м намети'], $category['shown']);
-            $this->assertSame(1, $category['rows'], 'a chain of ordinary names is one row (a product with a name this long may wrap on its own, and does)');
+            $this->assertSame(['Головна', 'Прокат туристичного спорядження', 'Прокат наметів', '3-м намети'], $product['shown'], 'P-651: the name of the product is said by the H1, not twice');
+            $this->assertSame(['/', '/category/p458-top/', '/category/p458-middle/', '/category/p458-leaf/'], $product['links'], 'every visible crumb is a link now');
+            $this->assertSame(['Головна', 'Прокат туристичного спорядження', 'Прокат наметів'], $category['shown'], 'and on a category the chain ends at its parent');
+            $this->assertSame(1, $product['rows'], 'one row');
+            $this->assertSame(1, $category['rows'], 'a chain of ordinary names is one row');
         });
     }
 }

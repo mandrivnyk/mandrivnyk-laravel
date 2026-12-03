@@ -76,4 +76,75 @@ class SolarTypeSizesTest extends DuskTestCase
             }
         });
     }
+
+    /**
+     * P-650 (the owner, 03.12): the items of the catalogue menu were 13 px bold and he could not read them
+     * comfortably; 15 px on a wide screen, 13 on the narrow ones. Measured rather than read off the file,
+     * because six rules in two cascade groups name this font size and only the browser says which wins -
+     * two of them still said 12 px and were already dead, overridden by later ones.
+     *
+     * The menu is also asked to stay a menu: it does not scroll sideways inside itself and the page does not
+     * slide sideways. The page read here is a PRODUCT: the rule is `.solar .navigation nav`, and the
+     * category page of P-630 wears the v3 chrome without that ancestor - a probe there reads an inherited
+     * 14 px whatever this card does, which is the first thing this test found when it was pointed at one.
+     */
+    public function test_the_catalogue_menu_is_set_large_enough_to_read_at_every_width(): void
+    {
+        $top = $this->category('p650-top', uk: 'Прокат туристичного спорядження');
+        $tents = $this->category('p650-tents', uk: 'Прокат наметів');
+        $tents->update(['parent_id' => $top->id]);
+        $this->category('p650-sleep', uk: 'Прокат спальників');
+        $product = $this->product('p650-tent', uk: 'Намет двомісний');
+        $product->categories()->attach($tents->id);
+        $product->update(['catalogue_category_id' => $tents->id]);
+
+        $read = <<<'JS'
+            const nav = document.querySelector('.solar .navigation nav');
+            const items = nav ? [...nav.querySelectorAll('a')].filter(a => a.getBoundingClientRect().height > 0) : [];
+            return [{
+                viewport: window.innerWidth,
+                page: document.documentElement.scrollWidth,
+                size: nav ? Math.round(parseFloat(getComputedStyle(nav).fontSize)) : null,
+                shown: nav ? nav.checkVisibility() : null,
+                // The rule is `.solar .navigation nav`, so it only applies where that ancestor is there.
+                // The category page of P-630 wears the v3 chrome WITHOUT `.solar`, and a probe pointed at
+                // it reads an inherited 14 px and says nothing about this change.
+                solar: nav ? !!nav.closest('.solar') : null,
+                items: items.length,
+                rows: new Set(items.map(a => Math.round(a.getBoundingClientRect().top))).size,
+                overflow: nav ? Math.max(0, Math.round(nav.scrollWidth - nav.clientWidth)) : null,
+            }];
+        JS;
+
+        $this->browse(function (Browser $browser) use ($read) {
+            $expected = [1440 => 15, 1100 => 13, 375 => 13];
+
+            foreach ($expected as $width => $size) {
+                $this->viewport($browser, $width, 900);
+                $browser->visit('http://'.config('sites.prokat.host').':8000/product/p650-tent/')->assertPresent('.solar .navigation nav');
+                $seen = $browser->script($read)[0][0];
+                $browser->screenshot("p650-menu-{$width}");
+
+                fwrite(STDERR, "\nP-650 menu at {$width} px: ".json_encode($seen)."\n");
+
+                $this->assertTrue($seen['solar'], "{$width}: the menu read here is the one the rule styles");
+                $this->assertSame($size, $seen['size'], "{$width}: the size the owner asked for");
+                $this->assertSame(0, $seen['overflow'], "{$width}: the menu does not scroll sideways inside itself");
+                $this->assertLessThanOrEqual($seen['viewport'], $seen['page'], "{$width}: the page does not slide sideways");
+
+                if ($width === 375) {
+                    // P-633/P-634: on a phone this menu is not drawn at all - the catalogue lives ON the page
+                    // there, and the strip is hidden. So the size is still asserted (the rule is what the
+                    // card is about) but no item is expected to be on the screen.
+                    $this->assertFalse($seen['shown'], '375: the strip is hidden on a phone, as P-634 left it');
+                    $this->assertSame(0, $seen['items'], '375: and carries nothing to read');
+
+                    continue;
+                }
+
+                $this->assertTrue($seen['shown'], "{$width}: the menu is drawn");
+                $this->assertGreaterThan(0, $seen['items'], "{$width}: the menu has items to read");
+            }
+        });
+    }
 }

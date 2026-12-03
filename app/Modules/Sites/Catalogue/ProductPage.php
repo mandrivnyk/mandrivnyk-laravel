@@ -162,10 +162,42 @@ final class ProductPage
                         'article' => ($variant->article ?? '') !== '' ? $variant->article : null,
                     ],
                 ];
-            }, $row['entries']),
+            }, self::withoutVariantRepeats($row['entries'])),
         ], $block['rows']);
 
         return ['type' => $block['typeName'], 'rows' => array_values($rows)];
+    }
+
+    /**
+     * P-646: on the storefront a variant's value is printed only where it DIFFERS from the product's
+     * own value in the same row. A variant that carries exactly what the product already has there
+     * adds nothing, and the mark "лише для варіанта" on such a repeat promises a difference that is
+     * not there (product 32: "хакі (зелений)" and "Туристична" each printed twice).
+     *
+     * `AttributesBlockPresenter` is deliberately NOT touched: in the admin's read-only block the
+     * variant's values stay apart from the product's own ones (ADR 0022, ADR 0029), so that screen
+     * never says the product has a value only one variant has. That is data integrity for the
+     * admin; for a visitor the repeat is only noise.
+     *
+     * Narrow on purpose - only variant against the product's OWN value. Two variants carrying the
+     * same value both stay: that is a different question, and nothing here decides it.
+     *
+     * @param  array<int, array{text: string, variant: ?string, variantId: ?int}>  $entries
+     * @return list<array{text: string, variant: ?string, variantId: ?int}>
+     */
+    private static function withoutVariantRepeats(array $entries): array
+    {
+        $own = [];
+        foreach ($entries as $entry) {
+            if ($entry['variantId'] === null) {
+                $own[] = $entry['text'];
+            }
+        }
+
+        return array_values(array_filter(
+            $entries,
+            fn (array $entry) => $entry['variantId'] === null || ! in_array($entry['text'], $own, true),
+        ));
     }
 
     /**
