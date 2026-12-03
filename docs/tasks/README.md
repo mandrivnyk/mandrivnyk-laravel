@@ -706,6 +706,7 @@
 | P-650 | [Меню: більший шрифт](P-650-the-solar-catalogue-menu-font-is-bigger.md) | porter | review |
 | P-651 | [Крихти: прибрати останню](P-651-the-last-breadcrumb-duplicates-the-h1.md) | porter | review |
 | P-652 | [Характеристики: укр переклади](P-652-ukrainian-for-type-names-and-option-values.md) | porter | review |
+| P-653 | [Блог: фото на всю ширину](P-653-blog-photo-full-width-of-the-block.md) | porter | todo |
 
 ## Порядок роботи
 
