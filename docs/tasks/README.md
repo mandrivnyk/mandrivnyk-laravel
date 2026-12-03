@@ -699,6 +699,13 @@
 | P-643 | [Своя іконка категорії (upload)](P-643-custom-category-icon-upload.md) | porter | done |
 | P-644 | [Блог+інтро під товари](P-644-move-blog-and-intro-below-products.md) | porter | done |
 | P-645 | [Патерни знімка: форма й жирне](P-645-snapshot-patterns-form-and-bold.md) | porter | review |
+| P-646 | [Не дублювати значення варіанта](P-646-variant-value-duplicates-own-on-the-product-page.md) | porter | todo |
+| P-647 | [Поле дати: відступ тексту](P-647-storefront-date-field-label-touches-the-border.md) | porter | todo |
+| P-648 | [Крихти по верху рамки](P-648-the-trail-aligns-to-the-top-of-the-catalogue-frame.md) | porter | todo |
+| P-649 | [Блог: більші мініатюри](P-649-the-blog-thumbnails-are-bigger.md) | porter | todo |
+| P-650 | [Меню: більший шрифт](P-650-the-solar-catalogue-menu-font-is-bigger.md) | porter | todo |
+| P-651 | [Крихти: прибрати останню](P-651-the-last-breadcrumb-duplicates-the-h1.md) | porter | todo |
+| P-652 | [Характеристики: укр переклади](P-652-ukrainian-for-type-names-and-option-values.md) | porter | todo |
 
 ## Порядок роботи
 
