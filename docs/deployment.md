@@ -109,6 +109,7 @@ Compose 5.4.0, `main` на `7a1dc9ce`) у **окремому** Compose-проє�
    docker compose run --rm --no-deps app php artisan filament:assets
    docker compose run --rm --no-deps app php artisan db:seed --class=LocationSeeder --force
    docker compose run --rm --no-deps app php artisan db:seed --class=ProductShortNamesSeeder --force
+   docker compose run --rm --no-deps app php artisan db:seed --class=ProductKitSeeder --force
    ```
    **Не** `db:seed` без `--class`: `DatabaseSeeder` створює користувача `test@example.com` (розділ 9, п. 3).
 
@@ -118,6 +119,11 @@ Compose 5.4.0, `main` на `7a1dc9ce`) у **окремому** Compose-проє�
    імпорту каталогу — там він і спрацює. Рядок стоїть тут, щоб його не загубити при відновленні бази, у
    якій каталог уже є. (Сидера коротких назв РОЗДІЛІВ тут більше немає: `P-654` скасувала фічу разом із
    колонкою.)
+
+   `ProductKitSeeder` (`P-655`) поводиться так само — шукає товар `prokat-alfa3` і на порожній базі не
+   знаходить. Він переносить комплектацію одного намета з опису в нове поле «Комплектація»: демонстратор
+   вкладки, а не масове заповнення. Його місце — **після** імпорту каталогу й після `rental:catalogue:verify-all`,
+   бо опис товару з легасі звіряється з легасі (див. «Як відновити dev-базу» в `CLAUDE.md`).
 
    Жодного dev-обмеження на цих сидерах немає — на відміну від команди `rental:catalogue:short-names:fill`,
    яка навмисно працює лише на dev і на тестових базах (`P-218`/`P-228`). Короткі назви потрібні на проді:

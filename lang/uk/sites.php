@@ -429,6 +429,7 @@ return [
         // (shop_product_reviews empty, measured in P-445), and a form is moderation and spam - separate work.
         'tabs' => 'Вкладки товару',
         'tab_overview' => 'Огляд',
+        'tab_kit' => 'Комплектація',
         'tab_specs' => 'Характеристики',
         'tab_reviews' => 'Відгуки (:count)',
         'attributes_none' => 'Характеристик для цієї речі ми ще не записали. Питайте за телефоном — підкажемо.',

@@ -91,6 +91,21 @@ final class ProductPage
     }
 
     /**
+     * P-655 (the owner, 04.12): what the thing comes with - «2 дуги у чохлі, 18 кілочків…» - as plain text in
+     * the page's own language, `null` when this product has none.
+     *
+     * The same rule as {@see summary()} and {@see description()}: no fallback to the other language (ADR 0009).
+     * `null` is the ordinary answer, not a gap - the page then shows no «Комплектація» tab at all, which is
+     * what the owner asked for: he fills the field where there is something to say, and nothing invents it.
+     */
+    public function kit(): ?string
+    {
+        $text = trim((string) $this->product->translations->firstWhere('locale', $this->locale)?->kit);
+
+        return $text === '' ? null : $text;
+    }
+
+    /**
      * @return Collection<int, CatalogueImage> in the data's own order
      */
     public function images(): Collection

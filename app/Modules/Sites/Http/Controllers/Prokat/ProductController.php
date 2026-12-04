@@ -161,6 +161,8 @@ class ProductController extends CatalogueRecordController
             'calculated' => $this->calculated($request, $record),
             'summary' => $page->summary(),
             'description' => $page->description(),
+            // P-655: null for most products - the view then prints no «Комплектація» tab.
+            'kit' => $page->kit(),
             'guide' => ProductGuide::for($category?->slug, $locale),
             'related' => $page->related(),
         ]);

@@ -493,15 +493,15 @@ body:not(.solar) > footer p { max-width: var(--content); margin: 0 auto; padding
 .tabs__tab { padding: 10px 16px; border: 1px solid transparent; border-bottom: 0; border-radius: 10px 10px 0 0; color: #2e7d32; font-weight: 600; cursor: pointer; }
 .tabs__tab:hover { background: #f7faf6; }
 .tabs__panel { padding: 16px 0 0; }
-#tab-overview:checked ~ .tabs__strip label[for="tab-overview"],
-#tab-specs:checked ~ .tabs__strip label[for="tab-specs"],
-#tab-reviews:checked ~ .tabs__strip label[for="tab-reviews"] { border-color: #d8e1d5; background: #ffffff; color: #222222; margin-bottom: -1px; }
-#tab-overview.tabs__radio:focus-visible ~ .tabs__strip label[for="tab-overview"],
-#tab-specs.tabs__radio:focus-visible ~ .tabs__strip label[for="tab-specs"],
-#tab-reviews.tabs__radio:focus-visible ~ .tabs__strip label[for="tab-reviews"] { outline: 2px solid #253345; outline-offset: 2px; }
-.tabs__panel--specs, .tabs__panel--reviews { display: none; }
-#tab-specs:checked ~ .tabs__panel--overview, #tab-reviews:checked ~ .tabs__panel--overview { display: none; }
-#tab-specs:checked ~ .tabs__panel--specs, #tab-reviews:checked ~ .tabs__panel--reviews { display: block; }
+/* P-655 (04.12): «Комплектація» is a fourth tab, and every rule of the strip names it. Packed onto fewer lines than it reads well on, because the file is one line under the 2000 of ADR 0033. */
+#tab-overview:checked ~ .tabs__strip label[for="tab-overview"], #tab-kit:checked ~ .tabs__strip label[for="tab-kit"],
+#tab-specs:checked ~ .tabs__strip label[for="tab-specs"], #tab-reviews:checked ~ .tabs__strip label[for="tab-reviews"] { border-color: #d8e1d5; background: #ffffff; color: #222222; margin-bottom: -1px; }
+#tab-overview.tabs__radio:focus-visible ~ .tabs__strip label[for="tab-overview"], #tab-kit.tabs__radio:focus-visible ~ .tabs__strip label[for="tab-kit"],
+#tab-specs.tabs__radio:focus-visible ~ .tabs__strip label[for="tab-specs"], #tab-reviews.tabs__radio:focus-visible ~ .tabs__strip label[for="tab-reviews"] { outline: 2px solid #253345; outline-offset: 2px; }
+.tabs__panel--kit, .tabs__panel--specs, .tabs__panel--reviews { display: none; }
+#tab-kit:checked ~ .tabs__panel--overview, #tab-specs:checked ~ .tabs__panel--overview, #tab-reviews:checked ~ .tabs__panel--overview { display: none; }
+#tab-kit:checked ~ .tabs__panel--kit, #tab-specs:checked ~ .tabs__panel--specs, #tab-reviews:checked ~ .tabs__panel--reviews { display: block; }
+.product-kit { margin: 0; white-space: pre-line; }
 .product-why { margin: 16px 0 0; padding: 0; list-style: none; }
 .product-why li { margin: 0 0 8px; padding-left: 14px; border-left: 3px solid #d8e1d5; color: #333333; font-size: 14px; }
 .product-why strong { color: #222222; }

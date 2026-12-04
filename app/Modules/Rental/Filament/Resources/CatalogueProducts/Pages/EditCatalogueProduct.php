@@ -139,6 +139,6 @@ class EditCatalogueProduct extends EditRecord
      */
     protected function translationFields(): array
     {
-        return ['name', 'summary', 'description', 'extra_info', 'seo_title', 'seo_description'];
+        return ['name', 'summary', 'description', 'kit', 'extra_info', 'seo_title', 'seo_description'];
     }
 }

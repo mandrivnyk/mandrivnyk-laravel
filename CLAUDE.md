@@ -1169,6 +1169,7 @@ docker compose exec app php artisan rental:catalogue:verify-all
 docker compose exec app php artisan orders:import --verify
 docker compose exec app php artisan db:seed --class=ProductShortNamesSeeder
 docker compose exec app php artisan db:seed --class=CatalogueUkrainianTextSeeder
+docker compose exec app php artisan db:seed --class=ProductKitSeeder
 docker compose exec app php artisan suppliers:presets:import --apply --verify
 docker compose --profile legacy stop legacy-db
 ```
@@ -1220,6 +1221,15 @@ unchanged 1707`. Власних замовлень (без `legacy_id`) вона
 лише частина розділів, тож меню читалося як суміш («Намети» поряд із «Прокат тентів…»), а однослівний анкор
 гірший для пошуку, ніж ключова фраза, якою повна назва вже є. Меню, бар і бічний каталог тепер скрізь
 показують «Прокат …». Коротка назва **товарів** (`ProductShortNamesSeeder`, нижче) — інша фіча, вона жива.
+
+`ProductKitSeeder` (`P-655`) переносить комплектацію намета Alfa 3+1 (`prokat-alfa3`, товар 32 на dev) з поля
+`description` у нове поле `kit`: це **демонстратор** нової вкладки «Комплектація», а не масове заповнення — решту
+товарів власник курує сам в адмінці. Стоїть **після** `verify-all` навмисно: `description` товарів із легасі
+переписує `rental:catalogue:import` і звіряє `rental:catalogue:verify`, тож наступний імпорт поверне речення в
+опис (а `kit` лишиться заповненим) і `verify` між імпортом і сидером назве `description, uk` і `description, ru`
+розбіжністю на цьому одному товарі. Це властивість **будь-якої** правки опису в адмінці, а не цього сидера; він
+ідемпотентний і чужого слова не чіпає — пише `kit` лише в порожнє, а опис чистить, лише якщо той досі точно
+дорівнює перенесеному реченню.
 
 `ProductShortNamesSeeder` (`P-257`) вписує сім коротких назв моделей, названих власником: без
 них шапка дошки зайнятості обрізає заголовки, і це **дані**, а не верстка (`P-185`). Сидер

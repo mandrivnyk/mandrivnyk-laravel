@@ -220,12 +220,22 @@
          explanations of HOW renting works - payment by days, pickup, Nova Poshta, the FAQ. Those four stand in
          production right under the buying block, and they answer the questions a person asks before deciding;
          the specifications are a reference, so they get a tab of their own, whole and uncut. --}}
+    {{-- P-655 (the owner, 04.12): «Комплектація» is a tab of its own, and it is here only when this product
+         HAS one. The radio, the label and the panel appear together or not at all - a tab that opens on an
+         empty panel is worse than no tab, and most products have nothing to put in it. «Огляд» stays the one
+         that is open at first whatever happens. --}}
     <section class="tabs" id="product-tabs" aria-label="{{ __('sites.product.tabs') }}">
         <input class="tabs__radio" type="radio" name="product-tab" id="tab-overview" checked>
+        @if ($kit !== null)
+            <input class="tabs__radio" type="radio" name="product-tab" id="tab-kit">
+        @endif
         <input class="tabs__radio" type="radio" name="product-tab" id="tab-specs">
         <input class="tabs__radio" type="radio" name="product-tab" id="tab-reviews">
         <div class="tabs__strip">
             <label class="tabs__tab" for="tab-overview">{{ __('sites.product.tab_overview') }}</label>
+            @if ($kit !== null)
+                <label class="tabs__tab" for="tab-kit">{{ __('sites.product.tab_kit') }}</label>
+            @endif
             <label class="tabs__tab" for="tab-specs">{{ __('sites.product.tab_specs') }}</label>
             {{-- The count is zero and says so: the legacy has no reviews at all (P-445), and the FORM is not this
                  card's work - it is moderation and spam, named as separate work. --}}
@@ -245,6 +255,12 @@
                 <li><strong>{{ __('sites.product.why_faq') }}</strong> <a href="{{ \App\Modules\Sites\Support\StorefrontUrl::path(app()->getLocale(), (string) config('sites.landings.links.'.app()->getLocale().'.faq')) }}">{{ __('sites.product.why_faq_link') }}</a></li>
             </ul>
         </div>
+
+        @if ($kit !== null)
+            <div class="tabs__panel tabs__panel--kit">
+                <p class="product-kit">{{ $kit }}</p>
+            </div>
+        @endif
 
         <div class="tabs__panel tabs__panel--specs">
             @if ($attributes['rows'] !== [])

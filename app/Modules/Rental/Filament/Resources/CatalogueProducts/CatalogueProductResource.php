@@ -361,15 +361,22 @@ class CatalogueProductResource extends SentenceCaseResource
         return [
             TextInput::make("translations.{$locale}.name")
                 ->label('Назва')
-                ->rule("required_with:data.translations.{$locale}.summary,data.translations.{$locale}.description,data.translations.{$locale}.extra_info,data.translations.{$locale}.seo_title,data.translations.{$locale}.seo_description")
+                ->rule("required_with:data.translations.{$locale}.summary,data.translations.{$locale}.description,data.translations.{$locale}.kit,data.translations.{$locale}.extra_info,data.translations.{$locale}.seo_title,data.translations.{$locale}.seo_description")
                 ->maxLength(255),
             Textarea::make("translations.{$locale}.summary")
                 ->label('Анонс'),
             Textarea::make("translations.{$locale}.description")
                 ->label('Опис'),
+            // P-655 (the owner, 04.12): what the thing COMES WITH, in its own field and its own language,
+            // because until now it was typed into «Опис» beside real prose and the page had no way to tell
+            // the two apart. Empty is the normal state - the storefront then shows no «Комплектація» tab at
+            // all - and nothing fills it automatically: the owner curates it product by product.
+            Textarea::make("translations.{$locale}.kit")
+                ->label('Комплектація')
+                ->helperText('Що видається разом із річчю: «2 дуги у чохлі, 18 кілочків, верхній тент…». Порожньо — вкладки на сайті немає.'),
             Textarea::make("translations.{$locale}.extra_info")
                 ->label('Прокатна довідка')
-                ->helperText('Комплектація, характеристики, умови видачі'),
+                ->helperText('Характеристики й умови видачі, як їх тримає легасі. Переписується імпортом.'),
             TextInput::make("translations.{$locale}.seo_title")
                 ->label('SEO-заголовок')
                 ->maxLength(255),

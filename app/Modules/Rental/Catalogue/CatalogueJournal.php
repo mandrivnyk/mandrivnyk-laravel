@@ -30,7 +30,7 @@ final class CatalogueJournal
     /** How many lines a window shows; the rest is said by a number. */
     public const SHOWN = 50;
 
-    private const PRODUCT_TEXTS = ['name', 'summary', 'description', 'extra_info', 'seo_title', 'seo_description'];
+    private const PRODUCT_TEXTS = ['name', 'summary', 'description', 'kit', 'extra_info', 'seo_title', 'seo_description'];
 
     private const CATEGORY_TEXTS = ['name', 'summary', 'description', 'seo_title', 'seo_description', 'seo_keywords'];
 
