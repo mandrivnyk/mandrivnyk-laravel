@@ -708,8 +708,8 @@
 | P-652 | [Характеристики: укр переклади](P-652-ukrainian-for-type-names-and-option-values.md) | porter | done |
 | P-653 | [Блог: фото на всю ширину](P-653-blog-photo-full-width-of-the-block.md) | porter | done |
 | P-654 | [Меню: лише повні назви](P-654-drop-category-short-names-full-names-in-menu.md) | porter | done |
-| P-655 | [Вкладка «Комплектація»](P-655-komplektatsiya-tab-with-own-field.md) | porter | todo |
-| P-656 | [Постачальник: компактна форма](P-656-supplier-edit-compact-layout.md) | porter | todo |
+| P-655 | [Вкладка «Комплектація»](P-655-komplektatsiya-tab-with-own-field.md) | porter | review |
+| P-656 | [Постачальник: компактна форма](P-656-supplier-edit-compact-layout.md) | porter | review |
 
 ## Порядок роботи
 
