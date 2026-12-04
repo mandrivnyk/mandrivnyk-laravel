@@ -591,7 +591,7 @@
 | P-534 | [Прогони на екрані](P-534-the-runs-get-a-screen.md) | porter | done |
 | P-535 | [Слід про доступи переживає профіль](P-535-the-trace-outlives-the-profile.md) | porter | review |
 | P-536 | [Без дати повернення сторінку не залишають](P-536-without-a-return-date-you-stay.md) | porter | done |
-| P-537 | [Блоки калькулятора не злипаються](P-537-the-calculator-blocks-do-not-stick.md) | porter | review |
+| P-537 | [Блоки калькулятора не злипаються](P-537-the-calculator-blocks-do-not-stick.md) | porter | done |
 | P-538 | [Одиниця парку називає свій варіант](P-538-a-unit-names-its-variant.md) | porter | review |
 | P-539 | [Видно, у кого парк порожній](P-539-the-empty-park-is-visible.md) | porter | done |
 | P-540 | [Мертвий розмір із рядка замовлення](P-540-the-dead-size-of-an-order-line.md) | porter | done |
@@ -601,7 +601,7 @@
 | P-544 | [Розмір із картки одиниці прибрати](P-544-the-size-note-goes.md) | porter | done |
 | P-545 | [Єдиний варіант не треба вибирати](P-545-a-single-variant-selects-itself.md) | porter | done |
 | P-546 | [Нуль зіставлень gorgany пояснено](P-546-the-gorgany-zero-explained.md) | ревізор | done |
-| P-547 | [Видно, яким б/в бракує української](P-547-the-used-variants-without-ukrainian.md) | porter | review |
+| P-547 | [Видно, яким б/в бракує української](P-547-the-used-variants-without-ukrainian.md) | porter | done |
 | P-548 | [Знак із чинного сайту](P-548-the-mark-of-the-live-site.md) | porter | done |
 | P-549 | [Шапка каже умови прокату](P-549-the-header-says-the-terms.md) | porter | done |
 | P-550 | [Текстові сторінки в адмінці](P-550-the-static-pages-in-the-admin.md) | porter | done |
@@ -611,30 +611,30 @@
 | P-554 | [Порядок шапки](P-554-the-order-of-the-header.md) | porter | done |
 | P-555 | [Резерв і доведення відновленням](P-555-the-backup-proves-itself.md) | porter | review |
 | P-556 | [Безіменний варіант не стає вибором](P-556-a-nameless-variant-is-no-answer.md) | porter | review |
-| P-557 | [Посилання без риски](P-557-no-underlines-anywhere.md) | porter | review |
-| P-558 | [Смуга розділів як на чинному](P-558-the-section-bar-as-on-the-live-site.md) | porter | review |
+| P-557 | [Посилання без риски](P-557-no-underlines-anywhere.md) | porter | done |
+| P-558 | [Смуга розділів як на чинному](P-558-the-section-bar-as-on-the-live-site.md) | porter | done |
 | P-559 | [Відсутній резерв каже про себе](P-559-a-missing-backup-says-so.md) | porter | review |
-| P-560 | [Після «Показати» видно результат](P-560-after-show-you-see-the-result.md) | porter | review |
+| P-560 | [Після «Показати» видно результат](P-560-after-show-you-see-the-result.md) | porter | done |
 | P-561 | [Порівняння під списком](P-561-the-comparison-under-the-list.md) | porter | done |
-| P-562 | [Таблиця цін на телефоні](P-562-the-price-table-on-a-phone.md) | porter | review |
-| P-563 | [Кошик праворуч на телефоні](P-563-the-cart-right-on-a-phone.md) | porter | review |
+| P-562 | [Таблиця цін на телефоні](P-562-the-price-table-on-a-phone.md) | porter | done |
+| P-563 | [Кошик праворуч на телефоні](P-563-the-cart-right-on-a-phone.md) | porter | done |
 | P-564 | [Ворота не стають на чужі бази](P-564-two-gates-one-prefix.md) | porter | done |
 | P-565 | [Тестова база не на робочому сервері](P-565-no-test-database-on-the-working-server.md) | porter | done |
 | P-566 | [Опис категорії й порівняння](P-566-the-description-and-the-comparison.md) | porter | скасовано |
-| P-567 | [Шість давніх браузерних падінь](P-567-six-old-browser-failures.md) | porter | review |
+| P-567 | [Шість давніх браузерних падінь](P-567-six-old-browser-failures.md) | porter | done |
 | P-568 | [Стеля з'єднань тестової бази](P-568-the-connection-ceiling.md) | porter | done |
-| P-569 | [Правила полів дат із легасі](P-569-the-return-before-the-pickup.md) | porter | review |
-| P-570 | [Вибір лише з парку](P-570-the-choice-comes-only-from-the-park.md) | porter | review |
-| P-571 | [Коментар тесту фільтрів](P-571-the-filter-comment-outlived-the-swap.md) | porter | review |
+| P-569 | [Правила полів дат із легасі](P-569-the-return-before-the-pickup.md) | porter | done |
+| P-570 | [Вибір лише з парку](P-570-the-choice-comes-only-from-the-park.md) | porter | done |
+| P-571 | [Коментар тесту фільтрів](P-571-the-filter-comment-outlived-the-swap.md) | porter | done |
 | P-572 | [Звіт резерву — ручний диск](P-572-the-daily-report-watches-the-manual-disk.md) | porter | review |
 | P-573 | [Обраний варіант у замовленні](P-573-the-chosen-variant-is-visible-to-the-manager.md) | porter | review |
 | P-574 | [«Що лишилось» лише до видачі](P-574-what-is-left-is-only-before-issuance.md) | porter | review |
 | P-576 | [Смуга каталогу — риска й ширина](P-576-the-catalogue-bar-underline-and-width.md) | porter | скасовано |
-| P-577 | [Застава в таблиці на телефоні](P-577-the-deposit-column-on-a-phone.md) | porter | review |
-| P-578 | [Модалка порядку дат](P-578-the-wrong-date-order-modal.md) | porter | review |
+| P-577 | [Застава в таблиці на телефоні](P-577-the-deposit-column-on-a-phone.md) | porter | done |
+| P-578 | [Модалка порядку дат](P-578-the-wrong-date-order-modal.md) | porter | done |
 | P-579 | [Безіменні варіанти видно](P-579-a-variant-nameless-in-any-language.md) | porter | done |
-| P-580 | [Рамка й фон сторінки](P-580-the-page-frame-and-background-like-legacy.md) | porter | review |
-| P-581 | [Смуга каталогу — кольори легасі](P-581-the-catalogue-bar-colours-of-legacy.md) | porter | review |
+| P-580 | [Рамка й фон сторінки](P-580-the-page-frame-and-background-like-legacy.md) | porter | done |
+| P-581 | [Смуга каталогу — кольори легасі](P-581-the-catalogue-bar-colours-of-legacy.md) | porter | done |
 | P-582 | [Hover-підменю смуги](P-582-the-hover-submenu-of-the-catalogue-bar.md) | porter | done |
 | P-583 | [Верхня смужка інфо-лінків](P-583-the-top-strip-of-info-links.md) | porter | done |
 | P-584 | [Футер як легасі](P-584-the-footer-like-legacy.md) | porter | done |
@@ -650,15 +650,15 @@
 | P-594 | [Калькулятор підсвічує помилки](P-594-the-calculator-highlights-its-errors.md) | porter | done |
 | P-595 | [Кнопка не затуляє назву](P-595-the-list-toggle-covers-the-product-name.md) | porter | done |
 | P-596 | [Ціни рядками в порівнянні](P-596-prices-compare-as-rows.md) | porter | done |
-| P-597 | [Набір інфо-сторінок в адмінці](P-597-the-info-pages-set-is-managed-in-the-admin.md) | porter | review |
-| P-598 | [Мобільний каталог акордеоном](P-598-the-mobile-catalogue-is-an-accordion-like-legacy.md) | porter | review |
+| P-597 | [Набір інфо-сторінок в адмінці](P-597-the-info-pages-set-is-managed-in-the-admin.md) | porter | done |
+| P-598 | [Мобільний каталог акордеоном](P-598-the-mobile-catalogue-is-an-accordion-like-legacy.md) | porter | done |
 | P-599 | [Браузерна збірка червона](P-599-the-browser-suite-is-red-after-the-bottom-bar.md) | porter | done |
-| P-600 | [Лінк у summary прибрати](P-600-the-catalogue-summary-holds-no-link.md) | porter | review |
-| P-601 | [Мобільний кошик без скролу](P-601-the-mobile-cart-reads-without-a-sideways-scroll.md) | porter | review |
-| P-602 | [Мобільний каталог угорі, один](P-602-the-mobile-catalogue-is-one-accordion-at-the-top.md) | porter | review |
-| P-603 | [Вибірковий чекаут](P-603-the-cart-checks-out-only-the-ticked-lines.md) | porter | review |
-| P-604 | [Поділитися кошиком](P-604-the-whole-cart-is-shared-by-a-link.md) | porter | review |
-| P-605 | [Оформлення мінімалістичне](P-605-the-checkout-is-minimalist-on-the-phone.md) | porter | review |
+| P-600 | [Лінк у summary прибрати](P-600-the-catalogue-summary-holds-no-link.md) | porter | done |
+| P-601 | [Мобільний кошик без скролу](P-601-the-mobile-cart-reads-without-a-sideways-scroll.md) | porter | done |
+| P-602 | [Мобільний каталог угорі, один](P-602-the-mobile-catalogue-is-one-accordion-at-the-top.md) | porter | done |
+| P-603 | [Вибірковий чекаут](P-603-the-cart-checks-out-only-the-ticked-lines.md) | porter | done |
+| P-604 | [Поділитися кошиком](P-604-the-whole-cart-is-shared-by-a-link.md) | porter | done |
+| P-605 | [Оформлення мінімалістичне](P-605-the-checkout-is-minimalist-on-the-phone.md) | porter | done |
 | P-606 | [Кількість без перезавантаження](P-606-the-quantity-changes-without-a-reload.md) | porter | done |
 | P-607 | [Рядок кошика читається](P-607-the-cart-line-reads-as-one-card.md) | porter | done |
 | P-608 | [Заголовок не під смугою](P-608-the-page-heading-is-not-pinned-to-the-bar.md) | porter | done |
@@ -699,15 +699,15 @@
 | P-643 | [Своя іконка категорії (upload)](P-643-custom-category-icon-upload.md) | porter | done |
 | P-644 | [Блог+інтро під товари](P-644-move-blog-and-intro-below-products.md) | porter | done |
 | P-645 | [Патерни знімка: форма й жирне](P-645-snapshot-patterns-form-and-bold.md) | porter | review |
-| P-646 | [Не дублювати значення варіанта](P-646-variant-value-duplicates-own-on-the-product-page.md) | porter | review |
-| P-647 | [Поле дати: відступ тексту](P-647-storefront-date-field-label-touches-the-border.md) | porter | review |
-| P-648 | [Крихти по верху рамки](P-648-the-trail-aligns-to-the-top-of-the-catalogue-frame.md) | porter | review |
-| P-649 | [Блог: більші мініатюри](P-649-the-blog-thumbnails-are-bigger.md) | porter | review |
-| P-650 | [Меню: більший шрифт](P-650-the-solar-catalogue-menu-font-is-bigger.md) | porter | review |
-| P-651 | [Крихти: прибрати останню](P-651-the-last-breadcrumb-duplicates-the-h1.md) | porter | review |
-| P-652 | [Характеристики: укр переклади](P-652-ukrainian-for-type-names-and-option-values.md) | porter | review |
-| P-653 | [Блог: фото на всю ширину](P-653-blog-photo-full-width-of-the-block.md) | porter | review |
-| P-654 | [Меню: лише повні назви](P-654-drop-category-short-names-full-names-in-menu.md) | porter | review |
+| P-646 | [Не дублювати значення варіанта](P-646-variant-value-duplicates-own-on-the-product-page.md) | porter | done |
+| P-647 | [Поле дати: відступ тексту](P-647-storefront-date-field-label-touches-the-border.md) | porter | done |
+| P-648 | [Крихти по верху рамки](P-648-the-trail-aligns-to-the-top-of-the-catalogue-frame.md) | porter | done |
+| P-649 | [Блог: більші мініатюри](P-649-the-blog-thumbnails-are-bigger.md) | porter | done |
+| P-650 | [Меню: більший шрифт](P-650-the-solar-catalogue-menu-font-is-bigger.md) | porter | done |
+| P-651 | [Крихти: прибрати останню](P-651-the-last-breadcrumb-duplicates-the-h1.md) | porter | done |
+| P-652 | [Характеристики: укр переклади](P-652-ukrainian-for-type-names-and-option-values.md) | porter | done |
+| P-653 | [Блог: фото на всю ширину](P-653-blog-photo-full-width-of-the-block.md) | porter | done |
+| P-654 | [Меню: лише повні назви](P-654-drop-category-short-names-full-names-in-menu.md) | porter | done |
 | P-655 | [Вкладка «Комплектація»](P-655-komplektatsiya-tab-with-own-field.md) | porter | todo |
 | P-656 | [Постачальник: компактна форма](P-656-supplier-edit-compact-layout.md) | porter | todo |
 
