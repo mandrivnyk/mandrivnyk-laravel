@@ -111,11 +111,19 @@ class StockSyncSupplierResource extends SentenceCaseResource
         $isForm = fn (Get $get): bool => $get('source_type') === 'url' && $get('auth_type') === 'form';
         $number = fn (TextInput $field): TextInput => $field->numeric()->minValue(0);
 
+        // P-656 (the owner, 04.12): the layout rule of P-639 applied to THIS screen - a heavy block takes the
+        // full width, and only short blocks pair up. The form is a two-column grid (Filament's own default for
+        // a resource page), and left to itself it put «Джерело файлу залишків» - ten fields when the source is
+        // a url behind a login form - beside «Аркуш», which is two numbers: 1461 px against 313, so under
+        // «Аркуш» stood 1172 px of nothing. Measured at 1600 px on 04.12, before and after.
+        //
+        // Every section below therefore says its span out loud. The only pair left is «Профіль» (490) and
+        // «Аркуш» (313), which differ by 177 px - a step, not a hole.
         return $schema->components([
             Html::make(fn (?StockSyncSupplier $record): HtmlString => new HtmlString(
                 '<strong>'.e($record === null ? 'Новий постачальник' : ($record->name ?: 'Новий постачальник')).'</strong> <span>'
                 .($record === null ? 'новий' : 'id '.$record->id).'</span>'
-            )),
+            ))->columnSpanFull(),
 
             Section::make('Профіль')->schema([
                 TextInput::make('name')->label('Назва')->maxLength(255),
@@ -135,7 +143,18 @@ class StockSyncSupplierResource extends SentenceCaseResource
                 $number(TextInput::make('sort')->label('Порядок')),
             ]),
 
-            Section::make('Джерело файлу залишків')->schema([
+            // «Аркуш» stands HERE, next to «Профіль», and not after the source as it used to: the grid fills
+            // row by row, so a short block separated from its neighbour by a full-width one is left alone in
+            // half a row - measured 04.12, 1389 px of nothing beside «Профіль» when the two were apart.
+            Section::make('Аркуш')->schema([
+                $number(TextInput::make('sheet_index')->label('Номер аркуша'))->helperText('Перший аркуш — 0.'),
+                $number(TextInput::make('skip_rows')->label('Пропустити рядків'))->helperText('Шапка файлу залишків.'),
+            ]),
+
+            // The tallest block of the screen, and the one the owner reads first: full width, and it folds,
+            // because P-639's addendum asks a section taller than a window to be foldable. `collapsible()`
+            // only gives it the hinge - it opens as it always did.
+            Section::make('Джерело файлу залишків')->columnSpanFull()->collapsible()->schema([
                 Select::make('source_type')->label('Тип джерела')->options(SupplierProfileForm::sourceTypes())
                     ->live()->required(),
                 TextInput::make('source_path')->label('Шлях')->maxLength(255)
@@ -175,14 +194,9 @@ class StockSyncSupplierResource extends SentenceCaseResource
                 ])->visible(fn (Get $get): bool => in_array($get('source_type'), ['url', 'folder'], true)),
             ]),
 
-            Section::make('Аркуш')->schema([
-                $number(TextInput::make('sheet_index')->label('Номер аркуша'))->helperText('Перший аркуш — 0.'),
-                $number(TextInput::make('skip_rows')->label('Пропустити рядків'))->helperText('Шапка файлу залишків.'),
-            ]),
-
             // P-639 (the owner, 08.11): the three tall blocks of this screen - 645, 1018 and 913 px on 1600 -
             // fold, so the profile can be read without scrolling past the whole of its mapping.
-            Section::make('Колонки')->collapsible()->schema([
+            Section::make('Колонки')->collapsible()->columnSpanFull()->schema([
                 Select::make('column_map.match_target')->label('Зіставляти з полем каталогу')
                     ->options(SupplierProfileForm::matchTargets())
                     ->helperText('З яким полем товару порівнювати ключ із файлу залишків. Для цього магазину — штрихкод сканера.'),
@@ -201,7 +215,7 @@ class StockSyncSupplierResource extends SentenceCaseResource
                     ->helperText('Використовується для режимів «позначка» і «стала кількість».'),
             ]),
 
-            Section::make('Що записувати в каталог')->collapsible()->schema([
+            Section::make('Що записувати в каталог')->collapsible()->columnSpanFull()->schema([
                 // No column behind it: P-485 dropped `stock_id` (we keep one stock per variant, P-483). Shown, because
                 // the legacy form has it, but with the one value there is, and never written.
                 Select::make('stock')->label('Склад')->options(self::STOCK_OPTIONS)->default(0)
@@ -226,7 +240,7 @@ class StockSyncSupplierResource extends SentenceCaseResource
                     .' містить <strong>увесь</strong> асортимент бренду — інакше вимкніть, щоб не обнулити те, чого просто нема в цьому файлі.</p>')),
             ]),
 
-            Section::make('Правила назв варіантів')->collapsible()->schema([
+            Section::make('Правила назв варіантів')->collapsible()->columnSpanFull()->schema([
                 Html::make(fn (?StockSyncSupplier $record): HtmlString => self::rulesCard($record)),
                 Text::make('Картка вище — збережений стан. Зміни в полях нижче зʼявляться в ній після «Зберегти».'),
                 Actions::make([
@@ -246,7 +260,7 @@ class StockSyncSupplierResource extends SentenceCaseResource
                     ->helperText('Один бренд на рядок: Бренд | синонім=колір, ... | never/sleeping_bags/always. Ці правила доповнюють профіль.'),
             ]),
 
-            Section::make('Товари б/в')->schema([
+            Section::make('Товари б/в')->columnSpanFull()->schema([
                 Fieldset::make('Оновлення')->schema([
                     Checkbox::make('used_update')->label('Оновлювати ціну вживаного варіанта того самого товару'),
                 ]),
@@ -256,7 +270,9 @@ class StockSyncSupplierResource extends SentenceCaseResource
                     ->helperText('100 — округлити до сотні вгору. 0 — до цілого.'),
             ]),
 
-            Section::make('Бренди постачальника')->schema(self::brandsPicklist()),
+            // 125 px, but full width all the same: its picklist is two lists with the arrows between them,
+            // a three-column grid that has nothing to gain from half a screen.
+            Section::make('Бренди постачальника')->columnSpanFull()->schema(self::brandsPicklist()),
         ]);
     }
 

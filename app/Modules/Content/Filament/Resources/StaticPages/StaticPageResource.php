@@ -102,7 +102,11 @@ class StaticPageResource extends SentenceCaseResource
         }
 
         return $schema->components([
-            Section::make('Публікація')->schema([
+            // P-656 (04.12): full width, and the two language blocks pair below it. The P-639 guard measured
+            // this screen as «no columns at all» and so never saw that «Публікація» - two checkboxes, 217 px -
+            // stood in the left column with 1140 px of nothing under it while «Українська» filled the right.
+            // The blind spot was the guard's, not this screen's: see `AdminFormsAreCompactTest`.
+            Section::make('Публікація')->columnSpanFull()->schema([
                 Checkbox::make('is_published')->label('Сторінку опубліковано'),
                 // P-597: ONE switch for BOTH places on purpose - the strip above the header (P-583) and the column
                 // of the footer (P-584) show the same set, and splitting the switch is how two lists of one thing
