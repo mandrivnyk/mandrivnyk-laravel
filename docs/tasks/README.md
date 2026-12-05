@@ -710,6 +710,7 @@
 | P-654 | [Меню: лише повні назви](P-654-drop-category-short-names-full-names-in-menu.md) | porter | done |
 | P-655 | [Вкладка «Комплектація»](P-655-komplektatsiya-tab-with-own-field.md) | porter | review |
 | P-656 | [Постачальник: компактна форма](P-656-supplier-edit-compact-layout.md) | porter | review |
+| P-657 | [CSS вітрини: кілька файлів](P-657-split-storefront-css-into-plain-files.md) | porter | todo |
 
 ## Порядок роботи
 
