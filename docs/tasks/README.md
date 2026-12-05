@@ -712,7 +712,7 @@
 | P-656 | [Постачальник: компактна форма](P-656-supplier-edit-compact-layout.md) | porter | review |
 | P-657 | [CSS вітрини: кілька файлів](P-657-split-storefront-css-into-plain-files.md) | porter | review |
 | P-658 | [Прогін: обнулені рядки з назвою](P-658-zeroed-run-rows-name-the-product.md) | porter | review |
-| P-659 | [Прогін: обнулений рядок без номера](P-659-zeroed-row-number-dash.md) | porter | todo |
+| P-659 | [Прогін: обнулений рядок без номера](P-659-zeroed-row-number-dash.md) | porter | review |
 
 ## Порядок роботи
 
