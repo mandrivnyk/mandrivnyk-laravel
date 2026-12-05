@@ -711,6 +711,7 @@
 | P-655 | [Вкладка «Комплектація»](P-655-komplektatsiya-tab-with-own-field.md) | porter | review |
 | P-656 | [Постачальник: компактна форма](P-656-supplier-edit-compact-layout.md) | porter | review |
 | P-657 | [CSS вітрини: кілька файлів](P-657-split-storefront-css-into-plain-files.md) | porter | todo |
+| P-658 | [Прогін: обнулені рядки з назвою](P-658-zeroed-run-rows-name-the-product.md) | porter | todo |
 
 ## Порядок роботи
 
