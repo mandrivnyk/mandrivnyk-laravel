@@ -1,0 +1,433 @@
+/*
+ * P-657, ADR 0034: the second file of the storefront's set - see storefront.css for the whole order,
+ * which is the cascade and must not be rearranged.
+ *
+ * What a VISITOR reads about the goods: the lists of cards (products, home categories, the section
+ * buttons), the home page, the product page, a static page and the blog, the landings, the rental price
+ * table, the narrow screen (375 px and up - a @media block that overrides the rules above it, so it stays
+ * BELOW them in this file), the calculator and the tabs of a product.
+ */
+
+/* ---- lists of cards: products, home categories; and the section buttons (P-469) ----
+   P-469: the three used to be ONE set of rules, so a section button could not look unlike a product tile. They are apart now, each in its
+   own block: whoever restyles .products (a list of rows, P-470) touches neither the buttons nor the home page. */
+.products { display: grid; gap: 16px; margin: 0 0 24px; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+.products > li { display: flex; flex-direction: column; min-width: 0; padding: 12px; border: 1px solid #eeeeee; border-radius: 10px; background: #fff; }
+.products > li > a { display: block; color: #222222; font-weight: 600; }
+.products > li > a:hover { color: #2e7d32; }
+.products picture { margin-bottom: 8px; }
+.products img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: contain; }
+.products > li > a > span { display: block; }
+
+.home-categories { display: grid; gap: 16px; margin: 0 0 24px; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
+.home-categories > li { display: flex; flex-direction: column; min-width: 0; padding: 12px; border: 1px solid #eeeeee; border-radius: 10px; background: #fff; }
+.home-categories a { display: block; color: #222222; font-weight: 600; }
+.home-categories a:hover { color: #2e7d32; }
+.home-categories picture { margin-bottom: 8px; }
+.home-categories img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: contain; }
+.home-categories a > span { display: block; }
+
+/* The section buttons - the grid of big buttons with the categories' photographs - stood on the category page and
+   nowhere else, and the owner took it off on 04.11 (P-620): the children of a section are the design's chips now, and
+   two lists of the same names was what he saw. The rules went with the markup; `git show` of that card's commit has
+   both, and the pictures the grid showed are still imported (`category-images:import`) and still on the categories.
+   What the rules used to hold, so that it is not re-learned: a row as high as ITS own tallest button and the buttons
+   beside it filling that height - NOT `grid-auto-rows: 1fr` (P-469 had it, P-481 took it out, because that makes every
+   row as high as the tallest button of the WHOLE grid). */
+
+/* the card's prices (P-327) */
+.rent-prices { margin-top: 10px; color: #555555; font-size: 14px; }
+.rent-prices p { margin: 0 0 4px; font-weight: 600; color: #333333; }
+.rent-prices dl { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 0; padding: 8px 10px; border-radius: 8px; background: #f7faf6; }
+.rent-prices dt { margin: 0; }
+.rent-prices dd { margin: 0; color: #222222; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+/* P-469 (owner, 25.10): a line between the rows of the tile's price list. The owner's screenshot was THIS block - it says
+   "за 2*" (sites.card.days), the product page's table says "за 2 доби*" - and not one of the five rules here drew a line,
+   so the four rates read as one grey mass. The last row keeps none: a line under the last is a line to nothing. */
+.rent-prices dt, .rent-prices dd { padding-bottom: 3px; border-bottom: 1px solid #dce5d9; }
+.rent-prices dt:last-of-type, .rent-prices dd:last-of-type { padding-bottom: 0; border-bottom: 0; }
+/* ---- P-507: the ONE list of what can be bought, under the calculator. The used row is told apart by its MARK and a
+   band of colour, never by colour alone; a row that cannot be bought is dimmed AND says so in words. No number of
+   units is here, because none reaches the page (ADR 0010). */
+.sale-offers { margin: 16px 0 0; }
+.sale-offers__choice { margin: 0; padding: 0; border: 0; }
+.sale-offers__choice > legend { padding: 0; color: #222222; font-weight: 600; }
+.sale-offers__option { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 8px 0 0; padding: 10px 12px; border: 1px solid #cccccc; border-radius: 10px; background: #fff; cursor: pointer; }
+.sale-offers__option.is-used { border-color: #2e7d32; background: #f3f8f1; }
+.sale-offers__option.is-off { border-style: dashed; background: #fafafa; color: #777777; cursor: default; }
+.sale-offers__mark { padding: 2px 8px; border-radius: 999px; background: #eceff1; color: #37474f; font-size: 12px; font-weight: 600; }
+.sale-offers__option.is-used .sale-offers__mark { background: #2e7d32; color: #ffffff; }
+.sale-offers__name { font-weight: 600; }
+.sale-offers__price { margin-left: auto; white-space: nowrap; }
+.sale-offers__off { flex-basis: 100%; color: #7a2a2a; font-size: 13px; }
+.sale-offers > .btn { margin-top: 12px; }
+.deposit { margin: 10px 0 0; color: #555555; font-size: 13px; line-height: 1.45; }
+/* P-492: the deposit is one text everywhere, and WIDTH decides where it breaks - never a <br>. Each part is
+   unbreakable, so a narrow box moves "АБО закорд. паспорт (біом.) + 2 950 грн" to its own line whole and never tears it
+   mid-phrase. `--lines` is the list shape P-477 asked for (a tile, a row): the parts stand under the sum, in CSS,
+   so the wide strip of a cart or a product page still prints one line. */
+.deposit__sum, .deposit__name { white-space: nowrap; }
+.deposit--lines .deposit__part { display: block; }
+.used { margin: 8px 0 0; color: #333333; font-size: 14px; font-weight: 600; }
+.sale { margin: 8px 0 0; color: #333333; font-size: 14px; font-weight: 600; }
+/* P-507: the rules of `.used-offer`, `.buy-used` and `.buy-new*` went with the two blocks they painted - one list
+   (`.sale-offers`, above) replaced both. `.used` stays: a LISTING card still prints the used price as a line. */
+
+.pagination { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 24px; padding: 0; list-style: none; }
+.pagination li > a, .pagination li > span { display: block; min-width: 40px; padding: 8px 12px; border: 1px solid #dedede; border-radius: 6px; text-align: center; }
+.pagination li > span { color: #555555; }
+.pagination li.selected > a { border-color: #e0aa27; background: #ffec64; color: #2a394a; font-weight: 700; }
+/* P-640 (the owner, 08.11): the description UNDER a category listing kept the 880 px measure of a product's
+   own text, so on a wide screen it left an empty band down its right-hand side. It takes the width of its
+   section now. The 880 stays everywhere else - a product's description and summary are read beside a
+   gallery, not across a page - and is listed on the next rule, which is why only this one changed. */
+.category-description { margin: 24px 0; }
+
+/* ---- home (P-326) ---- */
+.title { margin: 28px 0 14px; color: #222222; font-size: 24px; font-weight: 600; line-height: 1.3; }
+.home-intents ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; margin: 0 0 8px; padding: 0; list-style: none; }
+.home-intents li { padding: 18px 20px; border: 1px solid #dce4da; border-radius: 12px; background: #f7faf6; }
+.home-services { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; margin: 0 0 16px; }
+.home-service { margin: 0; padding: 14px 18px; border: 1px solid #eeeeee; border-radius: 12px; background: #fff; }
+.home-service a { display: block; color: #222222; }
+.home-service h3 { margin: 0 0 4px; font-size: 1.05em; }
+.home-service p { margin: 0; color: #555555; }
+.home-service__more { color: #2e7d32; font-weight: 600; white-space: nowrap; }
+.home-intents h3 { margin: 0 0 6px; font-size: 20px; }
+.home-intents p { margin: 0; color: #4b5563; }
+.faq-block details { border-bottom: 1px solid #e2e6e0; }
+.faq-block summary, .seo-hub-faq summary { display: flex; align-items: center; min-height: 44px; padding: 10px 0; color: #1f2933; font-weight: 600; list-style: none; cursor: pointer; }
+.faq-block summary::-webkit-details-marker, .seo-hub-faq summary::-webkit-details-marker { display: none; }
+.faq-block summary::after, .seo-hub-faq summary::after { content: "+"; margin-left: auto; padding-left: 12px; color: #265f2c; font-size: 20px; }
+.faq-block details[open] > summary::after, .seo-hub-faq details[open] > summary::after { content: "\2212"; }
+.faq-block details p, .seo-hub-faq details p { max-width: 880px; margin: 0 0 14px; }
+
+/* ---- product (P-306) ---- */
+/*
+ * P-446: the gallery is one big photo (the li that has is-active) and the rest as 72 px thumbnails, in the data order.
+ * The box is 640 px at most and the big stage is a fixed 4:3, so swapping photos does not move the page. A product
+ * with one photo is that stage alone (gallery-single). Without gallery.js the first photo is still the big one.
+ */
+.gallery { display: flex; flex-wrap: wrap; gap: 8px; max-width: 640px; margin: 0 0 20px; padding: 0; list-style: none; }
+.gallery > li { flex: 0 0 72px; min-width: 0; }
+.gallery > li.is-active { flex: 0 0 100%; order: -1; }
+.gallery a { display: block; }
+.gallery img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: contain; border: 1px solid #eeeeee; border-radius: 6px; }
+.gallery > li.is-active img { aspect-ratio: 4 / 3; border-radius: 8px; cursor: zoom-in; }
+/*
+ * P-476: the sign that the big photo enlarges. Until now only cursor: zoom-in said so, and a finger or a keyboard has no cursor. A magnifier
+ * in the corner of the big photo, drawn by the stylesheet alone (a pseudo-element: no markup, no script, nothing to click - the click goes
+ * through to the link under it). Yellow and dark blue are the colours of the pager and the lightbox arrows (9.78:1). It sits inside the 4:3
+ * box, so no layout moves.
+ */
+.gallery > li.is-active a { position: relative; }
+.gallery > li.is-active a::after { content: ""; position: absolute; right: 8px; bottom: 8px; width: 36px; height: 36px; border-radius: 18px; background: #ffec64 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%232a394a' stroke-width='2.5'/%3E%3Cpath d='M21 21l7 7' stroke='%232a394a' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") center / 36px 36px no-repeat; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); pointer-events: none; }
+.gallery-lightbox { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 48px 56px; background: #111111; }
+.gallery-lightbox[hidden] { display: none; }
+.gallery-lightbox img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
+.gallery-lightbox button { position: absolute; width: 44px; height: 44px; border: 0; border-radius: 22px; background: #ffffff; color: #111111; font: 28px/44px Arial, sans-serif; text-align: center; cursor: pointer; }
+.gallery-lightbox button[hidden] { display: none; }
+.gallery-lightbox__close { top: 8px; right: 8px; }
+.gallery-lightbox__prev, .gallery-lightbox__next { background: #ffec64; }
+.gallery-lightbox__prev { top: 50%; left: 6px; margin-top: -22px; }
+.gallery-lightbox__next { top: 50%; right: 6px; margin-top: -22px; }
+.gallery-lock { overflow: hidden; }
+/*
+ * P-446 (the owner's measure, 28 photos at 375 px: the strip of thumbnails was 552 px and the price sat at 1413 px, 1.7 screens
+ * down). Production's gallery (legacy theme supreme, product.html + product.js) is ONE row of thumbnails in a slick carousel,
+ * infinite: false, three at a time on a phone, with arrows - never a wall of rows. Same here, without a library: from six photos
+ * on, at phone width, the <ul> becomes a grid of two rows (the big photo; one row of 72 px thumbnails) that scrolls sideways by
+ * a finger. The big photo spans five columns (5 x 72 + 4 x 8 = 392 px, a little wider than the phone, so the fifth thumbnail is
+ * cut by the edge and shows there is more), is exactly as wide as the list (100cqw) and sticks to its left edge, so it stays put
+ * while the row under it moves. Up to five photos nothing changes: one or two rows, as before.
+ */
+@media (max-width: 640px) {
+    .gallery:has(> li:nth-child(6)) { display: grid; grid-auto-flow: column; grid-auto-columns: 72px; grid-template-rows: auto auto; align-content: start; container-type: inline-size; overflow-x: auto; scrollbar-width: thin; }
+    .gallery:has(> li:nth-child(6)) > li { grid-row: 2; }
+    .gallery:has(> li:nth-child(6)) > li.is-active { grid-row: 1; grid-column: 1 / span 5; position: sticky; left: 0; width: 100cqw; }
+}
+@media (max-width: 640px) {
+    .gallery-lightbox { padding: 56px 8px 68px; }
+    .gallery-lightbox__prev, .gallery-lightbox__next { top: auto; bottom: 12px; margin-top: 0; }
+    .gallery-lightbox__prev { left: 12px; }
+    .gallery-lightbox__next { right: 12px; }
+}
+.price { color: #222222; font-size: 22px; font-weight: 700; }
+.tags, .product-type { color: #555555; font-size: 14px; }
+.tariff table, .variants table, .attribute-table { width: 100%; margin: 0 0 20px; }
+.tariff th, .tariff td, .variants th, .variants td, .attribute-table th, .attribute-table td { padding: 8px 12px; border-bottom: 1px solid #eeeeee; text-align: left; vertical-align: top; }
+.tariff table { max-width: 420px; }
+.variants thead th { background: #f2f7f0; color: #265f2c; font-size: 14px; }
+.attribute-table th[scope="row"], .tariff th[scope="row"] { width: 40%; color: #333333; font-weight: 600; }
+/*
+ * P-446: the tariff is a row of small cells, not a column of fourteen lines. The markup is still a table of
+ * "за N днів / price" rows (so the numbers and their order are the page's, untouched); here every row becomes a cell
+ * and the cells wrap, four to a line at 375 px. The "each next day" rate is a full-width cell at the end.
+ */
+.tariff table, .tariff tbody { display: block; max-width: none; }
+.tariff tbody { display: flex; flex-wrap: wrap; gap: 6px; }
+.tariff tr { display: flex; flex-direction: column; flex: 0 0 90px; min-width: 0; border: 1px solid #dce5d9; border-radius: 8px; background: #f7faf6; text-align: center; }
+.tariff th[scope="row"], .tariff td { display: block; width: auto; padding: 5px 4px; border: 0; text-align: center; }
+.tariff th[scope="row"] { padding-bottom: 0; color: #555555; font-size: 12px; font-weight: 400; line-height: 1.3; }
+.tariff td { color: #222222; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.tariff tr { max-width: 100%; }
+@media (max-width: 480px) { .tariff tr { flex-basis: calc((100% - 18px) / 4); } }
+.tariff .has-next tr:last-child { flex: 1 1 100%; flex-direction: row; align-items: baseline; justify-content: space-between; padding: 0 8px; }
+.tariff .has-next tr:last-child th[scope="row"] { padding: 6px 4px; color: #333333; font-size: 14px; }
+.tariff .has-next tr:last-child td { padding: 6px 4px; }
+.tariff--row table, .tariff--row tbody { margin: 0; }
+.tariff--row tr { flex: 0 1 auto; min-width: 84px; }
+.tariff--row th[scope="row"], .tariff--row td { padding-right: 10px; padding-left: 10px; }
+/* P-474: the chips say "за 2 дні (Weekend)", "за 5 днів", "за 10 днів" - wider than the old "1 доба"; on a phone the three still have to stand in one line. */
+@media (max-width: 480px) { .tariff--row tr { min-width: 0; } .tariff--row th[scope="row"], .tariff--row td { padding-right: 6px; padding-left: 6px; } }
+/*
+ * P-470: a category is a list of ROWS (production's `products_view_list`), not a grid of tiles. `.product-rows` is the class of the list's box
+ * on the category page only; the tile of the home page, a tag, a search and the sliders is `.products` as before. A row: the picture on the
+ * left, the name, the weight, the chips (the `.tariff` cells above, widened by `.tariff--row`), the deposit and the button on the right; on a
+ * phone the picture and the name share the first line and the offer takes the whole width below.
+ */
+.product-rows .products { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.product-rows .products > li { display: grid; grid-template-columns: minmax(0, min(50%, calc(100% - 350px))) minmax(0, 1fr); grid-template-areas: "image name" "image offer"; grid-template-rows: auto 1fr; column-gap: 20px; row-gap: 6px; align-items: start; }
+.product-rows .products > li > a { display: contents; }
+.product-rows .products picture { grid-area: image; margin: 0; }
+/* P-475 (owner, 25.10): "the photo is what the buyer chooses by", so it takes HALF the row - 416 px of the 832 the li holds at the full frame, against 200 px before.
+   The half is capped so the text column never falls under 330 px: the three chips of P-474 need ~314 px, and between 641 and ~1100 px a plain 50% left them wrapping into two lines.
+   The box is the PHOTO'S own shape now: the square of `.products img` left 82 px empty under a 1.70:1 picture (41 % of its height). Only inside `.product-rows` - the tile,
+   the home page and the sliders keep the square. `max-height` stops a portrait photo (4 of 151 are taller than wide) from making the row taller than the text beside it.
+   P-620: that cap was 260 px, and the solar category gives the row a wider column - 456 px of photo, whose own shape is 268 px high. At 260 the cap put back the empty
+   strip P-475 removed, so it is 300 px here as it already was on a phone: still a bound on a portrait photo, and no letterbox on a landscape one. */
+.product-rows .products img { aspect-ratio: auto; height: auto; max-height: 300px; }
+.product-rows .products > li > a > span { grid-area: name; color: #2e7d32; font-size: 18px; line-height: 1.3; }
+.product-rows .products > li > a:hover > span { color: #265f2c; }
+.row-offer { grid-area: offer; min-width: 0; }
+.row-offer p { margin: 0 0 8px; }
+.row-weight { color: #333333; font-weight: 600; }
+.row-offer .tariff { margin: 0 0 10px; }
+.row-offer .deposit { margin-top: 0; }
+.row-offer .btn { margin-top: 4px; }
+@media (max-width: 640px) {
+    /* P-475 (owner, 25.10): on a phone the photo takes the whole width of the row and the name goes under it; it was a 96 px thumbnail beside the name. */
+    .product-rows .products > li { grid-template-columns: minmax(0, 1fr); grid-template-areas: "image" "name" "offer"; grid-template-rows: auto; row-gap: 8px; }
+    .product-rows .products > li > a > span { font-size: 16px; }
+    .product-rows .products img { max-height: 300px; }
+}
+.attribute-table ul { margin: 0; padding: 0; list-style: none; }
+.variant-only { display: block; }
+
+/* ---- static page, blog (P-312, P-320): stored html, so it is contained ---- */
+#page, .post .text, .product-description, .product-summary { max-width: 880px; }
+#page img, .post img, .category-description img, .product-description img { max-width: 100%; height: auto; }
+.product-description iframe, .product-description video { max-width: 100%; }
+#page table, .post table, .category-description table, .product-description table { display: block; max-width: 100%; overflow-x: auto; }
+#page pre, .post pre, .product-description pre { max-width: 100%; overflow-x: auto; }
+.product-summary { white-space: pre-line; color: #333333; font-size: 17px; }
+.post { margin: 0 0 28px; padding-bottom: 20px; border-bottom: 1px solid #eeeeee; }
+.post h1 { margin-top: 24px; }
+.post h3 { font-size: 22px; }
+.credentials { margin: 0 0 10px; color: #555555; font-size: 14px; }
+
+/* ---- landings (P-321): theme's seo-landing.css values ---- */
+.seo-landing { margin: 24px 0 36px; color: #27313a; }
+.seo-landing h2 { margin: 0 0 14px; color: #1f2933; font-size: 26px; }
+.seo-landing h3 { color: #27313a; }
+.seo-landing--intro { padding: 24px; border: 1px solid #dce4da; border-radius: 12px; background: #f7faf6; }
+.seo-landing__lead { max-width: 880px; }
+.seo-landing__facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 20px 0; padding: 0; list-style: none; }
+.seo-landing__facts li { display: flex; flex-direction: column; min-height: 92px; padding: 14px 16px; border: 1px solid #d8e1d5; border-radius: 9px; background: #fff; }
+.seo-landing__facts strong { color: #265f2c; font-size: 18px; }
+.seo-landing__facts span { margin-top: 4px; color: #4b5563; font-size: 14px; line-height: 1.45; }
+.seo-landing-catalog-title { margin: 32px 0 16px; font-size: 25px; }
+.seo-landing--support { padding-top: 8px; }
+/* P-641 (the owner, 08.11): the cards of the support block began almost against their heading - the only
+   gap was the heading's own 14 px of margin, and the grid had none. On the grid and not on the heading:
+   this class is used by that block alone, while `.seo-landing h2` is the heading of every block of the
+   landing, and none of the others was asked about.
+
+   The number is 26 and not 12, and the first attempt measured 14 px still: margins of ADJACENT SIBLINGS
+   collapse to the larger of the two, so 14 against 12 stayed 14. What is written here is therefore the gap
+   itself, not an addition to the heading's. */
+.seo-landing__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 26px; }
+.seo-landing__card { padding: 20px; border: 1px solid #e2e6e0; border-radius: 10px; background: #fff; }
+.seo-landing__card p:last-child { margin-bottom: 0; }
+.seo-landing__expert { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; margin-top: 20px; padding: 22px; border-left: 4px solid #4e7b43; border-radius: 8px; background: #f2f7f0; }
+.seo-landing__expert h2 { font-size: 21px; }
+.seo-landing__contact { display: flex; flex-direction: column; justify-content: center; padding: 14px; border-radius: 8px; background: #fff; }
+.seo-landing__contact a { margin-top: 4px; font-size: 20px; font-weight: 700; }
+.seo-landing__links { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-top: 18px; }
+.seo-hub__scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.seo-hub__table { width: 100%; min-width: 560px; background: #fff; font-size: 15px; }
+.seo-hub__table th, .seo-hub__table td { padding: 10px 12px; border-bottom: 1px solid #e2e6e0; text-align: left; vertical-align: top; }
+.seo-hub__table thead th { background: #f2f7f0; color: #265f2c; font-size: 14px; font-weight: 600; }
+.seo-hub__table td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.seo-hub__table--wide { min-width: 800px; }
+.seo-hub-faq details { border-bottom: 1px solid #e2e6e0; }
+.seo-kit__card { display: flex; flex-direction: column; }
+.seo-kit__items { margin: 0 0 14px; padding-left: 18px; }
+.seo-kit__items li { margin: 0 0 4px; }
+.prokat-hub-offer__prices { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
+.prokat-hub-offer__prices li { display: flex; flex-direction: column; min-width: 96px; padding: 8px 10px; border: 1px solid #d8e1d5; border-radius: 8px; background: #f7faf6; }
+.prokat-hub-offer__prices span { color: #4b5563; font-size: 13px; }
+.prokat-hub-offer__prices strong { color: #1f2933; font-size: 16px; }
+.seo-kit__deposit { margin-top: auto; color: #4b5563; font-size: 14px; }
+.seo-kit__footnote { margin: 12px 0 28px; color: #4b5563; font-size: 14px; }
+.seo-kit__unavailable { color: #8a1c1c; font-weight: 600; }
+
+/* ---- rental price table (P-307): moved from the partial's <style>, rules unchanged ---- */
+.rental-price-table__scroll { overflow: auto; }
+.rental-price-table__scroll.is-collapsed { max-height: 400px; }
+.rental-price-table__fold:checked ~ .rental-price-table__scroll.is-collapsed { max-height: none; }
+.rental-price-table__table { width: 100%; min-width: 800px; border-collapse: collapse; }
+.rental-price-table__table th, .rental-price-table__table td { padding: 8px 12px; border: 1px solid #d8e1d5; text-align: center; }
+.rental-price-table__table th[scope="row"], .rental-price-table__table .rental-price-table__repeat-head th:first-child { text-align: left; }
+.rental-price-table__table .rental-price-table__repeat-head th { background: #eaf3e8; }
+.rental-price-table__fold { position: absolute; opacity: 0; pointer-events: none; }
+.rental-price-table__toggle { display: inline-block; margin-top: 14px; padding: 10px 17px; border: 1px solid #e0aa27; border-radius: 7px; background: #ffec64; cursor: pointer; }
+.rental-price-table__fold:focus-visible ~ .rental-price-table__toggle { outline: 2px solid #253345; }
+.rental-price-table__toggle-collapse, .rental-price-table__fold:checked ~ .rental-price-table__toggle .rental-price-table__toggle-expand { display: none; }
+.rental-price-table__fold:checked ~ .rental-price-table__toggle .rental-price-table__toggle-collapse { display: inline; }
+
+.rental-price-table { margin: 34px 0; padding: 26px; border: 1px solid #dce5d9; border-radius: 12px; background: #f7faf6; }
+.rental-price-table__header { margin: 0 0 18px; }
+.rental-price-table__header h2 { margin: 0; font-size: 28px; }
+.rental-price-table__header p { margin: 8px 0 0; color: #555555; font-size: 15px; line-height: 1.5; }
+.rental-price-table__table .price-table-tr { background: #fff7e8; text-align: left; }
+.rental-price-table__table .price-table-tr h3 { margin: 0; }
+.rental-price-table__note { margin: 13px 0 0; color: #555555; font-size: 14px; line-height: 1.45; }
+
+/* ---- narrow screens: 375px and up ---- */
+@media all and (max-width: 767px) {
+    h1 { margin-top: 18px; font-size: 25px; }
+    h2 { font-size: 23px; }
+    .title { font-size: 21px; }
+    h3 { font-size: 19px; }
+    /* P-450 (24.10): on a phone the header is three rows, so its row gap is paid three times. 6 px still parts them visibly and
+       the two it gives back are two the price of a 28-photo product needed to stay on the first screen (measured: 813 -> 811). */
+    body:not(.solar) > header { gap: 6px 12px; padding: 10px 16px; }
+    body:not(.solar) > header nav[aria-label="contacts"] { gap: 8px 10px; }
+    /* P-613: «Вхід» to the right end of the row it lands in, and level with the signs beside it. One auto margin,
+       as the cart has (P-563): it costs no width, it only takes room that is already spare. */
+    body:not(.solar) > header nav[aria-label="account"] { align-items: center; margin-left: auto; }
+    body:not(.solar) > header nav[aria-label="language"] { margin-left: 0; }
+    /* P-563 (owner 29.10): the cart is the last thing of the header (P-554), so on a phone it sits in the right end of ITS row, where the thumb is. One auto margin
+       on the cart itself, not on the language switch: the switch keeps margin-left 0 above (that was for the row gaps, P-450), and the cart takes the free room of
+       the row it stands in - beside the switch, or alone if it wraps. It adds no width: a margin takes room only when there is some left over. */
+    body:not(.solar) > header nav[aria-label="menu"] { margin-left: auto; }
+    .products, .home-categories { gap: 10px; }
+    .products { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
+    .products > li, .home-categories > li { padding: 8px; }
+    .seo-landing h2 { font-size: 23px; }
+    .seo-landing--intro { padding: 18px; }
+    .seo-landing__facts, .seo-landing__grid, .seo-landing__expert { grid-template-columns: 1fr; }
+    .seo-landing__facts li { min-height: 0; }
+    .seo-landing__expert { padding: 18px; }
+    .seo-landing__links { flex-direction: column; }
+    .variants table { display: block; overflow-x: auto; }
+    .tariff table { max-width: none; }
+    .rental-price-table { margin: 26px 0; padding: 18px 14px; }
+    .rental-price-table__header h2 { font-size: 23px; }
+    /* P-562: on a phone the table shows the name and the days 2, 5 and 7 (the owner's choice, 29.10); the other columns stay in the markup,
+       hidden by style only. Cells of a row: 1 name, 2-8 days 1..7, 9 deposit. The weekend asterisk hangs on day 2, so it stays. */
+    .rental-price-table__table { min-width: 0; }
+    .rental-price-table__table tr > :nth-child(2), .rental-price-table__table tr > :nth-child(4), .rental-price-table__table tr > :nth-child(5),
+    .rental-price-table__table tr > :nth-child(7), .rental-price-table__table tr > :nth-child(9) { display: none; }
+    .rental-price-table__table th, .rental-price-table__table td { padding: 8px 4px; font-size: 13px; }
+}
+
+/* P-339: the guide link and the related products under a product. */
+.seo-context-links { margin: 28px 0; padding: 14px 18px; border: 1px solid #eeeeee; border-radius: 10px; background: #f7f7f7; max-width: 880px; }
+.seo-product-guide h2 { margin: 0 0 8px; font-size: 18px; }
+.hint { margin: 0 0 6px; color: #555555; font-size: 13px; }
+.related { margin: 8px 0 0; }
+
+/* P-335: the category text blocks (intro, support, questions, a table of conditions): the theme's seo-landing.css values the landings (P-321) did not need. */
+.seo-landing__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.seo-landing__actions .btn { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; }
+.seo-landing p { margin: 0 0 12px; }
+.seo-hub__table--decision td, .seo-hub__table--decision tbody th { white-space: normal; }
+.seo-hub__table--decision tbody th { font-weight: 600; }
+.seo-hub-faq summary { display: flex; min-height: 44px; padding: 10px 0; align-items: center; color: #1f2933; font-weight: 600; list-style: none; cursor: pointer; }
+.seo-hub-faq summary::-webkit-details-marker { display: none; }
+.seo-hub-faq summary:after { content: "+"; margin-left: auto; padding-left: 12px; color: #4e7b43; font-size: 20px; }
+.seo-hub-faq details[open] summary:after { content: "−"; }
+.seo-hub-faq details p { max-width: 880px; margin: 0 0 14px; }
+@media (max-width: 767px) { .seo-landing__actions .btn { width: 100%; } }
+
+/* ---- P-340: the rental calculator on the product page ---- */
+/* ---- P-459 (owner's return, 25.10): the three tabs of a product page. Radio + CSS, no library and no script
+   (ADR 0033): the radios are off-screen but focusable, the labels are the tabs, and the checked radio shows its
+   panel. With CSS off all three panels simply show one under another - the content is always in the markup. */
+.tabs { margin: 24px 0; }
+.tabs__radio { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.tabs__strip { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid #d8e1d5; }
+.tabs__tab { padding: 10px 16px; border: 1px solid transparent; border-bottom: 0; border-radius: 10px 10px 0 0; color: #2e7d32; font-weight: 600; cursor: pointer; }
+.tabs__tab:hover { background: #f7faf6; }
+.tabs__panel { padding: 16px 0 0; }
+/* P-655 (04.12): «Комплектація» is a fourth tab, and every rule of the strip names it. Packed onto fewer lines than it reads well on, because the file is one line under the 2000 of ADR 0033. */
+#tab-overview:checked ~ .tabs__strip label[for="tab-overview"], #tab-kit:checked ~ .tabs__strip label[for="tab-kit"],
+#tab-specs:checked ~ .tabs__strip label[for="tab-specs"], #tab-reviews:checked ~ .tabs__strip label[for="tab-reviews"] { border-color: #d8e1d5; background: #ffffff; color: #222222; margin-bottom: -1px; }
+#tab-overview.tabs__radio:focus-visible ~ .tabs__strip label[for="tab-overview"], #tab-kit.tabs__radio:focus-visible ~ .tabs__strip label[for="tab-kit"],
+#tab-specs.tabs__radio:focus-visible ~ .tabs__strip label[for="tab-specs"], #tab-reviews.tabs__radio:focus-visible ~ .tabs__strip label[for="tab-reviews"] { outline: 2px solid #253345; outline-offset: 2px; }
+.tabs__panel--kit, .tabs__panel--specs, .tabs__panel--reviews { display: none; }
+#tab-kit:checked ~ .tabs__panel--overview, #tab-specs:checked ~ .tabs__panel--overview, #tab-reviews:checked ~ .tabs__panel--overview { display: none; }
+#tab-kit:checked ~ .tabs__panel--kit, #tab-specs:checked ~ .tabs__panel--specs, #tab-reviews:checked ~ .tabs__panel--reviews { display: block; }
+.product-kit { margin: 0; white-space: pre-line; }
+.product-why { margin: 16px 0 0; padding: 0; list-style: none; }
+.product-why li { margin: 0 0 8px; padding-left: 14px; border-left: 3px solid #d8e1d5; color: #333333; font-size: 14px; }
+.product-why strong { color: #222222; }
+
+/* ---- P-508: the rental block is a CARD - the structure of the owner's mock-up of 26.10, in the colours of this
+   site. The mock-up is blue; the storefront is green (#3f8237 on the button, #f7faf6 tinted, #d8e1d5 and #eeeeee
+   borders), and the owner confirmed that day that the palette stays ours, so not one colour of the mock-up is here.
+   The deposit plate borrows the storefront's own yellow of "look at this" (#ffec64 with #e0aa27, the pagination and
+   the gallery's magnifier), lightened - the same intent without a borrowed colour. No dark theme: the storefront
+   has none at all. */
+/* P-537: the gap between two neighbouring blocks belongs to the CONTAINER, not to the blocks - each of them used
+   to decide how much to leave under itself and left nothing above, so the deposit stood flush against the quantity
+   the moment a new block appeared between them (P-492, P-508). `gap` and not `* + *`: this box holds hidden
+   children (the note, the price, the offer, four hidden inputs), and only `gap` skips what is not rendered. */
+.calculator { --calculator-gap: 16px; display: flex; flex-direction: column; gap: var(--calculator-gap); margin: 24px 0; border: 1px solid #d8e1d5; border-radius: 10px; background: #ffffff; overflow: hidden; }
+.calculator__head { padding: 14px 16px; border-bottom: 1px solid #d8e1d5; background: #f7faf6; text-align: center; }
+.calculator__head h2 { margin: 0; font-size: 20px; }
+.calculator__head .calculator__subtitle { margin: 4px 0 0; color: #555555; font-size: 14px; }
+.calculator__form { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0 16px; }
+.calculator__form label { display: flex; flex-direction: column; gap: 4px; color: #333333; font-size: 14px; }
+.calculator__form input { padding: 8px 10px; border: 1px solid #cccccc; border-radius: 6px; font: inherit; }
+.calculator__dates { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+.calculator__quantity { max-width: 220px; }
+.calculator__stepper { display: flex; align-items: stretch; gap: 0; }
+.calculator__stepper input { flex: 1; min-width: 0; border-radius: 0; text-align: center; }
+.calculator__step { width: 44px; padding: 0; border: 1px solid #cccccc; background: #f7faf6; color: #222222; font: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
+.calculator__step:first-child { border-radius: 6px 0 0 6px; border-right: 0; }
+.calculator__step:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
+.calculator__step:hover, .calculator__step:focus { border-color: #2e7d32; color: #2e7d32; }
+.calculator__closed, .calculator__note { margin: 0 16px; color: #555555; font-size: 13px; }
+/* P-594 (owner, 02.11): the note says WHICH of two things it is, and says it in colour as well as in words. A
+   correction keeps the calm green of this sheet (#265f2c on #f2f7f0, 7.02:1 - the pair is in the table at the top
+   of the file) and stays a line with an accent down its side.
+   An ALARM is a BANNER, and the owner's reopening of the same day is why: the first version tinted it pale pink and
+   he «saw a pink plate and did not stop at it». So the red is now the FILL - white on #8a1c1c, 9.28:1, the darkest
+   red this sheet has - with a sign in front of it, a size of its own and room around it. The sign is a mask, as
+   every other icon here is: a `content: "⚠"` glyph would be read out by a screen reader, which already hears the
+   whole sentence through `role="alert"`. */
+.calculator__note.is-info { margin: 8px 16px; padding: 8px 10px; border-left: 3px solid currentColor; border-radius: 0 4px 4px 0; background: #f2f7f0; color: #265f2c; font-size: 14px; }
+.calculator__note.is-alert { display: flex; align-items: center; gap: 10px; margin: 12px 16px; padding: 12px 14px; border-radius: 6px; background: #8a1c1c; box-shadow: 0 2px 10px rgba(138, 28, 28, 0.35); color: #ffffff; font-size: 16px; font-weight: 700; line-height: 1.35; }
+.calculator__note.is-alert::before { content: ""; flex: 0 0 24px; width: 24px; height: 24px; background-color: currentColor; -webkit-mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5 1.8 20.5h20.4z'/%3E%3Cpath d='M12 9.5v5'/%3E%3Cpath d='M12 17.6v.1'/%3E%3C/svg%3E"); mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5 1.8 20.5h20.4z'/%3E%3Cpath d='M12 9.5v5'/%3E%3Cpath d='M12 17.6v.1'/%3E%3C/svg%3E"); }
+.calculator__price { margin: 0 16px; padding: 12px 14px; border: 1px solid #d8e1d5; border-radius: 10px; background: #f7faf6; }
+.calculator__price-label { margin: 0; color: #555555; font-size: 14px; }
+.calculator__price-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin: 2px 0 0; color: #222222; font-size: 26px; font-weight: 700; }
+.calculator__days { padding: 3px 10px; border-radius: 999px; background: #e3f1df; color: #2e7d32; font-size: 13px; font-weight: 600; }
+.calculator__unit { margin: 6px 0 0; color: #555555; font-size: 14px; }
+.calculator .calculator__deposit { margin: 0 16px; padding: 10px 14px; border: 1px solid #e0aa27; border-radius: 10px; background: #fffbe9; color: #5c4a14; font-size: 14px; }
+.calculator__submit { display: block; width: 100%; margin: 0; text-align: center; }
+/* P-569: the add button waits while the return is earlier than the pickup, and it has to LOOK as if it waits:
+   before this card nothing on the storefront was ever disabled, so the sheet had no rule for it and a dark button
+   sat there taking presses that did nothing. */
+.calculator__submit:disabled { opacity: 0.5; cursor: not-allowed; }
+.calculator form[data-cart-add] { display: flex; flex-direction: column; gap: var(--calculator-gap); padding: 0 16px 16px; }
+.calculator [hidden] { display: none; }
+
+@media (max-width: 520px) {
+    /* Both of the owner's mock-ups show the two dates as a column on a narrow screen. */
+    .calculator__dates { grid-template-columns: 1fr; }
+}
+

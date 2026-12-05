@@ -33,7 +33,7 @@
          Owner 24.10: the icon is OUR vector (P-349), so it is not blurred on a dense screen; the 16x16 raster stays after it for whoever cannot read an SVG icon. --}}
     <link rel="icon" href="/images/logo.svg?v={{ filemtime(public_path('images/logo.svg')) }}" type="image/svg+xml">
     <link rel="icon" href="/favicon.ico?v={{ filemtime(public_path('favicon.ico')) }}" sizes="16x16">
-    <link rel="stylesheet" href="/css/storefront.css?v={{ filemtime(public_path('css/storefront.css')) }}">
+    @include('sites.prokat.partials.stylesheets')
     @stack('head')
 </head>
 <body>

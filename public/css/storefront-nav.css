@@ -1,0 +1,463 @@
+/*
+ * P-657, ADR 0034: the fourth file of the storefront's set - see storefront.css for the whole order.
+ *
+ * How a visitor gets ABOUT: the bar under the header and the side catalogue, the mark, the icons and the
+ * colours, the search and the language switch, the trail, the filter of a category, the sticky bottom bar,
+ * the flying photo of an addition, the guest lists and their buttons, the comparison table, and the
+ * phone's accordion catalogue.
+ *
+ * TWO rules here are overrides of storefront.css by document order alone, not by weight -
+ * `body { padding-bottom: 56px }` and `html { scroll-padding-bottom: 56px }`, the room the bottom bar
+ * needs. Link this file before storefront.css and the page keeps its whole look except that the bar
+ * covers the end of every page. tests/Browser/StorefrontStylesheetSetTest measures both.
+ */
+
+/* ---- P-451: the way round the shop - the bar under the header, the catalogue and the blog beside the content ---- */
+/* P-581: the bar's colours are production's own, copied from the theme the live site really serves - the `green1` scheme
+   with `color_scheme_type: not_flat` (`themes/green1/theme.css`, rule `.h_menu2.menu_color`): the flat #3f8237 we had is
+   that rule's own `background-color`, i.e. the fallback under the gradient, which is why the hue was right and the glass
+   missing. The green belongs to the WHOLE strip, as wide as the frame (P-580), which is also what production does: its
+   bar sits inside `.site_wrap` and its cells inside a narrower container. This undoes P-576's narrowing on purpose. */
+.catalogue-bar { background: #3f8237 linear-gradient(to bottom, #48943f 0%, #36702f 100%); background-repeat: repeat-x; }
+/* P-558: the items are CELLS with a thin divider between them and the first one darker - a strip of tabs, as on the live site; a cell is the link's own
+   padding, so the whole cell is the target. If the cells do not fit a row they wrap (decided, not left to chance: see P-558). */
+.catalogue-bar > ul { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; max-width: var(--content); margin: 0 auto; padding: 0 16px; list-style: none; }
+.catalogue-bar > ul > li { border-left: 1px solid #2f6a29; }
+/* P-558's darker first cell, said as a VEIL rather than a flat #2f6a29: a flat cell against gradient neighbours shows a
+   seam, and the veil keeps the glass. It also stacks with the active veil below, so an active first cell is darker than
+   a resting first cell - which a flat colour could not say. */
+.catalogue-bar > ul > li:first-child { border-left: 0; background: rgba(0, 0, 0, 0.12); }
+.catalogue-bar > ul > li > a, .catalogue-bar summary { display: block; padding: 10px; color: #ffffff; font-size: 15px; font-weight: 600; cursor: pointer; }
+/* Production's own hover and active, and they are VEILS, not colours: `.no-touch .h_menu2 .menu > li:hover > .link a`
+   is rgba(255,255,255,.08) and `.h_menu2 .menu > li.active > .link a` is rgba(0,0,0,.2) (site.css:1667, :1739). The
+   owner measured the active cell as #3a7632 -> #2b5a26 from a render; that pair IS .8 of the gradient above, so the veil
+   reproduces his numbers exactly and keeps doing so if the gradient is ever retuned. No yellow in any state: the yellow
+   #ffec64 hover was ours, never production's. */
+.catalogue-bar > ul > li > a:hover, .catalogue-bar summary:hover { background: rgba(255, 255, 255, 0.08); }
+/* White, because the sheet's own focus ring (#253345) on dark green is 1.3:1 - and because yellow is out. */
+.catalogue-bar > ul > li > a:focus-visible, .catalogue-bar summary:focus-visible { outline-color: #ffffff; }
+/* P-582: the submenu of sub-sections, which legacy opens on hover (`.hassub`/`.menu_dropdown` of its topnav) and we
+   had nowhere - sub-sections were visible only in the side catalogue, and only under the branch the visitor stood in.
+   No script: hover opens it, `:focus-within` opens it for the keyboard (and keeps it open while the keyboard walks
+   through it, which a `:hover`-only rule cannot do). The cell above stays ONE link, so a tap is never spent on opening
+   a layer - on a touch screen the cell goes to its category page, where the same sub-sections are listed. */
+.catalogue-bar__has-sub { position: relative; }
+.catalogue-bar__sub { position: absolute; z-index: 6; top: 100%; left: 0; display: none; min-width: 220px; max-width: calc(var(--content) - 32px); margin: 0; padding: 8px 14px; border: 1px solid #dedede; background: #fff; list-style: none; }
+.catalogue-bar__has-sub:hover > .catalogue-bar__sub, .catalogue-bar__has-sub:focus-within > .catalogue-bar__sub { display: block; }
+.catalogue-bar__sub li a { display: block; padding: 6px 0; }
+.catalogue-bar__sub a[aria-current="page"] { font-weight: 700; }
+.catalogue-bar__more { position: relative; }
+.catalogue-bar__more ul { position: absolute; z-index: 5; right: 0; min-width: 220px; max-width: calc(100vw - 32px); margin: 0; padding: 8px 14px; border: 1px solid #dedede; background: #fff; list-style: none; }
+.catalogue-bar__more li a { display: block; padding: 6px 0; }
+.frame { display: grid; grid-template-columns: minmax(0, 1fr); max-width: var(--content); margin: 0 auto; }
+.frame > main { margin: 0; max-width: none; }
+.side { padding: 0 16px 24px; }
+.side nav { margin: 20px 0 0; }
+.side ul { margin: 0; padding: 0; list-style: none; }
+.side__title { margin-bottom: 8px; color: #222222; font-size: 18px; font-weight: 600; }
+.side__catalogue > .side__title { padding: 8px 12px; border-bottom: 2px solid #f0c808; background: linear-gradient(to bottom, #f5dd2f, #ffec64); }
+.side li { padding: 4px 0; }
+.side li ul { padding-left: 16px; }
+/* P-600 (02.11): the row is a GRID, because the name and the sign are no longer nested one in the other - the name
+   is a link and the sign is the `<summary>` beside it (an interactive element inside a summary is what Chrome's
+   Issues panel warned about seven times). `display: contents` on the `<details>` puts both of its own children into
+   this grid: the sign in the second column, the sub-list across both, under them. */
+.side__branch { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+.side__branch > details { display: contents; }
+.side__branch > a { grid-column: 1; }
+.side__branch > details > summary { grid-column: 2; cursor: pointer; list-style: none; }
+.side__branch > details > ul { grid-column: 1 / -1; }
+.side summary::-webkit-details-marker { display: none; }
+.side__branch > a { color: #222222; font-weight: 600; }
+.side__toggle { flex: none; width: 32px; height: 28px; text-align: center; color: #555555; line-height: 28px; }
+.side__toggle::before { content: "\25B8"; }
+.side details[open] > summary.side__toggle::before { content: "\25BE"; }
+/* P-451 (returned 24.10): the links of the side catalogue are a list of navigation, so they carry no line at rest (the sections and the sub-sections
+   alike: only the sections had none, the others fell back to the browser's underline). P-473: and none on hover or on focus either - the line said nothing there; the hover answers in colour (a:hover) and the keyboard focus in the ring (a:focus-visible, 2px). */
+/* Where the visitor stands: not by colour alone - a bar at the edge, a pale ground and the heavier weight. */
+.side__catalogue a[aria-current="page"] { display: block; flex: 1 1 auto; padding: 2px 8px; border-left: 3px solid #3f8237; background: #eaf3e8; font-weight: 700; }
+/* P-581: where the visitor stands is the SAME green, darker - production's `rgba(0,0,0,.2)` over the gradient. Not a
+   line (P-557 took those off the whole site; P-576 removed the bar's last one), and not the pale patch P-576 put here
+   instead: that was a light blot on a dark strip, and the live bar has nothing of the kind. The text stays white. */
+.catalogue-bar a[aria-current="page"] { background: rgba(0, 0, 0, 0.2); }
+.catalogue-bar__more--phone-only { display: none; }
+.side__catalogue > ul { margin-bottom: 0; }
+.side__apart { margin-top: 8px; padding-top: 8px; border-top: 1px solid #eeeeee; }
+.side__blog time { display: block; color: #555555; font-size: 13px; }
+.side__all { display: inline-block; margin-top: 6px; }
+/* P-451 (returned 24.10): on a phone the bar is ONE row. Five roots with long names wrapped onto five lines (228 px at 375) and pushed the price of a
+   product below the first screen. As on production's own bar, what fits stays (the first root, cut with an ellipsis if it must) and the rest is behind the
+   dots; the dots open the other roots as a list under the row, and every root stays reachable. No script: the open state of the details is read with :has. */
+@media (max-width: 700px) {
+    /* Production drops the gradient on a phone too (`@media (max-width: 767px) { .h_menu2 { background-image: none } }`,
+       site.css:1671-1675): the strip is one row there and the glass reads as a smear. The flat colour stays. */
+    .catalogue-bar { position: relative; background-image: none; font-size: 15px; line-height: 1.4; }
+    .catalogue-bar > ul > li > a, .catalogue-bar summary { padding: 8px 0; }
+    .catalogue-bar > ul > li, .catalogue-bar > ul > li:first-child { border-left: 0; background: none; }
+    .catalogue-bar > ul { display: block; margin: 0; padding: 0 64px 0 16px; }
+    .catalogue-bar > ul > li:not(.catalogue-bar__more) { display: none; }
+    .catalogue-bar > ul > li:first-child, .catalogue-bar:has(details[open]) > ul > li { display: block; }
+    .catalogue-bar > ul > li:first-child > a { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .catalogue-bar:has(details[open]) > ul > li:first-child > a { white-space: normal; }
+    /* P-582 on a phone: a list, not a hovering layer - and only when the dots are open. The bar is ONE row there
+       (P-451: five roots on five lines pushed a product's price below the first screen), so the sub-sections appear
+       with the rest of the list and not under the one cell that is always shown. */
+    .catalogue-bar__sub { position: static; display: none; min-width: 0; max-width: none; padding: 0 0 4px 16px; border: 0; background: none; }
+    .catalogue-bar:has(details[open]) .catalogue-bar__sub { display: block; }
+    .catalogue-bar__sub li a { padding: 6px 0; color: #ffffff; font-weight: 600; }
+    .catalogue-bar__sub li a:hover { background: rgba(255, 255, 255, 0.08); }
+    .catalogue-bar__more { position: static; }
+    .catalogue-bar__more--phone-only { display: block; }
+    .catalogue-bar__more summary { position: absolute; top: 0; right: 8px; width: 48px; text-align: center; }
+    .catalogue-bar__more ul { position: static; min-width: 0; max-width: none; padding: 0; border: 0; background: none; }
+    .catalogue-bar__more li a { padding: 8px 0; color: #ffffff; font-weight: 600; }
+    .catalogue-bar__more li a:hover { background: rgba(255, 255, 255, 0.08); }
+}
+@media (min-width: 900px) {
+    .frame { grid-template-columns: 250px minmax(0, 1fr); grid-template-areas: "side main"; }
+    .frame > main { grid-area: main; }
+    .frame > .side { grid-area: side; padding-top: 0; }
+}
+/* ---- P-602: on a phone there is ONE catalogue, and it stands at the top ----
+   Two were drawn: the bar of P-582 under the header, and the accordion of P-451/P-598 at the very bottom, because
+   the side column stacks UNDER the content when the frame is one column. The owner saw the first and said the menu
+   had not changed; the second was 20 000 px down the page. The live site has one, at the top, and the owner's word
+   of 02.11 is the same: the bar goes, the accordion comes up.
+
+   `display: contents` on the column rather than a second copy in the markup: its two blocks become items of the
+   frame's own grid, so the catalogue can be ordered above `main` and the blog left below it. One menu is rendered,
+   once, from one source (StorefrontMenu) - a second copy would be two things to keep in step.
+
+   The width is 900, the same as the column's own, so there is no gap: the bar used to fold itself at 700 and the
+   accordion began at 899, and between the two a visitor got the bar in its wide shape on a narrow screen. */
+@media (max-width: 899px) {
+    .catalogue-bar { display: none; }
+    .frame > .side { display: contents; }
+    /* No air of its own under it, and less above the page's title than a page without it needs: the green bar
+       IS the separation, and the first screen of a product is the one thing P-450 measures. The bar costs 51 px
+       - legacy's own number, `padding: 14px 15px` on `line-height: 22px` plus its 1 px rule (site.css 1418-1429,
+       read 02.11) - so it is not the bar that gives the pixels back; it is the air that no longer has work to do.
+       Measured at 375 on the real product page: the trail is the first thing in `main` and carried 4 px of air
+       above it; with the bar flush over it that air has no work to do, and the price ends at 809 px of the 812
+       the owner set on 24.10 - who said then that the pixels are found in the frame, not in the claim. */
+    .side__catalogue { order: -1; margin-bottom: 0; }
+    /* P-608: the TRAIL, not whatever happens to be first. The rule was written for a product page, where the
+       first thing in `main` is the trail and the green bar above it is separation enough; on a cart, where the
+       first thing is the heading, it glued «Кошик» to the bar. A heading has its own air and keeps it. */
+    .frame > main > .trail:first-child { margin-top: 0; }
+    .side__blog { order: 1; padding: 0 16px 24px; }
+}
+
+/* ---- P-452: the mark, the icons, the colours of the shop.
+   THE PALETTE - every use of a colour that came from production's theme, by name. Measured 2026-10-24 on production's
+   css (supreme: site.css, critical-src.css, themes/green1/theme-flat.css); the choice of the shades is the owner's, where each goes is ours.
+   Contrast against what each is drawn on is in the head of this file's list; white on #3f8237 is 4.71, #2e7d32 on white 5.13.
+   GREEN #3f8237  (theme green1: the bar, the buttons)      -> the buttons (below), and the bar's own fallback under its
+                                                              gradient #48943f -> #36702f (P-581 took the gradient and
+                                                              production's two veils: hover rgba(255,255,255,.08),
+                                                              active rgba(0,0,0,.2))
+   GREEN #2e7d32  (site.css .faq-highlight; 5.13 on white)   -> every link, instead of the blue #245f9f; production's links are #3f8237 (4.71 on white) but
+                                                              that falls under 4.5 on our pale panels (#eaf3e8), so the darker of the two greens takes links
+   GREEN #265f2c  (ours, kept)                               -> table heads, the "+" of the questions, the hover of a link
+   YELLOW #f5dd2f -> #ffec64 (site.css .side_menu_wrap .title: the gradient of the title "Katalog") -> the title of the catalogue beside the content (.side__catalogue > .side__title)
+   YELLOW #ffec64 (site.css .slick-arrow)                    -> the arrows of the picture viewer (.gallery-lightbox__prev/next), the current page and the price-table button.
+                                                              NOT the bar any more: P-581 took every yellow out of it, in every state - production has none there.
+   YELLOW #f0c808 (critical-src.css, stars and the slider handle) -> the edge under the yellow title only; production uses it for stars, we have none
+   NOT TAKEN: #1d9622 (production's badges, 3.86 on white - under 4.5 for text) and #288418 (the tick on its checkout result - we have another page). */
+.brand-mark { display: block; width: auto; height: 72px; }
+/* P-548 (owner 29.10): the mark of the live site, or the one the owner set in the shop settings. 150 px wide as on production (theme supreme, 150x137): narrower and the lettering on the ribbon is under 6 px. Height follows the file. */
+.brand-mark--set { width: 150px; max-width: 100%; height: auto; }
+/* The cart and the person: icons drawn by hand as SVG and set into the stylesheet as a mask, so they take the link's own colour and the markup of
+   the link stays its words alone (tests/Feature/Sites/AccountInTheHeaderTest pins `<a href="/account/login/">Вхід</a>` as it is, and P-452 may not edit it).
+   Decorative by nature (a pseudo-element has no name): the words are always beside the icon, so no icon ever stands alone. The person is OUR decision. */
+body:not(.solar) > header nav[aria-label="menu"] a[href$="/cart/"]::before, body:not(.solar) > header nav[aria-label="account"] a::before { content: ""; display: inline-block; width: 20px; height: 20px; margin-right: 6px; vertical-align: -4px; background-color: currentColor; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+body:not(.solar) > header nav[aria-label="menu"] a[href$="/cart/"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 3.5h3l2.4 11.5h10.2l2.4-8.5H6.2'/%3E%3Ccircle cx='9.5' cy='19.5' r='1.6'/%3E%3Ccircle cx='17' cy='19.5' r='1.6'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 3.5h3l2.4 11.5h10.2l2.4-8.5H6.2'/%3E%3Ccircle cx='9.5' cy='19.5' r='1.6'/%3E%3Ccircle cx='17' cy='19.5' r='1.6'/%3E%3C/svg%3E"); }
+body:not(.solar) > header nav[aria-label="account"] a::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7'/%3E%3C/svg%3E"); }
+/* P-613 against P-450: three 44 px targets make the contacts row 18 px taller, and the price of a 28-photo
+   product left the first screen (827 against the 812 P-450 pins). «Вхід» therefore stands IN the contacts row -
+   which is also what the card asks, «level with the icons» - and the row it used to have is given back: 32 px
+   with its gap, more than the 18 the signs cost. For it to fit beside them at 375 px the person of P-452 steps
+   aside on a PHONE only: 58 px of link against 32, and the row then ends at 329 of the 344 there are. The word
+   stays, so the link reads the same to a person and to a reader; on anything wider the sign is untouched.
+
+   It stands here, after the rule it overrides, and not up in the phone block with the rest: the two selectors
+   weigh the same, a media query adds nothing to that, and the one written later wins. Put it above and it is
+   silently ignored - which is how it was first written, and what the measurement caught. */
+@media all and (max-width: 767px) {
+    body:not(.solar) > header nav[aria-label="account"] a::before { display: none; }
+}
+/* P-629 (the owner, 06.11, his fifteenth note): this pair is the green interim theme of P-618, and it
+   reached the SOLAR buttons. `.solar .button` has a base and a `:hover` of its own but had no
+   `:focus`, and a click gives a button focus - so `main button[type="submit"]:focus` (0,2,2) beat the
+   solar base (0,2,0) and painted the finder's «Показати спорядження» green the moment it was pressed.
+   The selector is narrowed to the buttons that are NOT the theme's; `.btn` keeps its green, which is
+   the storefront's own and not part of this design. */
+main button[type="submit"]:not(.button), .btn { padding: 8px 18px; border: 0; border-radius: 6px; background: #3f8237; color: #ffffff; font: inherit; font-weight: 600; cursor: pointer; }
+main button[type="submit"]:not(.button):hover, main button[type="submit"]:not(.button):focus, .btn:hover, .btn:focus { background: #265f2c; color: #ffffff; }
+.btn { display: inline-block; }
+.btn-default { border: 1px solid #3f8237; background: #ffffff; color: #265f2c; }
+.btn-default:hover, .btn-default:focus { background: #f2f7f0; color: #265f2c; }
+.checkout__actions button { background: #3f8237; }
+@media (max-width: 600px) {
+    /* P-452 (returned 24.10): 32 px on a phone, not 52. The owner's decision, after the frame of the storefront - this mark, the bar of P-451 and the
+       search of P-453 - pushed the price of a 28-photo product to 841 px against the 812 of P-450: the pixels come from the header, and this is the
+       first of the two sources (the other is the magnifier below, which stops taking a row of its own). On a computer the mark is NOT touched. */
+    .brand-mark { height: 32px; }
+    .brand-mark--set { width: 72px; height: auto; }
+}
+
+/* ---- P-453: the search in the header, between the account and the language switch (after it, on a phone). The button is the shop's green with a white magnifier (#3f8237, 4.71), as every primary button (P-452);
+   the field is white with a grey rule. ON A PHONE the field is folded into a green square with the magnifier, in the row of the language switch, and
+   unfolds to a row of its own while it has the focus (:focus-within, so the button pressed inside it keeps it open): a row of its own all the time
+   would push the price of a product off the first screen (tests/Browser/ProductCardTest, P-450), a field that is what is left of the row is too narrow
+   to type in, and a visitor who reaches for the search has chosen to spend the row. ---- */
+/* P-452 (owner, 25.10): the language switch became «укр»/«рус», and the pixels those two words freed go HERE -
+   not to the mark and not to the height of the header, which has 5 px of room left (P-465). */
+.site-search { display: flex; flex: 1 1 160px; max-width: 340px; margin: 0; }
+.site-search__field { flex: 1 1 auto; min-width: 0; padding: 7px 10px; border: 1px solid #b8b8b8; border-right: 0; border-radius: 6px 0 0 6px; background: #ffffff; color: #333333; font: inherit; }
+.site-search__field:focus { outline: 2px solid #253345; outline-offset: -1px; }
+.site-search__button { flex: 0 0 42px; padding: 0; font: inherit; border: 0; border-radius: 0 6px 6px 0; background: #3f8237; color: #ffffff; cursor: pointer; }
+.site-search__button::before { content: ""; display: block; width: 20px; height: 20px; margin: 0 auto; background-color: currentColor; -webkit-mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L21 21'/%3E%3C/svg%3E"); mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L21 21'/%3E%3C/svg%3E"); }
+.site-search__button:hover, .site-search__button:focus { background: #265f2c; }
+.search-count { color: #555555; }
+@media all and (max-width: 767px) {
+    /* P-453 (returned 24.10): the folded magnifier is 42 px wide and does NOT get a row of its own - 34 px of the first screen for one square. It shares
+       the row of the mark: both come first in the flex order, the mark ahead of it as in the markup, and the rest of the header wraps after them. Open,
+       the field asks for the whole width (:focus-within below), so it takes a row then - under the finger, which is when a visitor has chosen to spend it. */
+    body:not(.solar) > header > a:first-child, .site-search { order: -1; }
+    /* P-549: the terms stand in the row of the mark, in the room between the mark and the folded magnifier (about 180 px of 343), so they cost the first
+       screen nothing: the row is as tall as the mark whether or not they are there. Not hidden, not smaller than 12 px. */
+    body:not(.solar) > header .shop-terms { order: -1; flex: 1 1 190px; min-width: 150px; font-size: 12px; line-height: 1.25; }
+    .site-search { flex: 0 0 auto; max-width: none; }
+    .site-search:focus-within { flex: 1 1 100%; }
+    .site-search__field { flex: 0 0 42px; width: 42px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: #3f8237 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L21 21'/%3E%3C/svg%3E") center / 20px no-repeat; color: transparent; caret-color: transparent; cursor: pointer; }
+    .site-search__field::placeholder { color: transparent; }
+    .site-search__button { display: none; }
+    .site-search:focus-within .site-search__field { flex: 1 1 auto; width: auto; padding: 7px 10px; border: 1px solid #b8b8b8; border-right: 0; border-radius: 6px 0 0 6px; background: #ffffff; color: #333333; caret-color: auto; cursor: text; }
+    .site-search:focus-within .site-search__field::placeholder { color: #6b6b6b; }
+    .site-search:focus-within .site-search__button { display: block; }
+}
+
+/* P-458: the trail above the title of a category and of a product. One row; on a wide screen the whole chain, with the page itself last and unlinked.
+   On a phone only the link one level up is shown ("< Parent"), because the price of a product has to stay on the first 812 px (ProductCardTest) and
+   a chain of long names wraps onto lines of its own. The row is 16 px high and the title's top margin is cut to pay for it; the link is padded
+   for a finger and the padding is taken back by a negative margin, so it costs no height. */
+.trail { margin: 8px 0 0; font-size: 14px; line-height: 20px; color: #555555; }
+.trail ol { display: flex; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+/* The separator belongs to the link BEFORE it, not the one after: the row is a wrapping flex, so a break falls BETWEEN items, and a
+   separator drawn on the next one starts the second line (seen at 1280 px on a long product name). Drawn on the previous one it stays
+   at the end of the first line. Found at the merge of P-458, not by the card. */
+.trail li:not(:last-child)::after { content: "\203A"; padding: 0 8px; color: #767676; }
+.trail + h1 { margin-top: 6px; }
+@media (max-width: 700px) {
+    .trail { margin-top: 4px; line-height: 16px; }
+    .trail ol { display: block; }
+    .trail li { display: none; }
+    .trail li:last-child { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .trail li:not(:last-child)::after { content: none; }
+    .trail li:last-child::before { content: "\2039"; padding: 0 6px 0 0; }
+    .trail a { display: inline-block; padding: 4px 0; margin: -4px 0; }
+    .trail + h1 { margin-top: 0; }
+}
+
+/* P-460: the filter of a category - a <details> (no script) over a GET form. Closed it is ONE line (34 px on a phone, measured by tests/Browser/CategoryFilterTest), open it is a grid of
+   groups, one column on a phone. The summary carries the look of a control, because it is the only thing of the filter a visitor sees before he opens it. */
+.filter { margin: 0 0 16px; border: 1px solid #9cc596; border-radius: 10px; background: #ffffff; }
+.filter > summary { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 14px; color: #265f2c; font-weight: 600; cursor: pointer; border-radius: 9px; background: #e3f1df; }
+.filter > summary:hover { background: #d6eacf; }
+.filter[open] > summary { border-radius: 9px 9px 0 0; }
+.filter-picked { padding: 1px 8px; border-radius: 10px; background: #265f2c; font-size: 13px; font-weight: 400; color: #ffffff; }
+.filter-form { padding: 4px 14px 14px; border-top: 1px solid #eeeeee; }
+.filter-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 4px 20px; }
+.filter-group { min-width: 0; margin: 8px 0 0; padding: 0; border: 0; }
+.filter-group legend { padding: 0; font-size: 14px; font-weight: 600; color: #333333; }
+.filter-option { display: block; padding: 5px 0; line-height: 20px; }
+.filter-option input { margin: 0 6px 0 0; vertical-align: -2px; }
+.filter-range { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-top: 4px; }
+.filter-range label { display: flex; align-items: center; gap: 6px; }
+.filter-range input { width: 72px; padding: 6px 8px; border: 1px solid #bbbbbb; border-radius: 6px; font: inherit; }
+.filter-unit { color: #555555; }
+.filter-buttons { display: flex; align-items: center; gap: 18px; margin-top: 14px; }
+.filter-reset { color: #555555; }
+.filter-none { margin: 0 0 24px; padding: 14px; border-radius: 10px; background: #fff7e8; }
+@media all and (max-width: 767px) {
+    .filter { margin: 0 0 10px; }
+    .filter > summary { min-height: 34px; }
+    .filter-option { padding: 7px 0; }
+}
+
+/* ---- P-589: the sticky bar at the bottom - the three guest lists and the cart ---- */
+/* Values read from the legacy theme's own `#fixed_toolbar` (supreme, shop.min.css): a white strip across the whole
+   window, 46 px tall, `0 0 10px 0 rgba(0,0,0,.2)`, z-index 102, the cells clustered in the MIDDLE (an inline list in a
+   centred strip, not stretched), each cell 0/14 px of padding with a 1 px #eee divider either side, text #555 (7.46:1
+   on white, the table at the top of this file), the count bold, and #eee under the pointer.
+   Two departures, both named. (1) The highlight colour: legacy flashes #d35400, and white on it is 4.17:1 - under the
+   4.5 this file holds every text colour to - so the flash is #c04e00 (4.85:1), the same orange one step darker.
+   (2) Legacy sets `.added{color:#fdfdfd}` for ALL four cells but a background for the CART only, so a flash of the
+   other three is white on white - invisible. Here all four get the same flash; the cart just holds it longer (P-593). */
+.bottom-bar { position: fixed; right: 0; bottom: 0; left: 0; z-index: 102; height: 46px; background: #fff; box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.2); text-align: center; }
+.bottom-bar ul { display: inline-flex; margin: 0; padding: 0; list-style: none; }
+.bottom-bar li { margin: 0 0 0 -1px; }
+.bottom-bar a { position: relative; display: flex; align-items: center; gap: 4px; height: 46px; padding: 0 14px; border-right: 1px solid #eee; border-left: 1px solid #eee; color: #555555; text-decoration: none; }
+.bottom-bar a:hover { background: #eee; }
+.bottom-bar__count { font-weight: 700; }
+/* A little more air before the sum than between the other words: "Кошик 2 1 100 грн" has two numbers in a row, and
+   the eye needs the seam (legacy says the same thing with `.cart_total{margin-left:6px}`). */
+/* P-616, owner 03.11: «4 21 950 грн» is three readings - four? twenty-one thousand? four hundred and
+   twenty-one thousand? The sum goes in brackets, and the brackets are drawn by CSS rather than written into
+   the text, because the text is what the script REWRITES after every change of quantity and every removal
+   (P-593, P-606, P-612). A bracket typed into that string would survive exactly until the first «+».
+
+   `:empty` is what keeps an empty cart from wearing a pair of brackets around nothing: the node stays in the
+   markup all the same, because the script fills it when the first line goes in. */
+.bottom-bar__sum { margin-left: 4px; white-space: nowrap; }
+.bottom-bar__sum:not(:empty)::before { content: "("; }
+.bottom-bar__sum:not(:empty)::after { content: ")"; }
+/* The icons are masks, as the header's cart and person are (P-452): they take the link's own colour, so the flash
+   below recolours them with the words and no second set of files is needed. */
+.bottom-bar a::before { content: ""; flex: 0 0 20px; width: 20px; height: 20px; background-color: currentColor; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+.bottom-bar [data-bar-node="favourites"] a::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20.5C12 20.5 4 16 4 10.5A4 4 0 0 1 12 7.5a4 4 0 0 1 8 3c0 5.5-8 10-8 10z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20.5C12 20.5 4 16 4 10.5A4 4 0 0 1 12 7.5a4 4 0 0 1 8 3c0 5.5-8 10-8 10z'/%3E%3C/svg%3E"); }
+.bottom-bar [data-bar-node="compare"] a::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 20V11M12 20V4M19 20v-6'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 20V11M12 20V4M19 20v-6'/%3E%3C/svg%3E"); }
+.bottom-bar [data-bar-node="viewed"] a::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 7v5l3.5 2'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 7v5l3.5 2'/%3E%3C/svg%3E"); }
+.bottom-bar [data-bar-node="cart"] a::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 3.5h3l2.4 11.5h10.2l2.4-8.5H6.2'/%3E%3Ccircle cx='9.5' cy='19.5' r='1.6'/%3E%3Ccircle cx='17' cy='19.5' r='1.6'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 3.5h3l2.4 11.5h10.2l2.4-8.5H6.2'/%3E%3Ccircle cx='9.5' cy='19.5' r='1.6'/%3E%3Ccircle cx='17' cy='19.5' r='1.6'/%3E%3C/svg%3E"); }
+/* The flash a list or the cart gets when something lands in it (legacy's `li.added`, here from bottom-bar.js). */
+.bottom-bar li.is-added a { background: #c04e00; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35), 0 -3px 12px rgba(192, 78, 0, 0.5); color: #ffffff; }
+/* The page ends above the bar, not under it: the strip is 46 px and the air after the footer is the usual ten.
+   `scroll-padding-bottom` is the OTHER half, and it was missing until P-593 walked into it: the padding protects the
+   END of the document, but anything the browser scrolls to the bottom edge on purpose - an anchor, a keyboard, a
+   script's scrollIntoView - lands UNDER the strip. Measured in Chrome: the «Взяти в оренду» button at y=929 of a
+   950 px window took the click on the bar instead, and the owner would have met the same thing by following a link
+   to it. The scroll now stops the height of the bar short. */
+body { padding-bottom: 56px; }
+html { scroll-padding-bottom: 56px; }
+/* On a phone the four words do not fit beside four icons and four counts (4 x 93 px at 375), so the word becomes the
+   link's NAME and stops taking room: clipped, not `display: none`, because a reader who hears the bar still needs to
+   be told which list each cell is. The cells then share the width, and the cart takes what the other three leave -
+   it is the one with a sum to print. */
+@media (max-width: 700px) {
+    .bottom-bar ul { display: flex; width: 100%; }
+    /* The -1 px that collapses two borders into one on a wide screen would here push the whole row a pixel off the
+       left edge and cut the last cell's border off the right: measured in Chrome, the row ran -1..374 of 375. On a
+       full-width row the divider is the right border alone, and the last cell has none. */
+    .bottom-bar li { flex: 0 0 auto; margin: 0; }
+    .bottom-bar li[data-bar-node="cart"] { flex: 1 1 auto; }
+    .bottom-bar a { justify-content: center; padding: 0 10px; border-left: 0; }
+    .bottom-bar li:last-child a { border-right: 0; }
+    .bottom-bar__word { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+/* ---- P-593: adding to the cart without leaving the page - the flying photo and the line that says what happened ---- */
+/* Both are built by the script and never printed, so a page without it carries no dead markup. The colours are this
+   file's own: #2e7d32 (white on it 5.13:1) for «it went in», #8a1c1c (9.28:1) for a refusal - the same two the
+   storefront already uses for a good and a bad sentence. The box sits above the bottom bar (46 px + air). */
+.cart-toast { position: fixed; bottom: 66px; left: 50%; z-index: 103; max-width: min(92vw, 560px); margin: 0; padding: 10px 16px; transform: translateX(-50%); border-radius: 8px; background: #2e7d32; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25); color: #ffffff; visibility: hidden; opacity: 0; transition: opacity 0.2s ease-out, visibility 0.2s ease-out; }
+.cart-toast.is-visible { visibility: visible; opacity: 1; }
+.cart-toast--bad { background: #8a1c1c; }
+/* The flying clone of the photo. Where it starts and where it lands is geometry the script measures on the screen
+   it is on; its LOOK is here - legacy's own white card with a shadow (prokat-v2.js `prokat-v2-fly-image`). */
+.cart-fly { position: fixed; z-index: 10050; overflow: hidden; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22); pointer-events: none; }
+.cart-fly img { display: block; width: 100%; max-width: none; height: 100%; object-fit: contain; }
+
+/* ---- P-590/591: a page of one guest list ---- */
+/* The cards are the catalogue's own, so there is almost nothing to say here: a button in the corner of the card
+   that takes the thing off the list, and the line an empty list shows. The button is printed `hidden` and shown by
+   the script - without it the cookie cannot be written, and a button that does nothing is worse than none. */
+/* P-595: the remove button stands in the same strip as the toggles (`.card-lists`), for the same reason - a button
+   pinned to the corner of a card covers whatever the card's first line is. In the comparison table it DOES sit in the
+   corner of a column's head, where there is nothing under it. */
+.list-remove { width: 28px; height: 28px; padding: 0; border: 1px solid #e0e0e0; border-radius: 14px; background: #fff; color: #555555; font-size: 18px; line-height: 1; cursor: pointer; }
+.compare-table thead th .list-remove { position: absolute; top: 4px; right: 4px; z-index: 1; }
+.list-remove:hover { border-color: #8a1c1c; color: #8a1c1c; }
+.list-empty { color: #555555; }
+
+/* ---- P-591/592: the button that puts a thing on a guest list ---- */
+/* One look for both lists, on the product page and on every card. Pressed is a STATE and is said twice - a tinted
+   button and `aria-pressed` - because a colour alone is nothing to a reader who hears the page. Printed hidden and
+   shown by the script (the cookie can only be written in the browser). */
+.list-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 1px solid #d7e3d5; border-radius: 16px; background: #f7faf6; color: #2e7d32; font: inherit; font-size: 0.9em; cursor: pointer; }
+.list-toggle:hover { border-color: #2e7d32; }
+.list-toggle.is-active { border-color: #2e7d32; background: #2e7d32; color: #ffffff; }
+.list-toggle::before { content: ""; width: 16px; height: 16px; background-color: currentColor; -webkit-mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20.5C12 20.5 4 16 4 10.5A4 4 0 0 1 12 7.5a4 4 0 0 1 8 3c0 5.5-8 10-8 10z'/%3E%3C/svg%3E"); mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20.5C12 20.5 4 16 4 10.5A4 4 0 0 1 12 7.5a4 4 0 0 1 8 3c0 5.5-8 10-8 10z'/%3E%3C/svg%3E"); }
+/* P-595: each list carries its OWN sign, the bottom bar's - a heart for «у вибране», the bars for «до
+   порівняння». Two buttons side by side with one icon between them say the same thing twice. */
+.list-toggle[data-list-toggle="compare"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 20V11M12 20V4M19 20v-6'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 20V11M12 20V4M19 20v-6'/%3E%3C/svg%3E"); }
+/* P-595: on a card the buttons stand in a STRIP of their own at the top, not pinned to the corner. Pinned, they lay
+   over the heading (the owner's screenshot) - and over each other, since two of them asked for the same corner. The
+   strip is the card's first row, so the title keeps the full width however many buttons there are. */
+.card-lists { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; min-height: 28px; margin: 0 0 6px; }
+/* In a category ROW the strip comes after the offer, so the air belongs above it, not under. */
+.row-offer .card-lists { margin: 10px 0 0; }
+.card-lists .list-toggle { padding: 4px 8px; font-size: 0.8em; }
+/* P-599 (02.11): the row stands UNDER the buying block now, as it does in legacy, so the air belongs above it. */
+.product-lists { margin: 12px 0 16px; }
+
+/* ---- P-592: the comparison table ---- */
+/* The switch is a checkbox and a label, exactly as the price table's fold is (P-325): «лише різні» works on a page
+   that never ran a script, because the rows that are the same carry a class and this rule hides them. */
+.compare-switch { margin: 0 0 10px; }
+.compare-fold { margin-right: 6px; }
+/* `:has` and not the sibling trick the price table uses (P-325): there the checkbox stands directly beside the box
+   it folds, here it belongs with its label, and `~` only reaches a SIBLING - measured in Chrome, the rows stayed.
+   A browser without `:has` simply shows every row, which is the state the page is served in anyway. */
+.compare-switch:has(.compare-fold:checked) ~ .compare-scroll .compare-table tr.is-same { display: none; }
+/* A wide table scrolls inside its own box, as the two other wide tables of this sheet do - never the page. */
+.compare-scroll { overflow-x: auto; }
+.compare-table { width: 100%; border-collapse: collapse; }
+.compare-table th, .compare-table td { padding: 8px 10px; border-bottom: 1px solid #eee; text-align: left; vertical-align: top; }
+.compare-table thead th { position: relative; min-width: 160px; border-bottom: 2px solid #e0e0e0; vertical-align: bottom; }
+.compare-table thead th a { display: block; color: #2e7d32; text-decoration: none; }
+.compare-table tbody th { width: 30%; color: #555555; font-weight: 600; }
+.compare-table tbody tr:nth-child(even) { background: #f7faf6; }
+.compare-more { color: #555555; }
+
+/* ---- P-598: on a phone the catalogue is production's accordion ---- */
+/* Every number here was read off the live site's own sheet on 02.11, not chosen: the block is the green of the
+   catalogue bar (#3F8237 in themes/green1/theme.css, the very colour .catalogue-bar already carries) with the
+   gradient dropped on a phone (`.h_menu2 { background-image: none !important }` under 767 px - the same reason
+   P-451 drops it on the bar: a glass over one column reads as a smear); a row is 15 px of padding around 16/18
+   text, white, divided by `rgba(0, 0, 0, .2)`; the opener is a 50 px column at the right that carries «+» folded
+   and «−» open, and takes `rgba(255, 255, 255, .08)` while its root is open; a sub-list sits on
+   `rgba(0, 0, 0, .08)` and starts 40 px in (25 of its own on the row's 15). The ▸/▾ of P-451 stay on the wide
+   screen, where the block is a column beside the content and nothing is folded away from the visitor.
+   What CSS cannot do here, and side-catalogue.js does: the roots start folded on a phone and only one is open at
+   a time - `open` is an attribute.
+
+   P-598, third pass (02.11): WHAT IS HIDDEN IS HIDDEN BY THIS SHEET, from the first frame, as production does it
+   (`.menubar .menu_wrapper { display: none }` under 767 px, opened by a class). It used to be the script that hid
+   the sections, and the script is `defer`: the page drew the whole open catalogue and then folded it away, which
+   the owner saw on every fresh load. A rule costs nothing and runs before the first paint; an attribute set by a
+   deferred file cannot. The script now only adds `--open`, and the no-script page is answered in the partial's
+   own `<noscript>`. */
+.side__fold { display: none; }
+@media (max-width: 899px) {
+    .side__catalogue { background: #3f8237; }
+    /* The button replaces the yellow title, it does not stand above it - production's phone header is one bar. */
+    .side__catalogue > .side__title { display: none; }
+    /* Behind the button from the first frame; the script's class is the only thing that opens it. */
+    .side__catalogue > ul { display: none; }
+    .side__catalogue--open > ul { display: block; }
+    .side__fold { display: flex; align-items: center; gap: 10px; width: 100%; padding: 14px 15px; border: 0; border-bottom: 1px solid rgba(0, 0, 0, 0.2); background: none; color: #ffffff; font: inherit; font-size: 18px; line-height: 22px; text-align: left; cursor: pointer; -webkit-appearance: none; appearance: none; }
+    .side__fold::before { content: ""; flex: none; width: 22px; height: 22px; background: currentColor; -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h16'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h16'/%3E%3C/svg%3E"); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; -webkit-mask-size: 22px 22px; mask-size: 22px 22px; }
+    .side__catalogue li { padding: 0; border-bottom: 1px solid rgba(0, 0, 0, 0.2); }
+    .side__catalogue a { display: block; padding: 15px; color: #ffffff; font-size: 16px; line-height: 18px; }
+    /* A row of the accordion is a row to TAP, so it is as tall as a thumb (the same 44 px the bar's cells are). */
+    .side__catalogue .side__branch { min-height: 44px; }
+    /* The colour is named again here because `.side__branch > a` (P-451/P-600, dark on white) is the more specific
+       rule than `.side__catalogue a`. */
+    .side__catalogue .side__branch > a { color: #ffffff; font-weight: 600; }
+    .side__catalogue .side__toggle { align-self: stretch; width: 50px; height: auto; color: #ffffff; font-size: 18px; line-height: 48px; }
+    .side__catalogue .side__toggle::before { content: "+"; font-weight: 700; }
+    .side__catalogue details[open] > summary.side__toggle::before { content: "\2212"; }
+    .side__catalogue details[open] > summary.side__toggle { background: rgba(255, 255, 255, 0.08); }
+    .side__catalogue li ul { padding-left: 25px; background: rgba(0, 0, 0, 0.08); }
+    /* The repair stands apart in the data (StorefrontMenu), not on the screen: production shows it as one more row
+       of the same strip, a leaf with no opener. */
+    .side__apart { margin-top: 0; padding-top: 0; border-top: 0; }
+    /* Where the visitor stands, the same way P-581 says it on the bar: the darker green, white text, no bar and no
+       pale patch - a light blot on a dark strip is the one thing the live site never has. */
+    .side__catalogue a[aria-current="page"] { padding: 15px; border-left: 0; background: rgba(0, 0, 0, 0.2); }
+    /* White, for the same reason the bar's ring is white (P-582): the sheet's #253345 on dark green is 1.3:1. */
+    .side__catalogue a:focus-visible, .side__catalogue summary:focus-visible { outline-color: #ffffff; }
+    .side__fold:focus-visible { outline: 2px solid #ffffff; outline-offset: -2px; }
+}
+

@@ -1,0 +1,814 @@
+/*
+ * P-657, ADR 0034: the LAST file of the storefront's set - see storefront.css for the whole order.
+ *
+ * The owner's design kits: the cart kit (P-618, docs/design/cart-kit), SOLAR (P-619/P-620,
+ * docs/design/solar-kit and category-kit), the product and the cart under it (P-623..P-628) and SOLAR v3
+ * (P-629, docs/design/solar-v3-kit) with the same chrome on the category, the product and the cart
+ * (P-630).
+ *
+ * This file is last ON PURPOSE and the whole of it depends on that: a kit dresses markup the four files
+ * above have already dressed, and plenty of it does so at EQUAL weight. Moved anywhere earlier, the
+ * storefront's own look wins back and the pages the owner accepted are gone.
+ */
+
+/* ---- P-618: the cart in the owner's design (docs/design/cart-kit) ----
+
+   The kit arrived as its own page with its own stylesheet. ADR 0033 allows the storefront ONE plain file, and
+   `StorefrontStylesheetTest` holds the frame to exactly one `rel="stylesheet"`, so the kit's rules live here
+   rather than beside it. Everything is under `.mc`, which is the kit's own namespace: nothing above this line
+   changes, and nothing here reaches outside the cart.
+
+   THREE things were left behind on the way in, and each for a reason.
+   - Its `.mc-shell` and `.mc-header`: our frame is the shell and our header is already the design (P-613,
+     P-617). A second shell inside ours would double the gutters.
+   - Its `.mc-stepper` selectors: our stepper is BUILT by cart-quantity.js and has carried `.cart__stepper`
+     since P-601, so the kit's stepper look is written against our class names. The markup keeps the field and
+     the button a browser without JavaScript needs (ADR 0033), which the kit's own stepper does not.
+   - Its colours stay as drawn: they are the same green family as ours (P-452, P-582), and the owner chose
+     them on the screen he sent. */
+.mc { --mc-green: #2e6f28; --mc-ink: #242822; --mc-muted: #697064; --mc-line: #dfe2da; --mc-tint: #f0f3e9; color: var(--mc-ink); }
+.mc h1, .mc h2, .mc h3 { margin: 0; }
+.mc h3 { font-size: 17px; line-height: 1.35; }
+.mc small { font-size: 13px; }
+.mc [hidden] { display: none !important; }
+
+.mc-title { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 18px; }
+.mc-badge { font-size: 13px; background: var(--mc-tint); padding: 7px 12px; border-radius: 30px; color: var(--mc-green); white-space: nowrap; }
+
+.mc-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: start; }
+.mc-section { margin-bottom: 24px; }
+.mc-section-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.mc-section-title > span { font-size: 13px; color: var(--mc-muted); white-space: nowrap; }
+
+/* A line is a card: the tick, the photo and the name in one row, the removal at its right end. */
+.mc-item { padding: 16px; border: 1px solid var(--mc-line); border-radius: 16px; background: #ffffff; margin-bottom: 12px; }
+.mc-product { display: grid; grid-template-columns: 24px 110px minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.mc-product .cart__tick { margin: 5px 0; }
+.mc-photo { display: block; width: 100%; }
+.mc-photo img { display: block; width: 100%; height: 100px; object-fit: contain; }
+.mc-product-info { padding-top: 4px; min-width: 0; }
+.mc-product-info h3 a { color: var(--mc-green); }
+.mc-product-info p { margin: 7px 0 0; color: var(--mc-muted); font-size: 14px; }
+/* P-618: the removal is a SIGN, as the owner's kit draws it, and the word lives in `aria-label`. It was
+   «Видалити» in words until this card, and on a 375 px card those seven letters took the room the NAME
+   needed: the longer of the owner's two samples read in FIVE lines, which is the tearing P-493 was
+   written about. A mask, like every other sign of this storefront (P-452), and 44 px of target. */
+main button[type="submit"].mc-remove { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--mc-muted); }
+main button[type="submit"].mc-remove::before { content: ""; display: block; width: 22px; height: 22px; background-color: currentColor; -webkit-mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7'/%3E%3C/svg%3E"); mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7'/%3E%3C/svg%3E"); }
+main button[type="submit"].mc-remove:hover, main button[type="submit"].mc-remove:focus { background: none; color: #a4452f; }
+
+.mc-dates { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--mc-tint); border-radius: 10px; padding: 12px; margin-top: 14px; font-size: 14px; }
+.mc-dates dl { margin: 0; flex: 1; }
+.mc-dates dl > div { display: flex; justify-content: space-between; gap: 12px; }
+.mc-dates dt { color: var(--mc-muted); }
+.mc-dates dd { margin: 0; font-variant-numeric: tabular-nums; }
+.mc-days { border-left: 1px solid var(--mc-line); padding-left: 16px; min-width: 90px; }
+
+.mc-price-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; }
+.mc-price-row b { font-size: 18px; font-weight: 550; }
+.mc-price-row small { color: var(--mc-muted); margin-left: 4px; }
+.cart__one { min-width: 44px; text-align: center; font-weight: 700; }
+.mc-line-total { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--mc-line); padding-top: 12px; margin-top: 12px; }
+.mc-line-total strong { font-size: 20px; }
+
+.mc-subtotal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 13px 16px; background: var(--mc-tint); border-radius: 10px; font-size: 18px; }
+.mc-subtotal strong { color: var(--mc-green); }
+.mc-subtotal small { width: 100%; color: var(--mc-muted); }
+.mc-deposit { background: #fff4d8; border: 1px solid #f4e6bd; border-radius: 14px; padding: 16px; margin-top: 14px; font-size: 14px; }
+.mc-deposit h3 { margin-bottom: 8px; }
+.mc-deposit small { display: block; border-top: 1px solid #e6d8b1; padding-top: 10px; margin-top: 10px; color: #625a43; }
+
+/* The summary: a column at the right of a desktop, a sticky panel at the foot of a phone. */
+.mc-checkout { position: sticky; top: 20px; background: #ffffff; border: 1px solid var(--mc-line); border-radius: 16px; padding: 18px; box-shadow: 0 8px 30px #273f1c08; }
+.mc-summary { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; }
+.mc-summary small { display: block; color: var(--mc-muted); }
+.mc-summary > strong { font-size: 28px; white-space: nowrap; }
+.cart__payable { color: var(--mc-ink); }
+main button[type="submit"].mc-primary { width: 100%; min-height: 52px; border: 0; border-radius: 11px; background: var(--mc-green); color: #ffffff; font-weight: 700; padding: 12px; font-size: 16px; }
+main button[type="submit"].mc-primary:hover:not(:disabled), main button[type="submit"].mc-primary:focus:not(:disabled) { background: #245b20; }
+main button[type="submit"].mc-primary:disabled { background: #cbd5c4; color: #ffffff; cursor: default; }
+.mc-secondary { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+.mc-secondary > a { min-height: 44px; display: flex; align-items: center; }
+
+@media (min-width: 900px) {
+    .mc-layout { grid-template-columns: minmax(0, 1fr) 320px; }
+}
+@media (max-width: 899px) {
+    /* The panel leaves the flow at the foot of the window, where the thumb is. The side margins answer the
+       frame's own 16 px gutter, so it reaches the edges of the screen and not 4 px short of them. */
+    /* It sticks ABOVE the storefront's own bottom bar (P-589), which is fixed at `bottom: 0` and 46 px tall.
+       Measured 03.11: at `bottom: 0` the bar covered «Оформити заявку» outright - the kit was drawn for a page
+       that has no such bar, and this is the one number of the design that had to be told about ours. */
+    .mc-checkout { position: sticky; bottom: 46px; top: auto; z-index: 5; margin: 24px -16px 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; box-shadow: 0 -6px 20px #273f1c0b; }
+    .mc-summary { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 14px; gap: 8px; }
+    .mc-summary > strong { font-size: 25px; }
+}
+@media (max-width: 480px) {
+    .mc h1 { font-size: 30px; }
+    .mc-item { padding: 12px; }
+    /* P-626: on a phone the name is the narrowest thing on the card and the photo the most forgiving - 64 px
+   is still a thumbnail that tells one tent from another, and the twelve pixels go to the words. */
+.mc-product { grid-template-columns: 24px 64px minmax(0, 1fr) auto; gap: 7px; }
+    .mc-photo img { height: 85px; }
+    .mc h3 { font-size: 15px; }
+    .mc-product-info p { font-size: 12px; }
+    .mc-dates { font-size: 12px; padding: 10px; gap: 9px; }
+    .mc-days { padding-left: 9px; min-width: 67px; }
+    .mc-price-row { flex-wrap: wrap; gap: 10px; }
+    .mc-price-row > span { flex: 1; min-width: 130px; }
+    .mc-price-row small { display: block; margin-left: 0; }
+    .mc-summary > strong { font-size: 23px; }
+}
+
+/* ---- P-619: the home page in the owner's SOLAR design (docs/design/solar-kit) ----
+
+   The first step of a redesign of the whole site: the owner sent this kit for the HOME page and said the
+   other pages come later, with designs of their own. So the theme is assembled to be reused - a layout and
+   partials of its own - but it is switched on for `/` alone; every other page keeps the header of P-613 and
+   P-617 until its own design arrives.
+
+   The kit arrived with its own stylesheet, as the cart's did. ADR 0033 allows the storefront ONE plain file
+   and `StorefrontStylesheetTest` holds the frame to exactly one `rel="stylesheet"`, so these rules live here
+   under the kit's own `.sn` namespace: nothing above this block changes, nothing here reaches outside the
+   home page.
+
+   Three edits on the way in, all named. The kit's `url('mountains.svg')` resolved beside ITS stylesheet; ours
+   is `/css/storefront.css`, so the reference points at `/images/solar/` where the drawing now lives. And
+   `.sn-preview-note` is gone: it is the toast of the standalone `preview.html`, which tells a reader that a
+   route is not wired - it has no place on a page whose routes are.
+
+   The third is the owner's, from his review of 04.11: the kit paints the silhouette a SECOND time behind the
+   footer (`.sn-footer { background: url(mountains.svg) center bottom/cover no-repeat }`). The drawing is
+   1600 x 500, the footer a strip of 153 px (measured in Chrome at 1440-2000 px), and `cover` scales to the
+   WIDER side - 1320 x 412 - then shows the bottom 153 of those 412, which is where both paths are filled
+   solid to the edge. So the foot of the page
+   wore two big flat shapes instead of mountains. The rule is gone and nothing stands in its place: the page
+   keeps the ONE silhouette `.sn` draws at the top, which is what the design shows. Dropped in the APPLIED
+   stylesheet only - the kit's file is the designer's and is not edited, so a later reading of it will offer
+   the rule again.
+
+   And a fourth, from his review of the same day, about SIZE and nothing else (not weight, not colour): the
+   body goes 15 -> 16 px, the utility strip and the language switch 11 -> 12 (10 -> 12 on a phone), the
+   footer 12 -> 13. The one that is a defect rather than a preference is the FIELDS: iOS Safari zooms the
+   whole page when a field smaller than 16 px takes focus, so on a phone the search and the two dates are
+   16 px. On a wide screen they keep the sizes the design draws - the zoom is a phone's behaviour, and the
+   desktop look is the owner's own. */
+.sn{max-width:none;box-shadow:none;--paper:#faf4ec;--card:#fffcf8;--ink:#252623;--muted:#68655e;--coral:#bc4827;--coral-hover:#9c361b;--line:#e7d6c6;--teal:#216459;--tint:#f8e8d9;margin:0;color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--paper)}
+/* P-619 (the owner's review of 04.11, round seven): the chrome filled the theme's container and the CONTENT
+   did not. `main` of the storefront is capped at the legacy `--content` (1170 px) and centred in whatever
+   holds it (P-580, read off production); inside this theme's 1320 px container that left the words about
+   86 px narrower than the header above them and inset some 43 px from the logo - a page whose middle does
+   not line up with its own top and bottom. The kit caps nothing: its container IS the width. So in this
+   theme `main` is the container, as it is already inside the category's grid (`.ct-layout main`, P-620);
+   the storefront's own frame keeps the 1170 it was measured at. */
+.sn main{max-width:none;margin:0;padding:0}
+
+.sn *{box-sizing:border-box}.sn [hidden]{display:none!important}.sn a{color:inherit;text-decoration:none}.sn button,.sn input{font:inherit}.sn button,.sn a,.sn input{touch-action:manipulation}.sn button{cursor:pointer}.sn img{display:block;max-width:100%}.sn h1,.sn h2,.sn h3,.sn p{margin:0}.sn h2{font-size:27px;letter-spacing:-.7px;line-height:1.2}.sn h3{font-size:17px;line-height:1.4}.sn-container{max-width:1320px;margin:auto;padding:0 32px}.sn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}.sn-skip{position:absolute;left:12px;top:-80px;background:white;padding:12px;z-index:20}.sn-skip:focus{top:12px}.sn-icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}/* P-619: the kit styles `.sn-header-main` and the rows inside it, but never the header itself - it had the
+   page's own flow around it. Ours stands inside our frame, so it is named here and given the one thing it
+   needs: a bottom edge, like every other header of this storefront. */
+.sn-header{padding-top:12px}
+/* P-424: the way out stands beside the buyer's name, as quiet as the storefront's own (ADR 0040). */
+.sn-header-main [aria-label="account"] form{margin:0}
+.sn-header-main [aria-label="account"] button{min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit}
+/* The mark keeps the storefront's own markup (P-548), so the theme sizes it here instead of in the markup. */
+.sn-logo img{width:220px;height:auto}
+@media(max-width:767px){.sn-logo img{width:190px}}
+.sn-utility{display:flex;justify-content:space-between;gap:16px;font-size:12px;padding:9px 0;border-bottom:1px solid var(--line)}.sn-utility nav{display:flex;gap:20px;flex-shrink:0}.sn-header-main{display:grid;grid-template-columns:220px minmax(180px,1fr) auto auto;gap:20px;align-items:center;padding:20px 0}.sn-logo img{width:220px;height:auto}.sn-search{display:flex;border:1px solid var(--line);border-radius:8px;background:var(--card);overflow:hidden;min-width:0}.sn-search input{border:0;background:transparent;min-width:0;width:100%;padding:12px;font-size:13px;color:var(--ink)}.sn-search button{display:grid;place-items:center;border:0;width:44px;flex-shrink:0;background:var(--coral);color:white}.sn-header-main [aria-label="contacts"]{display:flex;align-items:center;gap:12px}.sn-phone{white-space:nowrap;font-weight:750;font-size:13px}.sn-messengers{display:flex;gap:5px}.sn-messengers>*{display:grid;place-items:center;width:28px;height:28px}.sn-messengers svg{width:28px;height:28px;display:block}.sn-header-main [aria-label="account"]{display:flex;gap:14px;align-items:center;font-size:12px;white-space:nowrap}.sn-header-main [aria-label="account"]>a{display:flex;align-items:center;gap:5px;min-height:44px}.sn-header-main [aria-label="language"]{display:flex;gap:12px;font-size:12px}.sn-header-main [aria-label="language"] a{display:flex;align-items:center;min-height:44px}.sn-header-main [aria-label="language"] [aria-current]{font-weight:800;color:var(--teal)}.sn-nav{display:flex;align-items:center;gap:30px;margin-bottom:16px}.sn-nav>.sn-button{min-width:200px}.sn-nav-links{display:flex;justify-content:space-around;align-items:center;width:100%;font-weight:650;font-size:14px}.sn-nav-links a{padding:12px}.sn-nav-links a:hover{color:var(--coral)}.sn-menu-toggle{display:none}.sn-button{display:inline-flex;justify-content:center;align-items:center;gap:10px;min-height:46px;border:1px solid transparent;border-radius:7px;padding:11px 20px;color:#fff!important;background:var(--coral);font-size:14px;font-weight:700;text-align:center}.sn-button:hover{background:var(--coral-hover)}.sn-outline{border-color:var(--coral);background:transparent;color:var(--coral-hover)!important}.sn-outline:hover{background:#f4e0cf}.sn-small{min-height:36px;padding:6px 18px;font-size:12px}.sn-hero{position:relative;min-height:360px;border-radius:16px;overflow:hidden;display:flex;align-items:center;background:#eddbca}.sn-hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 57%}.sn-hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#f6e7d8 0%,#f6e7d8ee 25%,#f6e7d899 44%,transparent 68%)}.sn-hero-content{position:relative;z-index:1;padding:40px 44px;max-width:610px}.sn-eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:2px;margin-bottom:12px!important;font-weight:650;color:#775d4b}.sn h1{font-size:42px;line-height:1.07;letter-spacing:-1.8px;margin-bottom:18px}.sn-hero-content>p:not(.sn-eyebrow){font-size:16px}.sn-hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}.sn-dates{position:relative;display:grid;grid-template-columns:1fr 1fr auto;gap:24px;background:var(--card);padding:16px 20px;border:1px solid var(--line);border-radius:12px;margin:18px 16px 30px;box-shadow:0 6px 16px #5a30100a;align-items:center}.sn-dates>div{display:flex;align-items:center;gap:14px;min-width:0}.sn-dates label{font-size:12px;color:var(--muted);white-space:nowrap}.sn-dates input{min-width:0;width:100%;padding:8px;border:1px solid var(--line);background:#fffdf9;border-radius:5px;font-size:14px;min-height:44px;color:var(--ink)}.sn-date-error:empty{display:none}.sn-date-error{grid-column:1/-1;color:#9b301c;font-size:13px}.sn-section{margin-bottom:32px}.sn-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}.sn-heading>a{font-size:13px;color:var(--teal);font-weight:650;white-space:nowrap;min-height:44px;display:flex;align-items:center}.sn-categories{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}.sn-category{border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden;display:flex;flex-direction:column;text-align:center}.sn-category img{width:100%;height:145px;object-fit:contain;background:#fff}.sn-category span{padding:12px 6px;font-size:13px;font-weight:700}.sn-category:hover{border-color:var(--coral)}.sn-kits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.sn-kit{position:relative;min-height:190px;overflow:hidden;border-radius:12px;background:#5d5245}.sn-kit>img{width:100%;height:100%;position:absolute;object-fit:cover;object-position:65% 65%}.sn-kit:nth-child(2)>img{object-position:35% 40%}.sn-kit:nth-child(3)>img{object-position:90% 60%}.sn-kit:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent,#111a17b8)}.sn-kit>span{position:absolute;bottom:18px;left:20px;z-index:1;color:white}.sn-kit strong{display:block;font-size:23px}.sn-kit small{color:#f3e7da}.sn-products{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.sn-product{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--card);min-width:0}.sn-product-image{display:block;background:#fff;border:1px solid var(--line);border-radius:7px;overflow:hidden}.sn-product-image img{height:210px;width:100%;object-fit:contain}.sn-product-title{padding:14px 2px 12px;min-height:88px}.sn-product-title p{font-size:13px;color:var(--muted);margin-top:3px}.sn-rental{padding:8px 12px;border-radius:7px;background:var(--tint);margin-top:auto}.sn-rental small{display:block;color:var(--teal);font-size:12px}.sn-rental strong{display:block;font-size:27px;line-height:1.2;color:var(--coral-hover)}.sn-deposit{font-size:12px;padding:9px 3px;color:var(--muted)}.sn-deposit a{color:var(--teal)}.sn-buy{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;font-size:12px}.sn-buy strong{font-weight:650}.sn-weekend{font-size:12px;font-style:italic;margin-top:12px!important}.sn-how{display:flex;gap:24px;align-items:center;padding:22px 24px;background:var(--tint);border-radius:12px;margin-bottom:16px}.sn-how h2{font-size:22px;white-space:nowrap}.sn-how ol{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;list-style:none;margin:0;padding:0;flex:1}.sn-how li{display:flex;align-items:center;gap:12px;font-size:13px}.sn-how li b{font-size:24px;color:var(--coral);font-weight:500}.sn-prices{display:flex;align-items:center;gap:30px;padding:16px 24px;border:1px solid var(--line);border-radius:10px;margin-bottom:32px}.sn-prices h2{font-size:23px;white-space:nowrap}.sn-prices p{font-size:13px;flex:1;color:var(--muted)}.sn-faq-section{display:grid;grid-template-columns:1fr 2fr;gap:28px}.sn-faq{border-bottom:1px solid var(--line)}.sn-faq summary{display:flex;align-items:center;justify-content:space-between;gap:20px;cursor:pointer;list-style:none;padding:15px 0;font-size:14px;font-weight:650;min-height:48px}.sn-faq summary::-webkit-details-marker{display:none}.sn-faq summary span{font-size:23px;font-weight:400}.sn-faq[open] summary span{transform:rotate(45deg)}.sn-faq p{font-size:14px;color:var(--muted);padding-bottom:18px;max-width:70ch}.sn-articles{display:grid;grid-template-columns:1fr 1fr;gap:20px}.sn-article{display:grid;grid-template-columns:42% 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);min-height:120px}.sn-article img{height:100%;min-height:120px;width:100%;object-fit:cover}.sn-article>span{padding:18px;display:flex;flex-direction:column;justify-content:space-between;font-size:14px}.sn-article b{color:var(--coral)}.sn-footer{display:grid;grid-template-columns:1fr 1fr 1fr;gap:30px;padding:30px 0;border-top:1px solid var(--line);font-size:13px}.sn-footer p{color:var(--muted);margin-top:10px;max-width:240px}.sn-footer nav{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start;color:var(--teal)}
+@media(max-width:1199px){.sn-header-main{grid-template-columns:210px 1fr auto;gap:16px}.sn-header-main [aria-label="contacts"]{grid-column:2;grid-row:2}.sn-header-main [aria-label="account"]{grid-column:3;grid-row:1/3;flex-wrap:wrap;max-width:180px;justify-content:flex-end}.sn-search{grid-column:2;grid-row:1}.sn-logo{grid-row:1/3}.sn-dates>div{display:block}.sn-dates label{display:block;margin-bottom:4px}.sn-dates>.sn-button{align-self:end}.sn-categories{grid-template-columns:repeat(3,minmax(0,1fr))}.sn-products{grid-template-columns:repeat(2,minmax(0,1fr))}.sn-how{display:block}.sn-how h2{margin-bottom:14px}.sn h1{font-size:38px}.sn-hero-content{max-width:560px}.sn-category img{height:160px}}
+@media(max-width:767px){.sn-container{padding:0 18px}.sn-utility{font-size:12px;display:block}.sn-utility nav{display:none}.sn-header-main{grid-template-columns:1fr auto;gap:12px;padding:14px 0}.sn-logo{grid-column:1;grid-row:1}.sn-logo img{width:190px}.sn-header-main [aria-label="account"]{grid-column:2;grid-row:1;max-width:none;gap:10px}.sn-header-main [aria-label="account"]>a span{display:none}.sn-header-main [aria-label="account"]>a{min-width:32px}.sn-header-main [aria-label="language"]{gap:8px;font-size:12px}.sn-search{grid-column:1/-1;grid-row:2}.sn-header-main [aria-label="contacts"]{grid-column:1/-1;grid-row:3;justify-content:space-between}.sn-phone{font-size:15px}.sn-messengers>*{width:44px;height:44px}.sn-nav{gap:12px;flex-wrap:wrap;margin-bottom:12px;justify-content:space-between}.sn-nav>.sn-button{min-width:160px}.sn-menu-toggle{display:flex;align-items:center;gap:10px;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:7px;padding:10px 15px}.sn-nav-links{display:grid;grid-template-columns:1fr;justify-items:start;font-size:14px;border:1px solid var(--line);border-radius:9px;background:var(--card)}.sn.sn-js .sn-nav-links:not(.is-open){display:none}.sn-nav-links a{width:100%}.sn-hero{min-height:440px;align-items:flex-start}.sn-hero-content{padding:25px;max-width:100%}.sn h1{font-size:32px;letter-spacing:-1px;max-width:450px}.sn-hero-content>p:not(.sn-eyebrow){font-size:14px;max-width:340px}.sn-hero:after{background:linear-gradient(180deg,#f7e8d9 0%,#f7e8d9ed 40%,#f7e8d955 70%,transparent)}.sn-hero>img{object-position:70% bottom}.sn-hero-actions{gap:8px;margin-top:18px}.sn-hero-actions .sn-button{font-size:12px;padding:10px 12px}.sn-dates{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:12px 0 26px;padding:14px}.sn-dates>.sn-button{grid-column:1/-1;width:100%}.sn-dates input{font-size:16px;padding:8px 4px}.sn-search input{font-size:16px}.sn h2{font-size:24px}.sn-heading{align-items:flex-start}.sn-heading>a{white-space:normal;min-width:75px;max-width:100px;font-size:12px}.sn-categories{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.sn-category img{height:135px}.sn-category span{font-size:12px}.sn-kits{grid-template-columns:1fr}.sn-kit{min-height:180px}.sn-products{grid-template-columns:minmax(0,1fr)}.sn-product-image img{height:240px}.sn-product-title{min-height:0}.sn-section{margin-bottom:28px}.sn-how{padding:20px}.sn-how ol{grid-template-columns:1fr;gap:14px}.sn-prices{flex-wrap:wrap;gap:12px;padding:20px}.sn-prices p{flex-basis:100%}.sn-prices .sn-button{width:100%}.sn-faq-section{grid-template-columns:1fr;gap:12px}.sn-articles{grid-template-columns:1fr}.sn-footer{grid-template-columns:1fr 1fr;gap:24px}.sn-footer>div:first-child{grid-column:1/-1}.sn-footer nav{grid-template-columns:1fr}.sn-footer .sn-phone{font-size:13px}}
+@media(max-width:359px){.sn-container{padding:0 12px}.sn-logo img{width:155px}.sn-header-main [aria-label="account"]{gap:5px}.sn-header-main [aria-label="account"] .sn-icon{width:18px}.sn h1{font-size:29px}.sn-hero-content{padding:20px}.sn-buy{flex-wrap:wrap}.sn-dates{grid-template-columns:minmax(0,1fr)}.sn-footer{grid-template-columns:1fr}.sn-categories{gap:9px}}
+@media(prefers-reduced-motion:no-preference){.sn a,.sn button{transition:background-color .15s,border-color .15s}.sn-category:hover{transform:translateY(-2px)}}
+
+/* ---- P-620: the CATEGORY page in the owner's SOLAR design (docs/design/category-kit) ----
+
+   The second page of the redesign. The theme itself - the header, the navigation, the footer - is P-619's
+   and is REUSED, not copied: the kit ships its own duplicate of solar.css and we do not take it, which is
+   what its README says to do when the theme is already in the project.
+
+   These rules are the kit's own additions, under `.ct`. The page is `.sn.ct`, so everything the theme gives
+   it still applies and this block only says what a category page has that the home page has not: the side
+   catalogue beside the content, the breadcrumbs, the intro, the filter, the comparison, the editorial text,
+   the price table, the advice, the FAQ and the fixed panel at the foot.
+
+   One edit on the way in, the same as the home page's: `url('/images/solar/mountains.svg')` resolved beside the kit's own
+   stylesheet; ours is `/css/storefront.css`, so it points at `/images/solar/` where the drawing lives. */
+/* P-619 (the owner's second review, 03.11, point 1): the category kit shipped its own copy of the theme and
+   set the mountains to REPEAT down the page at 600 px a tile - about twenty-one silhouettes on a long page.
+   The theme itself draws ONE, at the top (`.sn`: `center 120px / 1920px auto no-repeat`). The repeat is gone
+   and nothing takes its place: this is the SHARED frame, so the line was wrong on the category, the product
+   and the cart at once. */
+.sn.ct{padding-bottom:74px}/* P-619 (the owner's second review, point «1320 vs 1440 - check whether it is on purpose»): it was NOT.
+   The category kit ships its own copy of the theme, and that copy widened the container to 1440; the theme's
+   own is 1320, which is also what his first review named. A site whose width jumps between its pages reads
+   as broken, so the frame is one width everywhere. If a listing should be wider, that is his decision and
+   it belongs to the theme, not to one kit's copy of it. *//* P-630 (the owner, 06.11): the side catalogue was 235 px, and the names of the groups wrapped in it -
+   «Альпіністське спорядження» took three lines. 300 px is his own figure; the products column gives up
+   those 65 px and keeps its right edge on the container, so the chrome and the content still agree.
+   The two narrower steps below are not touched: there 300 px would be taken out of the products. */
+.ct-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px}
+/* P-630 (the owner, 06.11, round four): the first row of an inner page is read as one row - the cream
+   box of «Каталог» on the left and the breadcrumbs on the right - and the two texts in it were 11 px
+   apart. The box is taller than its own line and centres the label inside it (padding 15, text 19/26),
+   while the breadcrumbs are a 14/20 line that starts 8 px below the top of the column. So the trail is
+   lowered by those 11 px, and only where there IS a column beside it: on a phone the catalogue stands
+   above the content and there is no row to be part of. Measured, not guessed - `OneSystemEdgesTest`
+   reads the rect of the text itself through a Range and holds the two middles within 3 px. */
+@media(min-width:768px){.ct-layout .trail{margin-top:0}}.ct-layout main{min-width:0;max-width:none;margin:0;padding:0}.ct-sidebar{font-size:14px;align-self:start}.ct-catalog{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}.ct-catalog>summary{font-size:19px;font-weight:750;padding:15px 18px;background:var(--tint);cursor:pointer}.ct-catalog nav{padding:12px}.ct-catalog nav>details>summary{font-weight:700;padding:8px;cursor:pointer}.ct-catalog a{display:block;padding:7px 9px;border-radius:5px}.ct-catalog a:hover{background:var(--tint)}.ct-catalog ul{list-style:none;padding:0;margin:0}
+/* P-632 (the owner, 08.11, доробка 5): the coral of the current section met the cream of the row below it
+   edge to edge and the two read as one block. The gap is given to EVERY row rather than to the coral one,
+   so the column stays even - a margin on the current row alone would make its neighbours sit differently
+   from the rest. */
+.ct-catalog nav ul{display:flex;flex-direction:column;gap:4px}.ct-catalog .ct-subnav{padding-left:14px}.ct-catalog .ct-active{background:var(--coral);color:white;font-weight:750}.ct-catalog .ct-active:hover{background:var(--coral-hover)}.ct-sidebar-blog{padding:20px 10px}
+/* P-644 (the owner, 08.11): the blog block moved out of the narrow column and under the list of products,
+   where the zone is the full 1280. Dressed for the column it came out as a bare strip with an empty band
+   down its right - the same fault he named in P-640 - so HERE it wears what the other blocks of this zone
+   wear, and its posts stand in a row instead of a column. Scoped to `.ct-wide`: in the column, on the pages
+   that still keep it there, nothing changes. */
+.ct-wide .ct-sidebar-blog{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:26px}
+.ct-wide .ct-sidebar-blog h2{font-size:21px;margin-bottom:14px}
+.ct-wide .ct-sidebar-blog .ct-sidebar-post{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:10px;border-radius:8px}
+.ct-wide .ct-sidebar-blog .ct-sidebar-post:hover{background:var(--tint)}
+@media(min-width:768px){.ct-wide .ct-sidebar-blog{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+.ct-wide .ct-sidebar-blog h2{grid-column:1/-1;margin:0}
+.ct-wide .ct-sidebar-blog>a:last-child{grid-column:1/-1;margin:0}}.ct-sidebar-blog h2{font-size:21px;margin-bottom:10px}.ct-sidebar-blog>a{display:block;color:var(--teal);margin-bottom:14px}.ct-breadcrumbs{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--muted);margin:2px 0 12px}.ct-breadcrumbs a{color:var(--teal)}.ct main>h1{font-size:36px;margin:0 0 22px;letter-spacing:-1px}.ct-intro{border:1px solid var(--line);border-radius:13px;background:linear-gradient(110deg,#f8e9da,#fffaf4);padding:24px}.ct-intro h2{font-size:26px;margin-bottom:14px}.ct-intro>p{font-size:15px;color:var(--muted)}.ct-info-grid,.ct-advice-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:20px}.ct-info-grid>div,.ct-advice-grid>article{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:16px}.ct-info-grid h3{font-size:17px;margin-bottom:7px}.ct-info-grid p{font-size:13px;color:var(--muted)}.ct-intro-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}.ct-chips{display:flex;flex-wrap:wrap;gap:9px;margin:20px 0}.ct-chips a{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:10px 13px;color:var(--coral-hover);font-size:12px;font-weight:650;min-height:42px;display:flex;align-items:center}.ct-chips a:hover{background:var(--tint)}.ct-filter{border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:20px;overflow:hidden}.ct-filter>summary{padding:0 18px;display:flex;justify-content:space-between;cursor:pointer;background:var(--tint);font-weight:750;list-style:none}.ct-filter>summary::-webkit-details-marker{display:none}.ct-filter[open]>summary span{transform:rotate(180deg)}.ct-filter form{padding:20px}.ct-filter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}.ct-filter fieldset{border:0;min-width:0;margin:0;padding:0}.ct-filter legend{font-size:14px;font-weight:750;margin-bottom:8px}.ct-choice{display:flex;align-items:center;gap:8px;font-size:13px;min-height:30px;cursor:pointer}.ct-choice input{accent-color:var(--coral);width:17px;height:17px;flex-shrink:0;margin:0}.ct-weight{display:flex;gap:10px}.ct-weight label{font-size:12px;min-width:0;flex:1;color:var(--muted)}.ct-weight input{width:100%;min-width:0;border:1px solid var(--line);border-radius:6px;padding:9px;margin-top:4px;background:#fff}.ct-filter-actions{display:flex;align-items:center;gap:24px;margin-top:20px}.ct-filter-actions>a{color:var(--teal);min-height:44px;display:flex;align-items:center}.ct-filter-error{color:#9c361b;font-size:13px}.ct-filter-error:empty{display:none}.ct-filter-error:not(:empty){margin-top:12px}.ct-product{display:grid;grid-template-columns:minmax(180px,34%) minmax(0,1fr);gap:20px;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:16px}.ct-product-photo{align-self:start;background:linear-gradient(#f7f0e6,#fffcf8);border-radius:9px;overflow:hidden}.ct-product-photo img{width:100%;height:250px;object-fit:contain}.ct-product h2{font-size:20px;letter-spacing:-.3px;line-height:1.35}.ct-weight-label{font-size:13px;font-weight:600;margin-top:8px!important}.ct-tariffs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.ct-tariffs>div{border:1px solid var(--line);border-radius:7px;background:var(--tint);padding:9px;text-align:center}.ct-tariffs small{font-size:11px;display:block;color:var(--muted)}.ct-tariffs strong{display:block;font-size:16px;white-space:nowrap;margin-top:5px}.ct-deposit{font-size:12px;color:var(--muted)}.ct-deposit>a{display:inline-flex;min-height:30px;align-items:center;color:var(--teal)}.ct-product-actions{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin-top:12px}.ct-sale{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px}.ct-personal-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:12px}.ct-personal-actions button{border:1px solid var(--line);border-radius:20px;background:transparent;color:var(--teal);padding:7px 12px;min-height:40px;font-size:12px}.ct-personal-actions button[aria-pressed=true]{background:var(--tint);border-color:var(--coral);color:var(--coral-hover)}.ct-more{display:flex;width:fit-content;margin:20px auto}.ct-section{margin-top:32px;margin-bottom:30px}.ct-section>h2{font-size:26px;margin-bottom:16px}.ct-section>p{margin:12px 0;color:var(--muted);font-size:14px}.ct-prices{border:1px solid var(--line);background:#f9f0e6;border-radius:12px;padding:22px}.ct .ct-note{font-size:12px}.ct-editorial p,.ct-editorial li{font-size:15px;line-height:1.75}.ct-editorial h3{font-size:22px;margin:22px 0 10px}.ct-editorial a,.ct-related a{color:var(--teal)}.ct-advice-grid{margin-top:0}.ct-advice-grid h3{font-size:19px;margin-bottom:10px}.ct-advice-grid p{font-size:14px;color:var(--muted);line-height:1.7}.ct-team-advice{display:grid;grid-template-columns:1fr 220px;gap:24px;margin-top:20px;padding:24px;background:var(--tint);border-left:4px solid var(--coral);border-radius:10px}.ct-team-advice h3{margin-bottom:10px;font-size:20px}.ct-team-advice p{font-size:14px;line-height:1.7}.ct-team-advice>div:last-child{display:flex;flex-direction:column;justify-content:center;padding:16px;background:var(--card);border-radius:9px;font-size:13px}.ct-team-advice a{font-size:21px;font-weight:750;color:var(--coral-hover);white-space:nowrap}.ct-related{display:flex;flex-wrap:wrap;gap:14px 20px;margin-top:22px;font-size:13px}.ct-related a{min-height:36px;display:flex;align-items:center}.ct-footer{margin-top:40px;padding:32px 0 22px;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:30px;font-size:13px}.ct-footer h2{font-size:15px;text-transform:uppercase;margin-bottom:15px}.ct-footer p{font-size:12px;color:var(--muted);margin-top:14px}.ct-footer a{display:block;color:var(--teal);margin-bottom:8px;overflow-wrap:anywhere}.ct-footer img{height:auto;max-width:220px}.ct-muted{display:block;color:var(--muted);font-size:12px}.ct-footer .ct-copyright{grid-column:1/-1;border-top:1px solid var(--line);padding-top:15px;margin:0}.ct-empty{padding:30px;border:1px solid var(--line);border-radius:12px}.ct-empty h2{font-size:22px;margin-bottom:12px}
+@media(max-width:1100px){.ct-layout{grid-template-columns:195px minmax(0,1fr);gap:20px}.ct-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ct-info-grid{grid-template-columns:1fr}.ct-info-grid>div{padding:12px}.ct-product{grid-template-columns:150px minmax(0,1fr);gap:14px;padding:14px}.ct-product-photo img{height:180px}.ct-product h2{font-size:18px}.ct-product-actions{align-items:flex-start;flex-direction:column}.ct-advice-grid{grid-template-columns:1fr}.ct-team-advice{grid-template-columns:1fr}.ct-team-advice>div:last-child{max-width:260px}.ct-footer{grid-template-columns:1fr 1fr}.ct-footer>div:first-child{grid-column:1/-1}.ct-intro{padding:20px}}
+@media(max-width:767px){.sn.ct{padding-bottom:80px}.ct-layout{display:flex;flex-direction:column;gap:18px}.ct-sidebar{width:100%;font-size:14px}.ct-sidebar-blog{display:block}.ct-catalog>summary{min-height:48px}.ct-sidebar nav>details>summary{min-height:44px}.ct-catalog a{min-height:40px}.ct main>h1{font-size:30px}.ct-intro h2{font-size:23px}.ct-intro>p{font-size:14px}.ct-intro{padding:18px}.ct-info-grid{gap:9px}.ct-chips{gap:8px}.ct-chips a{font-size:11px;padding:9px 10px}.ct-filter form{padding:16px}.ct-filter-grid{gap:20px}.ct-choice{min-height:38px;font-size:12px}.ct-filter legend{font-size:13px}.ct-product{grid-template-columns:1fr;padding:16px}.ct-product-photo img{height:220px}.ct-product h2{font-size:20px}.ct-tariffs{gap:6px}.ct-tariffs>div{padding:8px 4px}.ct-tariffs strong{font-size:16px}.ct-tariffs small{font-size:10px}.ct-product-actions>.sn-button{width:100%}.ct-sale{width:100%;justify-content:space-between}.ct-personal-actions{justify-content:flex-start}.ct-section>h2{font-size:24px}.ct-prices{padding:16px}.ct-team-advice{padding:18px}.ct-footer{grid-template-columns:1fr;gap:24px}.ct-footer>div:first-child{grid-column:auto}.ct-footer .ct-copyright{grid-column:auto}.ct-sidebar-blog.is-visible{display:block}}
+@media(max-width:420px){.ct-filter-grid{grid-template-columns:1fr}.ct-info-grid h3{font-size:16px}.ct-intro-actions>.sn-button{width:100%}.ct-product h2{font-size:18px}.ct-tariffs strong{font-size:14px}}
+
+/* P-620 (the owner's review of 04.11, findings 3 and 4).
+
+   3. ONE intro block. The page's own words (P-335, `.seo-landing--intro`) already carry the three facts and
+      the two actions; the theme's generic copy of them now prints only where a category has no words of its
+      own. What is left here is to let the survivor wear this theme: it was drawn in the storefront's greens
+      inside a cream page.
+
+   4. The lower blocks stand at the full width of the container, outside the grid that holds the side
+      catalogue. They need a top margin of their own, because they are no longer separated from the list of
+      products by the grid's gap. */
+.ct .seo-landing{color:inherit}
+.ct .seo-landing h2,.ct .seo-landing h3{color:inherit}
+.ct .seo-landing__facts li{border-color:var(--line);background:var(--card);border-radius:10px}
+.ct .seo-landing__facts strong{color:var(--ink);font-size:17px}
+.ct .seo-landing__facts span{color:var(--muted);font-size:13px}
+.ct .seo-landing__actions .btn{border-radius:7px;background:var(--coral);color:#fff;font-weight:700;padding:11px 20px}
+.ct .seo-landing__actions .btn:hover,.ct .seo-landing__actions .btn:focus{background:var(--coral-hover)}
+.ct .seo-landing__actions .btn-default{border:1px solid var(--coral);background:transparent;color:var(--coral-hover)}
+.ct .seo-landing__actions .btn-default:hover,.ct .seo-landing__actions .btn-default:focus{background:#f4e0cf;color:var(--coral-hover)}
+.ct .ct-intro .seo-landing{margin:0}
+.ct-wide{margin-top:28px}
+
+/* ---- P-620, the owner's review of 05.11: the content of this theme is read at 16 px ----
+
+   He measured the live category at 1440 px: 440 of its 509 text nodes were under 16 px, most of them 12-13.
+   The port is faithful - the kit itself is drawn small - so this is a DECIDED departure from it, his, and it
+   is written in one place instead of being edited into every rule the kit shipped.
+
+   The scale: running text 16, chips 15, captions and micro-labels never under 14. The header and the footer
+   are already 16 (P-619); this is the middle of the page catching up. Three more things come with it, all
+   from the same review: the sign that opens a branch of the catalogue stands on the row of its name, the
+   sections no longer abut, and the form fields are 16 on EVERY screen - his earlier «at least on a phone»
+   (P-619) was about iOS zoom, and he has now asked for the size itself. */
+
+/* The row of a branch: the name, and the sign at the right end of the same row. The summary is taken out of
+   the flow - that is what kept the default marker on a line of its own - and the sub-list below it is not
+   touched, so it still opens and closes by markup alone. */
+/* P-632 (the owner, 07.11): the sign of a section stands BEFORE its name, and only a row that has one
+   becomes a row of two things. `:has()` is what keeps that promise: a section without a sign is laid
+   out exactly as it was before this card - the link is still the block that fills the row, and the `+`
+   of a branch is still pinned to its right end. The sign is the theme's coral and never carries
+   meaning; the name beside it does. */
+.ct-icon{width:20px;height:20px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:var(--coral)}
+/* P-643: the same box for a picture the owner uploaded. `fill`, `stroke` and `color` above say nothing to an
+   `<img>`; what it needs is to keep its own shape inside the 20 px the row gives every sign. */
+img.ct-icon{object-fit:contain}
+/* P-632 (the owner, 07.11, and his second review the same evening): `.ct-row` is the LINE of a section -
+   its sign and its name - and nothing else. The children of a branch hang below it, outside it.
+   
+   Two faults were fixed here, in this order. First, a row that was BOTH current and had a sign came out as
+   TWO coral marks: the highlight sat on the link alone and the sign stayed coral on cream beside it, with
+   the row's 8 px of gap showing between them. The highlight moved onto the row and the sign turned white.
+   Second, that row was then the whole `<li>` - which for a branch HOLDS its children - so an open «Намети»
+   became a coral block with «1-м», «2-м» and the rest inside it. Hence this element: the paint has
+   something to sit on that stops where the line stops. */
+/* P-632 (the owner, 08.11, доробка 6): the pill has to be the SAME whether a row carries a sign or not -
+   the only difference the eye should find is the sign itself. So the left step of 9 px belongs to the row
+   in both cases, and the link gives up its own: with a sign the step holds the sign, without one it holds
+   the first letter, and the painted box is the row either way. */
+.ct-catalog .ct-row{display:flex;align-items:center;gap:8px;border-radius:5px;padding-left:9px}
+.ct-catalog .ct-row>a{flex:1;min-width:0;padding-left:0}
+/* P-632 (the owner, 08.11, and his addendum the same morning): the hover was the same fault as the
+   highlight, twice over. The tint of `.ct-catalog a:hover` lands on the LINK, and a row holds more than its
+   link - the sign before it, and on a branch the `+` after it, which lives in the `<details>` and not in the
+   row at all. So the ground began after the sign and stopped 46 px before the end, and resting on the `+`
+   lit nothing. The hover is laid on the ROW, and the `+` counts as part of the line it opens.
+
+   The current row keeps its coral: that is what the `:not()` says, and it is said rather than left to an
+   order of rules that the next edit could turn over. The children of a branch are not touched - the same
+   care the pill needed, for the same reason. */
+.ct-catalog .ct-row:not(:has(>.ct-active)):hover{background:var(--tint)}
+.ct-catalog .ct-row:not(:has(>.ct-active))>a:hover{background:none}
+.ct-catalog .ct-branch:has(>details>summary:hover)>.ct-row:not(:has(>.ct-active)){background:var(--tint)}
+.ct-catalog .ct-branch:has(>details>summary:hover)>.ct-row:has(>.ct-active){background:var(--coral-hover)}
+.ct-catalog .ct-row:has(>.ct-active){background:var(--coral)}
+.ct-catalog .ct-row:has(>.ct-active):hover{background:var(--coral-hover)}
+.ct-catalog .ct-row:has(>.ct-active)>.ct-icon{color:#fff}
+/* and the link inside the pill paints nothing of its own, hover included - otherwise the tint of
+   `.ct-catalog a:hover` would lie over the coral and cut the pill in half again. */
+.ct-catalog .ct-row>.ct-active,.ct-catalog .ct-row>.ct-active:hover{background:none}
+.ct-catalog .ct-branch{position:relative}
+/* P-632 (доробка 5): the gap of the list sits between LIST ITEMS, and the children of a branch live inside
+   their parent's item - so the coral of a current branch still met the first of them edge to edge. The step
+   is given to the OPEN `<details>` from above, and to nothing else: a gap on the branch itself would also
+   stand after the last child, where the list's own gap already stands, and the column came out 8 px apart
+   wherever a branch ended. Closed, the element has no box at all, which is why the `[open]` is here. */
+.ct-catalog .ct-branch>details[open]{margin-top:4px}
+.ct-catalog .ct-branch>.ct-row{min-height:44px;padding-right:46px}
+.ct-catalog .ct-branch>details>summary{position:absolute;top:0;right:0;display:grid;place-items:center;width:44px;height:44px;list-style:none;cursor:pointer;color:var(--muted)}
+.ct-catalog .ct-branch>details>summary::-webkit-details-marker{display:none}
+.ct-catalog .ct-branch>details>summary:hover{color:var(--coral-hover)}
+/* On the row the visitor stands on - coral, white text - the sign is read with it, not against it. */
+.ct-catalog .ct-branch:has(>.ct-row>.ct-active)>details>summary{color:#fff}
+.ct-sign{font-size:21px;font-weight:400;line-height:1}
+.ct-catalog .ct-branch>details[open]>summary .ct-sign{transform:rotate(45deg)}
+
+/* 16 px for everything that is read as text. */
+.ct .ct-sidebar{font-size:16px}
+.ct .ct-intro>p,.ct .ct-info-grid p,.ct .ct-section>p,.ct .ct-editorial p,.ct .ct-editorial li,
+.ct .ct-advice-grid p,.ct .ct-team-advice p,.ct .ct-team-advice>div:last-child,.ct .ct-related,
+.ct .ct-choice,.ct .ct-filter legend,.ct .seo-landing__facts span,.ct .seo-landing p,.ct .seo-landing li{font-size:16px}
+.ct .ct-chips a{font-size:15px}
+/* Captions, signs and the small print of a card: smaller than the text, never smaller than 14. */
+.ct .ct-breadcrumbs,.ct .ct-deposit,.ct .ct-note,.ct .ct-muted,.ct .ct-sale,.ct .ct-weight label,
+.ct .ct-weight-label,.ct .ct-filter-error,.ct .ct-tariffs small,.ct .ct-personal-actions button{font-size:14px}
+/* The table of tariffs (P-307) is read at 16 on a computer. On a PHONE it stays as it was, and that is a
+   named exception rather than an oversight: at 16 px the four columns no longer fit 375 px and the box
+   starts to scroll - which is exactly what the owner forbade in P-562/P-577, and what
+   `NarrowStorefrontTest` measures. Two of his decisions meet here, and the older one is the narrower. */
+@media(min-width:768px){.rental-price-table__table th,.rental-price-table__table td{font-size:16px}}
+/* And the unit labels inside a tariff CHIP («за добу», «за 5 днів») stay at their 12: raising them to 14
+   pushed the fourteen-tier block of the product card past half the screen and broke the three chips of a
+   product row onto two lines - both measured the same evening, both the owner's earlier decisions with
+   guards of their own (ProductCardTest, ProductRowsTest). They are a unit beside a number, not prose. */
+
+/* The rhythm he asked for: sections stand 28 px apart instead of touching, and running text breathes - the
+   theme sets `p{margin:0}` on everything, which is right inside a card and wrong in an article. */
+.ct .ct-intro{margin-bottom:28px}
+.ct main>section+section,.ct .ct-wide>section+section{margin-top:28px}
+.ct .seo-landing p,.ct .ct-editorial p,.ct .ct-section>p{margin:0 0 12px}
+.ct .ct-chips{gap:12px}
+
+/* The fields of the two forms, on every screen (iOS zooms anything under 16 when it takes focus). */
+.sn-search input,.sn-dates input{font-size:16px}
+
+/* P-620, the same review, option B (05.11). He looked at what was still small after the pass above and chose:
+   the CARDS of the products stay as dense as they are - the tariff, the deposit, the buttons, the badges and
+   the list toggles are not touched - and two things rise, because they are read as prose and not as a label
+   beside a number: the question and the answer of the FAQ, and the breadcrumbs.
+
+   Scoped to `.sn`, that is to the pages already in this theme (the category, the product, the cart, the home).
+   The storefront's own frame keeps the 14 it was measured at off production (P-465, P-580); its pages change
+   when their own design arrives, not from here. */
+.sn .sn-faq summary,.sn .sn-faq p{font-size:16px}
+.sn .trail{font-size:16px;line-height:22px}
+/* On a phone the row stays as short as it can at this size: the first price of a product must stay on the
+   first 812 px screen (P-450/P-458), and every pixel of the trail is taken from it. */
+@media(max-width:700px){.sn .trail{line-height:18px}}
+
+/* P-623: the PRODUCT page of the owner's design (docs/design/product-kit), over the `ct` frame of the
+   category. What is here is the FRAME only: the two columns, the cards, the words under them, the guide
+   and the button a phone keeps in sight. The kit's calculator and purchase rules are deliberately NOT
+   here - they belong to P-624 and P-625, and dead CSS from a kit is exactly what rots (the dock of P-620).
+   Nor are its gallery rules: ours is measured in a real browser (P-446, P-476, P-481) and its zoom already
+   answers Escape and gives the focus back. Nor its `:focus-visible` (P-473 keeps one ring on this site),
+   nor the underlines under its links (P-557). */
+.pd [hidden]{display:none!important}
+.pd main>h1{font-size:clamp(24px,2.5vw,35px);line-height:1.2}
+/* P-623, the owner's review of 06.11: the top of the page is FOUR blocks in two rows, not two columns.
+   Row one: the photographs, and beside them the calculator. Row two: under the photographs the rate table
+   (still the square grid of all fourteen tariffs - the owner cancelled the full-width version the same
+   day), and under the calculator «Що купити». The two of the second row start on one line, because a grid
+   row starts where its row starts.
+   `grid-template-areas` is what makes it a RESTACK and not a rewrite: in the file the rate table still
+   stands right after the gallery, so a phone - one column, document order - reads photographs, rate,
+   calculator, purchase, which is the order P-450 measured and `ProductCardTest` holds at 1142 px. Laying
+   the four out by source order instead would have put the calculator above the rate on every phone. */
+.pd-top{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px;align-items:start}
+/* The areas live ONLY where the grid has two columns. Below that the page is one column and the four
+   blocks fall back to the order of the file - and the placement has to go with the areas, because a
+   `grid-area` that names a line the grid does not have asks for an IMPLICIT one: left on at 375 px it gave
+   the gallery a column of 253 px inside a page of 343 and cost six browser failures. */
+@media(min-width:1151px){
+.pd-top{grid-template-areas:"media offer" "rates buy"}
+.pd-media{grid-area:media}
+.pd-top>.pd-rates{grid-area:rates}
+.pd-offer{grid-area:offer}
+.pd-buy{grid-area:buy}
+}
+.pd-top>.pd-rates{margin:0}
+/* The blocks of BOTH rows are asked to start on one line, so the first thing inside a cell does not push
+   itself down by a margin of its own. P-623, the owner's second round of 06.11: the cells were level and
+   the calculator was not - `.calculator` carries `margin: 24px 0` wherever it stands, and in a grid item,
+   which is a block formatting context, that margin indents instead of collapsing away. The photographs
+   beside it begin at the top of their cell, so the two read as 24 px apart. `.product-lists` does the
+   same with 12 px in the lower right. */
+.pd-top>.pd-offer>:first-child,.pd-buy>:first-child{margin-top:0}
+.pd-media,.pd-offer,.pd-buy,.pd-top>.pd-rates{min-width:0}
+.pd-card{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:22px;margin-bottom:16px}
+.pd-card h2{font-size:23px;margin-bottom:8px}
+.pd-rates{margin-top:28px}
+/* The theme dresses the elements the page ALREADY has, by their own names. A second class on our markup
+   would be read as a change by the guards that grep these views (P-620's four rounds of red), and some of
+   them match `class="tags"` or `class="seo-context-links seo-product-guide"` to the character. */
+.pd .product-summary{font-size:15px;line-height:1.75}
+.pd .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;align-items:center}
+.pd .tabs h2{font-size:22px;margin-bottom:12px}
+.pd .seo-product-guide{padding:26px;border-radius:13px;background:linear-gradient(100deg,#f1dbc7,#fff9f0);margin:10px 0 35px}
+.pd .seo-product-guide h2{margin:8px 0;font-size:27px}
+/* P-623 (the owner's review of 07.11): the tiles of «Ціна прокату» are an EVEN grid, and the line about
+   every further day is a tile of DOUBLE width at the end of the last row - not a strip of its own
+   under everything. With fourteen tiers that makes four full rows (4+4+4+2+the double one) and a
+   straight bottom edge, which is what he asked for; the tiles were 90 px wide and wrapped where they
+   fell, so the last row held two and the strip hung below them.
+   Above 480 px only: on a phone the double tile would be ~146 px for two words and a sum, and P-562
+   asks that this table stay readable there without scrolling, so below that width the line keeps the
+   full width it has always had. */
+@media(min-width:481px){
+.pd .tariff tr{flex:0 0 calc((100% - 18px) / 4)}
+.pd .tariff .has-next tr:last-child{flex:0 0 calc((100% - 18px) / 2 + 6px)}
+}
+.pd #rental{scroll-margin-top:20px}
+.pd-mobile-bar{display:none}
+@media(max-width:1150px){.pd .ct-layout{grid-template-columns:190px minmax(0,1fr);gap:18px}.pd-top{grid-template-columns:1fr}}
+@media(max-width:760px){.sn.ct.pd{padding-bottom:124px}.pd .ct-layout{display:flex;flex-direction:column}.pd .ct-sidebar-blog{padding:12px}.pd-card{padding:16px}.pd-guide h2{font-size:23px}
+/* The bar stands ON TOP of the storefront's own bottom bar (P-589, 46 px), not instead of it. */
+.pd-mobile-bar{display:block;position:fixed;bottom:calc(46px + env(safe-area-inset-bottom));left:0;right:0;background:#fffaf4;padding:8px 16px;border-top:1px solid var(--line);z-index:30}
+.pd-mobile-bar a{display:flex;justify-content:center;width:100%}}
+
+/* P-623: the SOLAR theme fades every link's background (`.sn a { transition: background-color .15s }`),
+   and the bar at the foot of the page is NOT the theme's - it is the storefront's own (P-589), where the
+   cart cell FLASHES to say a line went in, the way legacy lights `#ft_cart`. A flash that fades in over
+   150 ms is not a flash; and a browser asked for the colour at the moment the class is put on still
+   answers «transparent», which is what `BottomBarBrowserTest` measured. The bar keeps its instant paint. */
+.bottom-bar a { transition: none; }
+
+/* P-623: the solar theme paints every link `color: inherit` (`.sn a`), which is right for its own chrome -
+   the header, the navigation, the footer, the cards that ARE links - and wrong for the content of this
+   page, which is made of the storefront's own components: the breadcrumbs, the link to the FAQ, the guide,
+   the related cards. A link with no class of its own is content, and it keeps the storefront's green and
+   its answer to the pointer (P-473: the hover answers in COLOUR, since the line was taken off). Scoped to
+   `.pd` on purpose: the category page shipped with the kit's own colours on its content and is not
+   touched here. */
+.pd main a:not([class]) { color: #2e7d32; }
+.pd main a:not([class]):hover, .pd main a:not([class]):focus { color: #265f2c; }
+
+/* P-619, the owner's review of 03.11, finding 1 and 3: the solar page sat in the STOREFRONT's frame -
+   `body { max-width: var(--frame) }` (P-580, 1280 px) with `.sn { margin: 0 }` on top of it, so on a wide
+   screen the page hugged the left edge and the right half showed the texture `html` carries
+   (`bg-skulls.png`, repeat). The theme's own container is 1320 px and centres itself; the body under it
+   must simply be the page. The texture is the storefront's, so it goes where the storefront is not. */
+html:has(body.sn) { background: #faf4ec; }
+
+/* P-619, the owner's review of 03.11: what the home page needed beside the three big findings. */
+.sn-prices { display: grid; gap: 10px; justify-items: start; border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 22px 24px; }
+.sn-prices p { color: var(--muted); }
+.sn-product-lists { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+/* P-624: the calculator's own button for a visitor with no script. With one it never shows: the answer
+   arrives while he types, and a button that recomputes what is already on the screen is noise. */
+.calculator__count { width: 100%; margin-top: 12px; }
+.calculator.is-live .calculator__count { display: none; }
+
+/* P-625: how many of a NEW thing are wanted, and the sentence that says a used piece is one. */
+.sale-offers__quantity { display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; font-size: 14px; }
+.sale-offers__quantity input { width: 90px; min-height: 44px; padding: 8px 10px; border: 1px solid #dddddd; border-radius: 8px; font: inherit; }
+.sale-offers__unique { margin: 0 0 12px; color: #555555; font-size: 13px; }
+
+/* P-626: the owner's solar cart kit, points 4 and 5 - a short word for what a line IS, and the reason a
+   quantity cannot change. The cards themselves are his earlier kit's and are not redrawn. */
+.cart__badge { display: inline-block; margin: 2px 0 0; padding: 2px 9px; border-radius: 20px; background: #f1ece4; color: #5a5349; font-size: 12px; font-weight: 600; }
+.cart__unique { display: block; color: #68655e; font-size: 12px; }
+
+/* P-626: the cart is a working page, not a showcase - on a phone its cards need the pixels the theme's
+   gutter takes. With 18 px on each side a long name of a sample took five lines where the owner measured
+   four (`CartInTheOwnersDesignTest`: «the name reads in a glance»); 12 px gives them back. The gutter of
+   every other solar page is unchanged. */
+/* P-630 (06.11): the gutter of this container is now in its WIDTH, not in padding - so the 12 px below
+   are written the same way. As padding they ADDED to the 16 px the width already leaves, the cards lost
+   32 px, and the name of a sample went back to the five lines this rule exists to prevent. */
+@media (max-width: 767px) { .sn.sc .sn-container { width: calc(100% - 24px); padding: 0; } }
+
+/* P-626: the cart's panel at the foot of a phone is 134 px tall and stands above the storefront's own bar
+   (46 px). The solar frame reserves 74 px for the bar alone, so the last card of a cart hid behind the
+   panel - found by `CartInTheOwnersDesignTest` when it was taught to measure the room instead of where the
+   FIRST card happens to end. 190 px is the panel, the bar and a finger's worth of air. */
+@media (max-width: 899px) { .sn.sc { padding-bottom: 190px; } }
+
+/* P-619 (the owner's second review, 03.11, point 4): the photographs of this catalogue are cut out on WHITE,
+   and the theme's plates are cream - so every picture stood in a white rectangle that did not match what was
+   under it. The field is white now, with the theme's own warm line around it and the same rounding: the
+   picture ends where the field ends. `contain` is unchanged, so no geometry moves - what changes is the
+   colour behind the glass. This is the shared frame: the home's tiles, the category's rows and the
+   product's gallery, in one place. */
+/* The warm line is an INSET ring, not a border: a border is a box of its own and would take two pixels
+   from the picture - `ProductRowsTest` measured 454 where it had measured 456, and the gallery's own
+   measurements moved with it. A ring paints inside the same box. */
+.sn .products picture, .sn .gallery > li { background: #ffffff; box-shadow: inset 0 0 0 1px var(--line); border-radius: 8px; }
+.sn .products picture img, .sn .gallery > li img { background: #ffffff; }
+
+/* P-627: the strip that lets a removal be undone. It stands where the page's own messages stand - this is
+   not a floating toast that slides away while a person is still reading it. */
+.cart__undo { display: flex; align-items: center; gap: 14px; margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); font-size: 14px; }
+.cart__undo button { min-height: 40px; padding: 0 14px; border: 1px solid var(--coral); border-radius: 8px; background: transparent; color: var(--coral-hover); font: inherit; font-weight: 600; cursor: pointer; }
+
+/* P-628: the editor of the dates inside a card of the cart. A `<details>`, so it opens without a script
+   and says `aria-expanded` of its own. */
+.cart__dates { margin: 10px 0 0; font-size: 14px; }
+.cart__dates > summary { display: inline-flex; align-items: center; min-height: 40px; color: var(--teal, #216459); cursor: pointer; }
+.cart__dates form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 10px; }
+.cart__dates label { display: grid; gap: 4px; font-size: 13px; }
+.cart__dates input { min-height: 44px; padding: 8px 10px; border: 1px solid #dddddd; border-radius: 8px; font: inherit; }
+
+/* ==== P-629: the home page in the owner's SOLAR v3 (docs/design/solar-v3-kit) ====
+
+   v3 is the audited redesign of the home page (its own SEO-UX-REVIEW.md), and the owner's decision of 05.11
+   makes it the BASE look of this theme: it replaces the simpler home of P-619, and P-630 carries its frame -
+   Manrope, the 1280 container, the landscape in the margins, the header, the footer, the tokens, the icons -
+   to the other pages.
+
+   The kit arrived with its own stylesheet, as the three before it did, and ADR 0033 allows the storefront ONE
+   plain file. What follows is that file with two kinds of change, both named:
+
+   1. THE PATHS. The six Manrope faces live in `/fonts/` and `landscape.svg`, `gear-sheet.png` and
+      `adventures.webp` in `/images/solar/v3/`, because this stylesheet is `/css/storefront.css` and the
+      kit's own sat beside its assets.
+
+   2. THE SCOPE, and this one is the whole reason the file could not be pasted as it came. Its README says
+      the class names «are general» and warns against loading it beside another sheet - and it means it:
+      225 of its 239 selector groups are bare (`.container`, `.section`, `.button`, `.product`, `.phone`,
+      `.footer`, `.search` - and `.deposit`, which is OURS and is read by the guards of every list). Only the
+      first block, the reset, begins with `.solar`. In one file for the whole storefront that is not a
+      namespace, it is a collision. Every group is therefore prefixed with `.solar`, the class this theme's
+      body carries, mechanically and without touching a declaration - so these rules reach the v3 page and
+      nothing else. The category kit (P-620) taught the same lesson from the other end, where generic
+      `table` rules had to be deleted outright.
+
+   What the kit does NOT say, because it was written as a page of its own and ours is a page of a site: the
+   storefront's frame is still underneath it. `body` is a 1280 card with a shadow (P-580) and `main` is
+   capped at 1170 and centred. Those lines are after the kit's and are ours. */
+@font-face{font-family:Manrope;src:url(/fonts/manrope-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap;}@font-face{font-family:Manrope;src:url(/fonts/manrope-cyrillic-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;}@font-face{font-family:Manrope;src:url(/fonts/manrope-latin-700-normal.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap;}@font-face{font-family:Manrope;src:url(/fonts/manrope-cyrillic-700-normal.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap;unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;}@font-face{font-family:Manrope;src:url(/fonts/manrope-latin-800-normal.woff2) format("woff2");font-weight:800;font-style:normal;font-display:swap;}@font-face{font-family:Manrope;src:url(/fonts/manrope-cyrillic-800-normal.woff2) format("woff2");font-weight:800;font-style:normal;font-display:swap;unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;}
+.solar{--cream:#faf4ec;--paper:#fffdf9;--ink:#282a26;--muted:#73766d;--line:#e5dfd4;--coral:#c55334;--teal:#287366;--sand:#efe7da;margin:0;background:var(--cream);color:var(--ink);font:14px/1.65 Manrope,Arial,sans-serif;-webkit-font-smoothing:antialiased}.solar *{box-sizing:border-box}.solar a{color:inherit;text-decoration:none}.solar button,.solar input{font:inherit}.solar button,.solar a,.solar input{ -webkit-tap-highlight-color:transparent}.solar button{cursor:pointer}.solar button:disabled{cursor:not-allowed;opacity:.55}.solar button{color:inherit}.solar img{display:block;max-width:100%}.solar h1,.solar h2,.solar h3,.solar p{margin:0}.solar h1,.solar h2,.solar h3{line-height:1.2}.solar h2{font-size:clamp(25px,2.4vw,35px);letter-spacing:-1.3px;font-weight:800}.solar h3{font-size:18px;letter-spacing:-.4px}/* P-636 (the owner, 07.11): the kit's focus mark was 3 px of teal with 5 px of air, on ANY focused
+   element of the theme - on a small field it reads as an error, and the colour was the interim green
+   theme's, not this one's. A thin line in the theme's own coral, sitting on the element: the keyboard
+   still sees where it is, and nothing else does. Never `outline: none` across the board - a page that
+   says nothing on focus cannot be used without a mouse. */
+.solar :focus-visible{outline:2px solid var(--coral);outline-offset:1px}
+/* A field answers with its OWN border instead of a ring around it: that is the delicate mark the
+   owner asked for, and it is also the one thing on a form that reads as «this is where I am». */
+.solar .search:focus-within{border-color:var(--coral)}
+/* Only the SEARCH gives its ring up, because its wrapper has a border to answer with. The fields of the
+   finder have none (`.solar .field input{border:0}`), so taking the ring from them would leave the
+   keyboard with nothing at all - which is the one thing the owner's note forbids. They keep the thin
+   line above.
+   And `outline: none` is not «no outline» to a measurement: the shorthand sets the STYLE to none and
+   leaves the width at `medium`, so `getComputedStyle` answers 3px for a field that draws nothing.
+   Whoever measures a focus mark reads the style beside the width. */
+.solar .search input:focus-visible{outline:none}
+/* P-629 (the owner, 06.11, twice): the kit's ring on a date field is 3 px with 5 px of air around a small
+   box and reads as an error; his second note asked for it to be all but gone. What is left is the
+   thinnest mark that still answers the keyboard - the field's own border takes the theme's coral, and
+   nothing stands around it. `outline: none` is not used: a field that says nothing on focus cannot be
+   found without a mouse, and the border IS the answer, not an addition to one.
+
+   And the NAME of the field, where it has one: an empty native date input draws «дд.мм.рррр», which
+   says what a computer wants, not what the shop asks for. While it is empty its own text is transparent
+   and the name lies over it; the first value brings the text back. `data-empty` is put on by
+   date-input.js, because only the browser knows whether a value is there. */
+input[type=date]:focus-visible{outline:1px solid #b84b2e;outline-offset:0;border-color:#b84b2e}
+/* P-629: the storefront had `.sr-only` only INSIDE the theme's own block, so a label hidden this way on
+   the product page - which wears the theme's chrome but not its body - stayed visible. One rule for the
+   whole storefront; the themed copy above keeps working as it did. */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.date-field{position:relative;display:block}
+.date-field>input{width:100%}
+.date-field__label{display:none;position:absolute;left:var(--date-field-text,0px);top:50%;transform:translateY(-50%);color:#73766d;pointer-events:none;white-space:nowrap;overflow:hidden;max-width:calc(100% - 28px - var(--date-field-text,0px))}
+/* The theme sets the colour of this very field (`.solar .field input`), and that selector weighs the
+   same as a plainer one here, so it would win by standing later. The type is named to settle it. */
+/* P-636 (the owner, 07.11): `color: transparent` on the input does NOT hide «дд.мм.рррр» - Chrome
+   draws the mask in the shadow parts `::-webkit-datetime-edit*`, which take their colour from
+   themselves and not from the field. So the mask showed THROUGH the overlay and the two words lay on
+   each other. The part is named; the field keeps the rule too, for whatever draws the text itself. */
+.date-field[data-empty]>input[type=date]{color:transparent}
+.date-field[data-empty]>input[type=date]::-webkit-datetime-edit{color:transparent}
+.date-field[data-empty]>input[type=date]:focus::-webkit-datetime-edit{color:inherit}
+.date-field[data-empty]>input[type=date]:focus{color:inherit}
+.date-field[data-empty]>.date-field__label{display:block}
+.date-field[data-empty]:focus-within>.date-field__label{display:none}
+/* P-647 (the owner, 03.12): the name laid over an empty date field stood AT the border, because its old
+   `padding-inline:inherit` inherited the 0 of `.date-field` - a plain `span` with no padding of its own -
+   while the field's own text starts after the input's border and padding. So the name and the value were not
+   on the same line either. `--date-field-text` is that offset, named where the input's padding is written:
+   nothing is guessed from the layout. It stays 0 where the input itself has no padding (the home hero: there
+   the indent belongs to `.solar .field`, and the name was already right), and it is set where the input
+   carries its own, so only the two fields that were wrong move. */
+.calculator__form .date-field{--date-field-text:11px} /* .calculator__form input: padding 10px + border 1px */
+.checkout__field .date-field{--date-field-text:15px} /* .checkout__field input: padding 14px + border 1px */.solar .container{width:min(1280px,calc(100% - 80px));margin-inline:auto}.solar .icon{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}.solar .sr-only,.solar .skip:not(:focus){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}.solar .skip:focus{position:fixed;top:10px;left:10px;background:white;padding:15px;z-index:100}.solar .button{display:inline-flex;justify-content:center;align-items:center;gap:18px;min-height:50px;padding:13px 24px;border:1px solid transparent;border-radius:8px;background:var(--coral);color:#fff!important;font-weight:800;font-size:13px;box-shadow:0 5px 12px #9e412014;transition:background .2s,transform .2s}.solar .button:hover{background:#ac432a;transform:translateY(-2px)}.solar .button-light{background:#fff9ef;color:var(--ink)!important;box-shadow:none}.solar .button-light:hover{background:#fff}.solar .text-link{display:inline-flex;align-items:center;gap:10px;color:var(--teal)!important;font-weight:700;font-size:13px}.solar .text-link:hover{color:var(--coral)!important}.solar .text-link .icon{width:18px}.solar .eyebrow{font-size:12px;font-weight:800;letter-spacing:1.8px;color:var(--coral);margin-bottom:12px!important}.solar .small-label{font-size:12px;letter-spacing:1.6px;color:var(--muted);font-weight:800}.solar .site-header{position:relative;z-index:5;background:#faf4ecf5}/* P-629 (the owner, 06.11): the language switch lives in the utility strip now, at its right end beside
+   the information links - which frees the width in the main row for the cart and its sum. The strip is
+   three children instead of two, so the first one pushes the other two to the right rather than
+   `space-between` spreading all three evenly. */
+.solar .utility{display:flex;align-items:center;gap:24px;font-size:12px;color:#74756b;border-bottom:1px solid var(--line);min-height:37px}
+.solar .utility>span:first-child{margin-right:auto}
+.solar .utility .languages{flex-direction:row;gap:10px;line-height:1}.solar .utility>span{display:flex;align-items:center;gap:7px}.solar .utility .icon{width:13px;height:13px}.solar .utility nav{display:flex;gap:24px}.solar .utility a:hover{color:var(--coral)}.solar .header-main{display:flex;align-items:center;gap:25px;min-height:98px}.solar .brand{display:block;flex-shrink:0}.solar .brand img{width:235px;height:auto}.solar .search{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:#fffcf7;flex:1;min-width:130px;height:44px}.solar .search input{border:0;background:transparent;min-width:0;width:100%;padding:12px 14px;outline-offset:0!important;font-size:12px}.solar .search button{height:42px;width:42px;display:grid;place-items:center;background:none;border:none;flex-shrink:0}.solar .search .icon{width:18px}.solar .phone{font-size:16px;font-weight:800;white-space:nowrap}.solar .messengers{display:flex;align-items:center;gap:10px;margin-top:5px}.solar .messengers a{width:20px;height:22px;display:grid;place-items:center}.solar .messengers .icon{width:16px;height:16px}.solar .messengers span{font-size:12px;color:var(--muted)}.solar .viber{color:#7660ac!important}.solar .telegram{color:#2299be!important}.solar .whatsapp{color:#378364!important}.solar .header-action{display:flex;position:relative;align-items:center;flex-direction:column;font-size:12px;gap:5px;white-space:nowrap}.solar .header-action .icon{width:21px;height:21px}.solar .cart-action b{position:absolute;top:-7px;right:0;min-width:17px;height:17px;border-radius:50%;background:var(--coral);color:white;text-align:center;font-size:12px;line-height:17px}.solar .languages{display:flex;flex-direction:column;font-size:12px;line-height:1.8}.solar .languages a:first-child{font-weight:800}.solar .languages a:last-child{color:var(--muted)}.solar .navigation{display:flex;align-items:center;gap:30px;border-top:1px solid var(--line);padding:13px 0 18px}.solar .catalog-button{display:flex;align-items:center;gap:14px;background:var(--coral);color:white!important;border-radius:7px;padding:11px 18px;font-size:13px;font-weight:800;white-space:nowrap}.solar .catalog-button .icon{width:18px;height:18px}.solar .navigation nav{display:flex;align-items:center;gap:30px;font-size:15px;font-weight:700}/* P-650 (the owner, 03.12): 13px was too small to read; 15px here, 13px on the narrow widths below. */.solar .navigation nav a:hover{color:var(--coral)}.solar .nav-tag{font-size:12px;background:#e9e7db;border-radius:4px;padding:3px 5px;margin-left:4px}.solar .nav-note{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}.solar .nav-note .icon{width:20px}/* P-633 (the owner's design of 07.11): the catalogue in the header. A panel belongs to a `<details>`, so
+   it opens from a press and from the keyboard with no script; what is added here is the part markup cannot
+   say - that it also opens when the pointer rests on it. The browser hides the body of a closed `details`
+   in its own sheet, and an author rule outweighs that, which is what the three states below do.
+
+   Hover only where there IS a pointer and room: on a phone the navigation folds behind `menu-toggle` and
+   the panels stand in the flow of it, where opening on hover would mean opening on a stray touch. */
+.solar .nav-drop{position:relative}
+.solar .nav-drop>summary{display:inline-flex;align-items:center;gap:8px;cursor:pointer;list-style:none}
+.solar .nav-drop>summary::-webkit-details-marker{display:none}
+.solar .nav-sign{width:0;height:0;border:4px solid transparent;border-top:5px solid currentColor;margin-top:3px;flex-shrink:0}
+/* P-633 (the owner, 07.11): the panel opens under the NAME of the section, not under the little sign.
+   The trigger a reader sees is the whole of `.nav-branch` - the name and the chevron beside it - but
+   the `<details>` wraps only the chevron, so `left: 0` was the left edge of the chevron and the panel
+   slid right. The containing block moves to the branch; the `<details>` keeps the opening and gives up
+   the positioning. */
+.solar .nav-branch{display:inline-flex;align-items:center;gap:6px;position:relative}
+.solar .nav-branch>.nav-drop{position:static}
+.solar .nav-panel{position:absolute;z-index:8;top:calc(100% + 10px);left:0;min-width:230px;margin:0;padding:10px;list-style:none;background:var(--paper);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 34px #4840311f;font-weight:600}
+/* P-633 (the owner, 07.11, round three): the ten pixels between the trigger and the panel were bare
+   page, and a pointer walking down to a sub-section crossed them - the menu shut under the hand. The
+   gap stays (the design has it); what covers it is a transparent bridge belonging to the panel, so
+   the walk never leaves the menu. */
+.solar .nav-panel:before{content:'';position:absolute;left:0;right:0;top:-12px;height:12px}
+.solar .nav-panel li{list-style:none}
+.solar .nav-panel a{display:block;padding:7px 10px;border-radius:6px;white-space:nowrap}
+.solar .nav-panel a:hover{background:var(--tint);color:var(--coral)}
+.solar .nav-drop--more>summary{white-space:nowrap}
+/* P-633 (the owner, 07.11, rounds four and five): the coral «Каталог» button is gone from the markup at
+   every width - on a desktop the row beside it said the same thing, on a phone the page's own «▶ Каталог»
+   accordion does. Its wide panel, its summary rule and the fold of the phone menu went with it; what is
+   left of `.catalog-button` dresses the plain link a shop with NO catalogue still gets. */
+/* The pointer is NOT done here, and the attempt is worth leaving written down: Chrome hides the body of a
+   closed `<details>` with `content-visibility: hidden` on `::details-content`, and no author rule on the
+   panel undoes that - `display` still computes to `block`, so even the measurement looked right while
+   nothing was drawn. Hovering therefore belongs to the script, which simply opens the element; the press
+   and the keyboard remain the browser's own and work with no script at all. */
+.solar .hero{position:relative;isolation:isolate;min-height:510px;overflow:hidden;border-radius:16px;background:#e5c6a4}.solar .hero-photo{position:absolute;width:100%;height:100%;object-fit:cover;object-position:center 56%;z-index:-2}.solar .hero:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#f9ecdbe8 0%,#f5e4cadb 25%,#f2dfc277 47%,transparent 67%)}.solar .hero-copy{padding:64px 54px 58px;max-width:660px}.solar .hero h1{font-size:clamp(42px,4.1vw,62px);letter-spacing:-2.9px;font-weight:800;line-height:1.07}.solar .hero h1 em,.solar .outro em{font-style:normal;color:var(--coral)}.solar .hero .eyebrow{display:flex;align-items:center;gap:9px;color:#675a49;margin-bottom:23px!important}.solar .hero .eyebrow span{width:7px;height:7px;background:var(--coral);border-radius:50%}.solar .hero-description{font-size:16px;line-height:1.75;margin-top:24px!important;max-width:400px}.solar .hero-actions{display:flex;align-items:center;gap:24px;margin-top:28px}.solar .hero-actions .text-link{color:var(--ink)!important;font-size:13px}.solar .hero-note{margin-top:34px;font-size:12px;letter-spacing:.6px;color:#6a6256}.solar .hero-coordinate{position:absolute;right:25px;bottom:23px;color:#fffbef;font-size:12px;letter-spacing:2px;text-shadow:0 1px 10px #000}.solar .hero-coordinate span{display:block;text-align:right;font-size:12px;margin-top:4px}.solar .finder{position:relative;z-index:2;background:#fffdf8;box-shadow:0 12px 36px #56463113;border:1px solid #eee4d6;border-radius:12px;width:calc(100% - 100px);margin:-26px auto 0;display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:24px;padding:23px 28px;align-items:center}.solar .finder-intro strong{display:block;font-size:16px;letter-spacing:-.5px}.solar .field label{display:block;color:#6a6d64;font-size:12px;margin-bottom:5px}.solar .field{border-left:1px solid var(--line);padding-left:24px}.solar .field input{border:0;background:transparent;width:100%;min-width:0;color:var(--ink);font-size:13px;font-weight:700;min-height:32px;padding:0}.solar .finder .button{font-size:13px;padding-inline:20px}.solar .form-error:empty{display:none}.solar .form-error{grid-column:1/-1;font-size:13px;color:#9b301a}.solar .benefits{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;padding:33px 28px;border-bottom:1px solid var(--line)}.solar .benefits>div{display:flex;align-items:center;gap:13px}.solar .benefits .icon{width:30px;height:30px;stroke:var(--coral);padding:5px;box-sizing:content-box;background:#f3e7da;border-radius:50%}.solar .benefits b,.solar .benefits small{display:block}.solar .benefits b{font-size:12px}.solar .benefits small{font-size:12px;color:var(--muted);margin-top:2px}.solar .section{margin-top:65px}.solar .section-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:25px;margin-bottom:26px}.solar .section-heading .text-link{white-space:nowrap;padding-bottom:3px}.solar .categories{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}.solar .category{border:1px solid var(--line);background:#fffdf8;border-radius:10px;overflow:hidden;transition:transform .2s,box-shadow .2s}.solar .category:hover{transform:translateY(-5px);box-shadow:0 15px 25px #433c3010}.solar .category-photo{height:145px;background:#fff;position:relative;margin:8px;border-radius:6px;overflow:hidden}.solar .category-photo img{width:100%;height:100%;object-fit:contain;padding:10px}.solar .gear-sprite{display:block;position:absolute;inset:0;background-image:url('/images/solar/v3/gear-sheet.png');background-size:300% 200%;background-repeat:no-repeat}.solar .gear-0{background-position:0 0}.solar .gear-1{background-position:50% 0}.solar .gear-2{background-position:100% 0}.solar .gear-3{background-position:0 100%}.solar .gear-4{background-position:50% 100%}.solar .gear-5{background-position:100% 100%}.solar .category-title{display:flex;gap:4px;align-items:center;justify-content:space-between;padding:8px 14px 0}.solar .category h3{font-size:13px;letter-spacing:-.3px}.solar .category-title .icon{width:15px;height:15px;color:var(--coral)}.solar .category>p{font-size:12px;color:var(--muted);padding:4px 14px 15px}.solar .kits{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}.solar .kit{height:295px;position:relative;isolation:isolate;border-radius:12px;overflow:hidden;color:white!important;background:#526252}.solar .editorial-photo{background-image:url('/images/solar/v3/adventures.webp');background-size:300% 100%;background-repeat:no-repeat}.solar .scene-0{background-position:0 50%}.solar .scene-1{background-position:50% 50%}.solar .scene-2{background-position:100% 50%}.solar .kit>.editorial-photo{position:absolute;inset:0;z-index:-2;transition:transform .5s}.solar .kit:hover>.editorial-photo{transform:scale(1.04)}/* P-629 (the owner, 06.11): the scrim has to hold the white text over ANY of the three photographs, and
+   the first one is a sunrise - pale exactly where the heading sits. The bottom of the gradient is
+   deeper now and starts earlier, so the words have their ground wherever the picture is bright. */
+.solar .kit:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#111a1840,transparent 26%,#15251d80 52%,#15251df0)}.solar .kit-tag{position:absolute;top:21px;left:23px;border:1px solid #ffffff70;border-radius:4px;padding:4px 8px;font-size:12px;letter-spacing:1.4px}.solar .kit-copy{position:absolute;bottom:25px;left:25px;right:25px;display:flex;align-items:end;justify-content:space-between;gap:12px}/* P-629 (the owner, 06.11): the heading of a tile stands over a photograph and was DARK - `h1,h2,h3
+   {color:#222}` of the storefront is a declaration on the element, and a declaration beats the white
+   the tile hands down by inheritance, `!important` or not. `inherit` puts the heading back on the
+   tile's own colour, the one its scrim is built for. The rule the owner wrote beside this: text over
+   an image is checked for READABILITY before it is called done. */
+.solar .kit h3{font-size:28px;letter-spacing:-1px;color:inherit}.solar .kit p{font-size:12px;color:#fff9e7; margin-top:7px}.solar .circle-arrow{width:38px;height:38px;border:1px solid #ffffff70;display:grid;place-items:center;border-radius:50%;flex-shrink:0}.solar .circle-arrow .icon{width:18px}.solar .products{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}.solar .product{border:1px solid var(--line);border-radius:12px;background:#fffdf9;overflow:hidden;transition:box-shadow .2s}.solar .product:hover{box-shadow:0 12px 35px #48403112}.solar .product-top{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 0;background:#fff}.solar .product-top>div{display:flex;gap:6px}.solar .product-badge{font-size:12px;letter-spacing:1.4px;color:var(--teal);padding:4px 8px;background:#eef3ed;border-radius:4px;font-weight:800}.solar .icon-button{width:32px;height:32px;display:inline-grid;place-items:center;border:1px solid #e9e6df;border-radius:50%;background:#fff;color:#707569}.solar .icon-button .icon{width:15px;height:15px}.solar .icon-button[aria-pressed=true]{color:var(--coral);background:#fff0e8}.solar .icon-button[aria-pressed=true] .icon{fill:#c5533422}.solar .product-photo{height:245px;display:block;position:relative;background:#fff;overflow:hidden}/* P-629 (the owner, 06.11, his eleventh note): the picture sat small in the middle of a white square.
+   `contain` keeps the shape of a wide photograph (1024 x 535 on his own goods), so the taller the box
+   the wider the white bands above and below it - and the smaller the thing for sale. The box is lower
+   now and the padding thinner, so the width is what the picture is fitted to. */
+/* And the cause was not a square in THIS rule: the storefront's own `.products img` - the class the v3
+   grid happens to share - sets `aspect-ratio: 1/1`, while `height: 100%` was being measured against
+   the `<picture>` the component wraps the image in, which is inline and has no height of its own. So
+   the height fell back to auto and the ratio made a 410 px square of a photograph 1024 x 535, which
+   the box then cut. The wrapper is given the box's height, and the ratio is handed back to the file. */
+.solar .product-photo picture{display:block;width:100%;height:100%}
+.solar .product-photo img{width:100%;height:100%;max-width:100%;aspect-ratio:auto;object-fit:contain;padding:10px 14px}.solar .product-photo .gear-sprite{width:300px;height:245px;max-width:100%;margin:auto}/* P-629 (the owner, 06.11, his tenth note): the cards of a row were the same height and their insides
+   were not - a name of two lines pushed that card's price, deposit and button 26 px below its
+   neighbours'. Three rules make the row a row: the body is a column, the name always takes two lines
+   (so the money under it starts at one height), and everything from the button down is pressed to the
+   foot of the card. A card with one purchase row keeps the height of two, or its neighbour's «Купити»
+   would stand lower than its own. */
+.solar .product{display:flex;flex-direction:column}
+.solar .product-body{padding:23px;display:flex;flex-direction:column;flex:1}
+.solar .product h3{min-height:calc(2 * 1.2em)}
+.solar .product-body>.button{margin-top:auto}
+/* P-629 (the owner, 06.11, his thirteenth note): the block of buying is ONE row - two lines of words on
+   the left, one button on the right, no taller than that button. It keeps the height of TWO lines even
+   when it holds one, because a row of cards has to line up (his tenth note). */
+.solar .buy-rows{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);margin-top:19px;padding-top:16px;min-height:74px;font-size:12px;color:var(--muted)}
+.solar .buy-lines{display:flex;flex-direction:column;gap:3px;min-height:34px;justify-content:center}
+.solar .buy-rows>a{border:1px solid #d8d9cc;border-radius:5px;padding:7px 10px;color:var(--teal);white-space:nowrap;font-weight:700}.solar .product-spec{font-size:12px;color:var(--teal);letter-spacing:.5px;margin-bottom:8px!important}.solar .product h3{font-size:20px;letter-spacing:-.7px}.solar .product-description{font-size:13px;color:var(--muted);margin:6px 0 20px!important}.solar .rental-price{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f3eee5;border-radius:7px;padding:12px 14px}.solar .rental-price>span{font-size:12px}.solar .rental-price strong{font-size:21px;font-weight:800;letter-spacing:-1px;white-space:nowrap}.solar .rental-price small{font-size:13px;letter-spacing:0}.solar .rental-price .price-on-request{font-size:17px;letter-spacing:-.5px}/* P-629 (the owner, 06.11): the deposit of a card is the full phrase now - the sum AND the documents it
+   can be replaced by - so the row wraps instead of pushing its two ends apart, and the link to the
+   terms is a line of its own under it rather than a word at the far end of a line it is no longer
+   part of. The component owns the `<p>`; the card owns only the link after it. */
+.solar .deposit{font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:2px 6px;margin:11px 0 4px}
+/* P-629 (the owner, 06.11, his twelfth note): «Умови» belongs at the END of the deposit's line, not on a
+   line of its own under it. It stands inside the component's own `<p>` now, so `margin-left:auto`
+   carries it to the far end of the last row the words wrap onto. */
+.solar .deposit a,.solar .deposit-terms{color:var(--teal);text-decoration:underline;text-underline-offset:3px}
+.solar .deposit .deposit-terms{margin-left:auto;white-space:nowrap}
+/* The second way to buy stands UNDER the first, so it borrows no line of its own. */
+.solar .product .button{width:100%;justify-content:space-between;min-height:46px;font-size:13px}.solar .buy-row{border-top:1px solid var(--line);margin-top:19px;padding-top:16px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}.solar .buy-row b{display:block;font-size:13px;color:var(--ink)}.solar .buy-row a{border:1px solid #d8d9cc;border-radius:5px;padding:7px 10px;color:var(--teal);white-space:nowrap;font-weight:700}.solar .weekend{display:flex;gap:14px;align-items:center;padding:17px 20px;background:#f0eadf;border-radius:8px;margin-top:20px;font-size:12px;color:#6b6c60}.solar .weekend>.icon{color:var(--coral);width:20px}.solar .weekend b{color:var(--ink);margin-right:8px}.solar .weekend>a{margin-left:auto;color:var(--teal);white-space:nowrap}.solar .how{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:40px 0;display:grid;grid-template-columns:.9fr 2.3fr;gap:45px}.solar .how h2{font-size:29px;margin-bottom:16px}.solar .how ol{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:28px}.solar .step{color:var(--coral);font-size:27px;font-weight:400;letter-spacing:-1px;display:block;margin-bottom:14px}.solar .how h3{font-size:14px;margin-bottom:9px}.solar .how li p{font-size:13px;color:var(--muted)}.solar .price-banner{margin-top:50px;background:#2b655b;color:#fffbef;display:flex;align-items:center;gap:28px;padding:34px;border-radius:12px;position:relative;overflow:hidden}.solar .price-banner .eyebrow{color:#c8d5bc}.solar .price-banner h2{font-size:25px;margin-bottom:8px;letter-spacing:-.8px}.solar .price-banner p:not(.eyebrow){font-size:13px;color:#d7e1d7}.solar .price-banner .button{margin-left:auto;white-space:nowrap}.solar .price-art .icon{width:65px;height:65px;stroke-width:.7;color:#c3d2b9}.solar .faq-layout{display:grid;grid-template-columns:1fr 1.7fr;gap:75px}.solar .faq-layout h2{font-size:37px}.solar .faq-layout>div>p:not(.eyebrow){font-size:13px;color:var(--muted);margin:20px 0}.solar .faq-layout .phone{display:block;margin-bottom:16px;font-size:21px}.solar .faqs details{border-bottom:1px solid #dedbd0;padding:0 0 17px;margin-bottom:17px}.solar .faqs summary{display:flex;align-items:center;justify-content:space-between;gap:20px;cursor:pointer;font-weight:700;font-size:14px;list-style:none;min-height:33px}.solar .faqs summary::-webkit-details-marker{display:none}.solar .faqs summary span{color:var(--coral);font-size:24px;font-weight:400;transition:transform .2s}.solar .faqs details[open] summary span{transform:rotate(45deg)}.solar .faqs details p{font-size:13px;color:var(--muted);padding-top:13px;max-width:90%;line-height:1.9}.solar .articles{display:grid;grid-template-columns:1fr 1fr;gap:24px}.solar .article{display:grid;grid-template-columns:42% 1fr;gap:23px;padding:12px;background:#fffaf2;border:1px solid var(--line);border-radius:10px}.solar .article-photo{min-height:210px;border-radius:6px}.solar .article>div:last-child{padding:12px 12px 12px 0}.solar .article .eyebrow{font-size:12px;letter-spacing:1.6px}.solar .article h3{font-size:21px;line-height:1.3}.solar .article p:not(.eyebrow){font-size:12px;color:var(--muted);margin:12px 0 18px}.solar .article .text-link{font-size:12px}.solar .outro{position:relative;text-align:center;padding:95px 20px 140px;isolation:isolate}.solar .outro:before{content:'';position:absolute;z-index:-1;inset:-20px calc((1280px - 100vw)/2) 0;background:url('/images/solar/v3/landscape.svg') center bottom/cover no-repeat;pointer-events:none}.solar .outro h2{font-size:clamp(36px,4vw,54px);letter-spacing:-2px;line-height:1.12}.solar .outro .button{margin-top:25px}.solar .footer{background:#e9e9dc;position:relative}.solar .footer-main{display:grid;grid-template-columns:1.2fr 1fr 1.1fr 1.2fr;gap:35px;padding-top:45px;padding-bottom:40px}.solar .footer h3{font-size:13px;margin-bottom:17px}.solar .footer nav a,.solar .footer-contacts>a:not(.phone){display:block;font-size:12px;margin:8px 0;color:#62695e}.solar .footer nav a:hover{color:var(--coral)}.solar .footer-brand .brand img{width:210px}.solar .footer-brand p{color:#6d7466;font-size:12px;margin:17px 0}.solar .footer-brand .eyebrow{font-size:12px;color:#79816f}.solar .footer-contacts .phone{font-size:18px}.solar .footer-contacts p{font-size:12px;color:#747969;margin:14px 0}.solar .footer-bottom{display:flex;gap:30px;justify-content:space-between;padding:19px 0;border-top:1px solid #d7dacb;color:#757c6d;font-size:12px}.solar .mobile-dock{display:none}.solar .toast{position:fixed;bottom:25px;left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ink);color:#fff;padding:12px 22px;border-radius:8px;font-size:13px;z-index:20;transition:.2s;max-width:90vw}.solar .toast.visible{opacity:1;transform:translate(-50%,0)}
+@media(min-width:1500px){.solar:before{content:'';position:absolute;top:250px;left:0;right:0;height:700px;background:url('/images/solar/v3/landscape.svg') center bottom/cover no-repeat;opacity:.35;pointer-events:none;z-index:-1}.solar main.container{position:relative}.solar .hero{min-height:530px}}
+@media(max-width:1199px){.solar .container{width:calc(100% - 48px)}.solar .header-main{gap:18px}.solar .brand img{width:205px}.solar .messengers span{display:none}.solar .header-action span{display:none}.solar .navigation{gap:22px}.solar .navigation nav{gap:22px;font-size:13px}.solar .nav-note{display:none}.solar .hero{min-height:480px}.solar .hero-copy{padding:58px 38px}.solar .hero h1{font-size:52px}.solar .hero-description{font-size:14px}.solar .finder{width:calc(100% - 48px);gap:16px;padding:20px}.solar .finder-intro strong{font-size:14px}.solar .field{padding-left:16px}.solar .benefits{padding-inline:0;gap:12px}.solar .benefits>div{gap:8px}.solar .benefits b{font-size:12px}.solar .benefits small{font-size:12px}.solar .category-photo{height:120px}.solar .category-title{padding-inline:10px}.solar .category>p{padding-inline:10px;font-size:12px}.solar .kit{height:270px}.solar .kit-copy{left:20px;right:20px}.solar .kit h3{font-size:25px}.solar .product-body{padding:18px}.solar .product-photo{height:215px}.solar .product-photo .gear-sprite{height:215px;width:265px}.solar .how{gap:25px}.solar .price-banner{padding:28px;gap:20px}.solar .price-art{display:none}.solar .price-banner h2{font-size:23px}.solar .faq-layout{gap:50px}.solar .article{gap:16px}.solar .article h3{font-size:18px}.solar .footer-main{gap:25px}.solar .outro:before{left:-24px;right:-24px}}
+@media(max-width:900px){.solar .header-main{flex-wrap:wrap;padding:18px 0;gap:15px}.solar .header-main .brand{margin-right:auto}.solar .header-main .search{order:6;flex-basis:100%;height:42px}.solar .header-main .contact-block{margin-left:auto}.solar .header-action span{display:block;font-size:12px}.solar .utility nav{gap:15px}.solar .utility{font-size:12px}.solar .navigation{padding-top:10px;gap:18px}.solar .navigation nav{gap:18px;font-size:13px}.solar .catalog-button{font-size:12px;padding:10px 14px}.solar .nav-tag{display:none}.solar .hero{min-height:460px}.solar .hero-copy{padding:48px 30px;max-width:530px}.solar .hero h1{font-size:48px}.solar .hero-actions{gap:15px}.solar .hero-actions .button{font-size:12px;padding-inline:17px}.solar .hero-actions .text-link{font-size:12px}.solar .finder{grid-template-columns:1fr 1fr auto;gap:16px}.solar .finder-intro{grid-column:1/-1;display:flex;gap:15px;align-items:center}.solar .field{padding-left:0;border-left:0}.solar .finder .button{font-size:12px;padding-inline:15px}.solar .benefits{grid-template-columns:1fr 1fr;padding:25px;gap:20px}.solar .benefits b{font-size:12px}.solar .benefits small{font-size:12px}.solar .section{margin-top:46px}.solar .section-heading h2{font-size:27px}.solar .categories{grid-template-columns:repeat(3,1fr);gap:15px}.solar .category-photo{height:150px}.solar .category h3{font-size:14px}.solar .category>p{font-size:12px}.solar .category-title,.solar .category>p{padding-inline:15px}.solar .kits{gap:14px}.solar .kit{height:265px}.solar .kit-copy{left:15px;right:15px;bottom:20px}.solar .kit h3{font-size:24px}.solar .kit p{font-size:12px;max-width:140px}.solar .kit-tag{left:15px;font-size:12px}.solar .circle-arrow{display:none}.solar .products{gap:14px}.solar .product-photo{height:165px}.solar .product-photo .gear-sprite{height:165px;width:200px}.solar .product-body{padding:14px}.solar .product h3{font-size:17px}.solar .product-description{font-size:12px;min-height:32px;margin-bottom:14px!important}.solar .product-spec{font-size:12px}.solar .rental-price{display:block;padding:9px 12px}.solar .rental-price>span{font-size:12px}.solar .rental-price strong{display:block;font-size:21px}.solar .deposit{font-size:12px;flex-wrap:wrap;min-height:36px;margin-bottom:10px}.solar .product .button{padding-inline:12px;font-size:12px;gap:6px}.solar .product .button .icon{width:16px}.solar .buy-row{flex-wrap:wrap;min-height:77px;gap:8px;font-size:12px}.solar .buy-row b{font-size:13px}.solar .buy-row a{font-size:12px;padding:5px 8px}.solar .weekend{font-size:12px;padding:14px}.solar .how{grid-template-columns:1fr;gap:25px;padding:30px 0}.solar .how>div{display:flex;align-items:center;justify-content:space-between;gap:20px}.solar .how>div .eyebrow{display:none}.solar .how h2{font-size:26px;margin:0}.solar .how h2 br{display:none}.solar .how ol{gap:25px}.solar .price-banner{flex-wrap:wrap;gap:18px}.solar .price-banner .button{margin-left:0}.solar .price-banner h2{font-size:25px}.solar .faq-layout{gap:35px;grid-template-columns:1fr 1.3fr}.solar .faq-layout h2{font-size:30px}.solar .faqs summary{font-size:13px}.solar .faq-layout .phone{font-size:18px}.solar .articles{gap:15px}.solar .article{display:block;padding:10px}.solar .article-photo{height:190px;min-height:0;background-size:300% auto}.solar .article>div:last-child{padding:18px 10px 12px}.solar .article h3{font-size:21px}.solar .footer-main{grid-template-columns:1fr 1fr;gap:35px}.solar .outro{padding-top:70px;padding-bottom:110px}.solar .footer-bottom{font-size:12px}}
+@media(max-width:600px){.solar .container{width:calc(100% - 32px)}.solar .utility{min-height:30px;height:auto;font-size:12px}.solar .utility nav:not(.languages){display:none}.solar .utility .icon{width:11px;height:11px}.solar .header-main{padding:13px 0;gap:12px}.solar .brand img{width:175px}.solar .header-main .contact-block{order:4;margin:0;display:flex;align-items:center;gap:16px;flex:1}.solar .contact-block .phone{font-size:13px}.solar .messengers{margin:0;gap:8px}.solar .header-action .icon{width:19px;height:19px}.solar .header-action span{font-size:12px}.solar .languages{order:5;flex-direction:row;gap:9px;font-size:12px;align-items:center}.solar .header-main .search{order:6;height:40px}.solar .search input{font-size:12px}.solar .search button{height:38px}.solar .header-main .brand{margin-right:auto}.solar .navigation{padding:0 0 13px;border:0;justify-content:space-between;gap:12px;position:relative}.solar .navigation:not(:has(>.catalog-button)){display:none}.solar .catalog-button{font-size:12px;min-height:40px;padding:9px 15px}.solar .hero{min-height:545px;border-radius:11px}.solar .hero-photo{object-position:67% 100%}.solar .hero:after{background:linear-gradient(180deg,#f9ecdaf5 0%,#f7e6ceeb 25%,#f2dfc277 48%,transparent 72%)}.solar .hero-copy{padding:28px 24px}.solar .hero .eyebrow{font-size:12px;letter-spacing:1.5px;margin-bottom:18px!important}.solar .hero h1{font-size:43px;letter-spacing:-2.2px}.solar .hero-description{font-size:13px;margin-top:17px!important}.solar .hero-actions{margin-top:21px;align-items:flex-start;flex-direction:column;gap:13px}.solar .hero-actions .button{min-height:45px;font-size:12px;padding:11px 17px}.solar .hero-actions .text-link{font-size:12px}.solar .hero-note{display:none}.solar .hero-coordinate{right:17px;bottom:37px;font-size:12px}.solar .hero-coordinate span{font-size:12px}.solar .finder{width:calc(100% - 20px);margin-top:-22px;padding:18px 17px;gap:14px 12px;border-radius:9px;grid-template-columns:1fr 1fr}.solar .finder-intro{display:block}.solar .finder-intro strong{font-size:17px}.solar .finder-intro .small-label{font-size:12px;letter-spacing:1.3px}.solar .field{border:1px solid var(--line);border-radius:6px;padding:8px 9px;background:#fff}.solar .field label{font-size:12px;margin-bottom:2px}.solar .field input{font-size:12px;min-height:28px}.solar .finder .button{grid-column:1/-1;min-height:44px;font-size:13px;justify-content:space-between}.solar .benefits{padding:25px 0;gap:19px 10px}.solar .benefits .icon{width:22px;height:22px;padding:5px}.solar .benefits>div{align-items:flex-start;gap:7px}.solar .benefits b{font-size:12px;line-height:1.5}.solar .benefits small{font-size:12px;line-height:1.4}.solar .section{margin-top:38px}.solar .eyebrow{font-size:12px;letter-spacing:1.4px;margin-bottom:10px!important}.solar .section-heading{gap:15px;align-items:flex-start;margin-bottom:20px}.solar .section-heading h2{font-size:26px;letter-spacing:-1px;max-width:280px}.solar .section-heading>.text-link{font-size:0;gap:0;width:34px;height:34px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;flex-shrink:0;margin-top:23px;padding:0}.solar .section-heading>.text-link .icon{width:17px}.solar .categories{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.solar .category-photo{height:135px;margin:7px}.solar .category-title{padding:7px 12px 0}.solar .category-title h3{font-size:13px}.solar .category>p{padding:5px 12px 13px;font-size:12px}.solar .kits{grid-template-columns:1fr;gap:14px}.solar .kit{height:235px}.solar .kit>.editorial-photo{background-size:300% auto;background-position-y:48%}.solar .kit h3{font-size:29px}.solar .kit-copy{left:22px;right:22px;bottom:22px}.solar .kit p{max-width:none;font-size:12px}.solar .circle-arrow{display:grid}.solar .kit-tag{left:22px;top:20px;font-size:12px}.solar .products{grid-template-columns:1fr;gap:18px}.solar .product-top{padding:15px 18px 0}.solar .product-photo{height:245px}.solar .product-photo .gear-sprite{height:245px;width:300px}.solar .product-body{padding:22px}.solar .product-spec{font-size:12px}.solar .product h3{font-size:23px}.solar .product-description{font-size:13px;min-height:0;margin:7px 0 20px!important}.solar .rental-price{display:flex;align-items:center;padding:12px 14px}.solar .rental-price>span{font-size:13px}.solar .rental-price strong{font-size:21px}.solar .deposit{font-size:12px;min-height:0;margin:12px 0 18px}.solar .product .button{font-size:13px;min-height:48px;padding:12px 16px}.solar .buy-row{min-height:0;margin-top:18px;font-size:12px}.solar .buy-row b{font-size:14px}.solar .buy-row a{font-size:12px;padding:8px 12px}.solar .weekend{align-items:flex-start;font-size:12px;gap:10px}.solar .weekend b{display:block;margin-bottom:4px}.solar .weekend>a{display:none}.solar .how{padding:27px 0;gap:28px}.solar .how>div{display:block}.solar .how h2{font-size:27px;margin-bottom:12px}.solar .how ol{grid-template-columns:1fr;gap:25px}.solar .how li{display:grid;grid-template-columns:45px 1fr;column-gap:15px}.solar .step{grid-row:span 2;margin:0;font-size:29px;line-height:1.2}.solar .how h3{font-size:15px;margin-bottom:6px}.solar .how li p{font-size:13px}.solar .price-banner{padding:25px;margin-top:35px;border-radius:10px}.solar .price-banner h2{font-size:26px;line-height:1.2}.solar .price-banner p:not(.eyebrow){font-size:13px}.solar .price-banner .button{width:100%;justify-content:space-between;font-size:13px;min-height:45px}.solar .faq-layout{grid-template-columns:1fr;gap:25px}.solar .faq-layout h2{font-size:32px}.solar .faq-layout h2 br{display:none}.solar .faq-layout>div>p:not(.eyebrow){margin:13px 0;font-size:13px}.solar .faq-layout .phone{font-size:20px;margin-bottom:12px}.solar .faqs summary{font-size:13px}.solar .faqs details p{font-size:13px;max-width:95%}.solar .articles{grid-template-columns:1fr;gap:16px}.solar .article{display:grid;grid-template-columns:37% 1fr;gap:14px;padding:10px}.solar .article-photo{height:auto;min-height:190px;background-size:300% 100%}.solar .article>div:last-child{padding:12px 5px 8px 0}.solar .article .eyebrow{font-size:12px}.solar .article h3{font-size:18px}.solar .article p:not(.eyebrow){font-size:12px;margin:9px 0 12px}.solar .article .text-link{font-size:12px}.solar .outro{padding:60px 8px 95px}.solar .outro:before{left:-16px;right:-16px;background-size:auto 390px}.solar .outro h2{font-size:36px;letter-spacing:-1.6px}.solar .outro .eyebrow{font-size:12px}.solar .outro .button{min-height:46px;font-size:13px;margin-top:22px}.solar .footer-main{grid-template-columns:1fr 1fr;padding-top:30px;padding-bottom:30px;gap:28px 18px}.solar .footer-brand{grid-column:1/-1}.solar .footer-brand .brand img{width:220px}.solar .footer-brand p{margin:12px 0;font-size:13px}.solar .footer-brand .eyebrow{font-size:12px}.solar .footer-contacts{grid-column:1/-1;border-top:1px solid #d7dacb;padding-top:24px}.solar .footer h3{font-size:13px;margin-bottom:14px}.solar .footer nav a{font-size:12px;margin:10px 0}.solar .footer-contacts .phone{font-size:21px}.solar .footer-contacts>a:not(.phone){font-size:13px}.solar .footer-contacts p{font-size:12px}.solar .footer-bottom{flex-direction:column;gap:10px;padding:20px 0 28px;font-size:12px}.solar{padding-bottom:calc(66px + env(safe-area-inset-bottom))}.solar .mobile-dock{display:flex;justify-content:space-around;position:fixed;z-index:15;bottom:0;left:0;right:0;background:#fffdf8f5;backdrop-filter:blur(15px);border-top:1px solid #ded9cf;padding:9px 4px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -3px 20px #302e2510}.solar .mobile-dock a{display:flex;align-items:center;flex-direction:column;gap:4px;font-size:12px;min-width:50px;min-height:42px;color:#666d5e}.solar .mobile-dock .icon{width:21px;height:21px}.solar .mobile-dock a:last-child{color:var(--coral)}.solar .toast{bottom:calc(80px + env(safe-area-inset-bottom));width:max-content;text-align:center}}
+@media(max-width:359px){.solar .hero h1{font-size:37px}.solar .hero-copy{padding-inline:20px}.solar .brand img{width:155px}.solar .header-main{gap:10px}.solar .contact-block .phone{font-size:13px}.solar .messengers{gap:5px}.solar .languages{gap:6px}.solar .category-photo{height:110px}.solar .category h3{font-size:12px}.solar .article{grid-template-columns:1fr}.solar .article-photo{height:180px;min-height:0;background-size:300% auto}.solar .article>div:last-child{padding:10px}.solar .finder .field{padding:7px}.solar .field input{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.solar *{scroll-behavior:auto!important;transition:none!important}}/* Preserve the source photograph proportions in every editorial panel. */.solar .editorial-photo,.solar .kit>.editorial-photo,.solar .article-photo{background-size:300% auto;background-position-y:24%}.solar .hero-coordinate{bottom:43px}
+@media(max-width:600px){.solar .kit>.editorial-photo{background-position-y:20%}.solar .article-photo{background-size:auto 100%}.solar .scene-0.article-photo{background-position-x:0}.solar .scene-1.article-photo{background-position-x:50%}.solar .scene-2.article-photo{background-position-x:100%}.solar .faq-layout h2 br:after{content:' '}.solar .hero-coordinate{bottom:38px}}.solar .kit-custom-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}.solar .article-photo img{width:100%;height:100%;object-fit:cover;border-radius:6px}
+@media(min-width:901px){.solar:before{content:'';position:absolute;top:280px;left:0;right:0;height:850px;background:url('/images/solar/v3/landscape.svg') center bottom/cover no-repeat;opacity:.27;pointer-events:none;z-index:-1}.solar main.container{position:relative}}
+@media(min-width:1200px){.solar .utility{font-size:12px}.solar .benefits b{font-size:13px}.solar .benefits small{font-size:12px}.solar .category>p{font-size:12px}.solar .product-description{font-size:13px}.solar .deposit{font-size:12px}.solar .how li p{font-size:13px}.solar .article p:not(.eyebrow){font-size:13px}.solar .footer nav a,.solar .footer-contacts>a:not(.phone){font-size:13px}}
+@media(max-width:600px){.solar .hero h1{font-size:clamp(35px,10.7vw,43px)}.solar .header-action{min-width:30px}.solar .messengers a{min-width:24px;min-height:26px}.solar .product-spec{font-size:12px}.solar .footer nav a{font-size:12px}.solar .benefits small{font-size:12px}.solar .benefits b{font-size:12px}.solar .how h2 br:after{content:' '}}/* v3 — reference composition, readable typography, generous interaction areas. */.solar{--coral:#b84b2e;--muted:#626458;font-size:16px;line-height:1.65;isolation:isolate}.solar h2{font-size:32px;letter-spacing:-.8px}.solar h3{line-height:1.35}.solar a,.solar button,.solar input,.solar summary{scroll-margin-block:90px}.solar .site-header .utility{font-size:13px;height:auto;min-height:38px;gap:16px}.solar .utility a{display:inline-flex;align-items:center;min-height:32px}.solar .header-main{min-height:90px;gap:18px}.solar .brand img{width:210px}.solar .search{height:46px}.solar .search input{font-size:16px;padding:10px 12px}.solar .search button{height:44px;width:44px;color:white;background:var(--coral);border-radius:0 7px 7px 0}.solar .search button .icon{width:21px}.solar .contact-block .phone{font-size:16px}.solar .messengers{gap:3px;margin-top:0}.solar .messengers a{width:32px;height:32px}.solar .messengers .icon{width:20px;height:20px}.solar .messengers span{display:none}.solar .header-action{min-width:44px;min-height:44px;font-size:13px;justify-content:center}.solar .header-action span{font-size:13px}.solar .languages{flex-direction:row;gap:2px;font-size:13px}.solar .languages a{min-width:36px;min-height:44px;display:grid;place-items:center}.solar .languages a:last-child{color:var(--muted)}.solar .cart-action b{top:-1px;right:0;font-size:12px;min-width:18px;height:18px;line-height:18px}.solar .navigation{gap:28px;padding:8px 0 14px;border-top:0}.solar .navigation nav{font-size:15px;gap:28px;flex:1;justify-content:space-between}/* P-650 (the owner, 03.12): the size the menu actually draws. The earlier `.solar .navigation nav` above is overridden by this one on every width - measured, not read: a probe on a product page returned 14 px while that rule said 13, and then 15. So the figure the owner asked for belongs HERE. */.solar .navigation nav a{min-height:44px;display:flex;align-items:center}.solar .catalog-button{min-height:46px;padding:10px 22px;font-size:15px}.solar .nav-tag,.solar .nav-note{display:none}.solar .button{font-size:16px;min-height:48px;padding:11px 20px;border-radius:7px;background:linear-gradient(180deg,#c95735,#b4472c)}.solar .button:hover{background:#a43e26}.solar .button-outline{background:#fff8edb8;color:#9f3c23!important;border:1px solid #b84b2e;box-shadow:none}.solar .button-outline:hover{background:#fff6e7}.solar .text-link{font-size:14px;min-height:36px}.solar .eyebrow{font-size:13px;letter-spacing:1.1px}.solar .hero .eyebrow{display:none}.solar .hero{min-height:360px;border-radius:14px}.solar .hero-copy{padding:38px 38px;max-width:640px}.solar .hero h1{font-size:42px;letter-spacing:-1.5px;line-height:1.12}.solar .hero-description{font-size:17px;margin-top:18px!important;line-height:1.65;max-width:480px}.solar .hero-actions{margin-top:22px;gap:14px}.solar .hero-actions .button{font-size:15px}.solar .hero:after{background:linear-gradient(90deg,#fff0dfea 0%,#faead8df 29%,#fae8d675 48%,transparent 68%)}.solar .finder{width:calc(100% - 30px);grid-template-columns:1fr 1fr auto;margin:16px auto 0;padding:14px 18px;gap:20px;box-shadow:0 5px 18px #7d4a2510}.solar .field{padding-left:0;border-left:0}.solar .field+.field{padding-left:20px;border-left:1px solid var(--line)}.solar .field label{font-size:13px;color:#595c50;margin-bottom:3px}.solar .field input{font-size:16px;min-height:34px}.solar .finder .button{font-size:15px;min-height:48px}.solar .form-error{font-size:14px}.solar .benefits{padding:20px 0;border:0;gap:20px}.solar .benefits b{font-size:13px}.solar .benefits small{font-size:13px;color:var(--muted)}.solar .benefits .icon{width:25px;height:25px;padding:4px}.solar .section{margin-top:36px}.solar .section-heading{margin-bottom:18px}.solar .section-heading .eyebrow,.solar .how .eyebrow,.solar .price-banner .eyebrow,.solar .faq-layout .eyebrow,.solar .journal .eyebrow{display:none}.solar .section-heading .text-link{font-size:14px}.solar .categories{gap:14px}.solar .category-photo{height:132px}.solar .category-title{padding:8px 12px 14px}.solar .category h3{font-size:15px}.solar .category>p{display:none}.solar .kits{gap:18px}.solar .kit{height:220px}.solar .kit-tag{display:none}.solar .kit-copy{left:22px;right:22px;bottom:20px}.solar .kit h3{font-size:25px}.solar .kit p{font-size:14px;line-height:1.4;max-width:250px}.solar .kit:after{background:linear-gradient(180deg,#18231c40,transparent 26%,#18231c80 52%,#18231cf0)}.solar .product-top{padding-top:12px}.solar .product-badge{font-size:13px;letter-spacing:.5px}.solar .icon-button{width:44px;height:44px}.solar .icon-button .icon{width:20px;height:20px}.solar .product-photo{height:210px}.solar .product-body{padding:18px}.solar .product-spec{font-size:13px;color:#346c5e}.solar .product h3{font-size:20px;min-height:54px}.solar .product-description{font-size:14px;margin:5px 0 14px!important;min-height:46px}.solar .rental-price{padding:10px 12px;background:#f8e9db}.solar .rental-price>span{font-size:14px;color:#225b4d}.solar .rental-price strong{font-size:21px;color:#a63e24}.solar .rental-price small{font-size:16px}.solar .deposit{font-size:13px;margin:9px 0 12px;align-items:center;min-height:36px}.solar .deposit a{min-height:32px;display:inline-flex;align-items:center}.solar .product .button{font-size:16px;min-height:48px;justify-content:center}.solar .buy-row{margin-top:14px;padding-top:12px;font-size:13px;min-height:60px}.solar .buy-row b{font-size:15px}.solar .buy-row a{font-size:14px;min-height:44px;display:inline-flex;align-items:center;padding:7px 12px;border-color:#b84b2e;color:#a63e24}.solar .weekend{font-size:14px;padding:12px 16px;background:#f7eadd;margin-top:14px}.solar .weekend>a{min-height:32px;display:inline-flex;align-items:center}.solar .how{padding:22px;background:#f7e5d4;border:1px solid #ecd4bf;border-radius:10px;grid-template-columns:.8fr 2.8fr;gap:30px}.solar .how h2{font-size:25px}.solar .how>div .text-link{font-size:13px}.solar .how ol{gap:24px}.solar .step{font-size:22px;margin-bottom:8px}.solar .how h3{font-size:16px}.solar .how li p{font-size:14px;color:#555a4f}.solar .price-banner{margin-top:18px;padding:22px;background:#fff5e9;color:var(--ink);border:1px solid #e7cdb8;gap:20px}.solar .price-art .icon{width:45px;height:45px;stroke:#a74328;stroke-width:1.2}.solar .price-banner h2{font-size:25px}.solar .price-banner p:not(.eyebrow){font-size:15px;color:#595e53}.solar .price-banner .button{background:var(--coral);color:#fff!important;font-size:15px}.solar .faq-layout{grid-template-columns:1fr 2fr;gap:40px}.solar .faq-layout h2{font-size:28px}.solar .faq-layout>div>p:not(.eyebrow){font-size:15px;margin:14px 0}.solar .faq-layout .phone{font-size:20px;margin-bottom:8px}.solar .faqs details{padding:0 18px;margin:0;border:1px solid #e3d2c1;border-bottom:0;background:#fffaf3}.solar .faqs details:first-child{border-radius:8px 8px 0 0}.solar .faqs details:last-child{border-bottom:1px solid #e3d2c1;border-radius:0 0 8px 8px}.solar .faqs summary{font-size:16px;min-height:58px;padding:10px 0}.solar .faqs details p{font-size:16px;line-height:1.7;max-width:100%;padding:0 0 18px;color:#565d50}.solar .articles{gap:18px}.solar .article{gap:18px;padding:10px;grid-template-columns:38% 1fr}.solar .article-photo{min-height:175px}.solar .article h3{font-size:21px}.solar .article p:not(.eyebrow){font-size:14px;color:#5d6256;margin:10px 0}.solar .article .text-link{font-size:14px}.solar .journal{padding-bottom:35px}/* P-637: `isolation: isolate` is GONE from here, and that is the half of this card P-629 could not reach.
+   It made the footer its own stacking context, so the `z-index: -1` of the ridge was negative only INSIDE
+   that context - which paints after the whole flow - and the ridge therefore lay OVER the page above it.
+   P-629 saw the symptom and bought it off with geometry: the rise cut from 170 px to 60 and the opacity
+   from .42 to .34, so that what lay on top of the cards was at least faint. With the isolation gone the
+   layer rises to `.solar`'s context, where the side landscape already lives, and the ridge is simply
+   BEHIND the page - which is what both of them wanted all along. */
+.solar .footer{background:#faf4ec;border-top:1px solid #e5d4c2;margin-top:40px}/* P-637 (the owner, 08.11): the ridge under the footer was CUT at the top, and by two things at once. The
+   strip was 180 px of a picture 3.2:1 wide, and `cover` scales such a band by its WIDTH - at 1280 that is
+   400 px of image shown through 180 px of window, so only the lower part was ever drawn. And the strip began
+   60 px above the footer, whose `isolation: isolate` puts this `z-index: -1` behind the footer's own OPAQUE
+   background, so everything from the footer's top edge down was hidden as well.
+
+   Both are gone. The strip stands ENTIRELY above the footer (`bottom: 100%`), and it carries the asset's own
+   ratio (`aspect-ratio: 4/1` for a 2400x600 viewBox), so its box is exactly the shape of the picture at every
+   width and nothing is cropped at any of them. The owner's asset is drawn for this: its peaks stand at the
+   left and the right and its centre is transparent, so what it overlaps above the footer is the empty sides
+   of the outro, not its words. Full opacity, because the cream of the asset IS the cream of the site. */
+.solar .footer:before{content:'';position:absolute;z-index:-1;left:0;right:0;bottom:100%;aspect-ratio:4/1;background:url('/images/solar/v3/footer-landscape.svg') center bottom/100% 100% no-repeat;pointer-events:none}.solar .footer-main{padding-block:35px;gap:25px}.solar .footer h3{font-size:16px}.solar .footer nav a,.solar .footer-contacts>a:not(.phone){font-size:14px;line-height:1.5;min-height:30px;margin:5px 0;display:flex;align-items:center;color:#555e50}.solar .footer-brand p,.solar .footer-contacts p{font-size:14px;color:#5e6659}.solar .footer-brand .eyebrow{font-size:13px}.solar .footer-bottom{font-size:13px;color:#5a6255}.solar .footer-bottom a{min-height:32px}.solar .footer-brand .brand img{width:210px}.solar:before{opacity:.45}
+@media(max-width:1199px){.solar .header-main{gap:12px;flex-wrap:wrap;padding-block:14px}.solar .header-main .brand{margin-right:auto}.solar .header-main .search{order:6;flex-basis:100%}.solar .header-main .contact-block{margin-left:auto}.solar .header-action span{display:block}.solar .navigation{gap:18px}.solar .navigation nav{gap:15px;font-size:13px}.solar .hero-copy{max-width:560px;padding:32px}.solar .hero h1{font-size:38px}.solar .hero{min-height:350px}.solar .category h3{font-size:14px}.solar .category-photo{height:120px}.solar .kit h3{font-size:23px}.solar .product-body{padding:15px}.solar .product-photo{height:195px}.solar .product h3{font-size:19px}.solar .rental-price{flex-wrap:wrap}.solar .deposit{flex-wrap:wrap}.solar .product-description{min-height:46px}.solar .price-art{display:block}.solar .footer-main{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.solar h2{font-size:28px}.solar .header-main .search{height:46px}.solar .utility{flex-wrap:wrap}.solar .utility nav{gap:14px}.solar .navigation nav{gap:12px;font-size:13px}.solar .catalog-button{font-size:14px;padding:10px 14px}.solar .hero{min-height:360px}.solar .hero h1{font-size:36px;max-width:470px}.solar .hero-description{font-size:16px;max-width:430px}.solar .hero-actions .button{font-size:14px;padding-inline:14px}.solar .finder{grid-template-columns:1fr 1fr;gap:12px;padding:16px}.solar .finder .button{grid-column:1/-1}.solar .field+.field{border:0;padding-left:0}.solar .benefits{padding:20px 0}.solar .categories{grid-template-columns:repeat(3,1fr)}.solar .category-photo{height:140px}.solar .category h3{font-size:16px}.solar .kits{gap:12px}.solar .kit{height:230px}.solar .kit-copy{left:16px;right:16px}.solar .kit h3{font-size:23px}.solar .kit p{font-size:13px}.solar .products{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.solar .product:last-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;position:relative}.solar .product:last-child .product-top{position:absolute;left:0;top:0;width:50%;z-index:1}.solar .product:last-child .product-photo{height:100%;min-height:260px;padding-top:58px}.solar .product:last-child .product-body{padding:20px}.solar .product h3{font-size:20px;min-height:54px}.solar .product-description{font-size:14px;min-height:46px}.solar .rental-price{display:flex}.solar .product .button{font-size:16px}.solar .buy-row{min-height:65px}.solar .how{grid-template-columns:1fr;gap:22px}.solar .how>div{display:flex;align-items:center}.solar .how h2{margin:0}.solar .how ol{gap:18px}.solar .how h3{font-size:15px}.solar .how li p{font-size:14px}.solar .price-banner{flex-wrap:wrap}.solar .price-banner .button{margin-left:auto}.solar .faq-layout{grid-template-columns:1fr;gap:20px}.solar .faq-layout>div:first-child{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;align-items:center}.solar .faq-layout h2{grid-column:1/-1}.solar .faq-layout>div>p:not(.eyebrow){margin:0}.solar .faq-layout .phone{margin:0}.solar .articles{grid-template-columns:1fr 1fr}.solar .article{display:block}.solar .article-photo{height:185px;min-height:0}.solar .article>div:last-child{padding:15px 8px}.solar .article h3{font-size:21px}.solar .article p:not(.eyebrow){font-size:14px}.solar .footer-main{gap:30px}.solar .footer h3{font-size:16px}}
+@media(max-width:600px){.solar{font-size:16px;padding-bottom:calc(74px + env(safe-area-inset-bottom))}.solar .container{width:calc(100% - 32px)}.solar .utility{font-size:13px!important;min-height:32px}.solar .header-main{gap:10px;padding:12px 0}.solar .brand img{width:170px}.solar .header-action{min-width:44px;min-height:44px}.solar .header-action span{font-size:13px}.solar .header-main .contact-block{margin:0;order:4;flex-basis:100%;display:flex;justify-content:space-between;gap:8px}.solar .contact-block .phone{font-size:17px;min-height:44px;display:inline-flex;align-items:center}.solar .messengers{gap:0}.solar .messengers a{width:40px;height:44px}.solar .messengers .icon{width:22px;height:22px}.solar .languages{position:static;order:7;gap:0;font-size:13px}.solar .languages a{min-width:40px;min-height:44px}.solar .header-main .search{order:6;flex:1;flex-basis:auto;min-width:0;height:46px}.solar .search input{font-size:16px;min-width:0;width:100%;padding-inline:10px}.solar .search button{width:44px}.solar .navigation{padding-bottom:12px;gap:10px}.solar .catalog-button{min-height:46px;font-size:14px;padding-inline:14px}.solar .hero{min-height:490px;border-radius:10px}.solar .hero-copy{padding:25px 22px;max-width:none}.solar .hero h1{font-size:32px;line-height:1.16;letter-spacing:-.8px}.solar .hero h1 br{display:none}.solar .hero-description{font-size:16px;line-height:1.55;margin-top:15px!important}.solar .hero-actions{gap:10px;flex-direction:row;flex-wrap:wrap;margin-top:19px}.solar .hero-actions .button{font-size:14px;min-height:46px;padding-inline:14px}.solar .hero-actions .button .icon{width:17px}.solar .hero:after{background:linear-gradient(180deg,#faebd9fa,#faebd9eb 42%,#faebd955 67%,transparent 80%)}.solar .hero-photo{object-position:68% bottom}.solar .finder{width:100%;margin:12px 0 0;padding:14px;gap:12px}.solar .field{padding:8px;border:1px solid #d9cabb}.solar .field+.field{padding:8px;border:1px solid #d9cabb}.solar .field label{font-size:13px}.solar .field input{font-size:16px;min-height:36px;width:100%}.solar .finder .button{font-size:15px;min-height:48px}.solar .form-error{font-size:14px}.solar .benefits{gap:16px 12px;padding:22px 0}.solar .benefits>div{gap:8px}.solar .benefits b{font-size:13px;line-height:1.4}.solar .benefits small{font-size:13px;line-height:1.5}.solar .benefits .icon{width:22px;height:22px;padding:3px}.solar .section{margin-top:26px}.solar .section-heading{flex-wrap:wrap;gap:7px;margin-bottom:15px}.solar .section-heading h2,.solar h2{font-size:26px;letter-spacing:-.5px;max-width:none}.solar .section-heading>.text-link{font-size:14px;width:auto;height:auto;min-height:36px;border:0;margin:0;padding:0;display:inline-flex;gap:8px}.solar .categories{grid-template-columns:1fr 1fr;gap:12px}.solar .category-photo{height:126px;margin:6px}.solar .category-title{padding:8px 11px 13px}.solar .category h3{font-size:15px}.solar .kits{grid-template-columns:1fr;gap:14px}.solar .kit{height:210px}.solar .kit h3{font-size:27px}.solar .kit p{font-size:15px;max-width:260px}.solar .kit-copy{left:20px;right:20px;bottom:18px}.solar .circle-arrow{width:40px;height:40px}.solar .products{grid-template-columns:1fr;gap:16px}.solar .product:last-child{display:block;grid-column:auto}.solar .product:last-child .product-top{position:static;width:auto}.solar .product:last-child .product-photo{height:220px;min-height:0;padding:0}.solar .product-photo{height:220px}.solar .product-body,.solar .product:last-child .product-body{padding:18px}.solar .product-spec{font-size:13px}.solar .product h3{font-size:22px;min-height:0}.solar .product-description{font-size:16px;min-height:0;margin:7px 0 14px!important}.solar .product-badge{font-size:13px}.solar .rental-price>span{font-size:15px}.solar .rental-price strong{font-size:21px}.solar .deposit{font-size:14px;min-height:36px;gap:6px}.solar .product .button{font-size:16px;min-height:48px}.solar .buy-row{font-size:14px;min-height:60px;gap:10px}.solar .buy-row b{font-size:16px}.solar .buy-row a{font-size:14px;min-height:44px;padding:8px 12px}.solar .weekend{font-size:14px;padding:14px;gap:9px}.solar .weekend b{margin-bottom:5px}.solar .how{padding:20px;gap:22px}.solar .how>div{display:block}.solar .how h2{font-size:26px;margin-bottom:5px}.solar .how ol{grid-template-columns:1fr;gap:20px}.solar .how li{grid-template-columns:35px 1fr;gap:8px 12px}.solar .step{font-size:25px}.solar .how h3{font-size:17px}.solar .how li p{font-size:16px}.solar .price-banner{padding:20px;gap:14px;margin-top:20px}.solar .price-art{display:none}.solar .price-banner h2{font-size:26px}.solar .price-banner p:not(.eyebrow){font-size:16px}.solar .price-banner .button{width:100%;font-size:16px;min-height:48px}.solar .faq-layout{gap:18px}.solar .faq-layout>div:first-child{display:block}.solar .faq-layout>div>p:not(.eyebrow){font-size:16px;margin:12px 0}.solar .faq-layout .phone{font-size:22px;margin-bottom:8px;display:flex;min-height:44px;align-items:center}.solar .text-link{font-size:14px;min-height:36px}.solar .faqs details{padding-inline:14px}.solar .faqs summary{font-size:16px;min-height:60px;gap:12px}.solar .faqs details p{font-size:16px}.solar .articles{grid-template-columns:1fr}.solar .article{display:grid;grid-template-columns:34% 1fr;gap:14px}.solar .article-photo{min-height:210px;height:auto}.solar .article>div:last-child{padding:10px 0}.solar .article h3{font-size:20px}.solar .article p:not(.eyebrow){font-size:15px}.solar .article .text-link{font-size:14px}.solar .journal{padding-bottom:20px}.solar .footer{margin-top:55px}.solar .footer-main{grid-template-columns:1fr 1fr;padding-block:26px;gap:25px 18px}.solar .footer-brand{grid-column:1/-1}.solar .footer h3{font-size:16px}.solar .footer nav a{font-size:14px;min-height:44px;margin:0;line-height:1.5}.solar .footer-brand p,.solar .footer-contacts p{font-size:15px}.solar .footer-contacts>a:not(.phone){font-size:15px;min-height:44px}.solar .footer-contacts{border-color:#e2cdbb}.solar .footer-bottom{font-size:13px;gap:10px}.solar .footer-bottom a{min-height:44px}.solar .mobile-dock{padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom));gap:0}.solar .mobile-dock a{font-size:12px;min-width:0;flex:1;min-height:48px;gap:3px}.solar .mobile-dock .icon{width:22px;height:22px}.solar .toast{font-size:14px;bottom:calc(84px + env(safe-area-inset-bottom))}}
+@media(max-width:359px){.solar .brand img{width:150px}.solar .header-main{gap:7px}.solar .contact-block .phone{font-size:16px}.solar .messengers a{width:34px}.solar .languages a{min-width:34px}.solar .hero h1{font-size:29px}.solar .hero-copy{padding:22px 18px}.solar .hero{min-height:530px}.solar .hero-actions{flex-direction:column}.solar .hero-actions .button{width:100%}.solar .finder{grid-template-columns:1fr}.solar .finder .button{grid-column:1}.solar .category-photo{height:108px}.solar .category h3{font-size:14px}.solar .mobile-dock a{font-size:12px}.solar .article{grid-template-columns:1fr}.solar .article-photo{height:180px;min-height:0}.solar .footer-main{grid-template-columns:1fr}.solar .footer nav{grid-column:1/-1}}/* Keep landscape decoration in the margins, as in the approved composition. */
+
+@media(min-width:901px){.solar:before{top:160px;height:450px;opacity:.55;background-size:auto 450px;mask-image:linear-gradient(90deg,#000,transparent 9%,transparent 91%,#000)}}.solar .hero-photo{object-position:50% 34%}
+/* P-629 (the owner, 06.11): TWO lines, not one. The name reserved a single line here, so a card whose
+   name wrapped pushed its own price, deposit and button 26 px below its neighbours' and the row read
+   as crooked. The narrow widths below already reserve 54 px for the same reason. */
+@media(min-width:901px){.solar .product h3{min-height:54px}.solar .product-description{min-height:25px}}
+@media(max-width:600px){.solar .hero-photo{object-position:68% bottom}.solar .navigation .catalog-button{min-width:0;white-space:normal;line-height:1.3;gap:8px;flex:1}.solar .field input{min-inline-size:0}}.solar .utility{color:#5e6255}.solar .step{color:#9f3c23}.solar .button{background:linear-gradient(180deg,#bc4c2e,#aa4028)}/* P-629 (the owner, 06.11): the three tiles cut the people off at the top - the middle one showed two
+   pairs of shoulders and the right one a row of torsos. `adventures.webp` is 1536x1024, three scenes
+   of 512 side by side, and a tile shows a window of about 220 px of an image scaled to ~832: at 65 %
+   that window began below every face in the frame. The numbers below put the faces inside it. */
+.solar .kit>.scene-0{background-position-y:20%}.solar .kit>.scene-1{background-position-y:45%}.solar .kit>.scene-2{background-position-y:30%}.solar .header-main{flex-wrap:wrap}.solar .button-outline{background:#fff9ef;border-color:#b5472b;color:#96391f!important;box-shadow:none}
+/* P-629 (the owner, 06.11): a button of this theme is CORAL in every state - at rest, under the pointer,
+   pressed, and focused from the keyboard. Narrowing the green rule above is only half of it: without a
+   state of its own a pressed button would simply stop answering, and a press that says nothing reads as
+   a press that did not happen. The keyboard keeps a visible mark, in the theme's own colour and not the
+   kit's teal ring, which is what `.solar :focus-visible` would otherwise put round it. */
+.solar .button:focus,.solar .button:active,.solar .button:focus-visible{background:linear-gradient(180deg,#a93f24,#96351c);color:#fff!important}
+.solar .button:active{transform:translateY(0)}
+.solar .button:focus-visible{outline:2px solid #7d2c19;outline-offset:2px}
+.solar .button-outline:focus,.solar .button-outline:active,.solar .button-outline:focus-visible{background:#fff6e7;color:#96391f!important}.solar .button-outline:hover{background:#fff}.solar .footer-brand .eyebrow{color:#59604f}.solar .weekend{color:#555d50}
+/* P-629: the storefront's frame, switched off under this theme. `.solar` sets the page's own background and
+   margin but says nothing about the 1280 card of P-580 or the 1170 column of `main`, because in the kit's own
+   document there is no such frame to switch off. The container of v3 is `.container`, and `main` must not cap
+   it. */
+/* The page behind the page: the storefront paints its texture on `html` (P-580), and under this theme the
+   cream of the kit goes there instead - the body covers it either way, but a texture nobody sees is still
+   a picture the browser fetches. The same `:has` the first solar used. */
+html:has(body.solar){background:#faf4ec}
+body.solar{max-width:none;box-shadow:none;min-height:100vh}
+/* `main` of the storefront is capped at 1170 and padded; in v3 `main` IS the container and the kit gives it
+   its own width and centring, so only the cap and the padding are taken off - the `margin: 0 auto` of the
+   storefront is left alone, because `margin-inline: auto` is what centres the container. */
+body.solar main{max-width:none;padding:0}
+
+/* P-631: a post of the side catalogue, with the picture the owner chose. A row with no picture is the title
+   alone and keeps the same shape - the grid is the text column plus the thumbnail only when there is one. */
+.ct-sidebar-post{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.ct-sidebar-post img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:6px;background:var(--card)}/* P-653 (the owner, 03.12): the photo across the WHOLE width of the block with the title under it - a card, not a row with a thumbnail beside it. This overrides the 96x72 of P-649 on his say-so, in the sidebar and in the wide grid alike; the 4:3 of P-649 is kept, and object-fit keeps it from being stretched. */
+.ct-sidebar-post span{min-width:0}
+
+/* ---- P-630: the same chrome on the category, the product and the cart ----
+
+   Those three keep their own bodies (`sn`, with `ct`, `pd` and `sc` over it) and wear v3's chrome around
+   them, so the element carries both words. Three things of the theme they were drawn in have to agree with
+   the frame that is now around them, and nothing else is touched:
+
+   1. THE FACE, and only the face. Manrope, as on the home - but at the sizes those pages already have. The
+      base of v3 is 14 px and the owner raised the content of the category to 16 on 05.11 (P-620); taking
+      v3's size here would undo that decision and move every measured height on three pages at once. So the
+      family changes and the scale does not.
+   2. THE WIDTH. 1320 was the category kit's own number and the first solar inherited it; v3 is 1280, and a
+      site whose width jumps between its pages reads as broken (the same reason P-619 gave when it took 1440
+      out).
+   3. THE GROUND. `.sn` painted one silhouette of `mountains.svg` at the top; v3 draws `landscape.svg` in the
+      margins and before the footer. Two grounds would be two, so the older one is gone - out of the rule
+      itself, since every page of this theme now wears the chrome that brings the newer one, and the file
+      with it. */
+.sn{font-family:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif}
+/* The wrapper is a box of its own only in the cascade: it must not take a line of the page. */
+.v3-chrome{display:contents}
+/* P-630, the owner's measurement of 06.11 (round three): the content was sunk 32 px INSIDE the chrome.
+   `.sn-container` was a 1320 box with 32 px of padding, and capping it at 1280 left the box at 1280 while
+   the text inside it began at 1312 - so on 1920 the side catalogue started at 345 where the header, the
+   navigation and the footer all started at 313, and the right edge of the content stopped 32 px short of
+   the footer's. Read from a chair that is the chrome being WIDER than the page it frames.
+   The fix is to stop having two formulas: `.sn-container` now takes the kit's own, character for character
+   (`.solar .container`), at all three of its widths. Outer edges match because they are the same number. */
+.sn .sn-container,.sn.sn-container{width:min(1280px,calc(100% - 80px));max-width:none;padding:0}
+@media(max-width:1199px){.sn .sn-container,.sn.sn-container{width:calc(100% - 48px)}}
+@media(max-width:600px){.sn .sn-container,.sn.sn-container{width:calc(100% - 32px)}}
+
+/* P-629: the way in, the way out and the cart stand in the header's own grid, as the kit lays them out, and
+   they are also a landmark the guards of the storefront look for by name («account»). `display: contents`
+   keeps both: the element is in the accessibility tree and its children are the grid items. */
+.solar .v3-account{display:contents}
+/* ADR 0033, and the same shape P-619 gave the first solar: on a phone the kit folds the navigation with
+   `display:none` by default, so a browser that never runs the script would show no menu at all. Here it is
+   served OPEN, and the class that lets the stylesheet fold it is put on by `v3-nav.js` and by nothing else.
+   The breakpoint is the kit's own (600 px), because the toggle it belongs to appears there. */
+@media(max-width:600px){
+}

@@ -7,6 +7,7 @@ use App\Modules\Rental\Models\RentalShopSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\CreatesStorefrontRecords;
+use Tests\Support\Sites\StorefrontLook;
 use Tests\TestCase;
 
 /**
@@ -88,8 +89,15 @@ class BrandMarkAndIconsTest extends TestCase
 
     public function test_nothing_is_read_from_the_legacy_copy_and_no_icon_library_is_added(): void
     {
-        $sources = '';
-        foreach (['resources/views/sites/prokat/layouts/app.blade.php', 'resources/views/sites/prokat/partials/header.blade.php', 'resources/views/sites/prokat/partials/menu.blade.php', 'public/css/storefront.css'] as $file) {
+        // P-657: the storefront's look is a SET of files now, and the whole of it is read here - a rule with
+        // an outside address would otherwise only have to move to another file of the set to escape.
+        $sources = StorefrontLook::css();
+        foreach ([
+            'resources/views/sites/prokat/layouts/app.blade.php',
+            'resources/views/sites/prokat/partials/stylesheets.blade.php',
+            'resources/views/sites/prokat/partials/header.blade.php',
+            'resources/views/sites/prokat/partials/menu.blade.php',
+        ] as $file) {
             $sources .= file_get_contents(base_path($file));
         }
 
@@ -124,7 +132,7 @@ class BrandMarkAndIconsTest extends TestCase
         // The drawing is decoration: the name of each is the LINK's, which is what a reader speaks.
         $this->assertSame(3, substr_count($header, '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"'));
 
-        $css = file_get_contents(public_path('css/storefront.css'));
+        $css = StorefrontLook::css();
         $this->assertSame(1, preg_match('~nav\[aria-label="menu"\] a\[href\$="/cart/"\]::before \{ -webkit-mask-image: url\("data:image/svg\+xml,[^"]*~', $css));
         $this->assertSame(1, preg_match('~nav\[aria-label="account"\] a::before \{ -webkit-mask-image: url\("data:image/svg\+xml,~', $css));
     }

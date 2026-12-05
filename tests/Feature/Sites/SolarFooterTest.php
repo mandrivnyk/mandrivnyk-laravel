@@ -6,6 +6,7 @@ use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Sites\Support\BrandMark;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesStorefrontRecords;
+use Tests\Support\Sites\StorefrontLook;
 use Tests\TestCase;
 
 /**
@@ -84,7 +85,7 @@ class SolarFooterTest extends TestCase
     {
         // The comments of this stylesheet quote the rules they explain - including the ones dropped - so
         // what is read is the RULES.
-        $css = (string) preg_replace('~/\*.*?\*/~s', '', (string) file_get_contents(public_path('css/storefront.css')));
+        $css = StorefrontLook::rules();
 
         $this->assertSame(0, preg_match_all('~url\([\'"]?/images/solar/mountains~', $css), 'the old silhouette is drawn nowhere');
         $this->assertFileDoesNotExist(public_path('images/solar/mountains.svg'), 'and the file went with the rule');

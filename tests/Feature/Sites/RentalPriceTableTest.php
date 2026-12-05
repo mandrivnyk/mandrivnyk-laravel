@@ -9,6 +9,7 @@ use App\Modules\Rental\Models\RentalTariff;
 use App\Modules\Sites\Catalogue\CardPrices;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesStorefrontRecords;
+use Tests\Support\Sites\StorefrontLook;
 use Tests\TestCase;
 
 /**
@@ -133,7 +134,7 @@ class RentalPriceTableTest extends TestCase
         $this->assertStringContainsString('за 2 доби*', $head[1], 'the weekend asterisk stays on a column that a phone shows');
         $this->assertDoesNotMatchRegularExpression('~<(th|td)[^>]*(hidden|display:\s*none)~', $table);
 
-        $css = (string) file_get_contents(base_path('public/css/storefront.css'));
+        $css = StorefrontLook::css();
         preg_match('~@media all and \(max-width: 767px\) \{(.*?)\n\}~s', $css, $narrow);
         preg_match_all('~tr > :nth-child\((\d+)\)~', $narrow[1], $hidden);
         $this->assertSame([2, 4, 5, 7, 9], array_map('intval', $hidden[1]));
@@ -193,8 +194,8 @@ class RentalPriceTableTest extends TestCase
         $this->assertMatchesRegularExpression('~<input type="checkbox" id="rental-price-table-fold"[^>]*>\s*<div class="rental-price-table__scroll is-collapsed">~', $table);
         $this->assertStringContainsString('<label for="rental-price-table-fold" class="rental-price-table__toggle">', $table);
         // P-325: the rule that unfolds it moved from a <style> in the page to the storefront stylesheet, byte for byte.
-        $this->assertStringContainsString('<link rel="stylesheet" href="/css/storefront.css?v=', $html);
-        $this->assertStringContainsString('.rental-price-table__fold:checked ~ .rental-price-table__scroll.is-collapsed { max-height: none; }', (string) file_get_contents(base_path('public/css/storefront.css')));
+        $this->assertStringContainsString('<link rel="stylesheet" href="/css/storefront-catalogue.css?v=', $html);
+        $this->assertStringContainsString('.rental-price-table__fold:checked ~ .rental-price-table__scroll.is-collapsed { max-height: none; }', StorefrontLook::css());
         // Nothing hides the table: no script anywhere, no `hidden`, no display:none on the box. (P-315: the
         // page now carries structured data, which is a data block the browser never runs; every OTHER
         // script is still forbidden, so the pattern lets only `application/ld+json` through.)
@@ -401,7 +402,7 @@ class RentalPriceTableTest extends TestCase
 
     public function test_the_ninth_column_fits_a_narrow_screen_by_scrolling_the_box_not_the_page(): void
     {
-        $css = file_get_contents(public_path('css/storefront.css'));
+        $css = StorefrontLook::css();
 
         $this->assertMatchesRegularExpression('~\.rental-price-table__scroll \{ overflow: auto;~', $css);
         preg_match('~\.rental-price-table__table \{[^}]*min-width: (\d+)px~', $css, $m);

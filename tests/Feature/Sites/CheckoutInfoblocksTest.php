@@ -10,6 +10,7 @@ use App\Modules\Sites\Seo\OrganizationJsonLd;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Symfony\Component\Finder\Finder;
 use Tests\Concerns\CreatesStorefrontRecords;
+use Tests\Support\Sites\StorefrontLook;
 use Tests\TestCase;
 
 /**
@@ -138,7 +139,7 @@ class CheckoutInfoblocksTest extends TestCase
 
     public function test_the_stylesheet_hides_only_the_block_of_the_other_way(): void
     {
-        $css = file_get_contents(base_path('public/css/storefront.css'));
+        $css = StorefrontLook::css();
 
         $this->assertStringContainsString('input[name="method"][value="pickup"]:checked) .checkout__info[data-info="delivery"] { display: none; }', $css);
         $this->assertStringContainsString('input[name="method"][value="nova_poshta"]:checked) .checkout__info[data-info="pickup"] { display: none; }', $css);
@@ -158,7 +159,7 @@ class CheckoutInfoblocksTest extends TestCase
         }
         $this->assertStringNotContainsString('data-way="pickup"', $html);
 
-        $rules = array_filter(explode("\n", file_get_contents(base_path('public/css/storefront.css'))), fn ($l) => str_contains($l, '.checkout__field[data-way'));
+        $rules = array_filter(explode("\n", StorefrontLook::css()), fn ($l) => str_contains($l, '.checkout__field[data-way'));
         $this->assertCount(3, $rules);
         foreach ($rules as $rule) {
             $this->assertMatchesRegularExpression('/^\.checkout__form:has\(input\[name="method"\]\[value="[a-z_]+"\]:checked\) \.checkout__field\[data-way(="[a-z_]+")?\] \{ display: none; \}$/', $rule);
@@ -175,7 +176,7 @@ class CheckoutInfoblocksTest extends TestCase
 
         $this->assertStringContainsString('<p class="checkout__note" data-hint="fields">'.__('sites.checkout.delivery_hint', [], 'uk').'</p>', $html);
 
-        $rules = array_filter(explode("\n", file_get_contents(base_path('public/css/storefront.css'))), fn ($l) => str_contains($l, '[data-hint'));
+        $rules = array_filter(explode("\n", StorefrontLook::css()), fn ($l) => str_contains($l, '[data-hint'));
         $this->assertSame(['.checkout__form:has(input[name="method"][value="pickup"]:checked) .checkout__note[data-hint="fields"] { display: none; }'], array_values($rules));
     }
 

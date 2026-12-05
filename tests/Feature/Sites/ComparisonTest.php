@@ -15,6 +15,7 @@ use App\Modules\Sites\Catalogue\ProductPage;
 use App\Modules\Sites\Support\GuestLists;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesStorefrontRecords;
+use Tests\Support\Sites\StorefrontLook;
 use Tests\TestCase;
 
 /**
@@ -189,7 +190,7 @@ class ComparisonTest extends TestCase
         $this->assertMatchesRegularExpression('~<input type="checkbox" id="compare-diff" class="compare-fold">\s*<label for="compare-diff">Лише різні</label>~u', $html);
         $this->assertStringContainsString(
             '.compare-switch:has(.compare-fold:checked) ~ .compare-scroll .compare-table tr.is-same { display: none; }',
-            (string) file_get_contents(base_path('public/css/storefront.css')),
+            StorefrontLook::css(),
         );
     }
 

@@ -18,6 +18,7 @@ use App\Modules\Rental\Models\CatalogueTag;
 use App\Modules\Rental\Models\RentalTariff;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesStorefrontRecords;
+use Tests\Support\Sites\StorefrontLook;
 use Tests\TestCase;
 
 /**
@@ -625,7 +626,7 @@ class ProductPageTest extends TestCase
         $html = $this->page($this->productWithRows('own-class', 3));
         $this->assertStringContainsString('<table class="attribute-table">', $this->specsTab($html));
 
-        $css = file_get_contents(public_path('css/storefront.css'));
+        $css = StorefrontLook::css();
         $this->assertStringContainsString('.attribute-table th[scope="row"]', $css);
         $this->assertMatchesRegularExpression('~\.attribute-table ul \{[^}]*list-style: none~', $css, 'no bullets');
         $this->assertDoesNotMatchRegularExpression('~\.attributes\b~', $css, 'no rule is left on the section that is gone');

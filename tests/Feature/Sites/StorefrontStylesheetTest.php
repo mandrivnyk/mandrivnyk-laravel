@@ -5,21 +5,27 @@ namespace Tests\Feature\Sites;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Symfony\Component\Finder\Finder;
 use Tests\Concerns\CreatesStorefrontRecords;
+use Tests\Support\Sites\StorefrontLook;
 use Tests\TestCase;
 
 /**
- * P-325, ADR 0033: the storefront's look is one plain file, linked from the frame, built by nothing.
- * Four things are held here: the frame links exactly that file (on a real HTTP answer), the views
- * carry no style of their own and no build tooling, every class the views use has a rule in the
- * file (or is named below as a hook with no look), and the file stays inside the size at which
- * ADR 0033 says to reconsider.
+ * P-325, ADR 0033 and ADR 0034: the storefront's look is a SET of plain files, linked from the frame,
+ * built by nothing. Four things are held here: the frame links exactly that set, in order, on a real HTTP
+ * answer; the views carry no style of their own and no build tooling; every class the views use has a rule
+ * somewhere in the set (or is named below as a hook with no look); and no file of the set reaches for a
+ * build or an @import.
+ *
+ * P-657 replaced «one file under 2000 lines» with the set. ADR 0033's ceiling was a TRIGGER - «the
+ * storefront has outgrown this decision» - and it fired: the file stood at 1999 of 2000 and the last card
+ * to touch it packed its rules tighter than they read. ADR 0034 answers it with the set, and the measure
+ * that replaces the number is the one this file can actually check: the look is plain files, nothing builds
+ * them, and the frame links them in the one order the cascade allows. How many lines each of them holds is
+ * a question for whoever reads them.
  */
 class StorefrontStylesheetTest extends TestCase
 {
     use CreatesStorefrontRecords;
     use RefreshDatabase;
-
-    private const CSS = 'public/css/storefront.css';
 
     /**
      * Classes the views carry for tests, scripts or the next card, with no look of their own.
@@ -32,14 +38,35 @@ class StorefrontStylesheetTest extends TestCase
 
     // P-629: `footer-contacts` left this list with the v3 kit - its stylesheet gives the column a rule of its own.
 
-    public function test_the_frame_links_the_one_stylesheet_exactly_once(): void
+    public function test_the_frame_links_the_whole_set_in_the_cascades_order_and_nothing_else(): void
     {
         $html = $this->get($this->at('/no-such-page/'))->assertNotFound()->getContent();
 
-        $this->assertSame(1, preg_match_all('/<link rel="stylesheet" href="\/css\/storefront\.css\?v=\d+">/', $html));
-        $this->assertSame(1, substr_count($html, 'rel="stylesheet"'));
-        $this->assertFileExists(base_path(self::CSS));
-        $this->assertStringContainsString('?v='.filemtime(base_path(self::CSS)).'"', $html);
+        $this->assertSame(
+            count(StorefrontLook::SHEETS),
+            substr_count($html, 'rel="stylesheet"'),
+            'the page links the set and no sheet beside it',
+        );
+        preg_match_all('/<link rel="stylesheet" href="\\/css\\/([a-z-]+\\.css)\\?v=(\\d+)">/', $html, $links);
+        $this->assertSame(StorefrontLook::SHEETS, $links[1], 'the set, in the order the cascade needs');
+        foreach (StorefrontLook::SHEETS as $index => $sheet) {
+            $path = base_path('public/css/'.$sheet);
+            $this->assertFileExists($path);
+            $this->assertSame((string) filemtime($path), $links[2][$index], "{$sheet} is versioned by its own time");
+        }
+    }
+
+    /**
+     * P-657: the three frames of the storefront (app, solar, v3) link the set from ONE partial, so a file
+     * added to it is added once. A layout that wrote the list out again would be the next card's 404.
+     */
+    public function test_every_frame_takes_the_set_from_the_one_partial(): void
+    {
+        foreach (['app', 'solar', 'v3'] as $layout) {
+            $source = (string) file_get_contents(resource_path("views/sites/prokat/layouts/{$layout}.blade.php"));
+            $this->assertStringContainsString("@include('sites.prokat.partials.stylesheets')", $source, $layout);
+            $this->assertStringNotContainsString('rel="stylesheet"', $source, "{$layout} writes the list out itself");
+        }
     }
 
     public function test_the_views_hold_no_style_of_their_own_and_no_build_tooling(): void
@@ -56,7 +83,7 @@ class StorefrontStylesheetTest extends TestCase
 
     public function test_every_class_in_the_views_has_a_rule_or_is_a_named_hook(): void
     {
-        $css = (string) file_get_contents(base_path(self::CSS));
+        $css = StorefrontLook::css();
         $used = [];
         foreach ((new Finder)->files()->in(resource_path('views/sites/prokat'))->name('*.blade.php') as $file) {
             preg_match_all('/class="([^"]*)"/', $file->getContents(), $attributes);
@@ -84,9 +111,22 @@ class StorefrontStylesheetTest extends TestCase
         }
     }
 
-    public function test_the_file_stays_under_the_size_adr_0033_names(): void
+    /**
+     * ADR 0034: the set is PLAIN files. No `@import` - that would make one file fetch another and take the
+     * cascade out of the frame's hands - and nothing in them that needs a tool to run first.
+     *
+     * Read with the COMMENTS taken out, and that is not a detail: every file of the set explains in its own
+     * head why there is no `@import` in it, and the first version of this test reddened on those words.
+     */
+    public function test_no_file_of_the_set_reaches_for_a_build(): void
     {
-        $this->assertLessThan(2000, count(file(base_path(self::CSS))));
-        $this->assertStringNotContainsString('@import', (string) file_get_contents(base_path(self::CSS)));
+        foreach (StorefrontLook::SHEETS as $sheet) {
+            $path = base_path('public/css/'.$sheet);
+            $rules = (string) preg_replace('~/\*.*?\*/~s', '', (string) file_get_contents($path));
+            $this->assertNotSame('', trim($rules), "{$sheet} holds no rule at all");
+            foreach (['@import', '@vite', '@tailwind', '@apply', 'npm'] as $tool) {
+                $this->assertStringNotContainsString($tool, $rules, "{$sheet}: {$tool}");
+            }
+        }
     }
 }

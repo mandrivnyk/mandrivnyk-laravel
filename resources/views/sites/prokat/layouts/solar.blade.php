@@ -52,7 +52,7 @@
     <link rel="icon" href="/favicon.ico?v={{ filemtime(public_path('favicon.ico')) }}" sizes="16x16">
     <link rel="preload" href="/fonts/manrope-cyrillic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/fonts/manrope-cyrillic-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/css/storefront.css?v={{ filemtime(public_path('css/storefront.css')) }}">
+    @include('sites.prokat.partials.stylesheets')
     @stack('head')
 </head>
 {{-- P-620: a page of the theme may add a word of its own to the wrapper (the category is `.sn.ct`) and may

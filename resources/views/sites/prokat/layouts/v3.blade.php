@@ -52,7 +52,7 @@
          load. --}}
     <link rel="preload" href="/fonts/manrope-cyrillic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/fonts/manrope-cyrillic-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/css/storefront.css?v={{ filemtime(public_path('css/storefront.css')) }}">
+    @include('sites.prokat.partials.stylesheets')
     @stack('head')
 </head>
 <body class="solar">

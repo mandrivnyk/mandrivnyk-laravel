@@ -1,6 +1,6 @@
 {{-- P-335: one text block of a category page. $block comes from CategorySeo::for(): kind intro, support, faq, compare (P-480) or
      decision, every string already escaped and its links made (so it is printed raw). Markup is ours; the
-     class names are the ones public/css/storefront.css has from the landings (P-321). No word of a text here. --}}
+     class names are the ones public/css/storefront-catalogue.css has from the landings (P-321, moved there by P-657). No word of a text here. --}}
 @switch ($block['kind'])
     @case ('intro')
         <section class="seo-landing seo-landing--intro" aria-labelledby="seo-intro-title">

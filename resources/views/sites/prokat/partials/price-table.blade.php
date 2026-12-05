@@ -1,6 +1,6 @@
 {{-- P-307: the rental price table. Variable: $table (RentalPriceTable::build()). It is a plain
      table and reads in full without JavaScript. The fold is CSS only: a checkbox and its label,
-     so the page has no script to fail. Its rules are in public/css/storefront.css (P-325). Collapsed, the box is 400px high and scrolls. Prices only:
+     so the page has no script to fail. Its rules are in public/css/storefront-catalogue.css (P-325; P-657 split the look into the set). Collapsed, the box is 400px high and scrolls. Prices only:
      nothing about the park's stock (ADR 0010). --}}
 @php
     $days = trans('sites.price_table.days');

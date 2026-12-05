@@ -3,6 +3,7 @@
 namespace Tests\Feature\Sites;
 
 use Tests\Browser\NarrowStorefrontTest;
+use Tests\Support\Sites\StorefrontLook;
 use Tests\TestCase;
 
 /**
@@ -19,8 +20,6 @@ use Tests\TestCase;
  */
 class CalculatorBlocksDoNotStickTest extends TestCase
 {
-    private const CSS = 'public/css/storefront.css';
-
     /** The seven blocks of the calculator (P-459 fixed their ORDER; this card only their spacing). */
     private const BLOCKS = [
         '.calculator__form',
@@ -34,7 +33,7 @@ class CalculatorBlocksDoNotStickTest extends TestCase
 
     private function css(): string
     {
-        return (string) file_get_contents(base_path(self::CSS));
+        return StorefrontLook::css();
     }
 
     /** @return list<string> every declaration block of the selector, as written */
