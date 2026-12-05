@@ -710,8 +710,8 @@
 | P-654 | [Меню: лише повні назви](P-654-drop-category-short-names-full-names-in-menu.md) | porter | done |
 | P-655 | [Вкладка «Комплектація»](P-655-komplektatsiya-tab-with-own-field.md) | porter | review |
 | P-656 | [Постачальник: компактна форма](P-656-supplier-edit-compact-layout.md) | porter | review |
-| P-657 | [CSS вітрини: кілька файлів](P-657-split-storefront-css-into-plain-files.md) | porter | todo |
-| P-658 | [Прогін: обнулені рядки з назвою](P-658-zeroed-run-rows-name-the-product.md) | porter | todo |
+| P-657 | [CSS вітрини: кілька файлів](P-657-split-storefront-css-into-plain-files.md) | porter | review |
+| P-658 | [Прогін: обнулені рядки з назвою](P-658-zeroed-run-rows-name-the-product.md) | porter | review |
 
 ## Порядок роботи
 
