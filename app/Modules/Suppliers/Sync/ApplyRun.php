@@ -224,7 +224,10 @@ class ApplyRun
                 'stock_sync_supplier_id' => $supplierId,
                 'row_number' => 0,
                 'match_key' => '',
-                'barcode' => '', 'vendor_code' => '', 'name' => '', 'brand' => '', 'color' => '', 'size' => '',
+                // P-658: the article of OUR variant and the name of its product - the row has no line in the
+                // file to take them from, and without them the screen said «обнулено» about «—».
+                'barcode' => '', 'vendor_code' => $variant['vendor_code'], 'name' => $variant['name'],
+                'brand' => '', 'color' => '', 'size' => '',
                 'price' => 0, 'price_opt' => 0, 'quantity' => 0,
                 'catalogue_product_id' => $variant['product_id'],
                 'catalogue_product_variant_id' => $variant['variant_id'],

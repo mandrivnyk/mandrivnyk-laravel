@@ -14,7 +14,7 @@ class PreviewReport
     /**
      * @param  array{rows_total: int, rows_valid: int, rows_matched: int, rows_unmatched: int, rows_ambiguous: int, skus_stock: int, skus_price: int, skus_used: int, skus_zeroed: int}  $counters
      * @param  list<array<string, mixed>>  $rows
-     * @param  list<array{variant_id: int, product_id: int, stock_from: ?int, stock_to: ?int, supplier_from: ?int, supplier_changes: bool}>  $zeroed
+     * @param  list<array{variant_id: int, product_id: int, vendor_code: string, name: string, stock_from: ?int, stock_to: ?int, supplier_from: ?int, supplier_changes: bool}>  $zeroed
      */
     public function __construct(
         public readonly string $supplierCode,

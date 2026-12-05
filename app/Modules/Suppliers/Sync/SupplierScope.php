@@ -32,8 +32,17 @@ use Illuminate\Support\Facades\DB;
 class SupplierScope
 {
     /**
+     * P-658: each record carries the ARTICLE of our variant and the NAME of its product as well. A zeroed
+     * row has no line in the file, so there is nothing of the supplier's to write in the log's own
+     * `vendor_code`/`name` - and those two columns stood empty, which put «—» on the screen beside a row
+     * that says «обнулено» and never said WHAT. The ids were already there; the words were not.
+     *
+     * They are read HERE, with the scope, and not on the screen, so the log keeps a snapshot: the variant
+     * may be gone by the time anyone opens the run (P-333 deletes what vanished from the source), and the
+     * matched rows beside it are snapshots of the file in the same way.
+     *
      * @param  list<int>  $suppliedVariantIds  variants this file matched
-     * @return list<array{variant_id: int, product_id: int, stock_from: ?int, stock_to: ?int, supplier_from: ?int, supplier_changes: bool}>
+     * @return list<array{variant_id: int, product_id: int, vendor_code: string, name: string, stock_from: ?int, stock_to: ?int, supplier_from: ?int, supplier_changes: bool}>
      */
     public static function absentToZero(StockSyncSupplier $supplier, VariantIndex $index, array $suppliedVariantIds): array
     {
@@ -60,7 +69,7 @@ class SupplierScope
                 }
             })
             ->where('v.condition', VariantCondition::New->value)
-            ->select(['v.id as variant_id', 'v.catalogue_product_id as product_id', 'v.stock as stock_from', 'v.'.$column.' as key_value'])
+            ->select(['v.id as variant_id', 'v.catalogue_product_id as product_id', 'v.article as article', 'v.stock as stock_from', 'v.'.$column.' as key_value'])
             ->distinct()
             ->orderBy('v.id')
             ->get();
@@ -93,6 +102,8 @@ class SupplierScope
             $out[] = [
                 'variant_id' => (int) $row->variant_id,
                 'product_id' => (int) $row->product_id,
+                'vendor_code' => (string) $row->article,
+                'name' => '',
                 'stock_from' => $from,
                 'stock_to' => $change['stock']['to'],
                 'supplier_from' => $change['supplier']['from'] ?? null,
@@ -100,6 +111,39 @@ class SupplierScope
             ];
         }
 
-        return $out;
+        return self::named($out);
+    }
+
+    /**
+     * The name of each product the scope zeroes, ru first and uk after it - the order every other admin
+     * screen of the catalogue reads a product by (CatalogueProductResource, RentalCatalogue), because the
+     * data came from the legacy in Russian and a product without a Ukrainian name is an ordinary state.
+     *
+     * One query for the whole plan, not one per row: a price list that lost a brand zeroes hundreds.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array<string, mixed>>
+     */
+    private static function named(array $rows): array
+    {
+        if ($rows === []) {
+            return [];
+        }
+        $names = [];
+        $found = DB::table('catalogue_product_translations')
+            ->whereIn('catalogue_product_id', array_values(array_unique(array_column($rows, 'product_id'))))
+            ->whereIn('locale', ['ru', 'uk'])
+            ->select(['catalogue_product_id', 'locale', 'name'])
+            ->get();
+        foreach (['uk', 'ru'] as $locale) {
+            foreach ($found->where('locale', $locale) as $translation) {
+                $name = trim((string) $translation->name);
+                if ($name !== '') {
+                    $names[(int) $translation->catalogue_product_id] = $name;
+                }
+            }
+        }
+
+        return array_map(fn (array $row): array => array_merge($row, ['name' => $names[$row['product_id']] ?? '']), $rows);
     }
 }

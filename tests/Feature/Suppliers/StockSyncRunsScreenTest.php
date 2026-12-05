@@ -215,6 +215,73 @@ class StockSyncRunsScreenTest extends TestCase
             ->assertTableColumnFormattedStateSet('status', 'Обнулено', $zeroed);
     }
 
+    /**
+     * P-658: a zeroed row says WHAT it zeroed. There is no line in the price list behind it - that is the
+     * whole reason it exists - so the two columns the file fills are taken from OUR side: the article of the
+     * variant and the name of its product. They are written INTO the row, not resolved on the screen, so
+     * the log stays a snapshot like every other row of it.
+     */
+    public function test_a_zeroed_row_carries_the_article_and_the_name_of_what_it_zeroed(): void
+    {
+        [$supplier] = $this->world();
+        $supplier->update(['zero_missing' => true]);
+        $product = $this->product('gone', uk: 'Намет, якого не стало', ru: 'Палатка, которой не стало');
+        $vanished = $this->variant($product, '4743131000001', 9, 200);
+        $vanished->update(['article' => 'TE-0042']);
+        $this->brandOf($vanished);
+
+        $result = ApplyRun::of($supplier);
+        $zeroed = StockSyncItem::where('stock_sync_run_id', $result->runId)->where('status', 'zeroed')->first();
+        $this->assertNotNull($zeroed, 'the fixture really zeroes one');
+
+        $this->assertSame('TE-0042', $zeroed->vendor_code, 'the row itself holds the article of our variant');
+        $this->assertSame('Палатка, которой не стало', $zeroed->name, 'and the name of its product, ru first as every catalogue screen reads it');
+        $this->assertSame($vanished->id, $zeroed->catalogue_product_variant_id);
+
+        Livewire::test(ViewStockSyncRun::class, ['record' => $result->runId])
+            ->assertTableColumnStateSet('vendor_code', 'TE-0042', $zeroed)
+            ->assertTableColumnStateSet('name', 'Палатка, которой не стало', $zeroed);
+
+        // The matched row beside it is untouched: it still says what the FILE said, not what we hold.
+        $matched = StockSyncItem::where('stock_sync_run_id', $result->runId)->where('status', 'matched')->first();
+        $this->assertNotNull($matched);
+        $this->assertSame('Намет', $matched->name, 'a matched row is still the file\'s own words');
+    }
+
+    /**
+     * P-658, the other half: runs made BEFORE the card hold the ids and no words, and the owner's own run is
+     * one of them. The screen resolves those two through the ids it already stored, so an old run reads too.
+     * A variant deleted since (P-333) leaves the «—» the log honestly has - that is the second case here.
+     */
+    public function test_a_run_made_before_the_card_still_names_what_it_zeroed(): void
+    {
+        $supplier = $this->supplier();
+        $product = $this->product('older', uk: 'Старий намет', ru: 'Старая палатка');
+        $variant = $this->variant($product, '4743131000009', 4, 150);
+        $variant->update(['article' => 'OLD-7']);
+
+        $run = StockSyncRun::create([
+            'stock_sync_supplier_id' => $supplier->id, 'mode' => StockSyncRunMode::Import, 'source_type' => 'upload',
+            'status' => StockSyncRunStatus::Done, 'started_at' => now(),
+        ]);
+        $old = StockSyncItem::create($this->item($run, 0, [
+            'match_key' => '', 'vendor_code' => '', 'name' => '', 'status' => 'zeroed',
+            'message' => 'Немає у прайсі — обнулено', 'stock_from' => 4, 'stock_to' => 0,
+            'catalogue_product_id' => $product->id, 'catalogue_product_variant_id' => $variant->id,
+        ]));
+        $orphan = StockSyncItem::create($this->item($run, 0, [
+            'match_key' => '', 'vendor_code' => '', 'name' => '', 'status' => 'zeroed',
+            'message' => 'Немає у прайсі — обнулено', 'stock_from' => 1, 'stock_to' => 0,
+            'catalogue_product_id' => null, 'catalogue_product_variant_id' => null,
+        ]));
+
+        Livewire::test(ViewStockSyncRun::class, ['record' => $run->id])
+            ->assertTableColumnStateSet('vendor_code', 'OLD-7', $old)
+            ->assertTableColumnStateSet('name', 'Старая палатка', $old)
+            ->assertTableColumnStateSet('vendor_code', null, $orphan)
+            ->assertTableColumnStateSet('name', null, $orphan);
+    }
+
     private function brandOf(CatalogueProductVariant $variant): string
     {
         $attribute = CatalogueAttribute::firstOrCreate(
