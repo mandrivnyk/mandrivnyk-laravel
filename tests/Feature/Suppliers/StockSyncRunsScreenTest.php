@@ -249,6 +249,34 @@ class StockSyncRunsScreenTest extends TestCase
     }
 
     /**
+     * P-659: and the «Рядок» of such a row is «—», not 0. There is no line in the file behind it, so 0 is a
+     * SENTINEL - and one the sort leans on, which is how the zeroed rows come first. So it stays in the
+     * database and goes only in the showing, and the column asks the row's STATUS rather than comparing the
+     * number with zero.
+     */
+    public function test_a_zeroed_row_has_no_number_of_its_own_but_keeps_the_zero_that_sorts_it(): void
+    {
+        [$supplier] = $this->world();
+        $supplier->update(['zero_missing' => true]);
+        $vanished = $this->variant($this->product('gone'), '4743131000001', 9, 200);
+        $this->brandOf($vanished);
+
+        $result = ApplyRun::of($supplier);
+        $zeroed = StockSyncItem::where('stock_sync_run_id', $result->runId)->where('status', 'zeroed')->first();
+        $matched = StockSyncItem::where('stock_sync_run_id', $result->runId)->where('status', 'matched')->first();
+        $this->assertNotNull($zeroed, 'the fixture really zeroes one');
+        $this->assertNotNull($matched, 'and really matches one');
+
+        $this->assertSame(0, $zeroed->row_number, 'the sentinel stays in the table: the sort is built on it');
+        $this->assertSame(2, $matched->row_number, 'a matched row keeps the number of its line in the file');
+
+        Livewire::test(ViewStockSyncRun::class, ['record' => $result->runId])
+            ->assertTableColumnStateSet('row_number', null, $zeroed)
+            ->assertTableColumnStateSet('row_number', '2', $matched)
+            ->assertCanSeeTableRecords([$zeroed, $matched], inOrder: true);
+    }
+
+    /**
      * P-658, the other half: runs made BEFORE the card hold the ids and no words, and the owner's own run is
      * one of them. The screen resolves those two through the ids it already stored, so an old run reads too.
      * A variant deleted since (P-333) leaves the «—» the log honestly has - that is the second case here.

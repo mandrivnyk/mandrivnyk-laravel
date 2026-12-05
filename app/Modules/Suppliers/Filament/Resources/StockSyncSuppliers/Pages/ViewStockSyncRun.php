@@ -27,6 +27,12 @@ use Livewire\Attributes\Locked;
  * runs made BEFORE that: their rows hold the ids and no words, and resolving the two through the ids costs
  * one eager load and makes the owner's own run #14 readable. It is not the path a new run takes, and a
  * variant deleted since (P-333) leaves the «—» the log honestly has.
+ *
+ * P-659: and the same row's «Рядок» is «—», not 0. `row_number` is an unsigned column with no null in it,
+ * so 0 is the SENTINEL for «this row has no line in the file» - and the sort leans on it, which is how the
+ * zeroed rows come first. The 0 therefore stays in the database and goes only in the SHOWING. The column
+ * asks the row's STATUS rather than comparing the number with zero: a matched row that somehow carried a 0
+ * would be hidden by the second rule and shown, correctly, by the first.
  */
 class ViewStockSyncRun extends Page implements HasTable
 {
@@ -103,7 +109,10 @@ class ViewStockSyncRun extends Page implements HasTable
                 ->with(['variant', 'product.translations']))
             ->defaultSort(fn (Builder $query) => $query->orderBy('row_number')->orderBy('id'))
             ->columns([
-                TextColumn::make('row_number')->label('Рядок')->toggleable(),
+                TextColumn::make('row_number')->label('Рядок')->placeholder('—')->toggleable()
+                    ->state(fn (StockSyncItem $item): ?string => $item->status === StockSyncItemStatus::Zeroed
+                        ? null
+                        : (string) $item->row_number),
                 TextColumn::make('status')->label('Стан')->badge()
                     ->formatStateUsing(fn (StockSyncItemStatus $state): string => match ($state) {
                         StockSyncItemStatus::Matched => 'Зіставлено',
