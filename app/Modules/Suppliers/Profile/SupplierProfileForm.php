@@ -114,6 +114,7 @@ class SupplierProfileForm
         return [
             StockSyncQuantity::Number->value => 'Число з колонки',
             StockSyncQuantity::Flag->value => 'Позначка: непорожня комірка — товар є',
+            StockSyncQuantity::Marker->value => 'За фразою: комірка дорівнює фразі «є в наявності»',
             StockSyncQuantity::Constant->value => 'Стала кількість для всього файлу залишків',
         ];
     }
@@ -346,10 +347,31 @@ class SupplierProfileForm
         $clean['price_round_mode'] = isset($map['price_round_mode']) && isset(self::roundModes()[$map['price_round_mode']])
             ? $map['price_round_mode'] : StockSyncRound::File->value;
         $clean['price_round_step'] = isset($map['price_round_step']) ? max(1, (int) $map['price_round_step']) : 1;
+        // P-661: kept as the person typed it - the splitting and the folding are the reader's
+        // ({@see ColumnMap::markers()}), and a profile that keeps the typing can be read back and edited.
+        $lines = is_array($map['stock_markers'] ?? null)
+            ? array_map('strval', $map['stock_markers'])
+            : (preg_split('~\R~u', (string) ($map['stock_markers'] ?? '')) ?: []);
+        // Line by line, not as one string: the edges of EVERY line go, and nothing inside a line is
+        // touched - a comma on a line separates two phrases for the reader, and that is the reader's
+        // business ({@see ColumnMap::markers()}), not the store's.
+        $markers = implode("\n", array_filter(array_map('trim', $lines), fn (string $one): bool => $one !== ''));
+        // Written ONLY when there is something to write, and the key is absent otherwise. It is a NEW key:
+        // a profile saved without being touched must come back as it was, key for key - which is the one
+        // thing SupplierProfileScreenTest guards here, and it caught this on its first run.
+        if ($markers !== '') {
+            $clean['stock_markers'] = $markers;
+        }
 
         // Nothing to count a number from: the constant mode, not column 0 by accident.
         if ($clean['quantity'] === null && $clean['quantity_mode'] !== StockSyncQuantity::Constant->value) {
             $clean['quantity_mode'] = StockSyncQuantity::Constant->value;
+        }
+        // P-661, the same rule for the phrase mode: no phrase named means nothing to compare with, and
+        // «everything is nought» is the one wrong answer that empties the catalogue. ColumnMap reads such
+        // a profile as the flag mode; here the form says so out loud, by saving that mode.
+        if ($clean['quantity_mode'] === StockSyncQuantity::Marker->value && ColumnMap::markers($markers) === []) {
+            $clean['quantity_mode'] = StockSyncQuantity::Flag->value;
         }
 
         return $clean;

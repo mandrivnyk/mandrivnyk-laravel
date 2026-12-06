@@ -47,6 +47,16 @@ class SupplierProfileRulesTest extends TestCase
 
         $this->assertSame('number', F::sanitizeColumnMap(['quantity' => 'C', 'quantity_mode' => 'number'])['quantity_mode']);
         $this->assertSame('flag', F::sanitizeColumnMap(['quantity' => 0, 'quantity_mode' => 'flag'])['quantity_mode']);
+
+        // P-661: the phrase mode keeps the typing as typed, and a mode with no phrase named is saved as
+        // the flag mode - «everything is nought» is the one answer that would empty a supplier's range.
+        $phrases = F::sanitizeColumnMap(['quantity' => 3, 'quantity_mode' => 'marker', 'stock_markers' => ' В наявності ']);
+        $this->assertSame('marker', $phrases['quantity_mode']);
+        $this->assertSame('В наявності', $phrases['stock_markers'], 'kept as typed: the folding is the reader s');
+        $this->assertSame('flag', F::sanitizeColumnMap(['quantity' => 3, 'quantity_mode' => 'marker'])['quantity_mode']);
+        $this->assertSame('flag', F::sanitizeColumnMap(['quantity' => 3, 'quantity_mode' => 'marker', 'stock_markers' => ' , ;'])['quantity_mode']);
+        $this->assertSame("є\nнемає", F::sanitizeColumnMap(['quantity' => 3, 'quantity_mode' => 'marker',
+            'stock_markers' => [' є ', 'немає', '']])['stock_markers'], 'a list from hand-written JSON becomes lines');
         $this->assertSame(0, F::sanitizeColumnMap(['quantity' => '0'])['quantity'], '0 is the first column, not "no column"');
     }
 

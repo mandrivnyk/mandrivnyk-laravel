@@ -5,6 +5,7 @@ namespace App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers;
 use App\Access\PowerLayout;
 use App\Filament\Resources\SentenceCaseResource;
 use App\Modules\Suppliers\Enums\StockSyncAuth;
+use App\Modules\Suppliers\Enums\StockSyncQuantity;
 use App\Modules\Suppliers\Filament\Components\NativeMultiSelect;
 use App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\Pages\CreateStockSyncSupplier;
 use App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\Pages\EditStockSyncSupplier;
@@ -210,9 +211,25 @@ class StockSyncSupplierResource extends SentenceCaseResource
                     array_values(SupplierProfileForm::columnLabels()),
                 )),
                 Select::make('column_map.quantity_mode')->label('Як рахувати кількість')
-                    ->options(SupplierProfileForm::quantityModes()),
+                    ->options(SupplierProfileForm::quantityModes())
+                    // P-661: the field below appears and disappears with this answer, so the form has to
+                    // hear it change.
+                    ->live(),
+                // The legacy's own sentence, word for word: SupplierProfileFormTextTest holds every text of
+                // that form against a fixture, and «за фразою» is OUR mode, not its. What the phrase mode
+                // takes its figure from is said in the phrase field's own hint below.
                 $number(TextInput::make('default_quantity')->label('Стала кількість'))
                     ->helperText('Використовується для режимів «позначка» і «стала кількість».'),
+                // P-661: shown only in the phrase mode - in the other three it would be a field that
+                // changes nothing, and a profile form with 40 of those is already the hard thing to read.
+                Textarea::make('column_map.stock_markers')->label('Фрази «є в наявності»')->rows(2)
+                    ->visible(fn (Get $get): bool => $get('column_map.quantity_mode') === StockSyncQuantity::Marker->value)
+                    ->helperText('Для режиму «за фразою»: значення колонки кількості, які означають «товар є» —'
+                        .' наприклад «В наявності». Одна фраза в рядок; кома й крапка з комою теж розділяють.'
+                        .' Регістр і зайві пробіли не важливі. Такий рядок отримує кількість із поля «Стала'
+                        .' кількість»; будь-яке інше значення (зокрема «Немає в наявності» і порожня комірка) —'
+                        .' 0. Не названо жодної фрази — профіль зберігається режимом «позначка», бо'
+                        .' порівнювати нема з чим.'),
             ]),
 
             Section::make('Що записувати в каталог')->collapsible()->columnSpanFull()->schema([

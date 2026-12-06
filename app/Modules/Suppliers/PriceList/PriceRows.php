@@ -146,6 +146,13 @@ class PriceRows
             // Tramp's price list marks availability with any character at all, not with a number.
             return $value === '' ? 0 : max(1, $constant);
         }
+        if ($profile->columns->quantityMode === StockSyncQuantity::Marker) {
+            // P-661: WHICH phrase, not whether there is one. «Немає в наявності» is a non-empty cell
+            // that means nought, and the flag mode above cannot tell it from «В наявності».
+            return in_array(ColumnMap::fold($value), $profile->columns->stockMarkers, true)
+                ? max(1, $constant)
+                : 0;
+        }
 
         return max(0, (int) self::number($value));
     }

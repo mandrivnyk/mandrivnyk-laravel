@@ -117,6 +117,31 @@ class SupplierProfileScreenTest extends TestCase
         $this->assertEquals($before, $this->columns($s), 'the form is not allowed to lose, add or rewrite anything on its own');
     }
 
+    /**
+     * P-661. Three claims about the screen, and the third is the one that matters: the field of phrases
+     * shows only in the phrase mode (in the other three it would change nothing), what is typed in it is
+     * saved into `column_map` as typed, and a mode saved with NO phrase named comes back as the flag
+     * mode - because «everything is nought» would zero a supplier's whole range on the next run.
+     */
+    public function test_the_phrase_field_shows_only_in_its_mode_and_an_empty_one_falls_back(): void
+    {
+        $s = $this->fullProfile('phrases');
+        $page = $this->edit($s);
+
+        $page->assertFormFieldHidden('column_map.stock_markers');
+        $page->fillForm(['column_map.quantity_mode' => 'marker'])->assertFormFieldVisible('column_map.stock_markers');
+
+        $page->fillForm(['column_map.stock_markers' => " В наявності \nЄ на складі"])->call('save')->assertHasNoFormErrors();
+        $map = (array) $s->fresh()->column_map;
+        $this->assertSame('marker', $map['quantity_mode']);
+        $this->assertSame("В наявності\nЄ на складі", $map['stock_markers'], 'saved as typed, bar the edges');
+
+        $this->edit($s)->fillForm(['column_map.stock_markers' => ''])->call('save')->assertHasNoFormErrors();
+        $map = (array) $s->fresh()->column_map;
+        $this->assertSame('flag', $map['quantity_mode'], 'nothing to compare with is not «nought for everybody»');
+        $this->assertArrayNotHasKey('stock_markers', $map, 'and the key goes with the phrases it held');
+    }
+
     public function test_every_block_of_the_form_is_written_and_read_back(): void
     {
         $s = $this->fullProfile();

@@ -143,6 +143,36 @@ class PriceListReadingTest extends TestCase
         ]);
     }
 
+    /**
+     * P-661, a theclimb-like file (Horoshop): the «Наличие» column holds TWO phrases and both of them are
+     * non-empty words. Read end to end - a real .xlsx through the reader and then the rows through the
+     * profile - because that is where the bug lived: the file opened perfectly and every line of it read
+     * as «there is».
+     */
+    public function test_a_file_whose_availability_is_two_phrases_reads_by_the_phrase(): void
+    {
+        $path = $this->xlsx([
+            ['Артикул', 'Назва', 'Ціна', 'Наличие'],
+            ['4743131038288', 'Намет Marmot', 12500, 'В наявності'],
+            ['4743131038289', 'Рюкзак Osprey', 8400, 'Немає в наявності'],
+            ['4743131038290', 'Карімат Sea to Summit', 3900, 'В наявності'],
+            ['4743131038291', 'Ліхтар Petzl', 2100, ''],
+        ]);
+
+        $profile = $this->profile(
+            ['match' => 'barcode', 'barcode' => 0, 'name' => 1, 'price' => 2, 'quantity' => 3,
+                'quantity_mode' => 'marker', 'stock_markers' => 'В наявності'],
+            skipRows: 1,
+            defaultQuantity: 5,
+        );
+        $items = PriceRows::of(SheetReader::open($path)->readSheet(0), $profile);
+
+        $this->assertSame([5, 0, 5, 0], array_column($items, 'quantity'),
+            '«Немає в наявності» is a non-empty cell that means nought, and the flag mode cannot tell it from the other');
+        $this->assertSame(12500.0, $items[0]['price'], 'nothing else about the row changed');
+        $this->assertSame('Намет Marmot', $items[0]['name']);
+    }
+
     public function test_a_column_is_a_number_or_a_letter_and_a_barcode_keeps_its_digits(): void
     {
         $this->assertSame(0, XlsxFile::columnToIndex('A1'));

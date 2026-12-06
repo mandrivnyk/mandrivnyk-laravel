@@ -6,10 +6,12 @@ use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Suppliers\Enums\StockSyncItemStatus;
 use App\Modules\Suppliers\Enums\StockSyncMatchTarget;
+use App\Modules\Suppliers\Enums\StockSyncQuantity;
 use App\Modules\Suppliers\Matching\PriceListMatcher;
 use App\Modules\Suppliers\Matching\UsedPrice;
 use App\Modules\Suppliers\Matching\VariantIndex;
 use App\Modules\Suppliers\Models\StockSyncSupplier;
+use App\Modules\Suppliers\PriceList\ColumnMap;
 use App\Modules\Suppliers\PriceList\PriceProfile;
 use App\Modules\Suppliers\PriceList\PriceRows;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -175,6 +177,46 @@ class PriceListMatchingTest extends TestCase
         // constant: there is no column at all, so everyone gets the same figure.
         $constant = $this->items([['4743131038288', 2500]], ['match' => 'barcode', 'barcode' => 0, 'price' => 1, 'quantity_mode' => 'constant'], defaultQuantity: 3);
         $this->assertSame(3, $constant[0]['quantity']);
+
+        // marker (P-661): WHICH phrase. The second phrase is as non-empty as the first and means nought.
+        $marker = $this->items([
+            ['4743131038288', 2500, 'В наявності'],
+            ['4743131038289', 300, 'Немає в наявності'],
+            ['4743131038290', 400, ''],
+        ], ['match' => 'barcode', 'barcode' => 0, 'price' => 1, 'quantity' => 2, 'quantity_mode' => 'marker',
+            'stock_markers' => 'В наявності'], defaultQuantity: 7);
+        $this->assertSame([7, 0, 0], array_column($marker, 'quantity'), 'the flag mode reads all three as «є»');
+    }
+
+    /**
+     * P-661, what the phrase mode promises beyond the line above: the comparison is folded (case, the
+     * edges, and the no-break space Excel hands out), several phrases may be named at once, and a mode
+     * with NO phrase named is not «everything is nought» - it is the flag mode, because a file read as
+     * all-nought zeroes a supplier's whole range in one run.
+     */
+    public function test_the_phrase_mode_folds_the_comparison_and_refuses_to_zero_a_file_on_nothing(): void
+    {
+        $map = ['match' => 'barcode', 'barcode' => 0, 'price' => 1, 'quantity' => 2, 'quantity_mode' => 'marker'];
+        $rows = [
+            ['4743131038288', 2500, '  в НАЯВНОСТІ '],
+            ['4743131038289', 300, "В\xc2\xa0наявності"],
+            ['4743131038290', 400, 'Під замовлення'],
+            ['4743131038291', 500, 'Є на складі'],
+        ];
+
+        $folded = $this->items($rows, $map + ['stock_markers' => "В наявності\nЄ на складі"], defaultQuantity: 4);
+        $this->assertSame([4, 4, 0, 4], array_column($folded, 'quantity'),
+            'case, the edges and a no-break space are not a different phrase; two markers are two');
+
+        $commas = $this->items($rows, $map + ['stock_markers' => 'В наявності, Є на складі'], defaultQuantity: 4);
+        $this->assertSame([4, 4, 0, 4], array_column($commas, 'quantity'), 'a comma separates as a line does');
+
+        $nothing = $this->items($rows, $map + ['stock_markers' => '   '], defaultQuantity: 4);
+        $this->assertSame([4, 4, 4, 4], array_column($nothing, 'quantity'),
+            'no phrase named: the flag mode, not a file read as nought');
+        $this->assertSame(StockSyncQuantity::Flag,
+            ColumnMap::of($map + ['stock_markers' => ''])->quantityMode,
+            'and the profile says so when asked, rather than keeping a mode it cannot carry out');
     }
 
     public function test_a_matched_list_says_what_became_of_every_row_and_writes_nothing(): void
