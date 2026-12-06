@@ -198,12 +198,152 @@ class PriceListSourceTest extends TestCase
         ]));
 
         $this->assertSame('terra-rest-09.xls', $file->name, 'the link on the page, made absolute');
-        Http::assertSentCount(3);
+        // FOUR, and the fourth is the oldest: P-660 reads the login page before posting to it. The
+        // page here carries no token, so the POST itself is the one this test always described.
+        Http::assertSentCount(4);
         Http::assertSent(fn ($request) => $request->url() === 'https://supplier.test/login'
             && $request->method() === 'POST'
             && $request['pass'] === self::PASSWORD
             && $request['submit'] === '1'
-            && ! array_key_exists('login', (array) $request->data()));
+            && ! array_key_exists('login', (array) $request->data())
+            && ! array_key_exists('_token', (array) $request->data()));
+    }
+
+    /**
+     * P-660. The four claims the card asks for, in the order they happen: the login page is READ first,
+     * its own token travels in the POST, the password still travels, and the file arrives. The cookie
+     * jar is the same object throughout the fetch, which is the other half of a Laravel login - but a
+     * faked client sets no cookies, so what is proved here is the request, not the session.
+     */
+    public function test_a_form_login_reads_the_page_first_and_carries_its_own_csrf_token(): void
+    {
+        Storage::fake('local');
+        $token = 'HhQ7nQKiTokenOfTheSessionZ41pLwMcV0bYx3eR';
+        $login = '<html><head><meta name="csrf-token" content="a-different-one"></head><body>'
+            .'<form method="POST" action="/login"><input type="hidden" name="_token" value="'.$token.'">'
+            .'<input name="email" type="email"><input name="password" type="password"></form></body></html>';
+        Http::fake([
+            'arnica.test/login' => Http::response($login, 200),
+            'arnica.test/dealer/' => Http::response('<html><a href="arnica_stock.xls">прайс</a></html>', 200),
+            'arnica.test/dealer/arnica_stock.xls' => Http::response($this->xlsxBytes(), 200),
+        ]);
+
+        $file = PriceListFetcher::fetch($this->supplier([
+            'code' => 'comandaex',
+            'source_type' => 'url',
+            'source_url' => 'https://arnica.test/dealer/',
+            'auth_type' => 'form',
+            'auth_url' => 'https://arnica.test/login',
+            'auth_login' => 'dealer@mandrivnyk.test',
+            'auth_password' => self::PASSWORD,
+            'auth_extra' => ['login_field' => 'email', 'password_field' => 'password', 'link_pattern' => 'arnica_stock.xls'],
+        ]));
+
+        $this->assertSame('arnica_stock.xls', $file->name, 'the file, not the login page');
+        $recorded = Http::recorded();
+        $this->assertSame('GET', $recorded[0][0]->method(), 'the page is read BEFORE anything is posted to it');
+        $this->assertSame('https://arnica.test/login', $recorded[0][0]->url());
+        Http::assertSent(fn ($request) => $request->url() === 'https://arnica.test/login'
+            && $request->method() === 'POST'
+            && $request['_token'] === $token
+            && $request['email'] === 'dealer@mandrivnyk.test'
+            && $request['password'] === self::PASSWORD);
+    }
+
+    /**
+     * P-660. The hidden input wins over the `<meta>`, and the meta is read when there is no input - the
+     * test above holds the first half (its page carries both and the input's value travelled), this one
+     * holds the second. Attribute ORDER is part of the claim: `value` stands before `name` here, which
+     * is why the token is not matched as a whole tag.
+     */
+    public function test_the_token_may_come_from_the_meta_the_framework_prints_for_its_scripts(): void
+    {
+        Storage::fake('local');
+        $token = 'MetaBorneTokenR7wQ2xLmEb9ZcVnK4tHaD1sYu';
+        $login = '<html><head><meta content="'.$token.'" name="csrf-token"></head>'
+            .'<body><form method="POST"><input type="text" name="email"></form></body></html>';
+        Http::fake([
+            'arnica.test/login' => Http::response($login, 200),
+            'arnica.test/dealer/' => Http::response('<html><a href="arnica_stock.xls">прайс</a></html>', 200),
+            'arnica.test/dealer/arnica_stock.xls' => Http::response($this->xlsxBytes(), 200),
+        ]);
+
+        PriceListFetcher::fetch($this->supplier([
+            'source_type' => 'url',
+            'source_url' => 'https://arnica.test/dealer/',
+            'auth_type' => 'form',
+            'auth_url' => 'https://arnica.test/login',
+            'auth_password' => self::PASSWORD,
+        ]));
+
+        Http::assertSent(fn ($request) => $request->method() === 'POST' && $request['_token'] === $token);
+    }
+
+    /**
+     * P-660. The field's NAME is the profile's to say (`token_field`), because `_token` is Laravel's word
+     * and not everyone's; and a token written into `extra_fields` by hand is overwritten by the page's
+     * own, because a one-time token kept in the configuration is a token already spent.
+     */
+    public function test_the_profile_may_name_the_token_field_and_the_page_beats_a_configured_one(): void
+    {
+        Storage::fake('local');
+        $token = 'AuthenticityW3kPz8QmLv6TbXcN2rHySdF0';
+        Http::fake([
+            'arnica.test/login' => Http::response('<input value="'.$token.'" name="authenticity_token" type="hidden">', 200),
+            'arnica.test/dealer/' => Http::response('<html><a href="arnica_stock.xls">прайс</a></html>', 200),
+            'arnica.test/dealer/arnica_stock.xls' => Http::response($this->xlsxBytes(), 200),
+        ]);
+
+        PriceListFetcher::fetch($this->supplier([
+            'source_type' => 'url',
+            'source_url' => 'https://arnica.test/dealer/',
+            'auth_type' => 'form',
+            'auth_url' => 'https://arnica.test/login',
+            'auth_password' => self::PASSWORD,
+            'auth_extra' => [
+                'token_field' => 'authenticity_token',
+                'extra_fields' => ['authenticity_token' => 'stale-token-from-the-configuration'],
+            ],
+        ]));
+
+        Http::assertSent(fn ($request) => $request->method() === 'POST'
+            && $request['authenticity_token'] === $token
+            && ! array_key_exists('_token', (array) $request->data()));
+    }
+
+    /**
+     * P-660, the boundary: the GET is an attempt, not a step that may refuse the login. Four form
+     * entrances already work without any token, and one of them has answered 405 before (P-532) - so a
+     * login page that cannot be read leaves the POST to go as it always did.
+     */
+    public function test_a_login_page_that_cannot_be_read_does_not_stop_the_login(): void
+    {
+        Storage::fake('local');
+        Http::fake(function ($request) {
+            if (str_contains($request->url(), '/login')) {
+                return $request->method() === 'GET'
+                    ? Http::response('<html>Method Not Allowed</html>', 405)
+                    : Http::response('<html>ok</html>', 200);
+            }
+            if (str_contains($request->url(), '.xls')) {
+                return Http::response($this->xlsxBytes(), 200);
+            }
+
+            return Http::response('<html><a href="arnica_stock.xls">прайс</a></html>', 200);
+        });
+
+        $file = PriceListFetcher::fetch($this->supplier([
+            'source_type' => 'url',
+            'source_url' => 'https://arnica.test/dealer/',
+            'auth_type' => 'form',
+            'auth_url' => 'https://arnica.test/login',
+            'auth_password' => self::PASSWORD,
+        ]));
+
+        $this->assertSame('arnica_stock.xls', $file->name, 'the refused GET is not the login being refused');
+        Http::assertSent(fn ($request) => $request->method() === 'POST'
+            && $request['password'] === self::PASSWORD
+            && ! array_key_exists('_token', (array) $request->data()));
     }
 
     public function test_a_login_page_where_a_file_was_expected_is_a_refused_login_not_a_missing_file(): void

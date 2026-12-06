@@ -214,7 +214,21 @@ class PriceListFetcher
         return new FetchedFile($target, $name, temporary: true);
     }
 
-    /** The form may be on the price list page itself - then `auth_url` is left empty on purpose. */
+    /**
+     * The form may be on the price list page itself - then `auth_url` is left empty on purpose.
+     *
+     * P-660: the login page is FETCHED FIRST, and not out of politeness. A Laravel login form (Arnica's
+     * is one) carries a one-time `_token` in a hidden input and ties it to the session cookie, so a POST
+     * of {login, password} alone is refused - and then the price list page answers with the login form
+     * again, which this class truthfully, and uselessly, calls {@see FetchReason::LoginRefused}. The GET
+     * brings both halves at once: the cookie lands in the SAME jar, the token goes into the fields. A
+     * static token in `extra_fields` cannot stand in for it - it is spent with its session.
+     *
+     * A page with no token leaves the POST exactly as it was, and a GET that fails is not fatal for the
+     * same reason: the four form entrances we already have carry no token at all, and one of them has
+     * answered 405 before now (P-532). Nothing is lost by going on - the POST right after speaks to the
+     * same host and reports its own failure.
+     */
     private static function formLogin(StockSyncSupplier $supplier, CookieJar $jar): void
     {
         $extra = (array) ($supplier->auth_extra ?? []);
@@ -233,7 +247,69 @@ class PriceListFetcher
             $fields[$name] = $value;
         }
 
+        // Last, so that it beats a stale value someone once wrote into `extra_fields` by hand.
+        $field = (string) (($extra['token_field'] ?? '') ?: '_token');
+        $token = self::formToken(self::loginPage($supplier, $url, $jar), $field);
+        if ($token !== '') {
+            $fields[$field] = $token;
+        }
+
         self::request($supplier, $url, $jar, $fields);
+    }
+
+    /** The login page, for its cookie and its token. Any failure here is no failure at all - see above. */
+    private static function loginPage(StockSyncSupplier $supplier, string $url, CookieJar $jar): string
+    {
+        try {
+            return self::request($supplier, $url, $jar);
+        } catch (FetchFailure) {
+            return '';
+        }
+    }
+
+    /**
+     * The form's own anti-forgery token: the hidden input named `$field` (`_token` unless the profile
+     * says otherwise), and failing that the `<meta name="csrf-token">` a framework prints for its own
+     * scripts. The attributes are read one by one rather than matched as a whole tag, because their
+     * ORDER in the markup is nobody's promise - `value` before `name` is as valid as the other way.
+     */
+    private static function formToken(string $html, string $field): string
+    {
+        if ($html === '' || $field === '') {
+            return '';
+        }
+
+        preg_match_all('~<input\b[^>]*>~i', $html, $inputs);
+        foreach ($inputs[0] as $tag) {
+            if (self::attribute($tag, 'name') === $field && self::attribute($tag, 'value') !== '') {
+                return self::attribute($tag, 'value');
+            }
+        }
+
+        preg_match_all('~<meta\b[^>]*>~i', $html, $metas);
+        foreach ($metas[0] as $tag) {
+            if (strcasecmp(self::attribute($tag, 'name'), 'csrf-token') === 0 && self::attribute($tag, 'content') !== '') {
+                return self::attribute($tag, 'content');
+            }
+        }
+
+        return '';
+    }
+
+    /** One attribute of one tag, quoted either way or not at all; `data-name` is not `name`. */
+    private static function attribute(string $tag, string $name): string
+    {
+        $pattern = '~(?<![\w-])'.preg_quote($name, '~').'\s*=\s*("([^"]*)"|\'([^\']*)\'|([^\s"\'>]+))~i';
+        if (preg_match($pattern, $tag, $found) !== 1) {
+            return '';
+        }
+        foreach ([2, 3, 4] as $group) {
+            if (($found[$group] ?? '') !== '') {
+                return html_entity_decode($found[$group], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            }
+        }
+
+        return '';
     }
 
     /** @param  array<string, mixed>|null  $post */
