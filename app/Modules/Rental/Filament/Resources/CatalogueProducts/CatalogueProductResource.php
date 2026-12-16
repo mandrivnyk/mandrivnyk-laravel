@@ -7,6 +7,7 @@ use App\Modules\Rental\Catalogue\AttributesBlockPresenter;
 use App\Modules\Rental\Catalogue\CatalogueJournal;
 use App\Modules\Rental\Catalogue\ProductCloner;
 use App\Modules\Rental\Catalogue\RentalChoiceSource;
+use App\Modules\Rental\Catalogue\TariffCopySource;
 use App\Modules\Rental\Catalogue\VariantLanguageGap;
 use App\Modules\Rental\Catalogue\VariantPriceImpact;
 use App\Modules\Rental\Catalogue\VariantsBlockPresenter;
@@ -33,11 +34,13 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -85,6 +88,60 @@ class CatalogueProductResource extends SentenceCaseResource
      * without a chosen option by default rather than defaulted to a value,
      * so an untouched field saves as `NULL` ("inherit"), per ADR 0014.
      */
+
+    /**
+     * P-664: «Скопіювати тариф з товару…» - вибір товару-джерела з материнської категорії поточного товару та її
+     * прямих підкатегорій (лише з тарифом, без самого товару) і ЗАПОВНЕННЯ полів форми; у БД дія не пише,
+     * зберігає звичайне «Зберегти».
+     */
+    private static function copyTariffAction(): Action
+    {
+        $categoryOf = fn ($livewire, ?CatalogueProduct $record): ?int => filled($livewire->data['catalogue_category_id'] ?? null)
+            ? (int) $livewire->data['catalogue_category_id']
+            : $record?->catalogue_category_id;
+
+        return Action::make('copyTariff')
+            ->label('Скопіювати тариф з товару…')
+            ->icon(Heroicon::OutlinedClipboardDocument)
+            ->color('gray')
+            ->size('sm')
+            ->modalHeading('Скопіювати тариф з товару')
+            ->modalDescription('Лише товари з тією самою материнською категорією та її підкатегоріями, що мають тариф. Значення тільки заповнять форму - потім натисніть «Зберегти».')
+            ->modalSubmitActionLabel('Заповнити форму')
+            ->schema(fn ($livewire, ?CatalogueProduct $record) => [
+                Select::make('source_id')
+                    ->label('Товар')
+                    ->options(TariffCopySource::options($categoryOf($livewire, $record), $record?->id))
+                    ->searchable()
+                    ->native(false)
+                    ->required()
+                    ->placeholder('Оберіть товар із тарифом'),
+            ])
+            ->action(function (array $data, Set $set, $livewire, ?CatalogueProduct $record) use ($categoryOf): void {
+                $categoryId = $categoryOf($livewire, $record);
+                $sourceId = (int) $data['source_id'];
+
+                $source = TariffCopySource::isAllowed($sourceId, $categoryId, $record?->id)
+                    ? CatalogueProduct::find($sourceId)
+                    : null;
+                $state = $source ? TariffCopySource::formState($source) : null;
+
+                if ($state === null) {
+                    Notification::make()->title('Не вдалося взяти тариф цього товару')->danger()->send();
+
+                    return;
+                }
+
+                $set('tariff.currency', $state['tariff']['currency']);
+                $set('tariff.price_next', $state['tariff']['price_next']);
+                $set('tariff.tier_count', $state['tariff']['tier_count']);
+                $set('tariff.weekend_mode', $state['tariff']['weekend_mode']);
+                $set('tariff_tiers', $state['tariff_tiers']);
+
+                Notification::make()->title('Тариф підставлено у форму - натисніть «Зберегти»')->success()->send();
+            });
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema
@@ -219,6 +276,9 @@ class CatalogueProductResource extends SentenceCaseResource
 
                 Section::make('Тариф')
                     ->schema([
+                        Actions::make([static::copyTariffAction()])
+                            ->key('tariff-copy')
+                            ->columnSpan(2),
                         TextInput::make('tariff.currency')
                             ->label('Валюта')
                             ->required()

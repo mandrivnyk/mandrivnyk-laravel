@@ -14,6 +14,7 @@ use App\Modules\Rental\Models\CatalogueProductTranslation;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\RentalTariff;
 use App\Modules\Rental\Models\RentalTariffTier;
+use Filament\Forms\Components\Field;
 use Filament\Schemas\Components\Section;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -254,7 +255,7 @@ class CatalogueProductResourceTest extends TestCase
         $this->assertGreaterThanOrEqual(7, CatalogueProductResource::TIER_GRID_COLUMNS['lg']);
 
         $fields = collect($page->instance()->getSchema('form')->getFlatComponents())
-            ->filter(fn ($c) => str_starts_with((string) $c->getStatePath(false), 'tariff_tiers.'));
+            ->filter(fn ($c) => $c instanceof Field && str_starts_with((string) $c->getStatePath(false), 'tariff_tiers.'));
         $this->assertCount(14, $fields);
     }
 
