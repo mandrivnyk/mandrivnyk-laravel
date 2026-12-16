@@ -14,6 +14,7 @@ use App\Modules\Rental\Models\CatalogueProductTranslation;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\RentalTariff;
 use App\Modules\Rental\Models\RentalTariffTier;
+use Filament\Schemas\Components\Section;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Features\SupportTesting\Testable;
@@ -231,6 +232,30 @@ class CatalogueProductResourceTest extends TestCase
                 'translations.uk.name' => null,
                 'tariff_tiers.1' => '100.00',
             ]);
+    }
+
+    /**
+     * P-665: the tariff tiers are a dense grid (7 per row on a wide screen), not the old 4 tall columns.
+     * The number of rendered fields is still tier_count (capped), untouched.
+     */
+    public function test_the_tariff_tiers_section_is_a_dense_grid_and_still_renders_tier_count_fields(): void
+    {
+        $product = $this->makeProduct();
+        RentalTariff::create(['catalogue_product_id' => $product->id, 'currency' => 'UAH', 'price_next' => 60, 'tier_count' => 14]);
+
+        $page = Livewire::test(EditCatalogueProduct::class, ['record' => $product->getRouteKey()]);
+
+        $section = collect($page->instance()->getSchema('form')->getFlatComponents())
+            ->first(fn ($c) => $c instanceof Section
+                && (string) $c->getHeading() === 'Сходинки тарифу');
+
+        $this->assertNotNull($section);
+        $this->assertSame(CatalogueProductResource::TIER_GRID_COLUMNS, $section->getColumns());
+        $this->assertGreaterThanOrEqual(7, CatalogueProductResource::TIER_GRID_COLUMNS['lg']);
+
+        $fields = collect($page->instance()->getSchema('form')->getFlatComponents())
+            ->filter(fn ($c) => str_starts_with((string) $c->getStatePath(false), 'tariff_tiers.'));
+        $this->assertCount(14, $fields);
     }
 
     public function test_list_search_finds_a_product_by_slug(): void

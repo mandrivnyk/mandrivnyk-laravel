@@ -71,6 +71,13 @@ class CatalogueProductResource extends SentenceCaseResource
      */
     private const MAX_RENDERED_TIERS = 60;
 
+    /** P-665: колонки сітки сходинок тарифу за шириною (щільно: 7 у ряд на широкому екрані). */
+    public const TIER_GRID_COLUMNS = [
+        'default' => 3,
+        'sm' => 5,
+        'lg' => 7,
+    ];
+
     /**
      * No pricing or availability logic here (card boundary: that lives in
      * App\Modules\Rental\Pricing and is not exercised by this screen).
@@ -254,7 +261,9 @@ class CatalogueProductResource extends SentenceCaseResource
                                 ->minValue(0)
                         )->all()
                     )
-                    ->columns(4),
+                    // P-665: щільна сітка - 14 днів лягають у 2 ряди по 7 (було 4 колонки = 4 високі ряди).
+                    ->columns(self::TIER_GRID_COLUMNS)
+                    ->compact(),
 
                 // P-20 (docs/tasks/P-20-variants-block-layout.md), P-16's
                 // model ("файл належить товару, варіант обирає підмножину"):
