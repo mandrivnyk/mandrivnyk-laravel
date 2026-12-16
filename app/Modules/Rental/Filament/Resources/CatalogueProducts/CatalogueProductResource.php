@@ -5,6 +5,7 @@ namespace App\Modules\Rental\Filament\Resources\CatalogueProducts;
 use App\Filament\Resources\SentenceCaseResource;
 use App\Modules\Rental\Catalogue\AttributesBlockPresenter;
 use App\Modules\Rental\Catalogue\CatalogueJournal;
+use App\Modules\Rental\Catalogue\ProductCloner;
 use App\Modules\Rental\Catalogue\RentalChoiceSource;
 use App\Modules\Rental\Catalogue\VariantLanguageGap;
 use App\Modules\Rental\Catalogue\VariantPriceImpact;
@@ -546,6 +547,15 @@ class CatalogueProductResource extends SentenceCaseResource
             ])
             ->recordActions([
                 EditAction::make(),
+                // P-662: a deep copy as a draft, straight into its edit screen.
+                Action::make('clone')->label('Створити на базі')->icon(Heroicon::OutlinedDocumentDuplicate)->color('gray')
+                    ->action(function (CatalogueProduct $record) {
+                        $copy = app(ProductCloner::class)->clone($record);
+
+                        Notification::make()->title('Створено чернетку на базі товару')->success()->send();
+
+                        return redirect(static::getUrl('edit', ['record' => $copy]));
+                    }),
                 // P-279: the journal of this product, in a window; the words are the labels of the form.
                 Action::make('journal')->label('Журнал')->icon(Heroicon::OutlinedClipboardDocumentList)->color('gray')
                     ->modalHeading(fn (CatalogueProduct $record) => 'Журнал товару «'.CatalogueJournal::productTitle($record).'»')

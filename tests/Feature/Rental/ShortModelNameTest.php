@@ -140,6 +140,8 @@ class ShortModelNameTest extends TestCase
         // the list was made for: the model name of the board.
         $allowed = [
             'app/Modules/Rental/Availability/OccupancyGrid.php',
+            // P-662: "Створити на базі" carries the board's short name over to the draft copy; it only copies it.
+            'app/Modules/Rental/Catalogue/ProductCloner.php',
             // P-123: the sheet import writes the name, and only from the owner-confirmed list.
             'app/Modules/Rental/Console/Commands/RentalFleetApplySheetCommand.php',
             'app/Modules/Rental/Filament/Resources/BoardGroups/Pages/BoardModelOrder.php',

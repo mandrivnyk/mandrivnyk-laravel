@@ -1,0 +1,178 @@
+<?php
+
+namespace Tests\Feature\Rental\Filament;
+
+use App\Models\User;
+use App\Modules\Rental\Enums\VariantCondition;
+use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
+use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\ListCatalogueProducts;
+use App\Modules\Rental\Images\GalleryEditor;
+use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Rental\Models\CatalogueImage;
+use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CatalogueProductVariant;
+use App\Modules\Rental\Models\CatalogueTag;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/**
+ * P-662 (docs/tasks/P-662-clone-catalogue-product.md): the row action
+ * "Створити на базі" makes a deep draft copy and the source stays untouched.
+ */
+class CatalogueProductCloneTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(User::factory()->create());
+        Storage::fake('public');
+    }
+
+    /**
+     * @return array{product: CatalogueProduct, main: CatalogueProductVariant, other: CatalogueProductVariant, image: CatalogueImage}
+     */
+    private function source(): array
+    {
+        $category = CatalogueCategory::create(['sort' => 1, 'is_active' => true]);
+        $product = CatalogueProduct::create([
+            'catalogue_category_id' => $category->id,
+            'slug' => 'nevis-flex',
+            'short_name' => 'Nevis',
+            'video_url' => 'https://example.test/v',
+            'is_rentable' => true,
+            'is_published' => true,
+            'servicing_days' => 2,
+        ]);
+        $product->categories()->attach($category->id, ['sort' => 3]);
+        $tag = CatalogueTag::create([]);
+        $product->tags()->attach($tag->id);
+
+        $product->translations()->create(['locale' => 'uk', 'name' => 'Кішки', 'kit' => 'Сумка', 'seo_title' => 'Seo uk']);
+        $product->translations()->create(['locale' => 'ru', 'name' => 'Кошки', 'kit' => 'Сумка ру', 'seo_description' => 'Seo ru']);
+
+        $main = CatalogueProductVariant::create([
+            'catalogue_product_id' => $product->id, 'condition' => VariantCondition::Used,
+            'article' => 'ART-1', 'barcode' => '111', 'price' => 500, 'is_available' => true, 'stock' => 4, 'sort' => 0,
+        ]);
+        $other = CatalogueProductVariant::create([
+            'catalogue_product_id' => $product->id, 'condition' => VariantCondition::New,
+            'article' => 'ART-2', 'barcode' => '222', 'price' => 900, 'is_available' => true, 'stock' => 2, 'sort' => 1,
+        ]);
+        $product->forceFill(['main_variant_id' => $main->id])->save();
+
+        $image = CatalogueImage::create([
+            'catalogue_product_id' => $product->id, 'path' => "catalogue/{$product->id}/7-front.jpg",
+            'original_filename' => 'front.jpg', 'ext' => 'jpg', 'width' => 640, 'height' => 480, 'size' => 10,
+            'sort' => 0, 'source' => CatalogueImage::SOURCE_ORIGINAL,
+        ]);
+        Storage::disk('public')->put($image->path, 'bytes');
+        $image->variants()->attach($main->id, ['sort' => 0]);
+
+        return compact('product', 'main', 'other', 'image');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function snapshot(CatalogueProduct $product): array
+    {
+        return [
+            'product' => DB::table('catalogue_products')->where('id', $product->id)->first(),
+            'translations' => DB::table('catalogue_product_translations')->where('catalogue_product_id', $product->id)->orderBy('id')->get()->all(),
+            'variants' => DB::table('catalogue_product_variants')->where('catalogue_product_id', $product->id)->orderBy('id')->get()->all(),
+            'images' => DB::table('catalogue_images')->where('catalogue_product_id', $product->id)->orderBy('id')->get()->all(),
+            'categories' => DB::table('catalogue_category_product')->where('catalogue_product_id', $product->id)->get()->all(),
+            'tags' => DB::table('catalogue_product_tag')->where('catalogue_product_id', $product->id)->get()->all(),
+        ];
+    }
+
+    public function test_the_row_action_makes_a_draft_copy_and_opens_its_edit_screen(): void
+    {
+        ['product' => $product, 'main' => $main, 'other' => $other, 'image' => $image] = $this->source();
+        $before = $this->snapshot($product);
+
+        $test = Livewire::test(ListCatalogueProducts::class)->callTableAction('clone', $product);
+        $test->assertHasNoTableActionErrors();
+
+        $copy = CatalogueProduct::where('id', '!=', $product->id)->firstOrFail();
+        $test->assertRedirect(CatalogueProductResource::getUrl('edit', ['record' => $copy]));
+
+        // The row: a draft with its own unique slug, the rest carried over.
+        $this->assertFalse($copy->is_published);
+        $this->assertNotSame($product->slug, $copy->slug);
+        $this->assertSame($product->catalogue_category_id, $copy->catalogue_category_id);
+        $this->assertSame('Nevis', $copy->short_name);
+        $this->assertSame('https://example.test/v', $copy->video_url);
+
+        // Translations of every locale, kit and seo included.
+        $translations = $copy->translations()->orderBy('locale')->get()->keyBy('locale');
+        $this->assertCount(2, $translations);
+        $this->assertSame('Сумка', $translations['uk']->kit);
+        $this->assertSame('Seo uk', $translations['uk']->seo_title);
+        $this->assertSame('Кошки', $translations['ru']->name);
+        $this->assertSame('Seo ru', $translations['ru']->seo_description);
+
+        // Variants: price/condition/sort kept, identifiers and stock reset.
+        $variants = $copy->variants()->get();
+        $this->assertCount(2, $variants);
+        $this->assertSame([VariantCondition::Used, VariantCondition::New], $variants->pluck('condition')->all());
+        $this->assertSame(['500.00', '900.00'], $variants->pluck('price')->all());
+        foreach ($variants as $variant) {
+            $this->assertNull($variant->article);
+            $this->assertNull($variant->barcode);
+            $this->assertSame(0, $variant->stock);
+            $this->assertFalse($variant->is_available);
+            $this->assertNotContains($variant->id, [$main->id, $other->id]);
+        }
+        $this->assertSame($variants->first()->id, $copy->main_variant_id);
+
+        // Pivots.
+        $this->assertSame($product->categories()->pluck('catalogue_categories.id')->all(), $copy->categories()->pluck('catalogue_categories.id')->all());
+        $this->assertSame($product->tags()->pluck('catalogue_tags.id')->all(), $copy->tags()->pluck('catalogue_tags.id')->all());
+
+        // Photo: an independent row with its own file, linked to the copied variant.
+        $copyImage = $copy->images()->firstOrFail();
+        $this->assertNotSame($image->id, $copyImage->id);
+        $this->assertNotSame($image->path, $copyImage->path);
+        Storage::disk('public')->assertExists($copyImage->path);
+        Storage::disk('public')->assertExists($image->path);
+        $this->assertSame([$variants->first()->id], $copyImage->variants()->pluck('catalogue_product_variants.id')->all());
+
+        // The source is byte-for-byte what it was (photo link too).
+        $this->assertEquals($before, $this->snapshot($product));
+        $this->assertSame([$main->id], $image->variants()->pluck('catalogue_product_variants.id')->all());
+        $this->assertTrue($product->fresh()->is_published);
+    }
+
+    public function test_cloning_twice_gives_distinct_slugs(): void
+    {
+        ['product' => $product] = $this->source();
+
+        Livewire::test(ListCatalogueProducts::class)
+            ->callTableAction('clone', $product)
+            ->callTableAction('clone', $product);
+
+        $slugs = CatalogueProduct::pluck('slug')->all();
+        $this->assertCount(3, $slugs);
+        $this->assertCount(3, array_unique($slugs));
+    }
+
+    public function test_deleting_the_copys_photo_leaves_the_sources_file(): void
+    {
+        ['product' => $product, 'image' => $image] = $this->source();
+
+        Livewire::test(ListCatalogueProducts::class)->callTableAction('clone', $product);
+        $copyImage = CatalogueProduct::where('id', '!=', $product->id)->firstOrFail()->images()->firstOrFail();
+
+        app(GalleryEditor::class)->deleteImage($copyImage);
+
+        Storage::disk('public')->assertExists($image->path);
+        $this->assertDatabaseHas('catalogue_images', ['id' => $image->id]);
+    }
+}
