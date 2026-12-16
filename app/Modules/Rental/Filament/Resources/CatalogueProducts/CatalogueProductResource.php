@@ -616,15 +616,7 @@ class CatalogueProductResource extends SentenceCaseResource
             ])
             ->recordActions([
                 EditAction::make(),
-                // P-662: a deep copy as a draft, straight into its edit screen.
-                Action::make('clone')->label('Створити на базі')->icon(Heroicon::OutlinedDocumentDuplicate)->color('gray')
-                    ->action(function (CatalogueProduct $record) {
-                        $copy = app(ProductCloner::class)->clone($record);
-
-                        Notification::make()->title('Створено чернетку на базі товару')->success()->send();
-
-                        return redirect(static::getUrl('edit', ['record' => $copy]));
-                    }),
+                static::cloneAction(),
                 // P-279: the journal of this product, in a window; the words are the labels of the form.
                 Action::make('journal')->label('Журнал')->icon(Heroicon::OutlinedClipboardDocumentList)->color('gray')
                     ->modalHeading(fn (CatalogueProduct $record) => 'Журнал товару «'.CatalogueJournal::productTitle($record).'»')
@@ -637,6 +629,29 @@ class CatalogueProductResource extends SentenceCaseResource
                     static::deleteBulkAction(),
                 ]),
             ]);
+    }
+
+    /**
+     * P-662: a deep copy as a draft, straight into its edit screen; the copying
+     * itself lives in {@see ProductCloner}, this is only the button.
+     *
+     * P-666 moved it out of `table()` so that the row of «Каталог прокату»
+     * (`Pages\RentalCatalogue::table()`, which calls this method) shows the SAME
+     * action instead of a second spelling of it — the owner looked for the clone
+     * there first, since that screen is where the catalogue is browsed. One
+     * definition, two tables: a copy would drift in the label, the notification
+     * or the redirect, and nothing would redden.
+     */
+    public static function cloneAction(): Action
+    {
+        return Action::make('clone')->label('Клонувати')->icon(Heroicon::OutlinedDocumentDuplicate)->color('gray')
+            ->action(function (CatalogueProduct $record) {
+                $copy = app(ProductCloner::class)->clone($record);
+
+                Notification::make()->title('Створено чернетку на базі товару')->success()->send();
+
+                return redirect(static::getUrl('edit', ['record' => $copy]));
+            });
     }
 
     /**

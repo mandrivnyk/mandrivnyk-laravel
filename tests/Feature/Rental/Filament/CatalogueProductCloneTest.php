@@ -5,6 +5,7 @@ namespace Tests\Feature\Rental\Filament;
 use App\Models\User;
 use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Enums\WeekendMode;
+use App\Modules\Rental\Filament\Pages\RentalCatalogue;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\ListCatalogueProducts;
 use App\Modules\Rental\Images\GalleryEditor;
@@ -21,8 +22,9 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * P-662 (docs/tasks/P-662-clone-catalogue-product.md): the row action
- * "Створити на базі" makes a deep draft copy and the source stays untouched.
+ * P-662 (docs/tasks/P-662-clone-catalogue-product.md): the row action makes a
+ * deep draft copy and the source stays untouched. P-666 renamed it to
+ * «Клонувати» and put it on «Каталог прокату» too, from one definition.
  */
 class CatalogueProductCloneTest extends TestCase
 {
@@ -227,5 +229,68 @@ class CatalogueProductCloneTest extends TestCase
         $copy = CatalogueProduct::where('id', '!=', $product->id)->firstOrFail();
         $this->assertNull($copy->tariff);
         $this->assertSame(0, RentalTariff::count());
+    }
+
+    /**
+     * P-666: the same action in the row of «Каталог прокату» — the screen the
+     * catalogue is actually browsed on. Not «does the button exist»: it is
+     * called here, so the whole copy (tariff included) is proved from this
+     * table too, and the source is snapshotted before and after.
+     */
+    public function test_the_catalogue_screen_clones_through_the_same_action(): void
+    {
+        ['product' => $product, 'image' => $image] = $this->source();
+        $tariff = RentalTariff::create([
+            'catalogue_product_id' => $product->id, 'currency' => 'UAH', 'price_next' => 40,
+            'tier_count' => 1, 'weekend_mode' => 'disabled',
+        ]);
+        $tariff->tiers()->create(['day' => 1, 'price' => 100]);
+        $before = $this->snapshot($product);
+
+        $test = Livewire::test(RentalCatalogue::class)->callTableAction('clone', $product);
+        $test->assertHasNoTableActionErrors();
+
+        $copy = CatalogueProduct::where('id', '!=', $product->id)->firstOrFail();
+        $test->assertRedirect(CatalogueProductResource::getUrl('edit', ['record' => $copy]));
+
+        $this->assertFalse($copy->is_published);
+        $this->assertNotSame($product->slug, $copy->slug);
+        $this->assertCount(2, $copy->translations);
+        $this->assertCount(2, $copy->variants);
+        $this->assertNotNull($copy->tariff);
+        $this->assertSame([1], $copy->tariff->tiers()->pluck('day')->all());
+        $this->assertNotSame($image->path, $copy->images()->firstOrFail()->path);
+
+        $this->assertEquals($before, $this->snapshot($product));
+        $this->assertTrue($product->fresh()->is_published);
+    }
+
+    /** P-666: one word on both screens, because there is one definition. */
+    public function test_both_screens_call_the_action_the_same_word(): void
+    {
+        ['product' => $product] = $this->source();
+
+        Livewire::test(ListCatalogueProducts::class)
+            ->assertTableActionExists('clone', record: $product)
+            ->assertTableActionHasLabel('clone', 'Клонувати', $product);
+
+        Livewire::test(RentalCatalogue::class)
+            ->assertTableActionExists('clone', record: $product)
+            ->assertTableActionHasLabel('clone', 'Клонувати', $product);
+    }
+
+    /**
+     * P-666 asked for one definition, not two agreeing ones: the page takes the
+     * action from the resource. A second `Action::make('clone')` would pass the
+     * label test above on the day it was written and drift silently afterwards,
+     * so the absence is what is held here.
+     */
+    public function test_the_catalogue_page_defines_no_clone_action_of_its_own(): void
+    {
+        $page = file_get_contents(base_path('app/Modules/Rental/Filament/Pages/RentalCatalogue.php'));
+
+        $this->assertStringContainsString('CatalogueProductResource::cloneAction()', $page);
+        $this->assertStringNotContainsString("Action::make('clone')", $page);
+        $this->assertStringNotContainsString('ProductCloner', $page);
     }
 }

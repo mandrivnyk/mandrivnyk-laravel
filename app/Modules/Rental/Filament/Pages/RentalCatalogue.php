@@ -364,6 +364,13 @@ class RentalCatalogue extends Page implements HasTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->recordUrl(fn (CatalogueProduct $record): string => CatalogueProductResource::getUrl('edit', ['record' => $record]))
+            // P-666: the clone, taken from the resource rather than spelled again
+            // here — the owner browses the catalogue on THIS screen, and the action
+            // lived only on «Товари». No «Редагувати» beside it: the row click
+            // already opens the edit screen (`recordUrl` above).
+            ->recordActions([
+                CatalogueProductResource::cloneAction(),
+            ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     $this->addToCategoryBulkAction(),
