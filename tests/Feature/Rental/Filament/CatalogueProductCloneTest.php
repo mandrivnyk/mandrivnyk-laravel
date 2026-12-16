@@ -4,6 +4,7 @@ namespace Tests\Feature\Rental\Filament;
 
 use App\Models\User;
 use App\Modules\Rental\Enums\VariantCondition;
+use App\Modules\Rental\Enums\WeekendMode;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\ListCatalogueProducts;
 use App\Modules\Rental\Images\GalleryEditor;
@@ -12,6 +13,7 @@ use App\Modules\Rental\Models\CatalogueImage;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\CatalogueTag;
+use App\Modules\Rental\Models\RentalTariff;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -174,5 +176,56 @@ class CatalogueProductCloneTest extends TestCase
 
         Storage::disk('public')->assertExists($image->path);
         $this->assertDatabaseHas('catalogue_images', ['id' => $image->id]);
+    }
+
+    public function test_the_copy_gets_its_own_tariff_with_the_same_tiers(): void
+    {
+        ['product' => $product] = $this->source();
+        $tariff = RentalTariff::create([
+            'catalogue_product_id' => $product->id, 'currency' => 'UAH', 'price_next' => 40,
+            'tier_count' => 2, 'weekend_mode' => 'disabled', 'legacy_id' => 77,
+        ]);
+        $tariff->tiers()->create(['day' => 1, 'price' => 100]);
+        $tariff->tiers()->create(['day' => 3, 'price' => 250]);
+        $before = [
+            DB::table('rental_tariffs')->where('id', $tariff->id)->first(),
+            DB::table('rental_tariff_tiers')->where('tariff_id', $tariff->id)->orderBy('id')->get()->all(),
+        ];
+
+        Livewire::test(ListCatalogueProducts::class)->callTableAction('clone', $product);
+
+        $copy = CatalogueProduct::where('id', '!=', $product->id)->firstOrFail();
+        $new = $copy->tariff;
+        $this->assertNotNull($new);
+        $this->assertNotSame($tariff->id, $new->id);
+        $this->assertSame($copy->id, $new->catalogue_product_id);
+        $this->assertSame('UAH', $new->currency);
+        $this->assertSame('40.00', $new->price_next);
+        $this->assertSame(2, $new->tier_count);
+        $this->assertSame(WeekendMode::Disabled, $new->weekend_mode);
+        $this->assertNull($new->legacy_id);
+
+        $tiers = $new->tiers()->orderBy('day')->get();
+        $this->assertSame([1, 3], $tiers->pluck('day')->all());
+        $this->assertSame(['100.00', '250.00'], $tiers->pluck('price')->all());
+        $this->assertEmpty(array_intersect($tiers->pluck('id')->all(), $tariff->tiers()->pluck('id')->all()));
+
+        // Editing the copy's tier does not touch the source.
+        $tiers->first()->update(['price' => 1]);
+        $this->assertEquals($before, [
+            DB::table('rental_tariffs')->where('id', $tariff->id)->first(),
+            DB::table('rental_tariff_tiers')->where('tariff_id', $tariff->id)->orderBy('id')->get()->all(),
+        ]);
+    }
+
+    public function test_a_product_without_a_tariff_clones_without_one(): void
+    {
+        ['product' => $product] = $this->source();
+
+        Livewire::test(ListCatalogueProducts::class)->callTableAction('clone', $product);
+
+        $copy = CatalogueProduct::where('id', '!=', $product->id)->firstOrFail();
+        $this->assertNull($copy->tariff);
+        $this->assertSame(0, RentalTariff::count());
     }
 }

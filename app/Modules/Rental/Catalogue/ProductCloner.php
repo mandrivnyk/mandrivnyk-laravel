@@ -7,6 +7,7 @@ use App\Modules\Rental\Models\CatalogueEvent;
 use App\Modules\Rental\Models\CatalogueImage;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
+use App\Modules\Rental\Models\RentalTariff;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -26,7 +27,9 @@ use Illuminate\Support\Facades\Storage;
  * empty article/barcode (the owner's own identifiers), stock 0 and is not
  * available; `main_variant_id` points at the COPIED main variant.
  *
- * Not copied: fleet units, stock rows, supplier stock, tariffs, legacy ids.
+ * The rental tariff and its tiers are copied too (P-663), as new rows without legacy_id.
+ *
+ * Not copied: fleet units, stock rows, supplier stock, legacy ids.
  * The source is only read, never written.
  */
 class ProductCloner
@@ -42,7 +45,7 @@ class ProductCloner
 
         try {
             return DB::transaction(function () use ($source, &$copiedFiles): CatalogueProduct {
-                $source->loadMissing(['translations', 'variants.translations', 'categories', 'tags', 'images.variants']);
+                $source->loadMissing(['translations', 'variants.translations', 'categories', 'tags', 'images.variants', 'tariff.tiers']);
 
                 $copy = CatalogueProduct::create([
                     'catalogue_category_id' => $source->catalogue_category_id,
@@ -112,6 +115,20 @@ class ProductCloner
                         if (isset($variantMap[$linked->id])) {
                             $newImage->variants()->attach($variantMap[$linked->id]->id, ['sort' => $linked->pivot->sort]);
                         }
+                    }
+                }
+
+                // P-663: the rental tariff with all its tiers, as separate rows (legacy_id stays null).
+                if ($source->tariff !== null) {
+                    $newTariff = RentalTariff::create([
+                        'catalogue_product_id' => $copy->id,
+                        'currency' => $source->tariff->currency,
+                        'price_next' => $source->tariff->price_next,
+                        'tier_count' => $source->tariff->tier_count,
+                        'weekend_mode' => $source->tariff->weekend_mode,
+                    ]);
+                    foreach ($source->tariff->tiers as $tier) {
+                        $newTariff->tiers()->create($tier->only(['day', 'price']));
                     }
                 }
 
