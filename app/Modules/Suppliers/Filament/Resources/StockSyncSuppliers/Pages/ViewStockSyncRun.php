@@ -2,12 +2,19 @@
 
 namespace App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\Pages;
 
+use App\Modules\Rental\Filament\Resources\CatalogueCategories\CatalogueCategoryResource;
+use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
+use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Suppliers\Catalogue\ProductFromSupplierRow;
 use App\Modules\Suppliers\Enums\StockSyncItemStatus;
 use App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\StockSyncSupplierResource;
 use App\Modules\Suppliers\Models\StockSyncItem;
 use App\Modules\Suppliers\Models\StockSyncRun;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Select;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Page;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
@@ -132,6 +139,62 @@ class ViewStockSyncRun extends Page implements HasTable
                 TextColumn::make('used_price_change')->label('Ціна бв: було → стало')->toggleable()
                     ->state(fn (StockSyncItem $item): ?string => self::pair($item->used_price_from, $item->used_price_to, true)),
                 TextColumn::make('message')->label('Примітка')->placeholder('—')->toggleable(),
+            ])
+            ->recordActions([
+                $this->createProductAction(),
             ]);
+    }
+
+    /**
+     * P-667: a row the catalogue does not have yet, entered as a draft product. Only on «Немає в
+     * каталозі»: a matched row already has its product, and «обнулено», «неоднозначно» and
+     * «непридатний» each mean something other than «ця річ нова для нас».
+     *
+     * The window asks for ONE thing - the category - because that is the one field of a product the
+     * price list cannot carry (the owner, 16.12). Everything else it shows is the row's own words, so
+     * that the person confirms what they are looking at rather than a button.
+     */
+    private function createProductAction(): Action
+    {
+        return Action::make('createProduct')->label('Створити товар')
+            ->icon(Heroicon::OutlinedPlusCircle)->color('gray')
+            ->visible(fn (StockSyncItem $item): bool => $item->status === StockSyncItemStatus::Unmatched)
+            ->modalHeading('Створити товар із рядка прайса')
+            ->modalDescription(fn (StockSyncItem $item): string => ProductFromSupplierRow::summary($item))
+            ->modalSubmitActionLabel('Створити чернетку')
+            ->schema([
+                Select::make('categoryId')
+                    ->label('Категорія')
+                    ->options(fn (): array => CatalogueCategory::query()
+                        ->with('translations')
+                        ->orderBy('sort')
+                        ->orderBy('id')
+                        ->get()
+                        ->mapWithKeys(fn (CatalogueCategory $category): array => [
+                            $category->id => CatalogueCategoryResource::categoryLabel($category),
+                        ])
+                        ->all())
+                    ->searchable()
+                    ->native(false)
+                    ->required(),
+            ])
+            ->action(function (StockSyncItem $item, array $data) {
+                $maker = app(ProductFromSupplierRow::class);
+
+                // Asked here and not only in `visible()`: between opening the screen and confirming, the
+                // catalogue may have gained exactly this identifier - from another row of the same run.
+                $blocker = $maker->blocker($item);
+                if ($blocker !== null) {
+                    Notification::make()->title('Товар не створено')->body($blocker)->warning()->send();
+
+                    return null;
+                }
+
+                $product = $maker->create($item, CatalogueCategory::findOrFail($data['categoryId']));
+
+                Notification::make()->title('Створено чернетку товару з рядка прайса')->success()->send();
+
+                return redirect(CatalogueProductResource::getUrl('edit', ['record' => $product]));
+            });
     }
 }
