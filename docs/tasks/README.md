@@ -715,7 +715,7 @@
 | P-659 | [Прогін: обнулений рядок без номера](P-659-zeroed-row-number-dash.md) | porter | review |
 | P-660 | [Завантажувач: CSRF при form-вході](P-660-fetcher-form-login-csrf.md) | porter | review |
 | P-661 | [Наявність: режим за фразою](P-661-stock-phrase-marker-mode.md) | porter | review |
-| P-662 | [Товар на базі наявного](P-662-clone-catalogue-product.md) | porter | todo |
+| P-662 | [Товар на базі наявного](P-662-clone-catalogue-product.md) | porter | review |
 
 ## Порядок роботи
 
