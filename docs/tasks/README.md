@@ -717,6 +717,8 @@
 | P-661 | [Наявність: режим за фразою](P-661-stock-phrase-marker-mode.md) | porter | review |
 | P-662 | [Товар на базі наявного](P-662-clone-catalogue-product.md) | porter | review |
 | P-663 | [Клон переносить тариф](P-663-clone-copies-tariff.md) | porter | review |
+| P-664 | [Тариф із сусіднього товару](P-664-copy-tariff-from-product.md) | porter | todo |
+| P-665 | [Сходинки тарифу компактно](P-665-compact-tariff-tiers.md) | porter | todo |
 
 ## Порядок роботи
 
