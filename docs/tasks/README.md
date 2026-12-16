@@ -719,6 +719,7 @@
 | P-663 | [Клон переносить тариф](P-663-clone-copies-tariff.md) | porter | review |
 | P-664 | [Тариф із сусіднього товару](P-664-copy-tariff-from-product.md) | porter | review |
 | P-665 | [Сходинки тарифу компактно](P-665-compact-tariff-tiers.md) | porter | review |
+| P-666 | [«Клонувати» в каталозі](P-666-clone-action-in-catalogue-rename.md) | porter | todo |
 
 ## Порядок роботи
 
