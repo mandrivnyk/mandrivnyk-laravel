@@ -194,8 +194,6 @@ return [
         ],
     ],
 
-    'default_locale' => 'uk',
-
     /*
      * First path segments that never belong to the storefront: the admin panel, Livewire, the
      * health check and the like. While the admin shares the storefront's host (dev: APP_URL is

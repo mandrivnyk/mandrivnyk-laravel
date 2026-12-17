@@ -113,7 +113,7 @@ final class SocialCard
     {
         // The 404 page is outside the language prefixes and has no language of its own (app locale `en`):
         // it takes the default one, as a bare address does.
-        $locale = array_key_exists(app()->getLocale(), (array) config('sites.locales')) ? app()->getLocale() : (string) config('sites.default_locale');
+        $locale = array_key_exists(app()->getLocale(), (array) config('sites.locales')) ? app()->getLocale() : (string) config('locales.default');
         $others = array_values(array_filter(
             array_keys($alternates ?? (array) config('sites.locales')),
             static fn (string $code) => $code !== 'x-default' && $code !== $locale,

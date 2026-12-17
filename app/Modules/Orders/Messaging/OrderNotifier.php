@@ -93,7 +93,7 @@ final class OrderNotifier
     /** A locale the storefront has, or the default one. */
     public static function known(?string $locale): string
     {
-        return in_array($locale, array_keys((array) config('sites.locales')), true) ? (string) $locale : (string) config('sites.default_locale');
+        return in_array($locale, array_keys((array) config('sites.locales')), true) ? (string) $locale : (string) config('locales.default');
     }
 
     /** @return list<Channel> */

@@ -133,7 +133,7 @@ class ProductFromSupplierRow
 
             if ($name !== '') {
                 $product->translations()->create([
-                    'locale' => (string) config('sites.default_locale', 'uk'),
+                    'locale' => (string) config('locales.default'),
                     'name' => $name,
                 ]);
             }
