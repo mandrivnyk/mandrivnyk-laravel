@@ -721,6 +721,7 @@
 | P-665 | [Сходинки тарифу компактно](P-665-compact-tariff-tiers.md) | porter | review |
 | P-666 | [«Клонувати» в каталозі](P-666-clone-action-in-catalogue-rename.md) | porter | review |
 | P-667 | [Товар із рядка постачальника](P-667-create-product-from-unmatched-row.md) | porter | review |
+| P-668 | [Додаткові категорії у формі товару](P-668-additional-categories-on-product-form.md) | porter | todo |
 
 ## Порядок роботи
 
