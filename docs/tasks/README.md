@@ -724,6 +724,14 @@
 | P-668 | [Додаткові категорії у формі товару](P-668-additional-categories-on-product-form.md) | porter | review |
 | P-669 | [Оновлення вразливих залежностей](P-669-update-vulnerable-dependencies.md) | porter | review |
 | P-670 | [Адмінка — назви українською](P-670-admin-labels-uk-first.md) | porter | todo |
+| P-671 | [Конфіг локалей](P-671-locale-set-config.md) | porter | todo |
+| P-672 | [Мова адмінки — вибір](P-672-admin-ui-language-switch.md) | porter | todo |
+| P-673 | [Підписи адмінки en/de](P-673-admin-labels-en-de.md) | porter | todo |
+| P-674 | [Редагування контенту de/en](P-674-content-editing-de-en.md) | porter | todo |
+| P-675 | [Що не перекладено de/en](P-675-untranslated-screen-de-en.md) | porter | todo |
+| P-676 | [Маршрути /de/ /en/](P-676-storefront-routes-de-en.md) | porter | todo |
+| P-677 | [SEO 4 мови](P-677-seo-four-languages.md) | porter | todo |
+| P-678 | [Переклад de/en — пілот](P-678-translate-de-en-pilot.md) | основна сесія | todo |
 
 ## Порядок роботи
 
