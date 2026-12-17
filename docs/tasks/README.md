@@ -722,7 +722,7 @@
 | P-666 | [«Клонувати» в каталозі](P-666-clone-action-in-catalogue-rename.md) | porter | review |
 | P-667 | [Товар із рядка постачальника](P-667-create-product-from-unmatched-row.md) | porter | review |
 | P-668 | [Додаткові категорії у формі товару](P-668-additional-categories-on-product-form.md) | porter | review |
-| P-669 | [Оновлення вразливих залежностей](P-669-update-vulnerable-dependencies.md) | porter | todo |
+| P-669 | [Оновлення вразливих залежностей](P-669-update-vulnerable-dependencies.md) | porter | review |
 | P-670 | [Адмінка — назви українською](P-670-admin-labels-uk-first.md) | porter | todo |
 
 ## Порядок роботи
