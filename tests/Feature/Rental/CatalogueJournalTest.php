@@ -238,8 +238,10 @@ class CatalogueJournalTest extends TestCase
         $page = Livewire::test(EditCatalogueProduct::class, ['record' => $product->getRouteKey()])->instance();
         $snapshot = array_keys(CatalogueJournal::productSnapshot($product, $page->journalColumns()));
 
-        // Not in the journal on purpose: derived from variants (article, price) and the id in legacy.
-        $derived = ['article', 'price', 'legacy_id'];
+        // Not in the journal on purpose: derived from variants (article, price), the id in legacy, and
+        // P-668's «Категорії» - membership in the pivot, which is not a column of the row at all and is
+        // written through `CategoryMembership` (the mass actions of P-09 leave no line for it either).
+        $derived = ['article', 'price', 'legacy_id', 'categories'];
         $form = array_values(array_diff(array_keys($fields), $derived));
 
         $tiers = fn (array $keys) => array_values(array_filter($keys, fn ($k) => str_starts_with($k, 'tariff_tiers.')));

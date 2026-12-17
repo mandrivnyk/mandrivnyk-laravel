@@ -185,6 +185,32 @@ class CatalogueProductResource extends SentenceCaseResource
                             )
                             ->searchable()
                             ->native(false),
+                        // P-668: the OTHER categories the product is shown in - the pivot
+                        // (`catalogue_category_product`), not the canonical column above. Written
+                        // through `CategoryMembership`, never `sync()`: see
+                        // `SyncsExtraCategories` and the helper's own docblock.
+                        Select::make('categories')
+                            ->label('Категорії')
+                            ->helperText('Додаткові категорії: де товар показується, крім власної категорії. Категорія з поля «Категорія» лишається тут завжди — зняти її можна, лише змінивши саму категорію (ADR 0016).')
+                            ->multiple()
+                            ->options(
+                                fn () => CatalogueCategory::query()
+                                    ->with('translations')
+                                    ->orderBy('sort')
+                                    ->orderBy('id')
+                                    ->get()
+                                    ->mapWithKeys(fn (CatalogueCategory $category) => [
+                                        $category->id => CatalogueCategoryResource::categoryLabel($category),
+                                    ])
+                            )
+                            ->searchable()
+                            ->native(false)
+                            // Not a column and not a relationship field: Filament's own relationship
+                            // saving goes through `sync()`, which deletes every pivot row of the product
+                            // - the canonical one included - with no `saving` event to catch it. Left
+                            // undehydrated, the field reaches neither the row nor the journal's column
+                            // set, and the pages read its state and write through `CategoryMembership`.
+                            ->dehydrated(false),
                         TextInput::make('min_rental_days')
                             ->label('Мін. днів оренди (перевизначення)')
                             ->helperText('Порожньо — діє загальне налаштування')

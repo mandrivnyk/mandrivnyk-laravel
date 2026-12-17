@@ -10,6 +10,7 @@ use App\Modules\Rental\Filament\Support\KeepsCanonicalCategoryLinked;
 use App\Modules\Rental\Filament\Support\ManagesProductGallery;
 use App\Modules\Rental\Filament\Support\ManagesProductVariants;
 use App\Modules\Rental\Filament\Support\SyncsBilingualTranslations;
+use App\Modules\Rental\Filament\Support\SyncsExtraCategories;
 use App\Modules\Rental\Filament\Support\SyncsTariffAndTiers;
 use App\Modules\Rental\Models\CatalogueEvent;
 use App\Modules\Rental\Models\CatalogueProduct;
@@ -25,6 +26,7 @@ class EditCatalogueProduct extends EditRecord
     use ManagesProductGallery;
     use ManagesProductVariants;
     use SyncsBilingualTranslations;
+    use SyncsExtraCategories;
     use SyncsTariffAndTiers;
 
     protected static string $resource = CatalogueProductResource::class;
@@ -95,6 +97,7 @@ class EditCatalogueProduct extends EditRecord
         return [
             ...$data,
             'translations' => $this->translationsForFill($this->record),
+            'categories' => $this->categoriesForFill($this->record),
             ...$this->tariffForFill($this->record),
         ];
     }
@@ -112,6 +115,8 @@ class EditCatalogueProduct extends EditRecord
     protected function afterSave(): void
     {
         $this->syncTranslations($this->record, $this->pendingTranslations);
+        // After the save: the canonical category this membership must keep is the one just written.
+        $this->syncExtraCategories($this->record, $this->chosenCategories());
         $this->syncTariff($this->record, $this->pendingTariff, $this->pendingTariffTiers);
         $this->journalWriteChanges();
     }

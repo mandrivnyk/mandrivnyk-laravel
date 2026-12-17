@@ -7,6 +7,7 @@ use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductReso
 use App\Modules\Rental\Filament\Support\JournalsCatalogueChanges;
 use App\Modules\Rental\Filament\Support\KeepsCanonicalCategoryLinked;
 use App\Modules\Rental\Filament\Support\SyncsBilingualTranslations;
+use App\Modules\Rental\Filament\Support\SyncsExtraCategories;
 use App\Modules\Rental\Filament\Support\SyncsTariffAndTiers;
 use App\Modules\Rental\Models\CatalogueEvent;
 use Filament\Resources\Pages\CreateRecord;
@@ -17,6 +18,7 @@ class CreateCatalogueProduct extends CreateRecord
     use JournalsCatalogueChanges;
     use KeepsCanonicalCategoryLinked;
     use SyncsBilingualTranslations;
+    use SyncsExtraCategories;
     use SyncsTariffAndTiers;
 
     protected static string $resource = CatalogueProductResource::class;
@@ -54,6 +56,7 @@ class CreateCatalogueProduct extends CreateRecord
     protected function afterCreate(): void
     {
         $this->syncTranslations($this->record, $this->pendingTranslations);
+        $this->syncExtraCategories($this->record, $this->chosenCategories());
         $this->syncTariff($this->record, $this->pendingTariff, $this->pendingTariffTiers);
         $this->journalWriteCreated();
     }
