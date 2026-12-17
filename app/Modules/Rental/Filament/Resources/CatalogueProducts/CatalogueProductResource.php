@@ -24,6 +24,7 @@ use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueEvent;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\ShopTime;
+use App\Support\LocalizedName;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -503,8 +504,7 @@ class CatalogueProductResource extends SentenceCaseResource
             ->columns([
                 TextColumn::make('name')
                     ->label('Назва')
-                    ->state(fn (CatalogueProduct $record) => $record->translations->firstWhere('locale', 'ru')?->name
-                        ?? $record->translations->firstWhere('locale', 'uk')?->name)
+                    ->state(fn (CatalogueProduct $record) => LocalizedName::of($record->translations))
                     ->searchable(
                         query: fn (Builder $query, string $search) => $query->whereHas(
                             'translations',

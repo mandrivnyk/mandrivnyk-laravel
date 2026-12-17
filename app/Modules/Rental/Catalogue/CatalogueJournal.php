@@ -7,6 +7,7 @@ use App\Modules\Rental\Filament\Support\JournalsCatalogueChanges;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueEvent;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Support\LocalizedName;
 use Illuminate\Database\Eloquent\Collection;
 use LogicException;
 
@@ -136,9 +137,7 @@ final class CatalogueJournal
     {
         $product->loadMissing('translations');
 
-        return $product->translations->firstWhere('locale', 'ru')?->name
-            ?? $product->translations->firstWhere('locale', 'uk')?->name
-            ?? $product->slug;
+        return LocalizedName::of($product->translations) ?? $product->slug;
     }
 
     /**

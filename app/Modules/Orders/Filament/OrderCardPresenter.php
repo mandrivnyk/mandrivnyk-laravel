@@ -20,6 +20,7 @@ use App\Modules\Rental\Enums\BookingStatus;
 use App\Modules\Rental\Fleet\FreeByVariant;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\RentalShopSetting;
+use App\Support\LocalizedName;
 use Carbon\CarbonInterface;
 use Filament\Actions\Action;
 use Filament\Support\Icons\Heroicon;
@@ -542,10 +543,7 @@ final class OrderCardPresenter
             return null;
         }
 
-        $name = $product->translations->firstWhere('locale', 'ru')?->name
-            ?? $product->translations->firstWhere('locale', 'uk')?->name;
-
-        return filled($name) ? $name : null;
+        return LocalizedName::of($product->translations);
     }
 
     /**

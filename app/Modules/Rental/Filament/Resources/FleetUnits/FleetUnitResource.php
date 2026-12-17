@@ -20,6 +20,7 @@ use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Models\FleetUnit;
 use App\Modules\Rental\Models\Location;
+use App\Support\LocalizedName;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -67,9 +68,7 @@ class FleetUnitResource extends SentenceCaseResource
      */
     public static function productName(CatalogueProduct $product): string
     {
-        return $product->translations->firstWhere('locale', 'ru')?->name
-            ?? $product->translations->firstWhere('locale', 'uk')?->name
-            ?? $product->slug;
+        return LocalizedName::of($product->translations) ?? $product->slug;
     }
 
     /** P-117: said inside the open list when no model is tracked at all: a first start, not a broken search. */
@@ -432,7 +431,9 @@ class FleetUnitResource extends SentenceCaseResource
             ->orderQueryUsing(fn (Builder $query, string $direction) => $query
                 ->orderBy(
                     DB::table('catalogue_product_translations as t')
-                        ->selectRaw("coalesce(max(case when t.locale = 'ru' then t.name end), max(case when t.locale = 'uk' then t.name end), (select slug from catalogue_products p where p.id = fleet_units.catalogue_product_id))")
+                        // P-670: uk first, like `productName()` above - the grouping is sorted by the
+                        // words it shows, not by the ones it used to show.
+                        ->selectRaw("coalesce(max(case when t.locale = 'uk' then t.name end), max(case when t.locale = 'ru' then t.name end), (select slug from catalogue_products p where p.id = fleet_units.catalogue_product_id))")
                         ->whereColumn('t.catalogue_product_id', 'fleet_units.catalogue_product_id'),
                     $direction,
                 )

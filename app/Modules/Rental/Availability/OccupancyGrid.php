@@ -14,6 +14,7 @@ use App\Modules\Rental\Models\FleetUnitEvent;
 use App\Modules\Rental\Models\Occupancy;
 use App\Modules\Rental\Models\RentalBooking;
 use App\Modules\Rental\ShopTime;
+use App\Support\LocalizedName;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -577,7 +578,7 @@ final class OccupancyGrid
         $out = [];
         foreach ($categories as $c) {
             $t = $names[$c->id] ?? collect();
-            $out[$c->id] = $t->firstWhere('locale', 'ru')?->name ?? $t->firstWhere('locale', 'uk')?->name ?? "#{$c->id}";
+            $out[$c->id] = LocalizedName::of($t) ?? "#{$c->id}";
         }
 
         return $out;
@@ -645,8 +646,6 @@ final class OccupancyGrid
             return "#{$id}";
         }
 
-        return $translations->firstWhere('locale', 'ru')?->name
-            ?? $translations->firstWhere('locale', 'uk')?->name
-            ?? $product->slug;
+        return LocalizedName::of($translations) ?? $product->slug;
     }
 }

@@ -12,6 +12,7 @@ use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueEvent;
 use App\Modules\Rental\ShopTime;
 use App\Modules\Sites\Support\CategoryIcons;
+use App\Support\LocalizedName;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -205,10 +206,7 @@ class CatalogueCategoryResource extends SentenceCaseResource
 
     public static function categoryLabel(CatalogueCategory $category): string
     {
-        $name = $category->translations->firstWhere('locale', 'ru')?->name
-            ?? $category->translations->firstWhere('locale', 'uk')?->name;
-
-        return $name ?? "#{$category->id}";
+        return LocalizedName::of($category->translations) ?? "#{$category->id}";
     }
 
     public static function table(Table $table): Table

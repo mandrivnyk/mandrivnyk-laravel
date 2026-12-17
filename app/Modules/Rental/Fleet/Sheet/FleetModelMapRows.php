@@ -4,6 +4,7 @@ namespace App\Modules\Rental\Fleet\Sheet;
 
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\FleetUnit;
+use App\Support\LocalizedName;
 
 /**
  * P-133: the rows of the model-map screen. Read only.
@@ -103,8 +104,6 @@ class FleetModelMapRows
 
     public static function name(CatalogueProduct $p): string
     {
-        return $p->translations->firstWhere('locale', 'ru')?->name
-            ?? $p->translations->firstWhere('locale', 'uk')?->name
-            ?? $p->slug;
+        return LocalizedName::of($p->translations) ?? $p->slug;
     }
 }

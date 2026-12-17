@@ -10,6 +10,7 @@ use App\Modules\Suppliers\Enums\StockSyncItemStatus;
 use App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\StockSyncSupplierResource;
 use App\Modules\Suppliers\Models\StockSyncItem;
 use App\Modules\Suppliers\Models\StockSyncRun;
+use App\Support\LocalizedName;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
@@ -92,10 +93,7 @@ class ViewStockSyncRun extends Page implements HasTable
     {
         $translations = $item->product?->translations;
 
-        return $translations === null
-            ? null
-            : self::words($translations->firstWhere('locale', 'ru')?->name)
-                ?? self::words($translations->firstWhere('locale', 'uk')?->name);
+        return $translations === null ? null : self::words(LocalizedName::of($translations));
     }
 
     /** "3 -> 7"; empty when the row did not touch the field. Whole hryvnias, as everywhere on the screens. */

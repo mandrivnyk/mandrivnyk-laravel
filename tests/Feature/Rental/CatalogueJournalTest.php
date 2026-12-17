@@ -211,7 +211,8 @@ class CatalogueJournalTest extends TestCase
         $this->product('hunter');
 
         $this->assertSame(['Товар створено'], CatalogueEvent::all()->map->sentence()->all());
-        $this->assertSame('Охотник', CatalogueEvent::first()->subject_label, 'the line is headed by the name');
+        // P-670: the admin says a thing by its Ukrainian name; «Охотник» is this product's Russian one.
+        $this->assertSame('Мисливець', CatalogueEvent::first()->subject_label, 'the line is headed by the name');
         $this->assertSame($this->owner->id, CatalogueEvent::first()->actor_id);
     }
 
@@ -228,7 +229,7 @@ class CatalogueJournalTest extends TestCase
         $lines = CatalogueEvent::where('type', CatalogueEvent::DELETED)->orderBy('id')->get();
         $this->assertSame([$one->id, $two->id, $three->id], $lines->pluck('subject_id')->all());
         $this->assertSame(['Товар видалено'], $lines->map->sentence()->unique()->values()->all());
-        $this->assertSame('Охотник', $lines->first()->subject_label);
+        $this->assertSame('Мисливець', $lines->first()->subject_label);
     }
 
     public function test_every_field_of_the_product_form_is_covered_or_is_derived(): void
@@ -301,7 +302,7 @@ class CatalogueJournalTest extends TestCase
         $list = Livewire::test(ListCatalogueProducts::class)->mountAction('journal');
         $all = $this->text($list->instance()->getMountedAction()->getModalContent()->render());
         $this->assertStringContainsString('Товар видалено', $all, 'a deleted product has no row to open, so the list window keeps its line');
-        $this->assertStringContainsString('Охотник', $all);
+        $this->assertStringContainsString('Мисливець', $all);
     }
 
     public function test_a_long_text_is_cut_in_the_sentence_but_kept_whole_in_the_line(): void
@@ -339,7 +340,8 @@ class CatalogueJournalTest extends TestCase
         Livewire::test(EditCatalogueCategory::class, ['record' => $category->getRouteKey()])->callAction('delete');
         $gone = CatalogueEvent::where('type', 'deleted')->firstOrFail();
         $this->assertSame('Категорія видалена', $gone->sentence());
-        $this->assertSame('Палатки', $gone->subject_label);
+        // P-670: by the time it is deleted the category has a Ukrainian name, so the line carries it.
+        $this->assertSame('Намети', $gone->subject_label);
     }
 
     public function test_a_category_save_without_changes_writes_nothing_and_its_journal_opens(): void

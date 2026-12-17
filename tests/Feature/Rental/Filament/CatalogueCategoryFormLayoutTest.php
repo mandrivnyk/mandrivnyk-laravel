@@ -54,8 +54,9 @@ class CatalogueCategoryFormLayoutTest extends TestCase
 
         $html = $this->get($this->editUrl($category))->assertOk()->getContent();
 
-        // The Russian name is the one `categoryLabel()` prefers.
-        $this->assertMatchesRegularExpression('#<h1[^>]*>\s*Прокат палаток\s*</h1>#u', $html);
+        // P-670: the Ukrainian name is the one `categoryLabel()` prefers now; the Russian one is what
+        // a category without it falls back to (the test below).
+        $this->assertMatchesRegularExpression('#<h1[^>]*>\s*Прокат наметів\s*</h1>#u', $html);
         $this->assertStringNotContainsString('Змінити Категорія', $html);
     }
 

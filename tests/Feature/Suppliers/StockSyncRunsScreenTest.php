@@ -305,7 +305,8 @@ class StockSyncRunsScreenTest extends TestCase
 
         Livewire::test(ViewStockSyncRun::class, ['record' => $run->id])
             ->assertTableColumnStateSet('vendor_code', 'OLD-7', $old)
-            ->assertTableColumnStateSet('name', 'Старая палатка', $old)
+            // P-670: the admin names a thing in Ukrainian; «Старая палатка» is this product's Russian name.
+            ->assertTableColumnStateSet('name', 'Старий намет', $old)
             ->assertTableColumnStateSet('vendor_code', null, $orphan)
             ->assertTableColumnStateSet('name', null, $orphan);
     }

@@ -12,6 +12,7 @@ use App\Modules\Rental\Filament\Resources\BoardGroups\Pages\ListBoardGroups;
 use App\Modules\Rental\Models\BoardGroup;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueCategoryTranslation;
+use App\Support\LocalizedName;
 use BackedEnum;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -67,7 +68,7 @@ class BoardGroupResource extends SentenceCaseResource
         $taken = DB::table('board_group_categories')->when($groupId !== null, fn ($q) => $q->where('board_group_id', '!=', $groupId))->pluck('catalogue_category_id')->all();
         $categories = CatalogueCategory::query()->orderBy('sort')->orderBy('id')->get(['id', 'parent_id']);
         $names = CatalogueCategoryTranslation::query()->get(['catalogue_category_id', 'locale', 'name'])->groupBy('catalogue_category_id');
-        $label = fn ($c) => ($names[$c->id] ?? collect())->firstWhere('locale', 'ru')?->name ?? ($names[$c->id] ?? collect())->firstWhere('locale', 'uk')?->name ?? "#{$c->id}";
+        $label = fn ($c) => LocalizedName::of($names[$c->id] ?? collect()) ?? "#{$c->id}";
         $children = $categories->groupBy(fn ($c) => $c->parent_id ?? 0);
         $out = [];
         $walk = function (int $parent, int $depth) use (&$walk, $children, $taken, $label, &$out): void {

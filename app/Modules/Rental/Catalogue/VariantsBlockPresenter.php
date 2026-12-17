@@ -7,6 +7,7 @@ use App\Modules\Rental\Images\ImageDerivativeService;
 use App\Modules\Rental\Models\CatalogueImage;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
+use App\Support\LocalizedName;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
@@ -275,9 +276,7 @@ class VariantsBlockPresenter
      */
     public static function productDisplayName(CatalogueProduct $product): string
     {
-        return $product->translations->firstWhere('locale', 'ru')?->name
-            ?? $product->translations->firstWhere('locale', 'uk')?->name
-            ?? "#{$product->id}";
+        return LocalizedName::of($product->translations) ?? "#{$product->id}";
     }
 
     public static function imageAlt(CatalogueProduct $product, CatalogueProductVariant $variant): string

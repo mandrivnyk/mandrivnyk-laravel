@@ -11,6 +11,7 @@ use App\Modules\Rental\Filament\Support\ProductPriceColumn;
 use App\Modules\Rental\Filament\Support\ProductReadinessColumn;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Support\LocalizedName;
 use BackedEnum;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
@@ -267,9 +268,7 @@ class RentalCatalogue extends Page implements HasTable
      */
     protected function productDisplayName(CatalogueProduct $product): string
     {
-        return $product->translations->firstWhere('locale', 'ru')?->name
-            ?? $product->translations->firstWhere('locale', 'uk')?->name
-            ?? "#{$product->id}";
+        return LocalizedName::of($product->translations) ?? "#{$product->id}";
     }
 
     public function content(Schema $schema): Schema

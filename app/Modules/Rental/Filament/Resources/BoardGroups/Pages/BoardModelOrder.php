@@ -4,6 +4,7 @@ namespace App\Modules\Rental\Filament\Resources\BoardGroups\Pages;
 
 use App\Modules\Rental\Filament\Resources\BoardGroups\BoardGroupResource;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Support\LocalizedName;
 use Filament\Resources\Pages\Page;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
@@ -75,12 +76,14 @@ class BoardModelOrder extends Page implements HasTable
             ->reorderable('board_sort')
             ->defaultSort(fn (Builder $query) => $query
                 ->orderByRaw('board_sort is null')->orderBy('board_sort')
-                ->orderByRaw('lower(coalesce('.$this->name('ru').', '.$this->name('uk').', slug))')->orderBy('id'))
+                // P-670: the same order as the words above - Ukrainian first. A list whose labels read
+                // uk and whose rows are sorted by ru looks unsorted to the person reading it.
+                ->orderByRaw('lower(coalesce('.$this->name('uk').', '.$this->name('ru').', slug))')->orderBy('id'))
             ->paginated(false)
             ->columns([
                 TextColumn::make('label')->label('Модель')
-                    ->state(fn (CatalogueProduct $r) => $r->short_name ?? $r->translations->firstWhere('locale', 'ru')?->name ?? $r->translations->firstWhere('locale', 'uk')?->name ?? $r->slug)
-                    ->description(fn (CatalogueProduct $r) => $r->short_name === null ? null : ($r->translations->firstWhere('locale', 'ru')?->name ?? $r->slug)),
+                    ->state(fn (CatalogueProduct $r) => $r->short_name ?? LocalizedName::of($r->translations) ?? $r->slug)
+                    ->description(fn (CatalogueProduct $r) => $r->short_name === null ? null : (LocalizedName::of($r->translations) ?? $r->slug)),
                 TextColumn::make('board_sort')->label('Місце')->placeholder('за назвою'),
             ]);
     }

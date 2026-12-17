@@ -135,12 +135,16 @@ class OrderNameLanguageTest extends TestCase
     public function test_the_card_does_not_call_a_uk_snapshot_a_rename(): void
     {
         $p = $this->product('tent', 'Намет укр', 'Палатка рус');
-        $item = OrderItem::where('order_id', $this->create($p, 'uk')->id)->sole()->load('product.translations');
+        // The order is in RUSSIAN, so its snapshot is «Палатка рус» - and the admin card still says the
+        // Ukrainian name (P-670). That is the assertion: the screen follows the staff's language, not the
+        // buyer's, and the two differing is not a rename.
+        $item = OrderItem::where('order_id', $this->create($p, 'ru')->id)->sole()->load('product.translations');
 
-        $this->assertSame('Палатка рус', OrderCardPresenter::currentName($item), 'the admin screen is not forced into the language of the buyer');
+        $this->assertSame('Палатка рус', $item->name_snapshot, 'the line remembers the language of the order');
+        $this->assertSame('Намет укр', OrderCardPresenter::currentName($item), 'the admin screen is not forced into the language of the buyer');
         $this->assertFalse(OrderCardPresenter::nameDiffers($item));
 
-        $item->product->translations->firstWhere('locale', 'uk')->update(['name' => 'Намет інший']);
+        $item->product->translations->firstWhere('locale', 'ru')->update(['name' => 'Палатка інша']);
         $item->load('product.translations');
         $this->assertTrue(OrderCardPresenter::nameDiffers($item), 'a real rename is still shown');
     }
