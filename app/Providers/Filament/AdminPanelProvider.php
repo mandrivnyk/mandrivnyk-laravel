@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\UserMenu\LanguageItems;
 use App\Http\Middleware\SetAdminLocale;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -90,13 +91,17 @@ class AdminPanelProvider extends PanelProvider
                 AccountWidget::class,
                 FilamentInfoWidget::class,
             ])
+            ->userMenuItems(LanguageItems::all())
             ->middleware([
-                // P-97: first, so everything after it, the login page included, is in Ukrainian.
-                SetAdminLocale::class,
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
                 AuthenticateSession::class,
+                // P-97 had this first, so that the login page was Ukrainian too. P-672 moves it here,
+                // after the session: the language is now the signed-in person's own choice, and
+                // `$request->user()` has nothing to resolve through until `StartSession` has run.
+                // Everything the panel renders still passes through it, the login page included.
+                SetAdminLocale::class,
                 ShareErrorsFromSession::class,
                 PreventRequestForgery::class,
                 SubstituteBindings::class,

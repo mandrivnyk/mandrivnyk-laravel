@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,16 +17,26 @@ use Symfony\Component\HttpFoundation\Response;
  * updates, not just on page loads.
  *
  * P-671: which language that is now comes from `config('locales.default')`
- * instead of a constant here - the same Ukrainian, read from the one place
- * that declares it (ADR 0041). The panel's three interface languages are
- * `config('locales.admin')`; the switch that lets a member of staff pick one
- * is P-672, and until it exists every request stays on the default.
+ * instead of a constant here - read from the one place that declares it.
+ *
+ * P-672: and a signed-in member of staff gets THEIR choice instead
+ * (`users.locale`, validated against `config('locales.admin')` by
+ * `User::adminLocale()`). Nobody signed in - the login page, a guest hitting
+ * a panel address - still gets the default, which is why this reads the
+ * request's user rather than demanding one.
+ *
+ * It therefore runs AFTER the session middleware, not first as P-97 had it:
+ * `$request->user()` resolves through the session guard, and before
+ * `StartSession` there is no session to resolve it from. The login page is
+ * still in the default language, so what P-97's comment protected is intact.
  */
 class SetAdminLocale
 {
     public function handle(Request $request, Closure $next): Response
     {
-        app()->setLocale((string) config('locales.default'));
+        $user = $request->user();
+
+        app()->setLocale($user instanceof User ? $user->adminLocale() : (string) config('locales.default'));
 
         return $next($request);
     }

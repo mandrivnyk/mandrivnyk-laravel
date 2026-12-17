@@ -44,6 +44,23 @@ class User extends Authenticatable implements FilamentUser
     }
 
     /**
+     * P-672: the panel's interface language for this user (ADR 0041).
+     *
+     * `config('locales.default')` until the person chooses, and also whenever the stored code is not
+     * one the panel offers: the allowed set is `config('locales.admin')` and it is checked HERE, not
+     * in the column, because a list is cheaper to change than a schema. Not mass-assignable - only
+     * the switch in the user menu writes it, like every other preference on this row.
+     */
+    public function adminLocale(): string
+    {
+        $chosen = (string) ($this->locale ?? '');
+
+        return in_array($chosen, (array) config('locales.admin'), true)
+            ? $chosen
+            : (string) config('locales.default');
+    }
+
+    /**
      * P-156: whether the occupancy board's caveats are unfolded for this user; folded until chosen.
      * Not mass-assignable on purpose: only the board's own toggle writes it.
      */
