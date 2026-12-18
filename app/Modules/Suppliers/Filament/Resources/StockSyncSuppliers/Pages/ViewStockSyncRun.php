@@ -7,6 +7,7 @@ use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductReso
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Suppliers\Catalogue\ProductFromSupplierRow;
+use App\Modules\Suppliers\Catalogue\SupplierAttributeValues;
 use App\Modules\Suppliers\Enrichment\EnrichedRow;
 use App\Modules\Suppliers\Enrichment\EnrichmentFailed;
 use App\Modules\Suppliers\Enrichment\ProductPhotos;
@@ -18,6 +19,7 @@ use App\Modules\Suppliers\Models\StockSyncRun;
 use App\Modules\Suppliers\Profile\SupplierAttributeMap;
 use App\Support\LocalizedName;
 use Filament\Actions\Action;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -190,7 +192,7 @@ class ViewStockSyncRun extends Page implements HasTable
             ->modalHeading(__('Створити товар із рядка прайса'))
             ->modalDescription(fn (StockSyncItem $item): HtmlString => self::windowText($item))
             ->modalSubmitActionLabel(__('Створити чернетку'))
-            ->schema([
+            ->schema(fn (StockSyncItem $item): array => [
                 Select::make('categoryId')
                     ->label(fn () => __('Категорія'))
                     ->options(fn (): array => CatalogueCategory::query()
@@ -210,6 +212,7 @@ class ViewStockSyncRun extends Page implements HasTable
                     ->label(fn () => __('Прикріпити фото з прайса'))
                     ->default(true)
                     ->visible(fn (StockSyncItem $item): bool => self::enrichment($item) instanceof EnrichedRow),
+                ...self::valuesField($item),
             ])
             ->action(function (StockSyncItem $item, array $data) {
                 $maker = app(ProductFromSupplierRow::class);
@@ -234,6 +237,9 @@ class ViewStockSyncRun extends Page implements HasTable
 
                 Notification::make()->title(__('Створено чернетку товару з рядка прайса'))->success()->send();
 
+                // P-688: whatever the photo toggle says - the toggle is about photos. Only what the operator kept.
+                $this->writeValues($item, $product, $found, (array) ($data['keepValues'] ?? []));
+
                 // The toggle is absent from $data when the source had nothing to confirm (hidden fields are not
                 // sent) - and that is the case that must be SAID, not skipped: attachEnrichment() asks again and
                 // notifies. Only a toggle switched OFF by the operator means «no photos, and nothing to say».
@@ -243,6 +249,72 @@ class ViewStockSyncRun extends Page implements HasTable
 
                 return redirect(CatalogueProductResource::getUrl('edit', ['record' => $product]));
             });
+    }
+
+    /**
+     * P-688: the window's list of what each mapped characteristic would become - «value → our attribute → option
+     * (наявна / нова)» - each with its own tick. Nothing is written or created by looking; no mapped line, no field.
+     *
+     * @return list<CheckboxList>
+     */
+    private static function valuesField(StockSyncItem $item): array
+    {
+        $found = self::enrichment($item);
+        if (! $found instanceof EnrichedRow) {
+            return [];
+        }
+        $lines = app(SupplierAttributeValues::class)->plan($item->supplier, $found->attributes);
+        if ($lines === []) {
+            return [];
+        }
+
+        $labels = [];
+        $off = [];
+        foreach ($lines as $line) {
+            $labels[$line['key']] = $line['value'].' → '.$line['attributeLabel'].' → '.match (true) {
+                $line['refused'] === 'container' => __('не записується: :why', ['why' => __('складений атрибут не має власних значень')]),
+                $line['refused'] === 'long' => __('не записується: :why', ['why' => __('значення довше за 255 символів')]),
+                default => __('опція «:option» (:state)', [
+                    'option' => $line['option'] ?? $line['value'],
+                    'state' => $line['new'] ? __('нова') : __('наявна'),
+                ]),
+            }.($line['crowded'] ? ' · '.__('атрибут одно-значний, а значень кілька: залиште потрібне') : '');
+            if ($line['refused'] !== null) {
+                $off[] = $line['key'];
+            }
+        }
+
+        return [
+            CheckboxList::make('keepValues')
+                ->label(fn () => __('Записати характеристики'))
+                ->options($labels)
+                ->disableOptionWhen(fn (string $value): bool => in_array($value, $off, true))
+                ->default(array_values(array_diff(array_keys($labels), $off))),
+        ];
+    }
+
+    /** P-688: after the draft exists. A failure never takes the draft back - it is said, and the draft stays. */
+    private function writeValues(StockSyncItem $item, CatalogueProduct $product, EnrichedRow|string|null $found, array $keep): void
+    {
+        if (! $found instanceof EnrichedRow || $keep === []) {
+            return;
+        }
+        $maker = app(SupplierAttributeValues::class);
+        $kept = array_values(array_filter(
+            $maker->plan($item->supplier, $found->attributes),
+            fn (array $line): bool => in_array($line['key'], array_map('strval', $keep), true),
+        ));
+
+        try {
+            $result = $maker->write($product, $kept);
+        } catch (\Throwable $failure) {
+            report($failure);
+            Notification::make()->title(__('Характеристики не записано'))->warning()->send();
+
+            return;
+        }
+
+        Notification::make()->title(__('Записано характеристик: :written (нових опцій словника: :options)', $result))->success()->send();
     }
 
     /**

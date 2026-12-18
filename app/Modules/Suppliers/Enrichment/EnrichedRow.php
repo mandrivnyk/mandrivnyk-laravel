@@ -33,7 +33,10 @@ final class EnrichedRow
     {
         $html = '<br><br><strong>'.e(__('Буде прикріплено')).':</strong> '.e(__('фото')).': '.count($this->images);
         if ($this->attributes !== []) {
-            $html .= '<br>'.e(__('Характеристики з джерела (лише для перегляду, у товар не записуються)')).':';
+            // P-688: with a map the mapped lines ARE written (the ones the operator keeps below); without one (null, or a map with nothing in it) they are not.
+            $html .= '<br>'.e(($targets ?? []) === []
+                ? __('Характеристики з джерела (лише для перегляду, у товар не записуються)')
+                : __('Характеристики з джерела (у товар лягають лише зіставлені й залишені нижче)')).':';
             foreach ($this->attributes as $pair) {
                 $html .= '<br>· '.e($pair['name']).': '.e($pair['value']);
                 if ($targets !== null) {

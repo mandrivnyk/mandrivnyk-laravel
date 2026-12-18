@@ -2272,5 +2272,16 @@
     "Назва в файлі постачальника": "Name in der Datei des Lieferanten",
     "Наша характеристика": "Unser Merkmal",
     "пропускається": "wird übersprungen",
-    "такого атрибута в каталозі немає": "dieses Merkmal gibt es im Katalog nicht"
+    "такого атрибута в каталозі немає": "dieses Merkmal gibt es im Katalog nicht",
+    "Характеристики з джерела (у товар лягають лише зіставлені й залишені нижче)": "Merkmale aus der Quelle (ins Produkt gehen nur die zugeordneten, die unten bleiben)",
+    "Записати характеристики": "Merkmale schreiben",
+    "не записується: :why": "wird nicht geschrieben: :why",
+    "складений атрибут не має власних значень": "ein zusammengesetztes Merkmal hat keine eigenen Werte",
+    "значення довше за 255 символів": "der Wert ist länger als 255 Zeichen",
+    "опція «:option» (:state)": "Option „:option“ (:state)",
+    "нова": "neu",
+    "наявна": "vorhanden",
+    "атрибут одно-значний, а значень кілька: залиште потрібне": "das Merkmal hat nur einen Wert, es sind aber mehrere da: den richtigen lassen",
+    "Характеристики не записано": "Die Merkmale wurden nicht geschrieben",
+    "Записано характеристик: :written (нових опцій словника: :options)": "Merkmale geschrieben: :written (neue Wörterbuch-Optionen: :options)"
 }

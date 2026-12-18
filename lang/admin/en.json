@@ -2272,5 +2272,16 @@
     "Назва в файлі постачальника": "Name in the supplier's file",
     "Наша характеристика": "Our attribute",
     "пропускається": "skipped",
-    "такого атрибута в каталозі немає": "no such attribute in the catalogue"
+    "такого атрибута в каталозі немає": "no such attribute in the catalogue",
+    "Характеристики з джерела (у товар лягають лише зіставлені й залишені нижче)": "Characteristics from the source (only the mapped ones you keep below go into the product)",
+    "Записати характеристики": "Write the characteristics",
+    "не записується: :why": "not written: :why",
+    "складений атрибут не має власних значень": "a composite attribute has no values of its own",
+    "значення довше за 255 символів": "the value is longer than 255 characters",
+    "опція «:option» (:state)": "option “:option” (:state)",
+    "нова": "new",
+    "наявна": "existing",
+    "атрибут одно-значний, а значень кілька: залиште потрібне": "the attribute takes one value but there are several: keep the right one",
+    "Характеристики не записано": "The characteristics were not written",
+    "Записано характеристик: :written (нових опцій словника: :options)": "Characteristics written: :written (new dictionary options: :options)"
 }
