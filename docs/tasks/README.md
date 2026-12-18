@@ -736,11 +736,11 @@
 | P-680 | [i18n адмінки — решта рядків](P-680-admin-i18n-remaining-strings.md) | porter | done |
 | P-681 | [Збагачення Tramp — джерело даних](P-681-tramp-enrich-source-research.md) | porter | done |
 | P-682 | [Збагачення чернетки Tramp](P-682-tramp-enrich-draft-photos-attrs.md) | porter | done |
-| P-683 | [i18n адмінки — залишки журналів і винятків](P-683-admin-i18n-journal-and-exception-leftovers.md) | porter | review |
-| P-684 | [Пошук у прогоні постачальника](P-684-stocksync-run-rows-search.md) | porter | review |
-| P-685 | [Денні числа завмерли](P-685-daily-numbers-stale.md) | porter | review |
+| P-683 | [i18n адмінки — залишки журналів і винятків](P-683-admin-i18n-journal-and-exception-leftovers.md) | porter | done |
+| P-684 | [Пошук у прогоні постачальника](P-684-stocksync-run-rows-search.md) | porter | done |
+| P-685 | [Денні числа завмерли](P-685-daily-numbers-stale.md) | porter | done |
 | P-686 | [Мапінг характеристик постачальника](P-686-tramp-write-attributes.md) | porter | review |
-| P-687 | [Унікальний опис товару постачальника](P-687-supplier-product-unique-description.md) | основна сесія | review |
+| P-687 | [Унікальний опис товару постачальника](P-687-supplier-product-unique-description.md) | основна сесія | done |
 | P-688 | [Характеристики постачальника у товар](P-688-supplier-attribute-values-into-product.md) | porter | todo |
 
 ## Порядок роботи
